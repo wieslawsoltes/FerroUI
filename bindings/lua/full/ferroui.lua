@@ -15,7 +15,9 @@ M.FERRO_INPUT_CONSUMED_GAMEPAD = 8
 M.FERRO_INPUT_CONSUMED_MODAL = 16
 
 local ok_ffi, ffi = pcall(require, 'ffi')
+local ok_bit, bit = pcall(require, 'bit')
 local lib = nil
+M.ffi = ffi
 
 if ok_ffi then
   ffi.cdef[[
@@ -117,11 +119,15 @@ if ok_ffi then
     FerroStatus ferro_init(void);
     FerroStatus ferro_last_error_code(void);
     const char *ferro_last_error(void);
+    int64_t ferro_type_id(const char *name, int64_t length);
+    int64_t ferro_property_id(const char *name, int64_t length);
+    int64_t ferro_event_id(const char *name, int64_t length);
     FerroHandle ferro_create(int64_t type_id);
     FerroStatus ferro_retain(FerroHandle handle);
     FerroStatus ferro_release(FerroHandle handle);
     FerroStatus ferro_add_child(FerroHandle parent, FerroHandle child);
     FerroStatus ferro_remove_child(FerroHandle parent, FerroHandle child);
+    FerroStatus ferro_clear(FerroHandle handle, int64_t property_id);
     FerroStatus ferro_set_str(FerroHandle handle, int64_t property_id, const char *value, int64_t len);
     FerroStatus ferro_set_f64(FerroHandle handle, int64_t property_id, double value);
     FerroStatus ferro_set_i64(FerroHandle handle, int64_t property_id, int64_t value);
@@ -130,10 +136,92 @@ if ok_ffi then
     double ferro_get_f64_or(FerroHandle handle, int64_t property_id, double fallback);
     int64_t ferro_get_i64_or(FerroHandle handle, int64_t property_id, int64_t fallback);
     bool ferro_get_bool_or(FerroHandle handle, int64_t property_id, bool fallback);
+    FerroStatus ferro_get_handle(FerroHandle handle, int64_t property_id, FerroHandle *result);
+    FerroStatus ferro_get_str(FerroHandle handle, int64_t property_id, char *buffer, int64_t capacity, int64_t *length);
     FerroStatus ferro_show(FerroHandle window);
     FerroStatus ferro_close(FerroHandle window);
     FerroStatus ferro_app_init_hosted(int64_t flags);
     FerroStatus ferro_app_pump(int64_t timeout_ms);
+    
+    /* Tagged values (40 bytes, matching ferroui.h) */
+    typedef struct FerroValue {
+        int32_t kind;
+        int32_t reserved;
+        union {
+            int64_t integer;
+            double number;
+            FerroHandle handle;
+            double quad[4];
+            uint64_t words[4];
+        } data;
+    } FerroValue;
+    FerroStatus ferro_set_value(FerroHandle object, int64_t property, const FerroValue *value);
+    
+    /* Lifetimes */
+    int64_t ferro_handle_count(void);
+    
+    /* Headless rendering */
+    FerroStatus ferro_headless_init(int32_t theme, int64_t accent);
+    FerroStatus ferro_headless_resize(FerroHandle window, double width, double height, double scale);
+    int64_t ferro_headless_render(FerroHandle window);
+    FerroStatus ferro_headless_advance(double seconds);
+    double ferro_headless_time(void);
+    FerroStatus ferro_headless_png_write(FerroHandle object, const char *path, int64_t length);
+    
+    /* Custom controls & layout */
+    typedef FerroStatus (*FerroRenderFn)(void *data, FerroHandle object, int64_t context);
+    typedef void (*FerroReleaseDataFn)(void *data);
+    int64_t ferro_class_register(const char *name, int64_t length, int32_t base);
+    int64_t ferro_property_register(int64_t owner, const char *name, int64_t length, int32_t kind, double default_number, const char *default_text, int64_t flags);
+    FerroStatus ferro_class_on_render(int64_t class_id, FerroRenderFn callback);
+    FerroStatus ferro_object_set_data(FerroHandle object, void *data, FerroReleaseDataFn release);
+    double ferro_layout_bounds_width(FerroHandle object);
+    double ferro_layout_bounds_height(FerroHandle object);
+    FerroStatus ferro_panel_move_child(FerroHandle object, int64_t from_index, int64_t to_index);
+    
+    /* Drawing & paths */
+    typedef struct FerroGradientStop {
+        double offset;
+        int64_t argb;
+    } FerroGradientStop;
+    int64_t ferro_draw_brush(int64_t argb);
+    int64_t ferro_draw_pen(int64_t argb, double thickness);
+    int64_t ferro_draw_linear_gradient(double x1, double y1, double x2, double y2, const FerroGradientStop *stops, int32_t count, int32_t spread);
+    FerroStatus ferro_draw_rect(int64_t context, double x, double y, double width, double height, double radius_x, double radius_y, int64_t brush, int64_t pen);
+    FerroStatus ferro_draw_ellipse(int64_t context, double x, double y, double width, double height, int64_t brush, int64_t pen);
+    FerroStatus ferro_draw_line(int64_t context, double x1, double y1, double x2, double y2, int64_t pen);
+    FerroStatus ferro_draw_geometry(int64_t context, FerroHandle geometry, int64_t brush, int64_t pen);
+    int64_t ferro_path_begin(int32_t fill_rule);
+    FerroStatus ferro_path_figure(int64_t path, double x, double y, bool filled);
+    FerroStatus ferro_path_line_to(int64_t path, double x, double y);
+    FerroStatus ferro_path_end_figure(int64_t path, bool closed);
+    FerroHandle ferro_path_finish(int64_t path);
+    
+    /* Images */
+    FerroHandle ferro_bitmap_from_pixels(int32_t width, int32_t height, int32_t format, int32_t alpha, int32_t stride, const uint8_t *pixels, int64_t length);
+    
+    /* Frames */
+    FerroStatus ferro_frame_commit_bytes(FerroHandle root, const uint8_t *data, int64_t length);
+    FerroHandle ferro_frame_find(FerroHandle root, int64_t key);
+    FerroStatus ferro_frame_clear(FerroHandle root);
+    
+    /* Shared-memory signals */
+    typedef struct FerroSignalTable {
+        uint32_t layout;
+        uint32_t capacity;
+        uint64_t *values;
+        uint64_t *versions;
+        uint64_t *dirty;
+        uint64_t *changed;
+        uint32_t *kinds;
+    } FerroSignalTable;
+    const FerroSignalTable *ferro_signal_table(int64_t capacity);
+    int64_t ferro_signal_new(int32_t kind);
+    FerroStatus ferro_signal_free(int64_t slot);
+    int64_t ferro_signal_bind(int64_t slot, FerroHandle object, int64_t property);
+    FerroStatus ferro_signal_unbind(int64_t binding);
+    FerroStatus ferro_signal_set_str(int64_t slot, const char *text, int64_t length);
+    int64_t ferro_signals_apply(void);
     
     FerroHandle ferro_view_create_external_dx12(void *device, void *command_queue, int32_t width_px, int32_t height_px, double dpi_scale);
     FerroHandle ferro_view_create_external_vulkan(void *device, void *queue, int32_t width_px, int32_t height_px, double dpi_scale);
@@ -180,11 +268,329 @@ local function get_lib()
   if not lib then M.load() end
   return lib
 end
+M.lib = get_lib
 
 local function check_status(rc, context)
   if rc ~= 0 then
-    local msg = ok_ffi and ffi.string(get_lib().ferro_last_error()) or tostring(rc)
+    local msg = ok_ffi and ffi.string((lib or get_lib()).ferro_last_error()) or tostring(rc)
     error(string.format('FerroUI error (%d) in %s: %s', rc, context or 'call', msg))
+  end
+end
+
+function M.init()
+  check_status((lib or get_lib()).ferro_init(), 'ferro_init')
+end
+
+function M.property_id(name)
+  return (lib or get_lib()).ferro_property_id(name, #name)
+end
+
+function M.event_id(name)
+  return (lib or get_lib()).ferro_event_id(name, #name)
+end
+
+function M.type_id(name)
+  return (lib or get_lib()).ferro_type_id(name, #name)
+end
+
+function M.handle_count()
+  return tonumber((lib or get_lib()).ferro_handle_count())
+end
+
+-- Reusable 8-byte aligned binary FrameEncoder (`ferro_frame_commit_bytes`)
+local FrameEncoder = {}
+FrameEncoder.__index = FrameEncoder
+M.FrameEncoder = FrameEncoder
+
+function FrameEncoder.new(initial_capacity)
+  local cap = (initial_capacity and initial_capacity >= 64) and initial_capacity or 4096
+  local buf = ffi.new('uint8_t[?]', cap)
+  return setmetatable({
+    _buf = buf,
+    _u32 = ffi.cast('uint32_t*', buf),
+    _i64 = ffi.cast('int64_t*', buf),
+    _f64 = ffi.cast('double*', buf),
+    _cap = cap,
+    _len = 0,
+  }, FrameEncoder)
+end
+
+function FrameEncoder:reset() self._len = 0; return self end
+function FrameEncoder:len() return self._len end
+
+function FrameEncoder:_ensure(extra)
+  local need = self._len + extra
+  if need <= self._cap then return end
+  local ncap = self._cap * 2
+  while ncap < need do ncap = ncap * 2 end
+  local nbuf = ffi.new('uint8_t[?]', ncap)
+  if self._len > 0 then ffi.copy(nbuf, self._buf, self._len) end
+  self._buf = nbuf
+  self._u32 = ffi.cast('uint32_t*', nbuf)
+  self._i64 = ffi.cast('int64_t*', nbuf)
+  self._f64 = ffi.cast('double*', nbuf)
+  self._cap = ncap
+end
+
+function FrameEncoder:open(type_id, key)
+  self:_ensure(24)
+  local len = self._len
+  local u32 = self._u32; local i4 = bit.rshift(len, 2)
+  local i64 = self._i64; local i8 = bit.rshift(len, 3)
+  u32[i4] = 1; u32[i4 + 1] = 24
+  i64[i8 + 1] = type_id; i64[i8 + 2] = key or 0
+  self._len = len + 24
+  return self
+end
+
+function FrameEncoder:close()
+  self:_ensure(8)
+  local len = self._len
+  local u32 = self._u32; local i4 = bit.rshift(len, 2)
+  u32[i4] = 2; u32[i4 + 1] = 8
+  self._len = len + 8
+  return self
+end
+
+function FrameEncoder:str(prop_id, value)
+  local s = type(value) == 'string' and value or tostring(value)
+  local n = #s
+  local padded = bit.band(n + 7, -8)
+  self:_ensure(24 + padded)
+  local len = self._len
+  local u32 = self._u32; local i4 = bit.rshift(len, 2)
+  local i64 = self._i64; local i8 = bit.rshift(len, 3)
+  u32[i4] = 3; u32[i4 + 1] = 24 + padded
+  i64[i8 + 1] = prop_id; i64[i8 + 2] = n
+  local p = self._buf + len + 24
+  if n > 0 then ffi.copy(p, s, n) end
+  if padded > n then ffi.fill(p + n, padded - n, 0) end
+  self._len = len + 24 + padded
+  return self
+end
+
+function FrameEncoder:f64(prop_id, value)
+  self:_ensure(24)
+  local len = self._len
+  local u32 = self._u32; local i4 = bit.rshift(len, 2)
+  local i8 = bit.rshift(len, 3)
+  u32[i4] = 4; u32[i4 + 1] = 24
+  self._i64[i8 + 1] = prop_id
+  self._f64[i8 + 2] = value
+  self._len = len + 24
+  return self
+end
+
+function FrameEncoder:i64(prop_id, value)
+  self:_ensure(24)
+  local len = self._len
+  local u32 = self._u32; local i4 = bit.rshift(len, 2)
+  local i64 = self._i64; local i8 = bit.rshift(len, 3)
+  u32[i4] = 5; u32[i4 + 1] = 24
+  i64[i8 + 1] = prop_id; i64[i8 + 2] = value
+  self._len = len + 24
+  return self
+end
+
+function FrameEncoder:bool(prop_id, value)
+  self:_ensure(24)
+  local len = self._len
+  local u32 = self._u32; local i4 = bit.rshift(len, 2)
+  local i64 = self._i64; local i8 = bit.rshift(len, 3)
+  u32[i4] = 6; u32[i4 + 1] = 24
+  i64[i8 + 1] = prop_id; i64[i8 + 2] = value and 1 or 0
+  self._len = len + 24
+  return self
+end
+
+function FrameEncoder:key_str(key)
+  local s = type(key) == 'string' and key or tostring(key)
+  local n = #s
+  local padded = bit.band(n + 7, -8)
+  self:_ensure(16 + padded)
+  local len = self._len
+  local u32 = self._u32; local i4 = bit.rshift(len, 2)
+  u32[i4] = 9; u32[i4 + 1] = 16 + padded
+  self._i64[bit.rshift(len, 3) + 1] = n
+  local p = self._buf + len + 16
+  if n > 0 then ffi.copy(p, s, n) end
+  if padded > n then ffi.fill(p + n, padded - n, 0) end
+  self._len = len + 16 + padded
+  return self
+end
+
+function FrameEncoder:memo(version, tag_base)
+  self:_ensure(24)
+  local len = self._len
+  local u32 = self._u32; local i4 = bit.rshift(len, 2)
+  local i64 = self._i64; local i8 = bit.rshift(len, 3)
+  u32[i4] = 10; u32[i4 + 1] = 24
+  i64[i8 + 1] = version; i64[i8 + 2] = tag_base or 0
+  self._len = len + 24
+  return self
+end
+
+function FrameEncoder:reuse(key, version, tag_base)
+  self:_ensure(32)
+  local len = self._len
+  local u32 = self._u32; local i4 = bit.rshift(len, 2)
+  local i64 = self._i64; local i8 = bit.rshift(len, 3)
+  u32[i4] = 11; u32[i4 + 1] = 32
+  i64[i8 + 1] = key; i64[i8 + 2] = version; i64[i8 + 3] = tag_base or 0
+  self._len = len + 32
+  return self
+end
+
+function FrameEncoder:bind(prop_id, slot)
+  self:_ensure(24)
+  local len = self._len
+  local u32 = self._u32; local i4 = bit.rshift(len, 2)
+  local i64 = self._i64; local i8 = bit.rshift(len, 3)
+  u32[i4] = 12; u32[i4 + 1] = 24
+  i64[i8 + 1] = prop_id; i64[i8 + 2] = slot
+  self._len = len + 24
+  return self
+end
+
+function FrameEncoder:commit(root)
+  local h = type(root) == 'table' and root.handle or root
+  check_status((lib or get_lib()).ferro_frame_commit_bytes(h, self._buf, self._len), 'ferro_frame_commit_bytes')
+end
+
+function FrameEncoder.clear(root)
+  local h = type(root) == 'table' and root.handle or root
+  check_status((lib or get_lib()).ferro_frame_clear(h), 'ferro_frame_clear')
+end
+
+-- Shared-memory SignalTable / Signal (0 FFI calls per read/write)
+local Signal = {}
+Signal.__index = Signal
+M.Signal = Signal
+
+function Signal:get_f64() return self._f64[self.slot] end
+function Signal:get_i64() return tonumber(self._i64[self.slot]) end
+function Signal:get_bool() return self._u64[self.slot] ~= 0 end
+
+function Signal:set_f64(v)
+  self._f64[self.slot] = v
+  self._dirty[self._word] = bit.bor(self._dirty[self._word], self._mask)
+end
+
+function Signal:set_i64(v)
+  self._i64[self.slot] = v
+  self._dirty[self._word] = bit.bor(self._dirty[self._word], self._mask)
+end
+
+function Signal:set_bool(v)
+  self._u64[self.slot] = v and 1ULL or 0ULL
+  self._dirty[self._word] = bit.bor(self._dirty[self._word], self._mask)
+end
+
+function Signal:set_str(v)
+  local s = type(v) == 'string' and v or tostring(v)
+  check_status((lib or get_lib()).ferro_signal_set_str(self.slot, s, #s), 'ferro_signal_set_str')
+end
+
+function Signal:bind(element, prop_id)
+  local h = type(element) == 'table' and element.handle or element
+  local b = (lib or get_lib()).ferro_signal_bind(self.slot, h, prop_id)
+  assert(b > 0, 'ferro_signal_bind failed')
+  return b
+end
+
+function Signal:free()
+  if self.slot >= 0 then
+    local s = self.slot; self.slot = -1
+    (lib or get_lib()).ferro_signal_free(s)
+  end
+end
+
+local SignalTable = {}
+SignalTable.__index = SignalTable
+M.SignalTable = SignalTable
+
+function SignalTable.new(capacity)
+  local raw = (lib or get_lib()).ferro_signal_table(capacity or 256)
+  assert(raw ~= nil, 'ferro_signal_table failed')
+  return setmetatable({
+    _raw = raw,
+    _f64 = ffi.cast('double*', raw.values),
+    _i64 = ffi.cast('int64_t*', raw.values),
+    _u64 = raw.values,
+    _dirty = raw.dirty,
+    capacity = tonumber(raw.capacity),
+  }, SignalTable)
+end
+
+function SignalTable:_make(slot)
+  local s = tonumber(slot)
+  assert(s >= 0, 'ferro_signal_new failed')
+  return setmetatable({
+    _f64 = self._f64, _i64 = self._i64, _u64 = self._u64, _dirty = self._dirty,
+    slot = s, _word = bit.rshift(s, 6), _mask = bit.lshift(1ULL, bit.band(s, 63)),
+  }, Signal)
+end
+
+function SignalTable:create_f64(initial)
+  local sig = self:_make((lib or get_lib()).ferro_signal_new(2))
+  sig:set_f64(initial or 0.0)
+  return sig
+end
+
+function SignalTable:create_i64(initial)
+  local sig = self:_make((lib or get_lib()).ferro_signal_new(1))
+  sig:set_i64(initial or 0)
+  return sig
+end
+
+function SignalTable:create_bool(initial)
+  local sig = self:_make((lib or get_lib()).ferro_signal_new(3))
+  sig:set_bool(initial == true)
+  return sig
+end
+
+function SignalTable:create_text(initial)
+  local sig = self:_make((lib or get_lib()).ferro_signal_new(5))
+  if initial then sig:set_str(initial) end
+  return sig
+end
+
+function SignalTable:apply()
+  return tonumber((lib or get_lib()).ferro_signals_apply())
+end
+
+local _scratch_val = ok_ffi and ffi.new('FerroValue[1]') or nil
+
+function M.set_color(object, prop_id, argb)
+  local h = type(object) == 'table' and object.handle or object
+  _scratch_val[0].kind = 6
+  _scratch_val[0].reserved = 0
+  _scratch_val[0].data.integer = argb
+  check_status((lib or get_lib()).ferro_set_value(h, prop_id, _scratch_val), 'ferro_set_value(color)')
+end
+
+function M.set_thickness(object, prop_id, left, top, right, bottom)
+  local h = type(object) == 'table' and object.handle or object
+  local t = top or left
+  local r = right or left
+  local b = bottom or t
+  _scratch_val[0].kind = 7
+  _scratch_val[0].reserved = 0
+  _scratch_val[0].data.quad[0] = left
+  _scratch_val[0].data.quad[1] = t
+  _scratch_val[0].data.quad[2] = r
+  _scratch_val[0].data.quad[3] = b
+  check_status((lib or get_lib()).ferro_set_value(h, prop_id, _scratch_val), 'ferro_set_value(thickness)')
+end
+
+local function set_content_prop(handle, pid, v, name)
+  if type(v) == 'table' and v.handle then
+    check_status((lib or get_lib()).ferro_set_handle(handle, pid, v.handle), name)
+  elseif type(v) == 'cdata' then
+    check_status((lib or get_lib()).ferro_set_handle(handle, pid, v), name)
+  else
+    local s = type(v) == 'string' and v or tostring(v)
+    check_status((lib or get_lib()).ferro_set_str(handle, pid, s, #s), name)
   end
 end
 
@@ -198,23 +604,23 @@ function FerroObject.of(handle)
 end
 
 function FerroObject:retain()
-  check_status(get_lib().ferro_retain(self.handle), 'ferro_retain')
+  check_status((lib or get_lib()).ferro_retain(self.handle), 'ferro_retain')
   return self
 end
 
 function FerroObject:release()
-  check_status(get_lib().ferro_release(self.handle), 'ferro_release')
+  check_status((lib or get_lib()).ferro_release(self.handle), 'ferro_release')
 end
 
 function FerroObject:add_child(child)
   local h = type(child) == 'table' and child.handle or child
-  check_status(get_lib().ferro_add_child(self.handle, h), 'ferro_add_child')
+  check_status((lib or get_lib()).ferro_add_child(self.handle, h), 'ferro_add_child')
   return self
 end
 
 function FerroObject:remove_child(child)
   local h = type(child) == 'table' and child.handle or child
-  check_status(get_lib().ferro_remove_child(self.handle, h), 'ferro_remove_child')
+  check_status((lib or get_lib()).ferro_remove_child(self.handle, h), 'ferro_remove_child')
   return self
 end
 
@@ -3616,12 +4022,12 @@ cls.__index = cls
 cls.TYPE_ID = 7
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(7)
+  local h = (lib or get_lib()).ferro_create(7)
   assert(h ~= 0, 'ferro_create(Animatable) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_transitions(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1038, s, #s), 'Transitions'); return self end
+function cls:set_transitions(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1038, s, #s), 'Transitions'); return self end
 M.Animatable = cls
 end
 do
@@ -3630,18 +4036,18 @@ cls.__index = cls
 cls.TYPE_ID = 417
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(417)
+  local h = (lib or get_lib()).ferro_create(417)
   assert(h ~= 0, 'ferro_create(StyledElement) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_actual_theme_variant(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 10, s, #s), 'ActualThemeVariant'); return self end
-function cls:set_data_context(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 211, s, #s), 'DataContext'); return self end
-function cls:set_name(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 631, s, #s), 'Name'); return self end
-function cls:set_parent(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 699, h), 'Parent'); return self end
-function cls:set_requested_theme_variant(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 782, s, #s), 'RequestedThemeVariant'); return self end
-function cls:set_templated_parent(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 943, h), 'TemplatedParent'); return self end
-function cls:set_theme(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 994, h), 'Theme'); return self end
+function cls:set_actual_theme_variant(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 10, s, #s), 'ActualThemeVariant'); return self end
+function cls:set_data_context(v) set_content_prop(self.handle, 211, v, 'DataContext'); return self end
+function cls:set_name(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 631, s, #s), 'Name'); return self end
+function cls:set_parent(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 699, h), 'Parent'); return self end
+function cls:set_requested_theme_variant(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 782, s, #s), 'RequestedThemeVariant'); return self end
+function cls:set_templated_parent(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 943, h), 'TemplatedParent'); return self end
+function cls:set_theme(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 994, h), 'Theme'); return self end
 M.StyledElement = cls
 end
 do
@@ -3650,36 +4056,36 @@ cls.__index = cls
 cls.TYPE_ID = 525
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(525)
+  local h = (lib or get_lib()).ferro_create(525)
   assert(h ~= 0, 'ferro_create(Visual) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_backdrop_effect(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1176, s, #s), 'BackdropEffect'); return self end
-function cls:set_backdrop_effect_bounds_source(v) check_status(get_lib().ferro_set_i64(self.handle, 1177, v), 'BackdropEffectBoundsSource'); return self end
-function cls:get_backdrop_effect_bounds_source() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1177, 0)) end
-function cls:set_backdrop_effect_cache(v) check_status(get_lib().ferro_set_i64(self.handle, 1178, v), 'BackdropEffectCache'); return self end
-function cls:get_backdrop_effect_cache() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1178, 0)) end
-function cls:set_bounds(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 96, s, #s), 'Bounds'); return self end
-function cls:set_cache_mode(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 103, h), 'CacheMode'); return self end
-function cls:set_clip(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 155, h), 'Clip'); return self end
-function cls:set_clip_to_bounds(v) check_status(get_lib().ferro_set_bool(self.handle, 157, v == true), 'ClipToBounds'); return self end
-function cls:get_clip_to_bounds() return get_lib().ferro_get_bool_or(self.handle, 157, false) end
-function cls:set_effect(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 283, s, #s), 'Effect'); return self end
-function cls:set_has_mirror_transform(v) check_status(get_lib().ferro_set_bool(self.handle, 361, v == true), 'HasMirrorTransform'); return self end
-function cls:get_has_mirror_transform() return get_lib().ferro_get_bool_or(self.handle, 361, false) end
-function cls:set_is_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 510, v == true), 'IsVisible'); return self end
-function cls:get_is_visible() return get_lib().ferro_get_bool_or(self.handle, 510, false) end
-function cls:set_opacity(v) check_status(get_lib().ferro_set_f64(self.handle, 668, v), 'Opacity'); return self end
-function cls:get_opacity() return get_lib().ferro_get_f64_or(self.handle, 668, 0.0) end
-function cls:set_opacity_mask(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 669, s, #s), 'OpacityMask'); return self end
-function cls:set_render_transform(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 778, s, #s), 'RenderTransform'); return self end
-function cls:set_render_transform_origin(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 779, s, #s), 'RenderTransformOrigin'); return self end
-function cls:set_visual_flow_direction(v) check_status(get_lib().ferro_set_i64(self.handle, 1121, v), 'Visual.FlowDirection'); return self end
-function cls:get_visual_flow_direction() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1121, 0)) end
-function cls:set_visual_parent(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 1122, h), 'VisualParent'); return self end
-function cls:set_z_index(v) check_status(get_lib().ferro_set_i64(self.handle, 1151, v), 'ZIndex'); return self end
-function cls:get_z_index() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1151, 0)) end
+function cls:set_backdrop_effect(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1176, s, #s), 'BackdropEffect'); return self end
+function cls:set_backdrop_effect_bounds_source(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1177, v), 'BackdropEffectBoundsSource'); return self end
+function cls:get_backdrop_effect_bounds_source() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1177, 0)) end
+function cls:set_backdrop_effect_cache(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1178, v), 'BackdropEffectCache'); return self end
+function cls:get_backdrop_effect_cache() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1178, 0)) end
+function cls:set_bounds(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 96, s, #s), 'Bounds'); return self end
+function cls:set_cache_mode(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 103, h), 'CacheMode'); return self end
+function cls:set_clip(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 155, h), 'Clip'); return self end
+function cls:set_clip_to_bounds(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 157, v == true), 'ClipToBounds'); return self end
+function cls:get_clip_to_bounds() return (lib or get_lib()).ferro_get_bool_or(self.handle, 157, false) end
+function cls:set_effect(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 283, s, #s), 'Effect'); return self end
+function cls:set_has_mirror_transform(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 361, v == true), 'HasMirrorTransform'); return self end
+function cls:get_has_mirror_transform() return (lib or get_lib()).ferro_get_bool_or(self.handle, 361, false) end
+function cls:set_is_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 510, v == true), 'IsVisible'); return self end
+function cls:get_is_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 510, false) end
+function cls:set_opacity(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 668, v), 'Opacity'); return self end
+function cls:get_opacity() return (lib or get_lib()).ferro_get_f64_or(self.handle, 668, 0.0) end
+function cls:set_opacity_mask(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 669, s, #s), 'OpacityMask'); return self end
+function cls:set_render_transform(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 778, s, #s), 'RenderTransform'); return self end
+function cls:set_render_transform_origin(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 779, s, #s), 'RenderTransformOrigin'); return self end
+function cls:set_visual_flow_direction(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1121, v), 'Visual.FlowDirection'); return self end
+function cls:get_visual_flow_direction() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1121, 0)) end
+function cls:set_visual_parent(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 1122, h), 'VisualParent'); return self end
+function cls:set_z_index(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1151, v), 'ZIndex'); return self end
+function cls:get_z_index() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1151, 0)) end
 M.Visual = cls
 end
 do
@@ -3688,32 +4094,32 @@ cls.__index = cls
 cls.TYPE_ID = 202
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(202)
+  local h = (lib or get_lib()).ferro_create(202)
   assert(h ~= 0, 'ferro_create(Layoutable) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_desired_size(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 239, s, #s), 'DesiredSize'); return self end
-function cls:set_height(v) check_status(get_lib().ferro_set_f64(self.handle, 374, v), 'Height'); return self end
-function cls:get_height() return get_lib().ferro_get_f64_or(self.handle, 374, 0.0) end
-function cls:set_horizontal_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 378, v), 'HorizontalAlignment'); return self end
-function cls:get_horizontal_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 378, 0)) end
-function cls:set_margin(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 584, s, #s), 'Margin'); return self end
-function cls:set_max_height(v) check_status(get_lib().ferro_set_f64(self.handle, 593, v), 'MaxHeight'); return self end
-function cls:get_max_height() return get_lib().ferro_get_f64_or(self.handle, 593, 0.0) end
-function cls:set_max_width(v) check_status(get_lib().ferro_set_f64(self.handle, 601, v), 'MaxWidth'); return self end
-function cls:get_max_width() return get_lib().ferro_get_f64_or(self.handle, 601, 0.0) end
-function cls:set_min_height(v) check_status(get_lib().ferro_set_f64(self.handle, 613, v), 'MinHeight'); return self end
-function cls:get_min_height() return get_lib().ferro_get_f64_or(self.handle, 613, 0.0) end
-function cls:set_min_width(v) check_status(get_lib().ferro_set_f64(self.handle, 615, v), 'MinWidth'); return self end
-function cls:get_min_width() return get_lib().ferro_get_f64_or(self.handle, 615, 0.0) end
-function cls:set_use_layout_rounding(v) check_status(get_lib().ferro_set_bool(self.handle, 1093, v == true), 'UseLayoutRounding'); return self end
-function cls:get_use_layout_rounding() return get_lib().ferro_get_bool_or(self.handle, 1093, false) end
-function cls:set_use_win_ui_measure_rounding(v) check_status(get_lib().ferro_set_bool(self.handle, 1097, v == true), 'UseWinUiMeasureRounding'); return self end
-function cls:get_use_win_ui_measure_rounding() return get_lib().ferro_get_bool_or(self.handle, 1097, false) end
-function cls:set_vertical_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 1104, v), 'VerticalAlignment'); return self end
-function cls:get_vertical_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1104, 0)) end
-function cls:set_width(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1128, s, #s), 'Width'); return self end
+function cls:set_desired_size(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 239, s, #s), 'DesiredSize'); return self end
+function cls:set_height(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 374, v), 'Height'); return self end
+function cls:get_height() return (lib or get_lib()).ferro_get_f64_or(self.handle, 374, 0.0) end
+function cls:set_horizontal_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 378, v), 'HorizontalAlignment'); return self end
+function cls:get_horizontal_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 378, 0)) end
+function cls:set_margin(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 584, s, #s), 'Margin'); return self end
+function cls:set_max_height(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 593, v), 'MaxHeight'); return self end
+function cls:get_max_height() return (lib or get_lib()).ferro_get_f64_or(self.handle, 593, 0.0) end
+function cls:set_max_width(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 601, v), 'MaxWidth'); return self end
+function cls:get_max_width() return (lib or get_lib()).ferro_get_f64_or(self.handle, 601, 0.0) end
+function cls:set_min_height(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 613, v), 'MinHeight'); return self end
+function cls:get_min_height() return (lib or get_lib()).ferro_get_f64_or(self.handle, 613, 0.0) end
+function cls:set_min_width(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 615, v), 'MinWidth'); return self end
+function cls:get_min_width() return (lib or get_lib()).ferro_get_f64_or(self.handle, 615, 0.0) end
+function cls:set_use_layout_rounding(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1093, v == true), 'UseLayoutRounding'); return self end
+function cls:get_use_layout_rounding() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1093, false) end
+function cls:set_use_win_ui_measure_rounding(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1097, v == true), 'UseWinUiMeasureRounding'); return self end
+function cls:get_use_win_ui_measure_rounding() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1097, false) end
+function cls:set_vertical_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1104, v), 'VerticalAlignment'); return self end
+function cls:get_vertical_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1104, 0)) end
+function cls:set_width(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1128, s, #s), 'Width'); return self end
 M.Layoutable = cls
 end
 do
@@ -3722,7 +4128,7 @@ cls.__index = cls
 cls.TYPE_ID = 180
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(180)
+  local h = (lib or get_lib()).ferro_create(180)
   assert(h ~= 0, 'ferro_create(Interactive) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -3735,31 +4141,31 @@ cls.__index = cls
 cls.TYPE_ID = 176
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(176)
+  local h = (lib or get_lib()).ferro_create(176)
   assert(h ~= 0, 'ferro_create(InputElement) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_allow_focus_on_interaction(v) check_status(get_lib().ferro_set_bool(self.handle, 24, v == true), 'AllowFocusOnInteraction'); return self end
-function cls:get_allow_focus_on_interaction() return get_lib().ferro_get_bool_or(self.handle, 24, false) end
-function cls:set_focusable(v) check_status(get_lib().ferro_set_bool(self.handle, 321, v == true), 'Focusable'); return self end
-function cls:get_focusable() return get_lib().ferro_get_bool_or(self.handle, 321, false) end
-function cls:set_is_effectively_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 444, v == true), 'IsEffectivelyEnabled'); return self end
-function cls:get_is_effectively_enabled() return get_lib().ferro_get_bool_or(self.handle, 444, false) end
-function cls:set_is_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 445, v == true), 'IsEnabled'); return self end
-function cls:get_is_enabled() return get_lib().ferro_get_bool_or(self.handle, 445, false) end
-function cls:set_is_focused(v) check_status(get_lib().ferro_set_bool(self.handle, 450, v == true), 'IsFocused'); return self end
-function cls:get_is_focused() return get_lib().ferro_get_bool_or(self.handle, 450, false) end
-function cls:set_is_hit_test_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 455, v == true), 'IsHitTestVisible'); return self end
-function cls:get_is_hit_test_visible() return get_lib().ferro_get_bool_or(self.handle, 455, false) end
-function cls:set_is_keyboard_focus_within(v) check_status(get_lib().ferro_set_bool(self.handle, 464, v == true), 'IsKeyboardFocusWithin'); return self end
-function cls:get_is_keyboard_focus_within() return get_lib().ferro_get_bool_or(self.handle, 464, false) end
-function cls:set_is_pointer_over(v) check_status(get_lib().ferro_set_bool(self.handle, 480, v == true), 'IsPointerOver'); return self end
-function cls:get_is_pointer_over() return get_lib().ferro_get_bool_or(self.handle, 480, false) end
-function cls:set_is_tab_stop(v) check_status(get_lib().ferro_set_bool(self.handle, 498, v == true), 'IsTabStop'); return self end
-function cls:get_is_tab_stop() return get_lib().ferro_get_bool_or(self.handle, 498, false) end
-function cls:set_tab_index(v) check_status(get_lib().ferro_set_i64(self.handle, 921, v), 'TabIndex'); return self end
-function cls:get_tab_index() return tonumber(get_lib().ferro_get_i64_or(self.handle, 921, 0)) end
+function cls:set_allow_focus_on_interaction(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 24, v == true), 'AllowFocusOnInteraction'); return self end
+function cls:get_allow_focus_on_interaction() return (lib or get_lib()).ferro_get_bool_or(self.handle, 24, false) end
+function cls:set_focusable(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 321, v == true), 'Focusable'); return self end
+function cls:get_focusable() return (lib or get_lib()).ferro_get_bool_or(self.handle, 321, false) end
+function cls:set_is_effectively_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 444, v == true), 'IsEffectivelyEnabled'); return self end
+function cls:get_is_effectively_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 444, false) end
+function cls:set_is_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 445, v == true), 'IsEnabled'); return self end
+function cls:get_is_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 445, false) end
+function cls:set_is_focused(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 450, v == true), 'IsFocused'); return self end
+function cls:get_is_focused() return (lib or get_lib()).ferro_get_bool_or(self.handle, 450, false) end
+function cls:set_is_hit_test_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 455, v == true), 'IsHitTestVisible'); return self end
+function cls:get_is_hit_test_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 455, false) end
+function cls:set_is_keyboard_focus_within(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 464, v == true), 'IsKeyboardFocusWithin'); return self end
+function cls:get_is_keyboard_focus_within() return (lib or get_lib()).ferro_get_bool_or(self.handle, 464, false) end
+function cls:set_is_pointer_over(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 480, v == true), 'IsPointerOver'); return self end
+function cls:get_is_pointer_over() return (lib or get_lib()).ferro_get_bool_or(self.handle, 480, false) end
+function cls:set_is_tab_stop(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 498, v == true), 'IsTabStop'); return self end
+function cls:get_is_tab_stop() return (lib or get_lib()).ferro_get_bool_or(self.handle, 498, false) end
+function cls:set_tab_index(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 921, v), 'TabIndex'); return self end
+function cls:get_tab_index() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 921, 0)) end
 M.InputElement = cls
 end
 do
@@ -3768,14 +4174,14 @@ cls.__index = cls
 cls.TYPE_ID = 81
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(81)
+  local h = (lib or get_lib()).ferro_create(81)
   assert(h ~= 0, 'ferro_create(Control) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_context_flyout(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 199, h), 'ContextFlyout'); return self end
-function cls:set_context_menu(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 200, h), 'ContextMenu'); return self end
-function cls:set_tag(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 936, s, #s), 'Tag'); return self end
+function cls:set_context_flyout(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 199, h), 'ContextFlyout'); return self end
+function cls:set_context_menu(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 200, h), 'ContextMenu'); return self end
+function cls:set_tag(v) set_content_prop(self.handle, 936, v, 'Tag'); return self end
 M.Control = cls
 end
 do
@@ -3784,49 +4190,49 @@ cls.__index = cls
 cls.TYPE_ID = 463
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(463)
+  local h = (lib or get_lib()).ferro_create(463)
   assert(h ~= 0, 'ferro_create(TextBlock) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_background(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 73, s, #s), 'Background'); return self end
-function cls:set_font_family(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 322, s, #s), 'FontFamily'); return self end
-function cls:set_font_features(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 323, s, #s), 'FontFeatures'); return self end
-function cls:set_font_size(v) check_status(get_lib().ferro_set_f64(self.handle, 324, v), 'FontSize'); return self end
-function cls:get_font_size() return get_lib().ferro_get_f64_or(self.handle, 324, 0.0) end
-function cls:set_font_stretch(v) check_status(get_lib().ferro_set_i64(self.handle, 325, v), 'FontStretch'); return self end
-function cls:get_font_stretch() return tonumber(get_lib().ferro_get_i64_or(self.handle, 325, 0)) end
-function cls:set_font_style(v) check_status(get_lib().ferro_set_i64(self.handle, 326, v), 'FontStyle'); return self end
-function cls:get_font_style() return tonumber(get_lib().ferro_get_i64_or(self.handle, 326, 0)) end
-function cls:set_font_variations(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1179, s, #s), 'FontVariations'); return self end
-function cls:set_font_weight(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 327, s, #s), 'FontWeight'); return self end
-function cls:set_foreground(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 333, s, #s), 'Foreground'); return self end
-function cls:set_inlines(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 415, s, #s), 'Inlines'); return self end
-function cls:set_is_text_scale_factor_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 1162, v == true), 'IsTextScaleFactorEnabled'); return self end
-function cls:get_is_text_scale_factor_enabled() return get_lib().ferro_get_bool_or(self.handle, 1162, false) end
-function cls:set_is_text_trimmed(v) check_status(get_lib().ferro_set_bool(self.handle, 503, v == true), 'IsTextTrimmed'); return self end
-function cls:get_is_text_trimmed() return get_lib().ferro_get_bool_or(self.handle, 503, false) end
-function cls:set_letter_spacing(v) check_status(get_lib().ferro_set_f64(self.handle, 568, v), 'LetterSpacing'); return self end
-function cls:get_letter_spacing() return get_lib().ferro_get_f64_or(self.handle, 568, 0.0) end
-function cls:set_padding(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 678, s, #s), 'Padding'); return self end
-function cls:set_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
-function cls:set_text_block_baseline_offset(v) check_status(get_lib().ferro_set_f64(self.handle, 946, v), 'TextBlock.BaselineOffset'); return self end
-function cls:get_text_block_baseline_offset() return get_lib().ferro_get_f64_or(self.handle, 946, 0.0) end
-function cls:set_text_block_layout_rounding_placement(v) check_status(get_lib().ferro_set_i64(self.handle, 947, v), 'TextBlock.LayoutRoundingPlacement'); return self end
-function cls:get_text_block_layout_rounding_placement() return tonumber(get_lib().ferro_get_i64_or(self.handle, 947, 0)) end
-function cls:set_text_block_line_height(v) check_status(get_lib().ferro_set_f64(self.handle, 948, v), 'TextBlock.LineHeight'); return self end
-function cls:get_text_block_line_height() return get_lib().ferro_get_f64_or(self.handle, 948, 0.0) end
-function cls:set_text_block_line_spacing(v) check_status(get_lib().ferro_set_f64(self.handle, 949, v), 'TextBlock.LineSpacing'); return self end
-function cls:get_text_block_line_spacing() return get_lib().ferro_get_f64_or(self.handle, 949, 0.0) end
-function cls:set_text_block_max_lines(v) check_status(get_lib().ferro_set_i64(self.handle, 950, v), 'TextBlock.MaxLines'); return self end
-function cls:get_text_block_max_lines() return tonumber(get_lib().ferro_get_i64_or(self.handle, 950, 0)) end
-function cls:set_text_block_text_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 951, v), 'TextBlock.TextAlignment'); return self end
-function cls:get_text_block_text_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 951, 0)) end
-function cls:set_text_block_text_line_bounds(v) check_status(get_lib().ferro_set_i64(self.handle, 952, v), 'TextBlock.TextLineBounds'); return self end
-function cls:get_text_block_text_line_bounds() return tonumber(get_lib().ferro_get_i64_or(self.handle, 952, 0)) end
-function cls:set_text_block_text_wrapping(v) check_status(get_lib().ferro_set_i64(self.handle, 954, v), 'TextBlock.TextWrapping'); return self end
-function cls:get_text_block_text_wrapping() return tonumber(get_lib().ferro_get_i64_or(self.handle, 954, 0)) end
-function cls:set_text_decorations(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 959, s, #s), 'TextDecorations'); return self end
+function cls:set_background(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 73, s, #s), 'Background'); return self end
+function cls:set_font_family(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 322, s, #s), 'FontFamily'); return self end
+function cls:set_font_features(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 323, s, #s), 'FontFeatures'); return self end
+function cls:set_font_size(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 324, v), 'FontSize'); return self end
+function cls:get_font_size() return (lib or get_lib()).ferro_get_f64_or(self.handle, 324, 0.0) end
+function cls:set_font_stretch(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 325, v), 'FontStretch'); return self end
+function cls:get_font_stretch() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 325, 0)) end
+function cls:set_font_style(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 326, v), 'FontStyle'); return self end
+function cls:get_font_style() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 326, 0)) end
+function cls:set_font_variations(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1179, s, #s), 'FontVariations'); return self end
+function cls:set_font_weight(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 327, s, #s), 'FontWeight'); return self end
+function cls:set_foreground(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 333, s, #s), 'Foreground'); return self end
+function cls:set_inlines(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 415, s, #s), 'Inlines'); return self end
+function cls:set_is_text_scale_factor_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1162, v == true), 'IsTextScaleFactorEnabled'); return self end
+function cls:get_is_text_scale_factor_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1162, false) end
+function cls:set_is_text_trimmed(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 503, v == true), 'IsTextTrimmed'); return self end
+function cls:get_is_text_trimmed() return (lib or get_lib()).ferro_get_bool_or(self.handle, 503, false) end
+function cls:set_letter_spacing(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 568, v), 'LetterSpacing'); return self end
+function cls:get_letter_spacing() return (lib or get_lib()).ferro_get_f64_or(self.handle, 568, 0.0) end
+function cls:set_padding(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 678, s, #s), 'Padding'); return self end
+function cls:set_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
+function cls:set_text_block_baseline_offset(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 946, v), 'TextBlock.BaselineOffset'); return self end
+function cls:get_text_block_baseline_offset() return (lib or get_lib()).ferro_get_f64_or(self.handle, 946, 0.0) end
+function cls:set_text_block_layout_rounding_placement(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 947, v), 'TextBlock.LayoutRoundingPlacement'); return self end
+function cls:get_text_block_layout_rounding_placement() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 947, 0)) end
+function cls:set_text_block_line_height(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 948, v), 'TextBlock.LineHeight'); return self end
+function cls:get_text_block_line_height() return (lib or get_lib()).ferro_get_f64_or(self.handle, 948, 0.0) end
+function cls:set_text_block_line_spacing(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 949, v), 'TextBlock.LineSpacing'); return self end
+function cls:get_text_block_line_spacing() return (lib or get_lib()).ferro_get_f64_or(self.handle, 949, 0.0) end
+function cls:set_text_block_max_lines(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 950, v), 'TextBlock.MaxLines'); return self end
+function cls:get_text_block_max_lines() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 950, 0)) end
+function cls:set_text_block_text_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 951, v), 'TextBlock.TextAlignment'); return self end
+function cls:get_text_block_text_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 951, 0)) end
+function cls:set_text_block_text_line_bounds(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 952, v), 'TextBlock.TextLineBounds'); return self end
+function cls:get_text_block_text_line_bounds() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 952, 0)) end
+function cls:set_text_block_text_wrapping(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 954, v), 'TextBlock.TextWrapping'); return self end
+function cls:get_text_block_text_wrapping() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 954, 0)) end
+function cls:set_text_decorations(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 959, s, #s), 'TextDecorations'); return self end
 M.TextBlock = cls
 end
 do
@@ -3835,13 +4241,13 @@ cls.__index = cls
 cls.TYPE_ID = 1
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(1)
+  local h = (lib or get_lib()).ferro_create(1)
   assert(h ~= 0, 'ferro_create(AccessText) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_access_text_show_access_key(v) check_status(get_lib().ferro_set_bool(self.handle, 6, v == true), 'AccessText.ShowAccessKey'); return self end
-function cls:get_access_text_show_access_key() return get_lib().ferro_get_bool_or(self.handle, 6, false) end
+function cls:set_access_text_show_access_key(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 6, v == true), 'AccessText.ShowAccessKey'); return self end
+function cls:get_access_text_show_access_key() return (lib or get_lib()).ferro_get_bool_or(self.handle, 6, false) end
 M.AccessText = cls
 end
 do
@@ -3850,11 +4256,11 @@ cls.__index = cls
 cls.TYPE_ID = 32
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_opacity(v) check_status(get_lib().ferro_set_f64(self.handle, 668, v), 'Opacity'); return self end
-function cls:get_opacity() return get_lib().ferro_get_f64_or(self.handle, 668, 0.0) end
-function cls:set_relative_transform(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 776, s, #s), 'RelativeTransform'); return self end
-function cls:set_transform(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1036, s, #s), 'Transform'); return self end
-function cls:set_transform_origin(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1037, s, #s), 'TransformOrigin'); return self end
+function cls:set_opacity(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 668, v), 'Opacity'); return self end
+function cls:get_opacity() return (lib or get_lib()).ferro_get_f64_or(self.handle, 668, 0.0) end
+function cls:set_relative_transform(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 776, s, #s), 'RelativeTransform'); return self end
+function cls:set_transform(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1036, s, #s), 'Transform'); return self end
+function cls:set_transform_origin(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1037, s, #s), 'TransformOrigin'); return self end
 M.Brush = cls
 end
 do
@@ -3863,7 +4269,7 @@ cls.__index = cls
 cls.TYPE_ID = 541
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_fallback_color(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 299, s, #s), 'FallbackColor'); return self end
+function cls:set_fallback_color(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 299, s, #s), 'FallbackColor'); return self end
 M.XamlCompositionBrushBase = cls
 end
 do
@@ -3872,21 +4278,21 @@ cls.__index = cls
 cls.TYPE_ID = 2
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(2)
+  local h = (lib or get_lib()).ferro_create(2)
   assert(h ~= 0, 'ferro_create(AcrylicBrush) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_always_use_fallback(v) check_status(get_lib().ferro_set_bool(self.handle, 30, v == true), 'AlwaysUseFallback'); return self end
-function cls:get_always_use_fallback() return get_lib().ferro_get_bool_or(self.handle, 30, false) end
-function cls:set_background_source(v) check_status(get_lib().ferro_set_i64(self.handle, 75, v), 'BackgroundSource'); return self end
-function cls:get_background_source() return tonumber(get_lib().ferro_get_i64_or(self.handle, 75, 0)) end
-function cls:set_tint_color(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1004, s, #s), 'TintColor'); return self end
-function cls:set_tint_luminosity_opacity(v) check_status(get_lib().ferro_set_f64(self.handle, 1005, v), 'TintLuminosityOpacity'); return self end
-function cls:get_tint_luminosity_opacity() return get_lib().ferro_get_f64_or(self.handle, 1005, 0.0) end
-function cls:set_tint_opacity(v) check_status(get_lib().ferro_set_f64(self.handle, 1006, v), 'TintOpacity'); return self end
-function cls:get_tint_opacity() return get_lib().ferro_get_f64_or(self.handle, 1006, 0.0) end
-function cls:set_tint_transition_duration(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1007, s, #s), 'TintTransitionDuration'); return self end
+function cls:set_always_use_fallback(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 30, v == true), 'AlwaysUseFallback'); return self end
+function cls:get_always_use_fallback() return (lib or get_lib()).ferro_get_bool_or(self.handle, 30, false) end
+function cls:set_background_source(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 75, v), 'BackgroundSource'); return self end
+function cls:get_background_source() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 75, 0)) end
+function cls:set_tint_color(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1004, s, #s), 'TintColor'); return self end
+function cls:set_tint_luminosity_opacity(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 1005, v), 'TintLuminosityOpacity'); return self end
+function cls:get_tint_luminosity_opacity() return (lib or get_lib()).ferro_get_f64_or(self.handle, 1005, 0.0) end
+function cls:set_tint_opacity(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 1006, v), 'TintOpacity'); return self end
+function cls:get_tint_opacity() return (lib or get_lib()).ferro_get_f64_or(self.handle, 1006, 0.0) end
+function cls:set_tint_transition_duration(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1007, s, #s), 'TintTransitionDuration'); return self end
 M.AcrylicBrush = cls
 end
 do
@@ -3903,15 +4309,15 @@ cls.__index = cls
 cls.TYPE_ID = 3
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(3)
+  local h = (lib or get_lib()).ferro_create(3)
   assert(h ~= 0, 'ferro_create(AdaptiveTrigger) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_min_window_height(v) check_status(get_lib().ferro_set_f64(self.handle, 616, v), 'MinWindowHeight'); return self end
-function cls:get_min_window_height() return get_lib().ferro_get_f64_or(self.handle, 616, 0.0) end
-function cls:set_min_window_width(v) check_status(get_lib().ferro_set_f64(self.handle, 617, v), 'MinWindowWidth'); return self end
-function cls:get_min_window_width() return get_lib().ferro_get_f64_or(self.handle, 617, 0.0) end
+function cls:set_min_window_height(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 616, v), 'MinWindowHeight'); return self end
+function cls:get_min_window_height() return (lib or get_lib()).ferro_get_f64_or(self.handle, 616, 0.0) end
+function cls:set_min_window_width(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 617, v), 'MinWindowWidth'); return self end
+function cls:get_min_window_width() return (lib or get_lib()).ferro_get_f64_or(self.handle, 617, 0.0) end
 M.AdaptiveTrigger = cls
 end
 do
@@ -3920,12 +4326,12 @@ cls.__index = cls
 cls.TYPE_ID = 276
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(276)
+  local h = (lib or get_lib()).ferro_create(276)
   assert(h ~= 0, 'ferro_create(Panel) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_background(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 73, s, #s), 'Background'); return self end
+function cls:set_background(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 73, s, #s), 'Background'); return self end
 M.Panel = cls
 end
 do
@@ -3934,19 +4340,19 @@ cls.__index = cls
 cls.TYPE_ID = 45
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(45)
+  local h = (lib or get_lib()).ferro_create(45)
   assert(h ~= 0, 'ferro_create(Canvas) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_canvas_bottom(v) check_status(get_lib().ferro_set_f64(self.handle, 133, v), 'Canvas.Bottom'); return self end
-function cls:get_canvas_bottom() return get_lib().ferro_get_f64_or(self.handle, 133, 0.0) end
-function cls:set_canvas_left(v) check_status(get_lib().ferro_set_f64(self.handle, 134, v), 'Canvas.Left'); return self end
-function cls:get_canvas_left() return get_lib().ferro_get_f64_or(self.handle, 134, 0.0) end
-function cls:set_canvas_right(v) check_status(get_lib().ferro_set_f64(self.handle, 135, v), 'Canvas.Right'); return self end
-function cls:get_canvas_right() return get_lib().ferro_get_f64_or(self.handle, 135, 0.0) end
-function cls:set_canvas_top(v) check_status(get_lib().ferro_set_f64(self.handle, 136, v), 'Canvas.Top'); return self end
-function cls:get_canvas_top() return get_lib().ferro_get_f64_or(self.handle, 136, 0.0) end
+function cls:set_canvas_bottom(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 133, v), 'Canvas.Bottom'); return self end
+function cls:get_canvas_bottom() return (lib or get_lib()).ferro_get_f64_or(self.handle, 133, 0.0) end
+function cls:set_canvas_left(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 134, v), 'Canvas.Left'); return self end
+function cls:get_canvas_left() return (lib or get_lib()).ferro_get_f64_or(self.handle, 134, 0.0) end
+function cls:set_canvas_right(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 135, v), 'Canvas.Right'); return self end
+function cls:get_canvas_right() return (lib or get_lib()).ferro_get_f64_or(self.handle, 135, 0.0) end
+function cls:set_canvas_top(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 136, v), 'Canvas.Top'); return self end
+function cls:get_canvas_top() return (lib or get_lib()).ferro_get_f64_or(self.handle, 136, 0.0) end
 M.Canvas = cls
 end
 do
@@ -3955,10 +4361,10 @@ cls.__index = cls
 cls.TYPE_ID = 4
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_adorner_layer_adorned_element(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 15, h), 'AdornerLayer.AdornedElement'); return self end
-function cls:set_adorner_layer_adorner(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 16, h), 'AdornerLayer.Adorner'); return self end
-function cls:set_adorner_layer_is_clip_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 17, v == true), 'AdornerLayer.IsClipEnabled'); return self end
-function cls:get_adorner_layer_is_clip_enabled() return get_lib().ferro_get_bool_or(self.handle, 17, false) end
+function cls:set_adorner_layer_adorned_element(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 15, h), 'AdornerLayer.AdornedElement'); return self end
+function cls:set_adorner_layer_adorner(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 16, h), 'AdornerLayer.Adorner'); return self end
+function cls:set_adorner_layer_is_clip_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 17, v == true), 'AdornerLayer.IsClipEnabled'); return self end
+function cls:get_adorner_layer_is_clip_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 17, false) end
 M.AdornerLayer = cls
 end
 do
@@ -3967,35 +4373,35 @@ cls.__index = cls
 cls.TYPE_ID = 452
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(452)
+  local h = (lib or get_lib()).ferro_create(452)
   assert(h ~= 0, 'ferro_create(TemplatedControl) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_background(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 73, s, #s), 'Background'); return self end
-function cls:set_background_sizing(v) check_status(get_lib().ferro_set_i64(self.handle, 74, v), 'BackgroundSizing'); return self end
-function cls:get_background_sizing() return tonumber(get_lib().ferro_get_i64_or(self.handle, 74, 0)) end
-function cls:set_border_brush(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 90, s, #s), 'BorderBrush'); return self end
-function cls:set_border_thickness(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 91, s, #s), 'BorderThickness'); return self end
-function cls:set_corner_radius(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 201, s, #s), 'CornerRadius'); return self end
-function cls:set_font_family(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 322, s, #s), 'FontFamily'); return self end
-function cls:set_font_features(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 323, s, #s), 'FontFeatures'); return self end
-function cls:set_font_size(v) check_status(get_lib().ferro_set_f64(self.handle, 324, v), 'FontSize'); return self end
-function cls:get_font_size() return get_lib().ferro_get_f64_or(self.handle, 324, 0.0) end
-function cls:set_font_stretch(v) check_status(get_lib().ferro_set_i64(self.handle, 325, v), 'FontStretch'); return self end
-function cls:get_font_stretch() return tonumber(get_lib().ferro_get_i64_or(self.handle, 325, 0)) end
-function cls:set_font_style(v) check_status(get_lib().ferro_set_i64(self.handle, 326, v), 'FontStyle'); return self end
-function cls:get_font_style() return tonumber(get_lib().ferro_get_i64_or(self.handle, 326, 0)) end
-function cls:set_font_variations(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1179, s, #s), 'FontVariations'); return self end
-function cls:set_font_weight(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 327, s, #s), 'FontWeight'); return self end
-function cls:set_foreground(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 333, s, #s), 'Foreground'); return self end
-function cls:set_is_text_scale_factor_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 1162, v == true), 'IsTextScaleFactorEnabled'); return self end
-function cls:get_is_text_scale_factor_enabled() return get_lib().ferro_get_bool_or(self.handle, 1162, false) end
-function cls:set_letter_spacing(v) check_status(get_lib().ferro_set_f64(self.handle, 568, v), 'LetterSpacing'); return self end
-function cls:get_letter_spacing() return get_lib().ferro_get_f64_or(self.handle, 568, 0.0) end
-function cls:set_padding(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 678, s, #s), 'Padding'); return self end
-function cls:set_templated_control_is_template_focus_target(v) check_status(get_lib().ferro_set_bool(self.handle, 942, v == true), 'TemplatedControl.IsTemplateFocusTarget'); return self end
-function cls:get_templated_control_is_template_focus_target() return get_lib().ferro_get_bool_or(self.handle, 942, false) end
+function cls:set_background(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 73, s, #s), 'Background'); return self end
+function cls:set_background_sizing(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 74, v), 'BackgroundSizing'); return self end
+function cls:get_background_sizing() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 74, 0)) end
+function cls:set_border_brush(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 90, s, #s), 'BorderBrush'); return self end
+function cls:set_border_thickness(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 91, s, #s), 'BorderThickness'); return self end
+function cls:set_corner_radius(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 201, s, #s), 'CornerRadius'); return self end
+function cls:set_font_family(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 322, s, #s), 'FontFamily'); return self end
+function cls:set_font_features(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 323, s, #s), 'FontFeatures'); return self end
+function cls:set_font_size(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 324, v), 'FontSize'); return self end
+function cls:get_font_size() return (lib or get_lib()).ferro_get_f64_or(self.handle, 324, 0.0) end
+function cls:set_font_stretch(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 325, v), 'FontStretch'); return self end
+function cls:get_font_stretch() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 325, 0)) end
+function cls:set_font_style(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 326, v), 'FontStyle'); return self end
+function cls:get_font_style() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 326, 0)) end
+function cls:set_font_variations(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1179, s, #s), 'FontVariations'); return self end
+function cls:set_font_weight(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 327, s, #s), 'FontWeight'); return self end
+function cls:set_foreground(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 333, s, #s), 'Foreground'); return self end
+function cls:set_is_text_scale_factor_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1162, v == true), 'IsTextScaleFactorEnabled'); return self end
+function cls:get_is_text_scale_factor_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1162, false) end
+function cls:set_letter_spacing(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 568, v), 'LetterSpacing'); return self end
+function cls:get_letter_spacing() return (lib or get_lib()).ferro_get_f64_or(self.handle, 568, 0.0) end
+function cls:set_padding(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 678, s, #s), 'Padding'); return self end
+function cls:set_templated_control_is_template_focus_target(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 942, v == true), 'TemplatedControl.IsTemplateFocusTarget'); return self end
+function cls:get_templated_control_is_template_focus_target() return (lib or get_lib()).ferro_get_bool_or(self.handle, 942, false) end
 M.TemplatedControl = cls
 end
 do
@@ -4004,16 +4410,16 @@ cls.__index = cls
 cls.TYPE_ID = 187
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(187)
+  local h = (lib or get_lib()).ferro_create(187)
   assert(h ~= 0, 'ferro_create(ItemsControl) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_display_member_binding(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 250, s, #s), 'DisplayMemberBinding'); return self end
-function cls:set_item_container_theme(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 517, h), 'ItemContainerTheme'); return self end
-function cls:set_item_count(v) check_status(get_lib().ferro_set_i64(self.handle, 518, v), 'ItemCount'); return self end
-function cls:get_item_count() return tonumber(get_lib().ferro_get_i64_or(self.handle, 518, 0)) end
-function cls:set_items_source(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 535, s, #s), 'ItemsSource'); return self end
+function cls:set_display_member_binding(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 250, s, #s), 'DisplayMemberBinding'); return self end
+function cls:set_item_container_theme(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 517, h), 'ItemContainerTheme'); return self end
+function cls:set_item_count(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 518, v), 'ItemCount'); return self end
+function cls:get_item_count() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 518, 0)) end
+function cls:set_items_source(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 535, s, #s), 'ItemsSource'); return self end
 M.ItemsControl = cls
 end
 do
@@ -4022,27 +4428,27 @@ cls.__index = cls
 cls.TYPE_ID = 383
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(383)
+  local h = (lib or get_lib()).ferro_create(383)
   assert(h ~= 0, 'ferro_create(SelectingItemsControl) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_auto_scroll_to_selected_item(v) check_status(get_lib().ferro_set_bool(self.handle, 43, v == true), 'AutoScrollToSelectedItem'); return self end
-function cls:get_auto_scroll_to_selected_item() return get_lib().ferro_get_bool_or(self.handle, 43, false) end
-function cls:set_is_text_search_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 501, v == true), 'IsTextSearchEnabled'); return self end
-function cls:get_is_text_search_enabled() return get_lib().ferro_get_bool_or(self.handle, 501, false) end
-function cls:set_selected_index(v) check_status(get_lib().ferro_set_i64(self.handle, 834, v), 'SelectedIndex'); return self end
-function cls:get_selected_index() return tonumber(get_lib().ferro_get_i64_or(self.handle, 834, 0)) end
-function cls:set_selected_item(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 835, s, #s), 'SelectedItem'); return self end
-function cls:set_selected_items(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 836, s, #s), 'SelectedItems'); return self end
-function cls:set_selected_value(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 841, s, #s), 'SelectedValue'); return self end
-function cls:set_selected_value_binding(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 842, s, #s), 'SelectedValueBinding'); return self end
-function cls:set_selecting_items_control_is_selected(v) check_status(get_lib().ferro_set_bool(self.handle, 843, v == true), 'SelectingItemsControl.IsSelected'); return self end
-function cls:get_selecting_items_control_is_selected() return get_lib().ferro_get_bool_or(self.handle, 843, false) end
-function cls:set_selection_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 853, v), 'SelectionMode'); return self end
-function cls:get_selection_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 853, 0)) end
-function cls:set_wrap_selection(v) check_status(get_lib().ferro_set_bool(self.handle, 1141, v == true), 'WrapSelection'); return self end
-function cls:get_wrap_selection() return get_lib().ferro_get_bool_or(self.handle, 1141, false) end
+function cls:set_auto_scroll_to_selected_item(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 43, v == true), 'AutoScrollToSelectedItem'); return self end
+function cls:get_auto_scroll_to_selected_item() return (lib or get_lib()).ferro_get_bool_or(self.handle, 43, false) end
+function cls:set_is_text_search_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 501, v == true), 'IsTextSearchEnabled'); return self end
+function cls:get_is_text_search_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 501, false) end
+function cls:set_selected_index(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 834, v), 'SelectedIndex'); return self end
+function cls:get_selected_index() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 834, 0)) end
+function cls:set_selected_item(v) set_content_prop(self.handle, 835, v, 'SelectedItem'); return self end
+function cls:set_selected_items(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 836, s, #s), 'SelectedItems'); return self end
+function cls:set_selected_value(v) set_content_prop(self.handle, 841, v, 'SelectedValue'); return self end
+function cls:set_selected_value_binding(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 842, s, #s), 'SelectedValueBinding'); return self end
+function cls:set_selecting_items_control_is_selected(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 843, v == true), 'SelectingItemsControl.IsSelected'); return self end
+function cls:get_selecting_items_control_is_selected() return (lib or get_lib()).ferro_get_bool_or(self.handle, 843, false) end
+function cls:set_selection_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 853, v), 'SelectionMode'); return self end
+function cls:get_selection_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 853, 0)) end
+function cls:set_wrap_selection(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1141, v == true), 'WrapSelection'); return self end
+function cls:get_wrap_selection() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1141, false) end
 M.SelectingItemsControl = cls
 end
 do
@@ -4067,14 +4473,14 @@ cls.__index = cls
 cls.TYPE_ID = 8
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(8)
+  local h = (lib or get_lib()).ferro_create(8)
   assert(h ~= 0, 'ferro_create(Animation) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_easing(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 280, s, #s), 'Easing'); return self end
-function cls:set_speed_ratio(v) check_status(get_lib().ferro_set_f64(self.handle, 891, v), 'SpeedRatio'); return self end
-function cls:get_speed_ratio() return get_lib().ferro_get_f64_or(self.handle, 891, 0.0) end
+function cls:set_easing(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 280, s, #s), 'Easing'); return self end
+function cls:set_speed_ratio(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 891, v), 'SpeedRatio'); return self end
+function cls:get_speed_ratio() return (lib or get_lib()).ferro_get_f64_or(self.handle, 891, 0.0) end
 M.Animation = cls
 end
 do
@@ -4083,7 +4489,7 @@ cls.__index = cls
 cls.TYPE_ID = 9
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_value(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1100, s, #s), 'Value'); return self end
+function cls:set_value(v) set_content_prop(self.handle, 1100, v, 'Value'); return self end
 M.AnimatorKeyFrame = cls
 end
 do
@@ -4092,13 +4498,13 @@ cls.__index = cls
 cls.TYPE_ID = 10
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(10)
+  local h = (lib or get_lib()).ferro_create(10)
   assert(h ~= 0, 'ferro_create(AnnotatedScrollBar) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_small_change(v) check_status(get_lib().ferro_set_f64(self.handle, 878, v), 'SmallChange'); return self end
-function cls:get_small_change() return get_lib().ferro_get_f64_or(self.handle, 878, 0.0) end
+function cls:set_small_change(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 878, v), 'SmallChange'); return self end
+function cls:get_small_change() return (lib or get_lib()).ferro_get_f64_or(self.handle, 878, 0.0) end
 M.AnnotatedScrollBar = cls
 end
 do
@@ -4107,15 +4513,15 @@ cls.__index = cls
 cls.TYPE_ID = 11
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(11)
+  local h = (lib or get_lib()).ferro_create(11)
   assert(h ~= 0, 'ferro_create(Application) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_actual_theme_variant(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 10, s, #s), 'ActualThemeVariant'); return self end
-function cls:set_data_context(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 211, s, #s), 'DataContext'); return self end
-function cls:set_name(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 631, s, #s), 'Name'); return self end
-function cls:set_requested_theme_variant(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 782, s, #s), 'RequestedThemeVariant'); return self end
+function cls:set_actual_theme_variant(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 10, s, #s), 'ActualThemeVariant'); return self end
+function cls:set_data_context(v) set_content_prop(self.handle, 211, v, 'DataContext'); return self end
+function cls:set_name(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 631, s, #s), 'Name'); return self end
+function cls:set_requested_theme_variant(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 782, s, #s), 'RequestedThemeVariant'); return self end
 M.Application = cls
 end
 do
@@ -4124,20 +4530,20 @@ cls.__index = cls
 cls.TYPE_ID = 393
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_fill(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 301, s, #s), 'Fill'); return self end
-function cls:set_stretch(v) check_status(get_lib().ferro_set_i64(self.handle, 902, v), 'Stretch'); return self end
-function cls:get_stretch() return tonumber(get_lib().ferro_get_i64_or(self.handle, 902, 0)) end
-function cls:set_stroke(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 904, s, #s), 'Stroke'); return self end
-function cls:set_stroke_dash_offset(v) check_status(get_lib().ferro_set_f64(self.handle, 906, v), 'StrokeDashOffset'); return self end
-function cls:get_stroke_dash_offset() return get_lib().ferro_get_f64_or(self.handle, 906, 0.0) end
-function cls:set_stroke_join(v) check_status(get_lib().ferro_set_i64(self.handle, 907, v), 'StrokeJoin'); return self end
-function cls:get_stroke_join() return tonumber(get_lib().ferro_get_i64_or(self.handle, 907, 0)) end
-function cls:set_stroke_line_cap(v) check_status(get_lib().ferro_set_i64(self.handle, 908, v), 'StrokeLineCap'); return self end
-function cls:get_stroke_line_cap() return tonumber(get_lib().ferro_get_i64_or(self.handle, 908, 0)) end
-function cls:set_stroke_miter_limit(v) check_status(get_lib().ferro_set_f64(self.handle, 909, v), 'StrokeMiterLimit'); return self end
-function cls:get_stroke_miter_limit() return get_lib().ferro_get_f64_or(self.handle, 909, 0.0) end
-function cls:set_stroke_thickness(v) check_status(get_lib().ferro_set_f64(self.handle, 912, v), 'StrokeThickness'); return self end
-function cls:get_stroke_thickness() return get_lib().ferro_get_f64_or(self.handle, 912, 0.0) end
+function cls:set_fill(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 301, s, #s), 'Fill'); return self end
+function cls:set_stretch(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 902, v), 'Stretch'); return self end
+function cls:get_stretch() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 902, 0)) end
+function cls:set_stroke(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 904, s, #s), 'Stroke'); return self end
+function cls:set_stroke_dash_offset(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 906, v), 'StrokeDashOffset'); return self end
+function cls:get_stroke_dash_offset() return (lib or get_lib()).ferro_get_f64_or(self.handle, 906, 0.0) end
+function cls:set_stroke_join(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 907, v), 'StrokeJoin'); return self end
+function cls:get_stroke_join() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 907, 0)) end
+function cls:set_stroke_line_cap(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 908, v), 'StrokeLineCap'); return self end
+function cls:get_stroke_line_cap() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 908, 0)) end
+function cls:set_stroke_miter_limit(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 909, v), 'StrokeMiterLimit'); return self end
+function cls:get_stroke_miter_limit() return (lib or get_lib()).ferro_get_f64_or(self.handle, 909, 0.0) end
+function cls:set_stroke_thickness(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 912, v), 'StrokeThickness'); return self end
+function cls:get_stroke_thickness() return (lib or get_lib()).ferro_get_f64_or(self.handle, 912, 0.0) end
 M.Shape = cls
 end
 do
@@ -4146,15 +4552,15 @@ cls.__index = cls
 cls.TYPE_ID = 12
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(12)
+  local h = (lib or get_lib()).ferro_create(12)
   assert(h ~= 0, 'ferro_create(Arc) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_start_angle(v) check_status(get_lib().ferro_set_f64(self.handle, 895, v), 'StartAngle'); return self end
-function cls:get_start_angle() return get_lib().ferro_get_f64_or(self.handle, 895, 0.0) end
-function cls:set_sweep_angle(v) check_status(get_lib().ferro_set_f64(self.handle, 916, v), 'SweepAngle'); return self end
-function cls:get_sweep_angle() return get_lib().ferro_get_f64_or(self.handle, 916, 0.0) end
+function cls:set_start_angle(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 895, v), 'StartAngle'); return self end
+function cls:get_start_angle() return (lib or get_lib()).ferro_get_f64_or(self.handle, 895, 0.0) end
+function cls:set_sweep_angle(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 916, v), 'SweepAngle'); return self end
+function cls:get_sweep_angle() return (lib or get_lib()).ferro_get_f64_or(self.handle, 916, 0.0) end
 M.Arc = cls
 end
 do
@@ -4163,8 +4569,8 @@ cls.__index = cls
 cls.TYPE_ID = 283
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_stroked(v) check_status(get_lib().ferro_set_bool(self.handle, 493, v == true), 'IsStroked'); return self end
-function cls:get_is_stroked() return get_lib().ferro_get_bool_or(self.handle, 493, false) end
+function cls:set_is_stroked(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 493, v == true), 'IsStroked'); return self end
+function cls:get_is_stroked() return (lib or get_lib()).ferro_get_bool_or(self.handle, 493, false) end
 M.PathSegment = cls
 end
 do
@@ -4173,19 +4579,19 @@ cls.__index = cls
 cls.TYPE_ID = 13
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(13)
+  local h = (lib or get_lib()).ferro_create(13)
   assert(h ~= 0, 'ferro_create(ArcSegment) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_large_arc(v) check_status(get_lib().ferro_set_bool(self.handle, 466, v == true), 'IsLargeArc'); return self end
-function cls:get_is_large_arc() return get_lib().ferro_get_bool_or(self.handle, 466, false) end
-function cls:set_point(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 721, s, #s), 'Point'); return self end
-function cls:set_rotation_angle(v) check_status(get_lib().ferro_set_f64(self.handle, 797, v), 'RotationAngle'); return self end
-function cls:get_rotation_angle() return get_lib().ferro_get_f64_or(self.handle, 797, 0.0) end
-function cls:set_size(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 876, s, #s), 'Size'); return self end
-function cls:set_sweep_direction(v) check_status(get_lib().ferro_set_i64(self.handle, 917, v), 'SweepDirection'); return self end
-function cls:get_sweep_direction() return tonumber(get_lib().ferro_get_i64_or(self.handle, 917, 0)) end
+function cls:set_is_large_arc(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 466, v == true), 'IsLargeArc'); return self end
+function cls:get_is_large_arc() return (lib or get_lib()).ferro_get_bool_or(self.handle, 466, false) end
+function cls:set_point(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 721, s, #s), 'Point'); return self end
+function cls:set_rotation_angle(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 797, v), 'RotationAngle'); return self end
+function cls:get_rotation_angle() return (lib or get_lib()).ferro_get_f64_or(self.handle, 797, 0.0) end
+function cls:set_size(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 876, s, #s), 'Size'); return self end
+function cls:set_sweep_direction(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 917, v), 'SweepDirection'); return self end
+function cls:get_sweep_direction() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 917, 0)) end
 M.ArcSegment = cls
 end
 do
@@ -4194,40 +4600,40 @@ cls.__index = cls
 cls.TYPE_ID = 14
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(14)
+  local h = (lib or get_lib()).ferro_create(14)
   assert(h ~= 0, 'ferro_create(AutoCompleteBox) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_async_populator(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 40, s, #s), 'AsyncPopulator'); return self end
-function cls:set_caret_index(v) check_status(get_lib().ferro_set_i64(self.handle, 140, v), 'CaretIndex'); return self end
-function cls:get_caret_index() return tonumber(get_lib().ferro_get_i64_or(self.handle, 140, 0)) end
-function cls:set_clear_selection_on_lost_focus(v) check_status(get_lib().ferro_set_bool(self.handle, 152, v == true), 'ClearSelectionOnLostFocus'); return self end
-function cls:get_clear_selection_on_lost_focus() return get_lib().ferro_get_bool_or(self.handle, 152, false) end
-function cls:set_filter_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 304, v), 'FilterMode'); return self end
-function cls:get_filter_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 304, 0)) end
-function cls:set_inner_left_content(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 416, s, #s), 'InnerLeftContent'); return self end
-function cls:set_inner_right_content(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 417, s, #s), 'InnerRightContent'); return self end
-function cls:set_is_drop_down_open(v) check_status(get_lib().ferro_set_bool(self.handle, 440, v == true), 'IsDropDownOpen'); return self end
-function cls:get_is_drop_down_open() return get_lib().ferro_get_bool_or(self.handle, 440, false) end
-function cls:set_is_text_completion_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 499, v == true), 'IsTextCompletionEnabled'); return self end
-function cls:get_is_text_completion_enabled() return get_lib().ferro_get_bool_or(self.handle, 499, false) end
-function cls:set_items_source(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 535, s, #s), 'ItemsSource'); return self end
-function cls:set_max_drop_down_height(v) check_status(get_lib().ferro_set_f64(self.handle, 592, v), 'MaxDropDownHeight'); return self end
-function cls:get_max_drop_down_height() return get_lib().ferro_get_f64_or(self.handle, 592, 0.0) end
-function cls:set_max_length(v) check_status(get_lib().ferro_set_i64(self.handle, 595, v), 'MaxLength'); return self end
-function cls:get_max_length() return tonumber(get_lib().ferro_get_i64_or(self.handle, 595, 0)) end
-function cls:set_minimum_populate_delay(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 621, s, #s), 'MinimumPopulateDelay'); return self end
-function cls:set_minimum_prefix_length(v) check_status(get_lib().ferro_set_i64(self.handle, 622, v), 'MinimumPrefixLength'); return self end
-function cls:get_minimum_prefix_length() return tonumber(get_lib().ferro_get_i64_or(self.handle, 622, 0)) end
-function cls:set_placeholder_foreground(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 706, s, #s), 'PlaceholderForeground'); return self end
-function cls:set_placeholder_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 709, s, #s), 'PlaceholderText'); return self end
-function cls:set_search_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 823, s, #s), 'SearchText'); return self end
-function cls:set_selected_item(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 835, s, #s), 'SelectedItem'); return self end
-function cls:set_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
-function cls:set_use_floating_placeholder(v) check_status(get_lib().ferro_set_bool(self.handle, 1092, v == true), 'UseFloatingPlaceholder'); return self end
-function cls:get_use_floating_placeholder() return get_lib().ferro_get_bool_or(self.handle, 1092, false) end
-function cls:set_value_member_binding(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1101, s, #s), 'ValueMemberBinding'); return self end
+function cls:set_async_populator(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 40, s, #s), 'AsyncPopulator'); return self end
+function cls:set_caret_index(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 140, v), 'CaretIndex'); return self end
+function cls:get_caret_index() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 140, 0)) end
+function cls:set_clear_selection_on_lost_focus(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 152, v == true), 'ClearSelectionOnLostFocus'); return self end
+function cls:get_clear_selection_on_lost_focus() return (lib or get_lib()).ferro_get_bool_or(self.handle, 152, false) end
+function cls:set_filter_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 304, v), 'FilterMode'); return self end
+function cls:get_filter_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 304, 0)) end
+function cls:set_inner_left_content(v) set_content_prop(self.handle, 416, v, 'InnerLeftContent'); return self end
+function cls:set_inner_right_content(v) set_content_prop(self.handle, 417, v, 'InnerRightContent'); return self end
+function cls:set_is_drop_down_open(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 440, v == true), 'IsDropDownOpen'); return self end
+function cls:get_is_drop_down_open() return (lib or get_lib()).ferro_get_bool_or(self.handle, 440, false) end
+function cls:set_is_text_completion_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 499, v == true), 'IsTextCompletionEnabled'); return self end
+function cls:get_is_text_completion_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 499, false) end
+function cls:set_items_source(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 535, s, #s), 'ItemsSource'); return self end
+function cls:set_max_drop_down_height(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 592, v), 'MaxDropDownHeight'); return self end
+function cls:get_max_drop_down_height() return (lib or get_lib()).ferro_get_f64_or(self.handle, 592, 0.0) end
+function cls:set_max_length(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 595, v), 'MaxLength'); return self end
+function cls:get_max_length() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 595, 0)) end
+function cls:set_minimum_populate_delay(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 621, s, #s), 'MinimumPopulateDelay'); return self end
+function cls:set_minimum_prefix_length(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 622, v), 'MinimumPrefixLength'); return self end
+function cls:get_minimum_prefix_length() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 622, 0)) end
+function cls:set_placeholder_foreground(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 706, s, #s), 'PlaceholderForeground'); return self end
+function cls:set_placeholder_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 709, s, #s), 'PlaceholderText'); return self end
+function cls:set_search_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 823, s, #s), 'SearchText'); return self end
+function cls:set_selected_item(v) set_content_prop(self.handle, 835, v, 'SelectedItem'); return self end
+function cls:set_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
+function cls:set_use_floating_placeholder(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1092, v == true), 'UseFloatingPlaceholder'); return self end
+function cls:get_use_floating_placeholder() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1092, false) end
+function cls:set_value_member_binding(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1101, s, #s), 'ValueMemberBinding'); return self end
 M.AutoCompleteBox = cls
 end
 do
@@ -4260,12 +4666,12 @@ cls.__index = cls
 cls.TYPE_ID = 156
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(156)
+  local h = (lib or get_lib()).ferro_create(156)
   assert(h ~= 0, 'ferro_create(HeaderedItemsControl) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_header(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 367, s, #s), 'Header'); return self end
+function cls:set_header(v) set_content_prop(self.handle, 367, v, 'Header'); return self end
 M.HeaderedItemsControl = cls
 end
 do
@@ -4274,22 +4680,22 @@ cls.__index = cls
 cls.TYPE_ID = 16
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(16)
+  local h = (lib or get_lib()).ferro_create(16)
   assert(h ~= 0, 'ferro_create(AutoSuggestBox) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_description(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 233, s, #s), 'Description'); return self end
-function cls:set_is_suggestion_list_open(v) check_status(get_lib().ferro_set_bool(self.handle, 495, v == true), 'IsSuggestionListOpen'); return self end
-function cls:get_is_suggestion_list_open() return get_lib().ferro_get_bool_or(self.handle, 495, false) end
-function cls:set_max_suggestion_list_height(v) check_status(get_lib().ferro_set_f64(self.handle, 599, v), 'MaxSuggestionListHeight'); return self end
-function cls:get_max_suggestion_list_height() return get_lib().ferro_get_f64_or(self.handle, 599, 0.0) end
-function cls:set_placeholder_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 709, s, #s), 'PlaceholderText'); return self end
-function cls:set_query_icon(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 752, h), 'QueryIcon'); return self end
-function cls:set_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
-function cls:set_text_member_path(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 982, s, #s), 'TextMemberPath'); return self end
-function cls:set_update_text_on_select(v) check_status(get_lib().ferro_set_bool(self.handle, 1091, v == true), 'UpdateTextOnSelect'); return self end
-function cls:get_update_text_on_select() return get_lib().ferro_get_bool_or(self.handle, 1091, false) end
+function cls:set_description(v) set_content_prop(self.handle, 233, v, 'Description'); return self end
+function cls:set_is_suggestion_list_open(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 495, v == true), 'IsSuggestionListOpen'); return self end
+function cls:get_is_suggestion_list_open() return (lib or get_lib()).ferro_get_bool_or(self.handle, 495, false) end
+function cls:set_max_suggestion_list_height(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 599, v), 'MaxSuggestionListHeight'); return self end
+function cls:get_max_suggestion_list_height() return (lib or get_lib()).ferro_get_f64_or(self.handle, 599, 0.0) end
+function cls:set_placeholder_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 709, s, #s), 'PlaceholderText'); return self end
+function cls:set_query_icon(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 752, h), 'QueryIcon'); return self end
+function cls:set_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
+function cls:set_text_member_path(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 982, s, #s), 'TextMemberPath'); return self end
+function cls:set_update_text_on_select(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1091, v == true), 'UpdateTextOnSelect'); return self end
+function cls:get_update_text_on_select() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1091, false) end
 M.AutoSuggestBox = cls
 end
 do
@@ -4306,8 +4712,8 @@ cls.__index = cls
 cls.TYPE_ID = 117
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_easing_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 282, v), 'EasingMode'); return self end
-function cls:get_easing_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 282, 0)) end
+function cls:set_easing_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 282, v), 'EasingMode'); return self end
+function cls:get_easing_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 282, 0)) end
 M.EasingFunctionBase = cls
 end
 do
@@ -4316,13 +4722,13 @@ cls.__index = cls
 cls.TYPE_ID = 19
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(19)
+  local h = (lib or get_lib()).ferro_create(19)
   assert(h ~= 0, 'ferro_create(BackEase) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_amplitude(v) check_status(get_lib().ferro_set_f64(self.handle, 31, v), 'Amplitude'); return self end
-function cls:get_amplitude() return get_lib().ferro_get_f64_or(self.handle, 31, 0.0) end
+function cls:set_amplitude(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 31, v), 'Amplitude'); return self end
+function cls:get_amplitude() return (lib or get_lib()).ferro_get_f64_or(self.handle, 31, 0.0) end
 M.BackEase = cls
 end
 do
@@ -4331,14 +4737,14 @@ cls.__index = cls
 cls.TYPE_ID = 20
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(20)
+  local h = (lib or get_lib()).ferro_create(20)
   assert(h ~= 0, 'ferro_create(BezierSegment) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_point1(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 722, s, #s), 'Point1'); return self end
-function cls:set_point2(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 723, s, #s), 'Point2'); return self end
-function cls:set_point3(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 724, s, #s), 'Point3'); return self end
+function cls:set_point1(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 722, s, #s), 'Point1'); return self end
+function cls:set_point2(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 723, s, #s), 'Point2'); return self end
+function cls:set_point3(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 724, s, #s), 'Point3'); return self end
 M.BezierSegment = cls
 end
 do
@@ -4347,12 +4753,12 @@ cls.__index = cls
 cls.TYPE_ID = 21
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(21)
+  local h = (lib or get_lib()).ferro_create(21)
   assert(h ~= 0, 'ferro_create(BindingEvaluator) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_value(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1100, s, #s), 'Value'); return self end
+function cls:set_value(v) set_content_prop(self.handle, 1100, v, 'Value'); return self end
 M.BindingEvaluator = cls
 end
 do
@@ -4369,17 +4775,17 @@ cls.__index = cls
 cls.TYPE_ID = 22
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(22)
+  local h = (lib or get_lib()).ferro_create(22)
   assert(h ~= 0, 'ferro_create(BitmapCache) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_enable_clear_type(v) check_status(get_lib().ferro_set_bool(self.handle, 288, v == true), 'EnableClearType'); return self end
-function cls:get_enable_clear_type() return get_lib().ferro_get_bool_or(self.handle, 288, false) end
-function cls:set_render_at_scale(v) check_status(get_lib().ferro_set_f64(self.handle, 777, v), 'RenderAtScale'); return self end
-function cls:get_render_at_scale() return get_lib().ferro_get_f64_or(self.handle, 777, 0.0) end
-function cls:set_snaps_to_device_pixels(v) check_status(get_lib().ferro_set_bool(self.handle, 882, v == true), 'SnapsToDevicePixels'); return self end
-function cls:get_snaps_to_device_pixels() return get_lib().ferro_get_bool_or(self.handle, 882, false) end
+function cls:set_enable_clear_type(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 288, v == true), 'EnableClearType'); return self end
+function cls:get_enable_clear_type() return (lib or get_lib()).ferro_get_bool_or(self.handle, 288, false) end
+function cls:set_render_at_scale(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 777, v), 'RenderAtScale'); return self end
+function cls:get_render_at_scale() return (lib or get_lib()).ferro_get_f64_or(self.handle, 777, 0.0) end
+function cls:set_snaps_to_device_pixels(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 882, v == true), 'SnapsToDevicePixels'); return self end
+function cls:get_snaps_to_device_pixels() return (lib or get_lib()).ferro_get_bool_or(self.handle, 882, false) end
 M.BitmapCache = cls
 end
 do
@@ -4388,23 +4794,23 @@ cls.__index = cls
 cls.TYPE_ID = 468
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_background(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 73, s, #s), 'Background'); return self end
-function cls:set_text_element_font_family(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 960, s, #s), 'TextElement.FontFamily'); return self end
-function cls:set_text_element_font_features(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 961, s, #s), 'TextElement.FontFeatures'); return self end
-function cls:set_text_element_font_size(v) check_status(get_lib().ferro_set_f64(self.handle, 962, v), 'TextElement.FontSize'); return self end
-function cls:get_text_element_font_size() return get_lib().ferro_get_f64_or(self.handle, 962, 0.0) end
-function cls:set_text_element_font_stretch(v) check_status(get_lib().ferro_set_i64(self.handle, 963, v), 'TextElement.FontStretch'); return self end
-function cls:get_text_element_font_stretch() return tonumber(get_lib().ferro_get_i64_or(self.handle, 963, 0)) end
-function cls:set_text_element_font_style(v) check_status(get_lib().ferro_set_i64(self.handle, 964, v), 'TextElement.FontStyle'); return self end
-function cls:get_text_element_font_style() return tonumber(get_lib().ferro_get_i64_or(self.handle, 964, 0)) end
-function cls:set_text_element_font_variations(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1180, s, #s), 'TextElement.FontVariations'); return self end
-function cls:set_text_element_font_weight(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 965, s, #s), 'TextElement.FontWeight'); return self end
-function cls:set_text_element_foreground(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 966, s, #s), 'TextElement.Foreground'); return self end
-function cls:set_text_element_is_text_scale_factor_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 1163, v == true), 'TextElement.IsTextScaleFactorEnabled'); return self end
-function cls:get_text_element_is_text_scale_factor_enabled() return get_lib().ferro_get_bool_or(self.handle, 1163, false) end
-function cls:set_text_element_language(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 967, s, #s), 'TextElement.Language'); return self end
-function cls:set_text_element_letter_spacing(v) check_status(get_lib().ferro_set_f64(self.handle, 968, v), 'TextElement.LetterSpacing'); return self end
-function cls:get_text_element_letter_spacing() return get_lib().ferro_get_f64_or(self.handle, 968, 0.0) end
+function cls:set_background(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 73, s, #s), 'Background'); return self end
+function cls:set_text_element_font_family(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 960, s, #s), 'TextElement.FontFamily'); return self end
+function cls:set_text_element_font_features(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 961, s, #s), 'TextElement.FontFeatures'); return self end
+function cls:set_text_element_font_size(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 962, v), 'TextElement.FontSize'); return self end
+function cls:get_text_element_font_size() return (lib or get_lib()).ferro_get_f64_or(self.handle, 962, 0.0) end
+function cls:set_text_element_font_stretch(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 963, v), 'TextElement.FontStretch'); return self end
+function cls:get_text_element_font_stretch() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 963, 0)) end
+function cls:set_text_element_font_style(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 964, v), 'TextElement.FontStyle'); return self end
+function cls:get_text_element_font_style() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 964, 0)) end
+function cls:set_text_element_font_variations(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1180, s, #s), 'TextElement.FontVariations'); return self end
+function cls:set_text_element_font_weight(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 965, s, #s), 'TextElement.FontWeight'); return self end
+function cls:set_text_element_foreground(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 966, s, #s), 'TextElement.Foreground'); return self end
+function cls:set_text_element_is_text_scale_factor_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1163, v == true), 'TextElement.IsTextScaleFactorEnabled'); return self end
+function cls:get_text_element_is_text_scale_factor_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1163, false) end
+function cls:set_text_element_language(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 967, s, #s), 'TextElement.Language'); return self end
+function cls:set_text_element_letter_spacing(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 968, v), 'TextElement.LetterSpacing'); return self end
+function cls:get_text_element_letter_spacing() return (lib or get_lib()).ferro_get_f64_or(self.handle, 968, 0.0) end
 M.TextElement = cls
 end
 do
@@ -4413,15 +4819,15 @@ cls.__index = cls
 cls.TYPE_ID = 23
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_flow_direction(v) check_status(get_lib().ferro_set_i64(self.handle, 316, v), 'FlowDirection'); return self end
-function cls:get_flow_direction() return tonumber(get_lib().ferro_get_i64_or(self.handle, 316, 0)) end
-function cls:set_line_height(v) check_status(get_lib().ferro_set_f64(self.handle, 571, v), 'LineHeight'); return self end
-function cls:get_line_height() return get_lib().ferro_get_f64_or(self.handle, 571, 0.0) end
-function cls:set_line_stacking_strategy(v) check_status(get_lib().ferro_set_i64(self.handle, 575, v), 'LineStackingStrategy'); return self end
-function cls:get_line_stacking_strategy() return tonumber(get_lib().ferro_get_i64_or(self.handle, 575, 0)) end
-function cls:set_margin(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 584, s, #s), 'Margin'); return self end
-function cls:set_text_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 945, v), 'TextAlignment'); return self end
-function cls:get_text_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 945, 0)) end
+function cls:set_flow_direction(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 316, v), 'FlowDirection'); return self end
+function cls:get_flow_direction() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 316, 0)) end
+function cls:set_line_height(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 571, v), 'LineHeight'); return self end
+function cls:get_line_height() return (lib or get_lib()).ferro_get_f64_or(self.handle, 571, 0.0) end
+function cls:set_line_stacking_strategy(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 575, v), 'LineStackingStrategy'); return self end
+function cls:get_line_stacking_strategy() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 575, 0)) end
+function cls:set_margin(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 584, s, #s), 'Margin'); return self end
+function cls:set_text_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 945, v), 'TextAlignment'); return self end
+function cls:get_text_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 945, 0)) end
 M.Block = cls
 end
 do
@@ -4438,13 +4844,13 @@ cls.__index = cls
 cls.TYPE_ID = 24
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(24)
+  local h = (lib or get_lib()).ferro_create(24)
   assert(h ~= 0, 'ferro_create(BlurEffect) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_radius(v) check_status(get_lib().ferro_set_f64(self.handle, 753, v), 'Radius'); return self end
-function cls:get_radius() return get_lib().ferro_get_f64_or(self.handle, 753, 0.0) end
+function cls:set_radius(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 753, v), 'Radius'); return self end
+function cls:get_radius() return (lib or get_lib()).ferro_get_f64_or(self.handle, 753, 0.0) end
 M.BlurEffect = cls
 end
 do
@@ -4453,9 +4859,9 @@ cls.__index = cls
 cls.TYPE_ID = 174
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_baseline_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 81, v), 'BaselineAlignment'); return self end
-function cls:get_baseline_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 81, 0)) end
-function cls:set_inline_text_decorations(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 414, s, #s), 'Inline.TextDecorations'); return self end
+function cls:set_baseline_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 81, v), 'BaselineAlignment'); return self end
+function cls:get_baseline_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 81, 0)) end
+function cls:set_inline_text_decorations(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 414, s, #s), 'Inline.TextDecorations'); return self end
 M.Inline = cls
 end
 do
@@ -4464,12 +4870,12 @@ cls.__index = cls
 cls.TYPE_ID = 399
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(399)
+  local h = (lib or get_lib()).ferro_create(399)
   assert(h ~= 0, 'ferro_create(Span) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_inlines(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 415, s, #s), 'Inlines'); return self end
+function cls:set_inlines(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 415, s, #s), 'Inlines'); return self end
 M.Span = cls
 end
 do
@@ -4478,7 +4884,7 @@ cls.__index = cls
 cls.TYPE_ID = 25
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(25)
+  local h = (lib or get_lib()).ferro_create(25)
   assert(h ~= 0, 'ferro_create(Bold) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -4491,13 +4897,13 @@ cls.__index = cls
 cls.TYPE_ID = 94
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(94)
+  local h = (lib or get_lib()).ferro_create(94)
   assert(h ~= 0, 'ferro_create(Decorator) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_child(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 150, h), 'Child'); return self end
-function cls:set_padding(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 678, s, #s), 'Padding'); return self end
+function cls:set_child(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 150, h), 'Child'); return self end
+function cls:set_padding(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 678, s, #s), 'Padding'); return self end
 M.Decorator = cls
 end
 do
@@ -4506,18 +4912,18 @@ cls.__index = cls
 cls.TYPE_ID = 26
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(26)
+  local h = (lib or get_lib()).ferro_create(26)
   assert(h ~= 0, 'ferro_create(Border) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_background(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 73, s, #s), 'Background'); return self end
-function cls:set_background_sizing(v) check_status(get_lib().ferro_set_i64(self.handle, 74, v), 'BackgroundSizing'); return self end
-function cls:get_background_sizing() return tonumber(get_lib().ferro_get_i64_or(self.handle, 74, 0)) end
-function cls:set_border_brush(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 90, s, #s), 'BorderBrush'); return self end
-function cls:set_border_thickness(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 91, s, #s), 'BorderThickness'); return self end
-function cls:set_box_shadow(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 97, s, #s), 'BoxShadow'); return self end
-function cls:set_corner_radius(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 201, s, #s), 'CornerRadius'); return self end
+function cls:set_background(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 73, s, #s), 'Background'); return self end
+function cls:set_background_sizing(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 74, v), 'BackgroundSizing'); return self end
+function cls:get_background_sizing() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 74, 0)) end
+function cls:set_border_brush(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 90, s, #s), 'BorderBrush'); return self end
+function cls:set_border_thickness(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 91, s, #s), 'BorderThickness'); return self end
+function cls:set_box_shadow(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 97, s, #s), 'BoxShadow'); return self end
+function cls:set_corner_radius(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 201, s, #s), 'CornerRadius'); return self end
 M.Border = cls
 end
 do
@@ -4526,15 +4932,15 @@ cls.__index = cls
 cls.TYPE_ID = 27
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(27)
+  local h = (lib or get_lib()).ferro_create(27)
   assert(h ~= 0, 'ferro_create(BounceEase) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_bounces(v) check_status(get_lib().ferro_set_i64(self.handle, 94, v), 'Bounces'); return self end
-function cls:get_bounces() return tonumber(get_lib().ferro_get_i64_or(self.handle, 94, 0)) end
-function cls:set_bounciness(v) check_status(get_lib().ferro_set_f64(self.handle, 95, v), 'Bounciness'); return self end
-function cls:get_bounciness() return get_lib().ferro_get_f64_or(self.handle, 95, 0.0) end
+function cls:set_bounces(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 94, v), 'Bounces'); return self end
+function cls:get_bounces() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 94, 0)) end
+function cls:set_bounciness(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 95, v), 'Bounciness'); return self end
+function cls:get_bounciness() return (lib or get_lib()).ferro_get_f64_or(self.handle, 95, 0.0) end
 M.BounceEase = cls
 end
 do
@@ -4543,12 +4949,12 @@ cls.__index = cls
 cls.TYPE_ID = 28
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(28)
+  local h = (lib or get_lib()).ferro_create(28)
   assert(h ~= 0, 'ferro_create(BreadcrumbBar) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_items_source(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 535, s, #s), 'ItemsSource'); return self end
+function cls:set_items_source(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 535, s, #s), 'ItemsSource'); return self end
 M.BreadcrumbBar = cls
 end
 do
@@ -4557,16 +4963,16 @@ cls.__index = cls
 cls.TYPE_ID = 74
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(74)
+  local h = (lib or get_lib()).ferro_create(74)
   assert(h ~= 0, 'ferro_create(ContentControl) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_content(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 192, s, #s), 'Content'); return self end
-function cls:set_horizontal_content_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 381, v), 'HorizontalContentAlignment'); return self end
-function cls:get_horizontal_content_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 381, 0)) end
-function cls:set_vertical_content_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 1107, v), 'VerticalContentAlignment'); return self end
-function cls:get_vertical_content_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1107, 0)) end
+function cls:set_content(v) set_content_prop(self.handle, 192, v, 'Content'); return self end
+function cls:set_horizontal_content_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 381, v), 'HorizontalContentAlignment'); return self end
+function cls:get_horizontal_content_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 381, 0)) end
+function cls:set_vertical_content_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1107, v), 'VerticalContentAlignment'); return self end
+function cls:get_vertical_content_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1107, 0)) end
 M.ContentControl = cls
 end
 do
@@ -4575,7 +4981,7 @@ cls.__index = cls
 cls.TYPE_ID = 29
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(29)
+  local h = (lib or get_lib()).ferro_create(29)
   assert(h ~= 0, 'ferro_create(BreadcrumbBarItem) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -4596,7 +5002,7 @@ cls.__index = cls
 cls.TYPE_ID = 31
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(31)
+  local h = (lib or get_lib()).ferro_create(31)
   assert(h ~= 0, 'ferro_create(BreadcrumbBarPanel) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -4609,22 +5015,22 @@ cls.__index = cls
 cls.TYPE_ID = 33
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(33)
+  local h = (lib or get_lib()).ferro_create(33)
   assert(h ~= 0, 'ferro_create(Button) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_click_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 153, v), 'ClickMode'); return self end
-function cls:get_click_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 153, 0)) end
-function cls:set_command_parameter(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 175, s, #s), 'CommandParameter'); return self end
-function cls:set_flyout(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 317, h), 'Flyout'); return self end
-function cls:set_hot_key(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 389, s, #s), 'HotKey'); return self end
-function cls:set_is_cancel(v) check_status(get_lib().ferro_set_bool(self.handle, 430, v == true), 'IsCancel'); return self end
-function cls:get_is_cancel() return get_lib().ferro_get_bool_or(self.handle, 430, false) end
-function cls:set_is_default(v) check_status(get_lib().ferro_set_bool(self.handle, 438, v == true), 'IsDefault'); return self end
-function cls:get_is_default() return get_lib().ferro_get_bool_or(self.handle, 438, false) end
-function cls:set_is_pressed(v) check_status(get_lib().ferro_set_bool(self.handle, 481, v == true), 'IsPressed'); return self end
-function cls:get_is_pressed() return get_lib().ferro_get_bool_or(self.handle, 481, false) end
+function cls:set_click_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 153, v), 'ClickMode'); return self end
+function cls:get_click_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 153, 0)) end
+function cls:set_command_parameter(v) set_content_prop(self.handle, 175, v, 'CommandParameter'); return self end
+function cls:set_flyout(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 317, h), 'Flyout'); return self end
+function cls:set_hot_key(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 389, s, #s), 'HotKey'); return self end
+function cls:set_is_cancel(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 430, v == true), 'IsCancel'); return self end
+function cls:get_is_cancel() return (lib or get_lib()).ferro_get_bool_or(self.handle, 430, false) end
+function cls:set_is_default(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 438, v == true), 'IsDefault'); return self end
+function cls:get_is_default() return (lib or get_lib()).ferro_get_bool_or(self.handle, 438, false) end
+function cls:set_is_pressed(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 481, v == true), 'IsPressed'); return self end
+function cls:get_is_pressed() return (lib or get_lib()).ferro_get_bool_or(self.handle, 481, false) end
 M.Button = cls
 end
 do
@@ -4649,7 +5055,7 @@ cls.__index = cls
 cls.TYPE_ID = 400
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_valid_spin_direction(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1098, s, #s), 'ValidSpinDirection'); return self end
+function cls:set_valid_spin_direction(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1098, s, #s), 'ValidSpinDirection'); return self end
 M.Spinner = cls
 end
 do
@@ -4658,17 +5064,17 @@ cls.__index = cls
 cls.TYPE_ID = 35
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(35)
+  local h = (lib or get_lib()).ferro_create(35)
   assert(h ~= 0, 'ferro_create(ButtonSpinner) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_allow_spin(v) check_status(get_lib().ferro_set_bool(self.handle, 25, v == true), 'AllowSpin'); return self end
-function cls:get_allow_spin() return get_lib().ferro_get_bool_or(self.handle, 25, false) end
-function cls:set_button_spinner_location(v) check_status(get_lib().ferro_set_i64(self.handle, 100, v), 'ButtonSpinnerLocation'); return self end
-function cls:get_button_spinner_location() return tonumber(get_lib().ferro_get_i64_or(self.handle, 100, 0)) end
-function cls:set_show_button_spinner(v) check_status(get_lib().ferro_set_bool(self.handle, 864, v == true), 'ShowButtonSpinner'); return self end
-function cls:get_show_button_spinner() return get_lib().ferro_get_bool_or(self.handle, 864, false) end
+function cls:set_allow_spin(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 25, v == true), 'AllowSpin'); return self end
+function cls:get_allow_spin() return (lib or get_lib()).ferro_get_bool_or(self.handle, 25, false) end
+function cls:set_button_spinner_location(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 100, v), 'ButtonSpinnerLocation'); return self end
+function cls:get_button_spinner_location() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 100, 0)) end
+function cls:set_show_button_spinner(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 864, v == true), 'ShowButtonSpinner'); return self end
+function cls:get_show_button_spinner() return (lib or get_lib()).ferro_get_bool_or(self.handle, 864, false) end
 M.ButtonSpinner = cls
 end
 do
@@ -4677,36 +5083,36 @@ cls.__index = cls
 cls.TYPE_ID = 37
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(37)
+  local h = (lib or get_lib()).ferro_create(37)
   assert(h ~= 0, 'ferro_create(Calendar) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_allow_tap_range_selection(v) check_status(get_lib().ferro_set_bool(self.handle, 26, v == true), 'AllowTapRangeSelection'); return self end
-function cls:get_allow_tap_range_selection() return get_lib().ferro_get_bool_or(self.handle, 26, false) end
-function cls:set_calendar_identifier(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 105, s, #s), 'CalendarIdentifier'); return self end
-function cls:set_display_date(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 247, s, #s), 'DisplayDate'); return self end
-function cls:set_display_date_end(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 248, s, #s), 'DisplayDateEnd'); return self end
-function cls:set_display_date_start(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 249, s, #s), 'DisplayDateStart'); return self end
-function cls:set_display_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 251, v), 'DisplayMode'); return self end
-function cls:get_display_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 251, 0)) end
-function cls:set_first_day_of_week(v) check_status(get_lib().ferro_set_i64(self.handle, 309, v), 'FirstDayOfWeek'); return self end
-function cls:get_first_day_of_week() return tonumber(get_lib().ferro_get_i64_or(self.handle, 309, 0)) end
-function cls:set_header_background(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 368, s, #s), 'HeaderBackground'); return self end
-function cls:set_is_group_label_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 453, v == true), 'IsGroupLabelVisible'); return self end
-function cls:get_is_group_label_visible() return get_lib().ferro_get_bool_or(self.handle, 453, false) end
-function cls:set_is_out_of_scope_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 475, v == true), 'IsOutOfScopeEnabled'); return self end
-function cls:get_is_out_of_scope_enabled() return get_lib().ferro_get_bool_or(self.handle, 475, false) end
-function cls:set_is_today_highlighted(v) check_status(get_lib().ferro_set_bool(self.handle, 505, v == true), 'IsTodayHighlighted'); return self end
-function cls:get_is_today_highlighted() return get_lib().ferro_get_bool_or(self.handle, 505, false) end
-function cls:set_is_week_number_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 512, v == true), 'IsWeekNumberVisible'); return self end
-function cls:get_is_week_number_visible() return get_lib().ferro_get_bool_or(self.handle, 512, false) end
-function cls:set_language(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 554, s, #s), 'Language'); return self end
-function cls:set_selected_date(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 832, s, #s), 'SelectedDate'); return self end
-function cls:set_selection_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 853, v), 'SelectionMode'); return self end
-function cls:get_selection_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 853, 0)) end
-function cls:set_week_number_rule(v) check_status(get_lib().ferro_set_i64(self.handle, 1127, v), 'WeekNumberRule'); return self end
-function cls:get_week_number_rule() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1127, 0)) end
+function cls:set_allow_tap_range_selection(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 26, v == true), 'AllowTapRangeSelection'); return self end
+function cls:get_allow_tap_range_selection() return (lib or get_lib()).ferro_get_bool_or(self.handle, 26, false) end
+function cls:set_calendar_identifier(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 105, s, #s), 'CalendarIdentifier'); return self end
+function cls:set_display_date(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 247, s, #s), 'DisplayDate'); return self end
+function cls:set_display_date_end(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 248, s, #s), 'DisplayDateEnd'); return self end
+function cls:set_display_date_start(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 249, s, #s), 'DisplayDateStart'); return self end
+function cls:set_display_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 251, v), 'DisplayMode'); return self end
+function cls:get_display_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 251, 0)) end
+function cls:set_first_day_of_week(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 309, v), 'FirstDayOfWeek'); return self end
+function cls:get_first_day_of_week() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 309, 0)) end
+function cls:set_header_background(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 368, s, #s), 'HeaderBackground'); return self end
+function cls:set_is_group_label_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 453, v == true), 'IsGroupLabelVisible'); return self end
+function cls:get_is_group_label_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 453, false) end
+function cls:set_is_out_of_scope_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 475, v == true), 'IsOutOfScopeEnabled'); return self end
+function cls:get_is_out_of_scope_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 475, false) end
+function cls:set_is_today_highlighted(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 505, v == true), 'IsTodayHighlighted'); return self end
+function cls:get_is_today_highlighted() return (lib or get_lib()).ferro_get_bool_or(self.handle, 505, false) end
+function cls:set_is_week_number_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 512, v == true), 'IsWeekNumberVisible'); return self end
+function cls:get_is_week_number_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 512, false) end
+function cls:set_language(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 554, s, #s), 'Language'); return self end
+function cls:set_selected_date(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 832, s, #s), 'SelectedDate'); return self end
+function cls:set_selection_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 853, v), 'SelectionMode'); return self end
+function cls:get_selection_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 853, 0)) end
+function cls:set_week_number_rule(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1127, v), 'WeekNumberRule'); return self end
+function cls:get_week_number_rule() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1127, 0)) end
 M.Calendar = cls
 end
 do
@@ -4723,7 +5129,7 @@ cls.__index = cls
 cls.TYPE_ID = 39
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(39)
+  local h = (lib or get_lib()).ferro_create(39)
   assert(h ~= 0, 'ferro_create(CalendarButton) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -4736,37 +5142,37 @@ cls.__index = cls
 cls.TYPE_ID = 40
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(40)
+  local h = (lib or get_lib()).ferro_create(40)
   assert(h ~= 0, 'ferro_create(CalendarDatePicker) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_custom_date_format_string(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 206, s, #s), 'CustomDateFormatString'); return self end
-function cls:set_display_date(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 247, s, #s), 'DisplayDate'); return self end
-function cls:set_display_date_end(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 248, s, #s), 'DisplayDateEnd'); return self end
-function cls:set_display_date_start(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 249, s, #s), 'DisplayDateStart'); return self end
-function cls:set_first_day_of_week(v) check_status(get_lib().ferro_set_i64(self.handle, 309, v), 'FirstDayOfWeek'); return self end
-function cls:get_first_day_of_week() return tonumber(get_lib().ferro_get_i64_or(self.handle, 309, 0)) end
-function cls:set_horizontal_content_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 381, v), 'HorizontalContentAlignment'); return self end
-function cls:get_horizontal_content_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 381, 0)) end
-function cls:set_is_drop_down_open(v) check_status(get_lib().ferro_set_bool(self.handle, 440, v == true), 'IsDropDownOpen'); return self end
-function cls:get_is_drop_down_open() return get_lib().ferro_get_bool_or(self.handle, 440, false) end
-function cls:set_is_today_highlighted(v) check_status(get_lib().ferro_set_bool(self.handle, 505, v == true), 'IsTodayHighlighted'); return self end
-function cls:get_is_today_highlighted() return get_lib().ferro_get_bool_or(self.handle, 505, false) end
-function cls:set_is_week_number_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 512, v == true), 'IsWeekNumberVisible'); return self end
-function cls:get_is_week_number_visible() return get_lib().ferro_get_bool_or(self.handle, 512, false) end
-function cls:set_placeholder_foreground(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 706, s, #s), 'PlaceholderForeground'); return self end
-function cls:set_placeholder_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 709, s, #s), 'PlaceholderText'); return self end
-function cls:set_selected_date(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 832, s, #s), 'SelectedDate'); return self end
-function cls:set_selected_date_format(v) check_status(get_lib().ferro_set_i64(self.handle, 833, v), 'SelectedDateFormat'); return self end
-function cls:get_selected_date_format() return tonumber(get_lib().ferro_get_i64_or(self.handle, 833, 0)) end
-function cls:set_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
-function cls:set_use_floating_placeholder(v) check_status(get_lib().ferro_set_bool(self.handle, 1092, v == true), 'UseFloatingPlaceholder'); return self end
-function cls:get_use_floating_placeholder() return get_lib().ferro_get_bool_or(self.handle, 1092, false) end
-function cls:set_vertical_content_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 1107, v), 'VerticalContentAlignment'); return self end
-function cls:get_vertical_content_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1107, 0)) end
-function cls:set_week_number_rule(v) check_status(get_lib().ferro_set_i64(self.handle, 1127, v), 'WeekNumberRule'); return self end
-function cls:get_week_number_rule() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1127, 0)) end
+function cls:set_custom_date_format_string(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 206, s, #s), 'CustomDateFormatString'); return self end
+function cls:set_display_date(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 247, s, #s), 'DisplayDate'); return self end
+function cls:set_display_date_end(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 248, s, #s), 'DisplayDateEnd'); return self end
+function cls:set_display_date_start(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 249, s, #s), 'DisplayDateStart'); return self end
+function cls:set_first_day_of_week(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 309, v), 'FirstDayOfWeek'); return self end
+function cls:get_first_day_of_week() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 309, 0)) end
+function cls:set_horizontal_content_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 381, v), 'HorizontalContentAlignment'); return self end
+function cls:get_horizontal_content_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 381, 0)) end
+function cls:set_is_drop_down_open(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 440, v == true), 'IsDropDownOpen'); return self end
+function cls:get_is_drop_down_open() return (lib or get_lib()).ferro_get_bool_or(self.handle, 440, false) end
+function cls:set_is_today_highlighted(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 505, v == true), 'IsTodayHighlighted'); return self end
+function cls:get_is_today_highlighted() return (lib or get_lib()).ferro_get_bool_or(self.handle, 505, false) end
+function cls:set_is_week_number_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 512, v == true), 'IsWeekNumberVisible'); return self end
+function cls:get_is_week_number_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 512, false) end
+function cls:set_placeholder_foreground(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 706, s, #s), 'PlaceholderForeground'); return self end
+function cls:set_placeholder_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 709, s, #s), 'PlaceholderText'); return self end
+function cls:set_selected_date(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 832, s, #s), 'SelectedDate'); return self end
+function cls:set_selected_date_format(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 833, v), 'SelectedDateFormat'); return self end
+function cls:get_selected_date_format() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 833, 0)) end
+function cls:set_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
+function cls:set_use_floating_placeholder(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1092, v == true), 'UseFloatingPlaceholder'); return self end
+function cls:get_use_floating_placeholder() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1092, false) end
+function cls:set_vertical_content_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1107, v), 'VerticalContentAlignment'); return self end
+function cls:get_vertical_content_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1107, 0)) end
+function cls:set_week_number_rule(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1127, v), 'WeekNumberRule'); return self end
+function cls:get_week_number_rule() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1127, 0)) end
 M.CalendarDatePicker = cls
 end
 do
@@ -4783,7 +5189,7 @@ cls.__index = cls
 cls.TYPE_ID = 42
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(42)
+  local h = (lib or get_lib()).ferro_create(42)
   assert(h ~= 0, 'ferro_create(CalendarDayButton) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -4804,12 +5210,12 @@ cls.__index = cls
 cls.TYPE_ID = 44
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(44)
+  local h = (lib or get_lib()).ferro_create(44)
   assert(h ~= 0, 'ferro_create(CalendarItem) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_header_background(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 368, s, #s), 'HeaderBackground'); return self end
+function cls:set_header_background(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 368, s, #s), 'HeaderBackground'); return self end
 M.CalendarItem = cls
 end
 do
@@ -4818,17 +5224,17 @@ cls.__index = cls
 cls.TYPE_ID = 46
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(46)
+  local h = (lib or get_lib()).ferro_create(46)
   assert(h ~= 0, 'ferro_create(Carousel) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_swipe_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 496, v == true), 'IsSwipeEnabled'); return self end
-function cls:get_is_swipe_enabled() return get_lib().ferro_get_bool_or(self.handle, 496, false) end
-function cls:set_is_swiping(v) check_status(get_lib().ferro_set_bool(self.handle, 497, v == true), 'IsSwiping'); return self end
-function cls:get_is_swiping() return get_lib().ferro_get_bool_or(self.handle, 497, false) end
-function cls:set_viewport_fraction(v) check_status(get_lib().ferro_set_f64(self.handle, 1117, v), 'ViewportFraction'); return self end
-function cls:get_viewport_fraction() return get_lib().ferro_get_f64_or(self.handle, 1117, 0.0) end
+function cls:set_is_swipe_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 496, v == true), 'IsSwipeEnabled'); return self end
+function cls:get_is_swipe_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 496, false) end
+function cls:set_is_swiping(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 497, v == true), 'IsSwiping'); return self end
+function cls:get_is_swiping() return (lib or get_lib()).ferro_get_bool_or(self.handle, 497, false) end
+function cls:set_viewport_fraction(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 1117, v), 'ViewportFraction'); return self end
+function cls:get_viewport_fraction() return (lib or get_lib()).ferro_get_f64_or(self.handle, 1117, 0.0) end
 M.Carousel = cls
 end
 do
@@ -4837,12 +5243,12 @@ cls.__index = cls
 cls.TYPE_ID = 269
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_current_page(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 203, h), 'CurrentPage'); return self end
-function cls:set_header(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 367, s, #s), 'Header'); return self end
-function cls:set_icon(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 391, s, #s), 'Icon'); return self end
-function cls:set_is_in_navigation_page(v) check_status(get_lib().ferro_set_bool(self.handle, 457, v == true), 'IsInNavigationPage'); return self end
-function cls:get_is_in_navigation_page() return get_lib().ferro_get_bool_or(self.handle, 457, false) end
-function cls:set_safe_area_padding(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 801, s, #s), 'SafeAreaPadding'); return self end
+function cls:set_current_page(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 203, h), 'CurrentPage'); return self end
+function cls:set_header(v) set_content_prop(self.handle, 367, v, 'Header'); return self end
+function cls:set_icon(v) set_content_prop(self.handle, 391, v, 'Icon'); return self end
+function cls:set_is_in_navigation_page(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 457, v == true), 'IsInNavigationPage'); return self end
+function cls:get_is_in_navigation_page() return (lib or get_lib()).ferro_get_bool_or(self.handle, 457, false) end
+function cls:set_safe_area_padding(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 801, s, #s), 'SafeAreaPadding'); return self end
 M.Page = cls
 end
 do
@@ -4851,8 +5257,8 @@ cls.__index = cls
 cls.TYPE_ID = 237
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_items_source(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 535, s, #s), 'ItemsSource'); return self end
-function cls:set_pages(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 683, s, #s), 'Pages'); return self end
+function cls:set_items_source(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 535, s, #s), 'ItemsSource'); return self end
+function cls:set_pages(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 683, s, #s), 'Pages'); return self end
 M.MultiPage = cls
 end
 do
@@ -4861,9 +5267,9 @@ cls.__index = cls
 cls.TYPE_ID = 385
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_selected_index(v) check_status(get_lib().ferro_set_i64(self.handle, 834, v), 'SelectedIndex'); return self end
-function cls:get_selected_index() return tonumber(get_lib().ferro_get_i64_or(self.handle, 834, 0)) end
-function cls:set_selected_page(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 837, h), 'SelectedPage'); return self end
+function cls:set_selected_index(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 834, v), 'SelectedIndex'); return self end
+function cls:get_selected_index() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 834, 0)) end
+function cls:set_selected_page(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 837, h), 'SelectedPage'); return self end
 M.SelectingMultiPage = cls
 end
 do
@@ -4872,15 +5278,15 @@ cls.__index = cls
 cls.TYPE_ID = 47
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(47)
+  local h = (lib or get_lib()).ferro_create(47)
   assert(h ~= 0, 'ferro_create(CarouselPage) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_gesture_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 451, v == true), 'IsGestureEnabled'); return self end
-function cls:get_is_gesture_enabled() return get_lib().ferro_get_bool_or(self.handle, 451, false) end
-function cls:set_is_keyboard_navigation_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 465, v == true), 'IsKeyboardNavigationEnabled'); return self end
-function cls:get_is_keyboard_navigation_enabled() return get_lib().ferro_get_bool_or(self.handle, 465, false) end
+function cls:set_is_gesture_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 451, v == true), 'IsGestureEnabled'); return self end
+function cls:get_is_gesture_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 451, false) end
+function cls:set_is_keyboard_navigation_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 465, v == true), 'IsKeyboardNavigationEnabled'); return self end
+function cls:get_is_keyboard_navigation_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 465, false) end
 M.CarouselPage = cls
 end
 do
@@ -4897,15 +5303,15 @@ cls.__index = cls
 cls.TYPE_ID = 489
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(489)
+  local h = (lib or get_lib()).ferro_create(489)
   assert(h ~= 0, 'ferro_create(ToggleButton) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_checked(v) check_status(get_lib().ferro_set_bool(self.handle, 431, v == true), 'IsChecked'); return self end
-function cls:get_is_checked() return get_lib().ferro_get_bool_or(self.handle, 431, false) end
-function cls:set_is_three_state(v) check_status(get_lib().ferro_set_bool(self.handle, 504, v == true), 'IsThreeState'); return self end
-function cls:get_is_three_state() return get_lib().ferro_get_bool_or(self.handle, 504, false) end
+function cls:set_is_checked(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 431, v == true), 'IsChecked'); return self end
+function cls:get_is_checked() return (lib or get_lib()).ferro_get_bool_or(self.handle, 431, false) end
+function cls:set_is_three_state(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 504, v == true), 'IsThreeState'); return self end
+function cls:get_is_three_state() return (lib or get_lib()).ferro_get_bool_or(self.handle, 504, false) end
 M.ToggleButton = cls
 end
 do
@@ -4914,7 +5320,7 @@ cls.__index = cls
 cls.TYPE_ID = 49
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(49)
+  local h = (lib or get_lib()).ferro_create(49)
   assert(h ~= 0, 'ferro_create(CheckBox) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -4927,7 +5333,7 @@ cls.__index = cls
 cls.TYPE_ID = 50
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(50)
+  local h = (lib or get_lib()).ferro_create(50)
   assert(h ~= 0, 'ferro_create(CircleEase) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -4940,11 +5346,11 @@ cls.__index = cls
 cls.TYPE_ID = 51
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_child(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 150, h), 'Child'); return self end
-function cls:set_direct(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 242, s, #s), 'Direct'); return self end
-function cls:set_double(v) check_status(get_lib().ferro_set_f64(self.handle, 255, v), 'Double'); return self end
-function cls:get_double() return get_lib().ferro_get_f64_or(self.handle, 255, 0.0) end
-function cls:set_foo(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 328, s, #s), 'Foo'); return self end
+function cls:set_child(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 150, h), 'Child'); return self end
+function cls:set_direct(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 242, s, #s), 'Direct'); return self end
+function cls:set_double(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 255, v), 'Double'); return self end
+function cls:get_double() return (lib or get_lib()).ferro_get_f64_or(self.handle, 255, 0.0) end
+function cls:set_foo(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 328, s, #s), 'Foo'); return self end
 M.Class1 = cls
 end
 do
@@ -4969,15 +5375,15 @@ cls.__index = cls
 cls.TYPE_ID = 54
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(54)
+  local h = (lib or get_lib()).ferro_create(54)
   assert(h ~= 0, 'ferro_create(CollectionViewSource) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_source_grouped(v) check_status(get_lib().ferro_set_bool(self.handle, 490, v == true), 'IsSourceGrouped'); return self end
-function cls:get_is_source_grouped() return get_lib().ferro_get_bool_or(self.handle, 490, false) end
-function cls:set_items_path(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 534, s, #s), 'ItemsPath'); return self end
-function cls:set_source(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 886, s, #s), 'Source'); return self end
+function cls:set_is_source_grouped(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 490, v == true), 'IsSourceGrouped'); return self end
+function cls:get_is_source_grouped() return (lib or get_lib()).ferro_get_bool_or(self.handle, 490, false) end
+function cls:set_items_path(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 534, s, #s), 'ItemsPath'); return self end
+function cls:set_source(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 886, s, #s), 'Source'); return self end
 M.CollectionViewSource = cls
 end
 do
@@ -4986,15 +5392,15 @@ cls.__index = cls
 cls.TYPE_ID = 485
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_auto_reverse(v) check_status(get_lib().ferro_set_bool(self.handle, 42, v == true), 'AutoReverse'); return self end
-function cls:get_auto_reverse() return get_lib().ferro_get_bool_or(self.handle, 42, false) end
-function cls:set_begin_time(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 83, s, #s), 'BeginTime'); return self end
-function cls:set_duration(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 278, s, #s), 'Duration'); return self end
-function cls:set_fill_behavior(v) check_status(get_lib().ferro_set_i64(self.handle, 302, v), 'FillBehavior'); return self end
-function cls:get_fill_behavior() return tonumber(get_lib().ferro_get_i64_or(self.handle, 302, 0)) end
-function cls:set_repeat_behavior(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 781, s, #s), 'RepeatBehavior'); return self end
-function cls:set_speed_ratio(v) check_status(get_lib().ferro_set_f64(self.handle, 891, v), 'SpeedRatio'); return self end
-function cls:get_speed_ratio() return get_lib().ferro_get_f64_or(self.handle, 891, 0.0) end
+function cls:set_auto_reverse(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 42, v == true), 'AutoReverse'); return self end
+function cls:get_auto_reverse() return (lib or get_lib()).ferro_get_bool_or(self.handle, 42, false) end
+function cls:set_begin_time(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 83, s, #s), 'BeginTime'); return self end
+function cls:set_duration(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 278, s, #s), 'Duration'); return self end
+function cls:set_fill_behavior(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 302, v), 'FillBehavior'); return self end
+function cls:get_fill_behavior() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 302, 0)) end
+function cls:set_repeat_behavior(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 781, s, #s), 'RepeatBehavior'); return self end
+function cls:set_speed_ratio(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 891, v), 'SpeedRatio'); return self end
+function cls:get_speed_ratio() return (lib or get_lib()).ferro_get_f64_or(self.handle, 891, 0.0) end
 M.Timeline = cls
 end
 do
@@ -5003,17 +5409,17 @@ cls.__index = cls
 cls.TYPE_ID = 55
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(55)
+  local h = (lib or get_lib()).ferro_create(55)
   assert(h ~= 0, 'ferro_create(ColorAnimation) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_by(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 101, s, #s), 'By'); return self end
-function cls:set_easing_function(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 281, h), 'EasingFunction'); return self end
-function cls:set_enable_dependent_animation(v) check_status(get_lib().ferro_set_bool(self.handle, 289, v == true), 'EnableDependentAnimation'); return self end
-function cls:get_enable_dependent_animation() return get_lib().ferro_get_bool_or(self.handle, 289, false) end
-function cls:set_from(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 338, s, #s), 'From'); return self end
-function cls:set_to(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1012, s, #s), 'To'); return self end
+function cls:set_by(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 101, s, #s), 'By'); return self end
+function cls:set_easing_function(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 281, h), 'EasingFunction'); return self end
+function cls:set_enable_dependent_animation(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 289, v == true), 'EnableDependentAnimation'); return self end
+function cls:get_enable_dependent_animation() return (lib or get_lib()).ferro_get_bool_or(self.handle, 289, false) end
+function cls:set_from(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 338, s, #s), 'From'); return self end
+function cls:set_to(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1012, s, #s), 'To'); return self end
 M.ColorAnimation = cls
 end
 do
@@ -5022,13 +5428,13 @@ cls.__index = cls
 cls.TYPE_ID = 56
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(56)
+  local h = (lib or get_lib()).ferro_create(56)
   assert(h ~= 0, 'ferro_create(ColorAnimationUsingKeyFrames) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_enable_dependent_animation(v) check_status(get_lib().ferro_set_bool(self.handle, 289, v == true), 'EnableDependentAnimation'); return self end
-function cls:get_enable_dependent_animation() return get_lib().ferro_get_bool_or(self.handle, 289, false) end
+function cls:set_enable_dependent_animation(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 289, v == true), 'EnableDependentAnimation'); return self end
+function cls:get_enable_dependent_animation() return (lib or get_lib()).ferro_get_bool_or(self.handle, 289, false) end
 M.ColorAnimationUsingKeyFrames = cls
 end
 do
@@ -5037,8 +5443,8 @@ cls.__index = cls
 cls.TYPE_ID = 57
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_key_time(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 542, s, #s), 'KeyTime'); return self end
-function cls:set_value(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1100, s, #s), 'Value'); return self end
+function cls:set_key_time(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 542, s, #s), 'KeyTime'); return self end
+function cls:set_value(v) set_content_prop(self.handle, 1100, v, 'Value'); return self end
 M.ColorKeyFrame = cls
 end
 do
@@ -5047,7 +5453,7 @@ cls.__index = cls
 cls.TYPE_ID = 95
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_definition_base_shared_size_group(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 229, s, #s), 'DefinitionBase.SharedSizeGroup'); return self end
+function cls:set_definition_base_shared_size_group(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 229, s, #s), 'DefinitionBase.SharedSizeGroup'); return self end
 M.DefinitionBase = cls
 end
 do
@@ -5056,16 +5462,16 @@ cls.__index = cls
 cls.TYPE_ID = 58
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(58)
+  local h = (lib or get_lib()).ferro_create(58)
   assert(h ~= 0, 'ferro_create(ColumnDefinition) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_max_width(v) check_status(get_lib().ferro_set_f64(self.handle, 601, v), 'MaxWidth'); return self end
-function cls:get_max_width() return get_lib().ferro_get_f64_or(self.handle, 601, 0.0) end
-function cls:set_min_width(v) check_status(get_lib().ferro_set_f64(self.handle, 615, v), 'MinWidth'); return self end
-function cls:get_min_width() return get_lib().ferro_get_f64_or(self.handle, 615, 0.0) end
-function cls:set_width(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1128, s, #s), 'Width'); return self end
+function cls:set_max_width(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 601, v), 'MaxWidth'); return self end
+function cls:get_max_width() return (lib or get_lib()).ferro_get_f64_or(self.handle, 601, 0.0) end
+function cls:set_min_width(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 615, v), 'MinWidth'); return self end
+function cls:get_min_width() return (lib or get_lib()).ferro_get_f64_or(self.handle, 615, 0.0) end
+function cls:set_width(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1128, s, #s), 'Width'); return self end
 M.ColumnDefinition = cls
 end
 do
@@ -5074,7 +5480,7 @@ cls.__index = cls
 cls.TYPE_ID = 138
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_transform(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1036, s, #s), 'Transform'); return self end
+function cls:set_transform(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1036, s, #s), 'Transform'); return self end
 M.Geometry = cls
 end
 do
@@ -5083,15 +5489,15 @@ cls.__index = cls
 cls.TYPE_ID = 59
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(59)
+  local h = (lib or get_lib()).ferro_create(59)
   assert(h ~= 0, 'ferro_create(CombinedGeometry) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_geometry1(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 342, h), 'Geometry1'); return self end
-function cls:set_geometry2(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 343, h), 'Geometry2'); return self end
-function cls:set_geometry_combine_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 344, v), 'GeometryCombineMode'); return self end
-function cls:get_geometry_combine_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 344, 0)) end
+function cls:set_geometry1(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 342, h), 'Geometry1'); return self end
+function cls:set_geometry2(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 343, h), 'Geometry2'); return self end
+function cls:set_geometry_combine_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 344, v), 'GeometryCombineMode'); return self end
+function cls:get_geometry_combine_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 344, 0)) end
 M.CombinedGeometry = cls
 end
 do
@@ -5100,25 +5506,25 @@ cls.__index = cls
 cls.TYPE_ID = 60
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(60)
+  local h = (lib or get_lib()).ferro_create(60)
   assert(h ~= 0, 'ferro_create(ComboBox) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_horizontal_content_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 381, v), 'HorizontalContentAlignment'); return self end
-function cls:get_horizontal_content_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 381, 0)) end
-function cls:set_is_drop_down_open(v) check_status(get_lib().ferro_set_bool(self.handle, 440, v == true), 'IsDropDownOpen'); return self end
-function cls:get_is_drop_down_open() return get_lib().ferro_get_bool_or(self.handle, 440, false) end
-function cls:set_is_editable(v) check_status(get_lib().ferro_set_bool(self.handle, 442, v == true), 'IsEditable'); return self end
-function cls:get_is_editable() return get_lib().ferro_get_bool_or(self.handle, 442, false) end
-function cls:set_max_drop_down_height(v) check_status(get_lib().ferro_set_f64(self.handle, 592, v), 'MaxDropDownHeight'); return self end
-function cls:get_max_drop_down_height() return get_lib().ferro_get_f64_or(self.handle, 592, 0.0) end
-function cls:set_placeholder_foreground(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 706, s, #s), 'PlaceholderForeground'); return self end
-function cls:set_placeholder_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 709, s, #s), 'PlaceholderText'); return self end
-function cls:set_selection_box_item(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 845, s, #s), 'SelectionBoxItem'); return self end
-function cls:set_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
-function cls:set_vertical_content_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 1107, v), 'VerticalContentAlignment'); return self end
-function cls:get_vertical_content_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1107, 0)) end
+function cls:set_horizontal_content_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 381, v), 'HorizontalContentAlignment'); return self end
+function cls:get_horizontal_content_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 381, 0)) end
+function cls:set_is_drop_down_open(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 440, v == true), 'IsDropDownOpen'); return self end
+function cls:get_is_drop_down_open() return (lib or get_lib()).ferro_get_bool_or(self.handle, 440, false) end
+function cls:set_is_editable(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 442, v == true), 'IsEditable'); return self end
+function cls:get_is_editable() return (lib or get_lib()).ferro_get_bool_or(self.handle, 442, false) end
+function cls:set_max_drop_down_height(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 592, v), 'MaxDropDownHeight'); return self end
+function cls:get_max_drop_down_height() return (lib or get_lib()).ferro_get_f64_or(self.handle, 592, 0.0) end
+function cls:set_placeholder_foreground(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 706, s, #s), 'PlaceholderForeground'); return self end
+function cls:set_placeholder_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 709, s, #s), 'PlaceholderText'); return self end
+function cls:set_selection_box_item(v) set_content_prop(self.handle, 845, v, 'SelectionBoxItem'); return self end
+function cls:set_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
+function cls:set_vertical_content_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1107, v), 'VerticalContentAlignment'); return self end
+function cls:get_vertical_content_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1107, 0)) end
 M.ComboBox = cls
 end
 do
@@ -5151,13 +5557,13 @@ cls.__index = cls
 cls.TYPE_ID = 214
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(214)
+  local h = (lib or get_lib()).ferro_create(214)
   assert(h ~= 0, 'ferro_create(ListBoxItem) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_selected(v) check_status(get_lib().ferro_set_bool(self.handle, 487, v == true), 'IsSelected'); return self end
-function cls:get_is_selected() return get_lib().ferro_get_bool_or(self.handle, 487, false) end
+function cls:set_is_selected(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 487, v == true), 'IsSelected'); return self end
+function cls:get_is_selected() return (lib or get_lib()).ferro_get_bool_or(self.handle, 487, false) end
 M.ListBoxItem = cls
 end
 do
@@ -5166,7 +5572,7 @@ cls.__index = cls
 cls.TYPE_ID = 62
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(62)
+  local h = (lib or get_lib()).ferro_create(62)
   assert(h ~= 0, 'ferro_create(ComboBoxItem) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -5179,34 +5585,34 @@ cls.__index = cls
 cls.TYPE_ID = 63
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(63)
+  local h = (lib or get_lib()).ferro_create(63)
   assert(h ~= 0, 'ferro_create(CommandBar) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_content(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 192, s, #s), 'Content'); return self end
-function cls:set_default_label_position(v) check_status(get_lib().ferro_set_i64(self.handle, 224, v), 'DefaultLabelPosition'); return self end
-function cls:get_default_label_position() return tonumber(get_lib().ferro_get_i64_or(self.handle, 224, 0)) end
-function cls:set_has_secondary_commands(v) check_status(get_lib().ferro_set_bool(self.handle, 363, v == true), 'HasSecondaryCommands'); return self end
-function cls:get_has_secondary_commands() return get_lib().ferro_get_bool_or(self.handle, 363, false) end
-function cls:set_is_dynamic_overflow_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 441, v == true), 'IsDynamicOverflowEnabled'); return self end
-function cls:get_is_dynamic_overflow_enabled() return get_lib().ferro_get_bool_or(self.handle, 441, false) end
-function cls:set_is_open(v) check_status(get_lib().ferro_set_bool(self.handle, 474, v == true), 'IsOpen'); return self end
-function cls:get_is_open() return get_lib().ferro_get_bool_or(self.handle, 474, false) end
-function cls:set_is_overflow_button_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 476, v == true), 'IsOverflowButtonVisible'); return self end
-function cls:get_is_overflow_button_visible() return get_lib().ferro_get_bool_or(self.handle, 476, false) end
-function cls:set_is_sticky(v) check_status(get_lib().ferro_set_bool(self.handle, 492, v == true), 'IsSticky'); return self end
-function cls:get_is_sticky() return get_lib().ferro_get_bool_or(self.handle, 492, false) end
-function cls:set_item_width_bottom(v) check_status(get_lib().ferro_set_f64(self.handle, 529, v), 'ItemWidthBottom'); return self end
-function cls:get_item_width_bottom() return get_lib().ferro_get_f64_or(self.handle, 529, 0.0) end
-function cls:set_item_width_collapsed(v) check_status(get_lib().ferro_set_f64(self.handle, 530, v), 'ItemWidthCollapsed'); return self end
-function cls:get_item_width_collapsed() return get_lib().ferro_get_f64_or(self.handle, 530, 0.0) end
-function cls:set_item_width_right(v) check_status(get_lib().ferro_set_f64(self.handle, 531, v), 'ItemWidthRight'); return self end
-function cls:get_item_width_right() return get_lib().ferro_get_f64_or(self.handle, 531, 0.0) end
-function cls:set_overflow_button_visibility(v) check_status(get_lib().ferro_set_i64(self.handle, 673, v), 'OverflowButtonVisibility'); return self end
-function cls:get_overflow_button_visibility() return tonumber(get_lib().ferro_get_i64_or(self.handle, 673, 0)) end
-function cls:set_primary_commands(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 745, s, #s), 'PrimaryCommands'); return self end
-function cls:set_secondary_commands(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 828, s, #s), 'SecondaryCommands'); return self end
+function cls:set_content(v) set_content_prop(self.handle, 192, v, 'Content'); return self end
+function cls:set_default_label_position(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 224, v), 'DefaultLabelPosition'); return self end
+function cls:get_default_label_position() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 224, 0)) end
+function cls:set_has_secondary_commands(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 363, v == true), 'HasSecondaryCommands'); return self end
+function cls:get_has_secondary_commands() return (lib or get_lib()).ferro_get_bool_or(self.handle, 363, false) end
+function cls:set_is_dynamic_overflow_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 441, v == true), 'IsDynamicOverflowEnabled'); return self end
+function cls:get_is_dynamic_overflow_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 441, false) end
+function cls:set_is_open(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 474, v == true), 'IsOpen'); return self end
+function cls:get_is_open() return (lib or get_lib()).ferro_get_bool_or(self.handle, 474, false) end
+function cls:set_is_overflow_button_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 476, v == true), 'IsOverflowButtonVisible'); return self end
+function cls:get_is_overflow_button_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 476, false) end
+function cls:set_is_sticky(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 492, v == true), 'IsSticky'); return self end
+function cls:get_is_sticky() return (lib or get_lib()).ferro_get_bool_or(self.handle, 492, false) end
+function cls:set_item_width_bottom(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 529, v), 'ItemWidthBottom'); return self end
+function cls:get_item_width_bottom() return (lib or get_lib()).ferro_get_f64_or(self.handle, 529, 0.0) end
+function cls:set_item_width_collapsed(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 530, v), 'ItemWidthCollapsed'); return self end
+function cls:get_item_width_collapsed() return (lib or get_lib()).ferro_get_f64_or(self.handle, 530, 0.0) end
+function cls:set_item_width_right(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 531, v), 'ItemWidthRight'); return self end
+function cls:get_item_width_right() return (lib or get_lib()).ferro_get_f64_or(self.handle, 531, 0.0) end
+function cls:set_overflow_button_visibility(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 673, v), 'OverflowButtonVisibility'); return self end
+function cls:get_overflow_button_visibility() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 673, 0)) end
+function cls:set_primary_commands(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 745, s, #s), 'PrimaryCommands'); return self end
+function cls:set_secondary_commands(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 828, s, #s), 'SecondaryCommands'); return self end
 M.CommandBar = cls
 end
 do
@@ -5215,21 +5621,21 @@ cls.__index = cls
 cls.TYPE_ID = 64
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(64)
+  local h = (lib or get_lib()).ferro_create(64)
   assert(h ~= 0, 'ferro_create(CommandBarButton) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_dynamic_overflow_order(v) check_status(get_lib().ferro_set_i64(self.handle, 279, v), 'DynamicOverflowOrder'); return self end
-function cls:get_dynamic_overflow_order() return tonumber(get_lib().ferro_get_i64_or(self.handle, 279, 0)) end
-function cls:set_icon(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 391, s, #s), 'Icon'); return self end
-function cls:set_is_compact(v) check_status(get_lib().ferro_set_bool(self.handle, 437, v == true), 'IsCompact'); return self end
-function cls:get_is_compact() return get_lib().ferro_get_bool_or(self.handle, 437, false) end
-function cls:set_is_in_overflow(v) check_status(get_lib().ferro_set_bool(self.handle, 458, v == true), 'IsInOverflow'); return self end
-function cls:get_is_in_overflow() return get_lib().ferro_get_bool_or(self.handle, 458, false) end
-function cls:set_label(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 550, s, #s), 'Label'); return self end
-function cls:set_label_position(v) check_status(get_lib().ferro_set_i64(self.handle, 551, v), 'LabelPosition'); return self end
-function cls:get_label_position() return tonumber(get_lib().ferro_get_i64_or(self.handle, 551, 0)) end
+function cls:set_dynamic_overflow_order(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 279, v), 'DynamicOverflowOrder'); return self end
+function cls:get_dynamic_overflow_order() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 279, 0)) end
+function cls:set_icon(v) set_content_prop(self.handle, 391, v, 'Icon'); return self end
+function cls:set_is_compact(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 437, v == true), 'IsCompact'); return self end
+function cls:get_is_compact() return (lib or get_lib()).ferro_get_bool_or(self.handle, 437, false) end
+function cls:set_is_in_overflow(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 458, v == true), 'IsInOverflow'); return self end
+function cls:get_is_in_overflow() return (lib or get_lib()).ferro_get_bool_or(self.handle, 458, false) end
+function cls:set_label(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 550, s, #s), 'Label'); return self end
+function cls:set_label_position(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 551, v), 'LabelPosition'); return self end
+function cls:get_label_position() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 551, 0)) end
 M.CommandBarButton = cls
 end
 do
@@ -5238,10 +5644,10 @@ cls.__index = cls
 cls.TYPE_ID = 132
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_flyout_base_attached_flyout(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 318, h), 'FlyoutBase.AttachedFlyout'); return self end
-function cls:set_is_open(v) check_status(get_lib().ferro_set_bool(self.handle, 474, v == true), 'IsOpen'); return self end
-function cls:get_is_open() return get_lib().ferro_get_bool_or(self.handle, 474, false) end
-function cls:set_target(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 937, h), 'Target'); return self end
+function cls:set_flyout_base_attached_flyout(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 318, h), 'FlyoutBase.AttachedFlyout'); return self end
+function cls:set_is_open(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 474, v == true), 'IsOpen'); return self end
+function cls:get_is_open() return (lib or get_lib()).ferro_get_bool_or(self.handle, 474, false) end
+function cls:set_target(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 937, h), 'Target'); return self end
 M.FlyoutBase = cls
 end
 do
@@ -5250,21 +5656,21 @@ cls.__index = cls
 cls.TYPE_ID = 311
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_custom_popup_placement_callback(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 207, s, #s), 'CustomPopupPlacementCallback'); return self end
-function cls:set_horizontal_offset(v) check_status(get_lib().ferro_set_f64(self.handle, 382, v), 'HorizontalOffset'); return self end
-function cls:get_horizontal_offset() return get_lib().ferro_get_f64_or(self.handle, 382, 0.0) end
-function cls:set_overlay_dismiss_event_pass_through(v) check_status(get_lib().ferro_set_bool(self.handle, 675, v == true), 'OverlayDismissEventPassThrough'); return self end
-function cls:get_overlay_dismiss_event_pass_through() return get_lib().ferro_get_bool_or(self.handle, 675, false) end
-function cls:set_overlay_input_pass_through_element(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 676, h), 'OverlayInputPassThroughElement'); return self end
-function cls:set_placement(v) check_status(get_lib().ferro_set_i64(self.handle, 711, v), 'Placement'); return self end
-function cls:get_placement() return tonumber(get_lib().ferro_get_i64_or(self.handle, 711, 0)) end
-function cls:set_placement_anchor(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 712, s, #s), 'PlacementAnchor'); return self end
-function cls:set_placement_constraint_adjustment(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 713, s, #s), 'PlacementConstraintAdjustment'); return self end
-function cls:set_placement_gravity(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 714, s, #s), 'PlacementGravity'); return self end
-function cls:set_show_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 869, v), 'ShowMode'); return self end
-function cls:get_show_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 869, 0)) end
-function cls:set_vertical_offset(v) check_status(get_lib().ferro_set_f64(self.handle, 1108, v), 'VerticalOffset'); return self end
-function cls:get_vertical_offset() return get_lib().ferro_get_f64_or(self.handle, 1108, 0.0) end
+function cls:set_custom_popup_placement_callback(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 207, s, #s), 'CustomPopupPlacementCallback'); return self end
+function cls:set_horizontal_offset(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 382, v), 'HorizontalOffset'); return self end
+function cls:get_horizontal_offset() return (lib or get_lib()).ferro_get_f64_or(self.handle, 382, 0.0) end
+function cls:set_overlay_dismiss_event_pass_through(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 675, v == true), 'OverlayDismissEventPassThrough'); return self end
+function cls:get_overlay_dismiss_event_pass_through() return (lib or get_lib()).ferro_get_bool_or(self.handle, 675, false) end
+function cls:set_overlay_input_pass_through_element(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 676, h), 'OverlayInputPassThroughElement'); return self end
+function cls:set_placement(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 711, v), 'Placement'); return self end
+function cls:get_placement() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 711, 0)) end
+function cls:set_placement_anchor(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 712, s, #s), 'PlacementAnchor'); return self end
+function cls:set_placement_constraint_adjustment(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 713, s, #s), 'PlacementConstraintAdjustment'); return self end
+function cls:set_placement_gravity(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 714, s, #s), 'PlacementGravity'); return self end
+function cls:set_show_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 869, v), 'ShowMode'); return self end
+function cls:get_show_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 869, 0)) end
+function cls:set_vertical_offset(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 1108, v), 'VerticalOffset'); return self end
+function cls:get_vertical_offset() return (lib or get_lib()).ferro_get_f64_or(self.handle, 1108, 0.0) end
 M.PopupFlyoutBase = cls
 end
 do
@@ -5273,13 +5679,13 @@ cls.__index = cls
 cls.TYPE_ID = 65
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(65)
+  local h = (lib or get_lib()).ferro_create(65)
   assert(h ~= 0, 'ferro_create(CommandBarFlyout) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_always_expanded(v) check_status(get_lib().ferro_set_bool(self.handle, 28, v == true), 'AlwaysExpanded'); return self end
-function cls:get_always_expanded() return get_lib().ferro_get_bool_or(self.handle, 28, false) end
+function cls:set_always_expanded(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 28, v == true), 'AlwaysExpanded'); return self end
+function cls:get_always_expanded() return (lib or get_lib()).ferro_get_bool_or(self.handle, 28, false) end
 M.CommandBarFlyout = cls
 end
 do
@@ -5288,7 +5694,7 @@ cls.__index = cls
 cls.TYPE_ID = 66
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(66)
+  local h = (lib or get_lib()).ferro_create(66)
   assert(h ~= 0, 'ferro_create(CommandBarFlyoutCommandBar) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -5301,7 +5707,7 @@ cls.__index = cls
 cls.TYPE_ID = 391
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(391)
+  local h = (lib or get_lib()).ferro_create(391)
   assert(h ~= 0, 'ferro_create(Separator) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -5314,15 +5720,15 @@ cls.__index = cls
 cls.TYPE_ID = 67
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(67)
+  local h = (lib or get_lib()).ferro_create(67)
   assert(h ~= 0, 'ferro_create(CommandBarSeparator) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_compact(v) check_status(get_lib().ferro_set_bool(self.handle, 437, v == true), 'IsCompact'); return self end
-function cls:get_is_compact() return get_lib().ferro_get_bool_or(self.handle, 437, false) end
-function cls:set_is_in_overflow(v) check_status(get_lib().ferro_set_bool(self.handle, 458, v == true), 'IsInOverflow'); return self end
-function cls:get_is_in_overflow() return get_lib().ferro_get_bool_or(self.handle, 458, false) end
+function cls:set_is_compact(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 437, v == true), 'IsCompact'); return self end
+function cls:get_is_compact() return (lib or get_lib()).ferro_get_bool_or(self.handle, 437, false) end
+function cls:set_is_in_overflow(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 458, v == true), 'IsInOverflow'); return self end
+function cls:get_is_in_overflow() return (lib or get_lib()).ferro_get_bool_or(self.handle, 458, false) end
 M.CommandBarSeparator = cls
 end
 do
@@ -5331,21 +5737,21 @@ cls.__index = cls
 cls.TYPE_ID = 68
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(68)
+  local h = (lib or get_lib()).ferro_create(68)
   assert(h ~= 0, 'ferro_create(CommandBarToggleButton) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_dynamic_overflow_order(v) check_status(get_lib().ferro_set_i64(self.handle, 279, v), 'DynamicOverflowOrder'); return self end
-function cls:get_dynamic_overflow_order() return tonumber(get_lib().ferro_get_i64_or(self.handle, 279, 0)) end
-function cls:set_icon(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 391, s, #s), 'Icon'); return self end
-function cls:set_is_compact(v) check_status(get_lib().ferro_set_bool(self.handle, 437, v == true), 'IsCompact'); return self end
-function cls:get_is_compact() return get_lib().ferro_get_bool_or(self.handle, 437, false) end
-function cls:set_is_in_overflow(v) check_status(get_lib().ferro_set_bool(self.handle, 458, v == true), 'IsInOverflow'); return self end
-function cls:get_is_in_overflow() return get_lib().ferro_get_bool_or(self.handle, 458, false) end
-function cls:set_label(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 550, s, #s), 'Label'); return self end
-function cls:set_label_position(v) check_status(get_lib().ferro_set_i64(self.handle, 551, v), 'LabelPosition'); return self end
-function cls:get_label_position() return tonumber(get_lib().ferro_get_i64_or(self.handle, 551, 0)) end
+function cls:set_dynamic_overflow_order(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 279, v), 'DynamicOverflowOrder'); return self end
+function cls:get_dynamic_overflow_order() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 279, 0)) end
+function cls:set_icon(v) set_content_prop(self.handle, 391, v, 'Icon'); return self end
+function cls:set_is_compact(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 437, v == true), 'IsCompact'); return self end
+function cls:get_is_compact() return (lib or get_lib()).ferro_get_bool_or(self.handle, 437, false) end
+function cls:set_is_in_overflow(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 458, v == true), 'IsInOverflow'); return self end
+function cls:get_is_in_overflow() return (lib or get_lib()).ferro_get_bool_or(self.handle, 458, false) end
+function cls:set_label(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 550, s, #s), 'Label'); return self end
+function cls:set_label_position(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 551, v), 'LabelPosition'); return self end
+function cls:get_label_position() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 551, 0)) end
 M.CommandBarToggleButton = cls
 end
 do
@@ -5354,9 +5760,9 @@ cls.__index = cls
 cls.TYPE_ID = 143
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_gradient_stops(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 349, s, #s), 'GradientStops'); return self end
-function cls:set_spread_method(v) check_status(get_lib().ferro_set_i64(self.handle, 893, v), 'SpreadMethod'); return self end
-function cls:get_spread_method() return tonumber(get_lib().ferro_get_i64_or(self.handle, 893, 0)) end
+function cls:set_gradient_stops(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 349, s, #s), 'GradientStops'); return self end
+function cls:set_spread_method(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 893, v), 'SpreadMethod'); return self end
+function cls:get_spread_method() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 893, 0)) end
 M.GradientBrush = cls
 end
 do
@@ -5365,14 +5771,14 @@ cls.__index = cls
 cls.TYPE_ID = 69
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(69)
+  local h = (lib or get_lib()).ferro_create(69)
   assert(h ~= 0, 'ferro_create(ConicGradientBrush) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_angle(v) check_status(get_lib().ferro_set_f64(self.handle, 32, v), 'Angle'); return self end
-function cls:get_angle() return get_lib().ferro_get_f64_or(self.handle, 32, 0.0) end
-function cls:set_center(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 145, s, #s), 'Center'); return self end
+function cls:set_angle(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 32, v), 'Angle'); return self end
+function cls:get_angle() return (lib or get_lib()).ferro_get_f64_or(self.handle, 32, 0.0) end
+function cls:set_center(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 145, s, #s), 'Center'); return self end
 M.ConicGradientBrush = cls
 end
 do
@@ -5381,13 +5787,13 @@ cls.__index = cls
 cls.TYPE_ID = 70
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(70)
+  local h = (lib or get_lib()).ferro_create(70)
   assert(h ~= 0, 'ferro_create(ConnectedAnimationProxy) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_progress(v) check_status(get_lib().ferro_set_f64(self.handle, 747, v), 'Progress'); return self end
-function cls:get_progress() return get_lib().ferro_get_f64_or(self.handle, 747, 0.0) end
+function cls:set_progress(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 747, v), 'Progress'); return self end
+function cls:get_progress() return (lib or get_lib()).ferro_get_f64_or(self.handle, 747, 0.0) end
 M.ConnectedAnimationProxy = cls
 end
 do
@@ -5404,15 +5810,15 @@ cls.__index = cls
 cls.TYPE_ID = 72
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(72)
+  local h = (lib or get_lib()).ferro_create(72)
   assert(h ~= 0, 'ferro_create(Contact) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_display_name_override(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 253, s, #s), 'DisplayNameOverride'); return self end
-function cls:set_first_name(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 310, s, #s), 'FirstName'); return self end
-function cls:set_id(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 395, s, #s), 'Id'); return self end
-function cls:set_last_name(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 561, s, #s), 'LastName'); return self end
+function cls:set_display_name_override(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 253, s, #s), 'DisplayNameOverride'); return self end
+function cls:set_first_name(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 310, s, #s), 'FirstName'); return self end
+function cls:set_id(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 395, s, #s), 'Id'); return self end
+function cls:set_last_name(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 561, s, #s), 'LastName'); return self end
 M.Contact = cls
 end
 do
@@ -5429,7 +5835,7 @@ cls.__index = cls
 cls.TYPE_ID = 73
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(73)
+  local h = (lib or get_lib()).ferro_create(73)
   assert(h ~= 0, 'ferro_create(ContainerQuery) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -5442,26 +5848,26 @@ cls.__index = cls
 cls.TYPE_ID = 76
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(76)
+  local h = (lib or get_lib()).ferro_create(76)
   assert(h ~= 0, 'ferro_create(ContentDialog) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_close_button_command_parameter(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 163, s, #s), 'CloseButtonCommandParameter'); return self end
-function cls:set_close_button_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 166, s, #s), 'CloseButtonText'); return self end
-function cls:set_default_button(v) check_status(get_lib().ferro_set_i64(self.handle, 221, v), 'DefaultButton'); return self end
-function cls:get_default_button() return tonumber(get_lib().ferro_get_i64_or(self.handle, 221, 0)) end
-function cls:set_full_size_desired(v) check_status(get_lib().ferro_set_bool(self.handle, 340, v == true), 'FullSizeDesired'); return self end
-function cls:get_full_size_desired() return get_lib().ferro_get_bool_or(self.handle, 340, false) end
-function cls:set_is_primary_button_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 483, v == true), 'IsPrimaryButtonEnabled'); return self end
-function cls:get_is_primary_button_enabled() return get_lib().ferro_get_bool_or(self.handle, 483, false) end
-function cls:set_is_secondary_button_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 486, v == true), 'IsSecondaryButtonEnabled'); return self end
-function cls:get_is_secondary_button_enabled() return get_lib().ferro_get_bool_or(self.handle, 486, false) end
-function cls:set_primary_button_command_parameter(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 743, s, #s), 'PrimaryButtonCommandParameter'); return self end
-function cls:set_primary_button_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 744, s, #s), 'PrimaryButtonText'); return self end
-function cls:set_secondary_button_command_parameter(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 826, s, #s), 'SecondaryButtonCommandParameter'); return self end
-function cls:set_secondary_button_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 827, s, #s), 'SecondaryButtonText'); return self end
-function cls:set_title(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1008, s, #s), 'Title'); return self end
+function cls:set_close_button_command_parameter(v) set_content_prop(self.handle, 163, v, 'CloseButtonCommandParameter'); return self end
+function cls:set_close_button_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 166, s, #s), 'CloseButtonText'); return self end
+function cls:set_default_button(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 221, v), 'DefaultButton'); return self end
+function cls:get_default_button() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 221, 0)) end
+function cls:set_full_size_desired(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 340, v == true), 'FullSizeDesired'); return self end
+function cls:get_full_size_desired() return (lib or get_lib()).ferro_get_bool_or(self.handle, 340, false) end
+function cls:set_is_primary_button_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 483, v == true), 'IsPrimaryButtonEnabled'); return self end
+function cls:get_is_primary_button_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 483, false) end
+function cls:set_is_secondary_button_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 486, v == true), 'IsSecondaryButtonEnabled'); return self end
+function cls:get_is_secondary_button_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 486, false) end
+function cls:set_primary_button_command_parameter(v) set_content_prop(self.handle, 743, v, 'PrimaryButtonCommandParameter'); return self end
+function cls:set_primary_button_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 744, s, #s), 'PrimaryButtonText'); return self end
+function cls:set_secondary_button_command_parameter(v) set_content_prop(self.handle, 826, v, 'SecondaryButtonCommandParameter'); return self end
+function cls:set_secondary_button_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 827, s, #s), 'SecondaryButtonText'); return self end
+function cls:set_title(v) set_content_prop(self.handle, 1008, v, 'Title'); return self end
 M.ContentDialog = cls
 end
 do
@@ -5470,20 +5876,20 @@ cls.__index = cls
 cls.TYPE_ID = 77
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(77)
+  local h = (lib or get_lib()).ferro_create(77)
   assert(h ~= 0, 'ferro_create(ContentPage) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_automatically_apply_safe_area_padding(v) check_status(get_lib().ferro_set_bool(self.handle, 45, v == true), 'AutomaticallyApplySafeAreaPadding'); return self end
-function cls:get_automatically_apply_safe_area_padding() return get_lib().ferro_get_bool_or(self.handle, 45, false) end
-function cls:set_bottom_command_bar(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 92, s, #s), 'BottomCommandBar'); return self end
-function cls:set_content(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 192, s, #s), 'Content'); return self end
-function cls:set_horizontal_content_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 381, v), 'HorizontalContentAlignment'); return self end
-function cls:get_horizontal_content_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 381, 0)) end
-function cls:set_top_command_bar(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1029, s, #s), 'TopCommandBar'); return self end
-function cls:set_vertical_content_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 1107, v), 'VerticalContentAlignment'); return self end
-function cls:get_vertical_content_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1107, 0)) end
+function cls:set_automatically_apply_safe_area_padding(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 45, v == true), 'AutomaticallyApplySafeAreaPadding'); return self end
+function cls:get_automatically_apply_safe_area_padding() return (lib or get_lib()).ferro_get_bool_or(self.handle, 45, false) end
+function cls:set_bottom_command_bar(v) set_content_prop(self.handle, 92, v, 'BottomCommandBar'); return self end
+function cls:set_content(v) set_content_prop(self.handle, 192, v, 'Content'); return self end
+function cls:set_horizontal_content_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 381, v), 'HorizontalContentAlignment'); return self end
+function cls:get_horizontal_content_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 381, 0)) end
+function cls:set_top_command_bar(v) set_content_prop(self.handle, 1029, v, 'TopCommandBar'); return self end
+function cls:set_vertical_content_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1107, v), 'VerticalContentAlignment'); return self end
+function cls:get_vertical_content_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1107, 0)) end
 M.ContentPage = cls
 end
 do
@@ -5500,48 +5906,48 @@ cls.__index = cls
 cls.TYPE_ID = 79
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(79)
+  local h = (lib or get_lib()).ferro_create(79)
   assert(h ~= 0, 'ferro_create(ContentPresenter) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_background(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 73, s, #s), 'Background'); return self end
-function cls:set_background_sizing(v) check_status(get_lib().ferro_set_i64(self.handle, 74, v), 'BackgroundSizing'); return self end
-function cls:get_background_sizing() return tonumber(get_lib().ferro_get_i64_or(self.handle, 74, 0)) end
-function cls:set_border_brush(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 90, s, #s), 'BorderBrush'); return self end
-function cls:set_border_thickness(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 91, s, #s), 'BorderThickness'); return self end
-function cls:set_box_shadow(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 97, s, #s), 'BoxShadow'); return self end
-function cls:set_child(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 150, h), 'Child'); return self end
-function cls:set_content(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 192, s, #s), 'Content'); return self end
-function cls:set_corner_radius(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 201, s, #s), 'CornerRadius'); return self end
-function cls:set_font_family(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 322, s, #s), 'FontFamily'); return self end
-function cls:set_font_size(v) check_status(get_lib().ferro_set_f64(self.handle, 324, v), 'FontSize'); return self end
-function cls:get_font_size() return get_lib().ferro_get_f64_or(self.handle, 324, 0.0) end
-function cls:set_font_stretch(v) check_status(get_lib().ferro_set_i64(self.handle, 325, v), 'FontStretch'); return self end
-function cls:get_font_stretch() return tonumber(get_lib().ferro_get_i64_or(self.handle, 325, 0)) end
-function cls:set_font_style(v) check_status(get_lib().ferro_set_i64(self.handle, 326, v), 'FontStyle'); return self end
-function cls:get_font_style() return tonumber(get_lib().ferro_get_i64_or(self.handle, 326, 0)) end
-function cls:set_font_weight(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 327, s, #s), 'FontWeight'); return self end
-function cls:set_foreground(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 333, s, #s), 'Foreground'); return self end
-function cls:set_horizontal_content_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 381, v), 'HorizontalContentAlignment'); return self end
-function cls:get_horizontal_content_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 381, 0)) end
-function cls:set_is_text_scale_factor_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 1162, v == true), 'IsTextScaleFactorEnabled'); return self end
-function cls:get_is_text_scale_factor_enabled() return get_lib().ferro_get_bool_or(self.handle, 1162, false) end
-function cls:set_letter_spacing(v) check_status(get_lib().ferro_set_f64(self.handle, 568, v), 'LetterSpacing'); return self end
-function cls:get_letter_spacing() return get_lib().ferro_get_f64_or(self.handle, 568, 0.0) end
-function cls:set_line_height(v) check_status(get_lib().ferro_set_f64(self.handle, 571, v), 'LineHeight'); return self end
-function cls:get_line_height() return get_lib().ferro_get_f64_or(self.handle, 571, 0.0) end
-function cls:set_max_lines(v) check_status(get_lib().ferro_set_i64(self.handle, 596, v), 'MaxLines'); return self end
-function cls:get_max_lines() return tonumber(get_lib().ferro_get_i64_or(self.handle, 596, 0)) end
-function cls:set_padding(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 678, s, #s), 'Padding'); return self end
-function cls:set_recognizes_access_key(v) check_status(get_lib().ferro_set_bool(self.handle, 756, v == true), 'RecognizesAccessKey'); return self end
-function cls:get_recognizes_access_key() return get_lib().ferro_get_bool_or(self.handle, 756, false) end
-function cls:set_text_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 945, v), 'TextAlignment'); return self end
-function cls:get_text_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 945, 0)) end
-function cls:set_text_wrapping(v) check_status(get_lib().ferro_set_i64(self.handle, 993, v), 'TextWrapping'); return self end
-function cls:get_text_wrapping() return tonumber(get_lib().ferro_get_i64_or(self.handle, 993, 0)) end
-function cls:set_vertical_content_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 1107, v), 'VerticalContentAlignment'); return self end
-function cls:get_vertical_content_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1107, 0)) end
+function cls:set_background(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 73, s, #s), 'Background'); return self end
+function cls:set_background_sizing(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 74, v), 'BackgroundSizing'); return self end
+function cls:get_background_sizing() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 74, 0)) end
+function cls:set_border_brush(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 90, s, #s), 'BorderBrush'); return self end
+function cls:set_border_thickness(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 91, s, #s), 'BorderThickness'); return self end
+function cls:set_box_shadow(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 97, s, #s), 'BoxShadow'); return self end
+function cls:set_child(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 150, h), 'Child'); return self end
+function cls:set_content(v) set_content_prop(self.handle, 192, v, 'Content'); return self end
+function cls:set_corner_radius(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 201, s, #s), 'CornerRadius'); return self end
+function cls:set_font_family(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 322, s, #s), 'FontFamily'); return self end
+function cls:set_font_size(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 324, v), 'FontSize'); return self end
+function cls:get_font_size() return (lib or get_lib()).ferro_get_f64_or(self.handle, 324, 0.0) end
+function cls:set_font_stretch(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 325, v), 'FontStretch'); return self end
+function cls:get_font_stretch() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 325, 0)) end
+function cls:set_font_style(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 326, v), 'FontStyle'); return self end
+function cls:get_font_style() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 326, 0)) end
+function cls:set_font_weight(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 327, s, #s), 'FontWeight'); return self end
+function cls:set_foreground(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 333, s, #s), 'Foreground'); return self end
+function cls:set_horizontal_content_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 381, v), 'HorizontalContentAlignment'); return self end
+function cls:get_horizontal_content_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 381, 0)) end
+function cls:set_is_text_scale_factor_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1162, v == true), 'IsTextScaleFactorEnabled'); return self end
+function cls:get_is_text_scale_factor_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1162, false) end
+function cls:set_letter_spacing(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 568, v), 'LetterSpacing'); return self end
+function cls:get_letter_spacing() return (lib or get_lib()).ferro_get_f64_or(self.handle, 568, 0.0) end
+function cls:set_line_height(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 571, v), 'LineHeight'); return self end
+function cls:get_line_height() return (lib or get_lib()).ferro_get_f64_or(self.handle, 571, 0.0) end
+function cls:set_max_lines(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 596, v), 'MaxLines'); return self end
+function cls:get_max_lines() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 596, 0)) end
+function cls:set_padding(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 678, s, #s), 'Padding'); return self end
+function cls:set_recognizes_access_key(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 756, v == true), 'RecognizesAccessKey'); return self end
+function cls:get_recognizes_access_key() return (lib or get_lib()).ferro_get_bool_or(self.handle, 756, false) end
+function cls:set_text_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 945, v), 'TextAlignment'); return self end
+function cls:get_text_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 945, 0)) end
+function cls:set_text_wrapping(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 993, v), 'TextWrapping'); return self end
+function cls:get_text_wrapping() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 993, 0)) end
+function cls:set_vertical_content_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1107, v), 'VerticalContentAlignment'); return self end
+function cls:get_vertical_content_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1107, 0)) end
 M.ContentPresenter = cls
 end
 do
@@ -5550,8 +5956,8 @@ cls.__index = cls
 cls.TYPE_ID = 229
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_open(v) check_status(get_lib().ferro_set_bool(self.handle, 474, v == true), 'IsOpen'); return self end
-function cls:get_is_open() return get_lib().ferro_get_bool_or(self.handle, 474, false) end
+function cls:set_is_open(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 474, v == true), 'IsOpen'); return self end
+function cls:get_is_open() return (lib or get_lib()).ferro_get_bool_or(self.handle, 474, false) end
 M.MenuBase = cls
 end
 do
@@ -5560,25 +5966,25 @@ cls.__index = cls
 cls.TYPE_ID = 80
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(80)
+  local h = (lib or get_lib()).ferro_create(80)
   assert(h ~= 0, 'ferro_create(ContextMenu) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_custom_popup_placement_callback(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 207, s, #s), 'CustomPopupPlacementCallback'); return self end
-function cls:set_horizontal_offset(v) check_status(get_lib().ferro_set_f64(self.handle, 382, v), 'HorizontalOffset'); return self end
-function cls:get_horizontal_offset() return get_lib().ferro_get_f64_or(self.handle, 382, 0.0) end
-function cls:set_placement(v) check_status(get_lib().ferro_set_i64(self.handle, 711, v), 'Placement'); return self end
-function cls:get_placement() return tonumber(get_lib().ferro_get_i64_or(self.handle, 711, 0)) end
-function cls:set_placement_anchor(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 712, s, #s), 'PlacementAnchor'); return self end
-function cls:set_placement_constraint_adjustment(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 713, s, #s), 'PlacementConstraintAdjustment'); return self end
-function cls:set_placement_gravity(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 714, s, #s), 'PlacementGravity'); return self end
-function cls:set_placement_rect(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 715, s, #s), 'PlacementRect'); return self end
-function cls:set_placement_target(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 716, h), 'PlacementTarget'); return self end
-function cls:set_vertical_offset(v) check_status(get_lib().ferro_set_f64(self.handle, 1108, v), 'VerticalOffset'); return self end
-function cls:get_vertical_offset() return get_lib().ferro_get_f64_or(self.handle, 1108, 0.0) end
-function cls:set_window_manager_add_shadow_hint(v) check_status(get_lib().ferro_set_bool(self.handle, 1136, v == true), 'WindowManagerAddShadowHint'); return self end
-function cls:get_window_manager_add_shadow_hint() return get_lib().ferro_get_bool_or(self.handle, 1136, false) end
+function cls:set_custom_popup_placement_callback(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 207, s, #s), 'CustomPopupPlacementCallback'); return self end
+function cls:set_horizontal_offset(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 382, v), 'HorizontalOffset'); return self end
+function cls:get_horizontal_offset() return (lib or get_lib()).ferro_get_f64_or(self.handle, 382, 0.0) end
+function cls:set_placement(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 711, v), 'Placement'); return self end
+function cls:get_placement() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 711, 0)) end
+function cls:set_placement_anchor(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 712, s, #s), 'PlacementAnchor'); return self end
+function cls:set_placement_constraint_adjustment(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 713, s, #s), 'PlacementConstraintAdjustment'); return self end
+function cls:set_placement_gravity(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 714, s, #s), 'PlacementGravity'); return self end
+function cls:set_placement_rect(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 715, s, #s), 'PlacementRect'); return self end
+function cls:set_placement_target(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 716, h), 'PlacementTarget'); return self end
+function cls:set_vertical_offset(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 1108, v), 'VerticalOffset'); return self end
+function cls:get_vertical_offset() return (lib or get_lib()).ferro_get_f64_or(self.handle, 1108, 0.0) end
+function cls:set_window_manager_add_shadow_hint(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1136, v == true), 'WindowManagerAddShadowHint'); return self end
+function cls:get_window_manager_add_shadow_hint() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1136, false) end
 M.ContextMenu = cls
 end
 do
@@ -5587,7 +5993,7 @@ cls.__index = cls
 cls.TYPE_ID = 83
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(83)
+  local h = (lib or get_lib()).ferro_create(83)
   assert(h ~= 0, 'ferro_create(ControlTheme) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -5600,13 +6006,13 @@ cls.__index = cls
 cls.TYPE_ID = 84
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(84)
+  local h = (lib or get_lib()).ferro_create(84)
   assert(h ~= 0, 'ferro_create(CroppedBitmap) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_source(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 886, s, #s), 'Source'); return self end
-function cls:set_source_rect(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 889, s, #s), 'SourceRect'); return self end
+function cls:set_source(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 886, s, #s), 'Source'); return self end
+function cls:set_source_rect(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 889, s, #s), 'SourceRect'); return self end
 M.CroppedBitmap = cls
 end
 do
@@ -5615,7 +6021,7 @@ cls.__index = cls
 cls.TYPE_ID = 85
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(85)
+  local h = (lib or get_lib()).ferro_create(85)
   assert(h ~= 0, 'ferro_create(CubicEase) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -5628,13 +6034,13 @@ cls.__index = cls
 cls.TYPE_ID = 86
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(86)
+  local h = (lib or get_lib()).ferro_create(86)
   assert(h ~= 0, 'ferro_create(DashStyle) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_offset(v) check_status(get_lib().ferro_set_f64(self.handle, 663, v), 'Offset'); return self end
-function cls:get_offset() return get_lib().ferro_get_f64_or(self.handle, 663, 0.0) end
+function cls:set_offset(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 663, v), 'Offset'); return self end
+function cls:get_offset() return (lib or get_lib()).ferro_get_f64_or(self.handle, 663, 0.0) end
 M.DashStyle = cls
 end
 do
@@ -5643,7 +6049,7 @@ cls.__index = cls
 cls.TYPE_ID = 87
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(87)
+  local h = (lib or get_lib()).ferro_create(87)
   assert(h ~= 0, 'ferro_create(DataTemplateSelector) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -5656,15 +6062,15 @@ cls.__index = cls
 cls.TYPE_ID = 88
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(88)
+  local h = (lib or get_lib()).ferro_create(88)
   assert(h ~= 0, 'ferro_create(DataValidationErrors) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_data_validation_errors_error_converter(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 213, s, #s), 'DataValidationErrors.ErrorConverter'); return self end
-function cls:set_data_validation_errors_has_errors(v) check_status(get_lib().ferro_set_bool(self.handle, 215, v == true), 'DataValidationErrors.HasErrors'); return self end
-function cls:get_data_validation_errors_has_errors() return get_lib().ferro_get_bool_or(self.handle, 215, false) end
-function cls:set_owner(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 677, h), 'Owner'); return self end
+function cls:set_data_validation_errors_error_converter(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 213, s, #s), 'DataValidationErrors.ErrorConverter'); return self end
+function cls:set_data_validation_errors_has_errors(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 215, v == true), 'DataValidationErrors.HasErrors'); return self end
+function cls:get_data_validation_errors_has_errors() return (lib or get_lib()).ferro_get_bool_or(self.handle, 215, false) end
+function cls:set_owner(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 677, h), 'Owner'); return self end
 M.DataValidationErrors = cls
 end
 do
@@ -5673,25 +6079,25 @@ cls.__index = cls
 cls.TYPE_ID = 89
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(89)
+  local h = (lib or get_lib()).ferro_create(89)
   assert(h ~= 0, 'ferro_create(DatePicker) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_day_format(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 217, s, #s), 'DayFormat'); return self end
-function cls:set_day_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 219, v == true), 'DayVisible'); return self end
-function cls:get_day_visible() return get_lib().ferro_get_bool_or(self.handle, 219, false) end
-function cls:set_max_year(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 602, s, #s), 'MaxYear'); return self end
-function cls:set_min_year(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 618, s, #s), 'MinYear'); return self end
-function cls:set_month_format(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 629, s, #s), 'MonthFormat'); return self end
-function cls:set_month_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 630, v == true), 'MonthVisible'); return self end
-function cls:get_month_visible() return get_lib().ferro_get_bool_or(self.handle, 630, false) end
-function cls:set_selected_date(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 832, s, #s), 'SelectedDate'); return self end
-function cls:set_vertical_content_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 1107, v), 'VerticalContentAlignment'); return self end
-function cls:get_vertical_content_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1107, 0)) end
-function cls:set_year_format(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1149, s, #s), 'YearFormat'); return self end
-function cls:set_year_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 1150, v == true), 'YearVisible'); return self end
-function cls:get_year_visible() return get_lib().ferro_get_bool_or(self.handle, 1150, false) end
+function cls:set_day_format(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 217, s, #s), 'DayFormat'); return self end
+function cls:set_day_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 219, v == true), 'DayVisible'); return self end
+function cls:get_day_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 219, false) end
+function cls:set_max_year(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 602, s, #s), 'MaxYear'); return self end
+function cls:set_min_year(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 618, s, #s), 'MinYear'); return self end
+function cls:set_month_format(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 629, s, #s), 'MonthFormat'); return self end
+function cls:set_month_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 630, v == true), 'MonthVisible'); return self end
+function cls:get_month_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 630, false) end
+function cls:set_selected_date(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 832, s, #s), 'SelectedDate'); return self end
+function cls:set_vertical_content_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1107, v), 'VerticalContentAlignment'); return self end
+function cls:get_vertical_content_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1107, 0)) end
+function cls:set_year_format(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1149, s, #s), 'YearFormat'); return self end
+function cls:set_year_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1150, v == true), 'YearVisible'); return self end
+function cls:get_year_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1150, false) end
 M.DatePicker = cls
 end
 do
@@ -5716,23 +6122,23 @@ cls.__index = cls
 cls.TYPE_ID = 91
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(91)
+  local h = (lib or get_lib()).ferro_create(91)
   assert(h ~= 0, 'ferro_create(DatePickerPresenter) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_date(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 216, s, #s), 'Date'); return self end
-function cls:set_day_format(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 217, s, #s), 'DayFormat'); return self end
-function cls:set_day_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 219, v == true), 'DayVisible'); return self end
-function cls:get_day_visible() return get_lib().ferro_get_bool_or(self.handle, 219, false) end
-function cls:set_max_year(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 602, s, #s), 'MaxYear'); return self end
-function cls:set_min_year(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 618, s, #s), 'MinYear'); return self end
-function cls:set_month_format(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 629, s, #s), 'MonthFormat'); return self end
-function cls:set_month_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 630, v == true), 'MonthVisible'); return self end
-function cls:get_month_visible() return get_lib().ferro_get_bool_or(self.handle, 630, false) end
-function cls:set_year_format(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1149, s, #s), 'YearFormat'); return self end
-function cls:set_year_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 1150, v == true), 'YearVisible'); return self end
-function cls:get_year_visible() return get_lib().ferro_get_bool_or(self.handle, 1150, false) end
+function cls:set_date(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 216, s, #s), 'Date'); return self end
+function cls:set_day_format(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 217, s, #s), 'DayFormat'); return self end
+function cls:set_day_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 219, v == true), 'DayVisible'); return self end
+function cls:get_day_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 219, false) end
+function cls:set_max_year(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 602, s, #s), 'MaxYear'); return self end
+function cls:set_min_year(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 618, s, #s), 'MinYear'); return self end
+function cls:set_month_format(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 629, s, #s), 'MonthFormat'); return self end
+function cls:set_month_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 630, v == true), 'MonthVisible'); return self end
+function cls:get_month_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 630, false) end
+function cls:set_year_format(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1149, s, #s), 'YearFormat'); return self end
+function cls:set_year_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1150, v == true), 'YearVisible'); return self end
+function cls:get_year_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1150, false) end
 M.DatePickerPresenter = cls
 end
 do
@@ -5741,18 +6147,18 @@ cls.__index = cls
 cls.TYPE_ID = 92
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(92)
+  local h = (lib or get_lib()).ferro_create(92)
   assert(h ~= 0, 'ferro_create(DateTimePickerPanel) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_item_format(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 521, s, #s), 'ItemFormat'); return self end
-function cls:set_item_height(v) check_status(get_lib().ferro_set_f64(self.handle, 522, v), 'ItemHeight'); return self end
-function cls:get_item_height() return get_lib().ferro_get_f64_or(self.handle, 522, 0.0) end
-function cls:set_panel_type(v) check_status(get_lib().ferro_set_i64(self.handle, 698, v), 'PanelType'); return self end
-function cls:get_panel_type() return tonumber(get_lib().ferro_get_i64_or(self.handle, 698, 0)) end
-function cls:set_should_loop(v) check_status(get_lib().ferro_set_bool(self.handle, 861, v == true), 'ShouldLoop'); return self end
-function cls:get_should_loop() return get_lib().ferro_get_bool_or(self.handle, 861, false) end
+function cls:set_item_format(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 521, s, #s), 'ItemFormat'); return self end
+function cls:set_item_height(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 522, v), 'ItemHeight'); return self end
+function cls:get_item_height() return (lib or get_lib()).ferro_get_f64_or(self.handle, 522, 0.0) end
+function cls:set_panel_type(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 698, v), 'PanelType'); return self end
+function cls:get_panel_type() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 698, 0)) end
+function cls:set_should_loop(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 861, v == true), 'ShouldLoop'); return self end
+function cls:get_should_loop() return (lib or get_lib()).ferro_get_bool_or(self.handle, 861, false) end
 M.DateTimePickerPanel = cls
 end
 do
@@ -5777,7 +6183,7 @@ cls.__index = cls
 cls.TYPE_ID = 96
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(96)
+  local h = (lib or get_lib()).ferro_create(96)
   assert(h ~= 0, 'ferro_create(DesktopAcrylicBackdrop) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -5790,7 +6196,7 @@ cls.__index = cls
 cls.TYPE_ID = 97
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(97)
+  local h = (lib or get_lib()).ferro_create(97)
   assert(h ~= 0, 'ferro_create(DiscreteColorKeyFrame) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -5803,8 +6209,8 @@ cls.__index = cls
 cls.TYPE_ID = 104
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_key_time(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 542, s, #s), 'KeyTime'); return self end
-function cls:set_value(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1100, s, #s), 'Value'); return self end
+function cls:set_key_time(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 542, s, #s), 'KeyTime'); return self end
+function cls:set_value(v) set_content_prop(self.handle, 1100, v, 'Value'); return self end
 M.DoubleKeyFrame = cls
 end
 do
@@ -5813,7 +6219,7 @@ cls.__index = cls
 cls.TYPE_ID = 98
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(98)
+  local h = (lib or get_lib()).ferro_create(98)
   assert(h ~= 0, 'ferro_create(DiscreteDoubleKeyFrame) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -5826,8 +6232,8 @@ cls.__index = cls
 cls.TYPE_ID = 265
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_key_time(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 542, s, #s), 'KeyTime'); return self end
-function cls:set_value(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1100, s, #s), 'Value'); return self end
+function cls:set_key_time(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 542, s, #s), 'KeyTime'); return self end
+function cls:set_value(v) set_content_prop(self.handle, 1100, v, 'Value'); return self end
 M.ObjectKeyFrame = cls
 end
 do
@@ -5836,7 +6242,7 @@ cls.__index = cls
 cls.TYPE_ID = 99
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(99)
+  local h = (lib or get_lib()).ferro_create(99)
   assert(h ~= 0, 'ferro_create(DiscreteObjectKeyFrame) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -5849,8 +6255,8 @@ cls.__index = cls
 cls.TYPE_ID = 303
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_key_time(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 542, s, #s), 'KeyTime'); return self end
-function cls:set_value(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1100, s, #s), 'Value'); return self end
+function cls:set_key_time(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 542, s, #s), 'KeyTime'); return self end
+function cls:set_value(v) set_content_prop(self.handle, 1100, v, 'Value'); return self end
 M.PointKeyFrame = cls
 end
 do
@@ -5859,7 +6265,7 @@ cls.__index = cls
 cls.TYPE_ID = 100
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(100)
+  local h = (lib or get_lib()).ferro_create(100)
   assert(h ~= 0, 'ferro_create(DiscretePointKeyFrame) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -5872,19 +6278,19 @@ cls.__index = cls
 cls.TYPE_ID = 101
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(101)
+  local h = (lib or get_lib()).ferro_create(101)
   assert(h ~= 0, 'ferro_create(DockPanel) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_dock_panel_dock(v) check_status(get_lib().ferro_set_i64(self.handle, 254, v), 'DockPanel.Dock'); return self end
-function cls:get_dock_panel_dock() return tonumber(get_lib().ferro_get_i64_or(self.handle, 254, 0)) end
-function cls:set_horizontal_spacing(v) check_status(get_lib().ferro_set_f64(self.handle, 388, v), 'HorizontalSpacing'); return self end
-function cls:get_horizontal_spacing() return get_lib().ferro_get_f64_or(self.handle, 388, 0.0) end
-function cls:set_last_child_fill(v) check_status(get_lib().ferro_set_bool(self.handle, 560, v == true), 'LastChildFill'); return self end
-function cls:get_last_child_fill() return get_lib().ferro_get_bool_or(self.handle, 560, false) end
-function cls:set_vertical_spacing(v) check_status(get_lib().ferro_set_f64(self.handle, 1114, v), 'VerticalSpacing'); return self end
-function cls:get_vertical_spacing() return get_lib().ferro_get_f64_or(self.handle, 1114, 0.0) end
+function cls:set_dock_panel_dock(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 254, v), 'DockPanel.Dock'); return self end
+function cls:get_dock_panel_dock() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 254, 0)) end
+function cls:set_horizontal_spacing(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 388, v), 'HorizontalSpacing'); return self end
+function cls:get_horizontal_spacing() return (lib or get_lib()).ferro_get_f64_or(self.handle, 388, 0.0) end
+function cls:set_last_child_fill(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 560, v == true), 'LastChildFill'); return self end
+function cls:get_last_child_fill() return (lib or get_lib()).ferro_get_bool_or(self.handle, 560, false) end
+function cls:set_vertical_spacing(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 1114, v), 'VerticalSpacing'); return self end
+function cls:get_vertical_spacing() return (lib or get_lib()).ferro_get_f64_or(self.handle, 1114, 0.0) end
 M.DockPanel = cls
 end
 do
@@ -5893,17 +6299,17 @@ cls.__index = cls
 cls.TYPE_ID = 102
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(102)
+  local h = (lib or get_lib()).ferro_create(102)
   assert(h ~= 0, 'ferro_create(DoubleAnimation) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_by(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 101, s, #s), 'By'); return self end
-function cls:set_easing_function(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 281, h), 'EasingFunction'); return self end
-function cls:set_enable_dependent_animation(v) check_status(get_lib().ferro_set_bool(self.handle, 289, v == true), 'EnableDependentAnimation'); return self end
-function cls:get_enable_dependent_animation() return get_lib().ferro_get_bool_or(self.handle, 289, false) end
-function cls:set_from(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 338, s, #s), 'From'); return self end
-function cls:set_to(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1012, s, #s), 'To'); return self end
+function cls:set_by(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 101, s, #s), 'By'); return self end
+function cls:set_easing_function(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 281, h), 'EasingFunction'); return self end
+function cls:set_enable_dependent_animation(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 289, v == true), 'EnableDependentAnimation'); return self end
+function cls:get_enable_dependent_animation() return (lib or get_lib()).ferro_get_bool_or(self.handle, 289, false) end
+function cls:set_from(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 338, s, #s), 'From'); return self end
+function cls:set_to(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1012, s, #s), 'To'); return self end
 M.DoubleAnimation = cls
 end
 do
@@ -5912,13 +6318,13 @@ cls.__index = cls
 cls.TYPE_ID = 103
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(103)
+  local h = (lib or get_lib()).ferro_create(103)
   assert(h ~= 0, 'ferro_create(DoubleAnimationUsingKeyFrames) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_enable_dependent_animation(v) check_status(get_lib().ferro_set_bool(self.handle, 289, v == true), 'EnableDependentAnimation'); return self end
-function cls:get_enable_dependent_animation() return get_lib().ferro_get_bool_or(self.handle, 289, false) end
+function cls:set_enable_dependent_animation(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 289, v == true), 'EnableDependentAnimation'); return self end
+function cls:get_enable_dependent_animation() return (lib or get_lib()).ferro_get_bool_or(self.handle, 289, false) end
 M.DoubleAnimationUsingKeyFrames = cls
 end
 do
@@ -5927,44 +6333,44 @@ cls.__index = cls
 cls.TYPE_ID = 105
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(105)
+  local h = (lib or get_lib()).ferro_create(105)
   assert(h ~= 0, 'ferro_create(DrawerPage) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_backdrop_brush(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 72, s, #s), 'BackdropBrush'); return self end
-function cls:set_compact_drawer_length(v) check_status(get_lib().ferro_set_f64(self.handle, 176, v), 'CompactDrawerLength'); return self end
-function cls:get_compact_drawer_length() return get_lib().ferro_get_f64_or(self.handle, 176, 0.0) end
-function cls:set_content(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 192, s, #s), 'Content'); return self end
-function cls:set_display_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 251, v), 'DisplayMode'); return self end
-function cls:get_display_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 251, 0)) end
-function cls:set_drawer(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 259, s, #s), 'Drawer'); return self end
-function cls:set_drawer_background(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 260, s, #s), 'DrawerBackground'); return self end
-function cls:set_drawer_behavior(v) check_status(get_lib().ferro_set_i64(self.handle, 261, v), 'DrawerBehavior'); return self end
-function cls:get_drawer_behavior() return tonumber(get_lib().ferro_get_i64_or(self.handle, 261, 0)) end
-function cls:set_drawer_breakpoint_length(v) check_status(get_lib().ferro_set_f64(self.handle, 262, v), 'DrawerBreakpointLength'); return self end
-function cls:get_drawer_breakpoint_length() return get_lib().ferro_get_f64_or(self.handle, 262, 0.0) end
-function cls:set_drawer_footer(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 263, s, #s), 'DrawerFooter'); return self end
-function cls:set_drawer_footer_background(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 264, s, #s), 'DrawerFooterBackground'); return self end
-function cls:set_drawer_footer_foreground(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 265, s, #s), 'DrawerFooterForeground'); return self end
-function cls:set_drawer_header(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 267, s, #s), 'DrawerHeader'); return self end
-function cls:set_drawer_header_background(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 268, s, #s), 'DrawerHeaderBackground'); return self end
-function cls:set_drawer_header_foreground(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 269, s, #s), 'DrawerHeaderForeground'); return self end
-function cls:set_drawer_icon(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 271, s, #s), 'DrawerIcon'); return self end
-function cls:set_drawer_layout_behavior(v) check_status(get_lib().ferro_set_i64(self.handle, 273, v), 'DrawerLayoutBehavior'); return self end
-function cls:get_drawer_layout_behavior() return tonumber(get_lib().ferro_get_i64_or(self.handle, 273, 0)) end
-function cls:set_drawer_length(v) check_status(get_lib().ferro_set_f64(self.handle, 274, v), 'DrawerLength'); return self end
-function cls:get_drawer_length() return get_lib().ferro_get_f64_or(self.handle, 274, 0.0) end
-function cls:set_drawer_placement(v) check_status(get_lib().ferro_set_i64(self.handle, 275, v), 'DrawerPlacement'); return self end
-function cls:get_drawer_placement() return tonumber(get_lib().ferro_get_i64_or(self.handle, 275, 0)) end
-function cls:set_horizontal_content_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 381, v), 'HorizontalContentAlignment'); return self end
-function cls:get_horizontal_content_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 381, 0)) end
-function cls:set_is_gesture_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 451, v == true), 'IsGestureEnabled'); return self end
-function cls:get_is_gesture_enabled() return get_lib().ferro_get_bool_or(self.handle, 451, false) end
-function cls:set_is_open(v) check_status(get_lib().ferro_set_bool(self.handle, 474, v == true), 'IsOpen'); return self end
-function cls:get_is_open() return get_lib().ferro_get_bool_or(self.handle, 474, false) end
-function cls:set_vertical_content_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 1107, v), 'VerticalContentAlignment'); return self end
-function cls:get_vertical_content_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1107, 0)) end
+function cls:set_backdrop_brush(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 72, s, #s), 'BackdropBrush'); return self end
+function cls:set_compact_drawer_length(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 176, v), 'CompactDrawerLength'); return self end
+function cls:get_compact_drawer_length() return (lib or get_lib()).ferro_get_f64_or(self.handle, 176, 0.0) end
+function cls:set_content(v) set_content_prop(self.handle, 192, v, 'Content'); return self end
+function cls:set_display_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 251, v), 'DisplayMode'); return self end
+function cls:get_display_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 251, 0)) end
+function cls:set_drawer(v) set_content_prop(self.handle, 259, v, 'Drawer'); return self end
+function cls:set_drawer_background(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 260, s, #s), 'DrawerBackground'); return self end
+function cls:set_drawer_behavior(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 261, v), 'DrawerBehavior'); return self end
+function cls:get_drawer_behavior() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 261, 0)) end
+function cls:set_drawer_breakpoint_length(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 262, v), 'DrawerBreakpointLength'); return self end
+function cls:get_drawer_breakpoint_length() return (lib or get_lib()).ferro_get_f64_or(self.handle, 262, 0.0) end
+function cls:set_drawer_footer(v) set_content_prop(self.handle, 263, v, 'DrawerFooter'); return self end
+function cls:set_drawer_footer_background(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 264, s, #s), 'DrawerFooterBackground'); return self end
+function cls:set_drawer_footer_foreground(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 265, s, #s), 'DrawerFooterForeground'); return self end
+function cls:set_drawer_header(v) set_content_prop(self.handle, 267, v, 'DrawerHeader'); return self end
+function cls:set_drawer_header_background(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 268, s, #s), 'DrawerHeaderBackground'); return self end
+function cls:set_drawer_header_foreground(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 269, s, #s), 'DrawerHeaderForeground'); return self end
+function cls:set_drawer_icon(v) set_content_prop(self.handle, 271, v, 'DrawerIcon'); return self end
+function cls:set_drawer_layout_behavior(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 273, v), 'DrawerLayoutBehavior'); return self end
+function cls:get_drawer_layout_behavior() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 273, 0)) end
+function cls:set_drawer_length(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 274, v), 'DrawerLength'); return self end
+function cls:get_drawer_length() return (lib or get_lib()).ferro_get_f64_or(self.handle, 274, 0.0) end
+function cls:set_drawer_placement(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 275, v), 'DrawerPlacement'); return self end
+function cls:get_drawer_placement() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 275, 0)) end
+function cls:set_horizontal_content_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 381, v), 'HorizontalContentAlignment'); return self end
+function cls:get_horizontal_content_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 381, 0)) end
+function cls:set_is_gesture_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 451, v == true), 'IsGestureEnabled'); return self end
+function cls:get_is_gesture_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 451, false) end
+function cls:set_is_open(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 474, v == true), 'IsOpen'); return self end
+function cls:get_is_open() return (lib or get_lib()).ferro_get_bool_or(self.handle, 474, false) end
+function cls:set_vertical_content_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1107, v), 'VerticalContentAlignment'); return self end
+function cls:get_vertical_content_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1107, 0)) end
 M.DrawerPage = cls
 end
 do
@@ -5989,16 +6395,16 @@ cls.__index = cls
 cls.TYPE_ID = 481
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_alignment_x(v) check_status(get_lib().ferro_set_i64(self.handle, 20, v), 'AlignmentX'); return self end
-function cls:get_alignment_x() return tonumber(get_lib().ferro_get_i64_or(self.handle, 20, 0)) end
-function cls:set_alignment_y(v) check_status(get_lib().ferro_set_i64(self.handle, 21, v), 'AlignmentY'); return self end
-function cls:get_alignment_y() return tonumber(get_lib().ferro_get_i64_or(self.handle, 21, 0)) end
-function cls:set_destination_rect(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 240, s, #s), 'DestinationRect'); return self end
-function cls:set_source_rect(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 889, s, #s), 'SourceRect'); return self end
-function cls:set_stretch(v) check_status(get_lib().ferro_set_i64(self.handle, 902, v), 'Stretch'); return self end
-function cls:get_stretch() return tonumber(get_lib().ferro_get_i64_or(self.handle, 902, 0)) end
-function cls:set_tile_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 1002, v), 'TileMode'); return self end
-function cls:get_tile_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1002, 0)) end
+function cls:set_alignment_x(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 20, v), 'AlignmentX'); return self end
+function cls:get_alignment_x() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 20, 0)) end
+function cls:set_alignment_y(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 21, v), 'AlignmentY'); return self end
+function cls:get_alignment_y() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 21, 0)) end
+function cls:set_destination_rect(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 240, s, #s), 'DestinationRect'); return self end
+function cls:set_source_rect(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 889, s, #s), 'SourceRect'); return self end
+function cls:set_stretch(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 902, v), 'Stretch'); return self end
+function cls:get_stretch() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 902, 0)) end
+function cls:set_tile_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1002, v), 'TileMode'); return self end
+function cls:get_tile_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1002, 0)) end
 M.TileBrush = cls
 end
 do
@@ -6007,12 +6413,12 @@ cls.__index = cls
 cls.TYPE_ID = 108
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(108)
+  local h = (lib or get_lib()).ferro_create(108)
   assert(h ~= 0, 'ferro_create(DrawingBrush) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_drawing(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 277, h), 'Drawing'); return self end
+function cls:set_drawing(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 277, h), 'Drawing'); return self end
 M.DrawingBrush = cls
 end
 do
@@ -6021,18 +6427,18 @@ cls.__index = cls
 cls.TYPE_ID = 109
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(109)
+  local h = (lib or get_lib()).ferro_create(109)
   assert(h ~= 0, 'ferro_create(DrawingGroup) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_children(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 151, s, #s), 'Children'); return self end
-function cls:set_clip_geometry(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 156, h), 'ClipGeometry'); return self end
-function cls:set_effect(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 283, s, #s), 'Effect'); return self end
-function cls:set_opacity(v) check_status(get_lib().ferro_set_f64(self.handle, 668, v), 'Opacity'); return self end
-function cls:get_opacity() return get_lib().ferro_get_f64_or(self.handle, 668, 0.0) end
-function cls:set_opacity_mask(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 669, s, #s), 'OpacityMask'); return self end
-function cls:set_transform(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1036, s, #s), 'Transform'); return self end
+function cls:set_children(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 151, s, #s), 'Children'); return self end
+function cls:set_clip_geometry(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 156, h), 'ClipGeometry'); return self end
+function cls:set_effect(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 283, s, #s), 'Effect'); return self end
+function cls:set_opacity(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 668, v), 'Opacity'); return self end
+function cls:get_opacity() return (lib or get_lib()).ferro_get_f64_or(self.handle, 668, 0.0) end
+function cls:set_opacity_mask(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 669, s, #s), 'OpacityMask'); return self end
+function cls:set_transform(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1036, s, #s), 'Transform'); return self end
 M.DrawingGroup = cls
 end
 do
@@ -6041,13 +6447,13 @@ cls.__index = cls
 cls.TYPE_ID = 110
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(110)
+  local h = (lib or get_lib()).ferro_create(110)
   assert(h ~= 0, 'ferro_create(DrawingImage) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_drawing(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 277, h), 'Drawing'); return self end
-function cls:set_viewbox(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1115, s, #s), 'Viewbox'); return self end
+function cls:set_drawing(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 277, h), 'Drawing'); return self end
+function cls:set_viewbox(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1115, s, #s), 'Viewbox'); return self end
 M.DrawingImage = cls
 end
 do
@@ -6056,7 +6462,7 @@ cls.__index = cls
 cls.TYPE_ID = 111
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(111)
+  local h = (lib or get_lib()).ferro_create(111)
   assert(h ~= 0, 'ferro_create(DropDownButton) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -6069,11 +6475,11 @@ cls.__index = cls
 cls.TYPE_ID = 114
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_blur_radius(v) check_status(get_lib().ferro_set_f64(self.handle, 88, v), 'BlurRadius'); return self end
-function cls:get_blur_radius() return get_lib().ferro_get_f64_or(self.handle, 88, 0.0) end
-function cls:set_color(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 170, s, #s), 'Color'); return self end
-function cls:set_opacity(v) check_status(get_lib().ferro_set_f64(self.handle, 668, v), 'Opacity'); return self end
-function cls:get_opacity() return get_lib().ferro_get_f64_or(self.handle, 668, 0.0) end
+function cls:set_blur_radius(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 88, v), 'BlurRadius'); return self end
+function cls:get_blur_radius() return (lib or get_lib()).ferro_get_f64_or(self.handle, 88, 0.0) end
+function cls:set_color(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 170, s, #s), 'Color'); return self end
+function cls:set_opacity(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 668, v), 'Opacity'); return self end
+function cls:get_opacity() return (lib or get_lib()).ferro_get_f64_or(self.handle, 668, 0.0) end
 M.DropShadowEffectBase = cls
 end
 do
@@ -6082,15 +6488,15 @@ cls.__index = cls
 cls.TYPE_ID = 112
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(112)
+  local h = (lib or get_lib()).ferro_create(112)
   assert(h ~= 0, 'ferro_create(DropShadowDirectionEffect) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_direction(v) check_status(get_lib().ferro_set_f64(self.handle, 243, v), 'Direction'); return self end
-function cls:get_direction() return get_lib().ferro_get_f64_or(self.handle, 243, 0.0) end
-function cls:set_shadow_depth(v) check_status(get_lib().ferro_set_f64(self.handle, 859, v), 'ShadowDepth'); return self end
-function cls:get_shadow_depth() return get_lib().ferro_get_f64_or(self.handle, 859, 0.0) end
+function cls:set_direction(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 243, v), 'Direction'); return self end
+function cls:get_direction() return (lib or get_lib()).ferro_get_f64_or(self.handle, 243, 0.0) end
+function cls:set_shadow_depth(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 859, v), 'ShadowDepth'); return self end
+function cls:get_shadow_depth() return (lib or get_lib()).ferro_get_f64_or(self.handle, 859, 0.0) end
 M.DropShadowDirectionEffect = cls
 end
 do
@@ -6099,15 +6505,15 @@ cls.__index = cls
 cls.TYPE_ID = 113
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(113)
+  local h = (lib or get_lib()).ferro_create(113)
   assert(h ~= 0, 'ferro_create(DropShadowEffect) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_offset_x(v) check_status(get_lib().ferro_set_f64(self.handle, 664, v), 'OffsetX'); return self end
-function cls:get_offset_x() return get_lib().ferro_get_f64_or(self.handle, 664, 0.0) end
-function cls:set_offset_y(v) check_status(get_lib().ferro_set_f64(self.handle, 665, v), 'OffsetY'); return self end
-function cls:get_offset_y() return get_lib().ferro_get_f64_or(self.handle, 665, 0.0) end
+function cls:set_offset_x(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 664, v), 'OffsetX'); return self end
+function cls:get_offset_x() return (lib or get_lib()).ferro_get_f64_or(self.handle, 664, 0.0) end
+function cls:set_offset_y(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 665, v), 'OffsetY'); return self end
+function cls:get_offset_y() return (lib or get_lib()).ferro_get_f64_or(self.handle, 665, 0.0) end
 M.DropShadowEffect = cls
 end
 do
@@ -6116,12 +6522,12 @@ cls.__index = cls
 cls.TYPE_ID = 115
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(115)
+  local h = (lib or get_lib()).ferro_create(115)
   assert(h ~= 0, 'ferro_create(EasingColorKeyFrame) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_easing_function(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 281, h), 'EasingFunction'); return self end
+function cls:set_easing_function(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 281, h), 'EasingFunction'); return self end
 M.EasingColorKeyFrame = cls
 end
 do
@@ -6130,12 +6536,12 @@ cls.__index = cls
 cls.TYPE_ID = 116
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(116)
+  local h = (lib or get_lib()).ferro_create(116)
   assert(h ~= 0, 'ferro_create(EasingDoubleKeyFrame) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_easing_function(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 281, h), 'EasingFunction'); return self end
+function cls:set_easing_function(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 281, h), 'EasingFunction'); return self end
 M.EasingDoubleKeyFrame = cls
 end
 do
@@ -6144,12 +6550,12 @@ cls.__index = cls
 cls.TYPE_ID = 118
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(118)
+  local h = (lib or get_lib()).ferro_create(118)
   assert(h ~= 0, 'ferro_create(EasingPointKeyFrame) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_easing_function(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 281, h), 'EasingFunction'); return self end
+function cls:set_easing_function(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 281, h), 'EasingFunction'); return self end
 M.EasingPointKeyFrame = cls
 end
 do
@@ -6158,15 +6564,15 @@ cls.__index = cls
 cls.TYPE_ID = 120
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(120)
+  local h = (lib or get_lib()).ferro_create(120)
   assert(h ~= 0, 'ferro_create(ElasticEase) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_oscillations(v) check_status(get_lib().ferro_set_i64(self.handle, 672, v), 'Oscillations'); return self end
-function cls:get_oscillations() return tonumber(get_lib().ferro_get_i64_or(self.handle, 672, 0)) end
-function cls:set_springiness(v) check_status(get_lib().ferro_set_f64(self.handle, 894, v), 'Springiness'); return self end
-function cls:get_springiness() return get_lib().ferro_get_f64_or(self.handle, 894, 0.0) end
+function cls:set_oscillations(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 672, v), 'Oscillations'); return self end
+function cls:get_oscillations() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 672, 0)) end
+function cls:set_springiness(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 894, v), 'Springiness'); return self end
+function cls:get_springiness() return (lib or get_lib()).ferro_get_f64_or(self.handle, 894, 0.0) end
 M.ElasticEase = cls
 end
 do
@@ -6175,7 +6581,7 @@ cls.__index = cls
 cls.TYPE_ID = 121
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(121)
+  local h = (lib or get_lib()).ferro_create(121)
   assert(h ~= 0, 'ferro_create(Ellipse) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -6188,17 +6594,17 @@ cls.__index = cls
 cls.TYPE_ID = 122
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(122)
+  local h = (lib or get_lib()).ferro_create(122)
   assert(h ~= 0, 'ferro_create(EllipseGeometry) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_center(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 145, s, #s), 'Center'); return self end
-function cls:set_radius_x(v) check_status(get_lib().ferro_set_f64(self.handle, 754, v), 'RadiusX'); return self end
-function cls:get_radius_x() return get_lib().ferro_get_f64_or(self.handle, 754, 0.0) end
-function cls:set_radius_y(v) check_status(get_lib().ferro_set_f64(self.handle, 755, v), 'RadiusY'); return self end
-function cls:get_radius_y() return get_lib().ferro_get_f64_or(self.handle, 755, 0.0) end
-function cls:set_rect(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 757, s, #s), 'Rect'); return self end
+function cls:set_center(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 145, s, #s), 'Center'); return self end
+function cls:set_radius_x(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 754, v), 'RadiusX'); return self end
+function cls:get_radius_x() return (lib or get_lib()).ferro_get_f64_or(self.handle, 754, 0.0) end
+function cls:set_radius_y(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 755, v), 'RadiusY'); return self end
+function cls:get_radius_y() return (lib or get_lib()).ferro_get_f64_or(self.handle, 755, 0.0) end
+function cls:set_rect(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 757, s, #s), 'Rect'); return self end
 M.EllipseGeometry = cls
 end
 do
@@ -6207,16 +6613,16 @@ cls.__index = cls
 cls.TYPE_ID = 496
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_actual_transparency_level(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 11, s, #s), 'ActualTransparencyLevel'); return self end
-function cls:set_client_size(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 154, s, #s), 'ClientSize'); return self end
-function cls:set_frame_size(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 336, s, #s), 'FrameSize'); return self end
-function cls:set_top_level_auto_input_pane_padding(v) check_status(get_lib().ferro_set_bool(self.handle, 1172, v == true), 'TopLevel.AutoInputPanePadding'); return self end
-function cls:get_top_level_auto_input_pane_padding() return get_lib().ferro_get_bool_or(self.handle, 1172, false) end
-function cls:set_top_level_auto_safe_area_padding(v) check_status(get_lib().ferro_set_bool(self.handle, 1031, v == true), 'TopLevel.AutoSafeAreaPadding'); return self end
-function cls:get_top_level_auto_safe_area_padding() return get_lib().ferro_get_bool_or(self.handle, 1031, false) end
-function cls:set_top_level_system_bar_color(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 1032, h), 'TopLevel.SystemBarColor'); return self end
-function cls:set_transparency_background_fallback(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1040, s, #s), 'TransparencyBackgroundFallback'); return self end
-function cls:set_transparency_level_hint(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1041, s, #s), 'TransparencyLevelHint'); return self end
+function cls:set_actual_transparency_level(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 11, s, #s), 'ActualTransparencyLevel'); return self end
+function cls:set_client_size(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 154, s, #s), 'ClientSize'); return self end
+function cls:set_frame_size(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 336, s, #s), 'FrameSize'); return self end
+function cls:set_top_level_auto_input_pane_padding(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1172, v == true), 'TopLevel.AutoInputPanePadding'); return self end
+function cls:get_top_level_auto_input_pane_padding() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1172, false) end
+function cls:set_top_level_auto_safe_area_padding(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1031, v == true), 'TopLevel.AutoSafeAreaPadding'); return self end
+function cls:get_top_level_auto_safe_area_padding() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1031, false) end
+function cls:set_top_level_system_bar_color(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 1032, h), 'TopLevel.SystemBarColor'); return self end
+function cls:set_transparency_background_fallback(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1040, s, #s), 'TransparencyBackgroundFallback'); return self end
+function cls:set_transparency_level_hint(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1041, s, #s), 'TransparencyLevelHint'); return self end
 M.TopLevel = cls
 end
 do
@@ -6225,7 +6631,7 @@ cls.__index = cls
 cls.TYPE_ID = 123
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(123)
+  local h = (lib or get_lib()).ferro_create(123)
   assert(h ~= 0, 'ferro_create(EmbeddableControlRoot) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -6246,12 +6652,12 @@ cls.__index = cls
 cls.TYPE_ID = 155
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(155)
+  local h = (lib or get_lib()).ferro_create(155)
   assert(h ~= 0, 'ferro_create(HeaderedContentControl) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_header(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 367, s, #s), 'Header'); return self end
+function cls:set_header(v) set_content_prop(self.handle, 367, v, 'Header'); return self end
 M.HeaderedContentControl = cls
 end
 do
@@ -6260,15 +6666,15 @@ cls.__index = cls
 cls.TYPE_ID = 125
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(125)
+  local h = (lib or get_lib()).ferro_create(125)
   assert(h ~= 0, 'ferro_create(Expander) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_expand_direction(v) check_status(get_lib().ferro_set_i64(self.handle, 293, v), 'ExpandDirection'); return self end
-function cls:get_expand_direction() return tonumber(get_lib().ferro_get_i64_or(self.handle, 293, 0)) end
-function cls:set_is_expanded(v) check_status(get_lib().ferro_set_bool(self.handle, 447, v == true), 'IsExpanded'); return self end
-function cls:get_is_expanded() return get_lib().ferro_get_bool_or(self.handle, 447, false) end
+function cls:set_expand_direction(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 293, v), 'ExpandDirection'); return self end
+function cls:get_expand_direction() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 293, 0)) end
+function cls:set_is_expanded(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 447, v == true), 'IsExpanded'); return self end
+function cls:get_is_expanded() return (lib or get_lib()).ferro_get_bool_or(self.handle, 447, false) end
 M.Expander = cls
 end
 do
@@ -6285,13 +6691,13 @@ cls.__index = cls
 cls.TYPE_ID = 127
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(127)
+  local h = (lib or get_lib()).ferro_create(127)
   assert(h ~= 0, 'ferro_create(ExperimentalAcrylicBorder) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_corner_radius(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 201, s, #s), 'CornerRadius'); return self end
-function cls:set_material(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 588, h), 'Material'); return self end
+function cls:set_corner_radius(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 201, s, #s), 'CornerRadius'); return self end
+function cls:set_material(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 588, h), 'Material'); return self end
 M.ExperimentalAcrylicBorder = cls
 end
 do
@@ -6300,21 +6706,21 @@ cls.__index = cls
 cls.TYPE_ID = 128
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(128)
+  local h = (lib or get_lib()).ferro_create(128)
   assert(h ~= 0, 'ferro_create(ExperimentalAcrylicMaterial) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_background_source(v) check_status(get_lib().ferro_set_i64(self.handle, 75, v), 'BackgroundSource'); return self end
-function cls:get_background_source() return tonumber(get_lib().ferro_get_i64_or(self.handle, 75, 0)) end
-function cls:set_fallback_color(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 299, s, #s), 'FallbackColor'); return self end
-function cls:set_material_opacity(v) check_status(get_lib().ferro_set_f64(self.handle, 589, v), 'MaterialOpacity'); return self end
-function cls:get_material_opacity() return get_lib().ferro_get_f64_or(self.handle, 589, 0.0) end
-function cls:set_platform_transparency_compensation_level(v) check_status(get_lib().ferro_set_f64(self.handle, 720, v), 'PlatformTransparencyCompensationLevel'); return self end
-function cls:get_platform_transparency_compensation_level() return get_lib().ferro_get_f64_or(self.handle, 720, 0.0) end
-function cls:set_tint_color(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1004, s, #s), 'TintColor'); return self end
-function cls:set_tint_opacity(v) check_status(get_lib().ferro_set_f64(self.handle, 1006, v), 'TintOpacity'); return self end
-function cls:get_tint_opacity() return get_lib().ferro_get_f64_or(self.handle, 1006, 0.0) end
+function cls:set_background_source(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 75, v), 'BackgroundSource'); return self end
+function cls:get_background_source() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 75, 0)) end
+function cls:set_fallback_color(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 299, s, #s), 'FallbackColor'); return self end
+function cls:set_material_opacity(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 589, v), 'MaterialOpacity'); return self end
+function cls:get_material_opacity() return (lib or get_lib()).ferro_get_f64_or(self.handle, 589, 0.0) end
+function cls:set_platform_transparency_compensation_level(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 720, v), 'PlatformTransparencyCompensationLevel'); return self end
+function cls:get_platform_transparency_compensation_level() return (lib or get_lib()).ferro_get_f64_or(self.handle, 720, 0.0) end
+function cls:set_tint_color(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1004, s, #s), 'TintColor'); return self end
+function cls:set_tint_opacity(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 1006, v), 'TintOpacity'); return self end
+function cls:get_tint_opacity() return (lib or get_lib()).ferro_get_f64_or(self.handle, 1006, 0.0) end
 M.ExperimentalAcrylicMaterial = cls
 end
 do
@@ -6323,13 +6729,13 @@ cls.__index = cls
 cls.TYPE_ID = 129
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(129)
+  local h = (lib or get_lib()).ferro_create(129)
   assert(h ~= 0, 'ferro_create(ExponentialEase) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_exponent(v) check_status(get_lib().ferro_set_f64(self.handle, 295, v), 'Exponent'); return self end
-function cls:get_exponent() return get_lib().ferro_get_f64_or(self.handle, 295, 0.0) end
+function cls:set_exponent(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 295, v), 'Exponent'); return self end
+function cls:get_exponent() return (lib or get_lib()).ferro_get_f64_or(self.handle, 295, 0.0) end
 M.ExponentialEase = cls
 end
 do
@@ -6338,25 +6744,25 @@ cls.__index = cls
 cls.TYPE_ID = 130
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(130)
+  local h = (lib or get_lib()).ferro_create(130)
   assert(h ~= 0, 'ferro_create(FlexPanel) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_align_content(v) check_status(get_lib().ferro_set_i64(self.handle, 18, v), 'AlignContent'); return self end
-function cls:get_align_content() return tonumber(get_lib().ferro_get_i64_or(self.handle, 18, 0)) end
-function cls:set_align_items(v) check_status(get_lib().ferro_set_i64(self.handle, 19, v), 'AlignItems'); return self end
-function cls:get_align_items() return tonumber(get_lib().ferro_get_i64_or(self.handle, 19, 0)) end
-function cls:set_column_spacing(v) check_status(get_lib().ferro_set_f64(self.handle, 172, v), 'ColumnSpacing'); return self end
-function cls:get_column_spacing() return get_lib().ferro_get_f64_or(self.handle, 172, 0.0) end
-function cls:set_direction(v) check_status(get_lib().ferro_set_f64(self.handle, 243, v), 'Direction'); return self end
-function cls:get_direction() return get_lib().ferro_get_f64_or(self.handle, 243, 0.0) end
-function cls:set_justify_content(v) check_status(get_lib().ferro_set_i64(self.handle, 538, v), 'JustifyContent'); return self end
-function cls:get_justify_content() return tonumber(get_lib().ferro_get_i64_or(self.handle, 538, 0)) end
-function cls:set_row_spacing(v) check_status(get_lib().ferro_set_f64(self.handle, 799, v), 'RowSpacing'); return self end
-function cls:get_row_spacing() return get_lib().ferro_get_f64_or(self.handle, 799, 0.0) end
-function cls:set_wrap(v) check_status(get_lib().ferro_set_i64(self.handle, 1139, v), 'Wrap'); return self end
-function cls:get_wrap() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1139, 0)) end
+function cls:set_align_content(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 18, v), 'AlignContent'); return self end
+function cls:get_align_content() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 18, 0)) end
+function cls:set_align_items(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 19, v), 'AlignItems'); return self end
+function cls:get_align_items() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 19, 0)) end
+function cls:set_column_spacing(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 172, v), 'ColumnSpacing'); return self end
+function cls:get_column_spacing() return (lib or get_lib()).ferro_get_f64_or(self.handle, 172, 0.0) end
+function cls:set_direction(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 243, v), 'Direction'); return self end
+function cls:get_direction() return (lib or get_lib()).ferro_get_f64_or(self.handle, 243, 0.0) end
+function cls:set_justify_content(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 538, v), 'JustifyContent'); return self end
+function cls:get_justify_content() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 538, 0)) end
+function cls:set_row_spacing(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 799, v), 'RowSpacing'); return self end
+function cls:get_row_spacing() return (lib or get_lib()).ferro_get_f64_or(self.handle, 799, 0.0) end
+function cls:set_wrap(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1139, v), 'Wrap'); return self end
+function cls:get_wrap() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1139, 0)) end
 M.FlexPanel = cls
 end
 do
@@ -6365,13 +6771,13 @@ cls.__index = cls
 cls.TYPE_ID = 131
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(131)
+  local h = (lib or get_lib()).ferro_create(131)
   assert(h ~= 0, 'ferro_create(Flyout) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_content(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 192, s, #s), 'Content'); return self end
-function cls:set_flyout_presenter_theme(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 319, h), 'FlyoutPresenterTheme'); return self end
+function cls:set_content(v) set_content_prop(self.handle, 192, v, 'Content'); return self end
+function cls:set_flyout_presenter_theme(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 319, h), 'FlyoutPresenterTheme'); return self end
 M.Flyout = cls
 end
 do
@@ -6380,7 +6786,7 @@ cls.__index = cls
 cls.TYPE_ID = 133
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(133)
+  local h = (lib or get_lib()).ferro_create(133)
   assert(h ~= 0, 'ferro_create(FlyoutPresenter) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -6401,14 +6807,14 @@ cls.__index = cls
 cls.TYPE_ID = 134
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(134)
+  local h = (lib or get_lib()).ferro_create(134)
   assert(h ~= 0, 'ferro_create(FontIcon) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_glyph(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 346, s, #s), 'Glyph'); return self end
-function cls:set_mirrored_when_right_to_left(v) check_status(get_lib().ferro_set_bool(self.handle, 624, v == true), 'MirroredWhenRightToLeft'); return self end
-function cls:get_mirrored_when_right_to_left() return get_lib().ferro_get_bool_or(self.handle, 624, false) end
+function cls:set_glyph(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 346, s, #s), 'Glyph'); return self end
+function cls:set_mirrored_when_right_to_left(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 624, v == true), 'MirroredWhenRightToLeft'); return self end
+function cls:get_mirrored_when_right_to_left() return (lib or get_lib()).ferro_get_bool_or(self.handle, 624, false) end
 M.FontIcon = cls
 end
 do
@@ -6417,7 +6823,7 @@ cls.__index = cls
 cls.TYPE_ID = 162
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_foreground(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 333, s, #s), 'Foreground'); return self end
+function cls:set_foreground(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 333, s, #s), 'Foreground'); return self end
 M.IconSource = cls
 end
 do
@@ -6426,22 +6832,22 @@ cls.__index = cls
 cls.TYPE_ID = 135
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(135)
+  local h = (lib or get_lib()).ferro_create(135)
   assert(h ~= 0, 'ferro_create(FontIconSource) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_font_family(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 322, s, #s), 'FontFamily'); return self end
-function cls:set_font_size(v) check_status(get_lib().ferro_set_f64(self.handle, 324, v), 'FontSize'); return self end
-function cls:get_font_size() return get_lib().ferro_get_f64_or(self.handle, 324, 0.0) end
-function cls:set_font_style(v) check_status(get_lib().ferro_set_i64(self.handle, 326, v), 'FontStyle'); return self end
-function cls:get_font_style() return tonumber(get_lib().ferro_get_i64_or(self.handle, 326, 0)) end
-function cls:set_font_weight(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 327, s, #s), 'FontWeight'); return self end
-function cls:set_glyph(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 346, s, #s), 'Glyph'); return self end
-function cls:set_is_text_scale_factor_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 1162, v == true), 'IsTextScaleFactorEnabled'); return self end
-function cls:get_is_text_scale_factor_enabled() return get_lib().ferro_get_bool_or(self.handle, 1162, false) end
-function cls:set_mirrored_when_right_to_left(v) check_status(get_lib().ferro_set_bool(self.handle, 624, v == true), 'MirroredWhenRightToLeft'); return self end
-function cls:get_mirrored_when_right_to_left() return get_lib().ferro_get_bool_or(self.handle, 624, false) end
+function cls:set_font_family(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 322, s, #s), 'FontFamily'); return self end
+function cls:set_font_size(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 324, v), 'FontSize'); return self end
+function cls:get_font_size() return (lib or get_lib()).ferro_get_f64_or(self.handle, 324, 0.0) end
+function cls:set_font_style(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 326, v), 'FontStyle'); return self end
+function cls:get_font_style() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 326, 0)) end
+function cls:set_font_weight(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 327, s, #s), 'FontWeight'); return self end
+function cls:set_glyph(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 346, s, #s), 'Glyph'); return self end
+function cls:set_is_text_scale_factor_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1162, v == true), 'IsTextScaleFactorEnabled'); return self end
+function cls:get_is_text_scale_factor_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1162, false) end
+function cls:set_mirrored_when_right_to_left(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 624, v == true), 'MirroredWhenRightToLeft'); return self end
+function cls:get_mirrored_when_right_to_left() return (lib or get_lib()).ferro_get_bool_or(self.handle, 624, false) end
 M.FontIconSource = cls
 end
 do
@@ -6450,23 +6856,23 @@ cls.__index = cls
 cls.TYPE_ID = 136
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(136)
+  local h = (lib or get_lib()).ferro_create(136)
   assert(h ~= 0, 'ferro_create(Frame) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_back_stack_depth(v) check_status(get_lib().ferro_set_i64(self.handle, 71, v), 'BackStackDepth'); return self end
-function cls:get_back_stack_depth() return tonumber(get_lib().ferro_get_i64_or(self.handle, 71, 0)) end
-function cls:set_cache_size(v) check_status(get_lib().ferro_set_i64(self.handle, 104, v), 'CacheSize'); return self end
-function cls:get_cache_size() return tonumber(get_lib().ferro_get_i64_or(self.handle, 104, 0)) end
-function cls:set_can_go_back(v) check_status(get_lib().ferro_set_bool(self.handle, 112, v == true), 'CanGoBack'); return self end
-function cls:get_can_go_back() return get_lib().ferro_get_bool_or(self.handle, 112, false) end
-function cls:set_can_go_forward(v) check_status(get_lib().ferro_set_bool(self.handle, 113, v == true), 'CanGoForward'); return self end
-function cls:get_can_go_forward() return get_lib().ferro_get_bool_or(self.handle, 113, false) end
-function cls:set_current_source_page_type(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 204, s, #s), 'CurrentSourcePageType'); return self end
-function cls:set_is_navigation_stack_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 472, v == true), 'IsNavigationStackEnabled'); return self end
-function cls:get_is_navigation_stack_enabled() return get_lib().ferro_get_bool_or(self.handle, 472, false) end
-function cls:set_source_page_type(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 888, s, #s), 'SourcePageType'); return self end
+function cls:set_back_stack_depth(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 71, v), 'BackStackDepth'); return self end
+function cls:get_back_stack_depth() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 71, 0)) end
+function cls:set_cache_size(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 104, v), 'CacheSize'); return self end
+function cls:get_cache_size() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 104, 0)) end
+function cls:set_can_go_back(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 112, v == true), 'CanGoBack'); return self end
+function cls:get_can_go_back() return (lib or get_lib()).ferro_get_bool_or(self.handle, 112, false) end
+function cls:set_can_go_forward(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 113, v == true), 'CanGoForward'); return self end
+function cls:get_can_go_forward() return (lib or get_lib()).ferro_get_bool_or(self.handle, 113, false) end
+function cls:set_current_source_page_type(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 204, s, #s), 'CurrentSourcePageType'); return self end
+function cls:set_is_navigation_stack_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 472, v == true), 'IsNavigationStackEnabled'); return self end
+function cls:get_is_navigation_stack_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 472, false) end
+function cls:set_source_page_type(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 888, s, #s), 'SourcePageType'); return self end
 M.Frame = cls
 end
 do
@@ -6475,7 +6881,7 @@ cls.__index = cls
 cls.TYPE_ID = 516
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(516)
+  local h = (lib or get_lib()).ferro_create(516)
   assert(h ~= 0, 'ferro_create(UserControl) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -6488,14 +6894,14 @@ cls.__index = cls
 cls.TYPE_ID = 137
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(137)
+  local h = (lib or get_lib()).ferro_create(137)
   assert(h ~= 0, 'ferro_create(FramePage) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_frame(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 335, h), 'Frame'); return self end
-function cls:set_navigation_cache_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 639, v), 'NavigationCacheMode'); return self end
-function cls:get_navigation_cache_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 639, 0)) end
+function cls:set_frame(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 335, h), 'Frame'); return self end
+function cls:set_navigation_cache_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 639, v), 'NavigationCacheMode'); return self end
+function cls:get_navigation_cache_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 639, 0)) end
 M.FramePage = cls
 end
 do
@@ -6504,13 +6910,13 @@ cls.__index = cls
 cls.TYPE_ID = 139
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(139)
+  local h = (lib or get_lib()).ferro_create(139)
   assert(h ~= 0, 'ferro_create(GeometryDrawing) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_brush(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 98, s, #s), 'Brush'); return self end
-function cls:set_geometry(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 341, h), 'Geometry'); return self end
+function cls:set_brush(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 98, s, #s), 'Brush'); return self end
+function cls:set_geometry(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 341, h), 'Geometry'); return self end
 M.GeometryDrawing = cls
 end
 do
@@ -6519,14 +6925,14 @@ cls.__index = cls
 cls.TYPE_ID = 140
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(140)
+  local h = (lib or get_lib()).ferro_create(140)
   assert(h ~= 0, 'ferro_create(GeometryGroup) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_children(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 151, s, #s), 'Children'); return self end
-function cls:set_fill_rule(v) check_status(get_lib().ferro_set_i64(self.handle, 303, v), 'FillRule'); return self end
-function cls:get_fill_rule() return tonumber(get_lib().ferro_get_i64_or(self.handle, 303, 0)) end
+function cls:set_children(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 151, s, #s), 'Children'); return self end
+function cls:set_fill_rule(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 303, v), 'FillRule'); return self end
+function cls:get_fill_rule() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 303, 0)) end
 M.GeometryGroup = cls
 end
 do
@@ -6543,12 +6949,12 @@ cls.__index = cls
 cls.TYPE_ID = 142
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(142)
+  local h = (lib or get_lib()).ferro_create(142)
   assert(h ~= 0, 'ferro_create(GlyphRunDrawing) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_foreground(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 333, s, #s), 'Foreground'); return self end
+function cls:set_foreground(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 333, s, #s), 'Foreground'); return self end
 M.GlyphRunDrawing = cls
 end
 do
@@ -6557,14 +6963,14 @@ cls.__index = cls
 cls.TYPE_ID = 144
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(144)
+  local h = (lib or get_lib()).ferro_create(144)
   assert(h ~= 0, 'ferro_create(GradientStop) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_color(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 170, s, #s), 'Color'); return self end
-function cls:set_offset(v) check_status(get_lib().ferro_set_f64(self.handle, 663, v), 'Offset'); return self end
-function cls:get_offset() return get_lib().ferro_get_f64_or(self.handle, 663, 0.0) end
+function cls:set_color(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 170, s, #s), 'Color'); return self end
+function cls:set_offset(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 663, v), 'Offset'); return self end
+function cls:get_offset() return (lib or get_lib()).ferro_get_f64_or(self.handle, 663, 0.0) end
 M.GradientStop = cls
 end
 do
@@ -6573,28 +6979,28 @@ cls.__index = cls
 cls.TYPE_ID = 145
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(145)
+  local h = (lib or get_lib()).ferro_create(145)
   assert(h ~= 0, 'ferro_create(Grid) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_column_spacing(v) check_status(get_lib().ferro_set_f64(self.handle, 172, v), 'ColumnSpacing'); return self end
-function cls:get_column_spacing() return get_lib().ferro_get_f64_or(self.handle, 172, 0.0) end
-function cls:set_grid_column(v) check_status(get_lib().ferro_set_i64(self.handle, 350, v), 'Grid.Column'); return self end
-function cls:get_grid_column() return tonumber(get_lib().ferro_get_i64_or(self.handle, 350, 0)) end
-function cls:set_grid_column_span(v) check_status(get_lib().ferro_set_i64(self.handle, 351, v), 'Grid.ColumnSpan'); return self end
-function cls:get_grid_column_span() return tonumber(get_lib().ferro_get_i64_or(self.handle, 351, 0)) end
-function cls:set_grid_is_shared_size_scope(v) check_status(get_lib().ferro_set_bool(self.handle, 352, v == true), 'Grid.IsSharedSizeScope'); return self end
-function cls:get_grid_is_shared_size_scope() return get_lib().ferro_get_bool_or(self.handle, 352, false) end
-function cls:set_grid_row(v) check_status(get_lib().ferro_set_i64(self.handle, 353, v), 'Grid.Row'); return self end
-function cls:get_grid_row() return tonumber(get_lib().ferro_get_i64_or(self.handle, 353, 0)) end
-function cls:set_grid_row_span(v) check_status(get_lib().ferro_set_i64(self.handle, 354, v), 'Grid.RowSpan'); return self end
-function cls:get_grid_row_span() return tonumber(get_lib().ferro_get_i64_or(self.handle, 354, 0)) end
-function cls:set_padding(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 678, s, #s), 'Padding'); return self end
-function cls:set_row_spacing(v) check_status(get_lib().ferro_set_f64(self.handle, 799, v), 'RowSpacing'); return self end
-function cls:get_row_spacing() return get_lib().ferro_get_f64_or(self.handle, 799, 0.0) end
-function cls:set_show_grid_lines(v) check_status(get_lib().ferro_set_bool(self.handle, 867, v == true), 'ShowGridLines'); return self end
-function cls:get_show_grid_lines() return get_lib().ferro_get_bool_or(self.handle, 867, false) end
+function cls:set_column_spacing(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 172, v), 'ColumnSpacing'); return self end
+function cls:get_column_spacing() return (lib or get_lib()).ferro_get_f64_or(self.handle, 172, 0.0) end
+function cls:set_grid_column(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 350, v), 'Grid.Column'); return self end
+function cls:get_grid_column() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 350, 0)) end
+function cls:set_grid_column_span(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 351, v), 'Grid.ColumnSpan'); return self end
+function cls:get_grid_column_span() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 351, 0)) end
+function cls:set_grid_is_shared_size_scope(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 352, v == true), 'Grid.IsSharedSizeScope'); return self end
+function cls:get_grid_is_shared_size_scope() return (lib or get_lib()).ferro_get_bool_or(self.handle, 352, false) end
+function cls:set_grid_row(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 353, v), 'Grid.Row'); return self end
+function cls:get_grid_row() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 353, 0)) end
+function cls:set_grid_row_span(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 354, v), 'Grid.RowSpan'); return self end
+function cls:get_grid_row_span() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 354, 0)) end
+function cls:set_padding(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 678, s, #s), 'Padding'); return self end
+function cls:set_row_spacing(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 799, v), 'RowSpacing'); return self end
+function cls:get_row_spacing() return (lib or get_lib()).ferro_get_f64_or(self.handle, 799, 0.0) end
+function cls:set_show_grid_lines(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 867, v == true), 'ShowGridLines'); return self end
+function cls:get_show_grid_lines() return (lib or get_lib()).ferro_get_bool_or(self.handle, 867, false) end
 M.Grid = cls
 end
 do
@@ -6611,13 +7017,13 @@ cls.__index = cls
 cls.TYPE_ID = 478
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(478)
+  local h = (lib or get_lib()).ferro_create(478)
   assert(h ~= 0, 'ferro_create(Thumb) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_drag_start_policy(v) check_status(get_lib().ferro_set_i64(self.handle, 258, v), 'DragStartPolicy'); return self end
-function cls:get_drag_start_policy() return tonumber(get_lib().ferro_get_i64_or(self.handle, 258, 0)) end
+function cls:set_drag_start_policy(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 258, v), 'DragStartPolicy'); return self end
+function cls:get_drag_start_policy() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 258, 0)) end
 M.Thumb = cls
 end
 do
@@ -6626,21 +7032,21 @@ cls.__index = cls
 cls.TYPE_ID = 147
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(147)
+  local h = (lib or get_lib()).ferro_create(147)
   assert(h ~= 0, 'ferro_create(GridSplitter) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_drag_increment(v) check_status(get_lib().ferro_set_f64(self.handle, 257, v), 'DragIncrement'); return self end
-function cls:get_drag_increment() return get_lib().ferro_get_f64_or(self.handle, 257, 0.0) end
-function cls:set_keyboard_increment(v) check_status(get_lib().ferro_set_f64(self.handle, 543, v), 'KeyboardIncrement'); return self end
-function cls:get_keyboard_increment() return get_lib().ferro_get_f64_or(self.handle, 543, 0.0) end
-function cls:set_resize_behavior(v) check_status(get_lib().ferro_set_i64(self.handle, 786, v), 'ResizeBehavior'); return self end
-function cls:get_resize_behavior() return tonumber(get_lib().ferro_get_i64_or(self.handle, 786, 0)) end
-function cls:set_resize_direction(v) check_status(get_lib().ferro_set_i64(self.handle, 787, v), 'ResizeDirection'); return self end
-function cls:get_resize_direction() return tonumber(get_lib().ferro_get_i64_or(self.handle, 787, 0)) end
-function cls:set_shows_preview(v) check_status(get_lib().ferro_set_bool(self.handle, 873, v == true), 'ShowsPreview'); return self end
-function cls:get_shows_preview() return get_lib().ferro_get_bool_or(self.handle, 873, false) end
+function cls:set_drag_increment(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 257, v), 'DragIncrement'); return self end
+function cls:get_drag_increment() return (lib or get_lib()).ferro_get_f64_or(self.handle, 257, 0.0) end
+function cls:set_keyboard_increment(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 543, v), 'KeyboardIncrement'); return self end
+function cls:get_keyboard_increment() return (lib or get_lib()).ferro_get_f64_or(self.handle, 543, 0.0) end
+function cls:set_resize_behavior(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 786, v), 'ResizeBehavior'); return self end
+function cls:get_resize_behavior() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 786, 0)) end
+function cls:set_resize_direction(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 787, v), 'ResizeDirection'); return self end
+function cls:get_resize_direction() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 787, 0)) end
+function cls:set_shows_preview(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 873, v == true), 'ShowsPreview'); return self end
+function cls:get_shows_preview() return (lib or get_lib()).ferro_get_bool_or(self.handle, 873, false) end
 M.GridSplitter = cls
 end
 do
@@ -6649,32 +7055,32 @@ cls.__index = cls
 cls.TYPE_ID = 218
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_can_drag_items(v) check_status(get_lib().ferro_set_bool(self.handle, 109, v == true), 'CanDragItems'); return self end
-function cls:get_can_drag_items() return get_lib().ferro_get_bool_or(self.handle, 109, false) end
-function cls:set_can_reorder_items(v) check_status(get_lib().ferro_set_bool(self.handle, 120, v == true), 'CanReorderItems'); return self end
-function cls:get_can_reorder_items() return get_lib().ferro_get_bool_or(self.handle, 120, false) end
-function cls:set_data_fetch_size(v) check_status(get_lib().ferro_set_f64(self.handle, 212, v), 'DataFetchSize'); return self end
-function cls:get_data_fetch_size() return get_lib().ferro_get_f64_or(self.handle, 212, 0.0) end
-function cls:set_footer(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 329, s, #s), 'Footer'); return self end
-function cls:set_header(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 367, s, #s), 'Header'); return self end
-function cls:set_incremental_loading_threshold(v) check_status(get_lib().ferro_set_f64(self.handle, 402, v), 'IncrementalLoadingThreshold'); return self end
-function cls:get_incremental_loading_threshold() return get_lib().ferro_get_f64_or(self.handle, 402, 0.0) end
-function cls:set_incremental_loading_trigger(v) check_status(get_lib().ferro_set_i64(self.handle, 403, v), 'IncrementalLoadingTrigger'); return self end
-function cls:get_incremental_loading_trigger() return tonumber(get_lib().ferro_get_i64_or(self.handle, 403, 0)) end
-function cls:set_is_item_click_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 463, v == true), 'IsItemClickEnabled'); return self end
-function cls:get_is_item_click_enabled() return get_lib().ferro_get_bool_or(self.handle, 463, false) end
-function cls:set_is_multi_select_check_box_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 470, v == true), 'IsMultiSelectCheckBoxEnabled'); return self end
-function cls:get_is_multi_select_check_box_enabled() return get_lib().ferro_get_bool_or(self.handle, 470, false) end
-function cls:set_is_swipe_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 496, v == true), 'IsSwipeEnabled'); return self end
-function cls:get_is_swipe_enabled() return get_lib().ferro_get_bool_or(self.handle, 496, false) end
-function cls:set_reorder_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 780, v), 'ReorderMode'); return self end
-function cls:get_reorder_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 780, 0)) end
-function cls:set_selection_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 853, v), 'SelectionMode'); return self end
-function cls:get_selection_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 853, 0)) end
-function cls:set_shows_scrolling_placeholders(v) check_status(get_lib().ferro_set_bool(self.handle, 874, v == true), 'ShowsScrollingPlaceholders'); return self end
-function cls:get_shows_scrolling_placeholders() return get_lib().ferro_get_bool_or(self.handle, 874, false) end
-function cls:set_single_selection_follows_focus(v) check_status(get_lib().ferro_set_bool(self.handle, 875, v == true), 'SingleSelectionFollowsFocus'); return self end
-function cls:get_single_selection_follows_focus() return get_lib().ferro_get_bool_or(self.handle, 875, false) end
+function cls:set_can_drag_items(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 109, v == true), 'CanDragItems'); return self end
+function cls:get_can_drag_items() return (lib or get_lib()).ferro_get_bool_or(self.handle, 109, false) end
+function cls:set_can_reorder_items(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 120, v == true), 'CanReorderItems'); return self end
+function cls:get_can_reorder_items() return (lib or get_lib()).ferro_get_bool_or(self.handle, 120, false) end
+function cls:set_data_fetch_size(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 212, v), 'DataFetchSize'); return self end
+function cls:get_data_fetch_size() return (lib or get_lib()).ferro_get_f64_or(self.handle, 212, 0.0) end
+function cls:set_footer(v) set_content_prop(self.handle, 329, v, 'Footer'); return self end
+function cls:set_header(v) set_content_prop(self.handle, 367, v, 'Header'); return self end
+function cls:set_incremental_loading_threshold(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 402, v), 'IncrementalLoadingThreshold'); return self end
+function cls:get_incremental_loading_threshold() return (lib or get_lib()).ferro_get_f64_or(self.handle, 402, 0.0) end
+function cls:set_incremental_loading_trigger(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 403, v), 'IncrementalLoadingTrigger'); return self end
+function cls:get_incremental_loading_trigger() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 403, 0)) end
+function cls:set_is_item_click_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 463, v == true), 'IsItemClickEnabled'); return self end
+function cls:get_is_item_click_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 463, false) end
+function cls:set_is_multi_select_check_box_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 470, v == true), 'IsMultiSelectCheckBoxEnabled'); return self end
+function cls:get_is_multi_select_check_box_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 470, false) end
+function cls:set_is_swipe_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 496, v == true), 'IsSwipeEnabled'); return self end
+function cls:get_is_swipe_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 496, false) end
+function cls:set_reorder_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 780, v), 'ReorderMode'); return self end
+function cls:get_reorder_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 780, 0)) end
+function cls:set_selection_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 853, v), 'SelectionMode'); return self end
+function cls:get_selection_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 853, 0)) end
+function cls:set_shows_scrolling_placeholders(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 874, v == true), 'ShowsScrollingPlaceholders'); return self end
+function cls:get_shows_scrolling_placeholders() return (lib or get_lib()).ferro_get_bool_or(self.handle, 874, false) end
+function cls:set_single_selection_follows_focus(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 875, v == true), 'SingleSelectionFollowsFocus'); return self end
+function cls:get_single_selection_follows_focus() return (lib or get_lib()).ferro_get_bool_or(self.handle, 875, false) end
 M.ListViewBase = cls
 end
 do
@@ -6683,7 +7089,7 @@ cls.__index = cls
 cls.TYPE_ID = 148
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(148)
+  local h = (lib or get_lib()).ferro_create(148)
   assert(h ~= 0, 'ferro_create(GridView) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -6720,7 +7126,7 @@ cls.__index = cls
 cls.TYPE_ID = 150
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(150)
+  local h = (lib or get_lib()).ferro_create(150)
   assert(h ~= 0, 'ferro_create(GridViewHeaderItem) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -6741,7 +7147,7 @@ cls.__index = cls
 cls.TYPE_ID = 151
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(151)
+  local h = (lib or get_lib()).ferro_create(151)
   assert(h ~= 0, 'ferro_create(GridViewItem) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -6778,7 +7184,7 @@ cls.__index = cls
 cls.TYPE_ID = 153
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(153)
+  local h = (lib or get_lib()).ferro_create(153)
   assert(h ~= 0, 'ferro_create(GroupBox) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -6791,14 +7197,14 @@ cls.__index = cls
 cls.TYPE_ID = 154
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(154)
+  local h = (lib or get_lib()).ferro_create(154)
   assert(h ~= 0, 'ferro_create(GroupStyle) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_header_container_style(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 369, h), 'HeaderContainerStyle'); return self end
-function cls:set_hides_if_empty(v) check_status(get_lib().ferro_set_bool(self.handle, 377, v == true), 'HidesIfEmpty'); return self end
-function cls:get_hides_if_empty() return get_lib().ferro_get_bool_or(self.handle, 377, false) end
+function cls:set_header_container_style(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 369, h), 'HeaderContainerStyle'); return self end
+function cls:set_hides_if_empty(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 377, v == true), 'HidesIfEmpty'); return self end
+function cls:get_hides_if_empty() return (lib or get_lib()).ferro_get_bool_or(self.handle, 377, false) end
 M.GroupStyle = cls
 end
 do
@@ -6807,12 +7213,12 @@ cls.__index = cls
 cls.TYPE_ID = 157
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(157)
+  local h = (lib or get_lib()).ferro_create(157)
   assert(h ~= 0, 'ferro_create(HeaderedSelectingItemsControl) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_header(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 367, s, #s), 'Header'); return self end
+function cls:set_header(v) set_content_prop(self.handle, 367, v, 'Header'); return self end
 M.HeaderedSelectingItemsControl = cls
 end
 do
@@ -6821,23 +7227,23 @@ cls.__index = cls
 cls.TYPE_ID = 158
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(158)
+  local h = (lib or get_lib()).ferro_create(158)
   assert(h ~= 0, 'ferro_create(Hyperlink) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 445, v == true), 'IsEnabled'); return self end
-function cls:get_is_enabled() return get_lib().ferro_get_bool_or(self.handle, 445, false) end
-function cls:set_is_tab_stop(v) check_status(get_lib().ferro_set_bool(self.handle, 498, v == true), 'IsTabStop'); return self end
-function cls:get_is_tab_stop() return get_lib().ferro_get_bool_or(self.handle, 498, false) end
-function cls:set_is_visited(v) check_status(get_lib().ferro_set_bool(self.handle, 511, v == true), 'IsVisited'); return self end
-function cls:get_is_visited() return get_lib().ferro_get_bool_or(self.handle, 511, false) end
-function cls:set_navigate_uri(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 637, s, #s), 'NavigateUri'); return self end
-function cls:set_tab_index(v) check_status(get_lib().ferro_set_i64(self.handle, 921, v), 'TabIndex'); return self end
-function cls:get_tab_index() return tonumber(get_lib().ferro_get_i64_or(self.handle, 921, 0)) end
-function cls:set_target_name(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 938, s, #s), 'TargetName'); return self end
-function cls:set_underline_style(v) check_status(get_lib().ferro_set_i64(self.handle, 1087, v), 'UnderlineStyle'); return self end
-function cls:get_underline_style() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1087, 0)) end
+function cls:set_is_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 445, v == true), 'IsEnabled'); return self end
+function cls:get_is_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 445, false) end
+function cls:set_is_tab_stop(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 498, v == true), 'IsTabStop'); return self end
+function cls:get_is_tab_stop() return (lib or get_lib()).ferro_get_bool_or(self.handle, 498, false) end
+function cls:set_is_visited(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 511, v == true), 'IsVisited'); return self end
+function cls:get_is_visited() return (lib or get_lib()).ferro_get_bool_or(self.handle, 511, false) end
+function cls:set_navigate_uri(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 637, s, #s), 'NavigateUri'); return self end
+function cls:set_tab_index(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 921, v), 'TabIndex'); return self end
+function cls:get_tab_index() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 921, 0)) end
+function cls:set_target_name(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 938, s, #s), 'TargetName'); return self end
+function cls:set_underline_style(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1087, v), 'UnderlineStyle'); return self end
+function cls:get_underline_style() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1087, 0)) end
 M.Hyperlink = cls
 end
 do
@@ -6854,14 +7260,14 @@ cls.__index = cls
 cls.TYPE_ID = 160
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(160)
+  local h = (lib or get_lib()).ferro_create(160)
   assert(h ~= 0, 'ferro_create(HyperlinkButton) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_visited(v) check_status(get_lib().ferro_set_bool(self.handle, 511, v == true), 'IsVisited'); return self end
-function cls:get_is_visited() return get_lib().ferro_get_bool_or(self.handle, 511, false) end
-function cls:set_navigate_uri(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 637, s, #s), 'NavigateUri'); return self end
+function cls:set_is_visited(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 511, v == true), 'IsVisited'); return self end
+function cls:get_is_visited() return (lib or get_lib()).ferro_get_bool_or(self.handle, 511, false) end
+function cls:set_navigate_uri(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 637, s, #s), 'NavigateUri'); return self end
 M.HyperlinkButton = cls
 end
 do
@@ -6870,18 +7276,18 @@ cls.__index = cls
 cls.TYPE_ID = 163
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(163)
+  local h = (lib or get_lib()).ferro_create(163)
   assert(h ~= 0, 'ferro_create(Image) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_blend_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 87, v), 'BlendMode'); return self end
-function cls:get_blend_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 87, 0)) end
-function cls:set_source(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 886, s, #s), 'Source'); return self end
-function cls:set_stretch(v) check_status(get_lib().ferro_set_i64(self.handle, 902, v), 'Stretch'); return self end
-function cls:get_stretch() return tonumber(get_lib().ferro_get_i64_or(self.handle, 902, 0)) end
-function cls:set_stretch_direction(v) check_status(get_lib().ferro_set_i64(self.handle, 903, v), 'StretchDirection'); return self end
-function cls:get_stretch_direction() return tonumber(get_lib().ferro_get_i64_or(self.handle, 903, 0)) end
+function cls:set_blend_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 87, v), 'BlendMode'); return self end
+function cls:get_blend_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 87, 0)) end
+function cls:set_source(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 886, s, #s), 'Source'); return self end
+function cls:set_stretch(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 902, v), 'Stretch'); return self end
+function cls:get_stretch() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 902, 0)) end
+function cls:set_stretch_direction(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 903, v), 'StretchDirection'); return self end
+function cls:get_stretch_direction() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 903, 0)) end
 M.Image = cls
 end
 do
@@ -6898,12 +7304,12 @@ cls.__index = cls
 cls.TYPE_ID = 165
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(165)
+  local h = (lib or get_lib()).ferro_create(165)
   assert(h ~= 0, 'ferro_create(ImageBrush) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_source(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 886, s, #s), 'Source'); return self end
+function cls:set_source(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 886, s, #s), 'Source'); return self end
 M.ImageBrush = cls
 end
 do
@@ -6912,13 +7318,13 @@ cls.__index = cls
 cls.TYPE_ID = 166
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(166)
+  local h = (lib or get_lib()).ferro_create(166)
   assert(h ~= 0, 'ferro_create(ImageDrawing) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_image_source(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 399, s, #s), 'ImageSource'); return self end
-function cls:set_rect(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 757, s, #s), 'Rect'); return self end
+function cls:set_image_source(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 399, s, #s), 'ImageSource'); return self end
+function cls:set_rect(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 757, s, #s), 'Rect'); return self end
 M.ImageDrawing = cls
 end
 do
@@ -6935,14 +7341,14 @@ cls.__index = cls
 cls.TYPE_ID = 168
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(168)
+  local h = (lib or get_lib()).ferro_create(168)
   assert(h ~= 0, 'ferro_create(InfoBadge) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_icon_source(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 393, h), 'IconSource'); return self end
-function cls:set_template_settings(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 941, h), 'TemplateSettings'); return self end
-function cls:set_value(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1100, s, #s), 'Value'); return self end
+function cls:set_icon_source(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 393, h), 'IconSource'); return self end
+function cls:set_template_settings(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 941, h), 'TemplateSettings'); return self end
+function cls:set_value(v) set_content_prop(self.handle, 1100, v, 'Value'); return self end
 M.InfoBadge = cls
 end
 do
@@ -6951,13 +7357,13 @@ cls.__index = cls
 cls.TYPE_ID = 169
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(169)
+  local h = (lib or get_lib()).ferro_create(169)
   assert(h ~= 0, 'ferro_create(InfoBadgeTemplateSettings) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_icon_element(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 392, h), 'IconElement'); return self end
-function cls:set_info_badge_corner_radius(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 408, s, #s), 'InfoBadgeCornerRadius'); return self end
+function cls:set_icon_element(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 392, h), 'IconElement'); return self end
+function cls:set_info_badge_corner_radius(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 408, s, #s), 'InfoBadgeCornerRadius'); return self end
 M.InfoBadgeTemplateSettings = cls
 end
 do
@@ -6966,26 +7372,26 @@ cls.__index = cls
 cls.TYPE_ID = 170
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(170)
+  local h = (lib or get_lib()).ferro_create(170)
   assert(h ~= 0, 'ferro_create(InfoBar) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_action_button(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 7, h), 'ActionButton'); return self end
-function cls:set_close_button_command_parameter(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 163, s, #s), 'CloseButtonCommandParameter'); return self end
-function cls:set_close_button_style(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 165, h), 'CloseButtonStyle'); return self end
-function cls:set_icon_source(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 393, h), 'IconSource'); return self end
-function cls:set_is_closable(v) check_status(get_lib().ferro_set_bool(self.handle, 434, v == true), 'IsClosable'); return self end
-function cls:get_is_closable() return get_lib().ferro_get_bool_or(self.handle, 434, false) end
-function cls:set_is_icon_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 456, v == true), 'IsIconVisible'); return self end
-function cls:get_is_icon_visible() return get_lib().ferro_get_bool_or(self.handle, 456, false) end
-function cls:set_is_open(v) check_status(get_lib().ferro_set_bool(self.handle, 474, v == true), 'IsOpen'); return self end
-function cls:get_is_open() return get_lib().ferro_get_bool_or(self.handle, 474, false) end
-function cls:set_message(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 612, s, #s), 'Message'); return self end
-function cls:set_severity(v) check_status(get_lib().ferro_set_i64(self.handle, 857, v), 'Severity'); return self end
-function cls:get_severity() return tonumber(get_lib().ferro_get_i64_or(self.handle, 857, 0)) end
-function cls:set_template_settings(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 941, h), 'TemplateSettings'); return self end
-function cls:set_title(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1008, s, #s), 'Title'); return self end
+function cls:set_action_button(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 7, h), 'ActionButton'); return self end
+function cls:set_close_button_command_parameter(v) set_content_prop(self.handle, 163, v, 'CloseButtonCommandParameter'); return self end
+function cls:set_close_button_style(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 165, h), 'CloseButtonStyle'); return self end
+function cls:set_icon_source(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 393, h), 'IconSource'); return self end
+function cls:set_is_closable(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 434, v == true), 'IsClosable'); return self end
+function cls:get_is_closable() return (lib or get_lib()).ferro_get_bool_or(self.handle, 434, false) end
+function cls:set_is_icon_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 456, v == true), 'IsIconVisible'); return self end
+function cls:get_is_icon_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 456, false) end
+function cls:set_is_open(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 474, v == true), 'IsOpen'); return self end
+function cls:get_is_open() return (lib or get_lib()).ferro_get_bool_or(self.handle, 474, false) end
+function cls:set_message(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 612, s, #s), 'Message'); return self end
+function cls:set_severity(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 857, v), 'Severity'); return self end
+function cls:get_severity() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 857, 0)) end
+function cls:set_template_settings(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 941, h), 'TemplateSettings'); return self end
+function cls:set_title(v) set_content_prop(self.handle, 1008, v, 'Title'); return self end
 M.InfoBar = cls
 end
 do
@@ -7002,15 +7408,15 @@ cls.__index = cls
 cls.TYPE_ID = 172
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(172)
+  local h = (lib or get_lib()).ferro_create(172)
   assert(h ~= 0, 'ferro_create(InfoBarPanel) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_horizontal_orientation_padding(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 383, s, #s), 'HorizontalOrientationPadding'); return self end
-function cls:set_info_bar_panel_horizontal_orientation_margin(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 409, s, #s), 'InfoBarPanel.HorizontalOrientationMargin'); return self end
-function cls:set_info_bar_panel_vertical_orientation_margin(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 410, s, #s), 'InfoBarPanel.VerticalOrientationMargin'); return self end
-function cls:set_vertical_orientation_padding(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1109, s, #s), 'VerticalOrientationPadding'); return self end
+function cls:set_horizontal_orientation_padding(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 383, s, #s), 'HorizontalOrientationPadding'); return self end
+function cls:set_info_bar_panel_horizontal_orientation_margin(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 409, s, #s), 'InfoBarPanel.HorizontalOrientationMargin'); return self end
+function cls:set_info_bar_panel_vertical_orientation_margin(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 410, s, #s), 'InfoBarPanel.VerticalOrientationMargin'); return self end
+function cls:set_vertical_orientation_padding(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1109, s, #s), 'VerticalOrientationPadding'); return self end
 M.InfoBarPanel = cls
 end
 do
@@ -7019,12 +7425,12 @@ cls.__index = cls
 cls.TYPE_ID = 173
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(173)
+  local h = (lib or get_lib()).ferro_create(173)
   assert(h ~= 0, 'ferro_create(InfoBarTemplateSettings) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_icon_element(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 392, h), 'IconElement'); return self end
+function cls:set_icon_element(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 392, h), 'IconElement'); return self end
 M.InfoBarTemplateSettings = cls
 end
 do
@@ -7033,12 +7439,12 @@ cls.__index = cls
 cls.TYPE_ID = 175
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(175)
+  local h = (lib or get_lib()).ferro_create(175)
   assert(h ~= 0, 'ferro_create(InlineUIContainer) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_child(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 150, h), 'Child'); return self end
+function cls:set_child(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 150, h), 'Child'); return self end
 M.InlineUIContainer = cls
 end
 do
@@ -7047,13 +7453,13 @@ cls.__index = cls
 cls.TYPE_ID = 177
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(177)
+  local h = (lib or get_lib()).ferro_create(177)
   assert(h ~= 0, 'ferro_create(InputPaneAwareDecorator) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_behavior(v) check_status(get_lib().ferro_set_i64(self.handle, 84, v), 'Behavior'); return self end
-function cls:get_behavior() return tonumber(get_lib().ferro_get_i64_or(self.handle, 84, 0)) end
+function cls:set_behavior(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 84, v), 'Behavior'); return self end
+function cls:get_behavior() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 84, 0)) end
 M.InputPaneAwareDecorator = cls
 end
 do
@@ -7062,7 +7468,7 @@ cls.__index = cls
 cls.TYPE_ID = 178
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(178)
+  local h = (lib or get_lib()).ferro_create(178)
   assert(h ~= 0, 'ferro_create(InputScope) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -7075,13 +7481,13 @@ cls.__index = cls
 cls.TYPE_ID = 179
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(179)
+  local h = (lib or get_lib()).ferro_create(179)
   assert(h ~= 0, 'ferro_create(InputScopeName) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_name_value(v) check_status(get_lib().ferro_set_i64(self.handle, 633, v), 'NameValue'); return self end
-function cls:get_name_value() return tonumber(get_lib().ferro_get_i64_or(self.handle, 633, 0)) end
+function cls:set_name_value(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 633, v), 'NameValue'); return self end
+function cls:get_name_value() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 633, 0)) end
 M.InputScopeName = cls
 end
 do
@@ -7130,7 +7536,7 @@ cls.__index = cls
 cls.TYPE_ID = 186
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(186)
+  local h = (lib or get_lib()).ferro_create(186)
   assert(h ~= 0, 'ferro_create(Italic) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -7143,7 +7549,7 @@ cls.__index = cls
 cls.TYPE_ID = 189
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(189)
+  local h = (lib or get_lib()).ferro_create(189)
   assert(h ~= 0, 'ferro_create(ItemsPresenter) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -7164,19 +7570,19 @@ cls.__index = cls
 cls.TYPE_ID = 523
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(523)
+  local h = (lib or get_lib()).ferro_create(523)
   assert(h ~= 0, 'ferro_create(VirtualizingStackPanel) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_are_horizontal_snap_points_regular(v) check_status(get_lib().ferro_set_bool(self.handle, 36, v == true), 'AreHorizontalSnapPointsRegular'); return self end
-function cls:get_are_horizontal_snap_points_regular() return get_lib().ferro_get_bool_or(self.handle, 36, false) end
-function cls:set_are_vertical_snap_points_regular(v) check_status(get_lib().ferro_set_bool(self.handle, 38, v == true), 'AreVerticalSnapPointsRegular'); return self end
-function cls:get_are_vertical_snap_points_regular() return get_lib().ferro_get_bool_or(self.handle, 38, false) end
-function cls:set_cache_length(v) check_status(get_lib().ferro_set_f64(self.handle, 102, v), 'CacheLength'); return self end
-function cls:get_cache_length() return get_lib().ferro_get_f64_or(self.handle, 102, 0.0) end
-function cls:set_orientation(v) check_status(get_lib().ferro_set_i64(self.handle, 671, v), 'Orientation'); return self end
-function cls:get_orientation() return tonumber(get_lib().ferro_get_i64_or(self.handle, 671, 0)) end
+function cls:set_are_horizontal_snap_points_regular(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 36, v == true), 'AreHorizontalSnapPointsRegular'); return self end
+function cls:get_are_horizontal_snap_points_regular() return (lib or get_lib()).ferro_get_bool_or(self.handle, 36, false) end
+function cls:set_are_vertical_snap_points_regular(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 38, v == true), 'AreVerticalSnapPointsRegular'); return self end
+function cls:get_are_vertical_snap_points_regular() return (lib or get_lib()).ferro_get_bool_or(self.handle, 38, false) end
+function cls:set_cache_length(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 102, v), 'CacheLength'); return self end
+function cls:get_cache_length() return (lib or get_lib()).ferro_get_f64_or(self.handle, 102, 0.0) end
+function cls:set_orientation(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 671, v), 'Orientation'); return self end
+function cls:get_orientation() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 671, 0)) end
 M.VirtualizingStackPanel = cls
 end
 do
@@ -7185,18 +7591,18 @@ cls.__index = cls
 cls.TYPE_ID = 190
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(190)
+  local h = (lib or get_lib()).ferro_create(190)
   assert(h ~= 0, 'ferro_create(ItemsStackPanel) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_are_sticky_group_headers_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 37, v == true), 'AreStickyGroupHeadersEnabled'); return self end
-function cls:get_are_sticky_group_headers_enabled() return get_lib().ferro_get_bool_or(self.handle, 37, false) end
-function cls:set_group_header_placement(v) check_status(get_lib().ferro_set_i64(self.handle, 356, v), 'GroupHeaderPlacement'); return self end
-function cls:get_group_header_placement() return tonumber(get_lib().ferro_get_i64_or(self.handle, 356, 0)) end
-function cls:set_group_padding(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 359, s, #s), 'GroupPadding'); return self end
-function cls:set_items_updating_scroll_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 537, v), 'ItemsUpdatingScrollMode'); return self end
-function cls:get_items_updating_scroll_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 537, 0)) end
+function cls:set_are_sticky_group_headers_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 37, v == true), 'AreStickyGroupHeadersEnabled'); return self end
+function cls:get_are_sticky_group_headers_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 37, false) end
+function cls:set_group_header_placement(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 356, v), 'GroupHeaderPlacement'); return self end
+function cls:get_group_header_placement() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 356, 0)) end
+function cls:set_group_padding(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 359, s, #s), 'GroupPadding'); return self end
+function cls:set_items_updating_scroll_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 537, v), 'ItemsUpdatingScrollMode'); return self end
+function cls:get_items_updating_scroll_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 537, 0)) end
 M.ItemsStackPanel = cls
 end
 do
@@ -7205,25 +7611,25 @@ cls.__index = cls
 cls.TYPE_ID = 539
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(539)
+  local h = (lib or get_lib()).ferro_create(539)
   assert(h ~= 0, 'ferro_create(WrapPanel) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_item_height(v) check_status(get_lib().ferro_set_f64(self.handle, 522, v), 'ItemHeight'); return self end
-function cls:get_item_height() return get_lib().ferro_get_f64_or(self.handle, 522, 0.0) end
-function cls:set_item_spacing(v) check_status(get_lib().ferro_set_f64(self.handle, 525, v), 'ItemSpacing'); return self end
-function cls:get_item_spacing() return get_lib().ferro_get_f64_or(self.handle, 525, 0.0) end
-function cls:set_item_width(v) check_status(get_lib().ferro_set_f64(self.handle, 528, v), 'ItemWidth'); return self end
-function cls:get_item_width() return get_lib().ferro_get_f64_or(self.handle, 528, 0.0) end
-function cls:set_items_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 532, v), 'ItemsAlignment'); return self end
-function cls:get_items_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 532, 0)) end
-function cls:set_items_stretch(v) check_status(get_lib().ferro_set_i64(self.handle, 536, v), 'ItemsStretch'); return self end
-function cls:get_items_stretch() return tonumber(get_lib().ferro_get_i64_or(self.handle, 536, 0)) end
-function cls:set_line_spacing(v) check_status(get_lib().ferro_set_f64(self.handle, 573, v), 'LineSpacing'); return self end
-function cls:get_line_spacing() return get_lib().ferro_get_f64_or(self.handle, 573, 0.0) end
-function cls:set_orientation(v) check_status(get_lib().ferro_set_i64(self.handle, 671, v), 'Orientation'); return self end
-function cls:get_orientation() return tonumber(get_lib().ferro_get_i64_or(self.handle, 671, 0)) end
+function cls:set_item_height(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 522, v), 'ItemHeight'); return self end
+function cls:get_item_height() return (lib or get_lib()).ferro_get_f64_or(self.handle, 522, 0.0) end
+function cls:set_item_spacing(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 525, v), 'ItemSpacing'); return self end
+function cls:get_item_spacing() return (lib or get_lib()).ferro_get_f64_or(self.handle, 525, 0.0) end
+function cls:set_item_width(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 528, v), 'ItemWidth'); return self end
+function cls:get_item_width() return (lib or get_lib()).ferro_get_f64_or(self.handle, 528, 0.0) end
+function cls:set_items_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 532, v), 'ItemsAlignment'); return self end
+function cls:get_items_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 532, 0)) end
+function cls:set_items_stretch(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 536, v), 'ItemsStretch'); return self end
+function cls:get_items_stretch() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 536, 0)) end
+function cls:set_line_spacing(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 573, v), 'LineSpacing'); return self end
+function cls:get_line_spacing() return (lib or get_lib()).ferro_get_f64_or(self.handle, 573, 0.0) end
+function cls:set_orientation(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 671, v), 'Orientation'); return self end
+function cls:get_orientation() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 671, 0)) end
 M.WrapPanel = cls
 end
 do
@@ -7232,16 +7638,16 @@ cls.__index = cls
 cls.TYPE_ID = 191
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(191)
+  local h = (lib or get_lib()).ferro_create(191)
   assert(h ~= 0, 'ferro_create(ItemsWrapGrid) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_group_header_placement(v) check_status(get_lib().ferro_set_i64(self.handle, 356, v), 'GroupHeaderPlacement'); return self end
-function cls:get_group_header_placement() return tonumber(get_lib().ferro_get_i64_or(self.handle, 356, 0)) end
-function cls:set_group_padding(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 359, s, #s), 'GroupPadding'); return self end
-function cls:set_maximum_rows_or_columns(v) check_status(get_lib().ferro_set_i64(self.handle, 605, v), 'MaximumRowsOrColumns'); return self end
-function cls:get_maximum_rows_or_columns() return tonumber(get_lib().ferro_get_i64_or(self.handle, 605, 0)) end
+function cls:set_group_header_placement(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 356, v), 'GroupHeaderPlacement'); return self end
+function cls:get_group_header_placement() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 356, 0)) end
+function cls:set_group_padding(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 359, s, #s), 'GroupPadding'); return self end
+function cls:set_maximum_rows_or_columns(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 605, v), 'MaximumRowsOrColumns'); return self end
+function cls:get_maximum_rows_or_columns() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 605, 0)) end
 M.ItemsWrapGrid = cls
 end
 do
@@ -7250,13 +7656,13 @@ cls.__index = cls
 cls.TYPE_ID = 192
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(192)
+  local h = (lib or get_lib()).ferro_create(192)
   assert(h ~= 0, 'ferro_create(KeyBinding) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_command_parameter(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 175, s, #s), 'CommandParameter'); return self end
-function cls:set_gesture(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 345, s, #s), 'Gesture'); return self end
+function cls:set_command_parameter(v) set_content_prop(self.handle, 175, v, 'CommandParameter'); return self end
+function cls:set_gesture(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 345, s, #s), 'Gesture'); return self end
 M.KeyBinding = cls
 end
 do
@@ -7265,7 +7671,7 @@ cls.__index = cls
 cls.TYPE_ID = 193
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(193)
+  local h = (lib or get_lib()).ferro_create(193)
   assert(h ~= 0, 'ferro_create(KeyFrame) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -7278,7 +7684,7 @@ cls.__index = cls
 cls.TYPE_ID = 194
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(194)
+  local h = (lib or get_lib()).ferro_create(194)
   assert(h ~= 0, 'ferro_create(KeySpline) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -7291,16 +7697,16 @@ cls.__index = cls
 cls.TYPE_ID = 195
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(195)
+  local h = (lib or get_lib()).ferro_create(195)
   assert(h ~= 0, 'ferro_create(KeyboardAccelerator) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 445, v == true), 'IsEnabled'); return self end
-function cls:get_is_enabled() return get_lib().ferro_get_bool_or(self.handle, 445, false) end
-function cls:set_key(v) check_status(get_lib().ferro_set_i64(self.handle, 539, v), 'Key'); return self end
-function cls:get_key() return tonumber(get_lib().ferro_get_i64_or(self.handle, 539, 0)) end
-function cls:set_modifiers(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 628, s, #s), 'Modifiers'); return self end
+function cls:set_is_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 445, v == true), 'IsEnabled'); return self end
+function cls:get_is_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 445, false) end
+function cls:set_key(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 539, v), 'Key'); return self end
+function cls:get_key() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 539, 0)) end
+function cls:set_modifiers(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 628, s, #s), 'Modifiers'); return self end
 M.KeyboardAccelerator = cls
 end
 do
@@ -7309,12 +7715,12 @@ cls.__index = cls
 cls.TYPE_ID = 196
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(196)
+  local h = (lib or get_lib()).ferro_create(196)
   assert(h ~= 0, 'ferro_create(Label) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_target(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 937, h), 'Target'); return self end
+function cls:set_target(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 937, h), 'Target'); return self end
 M.Label = cls
 end
 do
@@ -7363,14 +7769,14 @@ cls.__index = cls
 cls.TYPE_ID = 201
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(201)
+  local h = (lib or get_lib()).ferro_create(201)
   assert(h ~= 0, 'ferro_create(LayoutTransformControl) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_layout_transform(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 562, s, #s), 'LayoutTransform'); return self end
-function cls:set_use_render_transform(v) check_status(get_lib().ferro_set_bool(self.handle, 1095, v == true), 'UseRenderTransform'); return self end
-function cls:get_use_render_transform() return get_lib().ferro_get_bool_or(self.handle, 1095, false) end
+function cls:set_layout_transform(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 562, s, #s), 'LayoutTransform'); return self end
+function cls:set_use_render_transform(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1095, v == true), 'UseRenderTransform'); return self end
+function cls:get_use_render_transform() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1095, false) end
 M.LayoutTransformControl = cls
 end
 do
@@ -7379,7 +7785,7 @@ cls.__index = cls
 cls.TYPE_ID = 203
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(203)
+  local h = (lib or get_lib()).ferro_create(203)
   assert(h ~= 0, 'ferro_create(LightDismissOverlayLayer) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -7392,13 +7798,13 @@ cls.__index = cls
 cls.TYPE_ID = 204
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(204)
+  local h = (lib or get_lib()).ferro_create(204)
   assert(h ~= 0, 'ferro_create(Line) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_end_point(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 290, s, #s), 'EndPoint'); return self end
-function cls:set_start_point(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 896, s, #s), 'StartPoint'); return self end
+function cls:set_end_point(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 290, s, #s), 'EndPoint'); return self end
+function cls:set_start_point(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 896, s, #s), 'StartPoint'); return self end
 M.Line = cls
 end
 do
@@ -7407,7 +7813,7 @@ cls.__index = cls
 cls.TYPE_ID = 205
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(205)
+  local h = (lib or get_lib()).ferro_create(205)
   assert(h ~= 0, 'ferro_create(LineBreak) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -7420,13 +7826,13 @@ cls.__index = cls
 cls.TYPE_ID = 206
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(206)
+  local h = (lib or get_lib()).ferro_create(206)
   assert(h ~= 0, 'ferro_create(LineGeometry) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_end_point(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 290, s, #s), 'EndPoint'); return self end
-function cls:set_start_point(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 896, s, #s), 'StartPoint'); return self end
+function cls:set_end_point(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 290, s, #s), 'EndPoint'); return self end
+function cls:set_start_point(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 896, s, #s), 'StartPoint'); return self end
 M.LineGeometry = cls
 end
 do
@@ -7435,12 +7841,12 @@ cls.__index = cls
 cls.TYPE_ID = 207
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(207)
+  local h = (lib or get_lib()).ferro_create(207)
   assert(h ~= 0, 'ferro_create(LineSegment) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_point(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 721, s, #s), 'Point'); return self end
+function cls:set_point(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 721, s, #s), 'Point'); return self end
 M.LineSegment = cls
 end
 do
@@ -7449,7 +7855,7 @@ cls.__index = cls
 cls.TYPE_ID = 208
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(208)
+  local h = (lib or get_lib()).ferro_create(208)
   assert(h ~= 0, 'ferro_create(LinearColorKeyFrame) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -7462,7 +7868,7 @@ cls.__index = cls
 cls.TYPE_ID = 209
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(209)
+  local h = (lib or get_lib()).ferro_create(209)
   assert(h ~= 0, 'ferro_create(LinearDoubleKeyFrame) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -7475,13 +7881,13 @@ cls.__index = cls
 cls.TYPE_ID = 210
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(210)
+  local h = (lib or get_lib()).ferro_create(210)
   assert(h ~= 0, 'ferro_create(LinearGradientBrush) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_end_point(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 290, s, #s), 'EndPoint'); return self end
-function cls:set_start_point(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 896, s, #s), 'StartPoint'); return self end
+function cls:set_end_point(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 290, s, #s), 'EndPoint'); return self end
+function cls:set_start_point(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 896, s, #s), 'StartPoint'); return self end
 M.LinearGradientBrush = cls
 end
 do
@@ -7490,7 +7896,7 @@ cls.__index = cls
 cls.TYPE_ID = 211
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(211)
+  local h = (lib or get_lib()).ferro_create(211)
   assert(h ~= 0, 'ferro_create(LinearPointKeyFrame) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -7503,12 +7909,12 @@ cls.__index = cls
 cls.TYPE_ID = 212
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(212)
+  local h = (lib or get_lib()).ferro_create(212)
   assert(h ~= 0, 'ferro_create(ListBox) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_scroll(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 804, h), 'Scroll'); return self end
+function cls:set_scroll(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 804, h), 'Scroll'); return self end
 M.ListBox = cls
 end
 do
@@ -7525,7 +7931,7 @@ cls.__index = cls
 cls.TYPE_ID = 216
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(216)
+  local h = (lib or get_lib()).ferro_create(216)
   assert(h ~= 0, 'ferro_create(ListView) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -7546,7 +7952,7 @@ cls.__index = cls
 cls.TYPE_ID = 223
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(223)
+  local h = (lib or get_lib()).ferro_create(223)
   assert(h ~= 0, 'ferro_create(ListViewHeaderItem) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -7559,7 +7965,7 @@ cls.__index = cls
 cls.TYPE_ID = 224
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(224)
+  local h = (lib or get_lib()).ferro_create(224)
   assert(h ~= 0, 'ferro_create(ListViewItem) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -7580,75 +7986,75 @@ cls.__index = cls
 cls.TYPE_ID = 465
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(465)
+  local h = (lib or get_lib()).ferro_create(465)
   assert(h ~= 0, 'ferro_create(TextBox) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_accepts_return(v) check_status(get_lib().ferro_set_bool(self.handle, 2, v == true), 'AcceptsReturn'); return self end
-function cls:get_accepts_return() return get_lib().ferro_get_bool_or(self.handle, 2, false) end
-function cls:set_accepts_tab(v) check_status(get_lib().ferro_set_bool(self.handle, 3, v == true), 'AcceptsTab'); return self end
-function cls:get_accepts_tab() return get_lib().ferro_get_bool_or(self.handle, 3, false) end
-function cls:set_can_copy(v) check_status(get_lib().ferro_set_bool(self.handle, 107, v == true), 'CanCopy'); return self end
-function cls:get_can_copy() return get_lib().ferro_get_bool_or(self.handle, 107, false) end
-function cls:set_can_cut(v) check_status(get_lib().ferro_set_bool(self.handle, 108, v == true), 'CanCut'); return self end
-function cls:get_can_cut() return get_lib().ferro_get_bool_or(self.handle, 108, false) end
-function cls:set_can_paste(v) check_status(get_lib().ferro_set_bool(self.handle, 118, v == true), 'CanPaste'); return self end
-function cls:get_can_paste() return get_lib().ferro_get_bool_or(self.handle, 118, false) end
-function cls:set_can_redo(v) check_status(get_lib().ferro_set_bool(self.handle, 119, v == true), 'CanRedo'); return self end
-function cls:get_can_redo() return get_lib().ferro_get_bool_or(self.handle, 119, false) end
-function cls:set_can_undo(v) check_status(get_lib().ferro_set_bool(self.handle, 125, v == true), 'CanUndo'); return self end
-function cls:get_can_undo() return get_lib().ferro_get_bool_or(self.handle, 125, false) end
-function cls:set_caret_blink_interval(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 138, s, #s), 'CaretBlinkInterval'); return self end
-function cls:set_caret_brush(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 139, s, #s), 'CaretBrush'); return self end
-function cls:set_caret_index(v) check_status(get_lib().ferro_set_i64(self.handle, 140, v), 'CaretIndex'); return self end
-function cls:get_caret_index() return tonumber(get_lib().ferro_get_i64_or(self.handle, 140, 0)) end
-function cls:set_clear_selection_on_lost_focus(v) check_status(get_lib().ferro_set_bool(self.handle, 152, v == true), 'ClearSelectionOnLostFocus'); return self end
-function cls:get_clear_selection_on_lost_focus() return get_lib().ferro_get_bool_or(self.handle, 152, false) end
-function cls:set_horizontal_content_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 381, v), 'HorizontalContentAlignment'); return self end
-function cls:get_horizontal_content_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 381, 0)) end
-function cls:set_inner_left_content(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 416, s, #s), 'InnerLeftContent'); return self end
-function cls:set_inner_right_content(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 417, s, #s), 'InnerRightContent'); return self end
-function cls:set_is_inactive_selection_highlight_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 459, v == true), 'IsInactiveSelectionHighlightEnabled'); return self end
-function cls:get_is_inactive_selection_highlight_enabled() return get_lib().ferro_get_bool_or(self.handle, 459, false) end
-function cls:set_is_read_only(v) check_status(get_lib().ferro_set_bool(self.handle, 484, v == true), 'IsReadOnly'); return self end
-function cls:get_is_read_only() return get_lib().ferro_get_bool_or(self.handle, 484, false) end
-function cls:set_is_spell_check_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 491, v == true), 'IsSpellCheckEnabled'); return self end
-function cls:get_is_spell_check_enabled() return get_lib().ferro_get_bool_or(self.handle, 491, false) end
-function cls:set_is_undo_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 508, v == true), 'IsUndoEnabled'); return self end
-function cls:get_is_undo_enabled() return get_lib().ferro_get_bool_or(self.handle, 508, false) end
-function cls:set_max_length(v) check_status(get_lib().ferro_set_i64(self.handle, 595, v), 'MaxLength'); return self end
-function cls:get_max_length() return tonumber(get_lib().ferro_get_i64_or(self.handle, 595, 0)) end
-function cls:set_max_lines(v) check_status(get_lib().ferro_set_i64(self.handle, 596, v), 'MaxLines'); return self end
-function cls:get_max_lines() return tonumber(get_lib().ferro_get_i64_or(self.handle, 596, 0)) end
-function cls:set_min_lines(v) check_status(get_lib().ferro_set_i64(self.handle, 614, v), 'MinLines'); return self end
-function cls:get_min_lines() return tonumber(get_lib().ferro_get_i64_or(self.handle, 614, 0)) end
-function cls:set_new_line(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 648, s, #s), 'NewLine'); return self end
-function cls:set_placeholder_foreground(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 706, s, #s), 'PlaceholderForeground'); return self end
-function cls:set_placeholder_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 709, s, #s), 'PlaceholderText'); return self end
-function cls:set_reveal_password(v) check_status(get_lib().ferro_set_bool(self.handle, 790, v == true), 'RevealPassword'); return self end
-function cls:get_reveal_password() return get_lib().ferro_get_bool_or(self.handle, 790, false) end
-function cls:set_selection_brush(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 847, s, #s), 'SelectionBrush'); return self end
-function cls:set_selection_end(v) check_status(get_lib().ferro_set_i64(self.handle, 848, v), 'SelectionEnd'); return self end
-function cls:get_selection_end() return tonumber(get_lib().ferro_get_i64_or(self.handle, 848, 0)) end
-function cls:set_selection_foreground_brush(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 850, s, #s), 'SelectionForegroundBrush'); return self end
-function cls:set_selection_start(v) check_status(get_lib().ferro_set_i64(self.handle, 854, v), 'SelectionStart'); return self end
-function cls:get_selection_start() return tonumber(get_lib().ferro_get_i64_or(self.handle, 854, 0)) end
-function cls:set_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
-function cls:set_text_box_line_height(v) check_status(get_lib().ferro_set_f64(self.handle, 955, v), 'TextBox.LineHeight'); return self end
-function cls:get_text_box_line_height() return get_lib().ferro_get_f64_or(self.handle, 955, 0.0) end
-function cls:set_text_box_text_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 956, v), 'TextBox.TextAlignment'); return self end
-function cls:get_text_box_text_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 956, 0)) end
-function cls:set_text_box_text_wrapping(v) check_status(get_lib().ferro_set_i64(self.handle, 957, v), 'TextBox.TextWrapping'); return self end
-function cls:get_text_box_text_wrapping() return tonumber(get_lib().ferro_get_i64_or(self.handle, 957, 0)) end
-function cls:set_text_paragraph_styles(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 983, s, #s), 'TextParagraphStyles'); return self end
-function cls:set_text_style_overrides(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 991, s, #s), 'TextStyleOverrides'); return self end
-function cls:set_undo_limit(v) check_status(get_lib().ferro_set_i64(self.handle, 1088, v), 'UndoLimit'); return self end
-function cls:get_undo_limit() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1088, 0)) end
-function cls:set_use_floating_placeholder(v) check_status(get_lib().ferro_set_bool(self.handle, 1092, v == true), 'UseFloatingPlaceholder'); return self end
-function cls:get_use_floating_placeholder() return get_lib().ferro_get_bool_or(self.handle, 1092, false) end
-function cls:set_vertical_content_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 1107, v), 'VerticalContentAlignment'); return self end
-function cls:get_vertical_content_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1107, 0)) end
+function cls:set_accepts_return(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 2, v == true), 'AcceptsReturn'); return self end
+function cls:get_accepts_return() return (lib or get_lib()).ferro_get_bool_or(self.handle, 2, false) end
+function cls:set_accepts_tab(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 3, v == true), 'AcceptsTab'); return self end
+function cls:get_accepts_tab() return (lib or get_lib()).ferro_get_bool_or(self.handle, 3, false) end
+function cls:set_can_copy(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 107, v == true), 'CanCopy'); return self end
+function cls:get_can_copy() return (lib or get_lib()).ferro_get_bool_or(self.handle, 107, false) end
+function cls:set_can_cut(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 108, v == true), 'CanCut'); return self end
+function cls:get_can_cut() return (lib or get_lib()).ferro_get_bool_or(self.handle, 108, false) end
+function cls:set_can_paste(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 118, v == true), 'CanPaste'); return self end
+function cls:get_can_paste() return (lib or get_lib()).ferro_get_bool_or(self.handle, 118, false) end
+function cls:set_can_redo(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 119, v == true), 'CanRedo'); return self end
+function cls:get_can_redo() return (lib or get_lib()).ferro_get_bool_or(self.handle, 119, false) end
+function cls:set_can_undo(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 125, v == true), 'CanUndo'); return self end
+function cls:get_can_undo() return (lib or get_lib()).ferro_get_bool_or(self.handle, 125, false) end
+function cls:set_caret_blink_interval(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 138, s, #s), 'CaretBlinkInterval'); return self end
+function cls:set_caret_brush(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 139, s, #s), 'CaretBrush'); return self end
+function cls:set_caret_index(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 140, v), 'CaretIndex'); return self end
+function cls:get_caret_index() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 140, 0)) end
+function cls:set_clear_selection_on_lost_focus(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 152, v == true), 'ClearSelectionOnLostFocus'); return self end
+function cls:get_clear_selection_on_lost_focus() return (lib or get_lib()).ferro_get_bool_or(self.handle, 152, false) end
+function cls:set_horizontal_content_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 381, v), 'HorizontalContentAlignment'); return self end
+function cls:get_horizontal_content_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 381, 0)) end
+function cls:set_inner_left_content(v) set_content_prop(self.handle, 416, v, 'InnerLeftContent'); return self end
+function cls:set_inner_right_content(v) set_content_prop(self.handle, 417, v, 'InnerRightContent'); return self end
+function cls:set_is_inactive_selection_highlight_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 459, v == true), 'IsInactiveSelectionHighlightEnabled'); return self end
+function cls:get_is_inactive_selection_highlight_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 459, false) end
+function cls:set_is_read_only(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 484, v == true), 'IsReadOnly'); return self end
+function cls:get_is_read_only() return (lib or get_lib()).ferro_get_bool_or(self.handle, 484, false) end
+function cls:set_is_spell_check_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 491, v == true), 'IsSpellCheckEnabled'); return self end
+function cls:get_is_spell_check_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 491, false) end
+function cls:set_is_undo_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 508, v == true), 'IsUndoEnabled'); return self end
+function cls:get_is_undo_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 508, false) end
+function cls:set_max_length(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 595, v), 'MaxLength'); return self end
+function cls:get_max_length() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 595, 0)) end
+function cls:set_max_lines(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 596, v), 'MaxLines'); return self end
+function cls:get_max_lines() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 596, 0)) end
+function cls:set_min_lines(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 614, v), 'MinLines'); return self end
+function cls:get_min_lines() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 614, 0)) end
+function cls:set_new_line(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 648, s, #s), 'NewLine'); return self end
+function cls:set_placeholder_foreground(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 706, s, #s), 'PlaceholderForeground'); return self end
+function cls:set_placeholder_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 709, s, #s), 'PlaceholderText'); return self end
+function cls:set_reveal_password(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 790, v == true), 'RevealPassword'); return self end
+function cls:get_reveal_password() return (lib or get_lib()).ferro_get_bool_or(self.handle, 790, false) end
+function cls:set_selection_brush(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 847, s, #s), 'SelectionBrush'); return self end
+function cls:set_selection_end(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 848, v), 'SelectionEnd'); return self end
+function cls:get_selection_end() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 848, 0)) end
+function cls:set_selection_foreground_brush(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 850, s, #s), 'SelectionForegroundBrush'); return self end
+function cls:set_selection_start(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 854, v), 'SelectionStart'); return self end
+function cls:get_selection_start() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 854, 0)) end
+function cls:set_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
+function cls:set_text_box_line_height(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 955, v), 'TextBox.LineHeight'); return self end
+function cls:get_text_box_line_height() return (lib or get_lib()).ferro_get_f64_or(self.handle, 955, 0.0) end
+function cls:set_text_box_text_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 956, v), 'TextBox.TextAlignment'); return self end
+function cls:get_text_box_text_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 956, 0)) end
+function cls:set_text_box_text_wrapping(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 957, v), 'TextBox.TextWrapping'); return self end
+function cls:get_text_box_text_wrapping() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 957, 0)) end
+function cls:set_text_paragraph_styles(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 983, s, #s), 'TextParagraphStyles'); return self end
+function cls:set_text_style_overrides(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 991, s, #s), 'TextStyleOverrides'); return self end
+function cls:set_undo_limit(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1088, v), 'UndoLimit'); return self end
+function cls:get_undo_limit() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1088, 0)) end
+function cls:set_use_floating_placeholder(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1092, v == true), 'UseFloatingPlaceholder'); return self end
+function cls:get_use_floating_placeholder() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1092, false) end
+function cls:set_vertical_content_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1107, v), 'VerticalContentAlignment'); return self end
+function cls:get_vertical_content_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1107, 0)) end
 M.TextBox = cls
 end
 do
@@ -7657,25 +8063,25 @@ cls.__index = cls
 cls.TYPE_ID = 226
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(226)
+  local h = (lib or get_lib()).ferro_create(226)
   assert(h ~= 0, 'ferro_create(MaskedTextBox) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_ascii_only(v) check_status(get_lib().ferro_set_bool(self.handle, 39, v == true), 'AsciiOnly'); return self end
-function cls:get_ascii_only() return get_lib().ferro_get_bool_or(self.handle, 39, false) end
-function cls:set_culture(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 202, s, #s), 'Culture'); return self end
-function cls:set_hide_prompt_on_leave(v) check_status(get_lib().ferro_set_bool(self.handle, 376, v == true), 'HidePromptOnLeave'); return self end
-function cls:get_hide_prompt_on_leave() return get_lib().ferro_get_bool_or(self.handle, 376, false) end
-function cls:set_mask(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 585, s, #s), 'Mask'); return self end
-function cls:set_mask_completed(v) check_status(get_lib().ferro_set_bool(self.handle, 586, v == true), 'MaskCompleted'); return self end
-function cls:get_mask_completed() return get_lib().ferro_get_bool_or(self.handle, 586, false) end
-function cls:set_mask_full(v) check_status(get_lib().ferro_set_bool(self.handle, 587, v == true), 'MaskFull'); return self end
-function cls:get_mask_full() return get_lib().ferro_get_bool_or(self.handle, 587, false) end
-function cls:set_reset_on_prompt(v) check_status(get_lib().ferro_set_bool(self.handle, 784, v == true), 'ResetOnPrompt'); return self end
-function cls:get_reset_on_prompt() return get_lib().ferro_get_bool_or(self.handle, 784, false) end
-function cls:set_reset_on_space(v) check_status(get_lib().ferro_set_bool(self.handle, 785, v == true), 'ResetOnSpace'); return self end
-function cls:get_reset_on_space() return get_lib().ferro_get_bool_or(self.handle, 785, false) end
+function cls:set_ascii_only(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 39, v == true), 'AsciiOnly'); return self end
+function cls:get_ascii_only() return (lib or get_lib()).ferro_get_bool_or(self.handle, 39, false) end
+function cls:set_culture(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 202, s, #s), 'Culture'); return self end
+function cls:set_hide_prompt_on_leave(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 376, v == true), 'HidePromptOnLeave'); return self end
+function cls:get_hide_prompt_on_leave() return (lib or get_lib()).ferro_get_bool_or(self.handle, 376, false) end
+function cls:set_mask(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 585, s, #s), 'Mask'); return self end
+function cls:set_mask_completed(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 586, v == true), 'MaskCompleted'); return self end
+function cls:get_mask_completed() return (lib or get_lib()).ferro_get_bool_or(self.handle, 586, false) end
+function cls:set_mask_full(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 587, v == true), 'MaskFull'); return self end
+function cls:get_mask_full() return (lib or get_lib()).ferro_get_bool_or(self.handle, 587, false) end
+function cls:set_reset_on_prompt(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 784, v == true), 'ResetOnPrompt'); return self end
+function cls:get_reset_on_prompt() return (lib or get_lib()).ferro_get_bool_or(self.handle, 784, false) end
+function cls:set_reset_on_space(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 785, v == true), 'ResetOnSpace'); return self end
+function cls:get_reset_on_space() return (lib or get_lib()).ferro_get_bool_or(self.handle, 785, false) end
 M.MaskedTextBox = cls
 end
 do
@@ -7692,12 +8098,12 @@ cls.__index = cls
 cls.TYPE_ID = 227
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(227)
+  local h = (lib or get_lib()).ferro_create(227)
   assert(h ~= 0, 'ferro_create(MatrixTransform) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_matrix(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 590, s, #s), 'Matrix'); return self end
+function cls:set_matrix(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 590, s, #s), 'Matrix'); return self end
 M.MatrixTransform = cls
 end
 do
@@ -7706,7 +8112,7 @@ cls.__index = cls
 cls.TYPE_ID = 228
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(228)
+  local h = (lib or get_lib()).ferro_create(228)
   assert(h ~= 0, 'ferro_create(Menu) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -7719,14 +8125,14 @@ cls.__index = cls
 cls.TYPE_ID = 230
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(230)
+  local h = (lib or get_lib()).ferro_create(230)
   assert(h ~= 0, 'ferro_create(MenuFlyout) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_flyout_presenter_theme(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 319, h), 'FlyoutPresenterTheme'); return self end
-function cls:set_item_container_theme(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 517, h), 'ItemContainerTheme'); return self end
-function cls:set_items_source(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 535, s, #s), 'ItemsSource'); return self end
+function cls:set_flyout_presenter_theme(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 319, h), 'FlyoutPresenterTheme'); return self end
+function cls:set_item_container_theme(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 517, h), 'ItemContainerTheme'); return self end
+function cls:set_items_source(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 535, s, #s), 'ItemsSource'); return self end
 M.MenuFlyout = cls
 end
 do
@@ -7735,7 +8141,7 @@ cls.__index = cls
 cls.TYPE_ID = 231
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(231)
+  local h = (lib or get_lib()).ferro_create(231)
   assert(h ~= 0, 'ferro_create(MenuFlyoutPresenter) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -7748,24 +8154,24 @@ cls.__index = cls
 cls.TYPE_ID = 232
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(232)
+  local h = (lib or get_lib()).ferro_create(232)
   assert(h ~= 0, 'ferro_create(MenuItem) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_command_parameter(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 175, s, #s), 'CommandParameter'); return self end
-function cls:set_group_name(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 358, s, #s), 'GroupName'); return self end
-function cls:set_hot_key(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 389, s, #s), 'HotKey'); return self end
-function cls:set_icon(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 391, s, #s), 'Icon'); return self end
-function cls:set_input_gesture(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 418, s, #s), 'InputGesture'); return self end
-function cls:set_is_checked(v) check_status(get_lib().ferro_set_bool(self.handle, 431, v == true), 'IsChecked'); return self end
-function cls:get_is_checked() return get_lib().ferro_get_bool_or(self.handle, 431, false) end
-function cls:set_is_sub_menu_open(v) check_status(get_lib().ferro_set_bool(self.handle, 494, v == true), 'IsSubMenuOpen'); return self end
-function cls:get_is_sub_menu_open() return get_lib().ferro_get_bool_or(self.handle, 494, false) end
-function cls:set_stays_open_on_click(v) check_status(get_lib().ferro_set_bool(self.handle, 898, v == true), 'StaysOpenOnClick'); return self end
-function cls:get_stays_open_on_click() return get_lib().ferro_get_bool_or(self.handle, 898, false) end
-function cls:set_toggle_type(v) check_status(get_lib().ferro_set_i64(self.handle, 1013, v), 'ToggleType'); return self end
-function cls:get_toggle_type() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1013, 0)) end
+function cls:set_command_parameter(v) set_content_prop(self.handle, 175, v, 'CommandParameter'); return self end
+function cls:set_group_name(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 358, s, #s), 'GroupName'); return self end
+function cls:set_hot_key(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 389, s, #s), 'HotKey'); return self end
+function cls:set_icon(v) set_content_prop(self.handle, 391, v, 'Icon'); return self end
+function cls:set_input_gesture(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 418, s, #s), 'InputGesture'); return self end
+function cls:set_is_checked(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 431, v == true), 'IsChecked'); return self end
+function cls:get_is_checked() return (lib or get_lib()).ferro_get_bool_or(self.handle, 431, false) end
+function cls:set_is_sub_menu_open(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 494, v == true), 'IsSubMenuOpen'); return self end
+function cls:get_is_sub_menu_open() return (lib or get_lib()).ferro_get_bool_or(self.handle, 494, false) end
+function cls:set_stays_open_on_click(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 898, v == true), 'StaysOpenOnClick'); return self end
+function cls:get_stays_open_on_click() return (lib or get_lib()).ferro_get_bool_or(self.handle, 898, false) end
+function cls:set_toggle_type(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1013, v), 'ToggleType'); return self end
+function cls:get_toggle_type() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1013, 0)) end
 M.MenuItem = cls
 end
 do
@@ -7782,13 +8188,13 @@ cls.__index = cls
 cls.TYPE_ID = 234
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(234)
+  local h = (lib or get_lib()).ferro_create(234)
   assert(h ~= 0, 'ferro_create(MicaBackdrop) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_kind(v) check_status(get_lib().ferro_set_i64(self.handle, 548, v), 'Kind'); return self end
-function cls:get_kind() return tonumber(get_lib().ferro_get_i64_or(self.handle, 548, 0)) end
+function cls:set_kind(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 548, v), 'Kind'); return self end
+function cls:get_kind() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 548, 0)) end
 M.MicaBackdrop = cls
 end
 do
@@ -7813,7 +8219,7 @@ cls.__index = cls
 cls.TYPE_ID = 238
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(238)
+  local h = (lib or get_lib()).ferro_create(238)
   assert(h ~= 0, 'ferro_create(NativeControlHost) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -7834,12 +8240,12 @@ cls.__index = cls
 cls.TYPE_ID = 240
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(240)
+  local h = (lib or get_lib()).ferro_create(240)
   assert(h ~= 0, 'ferro_create(NativeMenu) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_parent(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 699, h), 'Parent'); return self end
+function cls:set_parent(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 699, h), 'Parent'); return self end
 M.NativeMenu = cls
 end
 do
@@ -7848,7 +8254,7 @@ cls.__index = cls
 cls.TYPE_ID = 241
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(241)
+  local h = (lib or get_lib()).ferro_create(241)
   assert(h ~= 0, 'ferro_create(NativeMenuBar) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -7869,7 +8275,7 @@ cls.__index = cls
 cls.TYPE_ID = 243
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(243)
+  local h = (lib or get_lib()).ferro_create(243)
   assert(h ~= 0, 'ferro_create(NativeMenuBarPresenter) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -7882,7 +8288,7 @@ cls.__index = cls
 cls.TYPE_ID = 245
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_parent(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 699, h), 'Parent'); return self end
+function cls:set_parent(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 699, h), 'Parent'); return self end
 M.NativeMenuItemBase = cls
 end
 do
@@ -7891,25 +8297,25 @@ cls.__index = cls
 cls.TYPE_ID = 244
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(244)
+  local h = (lib or get_lib()).ferro_create(244)
   assert(h ~= 0, 'ferro_create(NativeMenuItem) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_command_parameter(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 175, s, #s), 'CommandParameter'); return self end
-function cls:set_gesture(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 345, s, #s), 'Gesture'); return self end
-function cls:set_header(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 367, s, #s), 'Header'); return self end
-function cls:set_icon(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 391, s, #s), 'Icon'); return self end
-function cls:set_is_checked(v) check_status(get_lib().ferro_set_bool(self.handle, 431, v == true), 'IsChecked'); return self end
-function cls:get_is_checked() return get_lib().ferro_get_bool_or(self.handle, 431, false) end
-function cls:set_is_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 445, v == true), 'IsEnabled'); return self end
-function cls:get_is_enabled() return get_lib().ferro_get_bool_or(self.handle, 445, false) end
-function cls:set_is_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 510, v == true), 'IsVisible'); return self end
-function cls:get_is_visible() return get_lib().ferro_get_bool_or(self.handle, 510, false) end
-function cls:set_menu(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 606, h), 'Menu'); return self end
-function cls:set_toggle_type(v) check_status(get_lib().ferro_set_i64(self.handle, 1013, v), 'ToggleType'); return self end
-function cls:get_toggle_type() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1013, 0)) end
-function cls:set_tool_tip(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1014, s, #s), 'ToolTip'); return self end
+function cls:set_command_parameter(v) set_content_prop(self.handle, 175, v, 'CommandParameter'); return self end
+function cls:set_gesture(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 345, s, #s), 'Gesture'); return self end
+function cls:set_header(v) set_content_prop(self.handle, 367, v, 'Header'); return self end
+function cls:set_icon(v) set_content_prop(self.handle, 391, v, 'Icon'); return self end
+function cls:set_is_checked(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 431, v == true), 'IsChecked'); return self end
+function cls:get_is_checked() return (lib or get_lib()).ferro_get_bool_or(self.handle, 431, false) end
+function cls:set_is_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 445, v == true), 'IsEnabled'); return self end
+function cls:get_is_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 445, false) end
+function cls:set_is_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 510, v == true), 'IsVisible'); return self end
+function cls:get_is_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 510, false) end
+function cls:set_menu(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 606, h), 'Menu'); return self end
+function cls:set_toggle_type(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1013, v), 'ToggleType'); return self end
+function cls:get_toggle_type() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1013, 0)) end
+function cls:set_tool_tip(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1014, s, #s), 'ToolTip'); return self end
 M.NativeMenuItem = cls
 end
 do
@@ -7918,7 +8324,7 @@ cls.__index = cls
 cls.TYPE_ID = 246
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(246)
+  local h = (lib or get_lib()).ferro_create(246)
   assert(h ~= 0, 'ferro_create(NativeMenuItemPresenter) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -7931,7 +8337,7 @@ cls.__index = cls
 cls.TYPE_ID = 247
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(247)
+  local h = (lib or get_lib()).ferro_create(247)
   assert(h ~= 0, 'ferro_create(NativeMenuItemSeparator) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -7944,41 +8350,41 @@ cls.__index = cls
 cls.TYPE_ID = 248
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(248)
+  local h = (lib or get_lib()).ferro_create(248)
   assert(h ~= 0, 'ferro_create(NavigationPage) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_bar_height(v) check_status(get_lib().ferro_set_f64(self.handle, 80, v), 'BarHeight'); return self end
-function cls:get_bar_height() return get_lib().ferro_get_f64_or(self.handle, 80, 0.0) end
-function cls:set_can_go_back(v) check_status(get_lib().ferro_set_bool(self.handle, 112, v == true), 'CanGoBack'); return self end
-function cls:get_can_go_back() return get_lib().ferro_get_bool_or(self.handle, 112, false) end
-function cls:set_content(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 192, s, #s), 'Content'); return self end
-function cls:set_effective_bar_height(v) check_status(get_lib().ferro_set_f64(self.handle, 284, v), 'EffectiveBarHeight'); return self end
-function cls:get_effective_bar_height() return get_lib().ferro_get_f64_or(self.handle, 284, 0.0) end
-function cls:set_has_shadow(v) check_status(get_lib().ferro_set_bool(self.handle, 364, v == true), 'HasShadow'); return self end
-function cls:get_has_shadow() return get_lib().ferro_get_bool_or(self.handle, 364, false) end
-function cls:set_is_back_button_effectively_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 425, v == true), 'IsBackButtonEffectivelyVisible'); return self end
-function cls:get_is_back_button_effectively_visible() return get_lib().ferro_get_bool_or(self.handle, 425, false) end
-function cls:set_is_back_button_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 427, v == true), 'IsBackButtonVisible'); return self end
-function cls:get_is_back_button_visible() return get_lib().ferro_get_bool_or(self.handle, 427, false) end
-function cls:set_is_gesture_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 451, v == true), 'IsGestureEnabled'); return self end
-function cls:get_is_gesture_enabled() return get_lib().ferro_get_bool_or(self.handle, 451, false) end
-function cls:set_is_navigating(v) check_status(get_lib().ferro_set_bool(self.handle, 471, v == true), 'IsNavigating'); return self end
-function cls:get_is_navigating() return get_lib().ferro_get_bool_or(self.handle, 471, false) end
-function cls:set_navigation_page_back_button_content(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 640, s, #s), 'NavigationPage.BackButtonContent'); return self end
-function cls:set_navigation_page_bar_height_override(v) check_status(get_lib().ferro_set_f64(self.handle, 641, v), 'NavigationPage.BarHeightOverride'); return self end
-function cls:get_navigation_page_bar_height_override() return get_lib().ferro_get_f64_or(self.handle, 641, 0.0) end
-function cls:set_navigation_page_bar_layout_behavior(v) check_status(get_lib().ferro_set_i64(self.handle, 642, v), 'NavigationPage.BarLayoutBehavior'); return self end
-function cls:get_navigation_page_bar_layout_behavior() return tonumber(get_lib().ferro_get_i64_or(self.handle, 642, 0)) end
-function cls:set_navigation_page_bottom_command_bar(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 643, h), 'NavigationPage.BottomCommandBar'); return self end
-function cls:set_navigation_page_has_back_button(v) check_status(get_lib().ferro_set_bool(self.handle, 644, v == true), 'NavigationPage.HasBackButton'); return self end
-function cls:get_navigation_page_has_back_button() return get_lib().ferro_get_bool_or(self.handle, 644, false) end
-function cls:set_navigation_page_has_navigation_bar(v) check_status(get_lib().ferro_set_bool(self.handle, 645, v == true), 'NavigationPage.HasNavigationBar'); return self end
-function cls:get_navigation_page_has_navigation_bar() return get_lib().ferro_get_bool_or(self.handle, 645, false) end
-function cls:set_navigation_page_is_back_button_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 646, v == true), 'NavigationPage.IsBackButtonEnabled'); return self end
-function cls:get_navigation_page_is_back_button_enabled() return get_lib().ferro_get_bool_or(self.handle, 646, false) end
-function cls:set_navigation_page_top_command_bar(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 647, h), 'NavigationPage.TopCommandBar'); return self end
+function cls:set_bar_height(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 80, v), 'BarHeight'); return self end
+function cls:get_bar_height() return (lib or get_lib()).ferro_get_f64_or(self.handle, 80, 0.0) end
+function cls:set_can_go_back(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 112, v == true), 'CanGoBack'); return self end
+function cls:get_can_go_back() return (lib or get_lib()).ferro_get_bool_or(self.handle, 112, false) end
+function cls:set_content(v) set_content_prop(self.handle, 192, v, 'Content'); return self end
+function cls:set_effective_bar_height(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 284, v), 'EffectiveBarHeight'); return self end
+function cls:get_effective_bar_height() return (lib or get_lib()).ferro_get_f64_or(self.handle, 284, 0.0) end
+function cls:set_has_shadow(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 364, v == true), 'HasShadow'); return self end
+function cls:get_has_shadow() return (lib or get_lib()).ferro_get_bool_or(self.handle, 364, false) end
+function cls:set_is_back_button_effectively_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 425, v == true), 'IsBackButtonEffectivelyVisible'); return self end
+function cls:get_is_back_button_effectively_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 425, false) end
+function cls:set_is_back_button_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 427, v == true), 'IsBackButtonVisible'); return self end
+function cls:get_is_back_button_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 427, false) end
+function cls:set_is_gesture_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 451, v == true), 'IsGestureEnabled'); return self end
+function cls:get_is_gesture_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 451, false) end
+function cls:set_is_navigating(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 471, v == true), 'IsNavigating'); return self end
+function cls:get_is_navigating() return (lib or get_lib()).ferro_get_bool_or(self.handle, 471, false) end
+function cls:set_navigation_page_back_button_content(v) set_content_prop(self.handle, 640, v, 'NavigationPage.BackButtonContent'); return self end
+function cls:set_navigation_page_bar_height_override(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 641, v), 'NavigationPage.BarHeightOverride'); return self end
+function cls:get_navigation_page_bar_height_override() return (lib or get_lib()).ferro_get_f64_or(self.handle, 641, 0.0) end
+function cls:set_navigation_page_bar_layout_behavior(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 642, v), 'NavigationPage.BarLayoutBehavior'); return self end
+function cls:get_navigation_page_bar_layout_behavior() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 642, 0)) end
+function cls:set_navigation_page_bottom_command_bar(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 643, h), 'NavigationPage.BottomCommandBar'); return self end
+function cls:set_navigation_page_has_back_button(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 644, v == true), 'NavigationPage.HasBackButton'); return self end
+function cls:get_navigation_page_has_back_button() return (lib or get_lib()).ferro_get_bool_or(self.handle, 644, false) end
+function cls:set_navigation_page_has_navigation_bar(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 645, v == true), 'NavigationPage.HasNavigationBar'); return self end
+function cls:get_navigation_page_has_navigation_bar() return (lib or get_lib()).ferro_get_bool_or(self.handle, 645, false) end
+function cls:set_navigation_page_is_back_button_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 646, v == true), 'NavigationPage.IsBackButtonEnabled'); return self end
+function cls:get_navigation_page_is_back_button_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 646, false) end
+function cls:set_navigation_page_top_command_bar(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 647, h), 'NavigationPage.TopCommandBar'); return self end
 M.NavigationPage = cls
 end
 do
@@ -7995,59 +8401,59 @@ cls.__index = cls
 cls.TYPE_ID = 250
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(250)
+  local h = (lib or get_lib()).ferro_create(250)
   assert(h ~= 0, 'ferro_create(NavigationView) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_always_show_header(v) check_status(get_lib().ferro_set_bool(self.handle, 29, v == true), 'AlwaysShowHeader'); return self end
-function cls:get_always_show_header() return get_lib().ferro_get_bool_or(self.handle, 29, false) end
-function cls:set_auto_suggest_box(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 44, h), 'AutoSuggestBox'); return self end
-function cls:set_compact_mode_threshold_width(v) check_status(get_lib().ferro_set_f64(self.handle, 177, v), 'CompactModeThresholdWidth'); return self end
-function cls:get_compact_mode_threshold_width() return get_lib().ferro_get_f64_or(self.handle, 177, 0.0) end
-function cls:set_compact_pane_length(v) check_status(get_lib().ferro_set_f64(self.handle, 178, v), 'CompactPaneLength'); return self end
-function cls:get_compact_pane_length() return get_lib().ferro_get_f64_or(self.handle, 178, 0.0) end
-function cls:set_content_overlay(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 194, h), 'ContentOverlay'); return self end
-function cls:set_display_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 251, v), 'DisplayMode'); return self end
-function cls:get_display_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 251, 0)) end
-function cls:set_expanded_mode_threshold_width(v) check_status(get_lib().ferro_set_f64(self.handle, 294, v), 'ExpandedModeThresholdWidth'); return self end
-function cls:get_expanded_mode_threshold_width() return get_lib().ferro_get_f64_or(self.handle, 294, 0.0) end
-function cls:set_footer_menu_items(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 330, s, #s), 'FooterMenuItems'); return self end
-function cls:set_footer_menu_items_source(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 331, s, #s), 'FooterMenuItemsSource'); return self end
-function cls:set_header(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 367, s, #s), 'Header'); return self end
-function cls:set_is_back_button_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 427, v == true), 'IsBackButtonVisible'); return self end
-function cls:get_is_back_button_visible() return get_lib().ferro_get_bool_or(self.handle, 427, false) end
-function cls:set_is_back_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 428, v == true), 'IsBackEnabled'); return self end
-function cls:get_is_back_enabled() return get_lib().ferro_get_bool_or(self.handle, 428, false) end
-function cls:set_is_pane_open(v) check_status(get_lib().ferro_set_bool(self.handle, 477, v == true), 'IsPaneOpen'); return self end
-function cls:get_is_pane_open() return get_lib().ferro_get_bool_or(self.handle, 477, false) end
-function cls:set_is_pane_toggle_button_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 478, v == true), 'IsPaneToggleButtonVisible'); return self end
-function cls:get_is_pane_toggle_button_visible() return get_lib().ferro_get_bool_or(self.handle, 478, false) end
-function cls:set_is_pane_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 479, v == true), 'IsPaneVisible'); return self end
-function cls:get_is_pane_visible() return get_lib().ferro_get_bool_or(self.handle, 479, false) end
-function cls:set_is_settings_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 488, v == true), 'IsSettingsVisible'); return self end
-function cls:get_is_settings_visible() return get_lib().ferro_get_bool_or(self.handle, 488, false) end
-function cls:set_is_title_bar_auto_padding_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 1160, v == true), 'IsTitleBarAutoPaddingEnabled'); return self end
-function cls:get_is_title_bar_auto_padding_enabled() return get_lib().ferro_get_bool_or(self.handle, 1160, false) end
-function cls:set_menu_item_container_style(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 607, h), 'MenuItemContainerStyle'); return self end
-function cls:set_menu_items(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 610, s, #s), 'MenuItems'); return self end
-function cls:set_menu_items_source(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 611, s, #s), 'MenuItemsSource'); return self end
-function cls:set_open_pane_length(v) check_status(get_lib().ferro_set_f64(self.handle, 670, v), 'OpenPaneLength'); return self end
-function cls:get_open_pane_length() return get_lib().ferro_get_f64_or(self.handle, 670, 0.0) end
-function cls:set_pane_custom_content(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 687, h), 'PaneCustomContent'); return self end
-function cls:set_pane_display_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 688, v), 'PaneDisplayMode'); return self end
-function cls:get_pane_display_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 688, 0)) end
-function cls:set_pane_footer(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 689, h), 'PaneFooter'); return self end
-function cls:set_pane_header(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 690, h), 'PaneHeader'); return self end
-function cls:set_pane_title(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 694, s, #s), 'PaneTitle'); return self end
-function cls:set_pane_toggle_button_style(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 695, h), 'PaneToggleButtonStyle'); return self end
-function cls:set_selected_item(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 835, s, #s), 'SelectedItem'); return self end
-function cls:set_selection_follows_focus(v) check_status(get_lib().ferro_set_i64(self.handle, 849, v), 'SelectionFollowsFocus'); return self end
-function cls:get_selection_follows_focus() return tonumber(get_lib().ferro_get_i64_or(self.handle, 849, 0)) end
-function cls:set_settings_item(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 856, s, #s), 'SettingsItem'); return self end
-function cls:set_shoulder_navigation_enabled(v) check_status(get_lib().ferro_set_i64(self.handle, 1161, v), 'ShoulderNavigationEnabled'); return self end
-function cls:get_shoulder_navigation_enabled() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1161, 0)) end
-function cls:set_template_settings(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 941, h), 'TemplateSettings'); return self end
+function cls:set_always_show_header(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 29, v == true), 'AlwaysShowHeader'); return self end
+function cls:get_always_show_header() return (lib or get_lib()).ferro_get_bool_or(self.handle, 29, false) end
+function cls:set_auto_suggest_box(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 44, h), 'AutoSuggestBox'); return self end
+function cls:set_compact_mode_threshold_width(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 177, v), 'CompactModeThresholdWidth'); return self end
+function cls:get_compact_mode_threshold_width() return (lib or get_lib()).ferro_get_f64_or(self.handle, 177, 0.0) end
+function cls:set_compact_pane_length(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 178, v), 'CompactPaneLength'); return self end
+function cls:get_compact_pane_length() return (lib or get_lib()).ferro_get_f64_or(self.handle, 178, 0.0) end
+function cls:set_content_overlay(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 194, h), 'ContentOverlay'); return self end
+function cls:set_display_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 251, v), 'DisplayMode'); return self end
+function cls:get_display_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 251, 0)) end
+function cls:set_expanded_mode_threshold_width(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 294, v), 'ExpandedModeThresholdWidth'); return self end
+function cls:get_expanded_mode_threshold_width() return (lib or get_lib()).ferro_get_f64_or(self.handle, 294, 0.0) end
+function cls:set_footer_menu_items(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 330, s, #s), 'FooterMenuItems'); return self end
+function cls:set_footer_menu_items_source(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 331, s, #s), 'FooterMenuItemsSource'); return self end
+function cls:set_header(v) set_content_prop(self.handle, 367, v, 'Header'); return self end
+function cls:set_is_back_button_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 427, v == true), 'IsBackButtonVisible'); return self end
+function cls:get_is_back_button_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 427, false) end
+function cls:set_is_back_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 428, v == true), 'IsBackEnabled'); return self end
+function cls:get_is_back_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 428, false) end
+function cls:set_is_pane_open(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 477, v == true), 'IsPaneOpen'); return self end
+function cls:get_is_pane_open() return (lib or get_lib()).ferro_get_bool_or(self.handle, 477, false) end
+function cls:set_is_pane_toggle_button_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 478, v == true), 'IsPaneToggleButtonVisible'); return self end
+function cls:get_is_pane_toggle_button_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 478, false) end
+function cls:set_is_pane_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 479, v == true), 'IsPaneVisible'); return self end
+function cls:get_is_pane_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 479, false) end
+function cls:set_is_settings_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 488, v == true), 'IsSettingsVisible'); return self end
+function cls:get_is_settings_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 488, false) end
+function cls:set_is_title_bar_auto_padding_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1160, v == true), 'IsTitleBarAutoPaddingEnabled'); return self end
+function cls:get_is_title_bar_auto_padding_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1160, false) end
+function cls:set_menu_item_container_style(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 607, h), 'MenuItemContainerStyle'); return self end
+function cls:set_menu_items(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 610, s, #s), 'MenuItems'); return self end
+function cls:set_menu_items_source(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 611, s, #s), 'MenuItemsSource'); return self end
+function cls:set_open_pane_length(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 670, v), 'OpenPaneLength'); return self end
+function cls:get_open_pane_length() return (lib or get_lib()).ferro_get_f64_or(self.handle, 670, 0.0) end
+function cls:set_pane_custom_content(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 687, h), 'PaneCustomContent'); return self end
+function cls:set_pane_display_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 688, v), 'PaneDisplayMode'); return self end
+function cls:get_pane_display_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 688, 0)) end
+function cls:set_pane_footer(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 689, h), 'PaneFooter'); return self end
+function cls:set_pane_header(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 690, h), 'PaneHeader'); return self end
+function cls:set_pane_title(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 694, s, #s), 'PaneTitle'); return self end
+function cls:set_pane_toggle_button_style(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 695, h), 'PaneToggleButtonStyle'); return self end
+function cls:set_selected_item(v) set_content_prop(self.handle, 835, v, 'SelectedItem'); return self end
+function cls:set_selection_follows_focus(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 849, v), 'SelectionFollowsFocus'); return self end
+function cls:get_selection_follows_focus() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 849, 0)) end
+function cls:set_settings_item(v) set_content_prop(self.handle, 856, v, 'SettingsItem'); return self end
+function cls:set_shoulder_navigation_enabled(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1161, v), 'ShoulderNavigationEnabled'); return self end
+function cls:get_shoulder_navigation_enabled() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1161, 0)) end
+function cls:set_template_settings(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 941, h), 'TemplateSettings'); return self end
 M.NavigationView = cls
 end
 do
@@ -8064,8 +8470,8 @@ cls.__index = cls
 cls.TYPE_ID = 254
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_selected(v) check_status(get_lib().ferro_set_bool(self.handle, 487, v == true), 'IsSelected'); return self end
-function cls:get_is_selected() return get_lib().ferro_get_bool_or(self.handle, 487, false) end
+function cls:set_is_selected(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 487, v == true), 'IsSelected'); return self end
+function cls:get_is_selected() return (lib or get_lib()).ferro_get_bool_or(self.handle, 487, false) end
 M.NavigationViewItemBase = cls
 end
 do
@@ -8074,25 +8480,25 @@ cls.__index = cls
 cls.TYPE_ID = 252
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(252)
+  local h = (lib or get_lib()).ferro_create(252)
   assert(h ~= 0, 'ferro_create(NavigationViewItem) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_compact_pane_length(v) check_status(get_lib().ferro_set_f64(self.handle, 178, v), 'CompactPaneLength'); return self end
-function cls:get_compact_pane_length() return get_lib().ferro_get_f64_or(self.handle, 178, 0.0) end
-function cls:set_has_unrealized_children(v) check_status(get_lib().ferro_set_bool(self.handle, 366, v == true), 'HasUnrealizedChildren'); return self end
-function cls:get_has_unrealized_children() return get_lib().ferro_get_bool_or(self.handle, 366, false) end
-function cls:set_icon(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 391, s, #s), 'Icon'); return self end
-function cls:set_info_badge(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 407, h), 'InfoBadge'); return self end
-function cls:set_is_child_selected(v) check_status(get_lib().ferro_set_bool(self.handle, 432, v == true), 'IsChildSelected'); return self end
-function cls:get_is_child_selected() return get_lib().ferro_get_bool_or(self.handle, 432, false) end
-function cls:set_is_expanded(v) check_status(get_lib().ferro_set_bool(self.handle, 447, v == true), 'IsExpanded'); return self end
-function cls:get_is_expanded() return get_lib().ferro_get_bool_or(self.handle, 447, false) end
-function cls:set_menu_items(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 610, s, #s), 'MenuItems'); return self end
-function cls:set_menu_items_source(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 611, s, #s), 'MenuItemsSource'); return self end
-function cls:set_selects_on_invoked(v) check_status(get_lib().ferro_set_bool(self.handle, 855, v == true), 'SelectsOnInvoked'); return self end
-function cls:get_selects_on_invoked() return get_lib().ferro_get_bool_or(self.handle, 855, false) end
+function cls:set_compact_pane_length(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 178, v), 'CompactPaneLength'); return self end
+function cls:get_compact_pane_length() return (lib or get_lib()).ferro_get_f64_or(self.handle, 178, 0.0) end
+function cls:set_has_unrealized_children(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 366, v == true), 'HasUnrealizedChildren'); return self end
+function cls:get_has_unrealized_children() return (lib or get_lib()).ferro_get_bool_or(self.handle, 366, false) end
+function cls:set_icon(v) set_content_prop(self.handle, 391, v, 'Icon'); return self end
+function cls:set_info_badge(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 407, h), 'InfoBadge'); return self end
+function cls:set_is_child_selected(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 432, v == true), 'IsChildSelected'); return self end
+function cls:get_is_child_selected() return (lib or get_lib()).ferro_get_bool_or(self.handle, 432, false) end
+function cls:set_is_expanded(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 447, v == true), 'IsExpanded'); return self end
+function cls:get_is_expanded() return (lib or get_lib()).ferro_get_bool_or(self.handle, 447, false) end
+function cls:set_menu_items(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 610, s, #s), 'MenuItems'); return self end
+function cls:set_menu_items_source(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 611, s, #s), 'MenuItemsSource'); return self end
+function cls:set_selects_on_invoked(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 855, v == true), 'SelectsOnInvoked'); return self end
+function cls:get_selects_on_invoked() return (lib or get_lib()).ferro_get_bool_or(self.handle, 855, false) end
 M.NavigationViewItem = cls
 end
 do
@@ -8109,7 +8515,7 @@ cls.__index = cls
 cls.TYPE_ID = 255
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(255)
+  local h = (lib or get_lib()).ferro_create(255)
   assert(h ~= 0, 'ferro_create(NavigationViewItemHeader) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -8122,7 +8528,7 @@ cls.__index = cls
 cls.TYPE_ID = 256
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(256)
+  local h = (lib or get_lib()).ferro_create(256)
   assert(h ~= 0, 'ferro_create(NavigationViewItemSeparator) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -8135,31 +8541,31 @@ cls.__index = cls
 cls.TYPE_ID = 257
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(257)
+  local h = (lib or get_lib()).ferro_create(257)
   assert(h ~= 0, 'ferro_create(NavigationViewTemplateSettings) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_back_button_visibility(v) check_status(get_lib().ferro_set_bool(self.handle, 70, v == true), 'BackButtonVisibility'); return self end
-function cls:get_back_button_visibility() return get_lib().ferro_get_bool_or(self.handle, 70, false) end
-function cls:set_left_pane_visibility(v) check_status(get_lib().ferro_set_bool(self.handle, 567, v == true), 'LeftPaneVisibility'); return self end
-function cls:get_left_pane_visibility() return get_lib().ferro_get_bool_or(self.handle, 567, false) end
-function cls:set_open_pane_length(v) check_status(get_lib().ferro_set_f64(self.handle, 670, v), 'OpenPaneLength'); return self end
-function cls:get_open_pane_length() return get_lib().ferro_get_f64_or(self.handle, 670, 0.0) end
-function cls:set_overflow_button_visibility(v) check_status(get_lib().ferro_set_i64(self.handle, 673, v), 'OverflowButtonVisibility'); return self end
-function cls:get_overflow_button_visibility() return tonumber(get_lib().ferro_get_i64_or(self.handle, 673, 0)) end
-function cls:set_pane_toggle_button_visibility(v) check_status(get_lib().ferro_set_bool(self.handle, 696, v == true), 'PaneToggleButtonVisibility'); return self end
-function cls:get_pane_toggle_button_visibility() return get_lib().ferro_get_bool_or(self.handle, 696, false) end
-function cls:set_pane_toggle_button_width(v) check_status(get_lib().ferro_set_f64(self.handle, 697, v), 'PaneToggleButtonWidth'); return self end
-function cls:get_pane_toggle_button_width() return get_lib().ferro_get_f64_or(self.handle, 697, 0.0) end
-function cls:set_single_selection_follows_focus(v) check_status(get_lib().ferro_set_bool(self.handle, 875, v == true), 'SingleSelectionFollowsFocus'); return self end
-function cls:get_single_selection_follows_focus() return get_lib().ferro_get_bool_or(self.handle, 875, false) end
-function cls:set_smaller_pane_toggle_button_width(v) check_status(get_lib().ferro_set_f64(self.handle, 880, v), 'SmallerPaneToggleButtonWidth'); return self end
-function cls:get_smaller_pane_toggle_button_width() return get_lib().ferro_get_f64_or(self.handle, 880, 0.0) end
-function cls:set_top_padding(v) check_status(get_lib().ferro_set_f64(self.handle, 1033, v), 'TopPadding'); return self end
-function cls:get_top_padding() return get_lib().ferro_get_f64_or(self.handle, 1033, 0.0) end
-function cls:set_top_pane_visibility(v) check_status(get_lib().ferro_set_bool(self.handle, 1034, v == true), 'TopPaneVisibility'); return self end
-function cls:get_top_pane_visibility() return get_lib().ferro_get_bool_or(self.handle, 1034, false) end
+function cls:set_back_button_visibility(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 70, v == true), 'BackButtonVisibility'); return self end
+function cls:get_back_button_visibility() return (lib or get_lib()).ferro_get_bool_or(self.handle, 70, false) end
+function cls:set_left_pane_visibility(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 567, v == true), 'LeftPaneVisibility'); return self end
+function cls:get_left_pane_visibility() return (lib or get_lib()).ferro_get_bool_or(self.handle, 567, false) end
+function cls:set_open_pane_length(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 670, v), 'OpenPaneLength'); return self end
+function cls:get_open_pane_length() return (lib or get_lib()).ferro_get_f64_or(self.handle, 670, 0.0) end
+function cls:set_overflow_button_visibility(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 673, v), 'OverflowButtonVisibility'); return self end
+function cls:get_overflow_button_visibility() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 673, 0)) end
+function cls:set_pane_toggle_button_visibility(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 696, v == true), 'PaneToggleButtonVisibility'); return self end
+function cls:get_pane_toggle_button_visibility() return (lib or get_lib()).ferro_get_bool_or(self.handle, 696, false) end
+function cls:set_pane_toggle_button_width(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 697, v), 'PaneToggleButtonWidth'); return self end
+function cls:get_pane_toggle_button_width() return (lib or get_lib()).ferro_get_f64_or(self.handle, 697, 0.0) end
+function cls:set_single_selection_follows_focus(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 875, v == true), 'SingleSelectionFollowsFocus'); return self end
+function cls:get_single_selection_follows_focus() return (lib or get_lib()).ferro_get_bool_or(self.handle, 875, false) end
+function cls:set_smaller_pane_toggle_button_width(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 880, v), 'SmallerPaneToggleButtonWidth'); return self end
+function cls:get_smaller_pane_toggle_button_width() return (lib or get_lib()).ferro_get_f64_or(self.handle, 880, 0.0) end
+function cls:set_top_padding(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 1033, v), 'TopPadding'); return self end
+function cls:get_top_padding() return (lib or get_lib()).ferro_get_f64_or(self.handle, 1033, 0.0) end
+function cls:set_top_pane_visibility(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1034, v == true), 'TopPaneVisibility'); return self end
+function cls:get_top_pane_visibility() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1034, false) end
 M.NavigationViewTemplateSettings = cls
 end
 do
@@ -8176,19 +8582,19 @@ cls.__index = cls
 cls.TYPE_ID = 259
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(259)
+  local h = (lib or get_lib()).ferro_create(259)
   assert(h ~= 0, 'ferro_create(NotificationCard) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_closed(v) check_status(get_lib().ferro_set_bool(self.handle, 435, v == true), 'IsClosed'); return self end
-function cls:get_is_closed() return get_lib().ferro_get_bool_or(self.handle, 435, false) end
-function cls:set_is_closing(v) check_status(get_lib().ferro_set_bool(self.handle, 436, v == true), 'IsClosing'); return self end
-function cls:get_is_closing() return get_lib().ferro_get_bool_or(self.handle, 436, false) end
-function cls:set_notification_card_close_on_click(v) check_status(get_lib().ferro_set_bool(self.handle, 653, v == true), 'NotificationCard.CloseOnClick'); return self end
-function cls:get_notification_card_close_on_click() return get_lib().ferro_get_bool_or(self.handle, 653, false) end
-function cls:set_notification_type(v) check_status(get_lib().ferro_set_i64(self.handle, 654, v), 'NotificationType'); return self end
-function cls:get_notification_type() return tonumber(get_lib().ferro_get_i64_or(self.handle, 654, 0)) end
+function cls:set_is_closed(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 435, v == true), 'IsClosed'); return self end
+function cls:get_is_closed() return (lib or get_lib()).ferro_get_bool_or(self.handle, 435, false) end
+function cls:set_is_closing(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 436, v == true), 'IsClosing'); return self end
+function cls:get_is_closing() return (lib or get_lib()).ferro_get_bool_or(self.handle, 436, false) end
+function cls:set_notification_card_close_on_click(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 653, v == true), 'NotificationCard.CloseOnClick'); return self end
+function cls:get_notification_card_close_on_click() return (lib or get_lib()).ferro_get_bool_or(self.handle, 653, false) end
+function cls:set_notification_type(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 654, v), 'NotificationType'); return self end
+function cls:get_notification_type() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 654, 0)) end
 M.NotificationCard = cls
 end
 do
@@ -8197,34 +8603,34 @@ cls.__index = cls
 cls.TYPE_ID = 260
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(260)
+  local h = (lib or get_lib()).ferro_create(260)
   assert(h ~= 0, 'ferro_create(NumberBox) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_accepts_expression(v) check_status(get_lib().ferro_set_bool(self.handle, 1, v == true), 'AcceptsExpression'); return self end
-function cls:get_accepts_expression() return get_lib().ferro_get_bool_or(self.handle, 1, false) end
-function cls:set_description(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 233, s, #s), 'Description'); return self end
-function cls:set_header(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 367, s, #s), 'Header'); return self end
-function cls:set_is_wrap_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 513, v == true), 'IsWrapEnabled'); return self end
-function cls:get_is_wrap_enabled() return get_lib().ferro_get_bool_or(self.handle, 513, false) end
-function cls:set_large_change(v) check_status(get_lib().ferro_set_f64(self.handle, 555, v), 'LargeChange'); return self end
-function cls:get_large_change() return get_lib().ferro_get_f64_or(self.handle, 555, 0.0) end
-function cls:set_maximum(v) check_status(get_lib().ferro_set_f64(self.handle, 604, v), 'Maximum'); return self end
-function cls:get_maximum() return get_lib().ferro_get_f64_or(self.handle, 604, 0.0) end
-function cls:set_minimum(v) check_status(get_lib().ferro_set_f64(self.handle, 620, v), 'Minimum'); return self end
-function cls:get_minimum() return get_lib().ferro_get_f64_or(self.handle, 620, 0.0) end
-function cls:set_placeholder_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 709, s, #s), 'PlaceholderText'); return self end
-function cls:set_small_change(v) check_status(get_lib().ferro_set_f64(self.handle, 878, v), 'SmallChange'); return self end
-function cls:get_small_change() return get_lib().ferro_get_f64_or(self.handle, 878, 0.0) end
-function cls:set_spin_button_placement_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 892, v), 'SpinButtonPlacementMode'); return self end
-function cls:get_spin_button_placement_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 892, 0)) end
-function cls:set_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
-function cls:set_text_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 945, v), 'TextAlignment'); return self end
-function cls:get_text_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 945, 0)) end
-function cls:set_validation_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 1099, v), 'ValidationMode'); return self end
-function cls:get_validation_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1099, 0)) end
-function cls:set_value(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1100, s, #s), 'Value'); return self end
+function cls:set_accepts_expression(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1, v == true), 'AcceptsExpression'); return self end
+function cls:get_accepts_expression() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1, false) end
+function cls:set_description(v) set_content_prop(self.handle, 233, v, 'Description'); return self end
+function cls:set_header(v) set_content_prop(self.handle, 367, v, 'Header'); return self end
+function cls:set_is_wrap_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 513, v == true), 'IsWrapEnabled'); return self end
+function cls:get_is_wrap_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 513, false) end
+function cls:set_large_change(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 555, v), 'LargeChange'); return self end
+function cls:get_large_change() return (lib or get_lib()).ferro_get_f64_or(self.handle, 555, 0.0) end
+function cls:set_maximum(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 604, v), 'Maximum'); return self end
+function cls:get_maximum() return (lib or get_lib()).ferro_get_f64_or(self.handle, 604, 0.0) end
+function cls:set_minimum(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 620, v), 'Minimum'); return self end
+function cls:get_minimum() return (lib or get_lib()).ferro_get_f64_or(self.handle, 620, 0.0) end
+function cls:set_placeholder_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 709, s, #s), 'PlaceholderText'); return self end
+function cls:set_small_change(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 878, v), 'SmallChange'); return self end
+function cls:get_small_change() return (lib or get_lib()).ferro_get_f64_or(self.handle, 878, 0.0) end
+function cls:set_spin_button_placement_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 892, v), 'SpinButtonPlacementMode'); return self end
+function cls:get_spin_button_placement_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 892, 0)) end
+function cls:set_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
+function cls:set_text_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 945, v), 'TextAlignment'); return self end
+function cls:get_text_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 945, 0)) end
+function cls:set_validation_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1099, v), 'ValidationMode'); return self end
+function cls:get_validation_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1099, 0)) end
+function cls:set_value(v) set_content_prop(self.handle, 1100, v, 'Value'); return self end
 M.NumberBox = cls
 end
 do
@@ -8241,46 +8647,46 @@ cls.__index = cls
 cls.TYPE_ID = 262
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(262)
+  local h = (lib or get_lib()).ferro_create(262)
   assert(h ~= 0, 'ferro_create(NumericUpDown) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_accepts_expression(v) check_status(get_lib().ferro_set_bool(self.handle, 1, v == true), 'AcceptsExpression'); return self end
-function cls:get_accepts_expression() return get_lib().ferro_get_bool_or(self.handle, 1, false) end
-function cls:set_allow_spin(v) check_status(get_lib().ferro_set_bool(self.handle, 25, v == true), 'AllowSpin'); return self end
-function cls:get_allow_spin() return get_lib().ferro_get_bool_or(self.handle, 25, false) end
-function cls:set_button_spinner_location(v) check_status(get_lib().ferro_set_i64(self.handle, 100, v), 'ButtonSpinnerLocation'); return self end
-function cls:get_button_spinner_location() return tonumber(get_lib().ferro_get_i64_or(self.handle, 100, 0)) end
-function cls:set_clip_value_to_min_max(v) check_status(get_lib().ferro_set_bool(self.handle, 158, v == true), 'ClipValueToMinMax'); return self end
-function cls:get_clip_value_to_min_max() return get_lib().ferro_get_bool_or(self.handle, 158, false) end
-function cls:set_format_string(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 334, s, #s), 'FormatString'); return self end
-function cls:set_horizontal_content_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 381, v), 'HorizontalContentAlignment'); return self end
-function cls:get_horizontal_content_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 381, 0)) end
-function cls:set_increment(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 401, s, #s), 'Increment'); return self end
-function cls:set_inner_left_content(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 416, s, #s), 'InnerLeftContent'); return self end
-function cls:set_inner_right_content(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 417, s, #s), 'InnerRightContent'); return self end
-function cls:set_is_read_only(v) check_status(get_lib().ferro_set_bool(self.handle, 484, v == true), 'IsReadOnly'); return self end
-function cls:get_is_read_only() return get_lib().ferro_get_bool_or(self.handle, 484, false) end
-function cls:set_is_wrap_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 513, v == true), 'IsWrapEnabled'); return self end
-function cls:get_is_wrap_enabled() return get_lib().ferro_get_bool_or(self.handle, 513, false) end
-function cls:set_large_change(v) check_status(get_lib().ferro_set_f64(self.handle, 555, v), 'LargeChange'); return self end
-function cls:get_large_change() return get_lib().ferro_get_f64_or(self.handle, 555, 0.0) end
-function cls:set_maximum(v) check_status(get_lib().ferro_set_f64(self.handle, 604, v), 'Maximum'); return self end
-function cls:get_maximum() return get_lib().ferro_get_f64_or(self.handle, 604, 0.0) end
-function cls:set_minimum(v) check_status(get_lib().ferro_set_f64(self.handle, 620, v), 'Minimum'); return self end
-function cls:get_minimum() return get_lib().ferro_get_f64_or(self.handle, 620, 0.0) end
-function cls:set_numeric_up_down_text_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 659, v), 'NumericUpDown.TextAlignment'); return self end
-function cls:get_numeric_up_down_text_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 659, 0)) end
-function cls:set_parsing_number_style(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 700, s, #s), 'ParsingNumberStyle'); return self end
-function cls:set_placeholder_foreground(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 706, s, #s), 'PlaceholderForeground'); return self end
-function cls:set_placeholder_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 709, s, #s), 'PlaceholderText'); return self end
-function cls:set_show_button_spinner(v) check_status(get_lib().ferro_set_bool(self.handle, 864, v == true), 'ShowButtonSpinner'); return self end
-function cls:get_show_button_spinner() return get_lib().ferro_get_bool_or(self.handle, 864, false) end
-function cls:set_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
-function cls:set_value(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1100, s, #s), 'Value'); return self end
-function cls:set_vertical_content_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 1107, v), 'VerticalContentAlignment'); return self end
-function cls:get_vertical_content_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1107, 0)) end
+function cls:set_accepts_expression(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1, v == true), 'AcceptsExpression'); return self end
+function cls:get_accepts_expression() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1, false) end
+function cls:set_allow_spin(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 25, v == true), 'AllowSpin'); return self end
+function cls:get_allow_spin() return (lib or get_lib()).ferro_get_bool_or(self.handle, 25, false) end
+function cls:set_button_spinner_location(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 100, v), 'ButtonSpinnerLocation'); return self end
+function cls:get_button_spinner_location() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 100, 0)) end
+function cls:set_clip_value_to_min_max(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 158, v == true), 'ClipValueToMinMax'); return self end
+function cls:get_clip_value_to_min_max() return (lib or get_lib()).ferro_get_bool_or(self.handle, 158, false) end
+function cls:set_format_string(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 334, s, #s), 'FormatString'); return self end
+function cls:set_horizontal_content_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 381, v), 'HorizontalContentAlignment'); return self end
+function cls:get_horizontal_content_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 381, 0)) end
+function cls:set_increment(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 401, s, #s), 'Increment'); return self end
+function cls:set_inner_left_content(v) set_content_prop(self.handle, 416, v, 'InnerLeftContent'); return self end
+function cls:set_inner_right_content(v) set_content_prop(self.handle, 417, v, 'InnerRightContent'); return self end
+function cls:set_is_read_only(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 484, v == true), 'IsReadOnly'); return self end
+function cls:get_is_read_only() return (lib or get_lib()).ferro_get_bool_or(self.handle, 484, false) end
+function cls:set_is_wrap_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 513, v == true), 'IsWrapEnabled'); return self end
+function cls:get_is_wrap_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 513, false) end
+function cls:set_large_change(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 555, v), 'LargeChange'); return self end
+function cls:get_large_change() return (lib or get_lib()).ferro_get_f64_or(self.handle, 555, 0.0) end
+function cls:set_maximum(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 604, v), 'Maximum'); return self end
+function cls:get_maximum() return (lib or get_lib()).ferro_get_f64_or(self.handle, 604, 0.0) end
+function cls:set_minimum(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 620, v), 'Minimum'); return self end
+function cls:get_minimum() return (lib or get_lib()).ferro_get_f64_or(self.handle, 620, 0.0) end
+function cls:set_numeric_up_down_text_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 659, v), 'NumericUpDown.TextAlignment'); return self end
+function cls:get_numeric_up_down_text_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 659, 0)) end
+function cls:set_parsing_number_style(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 700, s, #s), 'ParsingNumberStyle'); return self end
+function cls:set_placeholder_foreground(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 706, s, #s), 'PlaceholderForeground'); return self end
+function cls:set_placeholder_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 709, s, #s), 'PlaceholderText'); return self end
+function cls:set_show_button_spinner(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 864, v == true), 'ShowButtonSpinner'); return self end
+function cls:get_show_button_spinner() return (lib or get_lib()).ferro_get_bool_or(self.handle, 864, false) end
+function cls:set_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
+function cls:set_value(v) set_content_prop(self.handle, 1100, v, 'Value'); return self end
+function cls:set_vertical_content_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1107, v), 'VerticalContentAlignment'); return self end
+function cls:get_vertical_content_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1107, 0)) end
 M.NumericUpDown = cls
 end
 do
@@ -8297,7 +8703,7 @@ cls.__index = cls
 cls.TYPE_ID = 264
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(264)
+  local h = (lib or get_lib()).ferro_create(264)
   assert(h ~= 0, 'ferro_create(ObjectAnimationUsingKeyFrames) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -8326,7 +8732,7 @@ cls.__index = cls
 cls.TYPE_ID = 268
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_transform(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1036, s, #s), 'Transform'); return self end
+function cls:set_transform(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1036, s, #s), 'Transform'); return self end
 M.OverlayPopupHost = cls
 end
 do
@@ -8335,12 +8741,12 @@ cls.__index = cls
 cls.TYPE_ID = 270
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(270)
+  local h = (lib or get_lib()).ferro_create(270)
   assert(h ~= 0, 'ferro_create(PageNavigationHost) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_page(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 679, h), 'Page'); return self end
+function cls:set_page(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 679, h), 'Page'); return self end
 M.PageNavigationHost = cls
 end
 do
@@ -8357,34 +8763,34 @@ cls.__index = cls
 cls.TYPE_ID = 272
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(272)
+  local h = (lib or get_lib()).ferro_create(272)
   assert(h ~= 0, 'ferro_create(PagerControl) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_button_panel_always_show_first_last_page_index(v) check_status(get_lib().ferro_set_bool(self.handle, 99, v == true), 'ButtonPanelAlwaysShowFirstLastPageIndex'); return self end
-function cls:get_button_panel_always_show_first_last_page_index() return get_lib().ferro_get_bool_or(self.handle, 99, false) end
-function cls:set_display_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 251, v), 'DisplayMode'); return self end
-function cls:get_display_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 251, 0)) end
-function cls:set_first_button_style(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 306, h), 'FirstButtonStyle'); return self end
-function cls:set_first_button_visibility(v) check_status(get_lib().ferro_set_i64(self.handle, 307, v), 'FirstButtonVisibility'); return self end
-function cls:get_first_button_visibility() return tonumber(get_lib().ferro_get_i64_or(self.handle, 307, 0)) end
-function cls:set_last_button_style(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 558, h), 'LastButtonStyle'); return self end
-function cls:set_last_button_visibility(v) check_status(get_lib().ferro_set_i64(self.handle, 559, v), 'LastButtonVisibility'); return self end
-function cls:get_last_button_visibility() return tonumber(get_lib().ferro_get_i64_or(self.handle, 559, 0)) end
-function cls:set_next_button_style(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 650, h), 'NextButtonStyle'); return self end
-function cls:set_next_button_visibility(v) check_status(get_lib().ferro_set_i64(self.handle, 652, v), 'NextButtonVisibility'); return self end
-function cls:get_next_button_visibility() return tonumber(get_lib().ferro_get_i64_or(self.handle, 652, 0)) end
-function cls:set_number_of_pages(v) check_status(get_lib().ferro_set_i64(self.handle, 657, v), 'NumberOfPages'); return self end
-function cls:get_number_of_pages() return tonumber(get_lib().ferro_get_i64_or(self.handle, 657, 0)) end
-function cls:set_prefix_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 736, s, #s), 'PrefixText'); return self end
-function cls:set_previous_button_style(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 739, h), 'PreviousButtonStyle'); return self end
-function cls:set_previous_button_visibility(v) check_status(get_lib().ferro_set_i64(self.handle, 741, v), 'PreviousButtonVisibility'); return self end
-function cls:get_previous_button_visibility() return tonumber(get_lib().ferro_get_i64_or(self.handle, 741, 0)) end
-function cls:set_selected_page_index(v) check_status(get_lib().ferro_set_i64(self.handle, 838, v), 'SelectedPageIndex'); return self end
-function cls:get_selected_page_index() return tonumber(get_lib().ferro_get_i64_or(self.handle, 838, 0)) end
-function cls:set_suffix_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 915, s, #s), 'SuffixText'); return self end
-function cls:set_template_settings(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 941, h), 'TemplateSettings'); return self end
+function cls:set_button_panel_always_show_first_last_page_index(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 99, v == true), 'ButtonPanelAlwaysShowFirstLastPageIndex'); return self end
+function cls:get_button_panel_always_show_first_last_page_index() return (lib or get_lib()).ferro_get_bool_or(self.handle, 99, false) end
+function cls:set_display_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 251, v), 'DisplayMode'); return self end
+function cls:get_display_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 251, 0)) end
+function cls:set_first_button_style(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 306, h), 'FirstButtonStyle'); return self end
+function cls:set_first_button_visibility(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 307, v), 'FirstButtonVisibility'); return self end
+function cls:get_first_button_visibility() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 307, 0)) end
+function cls:set_last_button_style(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 558, h), 'LastButtonStyle'); return self end
+function cls:set_last_button_visibility(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 559, v), 'LastButtonVisibility'); return self end
+function cls:get_last_button_visibility() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 559, 0)) end
+function cls:set_next_button_style(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 650, h), 'NextButtonStyle'); return self end
+function cls:set_next_button_visibility(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 652, v), 'NextButtonVisibility'); return self end
+function cls:get_next_button_visibility() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 652, 0)) end
+function cls:set_number_of_pages(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 657, v), 'NumberOfPages'); return self end
+function cls:get_number_of_pages() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 657, 0)) end
+function cls:set_prefix_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 736, s, #s), 'PrefixText'); return self end
+function cls:set_previous_button_style(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 739, h), 'PreviousButtonStyle'); return self end
+function cls:set_previous_button_visibility(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 741, v), 'PreviousButtonVisibility'); return self end
+function cls:get_previous_button_visibility() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 741, 0)) end
+function cls:set_selected_page_index(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 838, v), 'SelectedPageIndex'); return self end
+function cls:get_selected_page_index() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 838, 0)) end
+function cls:set_suffix_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 915, s, #s), 'SuffixText'); return self end
+function cls:set_template_settings(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 941, h), 'TemplateSettings'); return self end
 M.PagerControl = cls
 end
 do
@@ -8401,12 +8807,12 @@ cls.__index = cls
 cls.TYPE_ID = 274
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(274)
+  local h = (lib or get_lib()).ferro_create(274)
   assert(h ~= 0, 'ferro_create(PagerControlTemplateSettings) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_pages(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 683, s, #s), 'Pages'); return self end
+function cls:set_pages(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 683, s, #s), 'Pages'); return self end
 M.PagerControlTemplateSettings = cls
 end
 do
@@ -8423,36 +8829,36 @@ cls.__index = cls
 cls.TYPE_ID = 277
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(277)
+  local h = (lib or get_lib()).ferro_create(277)
   assert(h ~= 0, 'ferro_create(Paragraph) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_default_tab_stop(v) check_status(get_lib().ferro_set_f64(self.handle, 226, v), 'DefaultTabStop'); return self end
-function cls:get_default_tab_stop() return get_lib().ferro_get_f64_or(self.handle, 226, 0.0) end
-function cls:set_left_indent(v) check_status(get_lib().ferro_set_f64(self.handle, 565, v), 'LeftIndent'); return self end
-function cls:get_left_indent() return get_lib().ferro_get_f64_or(self.handle, 565, 0.0) end
-function cls:set_line_spacing(v) check_status(get_lib().ferro_set_f64(self.handle, 573, v), 'LineSpacing'); return self end
-function cls:get_line_spacing() return get_lib().ferro_get_f64_or(self.handle, 573, 0.0) end
-function cls:set_line_spacing_rule(v) check_status(get_lib().ferro_set_i64(self.handle, 574, v), 'LineSpacingRule'); return self end
-function cls:get_line_spacing_rule() return tonumber(get_lib().ferro_get_i64_or(self.handle, 574, 0)) end
-function cls:set_list_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 576, v), 'ListAlignment'); return self end
-function cls:get_list_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 576, 0)) end
-function cls:set_list_level_index(v) check_status(get_lib().ferro_set_i64(self.handle, 577, v), 'ListLevelIndex'); return self end
-function cls:get_list_level_index() return tonumber(get_lib().ferro_get_i64_or(self.handle, 577, 0)) end
-function cls:set_list_start(v) check_status(get_lib().ferro_set_i64(self.handle, 578, v), 'ListStart'); return self end
-function cls:get_list_start() return tonumber(get_lib().ferro_get_i64_or(self.handle, 578, 0)) end
-function cls:set_list_style(v) check_status(get_lib().ferro_set_i64(self.handle, 579, v), 'ListStyle'); return self end
-function cls:get_list_style() return tonumber(get_lib().ferro_get_i64_or(self.handle, 579, 0)) end
-function cls:set_list_tab(v) check_status(get_lib().ferro_set_f64(self.handle, 580, v), 'ListTab'); return self end
-function cls:get_list_tab() return get_lib().ferro_get_f64_or(self.handle, 580, 0.0) end
-function cls:set_list_type(v) check_status(get_lib().ferro_set_i64(self.handle, 581, v), 'ListType'); return self end
-function cls:get_list_type() return tonumber(get_lib().ferro_get_i64_or(self.handle, 581, 0)) end
-function cls:set_right_indent(v) check_status(get_lib().ferro_set_f64(self.handle, 795, v), 'RightIndent'); return self end
-function cls:get_right_indent() return get_lib().ferro_get_f64_or(self.handle, 795, 0.0) end
-function cls:set_tab_stops(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 926, s, #s), 'TabStops'); return self end
-function cls:set_text_indent(v) check_status(get_lib().ferro_set_f64(self.handle, 970, v), 'TextIndent'); return self end
-function cls:get_text_indent() return get_lib().ferro_get_f64_or(self.handle, 970, 0.0) end
+function cls:set_default_tab_stop(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 226, v), 'DefaultTabStop'); return self end
+function cls:get_default_tab_stop() return (lib or get_lib()).ferro_get_f64_or(self.handle, 226, 0.0) end
+function cls:set_left_indent(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 565, v), 'LeftIndent'); return self end
+function cls:get_left_indent() return (lib or get_lib()).ferro_get_f64_or(self.handle, 565, 0.0) end
+function cls:set_line_spacing(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 573, v), 'LineSpacing'); return self end
+function cls:get_line_spacing() return (lib or get_lib()).ferro_get_f64_or(self.handle, 573, 0.0) end
+function cls:set_line_spacing_rule(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 574, v), 'LineSpacingRule'); return self end
+function cls:get_line_spacing_rule() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 574, 0)) end
+function cls:set_list_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 576, v), 'ListAlignment'); return self end
+function cls:get_list_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 576, 0)) end
+function cls:set_list_level_index(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 577, v), 'ListLevelIndex'); return self end
+function cls:get_list_level_index() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 577, 0)) end
+function cls:set_list_start(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 578, v), 'ListStart'); return self end
+function cls:get_list_start() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 578, 0)) end
+function cls:set_list_style(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 579, v), 'ListStyle'); return self end
+function cls:get_list_style() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 579, 0)) end
+function cls:set_list_tab(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 580, v), 'ListTab'); return self end
+function cls:get_list_tab() return (lib or get_lib()).ferro_get_f64_or(self.handle, 580, 0.0) end
+function cls:set_list_type(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 581, v), 'ListType'); return self end
+function cls:get_list_type() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 581, 0)) end
+function cls:set_right_indent(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 795, v), 'RightIndent'); return self end
+function cls:get_right_indent() return (lib or get_lib()).ferro_get_f64_or(self.handle, 795, 0.0) end
+function cls:set_tab_stops(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 926, s, #s), 'TabStops'); return self end
+function cls:set_text_indent(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 970, v), 'TextIndent'); return self end
+function cls:get_text_indent() return (lib or get_lib()).ferro_get_f64_or(self.handle, 970, 0.0) end
 M.Paragraph = cls
 end
 do
@@ -8461,12 +8867,12 @@ cls.__index = cls
 cls.TYPE_ID = 278
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(278)
+  local h = (lib or get_lib()).ferro_create(278)
   assert(h ~= 0, 'ferro_create(Path) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_data(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 210, h), 'Data'); return self end
+function cls:set_data(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 210, h), 'Data'); return self end
 M.Path = cls
 end
 do
@@ -8475,17 +8881,17 @@ cls.__index = cls
 cls.TYPE_ID = 279
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(279)
+  local h = (lib or get_lib()).ferro_create(279)
   assert(h ~= 0, 'ferro_create(PathFigure) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_closed(v) check_status(get_lib().ferro_set_bool(self.handle, 435, v == true), 'IsClosed'); return self end
-function cls:get_is_closed() return get_lib().ferro_get_bool_or(self.handle, 435, false) end
-function cls:set_is_filled(v) check_status(get_lib().ferro_set_bool(self.handle, 449, v == true), 'IsFilled'); return self end
-function cls:get_is_filled() return get_lib().ferro_get_bool_or(self.handle, 449, false) end
-function cls:set_segments(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 829, s, #s), 'Segments'); return self end
-function cls:set_start_point(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 896, s, #s), 'StartPoint'); return self end
+function cls:set_is_closed(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 435, v == true), 'IsClosed'); return self end
+function cls:get_is_closed() return (lib or get_lib()).ferro_get_bool_or(self.handle, 435, false) end
+function cls:set_is_filled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 449, v == true), 'IsFilled'); return self end
+function cls:get_is_filled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 449, false) end
+function cls:set_segments(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 829, s, #s), 'Segments'); return self end
+function cls:set_start_point(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 896, s, #s), 'StartPoint'); return self end
 M.PathFigure = cls
 end
 do
@@ -8494,7 +8900,7 @@ cls.__index = cls
 cls.TYPE_ID = 413
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(413)
+  local h = (lib or get_lib()).ferro_create(413)
   assert(h ~= 0, 'ferro_create(StreamGeometry) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -8507,14 +8913,14 @@ cls.__index = cls
 cls.TYPE_ID = 280
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(280)
+  local h = (lib or get_lib()).ferro_create(280)
   assert(h ~= 0, 'ferro_create(PathGeometry) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_figures(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 300, s, #s), 'Figures'); return self end
-function cls:set_fill_rule(v) check_status(get_lib().ferro_set_i64(self.handle, 303, v), 'FillRule'); return self end
-function cls:get_fill_rule() return tonumber(get_lib().ferro_get_i64_or(self.handle, 303, 0)) end
+function cls:set_figures(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 300, s, #s), 'Figures'); return self end
+function cls:set_fill_rule(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 303, v), 'FillRule'); return self end
+function cls:get_fill_rule() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 303, 0)) end
 M.PathGeometry = cls
 end
 do
@@ -8523,12 +8929,12 @@ cls.__index = cls
 cls.TYPE_ID = 281
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(281)
+  local h = (lib or get_lib()).ferro_create(281)
   assert(h ~= 0, 'ferro_create(PathIcon) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_data(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 210, h), 'Data'); return self end
+function cls:set_data(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 210, h), 'Data'); return self end
 M.PathIcon = cls
 end
 do
@@ -8537,12 +8943,12 @@ cls.__index = cls
 cls.TYPE_ID = 282
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(282)
+  local h = (lib or get_lib()).ferro_create(282)
   assert(h ~= 0, 'ferro_create(PathIconSource) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_data(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 210, h), 'Data'); return self end
+function cls:set_data(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 210, h), 'Data'); return self end
 M.PathIconSource = cls
 end
 do
@@ -8551,20 +8957,20 @@ cls.__index = cls
 cls.TYPE_ID = 284
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(284)
+  local h = (lib or get_lib()).ferro_create(284)
   assert(h ~= 0, 'ferro_create(Pen) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_brush(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 98, s, #s), 'Brush'); return self end
-function cls:set_line_cap(v) check_status(get_lib().ferro_set_i64(self.handle, 570, v), 'LineCap'); return self end
-function cls:get_line_cap() return tonumber(get_lib().ferro_get_i64_or(self.handle, 570, 0)) end
-function cls:set_line_join(v) check_status(get_lib().ferro_set_i64(self.handle, 572, v), 'LineJoin'); return self end
-function cls:get_line_join() return tonumber(get_lib().ferro_get_i64_or(self.handle, 572, 0)) end
-function cls:set_miter_limit(v) check_status(get_lib().ferro_set_f64(self.handle, 625, v), 'MiterLimit'); return self end
-function cls:get_miter_limit() return get_lib().ferro_get_f64_or(self.handle, 625, 0.0) end
-function cls:set_thickness(v) check_status(get_lib().ferro_set_f64(self.handle, 995, v), 'Thickness'); return self end
-function cls:get_thickness() return get_lib().ferro_get_f64_or(self.handle, 995, 0.0) end
+function cls:set_brush(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 98, s, #s), 'Brush'); return self end
+function cls:set_line_cap(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 570, v), 'LineCap'); return self end
+function cls:get_line_cap() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 570, 0)) end
+function cls:set_line_join(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 572, v), 'LineJoin'); return self end
+function cls:get_line_join() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 572, 0)) end
+function cls:set_miter_limit(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 625, v), 'MiterLimit'); return self end
+function cls:get_miter_limit() return (lib or get_lib()).ferro_get_f64_or(self.handle, 625, 0.0) end
+function cls:set_thickness(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 995, v), 'Thickness'); return self end
+function cls:get_thickness() return (lib or get_lib()).ferro_get_f64_or(self.handle, 995, 0.0) end
 M.Pen = cls
 end
 do
@@ -8573,23 +8979,23 @@ cls.__index = cls
 cls.TYPE_ID = 285
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(285)
+  local h = (lib or get_lib()).ferro_create(285)
   assert(h ~= 0, 'ferro_create(PersonPicture) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_badge_glyph(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 76, s, #s), 'BadgeGlyph'); return self end
-function cls:set_badge_number(v) check_status(get_lib().ferro_set_i64(self.handle, 78, v), 'BadgeNumber'); return self end
-function cls:get_badge_number() return tonumber(get_lib().ferro_get_i64_or(self.handle, 78, 0)) end
-function cls:set_badge_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 79, s, #s), 'BadgeText'); return self end
-function cls:set_contact(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 183, h), 'Contact'); return self end
-function cls:set_display_name(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 252, s, #s), 'DisplayName'); return self end
-function cls:set_initials(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 413, s, #s), 'Initials'); return self end
-function cls:set_is_group(v) check_status(get_lib().ferro_set_bool(self.handle, 452, v == true), 'IsGroup'); return self end
-function cls:get_is_group() return get_lib().ferro_get_bool_or(self.handle, 452, false) end
-function cls:set_prefer_small_image(v) check_status(get_lib().ferro_set_bool(self.handle, 735, v == true), 'PreferSmallImage'); return self end
-function cls:get_prefer_small_image() return get_lib().ferro_get_bool_or(self.handle, 735, false) end
-function cls:set_template_settings(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 941, h), 'TemplateSettings'); return self end
+function cls:set_badge_glyph(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 76, s, #s), 'BadgeGlyph'); return self end
+function cls:set_badge_number(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 78, v), 'BadgeNumber'); return self end
+function cls:get_badge_number() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 78, 0)) end
+function cls:set_badge_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 79, s, #s), 'BadgeText'); return self end
+function cls:set_contact(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 183, h), 'Contact'); return self end
+function cls:set_display_name(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 252, s, #s), 'DisplayName'); return self end
+function cls:set_initials(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 413, s, #s), 'Initials'); return self end
+function cls:set_is_group(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 452, v == true), 'IsGroup'); return self end
+function cls:get_is_group() return (lib or get_lib()).ferro_get_bool_or(self.handle, 452, false) end
+function cls:set_prefer_small_image(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 735, v == true), 'PreferSmallImage'); return self end
+function cls:get_prefer_small_image() return (lib or get_lib()).ferro_get_bool_or(self.handle, 735, false) end
+function cls:set_template_settings(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 941, h), 'TemplateSettings'); return self end
 M.PersonPicture = cls
 end
 do
@@ -8606,13 +9012,13 @@ cls.__index = cls
 cls.TYPE_ID = 287
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(287)
+  local h = (lib or get_lib()).ferro_create(287)
   assert(h ~= 0, 'ferro_create(PersonPictureTemplateSettings) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_actual_image_brush(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 8, h), 'ActualImageBrush'); return self end
-function cls:set_actual_initials(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 9, s, #s), 'ActualInitials'); return self end
+function cls:set_actual_image_brush(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 8, h), 'ActualImageBrush'); return self end
+function cls:set_actual_initials(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 9, s, #s), 'ActualInitials'); return self end
 M.PersonPictureTemplateSettings = cls
 end
 do
@@ -8621,7 +9027,7 @@ cls.__index = cls
 cls.TYPE_ID = 289
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(289)
+  local h = (lib or get_lib()).ferro_create(289)
   assert(h ~= 0, 'ferro_create(PinchGestureRecognizer) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -8634,32 +9040,32 @@ cls.__index = cls
 cls.TYPE_ID = 290
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(290)
+  local h = (lib or get_lib()).ferro_create(290)
   assert(h ~= 0, 'ferro_create(PipsPager) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_next_button_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 473, v == true), 'IsNextButtonVisible'); return self end
-function cls:get_is_next_button_visible() return get_lib().ferro_get_bool_or(self.handle, 473, false) end
-function cls:set_is_previous_button_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 482, v == true), 'IsPreviousButtonVisible'); return self end
-function cls:get_is_previous_button_visible() return get_lib().ferro_get_bool_or(self.handle, 482, false) end
-function cls:set_max_visible_pips(v) check_status(get_lib().ferro_set_i64(self.handle, 600, v), 'MaxVisiblePips'); return self end
-function cls:get_max_visible_pips() return tonumber(get_lib().ferro_get_i64_or(self.handle, 600, 0)) end
-function cls:set_next_button_theme(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 651, h), 'NextButtonTheme'); return self end
-function cls:set_next_button_visibility(v) check_status(get_lib().ferro_set_i64(self.handle, 652, v), 'NextButtonVisibility'); return self end
-function cls:get_next_button_visibility() return tonumber(get_lib().ferro_get_i64_or(self.handle, 652, 0)) end
-function cls:set_number_of_pages(v) check_status(get_lib().ferro_set_i64(self.handle, 657, v), 'NumberOfPages'); return self end
-function cls:get_number_of_pages() return tonumber(get_lib().ferro_get_i64_or(self.handle, 657, 0)) end
-function cls:set_orientation(v) check_status(get_lib().ferro_set_i64(self.handle, 671, v), 'Orientation'); return self end
-function cls:get_orientation() return tonumber(get_lib().ferro_get_i64_or(self.handle, 671, 0)) end
-function cls:set_previous_button_theme(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 740, h), 'PreviousButtonTheme'); return self end
-function cls:set_previous_button_visibility(v) check_status(get_lib().ferro_set_i64(self.handle, 741, v), 'PreviousButtonVisibility'); return self end
-function cls:get_previous_button_visibility() return tonumber(get_lib().ferro_get_i64_or(self.handle, 741, 0)) end
-function cls:set_selected_page_index(v) check_status(get_lib().ferro_set_i64(self.handle, 838, v), 'SelectedPageIndex'); return self end
-function cls:get_selected_page_index() return tonumber(get_lib().ferro_get_i64_or(self.handle, 838, 0)) end
-function cls:set_template_settings(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 941, h), 'TemplateSettings'); return self end
-function cls:set_wrap_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 1140, v), 'WrapMode'); return self end
-function cls:get_wrap_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1140, 0)) end
+function cls:set_is_next_button_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 473, v == true), 'IsNextButtonVisible'); return self end
+function cls:get_is_next_button_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 473, false) end
+function cls:set_is_previous_button_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 482, v == true), 'IsPreviousButtonVisible'); return self end
+function cls:get_is_previous_button_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 482, false) end
+function cls:set_max_visible_pips(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 600, v), 'MaxVisiblePips'); return self end
+function cls:get_max_visible_pips() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 600, 0)) end
+function cls:set_next_button_theme(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 651, h), 'NextButtonTheme'); return self end
+function cls:set_next_button_visibility(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 652, v), 'NextButtonVisibility'); return self end
+function cls:get_next_button_visibility() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 652, 0)) end
+function cls:set_number_of_pages(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 657, v), 'NumberOfPages'); return self end
+function cls:get_number_of_pages() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 657, 0)) end
+function cls:set_orientation(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 671, v), 'Orientation'); return self end
+function cls:get_orientation() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 671, 0)) end
+function cls:set_previous_button_theme(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 740, h), 'PreviousButtonTheme'); return self end
+function cls:set_previous_button_visibility(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 741, v), 'PreviousButtonVisibility'); return self end
+function cls:get_previous_button_visibility() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 741, 0)) end
+function cls:set_selected_page_index(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 838, v), 'SelectedPageIndex'); return self end
+function cls:get_selected_page_index() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 838, 0)) end
+function cls:set_template_settings(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 941, h), 'TemplateSettings'); return self end
+function cls:set_wrap_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1140, v), 'WrapMode'); return self end
+function cls:get_wrap_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1140, 0)) end
 M.PipsPager = cls
 end
 do
@@ -8684,22 +9090,22 @@ cls.__index = cls
 cls.TYPE_ID = 293
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(293)
+  local h = (lib or get_lib()).ferro_create(293)
   assert(h ~= 0, 'ferro_create(Pivot) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_header_focus_visual_placement(v) check_status(get_lib().ferro_set_i64(self.handle, 370, v), 'HeaderFocusVisualPlacement'); return self end
-function cls:get_header_focus_visual_placement() return tonumber(get_lib().ferro_get_i64_or(self.handle, 370, 0)) end
-function cls:set_is_header_items_carousel_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 454, v == true), 'IsHeaderItemsCarouselEnabled'); return self end
-function cls:get_is_header_items_carousel_enabled() return get_lib().ferro_get_bool_or(self.handle, 454, false) end
-function cls:set_is_locked(v) check_status(get_lib().ferro_set_bool(self.handle, 468, v == true), 'IsLocked'); return self end
-function cls:get_is_locked() return get_lib().ferro_get_bool_or(self.handle, 468, false) end
-function cls:set_left_header(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 563, s, #s), 'LeftHeader'); return self end
-function cls:set_pivot_slide_in_animation_group(v) check_status(get_lib().ferro_set_i64(self.handle, 705, v), 'Pivot.SlideInAnimationGroup'); return self end
-function cls:get_pivot_slide_in_animation_group() return tonumber(get_lib().ferro_get_i64_or(self.handle, 705, 0)) end
-function cls:set_right_header(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 793, s, #s), 'RightHeader'); return self end
-function cls:set_title(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1008, s, #s), 'Title'); return self end
+function cls:set_header_focus_visual_placement(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 370, v), 'HeaderFocusVisualPlacement'); return self end
+function cls:get_header_focus_visual_placement() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 370, 0)) end
+function cls:set_is_header_items_carousel_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 454, v == true), 'IsHeaderItemsCarouselEnabled'); return self end
+function cls:get_is_header_items_carousel_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 454, false) end
+function cls:set_is_locked(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 468, v == true), 'IsLocked'); return self end
+function cls:get_is_locked() return (lib or get_lib()).ferro_get_bool_or(self.handle, 468, false) end
+function cls:set_left_header(v) set_content_prop(self.handle, 563, v, 'LeftHeader'); return self end
+function cls:set_pivot_slide_in_animation_group(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 705, v), 'Pivot.SlideInAnimationGroup'); return self end
+function cls:get_pivot_slide_in_animation_group() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 705, 0)) end
+function cls:set_right_header(v) set_content_prop(self.handle, 793, v, 'RightHeader'); return self end
+function cls:set_title(v) set_content_prop(self.handle, 1008, v, 'Title'); return self end
 M.Pivot = cls
 end
 do
@@ -8716,7 +9122,7 @@ cls.__index = cls
 cls.TYPE_ID = 295
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(295)
+  local h = (lib or get_lib()).ferro_create(295)
   assert(h ~= 0, 'ferro_create(PivotHeaderItem) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -8729,7 +9135,7 @@ cls.__index = cls
 cls.TYPE_ID = 296
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(296)
+  local h = (lib or get_lib()).ferro_create(296)
   assert(h ~= 0, 'ferro_create(PivotHeaderPanel) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -8742,12 +9148,12 @@ cls.__index = cls
 cls.TYPE_ID = 297
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(297)
+  local h = (lib or get_lib()).ferro_create(297)
   assert(h ~= 0, 'ferro_create(PivotItem) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_header(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 367, s, #s), 'Header'); return self end
+function cls:set_header(v) set_content_prop(self.handle, 367, v, 'Header'); return self end
 M.PivotItem = cls
 end
 do
@@ -8764,7 +9170,7 @@ cls.__index = cls
 cls.TYPE_ID = 299
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(299)
+  local h = (lib or get_lib()).ferro_create(299)
   assert(h ~= 0, 'ferro_create(PivotPanel) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -8785,17 +9191,17 @@ cls.__index = cls
 cls.TYPE_ID = 301
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(301)
+  local h = (lib or get_lib()).ferro_create(301)
   assert(h ~= 0, 'ferro_create(PointAnimation) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_by(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 101, s, #s), 'By'); return self end
-function cls:set_easing_function(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 281, h), 'EasingFunction'); return self end
-function cls:set_enable_dependent_animation(v) check_status(get_lib().ferro_set_bool(self.handle, 289, v == true), 'EnableDependentAnimation'); return self end
-function cls:get_enable_dependent_animation() return get_lib().ferro_get_bool_or(self.handle, 289, false) end
-function cls:set_from(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 338, s, #s), 'From'); return self end
-function cls:set_to(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1012, s, #s), 'To'); return self end
+function cls:set_by(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 101, s, #s), 'By'); return self end
+function cls:set_easing_function(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 281, h), 'EasingFunction'); return self end
+function cls:set_enable_dependent_animation(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 289, v == true), 'EnableDependentAnimation'); return self end
+function cls:get_enable_dependent_animation() return (lib or get_lib()).ferro_get_bool_or(self.handle, 289, false) end
+function cls:set_from(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 338, s, #s), 'From'); return self end
+function cls:set_to(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1012, s, #s), 'To'); return self end
 M.PointAnimation = cls
 end
 do
@@ -8804,13 +9210,13 @@ cls.__index = cls
 cls.TYPE_ID = 302
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(302)
+  local h = (lib or get_lib()).ferro_create(302)
   assert(h ~= 0, 'ferro_create(PointAnimationUsingKeyFrames) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_enable_dependent_animation(v) check_status(get_lib().ferro_set_bool(self.handle, 289, v == true), 'EnableDependentAnimation'); return self end
-function cls:get_enable_dependent_animation() return get_lib().ferro_get_bool_or(self.handle, 289, false) end
+function cls:set_enable_dependent_animation(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 289, v == true), 'EnableDependentAnimation'); return self end
+function cls:get_enable_dependent_animation() return (lib or get_lib()).ferro_get_bool_or(self.handle, 289, false) end
 M.PointAnimationUsingKeyFrames = cls
 end
 do
@@ -8819,12 +9225,12 @@ cls.__index = cls
 cls.TYPE_ID = 304
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(304)
+  local h = (lib or get_lib()).ferro_create(304)
   assert(h ~= 0, 'ferro_create(PolyBezierSegment) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_points(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 729, s, #s), 'Points'); return self end
+function cls:set_points(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 729, s, #s), 'Points'); return self end
 M.PolyBezierSegment = cls
 end
 do
@@ -8833,12 +9239,12 @@ cls.__index = cls
 cls.TYPE_ID = 305
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(305)
+  local h = (lib or get_lib()).ferro_create(305)
   assert(h ~= 0, 'ferro_create(PolyLineSegment) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_points(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 729, s, #s), 'Points'); return self end
+function cls:set_points(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 729, s, #s), 'Points'); return self end
 M.PolyLineSegment = cls
 end
 do
@@ -8847,14 +9253,14 @@ cls.__index = cls
 cls.TYPE_ID = 306
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(306)
+  local h = (lib or get_lib()).ferro_create(306)
   assert(h ~= 0, 'ferro_create(Polygon) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_fill_rule(v) check_status(get_lib().ferro_set_i64(self.handle, 303, v), 'FillRule'); return self end
-function cls:get_fill_rule() return tonumber(get_lib().ferro_get_i64_or(self.handle, 303, 0)) end
-function cls:set_points(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 729, s, #s), 'Points'); return self end
+function cls:set_fill_rule(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 303, v), 'FillRule'); return self end
+function cls:get_fill_rule() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 303, 0)) end
+function cls:set_points(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 729, s, #s), 'Points'); return self end
 M.Polygon = cls
 end
 do
@@ -8863,14 +9269,14 @@ cls.__index = cls
 cls.TYPE_ID = 307
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(307)
+  local h = (lib or get_lib()).ferro_create(307)
   assert(h ~= 0, 'ferro_create(Polyline) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_fill_rule(v) check_status(get_lib().ferro_set_i64(self.handle, 303, v), 'FillRule'); return self end
-function cls:get_fill_rule() return tonumber(get_lib().ferro_get_i64_or(self.handle, 303, 0)) end
-function cls:set_points(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 729, s, #s), 'Points'); return self end
+function cls:set_fill_rule(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 303, v), 'FillRule'); return self end
+function cls:get_fill_rule() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 303, 0)) end
+function cls:set_points(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 729, s, #s), 'Points'); return self end
 M.Polyline = cls
 end
 do
@@ -8879,14 +9285,14 @@ cls.__index = cls
 cls.TYPE_ID = 308
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(308)
+  local h = (lib or get_lib()).ferro_create(308)
   assert(h ~= 0, 'ferro_create(PolylineGeometry) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_filled(v) check_status(get_lib().ferro_set_bool(self.handle, 449, v == true), 'IsFilled'); return self end
-function cls:get_is_filled() return get_lib().ferro_get_bool_or(self.handle, 449, false) end
-function cls:set_points(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 729, s, #s), 'Points'); return self end
+function cls:set_is_filled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 449, v == true), 'IsFilled'); return self end
+function cls:get_is_filled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 449, false) end
+function cls:set_points(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 729, s, #s), 'Points'); return self end
 M.PolylineGeometry = cls
 end
 do
@@ -8895,43 +9301,43 @@ cls.__index = cls
 cls.TYPE_ID = 309
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(309)
+  local h = (lib or get_lib()).ferro_create(309)
   assert(h ~= 0, 'ferro_create(Popup) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_child(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 150, h), 'Child'); return self end
-function cls:set_custom_popup_placement_callback(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 207, s, #s), 'CustomPopupPlacementCallback'); return self end
-function cls:set_horizontal_offset(v) check_status(get_lib().ferro_set_f64(self.handle, 382, v), 'HorizontalOffset'); return self end
-function cls:get_horizontal_offset() return get_lib().ferro_get_f64_or(self.handle, 382, 0.0) end
-function cls:set_inherits_transform(v) check_status(get_lib().ferro_set_bool(self.handle, 411, v == true), 'InheritsTransform'); return self end
-function cls:get_inherits_transform() return get_lib().ferro_get_bool_or(self.handle, 411, false) end
-function cls:set_is_light_dismiss_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 467, v == true), 'IsLightDismissEnabled'); return self end
-function cls:get_is_light_dismiss_enabled() return get_lib().ferro_get_bool_or(self.handle, 467, false) end
-function cls:set_is_open(v) check_status(get_lib().ferro_set_bool(self.handle, 474, v == true), 'IsOpen'); return self end
-function cls:get_is_open() return get_lib().ferro_get_bool_or(self.handle, 474, false) end
-function cls:set_is_using_overlay_layer(v) check_status(get_lib().ferro_set_bool(self.handle, 509, v == true), 'IsUsingOverlayLayer'); return self end
-function cls:get_is_using_overlay_layer() return get_lib().ferro_get_bool_or(self.handle, 509, false) end
-function cls:set_overlay_dismiss_event_pass_through(v) check_status(get_lib().ferro_set_bool(self.handle, 675, v == true), 'OverlayDismissEventPassThrough'); return self end
-function cls:get_overlay_dismiss_event_pass_through() return get_lib().ferro_get_bool_or(self.handle, 675, false) end
-function cls:set_overlay_input_pass_through_element(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 676, h), 'OverlayInputPassThroughElement'); return self end
-function cls:set_placement(v) check_status(get_lib().ferro_set_i64(self.handle, 711, v), 'Placement'); return self end
-function cls:get_placement() return tonumber(get_lib().ferro_get_i64_or(self.handle, 711, 0)) end
-function cls:set_placement_anchor(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 712, s, #s), 'PlacementAnchor'); return self end
-function cls:set_placement_constraint_adjustment(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 713, s, #s), 'PlacementConstraintAdjustment'); return self end
-function cls:set_placement_gravity(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 714, s, #s), 'PlacementGravity'); return self end
-function cls:set_placement_rect(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 715, s, #s), 'PlacementRect'); return self end
-function cls:set_placement_target(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 716, h), 'PlacementTarget'); return self end
-function cls:set_popup_takes_focus_from_native_control(v) check_status(get_lib().ferro_set_bool(self.handle, 730, v == true), 'Popup.TakesFocusFromNativeControl'); return self end
-function cls:get_popup_takes_focus_from_native_control() return get_lib().ferro_get_bool_or(self.handle, 730, false) end
-function cls:set_should_use_overlay_layer(v) check_status(get_lib().ferro_set_bool(self.handle, 862, v == true), 'ShouldUseOverlayLayer'); return self end
-function cls:get_should_use_overlay_layer() return get_lib().ferro_get_bool_or(self.handle, 862, false) end
-function cls:set_topmost(v) check_status(get_lib().ferro_set_bool(self.handle, 1035, v == true), 'Topmost'); return self end
-function cls:get_topmost() return get_lib().ferro_get_bool_or(self.handle, 1035, false) end
-function cls:set_vertical_offset(v) check_status(get_lib().ferro_set_f64(self.handle, 1108, v), 'VerticalOffset'); return self end
-function cls:get_vertical_offset() return get_lib().ferro_get_f64_or(self.handle, 1108, 0.0) end
-function cls:set_window_manager_add_shadow_hint(v) check_status(get_lib().ferro_set_bool(self.handle, 1136, v == true), 'WindowManagerAddShadowHint'); return self end
-function cls:get_window_manager_add_shadow_hint() return get_lib().ferro_get_bool_or(self.handle, 1136, false) end
+function cls:set_child(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 150, h), 'Child'); return self end
+function cls:set_custom_popup_placement_callback(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 207, s, #s), 'CustomPopupPlacementCallback'); return self end
+function cls:set_horizontal_offset(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 382, v), 'HorizontalOffset'); return self end
+function cls:get_horizontal_offset() return (lib or get_lib()).ferro_get_f64_or(self.handle, 382, 0.0) end
+function cls:set_inherits_transform(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 411, v == true), 'InheritsTransform'); return self end
+function cls:get_inherits_transform() return (lib or get_lib()).ferro_get_bool_or(self.handle, 411, false) end
+function cls:set_is_light_dismiss_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 467, v == true), 'IsLightDismissEnabled'); return self end
+function cls:get_is_light_dismiss_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 467, false) end
+function cls:set_is_open(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 474, v == true), 'IsOpen'); return self end
+function cls:get_is_open() return (lib or get_lib()).ferro_get_bool_or(self.handle, 474, false) end
+function cls:set_is_using_overlay_layer(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 509, v == true), 'IsUsingOverlayLayer'); return self end
+function cls:get_is_using_overlay_layer() return (lib or get_lib()).ferro_get_bool_or(self.handle, 509, false) end
+function cls:set_overlay_dismiss_event_pass_through(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 675, v == true), 'OverlayDismissEventPassThrough'); return self end
+function cls:get_overlay_dismiss_event_pass_through() return (lib or get_lib()).ferro_get_bool_or(self.handle, 675, false) end
+function cls:set_overlay_input_pass_through_element(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 676, h), 'OverlayInputPassThroughElement'); return self end
+function cls:set_placement(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 711, v), 'Placement'); return self end
+function cls:get_placement() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 711, 0)) end
+function cls:set_placement_anchor(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 712, s, #s), 'PlacementAnchor'); return self end
+function cls:set_placement_constraint_adjustment(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 713, s, #s), 'PlacementConstraintAdjustment'); return self end
+function cls:set_placement_gravity(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 714, s, #s), 'PlacementGravity'); return self end
+function cls:set_placement_rect(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 715, s, #s), 'PlacementRect'); return self end
+function cls:set_placement_target(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 716, h), 'PlacementTarget'); return self end
+function cls:set_popup_takes_focus_from_native_control(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 730, v == true), 'Popup.TakesFocusFromNativeControl'); return self end
+function cls:get_popup_takes_focus_from_native_control() return (lib or get_lib()).ferro_get_bool_or(self.handle, 730, false) end
+function cls:set_should_use_overlay_layer(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 862, v == true), 'ShouldUseOverlayLayer'); return self end
+function cls:get_should_use_overlay_layer() return (lib or get_lib()).ferro_get_bool_or(self.handle, 862, false) end
+function cls:set_topmost(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1035, v == true), 'Topmost'); return self end
+function cls:get_topmost() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1035, false) end
+function cls:set_vertical_offset(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 1108, v), 'VerticalOffset'); return self end
+function cls:get_vertical_offset() return (lib or get_lib()).ferro_get_f64_or(self.handle, 1108, 0.0) end
+function cls:set_window_manager_add_shadow_hint(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1136, v == true), 'WindowManagerAddShadowHint'); return self end
+function cls:get_window_manager_add_shadow_hint() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1136, false) end
 M.Popup = cls
 end
 do
@@ -8956,7 +9362,7 @@ cls.__index = cls
 cls.TYPE_ID = 313
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(313)
+  local h = (lib or get_lib()).ferro_create(313)
   assert(h ~= 0, 'ferro_create(PopupOverlayLayer) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -8969,11 +9375,11 @@ cls.__index = cls
 cls.TYPE_ID = 534
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_active(v) check_status(get_lib().ferro_set_bool(self.handle, 423, v == true), 'IsActive'); return self end
-function cls:get_is_active() return get_lib().ferro_get_bool_or(self.handle, 423, false) end
-function cls:set_owner(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 677, h), 'Owner'); return self end
-function cls:set_topmost(v) check_status(get_lib().ferro_set_bool(self.handle, 1035, v == true), 'Topmost'); return self end
-function cls:get_topmost() return get_lib().ferro_get_bool_or(self.handle, 1035, false) end
+function cls:set_is_active(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 423, v == true), 'IsActive'); return self end
+function cls:get_is_active() return (lib or get_lib()).ferro_get_bool_or(self.handle, 423, false) end
+function cls:set_owner(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 677, h), 'Owner'); return self end
+function cls:set_topmost(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1035, v == true), 'Topmost'); return self end
+function cls:get_topmost() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1035, false) end
 M.WindowBase = cls
 end
 do
@@ -8982,9 +9388,9 @@ cls.__index = cls
 cls.TYPE_ID = 314
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_transform(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1036, s, #s), 'Transform'); return self end
-function cls:set_window_manager_add_shadow_hint(v) check_status(get_lib().ferro_set_bool(self.handle, 1136, v == true), 'WindowManagerAddShadowHint'); return self end
-function cls:get_window_manager_add_shadow_hint() return get_lib().ferro_get_bool_or(self.handle, 1136, false) end
+function cls:set_transform(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1036, s, #s), 'Transform'); return self end
+function cls:set_window_manager_add_shadow_hint(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1136, v == true), 'WindowManagerAddShadowHint'); return self end
+function cls:get_window_manager_add_shadow_hint() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1136, false) end
 M.PopupRoot = cls
 end
 do
@@ -9009,13 +9415,13 @@ cls.__index = cls
 cls.TYPE_ID = 316
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(316)
+  local h = (lib or get_lib()).ferro_create(316)
   assert(h ~= 0, 'ferro_create(PowerEase) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_power(v) check_status(get_lib().ferro_set_f64(self.handle, 732, v), 'Power'); return self end
-function cls:get_power() return get_lib().ferro_get_f64_or(self.handle, 732, 0.0) end
+function cls:set_power(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 732, v), 'Power'); return self end
+function cls:get_power() return (lib or get_lib()).ferro_get_f64_or(self.handle, 732, 0.0) end
 M.PowerEase = cls
 end
 do
@@ -9032,15 +9438,15 @@ cls.__index = cls
 cls.TYPE_ID = 335
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_large_change(v) check_status(get_lib().ferro_set_f64(self.handle, 555, v), 'LargeChange'); return self end
-function cls:get_large_change() return get_lib().ferro_get_f64_or(self.handle, 555, 0.0) end
-function cls:set_maximum(v) check_status(get_lib().ferro_set_f64(self.handle, 604, v), 'Maximum'); return self end
-function cls:get_maximum() return get_lib().ferro_get_f64_or(self.handle, 604, 0.0) end
-function cls:set_minimum(v) check_status(get_lib().ferro_set_f64(self.handle, 620, v), 'Minimum'); return self end
-function cls:get_minimum() return get_lib().ferro_get_f64_or(self.handle, 620, 0.0) end
-function cls:set_small_change(v) check_status(get_lib().ferro_set_f64(self.handle, 878, v), 'SmallChange'); return self end
-function cls:get_small_change() return get_lib().ferro_get_f64_or(self.handle, 878, 0.0) end
-function cls:set_value(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1100, s, #s), 'Value'); return self end
+function cls:set_large_change(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 555, v), 'LargeChange'); return self end
+function cls:get_large_change() return (lib or get_lib()).ferro_get_f64_or(self.handle, 555, 0.0) end
+function cls:set_maximum(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 604, v), 'Maximum'); return self end
+function cls:get_maximum() return (lib or get_lib()).ferro_get_f64_or(self.handle, 604, 0.0) end
+function cls:set_minimum(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 620, v), 'Minimum'); return self end
+function cls:get_minimum() return (lib or get_lib()).ferro_get_f64_or(self.handle, 620, 0.0) end
+function cls:set_small_change(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 878, v), 'SmallChange'); return self end
+function cls:get_small_change() return (lib or get_lib()).ferro_get_f64_or(self.handle, 878, 0.0) end
+function cls:set_value(v) set_content_prop(self.handle, 1100, v, 'Value'); return self end
 M.RangeBase = cls
 end
 do
@@ -9049,24 +9455,24 @@ cls.__index = cls
 cls.TYPE_ID = 318
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(318)
+  local h = (lib or get_lib()).ferro_create(318)
   assert(h ~= 0, 'ferro_create(ProgressBar) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_indeterminate(v) check_status(get_lib().ferro_set_bool(self.handle, 460, v == true), 'IsIndeterminate'); return self end
-function cls:get_is_indeterminate() return get_lib().ferro_get_bool_or(self.handle, 460, false) end
-function cls:set_orientation(v) check_status(get_lib().ferro_set_i64(self.handle, 671, v), 'Orientation'); return self end
-function cls:get_orientation() return tonumber(get_lib().ferro_get_i64_or(self.handle, 671, 0)) end
-function cls:set_percentage(v) check_status(get_lib().ferro_set_f64(self.handle, 703, v), 'Percentage'); return self end
-function cls:get_percentage() return get_lib().ferro_get_f64_or(self.handle, 703, 0.0) end
-function cls:set_progress_text_format(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 748, s, #s), 'ProgressTextFormat'); return self end
-function cls:set_show_error(v) check_status(get_lib().ferro_set_bool(self.handle, 866, v == true), 'ShowError'); return self end
-function cls:get_show_error() return get_lib().ferro_get_bool_or(self.handle, 866, false) end
-function cls:set_show_paused(v) check_status(get_lib().ferro_set_bool(self.handle, 870, v == true), 'ShowPaused'); return self end
-function cls:get_show_paused() return get_lib().ferro_get_bool_or(self.handle, 870, false) end
-function cls:set_show_progress_text(v) check_status(get_lib().ferro_set_bool(self.handle, 871, v == true), 'ShowProgressText'); return self end
-function cls:get_show_progress_text() return get_lib().ferro_get_bool_or(self.handle, 871, false) end
+function cls:set_is_indeterminate(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 460, v == true), 'IsIndeterminate'); return self end
+function cls:get_is_indeterminate() return (lib or get_lib()).ferro_get_bool_or(self.handle, 460, false) end
+function cls:set_orientation(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 671, v), 'Orientation'); return self end
+function cls:get_orientation() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 671, 0)) end
+function cls:set_percentage(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 703, v), 'Percentage'); return self end
+function cls:get_percentage() return (lib or get_lib()).ferro_get_f64_or(self.handle, 703, 0.0) end
+function cls:set_progress_text_format(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 748, s, #s), 'ProgressTextFormat'); return self end
+function cls:set_show_error(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 866, v == true), 'ShowError'); return self end
+function cls:get_show_error() return (lib or get_lib()).ferro_get_bool_or(self.handle, 866, false) end
+function cls:set_show_paused(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 870, v == true), 'ShowPaused'); return self end
+function cls:get_show_paused() return (lib or get_lib()).ferro_get_bool_or(self.handle, 870, false) end
+function cls:set_show_progress_text(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 871, v == true), 'ShowProgressText'); return self end
+function cls:get_show_progress_text() return (lib or get_lib()).ferro_get_bool_or(self.handle, 871, false) end
 M.ProgressBar = cls
 end
 do
@@ -9091,27 +9497,27 @@ cls.__index = cls
 cls.TYPE_ID = 320
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(320)
+  local h = (lib or get_lib()).ferro_create(320)
   assert(h ~= 0, 'ferro_create(ProgressBarTemplateSettings) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_container2_animation_end_position(v) check_status(get_lib().ferro_set_f64(self.handle, 186, v), 'Container2AnimationEndPosition'); return self end
-function cls:get_container2_animation_end_position() return get_lib().ferro_get_f64_or(self.handle, 186, 0.0) end
-function cls:set_container2_animation_start_position(v) check_status(get_lib().ferro_set_f64(self.handle, 187, v), 'Container2AnimationStartPosition'); return self end
-function cls:get_container2_animation_start_position() return get_lib().ferro_get_f64_or(self.handle, 187, 0.0) end
-function cls:set_container2_width(v) check_status(get_lib().ferro_set_f64(self.handle, 188, v), 'Container2Width'); return self end
-function cls:get_container2_width() return get_lib().ferro_get_f64_or(self.handle, 188, 0.0) end
-function cls:set_container_animation_end_position(v) check_status(get_lib().ferro_set_f64(self.handle, 189, v), 'ContainerAnimationEndPosition'); return self end
-function cls:get_container_animation_end_position() return get_lib().ferro_get_f64_or(self.handle, 189, 0.0) end
-function cls:set_container_animation_start_position(v) check_status(get_lib().ferro_set_f64(self.handle, 190, v), 'ContainerAnimationStartPosition'); return self end
-function cls:get_container_animation_start_position() return get_lib().ferro_get_f64_or(self.handle, 190, 0.0) end
-function cls:set_container_width(v) check_status(get_lib().ferro_set_f64(self.handle, 191, v), 'ContainerWidth'); return self end
-function cls:get_container_width() return get_lib().ferro_get_f64_or(self.handle, 191, 0.0) end
-function cls:set_indeterminate_ending_offset(v) check_status(get_lib().ferro_set_f64(self.handle, 404, v), 'IndeterminateEndingOffset'); return self end
-function cls:get_indeterminate_ending_offset() return get_lib().ferro_get_f64_or(self.handle, 404, 0.0) end
-function cls:set_indeterminate_starting_offset(v) check_status(get_lib().ferro_set_f64(self.handle, 405, v), 'IndeterminateStartingOffset'); return self end
-function cls:get_indeterminate_starting_offset() return get_lib().ferro_get_f64_or(self.handle, 405, 0.0) end
+function cls:set_container2_animation_end_position(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 186, v), 'Container2AnimationEndPosition'); return self end
+function cls:get_container2_animation_end_position() return (lib or get_lib()).ferro_get_f64_or(self.handle, 186, 0.0) end
+function cls:set_container2_animation_start_position(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 187, v), 'Container2AnimationStartPosition'); return self end
+function cls:get_container2_animation_start_position() return (lib or get_lib()).ferro_get_f64_or(self.handle, 187, 0.0) end
+function cls:set_container2_width(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 188, v), 'Container2Width'); return self end
+function cls:get_container2_width() return (lib or get_lib()).ferro_get_f64_or(self.handle, 188, 0.0) end
+function cls:set_container_animation_end_position(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 189, v), 'ContainerAnimationEndPosition'); return self end
+function cls:get_container_animation_end_position() return (lib or get_lib()).ferro_get_f64_or(self.handle, 189, 0.0) end
+function cls:set_container_animation_start_position(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 190, v), 'ContainerAnimationStartPosition'); return self end
+function cls:get_container_animation_start_position() return (lib or get_lib()).ferro_get_f64_or(self.handle, 190, 0.0) end
+function cls:set_container_width(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 191, v), 'ContainerWidth'); return self end
+function cls:get_container_width() return (lib or get_lib()).ferro_get_f64_or(self.handle, 191, 0.0) end
+function cls:set_indeterminate_ending_offset(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 404, v), 'IndeterminateEndingOffset'); return self end
+function cls:get_indeterminate_ending_offset() return (lib or get_lib()).ferro_get_f64_or(self.handle, 404, 0.0) end
+function cls:set_indeterminate_starting_offset(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 405, v), 'IndeterminateStartingOffset'); return self end
+function cls:get_indeterminate_starting_offset() return (lib or get_lib()).ferro_get_f64_or(self.handle, 405, 0.0) end
 M.ProgressBarTemplateSettings = cls
 end
 do
@@ -9120,21 +9526,21 @@ cls.__index = cls
 cls.TYPE_ID = 321
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(321)
+  local h = (lib or get_lib()).ferro_create(321)
   assert(h ~= 0, 'ferro_create(ProgressRing) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_active(v) check_status(get_lib().ferro_set_bool(self.handle, 423, v == true), 'IsActive'); return self end
-function cls:get_is_active() return get_lib().ferro_get_bool_or(self.handle, 423, false) end
-function cls:set_is_indeterminate(v) check_status(get_lib().ferro_set_bool(self.handle, 460, v == true), 'IsIndeterminate'); return self end
-function cls:get_is_indeterminate() return get_lib().ferro_get_bool_or(self.handle, 460, false) end
-function cls:set_maximum(v) check_status(get_lib().ferro_set_f64(self.handle, 604, v), 'Maximum'); return self end
-function cls:get_maximum() return get_lib().ferro_get_f64_or(self.handle, 604, 0.0) end
-function cls:set_minimum(v) check_status(get_lib().ferro_set_f64(self.handle, 620, v), 'Minimum'); return self end
-function cls:get_minimum() return get_lib().ferro_get_f64_or(self.handle, 620, 0.0) end
-function cls:set_template_settings(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 941, h), 'TemplateSettings'); return self end
-function cls:set_value(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1100, s, #s), 'Value'); return self end
+function cls:set_is_active(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 423, v == true), 'IsActive'); return self end
+function cls:get_is_active() return (lib or get_lib()).ferro_get_bool_or(self.handle, 423, false) end
+function cls:set_is_indeterminate(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 460, v == true), 'IsIndeterminate'); return self end
+function cls:get_is_indeterminate() return (lib or get_lib()).ferro_get_bool_or(self.handle, 460, false) end
+function cls:set_maximum(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 604, v), 'Maximum'); return self end
+function cls:get_maximum() return (lib or get_lib()).ferro_get_f64_or(self.handle, 604, 0.0) end
+function cls:set_minimum(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 620, v), 'Minimum'); return self end
+function cls:get_minimum() return (lib or get_lib()).ferro_get_f64_or(self.handle, 620, 0.0) end
+function cls:set_template_settings(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 941, h), 'TemplateSettings'); return self end
+function cls:set_value(v) set_content_prop(self.handle, 1100, v, 'Value'); return self end
 M.ProgressRing = cls
 end
 do
@@ -9151,16 +9557,16 @@ cls.__index = cls
 cls.TYPE_ID = 323
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(323)
+  local h = (lib or get_lib()).ferro_create(323)
   assert(h ~= 0, 'ferro_create(ProgressRingTemplateSettings) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_ellipse_diameter(v) check_status(get_lib().ferro_set_f64(self.handle, 285, v), 'EllipseDiameter'); return self end
-function cls:get_ellipse_diameter() return get_lib().ferro_get_f64_or(self.handle, 285, 0.0) end
-function cls:set_ellipse_offset(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 286, s, #s), 'EllipseOffset'); return self end
-function cls:set_max_side_length(v) check_status(get_lib().ferro_set_f64(self.handle, 598, v), 'MaxSideLength'); return self end
-function cls:get_max_side_length() return get_lib().ferro_get_f64_or(self.handle, 598, 0.0) end
+function cls:set_ellipse_diameter(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 285, v), 'EllipseDiameter'); return self end
+function cls:get_ellipse_diameter() return (lib or get_lib()).ferro_get_f64_or(self.handle, 285, 0.0) end
+function cls:set_ellipse_offset(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 286, s, #s), 'EllipseOffset'); return self end
+function cls:set_max_side_length(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 598, v), 'MaxSideLength'); return self end
+function cls:get_max_side_length() return (lib or get_lib()).ferro_get_f64_or(self.handle, 598, 0.0) end
 M.ProgressRingTemplateSettings = cls
 end
 do
@@ -9169,13 +9575,13 @@ cls.__index = cls
 cls.TYPE_ID = 324
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(324)
+  local h = (lib or get_lib()).ferro_create(324)
   assert(h ~= 0, 'ferro_create(PullGestureRecognizer) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_pull_direction(v) check_status(get_lib().ferro_set_i64(self.handle, 751, v), 'PullDirection'); return self end
-function cls:get_pull_direction() return tonumber(get_lib().ferro_get_i64_or(self.handle, 751, 0)) end
+function cls:set_pull_direction(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 751, v), 'PullDirection'); return self end
+function cls:get_pull_direction() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 751, 0)) end
 M.PullGestureRecognizer = cls
 end
 do
@@ -9184,13 +9590,13 @@ cls.__index = cls
 cls.TYPE_ID = 325
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(325)
+  local h = (lib or get_lib()).ferro_create(325)
   assert(h ~= 0, 'ferro_create(QuadraticBezierSegment) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_point1(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 722, s, #s), 'Point1'); return self end
-function cls:set_point2(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 723, s, #s), 'Point2'); return self end
+function cls:set_point1(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 722, s, #s), 'Point1'); return self end
+function cls:set_point2(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 723, s, #s), 'Point2'); return self end
 M.QuadraticBezierSegment = cls
 end
 do
@@ -9199,7 +9605,7 @@ cls.__index = cls
 cls.TYPE_ID = 326
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(326)
+  local h = (lib or get_lib()).ferro_create(326)
   assert(h ~= 0, 'ferro_create(QuadraticEase) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -9212,7 +9618,7 @@ cls.__index = cls
 cls.TYPE_ID = 327
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(327)
+  local h = (lib or get_lib()).ferro_create(327)
   assert(h ~= 0, 'ferro_create(QuarticEase) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -9225,7 +9631,7 @@ cls.__index = cls
 cls.TYPE_ID = 328
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(328)
+  local h = (lib or get_lib()).ferro_create(328)
   assert(h ~= 0, 'ferro_create(QuinticEase) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -9238,17 +9644,17 @@ cls.__index = cls
 cls.TYPE_ID = 329
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(329)
+  local h = (lib or get_lib()).ferro_create(329)
   assert(h ~= 0, 'ferro_create(RadialGradientBrush) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_center(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 145, s, #s), 'Center'); return self end
-function cls:set_gradient_origin(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 348, s, #s), 'GradientOrigin'); return self end
-function cls:set_radius_x(v) check_status(get_lib().ferro_set_f64(self.handle, 754, v), 'RadiusX'); return self end
-function cls:get_radius_x() return get_lib().ferro_get_f64_or(self.handle, 754, 0.0) end
-function cls:set_radius_y(v) check_status(get_lib().ferro_set_f64(self.handle, 755, v), 'RadiusY'); return self end
-function cls:get_radius_y() return get_lib().ferro_get_f64_or(self.handle, 755, 0.0) end
+function cls:set_center(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 145, s, #s), 'Center'); return self end
+function cls:set_gradient_origin(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 348, s, #s), 'GradientOrigin'); return self end
+function cls:set_radius_x(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 754, v), 'RadiusX'); return self end
+function cls:get_radius_x() return (lib or get_lib()).ferro_get_f64_or(self.handle, 754, 0.0) end
+function cls:set_radius_y(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 755, v), 'RadiusY'); return self end
+function cls:get_radius_y() return (lib or get_lib()).ferro_get_f64_or(self.handle, 755, 0.0) end
 M.RadialGradientBrush = cls
 end
 do
@@ -9257,12 +9663,12 @@ cls.__index = cls
 cls.TYPE_ID = 330
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(330)
+  local h = (lib or get_lib()).ferro_create(330)
   assert(h ~= 0, 'ferro_create(RadioButton) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_group_name(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 358, s, #s), 'GroupName'); return self end
+function cls:set_group_name(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 358, s, #s), 'GroupName'); return self end
 M.RadioButton = cls
 end
 do
@@ -9287,13 +9693,13 @@ cls.__index = cls
 cls.TYPE_ID = 332
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(332)
+  local h = (lib or get_lib()).ferro_create(332)
   assert(h ~= 0, 'ferro_create(RadioButtons) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_max_columns(v) check_status(get_lib().ferro_set_i64(self.handle, 591, v), 'MaxColumns'); return self end
-function cls:get_max_columns() return tonumber(get_lib().ferro_get_i64_or(self.handle, 591, 0)) end
+function cls:set_max_columns(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 591, v), 'MaxColumns'); return self end
+function cls:get_max_columns() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 591, 0)) end
 M.RadioButtons = cls
 end
 do
@@ -9310,15 +9716,15 @@ cls.__index = cls
 cls.TYPE_ID = 334
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(334)
+  local h = (lib or get_lib()).ferro_create(334)
   assert(h ~= 0, 'ferro_create(RadioButtonsPanel) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_column_spacing(v) check_status(get_lib().ferro_set_f64(self.handle, 172, v), 'ColumnSpacing'); return self end
-function cls:get_column_spacing() return get_lib().ferro_get_f64_or(self.handle, 172, 0.0) end
-function cls:set_row_spacing(v) check_status(get_lib().ferro_set_f64(self.handle, 799, v), 'RowSpacing'); return self end
-function cls:get_row_spacing() return get_lib().ferro_get_f64_or(self.handle, 799, 0.0) end
+function cls:set_column_spacing(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 172, v), 'ColumnSpacing'); return self end
+function cls:get_column_spacing() return (lib or get_lib()).ferro_get_f64_or(self.handle, 172, 0.0) end
+function cls:set_row_spacing(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 799, v), 'RowSpacing'); return self end
+function cls:get_row_spacing() return (lib or get_lib()).ferro_get_f64_or(self.handle, 799, 0.0) end
 M.RadioButtonsPanel = cls
 end
 do
@@ -9327,24 +9733,24 @@ cls.__index = cls
 cls.TYPE_ID = 337
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(337)
+  local h = (lib or get_lib()).ferro_create(337)
   assert(h ~= 0, 'ferro_create(RatingControl) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_caption(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 137, s, #s), 'Caption'); return self end
-function cls:set_initial_set_value(v) check_status(get_lib().ferro_set_i64(self.handle, 412, v), 'InitialSetValue'); return self end
-function cls:get_initial_set_value() return tonumber(get_lib().ferro_get_i64_or(self.handle, 412, 0)) end
-function cls:set_is_clear_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 433, v == true), 'IsClearEnabled'); return self end
-function cls:get_is_clear_enabled() return get_lib().ferro_get_bool_or(self.handle, 433, false) end
-function cls:set_is_read_only(v) check_status(get_lib().ferro_set_bool(self.handle, 484, v == true), 'IsReadOnly'); return self end
-function cls:get_is_read_only() return get_lib().ferro_get_bool_or(self.handle, 484, false) end
-function cls:set_item_info(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 523, h), 'ItemInfo'); return self end
-function cls:set_max_rating(v) check_status(get_lib().ferro_set_i64(self.handle, 597, v), 'MaxRating'); return self end
-function cls:get_max_rating() return tonumber(get_lib().ferro_get_i64_or(self.handle, 597, 0)) end
-function cls:set_placeholder_value(v) check_status(get_lib().ferro_set_f64(self.handle, 710, v), 'PlaceholderValue'); return self end
-function cls:get_placeholder_value() return get_lib().ferro_get_f64_or(self.handle, 710, 0.0) end
-function cls:set_value(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1100, s, #s), 'Value'); return self end
+function cls:set_caption(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 137, s, #s), 'Caption'); return self end
+function cls:set_initial_set_value(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 412, v), 'InitialSetValue'); return self end
+function cls:get_initial_set_value() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 412, 0)) end
+function cls:set_is_clear_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 433, v == true), 'IsClearEnabled'); return self end
+function cls:get_is_clear_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 433, false) end
+function cls:set_is_read_only(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 484, v == true), 'IsReadOnly'); return self end
+function cls:get_is_read_only() return (lib or get_lib()).ferro_get_bool_or(self.handle, 484, false) end
+function cls:set_item_info(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 523, h), 'ItemInfo'); return self end
+function cls:set_max_rating(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 597, v), 'MaxRating'); return self end
+function cls:get_max_rating() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 597, 0)) end
+function cls:set_placeholder_value(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 710, v), 'PlaceholderValue'); return self end
+function cls:get_placeholder_value() return (lib or get_lib()).ferro_get_f64_or(self.handle, 710, 0.0) end
+function cls:set_value(v) set_content_prop(self.handle, 1100, v, 'Value'); return self end
 M.RatingControl = cls
 end
 do
@@ -9361,7 +9767,7 @@ cls.__index = cls
 cls.TYPE_ID = 341
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(341)
+  local h = (lib or get_lib()).ferro_create(341)
   assert(h ~= 0, 'ferro_create(RatingItemInfo) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -9374,17 +9780,17 @@ cls.__index = cls
 cls.TYPE_ID = 339
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(339)
+  local h = (lib or get_lib()).ferro_create(339)
   assert(h ~= 0, 'ferro_create(RatingItemFontInfo) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_disabled_glyph(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 245, s, #s), 'DisabledGlyph'); return self end
-function cls:set_glyph(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 346, s, #s), 'Glyph'); return self end
-function cls:set_placeholder_glyph(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 707, s, #s), 'PlaceholderGlyph'); return self end
-function cls:set_pointer_over_glyph(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 725, s, #s), 'PointerOverGlyph'); return self end
-function cls:set_pointer_over_placeholder_glyph(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 727, s, #s), 'PointerOverPlaceholderGlyph'); return self end
-function cls:set_unset_glyph(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1089, s, #s), 'UnsetGlyph'); return self end
+function cls:set_disabled_glyph(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 245, s, #s), 'DisabledGlyph'); return self end
+function cls:set_glyph(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 346, s, #s), 'Glyph'); return self end
+function cls:set_placeholder_glyph(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 707, s, #s), 'PlaceholderGlyph'); return self end
+function cls:set_pointer_over_glyph(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 725, s, #s), 'PointerOverGlyph'); return self end
+function cls:set_pointer_over_placeholder_glyph(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 727, s, #s), 'PointerOverPlaceholderGlyph'); return self end
+function cls:set_unset_glyph(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1089, s, #s), 'UnsetGlyph'); return self end
 M.RatingItemFontInfo = cls
 end
 do
@@ -9393,17 +9799,17 @@ cls.__index = cls
 cls.TYPE_ID = 340
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(340)
+  local h = (lib or get_lib()).ferro_create(340)
   assert(h ~= 0, 'ferro_create(RatingItemImageInfo) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_disabled_image(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 246, s, #s), 'DisabledImage'); return self end
-function cls:set_image(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 398, s, #s), 'Image'); return self end
-function cls:set_placeholder_image(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 708, s, #s), 'PlaceholderImage'); return self end
-function cls:set_pointer_over_image(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 726, s, #s), 'PointerOverImage'); return self end
-function cls:set_pointer_over_placeholder_image(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 728, s, #s), 'PointerOverPlaceholderImage'); return self end
-function cls:set_unset_image(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1090, s, #s), 'UnsetImage'); return self end
+function cls:set_disabled_image(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 246, s, #s), 'DisabledImage'); return self end
+function cls:set_image(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 398, s, #s), 'Image'); return self end
+function cls:set_placeholder_image(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 708, s, #s), 'PlaceholderImage'); return self end
+function cls:set_pointer_over_image(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 726, s, #s), 'PointerOverImage'); return self end
+function cls:set_pointer_over_placeholder_image(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 728, s, #s), 'PointerOverPlaceholderImage'); return self end
+function cls:set_unset_image(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1090, s, #s), 'UnsetImage'); return self end
 M.RatingItemImageInfo = cls
 end
 do
@@ -9412,15 +9818,15 @@ cls.__index = cls
 cls.TYPE_ID = 342
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(342)
+  local h = (lib or get_lib()).ferro_create(342)
   assert(h ~= 0, 'ferro_create(Rectangle) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_radius_x(v) check_status(get_lib().ferro_set_f64(self.handle, 754, v), 'RadiusX'); return self end
-function cls:get_radius_x() return get_lib().ferro_get_f64_or(self.handle, 754, 0.0) end
-function cls:set_radius_y(v) check_status(get_lib().ferro_set_f64(self.handle, 755, v), 'RadiusY'); return self end
-function cls:get_radius_y() return get_lib().ferro_get_f64_or(self.handle, 755, 0.0) end
+function cls:set_radius_x(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 754, v), 'RadiusX'); return self end
+function cls:get_radius_x() return (lib or get_lib()).ferro_get_f64_or(self.handle, 754, 0.0) end
+function cls:set_radius_y(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 755, v), 'RadiusY'); return self end
+function cls:get_radius_y() return (lib or get_lib()).ferro_get_f64_or(self.handle, 755, 0.0) end
 M.Rectangle = cls
 end
 do
@@ -9429,16 +9835,16 @@ cls.__index = cls
 cls.TYPE_ID = 343
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(343)
+  local h = (lib or get_lib()).ferro_create(343)
   assert(h ~= 0, 'ferro_create(RectangleGeometry) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_radius_x(v) check_status(get_lib().ferro_set_f64(self.handle, 754, v), 'RadiusX'); return self end
-function cls:get_radius_x() return get_lib().ferro_get_f64_or(self.handle, 754, 0.0) end
-function cls:set_radius_y(v) check_status(get_lib().ferro_set_f64(self.handle, 755, v), 'RadiusY'); return self end
-function cls:get_radius_y() return get_lib().ferro_get_f64_or(self.handle, 755, 0.0) end
-function cls:set_rect(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 757, s, #s), 'Rect'); return self end
+function cls:set_radius_x(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 754, v), 'RadiusX'); return self end
+function cls:get_radius_x() return (lib or get_lib()).ferro_get_f64_or(self.handle, 754, 0.0) end
+function cls:set_radius_y(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 755, v), 'RadiusY'); return self end
+function cls:get_radius_y() return (lib or get_lib()).ferro_get_f64_or(self.handle, 755, 0.0) end
+function cls:set_rect(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 757, s, #s), 'Rect'); return self end
 M.RectangleGeometry = cls
 end
 do
@@ -9447,16 +9853,16 @@ cls.__index = cls
 cls.TYPE_ID = 344
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(344)
+  local h = (lib or get_lib()).ferro_create(344)
   assert(h ~= 0, 'ferro_create(RefreshContainer) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_mouse_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 469, v == true), 'IsMouseEnabled'); return self end
-function cls:get_is_mouse_enabled() return get_lib().ferro_get_bool_or(self.handle, 469, false) end
-function cls:set_pull_direction(v) check_status(get_lib().ferro_set_i64(self.handle, 751, v), 'PullDirection'); return self end
-function cls:get_pull_direction() return tonumber(get_lib().ferro_get_i64_or(self.handle, 751, 0)) end
-function cls:set_visualizer(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 1125, h), 'Visualizer'); return self end
+function cls:set_is_mouse_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 469, v == true), 'IsMouseEnabled'); return self end
+function cls:get_is_mouse_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 469, false) end
+function cls:set_pull_direction(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 751, v), 'PullDirection'); return self end
+function cls:get_pull_direction() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 751, 0)) end
+function cls:set_visualizer(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 1125, h), 'Visualizer'); return self end
 M.RefreshContainer = cls
 end
 do
@@ -9465,15 +9871,15 @@ cls.__index = cls
 cls.TYPE_ID = 345
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_execution_ratio(v) check_status(get_lib().ferro_set_f64(self.handle, 292, v), 'ExecutionRatio'); return self end
-function cls:get_execution_ratio() return get_lib().ferro_get_f64_or(self.handle, 292, 0.0) end
-function cls:set_interaction_ratio(v) check_status(get_lib().ferro_set_f64(self.handle, 421, v), 'InteractionRatio'); return self end
-function cls:get_interaction_ratio() return get_lib().ferro_get_f64_or(self.handle, 421, 0.0) end
-function cls:set_is_interacting_for_refresh(v) check_status(get_lib().ferro_set_bool(self.handle, 461, v == true), 'IsInteractingForRefresh'); return self end
-function cls:get_is_interacting_for_refresh() return get_lib().ferro_get_bool_or(self.handle, 461, false) end
-function cls:set_pull_direction(v) check_status(get_lib().ferro_set_i64(self.handle, 751, v), 'PullDirection'); return self end
-function cls:get_pull_direction() return tonumber(get_lib().ferro_get_i64_or(self.handle, 751, 0)) end
-function cls:set_refresh_visualizer_size(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 758, s, #s), 'RefreshVisualizerSize'); return self end
+function cls:set_execution_ratio(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 292, v), 'ExecutionRatio'); return self end
+function cls:get_execution_ratio() return (lib or get_lib()).ferro_get_f64_or(self.handle, 292, 0.0) end
+function cls:set_interaction_ratio(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 421, v), 'InteractionRatio'); return self end
+function cls:get_interaction_ratio() return (lib or get_lib()).ferro_get_f64_or(self.handle, 421, 0.0) end
+function cls:set_is_interacting_for_refresh(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 461, v == true), 'IsInteractingForRefresh'); return self end
+function cls:get_is_interacting_for_refresh() return (lib or get_lib()).ferro_get_bool_or(self.handle, 461, false) end
+function cls:set_pull_direction(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 751, v), 'PullDirection'); return self end
+function cls:get_pull_direction() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 751, 0)) end
+function cls:set_refresh_visualizer_size(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 758, s, #s), 'RefreshVisualizerSize'); return self end
 M.RefreshInfoProvider = cls
 end
 do
@@ -9482,17 +9888,17 @@ cls.__index = cls
 cls.TYPE_ID = 346
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(346)
+  local h = (lib or get_lib()).ferro_create(346)
   assert(h ~= 0, 'ferro_create(RefreshVisualizer) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_orientation(v) check_status(get_lib().ferro_set_i64(self.handle, 671, v), 'Orientation'); return self end
-function cls:get_orientation() return tonumber(get_lib().ferro_get_i64_or(self.handle, 671, 0)) end
-function cls:set_refresh_visualizer_state(v) check_status(get_lib().ferro_set_i64(self.handle, 759, v), 'RefreshVisualizerState'); return self end
-function cls:get_refresh_visualizer_state() return tonumber(get_lib().ferro_get_i64_or(self.handle, 759, 0)) end
-function cls:set_state(v) check_status(get_lib().ferro_set_i64(self.handle, 897, v), 'State'); return self end
-function cls:get_state() return tonumber(get_lib().ferro_get_i64_or(self.handle, 897, 0)) end
+function cls:set_orientation(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 671, v), 'Orientation'); return self end
+function cls:get_orientation() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 671, 0)) end
+function cls:set_refresh_visualizer_state(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 759, v), 'RefreshVisualizerState'); return self end
+function cls:get_refresh_visualizer_state() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 759, 0)) end
+function cls:set_state(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 897, v), 'State'); return self end
+function cls:get_state() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 897, 0)) end
 M.RefreshVisualizer = cls
 end
 do
@@ -9501,33 +9907,33 @@ cls.__index = cls
 cls.TYPE_ID = 347
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(347)
+  local h = (lib or get_lib()).ferro_create(347)
   assert(h ~= 0, 'ferro_create(RelativePanel) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_relative_panel_above(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 760, s, #s), 'RelativePanel.Above'); return self end
-function cls:set_relative_panel_align_bottom_with(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 761, s, #s), 'RelativePanel.AlignBottomWith'); return self end
-function cls:set_relative_panel_align_bottom_with_panel(v) check_status(get_lib().ferro_set_bool(self.handle, 762, v == true), 'RelativePanel.AlignBottomWithPanel'); return self end
-function cls:get_relative_panel_align_bottom_with_panel() return get_lib().ferro_get_bool_or(self.handle, 762, false) end
-function cls:set_relative_panel_align_horizontal_center_with(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 763, s, #s), 'RelativePanel.AlignHorizontalCenterWith'); return self end
-function cls:set_relative_panel_align_horizontal_center_with_panel(v) check_status(get_lib().ferro_set_bool(self.handle, 764, v == true), 'RelativePanel.AlignHorizontalCenterWithPanel'); return self end
-function cls:get_relative_panel_align_horizontal_center_with_panel() return get_lib().ferro_get_bool_or(self.handle, 764, false) end
-function cls:set_relative_panel_align_left_with(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 765, s, #s), 'RelativePanel.AlignLeftWith'); return self end
-function cls:set_relative_panel_align_left_with_panel(v) check_status(get_lib().ferro_set_bool(self.handle, 766, v == true), 'RelativePanel.AlignLeftWithPanel'); return self end
-function cls:get_relative_panel_align_left_with_panel() return get_lib().ferro_get_bool_or(self.handle, 766, false) end
-function cls:set_relative_panel_align_right_with(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 767, s, #s), 'RelativePanel.AlignRightWith'); return self end
-function cls:set_relative_panel_align_right_with_panel(v) check_status(get_lib().ferro_set_bool(self.handle, 768, v == true), 'RelativePanel.AlignRightWithPanel'); return self end
-function cls:get_relative_panel_align_right_with_panel() return get_lib().ferro_get_bool_or(self.handle, 768, false) end
-function cls:set_relative_panel_align_top_with(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 769, s, #s), 'RelativePanel.AlignTopWith'); return self end
-function cls:set_relative_panel_align_top_with_panel(v) check_status(get_lib().ferro_set_bool(self.handle, 770, v == true), 'RelativePanel.AlignTopWithPanel'); return self end
-function cls:get_relative_panel_align_top_with_panel() return get_lib().ferro_get_bool_or(self.handle, 770, false) end
-function cls:set_relative_panel_align_vertical_center_with(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 771, s, #s), 'RelativePanel.AlignVerticalCenterWith'); return self end
-function cls:set_relative_panel_align_vertical_center_with_panel(v) check_status(get_lib().ferro_set_bool(self.handle, 772, v == true), 'RelativePanel.AlignVerticalCenterWithPanel'); return self end
-function cls:get_relative_panel_align_vertical_center_with_panel() return get_lib().ferro_get_bool_or(self.handle, 772, false) end
-function cls:set_relative_panel_below(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 773, s, #s), 'RelativePanel.Below'); return self end
-function cls:set_relative_panel_left_of(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 774, s, #s), 'RelativePanel.LeftOf'); return self end
-function cls:set_relative_panel_right_of(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 775, s, #s), 'RelativePanel.RightOf'); return self end
+function cls:set_relative_panel_above(v) set_content_prop(self.handle, 760, v, 'RelativePanel.Above'); return self end
+function cls:set_relative_panel_align_bottom_with(v) set_content_prop(self.handle, 761, v, 'RelativePanel.AlignBottomWith'); return self end
+function cls:set_relative_panel_align_bottom_with_panel(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 762, v == true), 'RelativePanel.AlignBottomWithPanel'); return self end
+function cls:get_relative_panel_align_bottom_with_panel() return (lib or get_lib()).ferro_get_bool_or(self.handle, 762, false) end
+function cls:set_relative_panel_align_horizontal_center_with(v) set_content_prop(self.handle, 763, v, 'RelativePanel.AlignHorizontalCenterWith'); return self end
+function cls:set_relative_panel_align_horizontal_center_with_panel(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 764, v == true), 'RelativePanel.AlignHorizontalCenterWithPanel'); return self end
+function cls:get_relative_panel_align_horizontal_center_with_panel() return (lib or get_lib()).ferro_get_bool_or(self.handle, 764, false) end
+function cls:set_relative_panel_align_left_with(v) set_content_prop(self.handle, 765, v, 'RelativePanel.AlignLeftWith'); return self end
+function cls:set_relative_panel_align_left_with_panel(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 766, v == true), 'RelativePanel.AlignLeftWithPanel'); return self end
+function cls:get_relative_panel_align_left_with_panel() return (lib or get_lib()).ferro_get_bool_or(self.handle, 766, false) end
+function cls:set_relative_panel_align_right_with(v) set_content_prop(self.handle, 767, v, 'RelativePanel.AlignRightWith'); return self end
+function cls:set_relative_panel_align_right_with_panel(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 768, v == true), 'RelativePanel.AlignRightWithPanel'); return self end
+function cls:get_relative_panel_align_right_with_panel() return (lib or get_lib()).ferro_get_bool_or(self.handle, 768, false) end
+function cls:set_relative_panel_align_top_with(v) set_content_prop(self.handle, 769, v, 'RelativePanel.AlignTopWith'); return self end
+function cls:set_relative_panel_align_top_with_panel(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 770, v == true), 'RelativePanel.AlignTopWithPanel'); return self end
+function cls:get_relative_panel_align_top_with_panel() return (lib or get_lib()).ferro_get_bool_or(self.handle, 770, false) end
+function cls:set_relative_panel_align_vertical_center_with(v) set_content_prop(self.handle, 771, v, 'RelativePanel.AlignVerticalCenterWith'); return self end
+function cls:set_relative_panel_align_vertical_center_with_panel(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 772, v == true), 'RelativePanel.AlignVerticalCenterWithPanel'); return self end
+function cls:get_relative_panel_align_vertical_center_with_panel() return (lib or get_lib()).ferro_get_bool_or(self.handle, 772, false) end
+function cls:set_relative_panel_below(v) set_content_prop(self.handle, 773, v, 'RelativePanel.Below'); return self end
+function cls:set_relative_panel_left_of(v) set_content_prop(self.handle, 774, v, 'RelativePanel.LeftOf'); return self end
+function cls:set_relative_panel_right_of(v) set_content_prop(self.handle, 775, v, 'RelativePanel.RightOf'); return self end
 M.RelativePanel = cls
 end
 do
@@ -9544,15 +9950,15 @@ cls.__index = cls
 cls.TYPE_ID = 349
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(349)
+  local h = (lib or get_lib()).ferro_create(349)
   assert(h ~= 0, 'ferro_create(RepeatButton) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_delay(v) check_status(get_lib().ferro_set_i64(self.handle, 230, v), 'Delay'); return self end
-function cls:get_delay() return tonumber(get_lib().ferro_get_i64_or(self.handle, 230, 0)) end
-function cls:set_interval(v) check_status(get_lib().ferro_set_i64(self.handle, 422, v), 'Interval'); return self end
-function cls:get_interval() return tonumber(get_lib().ferro_get_i64_or(self.handle, 422, 0)) end
+function cls:set_delay(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 230, v), 'Delay'); return self end
+function cls:get_delay() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 230, 0)) end
+function cls:set_interval(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 422, v), 'Interval'); return self end
+function cls:get_interval() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 422, 0)) end
 M.RepeatButton = cls
 end
 do
@@ -9577,7 +9983,7 @@ cls.__index = cls
 cls.TYPE_ID = 351
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(351)
+  local h = (lib or get_lib()).ferro_create(351)
   assert(h ~= 0, 'ferro_create(ResourceDictionary) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -9590,15 +9996,15 @@ cls.__index = cls
 cls.TYPE_ID = 356
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_always_use_fallback(v) check_status(get_lib().ferro_set_bool(self.handle, 30, v == true), 'AlwaysUseFallback'); return self end
-function cls:get_always_use_fallback() return get_lib().ferro_get_bool_or(self.handle, 30, false) end
-function cls:set_color(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 170, s, #s), 'Color'); return self end
-function cls:set_reveal_brush_is_container(v) check_status(get_lib().ferro_set_bool(self.handle, 788, v == true), 'RevealBrush.IsContainer'); return self end
-function cls:get_reveal_brush_is_container() return get_lib().ferro_get_bool_or(self.handle, 788, false) end
-function cls:set_reveal_brush_state(v) check_status(get_lib().ferro_set_i64(self.handle, 789, v), 'RevealBrush.State'); return self end
-function cls:get_reveal_brush_state() return tonumber(get_lib().ferro_get_i64_or(self.handle, 789, 0)) end
-function cls:set_target_theme(v) check_status(get_lib().ferro_set_i64(self.handle, 939, v), 'TargetTheme'); return self end
-function cls:get_target_theme() return tonumber(get_lib().ferro_get_i64_or(self.handle, 939, 0)) end
+function cls:set_always_use_fallback(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 30, v == true), 'AlwaysUseFallback'); return self end
+function cls:get_always_use_fallback() return (lib or get_lib()).ferro_get_bool_or(self.handle, 30, false) end
+function cls:set_color(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 170, s, #s), 'Color'); return self end
+function cls:set_reveal_brush_is_container(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 788, v == true), 'RevealBrush.IsContainer'); return self end
+function cls:get_reveal_brush_is_container() return (lib or get_lib()).ferro_get_bool_or(self.handle, 788, false) end
+function cls:set_reveal_brush_state(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 789, v), 'RevealBrush.State'); return self end
+function cls:get_reveal_brush_state() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 789, 0)) end
+function cls:set_target_theme(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 939, v), 'TargetTheme'); return self end
+function cls:get_target_theme() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 939, 0)) end
 M.RevealBrush = cls
 end
 do
@@ -9607,7 +10013,7 @@ cls.__index = cls
 cls.TYPE_ID = 353
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(353)
+  local h = (lib or get_lib()).ferro_create(353)
   assert(h ~= 0, 'ferro_create(RevealBackgroundBrush) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -9620,7 +10026,7 @@ cls.__index = cls
 cls.TYPE_ID = 354
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(354)
+  local h = (lib or get_lib()).ferro_create(354)
   assert(h ~= 0, 'ferro_create(RevealBorderBrush) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -9641,7 +10047,7 @@ cls.__index = cls
 cls.TYPE_ID = 355
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(355)
+  local h = (lib or get_lib()).ferro_create(355)
   assert(h ~= 0, 'ferro_create(RevealBorderLight) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -9654,7 +10060,7 @@ cls.__index = cls
 cls.TYPE_ID = 357
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(357)
+  local h = (lib or get_lib()).ferro_create(357)
   assert(h ~= 0, 'ferro_create(RevealHoverLight) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -9667,19 +10073,19 @@ cls.__index = cls
 cls.TYPE_ID = 408
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(408)
+  local h = (lib or get_lib()).ferro_create(408)
   assert(h ~= 0, 'ferro_create(StackPanel) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_are_horizontal_snap_points_regular(v) check_status(get_lib().ferro_set_bool(self.handle, 36, v == true), 'AreHorizontalSnapPointsRegular'); return self end
-function cls:get_are_horizontal_snap_points_regular() return get_lib().ferro_get_bool_or(self.handle, 36, false) end
-function cls:set_are_vertical_snap_points_regular(v) check_status(get_lib().ferro_set_bool(self.handle, 38, v == true), 'AreVerticalSnapPointsRegular'); return self end
-function cls:get_are_vertical_snap_points_regular() return get_lib().ferro_get_bool_or(self.handle, 38, false) end
-function cls:set_orientation(v) check_status(get_lib().ferro_set_i64(self.handle, 671, v), 'Orientation'); return self end
-function cls:get_orientation() return tonumber(get_lib().ferro_get_i64_or(self.handle, 671, 0)) end
-function cls:set_spacing(v) check_status(get_lib().ferro_set_f64(self.handle, 890, v), 'Spacing'); return self end
-function cls:get_spacing() return get_lib().ferro_get_f64_or(self.handle, 890, 0.0) end
+function cls:set_are_horizontal_snap_points_regular(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 36, v == true), 'AreHorizontalSnapPointsRegular'); return self end
+function cls:get_are_horizontal_snap_points_regular() return (lib or get_lib()).ferro_get_bool_or(self.handle, 36, false) end
+function cls:set_are_vertical_snap_points_regular(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 38, v == true), 'AreVerticalSnapPointsRegular'); return self end
+function cls:get_are_vertical_snap_points_regular() return (lib or get_lib()).ferro_get_bool_or(self.handle, 38, false) end
+function cls:set_orientation(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 671, v), 'Orientation'); return self end
+function cls:get_orientation() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 671, 0)) end
+function cls:set_spacing(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 890, v), 'Spacing'); return self end
+function cls:get_spacing() return (lib or get_lib()).ferro_get_f64_or(self.handle, 890, 0.0) end
 M.StackPanel = cls
 end
 do
@@ -9688,13 +10094,13 @@ cls.__index = cls
 cls.TYPE_ID = 358
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(358)
+  local h = (lib or get_lib()).ferro_create(358)
   assert(h ~= 0, 'ferro_create(ReversibleStackPanel) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_reverse_order(v) check_status(get_lib().ferro_set_bool(self.handle, 791, v == true), 'ReverseOrder'); return self end
-function cls:get_reverse_order() return get_lib().ferro_get_bool_or(self.handle, 791, false) end
+function cls:set_reverse_order(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 791, v == true), 'ReverseOrder'); return self end
+function cls:get_reverse_order() return (lib or get_lib()).ferro_get_bool_or(self.handle, 791, false) end
 M.ReversibleStackPanel = cls
 end
 do
@@ -9703,87 +10109,87 @@ cls.__index = cls
 cls.TYPE_ID = 359
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(359)
+  local h = (lib or get_lib()).ferro_create(359)
   assert(h ~= 0, 'ferro_create(RichEditBox) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_accepts_return(v) check_status(get_lib().ferro_set_bool(self.handle, 2, v == true), 'AcceptsReturn'); return self end
-function cls:get_accepts_return() return get_lib().ferro_get_bool_or(self.handle, 2, false) end
-function cls:set_accepts_tab(v) check_status(get_lib().ferro_set_bool(self.handle, 3, v == true), 'AcceptsTab'); return self end
-function cls:get_accepts_tab() return get_lib().ferro_get_bool_or(self.handle, 3, false) end
-function cls:set_bold_state(v) check_status(get_lib().ferro_set_bool(self.handle, 89, v == true), 'BoldState'); return self end
-function cls:get_bold_state() return get_lib().ferro_get_bool_or(self.handle, 89, false) end
-function cls:set_can_copy(v) check_status(get_lib().ferro_set_bool(self.handle, 107, v == true), 'CanCopy'); return self end
-function cls:get_can_copy() return get_lib().ferro_get_bool_or(self.handle, 107, false) end
-function cls:set_can_cut(v) check_status(get_lib().ferro_set_bool(self.handle, 108, v == true), 'CanCut'); return self end
-function cls:get_can_cut() return get_lib().ferro_get_bool_or(self.handle, 108, false) end
-function cls:set_can_format(v) check_status(get_lib().ferro_set_bool(self.handle, 111, v == true), 'CanFormat'); return self end
-function cls:get_can_format() return get_lib().ferro_get_bool_or(self.handle, 111, false) end
-function cls:set_can_paste(v) check_status(get_lib().ferro_set_bool(self.handle, 118, v == true), 'CanPaste'); return self end
-function cls:get_can_paste() return get_lib().ferro_get_bool_or(self.handle, 118, false) end
-function cls:set_can_redo(v) check_status(get_lib().ferro_set_bool(self.handle, 119, v == true), 'CanRedo'); return self end
-function cls:get_can_redo() return get_lib().ferro_get_bool_or(self.handle, 119, false) end
-function cls:set_can_undo(v) check_status(get_lib().ferro_set_bool(self.handle, 125, v == true), 'CanUndo'); return self end
-function cls:get_can_undo() return get_lib().ferro_get_bool_or(self.handle, 125, false) end
-function cls:set_caret_blink_interval(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 138, s, #s), 'CaretBlinkInterval'); return self end
-function cls:set_caret_brush(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 139, s, #s), 'CaretBrush'); return self end
-function cls:set_character_casing(v) check_status(get_lib().ferro_set_i64(self.handle, 149, v), 'CharacterCasing'); return self end
-function cls:get_character_casing() return tonumber(get_lib().ferro_get_i64_or(self.handle, 149, 0)) end
-function cls:set_clipboard_copy_format(v) check_status(get_lib().ferro_set_i64(self.handle, 159, v), 'ClipboardCopyFormat'); return self end
-function cls:get_clipboard_copy_format() return tonumber(get_lib().ferro_get_i64_or(self.handle, 159, 0)) end
-function cls:set_description(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 233, s, #s), 'Description'); return self end
-function cls:set_disabled_formatting_accelerators(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 244, s, #s), 'DisabledFormattingAccelerators'); return self end
-function cls:set_header(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 367, s, #s), 'Header'); return self end
-function cls:set_input_scope(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 420, h), 'InputScope'); return self end
-function cls:set_is_bold(v) check_status(get_lib().ferro_set_bool(self.handle, 429, v == true), 'IsBold'); return self end
-function cls:get_is_bold() return get_lib().ferro_get_bool_or(self.handle, 429, false) end
-function cls:set_is_italic(v) check_status(get_lib().ferro_set_bool(self.handle, 462, v == true), 'IsItalic'); return self end
-function cls:get_is_italic() return get_lib().ferro_get_bool_or(self.handle, 462, false) end
-function cls:set_is_read_only(v) check_status(get_lib().ferro_set_bool(self.handle, 484, v == true), 'IsReadOnly'); return self end
-function cls:get_is_read_only() return get_lib().ferro_get_bool_or(self.handle, 484, false) end
-function cls:set_is_text_prediction_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 500, v == true), 'IsTextPredictionEnabled'); return self end
-function cls:get_is_text_prediction_enabled() return get_lib().ferro_get_bool_or(self.handle, 500, false) end
-function cls:set_is_text_selection_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 502, v == true), 'IsTextSelectionEnabled'); return self end
-function cls:get_is_text_selection_enabled() return get_lib().ferro_get_bool_or(self.handle, 502, false) end
-function cls:set_is_underlined(v) check_status(get_lib().ferro_set_bool(self.handle, 507, v == true), 'IsUnderlined'); return self end
-function cls:get_is_underlined() return get_lib().ferro_get_bool_or(self.handle, 507, false) end
-function cls:set_is_undo_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 508, v == true), 'IsUndoEnabled'); return self end
-function cls:get_is_undo_enabled() return get_lib().ferro_get_bool_or(self.handle, 508, false) end
-function cls:set_italic_state(v) check_status(get_lib().ferro_set_bool(self.handle, 516, v == true), 'ItalicState'); return self end
-function cls:get_italic_state() return get_lib().ferro_get_bool_or(self.handle, 516, false) end
-function cls:set_language(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 554, s, #s), 'Language'); return self end
-function cls:set_letter_spacing(v) check_status(get_lib().ferro_set_f64(self.handle, 568, v), 'LetterSpacing'); return self end
-function cls:get_letter_spacing() return get_lib().ferro_get_f64_or(self.handle, 568, 0.0) end
-function cls:set_line_height(v) check_status(get_lib().ferro_set_f64(self.handle, 571, v), 'LineHeight'); return self end
-function cls:get_line_height() return get_lib().ferro_get_f64_or(self.handle, 571, 0.0) end
-function cls:set_line_stacking_strategy(v) check_status(get_lib().ferro_set_i64(self.handle, 575, v), 'LineStackingStrategy'); return self end
-function cls:get_line_stacking_strategy() return tonumber(get_lib().ferro_get_i64_or(self.handle, 575, 0)) end
-function cls:set_max_length(v) check_status(get_lib().ferro_set_i64(self.handle, 595, v), 'MaxLength'); return self end
-function cls:get_max_length() return tonumber(get_lib().ferro_get_i64_or(self.handle, 595, 0)) end
-function cls:set_placeholder_foreground(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 706, s, #s), 'PlaceholderForeground'); return self end
-function cls:set_placeholder_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 709, s, #s), 'PlaceholderText'); return self end
-function cls:set_rich_document(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 792, s, #s), 'RichDocument'); return self end
-function cls:set_selected_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 839, s, #s), 'SelectedText'); return self end
-function cls:set_selection_end(v) check_status(get_lib().ferro_set_i64(self.handle, 848, v), 'SelectionEnd'); return self end
-function cls:get_selection_end() return tonumber(get_lib().ferro_get_i64_or(self.handle, 848, 0)) end
-function cls:set_selection_foreground_brush(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 850, s, #s), 'SelectionForegroundBrush'); return self end
-function cls:set_selection_highlight_color(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 851, s, #s), 'SelectionHighlightColor'); return self end
-function cls:set_selection_highlight_color_when_not_focused(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 852, s, #s), 'SelectionHighlightColorWhenNotFocused'); return self end
-function cls:set_selection_start(v) check_status(get_lib().ferro_set_i64(self.handle, 854, v), 'SelectionStart'); return self end
-function cls:get_selection_start() return tonumber(get_lib().ferro_get_i64_or(self.handle, 854, 0)) end
-function cls:set_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
-function cls:set_text_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 945, v), 'TextAlignment'); return self end
-function cls:get_text_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 945, 0)) end
-function cls:set_text_decorations(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 959, s, #s), 'TextDecorations'); return self end
-function cls:set_text_indent(v) check_status(get_lib().ferro_set_f64(self.handle, 970, v), 'TextIndent'); return self end
-function cls:get_text_indent() return get_lib().ferro_get_f64_or(self.handle, 970, 0.0) end
-function cls:set_text_wrapping(v) check_status(get_lib().ferro_set_i64(self.handle, 993, v), 'TextWrapping'); return self end
-function cls:get_text_wrapping() return tonumber(get_lib().ferro_get_i64_or(self.handle, 993, 0)) end
-function cls:set_underline_state(v) check_status(get_lib().ferro_set_bool(self.handle, 1086, v == true), 'UnderlineState'); return self end
-function cls:get_underline_state() return get_lib().ferro_get_bool_or(self.handle, 1086, false) end
-function cls:set_undo_limit(v) check_status(get_lib().ferro_set_i64(self.handle, 1088, v), 'UndoLimit'); return self end
-function cls:get_undo_limit() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1088, 0)) end
+function cls:set_accepts_return(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 2, v == true), 'AcceptsReturn'); return self end
+function cls:get_accepts_return() return (lib or get_lib()).ferro_get_bool_or(self.handle, 2, false) end
+function cls:set_accepts_tab(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 3, v == true), 'AcceptsTab'); return self end
+function cls:get_accepts_tab() return (lib or get_lib()).ferro_get_bool_or(self.handle, 3, false) end
+function cls:set_bold_state(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 89, v == true), 'BoldState'); return self end
+function cls:get_bold_state() return (lib or get_lib()).ferro_get_bool_or(self.handle, 89, false) end
+function cls:set_can_copy(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 107, v == true), 'CanCopy'); return self end
+function cls:get_can_copy() return (lib or get_lib()).ferro_get_bool_or(self.handle, 107, false) end
+function cls:set_can_cut(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 108, v == true), 'CanCut'); return self end
+function cls:get_can_cut() return (lib or get_lib()).ferro_get_bool_or(self.handle, 108, false) end
+function cls:set_can_format(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 111, v == true), 'CanFormat'); return self end
+function cls:get_can_format() return (lib or get_lib()).ferro_get_bool_or(self.handle, 111, false) end
+function cls:set_can_paste(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 118, v == true), 'CanPaste'); return self end
+function cls:get_can_paste() return (lib or get_lib()).ferro_get_bool_or(self.handle, 118, false) end
+function cls:set_can_redo(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 119, v == true), 'CanRedo'); return self end
+function cls:get_can_redo() return (lib or get_lib()).ferro_get_bool_or(self.handle, 119, false) end
+function cls:set_can_undo(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 125, v == true), 'CanUndo'); return self end
+function cls:get_can_undo() return (lib or get_lib()).ferro_get_bool_or(self.handle, 125, false) end
+function cls:set_caret_blink_interval(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 138, s, #s), 'CaretBlinkInterval'); return self end
+function cls:set_caret_brush(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 139, s, #s), 'CaretBrush'); return self end
+function cls:set_character_casing(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 149, v), 'CharacterCasing'); return self end
+function cls:get_character_casing() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 149, 0)) end
+function cls:set_clipboard_copy_format(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 159, v), 'ClipboardCopyFormat'); return self end
+function cls:get_clipboard_copy_format() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 159, 0)) end
+function cls:set_description(v) set_content_prop(self.handle, 233, v, 'Description'); return self end
+function cls:set_disabled_formatting_accelerators(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 244, s, #s), 'DisabledFormattingAccelerators'); return self end
+function cls:set_header(v) set_content_prop(self.handle, 367, v, 'Header'); return self end
+function cls:set_input_scope(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 420, h), 'InputScope'); return self end
+function cls:set_is_bold(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 429, v == true), 'IsBold'); return self end
+function cls:get_is_bold() return (lib or get_lib()).ferro_get_bool_or(self.handle, 429, false) end
+function cls:set_is_italic(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 462, v == true), 'IsItalic'); return self end
+function cls:get_is_italic() return (lib or get_lib()).ferro_get_bool_or(self.handle, 462, false) end
+function cls:set_is_read_only(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 484, v == true), 'IsReadOnly'); return self end
+function cls:get_is_read_only() return (lib or get_lib()).ferro_get_bool_or(self.handle, 484, false) end
+function cls:set_is_text_prediction_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 500, v == true), 'IsTextPredictionEnabled'); return self end
+function cls:get_is_text_prediction_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 500, false) end
+function cls:set_is_text_selection_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 502, v == true), 'IsTextSelectionEnabled'); return self end
+function cls:get_is_text_selection_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 502, false) end
+function cls:set_is_underlined(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 507, v == true), 'IsUnderlined'); return self end
+function cls:get_is_underlined() return (lib or get_lib()).ferro_get_bool_or(self.handle, 507, false) end
+function cls:set_is_undo_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 508, v == true), 'IsUndoEnabled'); return self end
+function cls:get_is_undo_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 508, false) end
+function cls:set_italic_state(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 516, v == true), 'ItalicState'); return self end
+function cls:get_italic_state() return (lib or get_lib()).ferro_get_bool_or(self.handle, 516, false) end
+function cls:set_language(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 554, s, #s), 'Language'); return self end
+function cls:set_letter_spacing(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 568, v), 'LetterSpacing'); return self end
+function cls:get_letter_spacing() return (lib or get_lib()).ferro_get_f64_or(self.handle, 568, 0.0) end
+function cls:set_line_height(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 571, v), 'LineHeight'); return self end
+function cls:get_line_height() return (lib or get_lib()).ferro_get_f64_or(self.handle, 571, 0.0) end
+function cls:set_line_stacking_strategy(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 575, v), 'LineStackingStrategy'); return self end
+function cls:get_line_stacking_strategy() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 575, 0)) end
+function cls:set_max_length(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 595, v), 'MaxLength'); return self end
+function cls:get_max_length() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 595, 0)) end
+function cls:set_placeholder_foreground(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 706, s, #s), 'PlaceholderForeground'); return self end
+function cls:set_placeholder_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 709, s, #s), 'PlaceholderText'); return self end
+function cls:set_rich_document(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 792, s, #s), 'RichDocument'); return self end
+function cls:set_selected_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 839, s, #s), 'SelectedText'); return self end
+function cls:set_selection_end(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 848, v), 'SelectionEnd'); return self end
+function cls:get_selection_end() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 848, 0)) end
+function cls:set_selection_foreground_brush(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 850, s, #s), 'SelectionForegroundBrush'); return self end
+function cls:set_selection_highlight_color(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 851, s, #s), 'SelectionHighlightColor'); return self end
+function cls:set_selection_highlight_color_when_not_focused(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 852, s, #s), 'SelectionHighlightColorWhenNotFocused'); return self end
+function cls:set_selection_start(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 854, v), 'SelectionStart'); return self end
+function cls:get_selection_start() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 854, 0)) end
+function cls:set_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
+function cls:set_text_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 945, v), 'TextAlignment'); return self end
+function cls:get_text_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 945, 0)) end
+function cls:set_text_decorations(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 959, s, #s), 'TextDecorations'); return self end
+function cls:set_text_indent(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 970, v), 'TextIndent'); return self end
+function cls:get_text_indent() return (lib or get_lib()).ferro_get_f64_or(self.handle, 970, 0.0) end
+function cls:set_text_wrapping(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 993, v), 'TextWrapping'); return self end
+function cls:get_text_wrapping() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 993, 0)) end
+function cls:set_underline_state(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1086, v == true), 'UnderlineState'); return self end
+function cls:get_underline_state() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1086, false) end
+function cls:set_undo_limit(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1088, v), 'UndoLimit'); return self end
+function cls:get_undo_limit() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1088, 0)) end
 M.RichEditBox = cls
 end
 do
@@ -9800,62 +10206,62 @@ cls.__index = cls
 cls.TYPE_ID = 363
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(363)
+  local h = (lib or get_lib()).ferro_create(363)
   assert(h ~= 0, 'ferro_create(RichTextBlock) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_background(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 73, s, #s), 'Background'); return self end
-function cls:set_baseline_offset(v) check_status(get_lib().ferro_set_f64(self.handle, 82, v), 'BaselineOffset'); return self end
-function cls:get_baseline_offset() return get_lib().ferro_get_f64_or(self.handle, 82, 0.0) end
-function cls:set_caret_brush(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 139, s, #s), 'CaretBrush'); return self end
-function cls:set_font_family(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 322, s, #s), 'FontFamily'); return self end
-function cls:set_font_features(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 323, s, #s), 'FontFeatures'); return self end
-function cls:set_font_size(v) check_status(get_lib().ferro_set_f64(self.handle, 324, v), 'FontSize'); return self end
-function cls:get_font_size() return get_lib().ferro_get_f64_or(self.handle, 324, 0.0) end
-function cls:set_font_stretch(v) check_status(get_lib().ferro_set_i64(self.handle, 325, v), 'FontStretch'); return self end
-function cls:get_font_stretch() return tonumber(get_lib().ferro_get_i64_or(self.handle, 325, 0)) end
-function cls:set_font_style(v) check_status(get_lib().ferro_set_i64(self.handle, 326, v), 'FontStyle'); return self end
-function cls:get_font_style() return tonumber(get_lib().ferro_get_i64_or(self.handle, 326, 0)) end
-function cls:set_font_variations(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1179, s, #s), 'FontVariations'); return self end
-function cls:set_font_weight(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 327, s, #s), 'FontWeight'); return self end
-function cls:set_foreground(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 333, s, #s), 'Foreground'); return self end
-function cls:set_has_overflow_content(v) check_status(get_lib().ferro_set_bool(self.handle, 362, v == true), 'HasOverflowContent'); return self end
-function cls:get_has_overflow_content() return get_lib().ferro_get_bool_or(self.handle, 362, false) end
-function cls:set_is_text_scale_factor_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 1162, v == true), 'IsTextScaleFactorEnabled'); return self end
-function cls:get_is_text_scale_factor_enabled() return get_lib().ferro_get_bool_or(self.handle, 1162, false) end
-function cls:set_is_text_selection_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 502, v == true), 'IsTextSelectionEnabled'); return self end
-function cls:get_is_text_selection_enabled() return get_lib().ferro_get_bool_or(self.handle, 502, false) end
-function cls:set_is_text_trimmed(v) check_status(get_lib().ferro_set_bool(self.handle, 503, v == true), 'IsTextTrimmed'); return self end
-function cls:get_is_text_trimmed() return get_lib().ferro_get_bool_or(self.handle, 503, false) end
-function cls:set_language(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 554, s, #s), 'Language'); return self end
-function cls:set_letter_spacing(v) check_status(get_lib().ferro_set_f64(self.handle, 568, v), 'LetterSpacing'); return self end
-function cls:get_letter_spacing() return get_lib().ferro_get_f64_or(self.handle, 568, 0.0) end
-function cls:set_line_height(v) check_status(get_lib().ferro_set_f64(self.handle, 571, v), 'LineHeight'); return self end
-function cls:get_line_height() return get_lib().ferro_get_f64_or(self.handle, 571, 0.0) end
-function cls:set_line_stacking_strategy(v) check_status(get_lib().ferro_set_i64(self.handle, 575, v), 'LineStackingStrategy'); return self end
-function cls:get_line_stacking_strategy() return tonumber(get_lib().ferro_get_i64_or(self.handle, 575, 0)) end
-function cls:set_max_lines(v) check_status(get_lib().ferro_set_i64(self.handle, 596, v), 'MaxLines'); return self end
-function cls:get_max_lines() return tonumber(get_lib().ferro_get_i64_or(self.handle, 596, 0)) end
-function cls:set_overflow_content_target(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 674, h), 'OverflowContentTarget'); return self end
-function cls:set_padding(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 678, s, #s), 'Padding'); return self end
-function cls:set_rich_document(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 792, s, #s), 'RichDocument'); return self end
-function cls:set_selected_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 839, s, #s), 'SelectedText'); return self end
-function cls:set_selection_end(v) check_status(get_lib().ferro_set_i64(self.handle, 848, v), 'SelectionEnd'); return self end
-function cls:get_selection_end() return tonumber(get_lib().ferro_get_i64_or(self.handle, 848, 0)) end
-function cls:set_selection_foreground_brush(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 850, s, #s), 'SelectionForegroundBrush'); return self end
-function cls:set_selection_highlight_color(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 851, s, #s), 'SelectionHighlightColor'); return self end
-function cls:set_selection_start(v) check_status(get_lib().ferro_set_i64(self.handle, 854, v), 'SelectionStart'); return self end
-function cls:get_selection_start() return tonumber(get_lib().ferro_get_i64_or(self.handle, 854, 0)) end
-function cls:set_text_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 945, v), 'TextAlignment'); return self end
-function cls:get_text_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 945, 0)) end
-function cls:set_text_decorations(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 959, s, #s), 'TextDecorations'); return self end
-function cls:set_text_indent(v) check_status(get_lib().ferro_set_f64(self.handle, 970, v), 'TextIndent'); return self end
-function cls:get_text_indent() return get_lib().ferro_get_f64_or(self.handle, 970, 0.0) end
-function cls:set_text_line_bounds(v) check_status(get_lib().ferro_set_i64(self.handle, 981, v), 'TextLineBounds'); return self end
-function cls:get_text_line_bounds() return tonumber(get_lib().ferro_get_i64_or(self.handle, 981, 0)) end
-function cls:set_text_wrapping(v) check_status(get_lib().ferro_set_i64(self.handle, 993, v), 'TextWrapping'); return self end
-function cls:get_text_wrapping() return tonumber(get_lib().ferro_get_i64_or(self.handle, 993, 0)) end
+function cls:set_background(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 73, s, #s), 'Background'); return self end
+function cls:set_baseline_offset(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 82, v), 'BaselineOffset'); return self end
+function cls:get_baseline_offset() return (lib or get_lib()).ferro_get_f64_or(self.handle, 82, 0.0) end
+function cls:set_caret_brush(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 139, s, #s), 'CaretBrush'); return self end
+function cls:set_font_family(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 322, s, #s), 'FontFamily'); return self end
+function cls:set_font_features(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 323, s, #s), 'FontFeatures'); return self end
+function cls:set_font_size(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 324, v), 'FontSize'); return self end
+function cls:get_font_size() return (lib or get_lib()).ferro_get_f64_or(self.handle, 324, 0.0) end
+function cls:set_font_stretch(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 325, v), 'FontStretch'); return self end
+function cls:get_font_stretch() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 325, 0)) end
+function cls:set_font_style(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 326, v), 'FontStyle'); return self end
+function cls:get_font_style() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 326, 0)) end
+function cls:set_font_variations(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1179, s, #s), 'FontVariations'); return self end
+function cls:set_font_weight(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 327, s, #s), 'FontWeight'); return self end
+function cls:set_foreground(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 333, s, #s), 'Foreground'); return self end
+function cls:set_has_overflow_content(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 362, v == true), 'HasOverflowContent'); return self end
+function cls:get_has_overflow_content() return (lib or get_lib()).ferro_get_bool_or(self.handle, 362, false) end
+function cls:set_is_text_scale_factor_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1162, v == true), 'IsTextScaleFactorEnabled'); return self end
+function cls:get_is_text_scale_factor_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1162, false) end
+function cls:set_is_text_selection_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 502, v == true), 'IsTextSelectionEnabled'); return self end
+function cls:get_is_text_selection_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 502, false) end
+function cls:set_is_text_trimmed(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 503, v == true), 'IsTextTrimmed'); return self end
+function cls:get_is_text_trimmed() return (lib or get_lib()).ferro_get_bool_or(self.handle, 503, false) end
+function cls:set_language(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 554, s, #s), 'Language'); return self end
+function cls:set_letter_spacing(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 568, v), 'LetterSpacing'); return self end
+function cls:get_letter_spacing() return (lib or get_lib()).ferro_get_f64_or(self.handle, 568, 0.0) end
+function cls:set_line_height(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 571, v), 'LineHeight'); return self end
+function cls:get_line_height() return (lib or get_lib()).ferro_get_f64_or(self.handle, 571, 0.0) end
+function cls:set_line_stacking_strategy(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 575, v), 'LineStackingStrategy'); return self end
+function cls:get_line_stacking_strategy() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 575, 0)) end
+function cls:set_max_lines(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 596, v), 'MaxLines'); return self end
+function cls:get_max_lines() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 596, 0)) end
+function cls:set_overflow_content_target(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 674, h), 'OverflowContentTarget'); return self end
+function cls:set_padding(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 678, s, #s), 'Padding'); return self end
+function cls:set_rich_document(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 792, s, #s), 'RichDocument'); return self end
+function cls:set_selected_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 839, s, #s), 'SelectedText'); return self end
+function cls:set_selection_end(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 848, v), 'SelectionEnd'); return self end
+function cls:get_selection_end() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 848, 0)) end
+function cls:set_selection_foreground_brush(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 850, s, #s), 'SelectionForegroundBrush'); return self end
+function cls:set_selection_highlight_color(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 851, s, #s), 'SelectionHighlightColor'); return self end
+function cls:set_selection_start(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 854, v), 'SelectionStart'); return self end
+function cls:get_selection_start() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 854, 0)) end
+function cls:set_text_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 945, v), 'TextAlignment'); return self end
+function cls:get_text_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 945, 0)) end
+function cls:set_text_decorations(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 959, s, #s), 'TextDecorations'); return self end
+function cls:set_text_indent(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 970, v), 'TextIndent'); return self end
+function cls:get_text_indent() return (lib or get_lib()).ferro_get_f64_or(self.handle, 970, 0.0) end
+function cls:set_text_line_bounds(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 981, v), 'TextLineBounds'); return self end
+function cls:get_text_line_bounds() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 981, 0)) end
+function cls:set_text_wrapping(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 993, v), 'TextWrapping'); return self end
+function cls:get_text_wrapping() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 993, 0)) end
 M.RichTextBlock = cls
 end
 do
@@ -9864,7 +10270,7 @@ cls.__index = cls
 cls.TYPE_ID = 361
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(361)
+  local h = (lib or get_lib()).ferro_create(361)
   assert(h ~= 0, 'ferro_create(RichEditBoxTextPresenter) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -9893,12 +10299,12 @@ cls.__index = cls
 cls.TYPE_ID = 365
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(365)
+  local h = (lib or get_lib()).ferro_create(365)
   assert(h ~= 0, 'ferro_create(RichTextBlockOverflow) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_content_source(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 195, h), 'ContentSource'); return self end
+function cls:set_content_source(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 195, h), 'ContentSource'); return self end
 M.RichTextBlockOverflow = cls
 end
 do
@@ -9907,25 +10313,25 @@ cls.__index = cls
 cls.TYPE_ID = 366
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(366)
+  local h = (lib or get_lib()).ferro_create(366)
   assert(h ~= 0, 'ferro_create(Rotate3DTransform) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_angle_x(v) check_status(get_lib().ferro_set_f64(self.handle, 33, v), 'AngleX'); return self end
-function cls:get_angle_x() return get_lib().ferro_get_f64_or(self.handle, 33, 0.0) end
-function cls:set_angle_y(v) check_status(get_lib().ferro_set_f64(self.handle, 34, v), 'AngleY'); return self end
-function cls:get_angle_y() return get_lib().ferro_get_f64_or(self.handle, 34, 0.0) end
-function cls:set_angle_z(v) check_status(get_lib().ferro_set_f64(self.handle, 35, v), 'AngleZ'); return self end
-function cls:get_angle_z() return get_lib().ferro_get_f64_or(self.handle, 35, 0.0) end
-function cls:set_center_x(v) check_status(get_lib().ferro_set_f64(self.handle, 146, v), 'CenterX'); return self end
-function cls:get_center_x() return get_lib().ferro_get_f64_or(self.handle, 146, 0.0) end
-function cls:set_center_y(v) check_status(get_lib().ferro_set_f64(self.handle, 147, v), 'CenterY'); return self end
-function cls:get_center_y() return get_lib().ferro_get_f64_or(self.handle, 147, 0.0) end
-function cls:set_center_z(v) check_status(get_lib().ferro_set_f64(self.handle, 148, v), 'CenterZ'); return self end
-function cls:get_center_z() return get_lib().ferro_get_f64_or(self.handle, 148, 0.0) end
-function cls:set_depth(v) check_status(get_lib().ferro_set_f64(self.handle, 232, v), 'Depth'); return self end
-function cls:get_depth() return get_lib().ferro_get_f64_or(self.handle, 232, 0.0) end
+function cls:set_angle_x(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 33, v), 'AngleX'); return self end
+function cls:get_angle_x() return (lib or get_lib()).ferro_get_f64_or(self.handle, 33, 0.0) end
+function cls:set_angle_y(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 34, v), 'AngleY'); return self end
+function cls:get_angle_y() return (lib or get_lib()).ferro_get_f64_or(self.handle, 34, 0.0) end
+function cls:set_angle_z(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 35, v), 'AngleZ'); return self end
+function cls:get_angle_z() return (lib or get_lib()).ferro_get_f64_or(self.handle, 35, 0.0) end
+function cls:set_center_x(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 146, v), 'CenterX'); return self end
+function cls:get_center_x() return (lib or get_lib()).ferro_get_f64_or(self.handle, 146, 0.0) end
+function cls:set_center_y(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 147, v), 'CenterY'); return self end
+function cls:get_center_y() return (lib or get_lib()).ferro_get_f64_or(self.handle, 147, 0.0) end
+function cls:set_center_z(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 148, v), 'CenterZ'); return self end
+function cls:get_center_z() return (lib or get_lib()).ferro_get_f64_or(self.handle, 148, 0.0) end
+function cls:set_depth(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 232, v), 'Depth'); return self end
+function cls:get_depth() return (lib or get_lib()).ferro_get_f64_or(self.handle, 232, 0.0) end
 M.Rotate3DTransform = cls
 end
 do
@@ -9934,17 +10340,17 @@ cls.__index = cls
 cls.TYPE_ID = 367
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(367)
+  local h = (lib or get_lib()).ferro_create(367)
   assert(h ~= 0, 'ferro_create(RotateTransform) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_angle(v) check_status(get_lib().ferro_set_f64(self.handle, 32, v), 'Angle'); return self end
-function cls:get_angle() return get_lib().ferro_get_f64_or(self.handle, 32, 0.0) end
-function cls:set_center_x(v) check_status(get_lib().ferro_set_f64(self.handle, 146, v), 'CenterX'); return self end
-function cls:get_center_x() return get_lib().ferro_get_f64_or(self.handle, 146, 0.0) end
-function cls:set_center_y(v) check_status(get_lib().ferro_set_f64(self.handle, 147, v), 'CenterY'); return self end
-function cls:get_center_y() return get_lib().ferro_get_f64_or(self.handle, 147, 0.0) end
+function cls:set_angle(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 32, v), 'Angle'); return self end
+function cls:get_angle() return (lib or get_lib()).ferro_get_f64_or(self.handle, 32, 0.0) end
+function cls:set_center_x(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 146, v), 'CenterX'); return self end
+function cls:get_center_x() return (lib or get_lib()).ferro_get_f64_or(self.handle, 146, 0.0) end
+function cls:set_center_y(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 147, v), 'CenterY'); return self end
+function cls:get_center_y() return (lib or get_lib()).ferro_get_f64_or(self.handle, 147, 0.0) end
 M.RotateTransform = cls
 end
 do
@@ -9953,17 +10359,17 @@ cls.__index = cls
 cls.TYPE_ID = 368
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(368)
+  local h = (lib or get_lib()).ferro_create(368)
   assert(h ~= 0, 'ferro_create(RowDefinition) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_height(v) check_status(get_lib().ferro_set_f64(self.handle, 374, v), 'Height'); return self end
-function cls:get_height() return get_lib().ferro_get_f64_or(self.handle, 374, 0.0) end
-function cls:set_max_height(v) check_status(get_lib().ferro_set_f64(self.handle, 593, v), 'MaxHeight'); return self end
-function cls:get_max_height() return get_lib().ferro_get_f64_or(self.handle, 593, 0.0) end
-function cls:set_min_height(v) check_status(get_lib().ferro_set_f64(self.handle, 613, v), 'MinHeight'); return self end
-function cls:get_min_height() return get_lib().ferro_get_f64_or(self.handle, 613, 0.0) end
+function cls:set_height(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 374, v), 'Height'); return self end
+function cls:get_height() return (lib or get_lib()).ferro_get_f64_or(self.handle, 374, 0.0) end
+function cls:set_max_height(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 593, v), 'MaxHeight'); return self end
+function cls:get_max_height() return (lib or get_lib()).ferro_get_f64_or(self.handle, 593, 0.0) end
+function cls:set_min_height(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 613, v), 'MinHeight'); return self end
+function cls:get_min_height() return (lib or get_lib()).ferro_get_f64_or(self.handle, 613, 0.0) end
 M.RowDefinition = cls
 end
 do
@@ -9972,12 +10378,12 @@ cls.__index = cls
 cls.TYPE_ID = 369
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(369)
+  local h = (lib or get_lib()).ferro_create(369)
   assert(h ~= 0, 'ferro_create(Run) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
+function cls:set_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
 M.Run = cls
 end
 do
@@ -9994,15 +10400,15 @@ cls.__index = cls
 cls.TYPE_ID = 371
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(371)
+  local h = (lib or get_lib()).ferro_create(371)
   assert(h ~= 0, 'ferro_create(ScaleTransform) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_scale_x(v) check_status(get_lib().ferro_set_f64(self.handle, 802, v), 'ScaleX'); return self end
-function cls:get_scale_x() return get_lib().ferro_get_f64_or(self.handle, 802, 0.0) end
-function cls:set_scale_y(v) check_status(get_lib().ferro_set_f64(self.handle, 803, v), 'ScaleY'); return self end
-function cls:get_scale_y() return get_lib().ferro_get_f64_or(self.handle, 803, 0.0) end
+function cls:set_scale_x(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 802, v), 'ScaleX'); return self end
+function cls:get_scale_x() return (lib or get_lib()).ferro_get_f64_or(self.handle, 802, 0.0) end
+function cls:set_scale_y(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 803, v), 'ScaleY'); return self end
+function cls:get_scale_y() return (lib or get_lib()).ferro_get_f64_or(self.handle, 803, 0.0) end
 M.ScaleTransform = cls
 end
 do
@@ -10011,23 +10417,23 @@ cls.__index = cls
 cls.TYPE_ID = 372
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(372)
+  local h = (lib or get_lib()).ferro_create(372)
   assert(h ~= 0, 'ferro_create(ScrollBar) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_allow_auto_hide(v) check_status(get_lib().ferro_set_bool(self.handle, 22, v == true), 'AllowAutoHide'); return self end
-function cls:get_allow_auto_hide() return get_lib().ferro_get_bool_or(self.handle, 22, false) end
-function cls:set_hide_delay(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 375, s, #s), 'HideDelay'); return self end
-function cls:set_is_expanded(v) check_status(get_lib().ferro_set_bool(self.handle, 447, v == true), 'IsExpanded'); return self end
-function cls:get_is_expanded() return get_lib().ferro_get_bool_or(self.handle, 447, false) end
-function cls:set_orientation(v) check_status(get_lib().ferro_set_i64(self.handle, 671, v), 'Orientation'); return self end
-function cls:get_orientation() return tonumber(get_lib().ferro_get_i64_or(self.handle, 671, 0)) end
-function cls:set_show_delay(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 865, s, #s), 'ShowDelay'); return self end
-function cls:set_viewport_size(v) check_status(get_lib().ferro_set_f64(self.handle, 1118, v), 'ViewportSize'); return self end
-function cls:get_viewport_size() return get_lib().ferro_get_f64_or(self.handle, 1118, 0.0) end
-function cls:set_visibility(v) check_status(get_lib().ferro_set_i64(self.handle, 1119, v), 'Visibility'); return self end
-function cls:get_visibility() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1119, 0)) end
+function cls:set_allow_auto_hide(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 22, v == true), 'AllowAutoHide'); return self end
+function cls:get_allow_auto_hide() return (lib or get_lib()).ferro_get_bool_or(self.handle, 22, false) end
+function cls:set_hide_delay(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 375, s, #s), 'HideDelay'); return self end
+function cls:set_is_expanded(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 447, v == true), 'IsExpanded'); return self end
+function cls:get_is_expanded() return (lib or get_lib()).ferro_get_bool_or(self.handle, 447, false) end
+function cls:set_orientation(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 671, v), 'Orientation'); return self end
+function cls:get_orientation() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 671, 0)) end
+function cls:set_show_delay(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 865, s, #s), 'ShowDelay'); return self end
+function cls:set_viewport_size(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 1118, v), 'ViewportSize'); return self end
+function cls:get_viewport_size() return (lib or get_lib()).ferro_get_f64_or(self.handle, 1118, 0.0) end
+function cls:set_visibility(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1119, v), 'Visibility'); return self end
+function cls:get_visibility() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1119, 0)) end
 M.ScrollBar = cls
 end
 do
@@ -10044,29 +10450,29 @@ cls.__index = cls
 cls.TYPE_ID = 374
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(374)
+  local h = (lib or get_lib()).ferro_create(374)
   assert(h ~= 0, 'ferro_create(ScrollContentPresenter) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_can_horizontally_scroll(v) check_status(get_lib().ferro_set_bool(self.handle, 114, v == true), 'CanHorizontallyScroll'); return self end
-function cls:get_can_horizontally_scroll() return get_lib().ferro_get_bool_or(self.handle, 114, false) end
-function cls:set_can_vertically_scroll(v) check_status(get_lib().ferro_set_bool(self.handle, 131, v == true), 'CanVerticallyScroll'); return self end
-function cls:get_can_vertically_scroll() return get_lib().ferro_get_bool_or(self.handle, 131, false) end
-function cls:set_extent(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 298, s, #s), 'Extent'); return self end
-function cls:set_offset(v) check_status(get_lib().ferro_set_f64(self.handle, 663, v), 'Offset'); return self end
-function cls:get_offset() return get_lib().ferro_get_f64_or(self.handle, 663, 0.0) end
-function cls:set_scroll_content_presenter_horizontal_snap_points_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 806, v), 'ScrollContentPresenter.HorizontalSnapPointsAlignment'); return self end
-function cls:get_scroll_content_presenter_horizontal_snap_points_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 806, 0)) end
-function cls:set_scroll_content_presenter_horizontal_snap_points_type(v) check_status(get_lib().ferro_set_i64(self.handle, 807, v), 'ScrollContentPresenter.HorizontalSnapPointsType'); return self end
-function cls:get_scroll_content_presenter_horizontal_snap_points_type() return tonumber(get_lib().ferro_get_i64_or(self.handle, 807, 0)) end
-function cls:set_scroll_content_presenter_is_scroll_chaining_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 808, v == true), 'ScrollContentPresenter.IsScrollChainingEnabled'); return self end
-function cls:get_scroll_content_presenter_is_scroll_chaining_enabled() return get_lib().ferro_get_bool_or(self.handle, 808, false) end
-function cls:set_scroll_content_presenter_vertical_snap_points_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 809, v), 'ScrollContentPresenter.VerticalSnapPointsAlignment'); return self end
-function cls:get_scroll_content_presenter_vertical_snap_points_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 809, 0)) end
-function cls:set_scroll_content_presenter_vertical_snap_points_type(v) check_status(get_lib().ferro_set_i64(self.handle, 810, v), 'ScrollContentPresenter.VerticalSnapPointsType'); return self end
-function cls:get_scroll_content_presenter_vertical_snap_points_type() return tonumber(get_lib().ferro_get_i64_or(self.handle, 810, 0)) end
-function cls:set_viewport(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1116, s, #s), 'Viewport'); return self end
+function cls:set_can_horizontally_scroll(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 114, v == true), 'CanHorizontallyScroll'); return self end
+function cls:get_can_horizontally_scroll() return (lib or get_lib()).ferro_get_bool_or(self.handle, 114, false) end
+function cls:set_can_vertically_scroll(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 131, v == true), 'CanVerticallyScroll'); return self end
+function cls:get_can_vertically_scroll() return (lib or get_lib()).ferro_get_bool_or(self.handle, 131, false) end
+function cls:set_extent(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 298, s, #s), 'Extent'); return self end
+function cls:set_offset(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 663, v), 'Offset'); return self end
+function cls:get_offset() return (lib or get_lib()).ferro_get_f64_or(self.handle, 663, 0.0) end
+function cls:set_scroll_content_presenter_horizontal_snap_points_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 806, v), 'ScrollContentPresenter.HorizontalSnapPointsAlignment'); return self end
+function cls:get_scroll_content_presenter_horizontal_snap_points_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 806, 0)) end
+function cls:set_scroll_content_presenter_horizontal_snap_points_type(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 807, v), 'ScrollContentPresenter.HorizontalSnapPointsType'); return self end
+function cls:get_scroll_content_presenter_horizontal_snap_points_type() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 807, 0)) end
+function cls:set_scroll_content_presenter_is_scroll_chaining_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 808, v == true), 'ScrollContentPresenter.IsScrollChainingEnabled'); return self end
+function cls:get_scroll_content_presenter_is_scroll_chaining_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 808, false) end
+function cls:set_scroll_content_presenter_vertical_snap_points_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 809, v), 'ScrollContentPresenter.VerticalSnapPointsAlignment'); return self end
+function cls:get_scroll_content_presenter_vertical_snap_points_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 809, 0)) end
+function cls:set_scroll_content_presenter_vertical_snap_points_type(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 810, v), 'ScrollContentPresenter.VerticalSnapPointsType'); return self end
+function cls:get_scroll_content_presenter_vertical_snap_points_type() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 810, 0)) end
+function cls:set_viewport(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1116, s, #s), 'Viewport'); return self end
 M.ScrollContentPresenter = cls
 end
 do
@@ -10075,23 +10481,23 @@ cls.__index = cls
 cls.TYPE_ID = 375
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(375)
+  local h = (lib or get_lib()).ferro_create(375)
   assert(h ~= 0, 'ferro_create(ScrollGestureRecognizer) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_can_horizontally_scroll(v) check_status(get_lib().ferro_set_bool(self.handle, 114, v == true), 'CanHorizontallyScroll'); return self end
-function cls:get_can_horizontally_scroll() return get_lib().ferro_get_bool_or(self.handle, 114, false) end
-function cls:set_can_vertically_scroll(v) check_status(get_lib().ferro_set_bool(self.handle, 131, v == true), 'CanVerticallyScroll'); return self end
-function cls:get_can_vertically_scroll() return get_lib().ferro_get_bool_or(self.handle, 131, false) end
-function cls:set_extent(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 298, s, #s), 'Extent'); return self end
-function cls:set_is_scroll_inertia_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 485, v == true), 'IsScrollInertiaEnabled'); return self end
-function cls:get_is_scroll_inertia_enabled() return get_lib().ferro_get_bool_or(self.handle, 485, false) end
-function cls:set_offset(v) check_status(get_lib().ferro_set_f64(self.handle, 663, v), 'Offset'); return self end
-function cls:get_offset() return get_lib().ferro_get_f64_or(self.handle, 663, 0.0) end
-function cls:set_scroll_start_distance(v) check_status(get_lib().ferro_set_i64(self.handle, 811, v), 'ScrollStartDistance'); return self end
-function cls:get_scroll_start_distance() return tonumber(get_lib().ferro_get_i64_or(self.handle, 811, 0)) end
-function cls:set_viewport(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1116, s, #s), 'Viewport'); return self end
+function cls:set_can_horizontally_scroll(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 114, v == true), 'CanHorizontallyScroll'); return self end
+function cls:get_can_horizontally_scroll() return (lib or get_lib()).ferro_get_bool_or(self.handle, 114, false) end
+function cls:set_can_vertically_scroll(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 131, v == true), 'CanVerticallyScroll'); return self end
+function cls:get_can_vertically_scroll() return (lib or get_lib()).ferro_get_bool_or(self.handle, 131, false) end
+function cls:set_extent(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 298, s, #s), 'Extent'); return self end
+function cls:set_is_scroll_inertia_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 485, v == true), 'IsScrollInertiaEnabled'); return self end
+function cls:get_is_scroll_inertia_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 485, false) end
+function cls:set_offset(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 663, v), 'Offset'); return self end
+function cls:get_offset() return (lib or get_lib()).ferro_get_f64_or(self.handle, 663, 0.0) end
+function cls:set_scroll_start_distance(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 811, v), 'ScrollStartDistance'); return self end
+function cls:get_scroll_start_distance() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 811, 0)) end
+function cls:set_viewport(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1116, s, #s), 'Viewport'); return self end
 M.ScrollGestureRecognizer = cls
 end
 do
@@ -10100,44 +10506,44 @@ cls.__index = cls
 cls.TYPE_ID = 376
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(376)
+  local h = (lib or get_lib()).ferro_create(376)
   assert(h ~= 0, 'ferro_create(ScrollPresenter) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_background(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 73, s, #s), 'Background'); return self end
-function cls:set_computed_horizontal_scroll_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 180, v), 'ComputedHorizontalScrollMode'); return self end
-function cls:get_computed_horizontal_scroll_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 180, 0)) end
-function cls:set_computed_vertical_scroll_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 182, v), 'ComputedVerticalScrollMode'); return self end
-function cls:get_computed_vertical_scroll_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 182, 0)) end
-function cls:set_content(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 192, s, #s), 'Content'); return self end
-function cls:set_content_orientation(v) check_status(get_lib().ferro_set_i64(self.handle, 193, v), 'ContentOrientation'); return self end
-function cls:get_content_orientation() return tonumber(get_lib().ferro_get_i64_or(self.handle, 193, 0)) end
-function cls:set_horizontal_anchor_ratio(v) check_status(get_lib().ferro_set_f64(self.handle, 379, v), 'HorizontalAnchorRatio'); return self end
-function cls:get_horizontal_anchor_ratio() return get_lib().ferro_get_f64_or(self.handle, 379, 0.0) end
-function cls:set_horizontal_scroll_chain_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 385, v), 'HorizontalScrollChainMode'); return self end
-function cls:get_horizontal_scroll_chain_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 385, 0)) end
-function cls:set_horizontal_scroll_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 386, v), 'HorizontalScrollMode'); return self end
-function cls:get_horizontal_scroll_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 386, 0)) end
-function cls:set_horizontal_scroll_rail_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 387, v), 'HorizontalScrollRailMode'); return self end
-function cls:get_horizontal_scroll_rail_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 387, 0)) end
-function cls:set_ignored_input_kinds(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 397, s, #s), 'IgnoredInputKinds'); return self end
-function cls:set_max_zoom_factor(v) check_status(get_lib().ferro_set_f64(self.handle, 603, v), 'MaxZoomFactor'); return self end
-function cls:get_max_zoom_factor() return get_lib().ferro_get_f64_or(self.handle, 603, 0.0) end
-function cls:set_min_zoom_factor(v) check_status(get_lib().ferro_set_f64(self.handle, 619, v), 'MinZoomFactor'); return self end
-function cls:get_min_zoom_factor() return get_lib().ferro_get_f64_or(self.handle, 619, 0.0) end
-function cls:set_vertical_anchor_ratio(v) check_status(get_lib().ferro_set_f64(self.handle, 1105, v), 'VerticalAnchorRatio'); return self end
-function cls:get_vertical_anchor_ratio() return get_lib().ferro_get_f64_or(self.handle, 1105, 0.0) end
-function cls:set_vertical_scroll_chain_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 1111, v), 'VerticalScrollChainMode'); return self end
-function cls:get_vertical_scroll_chain_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1111, 0)) end
-function cls:set_vertical_scroll_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 1112, v), 'VerticalScrollMode'); return self end
-function cls:get_vertical_scroll_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1112, 0)) end
-function cls:set_vertical_scroll_rail_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 1113, v), 'VerticalScrollRailMode'); return self end
-function cls:get_vertical_scroll_rail_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1113, 0)) end
-function cls:set_zoom_chain_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 1152, v), 'ZoomChainMode'); return self end
-function cls:get_zoom_chain_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1152, 0)) end
-function cls:set_zoom_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 1154, v), 'ZoomMode'); return self end
-function cls:get_zoom_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1154, 0)) end
+function cls:set_background(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 73, s, #s), 'Background'); return self end
+function cls:set_computed_horizontal_scroll_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 180, v), 'ComputedHorizontalScrollMode'); return self end
+function cls:get_computed_horizontal_scroll_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 180, 0)) end
+function cls:set_computed_vertical_scroll_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 182, v), 'ComputedVerticalScrollMode'); return self end
+function cls:get_computed_vertical_scroll_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 182, 0)) end
+function cls:set_content(v) set_content_prop(self.handle, 192, v, 'Content'); return self end
+function cls:set_content_orientation(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 193, v), 'ContentOrientation'); return self end
+function cls:get_content_orientation() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 193, 0)) end
+function cls:set_horizontal_anchor_ratio(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 379, v), 'HorizontalAnchorRatio'); return self end
+function cls:get_horizontal_anchor_ratio() return (lib or get_lib()).ferro_get_f64_or(self.handle, 379, 0.0) end
+function cls:set_horizontal_scroll_chain_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 385, v), 'HorizontalScrollChainMode'); return self end
+function cls:get_horizontal_scroll_chain_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 385, 0)) end
+function cls:set_horizontal_scroll_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 386, v), 'HorizontalScrollMode'); return self end
+function cls:get_horizontal_scroll_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 386, 0)) end
+function cls:set_horizontal_scroll_rail_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 387, v), 'HorizontalScrollRailMode'); return self end
+function cls:get_horizontal_scroll_rail_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 387, 0)) end
+function cls:set_ignored_input_kinds(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 397, s, #s), 'IgnoredInputKinds'); return self end
+function cls:set_max_zoom_factor(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 603, v), 'MaxZoomFactor'); return self end
+function cls:get_max_zoom_factor() return (lib or get_lib()).ferro_get_f64_or(self.handle, 603, 0.0) end
+function cls:set_min_zoom_factor(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 619, v), 'MinZoomFactor'); return self end
+function cls:get_min_zoom_factor() return (lib or get_lib()).ferro_get_f64_or(self.handle, 619, 0.0) end
+function cls:set_vertical_anchor_ratio(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 1105, v), 'VerticalAnchorRatio'); return self end
+function cls:get_vertical_anchor_ratio() return (lib or get_lib()).ferro_get_f64_or(self.handle, 1105, 0.0) end
+function cls:set_vertical_scroll_chain_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1111, v), 'VerticalScrollChainMode'); return self end
+function cls:get_vertical_scroll_chain_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1111, 0)) end
+function cls:set_vertical_scroll_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1112, v), 'VerticalScrollMode'); return self end
+function cls:get_vertical_scroll_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1112, 0)) end
+function cls:set_vertical_scroll_rail_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1113, v), 'VerticalScrollRailMode'); return self end
+function cls:get_vertical_scroll_rail_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1113, 0)) end
+function cls:set_zoom_chain_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1152, v), 'ZoomChainMode'); return self end
+function cls:get_zoom_chain_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1152, 0)) end
+function cls:set_zoom_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1154, v), 'ZoomMode'); return self end
+function cls:get_zoom_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1154, 0)) end
 M.ScrollPresenter = cls
 end
 do
@@ -10146,51 +10552,51 @@ cls.__index = cls
 cls.TYPE_ID = 377
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(377)
+  local h = (lib or get_lib()).ferro_create(377)
   assert(h ~= 0, 'ferro_create(ScrollView) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_computed_horizontal_scroll_bar_visibility(v) check_status(get_lib().ferro_set_bool(self.handle, 179, v == true), 'ComputedHorizontalScrollBarVisibility'); return self end
-function cls:get_computed_horizontal_scroll_bar_visibility() return get_lib().ferro_get_bool_or(self.handle, 179, false) end
-function cls:set_computed_horizontal_scroll_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 180, v), 'ComputedHorizontalScrollMode'); return self end
-function cls:get_computed_horizontal_scroll_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 180, 0)) end
-function cls:set_computed_vertical_scroll_bar_visibility(v) check_status(get_lib().ferro_set_bool(self.handle, 181, v == true), 'ComputedVerticalScrollBarVisibility'); return self end
-function cls:get_computed_vertical_scroll_bar_visibility() return get_lib().ferro_get_bool_or(self.handle, 181, false) end
-function cls:set_computed_vertical_scroll_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 182, v), 'ComputedVerticalScrollMode'); return self end
-function cls:get_computed_vertical_scroll_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 182, 0)) end
-function cls:set_content(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 192, s, #s), 'Content'); return self end
-function cls:set_content_orientation(v) check_status(get_lib().ferro_set_i64(self.handle, 193, v), 'ContentOrientation'); return self end
-function cls:get_content_orientation() return tonumber(get_lib().ferro_get_i64_or(self.handle, 193, 0)) end
-function cls:set_horizontal_anchor_ratio(v) check_status(get_lib().ferro_set_f64(self.handle, 379, v), 'HorizontalAnchorRatio'); return self end
-function cls:get_horizontal_anchor_ratio() return get_lib().ferro_get_f64_or(self.handle, 379, 0.0) end
-function cls:set_horizontal_scroll_bar_visibility(v) check_status(get_lib().ferro_set_i64(self.handle, 384, v), 'HorizontalScrollBarVisibility'); return self end
-function cls:get_horizontal_scroll_bar_visibility() return tonumber(get_lib().ferro_get_i64_or(self.handle, 384, 0)) end
-function cls:set_horizontal_scroll_chain_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 385, v), 'HorizontalScrollChainMode'); return self end
-function cls:get_horizontal_scroll_chain_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 385, 0)) end
-function cls:set_horizontal_scroll_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 386, v), 'HorizontalScrollMode'); return self end
-function cls:get_horizontal_scroll_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 386, 0)) end
-function cls:set_horizontal_scroll_rail_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 387, v), 'HorizontalScrollRailMode'); return self end
-function cls:get_horizontal_scroll_rail_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 387, 0)) end
-function cls:set_ignored_input_kinds(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 397, s, #s), 'IgnoredInputKinds'); return self end
-function cls:set_max_zoom_factor(v) check_status(get_lib().ferro_set_f64(self.handle, 603, v), 'MaxZoomFactor'); return self end
-function cls:get_max_zoom_factor() return get_lib().ferro_get_f64_or(self.handle, 603, 0.0) end
-function cls:set_min_zoom_factor(v) check_status(get_lib().ferro_set_f64(self.handle, 619, v), 'MinZoomFactor'); return self end
-function cls:get_min_zoom_factor() return get_lib().ferro_get_f64_or(self.handle, 619, 0.0) end
-function cls:set_vertical_anchor_ratio(v) check_status(get_lib().ferro_set_f64(self.handle, 1105, v), 'VerticalAnchorRatio'); return self end
-function cls:get_vertical_anchor_ratio() return get_lib().ferro_get_f64_or(self.handle, 1105, 0.0) end
-function cls:set_vertical_scroll_bar_visibility(v) check_status(get_lib().ferro_set_i64(self.handle, 1110, v), 'VerticalScrollBarVisibility'); return self end
-function cls:get_vertical_scroll_bar_visibility() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1110, 0)) end
-function cls:set_vertical_scroll_chain_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 1111, v), 'VerticalScrollChainMode'); return self end
-function cls:get_vertical_scroll_chain_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1111, 0)) end
-function cls:set_vertical_scroll_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 1112, v), 'VerticalScrollMode'); return self end
-function cls:get_vertical_scroll_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1112, 0)) end
-function cls:set_vertical_scroll_rail_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 1113, v), 'VerticalScrollRailMode'); return self end
-function cls:get_vertical_scroll_rail_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1113, 0)) end
-function cls:set_zoom_chain_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 1152, v), 'ZoomChainMode'); return self end
-function cls:get_zoom_chain_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1152, 0)) end
-function cls:set_zoom_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 1154, v), 'ZoomMode'); return self end
-function cls:get_zoom_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1154, 0)) end
+function cls:set_computed_horizontal_scroll_bar_visibility(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 179, v == true), 'ComputedHorizontalScrollBarVisibility'); return self end
+function cls:get_computed_horizontal_scroll_bar_visibility() return (lib or get_lib()).ferro_get_bool_or(self.handle, 179, false) end
+function cls:set_computed_horizontal_scroll_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 180, v), 'ComputedHorizontalScrollMode'); return self end
+function cls:get_computed_horizontal_scroll_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 180, 0)) end
+function cls:set_computed_vertical_scroll_bar_visibility(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 181, v == true), 'ComputedVerticalScrollBarVisibility'); return self end
+function cls:get_computed_vertical_scroll_bar_visibility() return (lib or get_lib()).ferro_get_bool_or(self.handle, 181, false) end
+function cls:set_computed_vertical_scroll_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 182, v), 'ComputedVerticalScrollMode'); return self end
+function cls:get_computed_vertical_scroll_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 182, 0)) end
+function cls:set_content(v) set_content_prop(self.handle, 192, v, 'Content'); return self end
+function cls:set_content_orientation(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 193, v), 'ContentOrientation'); return self end
+function cls:get_content_orientation() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 193, 0)) end
+function cls:set_horizontal_anchor_ratio(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 379, v), 'HorizontalAnchorRatio'); return self end
+function cls:get_horizontal_anchor_ratio() return (lib or get_lib()).ferro_get_f64_or(self.handle, 379, 0.0) end
+function cls:set_horizontal_scroll_bar_visibility(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 384, v), 'HorizontalScrollBarVisibility'); return self end
+function cls:get_horizontal_scroll_bar_visibility() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 384, 0)) end
+function cls:set_horizontal_scroll_chain_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 385, v), 'HorizontalScrollChainMode'); return self end
+function cls:get_horizontal_scroll_chain_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 385, 0)) end
+function cls:set_horizontal_scroll_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 386, v), 'HorizontalScrollMode'); return self end
+function cls:get_horizontal_scroll_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 386, 0)) end
+function cls:set_horizontal_scroll_rail_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 387, v), 'HorizontalScrollRailMode'); return self end
+function cls:get_horizontal_scroll_rail_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 387, 0)) end
+function cls:set_ignored_input_kinds(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 397, s, #s), 'IgnoredInputKinds'); return self end
+function cls:set_max_zoom_factor(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 603, v), 'MaxZoomFactor'); return self end
+function cls:get_max_zoom_factor() return (lib or get_lib()).ferro_get_f64_or(self.handle, 603, 0.0) end
+function cls:set_min_zoom_factor(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 619, v), 'MinZoomFactor'); return self end
+function cls:get_min_zoom_factor() return (lib or get_lib()).ferro_get_f64_or(self.handle, 619, 0.0) end
+function cls:set_vertical_anchor_ratio(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 1105, v), 'VerticalAnchorRatio'); return self end
+function cls:get_vertical_anchor_ratio() return (lib or get_lib()).ferro_get_f64_or(self.handle, 1105, 0.0) end
+function cls:set_vertical_scroll_bar_visibility(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1110, v), 'VerticalScrollBarVisibility'); return self end
+function cls:get_vertical_scroll_bar_visibility() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1110, 0)) end
+function cls:set_vertical_scroll_chain_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1111, v), 'VerticalScrollChainMode'); return self end
+function cls:get_vertical_scroll_chain_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1111, 0)) end
+function cls:set_vertical_scroll_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1112, v), 'VerticalScrollMode'); return self end
+function cls:get_vertical_scroll_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1112, 0)) end
+function cls:set_vertical_scroll_rail_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1113, v), 'VerticalScrollRailMode'); return self end
+function cls:get_vertical_scroll_rail_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1113, 0)) end
+function cls:set_zoom_chain_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1152, v), 'ZoomChainMode'); return self end
+function cls:get_zoom_chain_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1152, 0)) end
+function cls:set_zoom_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1154, v), 'ZoomMode'); return self end
+function cls:get_zoom_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1154, 0)) end
 M.ScrollView = cls
 end
 do
@@ -10199,56 +10605,56 @@ cls.__index = cls
 cls.TYPE_ID = 378
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(378)
+  local h = (lib or get_lib()).ferro_create(378)
   assert(h ~= 0, 'ferro_create(ScrollViewer) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_extent(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 298, s, #s), 'Extent'); return self end
-function cls:set_is_expanded(v) check_status(get_lib().ferro_set_bool(self.handle, 447, v == true), 'IsExpanded'); return self end
-function cls:get_is_expanded() return get_lib().ferro_get_bool_or(self.handle, 447, false) end
-function cls:set_large_change(v) check_status(get_lib().ferro_set_f64(self.handle, 555, v), 'LargeChange'); return self end
-function cls:get_large_change() return get_lib().ferro_get_f64_or(self.handle, 555, 0.0) end
-function cls:set_max_zoom_factor(v) check_status(get_lib().ferro_set_f64(self.handle, 603, v), 'MaxZoomFactor'); return self end
-function cls:get_max_zoom_factor() return get_lib().ferro_get_f64_or(self.handle, 603, 0.0) end
-function cls:set_min_zoom_factor(v) check_status(get_lib().ferro_set_f64(self.handle, 619, v), 'MinZoomFactor'); return self end
-function cls:get_min_zoom_factor() return get_lib().ferro_get_f64_or(self.handle, 619, 0.0) end
-function cls:set_offset(v) check_status(get_lib().ferro_set_f64(self.handle, 663, v), 'Offset'); return self end
-function cls:get_offset() return get_lib().ferro_get_f64_or(self.handle, 663, 0.0) end
-function cls:set_scroll_bar_maximum(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 805, s, #s), 'ScrollBarMaximum'); return self end
-function cls:set_scroll_viewer_allow_auto_hide(v) check_status(get_lib().ferro_set_bool(self.handle, 812, v == true), 'ScrollViewer.AllowAutoHide'); return self end
-function cls:get_scroll_viewer_allow_auto_hide() return get_lib().ferro_get_bool_or(self.handle, 812, false) end
-function cls:set_scroll_viewer_bring_into_view_on_focus_change(v) check_status(get_lib().ferro_set_bool(self.handle, 813, v == true), 'ScrollViewer.BringIntoViewOnFocusChange'); return self end
-function cls:get_scroll_viewer_bring_into_view_on_focus_change() return get_lib().ferro_get_bool_or(self.handle, 813, false) end
-function cls:set_scroll_viewer_horizontal_scroll_bar_visibility(v) check_status(get_lib().ferro_set_i64(self.handle, 814, v), 'ScrollViewer.HorizontalScrollBarVisibility'); return self end
-function cls:get_scroll_viewer_horizontal_scroll_bar_visibility() return tonumber(get_lib().ferro_get_i64_or(self.handle, 814, 0)) end
-function cls:set_scroll_viewer_horizontal_snap_points_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 815, v), 'ScrollViewer.HorizontalSnapPointsAlignment'); return self end
-function cls:get_scroll_viewer_horizontal_snap_points_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 815, 0)) end
-function cls:set_scroll_viewer_horizontal_snap_points_type(v) check_status(get_lib().ferro_set_i64(self.handle, 816, v), 'ScrollViewer.HorizontalSnapPointsType'); return self end
-function cls:get_scroll_viewer_horizontal_snap_points_type() return tonumber(get_lib().ferro_get_i64_or(self.handle, 816, 0)) end
-function cls:set_scroll_viewer_is_deferred_scrolling_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 817, v == true), 'ScrollViewer.IsDeferredScrollingEnabled'); return self end
-function cls:get_scroll_viewer_is_deferred_scrolling_enabled() return get_lib().ferro_get_bool_or(self.handle, 817, false) end
-function cls:set_scroll_viewer_is_scroll_chaining_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 818, v == true), 'ScrollViewer.IsScrollChainingEnabled'); return self end
-function cls:get_scroll_viewer_is_scroll_chaining_enabled() return get_lib().ferro_get_bool_or(self.handle, 818, false) end
-function cls:set_scroll_viewer_is_scroll_inertia_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 819, v == true), 'ScrollViewer.IsScrollInertiaEnabled'); return self end
-function cls:get_scroll_viewer_is_scroll_inertia_enabled() return get_lib().ferro_get_bool_or(self.handle, 819, false) end
-function cls:set_scroll_viewer_overscroll_effect(v) check_status(get_lib().ferro_set_i64(self.handle, 1158, v), 'ScrollViewer.OverscrollEffect'); return self end
-function cls:get_scroll_viewer_overscroll_effect() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1158, 0)) end
-function cls:set_scroll_viewer_scroll_physics(v) check_status(get_lib().ferro_set_i64(self.handle, 1159, v), 'ScrollViewer.ScrollPhysics'); return self end
-function cls:get_scroll_viewer_scroll_physics() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1159, 0)) end
-function cls:set_scroll_viewer_vertical_scroll_bar_visibility(v) check_status(get_lib().ferro_set_i64(self.handle, 820, v), 'ScrollViewer.VerticalScrollBarVisibility'); return self end
-function cls:get_scroll_viewer_vertical_scroll_bar_visibility() return tonumber(get_lib().ferro_get_i64_or(self.handle, 820, 0)) end
-function cls:set_scroll_viewer_vertical_snap_points_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 821, v), 'ScrollViewer.VerticalSnapPointsAlignment'); return self end
-function cls:get_scroll_viewer_vertical_snap_points_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 821, 0)) end
-function cls:set_scroll_viewer_vertical_snap_points_type(v) check_status(get_lib().ferro_set_i64(self.handle, 822, v), 'ScrollViewer.VerticalSnapPointsType'); return self end
-function cls:get_scroll_viewer_vertical_snap_points_type() return tonumber(get_lib().ferro_get_i64_or(self.handle, 822, 0)) end
-function cls:set_small_change(v) check_status(get_lib().ferro_set_f64(self.handle, 878, v), 'SmallChange'); return self end
-function cls:get_small_change() return get_lib().ferro_get_f64_or(self.handle, 878, 0.0) end
-function cls:set_viewport(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1116, s, #s), 'Viewport'); return self end
-function cls:set_zoom_factor(v) check_status(get_lib().ferro_set_f64(self.handle, 1153, v), 'ZoomFactor'); return self end
-function cls:get_zoom_factor() return get_lib().ferro_get_f64_or(self.handle, 1153, 0.0) end
-function cls:set_zoom_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 1154, v), 'ZoomMode'); return self end
-function cls:get_zoom_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1154, 0)) end
+function cls:set_extent(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 298, s, #s), 'Extent'); return self end
+function cls:set_is_expanded(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 447, v == true), 'IsExpanded'); return self end
+function cls:get_is_expanded() return (lib or get_lib()).ferro_get_bool_or(self.handle, 447, false) end
+function cls:set_large_change(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 555, v), 'LargeChange'); return self end
+function cls:get_large_change() return (lib or get_lib()).ferro_get_f64_or(self.handle, 555, 0.0) end
+function cls:set_max_zoom_factor(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 603, v), 'MaxZoomFactor'); return self end
+function cls:get_max_zoom_factor() return (lib or get_lib()).ferro_get_f64_or(self.handle, 603, 0.0) end
+function cls:set_min_zoom_factor(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 619, v), 'MinZoomFactor'); return self end
+function cls:get_min_zoom_factor() return (lib or get_lib()).ferro_get_f64_or(self.handle, 619, 0.0) end
+function cls:set_offset(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 663, v), 'Offset'); return self end
+function cls:get_offset() return (lib or get_lib()).ferro_get_f64_or(self.handle, 663, 0.0) end
+function cls:set_scroll_bar_maximum(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 805, s, #s), 'ScrollBarMaximum'); return self end
+function cls:set_scroll_viewer_allow_auto_hide(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 812, v == true), 'ScrollViewer.AllowAutoHide'); return self end
+function cls:get_scroll_viewer_allow_auto_hide() return (lib or get_lib()).ferro_get_bool_or(self.handle, 812, false) end
+function cls:set_scroll_viewer_bring_into_view_on_focus_change(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 813, v == true), 'ScrollViewer.BringIntoViewOnFocusChange'); return self end
+function cls:get_scroll_viewer_bring_into_view_on_focus_change() return (lib or get_lib()).ferro_get_bool_or(self.handle, 813, false) end
+function cls:set_scroll_viewer_horizontal_scroll_bar_visibility(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 814, v), 'ScrollViewer.HorizontalScrollBarVisibility'); return self end
+function cls:get_scroll_viewer_horizontal_scroll_bar_visibility() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 814, 0)) end
+function cls:set_scroll_viewer_horizontal_snap_points_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 815, v), 'ScrollViewer.HorizontalSnapPointsAlignment'); return self end
+function cls:get_scroll_viewer_horizontal_snap_points_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 815, 0)) end
+function cls:set_scroll_viewer_horizontal_snap_points_type(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 816, v), 'ScrollViewer.HorizontalSnapPointsType'); return self end
+function cls:get_scroll_viewer_horizontal_snap_points_type() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 816, 0)) end
+function cls:set_scroll_viewer_is_deferred_scrolling_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 817, v == true), 'ScrollViewer.IsDeferredScrollingEnabled'); return self end
+function cls:get_scroll_viewer_is_deferred_scrolling_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 817, false) end
+function cls:set_scroll_viewer_is_scroll_chaining_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 818, v == true), 'ScrollViewer.IsScrollChainingEnabled'); return self end
+function cls:get_scroll_viewer_is_scroll_chaining_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 818, false) end
+function cls:set_scroll_viewer_is_scroll_inertia_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 819, v == true), 'ScrollViewer.IsScrollInertiaEnabled'); return self end
+function cls:get_scroll_viewer_is_scroll_inertia_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 819, false) end
+function cls:set_scroll_viewer_overscroll_effect(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1158, v), 'ScrollViewer.OverscrollEffect'); return self end
+function cls:get_scroll_viewer_overscroll_effect() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1158, 0)) end
+function cls:set_scroll_viewer_scroll_physics(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1159, v), 'ScrollViewer.ScrollPhysics'); return self end
+function cls:get_scroll_viewer_scroll_physics() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1159, 0)) end
+function cls:set_scroll_viewer_vertical_scroll_bar_visibility(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 820, v), 'ScrollViewer.VerticalScrollBarVisibility'); return self end
+function cls:get_scroll_viewer_vertical_scroll_bar_visibility() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 820, 0)) end
+function cls:set_scroll_viewer_vertical_snap_points_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 821, v), 'ScrollViewer.VerticalSnapPointsAlignment'); return self end
+function cls:get_scroll_viewer_vertical_snap_points_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 821, 0)) end
+function cls:set_scroll_viewer_vertical_snap_points_type(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 822, v), 'ScrollViewer.VerticalSnapPointsType'); return self end
+function cls:get_scroll_viewer_vertical_snap_points_type() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 822, 0)) end
+function cls:set_small_change(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 878, v), 'SmallChange'); return self end
+function cls:get_small_change() return (lib or get_lib()).ferro_get_f64_or(self.handle, 878, 0.0) end
+function cls:set_viewport(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1116, s, #s), 'Viewport'); return self end
+function cls:set_zoom_factor(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 1153, v), 'ZoomFactor'); return self end
+function cls:get_zoom_factor() return (lib or get_lib()).ferro_get_f64_or(self.handle, 1153, 0.0) end
+function cls:set_zoom_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1154, v), 'ZoomMode'); return self end
+function cls:get_zoom_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1154, 0)) end
 M.ScrollViewer = cls
 end
 do
@@ -10265,13 +10671,13 @@ cls.__index = cls
 cls.TYPE_ID = 380
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(380)
+  local h = (lib or get_lib()).ferro_create(380)
   assert(h ~= 0, 'ferro_create(ScrollablePullGestureRecognizer) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_pull_direction(v) check_status(get_lib().ferro_set_i64(self.handle, 751, v), 'PullDirection'); return self end
-function cls:get_pull_direction() return tonumber(get_lib().ferro_get_i64_or(self.handle, 751, 0)) end
+function cls:set_pull_direction(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 751, v), 'PullDirection'); return self end
+function cls:get_pull_direction() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 751, 0)) end
 M.ScrollablePullGestureRecognizer = cls
 end
 do
@@ -10280,15 +10686,15 @@ cls.__index = cls
 cls.TYPE_ID = 381
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(381)
+  local h = (lib or get_lib()).ferro_create(381)
   assert(h ~= 0, 'ferro_create(Sector) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_start_angle(v) check_status(get_lib().ferro_set_f64(self.handle, 895, v), 'StartAngle'); return self end
-function cls:get_start_angle() return get_lib().ferro_get_f64_or(self.handle, 895, 0.0) end
-function cls:set_sweep_angle(v) check_status(get_lib().ferro_set_f64(self.handle, 916, v), 'SweepAngle'); return self end
-function cls:get_sweep_angle() return get_lib().ferro_get_f64_or(self.handle, 916, 0.0) end
+function cls:set_start_angle(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 895, v), 'StartAngle'); return self end
+function cls:get_start_angle() return (lib or get_lib()).ferro_get_f64_or(self.handle, 895, 0.0) end
+function cls:set_sweep_angle(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 916, v), 'SweepAngle'); return self end
+function cls:get_sweep_angle() return (lib or get_lib()).ferro_get_f64_or(self.handle, 916, 0.0) end
 M.Sector = cls
 end
 do
@@ -10297,22 +10703,22 @@ cls.__index = cls
 cls.TYPE_ID = 382
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(382)
+  local h = (lib or get_lib()).ferro_create(382)
   assert(h ~= 0, 'ferro_create(SelectableTextBlock) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_can_copy(v) check_status(get_lib().ferro_set_bool(self.handle, 107, v == true), 'CanCopy'); return self end
-function cls:get_can_copy() return get_lib().ferro_get_bool_or(self.handle, 107, false) end
-function cls:set_is_text_selection_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 502, v == true), 'IsTextSelectionEnabled'); return self end
-function cls:get_is_text_selection_enabled() return get_lib().ferro_get_bool_or(self.handle, 502, false) end
-function cls:set_selected_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 839, s, #s), 'SelectedText'); return self end
-function cls:set_selection_brush(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 847, s, #s), 'SelectionBrush'); return self end
-function cls:set_selection_end(v) check_status(get_lib().ferro_set_i64(self.handle, 848, v), 'SelectionEnd'); return self end
-function cls:get_selection_end() return tonumber(get_lib().ferro_get_i64_or(self.handle, 848, 0)) end
-function cls:set_selection_foreground_brush(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 850, s, #s), 'SelectionForegroundBrush'); return self end
-function cls:set_selection_start(v) check_status(get_lib().ferro_set_i64(self.handle, 854, v), 'SelectionStart'); return self end
-function cls:get_selection_start() return tonumber(get_lib().ferro_get_i64_or(self.handle, 854, 0)) end
+function cls:set_can_copy(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 107, v == true), 'CanCopy'); return self end
+function cls:get_can_copy() return (lib or get_lib()).ferro_get_bool_or(self.handle, 107, false) end
+function cls:set_is_text_selection_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 502, v == true), 'IsTextSelectionEnabled'); return self end
+function cls:get_is_text_selection_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 502, false) end
+function cls:set_selected_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 839, s, #s), 'SelectedText'); return self end
+function cls:set_selection_brush(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 847, s, #s), 'SelectionBrush'); return self end
+function cls:set_selection_end(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 848, v), 'SelectionEnd'); return self end
+function cls:get_selection_end() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 848, 0)) end
+function cls:set_selection_foreground_brush(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 850, s, #s), 'SelectionForegroundBrush'); return self end
+function cls:set_selection_start(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 854, v), 'SelectionStart'); return self end
+function cls:get_selection_start() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 854, 0)) end
 M.SelectableTextBlock = cls
 end
 do
@@ -10321,7 +10727,7 @@ cls.__index = cls
 cls.TYPE_ID = 386
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(386)
+  local h = (lib or get_lib()).ferro_create(386)
   assert(h ~= 0, 'ferro_create(SelectionIndicator) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -10334,7 +10740,7 @@ cls.__index = cls
 cls.TYPE_ID = 430
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(430)
+  local h = (lib or get_lib()).ferro_create(430)
   assert(h ~= 0, 'ferro_create(TabStrip) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -10347,7 +10753,7 @@ cls.__index = cls
 cls.TYPE_ID = 387
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(387)
+  local h = (lib or get_lib()).ferro_create(387)
   assert(h ~= 0, 'ferro_create(SelectorBar) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -10360,12 +10766,12 @@ cls.__index = cls
 cls.TYPE_ID = 431
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(431)
+  local h = (lib or get_lib()).ferro_create(431)
   assert(h ~= 0, 'ferro_create(TabStripItem) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_icon(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 391, s, #s), 'Icon'); return self end
+function cls:set_icon(v) set_content_prop(self.handle, 391, v, 'Icon'); return self end
 M.TabStripItem = cls
 end
 do
@@ -10374,13 +10780,13 @@ cls.__index = cls
 cls.TYPE_ID = 388
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(388)
+  local h = (lib or get_lib()).ferro_create(388)
   assert(h ~= 0, 'ferro_create(SelectorBarItem) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_icon(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 391, s, #s), 'Icon'); return self end
-function cls:set_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
+function cls:set_icon(v) set_content_prop(self.handle, 391, v, 'Icon'); return self end
+function cls:set_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
 M.SelectorBarItem = cls
 end
 do
@@ -10389,19 +10795,19 @@ cls.__index = cls
 cls.TYPE_ID = 389
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(389)
+  local h = (lib or get_lib()).ferro_create(389)
   assert(h ~= 0, 'ferro_create(SemanticZoom) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_can_change_views(v) check_status(get_lib().ferro_set_bool(self.handle, 106, v == true), 'CanChangeViews'); return self end
-function cls:get_can_change_views() return get_lib().ferro_get_bool_or(self.handle, 106, false) end
-function cls:set_is_zoom_out_button_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 514, v == true), 'IsZoomOutButtonEnabled'); return self end
-function cls:get_is_zoom_out_button_enabled() return get_lib().ferro_get_bool_or(self.handle, 514, false) end
-function cls:set_is_zoomed_in_view_active(v) check_status(get_lib().ferro_set_bool(self.handle, 515, v == true), 'IsZoomedInViewActive'); return self end
-function cls:get_is_zoomed_in_view_active() return get_lib().ferro_get_bool_or(self.handle, 515, false) end
-function cls:set_zoomed_in_view(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 1155, h), 'ZoomedInView'); return self end
-function cls:set_zoomed_out_view(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 1156, h), 'ZoomedOutView'); return self end
+function cls:set_can_change_views(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 106, v == true), 'CanChangeViews'); return self end
+function cls:get_can_change_views() return (lib or get_lib()).ferro_get_bool_or(self.handle, 106, false) end
+function cls:set_is_zoom_out_button_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 514, v == true), 'IsZoomOutButtonEnabled'); return self end
+function cls:get_is_zoom_out_button_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 514, false) end
+function cls:set_is_zoomed_in_view_active(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 515, v == true), 'IsZoomedInViewActive'); return self end
+function cls:get_is_zoomed_in_view_active() return (lib or get_lib()).ferro_get_bool_or(self.handle, 515, false) end
+function cls:set_zoomed_in_view(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 1155, h), 'ZoomedInView'); return self end
+function cls:set_zoomed_out_view(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 1156, h), 'ZoomedOutView'); return self end
 M.SemanticZoom = cls
 end
 do
@@ -10426,7 +10832,7 @@ cls.__index = cls
 cls.TYPE_ID = 394
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(394)
+  local h = (lib or get_lib()).ferro_create(394)
   assert(h ~= 0, 'ferro_create(SineEase) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -10439,15 +10845,15 @@ cls.__index = cls
 cls.TYPE_ID = 395
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(395)
+  local h = (lib or get_lib()).ferro_create(395)
   assert(h ~= 0, 'ferro_create(SkewTransform) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_angle_x(v) check_status(get_lib().ferro_set_f64(self.handle, 33, v), 'AngleX'); return self end
-function cls:get_angle_x() return get_lib().ferro_get_f64_or(self.handle, 33, 0.0) end
-function cls:set_angle_y(v) check_status(get_lib().ferro_set_f64(self.handle, 34, v), 'AngleY'); return self end
-function cls:get_angle_y() return get_lib().ferro_get_f64_or(self.handle, 34, 0.0) end
+function cls:set_angle_x(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 33, v), 'AngleX'); return self end
+function cls:get_angle_x() return (lib or get_lib()).ferro_get_f64_or(self.handle, 33, 0.0) end
+function cls:set_angle_y(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 34, v), 'AngleY'); return self end
+function cls:get_angle_y() return (lib or get_lib()).ferro_get_f64_or(self.handle, 34, 0.0) end
 M.SkewTransform = cls
 end
 do
@@ -10456,26 +10862,26 @@ cls.__index = cls
 cls.TYPE_ID = 396
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(396)
+  local h = (lib or get_lib()).ferro_create(396)
   assert(h ~= 0, 'ferro_create(Slider) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_direction_reversed(v) check_status(get_lib().ferro_set_bool(self.handle, 439, v == true), 'IsDirectionReversed'); return self end
-function cls:get_is_direction_reversed() return get_lib().ferro_get_bool_or(self.handle, 439, false) end
-function cls:set_is_snap_to_tick_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 489, v == true), 'IsSnapToTickEnabled'); return self end
-function cls:get_is_snap_to_tick_enabled() return get_lib().ferro_get_bool_or(self.handle, 489, false) end
-function cls:set_orientation(v) check_status(get_lib().ferro_set_i64(self.handle, 671, v), 'Orientation'); return self end
-function cls:get_orientation() return tonumber(get_lib().ferro_get_i64_or(self.handle, 671, 0)) end
-function cls:set_snaps_to(v) check_status(get_lib().ferro_set_i64(self.handle, 881, v), 'SnapsTo'); return self end
-function cls:get_snaps_to() return tonumber(get_lib().ferro_get_i64_or(self.handle, 881, 0)) end
-function cls:set_step_frequency(v) check_status(get_lib().ferro_set_f64(self.handle, 899, v), 'StepFrequency'); return self end
-function cls:get_step_frequency() return get_lib().ferro_get_f64_or(self.handle, 899, 0.0) end
-function cls:set_tick_frequency(v) check_status(get_lib().ferro_set_f64(self.handle, 999, v), 'TickFrequency'); return self end
-function cls:get_tick_frequency() return get_lib().ferro_get_f64_or(self.handle, 999, 0.0) end
-function cls:set_tick_placement(v) check_status(get_lib().ferro_set_i64(self.handle, 1000, v), 'TickPlacement'); return self end
-function cls:get_tick_placement() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1000, 0)) end
-function cls:set_ticks(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1001, s, #s), 'Ticks'); return self end
+function cls:set_is_direction_reversed(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 439, v == true), 'IsDirectionReversed'); return self end
+function cls:get_is_direction_reversed() return (lib or get_lib()).ferro_get_bool_or(self.handle, 439, false) end
+function cls:set_is_snap_to_tick_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 489, v == true), 'IsSnapToTickEnabled'); return self end
+function cls:get_is_snap_to_tick_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 489, false) end
+function cls:set_orientation(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 671, v), 'Orientation'); return self end
+function cls:get_orientation() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 671, 0)) end
+function cls:set_snaps_to(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 881, v), 'SnapsTo'); return self end
+function cls:get_snaps_to() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 881, 0)) end
+function cls:set_step_frequency(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 899, v), 'StepFrequency'); return self end
+function cls:get_step_frequency() return (lib or get_lib()).ferro_get_f64_or(self.handle, 899, 0.0) end
+function cls:set_tick_frequency(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 999, v), 'TickFrequency'); return self end
+function cls:get_tick_frequency() return (lib or get_lib()).ferro_get_f64_or(self.handle, 999, 0.0) end
+function cls:set_tick_placement(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1000, v), 'TickPlacement'); return self end
+function cls:get_tick_placement() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1000, 0)) end
+function cls:set_ticks(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1001, s, #s), 'Ticks'); return self end
 M.Slider = cls
 end
 do
@@ -10492,12 +10898,12 @@ cls.__index = cls
 cls.TYPE_ID = 398
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(398)
+  local h = (lib or get_lib()).ferro_create(398)
   assert(h ~= 0, 'ferro_create(SolidColorBrush) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_color(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 170, s, #s), 'Color'); return self end
+function cls:set_color(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 170, s, #s), 'Color'); return self end
 M.SolidColorBrush = cls
 end
 do
@@ -10506,12 +10912,12 @@ cls.__index = cls
 cls.TYPE_ID = 401
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(401)
+  local h = (lib or get_lib()).ferro_create(401)
   assert(h ~= 0, 'ferro_create(SplineColorKeyFrame) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_key_spline(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 540, h), 'KeySpline'); return self end
+function cls:set_key_spline(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 540, h), 'KeySpline'); return self end
 M.SplineColorKeyFrame = cls
 end
 do
@@ -10520,12 +10926,12 @@ cls.__index = cls
 cls.TYPE_ID = 402
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(402)
+  local h = (lib or get_lib()).ferro_create(402)
   assert(h ~= 0, 'ferro_create(SplineDoubleKeyFrame) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_key_spline(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 540, h), 'KeySpline'); return self end
+function cls:set_key_spline(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 540, h), 'KeySpline'); return self end
 M.SplineDoubleKeyFrame = cls
 end
 do
@@ -10534,12 +10940,12 @@ cls.__index = cls
 cls.TYPE_ID = 403
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(403)
+  local h = (lib or get_lib()).ferro_create(403)
   assert(h ~= 0, 'ferro_create(SplinePointKeyFrame) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_key_spline(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 540, h), 'KeySpline'); return self end
+function cls:set_key_spline(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 540, h), 'KeySpline'); return self end
 M.SplinePointKeyFrame = cls
 end
 do
@@ -10548,14 +10954,14 @@ cls.__index = cls
 cls.TYPE_ID = 404
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(404)
+  local h = (lib or get_lib()).ferro_create(404)
   assert(h ~= 0, 'ferro_create(SplitButton) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_command_parameter(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 175, s, #s), 'CommandParameter'); return self end
-function cls:set_flyout(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 317, h), 'Flyout'); return self end
-function cls:set_hot_key(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 389, s, #s), 'HotKey'); return self end
+function cls:set_command_parameter(v) set_content_prop(self.handle, 175, v, 'CommandParameter'); return self end
+function cls:set_flyout(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 317, h), 'Flyout'); return self end
+function cls:set_hot_key(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 389, s, #s), 'HotKey'); return self end
 M.SplitButton = cls
 end
 do
@@ -10572,26 +10978,26 @@ cls.__index = cls
 cls.TYPE_ID = 406
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(406)
+  local h = (lib or get_lib()).ferro_create(406)
   assert(h ~= 0, 'ferro_create(SplitView) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_compact_pane_length(v) check_status(get_lib().ferro_set_f64(self.handle, 178, v), 'CompactPaneLength'); return self end
-function cls:get_compact_pane_length() return get_lib().ferro_get_f64_or(self.handle, 178, 0.0) end
-function cls:set_display_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 251, v), 'DisplayMode'); return self end
-function cls:get_display_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 251, 0)) end
-function cls:set_is_pane_open(v) check_status(get_lib().ferro_set_bool(self.handle, 477, v == true), 'IsPaneOpen'); return self end
-function cls:get_is_pane_open() return get_lib().ferro_get_bool_or(self.handle, 477, false) end
-function cls:set_open_pane_length(v) check_status(get_lib().ferro_set_f64(self.handle, 670, v), 'OpenPaneLength'); return self end
-function cls:get_open_pane_length() return get_lib().ferro_get_f64_or(self.handle, 670, 0.0) end
-function cls:set_pane(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 684, s, #s), 'Pane'); return self end
-function cls:set_pane_background(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 685, s, #s), 'PaneBackground'); return self end
-function cls:set_pane_placement(v) check_status(get_lib().ferro_set_i64(self.handle, 691, v), 'PanePlacement'); return self end
-function cls:get_pane_placement() return tonumber(get_lib().ferro_get_i64_or(self.handle, 691, 0)) end
-function cls:set_template_settings(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 941, h), 'TemplateSettings'); return self end
-function cls:set_use_light_dismiss_overlay_mode(v) check_status(get_lib().ferro_set_bool(self.handle, 1094, v == true), 'UseLightDismissOverlayMode'); return self end
-function cls:get_use_light_dismiss_overlay_mode() return get_lib().ferro_get_bool_or(self.handle, 1094, false) end
+function cls:set_compact_pane_length(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 178, v), 'CompactPaneLength'); return self end
+function cls:get_compact_pane_length() return (lib or get_lib()).ferro_get_f64_or(self.handle, 178, 0.0) end
+function cls:set_display_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 251, v), 'DisplayMode'); return self end
+function cls:get_display_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 251, 0)) end
+function cls:set_is_pane_open(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 477, v == true), 'IsPaneOpen'); return self end
+function cls:get_is_pane_open() return (lib or get_lib()).ferro_get_bool_or(self.handle, 477, false) end
+function cls:set_open_pane_length(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 670, v), 'OpenPaneLength'); return self end
+function cls:get_open_pane_length() return (lib or get_lib()).ferro_get_f64_or(self.handle, 670, 0.0) end
+function cls:set_pane(v) set_content_prop(self.handle, 684, v, 'Pane'); return self end
+function cls:set_pane_background(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 685, s, #s), 'PaneBackground'); return self end
+function cls:set_pane_placement(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 691, v), 'PanePlacement'); return self end
+function cls:get_pane_placement() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 691, 0)) end
+function cls:set_template_settings(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 941, h), 'TemplateSettings'); return self end
+function cls:set_use_light_dismiss_overlay_mode(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1094, v == true), 'UseLightDismissOverlayMode'); return self end
+function cls:get_use_light_dismiss_overlay_mode() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1094, false) end
 M.SplitView = cls
 end
 do
@@ -10600,12 +11006,12 @@ cls.__index = cls
 cls.TYPE_ID = 407
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_closed_pane_height(v) check_status(get_lib().ferro_set_f64(self.handle, 167, v), 'ClosedPaneHeight'); return self end
-function cls:get_closed_pane_height() return get_lib().ferro_get_f64_or(self.handle, 167, 0.0) end
-function cls:set_closed_pane_width(v) check_status(get_lib().ferro_set_f64(self.handle, 168, v), 'ClosedPaneWidth'); return self end
-function cls:get_closed_pane_width() return get_lib().ferro_get_f64_or(self.handle, 168, 0.0) end
-function cls:set_pane_column_grid_length(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 686, s, #s), 'PaneColumnGridLength'); return self end
-function cls:set_pane_row_grid_length(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 692, s, #s), 'PaneRowGridLength'); return self end
+function cls:set_closed_pane_height(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 167, v), 'ClosedPaneHeight'); return self end
+function cls:get_closed_pane_height() return (lib or get_lib()).ferro_get_f64_or(self.handle, 167, 0.0) end
+function cls:set_closed_pane_width(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 168, v), 'ClosedPaneWidth'); return self end
+function cls:get_closed_pane_width() return (lib or get_lib()).ferro_get_f64_or(self.handle, 168, 0.0) end
+function cls:set_pane_column_grid_length(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 686, s, #s), 'PaneColumnGridLength'); return self end
+function cls:set_pane_row_grid_length(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 692, s, #s), 'PaneRowGridLength'); return self end
 M.SplitViewTemplateSettings = cls
 end
 do
@@ -10614,15 +11020,15 @@ cls.__index = cls
 cls.TYPE_ID = 543
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(543)
+  local h = (lib or get_lib()).ferro_create(543)
   assert(h ~= 0, 'ferro_create(XamlUICommand) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_access_key(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 4, s, #s), 'AccessKey'); return self end
-function cls:set_description(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 233, s, #s), 'Description'); return self end
-function cls:set_icon_source(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 393, h), 'IconSource'); return self end
-function cls:set_label(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 550, s, #s), 'Label'); return self end
+function cls:set_access_key(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 4, s, #s), 'AccessKey'); return self end
+function cls:set_description(v) set_content_prop(self.handle, 233, v, 'Description'); return self end
+function cls:set_icon_source(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 393, h), 'IconSource'); return self end
+function cls:set_label(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 550, s, #s), 'Label'); return self end
 M.XamlUICommand = cls
 end
 do
@@ -10631,13 +11037,13 @@ cls.__index = cls
 cls.TYPE_ID = 409
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(409)
+  local h = (lib or get_lib()).ferro_create(409)
   assert(h ~= 0, 'ferro_create(StandardUICommand) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_kind(v) check_status(get_lib().ferro_set_i64(self.handle, 548, v), 'Kind'); return self end
-function cls:get_kind() return tonumber(get_lib().ferro_get_i64_or(self.handle, 548, 0)) end
+function cls:set_kind(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 548, v), 'Kind'); return self end
+function cls:get_kind() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 548, 0)) end
 M.StandardUICommand = cls
 end
 do
@@ -10646,13 +11052,13 @@ cls.__index = cls
 cls.TYPE_ID = 410
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(410)
+  local h = (lib or get_lib()).ferro_create(410)
   assert(h ~= 0, 'ferro_create(StateTrigger) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_active(v) check_status(get_lib().ferro_set_bool(self.handle, 423, v == true), 'IsActive'); return self end
-function cls:get_is_active() return get_lib().ferro_get_bool_or(self.handle, 423, false) end
+function cls:set_is_active(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 423, v == true), 'IsActive'); return self end
+function cls:get_is_active() return (lib or get_lib()).ferro_get_bool_or(self.handle, 423, false) end
 M.StateTrigger = cls
 end
 do
@@ -10661,13 +11067,13 @@ cls.__index = cls
 cls.TYPE_ID = 412
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(412)
+  local h = (lib or get_lib()).ferro_create(412)
   assert(h ~= 0, 'ferro_create(Storyboard) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_storyboard_target_name(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 900, s, #s), 'Storyboard.TargetName'); return self end
-function cls:set_storyboard_target_property(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 901, s, #s), 'Storyboard.TargetProperty'); return self end
+function cls:set_storyboard_target_name(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 900, s, #s), 'Storyboard.TargetName'); return self end
+function cls:set_storyboard_target_property(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 901, s, #s), 'Storyboard.TargetProperty'); return self end
 M.Storyboard = cls
 end
 do
@@ -10676,7 +11082,7 @@ cls.__index = cls
 cls.TYPE_ID = 414
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(414)
+  local h = (lib or get_lib()).ferro_create(414)
   assert(h ~= 0, 'ferro_create(Style) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -10697,7 +11103,7 @@ cls.__index = cls
 cls.TYPE_ID = 418
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(418)
+  local h = (lib or get_lib()).ferro_create(418)
   assert(h ~= 0, 'ferro_create(Styles) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -10710,15 +11116,15 @@ cls.__index = cls
 cls.TYPE_ID = 419
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(419)
+  local h = (lib or get_lib()).ferro_create(419)
   assert(h ~= 0, 'ferro_create(SwipeControl) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_bottom_items(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 93, h), 'BottomItems'); return self end
-function cls:set_left_items(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 566, h), 'LeftItems'); return self end
-function cls:set_right_items(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 796, h), 'RightItems'); return self end
-function cls:set_top_items(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 1030, h), 'TopItems'); return self end
+function cls:set_bottom_items(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 93, h), 'BottomItems'); return self end
+function cls:set_left_items(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 566, h), 'LeftItems'); return self end
+function cls:set_right_items(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 796, h), 'RightItems'); return self end
+function cls:set_top_items(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 1030, h), 'TopItems'); return self end
 M.SwipeControl = cls
 end
 do
@@ -10727,21 +11133,21 @@ cls.__index = cls
 cls.TYPE_ID = 420
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(420)
+  local h = (lib or get_lib()).ferro_create(420)
   assert(h ~= 0, 'ferro_create(SwipeGestureRecognizer) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_can_horizontally_swipe(v) check_status(get_lib().ferro_set_bool(self.handle, 115, v == true), 'CanHorizontallySwipe'); return self end
-function cls:get_can_horizontally_swipe() return get_lib().ferro_get_bool_or(self.handle, 115, false) end
-function cls:set_can_vertically_swipe(v) check_status(get_lib().ferro_set_bool(self.handle, 132, v == true), 'CanVerticallySwipe'); return self end
-function cls:get_can_vertically_swipe() return get_lib().ferro_get_bool_or(self.handle, 132, false) end
-function cls:set_is_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 445, v == true), 'IsEnabled'); return self end
-function cls:get_is_enabled() return get_lib().ferro_get_bool_or(self.handle, 445, false) end
-function cls:set_is_mouse_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 469, v == true), 'IsMouseEnabled'); return self end
-function cls:get_is_mouse_enabled() return get_lib().ferro_get_bool_or(self.handle, 469, false) end
-function cls:set_threshold(v) check_status(get_lib().ferro_set_f64(self.handle, 996, v), 'Threshold'); return self end
-function cls:get_threshold() return get_lib().ferro_get_f64_or(self.handle, 996, 0.0) end
+function cls:set_can_horizontally_swipe(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 115, v == true), 'CanHorizontallySwipe'); return self end
+function cls:get_can_horizontally_swipe() return (lib or get_lib()).ferro_get_bool_or(self.handle, 115, false) end
+function cls:set_can_vertically_swipe(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 132, v == true), 'CanVerticallySwipe'); return self end
+function cls:get_can_vertically_swipe() return (lib or get_lib()).ferro_get_bool_or(self.handle, 132, false) end
+function cls:set_is_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 445, v == true), 'IsEnabled'); return self end
+function cls:get_is_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 445, false) end
+function cls:set_is_mouse_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 469, v == true), 'IsMouseEnabled'); return self end
+function cls:get_is_mouse_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 469, false) end
+function cls:set_threshold(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 996, v), 'Threshold'); return self end
+function cls:get_threshold() return (lib or get_lib()).ferro_get_f64_or(self.handle, 996, 0.0) end
 M.SwipeGestureRecognizer = cls
 end
 do
@@ -10750,18 +11156,18 @@ cls.__index = cls
 cls.TYPE_ID = 421
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(421)
+  local h = (lib or get_lib()).ferro_create(421)
   assert(h ~= 0, 'ferro_create(SwipeItem) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_background(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 73, s, #s), 'Background'); return self end
-function cls:set_behavior_on_invoked(v) check_status(get_lib().ferro_set_i64(self.handle, 85, v), 'BehaviorOnInvoked'); return self end
-function cls:get_behavior_on_invoked() return tonumber(get_lib().ferro_get_i64_or(self.handle, 85, 0)) end
-function cls:set_command_parameter(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 175, s, #s), 'CommandParameter'); return self end
-function cls:set_foreground(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 333, s, #s), 'Foreground'); return self end
-function cls:set_icon_source(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 393, h), 'IconSource'); return self end
-function cls:set_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
+function cls:set_background(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 73, s, #s), 'Background'); return self end
+function cls:set_behavior_on_invoked(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 85, v), 'BehaviorOnInvoked'); return self end
+function cls:get_behavior_on_invoked() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 85, 0)) end
+function cls:set_command_parameter(v) set_content_prop(self.handle, 175, v, 'CommandParameter'); return self end
+function cls:set_foreground(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 333, s, #s), 'Foreground'); return self end
+function cls:set_icon_source(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 393, h), 'IconSource'); return self end
+function cls:set_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
 M.SwipeItem = cls
 end
 do
@@ -10770,13 +11176,13 @@ cls.__index = cls
 cls.TYPE_ID = 422
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(422)
+  local h = (lib or get_lib()).ferro_create(422)
   assert(h ~= 0, 'ferro_create(SwipeItems) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 627, v), 'Mode'); return self end
-function cls:get_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 627, 0)) end
+function cls:set_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 627, v), 'Mode'); return self end
+function cls:get_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 627, 0)) end
 M.SwipeItems = cls
 end
 do
@@ -10785,13 +11191,13 @@ cls.__index = cls
 cls.TYPE_ID = 423
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(423)
+  local h = (lib or get_lib()).ferro_create(423)
   assert(h ~= 0, 'ferro_create(SymbolIcon) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_symbol(v) check_status(get_lib().ferro_set_i64(self.handle, 918, v), 'Symbol'); return self end
-function cls:get_symbol() return tonumber(get_lib().ferro_get_i64_or(self.handle, 918, 0)) end
+function cls:set_symbol(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 918, v), 'Symbol'); return self end
+function cls:get_symbol() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 918, 0)) end
 M.SymbolIcon = cls
 end
 do
@@ -10800,13 +11206,13 @@ cls.__index = cls
 cls.TYPE_ID = 424
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(424)
+  local h = (lib or get_lib()).ferro_create(424)
   assert(h ~= 0, 'ferro_create(SymbolIconSource) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_symbol(v) check_status(get_lib().ferro_set_i64(self.handle, 918, v), 'Symbol'); return self end
-function cls:get_symbol() return tonumber(get_lib().ferro_get_i64_or(self.handle, 918, 0)) end
+function cls:set_symbol(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 918, v), 'Symbol'); return self end
+function cls:get_symbol() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 918, 0)) end
 M.SymbolIconSource = cls
 end
 do
@@ -10815,12 +11221,12 @@ cls.__index = cls
 cls.TYPE_ID = 426
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(426)
+  local h = (lib or get_lib()).ferro_create(426)
   assert(h ~= 0, 'ferro_create(SystemBackdropElement) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_corner_radius(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 201, s, #s), 'CornerRadius'); return self end
+function cls:set_corner_radius(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 201, s, #s), 'CornerRadius'); return self end
 M.SystemBackdropElement = cls
 end
 do
@@ -10837,18 +11243,18 @@ cls.__index = cls
 cls.TYPE_ID = 428
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(428)
+  local h = (lib or get_lib()).ferro_create(428)
   assert(h ~= 0, 'ferro_create(TabControl) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_horizontal_content_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 381, v), 'HorizontalContentAlignment'); return self end
-function cls:get_horizontal_content_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 381, 0)) end
-function cls:set_selected_content(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 830, s, #s), 'SelectedContent'); return self end
-function cls:set_tab_strip_placement(v) check_status(get_lib().ferro_set_i64(self.handle, 931, v), 'TabStripPlacement'); return self end
-function cls:get_tab_strip_placement() return tonumber(get_lib().ferro_get_i64_or(self.handle, 931, 0)) end
-function cls:set_vertical_content_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 1107, v), 'VerticalContentAlignment'); return self end
-function cls:get_vertical_content_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1107, 0)) end
+function cls:set_horizontal_content_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 381, v), 'HorizontalContentAlignment'); return self end
+function cls:get_horizontal_content_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 381, 0)) end
+function cls:set_selected_content(v) set_content_prop(self.handle, 830, v, 'SelectedContent'); return self end
+function cls:set_tab_strip_placement(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 931, v), 'TabStripPlacement'); return self end
+function cls:get_tab_strip_placement() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 931, 0)) end
+function cls:set_vertical_content_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1107, v), 'VerticalContentAlignment'); return self end
+function cls:get_vertical_content_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1107, 0)) end
 M.TabControl = cls
 end
 do
@@ -10857,16 +11263,16 @@ cls.__index = cls
 cls.TYPE_ID = 429
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(429)
+  local h = (lib or get_lib()).ferro_create(429)
   assert(h ~= 0, 'ferro_create(TabItem) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_icon(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 391, s, #s), 'Icon'); return self end
-function cls:set_is_selected(v) check_status(get_lib().ferro_set_bool(self.handle, 487, v == true), 'IsSelected'); return self end
-function cls:get_is_selected() return get_lib().ferro_get_bool_or(self.handle, 487, false) end
-function cls:set_tab_strip_placement(v) check_status(get_lib().ferro_set_i64(self.handle, 931, v), 'TabStripPlacement'); return self end
-function cls:get_tab_strip_placement() return tonumber(get_lib().ferro_get_i64_or(self.handle, 931, 0)) end
+function cls:set_icon(v) set_content_prop(self.handle, 391, v, 'Icon'); return self end
+function cls:set_is_selected(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 487, v == true), 'IsSelected'); return self end
+function cls:get_is_selected() return (lib or get_lib()).ferro_get_bool_or(self.handle, 487, false) end
+function cls:set_tab_strip_placement(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 931, v), 'TabStripPlacement'); return self end
+function cls:get_tab_strip_placement() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 931, 0)) end
 M.TabItem = cls
 end
 do
@@ -10875,33 +11281,33 @@ cls.__index = cls
 cls.TYPE_ID = 432
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(432)
+  local h = (lib or get_lib()).ferro_create(432)
   assert(h ~= 0, 'ferro_create(TabView) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_add_tab_button_command_parameter(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 14, s, #s), 'AddTabButtonCommandParameter'); return self end
-function cls:set_allow_drop_tabs(v) check_status(get_lib().ferro_set_bool(self.handle, 23, v == true), 'AllowDropTabs'); return self end
-function cls:get_allow_drop_tabs() return get_lib().ferro_get_bool_or(self.handle, 23, false) end
-function cls:set_can_drag_tabs(v) check_status(get_lib().ferro_set_bool(self.handle, 110, v == true), 'CanDragTabs'); return self end
-function cls:get_can_drag_tabs() return get_lib().ferro_get_bool_or(self.handle, 110, false) end
-function cls:set_can_reorder_tabs(v) check_status(get_lib().ferro_set_bool(self.handle, 121, v == true), 'CanReorderTabs'); return self end
-function cls:get_can_reorder_tabs() return get_lib().ferro_get_bool_or(self.handle, 121, false) end
-function cls:set_can_tear_out_tabs(v) check_status(get_lib().ferro_set_bool(self.handle, 124, v == true), 'CanTearOutTabs'); return self end
-function cls:get_can_tear_out_tabs() return get_lib().ferro_get_bool_or(self.handle, 124, false) end
-function cls:set_close_button_overlay_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 164, v), 'CloseButtonOverlayMode'); return self end
-function cls:get_close_button_overlay_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 164, 0)) end
-function cls:set_is_add_tab_button_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 424, v == true), 'IsAddTabButtonVisible'); return self end
-function cls:get_is_add_tab_button_visible() return get_lib().ferro_get_bool_or(self.handle, 424, false) end
-function cls:set_selected_index(v) check_status(get_lib().ferro_set_i64(self.handle, 834, v), 'SelectedIndex'); return self end
-function cls:get_selected_index() return tonumber(get_lib().ferro_get_i64_or(self.handle, 834, 0)) end
-function cls:set_selected_item(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 835, s, #s), 'SelectedItem'); return self end
-function cls:set_tab_items(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 923, s, #s), 'TabItems'); return self end
-function cls:set_tab_items_source(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 924, s, #s), 'TabItemsSource'); return self end
-function cls:set_tab_strip_footer(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 927, s, #s), 'TabStripFooter'); return self end
-function cls:set_tab_strip_header(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 929, s, #s), 'TabStripHeader'); return self end
-function cls:set_tab_width_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 933, v), 'TabWidthMode'); return self end
-function cls:get_tab_width_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 933, 0)) end
+function cls:set_add_tab_button_command_parameter(v) set_content_prop(self.handle, 14, v, 'AddTabButtonCommandParameter'); return self end
+function cls:set_allow_drop_tabs(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 23, v == true), 'AllowDropTabs'); return self end
+function cls:get_allow_drop_tabs() return (lib or get_lib()).ferro_get_bool_or(self.handle, 23, false) end
+function cls:set_can_drag_tabs(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 110, v == true), 'CanDragTabs'); return self end
+function cls:get_can_drag_tabs() return (lib or get_lib()).ferro_get_bool_or(self.handle, 110, false) end
+function cls:set_can_reorder_tabs(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 121, v == true), 'CanReorderTabs'); return self end
+function cls:get_can_reorder_tabs() return (lib or get_lib()).ferro_get_bool_or(self.handle, 121, false) end
+function cls:set_can_tear_out_tabs(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 124, v == true), 'CanTearOutTabs'); return self end
+function cls:get_can_tear_out_tabs() return (lib or get_lib()).ferro_get_bool_or(self.handle, 124, false) end
+function cls:set_close_button_overlay_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 164, v), 'CloseButtonOverlayMode'); return self end
+function cls:get_close_button_overlay_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 164, 0)) end
+function cls:set_is_add_tab_button_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 424, v == true), 'IsAddTabButtonVisible'); return self end
+function cls:get_is_add_tab_button_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 424, false) end
+function cls:set_selected_index(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 834, v), 'SelectedIndex'); return self end
+function cls:get_selected_index() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 834, 0)) end
+function cls:set_selected_item(v) set_content_prop(self.handle, 835, v, 'SelectedItem'); return self end
+function cls:set_tab_items(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 923, s, #s), 'TabItems'); return self end
+function cls:set_tab_items_source(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 924, s, #s), 'TabItemsSource'); return self end
+function cls:set_tab_strip_footer(v) set_content_prop(self.handle, 927, v, 'TabStripFooter'); return self end
+function cls:set_tab_strip_header(v) set_content_prop(self.handle, 929, v, 'TabStripHeader'); return self end
+function cls:set_tab_width_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 933, v), 'TabWidthMode'); return self end
+function cls:get_tab_width_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 933, 0)) end
 M.TabView = cls
 end
 do
@@ -10918,16 +11324,16 @@ cls.__index = cls
 cls.TYPE_ID = 434
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(434)
+  local h = (lib or get_lib()).ferro_create(434)
   assert(h ~= 0, 'ferro_create(TabViewItem) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_header(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 367, s, #s), 'Header'); return self end
-function cls:set_icon_source(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 393, h), 'IconSource'); return self end
-function cls:set_is_closable(v) check_status(get_lib().ferro_set_bool(self.handle, 434, v == true), 'IsClosable'); return self end
-function cls:get_is_closable() return get_lib().ferro_get_bool_or(self.handle, 434, false) end
-function cls:set_tab_view_template_settings(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 932, h), 'TabViewTemplateSettings'); return self end
+function cls:set_header(v) set_content_prop(self.handle, 367, v, 'Header'); return self end
+function cls:set_icon_source(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 393, h), 'IconSource'); return self end
+function cls:set_is_closable(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 434, v == true), 'IsClosable'); return self end
+function cls:get_is_closable() return (lib or get_lib()).ferro_get_bool_or(self.handle, 434, false) end
+function cls:set_tab_view_template_settings(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 932, h), 'TabViewTemplateSettings'); return self end
 M.TabViewItem = cls
 end
 do
@@ -10944,13 +11350,13 @@ cls.__index = cls
 cls.TYPE_ID = 436
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(436)
+  local h = (lib or get_lib()).ferro_create(436)
   assert(h ~= 0, 'ferro_create(TabViewItemTemplateSettings) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_icon_element(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 392, h), 'IconElement'); return self end
-function cls:set_tab_geometry(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 920, h), 'TabGeometry'); return self end
+function cls:set_icon_element(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 392, h), 'IconElement'); return self end
+function cls:set_tab_geometry(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 920, h), 'TabGeometry'); return self end
 M.TabViewItemTemplateSettings = cls
 end
 do
@@ -10959,7 +11365,7 @@ cls.__index = cls
 cls.TYPE_ID = 437
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(437)
+  local h = (lib or get_lib()).ferro_create(437)
   assert(h ~= 0, 'ferro_create(TabViewListView) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -10972,19 +11378,19 @@ cls.__index = cls
 cls.TYPE_ID = 438
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(438)
+  local h = (lib or get_lib()).ferro_create(438)
   assert(h ~= 0, 'ferro_create(TabbedPage) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_gesture_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 451, v == true), 'IsGestureEnabled'); return self end
-function cls:get_is_gesture_enabled() return get_lib().ferro_get_bool_or(self.handle, 451, false) end
-function cls:set_is_keyboard_navigation_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 465, v == true), 'IsKeyboardNavigationEnabled'); return self end
-function cls:get_is_keyboard_navigation_enabled() return get_lib().ferro_get_bool_or(self.handle, 465, false) end
-function cls:set_tab_placement(v) check_status(get_lib().ferro_set_i64(self.handle, 925, v), 'TabPlacement'); return self end
-function cls:get_tab_placement() return tonumber(get_lib().ferro_get_i64_or(self.handle, 925, 0)) end
-function cls:set_tabbed_page_is_tab_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 934, v == true), 'TabbedPage.IsTabEnabled'); return self end
-function cls:get_tabbed_page_is_tab_enabled() return get_lib().ferro_get_bool_or(self.handle, 934, false) end
+function cls:set_is_gesture_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 451, v == true), 'IsGestureEnabled'); return self end
+function cls:get_is_gesture_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 451, false) end
+function cls:set_is_keyboard_navigation_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 465, v == true), 'IsKeyboardNavigationEnabled'); return self end
+function cls:get_is_keyboard_navigation_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 465, false) end
+function cls:set_tab_placement(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 925, v), 'TabPlacement'); return self end
+function cls:get_tab_placement() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 925, 0)) end
+function cls:set_tabbed_page_is_tab_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 934, v == true), 'TabbedPage.IsTabEnabled'); return self end
+function cls:get_tabbed_page_is_tab_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 934, false) end
 M.TabbedPage = cls
 end
 do
@@ -11001,25 +11407,25 @@ cls.__index = cls
 cls.TYPE_ID = 440
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(440)
+  local h = (lib or get_lib()).ferro_create(440)
   assert(h ~= 0, 'ferro_create(TableView) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_alternating_row_background(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 27, s, #s), 'AlternatingRowBackground'); return self end
-function cls:set_can_user_resize_columns(v) check_status(get_lib().ferro_set_bool(self.handle, 129, v == true), 'CanUserResizeColumns'); return self end
-function cls:get_can_user_resize_columns() return get_lib().ferro_get_bool_or(self.handle, 129, false) end
-function cls:set_can_user_sort_columns(v) check_status(get_lib().ferro_set_bool(self.handle, 130, v == true), 'CanUserSortColumns'); return self end
-function cls:get_can_user_sort_columns() return get_lib().ferro_get_bool_or(self.handle, 130, false) end
-function cls:set_density(v) check_status(get_lib().ferro_set_i64(self.handle, 231, v), 'Density'); return self end
-function cls:get_density() return tonumber(get_lib().ferro_get_i64_or(self.handle, 231, 0)) end
-function cls:set_grid_lines_visibility(v) check_status(get_lib().ferro_set_i64(self.handle, 355, v), 'GridLinesVisibility'); return self end
-function cls:get_grid_lines_visibility() return tonumber(get_lib().ferro_get_i64_or(self.handle, 355, 0)) end
-function cls:set_is_editing(v) check_status(get_lib().ferro_set_bool(self.handle, 443, v == true), 'IsEditing'); return self end
-function cls:get_is_editing() return get_lib().ferro_get_bool_or(self.handle, 443, false) end
-function cls:set_is_read_only(v) check_status(get_lib().ferro_set_bool(self.handle, 484, v == true), 'IsReadOnly'); return self end
-function cls:get_is_read_only() return get_lib().ferro_get_bool_or(self.handle, 484, false) end
-function cls:set_row_background(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 798, s, #s), 'RowBackground'); return self end
+function cls:set_alternating_row_background(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 27, s, #s), 'AlternatingRowBackground'); return self end
+function cls:set_can_user_resize_columns(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 129, v == true), 'CanUserResizeColumns'); return self end
+function cls:get_can_user_resize_columns() return (lib or get_lib()).ferro_get_bool_or(self.handle, 129, false) end
+function cls:set_can_user_sort_columns(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 130, v == true), 'CanUserSortColumns'); return self end
+function cls:get_can_user_sort_columns() return (lib or get_lib()).ferro_get_bool_or(self.handle, 130, false) end
+function cls:set_density(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 231, v), 'Density'); return self end
+function cls:get_density() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 231, 0)) end
+function cls:set_grid_lines_visibility(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 355, v), 'GridLinesVisibility'); return self end
+function cls:get_grid_lines_visibility() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 355, 0)) end
+function cls:set_is_editing(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 443, v == true), 'IsEditing'); return self end
+function cls:get_is_editing() return (lib or get_lib()).ferro_get_bool_or(self.handle, 443, false) end
+function cls:set_is_read_only(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 484, v == true), 'IsReadOnly'); return self end
+function cls:get_is_read_only() return (lib or get_lib()).ferro_get_bool_or(self.handle, 484, false) end
+function cls:set_row_background(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 798, s, #s), 'RowBackground'); return self end
 M.TableView = cls
 end
 do
@@ -11028,12 +11434,12 @@ cls.__index = cls
 cls.TYPE_ID = 441
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(441)
+  local h = (lib or get_lib()).ferro_create(441)
   assert(h ~= 0, 'ferro_create(TableViewBindingProbe) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_value(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1100, s, #s), 'Value'); return self end
+function cls:set_value(v) set_content_prop(self.handle, 1100, v, 'Value'); return self end
 M.TableViewBindingProbe = cls
 end
 do
@@ -11042,12 +11448,12 @@ cls.__index = cls
 cls.TYPE_ID = 442
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(442)
+  local h = (lib or get_lib()).ferro_create(442)
   assert(h ~= 0, 'ferro_create(TableViewCell) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_column(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 171, h), 'Column'); return self end
+function cls:set_column(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 171, h), 'Column'); return self end
 M.TableViewCell = cls
 end
 do
@@ -11056,7 +11462,7 @@ cls.__index = cls
 cls.TYPE_ID = 443
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(443)
+  local h = (lib or get_lib()).ferro_create(443)
   assert(h ~= 0, 'ferro_create(TableViewCellsPresenter) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -11069,46 +11475,46 @@ cls.__index = cls
 cls.TYPE_ID = 444
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(444)
+  local h = (lib or get_lib()).ferro_create(444)
   assert(h ~= 0, 'ferro_create(TableViewColumn) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_actual_width(v) check_status(get_lib().ferro_set_f64(self.handle, 12, v), 'ActualWidth'); return self end
-function cls:get_actual_width() return get_lib().ferro_get_f64_or(self.handle, 12, 0.0) end
-function cls:set_binding(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 86, s, #s), 'Binding'); return self end
-function cls:set_can_sort(v) check_status(get_lib().ferro_set_bool(self.handle, 123, v == true), 'CanSort'); return self end
-function cls:get_can_sort() return get_lib().ferro_get_bool_or(self.handle, 123, false) end
-function cls:set_can_user_effectively_resize(v) check_status(get_lib().ferro_set_bool(self.handle, 126, v == true), 'CanUserEffectivelyResize'); return self end
-function cls:get_can_user_effectively_resize() return get_lib().ferro_get_bool_or(self.handle, 126, false) end
-function cls:set_can_user_effectively_sort(v) check_status(get_lib().ferro_set_bool(self.handle, 127, v == true), 'CanUserEffectivelySort'); return self end
-function cls:get_can_user_effectively_sort() return get_lib().ferro_get_bool_or(self.handle, 127, false) end
-function cls:set_can_user_resize(v) check_status(get_lib().ferro_set_bool(self.handle, 128, v == true), 'CanUserResize'); return self end
-function cls:get_can_user_resize() return get_lib().ferro_get_bool_or(self.handle, 128, false) end
-function cls:set_cell_theme(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 143, h), 'CellTheme'); return self end
-function cls:set_cell_tool_tip_binding(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 144, s, #s), 'CellToolTipBinding'); return self end
-function cls:set_frozen_edge(v) check_status(get_lib().ferro_set_i64(self.handle, 339, v), 'FrozenEdge'); return self end
-function cls:get_frozen_edge() return tonumber(get_lib().ferro_get_i64_or(self.handle, 339, 0)) end
-function cls:set_header(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 367, s, #s), 'Header'); return self end
-function cls:set_header_theme(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 372, h), 'HeaderTheme'); return self end
-function cls:set_header_tool_tip(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 373, s, #s), 'HeaderToolTip'); return self end
-function cls:set_horizontal_content_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 381, v), 'HorizontalContentAlignment'); return self end
-function cls:get_horizontal_content_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 381, 0)) end
-function cls:set_is_read_only(v) check_status(get_lib().ferro_set_bool(self.handle, 484, v == true), 'IsReadOnly'); return self end
-function cls:get_is_read_only() return get_lib().ferro_get_bool_or(self.handle, 484, false) end
-function cls:set_is_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 510, v == true), 'IsVisible'); return self end
-function cls:get_is_visible() return get_lib().ferro_get_bool_or(self.handle, 510, false) end
-function cls:set_max_width(v) check_status(get_lib().ferro_set_f64(self.handle, 601, v), 'MaxWidth'); return self end
-function cls:get_max_width() return get_lib().ferro_get_f64_or(self.handle, 601, 0.0) end
-function cls:set_min_width(v) check_status(get_lib().ferro_set_f64(self.handle, 615, v), 'MinWidth'); return self end
-function cls:get_min_width() return get_lib().ferro_get_f64_or(self.handle, 615, 0.0) end
-function cls:set_sort_cycle(v) check_status(get_lib().ferro_set_i64(self.handle, 883, v), 'SortCycle'); return self end
-function cls:get_sort_cycle() return tonumber(get_lib().ferro_get_i64_or(self.handle, 883, 0)) end
-function cls:set_sort_direction(v) check_status(get_lib().ferro_set_i64(self.handle, 884, v), 'SortDirection'); return self end
-function cls:get_sort_direction() return tonumber(get_lib().ferro_get_i64_or(self.handle, 884, 0)) end
-function cls:set_sort_member_path(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 885, s, #s), 'SortMemberPath'); return self end
-function cls:set_table_view(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 935, h), 'TableView'); return self end
-function cls:set_width(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1128, s, #s), 'Width'); return self end
+function cls:set_actual_width(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 12, v), 'ActualWidth'); return self end
+function cls:get_actual_width() return (lib or get_lib()).ferro_get_f64_or(self.handle, 12, 0.0) end
+function cls:set_binding(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 86, s, #s), 'Binding'); return self end
+function cls:set_can_sort(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 123, v == true), 'CanSort'); return self end
+function cls:get_can_sort() return (lib or get_lib()).ferro_get_bool_or(self.handle, 123, false) end
+function cls:set_can_user_effectively_resize(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 126, v == true), 'CanUserEffectivelyResize'); return self end
+function cls:get_can_user_effectively_resize() return (lib or get_lib()).ferro_get_bool_or(self.handle, 126, false) end
+function cls:set_can_user_effectively_sort(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 127, v == true), 'CanUserEffectivelySort'); return self end
+function cls:get_can_user_effectively_sort() return (lib or get_lib()).ferro_get_bool_or(self.handle, 127, false) end
+function cls:set_can_user_resize(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 128, v == true), 'CanUserResize'); return self end
+function cls:get_can_user_resize() return (lib or get_lib()).ferro_get_bool_or(self.handle, 128, false) end
+function cls:set_cell_theme(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 143, h), 'CellTheme'); return self end
+function cls:set_cell_tool_tip_binding(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 144, s, #s), 'CellToolTipBinding'); return self end
+function cls:set_frozen_edge(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 339, v), 'FrozenEdge'); return self end
+function cls:get_frozen_edge() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 339, 0)) end
+function cls:set_header(v) set_content_prop(self.handle, 367, v, 'Header'); return self end
+function cls:set_header_theme(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 372, h), 'HeaderTheme'); return self end
+function cls:set_header_tool_tip(v) set_content_prop(self.handle, 373, v, 'HeaderToolTip'); return self end
+function cls:set_horizontal_content_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 381, v), 'HorizontalContentAlignment'); return self end
+function cls:get_horizontal_content_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 381, 0)) end
+function cls:set_is_read_only(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 484, v == true), 'IsReadOnly'); return self end
+function cls:get_is_read_only() return (lib or get_lib()).ferro_get_bool_or(self.handle, 484, false) end
+function cls:set_is_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 510, v == true), 'IsVisible'); return self end
+function cls:get_is_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 510, false) end
+function cls:set_max_width(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 601, v), 'MaxWidth'); return self end
+function cls:get_max_width() return (lib or get_lib()).ferro_get_f64_or(self.handle, 601, 0.0) end
+function cls:set_min_width(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 615, v), 'MinWidth'); return self end
+function cls:get_min_width() return (lib or get_lib()).ferro_get_f64_or(self.handle, 615, 0.0) end
+function cls:set_sort_cycle(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 883, v), 'SortCycle'); return self end
+function cls:get_sort_cycle() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 883, 0)) end
+function cls:set_sort_direction(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 884, v), 'SortDirection'); return self end
+function cls:get_sort_direction() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 884, 0)) end
+function cls:set_sort_member_path(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 885, s, #s), 'SortMemberPath'); return self end
+function cls:set_table_view(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 935, h), 'TableView'); return self end
+function cls:set_width(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1128, s, #s), 'Width'); return self end
 M.TableViewColumn = cls
 end
 do
@@ -11117,12 +11523,12 @@ cls.__index = cls
 cls.TYPE_ID = 445
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(445)
+  local h = (lib or get_lib()).ferro_create(445)
   assert(h ~= 0, 'ferro_create(TableViewColumnHeader) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_column(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 171, h), 'Column'); return self end
+function cls:set_column(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 171, h), 'Column'); return self end
 M.TableViewColumnHeader = cls
 end
 do
@@ -11131,7 +11537,7 @@ cls.__index = cls
 cls.TYPE_ID = 446
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(446)
+  local h = (lib or get_lib()).ferro_create(446)
   assert(h ~= 0, 'ferro_create(TableViewColumnHeadersPresenter) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -11144,15 +11550,15 @@ cls.__index = cls
 cls.TYPE_ID = 447
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(447)
+  local h = (lib or get_lib()).ferro_create(447)
   assert(h ~= 0, 'ferro_create(TableViewGroupHeader) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_expandable(v) check_status(get_lib().ferro_set_bool(self.handle, 446, v == true), 'IsExpandable'); return self end
-function cls:get_is_expandable() return get_lib().ferro_get_bool_or(self.handle, 446, false) end
-function cls:set_is_expanded(v) check_status(get_lib().ferro_set_bool(self.handle, 447, v == true), 'IsExpanded'); return self end
-function cls:get_is_expanded() return get_lib().ferro_get_bool_or(self.handle, 447, false) end
+function cls:set_is_expandable(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 446, v == true), 'IsExpandable'); return self end
+function cls:get_is_expandable() return (lib or get_lib()).ferro_get_bool_or(self.handle, 446, false) end
+function cls:set_is_expanded(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 447, v == true), 'IsExpanded'); return self end
+function cls:get_is_expanded() return (lib or get_lib()).ferro_get_bool_or(self.handle, 447, false) end
 M.TableViewGroupHeader = cls
 end
 do
@@ -11161,18 +11567,18 @@ cls.__index = cls
 cls.TYPE_ID = 448
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_expandable(v) check_status(get_lib().ferro_set_bool(self.handle, 446, v == true), 'IsExpandable'); return self end
-function cls:get_is_expandable() return get_lib().ferro_get_bool_or(self.handle, 446, false) end
-function cls:set_is_expanded(v) check_status(get_lib().ferro_set_bool(self.handle, 447, v == true), 'IsExpanded'); return self end
-function cls:get_is_expanded() return get_lib().ferro_get_bool_or(self.handle, 447, false) end
-function cls:set_item_count(v) check_status(get_lib().ferro_set_i64(self.handle, 518, v), 'ItemCount'); return self end
-function cls:get_item_count() return tonumber(get_lib().ferro_get_i64_or(self.handle, 518, 0)) end
-function cls:set_item_count_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 519, s, #s), 'ItemCountText'); return self end
-function cls:set_key(v) check_status(get_lib().ferro_set_i64(self.handle, 539, v), 'Key'); return self end
-function cls:get_key() return tonumber(get_lib().ferro_get_i64_or(self.handle, 539, 0)) end
-function cls:set_key_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 541, s, #s), 'KeyText'); return self end
-function cls:set_level(v) check_status(get_lib().ferro_set_i64(self.handle, 569, v), 'Level'); return self end
-function cls:get_level() return tonumber(get_lib().ferro_get_i64_or(self.handle, 569, 0)) end
+function cls:set_is_expandable(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 446, v == true), 'IsExpandable'); return self end
+function cls:get_is_expandable() return (lib or get_lib()).ferro_get_bool_or(self.handle, 446, false) end
+function cls:set_is_expanded(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 447, v == true), 'IsExpanded'); return self end
+function cls:get_is_expanded() return (lib or get_lib()).ferro_get_bool_or(self.handle, 447, false) end
+function cls:set_item_count(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 518, v), 'ItemCount'); return self end
+function cls:get_item_count() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 518, 0)) end
+function cls:set_item_count_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 519, s, #s), 'ItemCountText'); return self end
+function cls:set_key(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 539, v), 'Key'); return self end
+function cls:get_key() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 539, 0)) end
+function cls:set_key_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 541, s, #s), 'KeyText'); return self end
+function cls:set_level(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 569, v), 'Level'); return self end
+function cls:get_level() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 569, 0)) end
 M.TableViewGroupInfo = cls
 end
 do
@@ -11181,7 +11587,7 @@ cls.__index = cls
 cls.TYPE_ID = 449
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(449)
+  local h = (lib or get_lib()).ferro_create(449)
   assert(h ~= 0, 'ferro_create(TableViewRow) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -11194,7 +11600,7 @@ cls.__index = cls
 cls.TYPE_ID = 450
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(450)
+  local h = (lib or get_lib()).ferro_create(450)
   assert(h ~= 0, 'ferro_create(TableViewTemplateColumn) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -11207,7 +11613,7 @@ cls.__index = cls
 cls.TYPE_ID = 451
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(451)
+  local h = (lib or get_lib()).ferro_create(451)
   assert(h ~= 0, 'ferro_create(TableViewTextColumn) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -11244,7 +11650,7 @@ cls.__index = cls
 cls.TYPE_ID = 456
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_foo(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 328, s, #s), 'Foo'); return self end
+function cls:set_foo(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 328, s, #s), 'Foo'); return self end
 M.TestGeometry = cls
 end
 do
@@ -11309,26 +11715,26 @@ cls.__index = cls
 cls.TYPE_ID = 467
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(467)
+  local h = (lib or get_lib()).ferro_create(467)
   assert(h ~= 0, 'ferro_create(TextDecoration) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_location(v) check_status(get_lib().ferro_set_i64(self.handle, 582, v), 'Location'); return self end
-function cls:get_location() return tonumber(get_lib().ferro_get_i64_or(self.handle, 582, 0)) end
-function cls:set_stroke(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 904, s, #s), 'Stroke'); return self end
-function cls:set_stroke_dash_offset(v) check_status(get_lib().ferro_set_f64(self.handle, 906, v), 'StrokeDashOffset'); return self end
-function cls:get_stroke_dash_offset() return get_lib().ferro_get_f64_or(self.handle, 906, 0.0) end
-function cls:set_stroke_line_cap(v) check_status(get_lib().ferro_set_i64(self.handle, 908, v), 'StrokeLineCap'); return self end
-function cls:get_stroke_line_cap() return tonumber(get_lib().ferro_get_i64_or(self.handle, 908, 0)) end
-function cls:set_stroke_offset(v) check_status(get_lib().ferro_set_f64(self.handle, 910, v), 'StrokeOffset'); return self end
-function cls:get_stroke_offset() return get_lib().ferro_get_f64_or(self.handle, 910, 0.0) end
-function cls:set_stroke_offset_unit(v) check_status(get_lib().ferro_set_i64(self.handle, 911, v), 'StrokeOffsetUnit'); return self end
-function cls:get_stroke_offset_unit() return tonumber(get_lib().ferro_get_i64_or(self.handle, 911, 0)) end
-function cls:set_stroke_thickness(v) check_status(get_lib().ferro_set_f64(self.handle, 912, v), 'StrokeThickness'); return self end
-function cls:get_stroke_thickness() return get_lib().ferro_get_f64_or(self.handle, 912, 0.0) end
-function cls:set_stroke_thickness_unit(v) check_status(get_lib().ferro_set_i64(self.handle, 913, v), 'StrokeThicknessUnit'); return self end
-function cls:get_stroke_thickness_unit() return tonumber(get_lib().ferro_get_i64_or(self.handle, 913, 0)) end
+function cls:set_location(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 582, v), 'Location'); return self end
+function cls:get_location() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 582, 0)) end
+function cls:set_stroke(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 904, s, #s), 'Stroke'); return self end
+function cls:set_stroke_dash_offset(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 906, v), 'StrokeDashOffset'); return self end
+function cls:get_stroke_dash_offset() return (lib or get_lib()).ferro_get_f64_or(self.handle, 906, 0.0) end
+function cls:set_stroke_line_cap(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 908, v), 'StrokeLineCap'); return self end
+function cls:get_stroke_line_cap() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 908, 0)) end
+function cls:set_stroke_offset(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 910, v), 'StrokeOffset'); return self end
+function cls:get_stroke_offset() return (lib or get_lib()).ferro_get_f64_or(self.handle, 910, 0.0) end
+function cls:set_stroke_offset_unit(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 911, v), 'StrokeOffsetUnit'); return self end
+function cls:get_stroke_offset_unit() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 911, 0)) end
+function cls:set_stroke_thickness(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 912, v), 'StrokeThickness'); return self end
+function cls:get_stroke_thickness() return (lib or get_lib()).ferro_get_f64_or(self.handle, 912, 0.0) end
+function cls:set_stroke_thickness_unit(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 913, v), 'StrokeThicknessUnit'); return self end
+function cls:get_stroke_thickness_unit() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 913, 0)) end
 M.TextDecoration = cls
 end
 do
@@ -11337,13 +11743,13 @@ cls.__index = cls
 cls.TYPE_ID = 469
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(469)
+  local h = (lib or get_lib()).ferro_create(469)
   assert(h ~= 0, 'ferro_create(TextHighlighter) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_background(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 73, s, #s), 'Background'); return self end
-function cls:set_foreground(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 333, s, #s), 'Foreground'); return self end
+function cls:set_background(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 73, s, #s), 'Background'); return self end
+function cls:set_foreground(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 333, s, #s), 'Foreground'); return self end
 M.TextHighlighter = cls
 end
 do
@@ -11352,40 +11758,40 @@ cls.__index = cls
 cls.TYPE_ID = 470
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(470)
+  local h = (lib or get_lib()).ferro_create(470)
   assert(h ~= 0, 'ferro_create(TextPresenter) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_background(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 73, s, #s), 'Background'); return self end
-function cls:set_caret_blink_interval(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 138, s, #s), 'CaretBlinkInterval'); return self end
-function cls:set_caret_brush(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 139, s, #s), 'CaretBrush'); return self end
-function cls:set_caret_index(v) check_status(get_lib().ferro_set_i64(self.handle, 140, v), 'CaretIndex'); return self end
-function cls:get_caret_index() return tonumber(get_lib().ferro_get_i64_or(self.handle, 140, 0)) end
-function cls:set_preedit_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 733, s, #s), 'PreeditText'); return self end
-function cls:set_preedit_text_cursor_position(v) check_status(get_lib().ferro_set_i64(self.handle, 734, v), 'PreeditTextCursorPosition'); return self end
-function cls:get_preedit_text_cursor_position() return tonumber(get_lib().ferro_get_i64_or(self.handle, 734, 0)) end
-function cls:set_reveal_password(v) check_status(get_lib().ferro_set_bool(self.handle, 790, v == true), 'RevealPassword'); return self end
-function cls:get_reveal_password() return get_lib().ferro_get_bool_or(self.handle, 790, false) end
-function cls:set_selection_brush(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 847, s, #s), 'SelectionBrush'); return self end
-function cls:set_selection_end(v) check_status(get_lib().ferro_set_i64(self.handle, 848, v), 'SelectionEnd'); return self end
-function cls:get_selection_end() return tonumber(get_lib().ferro_get_i64_or(self.handle, 848, 0)) end
-function cls:set_selection_foreground_brush(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 850, s, #s), 'SelectionForegroundBrush'); return self end
-function cls:set_selection_start(v) check_status(get_lib().ferro_set_i64(self.handle, 854, v), 'SelectionStart'); return self end
-function cls:get_selection_start() return tonumber(get_lib().ferro_get_i64_or(self.handle, 854, 0)) end
-function cls:set_show_selection_highlight(v) check_status(get_lib().ferro_set_bool(self.handle, 872, v == true), 'ShowSelectionHighlight'); return self end
-function cls:get_show_selection_highlight() return get_lib().ferro_get_bool_or(self.handle, 872, false) end
-function cls:set_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
-function cls:set_text_paragraph_styles(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 983, s, #s), 'TextParagraphStyles'); return self end
-function cls:set_text_presenter_letter_spacing(v) check_status(get_lib().ferro_set_f64(self.handle, 984, v), 'TextPresenter.LetterSpacing'); return self end
-function cls:get_text_presenter_letter_spacing() return get_lib().ferro_get_f64_or(self.handle, 984, 0.0) end
-function cls:set_text_presenter_line_height(v) check_status(get_lib().ferro_set_f64(self.handle, 985, v), 'TextPresenter.LineHeight'); return self end
-function cls:get_text_presenter_line_height() return get_lib().ferro_get_f64_or(self.handle, 985, 0.0) end
-function cls:set_text_presenter_text_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 986, v), 'TextPresenter.TextAlignment'); return self end
-function cls:get_text_presenter_text_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 986, 0)) end
-function cls:set_text_presenter_text_wrapping(v) check_status(get_lib().ferro_set_i64(self.handle, 987, v), 'TextPresenter.TextWrapping'); return self end
-function cls:get_text_presenter_text_wrapping() return tonumber(get_lib().ferro_get_i64_or(self.handle, 987, 0)) end
-function cls:set_text_style_overrides(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 991, s, #s), 'TextStyleOverrides'); return self end
+function cls:set_background(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 73, s, #s), 'Background'); return self end
+function cls:set_caret_blink_interval(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 138, s, #s), 'CaretBlinkInterval'); return self end
+function cls:set_caret_brush(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 139, s, #s), 'CaretBrush'); return self end
+function cls:set_caret_index(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 140, v), 'CaretIndex'); return self end
+function cls:get_caret_index() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 140, 0)) end
+function cls:set_preedit_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 733, s, #s), 'PreeditText'); return self end
+function cls:set_preedit_text_cursor_position(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 734, v), 'PreeditTextCursorPosition'); return self end
+function cls:get_preedit_text_cursor_position() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 734, 0)) end
+function cls:set_reveal_password(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 790, v == true), 'RevealPassword'); return self end
+function cls:get_reveal_password() return (lib or get_lib()).ferro_get_bool_or(self.handle, 790, false) end
+function cls:set_selection_brush(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 847, s, #s), 'SelectionBrush'); return self end
+function cls:set_selection_end(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 848, v), 'SelectionEnd'); return self end
+function cls:get_selection_end() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 848, 0)) end
+function cls:set_selection_foreground_brush(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 850, s, #s), 'SelectionForegroundBrush'); return self end
+function cls:set_selection_start(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 854, v), 'SelectionStart'); return self end
+function cls:get_selection_start() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 854, 0)) end
+function cls:set_show_selection_highlight(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 872, v == true), 'ShowSelectionHighlight'); return self end
+function cls:get_show_selection_highlight() return (lib or get_lib()).ferro_get_bool_or(self.handle, 872, false) end
+function cls:set_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 944, s, #s), 'Text'); return self end
+function cls:set_text_paragraph_styles(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 983, s, #s), 'TextParagraphStyles'); return self end
+function cls:set_text_presenter_letter_spacing(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 984, v), 'TextPresenter.LetterSpacing'); return self end
+function cls:get_text_presenter_letter_spacing() return (lib or get_lib()).ferro_get_f64_or(self.handle, 984, 0.0) end
+function cls:set_text_presenter_line_height(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 985, v), 'TextPresenter.LineHeight'); return self end
+function cls:get_text_presenter_line_height() return (lib or get_lib()).ferro_get_f64_or(self.handle, 985, 0.0) end
+function cls:set_text_presenter_text_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 986, v), 'TextPresenter.TextAlignment'); return self end
+function cls:get_text_presenter_text_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 986, 0)) end
+function cls:set_text_presenter_text_wrapping(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 987, v), 'TextPresenter.TextWrapping'); return self end
+function cls:get_text_presenter_text_wrapping() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 987, 0)) end
+function cls:set_text_style_overrides(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 991, s, #s), 'TextStyleOverrides'); return self end
 M.TextPresenter = cls
 end
 do
@@ -11394,7 +11800,7 @@ cls.__index = cls
 cls.TYPE_ID = 471
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(471)
+  local h = (lib or get_lib()).ferro_create(471)
   assert(h ~= 0, 'ferro_create(TextSelectionHandle) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -11407,7 +11813,7 @@ cls.__index = cls
 cls.TYPE_ID = 472
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(472)
+  local h = (lib or get_lib()).ferro_create(472)
   assert(h ~= 0, 'ferro_create(TextSelectionHandleCanvas) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -11420,7 +11826,7 @@ cls.__index = cls
 cls.TYPE_ID = 473
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(473)
+  local h = (lib or get_lib()).ferro_create(473)
   assert(h ~= 0, 'ferro_create(TextSelectorLayer) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -11433,7 +11839,7 @@ cls.__index = cls
 cls.TYPE_ID = 474
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(474)
+  local h = (lib or get_lib()).ferro_create(474)
   assert(h ~= 0, 'ferro_create(ThemeShadow) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -11446,7 +11852,7 @@ cls.__index = cls
 cls.TYPE_ID = 475
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(475)
+  local h = (lib or get_lib()).ferro_create(475)
   assert(h ~= 0, 'ferro_create(ThemeVariantScope) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -11483,26 +11889,26 @@ cls.__index = cls
 cls.TYPE_ID = 480
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(480)
+  local h = (lib or get_lib()).ferro_create(480)
   assert(h ~= 0, 'ferro_create(TickBar) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_fill(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 301, s, #s), 'Fill'); return self end
-function cls:set_is_direction_reversed(v) check_status(get_lib().ferro_set_bool(self.handle, 439, v == true), 'IsDirectionReversed'); return self end
-function cls:get_is_direction_reversed() return get_lib().ferro_get_bool_or(self.handle, 439, false) end
-function cls:set_maximum(v) check_status(get_lib().ferro_set_f64(self.handle, 604, v), 'Maximum'); return self end
-function cls:get_maximum() return get_lib().ferro_get_f64_or(self.handle, 604, 0.0) end
-function cls:set_minimum(v) check_status(get_lib().ferro_set_f64(self.handle, 620, v), 'Minimum'); return self end
-function cls:get_minimum() return get_lib().ferro_get_f64_or(self.handle, 620, 0.0) end
-function cls:set_orientation(v) check_status(get_lib().ferro_set_i64(self.handle, 671, v), 'Orientation'); return self end
-function cls:get_orientation() return tonumber(get_lib().ferro_get_i64_or(self.handle, 671, 0)) end
-function cls:set_placement(v) check_status(get_lib().ferro_set_i64(self.handle, 711, v), 'Placement'); return self end
-function cls:get_placement() return tonumber(get_lib().ferro_get_i64_or(self.handle, 711, 0)) end
-function cls:set_reserved_space(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 783, s, #s), 'ReservedSpace'); return self end
-function cls:set_tick_frequency(v) check_status(get_lib().ferro_set_f64(self.handle, 999, v), 'TickFrequency'); return self end
-function cls:get_tick_frequency() return get_lib().ferro_get_f64_or(self.handle, 999, 0.0) end
-function cls:set_ticks(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1001, s, #s), 'Ticks'); return self end
+function cls:set_fill(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 301, s, #s), 'Fill'); return self end
+function cls:set_is_direction_reversed(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 439, v == true), 'IsDirectionReversed'); return self end
+function cls:get_is_direction_reversed() return (lib or get_lib()).ferro_get_bool_or(self.handle, 439, false) end
+function cls:set_maximum(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 604, v), 'Maximum'); return self end
+function cls:get_maximum() return (lib or get_lib()).ferro_get_f64_or(self.handle, 604, 0.0) end
+function cls:set_minimum(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 620, v), 'Minimum'); return self end
+function cls:get_minimum() return (lib or get_lib()).ferro_get_f64_or(self.handle, 620, 0.0) end
+function cls:set_orientation(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 671, v), 'Orientation'); return self end
+function cls:get_orientation() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 671, 0)) end
+function cls:set_placement(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 711, v), 'Placement'); return self end
+function cls:get_placement() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 711, 0)) end
+function cls:set_reserved_space(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 783, s, #s), 'ReservedSpace'); return self end
+function cls:set_tick_frequency(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 999, v), 'TickFrequency'); return self end
+function cls:get_tick_frequency() return (lib or get_lib()).ferro_get_f64_or(self.handle, 999, 0.0) end
+function cls:set_ticks(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1001, s, #s), 'Ticks'); return self end
 M.TickBar = cls
 end
 do
@@ -11511,21 +11917,21 @@ cls.__index = cls
 cls.TYPE_ID = 482
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(482)
+  local h = (lib or get_lib()).ferro_create(482)
   assert(h ~= 0, 'ferro_create(TimePicker) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_clock_identifier(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 161, s, #s), 'ClockIdentifier'); return self end
-function cls:set_minute_increment(v) check_status(get_lib().ferro_set_i64(self.handle, 623, v), 'MinuteIncrement'); return self end
-function cls:get_minute_increment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 623, 0)) end
-function cls:set_second_increment(v) check_status(get_lib().ferro_set_i64(self.handle, 824, v), 'SecondIncrement'); return self end
-function cls:get_second_increment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 824, 0)) end
-function cls:set_selected_time(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 840, s, #s), 'SelectedTime'); return self end
-function cls:set_use_seconds(v) check_status(get_lib().ferro_set_bool(self.handle, 1096, v == true), 'UseSeconds'); return self end
-function cls:get_use_seconds() return get_lib().ferro_get_bool_or(self.handle, 1096, false) end
-function cls:set_vertical_content_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 1107, v), 'VerticalContentAlignment'); return self end
-function cls:get_vertical_content_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1107, 0)) end
+function cls:set_clock_identifier(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 161, s, #s), 'ClockIdentifier'); return self end
+function cls:set_minute_increment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 623, v), 'MinuteIncrement'); return self end
+function cls:get_minute_increment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 623, 0)) end
+function cls:set_second_increment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 824, v), 'SecondIncrement'); return self end
+function cls:get_second_increment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 824, 0)) end
+function cls:set_selected_time(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 840, s, #s), 'SelectedTime'); return self end
+function cls:set_use_seconds(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1096, v == true), 'UseSeconds'); return self end
+function cls:get_use_seconds() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1096, false) end
+function cls:set_vertical_content_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1107, v), 'VerticalContentAlignment'); return self end
+function cls:get_vertical_content_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1107, 0)) end
 M.TimePicker = cls
 end
 do
@@ -11542,19 +11948,19 @@ cls.__index = cls
 cls.TYPE_ID = 484
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(484)
+  local h = (lib or get_lib()).ferro_create(484)
   assert(h ~= 0, 'ferro_create(TimePickerPresenter) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_clock_identifier(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 161, s, #s), 'ClockIdentifier'); return self end
-function cls:set_minute_increment(v) check_status(get_lib().ferro_set_i64(self.handle, 623, v), 'MinuteIncrement'); return self end
-function cls:get_minute_increment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 623, 0)) end
-function cls:set_second_increment(v) check_status(get_lib().ferro_set_i64(self.handle, 824, v), 'SecondIncrement'); return self end
-function cls:get_second_increment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 824, 0)) end
-function cls:set_time(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1003, s, #s), 'Time'); return self end
-function cls:set_use_seconds(v) check_status(get_lib().ferro_set_bool(self.handle, 1096, v == true), 'UseSeconds'); return self end
-function cls:get_use_seconds() return get_lib().ferro_get_bool_or(self.handle, 1096, false) end
+function cls:set_clock_identifier(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 161, s, #s), 'ClockIdentifier'); return self end
+function cls:set_minute_increment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 623, v), 'MinuteIncrement'); return self end
+function cls:get_minute_increment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 623, 0)) end
+function cls:set_second_increment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 824, v), 'SecondIncrement'); return self end
+function cls:get_second_increment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 824, 0)) end
+function cls:set_time(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1003, s, #s), 'Time'); return self end
+function cls:set_use_seconds(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1096, v == true), 'UseSeconds'); return self end
+function cls:get_use_seconds() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1096, false) end
 M.TimePickerPresenter = cls
 end
 do
@@ -11563,28 +11969,28 @@ cls.__index = cls
 cls.TYPE_ID = 486
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(486)
+  local h = (lib or get_lib()).ferro_create(486)
   assert(h ~= 0, 'ferro_create(TitleBar) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_auto_refresh_drag_regions(v) check_status(get_lib().ferro_set_bool(self.handle, 41, v == true), 'AutoRefreshDragRegions'); return self end
-function cls:get_auto_refresh_drag_regions() return get_lib().ferro_get_bool_or(self.handle, 41, false) end
-function cls:set_content(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 192, s, #s), 'Content'); return self end
-function cls:set_icon_source(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 393, h), 'IconSource'); return self end
-function cls:set_is_back_button_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 426, v == true), 'IsBackButtonEnabled'); return self end
-function cls:get_is_back_button_enabled() return get_lib().ferro_get_bool_or(self.handle, 426, false) end
-function cls:set_is_back_button_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 427, v == true), 'IsBackButtonVisible'); return self end
-function cls:get_is_back_button_visible() return get_lib().ferro_get_bool_or(self.handle, 427, false) end
-function cls:set_is_pane_toggle_button_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 478, v == true), 'IsPaneToggleButtonVisible'); return self end
-function cls:get_is_pane_toggle_button_visible() return get_lib().ferro_get_bool_or(self.handle, 478, false) end
-function cls:set_left_header(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 563, s, #s), 'LeftHeader'); return self end
-function cls:set_right_header(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 793, s, #s), 'RightHeader'); return self end
-function cls:set_subtitle(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 914, s, #s), 'Subtitle'); return self end
-function cls:set_template_settings(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 941, h), 'TemplateSettings'); return self end
-function cls:set_title(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1008, s, #s), 'Title'); return self end
-function cls:set_title_bar_is_drag_region(v) check_status(get_lib().ferro_set_bool(self.handle, 1009, v == true), 'TitleBar.IsDragRegion'); return self end
-function cls:get_title_bar_is_drag_region() return get_lib().ferro_get_bool_or(self.handle, 1009, false) end
+function cls:set_auto_refresh_drag_regions(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 41, v == true), 'AutoRefreshDragRegions'); return self end
+function cls:get_auto_refresh_drag_regions() return (lib or get_lib()).ferro_get_bool_or(self.handle, 41, false) end
+function cls:set_content(v) set_content_prop(self.handle, 192, v, 'Content'); return self end
+function cls:set_icon_source(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 393, h), 'IconSource'); return self end
+function cls:set_is_back_button_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 426, v == true), 'IsBackButtonEnabled'); return self end
+function cls:get_is_back_button_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 426, false) end
+function cls:set_is_back_button_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 427, v == true), 'IsBackButtonVisible'); return self end
+function cls:get_is_back_button_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 427, false) end
+function cls:set_is_pane_toggle_button_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 478, v == true), 'IsPaneToggleButtonVisible'); return self end
+function cls:get_is_pane_toggle_button_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 478, false) end
+function cls:set_left_header(v) set_content_prop(self.handle, 563, v, 'LeftHeader'); return self end
+function cls:set_right_header(v) set_content_prop(self.handle, 793, v, 'RightHeader'); return self end
+function cls:set_subtitle(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 914, s, #s), 'Subtitle'); return self end
+function cls:set_template_settings(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 941, h), 'TemplateSettings'); return self end
+function cls:set_title(v) set_content_prop(self.handle, 1008, v, 'Title'); return self end
+function cls:set_title_bar_is_drag_region(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1009, v == true), 'TitleBar.IsDragRegion'); return self end
+function cls:get_title_bar_is_drag_region() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1009, false) end
 M.TitleBar = cls
 end
 do
@@ -11601,12 +12007,12 @@ cls.__index = cls
 cls.TYPE_ID = 488
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(488)
+  local h = (lib or get_lib()).ferro_create(488)
   assert(h ~= 0, 'ferro_create(TitleBarTemplateSettings) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_icon_element(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 392, h), 'IconElement'); return self end
+function cls:set_icon_element(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 392, h), 'IconElement'); return self end
 M.TitleBarTemplateSettings = cls
 end
 do
@@ -11615,13 +12021,13 @@ cls.__index = cls
 cls.TYPE_ID = 491
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(491)
+  local h = (lib or get_lib()).ferro_create(491)
   assert(h ~= 0, 'ferro_create(ToggleSplitButton) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_checked(v) check_status(get_lib().ferro_set_bool(self.handle, 431, v == true), 'IsChecked'); return self end
-function cls:get_is_checked() return get_lib().ferro_get_bool_or(self.handle, 431, false) end
+function cls:set_is_checked(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 431, v == true), 'IsChecked'); return self end
+function cls:get_is_checked() return (lib or get_lib()).ferro_get_bool_or(self.handle, 431, false) end
 M.ToggleSplitButton = cls
 end
 do
@@ -11638,14 +12044,14 @@ cls.__index = cls
 cls.TYPE_ID = 493
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(493)
+  local h = (lib or get_lib()).ferro_create(493)
   assert(h ~= 0, 'ferro_create(ToggleSwitch) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_knob_transitions(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 549, s, #s), 'KnobTransitions'); return self end
-function cls:set_off(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 660, s, #s), 'Off'); return self end
-function cls:set_on(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 666, s, #s), 'On'); return self end
+function cls:set_knob_transitions(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 549, s, #s), 'KnobTransitions'); return self end
+function cls:set_off(v) set_content_prop(self.handle, 660, v, 'Off'); return self end
+function cls:set_on(v) set_content_prop(self.handle, 666, v, 'On'); return self end
 M.ToggleSwitch = cls
 end
 do
@@ -11654,34 +12060,34 @@ cls.__index = cls
 cls.TYPE_ID = 494
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(494)
+  local h = (lib or get_lib()).ferro_create(494)
   assert(h ~= 0, 'ferro_create(ToolTip) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_tool_tip_between_show_delay(v) check_status(get_lib().ferro_set_i64(self.handle, 1015, v), 'ToolTip.BetweenShowDelay'); return self end
-function cls:get_tool_tip_between_show_delay() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1015, 0)) end
-function cls:set_tool_tip_custom_popup_placement_callback(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1016, s, #s), 'ToolTip.CustomPopupPlacementCallback'); return self end
-function cls:set_tool_tip_horizontal_offset(v) check_status(get_lib().ferro_set_f64(self.handle, 1017, v), 'ToolTip.HorizontalOffset'); return self end
-function cls:get_tool_tip_horizontal_offset() return get_lib().ferro_get_f64_or(self.handle, 1017, 0.0) end
-function cls:set_tool_tip_is_open(v) check_status(get_lib().ferro_set_bool(self.handle, 1018, v == true), 'ToolTip.IsOpen'); return self end
-function cls:get_tool_tip_is_open() return get_lib().ferro_get_bool_or(self.handle, 1018, false) end
-function cls:set_tool_tip_keyboard_accelerator_placement_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 1019, v), 'ToolTip.KeyboardAcceleratorPlacementMode'); return self end
-function cls:get_tool_tip_keyboard_accelerator_placement_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1019, 0)) end
-function cls:set_tool_tip_placement(v) check_status(get_lib().ferro_set_i64(self.handle, 1020, v), 'ToolTip.Placement'); return self end
-function cls:get_tool_tip_placement() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1020, 0)) end
-function cls:set_tool_tip_service_enabled(v) check_status(get_lib().ferro_set_bool(self.handle, 1021, v == true), 'ToolTip.ServiceEnabled'); return self end
-function cls:get_tool_tip_service_enabled() return get_lib().ferro_get_bool_or(self.handle, 1021, false) end
-function cls:set_tool_tip_should_use_overlay_layer(v) check_status(get_lib().ferro_set_bool(self.handle, 1022, v == true), 'ToolTip.ShouldUseOverlayLayer'); return self end
-function cls:get_tool_tip_should_use_overlay_layer() return get_lib().ferro_get_bool_or(self.handle, 1022, false) end
-function cls:set_tool_tip_show_delay(v) check_status(get_lib().ferro_set_i64(self.handle, 1023, v), 'ToolTip.ShowDelay'); return self end
-function cls:get_tool_tip_show_delay() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1023, 0)) end
-function cls:set_tool_tip_show_on_disabled(v) check_status(get_lib().ferro_set_bool(self.handle, 1024, v == true), 'ToolTip.ShowOnDisabled'); return self end
-function cls:get_tool_tip_show_on_disabled() return get_lib().ferro_get_bool_or(self.handle, 1024, false) end
-function cls:set_tool_tip_tip(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1025, s, #s), 'ToolTip.Tip'); return self end
-function cls:set_tool_tip_tool_tip(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 1026, h), 'ToolTip.ToolTip'); return self end
-function cls:set_tool_tip_vertical_offset(v) check_status(get_lib().ferro_set_f64(self.handle, 1027, v), 'ToolTip.VerticalOffset'); return self end
-function cls:get_tool_tip_vertical_offset() return get_lib().ferro_get_f64_or(self.handle, 1027, 0.0) end
+function cls:set_tool_tip_between_show_delay(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1015, v), 'ToolTip.BetweenShowDelay'); return self end
+function cls:get_tool_tip_between_show_delay() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1015, 0)) end
+function cls:set_tool_tip_custom_popup_placement_callback(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1016, s, #s), 'ToolTip.CustomPopupPlacementCallback'); return self end
+function cls:set_tool_tip_horizontal_offset(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 1017, v), 'ToolTip.HorizontalOffset'); return self end
+function cls:get_tool_tip_horizontal_offset() return (lib or get_lib()).ferro_get_f64_or(self.handle, 1017, 0.0) end
+function cls:set_tool_tip_is_open(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1018, v == true), 'ToolTip.IsOpen'); return self end
+function cls:get_tool_tip_is_open() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1018, false) end
+function cls:set_tool_tip_keyboard_accelerator_placement_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1019, v), 'ToolTip.KeyboardAcceleratorPlacementMode'); return self end
+function cls:get_tool_tip_keyboard_accelerator_placement_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1019, 0)) end
+function cls:set_tool_tip_placement(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1020, v), 'ToolTip.Placement'); return self end
+function cls:get_tool_tip_placement() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1020, 0)) end
+function cls:set_tool_tip_service_enabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1021, v == true), 'ToolTip.ServiceEnabled'); return self end
+function cls:get_tool_tip_service_enabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1021, false) end
+function cls:set_tool_tip_should_use_overlay_layer(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1022, v == true), 'ToolTip.ShouldUseOverlayLayer'); return self end
+function cls:get_tool_tip_should_use_overlay_layer() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1022, false) end
+function cls:set_tool_tip_show_delay(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1023, v), 'ToolTip.ShowDelay'); return self end
+function cls:get_tool_tip_show_delay() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1023, 0)) end
+function cls:set_tool_tip_show_on_disabled(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1024, v == true), 'ToolTip.ShowOnDisabled'); return self end
+function cls:get_tool_tip_show_on_disabled() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1024, false) end
+function cls:set_tool_tip_tip(v) set_content_prop(self.handle, 1025, v, 'ToolTip.Tip'); return self end
+function cls:set_tool_tip_tool_tip(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 1026, h), 'ToolTip.ToolTip'); return self end
+function cls:set_tool_tip_vertical_offset(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 1027, v), 'ToolTip.VerticalOffset'); return self end
+function cls:get_tool_tip_vertical_offset() return (lib or get_lib()).ferro_get_f64_or(self.handle, 1027, 0.0) end
 M.ToolTip = cls
 end
 do
@@ -11714,29 +12120,29 @@ cls.__index = cls
 cls.TYPE_ID = 499
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(499)
+  local h = (lib or get_lib()).ferro_create(499)
   assert(h ~= 0, 'ferro_create(Track) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_decrease_button(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 220, h), 'DecreaseButton'); return self end
-function cls:set_defer_thumb_drag(v) check_status(get_lib().ferro_set_bool(self.handle, 228, v == true), 'DeferThumbDrag'); return self end
-function cls:get_defer_thumb_drag() return get_lib().ferro_get_bool_or(self.handle, 228, false) end
-function cls:set_ignore_thumb_drag(v) check_status(get_lib().ferro_set_bool(self.handle, 396, v == true), 'IgnoreThumbDrag'); return self end
-function cls:get_ignore_thumb_drag() return get_lib().ferro_get_bool_or(self.handle, 396, false) end
-function cls:set_increase_button(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 400, h), 'IncreaseButton'); return self end
-function cls:set_is_direction_reversed(v) check_status(get_lib().ferro_set_bool(self.handle, 439, v == true), 'IsDirectionReversed'); return self end
-function cls:get_is_direction_reversed() return get_lib().ferro_get_bool_or(self.handle, 439, false) end
-function cls:set_maximum(v) check_status(get_lib().ferro_set_f64(self.handle, 604, v), 'Maximum'); return self end
-function cls:get_maximum() return get_lib().ferro_get_f64_or(self.handle, 604, 0.0) end
-function cls:set_minimum(v) check_status(get_lib().ferro_set_f64(self.handle, 620, v), 'Minimum'); return self end
-function cls:get_minimum() return get_lib().ferro_get_f64_or(self.handle, 620, 0.0) end
-function cls:set_orientation(v) check_status(get_lib().ferro_set_i64(self.handle, 671, v), 'Orientation'); return self end
-function cls:get_orientation() return tonumber(get_lib().ferro_get_i64_or(self.handle, 671, 0)) end
-function cls:set_thumb(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 997, h), 'Thumb'); return self end
-function cls:set_value(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1100, s, #s), 'Value'); return self end
-function cls:set_viewport_size(v) check_status(get_lib().ferro_set_f64(self.handle, 1118, v), 'ViewportSize'); return self end
-function cls:get_viewport_size() return get_lib().ferro_get_f64_or(self.handle, 1118, 0.0) end
+function cls:set_decrease_button(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 220, h), 'DecreaseButton'); return self end
+function cls:set_defer_thumb_drag(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 228, v == true), 'DeferThumbDrag'); return self end
+function cls:get_defer_thumb_drag() return (lib or get_lib()).ferro_get_bool_or(self.handle, 228, false) end
+function cls:set_ignore_thumb_drag(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 396, v == true), 'IgnoreThumbDrag'); return self end
+function cls:get_ignore_thumb_drag() return (lib or get_lib()).ferro_get_bool_or(self.handle, 396, false) end
+function cls:set_increase_button(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 400, h), 'IncreaseButton'); return self end
+function cls:set_is_direction_reversed(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 439, v == true), 'IsDirectionReversed'); return self end
+function cls:get_is_direction_reversed() return (lib or get_lib()).ferro_get_bool_or(self.handle, 439, false) end
+function cls:set_maximum(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 604, v), 'Maximum'); return self end
+function cls:get_maximum() return (lib or get_lib()).ferro_get_f64_or(self.handle, 604, 0.0) end
+function cls:set_minimum(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 620, v), 'Minimum'); return self end
+function cls:get_minimum() return (lib or get_lib()).ferro_get_f64_or(self.handle, 620, 0.0) end
+function cls:set_orientation(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 671, v), 'Orientation'); return self end
+function cls:get_orientation() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 671, 0)) end
+function cls:set_thumb(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 997, h), 'Thumb'); return self end
+function cls:set_value(v) set_content_prop(self.handle, 1100, v, 'Value'); return self end
+function cls:set_viewport_size(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 1118, v), 'ViewportSize'); return self end
+function cls:get_viewport_size() return (lib or get_lib()).ferro_get_f64_or(self.handle, 1118, 0.0) end
 M.Track = cls
 end
 do
@@ -11753,12 +12159,12 @@ cls.__index = cls
 cls.TYPE_ID = 502
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(502)
+  local h = (lib or get_lib()).ferro_create(502)
   assert(h ~= 0, 'ferro_create(TransformGroup) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_children(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 151, s, #s), 'Children'); return self end
+function cls:set_children(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 151, s, #s), 'Children'); return self end
 M.TransformGroup = cls
 end
 do
@@ -11767,10 +12173,10 @@ cls.__index = cls
 cls.TYPE_ID = 503
 cls.CREATABLE = false
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_delay(v) check_status(get_lib().ferro_set_i64(self.handle, 230, v), 'Delay'); return self end
-function cls:get_delay() return tonumber(get_lib().ferro_get_i64_or(self.handle, 230, 0)) end
-function cls:set_duration(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 278, s, #s), 'Duration'); return self end
-function cls:set_easing(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 280, s, #s), 'Easing'); return self end
+function cls:set_delay(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 230, v), 'Delay'); return self end
+function cls:get_delay() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 230, 0)) end
+function cls:set_duration(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 278, s, #s), 'Duration'); return self end
+function cls:set_easing(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 280, s, #s), 'Easing'); return self end
 M.TransitionBase = cls
 end
 do
@@ -11779,13 +12185,13 @@ cls.__index = cls
 cls.TYPE_ID = 504
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(504)
+  local h = (lib or get_lib()).ferro_create(504)
   assert(h ~= 0, 'ferro_create(TransitioningContentControl) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_transition_reversed(v) check_status(get_lib().ferro_set_bool(self.handle, 506, v == true), 'IsTransitionReversed'); return self end
-function cls:get_is_transition_reversed() return get_lib().ferro_get_bool_or(self.handle, 506, false) end
+function cls:set_is_transition_reversed(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 506, v == true), 'IsTransitionReversed'); return self end
+function cls:get_is_transition_reversed() return (lib or get_lib()).ferro_get_bool_or(self.handle, 506, false) end
 M.TransitioningContentControl = cls
 end
 do
@@ -11794,15 +12200,15 @@ cls.__index = cls
 cls.TYPE_ID = 505
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(505)
+  local h = (lib or get_lib()).ferro_create(505)
   assert(h ~= 0, 'ferro_create(TranslateTransform) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_x(v) check_status(get_lib().ferro_set_f64(self.handle, 1142, v), 'X'); return self end
-function cls:get_x() return get_lib().ferro_get_f64_or(self.handle, 1142, 0.0) end
-function cls:set_y(v) check_status(get_lib().ferro_set_f64(self.handle, 1148, v), 'Y'); return self end
-function cls:get_y() return get_lib().ferro_get_f64_or(self.handle, 1148, 0.0) end
+function cls:set_x(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 1142, v), 'X'); return self end
+function cls:get_x() return (lib or get_lib()).ferro_get_f64_or(self.handle, 1142, 0.0) end
+function cls:set_y(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 1148, v), 'Y'); return self end
+function cls:get_y() return (lib or get_lib()).ferro_get_f64_or(self.handle, 1148, 0.0) end
 M.TranslateTransform = cls
 end
 do
@@ -11811,17 +12217,17 @@ cls.__index = cls
 cls.TYPE_ID = 506
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(506)
+  local h = (lib or get_lib()).ferro_create(506)
   assert(h ~= 0, 'ferro_create(TrayIcon) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_command_parameter(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 175, s, #s), 'CommandParameter'); return self end
-function cls:set_icon(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 391, s, #s), 'Icon'); return self end
-function cls:set_is_visible(v) check_status(get_lib().ferro_set_bool(self.handle, 510, v == true), 'IsVisible'); return self end
-function cls:get_is_visible() return get_lib().ferro_get_bool_or(self.handle, 510, false) end
-function cls:set_menu(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 606, h), 'Menu'); return self end
-function cls:set_tool_tip_text(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1028, s, #s), 'ToolTipText'); return self end
+function cls:set_command_parameter(v) set_content_prop(self.handle, 175, v, 'CommandParameter'); return self end
+function cls:set_icon(v) set_content_prop(self.handle, 391, v, 'Icon'); return self end
+function cls:set_is_visible(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 510, v == true), 'IsVisible'); return self end
+function cls:get_is_visible() return (lib or get_lib()).ferro_get_bool_or(self.handle, 510, false) end
+function cls:set_menu(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 606, h), 'Menu'); return self end
+function cls:set_tool_tip_text(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1028, s, #s), 'ToolTipText'); return self end
 M.TrayIcon = cls
 end
 do
@@ -11830,17 +12236,17 @@ cls.__index = cls
 cls.TYPE_ID = 507
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(507)
+  local h = (lib or get_lib()).ferro_create(507)
   assert(h ~= 0, 'ferro_create(TreeView) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_auto_scroll_to_selected_item(v) check_status(get_lib().ferro_set_bool(self.handle, 43, v == true), 'AutoScrollToSelectedItem'); return self end
-function cls:get_auto_scroll_to_selected_item() return get_lib().ferro_get_bool_or(self.handle, 43, false) end
-function cls:set_selected_item(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 835, s, #s), 'SelectedItem'); return self end
-function cls:set_selected_items(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 836, s, #s), 'SelectedItems'); return self end
-function cls:set_selection_mode(v) check_status(get_lib().ferro_set_i64(self.handle, 853, v), 'SelectionMode'); return self end
-function cls:get_selection_mode() return tonumber(get_lib().ferro_get_i64_or(self.handle, 853, 0)) end
+function cls:set_auto_scroll_to_selected_item(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 43, v == true), 'AutoScrollToSelectedItem'); return self end
+function cls:get_auto_scroll_to_selected_item() return (lib or get_lib()).ferro_get_bool_or(self.handle, 43, false) end
+function cls:set_selected_item(v) set_content_prop(self.handle, 835, v, 'SelectedItem'); return self end
+function cls:set_selected_items(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 836, s, #s), 'SelectedItems'); return self end
+function cls:set_selection_mode(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 853, v), 'SelectionMode'); return self end
+function cls:get_selection_mode() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 853, 0)) end
 M.TreeView = cls
 end
 do
@@ -11857,17 +12263,17 @@ cls.__index = cls
 cls.TYPE_ID = 509
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(509)
+  local h = (lib or get_lib()).ferro_create(509)
   assert(h ~= 0, 'ferro_create(TreeViewItem) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_is_expanded(v) check_status(get_lib().ferro_set_bool(self.handle, 447, v == true), 'IsExpanded'); return self end
-function cls:get_is_expanded() return get_lib().ferro_get_bool_or(self.handle, 447, false) end
-function cls:set_is_selected(v) check_status(get_lib().ferro_set_bool(self.handle, 487, v == true), 'IsSelected'); return self end
-function cls:get_is_selected() return get_lib().ferro_get_bool_or(self.handle, 487, false) end
-function cls:set_level(v) check_status(get_lib().ferro_set_i64(self.handle, 569, v), 'Level'); return self end
-function cls:get_level() return tonumber(get_lib().ferro_get_i64_or(self.handle, 569, 0)) end
+function cls:set_is_expanded(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 447, v == true), 'IsExpanded'); return self end
+function cls:get_is_expanded() return (lib or get_lib()).ferro_get_bool_or(self.handle, 447, false) end
+function cls:set_is_selected(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 487, v == true), 'IsSelected'); return self end
+function cls:get_is_selected() return (lib or get_lib()).ferro_get_bool_or(self.handle, 487, false) end
+function cls:set_level(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 569, v), 'Level'); return self end
+function cls:get_level() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 569, 0)) end
 M.TreeViewItem = cls
 end
 do
@@ -11884,7 +12290,7 @@ cls.__index = cls
 cls.TYPE_ID = 511
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(511)
+  local h = (lib or get_lib()).ferro_create(511)
   assert(h ~= 0, 'ferro_create(Underline) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -11897,19 +12303,19 @@ cls.__index = cls
 cls.TYPE_ID = 512
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(512)
+  local h = (lib or get_lib()).ferro_create(512)
   assert(h ~= 0, 'ferro_create(UniformGrid) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_column_spacing(v) check_status(get_lib().ferro_set_f64(self.handle, 172, v), 'ColumnSpacing'); return self end
-function cls:get_column_spacing() return get_lib().ferro_get_f64_or(self.handle, 172, 0.0) end
-function cls:set_first_column(v) check_status(get_lib().ferro_set_i64(self.handle, 308, v), 'FirstColumn'); return self end
-function cls:get_first_column() return tonumber(get_lib().ferro_get_i64_or(self.handle, 308, 0)) end
-function cls:set_row_spacing(v) check_status(get_lib().ferro_set_f64(self.handle, 799, v), 'RowSpacing'); return self end
-function cls:get_row_spacing() return get_lib().ferro_get_f64_or(self.handle, 799, 0.0) end
-function cls:set_rows(v) check_status(get_lib().ferro_set_i64(self.handle, 800, v), 'Rows'); return self end
-function cls:get_rows() return tonumber(get_lib().ferro_get_i64_or(self.handle, 800, 0)) end
+function cls:set_column_spacing(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 172, v), 'ColumnSpacing'); return self end
+function cls:get_column_spacing() return (lib or get_lib()).ferro_get_f64_or(self.handle, 172, 0.0) end
+function cls:set_first_column(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 308, v), 'FirstColumn'); return self end
+function cls:get_first_column() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 308, 0)) end
+function cls:set_row_spacing(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 799, v), 'RowSpacing'); return self end
+function cls:get_row_spacing() return (lib or get_lib()).ferro_get_f64_or(self.handle, 799, 0.0) end
+function cls:set_rows(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 800, v), 'Rows'); return self end
+function cls:get_rows() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 800, 0)) end
 M.UniformGrid = cls
 end
 do
@@ -11950,27 +12356,27 @@ cls.__index = cls
 cls.TYPE_ID = 518
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(518)
+  local h = (lib or get_lib()).ferro_create(518)
   assert(h ~= 0, 'ferro_create(VariableSizedWrapGrid) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_horizontal_children_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 380, v), 'HorizontalChildrenAlignment'); return self end
-function cls:get_horizontal_children_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 380, 0)) end
-function cls:set_item_height(v) check_status(get_lib().ferro_set_f64(self.handle, 522, v), 'ItemHeight'); return self end
-function cls:get_item_height() return get_lib().ferro_get_f64_or(self.handle, 522, 0.0) end
-function cls:set_item_width(v) check_status(get_lib().ferro_set_f64(self.handle, 528, v), 'ItemWidth'); return self end
-function cls:get_item_width() return get_lib().ferro_get_f64_or(self.handle, 528, 0.0) end
-function cls:set_maximum_rows_or_columns(v) check_status(get_lib().ferro_set_i64(self.handle, 605, v), 'MaximumRowsOrColumns'); return self end
-function cls:get_maximum_rows_or_columns() return tonumber(get_lib().ferro_get_i64_or(self.handle, 605, 0)) end
-function cls:set_orientation(v) check_status(get_lib().ferro_set_i64(self.handle, 671, v), 'Orientation'); return self end
-function cls:get_orientation() return tonumber(get_lib().ferro_get_i64_or(self.handle, 671, 0)) end
-function cls:set_variable_sized_wrap_grid_column_span(v) check_status(get_lib().ferro_set_i64(self.handle, 1102, v), 'VariableSizedWrapGrid.ColumnSpan'); return self end
-function cls:get_variable_sized_wrap_grid_column_span() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1102, 0)) end
-function cls:set_variable_sized_wrap_grid_row_span(v) check_status(get_lib().ferro_set_i64(self.handle, 1103, v), 'VariableSizedWrapGrid.RowSpan'); return self end
-function cls:get_variable_sized_wrap_grid_row_span() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1103, 0)) end
-function cls:set_vertical_children_alignment(v) check_status(get_lib().ferro_set_i64(self.handle, 1106, v), 'VerticalChildrenAlignment'); return self end
-function cls:get_vertical_children_alignment() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1106, 0)) end
+function cls:set_horizontal_children_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 380, v), 'HorizontalChildrenAlignment'); return self end
+function cls:get_horizontal_children_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 380, 0)) end
+function cls:set_item_height(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 522, v), 'ItemHeight'); return self end
+function cls:get_item_height() return (lib or get_lib()).ferro_get_f64_or(self.handle, 522, 0.0) end
+function cls:set_item_width(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 528, v), 'ItemWidth'); return self end
+function cls:get_item_width() return (lib or get_lib()).ferro_get_f64_or(self.handle, 528, 0.0) end
+function cls:set_maximum_rows_or_columns(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 605, v), 'MaximumRowsOrColumns'); return self end
+function cls:get_maximum_rows_or_columns() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 605, 0)) end
+function cls:set_orientation(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 671, v), 'Orientation'); return self end
+function cls:get_orientation() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 671, 0)) end
+function cls:set_variable_sized_wrap_grid_column_span(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1102, v), 'VariableSizedWrapGrid.ColumnSpan'); return self end
+function cls:get_variable_sized_wrap_grid_column_span() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1102, 0)) end
+function cls:set_variable_sized_wrap_grid_row_span(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1103, v), 'VariableSizedWrapGrid.RowSpan'); return self end
+function cls:get_variable_sized_wrap_grid_row_span() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1103, 0)) end
+function cls:set_vertical_children_alignment(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1106, v), 'VerticalChildrenAlignment'); return self end
+function cls:get_vertical_children_alignment() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1106, 0)) end
 M.VariableSizedWrapGrid = cls
 end
 do
@@ -11979,16 +12385,16 @@ cls.__index = cls
 cls.TYPE_ID = 519
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(519)
+  local h = (lib or get_lib()).ferro_create(519)
   assert(h ~= 0, 'ferro_create(Viewbox) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_child(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 150, h), 'Child'); return self end
-function cls:set_stretch(v) check_status(get_lib().ferro_set_i64(self.handle, 902, v), 'Stretch'); return self end
-function cls:get_stretch() return tonumber(get_lib().ferro_get_i64_or(self.handle, 902, 0)) end
-function cls:set_stretch_direction(v) check_status(get_lib().ferro_set_i64(self.handle, 903, v), 'StretchDirection'); return self end
-function cls:get_stretch_direction() return tonumber(get_lib().ferro_get_i64_or(self.handle, 903, 0)) end
+function cls:set_child(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 150, h), 'Child'); return self end
+function cls:set_stretch(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 902, v), 'Stretch'); return self end
+function cls:get_stretch() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 902, 0)) end
+function cls:set_stretch_direction(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 903, v), 'StretchDirection'); return self end
+function cls:get_stretch_direction() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 903, 0)) end
 M.Viewbox = cls
 end
 do
@@ -12005,7 +12411,7 @@ cls.__index = cls
 cls.TYPE_ID = 521
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(521)
+  local h = (lib or get_lib()).ferro_create(521)
   assert(h ~= 0, 'ferro_create(VirtualizingCarouselPanel) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -12026,12 +12432,12 @@ cls.__index = cls
 cls.TYPE_ID = 526
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(526)
+  local h = (lib or get_lib()).ferro_create(526)
   assert(h ~= 0, 'ferro_create(VisualBrush) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_visual(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 1120, h), 'Visual'); return self end
+function cls:set_visual(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 1120, h), 'Visual'); return self end
 M.VisualBrush = cls
 end
 do
@@ -12040,7 +12446,7 @@ cls.__index = cls
 cls.TYPE_ID = 527
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(527)
+  local h = (lib or get_lib()).ferro_create(527)
   assert(h ~= 0, 'ferro_create(VisualLayerManager) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -12053,7 +12459,7 @@ cls.__index = cls
 cls.TYPE_ID = 528
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(528)
+  local h = (lib or get_lib()).ferro_create(528)
   assert(h ~= 0, 'ferro_create(VisualState) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -12066,7 +12472,7 @@ cls.__index = cls
 cls.TYPE_ID = 529
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(529)
+  local h = (lib or get_lib()).ferro_create(529)
   assert(h ~= 0, 'ferro_create(VisualStateGroup) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -12079,13 +12485,13 @@ cls.__index = cls
 cls.TYPE_ID = 530
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(530)
+  local h = (lib or get_lib()).ferro_create(530)
   assert(h ~= 0, 'ferro_create(VisualStateManager) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_visual_state_manager_custom_visual_state_manager(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 1123, h), 'VisualStateManager.CustomVisualStateManager'); return self end
-function cls:set_visual_state_manager_visual_state_groups(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1124, s, #s), 'VisualStateManager.VisualStateGroups'); return self end
+function cls:set_visual_state_manager_custom_visual_state_manager(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 1123, h), 'VisualStateManager.CustomVisualStateManager'); return self end
+function cls:set_visual_state_manager_visual_state_groups(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1124, s, #s), 'VisualStateManager.VisualStateGroups'); return self end
 M.VisualStateManager = cls
 end
 do
@@ -12094,7 +12500,7 @@ cls.__index = cls
 cls.TYPE_ID = 531
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(531)
+  local h = (lib or get_lib()).ferro_create(531)
   assert(h ~= 0, 'ferro_create(VisualTransition) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -12107,41 +12513,41 @@ cls.__index = cls
 cls.TYPE_ID = 532
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(532)
+  local h = (lib or get_lib()).ferro_create(532)
   assert(h ~= 0, 'ferro_create(Window) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_can_maximize(v) check_status(get_lib().ferro_set_bool(self.handle, 116, v == true), 'CanMaximize'); return self end
-function cls:get_can_maximize() return get_lib().ferro_get_bool_or(self.handle, 116, false) end
-function cls:set_can_minimize(v) check_status(get_lib().ferro_set_bool(self.handle, 117, v == true), 'CanMinimize'); return self end
-function cls:get_can_minimize() return get_lib().ferro_get_bool_or(self.handle, 117, false) end
-function cls:set_can_resize(v) check_status(get_lib().ferro_set_bool(self.handle, 122, v == true), 'CanResize'); return self end
-function cls:get_can_resize() return get_lib().ferro_get_bool_or(self.handle, 122, false) end
-function cls:set_closing_behavior(v) check_status(get_lib().ferro_set_i64(self.handle, 169, v), 'ClosingBehavior'); return self end
-function cls:get_closing_behavior() return tonumber(get_lib().ferro_get_i64_or(self.handle, 169, 0)) end
-function cls:set_extend_client_area_title_bar_height_hint(v) check_status(get_lib().ferro_set_f64(self.handle, 296, v), 'ExtendClientAreaTitleBarHeightHint'); return self end
-function cls:get_extend_client_area_title_bar_height_hint() return get_lib().ferro_get_f64_or(self.handle, 296, 0.0) end
-function cls:set_extend_client_area_to_decorations_hint(v) check_status(get_lib().ferro_set_bool(self.handle, 297, v == true), 'ExtendClientAreaToDecorationsHint'); return self end
-function cls:get_extend_client_area_to_decorations_hint() return get_lib().ferro_get_bool_or(self.handle, 297, false) end
-function cls:set_icon(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 391, s, #s), 'Icon'); return self end
-function cls:set_is_extended_into_window_decorations(v) check_status(get_lib().ferro_set_bool(self.handle, 448, v == true), 'IsExtendedIntoWindowDecorations'); return self end
-function cls:get_is_extended_into_window_decorations() return get_lib().ferro_get_bool_or(self.handle, 448, false) end
-function cls:set_off_screen_margin(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 662, s, #s), 'OffScreenMargin'); return self end
-function cls:set_show_activated(v) check_status(get_lib().ferro_set_bool(self.handle, 863, v == true), 'ShowActivated'); return self end
-function cls:get_show_activated() return get_lib().ferro_get_bool_or(self.handle, 863, false) end
-function cls:set_show_in_taskbar(v) check_status(get_lib().ferro_set_bool(self.handle, 868, v == true), 'ShowInTaskbar'); return self end
-function cls:get_show_in_taskbar() return get_lib().ferro_get_bool_or(self.handle, 868, false) end
-function cls:set_size_to_content(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 877, s, #s), 'SizeToContent'); return self end
-function cls:set_title(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1008, s, #s), 'Title'); return self end
-function cls:set_window_decoration_margin(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1131, s, #s), 'WindowDecorationMargin'); return self end
-function cls:set_window_decorations(v) check_status(get_lib().ferro_set_i64(self.handle, 1133, v), 'WindowDecorations'); return self end
-function cls:get_window_decorations() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1133, 0)) end
-function cls:set_window_decorations_theme(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, 1134, h), 'WindowDecorationsTheme'); return self end
-function cls:set_window_startup_location(v) check_status(get_lib().ferro_set_i64(self.handle, 1137, v), 'WindowStartupLocation'); return self end
-function cls:get_window_startup_location() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1137, 0)) end
-function cls:set_window_state(v) check_status(get_lib().ferro_set_i64(self.handle, 1138, v), 'WindowState'); return self end
-function cls:get_window_state() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1138, 0)) end
+function cls:set_can_maximize(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 116, v == true), 'CanMaximize'); return self end
+function cls:get_can_maximize() return (lib or get_lib()).ferro_get_bool_or(self.handle, 116, false) end
+function cls:set_can_minimize(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 117, v == true), 'CanMinimize'); return self end
+function cls:get_can_minimize() return (lib or get_lib()).ferro_get_bool_or(self.handle, 117, false) end
+function cls:set_can_resize(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 122, v == true), 'CanResize'); return self end
+function cls:get_can_resize() return (lib or get_lib()).ferro_get_bool_or(self.handle, 122, false) end
+function cls:set_closing_behavior(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 169, v), 'ClosingBehavior'); return self end
+function cls:get_closing_behavior() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 169, 0)) end
+function cls:set_extend_client_area_title_bar_height_hint(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 296, v), 'ExtendClientAreaTitleBarHeightHint'); return self end
+function cls:get_extend_client_area_title_bar_height_hint() return (lib or get_lib()).ferro_get_f64_or(self.handle, 296, 0.0) end
+function cls:set_extend_client_area_to_decorations_hint(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 297, v == true), 'ExtendClientAreaToDecorationsHint'); return self end
+function cls:get_extend_client_area_to_decorations_hint() return (lib or get_lib()).ferro_get_bool_or(self.handle, 297, false) end
+function cls:set_icon(v) set_content_prop(self.handle, 391, v, 'Icon'); return self end
+function cls:set_is_extended_into_window_decorations(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 448, v == true), 'IsExtendedIntoWindowDecorations'); return self end
+function cls:get_is_extended_into_window_decorations() return (lib or get_lib()).ferro_get_bool_or(self.handle, 448, false) end
+function cls:set_off_screen_margin(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 662, s, #s), 'OffScreenMargin'); return self end
+function cls:set_show_activated(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 863, v == true), 'ShowActivated'); return self end
+function cls:get_show_activated() return (lib or get_lib()).ferro_get_bool_or(self.handle, 863, false) end
+function cls:set_show_in_taskbar(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 868, v == true), 'ShowInTaskbar'); return self end
+function cls:get_show_in_taskbar() return (lib or get_lib()).ferro_get_bool_or(self.handle, 868, false) end
+function cls:set_size_to_content(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 877, s, #s), 'SizeToContent'); return self end
+function cls:set_title(v) set_content_prop(self.handle, 1008, v, 'Title'); return self end
+function cls:set_window_decoration_margin(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1131, s, #s), 'WindowDecorationMargin'); return self end
+function cls:set_window_decorations(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1133, v), 'WindowDecorations'); return self end
+function cls:get_window_decorations() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1133, 0)) end
+function cls:set_window_decorations_theme(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, 1134, h), 'WindowDecorationsTheme'); return self end
+function cls:set_window_startup_location(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1137, v), 'WindowStartupLocation'); return self end
+function cls:get_window_startup_location() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1137, 0)) end
+function cls:set_window_state(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1138, v), 'WindowState'); return self end
+function cls:get_window_state() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1138, 0)) end
 M.Window = cls
 end
 do
@@ -12158,27 +12564,27 @@ cls.__index = cls
 cls.TYPE_ID = 536
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(536)
+  local h = (lib or get_lib()).ferro_create(536)
   assert(h ~= 0, 'ferro_create(WindowDrawnDecorations) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_default_frame_thickness(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 223, s, #s), 'DefaultFrameThickness'); return self end
-function cls:set_default_shadow_thickness(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 225, s, #s), 'DefaultShadowThickness'); return self end
-function cls:set_default_title_bar_height(v) check_status(get_lib().ferro_set_f64(self.handle, 227, v), 'DefaultTitleBarHeight'); return self end
-function cls:get_default_title_bar_height() return get_lib().ferro_get_f64_or(self.handle, 227, 0.0) end
-function cls:set_frame_thickness(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 337, s, #s), 'FrameThickness'); return self end
-function cls:set_has_border(v) check_status(get_lib().ferro_set_bool(self.handle, 360, v == true), 'HasBorder'); return self end
-function cls:get_has_border() return get_lib().ferro_get_bool_or(self.handle, 360, false) end
-function cls:set_has_shadow(v) check_status(get_lib().ferro_set_bool(self.handle, 364, v == true), 'HasShadow'); return self end
-function cls:get_has_shadow() return get_lib().ferro_get_bool_or(self.handle, 364, false) end
-function cls:set_has_title_bar(v) check_status(get_lib().ferro_set_bool(self.handle, 365, v == true), 'HasTitleBar'); return self end
-function cls:get_has_title_bar() return get_lib().ferro_get_bool_or(self.handle, 365, false) end
-function cls:set_shadow_thickness(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 860, s, #s), 'ShadowThickness'); return self end
-function cls:set_title(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1008, s, #s), 'Title'); return self end
-function cls:set_title_bar_height(v) check_status(get_lib().ferro_set_f64(self.handle, 1010, v), 'TitleBarHeight'); return self end
-function cls:get_title_bar_height() return get_lib().ferro_get_f64_or(self.handle, 1010, 0.0) end
-function cls:set_window_drawn_decorations_title_bar_decorations(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1135, s, #s), 'WindowDrawnDecorations.TitleBarDecorations'); return self end
+function cls:set_default_frame_thickness(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 223, s, #s), 'DefaultFrameThickness'); return self end
+function cls:set_default_shadow_thickness(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 225, s, #s), 'DefaultShadowThickness'); return self end
+function cls:set_default_title_bar_height(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 227, v), 'DefaultTitleBarHeight'); return self end
+function cls:get_default_title_bar_height() return (lib or get_lib()).ferro_get_f64_or(self.handle, 227, 0.0) end
+function cls:set_frame_thickness(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 337, s, #s), 'FrameThickness'); return self end
+function cls:set_has_border(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 360, v == true), 'HasBorder'); return self end
+function cls:get_has_border() return (lib or get_lib()).ferro_get_bool_or(self.handle, 360, false) end
+function cls:set_has_shadow(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 364, v == true), 'HasShadow'); return self end
+function cls:get_has_shadow() return (lib or get_lib()).ferro_get_bool_or(self.handle, 364, false) end
+function cls:set_has_title_bar(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 365, v == true), 'HasTitleBar'); return self end
+function cls:get_has_title_bar() return (lib or get_lib()).ferro_get_bool_or(self.handle, 365, false) end
+function cls:set_shadow_thickness(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 860, s, #s), 'ShadowThickness'); return self end
+function cls:set_title(v) set_content_prop(self.handle, 1008, v, 'Title'); return self end
+function cls:set_title_bar_height(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, 1010, v), 'TitleBarHeight'); return self end
+function cls:get_title_bar_height() return (lib or get_lib()).ferro_get_f64_or(self.handle, 1010, 0.0) end
+function cls:set_window_drawn_decorations_title_bar_decorations(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1135, s, #s), 'WindowDrawnDecorations.TitleBarDecorations'); return self end
 M.WindowDrawnDecorations = cls
 end
 do
@@ -12187,7 +12593,7 @@ cls.__index = cls
 cls.TYPE_ID = 537
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(537)
+  local h = (lib or get_lib()).ferro_create(537)
   assert(h ~= 0, 'ferro_create(WindowDrawnDecorationsContent) failed')
   return setmetatable({ handle = h }, cls)
 end
@@ -12200,15 +12606,15 @@ cls.__index = cls
 cls.TYPE_ID = 538
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(538)
+  local h = (lib or get_lib()).ferro_create(538)
   assert(h ~= 0, 'ferro_create(WindowNotificationManager) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_max_items(v) check_status(get_lib().ferro_set_i64(self.handle, 594, v), 'MaxItems'); return self end
-function cls:get_max_items() return tonumber(get_lib().ferro_get_i64_or(self.handle, 594, 0)) end
-function cls:set_position(v) check_status(get_lib().ferro_set_i64(self.handle, 731, v), 'Position'); return self end
-function cls:get_position() return tonumber(get_lib().ferro_get_i64_or(self.handle, 731, 0)) end
+function cls:set_max_items(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 594, v), 'MaxItems'); return self end
+function cls:get_max_items() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 594, 0)) end
+function cls:set_position(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 731, v), 'Position'); return self end
+function cls:get_position() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 731, 0)) end
 M.WindowNotificationManager = cls
 end
 do
@@ -12217,14 +12623,14 @@ cls.__index = cls
 cls.TYPE_ID = 540
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(540)
+  local h = (lib or get_lib()).ferro_create(540)
   assert(h ~= 0, 'ferro_create(XamlAmbientLight) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_color(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 170, s, #s), 'Color'); return self end
-function cls:set_xaml_ambient_light_is_target(v) check_status(get_lib().ferro_set_bool(self.handle, 1146, v == true), 'XamlAmbientLight.IsTarget'); return self end
-function cls:get_xaml_ambient_light_is_target() return get_lib().ferro_get_bool_or(self.handle, 1146, false) end
+function cls:set_color(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 170, s, #s), 'Color'); return self end
+function cls:set_xaml_ambient_light_is_target(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, 1146, v == true), 'XamlAmbientLight.IsTarget'); return self end
+function cls:get_xaml_ambient_light_is_target() return (lib or get_lib()).ferro_get_bool_or(self.handle, 1146, false) end
 M.XamlAmbientLight = cls
 end
 do
@@ -12233,19 +12639,19 @@ cls.__index = cls
 cls.TYPE_ID = 544
 cls.CREATABLE = true
 function cls.new()
-  local h = get_lib().ferro_create(544)
+  local h = (lib or get_lib()).ferro_create(544)
   assert(h ~= 0, 'ferro_create(BitmapImage) failed')
   return setmetatable({ handle = h }, cls)
 end
 function cls.of(handle) return setmetatable({ handle = handle }, cls) end
-function cls:set_create_options(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1166, s, #s), 'CreateOptions'); return self end
-function cls:set_decode_pixel_height(v) check_status(get_lib().ferro_set_i64(self.handle, 1167, v), 'DecodePixelHeight'); return self end
-function cls:get_decode_pixel_height() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1167, 0)) end
-function cls:set_decode_pixel_type(v) check_status(get_lib().ferro_set_i64(self.handle, 1168, v), 'DecodePixelType'); return self end
-function cls:get_decode_pixel_type() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1168, 0)) end
-function cls:set_decode_pixel_width(v) check_status(get_lib().ferro_set_i64(self.handle, 1169, v), 'DecodePixelWidth'); return self end
-function cls:get_decode_pixel_width() return tonumber(get_lib().ferro_get_i64_or(self.handle, 1169, 0)) end
-function cls:set_uri_source(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, 1170, s, #s), 'UriSource'); return self end
+function cls:set_create_options(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1166, s, #s), 'CreateOptions'); return self end
+function cls:set_decode_pixel_height(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1167, v), 'DecodePixelHeight'); return self end
+function cls:get_decode_pixel_height() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1167, 0)) end
+function cls:set_decode_pixel_type(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1168, v), 'DecodePixelType'); return self end
+function cls:get_decode_pixel_type() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1168, 0)) end
+function cls:set_decode_pixel_width(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, 1169, v), 'DecodePixelWidth'); return self end
+function cls:get_decode_pixel_width() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, 1169, 0)) end
+function cls:set_uri_source(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, 1170, s, #s), 'UriSource'); return self end
 M.BitmapImage = cls
 end
 do

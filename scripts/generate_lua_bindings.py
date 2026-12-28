@@ -168,11 +168,15 @@ int64_t ferro_api_fingerprint(void);
 FerroStatus ferro_init(void);
 FerroStatus ferro_last_error_code(void);
 const char *ferro_last_error(void);
+int64_t ferro_type_id(const char *name, int64_t length);
+int64_t ferro_property_id(const char *name, int64_t length);
+int64_t ferro_event_id(const char *name, int64_t length);
 FerroHandle ferro_create(int64_t type_id);
 FerroStatus ferro_retain(FerroHandle handle);
 FerroStatus ferro_release(FerroHandle handle);
 FerroStatus ferro_add_child(FerroHandle parent, FerroHandle child);
 FerroStatus ferro_remove_child(FerroHandle parent, FerroHandle child);
+FerroStatus ferro_clear(FerroHandle handle, int64_t property_id);
 FerroStatus ferro_set_str(FerroHandle handle, int64_t property_id, const char *value, int64_t len);
 FerroStatus ferro_set_f64(FerroHandle handle, int64_t property_id, double value);
 FerroStatus ferro_set_i64(FerroHandle handle, int64_t property_id, int64_t value);
@@ -181,10 +185,92 @@ FerroStatus ferro_set_handle(FerroHandle handle, int64_t property_id, FerroHandl
 double ferro_get_f64_or(FerroHandle handle, int64_t property_id, double fallback);
 int64_t ferro_get_i64_or(FerroHandle handle, int64_t property_id, int64_t fallback);
 bool ferro_get_bool_or(FerroHandle handle, int64_t property_id, bool fallback);
+FerroStatus ferro_get_handle(FerroHandle handle, int64_t property_id, FerroHandle *result);
+FerroStatus ferro_get_str(FerroHandle handle, int64_t property_id, char *buffer, int64_t capacity, int64_t *length);
 FerroStatus ferro_show(FerroHandle window);
 FerroStatus ferro_close(FerroHandle window);
 FerroStatus ferro_app_init_hosted(int64_t flags);
 FerroStatus ferro_app_pump(int64_t timeout_ms);
+
+/* Tagged values (40 bytes, matching ferroui.h) */
+typedef struct FerroValue {
+    int32_t kind;
+    int32_t reserved;
+    union {
+        int64_t integer;
+        double number;
+        FerroHandle handle;
+        double quad[4];
+        uint64_t words[4];
+    } data;
+} FerroValue;
+FerroStatus ferro_set_value(FerroHandle object, int64_t property, const FerroValue *value);
+
+/* Lifetimes */
+int64_t ferro_handle_count(void);
+
+/* Headless rendering */
+FerroStatus ferro_headless_init(int32_t theme, int64_t accent);
+FerroStatus ferro_headless_resize(FerroHandle window, double width, double height, double scale);
+int64_t ferro_headless_render(FerroHandle window);
+FerroStatus ferro_headless_advance(double seconds);
+double ferro_headless_time(void);
+FerroStatus ferro_headless_png_write(FerroHandle object, const char *path, int64_t length);
+
+/* Custom controls & layout */
+typedef FerroStatus (*FerroRenderFn)(void *data, FerroHandle object, int64_t context);
+typedef void (*FerroReleaseDataFn)(void *data);
+int64_t ferro_class_register(const char *name, int64_t length, int32_t base);
+int64_t ferro_property_register(int64_t owner, const char *name, int64_t length, int32_t kind, double default_number, const char *default_text, int64_t flags);
+FerroStatus ferro_class_on_render(int64_t class_id, FerroRenderFn callback);
+FerroStatus ferro_object_set_data(FerroHandle object, void *data, FerroReleaseDataFn release);
+double ferro_layout_bounds_width(FerroHandle object);
+double ferro_layout_bounds_height(FerroHandle object);
+FerroStatus ferro_panel_move_child(FerroHandle object, int64_t from_index, int64_t to_index);
+
+/* Drawing & paths */
+typedef struct FerroGradientStop {
+    double offset;
+    int64_t argb;
+} FerroGradientStop;
+int64_t ferro_draw_brush(int64_t argb);
+int64_t ferro_draw_pen(int64_t argb, double thickness);
+int64_t ferro_draw_linear_gradient(double x1, double y1, double x2, double y2, const FerroGradientStop *stops, int32_t count, int32_t spread);
+FerroStatus ferro_draw_rect(int64_t context, double x, double y, double width, double height, double radius_x, double radius_y, int64_t brush, int64_t pen);
+FerroStatus ferro_draw_ellipse(int64_t context, double x, double y, double width, double height, int64_t brush, int64_t pen);
+FerroStatus ferro_draw_line(int64_t context, double x1, double y1, double x2, double y2, int64_t pen);
+FerroStatus ferro_draw_geometry(int64_t context, FerroHandle geometry, int64_t brush, int64_t pen);
+int64_t ferro_path_begin(int32_t fill_rule);
+FerroStatus ferro_path_figure(int64_t path, double x, double y, bool filled);
+FerroStatus ferro_path_line_to(int64_t path, double x, double y);
+FerroStatus ferro_path_end_figure(int64_t path, bool closed);
+FerroHandle ferro_path_finish(int64_t path);
+
+/* Images */
+FerroHandle ferro_bitmap_from_pixels(int32_t width, int32_t height, int32_t format, int32_t alpha, int32_t stride, const uint8_t *pixels, int64_t length);
+
+/* Frames */
+FerroStatus ferro_frame_commit_bytes(FerroHandle root, const uint8_t *data, int64_t length);
+FerroHandle ferro_frame_find(FerroHandle root, int64_t key);
+FerroStatus ferro_frame_clear(FerroHandle root);
+
+/* Shared-memory signals */
+typedef struct FerroSignalTable {
+    uint32_t layout;
+    uint32_t capacity;
+    uint64_t *values;
+    uint64_t *versions;
+    uint64_t *dirty;
+    uint64_t *changed;
+    uint32_t *kinds;
+} FerroSignalTable;
+const FerroSignalTable *ferro_signal_table(int64_t capacity);
+int64_t ferro_signal_new(int32_t kind);
+FerroStatus ferro_signal_free(int64_t slot);
+int64_t ferro_signal_bind(int64_t slot, FerroHandle object, int64_t property);
+FerroStatus ferro_signal_unbind(int64_t binding);
+FerroStatus ferro_signal_set_str(int64_t slot, const char *text, int64_t length);
+int64_t ferro_signals_apply(void);
 
 FerroHandle ferro_view_create_external_dx12(void *device, void *command_queue, int32_t width_px, int32_t height_px, double dpi_scale);
 FerroHandle ferro_view_create_external_vulkan(void *device, void *queue, int32_t width_px, int32_t height_px, double dpi_scale);
@@ -241,7 +327,9 @@ def generate(model: dict, manifest: dict | None = None) -> str:
         "M.FERRO_INPUT_CONSUMED_MODAL = 16",
         "",
         "local ok_ffi, ffi = pcall(require, 'ffi')",
+        "local ok_bit, bit = pcall(require, 'bit')",
         "local lib = nil",
+        "M.ffi = ffi",
         "",
         "if ok_ffi then",
         "  ffi.cdef[[",
@@ -271,11 +359,329 @@ def generate(model: dict, manifest: dict | None = None) -> str:
         "  if not lib then M.load() end",
         "  return lib",
         "end",
+        "M.lib = get_lib",
         "",
         "local function check_status(rc, context)",
         "  if rc ~= 0 then",
-        "    local msg = ok_ffi and ffi.string(get_lib().ferro_last_error()) or tostring(rc)",
+        "    local msg = ok_ffi and ffi.string((lib or get_lib()).ferro_last_error()) or tostring(rc)",
         "    error(string.format('FerroUI error (%d) in %s: %s', rc, context or 'call', msg))",
+        "  end",
+        "end",
+        "",
+        "function M.init()",
+        "  check_status((lib or get_lib()).ferro_init(), 'ferro_init')",
+        "end",
+        "",
+        "function M.property_id(name)",
+        "  return (lib or get_lib()).ferro_property_id(name, #name)",
+        "end",
+        "",
+        "function M.event_id(name)",
+        "  return (lib or get_lib()).ferro_event_id(name, #name)",
+        "end",
+        "",
+        "function M.type_id(name)",
+        "  return (lib or get_lib()).ferro_type_id(name, #name)",
+        "end",
+        "",
+        "function M.handle_count()",
+        "  return tonumber((lib or get_lib()).ferro_handle_count())",
+        "end",
+        "",
+        "-- Reusable 8-byte aligned binary FrameEncoder (`ferro_frame_commit_bytes`)",
+        "local FrameEncoder = {}",
+        "FrameEncoder.__index = FrameEncoder",
+        "M.FrameEncoder = FrameEncoder",
+        "",
+        "function FrameEncoder.new(initial_capacity)",
+        "  local cap = (initial_capacity and initial_capacity >= 64) and initial_capacity or 4096",
+        "  local buf = ffi.new('uint8_t[?]', cap)",
+        "  return setmetatable({",
+        "    _buf = buf,",
+        "    _u32 = ffi.cast('uint32_t*', buf),",
+        "    _i64 = ffi.cast('int64_t*', buf),",
+        "    _f64 = ffi.cast('double*', buf),",
+        "    _cap = cap,",
+        "    _len = 0,",
+        "  }, FrameEncoder)",
+        "end",
+        "",
+        "function FrameEncoder:reset() self._len = 0; return self end",
+        "function FrameEncoder:len() return self._len end",
+        "",
+        "function FrameEncoder:_ensure(extra)",
+        "  local need = self._len + extra",
+        "  if need <= self._cap then return end",
+        "  local ncap = self._cap * 2",
+        "  while ncap < need do ncap = ncap * 2 end",
+        "  local nbuf = ffi.new('uint8_t[?]', ncap)",
+        "  if self._len > 0 then ffi.copy(nbuf, self._buf, self._len) end",
+        "  self._buf = nbuf",
+        "  self._u32 = ffi.cast('uint32_t*', nbuf)",
+        "  self._i64 = ffi.cast('int64_t*', nbuf)",
+        "  self._f64 = ffi.cast('double*', nbuf)",
+        "  self._cap = ncap",
+        "end",
+        "",
+        "function FrameEncoder:open(type_id, key)",
+        "  self:_ensure(24)",
+        "  local len = self._len",
+        "  local u32 = self._u32; local i4 = bit.rshift(len, 2)",
+        "  local i64 = self._i64; local i8 = bit.rshift(len, 3)",
+        "  u32[i4] = 1; u32[i4 + 1] = 24",
+        "  i64[i8 + 1] = type_id; i64[i8 + 2] = key or 0",
+        "  self._len = len + 24",
+        "  return self",
+        "end",
+        "",
+        "function FrameEncoder:close()",
+        "  self:_ensure(8)",
+        "  local len = self._len",
+        "  local u32 = self._u32; local i4 = bit.rshift(len, 2)",
+        "  u32[i4] = 2; u32[i4 + 1] = 8",
+        "  self._len = len + 8",
+        "  return self",
+        "end",
+        "",
+        "function FrameEncoder:str(prop_id, value)",
+        "  local s = type(value) == 'string' and value or tostring(value)",
+        "  local n = #s",
+        "  local padded = bit.band(n + 7, -8)",
+        "  self:_ensure(24 + padded)",
+        "  local len = self._len",
+        "  local u32 = self._u32; local i4 = bit.rshift(len, 2)",
+        "  local i64 = self._i64; local i8 = bit.rshift(len, 3)",
+        "  u32[i4] = 3; u32[i4 + 1] = 24 + padded",
+        "  i64[i8 + 1] = prop_id; i64[i8 + 2] = n",
+        "  local p = self._buf + len + 24",
+        "  if n > 0 then ffi.copy(p, s, n) end",
+        "  if padded > n then ffi.fill(p + n, padded - n, 0) end",
+        "  self._len = len + 24 + padded",
+        "  return self",
+        "end",
+        "",
+        "function FrameEncoder:f64(prop_id, value)",
+        "  self:_ensure(24)",
+        "  local len = self._len",
+        "  local u32 = self._u32; local i4 = bit.rshift(len, 2)",
+        "  local i8 = bit.rshift(len, 3)",
+        "  u32[i4] = 4; u32[i4 + 1] = 24",
+        "  self._i64[i8 + 1] = prop_id",
+        "  self._f64[i8 + 2] = value",
+        "  self._len = len + 24",
+        "  return self",
+        "end",
+        "",
+        "function FrameEncoder:i64(prop_id, value)",
+        "  self:_ensure(24)",
+        "  local len = self._len",
+        "  local u32 = self._u32; local i4 = bit.rshift(len, 2)",
+        "  local i64 = self._i64; local i8 = bit.rshift(len, 3)",
+        "  u32[i4] = 5; u32[i4 + 1] = 24",
+        "  i64[i8 + 1] = prop_id; i64[i8 + 2] = value",
+        "  self._len = len + 24",
+        "  return self",
+        "end",
+        "",
+        "function FrameEncoder:bool(prop_id, value)",
+        "  self:_ensure(24)",
+        "  local len = self._len",
+        "  local u32 = self._u32; local i4 = bit.rshift(len, 2)",
+        "  local i64 = self._i64; local i8 = bit.rshift(len, 3)",
+        "  u32[i4] = 6; u32[i4 + 1] = 24",
+        "  i64[i8 + 1] = prop_id; i64[i8 + 2] = value and 1 or 0",
+        "  self._len = len + 24",
+        "  return self",
+        "end",
+        "",
+        "function FrameEncoder:key_str(key)",
+        "  local s = type(key) == 'string' and key or tostring(key)",
+        "  local n = #s",
+        "  local padded = bit.band(n + 7, -8)",
+        "  self:_ensure(16 + padded)",
+        "  local len = self._len",
+        "  local u32 = self._u32; local i4 = bit.rshift(len, 2)",
+        "  u32[i4] = 9; u32[i4 + 1] = 16 + padded",
+        "  self._i64[bit.rshift(len, 3) + 1] = n",
+        "  local p = self._buf + len + 16",
+        "  if n > 0 then ffi.copy(p, s, n) end",
+        "  if padded > n then ffi.fill(p + n, padded - n, 0) end",
+        "  self._len = len + 16 + padded",
+        "  return self",
+        "end",
+        "",
+        "function FrameEncoder:memo(version, tag_base)",
+        "  self:_ensure(24)",
+        "  local len = self._len",
+        "  local u32 = self._u32; local i4 = bit.rshift(len, 2)",
+        "  local i64 = self._i64; local i8 = bit.rshift(len, 3)",
+        "  u32[i4] = 10; u32[i4 + 1] = 24",
+        "  i64[i8 + 1] = version; i64[i8 + 2] = tag_base or 0",
+        "  self._len = len + 24",
+        "  return self",
+        "end",
+        "",
+        "function FrameEncoder:reuse(key, version, tag_base)",
+        "  self:_ensure(32)",
+        "  local len = self._len",
+        "  local u32 = self._u32; local i4 = bit.rshift(len, 2)",
+        "  local i64 = self._i64; local i8 = bit.rshift(len, 3)",
+        "  u32[i4] = 11; u32[i4 + 1] = 32",
+        "  i64[i8 + 1] = key; i64[i8 + 2] = version; i64[i8 + 3] = tag_base or 0",
+        "  self._len = len + 32",
+        "  return self",
+        "end",
+        "",
+        "function FrameEncoder:bind(prop_id, slot)",
+        "  self:_ensure(24)",
+        "  local len = self._len",
+        "  local u32 = self._u32; local i4 = bit.rshift(len, 2)",
+        "  local i64 = self._i64; local i8 = bit.rshift(len, 3)",
+        "  u32[i4] = 12; u32[i4 + 1] = 24",
+        "  i64[i8 + 1] = prop_id; i64[i8 + 2] = slot",
+        "  self._len = len + 24",
+        "  return self",
+        "end",
+        "",
+        "function FrameEncoder:commit(root)",
+        "  local h = type(root) == 'table' and root.handle or root",
+        "  check_status((lib or get_lib()).ferro_frame_commit_bytes(h, self._buf, self._len), 'ferro_frame_commit_bytes')",
+        "end",
+        "",
+        "function FrameEncoder.clear(root)",
+        "  local h = type(root) == 'table' and root.handle or root",
+        "  check_status((lib or get_lib()).ferro_frame_clear(h), 'ferro_frame_clear')",
+        "end",
+        "",
+        "-- Shared-memory SignalTable / Signal (0 FFI calls per read/write)",
+        "local Signal = {}",
+        "Signal.__index = Signal",
+        "M.Signal = Signal",
+        "",
+        "function Signal:get_f64() return self._f64[self.slot] end",
+        "function Signal:get_i64() return tonumber(self._i64[self.slot]) end",
+        "function Signal:get_bool() return self._u64[self.slot] ~= 0 end",
+        "",
+        "function Signal:set_f64(v)",
+        "  self._f64[self.slot] = v",
+        "  self._dirty[self._word] = bit.bor(self._dirty[self._word], self._mask)",
+        "end",
+        "",
+        "function Signal:set_i64(v)",
+        "  self._i64[self.slot] = v",
+        "  self._dirty[self._word] = bit.bor(self._dirty[self._word], self._mask)",
+        "end",
+        "",
+        "function Signal:set_bool(v)",
+        "  self._u64[self.slot] = v and 1ULL or 0ULL",
+        "  self._dirty[self._word] = bit.bor(self._dirty[self._word], self._mask)",
+        "end",
+        "",
+        "function Signal:set_str(v)",
+        "  local s = type(v) == 'string' and v or tostring(v)",
+        "  check_status((lib or get_lib()).ferro_signal_set_str(self.slot, s, #s), 'ferro_signal_set_str')",
+        "end",
+        "",
+        "function Signal:bind(element, prop_id)",
+        "  local h = type(element) == 'table' and element.handle or element",
+        "  local b = (lib or get_lib()).ferro_signal_bind(self.slot, h, prop_id)",
+        "  assert(b > 0, 'ferro_signal_bind failed')",
+        "  return b",
+        "end",
+        "",
+        "function Signal:free()",
+        "  if self.slot >= 0 then",
+        "    local s = self.slot; self.slot = -1",
+        "    (lib or get_lib()).ferro_signal_free(s)",
+        "  end",
+        "end",
+        "",
+        "local SignalTable = {}",
+        "SignalTable.__index = SignalTable",
+        "M.SignalTable = SignalTable",
+        "",
+        "function SignalTable.new(capacity)",
+        "  local raw = (lib or get_lib()).ferro_signal_table(capacity or 256)",
+        "  assert(raw ~= nil, 'ferro_signal_table failed')",
+        "  return setmetatable({",
+        "    _raw = raw,",
+        "    _f64 = ffi.cast('double*', raw.values),",
+        "    _i64 = ffi.cast('int64_t*', raw.values),",
+        "    _u64 = raw.values,",
+        "    _dirty = raw.dirty,",
+        "    capacity = tonumber(raw.capacity),",
+        "  }, SignalTable)",
+        "end",
+        "",
+        "function SignalTable:_make(slot)",
+        "  local s = tonumber(slot)",
+        "  assert(s >= 0, 'ferro_signal_new failed')",
+        "  return setmetatable({",
+        "    _f64 = self._f64, _i64 = self._i64, _u64 = self._u64, _dirty = self._dirty,",
+        "    slot = s, _word = bit.rshift(s, 6), _mask = bit.lshift(1ULL, bit.band(s, 63)),",
+        "  }, Signal)",
+        "end",
+        "",
+        "function SignalTable:create_f64(initial)",
+        "  local sig = self:_make((lib or get_lib()).ferro_signal_new(2))",
+        "  sig:set_f64(initial or 0.0)",
+        "  return sig",
+        "end",
+        "",
+        "function SignalTable:create_i64(initial)",
+        "  local sig = self:_make((lib or get_lib()).ferro_signal_new(1))",
+        "  sig:set_i64(initial or 0)",
+        "  return sig",
+        "end",
+        "",
+        "function SignalTable:create_bool(initial)",
+        "  local sig = self:_make((lib or get_lib()).ferro_signal_new(3))",
+        "  sig:set_bool(initial == true)",
+        "  return sig",
+        "end",
+        "",
+        "function SignalTable:create_text(initial)",
+        "  local sig = self:_make((lib or get_lib()).ferro_signal_new(5))",
+        "  if initial then sig:set_str(initial) end",
+        "  return sig",
+        "end",
+        "",
+        "function SignalTable:apply()",
+        "  return tonumber((lib or get_lib()).ferro_signals_apply())",
+        "end",
+        "",
+        "local _scratch_val = ok_ffi and ffi.new('FerroValue[1]') or nil",
+        "",
+        "function M.set_color(object, prop_id, argb)",
+        "  local h = type(object) == 'table' and object.handle or object",
+        "  _scratch_val[0].kind = 6",
+        "  _scratch_val[0].reserved = 0",
+        "  _scratch_val[0].data.integer = argb",
+        "  check_status((lib or get_lib()).ferro_set_value(h, prop_id, _scratch_val), 'ferro_set_value(color)')",
+        "end",
+        "",
+        "function M.set_thickness(object, prop_id, left, top, right, bottom)",
+        "  local h = type(object) == 'table' and object.handle or object",
+        "  local t = top or left",
+        "  local r = right or left",
+        "  local b = bottom or t",
+        "  _scratch_val[0].kind = 7",
+        "  _scratch_val[0].reserved = 0",
+        "  _scratch_val[0].data.quad[0] = left",
+        "  _scratch_val[0].data.quad[1] = t",
+        "  _scratch_val[0].data.quad[2] = r",
+        "  _scratch_val[0].data.quad[3] = b",
+        "  check_status((lib or get_lib()).ferro_set_value(h, prop_id, _scratch_val), 'ferro_set_value(thickness)')",
+        "end",
+        "",
+        "local function set_content_prop(handle, pid, v, name)",
+        "  if type(v) == 'table' and v.handle then",
+        "    check_status((lib or get_lib()).ferro_set_handle(handle, pid, v.handle), name)",
+        "  elseif type(v) == 'cdata' then",
+        "    check_status((lib or get_lib()).ferro_set_handle(handle, pid, v), name)",
+        "  else",
+        "    local s = type(v) == 'string' and v or tostring(v)",
+        "    check_status((lib or get_lib()).ferro_set_str(handle, pid, s, #s), name)",
         "  end",
         "end",
         "",
@@ -289,23 +695,23 @@ def generate(model: dict, manifest: dict | None = None) -> str:
         "end",
         "",
         "function FerroObject:retain()",
-        "  check_status(get_lib().ferro_retain(self.handle), 'ferro_retain')",
+        "  check_status((lib or get_lib()).ferro_retain(self.handle), 'ferro_retain')",
         "  return self",
         "end",
         "",
         "function FerroObject:release()",
-        "  check_status(get_lib().ferro_release(self.handle), 'ferro_release')",
+        "  check_status((lib or get_lib()).ferro_release(self.handle), 'ferro_release')",
         "end",
         "",
         "function FerroObject:add_child(child)",
         "  local h = type(child) == 'table' and child.handle or child",
-        "  check_status(get_lib().ferro_add_child(self.handle, h), 'ferro_add_child')",
+        "  check_status((lib or get_lib()).ferro_add_child(self.handle, h), 'ferro_add_child')",
         "  return self",
         "end",
         "",
         "function FerroObject:remove_child(child)",
         "  local h = type(child) == 'table' and child.handle or child",
-        "  check_status(get_lib().ferro_remove_child(self.handle, h), 'ferro_remove_child')",
+        "  check_status((lib or get_lib()).ferro_remove_child(self.handle, h), 'ferro_remove_child')",
         "  return self",
         "end",
         "",
@@ -416,7 +822,7 @@ def generate(model: dict, manifest: dict | None = None) -> str:
         lines.append(f"cls.CREATABLE = {'true' if cls['creatable'] else 'false'}")
         if cls["creatable"]:
             lines.append("function cls.new()")
-            lines.append(f"  local h = get_lib().ferro_create({cls['id']})")
+            lines.append(f"  local h = (lib or get_lib()).ferro_create({cls['id']})")
             lines.append(f"  assert(h ~= 0, 'ferro_create({cls['name']}) failed')")
             lines.append("  return setmetatable({ handle = h }, cls)")
             lines.append("end")
@@ -434,18 +840,20 @@ def generate(model: dict, manifest: dict | None = None) -> str:
             pname = safe(snake(prop["words"]))
             pid = prop["id"]
             if kind == "bool":
-                lines.append(f"function cls:set_{pname}(v) check_status(get_lib().ferro_set_bool(self.handle, {pid}, v == true), '{prop_name}'); return self end")
-                lines.append(f"function cls:get_{pname}() return get_lib().ferro_get_bool_or(self.handle, {pid}, false) end")
+                lines.append(f"function cls:set_{pname}(v) check_status((lib or get_lib()).ferro_set_bool(self.handle, {pid}, v == true), '{prop_name}'); return self end")
+                lines.append(f"function cls:get_{pname}() return (lib or get_lib()).ferro_get_bool_or(self.handle, {pid}, false) end")
             elif kind == "number":
-                lines.append(f"function cls:set_{pname}(v) check_status(get_lib().ferro_set_f64(self.handle, {pid}, v), '{prop_name}'); return self end")
-                lines.append(f"function cls:get_{pname}() return get_lib().ferro_get_f64_or(self.handle, {pid}, 0.0) end")
+                lines.append(f"function cls:set_{pname}(v) check_status((lib or get_lib()).ferro_set_f64(self.handle, {pid}, v), '{prop_name}'); return self end")
+                lines.append(f"function cls:get_{pname}() return (lib or get_lib()).ferro_get_f64_or(self.handle, {pid}, 0.0) end")
             elif kind in ("integer", "enum"):
-                lines.append(f"function cls:set_{pname}(v) check_status(get_lib().ferro_set_i64(self.handle, {pid}, v), '{prop_name}'); return self end")
-                lines.append(f"function cls:get_{pname}() return tonumber(get_lib().ferro_get_i64_or(self.handle, {pid}, 0)) end")
-            elif kind in ("string", "parsed", "content"):
-                lines.append(f"function cls:set_{pname}(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, {pid}, s, #s), '{prop_name}'); return self end")
+                lines.append(f"function cls:set_{pname}(v) check_status((lib or get_lib()).ferro_set_i64(self.handle, {pid}, v), '{prop_name}'); return self end")
+                lines.append(f"function cls:get_{pname}() return tonumber((lib or get_lib()).ferro_get_i64_or(self.handle, {pid}, 0)) end")
+            elif kind in ("string", "parsed"):
+                lines.append(f"function cls:set_{pname}(v) local s = type(v) == 'string' and v or tostring(v); check_status((lib or get_lib()).ferro_set_str(self.handle, {pid}, s, #s), '{prop_name}'); return self end")
+            elif kind == "content":
+                lines.append(f"function cls:set_{pname}(v) set_content_prop(self.handle, {pid}, v, '{prop_name}'); return self end")
             elif kind == "object":
-                lines.append(f"function cls:set_{pname}(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, {pid}, h), '{prop_name}'); return self end")
+                lines.append(f"function cls:set_{pname}(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status((lib or get_lib()).ferro_set_handle(self.handle, {pid}, h), '{prop_name}'); return self end")
         lines.append(f"M.{cname} = cls")
         lines.append("end")
     lines.append("")
