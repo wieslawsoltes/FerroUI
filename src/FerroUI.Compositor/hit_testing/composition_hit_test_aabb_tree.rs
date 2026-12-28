@@ -111,13 +111,14 @@ pub struct CompositionHitTestAabbTree {
     nodes: Vec<Node>,
     free_list: i32,
     /// How many times the children of a bucket were all read.
-    #[cfg(any(test, feature = "testing"))]
+    #[cfg(any(test, feature = "test-probes"))]
     pub bucket_walks: usize,
 }
 
-#[cfg(any(test, feature = "testing"))]
+#[cfg(any(test, feature = "test-probes"))]
 crate::ferro_thread_local! {
     /// Off in the tests that compare the index with one that reads every child.
+    #[doc(hidden)]
     pub static HEARS_WRITTEN: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
 }
 
@@ -134,7 +135,7 @@ impl CompositionHitTestAabbTree {
             buckets: Vec::new(),
             nodes: Vec::new(),
             free_list: NULL,
-            #[cfg(any(test, feature = "testing"))]
+            #[cfg(any(test, feature = "test-probes"))]
             bucket_walks: 0,
         };
         for (i, child) in children.items().iter().enumerate() {
@@ -228,7 +229,7 @@ impl CompositionHitTestAabbTree {
         if heard == read_revision {
             return;
         }
-        #[cfg(any(test, feature = "testing"))]
+        #[cfg(any(test, feature = "test-probes"))]
         if !HEARS_WRITTEN.get() {
             return;
         }
@@ -412,7 +413,7 @@ impl CompositionHitTestAabbTree {
             return;
         }
 
-        #[cfg(any(test, feature = "testing"))]
+        #[cfg(any(test, feature = "test-probes"))]
         {
             self.bucket_walks += 1;
         }

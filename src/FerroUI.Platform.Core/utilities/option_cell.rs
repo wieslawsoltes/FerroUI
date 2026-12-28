@@ -167,7 +167,7 @@ impl<T> OptionCell<T> {
     }
 }
 
-#[cfg(any(test, feature = "testing"))]
+#[cfg(any(test, feature = "test-probes"))]
 crate::ferro_thread_local! {
     /// How often a read took the value out of its cell and put it back.
     #[doc(hidden)]
@@ -178,7 +178,7 @@ impl<T: Clone> OptionCell<T> {
     /// A clone of the value.
     #[inline]
     pub fn get(&self) -> Option<T> {
-        #[cfg(any(test, feature = "testing"))]
+        #[cfg(any(test, feature = "test-probes"))]
         READ_BY_TAKING.with(|reads| reads.set(reads.get() + 1));
         let value = self.value.take();
         let result = value.clone();

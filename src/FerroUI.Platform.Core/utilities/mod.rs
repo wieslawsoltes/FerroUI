@@ -95,7 +95,7 @@ pub use math_utilities::MathUtilities;
 pub use number_format::NumberParseError;
 pub use number_format_info::NumberFormatInfo;
 pub use number_styles::NumberStyles;
-#[cfg(any(test, feature = "testing"))]
+#[cfg(any(test, feature = "test-probes"))]
 #[doc(hidden)]
 pub use option_cell::READ_BY_TAKING;
 pub use option_cell::{CountedHandle, OptionCell, RareCell, WeakOptionCellValue};

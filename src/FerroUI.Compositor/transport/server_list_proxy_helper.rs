@@ -186,7 +186,7 @@ impl<TClient: ICompositionObject + ?Sized> ServerListProxyHelper<TClient> {
         writer.write(kept.0);
         writer.write(kept.1);
         writer.write(between.len() as u32);
-        #[cfg(any(test, feature = "testing"))]
+        #[cfg(any(test, feature = "test-probes"))]
         ITEMS_WRITTEN_FOR_TESTS.set(ITEMS_WRITTEN_FOR_TESTS.get() + between.len());
         for item in between {
             writer.write_server_object(Some(item.server()));
@@ -194,8 +194,9 @@ impl<TClient: ICompositionObject + ?Sized> ServerListProxyHelper<TClient> {
     }
 }
 
-#[cfg(any(test, feature = "testing"))]
+#[cfg(any(test, feature = "test-probes"))]
 crate::ferro_thread_local! {
     /// How many items of lists were written into batches.
+    #[doc(hidden)]
     pub static ITEMS_WRITTEN_FOR_TESTS: Cell<usize> = const { Cell::new(0) };
 }

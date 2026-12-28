@@ -171,10 +171,10 @@ percent-encoding = "2"
 serde_json = { workspace = true, optional = true }
 
 [dev-dependencies]
-ferroui-platform-core = { workspace = true, features = ["testing"] }
-ferroui-rendering-contracts = { workspace = true, features = ["testing"] }
+ferroui-platform-core = { workspace = true, features = ["testing", "test-probes"] }
+ferroui-rendering-contracts = { workspace = true, features = ["testing", "test-probes"] }
 ferroui-windowing-contracts = { workspace = true, features = ["testing"] }
-ferroui-compositor = { workspace = true, features = ["testing", "frame-capture"] }
+ferroui-compositor = { workspace = true, features = ["testing", "test-probes", "frame-capture"] }
 
 [build-dependencies]
 # The source scanner and the export of the type model: the standard library and `syn`, nothing of the

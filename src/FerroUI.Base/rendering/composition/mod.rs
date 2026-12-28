@@ -76,7 +76,9 @@ pub use ferroui_compositor::{
     VectorKeyFrameAnimation, VisualUnorderedCollection,
 };
 #[cfg(any(test, feature = "testing"))]
-pub use ferroui_compositor::{HIT_TEST_AABB_TREE_THRESHOLD, NO_SCOPE, WRITTEN_FOR_TESTS};
+pub use ferroui_compositor::{HIT_TEST_AABB_TREE_THRESHOLD, NO_SCOPE};
+#[cfg(test)]
+pub use ferroui_compositor::WRITTEN_FOR_TESTS;
 #[cfg(any(test, feature = "frame-capture"))]
 pub use ferroui_compositor::{compare_framebuffers, FrameCaptureError, FrameCaptureErrorKind, FrameComparison};
 

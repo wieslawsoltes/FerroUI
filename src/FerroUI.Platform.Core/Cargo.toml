@@ -28,6 +28,8 @@ perf-counters = []
 memory-diagnostics = []
 # Exposes test culture data provider and test helpers to downstream crates.
 testing = []
+# Internal unit-test-only hot-path probes (never enabled by `testing` or benchmarks).
+test-probes = []
 
 [dependencies]
 ferroui-system = { workspace = true, features = ["locale", "url"] }

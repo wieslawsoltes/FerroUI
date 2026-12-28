@@ -207,7 +207,8 @@ pub use i_composition_surface::ICompositionSurface;
 pub use i_composition_target_debug_events::ICompositionTargetDebugEvents;
 pub use i_compositor_serializable::ICompositorSerializable;
 pub use item_scopes::{ItemClip, ScopedItem, NO_SCOPE};
-#[cfg(any(test, feature = "testing"))]
+#[cfg(any(test, feature = "test-probes"))]
+#[doc(hidden)]
 pub use compositor::WRITTEN_FOR_TESTS;
 #[cfg(any(test, feature = "testing"))]
 pub use container_visual::HIT_TEST_AABB_TREE_THRESHOLD;

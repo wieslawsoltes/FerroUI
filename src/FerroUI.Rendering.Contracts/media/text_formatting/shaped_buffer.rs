@@ -82,7 +82,7 @@ struct GlyphStorage {
     /// For the glyphs of an edited text, the glyphs they were taken from. Boxed: only the long
     /// texts that are edited have one.
     edit: Option<Box<GlyphEdit>>,
-    #[cfg(any(test, feature = "testing"))]
+    #[cfg(any(test, feature = "test-probes"))]
     _counted: CountedStorage,
 }
 
@@ -98,7 +98,7 @@ impl GlyphStorage {
             negative_advance: Cell::new(negative_advance),
             is_measured_as_one: Cell::new(false),
             edit: edit.map(Box::new),
-            #[cfg(any(test, feature = "testing"))]
+            #[cfg(any(test, feature = "test-probes"))]
             _counted: CountedStorage::new(),
         })
     }
@@ -288,7 +288,7 @@ impl RunLineBreaks<'_> {
 /// position that is not a break would scan all the text that remains.
 const MAX_BREAK_LOOKAHEAD: usize = 4096;
 
-#[cfg(any(test, feature = "testing"))]
+#[cfg(any(test, feature = "test-probes"))]
 crate::ferro_thread_local! {
     /// Off: every run finds its breaks again from its start, as upstream does (the tests compare).
     #[doc(hidden)]
@@ -302,10 +302,10 @@ crate::ferro_thread_local! {
 }
 
 /// A glyph storage that is there ([`GLYPH_STORAGES`]).
-#[cfg(any(test, feature = "testing"))]
+#[cfg(any(test, feature = "test-probes"))]
 struct CountedStorage;
 
-#[cfg(any(test, feature = "testing"))]
+#[cfg(any(test, feature = "test-probes"))]
 impl CountedStorage {
     fn new() -> Self {
         GLYPH_STORAGES.with(|count| count.set(count.get() + 1));
@@ -313,7 +313,7 @@ impl CountedStorage {
     }
 }
 
-#[cfg(any(test, feature = "testing"))]
+#[cfg(any(test, feature = "test-probes"))]
 impl Drop for CountedStorage {
     fn drop(&mut self) {
         let _ = GLYPH_STORAGES.try_with(|count| count.set(count.get() - 1));
@@ -624,7 +624,7 @@ impl ShapedBuffer {
     /// Returns whether the buffer has a table from the edit.
     #[doc(hidden)]
     pub fn keep_breaks_of_edit(&self, old: &ShapedBuffer) -> bool {
-        #[cfg(any(test, feature = "testing"))]
+        #[cfg(any(test, feature = "test-probes"))]
         if !BREAK_TABLES.with(Cell::get) {
             return false;
         }
@@ -649,7 +649,7 @@ impl ShapedBuffer {
     #[doc(hidden)]
     pub fn line_breaks(&self, measured_length: i32) -> RunLineBreaks<'_> {
         use crate::media::text_formatting::unicode::LineBreakEnumerator;
-        #[cfg(any(test, feature = "testing"))]
+        #[cfg(any(test, feature = "test-probes"))]
         if !BREAK_TABLES.with(Cell::get) {
             return RunLineBreaks::Enumerator(LineBreakEnumerator::new(self.text.span()));
         }
@@ -787,7 +787,7 @@ impl ShapedBuffer {
             return self.total_glyph_advance();
         }
         let glyph_infos = self.glyph_infos();
-        #[cfg(any(test, feature = "testing"))]
+        #[cfg(any(test, feature = "test-probes"))]
         GLYPHS_MEASURED.with(|count| count.set(count.get() + glyph_infos.len()));
         let add = |width: f64, glyph: &GlyphInfo| width + glyph.glyph_advance;
         if self.is_left_to_right() {
@@ -829,7 +829,7 @@ impl ShapedBuffer {
                 }
                 (before_cluster, cluster) = (width, Some((first, glyph.glyph_cluster)));
             }
-            #[cfg(any(test, feature = "testing"))]
+            #[cfg(any(test, feature = "test-probes"))]
             GLYPHS_MEASURED.with(|count| count.set(count.get() + 1));
             width += glyph.glyph_advance;
         }
@@ -859,7 +859,7 @@ impl ShapedBuffer {
         fn fit_glyphs<'a>(glyphs: impl Iterator<Item = &'a GlyphInfo>, available_width: f64) -> Result<f64, i32> {
             let mut width = 0.0;
             for glyph in glyphs {
-                #[cfg(any(test, feature = "testing"))]
+                #[cfg(any(test, feature = "test-probes"))]
                 GLYPHS_MEASURED.with(|count| count.set(count.get() + 1));
                 width += glyph.glyph_advance;
                 if MathUtilities::greater_than(width, available_width) {
@@ -932,7 +932,7 @@ impl ShapedBuffer {
             return;
         }
 
-        #[cfg(any(test, feature = "testing"))]
+        #[cfg(any(test, feature = "test-probes"))]
         GLYPHS_MEASURED.with(|count| count.set(count.get() + buffer_length));
 
         let is_ltr = self.is_left_to_right();
@@ -1121,7 +1121,7 @@ impl ShapedBuffer {
                 negative_advance: Cell::new(None),
                 is_measured_as_one: Cell::new(false),
                 edit: None,
-                #[cfg(any(test, feature = "testing"))]
+                #[cfg(any(test, feature = "test-probes"))]
                 _counted: CountedStorage::new(),
             }),
             start: 0,

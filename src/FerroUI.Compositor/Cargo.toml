@@ -18,6 +18,8 @@ path = "lib.rs"
 default = []
 # Test doubles and compositor testing helpers (`testing`).
 testing = ["ferroui-platform-core/testing", "ferroui-rendering-contracts/testing"]
+# Internal unit-test-only hot-path probes (never enabled by `testing` or benchmarks).
+test-probes = []
 # Language-binding support forwarded from lower layers.
 language-binding = [
     "ferroui-platform-core/language-binding",
