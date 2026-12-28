@@ -145,10 +145,12 @@ fn attach_to_catalog() {
     subscriptions.add(uwp.input_active_changed(initial_focus));
 
     if let Some(controlled) = lifetime.as_controlled_application_lifetime() {
-        let _ = controlled.exit(Rc::new(move |_| {
-            timer.stop();
-            subscriptions.dispose();
-        }));
+        let _ = controlled
+            .exit(Rc::new(move |_| {
+                timer.stop();
+                subscriptions.dispose();
+            }))
+            .detach();
     }
 }
 
@@ -163,13 +165,16 @@ fn observe_current_page(view: &Ref<MainView>, nested: &CompositeDisposable) {
         return;
     };
     let weak = view.downgrade();
-    nested.add(page.property_changed(move |change| {
-        if change.property() == Page::current_page_property().as_property() {
-            if let Some(view) = weak.upgrade() {
-                log_page("navigate", &view);
+    nested.add(
+        page.property_changed(move |change| {
+            if change.property() == Page::current_page_property().as_property() {
+                if let Some(view) = weak.upgrade() {
+                    log_page("navigate", &view);
+                }
             }
-        }
-    }));
+        })
+        .detach(),
+    );
     let weak = view.downgrade();
     let pushed = page.modal_pushed(move |_| {
         if let Some(view) = weak.upgrade() {

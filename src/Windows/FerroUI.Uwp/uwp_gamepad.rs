@@ -8,6 +8,7 @@ use crate::interop::win_rt::{factory, AgileComPtr};
 use crate::interop::{EventRegistrationToken, GamepadVibration, IGamepad, IGamepadStatics};
 use crate::uwp_log;
 use crate::{GamepadButtons, GamepadMotors, GamepadState};
+use ferroui_base::reactive::Subscription;
 use ferroui_base::rendering::{IRenderLoop, IRenderLoopTask};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
 use ferroui_base::{FerroLocator, LocatorExtensions};
@@ -93,6 +94,7 @@ pub(crate) struct GamepadSource {
     render_loop: Arc<dyn IRenderLoop>,
     frame_task: Arc<dyn IRenderLoopTask>,
     idle_timer: Rc<DispatcherTimer>,
+    _idle_tick: Subscription,
     polling: Cell<bool>,
     pads: RefCell<Vec<AgileComPtr<IGamepad>>>,
     readings: RefCell<Vec<GamepadState>>,
@@ -122,7 +124,7 @@ impl GamepadSource {
             DispatcherPriority::BACKGROUND,
             &Dispatcher::ui_thread(),
         );
-        idle_timer.tick(|_| {
+        let _idle_tick = idle_timer.tick(|_| {
             framework_view::poll_gamepads(false);
         });
         Ok(Self {
@@ -132,6 +134,7 @@ impl GamepadSource {
             render_loop: (*render_loop).clone(),
             frame_task: Arc::new(PollTask),
             idle_timer,
+            _idle_tick,
             polling: Cell::new(false),
             pads: RefCell::new(Vec::new()),
             readings: RefCell::new(Vec::new()),

@@ -644,7 +644,7 @@ mod tests {
         use ferroui_opengl::IPlatformGraphicsOpenGlContextFactory;
         use std::any::TypeId;
         use std::rc::Rc;
-        use std::sync::atomic::{AtomicI32, AtomicUsize, Ordering};
+        use std::sync::atomic::{AtomicBool, AtomicI32, AtomicUsize, Ordering};
         use std::sync::Arc;
 
         if !is_angle_built_in() {
@@ -661,6 +661,7 @@ mod tests {
         let height = Arc::new(AtomicI32::new(64));
         let factory_calls = Arc::new(AtomicUsize::new(0));
         let swap_chain_callbacks = Arc::new(AtomicUsize::new(0));
+        let dxgi_unavailable = Arc::new(AtomicBool::new(false));
 
         struct TempHwnd(isize);
         impl Drop for TempHwnd {
@@ -692,6 +693,7 @@ mod tests {
             {
                 let calls = factory_calls.clone();
                 let temp_hwnd = temp_hwnd.clone();
+                let unavailable = dxgi_unavailable.clone();
                 Arc::new(move |factory, device, desc| {
                     calls.fetch_add(1, Ordering::Relaxed);
                     // Prefer composition swap chain on interactive desktops; fall back to a
@@ -742,7 +744,7 @@ mod tests {
                         return Ok(swap_chain);
                     }
                     desc.swap_effect = DXGI_SWAP_EFFECT::DXGI_SWAP_EFFECT_DISCARD;
-                    unsafe {
+                    match unsafe {
                         factory.create_swap_chain_for_hwnd(
                             Some(device),
                             hwnd,
@@ -750,9 +752,18 @@ mod tests {
                             std::ptr::null_mut(),
                             None,
                         )
+                    } {
+                        Ok(Some(swap_chain)) => Ok(swap_chain),
+                        Ok(None) => Err("CreateSwapChainForHwnd returned no swap chain".to_owned()),
+                        Err(error) => {
+                            if error.0 as u32
+                                == DXGI_ERROR::DXGI_ERROR_NOT_CURRENTLY_AVAILABLE.0
+                            {
+                                unavailable.store(true, Ordering::Relaxed);
+                            }
+                            Err(format!("CreateSwapChainForHwnd fallback failed: {error}"))
+                        }
                     }
-                    .map_err(|error| format!("CreateSwapChainForHwnd fallback failed: {error}"))?
-                    .ok_or_else(|| "CreateSwapChainForHwnd returned no swap chain".to_owned())
                 })
             },
         );
@@ -763,7 +774,21 @@ mod tests {
             .and_then(|any| any.downcast_ref::<Rc<dyn IGlPlatformSurface>>().cloned())
             .expect("SwapChainGlSurface exposes IGlPlatformSurface");
 
-        let target = gl_surface.create_gl_render_target(&context);
+        let target = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            gl_surface.create_gl_render_target(&context)
+        })) {
+            Ok(target) => target,
+            Err(payload) if dxgi_unavailable.load(Ordering::Relaxed) => {
+                // Non-interactive Windows Session 0 (e.g., OpenSSH / headless service) forbids
+                // DXGI swap-chain creation (DXGI_ERROR_NOT_CURRENTLY_AVAILABLE). We still verified
+                // ANGLE D3D11 startup, IDXGIFactory2 resolution, and custom factory invocation.
+                assert_eq!(factory_calls.load(Ordering::Relaxed), 1);
+                surface.dispose_swap_chain();
+                IPlatformGraphicsContext::dispose(&*context);
+                return;
+            }
+            Err(payload) => std::panic::resume_unwind(payload),
+        };
         assert_eq!(factory_calls.load(Ordering::Relaxed), 1);
         assert_eq!(swap_chain_callbacks.load(Ordering::Relaxed), 1);
 
