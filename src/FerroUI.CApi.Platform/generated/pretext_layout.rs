@@ -119,6 +119,18 @@ impl FerroPretextLayoutWrapMetrics {
     }
 }
 
+/// Calls `ferroui_pretext_layout::LayoutError::to_string` (generated; see `include/ferroui_pretext_layout.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_layout_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::pretext_layout::enums::layout_error_from(this)?;
+        let result = ::ferroui_pretext_layout::LayoutError::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_pretext_layout::ColumnFlowLayout::layout_into_columns` (generated; see `include/ferroui_pretext_layout.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_column_flow_layout_layout_into_columns(prepared: FerroHandle, columns: *const crate::pretext_layout::FerroPretextLayoutRectObstacle, columns_count: i64, rectangles: *const crate::pretext_layout::FerroPretextLayoutRectObstacle, rectangles_count: i64, circles: *const crate::pretext_layout::FerroPretextLayoutCircleObstacle, circles_count: i64, line_height: f64, min_slot_width: f64, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
@@ -132,7 +144,7 @@ pub unsafe extern "C" fn ferro_column_flow_layout_layout_into_columns(prepared: 
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_pretext_layout::PositionedLine>))?;
             Ok(())
         })?;
         Ok(())
@@ -171,6 +183,30 @@ pub unsafe extern "C" fn ferro_interval_width(this: *const crate::pretext_layout
         let receiver = unsafe { shim::value(this) }?.into_rust()?;
         let result = ::ferroui_pretext_layout::Interval::width(receiver);
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_pretext_layout::ObstacleLayoutHelper::carve_text_line_slots` (generated; see `include/ferroui_pretext_layout.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_obstacle_layout_helper_carve_text_line_slots(base_slot: crate::pretext_layout::FerroPretextLayoutInterval, blocked: *const crate::pretext_layout::FerroPretextLayoutInterval, blocked_count: i64, min_slot_width: f64, buffer: *mut crate::pretext_layout::FerroPretextLayoutInterval, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let blocked = unsafe { shim::slice(blocked, blocked_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_pretext_layout::ObstacleLayoutHelper::carve_text_line_slots(base_slot.into_rust()?, blocked, min_slot_width);
+        buffer.set(result.iter().map(crate::pretext_layout::FerroPretextLayoutInterval::from_rust))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_pretext_layout::ObstacleLayoutHelper::carve_text_line_slots` (generated; see `include/ferroui_pretext_layout.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_obstacle_layout_helper_carve_text_line_slots_view(base_slot: crate::pretext_layout::FerroPretextLayoutInterval, blocked: *const crate::pretext_layout::FerroPretextLayoutInterval, blocked_count: i64, min_slot_width: f64, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let blocked = unsafe { shim::slice(blocked, blocked_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_pretext_layout::ObstacleLayoutHelper::carve_text_line_slots(base_slot.into_rust()?, blocked, min_slot_width);
+        ::ferroui_capi_base::memory::view(result.iter().map(crate::pretext_layout::FerroPretextLayoutInterval::from_rust).collect::<Vec<_>>(), out)?;
         Ok(())
     })
 }

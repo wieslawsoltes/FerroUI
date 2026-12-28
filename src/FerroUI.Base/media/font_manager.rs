@@ -1,9 +1,11 @@
+use ferroui_system::collections::SharedSort;
 use std::borrow::Cow;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::logging::{LogArea, LogEventLevel, Logger};
+use crate::ferro_locator::FrequentService;
 use crate::media::composite_font_family_key::CompositeFontFamilyKey;
 use crate::media::font_fallback_mapping::FontFallbackMappingResult;
 use crate::media::fonts::font_collection_base::compare_ordinal_ignore_case;
@@ -50,6 +52,7 @@ pub struct FontManager {
 
 crate::ferro_thread_local! {
     static GLYPH_TYPEFACE_GENERATION: Cell<u64> = const { Cell::new(1) };
+    static CURRENT: FrequentService<FontManager> = const { FrequentService::new() };
 }
 
 /// Makes every font manager of the thread look its glyph typefaces up again: a font collection's
@@ -135,7 +138,7 @@ impl FontManager {
         // the choice (the last one) is deterministic.
         let mut entries: Vec<(&String, &FontFamily)> = font_family_mappings.iter().collect();
 
-        entries.sort_by(|a, b| a.0.cmp(b.0));
+        entries.sort_shared_by(|a, b| a.0.cmp(b.0));
 
         let mut mappings: Vec<(String, FontFamily)> = Vec::with_capacity(entries.len());
 
@@ -158,6 +161,11 @@ impl FontManager {
             .map(|index| &mappings[index].1)
     }
 
+    /// The font manager registered with the locator, if there is one.
+    pub(crate) fn registered() -> Option<Rc<FontManager>> {
+        CURRENT.with(FrequentService::get)
+    }
+
     /// Get the current font manager instance.
     ///
     /// The font manager registered with the locator, or a new one created on
@@ -165,15 +173,19 @@ impl FontManager {
     ///
     /// Panics when no font backend (`IFontManagerImpl`) is registered.
     pub fn current() -> Rc<FontManager> {
-        if let Some(current) = FerroLocator::current().get_service::<FontManager>() {
+        if let Some(current) = Self::registered() {
             return current;
         }
 
+        let before = crate::refusal::count();
         let font_manager_impl = FerroLocator::current().get_required_service::<dyn IFontManagerImpl>();
 
         let current = FontManager::new(font_manager_impl);
 
-        FerroLocator::current_mutable().bind::<FontManager>().to_constant(current.clone());
+        // One without a font backend is for the call that is refused.
+        if !crate::refusal::since(before) {
+            FerroLocator::current_mutable().bind::<FontManager>().to_constant(current.clone());
+        }
 
         current
     }
@@ -410,7 +422,7 @@ impl FontManager {
         let mut key = font_collection.key();
 
         if !UriExtensions::is_font_collection(&key) {
-            panic!("Font collection Key should follow the fonts: scheme.");
+            crate::refuse!(Argument, return, "Font collection Key should follow the fonts: scheme.");
         }
 
         key.set_fragment(None);
@@ -707,7 +719,7 @@ impl FontManager {
         }
 
         if default_font_family_name.is_empty() {
-            panic!("Default font family name can't be null or empty.");
+            crate::refuse!(State, (), "Default font family name can't be null or empty.");
         }
 
         if default_font_family_name == FontFamily::DEFAULT_FONT_FAMILY_NAME {

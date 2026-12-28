@@ -77,6 +77,7 @@ impl RibbonScreenTip {
             is_extended_property
         );
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -85,7 +86,7 @@ impl RibbonScreenTip {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     property!(title, set_title, title_property, Option<String>);
     property!(shortcut, set_shortcut, shortcut_property, Option<String>);

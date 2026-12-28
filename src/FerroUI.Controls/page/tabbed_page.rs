@@ -135,11 +135,11 @@ impl FerroObjectImpl for TabbedPage {
     }
 }
 
-impl StyledElementImpl for TabbedPage {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TabbedPage {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <TabbedPage as StaticType>::TYPE
     }
-}
+} }
 
 impl VisualImpl for TabbedPage {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -430,6 +430,7 @@ impl TabbedPage {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         let swipe_recognizer = SwipeGestureRecognizer::new();
         swipe_recognizer.set_is_enabled(false);
@@ -448,7 +449,7 @@ impl TabbedPage {
 
     /// Initializes a new instance of the [`TabbedPage`] class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets the value of the `IsTabEnabled` attached property for a page:

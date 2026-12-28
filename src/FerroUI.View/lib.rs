@@ -83,6 +83,7 @@ mod image;
 pub mod inspect;
 mod model_binding;
 mod mount;
+pub mod mount_arena;
 mod path_data;
 pub mod reactive;
 mod register_types;
@@ -184,7 +185,8 @@ pub use router::{
     route, router, try_use_router, typed_route, use_router, RouteDef, RouteMatch, RouteParamError, Router, TypedRoute,
 };
 pub use reactive::{
-    batch, effect, memo, on_cleanup, provide_context, signal, untrack, use_context, Memo, Owner, Signal, TwoWay,
+    batch, effect, enter_frame_batch, flush_pending_effects, frame_batch, memo, on_cleanup, provide_context, signal,
+    untrack, use_context, Memo, Owner, ReactiveFrameBatchGuard, Signal, TwoWay,
 };
 
 #[cfg(feature = "desktop-platform")]

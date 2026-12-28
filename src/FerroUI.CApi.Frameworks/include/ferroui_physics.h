@@ -845,6 +845,26 @@ FerroStatus ferro_vec2_to_array(const FerroPhysicsVec2* this, float* buffer, int
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vec2_to_array_view(const FerroPhysicsVec2* this, FerroSlice* out);
 
+// Calls `ferroui_physics::Vec2::operator_add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vec2_operator_add(const FerroPhysicsVec2* this, FerroPhysicsVec2 rhs, FerroPhysicsVec2* out);
+
+// Calls `ferroui_physics::Vec2::operator_sub`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vec2_operator_sub(const FerroPhysicsVec2* this, FerroPhysicsVec2 rhs, FerroPhysicsVec2* out);
+
+// Calls `ferroui_physics::Vec2::operator_mul_f32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vec2_operator_mul_f32(const FerroPhysicsVec2* this, float rhs, FerroPhysicsVec2* out);
+
+// Calls `ferroui_physics::Vec2::operator_div_f32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vec2_operator_div_f32(const FerroPhysicsVec2* this, float rhs, FerroPhysicsVec2* out);
+
+// Calls `ferroui_physics::Vec2::operator_neg`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vec2_operator_neg(const FerroPhysicsVec2* this, FerroPhysicsVec2* out);
+
 // Returns the constant `ferroui_physics::Vec3::ZERO` (generated; see `include/ferroui_physics.h`). Any thread.
 //
 // Calls `ferroui_physics::Vec3::ZERO`. Returns FERRO_OK, or a negative status with the message in
@@ -884,6 +904,22 @@ FerroStatus ferro_vec3_normalize_or_zero(const FerroPhysicsVec3* this, FerroPhys
 // Calls `ferroui_physics::Vec3::lerp`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vec3_lerp(const FerroPhysicsVec3* this, FerroPhysicsVec3 other, float t, FerroPhysicsVec3* out);
+
+// Calls `ferroui_physics::Vec3::operator_add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vec3_operator_add(const FerroPhysicsVec3* this, FerroPhysicsVec3 rhs, FerroPhysicsVec3* out);
+
+// Calls `ferroui_physics::Vec3::operator_sub`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vec3_operator_sub(const FerroPhysicsVec3* this, FerroPhysicsVec3 rhs, FerroPhysicsVec3* out);
+
+// Calls `ferroui_physics::Vec3::operator_mul_f32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vec3_operator_mul_f32(const FerroPhysicsVec3* this, float rhs, FerroPhysicsVec3* out);
+
+// Calls `ferroui_physics::Vec3::operator_neg`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vec3_operator_neg(const FerroPhysicsVec3* this, FerroPhysicsVec3* out);
 
 // Returns the constant `ferroui_physics::Rot2::IDENTITY` (generated; see `include/ferroui_physics.h`). Any thread.
 //
@@ -1060,6 +1096,10 @@ FerroStatus ferro_particle_obstacle_is_valid(const FerroPhysicsParticleObstacle*
 // Calls `ferroui_physics::ParticleObstacle::is_valid_for_particle_radius`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_particle_obstacle_is_valid_for_particle_radius(const FerroPhysicsParticleObstacle* this, float particle_radius, bool* out);
+
+// Calls `ferroui_physics::ParticleConfigError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_particle_config_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_physics::ParticleConfig::validate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1535,6 +1575,10 @@ FerroStatus ferro_spring_chain_step(FerroHandle this, float dt);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_layout_spring_group_step(FerroHandle this, float dt);
 
+// Calls `ferroui_physics::OriginShiftError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_origin_shift_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_physics::PhysicsWorld::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_physics_world_new(FerroPhysicsVec2 gravity, FerroHandle* out);
@@ -1638,6 +1682,22 @@ FerroStatus ferro_physics_world_shape_cast(FerroHandle this, FerroHandle shape, 
 // Calls `ferroui_physics::PhysicsWorld::closest_point`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_physics_world_closest_point(FerroHandle this, FerroPhysicsVec2 query_point, float max_radius, FerroPhysicsCollisionFilter filter, FerroHandle* out);
+
+// Calls `ferroui_physics::BodyHandle::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_body_handle_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_physics::BodyHandle::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_body_handle_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_physics::JointHandle::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_joint_handle_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_physics::JointHandle::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_joint_handle_value_hash(FerroHandle this, int32_t* out);
 
 #ifdef __cplusplus
 }

@@ -32,6 +32,18 @@ ui-profiling = []
 # backend GPU usage. Off by default so applications without DevTools link none of the counter
 # storage or backend reporters; enabled by `ferroui-diagnostics` and `ferroui-devtools`.
 memory-diagnostics = []
+# What a binding of another language needs to write property values into the memory of the objects itself
+# (`language_binding`): what the changes of a property have an effect on. Off by default, so that an application
+# without such a binding keeps nothing for it; the library of that binding turns it on.
+language-binding = ["values-on-any-thread"]
+# Values that do not change and share a list with their copies (a font family, box shadows, the settings of a font) count their
+# holders atomically, so that each thread can have them (`utilities::ValueRc`). The C ABI turns it on, whose values belong to no
+# thread. Off by default: an application in Rust has them on the thread of its elements, where a plain count is enough.
+values-on-any-thread = []
+# Messages name a type as the original does (`System.String`, the full name of a class) and the names Rust has for the types of
+# values are not kept (`type_names`). Off by default: an application in Rust reads the names it wrote. The library of a binding
+# whose applications know the names of the original only turns it on.
+original-names = []
 # The JSON of Chromium's custom clipboard format map, which exchanges application formats with a
 # browser. Off by default: an application that does not enable it neither publishes nor reads the
 # map and links no JSON library. Enabled by `ferroui-edit`.
@@ -90,6 +102,18 @@ markup-functions = []
 # paths of types and the accessor functions of property definitions
 # (`metadata::property_accessors`). Applications do not enable it and pay nothing for it.
 compiler-metadata = ["markup-functions"]
+# The typed path hook of every declared property (`MarkupProperty::typed_path_element`), with which a
+# binding whose path is that property is evaluated without boxing. Only a path that is built at run
+# time from the metadata asks the metadata for it: the run-time XAML loader enables the feature. What
+# the markup compiler writes names the typed functions itself, and the declarations it reads by name
+# have the hook in every build (docs/binary-size.md, section 4.41).
+typed-path-metadata = []
+# For the library of a language that compiles its documents and runs its bindings itself: the declarations
+# of the framework keep neither their constructors with arguments nor their methods nor their static
+# properties, which only a document or a binding of FerroUI finds by name. Only such a library enables it,
+# and `named-members` beside it where it loads documents of FerroUI at run time after all (the same section).
+compiled-documents = []
+named-members = []
 # The performance counters (`diagnostics::perf_counters`): property changes raised and listened
 # to, virtual calls by member, styles evaluated and matched, resource lookups, bindings and text
 # layouts created. For measuring only: without the feature the counting sites are no code and
@@ -107,11 +131,13 @@ tagged-weak-references = []
 # re-exported here at the paths they had before they moved (`lib.rs`, `utilities`, `data::model`,
 # `threading`, `collections`).
 ferroui-system = { workspace = true, features = ["locale", "url"] }
+ferroui-geometry = { workspace = true, features = ["styled-value"] }
 ferroui-markup-syntax.workspace = true
 # The hasher of identity-keyed maps on hot paths (the layout queues).
 rustc-hash = { workspace = true }
 smallvec = { workspace = true }
 bitflags.workspace = true
+raw-window-handle.workspace = true
 # Joins identifiers in the class and markup macros (`__paste!`).
 ferroui-ident-macros.workspace = true
 rust_decimal.workspace = true

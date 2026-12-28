@@ -390,7 +390,7 @@ pub unsafe extern "C" fn ferro_markup_xaml_loader_parse(text: *const c_char, tex
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindPath>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindPath>(result));
         Ok(())
     })
 }
@@ -538,6 +538,17 @@ pub unsafe extern "C" fn ferro_markup_xaml_loader_ferro_dictionary_definition(bu
     })
 }
 
+/// Calls `ferroui_markup_xaml_loader::core_table::CONTENT_ON_DEMAND` (generated; see `include/ferroui_markup_xaml_loader.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_markup_xaml_loader_content_on_demand(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_markup_xaml_loader::core_table::CONTENT_ON_DEMAND;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_markup_xaml_loader::core_table::attribute_type_name` (generated; see `include/ferroui_markup_xaml_loader.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_markup_xaml_loader_attribute_type_name(name: *const c_char, name_length: i64, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -558,7 +569,7 @@ pub unsafe extern "C" fn ferro_markup_xaml_loader_list_members(typed: bool, out:
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
         let result = ::ferroui_markup_xaml_loader::core_table::list_members(typed);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_markup_xaml_loader::core_table::CoreType>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup_xaml_loader::core_table::CoreType>(result));
         Ok(())
     })
 }
@@ -570,7 +581,7 @@ pub unsafe extern "C" fn ferro_markup_xaml_loader_list_converter_members(out: *m
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
         let result = ::ferroui_markup_xaml_loader::core_table::list_converter_members();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_markup_xaml_loader::core_table::CoreType>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup_xaml_loader::core_table::CoreType>(result));
         Ok(())
     })
 }
@@ -582,7 +593,7 @@ pub unsafe extern "C" fn ferro_markup_xaml_loader_core_types(buffer: *mut FerroH
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         shim::ui()?;
         let result = ::ferroui_markup_xaml_loader::core_table::core_types();
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup_xaml_loader::core_table::CoreType>))?;
         Ok(())
     })
 }
@@ -594,7 +605,7 @@ pub unsafe extern "C" fn ferro_markup_xaml_loader_property_types(buffer: *mut Fe
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         shim::ui()?;
         let result = ::ferroui_markup_xaml_loader::core_table::property_types();
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup_xaml_loader::core_table::CoreType>))?;
         Ok(())
     })
 }
@@ -718,6 +729,20 @@ pub extern "C" fn ferro_ast_group_transformation_context_set_current_document(th
         let value = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_markup_xaml_loader::compiler_extensions::IXamlDocumentResource>(value)?;
         ::ferroui_capi_base::opaque::with::<::ferroui_markup_xaml_loader::compiler_extensions::group_transformers::AstGroupTransformationContext, _>(this, |receiver| {
             ::ferroui_markup_xaml_loader::compiler_extensions::group_transformers::AstGroupTransformationContext::set_current_document(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_markup_xaml_loader::compiler_extensions::group_transformers::AstGroupTransformationContext::documents` (generated; see `include/ferroui_markup_xaml_loader.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ast_group_transformation_context_documents(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_markup_xaml_loader::compiler_extensions::group_transformers::AstGroupTransformationContext, _>(this, |receiver| {
+            let result = ::ferroui_markup_xaml_loader::compiler_extensions::group_transformers::AstGroupTransformationContext::documents(receiver);
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_markup_xaml_loader::compiler_extensions::IXamlDocumentResource>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -1159,7 +1184,7 @@ pub unsafe extern "C" fn ferro_parsed_binding_path_node_path(this: FerroHandle, 
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_markup_xaml_loader::compiler_extensions::transformers::ParsedBindingPathNode, _>(this, |receiver| {
             let result = ::ferroui_markup_xaml_loader::compiler_extensions::transformers::ParsedBindingPathNode::path(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_markup_xaml_loader::compiler_extensions::transformers::BindingExpressionNode>))?;
             Ok(())
         })?;
         Ok(())
@@ -1188,6 +1213,34 @@ pub unsafe extern "C" fn ferro_x_bind_path_is_function(this: FerroHandle, out: *
         ::ferroui_capi_base::opaque::with::<::ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindPath, _>(this, |receiver| {
             let result = ::ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindPath::is_function(receiver);
             out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindPath::to_string` (generated; see `include/ferroui_markup_xaml_loader.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_x_bind_path_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindPath, _>(this, |receiver| {
+            let result = ::ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindPath::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindArgument::to_string` (generated; see `include/ferroui_markup_xaml_loader.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_x_bind_argument_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindArgument, _>(this, |receiver| {
+            let result = ::ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindArgument::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())

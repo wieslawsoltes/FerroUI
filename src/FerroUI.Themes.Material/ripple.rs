@@ -205,6 +205,7 @@ impl MaterialRipple {
         ]);
     }
 
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -218,7 +219,7 @@ impl MaterialRipple {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub fn fill(&self) -> Option<Rc<dyn IBrush>> {

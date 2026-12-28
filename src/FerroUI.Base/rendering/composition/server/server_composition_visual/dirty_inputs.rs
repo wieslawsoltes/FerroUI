@@ -18,6 +18,8 @@ const COMPOSITION_FIELDS_MASK: F = F::OPACITY
     .union(F::BACKDROP_EFFECT_BOUNDS_SOURCE)
     .union(F::BACKDROP_EFFECT_CACHE)
     .union(F::COMPOSITION_CLIP)
+    // Not upstream: an adorner that is cut from now on, or no more, is drawn again.
+    .union(F::ADORNER_IS_CLIPPED)
     .union(WINUI_SIZE_FIELDS_MASK);
 
 /// The WinUI size adjustment (not from upstream): it changes the size of the
@@ -87,17 +89,47 @@ const DRAW_ITEMS_DIRTY: u8 = 2;
 const KEPT_SURFACE_TRACKED: u8 = 4;
 /// Subtree content of a tracked visual changed since its kept surface was last valid (#821).
 const KEPT_SURFACE_DIRTY: u8 = 8;
+/// The visual is at another place than when it was last drawn, and that is all (section 9.152).
+const MOVED_ONLY: u8 = 16;
+/// Something below the visual cannot be in a kept surface of the visual ([`super::KeptSurfacePool::divide`]).
+const KEPT_SURFACE_DIVIDED: u8 = 32;
+/// Child visuals passed each other in the order they are painted in.
+const CHILDREN_PASSED: u8 = 64;
+/// Nothing of the visual was seen when the last update pass left it.
+const SHOWED_NOTHING: u8 = 128;
 
 const READBACK_DIRTY_MASK: F =
     COMBINED_TRANSFORM_FIELDS_MASK.union(F::ROOT).union(F::VISIBLE).union(F::VISIBLE_ANIMATED);
 
 impl ServerCompositionVisual {
+    /// Whether another size of the visual is seen in its clip and its transform alone, which
+    /// are compared with what they were (not from upstream, which draws a visual again for
+    /// each new size; docs/porting/desktop-performance.md, section 9.131).
+    fn is_drawn_the_same_at_any_size(&self) -> bool {
+        !self.content.draws_by_size()
+            && !self.has_opacity_mask()
+            && !self.has_effect()
+            && !self.has_backdrop_effect()
+            && !self.has_composition_clip()
+            && !self.has_adorned_visual()
+            && !self.has_parent_for_transform()
+    }
+
     pub(super) fn on_fields_deserialized_core(&self, changed: F) {
-        if changed.intersects(COMPOSITION_FIELDS_MASK) {
+        const SIZE: F = F::SIZE.union(F::SIZE_ANIMATED);
+        // What may be drawn in another way.
+        let drawn = if changed.intersects(SIZE) && self.is_drawn_the_same_at_any_size() {
+            changed.difference(SIZE)
+        } else {
+            changed
+        };
+        if drawn.intersects(COMPOSITION_FIELDS_MASK) {
             self.trigger_composition_fields_dirty();
         }
-        if changed.intersects(COMBINED_TRANSFORM_FIELDS_MASK) {
+        if drawn.intersects(COMBINED_TRANSFORM_FIELDS_MASK) {
             self.trigger_combined_transform_dirty();
+        } else if changed.intersects(COMBINED_TRANSFORM_FIELDS_MASK) {
+            self.trigger_combined_transform_dirty_by_size();
         }
         if changed.intersects(CLIP_SIZE_DIRTY_MASK) {
             self.trigger_clip_size_dirty();
@@ -112,7 +144,7 @@ impl ServerCompositionVisual {
             self.invalidate_kept_surface();
         }
 
-        if changed.intersects(OWN_BOUNDS_UPDATE_FIELDS_MASK) {
+        if drawn.intersects(OWN_BOUNDS_UPDATE_FIELDS_MASK) {
             self.own_bounds_dirty.set(true);
             self.enqueue_own_properties_recompute();
         }
@@ -140,11 +172,17 @@ impl ServerCompositionVisual {
         // The WinUI size adjustment changes the size as `Size` does.
         let size = is(P::id_of_size_property().base()) || is(P::id_of_relative_size_adjustment_property().base());
 
-        if clip_to_bounds || is(P::id_of_opacity_property().base()) || size {
+        let size_is_drawn = size && !self.is_drawn_the_same_at_any_size();
+
+        let is_opacity = is(P::id_of_opacity_property().base());
+        if clip_to_bounds || is_opacity || size_is_drawn {
             self.trigger_composition_fields_dirty();
         }
+        if is_opacity && self.visible() {
+            self.is_shown_or_hidden();
+        }
 
-        if size
+        if size_is_drawn
             || is(P::id_of_anchor_point_property().base())
             || is(P::id_of_center_point_property().base())
             || is(P::id_of_adorned_visual_property().base())
@@ -158,6 +196,8 @@ impl ServerCompositionVisual {
             || is(P::id_of_relative_offset_adjustment_property().base())
         {
             self.trigger_combined_transform_dirty();
+        } else if size {
+            self.trigger_combined_transform_dirty_by_size();
         }
 
         if clip_to_bounds || size {
@@ -176,6 +216,7 @@ impl ServerCompositionVisual {
         }
 
         if is(P::id_of_visible_property().base()) {
+            self.is_shown_or_hidden();
             self.trigger_visible_dirty();
         }
     }
@@ -187,13 +228,33 @@ impl ServerCompositionVisual {
 
     pub(crate) fn trigger_combined_transform_dirty(&self) {
         self.combined_transform_dirty.set(true);
+        self.transform_dirty_by_size.set(false);
         self.enqueue_own_properties_recompute();
         self.enqueue_for_readback_update();
+    }
+
+    /// [`trigger_combined_transform_dirty`](Self::trigger_combined_transform_dirty) for a new
+    /// size alone.
+    fn trigger_combined_transform_dirty_by_size(&self) {
+        let was_dirty = self.combined_transform_dirty.get();
+        let by_size = !was_dirty || self.transform_dirty_by_size.get();
+        self.trigger_combined_transform_dirty();
+        self.transform_dirty_by_size.set(by_size);
     }
 
     pub(crate) fn trigger_clip_size_dirty(&self) {
         self.enqueue_own_properties_recompute();
         self.clip_size_dirty.set(true);
+    }
+
+    /// An animation may have shown the visual or hidden it, and all below it. Not where one above hides it whatever its own opacity is:
+    /// an animation of that, which says this at each of its steps, would never rest there.
+    fn is_shown_or_hidden(&self) {
+        if let Some(compositor) = self.compositor().filter(|compositor| compositor.animations().has_resting()) {
+            if !self.is_hidden_from_above() {
+                compositor.animations().visibility_changed();
+            }
+        }
     }
 
     pub(crate) fn trigger_visible_dirty(&self) {
@@ -217,13 +278,39 @@ impl ServerCompositionVisual {
     }
 
     pub(super) fn on_parent_changed_core(&self) {
-        if self.parent().is_some() {
-            self.delay_propagate_needs_bounds_update.set(true);
-            self.delay_propagate_is_dirty_for_render.set(true);
+        if self.has_parent() {
+            self.delay_propagate_flags.set(
+                self.delay_propagate_flags.get()
+                    | super::DELAY_PROPAGATE_NEEDS_BOUNDS_UPDATE
+                    | super::DELAY_PROPAGATE_IS_DIRTY_FOR_RENDER,
+            );
             self.enqueue_own_properties_recompute();
         }
         self.att_helper_parent_changed();
         self.winui_members_parent_changed();
+    }
+
+    /// The visual is painted before or after other child visuals or items of its parent than before, and need not have changed itself: it is drawn
+    /// again with all that is under it (not from upstream, which draws nothing; docs/porting/desktop-performance.md, section 9.136).
+    pub(crate) fn order_changed(&self) {
+        self.delay_propagate_flags.set(self.delay_propagate_flags.get() | super::DELAY_PROPAGATE_IS_DIRTY_FOR_RENDER);
+        self.enqueue_own_properties_recompute();
+    }
+
+    /// The two child visuals of each of `pairs`, by their numbers in the list that was just read, are painted in the other order than before. The update pass,
+    /// which knows where each is, adds what both of them cover to the dirty region.
+    pub(crate) fn children_passed(&self, pairs: Vec<(u32, u32)>) {
+        let Some(collection) = self.children().filter(|_| !pairs.is_empty()) else { return };
+        collection.note_passed(pairs);
+        self.draw_item_flags.set(self.draw_item_flags.get() | CHILDREN_PASSED);
+        self.something_below_changed();
+    }
+
+    /// Whether child visuals passed each other since the last call; the update pass asks.
+    pub(super) fn take_children_passed(&self) -> bool {
+        let flags = self.draw_item_flags.get();
+        self.draw_item_flags.set(flags & !CHILDREN_PASSED);
+        flags & CHILDREN_PASSED != 0
     }
 
     pub(crate) fn add_extra_dirty_rect(&self, rect: LtrbRect) {
@@ -231,12 +318,14 @@ impl ServerCompositionVisual {
         // A rect of zero size is what a change of the drawing items left there: it has
         // nothing to unite with.
         let current = self.extra_dirty_rect.get();
-        self.extra_dirty_rect.set(if self.delay_propagate_has_extra_dirty_rects.get() && !current.is_zero_size() {
+        let has_extra = self.delay_propagate_flags.get() & super::DELAY_PROPAGATE_HAS_EXTRA_DIRTY_RECTS != 0;
+        self.extra_dirty_rect.set(if has_extra && !current.is_zero_size() {
             current.union(rect)
         } else {
             rect
         });
-        self.delay_propagate_has_extra_dirty_rects.set(true);
+        self.delay_propagate_flags
+            .set(self.delay_propagate_flags.get() | super::DELAY_PROPAGATE_HAS_EXTRA_DIRTY_RECTS);
         self.enqueue_own_properties_recompute();
     }
 
@@ -272,14 +361,20 @@ impl ServerCompositionVisual {
     /// visual, and the bounds of the content are computed again. The visual is not dirty for
     /// render: what else it shows is not drawn again for an item (section 9.42).
     pub(crate) fn content_items_changed(&self) {
-        self.invalidate_kept_surface();
         self.draw_item_flags.set(self.draw_item_flags.get() | DRAW_ITEMS_DIRTY);
-        if !self.delay_propagate_has_extra_dirty_rects.get() {
+        self.something_below_changed();
+    }
+
+    /// The update pass is to come here and to add rectangles that it finds itself, as extra dirty rects of the visual, which is not dirty for render.
+    fn something_below_changed(&self) {
+        self.invalidate_kept_surface();
+        if self.delay_propagate_flags.get() & super::DELAY_PROPAGATE_HAS_EXTRA_DIRTY_RECTS == 0 {
             // A rect the update pass has not taken yet stays; one it took is not added again.
             if !self.needs_to_add_extra_dirty_rect_to_dirty_region.get() {
                 self.extra_dirty_rect.set(LtrbRect::default());
             }
-            self.delay_propagate_has_extra_dirty_rects.set(true);
+            self.delay_propagate_flags
+                .set(self.delay_propagate_flags.get() | super::DELAY_PROPAGATE_HAS_EXTRA_DIRTY_RECTS);
         }
         self.enqueue_own_properties_recompute();
     }
@@ -293,6 +388,29 @@ impl ServerCompositionVisual {
         self.invalidate_kept_surface();
         self.content_changed.set(true);
         self.enqueue_for_own_bounds_recompute();
+    }
+
+    /// Whether the visual moved since the last update pass, and the pass finds out whether its pixels can be moved.
+    #[inline]
+    pub(super) fn has_moved_only(&self) -> bool {
+        self.draw_item_flags.get() & MOVED_ONLY != 0
+    }
+
+    #[inline]
+    pub(super) fn set_has_moved_only(&self, value: bool) {
+        let flags = self.draw_item_flags.get();
+        self.draw_item_flags.set(if value { flags | MOVED_ONLY } else { flags & !MOVED_ONLY });
+    }
+
+    #[inline]
+    pub(super) fn showed_nothing(&self) -> bool {
+        self.draw_item_flags.get() & SHOWED_NOTHING != 0
+    }
+
+    #[inline]
+    pub(super) fn set_showed_nothing(&self, value: bool) {
+        let flags = self.draw_item_flags.get();
+        self.draw_item_flags.set(if value { flags | SHOWED_NOTHING } else { flags & !SHOWED_NOTHING });
     }
 
     #[inline]
@@ -318,6 +436,18 @@ impl ServerCompositionVisual {
     #[inline]
     pub(crate) fn clear_kept_surface_flags(&self) {
         self.draw_item_flags.set(self.draw_item_flags.get() & !(KEPT_SURFACE_TRACKED | KEPT_SURFACE_DIRTY));
+    }
+
+    /// Whether what is below the visual is looked at in parts, as the visual itself cannot be kept whole.
+    #[inline]
+    pub(crate) fn is_kept_surface_divided(&self) -> bool {
+        self.draw_item_flags.get() & KEPT_SURFACE_DIVIDED != 0
+    }
+
+    #[inline]
+    pub(crate) fn set_kept_surface_divided(&self, value: bool) {
+        let flags = self.draw_item_flags.get();
+        self.draw_item_flags.set(if value { flags | KEPT_SURFACE_DIVIDED } else { flags & !KEPT_SURFACE_DIVIDED });
     }
 
     /// Marks any automatic kept GPU surface for this visual dirty and drops its GPU layer (#821).

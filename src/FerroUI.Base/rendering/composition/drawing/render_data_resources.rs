@@ -1,5 +1,5 @@
 use super::IRenderDataGeometry;
-use crate::media::{IBrush, IPen};
+use crate::media::{IBrush, IPen, SharedBrush, SharedPen};
 use crate::platform::{IGeometryImpl, IGlyphRunImpl};
 use crate::rendering::composition::server::ServerObjectId;
 use crate::rendering::scene3d::Scene3DSnapshot;
@@ -11,6 +11,17 @@ use std::sync::Arc;
 /// The handle of "no resource".
 pub const NULL_HANDLE: i32 = -1;
 
+/// The two handles of a pen: the form it is drawn with, and the one hit testing uses.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct PenHandles {
+    pub server: i32,
+    pub client: i32,
+}
+
+impl PenHandles {
+    pub const NULL: PenHandles = PenHandles { server: NULL_HANDLE, client: NULL_HANDLE };
+}
+
 /// A resource referenced by render data.
 ///
 /// On the UI thread a resource that has a server-side counterpart is kept
@@ -21,13 +32,18 @@ pub const NULL_HANDLE: i32 = -1;
 pub enum RenderDataResource {
     Brush(Rc<dyn IBrush>),
     Pen(Rc<dyn IPen>),
+    /// A brush that was sent by value, on the render thread: the handle to its values itself, so
+    /// that the thousands of drawings with one brush need no object each to hold it.
+    SharedBrush(SharedBrush),
+    /// A pen that was sent by value, as a brush is.
+    SharedPen(SharedPen),
     GeometryImpl(Arc<dyn IGeometryImpl>),
     Geometry(Rc<dyn IRenderDataGeometry>),
     /// A recorded glyph run: one counted reference (`IRef<IGlyphRunImpl>`
     /// upstream), shared by the client render data and the server render
     /// data it is sent to, so that the glyph run is held once until both
     /// are released.
-    GlyphRun(Arc<Arc<dyn IGlyphRunImpl>>),
+    GlyphRun(Arc<dyn IGlyphRunImpl>),
     /// A recorded bitmap: one counted reference (`IRef<IBitmapImpl>`
     /// upstream), shared as a glyph run is.
     Bitmap(Arc<crate::utilities::RefCounted<crate::platform::SharedBitmapImpl>>),
@@ -70,10 +86,11 @@ impl RenderDataResource {
         match self {
             RenderDataResource::Brush(v) => (Kind::Brush, address(v)),
             RenderDataResource::Pen(v) | RenderDataResource::ClientPen(v) => (Kind::Pen, address(v)),
+            RenderDataResource::SharedBrush(v) => (Kind::Brush, IBrush::reference_id(v) as usize),
+            RenderDataResource::SharedPen(v) => (Kind::Pen, IPen::reference_id(v) as usize),
             RenderDataResource::GeometryImpl(v) => (Kind::GeometryImpl, std::sync::Arc::as_ptr(v) as *const () as usize),
             RenderDataResource::Geometry(v) => (Kind::Geometry, address(v)),
-            // The glyph run itself: the recording wraps it in an `Arc` of its own every time.
-            RenderDataResource::GlyphRun(v) => (Kind::GlyphRun, Arc::as_ptr(&**v) as *const () as usize),
+            RenderDataResource::GlyphRun(v) => (Kind::GlyphRun, Arc::as_ptr(v) as *const () as usize),
             // The underlying counted bitmap identity: each recording clones the RefCounted handle
             // into a fresh outer `Arc`, so keying on the outer `Arc` breaks deduplication and
             // `same_recording()`.
@@ -89,12 +106,18 @@ impl RenderDataResource {
     }
 }
 
+use smallvec::SmallVec;
+
 /// The resource table of a render data stream: operations refer to
 /// resources by handle.
+///
+/// Ordinary controls reference 1–2 resources (e.g., background brush + border pen, or foreground
+/// brush + glyph run); storing up to 2 entries inline avoids a heap block per visual recording.
 #[derive(Default)]
 pub struct RenderDataResources {
-    resources: Vec<RenderDataResource>,
-    intern_map: Option<FxHashMap<(Kind, usize), i32>>,
+    resources: SmallVec<[RenderDataResource; 2]>,
+    /// Few recordings have one: a word in the others.
+    intern_map: Option<Box<FxHashMap<(Kind, usize), i32>>>,
 }
 
 impl RenderDataResources {
@@ -125,11 +148,25 @@ impl RenderDataResources {
                 r,
                 RenderDataResource::Bitmap(_)
                     | RenderDataResource::Brush(_)
+                    | RenderDataResource::SharedBrush(_)
                     | RenderDataResource::ServerBrush { .. }
                     | RenderDataResource::Effect(_)
                     | RenderDataResource::Scene3D(_)
                     | RenderDataResource::CustomDrawOperation(_)
             )
+        })
+    }
+
+    /// Whether what is drawn with these resources may be another drawing at another place of the
+    /// window (desktop-performance.md section 9.152): an application draws it by itself, or a
+    /// composition brush in it draws other visuals, in which one may.
+    pub(crate) fn has_application_drawing(&self) -> bool {
+        use super::CompositionPaintedBrush;
+        self.resources.iter().any(|resource| match resource {
+            RenderDataResource::CustomDrawOperation(_) => true,
+            RenderDataResource::Brush(brush) => CompositionPaintedBrush::of(Some(&**brush)).is_some(),
+            RenderDataResource::Pen(pen) => CompositionPaintedBrush::of(pen.brush().as_deref()).is_some(),
+            _ => false,
         })
     }
 
@@ -155,17 +192,26 @@ impl RenderDataResources {
         if let Some(index) = self.resources.iter().position(|existing| existing.key() == key) {
             return index as i32;
         }
-        let handle = self.resources.len() as i32;
-        self.resources.push(resource);
+        let handle = self.push(resource);
         if self.resources.len() > Self::LINEAR_INTERN_LIMIT {
             let mut intern_map = FxHashMap::with_capacity_and_hasher(self.resources.len() * 2, Default::default());
             for (index, existing) in self.resources.iter().enumerate() {
                 // The first slot of a key is its handle, as in the search above.
                 intern_map.entry(existing.key()).or_insert(index as i32);
             }
-            self.intern_map = Some(intern_map);
+            self.intern_map = Some(Box::new(intern_map));
         }
         handle
+    }
+
+    /// Both forms of a pen, the one it is drawn with first ([`Self::intern`]).
+    pub(super) fn intern_pen(&mut self, server: Option<RenderDataResource>, client: Option<RenderDataResource>) -> PenHandles {
+        PenHandles { server: self.intern(server), client: self.intern(client) }
+    }
+
+    /// Whether the handle is the one hit testing uses of the pen `pen`.
+    pub(super) fn is_client_pen(&self, handle: i32, pen: &Rc<dyn IPen>) -> bool {
+        matches!(self.get(handle), Some(RenderDataResource::Pen(known) | RenderDataResource::ClientPen(known)) if Rc::ptr_eq(known, pen))
     }
 
     /// Deserialize path: appends without deduping since the wire format is
@@ -174,6 +220,30 @@ impl RenderDataResources {
         let handle = self.resources.len() as i32;
         self.resources.push(resource);
         handle
+    }
+
+    /// Adds a resource. The third makes room for three and not for four: a frame around a control has its brush and both forms of its pen, and no more.
+    fn push(&mut self, resource: RenderDataResource) -> i32 {
+        let handle = self.resources.len();
+        if handle == self.resources.inline_size() {
+            self.resources.reserve_exact(1);
+        }
+        self.resources.push(resource);
+        handle as i32
+    }
+
+    /// Makes room for the resources of a drawing, when it is known how many come. Most drawings have one or two, which have their place already.
+    #[inline]
+    pub(super) fn make_room(&mut self, count: usize) {
+        if count > self.resources.inline_size() {
+            self.resources.reserve_exact(count);
+        }
+    }
+
+    /// For how many resources there is room.
+    #[cfg(test)]
+    pub(crate) fn room(&self) -> usize {
+        self.resources.capacity()
     }
 
     /// The resource of a handle; `None` for [`NULL_HANDLE`].
@@ -192,6 +262,17 @@ impl RenderDataResources {
     pub fn brush(&self, handle: i32) -> Option<&dyn IBrush> {
         match self.get(handle)? {
             RenderDataResource::Brush(brush) | RenderDataResource::ServerBrush { client: brush, .. } => Some(&**brush),
+            RenderDataResource::SharedBrush(brush) => Some(brush),
+            _ => panic!("the render data resource is not a brush"),
+        }
+    }
+
+    pub(crate) fn brush_rc(&self, handle: i32) -> Option<Rc<dyn IBrush>> {
+        match self.get(handle)? {
+            RenderDataResource::Brush(brush) | RenderDataResource::ServerBrush { client: brush, .. } => {
+                Some(brush.clone())
+            }
+            RenderDataResource::SharedBrush(brush) => Some(Rc::new(brush.clone())),
             _ => panic!("the render data resource is not a brush"),
         }
     }
@@ -201,6 +282,7 @@ impl RenderDataResources {
             RenderDataResource::Pen(pen)
             | RenderDataResource::ClientPen(pen)
             | RenderDataResource::ServerPen { client: pen, .. } => Some(&**pen),
+            RenderDataResource::SharedPen(pen) => Some(pen),
             RenderDataResource::NotSent => None,
             _ => panic!("the render data resource is not a pen"),
         }
@@ -218,7 +300,7 @@ impl RenderDataResources {
 
     pub fn glyph_run(&self, handle: i32) -> Option<&std::sync::Arc<dyn IGlyphRunImpl>> {
         match self.get(handle)? {
-            RenderDataResource::GlyphRun(glyph_run) => Some(&**glyph_run),
+            RenderDataResource::GlyphRun(glyph_run) => Some(glyph_run),
             _ => panic!("the render data resource is not a glyph run"),
         }
     }
@@ -262,7 +344,7 @@ impl RenderDataResources {
     pub(crate) fn recycle(&mut self) {
         self.resources.clear();
         if self.resources.capacity() > 2 * Self::LINEAR_INTERN_LIMIT {
-            self.resources = Vec::new();
+            self.resources = SmallVec::new();
         }
         self.intern_map = None;
     }

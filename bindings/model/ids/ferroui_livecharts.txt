@@ -500,3 +500,13 @@
 499	method ferroui_livecharts::VisualStatesDictionary::set_state
 500	method ferroui_livecharts::VisualStatesDictionary::clear_state
 501	method ferroui_livecharts::VisualStatesDictionary::clear_states
+502	method ferroui_livecharts::easing::EasingError::to_string
+503	method ferroui_livecharts::Coordinate::to_string
+504	method ferroui_livecharts::measure::ScaleError::to_string
+505	method ferroui_livecharts::motion::PropertyDefinition::to_string
+506	method ferroui_livecharts::motion::PropertyError::to_string
+507	method ferroui_livecharts::paint::PaintError::to_string
+508	method ferroui_livecharts::ChartError::to_string
+509	constructor ferroui_livecharts::Series::from_values
+510	constructor ferroui_livecharts::DrawnPropertiesDictionary::new
+511	method ferroui_livecharts::visual_states::StateError::to_string

@@ -19,7 +19,7 @@ use ferroui_base::input::{IInputDevice, IInputRoot, KeyboardDevice, MouseDevice,
 use ferroui_base::platform::ICursorImpl;
 use ferroui_base::{PixelPoint, Point, Rect, Size};
 use ferroui_controls::{WindowResizeReason, WindowTransparencyLevel};
-use ferroui_x11::raw_event_grouping::RawEventGrouper;
+use ferroui_linux_common::raw_event_grouping::RawEventGrouper;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;

@@ -37,6 +37,7 @@ impl TemplatedControlImpl for GridDockControl {
 }
 impl GridDockControl {
     /// Constructs this original source class part for inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -44,7 +45,7 @@ impl GridDockControl {
     }
     /// Creates the original native grid dock container.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     fn items_control_on_loaded(sender: &Interactive) -> Result<(), FormatError> {
         if let Some(items) = sender.to_ref().cast::<ItemsControl>() {

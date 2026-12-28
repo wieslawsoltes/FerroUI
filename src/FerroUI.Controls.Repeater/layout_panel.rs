@@ -111,12 +111,13 @@ impl LayoutPanel {
         Visual::affects_render::<LayoutPanel>(&[Self::border_brush_property().as_property(),
             Self::border_thickness_property().as_property(), Self::corner_radius_property().as_property()]);
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Panel::construct(), context: OnceCell::new(), effective_layout: RefCell::new(None),
             layout_state: RefCell::new(None), subscriptions: RefCell::new(Vec::new()),
             border_renderer: RefCell::new(BorderRenderHelper::new()) }
     }
-    pub fn new() -> Ref<Self> { instantiate(Self::construct()) }
+    pub fn new() -> Ref<Self> { instantiate!(Self::construct()) }
     pub fn layout(&self) -> Option<Ref<Layout>> { self.get_value(Self::layout_property()) }
     pub fn set_layout(&self, value: Option<Ref<Layout>>) { self.set_value(Self::layout_property(), value); }
     pub fn border_brush(&self) -> Option<Rc<dyn IBrush>> { self.get_value(Self::border_brush_property()) }

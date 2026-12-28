@@ -40,11 +40,11 @@ ferro_impl_classes!(
     MenuBaseImpl
 );
 
-impl StyledElementImpl for NativeMenuBarPresenter {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for NativeMenuBarPresenter {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         Menu::TYPE
     }
-}
+} }
 
 impl ItemsControlImpl for NativeMenuBarPresenter {
     fn create_container_for_item_override(
@@ -76,7 +76,7 @@ pub fn create_container_for_native_item(
 
 impl NativeMenuBarPresenter {
     pub(crate) fn new() -> Ref<Self> {
-        instantiate(Self { base: Menu::construct() })
+        instantiate!(Self { base: Menu::construct() })
     }
 
     pub(crate) fn create_container_for_native_item(
@@ -197,11 +197,11 @@ ferro_impl_classes!(
     MenuItemImpl
 );
 
-impl StyledElementImpl for NativeMenuItemPresenter {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for NativeMenuItemPresenter {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         MenuItem::TYPE
     }
-}
+} }
 
 impl ItemsControlImpl for NativeMenuItemPresenter {
     fn create_container_for_item_override(
@@ -217,6 +217,6 @@ impl ItemsControlImpl for NativeMenuItemPresenter {
 
 impl NativeMenuItemPresenter {
     fn new() -> Ref<Self> {
-        instantiate(Self { base: MenuItem::construct() })
+        instantiate!(Self { base: MenuItem::construct() })
     }
 }

@@ -319,6 +319,64 @@ impl IPlatformSettings for PlatformSettings {
         self.base.preferred_application_language_changed(handler)
     }
 
+    fn energy_saver_enabled(&self) -> bool {
+        #[cfg(target_os = "ios")]
+        {
+            use objc2::rc::Retained;
+            use objc2::runtime::AnyObject;
+            use objc2::{class, msg_send};
+            // SAFETY: `NSProcessInfo.processInfo.isLowPowerModeEnabled` is available on iOS 9+.
+            unsafe {
+                let info: Option<Retained<AnyObject>> = msg_send![class!(NSProcessInfo), processInfo];
+                match info {
+                    Some(info) => {
+                        let enabled: bool = msg_send![&*info, isLowPowerModeEnabled];
+                        enabled
+                    }
+                    None => false,
+                }
+            }
+        }
+        #[cfg(not(target_os = "ios"))]
+        {
+            self.base.energy_saver_enabled()
+        }
+    }
+
+    fn energy_saver_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        self.base.energy_saver_changed(handler)
+    }
+
+    fn thermal_state(&self) -> ferroui_base::platform::ThermalState {
+        #[cfg(target_os = "ios")]
+        {
+            use objc2::rc::Retained;
+            use objc2::runtime::AnyObject;
+            use objc2::{class, msg_send};
+            // SAFETY: `NSProcessInfo.processInfo.thermalState` returns `NSProcessInfoThermalState`
+            // (`0 = Nominal, 1 = Fair, 2 = Serious, 3 = Critical`) on iOS 11+.
+            let raw: isize = unsafe {
+                let info: Option<Retained<AnyObject>> = msg_send![class!(NSProcessInfo), processInfo];
+                match info {
+                    Some(info) => msg_send![&*info, thermalState],
+                    None => 0,
+                }
+            };
+            return ferroui_base::platform::ThermalState::from_u8(raw.clamp(0, 3) as u8);
+        }
+        #[cfg(not(target_os = "ios"))]
+        {
+            self.base.thermal_state()
+        }
+    }
+
+    fn thermal_state_changed(
+        &self,
+        handler: Rc<dyn Fn(ferroui_base::platform::ThermalState)>,
+    ) -> Rc<dyn IDisposable> {
+        self.base.thermal_state_changed(handler)
+    }
+
     fn animations_enabled(&self) -> bool {
         !self.system.accessibility().reduce_motion
     }

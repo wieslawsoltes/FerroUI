@@ -3,6 +3,7 @@
 
 use super::hit_testing::{CompositionHitTestAabbTree, ICompositionHitTester, ORDER_BUCKET_SIZE};
 use super::CompositionVisual;
+use std::ops::Range;
 use std::rc::Rc;
 
 /// A visual that can have children: every visual.
@@ -29,6 +30,21 @@ impl CompositionVisual {
 
         tree.remove(child);
         Self::update_hit_test_child_order(self, tree);
+    }
+
+    /// The children `left`, those of `came` are where these say, and the others that are at the places `changed` now may be at another one than before.
+    pub(crate) fn hit_test_children_changed(
+        &self,
+        left: &[Rc<CompositionVisual>],
+        came: &[(usize, Rc<CompositionVisual>)],
+        changed: Range<usize>,
+    ) {
+        let mut tree = self.hit_test_children.borrow_mut();
+        let Some(tree) = tree.as_mut() else { return };
+
+        left.iter().for_each(|child| tree.remove(child));
+        came.iter().for_each(|(order, child)| tree.update(child, *order as i32));
+        changed.for_each(|order| tree.update_order(&self.children().get(order), order as i32));
     }
 
     pub(crate) fn clear_hit_test_children(&self) {

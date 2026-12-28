@@ -624,6 +624,28 @@ pub unsafe extern "C" fn ferro_invoke_command_action_base_resolve_parameter(obje
     })
 }
 
+/// Calls `ferroui_xaml_interactivity::InteractiveBehaviorBase::routing_strategies` (generated; see `include/ferroui_xaml_interactivity.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_interactive_behavior_base_routing_strategies(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactivity::InteractiveBehaviorBase>(object)?;
+        let result = ::ferroui_xaml_interactivity::InteractiveBehaviorBase::routing_strategies(&receiver);
+        out.set(::ferroui_capi_base::enums::routing_strategies_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactivity::InteractiveBehaviorBase::set_routing_strategies` (generated; see `include/ferroui_xaml_interactivity.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_interactive_behavior_base_set_routing_strategies(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_xaml_interactivity::InteractiveBehaviorBase>(object)?;
+        ::ferroui_xaml_interactivity::InteractiveBehaviorBase::set_routing_strategies(&receiver, ::ferroui_capi_base::enums::routing_strategies_from(value)?);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactivity::InvokeCommandBehaviorBase::command` (generated; see `include/ferroui_xaml_interactivity.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_invoke_command_behavior_base_command(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -876,6 +898,18 @@ pub extern "C" fn ferro_behavior_collection_detach(this: FerroHandle) -> FerroSt
             ::ferroui_xaml_interactivity::BehaviorCollection::detach(receiver);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactivity::ComparisonConditionType::to_string` (generated; see `include/ferroui_xaml_interactivity.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_comparison_condition_type_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::xaml_interactivity::enums::comparison_condition_type_from(this)?;
+        let result = ::ferroui_xaml_interactivity::ComparisonConditionType::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -1429,7 +1463,7 @@ pub unsafe extern "C" fn ferro_method_descriptor_parameters(this: FerroHandle, b
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_xaml_interactivity::helpers::MethodDescriptor, _>(this, |receiver| {
             let result = ::ferroui_xaml_interactivity::helpers::MethodDescriptor::parameters(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_base::data::core::ValueType>))?;
             Ok(())
         })?;
         Ok(())
@@ -1557,6 +1591,20 @@ pub extern "C" fn ferro_templated_parent_helper_set_templated_parent(target_: Fe
         let target_ = shim::object::<::ferroui_base::StyledElement>(target_)?;
         let value = shim::optional_object::<::ferroui_base::FerroObject>(value)?;
         ::ferroui_xaml_interactivity::helpers::TemplatedParentHelper::set_templated_parent(&target_, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactivity::helpers::ConversionError::to_string` (generated; see `include/ferroui_xaml_interactivity.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_conversion_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_xaml_interactivity::helpers::ConversionError, _>(this, |receiver| {
+            let result = ::ferroui_xaml_interactivity::helpers::ConversionError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -1988,6 +2036,28 @@ pub unsafe extern "C" fn ferro_event_trigger_base_resolved_source(object: FerroH
         let receiver = shim::object::<::ferroui_xaml_interactivity::EventTriggerBase>(object)?;
         let result = ::ferroui_xaml_interactivity::EventTriggerBase::resolved_source(&receiver);
         out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::AnyValue>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactivity::InteractiveTriggerBase::routing_strategies` (generated; see `include/ferroui_xaml_interactivity.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_interactive_trigger_base_routing_strategies(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactivity::InteractiveTriggerBase>(object)?;
+        let result = ::ferroui_xaml_interactivity::InteractiveTriggerBase::routing_strategies(&receiver);
+        out.set(::ferroui_capi_base::enums::routing_strategies_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactivity::InteractiveTriggerBase::set_routing_strategies` (generated; see `include/ferroui_xaml_interactivity.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_interactive_trigger_base_set_routing_strategies(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_xaml_interactivity::InteractiveTriggerBase>(object)?;
+        ::ferroui_xaml_interactivity::InteractiveTriggerBase::set_routing_strategies(&receiver, ::ferroui_capi_base::enums::routing_strategies_from(value)?);
         Ok(())
     })
 }

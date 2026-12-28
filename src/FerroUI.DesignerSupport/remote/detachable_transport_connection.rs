@@ -49,6 +49,7 @@ impl DetachableTransportConnection {
         self.inner.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
 
+    #[cfg(feature = "previewer")]
     pub(crate) fn announced_frame(&self) -> Option<(i64, i64)> {
         let sequence = self.last_frame.load(Ordering::Acquire);
         self.revision.filter(|_| sequence >= 0).map(|revision| (revision, sequence))

@@ -2,12 +2,19 @@
 //! layers (`#2423`).
 
 mod band_queue;
+mod effect_entries;
 mod graphite_gr_context;
 mod graphite_prewarm;
+#[cfg(feature = "language-binding")]
+mod image_provider;
 // The pipelines made ahead from records: available on all Graphite backends when built with
 // FerroUI's patched `skia-bindings` shims, and on Apple targets even with upstream `skia-bindings`.
 #[cfg(any(target_vendor = "apple", ferro_skia_graphite_shims))]
 pub mod pipeline_record;
+#[doc(hidden)]
+pub mod pipeline_gate;
+#[cfg(test)]
+mod pipeline_gate_tests;
 mod pipelined_layer;
 
 pub use graphite_gr_context::{
@@ -17,10 +24,15 @@ pub use graphite_gr_context::{
 #[cfg(all(test, target_os = "macos", feature = "metal"))]
 pub(crate) use graphite_gr_context::UPLOADED_IMAGE_SWEEP_INTERVAL;
 pub use graphite_prewarm::GraphitePrewarmContext;
+use graphite_prewarm::report_prewarm;
 #[cfg(all(test, target_os = "macos", feature = "metal"))]
 pub(crate) use pipelined_layer::{band_clips, band_count};
 #[cfg(all(test, any(all(target_os = "macos", feature = "metal"), feature = "vulkan")))]
 pub(crate) use pipelined_layer::BandInsert;
+#[cfg(all(test, target_os = "macos", feature = "metal"))]
+pub(crate) use pipelined_layer::LONG_RECORDING;
+#[cfg(all(test, target_os = "macos", feature = "metal"))]
+pub(crate) use graphite_gr_context::FRAME_IS_WAITED_FOR;
 pub use pipelined_layer::{IPipelinedLayerTexture, LayerTexture, PipelinedLayerSurface};
 
 #[cfg(all(target_vendor = "apple", feature = "metal"))]
@@ -40,7 +52,8 @@ pub fn pipeline_threads(asked: Option<&str>, cores: usize) -> i32 {
     }
 }
 
-/// The thread pool Graphite contexts compile their pipelines on (`ContextOptions::fExecutor`).
+/// The thread pool Graphite contexts compile their pipelines on. The options of a context get it from the gate of
+/// the context, whose jobs hold it (`ContextOptions::fExecutor`, [`pipeline_gate::Gate::executor`]).
 /// Made once and kept: Skia asks that the executor outlive every context made with it.
 /// Null when `FERROUI_PIPELINE_THREADS=0` asks for none.
 #[cfg(any(target_vendor = "apple", ferro_skia_graphite_shims))]

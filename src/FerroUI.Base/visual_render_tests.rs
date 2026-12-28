@@ -100,6 +100,29 @@ fn effect_affects_render() {
     assert_eq!(2, renderer.dirty.get());
 }
 
+/// The change is told at once, and the visual is drawn again and follows the new value where that is an effective one as it does in a slot.
+#[test]
+fn a_visual_is_drawn_again_wherever_the_value_is() {
+    let (visual, renderer) = attached();
+    let property = Visual::effect_property();
+    let effect = || BlurEffect::new();
+    let set = |value: &Ref<BlurEffect>| visual.set_effect(Some(value.clone().into()));
+    let (first, second) = (effect(), effect());
+    let before = crate::property_store::TOLD_WITH_WHAT_FOLLOWS.get();
+    set(&first);
+    assert_eq!(renderer.dirty.take(), 1);
+    visual.set_value_with_priority(property, Some(effect().into()), crate::data::BindingPriority::Style);
+    assert!(visual.values().get_effective_value(property.as_property()).is_some());
+    assert_eq!(renderer.dirty.take(), 0);
+    set(&second);
+    assert_eq!(renderer.dirty.take(), 1);
+    first.set_radius(7.0);
+    assert_eq!(renderer.dirty.take(), 0, "the one before is not followed");
+    second.set_radius(7.0);
+    assert_eq!(renderer.dirty.take(), 1);
+    assert_eq!(crate::property_store::TOLD_WITH_WHAT_FOLLOWS.get(), before);
+}
+
 #[test]
 fn changing_a_mutable_effect_invalidates_the_visual() {
     let (visual, renderer) = attached();
@@ -408,4 +431,36 @@ fn only_a_visual_with_a_value_that_tells_its_changes_keeps_subscriptions() {
     effect.set_radius(20.0);
     transform.set_x(6.0);
     assert_eq!((0, 0), (renderer.dirty.get(), renderer.properties.get()));
+}
+
+/// Bounds nobody hears are not raised for a language binding (`language_binding::settle`): what they make invalid is what the raised ones do, for a
+/// visual that is moved, resized, or neither.
+#[cfg(feature = "language-binding")]
+#[test]
+fn bounds_nobody_hears_make_invalid_what_raised_ones_do() {
+    use crate::language_binding::{set_hooks, Hears, Hooks};
+    crate::ferro_thread_local! { static ASKED: Cell<u32> = const { Cell::new(0) }; }
+    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.with(|asked| asked.set(asked.get() + 1)); false }, hearer: |_| None, hears_on: |_, _| Hears::Yes, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
+    let run = |is_heard: bool| {
+        let (visual, renderer) = attached();
+        let heard = Rc::new(Cell::new(0));
+        if is_heard {
+            let heard = heard.clone();
+            visual.add_property_changed_handler(Rc::new(move |_| heard.set(heard.get() + 1)));
+        }
+        let mut seen = Vec::new();
+        let mut chance = 7_u32;
+        for _ in 0..64 {
+            chance = chance.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            let bit = |at: u32| f64::from(chance >> at & 1);
+            visual.set_bounds(Rect::new(bit(16) * 5.0, bit(17) * 5.0, bit(18) * 20.0, bit(19) * 20.0));
+            seen.push((visual.bounds(), renderer.dirty.get(), renderer.properties.get()));
+        }
+        (seen, heard.get())
+    };
+    let (raised, heard) = run(true);
+    let before = ASKED.with(Cell::get);
+    let (settled, _) = run(false);
+    assert_eq!(raised, settled);
+    assert_eq!(ASKED.with(Cell::get) - before, heard, "each change is settled once");
 }

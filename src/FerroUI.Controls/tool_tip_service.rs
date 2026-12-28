@@ -312,7 +312,7 @@ impl ToolTipService {
 
     fn start_show_timer(&self, show_delay: i32, control: &Ref<Control>) {
         let Ok(show_delay) = u64::try_from(show_delay) else {
-            panic!("The show delay of a tooltip must not be negative.");
+            ferroui_base::refuse!(Argument, return, "The show delay of a tooltip must not be negative.");
         };
 
         let timer = DispatcherTimer::new();

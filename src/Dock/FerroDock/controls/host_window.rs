@@ -98,11 +98,11 @@ ferro_class_info!(HostWindow {
     }
 });
 ferro_impl_classes!(HostWindow:VisualImpl,LayoutableImpl,InteractiveImpl,TemplatedControlImpl,ContentControlImpl,WindowBaseImpl);
-impl StyledElementImpl for HostWindow {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for HostWindow {
     fn style_key_override(_this: &Self) -> &'static ferroui_base::TypeInfo {
         Self::TYPE
     }
-}
+} }
 impl FerroObjectImpl for HostWindow {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -358,10 +358,12 @@ impl HostWindow {
         });
     }
     /// Constructs the native source class with fresh shared manager options.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self::construct_with_options(DockManagerOptions::new())
     }
     /// Constructs the native source class retaining caller-supplied manager options.
+    #[ferroui_base::constructor]
     pub fn construct_with_options(options: Rc<DockManagerOptions>) -> Self {
         Self {
             base: Window::construct(PlatformManager::create_window()),
@@ -385,11 +387,11 @@ impl HostWindow {
     }
     /// Creates the original host with new manager options.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Creates the original host using the supplied shared manager options.
     pub fn with_options(options: Rc<DockManagerOptions>) -> Ref<Self> {
-        instantiate(Self::construct_with_options(options))
+        instantiate!(Self::construct_with_options(options))
     }
     /// Gets the original host drag engine.
     pub fn host_window_state(&self) -> Rc<dyn IHostWindowState> {

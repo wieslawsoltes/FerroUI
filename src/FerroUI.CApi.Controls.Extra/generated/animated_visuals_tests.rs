@@ -86,6 +86,7 @@ fn generated_functions_0() {
 #[test]
 fn generated_functions_1() {
     assert!(ferro_animated_visual_player_set_progress(0, 0.0) < 0, "ferro_animated_visual_player_set_progress");
+    assert!(unsafe { ferro_lottie_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_lottie_error_to_string");
     assert!(unsafe { ferro_lottie_visual_source_new(std::ptr::null_mut()) } < 0, "ferro_lottie_visual_source_new");
     assert!(unsafe { ferro_lottie_visual_source_from_json(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_lottie_visual_source_from_json");
     assert!(unsafe { ferro_lottie_visual_source_create_from_uri(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_lottie_visual_source_create_from_uri");

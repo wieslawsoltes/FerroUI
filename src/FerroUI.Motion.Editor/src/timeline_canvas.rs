@@ -182,7 +182,7 @@ ferro_impl_classes!(
 
 impl MotionTimelineCanvas {
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self {
+        let this = instantiate!(Self {
             base: Control::construct(),
             rows: RefCell::new(Vec::new()),
             view_start_ms: Cell::new(0.0),

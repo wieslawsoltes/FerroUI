@@ -80,6 +80,28 @@ impl VelloSharedFrameBitmap {
         }
     }
 
+    /// Wraps an already-converted premultiplied RGBA GPU texture as a bitmap (`#1759`
+    /// automatic-sync external image snapshots).
+    #[allow(dead_code)]
+    pub fn from_converted_texture(converted: Arc<VelloDeviceTexture>) -> Self {
+        let pixel_size = PixelSize::new(converted.width() as i32, converted.height() as i32);
+        Self {
+            device: converted.device().clone(),
+            pixel_size,
+            rec709: false,
+            bottom_up: false,
+            opaque: false,
+            conversion: GpuTransferReason::DeviceCompatibility,
+            limited_range: false,
+            state: Mutex::new(State {
+                source: None,
+                chroma: None,
+                frame: None,
+                converted: Some(converted),
+            }),
+        }
+    }
+
     /// The device the frame is a texture of.
     pub fn device(&self) -> &Arc<VelloWgpuDevice> {
         &self.device

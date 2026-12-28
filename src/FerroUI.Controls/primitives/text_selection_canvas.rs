@@ -188,6 +188,7 @@ impl LayoutableImpl for TextSelectionHandleCanvas {
 
 impl TextSelectionHandleCanvas {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Canvas::construct(),
@@ -211,7 +212,7 @@ impl TextSelectionHandleCanvas {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn presenter(&self) -> Option<Ref<TextPresenter>> {
@@ -834,7 +835,7 @@ impl TextSelectionHandleCanvas {
         self.close_flyout();
     }
 
-    fn presenter_pressed(&self, e: &PointerPressedEventArgs) {
+    pub(crate) fn presenter_pressed(&self, e: &PointerPressedEventArgs) {
         self.is_in_touch_mode.set(e.pointer().type_() != PointerType::Mouse);
     }
 
@@ -845,7 +846,7 @@ impl TextSelectionHandleCanvas {
         }
     }
 
-    fn presenter_tapped(&self, e: &TappedEventArgs) {
+    pub(crate) fn presenter_tapped(&self, e: &TappedEventArgs) {
         self.is_in_touch_mode.set(e.pointer().type_() != PointerType::Mouse);
 
         if self.is_in_touch_mode.get() {
@@ -997,7 +998,7 @@ impl PresenterVisualListener {
 
     fn attach(&self, presenter: &Ref<TextPresenter>) {
         if self.presenter.borrow().is_some() {
-            panic!("Listener is already attached to a TextPresenter");
+            ferroui_base::refuse!(State, return, "Listener is already attached to a TextPresenter");
         }
 
         self.dispose_all();

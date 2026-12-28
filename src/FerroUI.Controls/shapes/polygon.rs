@@ -27,13 +27,13 @@ ferro_impl_classes!(
     ControlImpl
 );
 
-impl FerroObjectImpl for Polygon {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for Polygon {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
 
         this.set_value_with_priority(Self::points_property(), Some(Points::new()), BindingPriority::Template);
     }
-}
+} }
 
 impl ShapeImpl for Polygon {
     fn create_defining_geometry(this: &Self) -> Option<Ref<Geometry>> {
@@ -90,12 +90,13 @@ impl Polygon {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Shape::construct() }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The vertices of the polygon.

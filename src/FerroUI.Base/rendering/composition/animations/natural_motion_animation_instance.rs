@@ -206,12 +206,6 @@ impl<T: SpringValue> SpringNaturalMotionAnimationInstance<T> {
         completion.release();
     }
 
-    fn leave_clock(&self) {
-        if let (Some(compositor), Some(this)) = (self.base.compositor(), self.base.this_clock_item()) {
-            compositor.animations().remove_from_clock(&this);
-        }
-    }
-
     fn variant(&self, value: T) -> ExpressionVariant {
         shaped(ExpressionVariant::create(value), self.starting_variant.get())
     }
@@ -252,6 +246,7 @@ impl<T: SpringValue> SpringNaturalMotionAnimationInstance<T> {
             return self.variant(self.end.get());
         }
         let elapsed = self.clock.elapsed(self.base.compositor().as_ref(), ticks(now), self.started_at.get(), None);
+        self.base.set_rests(self.clock.stands_still());
         if elapsed < self.delay_time {
             return match self.spring.delay_behavior {
                 AnimationDelayBehavior::SetInitialValueBeforeDelay => self.variant(self.start.get()),
@@ -262,7 +257,7 @@ impl<T: SpringValue> SpringNaturalMotionAnimationInstance<T> {
         let (value, at_rest) = self.state_at(t);
         // A paused animation does not end: its controller may resume it.
         if at_rest && !self.clock.is_paused() {
-            self.leave_clock();
+            self.base.leave_clock();
             self.finished.set(true);
             // The animation is over: the batches it belongs to may complete.
             self.release_completion_now();
@@ -276,7 +271,7 @@ impl<T: SpringValue> IServerClockItem for SpringNaturalMotionAnimationInstance<T
     fn on_tick(&self) {
         // A target that is gone never evaluates the animation again.
         if self.base.target().is_none() {
-            self.leave_clock();
+            self.base.leave_clock();
             self.release_completion_now();
             return;
         }
@@ -313,14 +308,12 @@ impl<T: SpringValue> IAnimationInstance for SpringNaturalMotionAnimationInstance
         if self.finished.get() {
             return;
         }
-        if let (Some(compositor), Some(this)) = (self.base.compositor(), self.base.this_clock_item()) {
-            compositor.animations().add_to_clock(this);
-        }
+        self.base.join_clock();
         self.base.activate();
     }
 
     fn deactivate(&self) {
-        self.leave_clock();
+        self.base.leave_clock();
         self.base.deactivate();
     }
 
@@ -341,6 +334,7 @@ impl<T: SpringValue> IAnimationInstance for SpringNaturalMotionAnimationInstance
     }
 
     fn attach_controller(&self, controller: ServerObjectId) {
-        self.clock.attach(controller)
+        self.clock.attach(controller);
+        self.base.set_rests(false);
     }
 }

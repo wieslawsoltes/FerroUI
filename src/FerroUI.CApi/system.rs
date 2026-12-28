@@ -305,7 +305,7 @@ fn call(
     object: &FerroObject,
     arg: i64,
 ) -> i64 {
-    if let Some(handle) = handles::find(handles::address(object)) {
+    if let Some(handle) = handles::find(object) {
         // SAFETY: the caller gave a function of the `FerroEventFn` signature.
         return unsafe { function(token, handle, arg) };
     }

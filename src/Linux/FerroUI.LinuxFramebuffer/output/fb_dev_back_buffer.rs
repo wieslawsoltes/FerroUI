@@ -8,6 +8,7 @@ use crate::native_unsafe_methods::{fb_fix_screeninfo, fb_var_screeninfo};
 use ferroui_base::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat};
 use ferroui_base::{PixelSize, Vector};
 use std::cell::RefCell;
+use std::io;
 use std::rc::Rc;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::{self, JoinHandle};
@@ -263,16 +264,15 @@ impl FbDevBackBuffer {
         Self { fb, fixed_info, var_info, pixels, async_blit }
     }
 
-    /// # Panics
-    /// Panics when the previous frame of the buffer is still locked.
-    pub fn lock(&self, dpi: Vector) -> Rc<dyn ILockedFramebuffer> {
+    /// Fails when the previous frame of the buffer is still locked.
+    pub fn lock(&self, dpi: Vector) -> io::Result<Rc<dyn ILockedFramebuffer>> {
         if let Some(async_blit) = &self.async_blit {
             async_blit.wait_for_transfer();
         }
 
         let taken = std::mem::take(&mut *lock(&self.pixels));
         if taken.is_empty() && self.row_bytes() * self.size().height != 0 {
-            panic!("The framebuffer is already locked");
+            return Err(io::Error::new(io::ErrorKind::WouldBlock, "The framebuffer is already locked"));
         }
 
         let fb = self.fb.clone();
@@ -294,7 +294,7 @@ impl FbDevBackBuffer {
         };
 
         let (format, alpha_format) = format_of(&self.var_info);
-        Rc::new(FbLockedFramebuffer {
+        Ok(Rc::new(FbLockedFramebuffer {
             pixels: Pixels::Owned(RefCell::new(taken)),
             size: self.size(),
             row_bytes: self.row_bytes(),
@@ -302,7 +302,7 @@ impl FbDevBackBuffer {
             format,
             alpha_format,
             on_dispose: RefCell::new(Some(Box::new(on_dispose))),
-        })
+        }))
     }
 
     pub fn size(&self) -> PixelSize {

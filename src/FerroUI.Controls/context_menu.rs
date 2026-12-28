@@ -116,7 +116,7 @@ impl ISetterValue for ContextMenu {
         // ContextMenu can be assigned to the ContextMenu property in a setter. This overrides
         // the behavior defined in Control which requires controls to be wrapped in a <template>.
         if setter.property() != Some(Control::context_menu_property().as_property()) {
-            panic!("Cannot use a control as a Setter value. Wrap the control in a <Template>.");
+            ferroui_base::refuse!(State, return, "Cannot use a control as a Setter value. Wrap the control in a <Template>.");
         }
     }
 }
@@ -202,12 +202,14 @@ impl ContextMenu {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self::construct_with(DefaultMenuInteractionHandler::new(true))
     }
 
     /// Creates the class data of a context menu that uses
     /// `interaction_handler`.
+    #[ferroui_base::constructor]
     pub fn construct_with(interaction_handler: Rc<dyn IMenuInteractionHandler>) -> Self {
         Self {
             base: MenuBase::construct_with(interaction_handler),
@@ -223,13 +225,13 @@ impl ContextMenu {
 
     /// Initializes a new instance of the [`ContextMenu`] class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Initializes a new instance of the [`ContextMenu`] class that uses
     /// `interaction_handler`.
     pub fn with_interaction_handler(interaction_handler: Rc<dyn IMenuInteractionHandler>) -> Ref<Self> {
-        instantiate(Self::construct_with(interaction_handler))
+        instantiate!(Self::construct_with(interaction_handler))
     }
 
     /// `SystemBackdrop`: the system backdrop drawn as the background of the menu.
@@ -446,12 +448,12 @@ impl ContextMenu {
         let attached_controls = self.attached_controls();
 
         if control.is_none() && attached_controls.as_ref().is_none_or(|controls| controls.is_empty()) {
-            panic!("Value cannot be null. (Parameter 'control')");
+            ferroui_base::refuse!(Argument, return, "Value cannot be null. (Parameter 'control')");
         }
 
         if let (Some(control), Some(attached_controls)) = (control, &attached_controls) {
             if !attached_controls.contains(control) {
-                panic!(
+                ferroui_base::refuse!(Argument, return,
                     "Cannot show ContentMenu on a different control to the one it is attached to. (Parameter 'control')"
                 );
             }

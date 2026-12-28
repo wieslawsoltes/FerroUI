@@ -70,12 +70,13 @@ impl GridView {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: ListViewBase::construct() }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }
 
@@ -130,12 +131,13 @@ impl ControlImpl for GridViewItem {
 
 impl GridViewItem {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: ListViewBaseItem::construct() }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// WinUI's `TemplateSettings`.
@@ -171,11 +173,12 @@ ferro_impl_classes!(
 
 impl GridViewHeaderItem {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: ListViewBaseHeaderItem::construct() }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }

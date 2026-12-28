@@ -27,10 +27,7 @@ pub trait INativeControlHostImpl {
     fn is_compatible_with(&self, handle: &dyn IPlatformHandle) -> bool;
 }
 
-/// A native control handle that can be destroyed.
-pub trait INativeControlHostDestroyableControlHandle: IPlatformHandle {
-    fn destroy(&self);
-}
+pub use ferroui_base::platform::INativeControlHostDestroyableControlHandle;
 
 /// The attachment of a native control to a top-level.
 pub trait INativeControlHostControlTopLevelAttachment: IDisposable {

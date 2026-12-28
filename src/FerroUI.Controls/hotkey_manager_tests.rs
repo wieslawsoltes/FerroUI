@@ -484,3 +484,62 @@ fn hot_keyed_text_box_focus_performed_on_hotkey() {
 
     assert!(hot_keyed_text_box.is_focused());
 }
+
+/// A class of a binding of another language is a command source where the binding says so, and no other one is.
+#[cfg(feature = "language-binding")]
+#[test]
+fn a_class_of_a_binding_can_be_a_command_source() {
+    use crate::i_command_source::as_command_source;
+    use crate::language_binding::{set_hooks, Hooks};
+    use crate::Border;
+
+    /// The source of a border: its command focuses it.
+    fn source_of(object: &ferroui_base::FerroObject) -> Option<Rc<dyn ICommandSource>> {
+        object.downcast_ref::<Border>().map(|border| Rc::new(Source(border.to_ref())) as Rc<dyn ICommandSource>)
+    }
+
+    struct Source(Ref<Border>);
+
+    impl ICommandSource for Source {
+        fn command(&self) -> Option<Rc<dyn ICommand>> {
+            let border = self.0.clone();
+            command(move |_| {
+                border.focus();
+            })
+        }
+
+        fn command_parameter(&self) -> Option<BoxedValue> {
+            None
+        }
+
+        fn can_execute_changed(&self) {}
+
+        fn is_effectively_enabled(&self) -> bool {
+            self.0.is_effectively_enabled()
+        }
+    }
+
+    set_hooks(&Hooks {
+        is_own: |_| true,
+        selection: |_, _| {},
+        tree_selection: |_, _, _| {},
+        copied: |_, _, write| write(),
+        updates: |_, _| {},
+        item: || unreachable!("no content has an item here"),
+        bound: |_, _, _| None,
+        command_source: source_of,
+    });
+    let _app = create_services_with_focus();
+    let border = Border::new();
+    border.set_focusable(true);
+    HotKeyManager::set_hot_key(&border, Some(KeyGesture::new(Key::F, KeyModifiers::CONTROL)));
+    let root = prepared_window();
+    root.set_content(Some(Control::boxed(&border)));
+    root.show();
+    assert!(!border.is_focused());
+
+    press(&KeyboardDevice::new(), &root, Key::F, PhysicalKey::F, "f");
+
+    assert!(border.is_focused());
+    assert!(as_command_source(&root).is_none());
+}

@@ -1,9 +1,10 @@
 use super::animations::{ICompositionAnimation, ICompositionAnimationBase};
-use super::composition_draw_item::HIT_TEST_ITEM_CHUNK;
+use super::composition_draw_item::HitPass;
 use super::container_visual::HIT_TEST_AABB_TREE_THRESHOLD;
 use super::expressions::ExpressionVariant;
 use super::generated::{CompositionTargetHooks, CompositionTargetProps, ServerCompositionTargetProps};
 use super::hit_testing::{is_hit, ICompositionHitTester};
+use super::item_scopes::{ScopedItem, NO_SCOPE};
 use super::server::{CompositionProperty, RenderSurfaces, ServerCompositionTarget, ServerObjectId};
 use super::transport::{BatchStreamWriter, IRegisterForSerialization};
 use super::{
@@ -332,6 +333,7 @@ impl CompositionTarget {
         filters: HitFilters<'_>,
     ) -> Vec<(IntersectionResult, CompositionHitTarget)> {
         self.compositor().readback().next_read();
+        let first = Self::first_item(targets);
         let mut res = Vec::new();
         for target in targets.iter().rev() {
             match target {
@@ -339,7 +341,7 @@ impl CompositionTarget {
                     self.hit_test_core::<H>(visual, parent_input, layout_input, &mut res, filters)
                 }
                 CompositionHitTarget::Item(item) => {
-                    if let Some(intersection) = Self::hit_test_item::<H>(item, layout_input, filters) {
+                    if let Some(intersection) = Self::hit_test_item::<H>(item, first, layout_input, filters) {
                         res.push((intersection, CompositionHitTarget::Item(item.clone())));
                     }
                 }
@@ -348,26 +350,72 @@ impl CompositionTarget {
         res
     }
 
+    /// Where the first of the items of `targets` is in the list of the composition visual that
+    /// shows them: the clips of items before it are of visuals above the root of the hit test.
+    fn first_item(targets: &[CompositionHitTarget]) -> u32 {
+        targets
+            .iter()
+            .find_map(|target| match target {
+                CompositionHitTarget::Item(item) => Some(item.index()),
+                CompositionHitTarget::Visual(_) => None,
+            })
+            .unwrap_or(0)
+    }
+
+    /// Whether `input` meets the clips of the items around `item`, from the one at `first` on:
+    /// those of the visuals above its own that clip to their bounds and have no composition
+    /// visual (section 9.115).
+    fn is_in_clips_around<H: ICompositionHitTester>(item: &CompositionDrawItem, first: u32, input: &H::Input) -> bool {
+        let mut scope = item.scope();
+        if scope == NO_SCOPE {
+            return true;
+        }
+        let Some(holder) = item.holder() else { return true };
+        let Some(items) = holder.draw_items() else { return true };
+        while let Some(around) = items.item_at(scope as usize).filter(|_| scope >= first) {
+            let (x, y) = around.position();
+            if around.clip().is_some_and(|(width, height)| {
+                !H::transformed_sub_tree_bounds_match(LtrbRect::new(x, y, x + width, y + height), input)
+            }) {
+                return false;
+            }
+            scope = around.scope();
+        }
+        true
+    }
+
     /// How `input`, in the coordinates of the composition visual that shows `item`, hits it;
-    /// `None` when it does not.
+    /// `None` when it does not. `first` is the item of its list from which on clips count.
     ///
     /// Deviation (DEVIATIONS.md, Composition visuals): the item is where the last layout put
     /// it, while a composition visual is tested where the last frame showed it.
     fn hit_test_item<H: ICompositionHitTester>(
         item: &Rc<CompositionDrawItem>,
+        first: u32,
         input: &H::Input,
         filters: HitFilters<'_>,
     ) -> Option<IntersectionResult> {
-        if item.is_departed() {
+        if !item.can_be_hit() || !Self::is_in_clips_around::<H>(item, first, input) {
             return None;
         }
-        let data = item.data()?;
-        let (x, y) = item.offset();
+        let (x, y) = item.position();
         if let Some((width, height)) = item.clip() {
             if !H::transformed_sub_tree_bounds_match(LtrbRect::new(x, y, x + width, y + height), input) {
                 return None;
             }
         }
+        Self::hit_test_item_at::<H>(item, (x, y), input, filters)
+    }
+
+    /// How `input` hits what `item` drew, which is at `x`, `y` of the coordinates `input` is in:
+    /// the clips were asked before.
+    fn hit_test_item_at<H: ICompositionHitTester>(
+        item: &Rc<CompositionDrawItem>,
+        (x, y): (f64, f64),
+        input: &H::Input,
+        filters: HitFilters<'_>,
+    ) -> Option<IntersectionResult> {
+        let data = item.data()?;
         let bounds = || {
             let bounds = data.bounds()?;
             Some(LtrbRect::new(bounds.left + x, bounds.top + y, bounds.right + x, bounds.bottom + y))
@@ -578,8 +626,8 @@ impl CompositionTarget {
         result: &mut Vec<(IntersectionResult, CompositionHitTarget)>,
         filters: HitFilters<'_>,
     ) {
-        Self::items_that_may_be_hit::<H, ()>(items, start, end, input, &mut |item| {
-            if let Some(intersection) = Self::hit_test_item::<H>(&item, input, filters) {
+        Self::items_that_may_be_hit::<H, ()>(items, start, end, input, &mut |item, position| {
+            if let Some(intersection) = Self::hit_test_item_at::<H>(&item, position, input, filters) {
                 result.push((intersection, CompositionHitTarget::Item(item)));
             }
             None
@@ -594,40 +642,32 @@ impl CompositionTarget {
         input: &H::Input,
         filters: HitFilters<'_>,
     ) -> Option<(CompositionHitTarget, IntersectionResult)> {
-        Self::items_that_may_be_hit::<H, _>(items, start, end, input, &mut |item| {
-            let intersection = Self::hit_test_item::<H>(&item, input, filters)?;
+        Self::items_that_may_be_hit::<H, _>(items, start, end, input, &mut |item, position| {
+            let intersection = Self::hit_test_item_at::<H>(&item, position, input, filters)?;
             Some((CompositionHitTarget::Item(item), intersection))
         })
     }
 
-    /// Calls `each` with the items `start..end` of a holder that `input` may hit, from the
-    /// last, until it answers. A holder of `HIT_TEST_ITEM_CHUNK` items and more keeps the
-    /// bounds of every `HIT_TEST_ITEM_CHUNK` of them that follow each other
-    /// (`DrawItemList::chunk_bounds`): the items of a chunk whose bounds the input misses are
-    /// passed over together, as the children of a visual are in the buckets of its index.
+    /// Calls `each` with the items `start..end` of a holder that `input` may hit and where they
+    /// are in it, from the last, until it answers. What the clips and the bounds of many items say
+    /// at once passes over them (`DrawItemList::last_that_may_be_hit`), as the children of a visual
+    /// are in the buckets of its index.
     fn items_that_may_be_hit<H: ICompositionHitTester, R>(
         items: &DrawItemList,
         start: usize,
         end: usize,
         input: &H::Input,
-        each: &mut dyn FnMut(Rc<CompositionDrawItem>) -> Option<R>,
+        each: &mut dyn FnMut(Rc<CompositionDrawItem>, (f64, f64)) -> Option<R>,
     ) -> Option<R> {
-        let indexed = items.count() >= HIT_TEST_ITEM_CHUNK;
-        let mut end = end;
-        while end > start {
-            let chunk = (end - 1) / HIT_TEST_ITEM_CHUNK;
-            let chunk_start = if indexed { (chunk * HIT_TEST_ITEM_CHUNK).max(start) } else { start };
-            let may_be_hit = !indexed
-                || items.chunk_bounds(chunk).is_some_and(|bounds| H::transformed_sub_tree_bounds_match(bounds, input));
-            if may_be_hit {
-                for index in (chunk_start..end).rev() {
-                    let Some(item) = items.item_at(index) else { continue };
-                    if let Some(answer) = each(item) {
-                        return Some(answer);
-                    }
-                }
+        let mut pass = HitPass::before(end);
+        while let Some((item, position)) =
+            items.last_that_may_be_hit(start, &mut pass, &|bounds| H::transformed_sub_tree_bounds_match(bounds, input))
+        {
+            if let Some(answer) = each(item, position) {
+                return Some(answer);
             }
-            end = chunk_start;
+            // A filter of the caller may have run.
+            pass.forget_clips();
         }
         None
     }
@@ -735,6 +775,7 @@ impl CompositionTarget {
         filters: HitFilters<'_>,
     ) -> (Option<CompositionHitTarget>, IntersectionResult) {
         self.compositor().readback().next_read();
+        let first = Self::first_item(targets);
         for target in targets.iter().rev() {
             match target {
                 CompositionHitTarget::Visual(visual) => {
@@ -745,7 +786,7 @@ impl CompositionTarget {
                     }
                 }
                 CompositionHitTarget::Item(item) => {
-                    if let Some(intersection) = Self::hit_test_item::<H>(item, layout_input, filters) {
+                    if let Some(intersection) = Self::hit_test_item::<H>(item, first, layout_input, filters) {
                         return (Some(CompositionHitTarget::Item(item.clone())), intersection);
                     }
                 }

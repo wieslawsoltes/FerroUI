@@ -79,7 +79,7 @@ impl GraphiteVulkanSkiaGpu {
         let gr_context = super::graphite_vulkan::make_context_with_budget(&*vulkan, gpu_budget)
             .and_then(|context| GraphiteGrContext::on_vulkan_with_budget(context, gpu_budget));
         current.dispose();
-        let gr_context = Rc::new(gr_context?);
+        let gr_context = gr_context?.into_shared();
         let completions = Rc::new(ferroui_vulkan::VulkanFrameCompletionQueue::new(vulkan.clone()));
         {
             let queue = completions.clone();
@@ -153,7 +153,6 @@ impl IPlatformGraphicsContext for GraphiteVulkanSkiaGpu {
     fn dispose(&self) {
         let lost = self.vulkan.is_lost() || self.gr_context.is_lost();
         // The disposal waits for the GPU and destroys API objects, both of which need the device lock.
-        let lost = self.is_lost();
         let current = self.vulkan.ensure_current();
         self.gr_context.dispose();
         self.completions.release_all(lost);

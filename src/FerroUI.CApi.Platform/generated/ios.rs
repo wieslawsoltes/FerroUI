@@ -550,7 +550,7 @@ pub unsafe extern "C" fn ferro_ios_error_of_url_error(code: i64, description: *c
         shim::ui()?;
         let description = unsafe { shim::text(description, description_length) }?;
         let result = ::ferroui_ios::image_fetcher::error_of_url_error(shim::signed_index(code)?, description.to_owned());
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::media::imaging::ImageFetchError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::media::imaging::ImageFetchError>(result));
         Ok(())
     })
 }
@@ -601,6 +601,18 @@ pub unsafe extern "C" fn ferro_ios_pressure(force: f64, maximum_possible_force: 
         shim::ui()?;
         let result = ::ferroui_ios::input_handler::pressure(force, maximum_possible_force);
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::input_handler::convert_modifier_keys` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_convert_modifier_keys(has_ui_modifier: bool, ui_modifier: i64, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_ios::input_handler::convert_modifier_keys(if has_ui_modifier { Some(shim::signed_index(ui_modifier)?) } else { None });
+        out.set(::ferroui_capi_base::enums::raw_input_modifiers_to(result));
         Ok(())
     })
 }
@@ -1130,7 +1142,7 @@ pub unsafe extern "C" fn ferro_ios_feedback_haptic_plan(feedback: FerroHandle, t
         let result = ::ferroui_ios::ios_platform_feedback::feedback_haptic_plan(feedback, ::ferroui_capi_controls::enums::feedback_type_from(type_)?);
         let tuple_result = result;
         { let result = tuple_result.0; out.set(result); }
-        { let result = tuple_result.1; out_.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_ios::ios_platform_feedback::Haptic>(result)); }
+        { let result = tuple_result.1; out_.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_ios::ios_platform_feedback::Haptic>(result)); }
         Ok(())
     })
 }
@@ -1143,7 +1155,7 @@ pub unsafe extern "C" fn ferro_ios_feedback_to_haptic(feedback: FerroHandle, out
         shim::ui()?;
         let feedback = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls::FeedbackAction>(feedback)?;
         let result = ::ferroui_ios::ios_platform_feedback::feedback_to_haptic(feedback);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_ios::ios_platform_feedback::Haptic>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_ios::ios_platform_feedback::Haptic>(result));
         Ok(())
     })
 }
@@ -1155,7 +1167,34 @@ pub unsafe extern "C" fn ferro_ios_key_input(key: i32, out: *mut FerroHandle) ->
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
         let result = ::ferroui_ios::ios_platform_menu::key_input(::ferroui_capi_base::enums::key_from(key)?);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_ios::ios_platform_menu::KeyInput>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_ios::ios_platform_menu::KeyInput>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_platform_menu::modifier_flags` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_modifier_flags(modifiers: i32, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_ios::ios_platform_menu::modifier_flags(::ferroui_capi_base::enums::key_modifiers_from(modifiers)?);
+        out.set(result as i64);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_platform_menu::is_reserved_shortcut` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_is_reserved_shortcut(input: FerroHandle, modifiers: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::ios_platform_menu::KeyInput, _>(input, |input| {
+            let result = ::ferroui_ios::ios_platform_menu::is_reserved_shortcut(input, ::ferroui_capi_base::enums::key_modifiers_from(modifiers)?);
+            out.set(result);
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -1354,7 +1393,7 @@ pub unsafe extern "C" fn ferro_i_system_settings_colors(this: FerroHandle, out: 
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_ios::platform_settings::ISystemSettings, _>(this, |receiver| {
             let result = ::ferroui_ios::platform_settings::ISystemSettings::colors(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_ios::platform_settings::SystemColors>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_ios::platform_settings::SystemColors>(result));
             Ok(())
         })?;
         Ok(())
@@ -1395,7 +1434,7 @@ pub unsafe extern "C" fn ferro_ios_color_values(colors: FerroHandle, out: *mut F
         shim::ui()?;
         let colors = ::ferroui_capi_base::opaque::clone_value::<::ferroui_ios::platform_settings::SystemColors>(colors)?;
         let result = ::ferroui_ios::platform_settings::color_values(colors);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::platform::PlatformColorValues>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::platform::PlatformColorValues>(result));
         Ok(())
     })
 }
@@ -2084,7 +2123,7 @@ pub unsafe extern "C" fn ferro_ios_registration(credential_id: *const u8, creden
         let attestation_object = unsafe { shim::slice(attestation_object, attestation_object_count) }?;
         let attachment = if has_attachment { Some(unsafe { shim::text(attachment, attachment_length) }?) } else { None };
         let result = ::ferroui_ios::webauthn_json::registration(credential_id, client_data_json, attestation_object, attachment);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::platform::PasskeyRegistration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::platform::PasskeyRegistration>(result));
         Ok(())
     })
 }
@@ -2109,7 +2148,7 @@ pub unsafe extern "C" fn ferro_ios_credential_error(domain: *const c_char, domai
         let domain = unsafe { shim::text(domain, domain_length) }?;
         let description = unsafe { shim::text(description, description_length) }?;
         let result = ::ferroui_ios::webauthn_json::credential_error(domain, shim::signed_index(code)?, description.to_owned());
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::platform::CredentialError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::platform::CredentialError>(result));
         Ok(())
     })
 }
@@ -2503,6 +2542,17 @@ pub unsafe extern "C" fn ferro_ios_overlay_surface_provider_hit_test_points(this
     })
 }
 
+/// Calls `ferroui_ios::ios_platform_feedback::ImpactStyle::ALL` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_impact_style_all(buffer: *mut i32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_ios::ios_platform_feedback::ImpactStyle::ALL;
+        buffer.set(result.iter().copied().map(crate::ios::enums::impact_style_to))?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_ios::ios_platform_menu::MenuState::presentation` (generated; see `include/ferroui_ios.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_menu_state_presentation(this: FerroHandle, out: *mut i32) -> FerroStatus {
@@ -2642,6 +2692,18 @@ pub unsafe extern "C" fn ferro_menu_state_hide(this: FerroHandle, out: *mut i32,
             match result { Some(result) => { present.set(true); out.set(crate::ios::enums::presentation_to(result)); } None => present.set(false), }
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::IosRenderingMode::to_string` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_rendering_mode_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::ios::enums::ios_rendering_mode_from(this)?;
+        let result = ::ferroui_ios::IosRenderingMode::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -2867,7 +2929,7 @@ pub unsafe extern "C" fn ferro_json_parse(text: *const c_char, text_length: i64,
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_ios::webauthn_json::Json>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_ios::webauthn_json::Json>(result));
         Ok(())
     })
 }
@@ -2880,7 +2942,7 @@ pub unsafe extern "C" fn ferro_json_get(this: FerroHandle, key: *const c_char, k
         let key = unsafe { shim::text(key, key_length) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_ios::webauthn_json::Json, _>(this, |receiver| {
             let result = ::ferroui_ios::webauthn_json::Json::get(receiver, key);
-            out.set(::ferroui_capi_base::opaque::optional_insert_cloned::<::ferroui_ios::webauthn_json::Json>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_cloned_value::<::ferroui_ios::webauthn_json::Json>(result));
             Ok(())
         })?;
         Ok(())
@@ -2912,7 +2974,7 @@ pub unsafe extern "C" fn ferro_creation_request_from_json(json: *const c_char, j
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_ios::webauthn_json::CreationRequest>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_ios::webauthn_json::CreationRequest>(result));
         Ok(())
     })
 }
@@ -2927,7 +2989,7 @@ pub unsafe extern "C" fn ferro_assertion_request_from_json(json: *const c_char, 
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_ios::webauthn_json::AssertionRequest>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_ios::webauthn_json::AssertionRequest>(result));
         Ok(())
     })
 }

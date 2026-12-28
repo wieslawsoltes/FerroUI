@@ -20,6 +20,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_designer_animation_xaml_clip_delay(0, 0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_designer_animation_xaml_clip_delay");
     assert!(unsafe { ferro_animation_codec_id(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_animation_codec_id");
     assert!(unsafe { ferro_animation_codec_can_decode(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_animation_codec_can_decode");
+    assert!(unsafe { ferro_designer_animation_animation_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_designer_animation_animation_error_to_string");
     assert!(unsafe { ferro_clip_clock_span(0, std::ptr::null_mut()) } < 0, "ferro_clip_clock_span");
     assert!(unsafe { ferro_designer_animation_timeline_clip_span(0, std::ptr::null_mut()) } < 0, "ferro_designer_animation_timeline_clip_span");
     assert!(unsafe { ferro_curve_point_new(0.0, 0.0, std::ptr::null_mut()) } < 0, "ferro_curve_point_new");
@@ -80,11 +81,12 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_state_preview_group_scan(0, false, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_state_preview_group_scan");
     assert!(unsafe { ferro_projected_state_trigger_comment(std::ptr::null(), 1, std::ptr::null(), 1, std::ptr::null(), 1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_projected_state_trigger_comment");
     assert!(unsafe { ferro_projected_state_trigger_scan(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_projected_state_trigger_scan");
-    assert!(unsafe { ferro_keyframe_new(0.0, 0, std::ptr::null_mut()) } < 0, "ferro_keyframe_new");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_repeat_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_repeat_to_string");
+    assert!(unsafe { ferro_keyframe_new(0.0, 0, std::ptr::null_mut()) } < 0, "ferro_keyframe_new");
     assert!(unsafe { ferro_designer_animation_track_new(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_designer_animation_track_new");
     assert!(unsafe { ferro_designer_animation_track_sample_in_authored_form(0, 0.0, 0, std::ptr::null_mut()) } < 0, "ferro_designer_animation_track_sample_in_authored_form");
     assert!(unsafe { ferro_designer_animation_timeline_track(0, 0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_designer_animation_timeline_track");

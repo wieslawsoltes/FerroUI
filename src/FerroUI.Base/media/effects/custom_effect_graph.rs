@@ -13,7 +13,7 @@ use super::custom_effect::CUSTOM_EFFECT_CONTENT;
 use super::{CustomEffect, EffectParameterValue};
 use crate::logging::{LogEventLevel, Logger};
 use crate::rendering::composition::effects::{
-    register_effect_graph_prewarm, CompositionEffectFactoryError, EffectGraph, EffectMemberKind,
+    register_effect_graph_prewarm, CompositionEffectFactoryError, EffectGraph, EffectMemberKind, GraphicsEffect,
 };
 use std::any::TypeId;
 use std::sync::{Arc, RwLock};
@@ -46,32 +46,51 @@ static GRAPHS: RwLock<Vec<(TypeId, Loaded)>> = RwLock::new(Vec::new());
 /// The graph of `T`, loaded on the first call for the type; the error of
 /// the loader when it does not load (reported once, when it is loaded).
 pub(crate) fn load_custom_effect_graph<T: CustomEffect>() -> Loaded {
-    let type_id = TypeId::of::<T>();
+    graph_of(&EffectType {
+        id: TypeId::of::<T>(),
+        name: T::NAME,
+        graph: T::graph,
+        visit_values: |f| CustomEffect::for_each_graph_value(&T::default(), f),
+    })
+}
+
+/// What loading the graph of an effect needs of its type: the code that loads is compiled once
+/// (docs/binary-size.md, section 4.40).
+struct EffectType {
+    id: TypeId,
+    name: &'static str,
+    /// [`CustomEffect::graph`].
+    graph: fn() -> Option<GraphicsEffect>,
+    /// [`CustomEffect::for_each_graph_value`] of the default value.
+    visit_values: fn(&mut dyn FnMut(&'static str, EffectParameterValue)),
+}
+
+fn graph_of(effect: &EffectType) -> Loaded {
     {
         let graphs = GRAPHS.read().unwrap_or_else(|poisoned| poisoned.into_inner());
-        if let Some((_, loaded)) = graphs.iter().find(|(id, _)| *id == type_id) {
+        if let Some((_, loaded)) = graphs.iter().find(|(id, _)| *id == effect.id) {
             return loaded.clone();
         }
     }
     // Loaded outside the lock: `graph` and `default` are code of the effect.
-    let loaded = load::<T>();
+    let loaded = load(effect);
     {
         let mut graphs = GRAPHS.write().unwrap_or_else(|poisoned| poisoned.into_inner());
-        if let Some((_, existing)) = graphs.iter().find(|(id, _)| *id == type_id) {
+        if let Some((_, existing)) = graphs.iter().find(|(id, _)| *id == effect.id) {
             // Another thread loaded it meanwhile.
             return existing.clone();
         }
-        graphs.push((type_id, loaded.clone()));
+        graphs.push((effect.id, loaded.clone()));
     }
     match &loaded {
-        Some(Ok(graph)) => register_effect_graph_prewarm(&format!("custom-effect:{}", T::NAME), graph.graph.clone()),
+        Some(Ok(graph)) => register_effect_graph_prewarm(&format!("custom-effect:{}", effect.name), graph.graph.clone()),
         Some(Err(error)) => {
             if let Some(logger) = Logger::try_get(LogEventLevel::Warning, "Visual") {
                 logger.log(
                     None,
                     &format!(
                         "The graph of the custom effect {} does not load ({error}); it is drawn as an effect without a graph.",
-                        T::NAME
+                        effect.name
                     ),
                 );
             }
@@ -90,11 +109,11 @@ fn member_kind(value: &EffectParameterValue) -> Option<EffectMemberKind> {
     }
 }
 
-fn load<T: CustomEffect>() -> Loaded {
-    let description = T::graph()?;
+fn load(effect: &EffectType) -> Loaded {
+    let description = (effect.graph)()?;
     let mut members: Vec<(&'static str, EffectMemberKind)> = Vec::new();
     let mut invalid = None;
-    CustomEffect::for_each_graph_value(&T::default(), &mut |name, value| match member_kind(&value) {
+    (effect.visit_values)(&mut |name, value| match member_kind(&value) {
         Some(kind) => members.push((name, kind)),
         None => {
             invalid.get_or_insert(name);

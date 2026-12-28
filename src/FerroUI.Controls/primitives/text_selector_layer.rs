@@ -16,6 +16,8 @@ pub struct TextSelectorLayer {
     available_size: Cell<Size>,
 }
 
+ferroui_base::ferro_cells!(TextSelectorLayer { available_size });
+
 ferro_class!(TextSelectorLayer: Canvas);
 ferroui_base::ferro_class_info!(TextSelectorLayer { new: TextSelectorLayer::new });
 ferro_impl_classes!(
@@ -50,7 +52,7 @@ impl LayoutableImpl for TextSelectorLayer {
 
 impl TextSelectorLayer {
     pub fn new() -> Ref<Self> {
-        instantiate(Self { base: Canvas::construct(), available_size: Cell::new(Size::default()) })
+        instantiate!(Self { base: Canvas::construct(), available_size: Cell::new(Size::default()) })
     }
 
     /// The size the layer was last arranged with.

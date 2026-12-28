@@ -13,6 +13,7 @@
 #import <os/lock.h>
 #import <stdlib.h>
 #import <string.h>
+#import <sys/stat.h>
 
 extern const uint8_t* ferroui_metal_shader_library_for(
     const uint8_t* source,
@@ -109,61 +110,163 @@ static NSURL* binary_archive_url_for(id<MTLDevice> device) {
     return [dir URLByAppendingPathComponent:filename];
 }
 
-static id<MTLBinaryArchive> binary_archive_for(id<MTLDevice> device, NSURL** out_url) API_AVAILABLE(macos(11.0), ios(14.0)) {
-    static os_unfair_lock archive_lock = OS_UNFAIR_LOCK_INIT;
-    static uint64_t cached_registry_id = 0;
-    static id<MTLBinaryArchive> cached_archive = nil;
-    static NSURL* cached_url = nil;
-    static bool initialized = false;
+// The pipelines a program made are kept in archives: files that Metal makes a pipeline from without compiling it. An
+// opened archive is only read. Metal could add to it, but writes all of it once more with each pipeline that is added,
+// so that the file grows with every start, or fails to write it (macOS 26). So the pipelines a start does not find go
+// into an archive of their own, which the next start opens beside the others.
 
+// So many files, and so many bytes in all of them, are opened. Where there is more, none is, and the pipelines of the
+// process take the place of all: an archive never gives a pipeline up that the program does not have any more. All
+// pipelines of Graphite take about one megabyte.
+#define MOST_ARCHIVES 8
+static const off_t LARGEST_ARCHIVES = 4 << 20;
+
+// The file of the archive `index`: that of `url`, and "<name>.1.metallib" and so on beside it.
+static NSURL* archive_url(NSURL* url, int index) {
+    return index == 0 ? url
+                      : [[url.URLByDeletingPathExtension URLByAppendingPathExtension:@(index).stringValue]
+                            URLByAppendingPathExtension:url.pathExtension];
+}
+
+// The kept pipelines of a device.
+API_AVAILABLE(macos(11.0), ios(14.0))
+@interface FerroUIKeptPipelines : NSObject {
+@public
+    // The archives of earlier starts, in which a pipeline is looked for.
+    NSArray<id<MTLBinaryArchive>>* opened;
+    id<MTLDevice> device;
+    NSURL* url;
+    // The rest belongs to `binary_archive_queue`: the archive of this start, what is in it, and where it is written.
+    id<MTLBinaryArchive> added;
+    NSMutableSet* added_descriptors;
+    int added_index;
+    bool is_waiting;
+    bool is_written;
+    bool has_failed;
+}
+@end
+
+@implementation FerroUIKeptPipelines
+- (instancetype)initWithDevice:(id<MTLDevice>)of_device {
+    self = [super init];
+    device = of_device;
+    url = binary_archive_url_for(device);
+    added_descriptors = [NSMutableSet set];
+    NSMutableArray<id<MTLBinaryArchive>>* archives = [NSMutableArray array];
+    off_t size = 0;
+    int count = 0;
+    struct stat file;
+    while (url != nil && count < MOST_ARCHIVES && stat(archive_url(url, count).fileSystemRepresentation, &file) == 0) {
+        size += file.st_size;
+        count++;
+    }
+    if (count < MOST_ARCHIVES && size <= LARGEST_ARCHIVES) {
+        MTLBinaryArchiveDescriptor* descriptor = [MTLBinaryArchiveDescriptor new];
+        for (int index = 0; index < count; index++) {
+            descriptor.url = archive_url(url, index);
+            NSError* error = nil;
+            id<MTLBinaryArchive> archive = [device newBinaryArchiveWithDescriptor:descriptor error:&error];
+            if (archive == nil) {
+                // Its place is taken, and those after it are found again when it is.
+                break;
+            }
+            [archives addObject:archive];
+        }
+        added_index = (int)archives.count;
+    }
+    opened = archives;
+    return self;
+}
+@end
+
+static FerroUIKeptPipelines* kept_pipelines(id<MTLDevice> device) API_AVAILABLE(macos(11.0), ios(14.0)) {
+    static os_unfair_lock lock = OS_UNFAIR_LOCK_INIT;
+    static FerroUIKeptPipelines* kept = nil;
     if (binary_archive_disabled()) {
         return nil;
     }
-    uint64_t reg_id = device.registryID;
-    os_unfair_lock_lock(&archive_lock);
-    if (!initialized || cached_registry_id != reg_id) {
-        initialized = true;
-        cached_registry_id = reg_id;
-        cached_url = binary_archive_url_for(device);
-        MTLBinaryArchiveDescriptor* desc = [MTLBinaryArchiveDescriptor new];
-        NSError* err = nil;
-        if (cached_url != nil && [[NSFileManager defaultManager] fileExistsAtPath:cached_url.path]) {
-            desc.url = cached_url;
-            cached_archive = [device newBinaryArchiveWithDescriptor:desc error:&err];
-        }
-        if (cached_archive == nil) {
-            desc.url = nil;
-            err = nil;
-            cached_archive = [device newBinaryArchiveWithDescriptor:desc error:&err];
-        }
+    os_unfair_lock_lock(&lock);
+    if (kept == nil || kept->device.registryID != device.registryID) {
+        kept = [[FerroUIKeptPipelines alloc] initWithDevice:device];
     }
-    id<MTLBinaryArchive> result = cached_archive;
-    if (out_url != NULL) {
-        *out_url = cached_url;
-    }
-    os_unfair_lock_unlock(&archive_lock);
+    FerroUIKeptPipelines* result = kept;
+    os_unfair_lock_unlock(&lock);
     return result;
 }
 
-static void schedule_archive_flush(id<MTLBinaryArchive> archive, NSURL* url) API_AVAILABLE(macos(11.0), ios(14.0)) {
-    static os_unfair_lock flush_lock = OS_UNFAIR_LOCK_INIT;
-    static bool flush_scheduled = false;
-    if (archive == nil || url == nil) {
+// Removes what nobody opens again from the folder of the archives, which is ours alone: the archives that `kept` did
+// not open and that its first one takes the place of, those of another version of the system, and what a process left
+// behind that ended while Metal wrote an archive, which it does to a file named by a UUID beside it. The last two only
+// when they are older than a day: another process may write one now.
+static void remove_leftovers(FerroUIKeptPipelines* kept) API_AVAILABLE(macos(11.0), ios(14.0)) {
+    NSFileManager* files = [NSFileManager defaultManager];
+    NSMutableSet<NSString*>* ours = [NSMutableSet set];
+    for (int index = 0; index < MOST_ARCHIVES; index++) {
+        NSURL* file = archive_url(kept->url, index);
+        if (kept->added_index == 0 && index > 0) {
+            [files removeItemAtURL:file error:nil];
+        }
+        [ours addObject:file.lastPathComponent];
+    }
+    NSString* name = kept->url.lastPathComponent;
+    NSString* kind = [name substringToIndex:[name rangeOfString:@"-" options:NSBackwardsSearch].location + 1];
+    NSArray<NSURL*>* all = [files contentsOfDirectoryAtURL:[kept->url URLByDeletingLastPathComponent]
+                                includingPropertiesForKeys:@[NSURLContentModificationDateKey]
+                                                   options:0
+                                                     error:nil];
+    for (NSURL* file in all) {
+        NSString* other = file.lastPathComponent;
+        if ([ours containsObject:other] || ![other.pathExtension isEqualToString:@"metallib"]) {
+            continue;
+        }
+        NSDate* written = nil;
+        bool is_left = [other hasPrefix:kind] || [[NSUUID alloc] initWithUUIDString:other.stringByDeletingPathExtension] != nil;
+        if (is_left && [file getResourceValue:&written forKey:NSURLContentModificationDateKey error:nil]
+            && written.timeIntervalSinceNow < -24.0 * 60.0 * 60.0) {
+            [files removeItemAtURL:file error:nil];
+        }
+    }
+}
+
+// Keeps a pipeline that no archive had, and writes the archive a little later, with all that came until then.
+// `descriptor` is a copy that nothing changes.
+static void keep_pipeline(FerroUIKeptPipelines* kept, id descriptor, bool is_compute) API_AVAILABLE(macos(11.0), ios(14.0)) {
+    if (kept->url == nil) {
         return;
     }
-    os_unfair_lock_lock(&flush_lock);
-    bool should_schedule = !flush_scheduled;
-    flush_scheduled = true;
-    os_unfair_lock_unlock(&flush_lock);
-    if (!should_schedule) {
-        return;
-    }
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(400 * NSEC_PER_MSEC)), binary_archive_queue(), ^{
-        os_unfair_lock_lock(&flush_lock);
-        flush_scheduled = false;
-        os_unfair_lock_unlock(&flush_lock);
-        NSError* err = nil;
-        [archive serializeToURL:url error:&err];
+    dispatch_async(binary_archive_queue(), ^{
+        // A renderer that is made again in the process makes the same pipelines again.
+        if (kept->has_failed || [kept->added_descriptors containsObject:descriptor]) {
+            return;
+        }
+        // Metal needs a place for an error: without one a write that fails ends the process.
+        NSError* error = nil;
+        if (kept->added == nil) {
+            kept->added = [kept->device newBinaryArchiveWithDescriptor:[MTLBinaryArchiveDescriptor new] error:&error];
+            kept->has_failed = kept->added == nil;
+        }
+        BOOL is_added = is_compute ? [kept->added addComputePipelineFunctionsWithDescriptor:descriptor error:&error]
+                                   : [kept->added addRenderPipelineFunctionsWithDescriptor:descriptor error:&error];
+        if (!is_added) {
+            return;
+        }
+        [kept->added_descriptors addObject:descriptor];
+        if (kept->is_waiting) {
+            return;
+        }
+        kept->is_waiting = true;
+        // The first time soon, as the process may end soon. Each write costs as much as the whole archive.
+        int64_t delay = (kept->is_written ? 2000 : 400) * (int64_t)NSEC_PER_MSEC;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, delay), binary_archive_queue(), ^{
+            kept->is_waiting = false;
+            NSError* error = nil;
+            // What Metal writes from an archive after a failure can lack most of its pipelines.
+            kept->has_failed = ![kept->added serializeToURL:archive_url(kept->url, kept->added_index) error:&error];
+            if (!kept->has_failed && !kept->is_written) {
+                kept->is_written = true;
+                remove_leftovers(kept);
+            }
+        });
     });
 }
 
@@ -273,24 +376,27 @@ static id<MTLRenderPipelineState> render_pso_with_descriptor(
         return nil;
     }
     if (@available(macOS 11.0, iOS 14.0, *)) {
-        if (descriptor != nil && descriptor.binaryArchives.count == 0) {
-            NSURL* url = nil;
-            id<MTLBinaryArchive> archive = binary_archive_for((id<MTLDevice>)self, &url);
-            if (archive != nil) {
-                MTLRenderPipelineDescriptor* descCopy = [descriptor copy];
-                descCopy.binaryArchives = @[archive];
-                id<MTLRenderPipelineState> pso = fronted_render_pso_original[idx](self, _cmd, descCopy, error);
-                if (pso != nil) {
-                    MTLRenderPipelineDescriptor* bgCopy = [descriptor copy];
-                    dispatch_async(binary_archive_queue(), ^{
-                        NSError* addErr = nil;
-                        if ([archive addRenderPipelineFunctionsWithDescriptor:bgCopy error:&addErr]) {
-                            schedule_archive_flush(archive, url);
-                        }
-                    });
+        FerroUIKeptPipelines* kept =
+            descriptor != nil && descriptor.binaryArchives.count == 0 ? kept_pipelines((id<MTLDevice>)self) : nil;
+        if (kept != nil) {
+            if (kept->opened.count > 0) {
+                MTLRenderPipelineDescriptor* with_archives = [descriptor copy];
+                with_archives.binaryArchives = kept->opened;
+                NSError* miss = nil;
+                id<MTLRenderPipelineState> found =
+                    [(id<MTLDevice>)self newRenderPipelineStateWithDescriptor:with_archives
+                                                                      options:MTLPipelineOptionFailOnBinaryArchiveMiss
+                                                                   reflection:nil
+                                                                        error:&miss];
+                if (found != nil) {
+                    return found;
                 }
-                return pso;
             }
+            id<MTLRenderPipelineState> made = fronted_render_pso_original[idx](self, _cmd, descriptor, error);
+            if (made != nil) {
+                keep_pipeline(kept, [descriptor copy], false);
+            }
+            return made;
         }
     }
     return fronted_render_pso_original[idx](self, _cmd, descriptor, error);
@@ -308,25 +414,25 @@ static id<MTLComputePipelineState> compute_pso_with_descriptor(
         return nil;
     }
     if (@available(macOS 11.0, iOS 14.0, *)) {
-        if (descriptor != nil && descriptor.binaryArchives.count == 0) {
-            NSURL* url = nil;
-            id<MTLBinaryArchive> archive = binary_archive_for((id<MTLDevice>)self, &url);
-            if (archive != nil) {
-                MTLComputePipelineDescriptor* descCopy = [descriptor copy];
-                descCopy.binaryArchives = @[archive];
-                id<MTLComputePipelineState> pso =
-                    fronted_compute_pso_original[idx](self, _cmd, descCopy, options, reflection, error);
-                if (pso != nil) {
-                    MTLComputePipelineDescriptor* bgCopy = [descriptor copy];
-                    dispatch_async(binary_archive_queue(), ^{
-                        NSError* addErr = nil;
-                        if ([archive addComputePipelineFunctionsWithDescriptor:bgCopy error:&addErr]) {
-                            schedule_archive_flush(archive, url);
-                        }
-                    });
+        FerroUIKeptPipelines* kept =
+            descriptor != nil && descriptor.binaryArchives.count == 0 ? kept_pipelines((id<MTLDevice>)self) : nil;
+        if (kept != nil) {
+            if (kept->opened.count > 0) {
+                MTLComputePipelineDescriptor* with_archives = [descriptor copy];
+                with_archives.binaryArchives = kept->opened;
+                NSError* miss = nil;
+                id<MTLComputePipelineState> found = fronted_compute_pso_original[idx](
+                    self, _cmd, with_archives, options | MTLPipelineOptionFailOnBinaryArchiveMiss, reflection, &miss);
+                if (found != nil) {
+                    return found;
                 }
-                return pso;
             }
+            id<MTLComputePipelineState> made =
+                fronted_compute_pso_original[idx](self, _cmd, descriptor, options, reflection, error);
+            if (made != nil) {
+                keep_pipeline(kept, [descriptor copy], true);
+            }
+            return made;
         }
     }
     return fronted_compute_pso_original[idx](self, _cmd, descriptor, options, reflection, error);

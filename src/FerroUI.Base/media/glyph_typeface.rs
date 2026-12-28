@@ -388,11 +388,22 @@ impl GlyphTypeface {
     #[inline]
     pub(crate) fn covers_ascii(&self, unit: u16) -> bool {
         debug_assert!(unit < 0x80);
-        let coverage = self.ascii_coverage.get_or_init(|| {
+        self.ascii_coverage() >> unit & 1 != 0
+    }
+
+    /// Whether the character map has a glyph for each of the 95 characters from U+0020 to U+007E.
+    #[inline]
+    pub(crate) fn covers_printable_ascii(&self) -> bool {
+        const PRINTABLE: u128 = ((1 << 95) - 1) << 0x20;
+        self.ascii_coverage() & PRINTABLE == PRINTABLE
+    }
+
+    #[inline]
+    fn ascii_coverage(&self) -> u128 {
+        *self.ascii_coverage.get_or_init(|| {
             let covered = (0..128).filter(|&code| self.cmap_table.try_get_glyph(code).is_some());
             covered.fold(0u128, |set, code| set | 1 << code)
-        });
-        coverage >> unit & 1 != 0
+        })
     }
 
     /// Gets the font metrics associated with this font.
@@ -578,11 +589,14 @@ impl GlyphTypeface {
             return typeface.clone();
         }
 
+        let before = crate::refusal::count();
         let text_shaper = FerroLocator::current().get_required_service::<dyn ITextShaperImpl>();
 
         let typeface = text_shaper.create_typeface(self);
 
-        *self.text_shaper_typeface.borrow_mut() = Some(typeface.clone());
+        if !crate::refusal::since(before) {
+            *self.text_shaper_typeface.borrow_mut() = Some(typeface.clone());
+        }
 
         typeface
     }
@@ -698,7 +712,7 @@ impl GlyphTypeface {
     /// Panics when `metrics` is shorter than `glyph_indices`.
     pub fn try_get_glyph_metrics_batch(&self, glyph_indices: &[u16], metrics: &mut [GlyphMetrics]) -> bool {
         if metrics.len() < glyph_indices.len() {
-            panic!("Output span must be at least as long as input span");
+            crate::refuse!(Argument, return false, "Output span must be at least as long as input span");
         }
 
         let vm_table = self.vm_table();
@@ -769,7 +783,7 @@ impl GlyphTypeface {
     #[allow(dead_code)] // used by the rendering backends' batch bounds path
     pub(crate) fn try_get_glyph_bounds(&self, glyph_indices: &[u16], bounds: &mut [GlyphBounds]) -> bool {
         if bounds.len() < glyph_indices.len() {
-            panic!("Output span must be at least as long as input span");
+            crate::refuse!(Argument, return false, "Output span must be at least as long as input span");
         }
 
         match self.glyf_table() {

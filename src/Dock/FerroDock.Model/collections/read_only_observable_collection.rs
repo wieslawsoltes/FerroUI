@@ -92,14 +92,20 @@ impl<T: Clone + PartialEq + 'static> ReadOnlyObservableCollection<T> {
             old_starting_index: args.old_starting_index,
             old_count: args.old_items.len(),
         };
-        let (mut a, mut b) = (0, 0);
-        while a < typed.len() || b < untyped.len() {
-            if b == untyped.len() || (a < typed.len() && typed[a].0 < untyped[b].0) {
-                (typed[a].1)(args);
-                a += 1;
+        // Both lists in the order in which their handlers were added.
+        let (mut typed, mut untyped) = (typed.iter().peekable(), untyped.iter().peekable());
+        loop {
+            let is_typed = match (typed.peek(), untyped.peek()) {
+                (Some((typed, _)), Some((untyped, _))) => typed < untyped,
+                (typed, None) => typed.is_some(),
+                (None, _) => false,
+            };
+            if is_typed {
+                let Some((_, handler)) = typed.next() else { return };
+                handler(args);
             } else {
-                (untyped[b].1)(&change);
-                b += 1;
+                let Some((_, handler)) = untyped.next() else { return };
+                handler(&change);
             }
         }
     }

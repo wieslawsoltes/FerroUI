@@ -28,13 +28,14 @@ ferroui_base::ferro_overrides! {
 
 impl DataContextChangedTrigger {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: StyledElementTriggerOfT::construct(<StyledElement as StaticType>::TYPE) }
     }
 
     /// Creates a trigger.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn execute(&self, parameter: Option<&BoxedValue>) {

@@ -97,14 +97,11 @@ ferro_properties! { impl CompletionWindowBase {
     }
 } }
 impl CompletionWindowBase {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
-            base: {
-                // Anchored inside the scrolled text area: follow it when layout moves it.
-                let base = Popup::construct();
-                base.set_follows_placement_target_layout(true);
-                base
-            },
+            // Anchored inside the scrolled text area: follow it when layout moves it.
+            base: Popup::construct_following(true),
             editor: RefCell::new(None),
             document: RefCell::new(None),
             start: Cell::new(NavigationCaret::at_offset(0)),
@@ -117,7 +114,7 @@ impl CompletionWindowBase {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn editor(&self) -> Option<Ref<TextEditor>> {
         self.editor.borrow().as_ref().and_then(WeakRef::upgrade)

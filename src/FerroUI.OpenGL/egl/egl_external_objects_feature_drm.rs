@@ -1,57 +1,89 @@
 //! The second file of the partial class `EglExternalObjectsFeature`: the import of dma-buf
-//! images through `EGL_EXT_image_dma_buf_import` and `GL_OES_EGL_image`.
+//! images through `EGL_EXT_image_dma_buf_import`, and of the hardware buffers of Android
+//! through `EGL_ANDROID_image_native_buffer`. What a display imports does not depend on a
+//! context, nor on a thread; the textures of the images are made by `ExternalObjectImports`.
 
 use super::egl_consts::*;
-use super::egl_external_objects_feature::EglExternalObjectsFeature;
-use super::{EglContext, EglImage};
-use crate::gl_consts::*;
-use crate::{IGlContext, IGlExternalImageTexture, OpenGlError};
+use super::EglInterface;
+use crate::features::{file_descriptor, ExternalObjectImportError};
+use crate::OpenGlError;
 use ferroui_base::logging::{LogEventLevel, Logger};
 use ferroui_base::platform::{
-    IPlatformGraphicsContext, IPlatformHandle, PlatformGraphicsDrmFormat, PlatformGraphicsExternalImageDmaBufProperties,
-    PlatformGraphicsExternalImageFormat, PlatformGraphicsExternalImageProperties,
+    KnownPlatformGraphicsExternalImageHandleTypes, PlatformGraphicsDrmFormat,
+    PlatformGraphicsExternalImageDmaBufProperties, PlatformGraphicsExternalImageFormat,
+    PlatformGraphicsExternalImageProperties,
 };
-use ferroui_base::reactive::IDisposable;
-use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::ptr;
-use std::rc::Rc;
+use std::sync::{Arc, OnceLock};
 
-/// The fields this file of the partial class declares.
-pub(super) struct DmaBufImport {
-    dma_buf_supported: bool,
+/// The images a display imports as an `EGLImageKHR`, on any thread: those of a dma-buf and
+/// of an `AHardwareBuffer*`, each where the display has the extension for it.
+#[doc(hidden)]
+pub struct DmaBufImports {
+    egl: Arc<EglInterface>,
+    display: isize,
+    has_dma_buf: bool,
     has_modifiers: bool,
-    android_hardware_buffer_supported: bool,
-    dma_buf_formats_queried: Cell<bool>,
-    dma_buf_formats: RefCell<Option<Vec<PlatformGraphicsDrmFormat>>>,
+    has_hardware_buffers: bool,
+    /// The formats and modifiers, asked for once; `None` when they cannot be enumerated.
+    formats: OnceLock<Option<Vec<PlatformGraphicsDrmFormat>>>,
 }
 
-impl DmaBufImport {
-    fn new(dma_buf_supported: bool, has_modifiers: bool, android_hardware_buffer_supported: bool) -> Self {
-        Self {
-            dma_buf_supported,
-            has_modifiers,
-            android_hardware_buffer_supported,
-            dma_buf_formats_queried: Cell::new(false),
-            dma_buf_formats: RefCell::new(None),
-        }
-    }
-
-    /// Whether the context imports dma-buf images (what `TryInitializeDrm` returns).
-    pub(super) fn dma_buf_supported(&self) -> bool {
-        self.dma_buf_supported
-    }
-
-    /// Whether the context imports `AHardwareBuffer*` images via `EGL_ANDROID_image_native_buffer`.
-    pub(super) fn android_hardware_buffer_supported(&self) -> bool {
-        self.android_hardware_buffer_supported
-    }
+/// The attributes that describe a plane: its file descriptor, offset and pitch, and the two
+/// halves of its modifier.
+struct PlaneAttribs {
+    fd: i32,
+    offset: i32,
+    pitch: i32,
+    modifier_lo: i32,
+    modifier_hi: i32,
 }
 
-/// The failure of an attribute of a plane the extension has no name for
-/// (`ArgumentOutOfRangeException(nameof(plane))`).
-fn plane_out_of_range() -> OpenGlError {
-    OpenGlError::new("Specified argument was out of the range of valid values. (Parameter 'plane')")
+/// The attributes of the planes the extension has names for.
+const PLANES: [PlaneAttribs; 4] = [
+    PlaneAttribs {
+        fd: EGL_DMA_BUF_PLANE0_FD_EXT,
+        offset: EGL_DMA_BUF_PLANE0_OFFSET_EXT,
+        pitch: EGL_DMA_BUF_PLANE0_PITCH_EXT,
+        modifier_lo: EGL_DMA_BUF_PLANE0_MODIFIER_LO_EXT,
+        modifier_hi: EGL_DMA_BUF_PLANE0_MODIFIER_HI_EXT,
+    },
+    PlaneAttribs {
+        fd: EGL_DMA_BUF_PLANE1_FD_EXT,
+        offset: EGL_DMA_BUF_PLANE1_OFFSET_EXT,
+        pitch: EGL_DMA_BUF_PLANE1_PITCH_EXT,
+        modifier_lo: EGL_DMA_BUF_PLANE1_MODIFIER_LO_EXT,
+        modifier_hi: EGL_DMA_BUF_PLANE1_MODIFIER_HI_EXT,
+    },
+    PlaneAttribs {
+        fd: EGL_DMA_BUF_PLANE2_FD_EXT,
+        offset: EGL_DMA_BUF_PLANE2_OFFSET_EXT,
+        pitch: EGL_DMA_BUF_PLANE2_PITCH_EXT,
+        modifier_lo: EGL_DMA_BUF_PLANE2_MODIFIER_LO_EXT,
+        modifier_hi: EGL_DMA_BUF_PLANE2_MODIFIER_HI_EXT,
+    },
+    PlaneAttribs {
+        fd: EGL_DMA_BUF_PLANE3_FD_EXT,
+        offset: EGL_DMA_BUF_PLANE3_OFFSET_EXT,
+        pitch: EGL_DMA_BUF_PLANE3_PITCH_EXT,
+        modifier_lo: EGL_DMA_BUF_PLANE3_MODIFIER_LO_EXT,
+        modifier_hi: EGL_DMA_BUF_PLANE3_MODIFIER_HI_EXT,
+    },
+];
+
+/// The value of a plane in a list of the properties, or `other` where there is no list.
+fn of_plane<T: Copy>(
+    list: &Option<Vec<T>>,
+    plane: usize,
+    other: impl FnOnce() -> Result<T, ExternalObjectImportError>,
+) -> Result<T, ExternalObjectImportError> {
+    match list {
+        Some(list) => list.get(plane).copied().ok_or_else(|| {
+            ExternalObjectImportError::Argument("A plane of the dma-buf has no file descriptor, stride or offset.".into())
+        }),
+        None => other(),
+    }
 }
 
 fn log_error(message: &str) {
@@ -60,59 +92,67 @@ fn log_error(message: &str) {
     }
 }
 
-impl EglExternalObjectsFeature {
-    /// Finds out whether the context imports dma-buf images, and with modifiers. The
-    /// context is current.
+impl DmaBufImports {
+    /// What a display that is initialized imports; `None` when it imports none of the images.
     // The original catches and logs an exception of the queries ("Unable to initialize EGL
     // dma-buf import feature: ..."); the queries used here answer without failing, so there
     // is nothing to catch.
-    pub(super) fn try_initialize_drm(context: &Rc<EglContext>) -> DmaBufImport {
-        let egl = context.display().egl_interface();
+    pub fn try_create(egl: &EglInterface, display: isize) -> Option<Self> {
         if !egl.is_create_image_khr_available() || !egl.is_destroy_image_khr_available() {
-            return DmaBufImport::new(false, false, false);
+            return None;
         }
-
-        let Some(egl_extensions) = egl.query_string(context.display().handle(), EGL_EXTENSIONS) else {
-            return DmaBufImport::new(false, false, false);
-        };
-
-        if !context.gl_interface().get_extensions().iter().any(|extension| extension == "GL_OES_EGL_image") {
-            return DmaBufImport::new(false, false, false);
-        }
-
-        let dma_buf_supported = egl_extensions.contains("EGL_EXT_image_dma_buf_import");
-        let has_modifiers = dma_buf_supported && egl_extensions.contains("EGL_EXT_image_dma_buf_import_modifiers");
-        let android_hardware_buffer_supported = egl.is_get_native_client_buffer_android_available()
-            && egl_extensions.contains("EGL_ANDROID_image_native_buffer");
-        DmaBufImport::new(dma_buf_supported, has_modifiers, android_hardware_buffer_supported)
+        let extensions = egl.query_string(display, EGL_EXTENSIONS)?;
+        let has_dma_buf = extensions.contains("EGL_EXT_image_dma_buf_import");
+        let has_hardware_buffers = egl.is_get_native_client_buffer_android_available()
+            && extensions.contains("EGL_ANDROID_image_native_buffer");
+        (has_dma_buf || has_hardware_buffers).then(|| Self {
+            egl: Arc::new(egl.clone()),
+            display,
+            has_dma_buf,
+            has_modifiers: has_dma_buf && extensions.contains("EGL_EXT_image_dma_buf_import_modifiers"),
+            has_hardware_buffers,
+            formats: OnceLock::new(),
+        })
     }
 
-    pub(super) fn get_supported_dma_buf_image_formats() -> Vec<PlatformGraphicsExternalImageFormat> {
+    /// Whether an image with a handle of a type is one of a display, wherever it is imported.
+    pub(crate) fn is_image_type(type_: Option<&str>) -> bool {
+        matches!(
+            type_,
+            Some(
+                KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR
+                    | KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER
+            )
+        )
+    }
+
+    /// The types of the handles whose images the display imports.
+    pub(crate) fn image_types(&self) -> impl Iterator<Item = &'static str> {
+        let dma_buf = self.has_dma_buf.then_some(KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR);
+        let hardware_buffers =
+            self.has_hardware_buffers.then_some(KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER);
+        dma_buf.into_iter().chain(hardware_buffers)
+    }
+
+    /// Whether the display imports an image by a handle of a type.
+    pub(crate) fn imports(&self, type_: Option<&str>) -> bool {
+        type_.is_some_and(|type_| self.image_types().any(|known| known == type_))
+    }
+
+    /// The formats an image can have.
+    pub fn image_formats() -> Vec<PlatformGraphicsExternalImageFormat> {
         vec![PlatformGraphicsExternalImageFormat::B8G8R8A8UNorm, PlatformGraphicsExternalImageFormat::R8G8B8A8UNorm]
     }
 
     /// The DRM formats and modifiers the display imports (`SupportedDmaBufFormats`), asked
     /// for once; `None` when they cannot be enumerated.
-    pub(super) fn get_supported_dma_buf_formats(&self) -> Option<Vec<PlatformGraphicsDrmFormat>> {
-        if !self.drm.dma_buf_formats_queried.get() {
-            // A feature that outlived its context has nothing to ask.
-            let context = self.context.upgrade()?;
-            let lock = context.display().lock();
-            if !self.drm.dma_buf_formats_queried.get() {
-                let formats = self.try_query_dma_buf_formats(&context);
-                *self.drm.dma_buf_formats.borrow_mut() = formats;
-                self.drm.dma_buf_formats_queried.set(true);
-            }
-            lock.dispose();
-        }
-        self.drm.dma_buf_formats.borrow().clone()
+    pub fn formats(&self) -> Option<Vec<PlatformGraphicsDrmFormat>> {
+        self.formats.get_or_init(|| self.query_formats()).clone()
     }
 
-    fn try_query_dma_buf_formats(&self, context: &EglContext) -> Option<Vec<PlatformGraphicsDrmFormat>> {
-        let egl = context.display().egl_interface();
-        let display = context.display().handle();
-        if !self.drm.dma_buf_supported
-            || !self.drm.has_modifiers
+    fn query_formats(&self) -> Option<Vec<PlatformGraphicsDrmFormat>> {
+        let (egl, display) = (&*self.egl, self.display);
+        if !self.has_modifiers
             || !egl.is_query_dma_buf_formats_ext_available()
             || !egl.is_query_dma_buf_modifiers_ext_available()
         {
@@ -191,30 +231,61 @@ impl EglExternalObjectsFeature {
         Some(result)
     }
 
-    /// Imports a dma-buf image as a texture of the context, which is current.
-    ///
-    /// # Panics
-    /// Panics when the properties name fewer file descriptors, offsets or strides than
-    /// planes, or when the handle is not a file descriptor (the index and overflow
-    /// exceptions of the original).
-    pub(super) fn import_dma_buf_image(
+    /// Creates the `EGLImageKHR` of a handle whose type the display
+    /// [`imports`](Self::imports), which [`destroy_image`](Self::destroy_image) destroys.
+    pub(crate) fn create_image(
         &self,
-        handle: Rc<dyn IPlatformHandle>,
-        properties: PlatformGraphicsExternalImageProperties,
-    ) -> Result<Rc<dyn IGlExternalImageTexture>, OpenGlError> {
-        if !self.drm.dma_buf_supported {
-            return Err(Self::not_supported(&*handle));
+        handle: isize,
+        descriptor: Option<&str>,
+        properties: &PlatformGraphicsExternalImageProperties,
+    ) -> Result<isize, ExternalObjectImportError> {
+        if descriptor == Some(KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER) {
+            self.create_hardware_buffer_image(handle, properties)
+        } else {
+            self.create_dma_buf_image(handle, properties)
         }
+    }
 
-        let Some(dma_buf) = properties.dma_buf_properties.clone() else {
-            return Err(OpenGlError::new("DmaBufProperties must be set for dma-buf imports"));
+    fn create_hardware_buffer_image(
+        &self,
+        handle: isize,
+        properties: &PlatformGraphicsExternalImageProperties,
+    ) -> Result<isize, ExternalObjectImportError> {
+        if handle == 0 {
+            return Err(ExternalObjectImportError::Argument("AHardwareBuffer handle must not be null".into()));
+        }
+        if properties.width <= 0 || properties.height <= 0 {
+            return Err(ExternalObjectImportError::Argument("AHardwareBuffer image dimensions must be positive".into()));
+        }
+        // SAFETY: who imports the image gives a handle of this type, which is an `AHardwareBuffer*`
+        // it keeps for the call; the entry point is there, or the type were not imported.
+        let client_buffer = unsafe { self.egl.get_native_client_buffer_android(handle as *const c_void) };
+        if client_buffer == 0 {
+            return Err(OpenGlError::new("eglGetNativeClientBufferANDROID returned null").into());
+        }
+        let attribs = [EGL_IMAGE_PRESERVED_KHR, EGL_TRUE, EGL_NONE];
+        match self.egl.create_image_khr(self.display, 0, EGL_NATIVE_BUFFER_ANDROID, client_buffer, &attribs) {
+            0 => Err(OpenGlError::new("eglCreateImageKHR failed to import the AHardwareBuffer").into()),
+            image => Ok(image),
+        }
+    }
+
+    fn create_dma_buf_image(
+        &self,
+        handle: isize,
+        properties: &PlatformGraphicsExternalImageProperties,
+    ) -> Result<isize, ExternalObjectImportError> {
+        let Some(dma_buf) = &properties.dma_buf_properties else {
+            return Err(ExternalObjectImportError::Argument("DmaBufProperties must be set for dma-buf imports".into()));
         };
 
-        let Some(context) = self.context.upgrade() else {
-            return Err(OpenGlError::new("Cannot access a disposed object. Object name: 'EglContext'."));
+        let plane_count = if dma_buf.plane_count > 0 { dma_buf.plane_count as usize } else { 1 };
+        let Some(planes) = PLANES.get(..plane_count) else {
+            // `ArgumentOutOfRangeException(nameof(plane))`: the extension has no name for it.
+            return Err(ExternalObjectImportError::Argument(
+                "Specified argument was out of the range of valid values. (Parameter 'plane')".into(),
+            ));
         };
-
-        let plane_count = if dma_buf.plane_count > 0 { dma_buf.plane_count } else { 1 };
 
         let mut attribs = vec![
             EGL_WIDTH,
@@ -224,317 +295,28 @@ impl EglExternalObjectsFeature {
             EGL_LINUX_DRM_FOURCC_EXT,
             dma_buf.drm_format as i32,
         ];
+        for (p, plane) in planes.iter().enumerate() {
+            let fd = of_plane(&dma_buf.plane_fds, p, || file_descriptor(handle))?;
+            let offset = of_plane(&dma_buf.plane_offsets, p, || Ok(properties.memory_offset as u32))?;
+            let pitch = of_plane(&dma_buf.plane_strides, p, || Ok(0))?;
+            attribs.extend([plane.fd, fd, plane.offset, offset as i32, plane.pitch, pitch as i32]);
 
-        for p in 0..plane_count {
-            let plane = p as usize;
-            let fd = match &dma_buf.plane_fds {
-                Some(fds) => fds[plane],
-                None => i32::try_from(handle.handle()).expect("the handle is a file descriptor"),
-            };
-            let offset = match &dma_buf.plane_offsets {
-                Some(offsets) => offsets[plane] as i32,
-                None => properties.memory_offset as i32,
-            };
-            let pitch = match &dma_buf.plane_strides {
-                Some(strides) => strides[plane] as i32,
-                None => 0,
-            };
-
-            attribs.push(Self::plane_fd_attrib(p)?);
-            attribs.push(fd);
-            attribs.push(Self::plane_offset_attrib(p)?);
-            attribs.push(offset);
-            attribs.push(Self::plane_pitch_attrib(p)?);
-            attribs.push(pitch);
-
-            if self.drm.has_modifiers
-                && dma_buf.drm_modifier != PlatformGraphicsExternalImageDmaBufProperties::DRM_MODIFIER_INVALID
-            {
-                attribs.push(Self::plane_modifier_lo_attrib(p)?);
-                attribs.push((dma_buf.drm_modifier & 0xFFFF_FFFF) as i32);
-                attribs.push(Self::plane_modifier_hi_attrib(p)?);
-                attribs.push((dma_buf.drm_modifier >> 32) as i32);
+            let modifier = dma_buf.drm_modifier;
+            if self.has_modifiers && modifier != PlatformGraphicsExternalImageDmaBufProperties::DRM_MODIFIER_INVALID {
+                attribs.extend([plane.modifier_lo, modifier as i32, plane.modifier_hi, (modifier >> 32) as i32]);
             }
         }
-
         attribs.push(EGL_NONE);
 
-        let display = context.display();
-        let lock = display.lock();
-        let image_handle = display.egl_interface().create_image_khr(display.handle(), 0, EGL_LINUX_DMA_BUF_EXT, 0, &attribs);
-        lock.dispose();
-
-        if image_handle == 0 {
-            return Err(OpenGlError::new("eglCreateImageKHR failed to import the dma-buf"));
-        }
-
-        let egl_image = EglImage::new(display, image_handle);
-        Self::bind_egl_image_texture(context, egl_image, handle, properties)
-    }
-
-    /// Imports an Android `AHardwareBuffer*` handle via `EGL_ANDROID_get_native_client_buffer`
-    /// and `EGL_ANDROID_image_native_buffer` (`EGL_NATIVE_BUFFER_ANDROID`), binding it to a
-    /// 2D GLES texture whose lease retires through the shared-frame retirement queue.
-    pub(super) fn import_android_hardware_buffer_image(
-        &self,
-        handle: Rc<dyn IPlatformHandle>,
-        properties: PlatformGraphicsExternalImageProperties,
-    ) -> Result<Rc<dyn IGlExternalImageTexture>, OpenGlError> {
-        if !self.drm.android_hardware_buffer_supported {
-            return Err(Self::not_supported(&*handle));
-        }
-        let raw_ahb = handle.handle() as *const c_void;
-        if raw_ahb.is_null() {
-            return Err(OpenGlError::new("AHardwareBuffer handle must not be null"));
-        }
-        if properties.width <= 0 || properties.height <= 0 {
-            return Err(OpenGlError::new("AHardwareBuffer image dimensions must be positive"));
-        }
-        let Some(context) = self.context.upgrade() else {
-            return Err(OpenGlError::new("Cannot access a disposed object. Object name: 'EglContext'."));
-        };
-
-        let display = context.display();
-        let egl = display.egl_interface();
-        if !egl.is_get_native_client_buffer_android_available() {
-            return Err(Self::not_supported(&*handle));
-        }
-        // SAFETY: `raw_ahb` is a valid `AHardwareBuffer*` retained by `handle` (typically a
-        // `LeasedPlatformHandle` holding an acquired `HardwareBuffer`).
-        let client_buffer = unsafe { egl.get_native_client_buffer_android(raw_ahb) };
-        if client_buffer == 0 {
-            return Err(OpenGlError::new("eglGetNativeClientBufferANDROID returned null"));
-        }
-        let attribs = [EGL_IMAGE_PRESERVED_KHR, EGL_TRUE, EGL_NONE];
-        let lock = display.lock();
-        let image_handle =
-            egl.create_image_khr(display.handle(), 0, EGL_NATIVE_BUFFER_ANDROID, client_buffer, &attribs);
-        lock.dispose();
-        if image_handle == 0 {
-            return Err(OpenGlError::new("eglCreateImageKHR failed to import the AHardwareBuffer"));
-        }
-
-        let egl_image = EglImage::new(display, image_handle);
-        Self::bind_egl_image_texture(context, egl_image, handle, properties)
-    }
-
-    fn bind_egl_image_texture(
-        context: Rc<EglContext>,
-        egl_image: EglImage,
-        handle: Rc<dyn IPlatformHandle>,
-        properties: PlatformGraphicsExternalImageProperties,
-    ) -> Result<Rc<dyn IGlExternalImageTexture>, OpenGlError> {
-        let gl = context.gl_interface();
-        let old_texture = gl.get_integerv(GL_TEXTURE_BINDING_2D);
-        let texture = gl.gen_texture();
-        let bound = (|| {
-            gl.bind_texture(GL_TEXTURE_2D, texture);
-            // Calling an entry point the context lacks is an exception of the original,
-            // which is caught below like any other.
-            if !gl.is_egl_image_target_texture_2d_oes_available() {
-                return Err(OpenGlError::new("Unable to find an entry point named 'glEGLImageTargetTexture2DOES'."));
-            }
-            // SAFETY: the image is one `eglCreateImageKHR` has just returned for the display
-            // of the context, and it is alive: it is destroyed below or by the texture.
-            unsafe { gl.egl_image_target_texture_2d_oes(GL_TEXTURE_2D, egl_image.handle() as *mut c_void) };
-            let err = gl.get_error();
-            if err != 0 {
-                return Err(OpenGlError::get_formatted_exception_for_code("glEGLImageTargetTexture2DOES", err));
-            }
-
-            // The imported texture has no mip levels; ensure it is sampling-complete.
-            gl.tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-            gl.tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-            Ok(())
-        })();
-        if let Err(error) = bound {
-            gl.bind_texture(GL_TEXTURE_2D, old_texture);
-            gl.delete_texture(texture);
-            egl_image.dispose();
-            return Err(error);
-        }
-
-        gl.bind_texture(GL_TEXTURE_2D, old_texture);
-        let frame = handle
-            .as_any()
-            .downcast_ref::<ferroui_base::platform::LeasedPlatformHandle>()
-            .map(|h| h.frame().clone());
-        let (image, frame_owner) = match (frame, context.shared_frame_retirement_queue()) {
-            (Some(frame), Some(queue)) => (
-                None,
-                Some(std::sync::Arc::new(DmaBufFrameOwner {
-                    queue,
-                    texture,
-                    image: Some(ferroui_base::utilities::ThreadBound::new(egl_image)),
-                    frame: Some(frame),
-                })),
-            ),
-            _ => (Some(egl_image), None),
-        };
-        Ok(Rc::new(DmaBufImageTexture {
-            context,
-            image: RefCell::new(image),
-            texture: Cell::new(texture),
-            properties,
-            frame_owner: RefCell::new(frame_owner),
-        }))
-    }
-
-    fn plane_fd_attrib(plane: i32) -> Result<i32, OpenGlError> {
-        match plane {
-            0 => Ok(EGL_DMA_BUF_PLANE0_FD_EXT),
-            1 => Ok(EGL_DMA_BUF_PLANE1_FD_EXT),
-            2 => Ok(EGL_DMA_BUF_PLANE2_FD_EXT),
-            3 => Ok(EGL_DMA_BUF_PLANE3_FD_EXT),
-            _ => Err(plane_out_of_range()),
+        match self.egl.create_image_khr(self.display, 0, EGL_LINUX_DMA_BUF_EXT, 0, &attribs) {
+            0 => Err(OpenGlError::new("eglCreateImageKHR failed to import the dma-buf").into()),
+            image => Ok(image),
         }
     }
 
-    fn plane_offset_attrib(plane: i32) -> Result<i32, OpenGlError> {
-        match plane {
-            0 => Ok(EGL_DMA_BUF_PLANE0_OFFSET_EXT),
-            1 => Ok(EGL_DMA_BUF_PLANE1_OFFSET_EXT),
-            2 => Ok(EGL_DMA_BUF_PLANE2_OFFSET_EXT),
-            3 => Ok(EGL_DMA_BUF_PLANE3_OFFSET_EXT),
-            _ => Err(plane_out_of_range()),
-        }
-    }
-
-    fn plane_pitch_attrib(plane: i32) -> Result<i32, OpenGlError> {
-        match plane {
-            0 => Ok(EGL_DMA_BUF_PLANE0_PITCH_EXT),
-            1 => Ok(EGL_DMA_BUF_PLANE1_PITCH_EXT),
-            2 => Ok(EGL_DMA_BUF_PLANE2_PITCH_EXT),
-            3 => Ok(EGL_DMA_BUF_PLANE3_PITCH_EXT),
-            _ => Err(plane_out_of_range()),
-        }
-    }
-
-    fn plane_modifier_lo_attrib(plane: i32) -> Result<i32, OpenGlError> {
-        match plane {
-            0 => Ok(EGL_DMA_BUF_PLANE0_MODIFIER_LO_EXT),
-            1 => Ok(EGL_DMA_BUF_PLANE1_MODIFIER_LO_EXT),
-            2 => Ok(EGL_DMA_BUF_PLANE2_MODIFIER_LO_EXT),
-            3 => Ok(EGL_DMA_BUF_PLANE3_MODIFIER_LO_EXT),
-            _ => Err(plane_out_of_range()),
-        }
-    }
-
-    fn plane_modifier_hi_attrib(plane: i32) -> Result<i32, OpenGlError> {
-        match plane {
-            0 => Ok(EGL_DMA_BUF_PLANE0_MODIFIER_HI_EXT),
-            1 => Ok(EGL_DMA_BUF_PLANE1_MODIFIER_HI_EXT),
-            2 => Ok(EGL_DMA_BUF_PLANE2_MODIFIER_HI_EXT),
-            3 => Ok(EGL_DMA_BUF_PLANE3_MODIFIER_HI_EXT),
-            _ => Err(plane_out_of_range()),
-        }
-    }
-}
-
-struct DmaBufFrameOwner {
-    queue: crate::SharedGlTextureRetirementQueue,
-    texture: i32,
-    image: Option<ferroui_base::utilities::ThreadBound<EglImage>>,
-    frame: Option<ferroui_base::rendering::composition::frames::FrameLease>,
-}
-
-impl Drop for DmaBufFrameOwner {
-    fn drop(&mut self) {
-        let texture = self.texture;
-        let image = self.image.take();
-        let frame = self.frame.take();
-        self.queue.retire_native(move |gl| {
-            if let Some(gl) = gl {
-                if texture != 0 {
-                    gl.delete_texture(texture);
-                }
-            }
-            if let Some(image) = image {
-                if image.is_on_thread() {
-                    image.into_inner().dispose();
-                }
-            }
-            drop(frame);
-        });
-    }
-}
-
-/// A texture of the context that samples an imported dma-buf image.
-struct DmaBufImageTexture {
-    context: Rc<EglContext>,
-    image: RefCell<Option<EglImage>>,
-    texture: Cell<i32>,
-    properties: PlatformGraphicsExternalImageProperties,
-    frame_owner: RefCell<Option<std::sync::Arc<DmaBufFrameOwner>>>,
-}
-
-impl IGlExternalImageTexture for DmaBufImageTexture {
-    fn acquire_frame_lease(
-        &self,
-        frame: ferroui_base::rendering::composition::frames::FrameLease,
-    ) -> Result<
-        ferroui_base::rendering::composition::frames::FrameLease,
-        ferroui_base::rendering::composition::frames::FrameError,
-    > {
-        use ferroui_base::rendering::composition::frames::FrameError;
-        let owner = self.frame_owner.borrow().clone().ok_or(FrameError::MissingImporter)?;
-        if !owner.frame.as_ref().is_some_and(|source| source.same_storage(&frame)) {
-            return Err(FrameError::DeviceMismatch);
-        }
-        if frame.metadata().device_generation != self.context.shared_frame_context_generation() || !frame.is_current() {
-            return Err(FrameError::StaleGeneration);
-        }
-        Ok(frame.with_keep_alive(owner))
-    }
-
-    fn dispose(&self) {
-        if let Some(owner) = self.frame_owner.borrow_mut().take() {
-            self.texture.set(0);
-            drop(owner);
-            return;
-        }
-        if !self.context.is_lost() {
-            let current = self.context.ensure_current();
-            if self.texture.get() != 0 {
-                self.context.gl_interface().delete_texture(self.texture.get());
-                self.texture.set(0);
-            }
-            let image = self.image.borrow_mut().take();
-            if let Some(image) = image {
-                image.dispose();
-            }
-            current.dispose();
-        } else {
-            // The EGL display outlives a lost GL context; still destroy the EGLImageKHR.
-            self.texture.set(0);
-            if let Some(image) = self.image.borrow_mut().take() {
-                image.dispose();
-            }
-        }
-    }
-
-    fn acquire_keyed_mutex(&self, _key: u32) {
-        panic!("Specified method is not supported.");
-    }
-
-    fn release_keyed_mutex(&self, _key: u32) {
-        panic!("Specified method is not supported.");
-    }
-
-    fn texture_id(&self) -> i32 {
-        self.texture.get()
-    }
-
-    fn internal_format(&self) -> i32 {
-        GL_RGBA8
-    }
-
-    fn texture_type(&self) -> i32 {
-        GL_TEXTURE_2D
-    }
-
-    fn properties(&self) -> PlatformGraphicsExternalImageProperties {
-        self.properties.clone()
+    /// Destroys an image of the display.
+    pub fn destroy_image(&self, image: isize) {
+        self.egl.destroy_image_khr(self.display, image);
     }
 }
 
@@ -543,17 +325,21 @@ mod tests {
     // Not ports: the upstream project has no tests of the feature. They cover both files of
     // the class, on an EGL library and an OpenGL implementation that are scripted.
     use super::*;
-    use crate::egl::{EglDisplay, EglDisplayOptions, EglInterface};
+    use crate::egl::{EglContext, EglDisplay, EglDisplayOptions, EglInterface};
+    use crate::gl_consts::*;
     use crate::testing::FakeGl;
-    use crate::{GetProcAddress, GlProfileType, GlVersion, IGlContextExternalObjectsFeature};
+    use crate::{GetProcAddress, GlProfileType, GlVersion, IGlContext, IGlContextExternalObjectsFeature};
     use ferroui_base::platform::{
-        IOptionalFeatureProvider, KnownPlatformGraphicsExternalImageHandleTypes, PlatformHandle,
+        IOptionalFeatureProvider, IPlatformGraphicsContext, IPlatformHandle, KnownPlatformGraphicsExternalImageHandleTypes,
+        PlatformHandle,
     };
     use ferroui_base::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
     use ferroui_base::PixelSize;
     use std::any::TypeId;
+    use std::cell::RefCell;
     use std::collections::{HashMap, HashSet};
-    use std::ffi::{c_char, CStr, CString};
+    use std::ffi::{c_char, c_void, CStr, CString};
+    use std::rc::Rc;
 
     const DISPLAY: isize = 5;
     const CONTEXT: isize = 99;

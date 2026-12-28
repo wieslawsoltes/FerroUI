@@ -458,7 +458,7 @@ impl<T: IServerGpuImportedObject> CompositionGpuImportedObjectBase<T> {
         let import_completed = compositor.invoke_server_job_async(
             move |compositor| {
                 let object = object.get(compositor);
-                let result = object.import(compositor);
+                let result = super::compositor::heard(|| object.import(compositor));
                 *object.base().import_result.borrow_mut() = Some(result.clone());
                 result
             },
@@ -559,7 +559,8 @@ impl IServerGpuImportedObject for ServerImportedGpuImage {
                 return Err(Arc::new(PlatformGraphicsContextLostError) as ServerJobError);
             }
             if let Some(source) = &source {
-                *self.image.borrow_mut() = Some(source.import(&*self.base.feature)?);
+                let image = crate::unless_refused!(source.import(&*self.base.feature)?, return Ok(()));
+                *self.image.borrow_mut() = Some(image);
             }
             Ok(())
         })();
@@ -663,10 +664,13 @@ impl IServerGpuImportedObject for ServerImportedGpuSemaphore {
     fn import(&self, _server: &ServerCompositor) -> Result<(), ServerJobError> {
         let handle = self.handle.borrow_mut().take();
         if let Some(handle) = handle {
-            *self.semaphore.borrow_mut() =
-                Some(self.base.feature.import_semaphore(handle.platform_handle()));
+            let before = crate::refusal::count();
+            let semaphore = self.base.feature.import_semaphore(handle.platform_handle());
             // A wrapped handle is released once the import has run.
             handle.dispose();
+            if !crate::refusal::since(before) {
+                *self.semaphore.borrow_mut() = Some(semaphore);
+            }
         }
         Ok(())
     }

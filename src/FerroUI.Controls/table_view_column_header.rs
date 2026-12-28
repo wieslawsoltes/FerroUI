@@ -135,6 +135,7 @@ ferro_properties! {
 
 impl TableViewColumnHeader {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ContentControl::construct(),
@@ -146,7 +147,7 @@ impl TableViewColumnHeader {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets the column associated with this header.
@@ -206,31 +207,51 @@ impl TableViewColumnHeader {
             self.clear_value(ToolTip::tip_property());
         }
         self.clear_value(Visual::is_visible_property());
-        self.clear_value(StyledElement::theme_property());
         self.clear_value(ContentControl::horizontal_content_alignment_property());
-        self.clear_value(ContentControl::content_template_property());
-        self.clear_value(ContentControl::content_property());
+        let clear = || {
+            self.clear_value(StyledElement::theme_property());
+            self.clear_value(ContentControl::content_template_property());
+            self.clear_value(ContentControl::content_property());
+        };
+        #[cfg(feature = "language-binding")]
+        crate::language_binding::clear_content(self, clear);
+        #[cfg(not(feature = "language-binding"))]
+        clear();
     }
 
     fn set_properties(&self, column: &TableViewColumn) {
         self.set_value(Visual::is_visible_property(), column.is_visible());
 
-        match column.header_theme() {
-            Some(header_theme) => self.set_value(StyledElement::theme_property(), Some(header_theme)),
-            None => self.clear_value(StyledElement::theme_property()),
-        }
-
         self.set_value(ContentControl::horizontal_content_alignment_property(), column.horizontal_content_alignment());
 
-        match column.header_template() {
-            Some(header_template) => self.set_value(ContentControl::content_template_property(), Some(header_template)),
-            None => self.clear_value(ContentControl::content_template_property()),
-        }
+        let give = || {
+            match column.header_theme() {
+                Some(header_theme) => self.set_value(StyledElement::theme_property(), Some(header_theme)),
+                None => self.clear_value(StyledElement::theme_property()),
+            }
 
-        match column.header() {
-            Some(header) => self.set_value(ContentControl::content_property(), Some(header)),
-            None => self.clear_value(ContentControl::content_property()),
+            match column.header_template() {
+                Some(header_template) => self.set_value(ContentControl::content_template_property(), Some(header_template)),
+                None => self.clear_value(ContentControl::content_template_property()),
+            }
+
+            match column.header() {
+                Some(header) => self.set_value(ContentControl::content_property(), Some(header)),
+                None => self.clear_value(ContentControl::content_property()),
+            }
+        };
+        #[cfg(feature = "language-binding")]
+        {
+            use crate::language_binding::Copied;
+            let values = [
+                (StyledElement::theme_property().as_property(), TableViewColumn::header_theme_property().as_property()),
+                (ContentControl::content_template_property().as_property(), TableViewColumn::header_template_property().as_property()),
+                (ContentControl::content_property().as_property(), TableViewColumn::header_property().as_property()),
+            ];
+            crate::language_binding::copy_values(self, &values.map(|(property, from)| Copied::of(property, Some((column, from)))), give);
         }
+        #[cfg(not(feature = "language-binding"))]
+        give();
 
         self.update_sort_pseudo_classes(Some(column));
 

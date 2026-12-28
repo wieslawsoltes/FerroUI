@@ -20,12 +20,13 @@ impl StyledElementImpl for RibbonColorDialogHost {
     }
 }
 impl RibbonColorDialogHost {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: RibbonDialogHost::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }

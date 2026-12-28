@@ -50,7 +50,7 @@ ferro_impl_classes!(EasingPreview:FerroObjectImpl,StyledElementImpl,LayoutableIm
 
 impl EasingPreview {
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self {
+        let this = instantiate!(Self {
             base: Control::construct(),
             easing: RefCell::new(None),
             samples: RefCell::new(Vec::new()),

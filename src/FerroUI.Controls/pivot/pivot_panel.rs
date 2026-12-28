@@ -79,6 +79,7 @@ impl PivotPanel {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -90,7 +91,7 @@ impl PivotPanel {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub(crate) fn set_parent_pivot(&self, pivot: Option<&Pivot>) {

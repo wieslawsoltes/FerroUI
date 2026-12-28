@@ -2996,7 +2996,7 @@ pub unsafe extern "C" fn ferro_drm_connector_modes(this: FerroHandle, buffer: *m
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::output::DrmConnector, _>(this, |receiver| {
             let result = ::ferroui_linuxframebuffer::output::DrmConnector::modes(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_linuxframebuffer::output::DrmModeInfo>))?;
             Ok(())
         })?;
         Ok(())
@@ -3081,7 +3081,7 @@ pub unsafe extern "C" fn ferro_drm_resources_connectors(this: FerroHandle, buffe
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::output::DrmResources, _>(this, |receiver| {
             let result = ::ferroui_linuxframebuffer::output::DrmResources::connectors(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_linuxframebuffer::output::DrmConnector>))?;
             Ok(())
         })?;
         Ok(())

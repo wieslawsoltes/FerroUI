@@ -29,6 +29,12 @@
 #define FERRO_LIVECHARTS_LEGEND_POSITION_RIGHT 3
 #define FERRO_LIVECHARTS_LEGEND_POSITION_BOTTOM 4
 
+/* The members of `ferroui_controls_livecharts::MapInteractionMode`. */
+#define FERRO_LIVECHARTS_MAP_INTERACTION_MODE_NONE 0
+#define FERRO_LIVECHARTS_MAP_INTERACTION_MODE_PAN 1
+#define FERRO_LIVECHARTS_MAP_INTERACTION_MODE_ZOOM 2
+#define FERRO_LIVECHARTS_MAP_INTERACTION_MODE_BOTH 3
+
 /* The members of `ferroui_controls_livecharts::TooltipPosition`. */
 #define FERRO_LIVECHARTS_TOOLTIP_POSITION_HIDDEN 0
 #define FERRO_LIVECHARTS_TOOLTIP_POSITION_AUTO 1
@@ -37,6 +43,19 @@
 #define FERRO_LIVECHARTS_TOOLTIP_POSITION_LEFT 4
 #define FERRO_LIVECHARTS_TOOLTIP_POSITION_RIGHT 5
 #define FERRO_LIVECHARTS_TOOLTIP_POSITION_CENTER 6
+
+/* The members of `ferroui_controls_livecharts::ZoomAndPanMode`. */
+#define FERRO_LIVECHARTS_ZOOM_AND_PAN_MODE_NONE 0
+#define FERRO_LIVECHARTS_ZOOM_AND_PAN_MODE_PAN_X 1
+#define FERRO_LIVECHARTS_ZOOM_AND_PAN_MODE_ZOOM_X 2
+#define FERRO_LIVECHARTS_ZOOM_AND_PAN_MODE_PAN_Y 4
+#define FERRO_LIVECHARTS_ZOOM_AND_PAN_MODE_ZOOM_Y 8
+#define FERRO_LIVECHARTS_ZOOM_AND_PAN_MODE_NO_FIT 16
+#define FERRO_LIVECHARTS_ZOOM_AND_PAN_MODE_NO_ZOOM_BY_SECTION 32
+#define FERRO_LIVECHARTS_ZOOM_AND_PAN_MODE_INVERT_PANNING_POINTER_TRIGGER 64
+#define FERRO_LIVECHARTS_ZOOM_AND_PAN_MODE_X 3
+#define FERRO_LIVECHARTS_ZOOM_AND_PAN_MODE_Y 12
+#define FERRO_LIVECHARTS_ZOOM_AND_PAN_MODE_BOTH 15
 
 #ifdef __cplusplus
 extern "C" {
@@ -250,9 +269,17 @@ FerroStatus ferro_live_date_time_axis_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_live_date_time_axis_interval(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_controls_livecharts::LiveDateTimeAxis::interval`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_live_date_time_axis_interval_by_value(FerroHandle object, FerroBaseSignedDuration* out);
+
 // Calls `ferroui_controls_livecharts::LiveDateTimeAxis::set_interval`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_live_date_time_axis_set_interval(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_controls_livecharts::LiveDateTimeAxis::set_interval`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_live_date_time_axis_set_interval_by_value(FerroHandle object, FerroBaseSignedDuration value);
 
 // Calls `ferroui_controls_livecharts::LiveDateTimeAxis::date_format`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -270,9 +297,17 @@ FerroStatus ferro_time_span_axis_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_span_axis_interval(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_controls_livecharts::TimeSpanAxis::interval`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_time_span_axis_interval_by_value(FerroHandle object, FerroBaseSignedDuration* out);
+
 // Calls `ferroui_controls_livecharts::TimeSpanAxis::set_interval`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_span_axis_set_interval(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_controls_livecharts::TimeSpanAxis::set_interval`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_time_span_axis_set_interval_by_value(FerroHandle object, FerroBaseSignedDuration value);
 
 // Calls `ferroui_controls_livecharts::TimeSpanAxis::time_format`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -630,6 +665,14 @@ FerroStatus ferro_live_chart_tooltip_tolerance(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_live_chart_set_tooltip_tolerance(FerroHandle object, double value);
 
+// Calls `ferroui_controls_livecharts::LiveChart::zoom_mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_live_chart_zoom_mode(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_controls_livecharts::LiveChart::set_zoom_mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_live_chart_set_zoom_mode(FerroHandle object, int32_t value);
+
 // Calls `ferroui_controls_livecharts::LiveChart::zooming_speed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_live_chart_zooming_speed(FerroHandle object, double* out);
@@ -766,6 +809,14 @@ FerroStatus ferro_live_chart_max_longitude(FerroHandle object, double* out, bool
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_live_chart_set_max_longitude(FerroHandle object, bool has_value, double value);
 
+// Calls `ferroui_controls_livecharts::LiveChart::interaction_mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_live_chart_interaction_mode(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_controls_livecharts::LiveChart::set_interaction_mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_live_chart_set_interaction_mode(FerroHandle object, int32_t value);
+
 // Calls `ferroui_controls_livecharts::LiveChart::min_zoom_level`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_live_chart_min_zoom_level(FerroHandle object, double* out);
@@ -901,6 +952,14 @@ FerroStatus ferro_chart_series_new(FerroHandle* out);
 // Calls `ferroui_controls_livecharts::ChartSeries::entity_id`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_chart_series_entity_id(FerroHandle object, uint64_t* out);
+
+// Calls `ferroui_controls_livecharts::ChartSeries::set_numeric_values`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_chart_series_set_numeric_values(FerroHandle object, const double* values, int64_t values_count);
+
+// Calls `ferroui_controls_livecharts::ChartSeries::set_coordinates`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_chart_series_set_coordinates(FerroHandle object, const FerroLivechartsCoreCoordinate* values, int64_t values_count);
 
 // Calls `ferroui_controls_livecharts::ChartSeries::changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -1378,37 +1437,73 @@ FerroStatus ferro_chart_series_set_y_tool_tip_label_formatter(FerroHandle object
 // ferro_last_error(). Any thread.
 FerroStatus ferro_chart_points_new(FerroHandle* out);
 
+// Calls `ferroui_controls_livecharts::ChartPoints::from_items`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_chart_points_from_items(const FerroHandle* items, int64_t items_count, FerroHandle* out);
+
 // Calls `ferroui_controls_livecharts::LiveChartSeriesCollection::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_live_chart_series_collection_new(FerroHandle* out);
+
+// Calls `ferroui_controls_livecharts::LiveChartSeriesCollection::from_items`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_live_chart_series_collection_from_items(const FerroHandle* items, int64_t items_count, FerroHandle* out);
 
 // Calls `ferroui_controls_livecharts::Axes::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_axes_new(FerroHandle* out);
 
+// Calls `ferroui_controls_livecharts::Axes::from_items`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_axes_from_items(const FerroHandle* items, int64_t items_count, FerroHandle* out);
+
 // Calls `ferroui_controls_livecharts::SankeyNodes::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_sankey_nodes_new(FerroHandle* out);
+
+// Calls `ferroui_controls_livecharts::SankeyNodes::from_items`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_sankey_nodes_from_items(const FerroHandle* items, int64_t items_count, FerroHandle* out);
 
 // Calls `ferroui_controls_livecharts::SankeyLinks::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_sankey_links_new(FerroHandle* out);
 
+// Calls `ferroui_controls_livecharts::SankeyLinks::from_items`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_sankey_links_from_items(const FerroHandle* items, int64_t items_count, FerroHandle* out);
+
 // Calls `ferroui_controls_livecharts::TreemapNodes::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_treemap_nodes_new(FerroHandle* out);
+
+// Calls `ferroui_controls_livecharts::TreemapNodes::from_items`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_treemap_nodes_from_items(const FerroHandle* items, int64_t items_count, FerroHandle* out);
 
 // Calls `ferroui_controls_livecharts::HeatLands::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_heat_lands_new(FerroHandle* out);
 
+// Calls `ferroui_controls_livecharts::HeatLands::from_items`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_heat_lands_from_items(const FerroHandle* items, int64_t items_count, FerroHandle* out);
+
 // Calls `ferroui_controls_livecharts::GeoMarkers::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_geo_markers_new(FerroHandle* out);
 
+// Calls `ferroui_controls_livecharts::GeoMarkers::from_items`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_geo_markers_from_items(const FerroHandle* items, int64_t items_count, FerroHandle* out);
+
 // Calls `ferroui_controls_livecharts::ChartVisualElements::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_chart_visual_elements_new(FerroHandle* out);
+
+// Calls `ferroui_controls_livecharts::ChartVisualElements::from_items`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_chart_visual_elements_from_items(const FerroHandle* items, int64_t items_count, FerroHandle* out);
 
 // The value of the item that styles the fill series (`GaugeItem.Background`). Any thread.
 //
@@ -2404,9 +2499,17 @@ FerroStatus ferro_livecharts_date_time_axis_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_axis_interval(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_controls_livecharts::LiveDateTimeAxis::interval`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_date_time_axis_interval_by_value(FerroHandle object, FerroBaseSignedDuration* out);
+
 // Calls `ferroui_controls_livecharts::LiveDateTimeAxis::set_interval`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_axis_set_interval(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_controls_livecharts::LiveDateTimeAxis::set_interval`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_date_time_axis_set_interval_by_value(FerroHandle object, FerroBaseSignedDuration value);
 
 // Calls `ferroui_controls_livecharts::LiveDateTimeAxis::date_format`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -2620,6 +2723,14 @@ FerroStatus ferro_chart_tooltip_tolerance(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_chart_set_tooltip_tolerance(FerroHandle object, double value);
 
+// Calls `ferroui_controls_livecharts::LiveChart::zoom_mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_chart_zoom_mode(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_controls_livecharts::LiveChart::set_zoom_mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_chart_set_zoom_mode(FerroHandle object, int32_t value);
+
 // Calls `ferroui_controls_livecharts::LiveChart::zooming_speed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_chart_zooming_speed(FerroHandle object, double* out);
@@ -2756,6 +2867,14 @@ FerroStatus ferro_chart_max_longitude(FerroHandle object, double* out, bool* pre
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_chart_set_max_longitude(FerroHandle object, bool has_value, double value);
 
+// Calls `ferroui_controls_livecharts::LiveChart::interaction_mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_chart_interaction_mode(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_controls_livecharts::LiveChart::set_interaction_mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_chart_set_interaction_mode(FerroHandle object, int32_t value);
+
 // Calls `ferroui_controls_livecharts::LiveChart::min_zoom_level`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_chart_min_zoom_level(FerroHandle object, double* out);
@@ -2887,6 +3006,10 @@ FerroStatus ferro_chart_set_easing_function(FerroHandle object, FerroHandle valu
 // Calls `ferroui_controls_livecharts::LiveChartSeriesCollection::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_chart_series_collection_new(FerroHandle* out);
+
+// Calls `ferroui_controls_livecharts::LiveChartSeriesCollection::from_items`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_chart_series_collection_from_items(const FerroHandle* items, int64_t items_count, FerroHandle* out);
 
 // Calls `ferroui_controls_livecharts::LiveLineSeries::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

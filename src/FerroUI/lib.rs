@@ -269,7 +269,7 @@ pub mod prelude {
     //! (`use ferroui::prelude::*`).
     //!
     //! - The declaration of an application class: the macros [`ferro_class!`]
-    //!   and [`ferro_impl_classes!`], [`instantiate`], [`Ref`], the traits
+    //!   and [`ferro_impl_classes!`], [`instantiate`](fn@instantiate), [`Ref`], the traits
     //!   [`FerroObjectImpl`], [`ApplicationImpl`], [`ApplicationImplExt`] and
     //!   [`NewApplication`], and [`Application`] itself.
     //! - Starting it: [`AppBuilder`], and with the feature `desktop` the trait

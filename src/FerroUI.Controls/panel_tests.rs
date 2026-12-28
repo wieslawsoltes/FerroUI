@@ -270,3 +270,35 @@ fn a_visual_that_draws_nothing_of_its_size_is_not_drawn_again_when_it_is_resized
     assert_eq!(drawn_again, ["a panel with a background", "a border with a border"]);
 }
 
+// Not from the reference tests: a child is searched beside the one found last.
+#[test]
+fn a_child_is_found_wherever_it_is_after_every_change() {
+    let panel = Panel::new();
+    let children: Vec<Ref<Control>> = (0..60).map(|_| Control::new()).collect();
+    panel.children().add_range(children.iter().cloned());
+    let mut out: Vec<Ref<Control>> = Vec::new();
+
+    let mut seed = 11u32;
+    let mut random = |below: usize| {
+        seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+        (seed >> 16) as usize % below
+    };
+    for step in 0..200 {
+        if out.is_empty() || (random(3) > 0 && panel.children().count() > 1) {
+            let child = panel.children().get(random(panel.children().count()));
+            assert!(panel.children().remove(&child), "step {step}");
+            assert!(!panel.children().remove(&child), "step {step}: a child that left is not found");
+            out.push(child);
+        } else {
+            let child = out.swap_remove(random(out.len()));
+            panel.children().insert(random(panel.children().count() + 1), child);
+        }
+        let expected = panel.children().to_vec();
+        for child in &children {
+            let place = expected.iter().position(|c| c == child);
+            assert_eq!(panel.children().index_of(child), place, "step {step}");
+        }
+        assert_eq!(panel.logical_children().to_vec(), logical(&expected.iter().collect::<Vec<_>>()), "step {step}");
+        assert_eq!(panel.visual_children().to_vec(), visual(&expected.iter().collect::<Vec<_>>()), "step {step}");
+    }
+}

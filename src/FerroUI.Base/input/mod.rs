@@ -63,7 +63,7 @@ mod i_scrollable;
 mod input_element;
 mod input_element_effects;
 mod input_element_gestures;
-mod input_extensions;
+pub(crate) mod input_extensions;
 mod input_manager;
 mod input_method;
 mod input_scope;

@@ -1,3 +1,4 @@
+use ferroui_base::utilities::SharedSort;
 use super::date_picker::index_of_ignore_case;
 use super::{
     DatePicker, DateTimePickerPanel, DateTimePickerPanelType, PickerPresenterBase, PickerPresenterBaseImpl,
@@ -334,6 +335,7 @@ impl DatePickerPresenter {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: PickerPresenterBase::construct(),
@@ -347,7 +349,7 @@ impl DatePickerPresenter {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn coerce_date(sender: &FerroObject, value: DateTimeOffset) -> DateTimeOffset {
@@ -519,7 +521,7 @@ impl DatePickerPresenter {
             (&items.day_host, if self.day_visible() { index_of_ignore_case(fmt, 'd') } else { -1 }),
         ];
 
-        columns.sort_by_key(|column| column.1);
+        columns.sort_shared_by_key(|column| column.1);
         items.picker_container.column_definitions().clear();
 
         let mut column_index = 0;
@@ -666,7 +668,7 @@ impl DatePickerPresenter {
             DateTimePickerPanelType::Month => items.map(|items| items.month_selector),
             DateTimePickerPanelType::Day => items.map(|items| items.day_selector),
             DateTimePickerPanelType::Year => items.map(|items| items.year_selector),
-            _ => panic!("The method or operation is not implemented."),
+            _ => ferroui_base::refuse!(NotSupported, return, "The method or operation is not implemented."),
         };
 
         let Some(target) = target else {

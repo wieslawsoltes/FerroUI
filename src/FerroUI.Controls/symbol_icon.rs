@@ -572,12 +572,13 @@ impl SymbolIcon {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: IconElement::construct(), text: RefCell::new(None) }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Creates an icon that shows `symbol` (WinUI's `SymbolIcon(Symbol)`).

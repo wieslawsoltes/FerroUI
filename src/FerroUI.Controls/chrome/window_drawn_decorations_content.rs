@@ -21,6 +21,7 @@ ferro_impl_classes!(WindowDrawnDecorationsContent: FerroObjectImpl, StyledElemen
 
 impl WindowDrawnDecorationsContent {
     /// Field initialisation only.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: StyledElement::construct(),
@@ -31,7 +32,7 @@ impl WindowDrawnDecorationsContent {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The overlay layer content (titlebar, caption buttons). Positioned

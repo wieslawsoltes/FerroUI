@@ -3,7 +3,7 @@
 //! factory imports are registered in declaration order and run only on resource lookup.
 use super::{compiled as rt, XamlIlContext};
 use crate::XamlLoadError;
-use ferroui_base::controls::{IDeferredContent, IResourceDictionary, ResourceDictionary};
+use ferroui_base::controls::{IDeferredContent, ResourceDictionary};
 use ferroui_base::data::core::ValueType;
 use ferroui_base::metadata::MarkupValue;
 use ferroui_base::{Ref, TypeInfo};
@@ -134,9 +134,6 @@ pub fn apply_theme_run(
                     ))),
                     _ => None,
                 };
-                let target: Rc<dyn IResourceDictionary> =
-                    rt::cast(dictionary.clone(), line, column)?;
-                let key = rt::string_object(key);
                 let value = match opcode {
                     op::CONSTANT => operand!(Constant)(),
                     op::INT => rt::to_object(pos(&mut code)?),
@@ -150,11 +147,7 @@ pub fn apply_theme_run(
                     }
                     _ => prepared.ok_or_else(invalid)?,
                 };
-                rt::invoked(
-                    <dyn IResourceDictionary>::__markup_Add_0(&target, key, value),
-                    line,
-                    column,
-                )?;
+                dictionary.add(rt::new_key(dictionary, key, line, column)?, value);
             }
             _ => return Err(invalid()),
         }

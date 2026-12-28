@@ -19,3 +19,4 @@
 18	assoc_const ferroui_reactive_testing::ReactiveTest::DISPOSED
 19	static_method ferroui_reactive_testing::ReactiveTest::subscribe
 20	static_method ferroui_reactive_testing::ReactiveTest::subscribe_from
+21	method ferroui_reactive_testing::TestError::to_string

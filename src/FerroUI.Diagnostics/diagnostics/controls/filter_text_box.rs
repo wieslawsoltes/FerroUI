@@ -40,11 +40,11 @@ impl FerroObjectImpl for FilterTextBox {
     }
 }
 
-impl StyledElementImpl for FilterTextBox {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for FilterTextBox {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <TextBox as StaticType>::TYPE
     }
-}
+} }
 
 ferro_properties! { impl FilterTextBox {
     ferro_property!(
@@ -79,13 +79,14 @@ ferro_properties! { impl FilterTextBox {
 } }
 
 impl FilterTextBox {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: TextBox::construct() }
     }
 
     /// C# `new FilterTextBox()`.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub fn use_regex_filter(&self) -> bool {

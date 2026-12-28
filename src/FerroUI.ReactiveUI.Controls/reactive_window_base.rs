@@ -80,6 +80,7 @@ impl ReactiveWindowBase {
     ///
     /// # Panics
     /// Panics when no windowing platform is registered.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Window::construct(PlatformManager::create_window()), view_model_filter: Cell::new(None) }
     }
@@ -89,7 +90,7 @@ impl ReactiveWindowBase {
     /// # Panics
     /// Panics when no windowing platform is registered.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The view model, as the untyped value of the property (`IViewFor.ViewModel { get; }`).

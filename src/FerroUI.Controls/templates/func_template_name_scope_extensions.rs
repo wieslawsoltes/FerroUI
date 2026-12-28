@@ -14,7 +14,7 @@ impl<T: ObjectType + Upcast<StyledElement>> FuncTemplateNameScopeExtensions for 
     fn register_in_name_scope(self, scope: &dyn INameScope) -> Self {
         let element: &StyledElement = (*self).upcast();
         let Some(name) = element.name() else {
-            panic!("RegisterInNameScope must be called on a control with non-null name.");
+            ferroui_base::refuse!(Argument, return self, "RegisterInNameScope must be called on a control with non-null name.");
         };
 
         scope.register(&name, self.clone().upcast::<FerroObject>());

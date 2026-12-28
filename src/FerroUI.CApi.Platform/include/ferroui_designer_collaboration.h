@@ -59,6 +59,10 @@ FerroStatus ferro_designer_collaboration_max_operations(int64_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_designer_collaboration_max_presence_actors(int64_t* out);
 
+// Calls `ferroui_designer_collaboration::CollaborationError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_collaboration_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_designer_collaboration::DocumentReplica::actor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_document_replica_actor(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
@@ -110,6 +114,14 @@ FerroStatus ferro_document_replica_snapshot(FerroHandle this, FerroHandle* out);
 // Calls `ferroui_designer_collaboration::DocumentReplica::prune_presence`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_document_replica_prune_presence(FerroHandle this, uint64_t now_millis, uint64_t ttl_millis);
+
+// Calls `ferroui_designer_collaboration::OperationId::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_operation_id_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_designer_collaboration::OperationId::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_operation_id_value_hash(FerroHandle this, int32_t* out);
 
 #ifdef __cplusplus
 }

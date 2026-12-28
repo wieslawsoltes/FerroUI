@@ -15,3 +15,6 @@ pub use ganesh_metal_external_objects_feature::{
 pub use ganesh_metal_gpu::{
     GaneshMetalRenderSession, GaneshMetalRenderTarget, GaneshMetalSkiaGpu,
 };
+
+#[cfg(all(test, target_os = "macos"))]
+mod tests;

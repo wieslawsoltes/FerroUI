@@ -2,13 +2,17 @@ use super::PresentationSource;
 use ferroui_base::input::text_input::ITextInputMethodImpl;
 use ferroui_base::input::{Cursor, FocusManager, IInputRoot, InputElement};
 use ferroui_base::platform::IOptionalFeatureProvider;
-use ferroui_base::reactive::Subscription;
 use ferroui_base::{Point, Rect, Ref, Size};
 use std::rc::Rc;
 
 impl PresentationSource {
     fn update_cursor(&self) {
         let cursor = self.cursor_override.borrow().clone().or_else(|| self.cursor.borrow().clone());
+        #[cfg(feature = "language-binding")]
+        if let Some(root) = self.focus_root.upgrade() {
+            let element = self.cursor_element.borrow().clone();
+            crate::language_binding::show_cursor(&root, cursor.as_deref(), element.as_ref());
+        }
         if let Some(platform_impl) = self.platform_impl() {
             platform_impl.set_cursor(cursor.map(|cursor| cursor.platform_impl().clone()));
         }
@@ -65,19 +69,21 @@ impl IInputRoot for PresentationSource {
         if let Some(new) = &value {
             let weak = self.this.clone();
             let element = new.downgrade();
-            let subscription = new.property_changed(move |e| {
-                if e.property() == InputElement::cursor_property().as_property() {
-                    if let Some(source) = weak.upgrade() {
-                        source.set_cursor(element.upgrade().and_then(|element| element.cursor()));
-                    }
+            let subscription = new.property_changed_for(InputElement::cursor_property().as_property().id(), move |_| {
+                if let Some(source) = weak.upgrade() {
+                    source.set_cursor(element.upgrade().and_then(|element| element.cursor()));
                 }
-            }).detach();
-            *self.cursor_element_subscription.borrow_mut() = Some(Subscription::new(subscription));
+            });
+            *self.cursor_element_subscription.borrow_mut() = Some(subscription);
         }
         self.set_cursor(value.and_then(|element| element.cursor()));
     }
 
     fn input_method(&self) -> Option<Rc<dyn ITextInputMethodImpl>> {
+        #[cfg(feature = "language-binding")]
+        if let Some(given) = self.focus_root.upgrade().and_then(|root| crate::language_binding::given_input_method(&root)) {
+            return Some(given);
+        }
         let platform_impl = self.platform_impl()?;
         let provider: &dyn IOptionalFeatureProvider = &*platform_impl;
         provider.try_get::<dyn ITextInputMethodImpl>()

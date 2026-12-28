@@ -2,7 +2,6 @@
 #define cursor_h
 
 #include "common.h"
-#include <map>
 
 class Cursor : public ComSingleObject<IFrnCursor, &IID_IFrnCursor>
 {

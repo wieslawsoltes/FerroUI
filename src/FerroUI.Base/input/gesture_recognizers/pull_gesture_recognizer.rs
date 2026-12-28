@@ -125,7 +125,7 @@ crate::ferro_properties! { impl PullGestureRecognizer {
 impl PullGestureRecognizer {
     /// Creates a recognizer for pulls from the top.
     pub fn new() -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: GestureRecognizer::construct(),
             initial_position: Cell::new(Point::default()),
             gesture_id: Cell::new(0),

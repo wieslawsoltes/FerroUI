@@ -177,6 +177,12 @@
         <Property Name="ParentForTransform" Type="CompositionVisual?"/>
     </Object>
 
+    <!-- Not of WinUI: where in AdornedVisual the element is that an adorner follows, when that has no
+         composition visual of its own. -->
+    <Object Name="CompositionVisual">
+        <Property Name="AdornedPlace" Type="AdornedPlace" Internal="true"/>
+    </Object>
+
     <!-- Microsoft.UI.Composition.LayerVisual. EffectBrush is the WinUI Effect
          (a CompositionEffectBrush, phase 6), named apart from the upstream
          Effect of every visual. -->

@@ -544,7 +544,7 @@ impl PixelFormatReader {
             PixelFormats::BGR555 => Self::read_with::<Bgr555PixelFormatReader>(pixels, source, size, stride),
             PixelFormats::BGR565 => Self::read_with::<Bgr565PixelFormatReader>(pixels, source, size, stride),
             #[allow(unreachable_patterns)]
-            _ => panic!("Pixel format {format} is not supported"),
+            _ => crate::refuse!(NotSupported, return, "Pixel format {format} is not supported"),
         }
     }
 }

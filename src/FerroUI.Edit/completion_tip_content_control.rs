@@ -32,12 +32,13 @@ impl FerroObjectImpl for CompletionTipContentControl {
     }
 }
 impl CompletionTipContentControl {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ContentControl::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }

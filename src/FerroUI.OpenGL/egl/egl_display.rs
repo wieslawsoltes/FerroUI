@@ -168,50 +168,20 @@ impl EglDisplay {
         let mut offscreen_surface = options.offscreen_surface;
 
         if offscreen_surface.is_none() {
-            // Check if eglMakeCurrent can work with EGL_NONE as read-write surfaces
-            let extensions = self.egl.query_string(self.handle(), EGL_EXTENSIONS);
-            if !extensions.is_some_and(|extensions| extensions.contains("EGL_KHR_surfaceless_context")) {
-                // Attempt to create a PBuffer as a surface for offscreen rendering. Deviation: the
-                // original combines the bits with `|`, a test that never fails; the bit is tested
-                // with `&`, so a config without PBUFFER surfaces gets this error before the
-                // creation below fails with a less clear one.
-                if (self.config.surface_type() & EGL_PBUFFER_BIT) == 0 {
-                    return Err(OpenGlError::new(
-                        "Platform doesn't support EGL_KHR_surfaceless_context and PBUFFER surfaces",
-                    ));
+            let surface = EglDisplayUtils::create_offscreen_surface(&self.egl, self.handle(), &self.config)?;
+            offscreen_surface = (surface != 0).then(|| EglSurface::new(&self.this(), surface));
+        }
+
+        let share_handle = share.as_ref().map_or(0, |share| share.context());
+        let ctx = match EglDisplayUtils::create_context(&self.egl, self.handle(), &self.config, share_handle) {
+            Ok(ctx) => ctx,
+            Err(error) => {
+                if let Some(offscreen_surface) = &offscreen_surface {
+                    offscreen_surface.dispose();
                 }
-
-                let p_buffer_surface = self.egl.create_pbuffer_surface(
-                    self.display.get(),
-                    self.config(),
-                    Some(&[EGL_WIDTH, 1, EGL_HEIGHT, 1, EGL_NONE]),
-                );
-                if p_buffer_surface == 0 {
-                    return Err(OpenGlError::get_formatted_exception_for_egl("eglCreatePBufferSurface", &self.egl));
-                }
-
-                offscreen_surface = Some(EglSurface::new(&self.this(), p_buffer_surface));
+                return Err(error);
             }
-        }
-
-        let previous_api = self.egl.query_api();
-        self.egl.bind_api(self.config.api());
-        let ctx = self.egl.create_context(
-            self.display.get(),
-            self.config(),
-            share.as_ref().map_or(0, |share| share.context()),
-            self.config.attributes(),
-        );
-        if previous_api != EGL_NONE {
-            self.egl.bind_api(previous_api);
-        }
-        if ctx == 0 {
-            let ex = OpenGlError::get_formatted_exception_for_egl("eglCreateContext", &self.egl);
-            if let Some(offscreen_surface) = &offscreen_surface {
-                offscreen_surface.dispose();
-            }
-            return Err(ex);
-        }
+        };
 
         let rv = EglContext::new(
             &self.this(),

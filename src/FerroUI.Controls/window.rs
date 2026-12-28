@@ -1,3 +1,4 @@
+use ferroui_base::utilities::SharedSort;
 use crate::platform::{IWindowBaseImpl, IWindowImpl, IWindowingPlatform, PlatformAllowedWindowActions, PlatformManager, Screen};
 use crate::primitives::{TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt};
 use crate::window_icon::WindowIcon;
@@ -21,7 +22,8 @@ use ferroui_base::{
     FerroPropertyChangedEventArgs, LocatorExtensions, Nullable, PixelPoint, PixelRect, PixelSize, Ref,
     Size, StaticType, StyledElementImpl, StyledProperty, StyledPropertyOptions, Thickness, TypeInfo, VisualImpl,
 };
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::future::Future;
 use std::pin::Pin;
 use std::rc::Rc;
@@ -68,6 +70,8 @@ pub struct Window {
     allowed_window_actions_changed: HandlerList<dyn Fn(PlatformAllowedWindowActions)>,
 }
 
+ferroui_base::ferro_cells!(Window { is_extended_into_window_decorations, off_screen_margin, window_decoration_margin });
+
 ferro_class! {
     Window: WindowBase, virtuals WindowImpl: WindowBaseImpl {
         /// Handles a closing notification from the platform implementation.
@@ -100,11 +104,11 @@ impl InputElementImpl for Window {
     }
 }
 
-impl StyledElementImpl for Window {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for Window {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <Window as StaticType>::TYPE
     }
-}
+} }
 
 impl FerroObjectImpl for Window {
     fn constructed(this: &Self) {
@@ -599,6 +603,7 @@ impl Window {
 
     /// Field initialisation of a window over the window implementation
     /// `platform_impl`.
+    #[ferroui_base::constructor]
     pub fn construct(platform_impl: Rc<dyn IWindowImpl>) -> Self {
         let window_base_impl: Rc<dyn IWindowBaseImpl> = platform_impl.clone();
         Self {
@@ -634,7 +639,7 @@ impl Window {
 
     /// Creates a window over the window implementation `platform_impl`.
     pub fn with_impl(platform_impl: Rc<dyn IWindowImpl>) -> Ref<Self> {
-        instantiate(Self::construct(platform_impl))
+        instantiate!(Self::construct(platform_impl))
     }
 
     /// The constructor body.
@@ -1255,18 +1260,22 @@ impl Window {
         );
     }
 
+    /// The decorations the platform wants the window to draw, `None` where
+    /// the platform draws them.
+    fn wanted_decorations(&self) -> Option<crate::platform::PlatformRequestedDrawnDecoration> {
+        let platform_impl = self.platform_impl()?;
+        #[cfg(feature = "language-binding")]
+        if let Some(wanted) = self.given_platform().and_then(|platform| platform.drawn_decorations()) {
+            return Some(wanted);
+        }
+        platform_impl.needs_managed_decorations().then(|| platform_impl.requested_drawn_decorations())
+    }
+
     fn compute_decoration_parts(&self) -> Option<crate::chrome::DrawnWindowDecorationParts> {
         use crate::chrome::DrawnWindowDecorationParts;
         use crate::platform::PlatformRequestedDrawnDecoration;
 
-        let platform_impl = self.platform_impl();
-        if !platform_impl.as_ref().is_some_and(|platform_impl| platform_impl.needs_managed_decorations()) {
-            return None;
-        }
-
-        let platform_needs = platform_impl
-            .map(|platform_impl| platform_impl.requested_drawn_decorations())
-            .unwrap_or(PlatformRequestedDrawnDecoration::NONE);
+        let platform_needs = self.wanted_decorations()?;
         let mut parts = DrawnWindowDecorationParts::NONE;
         if self.window_decorations() != WindowDecorations::None {
             if platform_needs.contains(PlatformRequestedDrawnDecoration::TITLE_BAR)
@@ -1381,39 +1390,49 @@ impl Window {
 
     fn ensure_state_before_show(&self) {
         if self.platform_impl().is_none() {
-            panic!("Cannot re-show a closed window.");
+            ferroui_base::refuse!(State, return, "Cannot re-show a closed window.");
         }
     }
 
     fn ensure_parent_state_before_show(&self, owner: &Window) {
         if owner.platform_impl().is_none() {
-            panic!("Cannot show a window with a closed owner.");
+            ferroui_base::refuse!(State, return, "Cannot show a window with a closed owner.");
         }
 
         if std::ptr::eq(owner, self) {
-            panic!("A Window cannot be its own owner.");
+            ferroui_base::refuse!(State, return, "A Window cannot be its own owner.");
         }
 
         if !owner.is_visible() {
-            panic!("Cannot show window with non-visible owner.");
+            ferroui_base::refuse!(State, return, "Cannot show window with non-visible owner.");
         }
+    }
+
+    /// Calls `ended` when the dialog the window is shown as ends, however it does: after what FerroUI does then. At once when the
+    /// window is no dialog, or no longer.
+    #[cfg(feature = "language-binding")]
+    pub fn when_dialog_ends(&self, ended: impl FnOnce() + 'static) {
+        let dialog = self.modal_subscription.borrow().clone();
+        let Some(dialog) = dialog else { return ended() };
+        *self.modal_subscription.borrow_mut() =
+            Some(Rc::new(CompositeDisposable::from_disposables([dialog, Disposable::create(ended)])));
     }
 
     fn show_core(&self, owner: Option<&Window>, modal: bool) -> Option<DialogCompletion> {
         let _freeze = self.freeze_visibility_change_handling();
 
-        self.ensure_state_before_show();
+        ferroui_base::unless_refused!(self.ensure_state_before_show(), return None);
 
         if modal && owner.is_none() {
-            panic!("A dialog requires an owner.");
+            ferroui_base::refuse!(Argument, return None, "A dialog requires an owner.");
         }
         if let Some(owner) = owner {
-            self.ensure_parent_state_before_show(owner);
+            ferroui_base::unless_refused!(self.ensure_parent_state_before_show(owner), return None);
         }
 
         if self.shown.get() {
             if modal {
-                panic!("The window is already being shown.");
+                ferroui_base::refuse!(State, return None, "The window is already being shown.");
             }
             return None;
         }
@@ -1630,8 +1649,8 @@ impl Window {
                         Some(dialog_result) => dialog_result.clone(),
                         None => panic!(
                             "Unable to cast the dialog result of type {} to {}.",
-                            dialog_result.any_value_type_name(),
-                            std::any::type_name::<TResult>()
+                            dialog_result.type_name(),
+                            ferroui_base::type_names::type_name::<TResult>()
                         ),
                     },
                     None => TResult::default(),
@@ -1654,17 +1673,19 @@ impl Window {
 
         let platform = FerroLocator::current().get_required_service::<dyn IWindowingPlatform>();
 
-        let window_impls: Vec<Rc<dyn IWindowImpl>> = windows
-            .iter()
-            .enumerate()
-            .map(|(i, window)| window.platform_impl().unwrap_or_else(|| panic!("Invalid window at index {i}")))
-            .collect();
+        let mut window_impls: Vec<Rc<dyn IWindowImpl>> = Vec::with_capacity(windows.len());
+        for (i, window) in windows.iter().enumerate() {
+            let Some(window_impl) = window.platform_impl() else {
+                ferroui_base::refuse!(Argument, return, "Invalid window at index {i}");
+            };
+            window_impls.push(window_impl);
+        }
 
         let mut z_order = vec![0i64; windows.len()];
         platform.get_windows_z_order(&window_impls, &mut z_order);
 
         let mut keyed: Vec<(i64, Ref<Window>)> = z_order.into_iter().zip(windows.iter().cloned()).collect();
-        keyed.sort_by_key(|(z, _)| *z);
+        keyed.sort_shared_by_key(|(z, _)| *z);
         for (slot, (_, window)) in windows.iter_mut().zip(keyed) {
             *slot = window;
         }

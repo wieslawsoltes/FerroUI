@@ -55,6 +55,8 @@ use super::emit_types::{
 };
 use super::source::rust_string_literal;
 
+#[path = "on_demand.rs"]
+mod on_demand;
 #[path = "binding_program.rs"]
 mod binding_program;
 
@@ -612,6 +614,42 @@ fn fused_template_binding_bind(types: &dyn EmitTypes, lines: &[String], statemen
     })
 }
 
+/// The body of deferred content written as native code, with each value a template gives a registered property as a call
+/// of `FerroObject::set_template_value`: the value with the priority of a template, without the handle that takes it
+/// away again, which no statement keeps. The local of a priority that nothing else names goes with it. Runs last, so
+/// that everything else reads the statements as they were.
+fn template_values(lines: Vec<String>) -> Vec<String> {
+    const PRIORITY: &str = "::ferroui_base::data::BindingPriority::Template";
+    let local_of = |line: &str| -> Option<String> {
+        let (name, value) = line.trim_start().strip_prefix("let ")?.split_once(" = ")?;
+        (value.strip_suffix(';')? == PRIORITY).then(|| name.to_owned())
+    };
+    let priorities: HashMap<String, usize> = lines.iter().filter_map(|line| local_of(line)).map(|name| (name, 0)).collect();
+    let mut uses = priorities;
+    let mut body = Vec::with_capacity(lines.len());
+    for line in lines {
+        let statement = line.trim_start();
+        let written = (|| {
+            let (target, call) = statement.split_once(".set_value_with_priority(")?;
+            let (arguments, priority) = call.strip_suffix(");")?.rsplit_once(", ")?;
+            let is_template = priority == PRIORITY || uses.contains_key(priority);
+            let indent = &line[..line.len() - statement.len()];
+            (is_identifier(target) && is_template).then(|| format!("{indent}{target}.set_template_value({arguments});"))
+        })();
+        let line = written.unwrap_or(line);
+        if !line.trim_start().starts_with("//") && local_of(&line).is_none() {
+            for name in identifiers(&line) {
+                if let Some(count) = uses.get_mut(&name) {
+                    *count += 1;
+                }
+            }
+        }
+        body.push(line);
+    }
+    body.retain(|line| local_of(line).is_none_or(|name| uses[&name] > 0));
+    body
+}
+
 /// The body of deferred content written as native code, with each value of
 /// `{StaticResource key}` for a registered property as one call of the shared helper of `rt`
 /// (#568): the three statements of the value (the extension created with the key,
@@ -688,6 +726,73 @@ fn fused_static_resource_value(extension: &str, window: &[String], uses: &HashMa
 /// emitter name it.
 const COMPILED_BINDING_EXTENSION: &str = "::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension";
 
+/// The class whose members a [`COMPILED_BINDING_EXTENSION`] inherits, and which it provides.
+const COMPILED_BINDING: &str = "::ferroui_base::data::CompiledBinding";
+
+const CLEAR_TARGET_PROPERTY: &str = "context.set_target_property(::core::option::Option::None);";
+
+/// The body of deferred content written as native code, where a `{CompiledBinding}` is described in the binding it provides:
+/// the extension is a binding, and gives a copy of itself with the anchor of its place. Where no other statement names the
+/// extension, the binding is described at once and gets the anchor (`rt::provided_binding`). A binding that a setter takes at
+/// once is one call before that ([`fused_compiled_binding_bind`]).
+fn described_bindings(lines: Vec<String>) -> Vec<String> {
+    let created = format!(" = {COMPILED_BINDING_EXTENSION}::__markup_new_");
+    let mut written: HashMap<usize, Option<String>> = HashMap::new();
+    for (start, line) in lines.iter().enumerate() {
+        let local = line.trim_start().strip_prefix("let ").and_then(|line| line.split_once(&created));
+        if let Some(statements) = local.and_then(|(local, _)| described_binding(&lines, start, local)) {
+            written.extend(statements);
+        }
+    }
+    let line_at = |(index, line)| written.remove(&index).unwrap_or(Some(line));
+    lines.into_iter().enumerate().filter_map(line_at).collect()
+}
+
+/// The statements of [`described_bindings`] for the extension that the line `start` of `lines` creates in `local`, each with
+/// the line it replaces (`None` where the line goes). `None` for the whole if a statement does anything else with the
+/// extension than to set an inherited member and to have it provide its value.
+fn described_binding(lines: &[String], start: usize, local: &str) -> Option<Vec<(usize, Option<String>)>> {
+    let member = format!("{COMPILED_BINDING}::__markup_set_");
+    let extension = format!("(&rt::cast(::core::clone::Clone::clone(&{local}), ");
+    let provide = format!(
+        " = {COMPILED_BINDING_EXTENSION}::__markup_ProvideValue_0(&{local}, \
+         ::core::option::Option::Some(rt::service_provider(&context)));"
+    );
+    let is_local = |name: &String| name == local;
+    let mut statements = vec![(start, Some(lines[start].replacen(COMPILED_BINDING_EXTENSION, COMPILED_BINDING, 1)))];
+    let mut is_provided = false;
+    for (index, line) in lines.iter().enumerate().skip(start + 1) {
+        if line.trim_start().starts_with("//") || !identifiers(line).iter().any(is_local) {
+            continue;
+        }
+        if is_provided {
+            return None;
+        }
+        if let Some((provided, "")) = line.split_once(&provide) {
+            let sets_property = |line: &str| line.starts_with("context.set_target_property(") && line != CLEAR_TARGET_PROPERTY;
+            let is_set = sets_property(lines[index - 1].trim_start());
+            let is_cleared = lines.get(index + 1).is_some_and(|line| line.trim_start() == CLEAR_TARGET_PROPERTY);
+            if is_set != is_cleared {
+                return None;
+            }
+            if is_set {
+                statements.extend([(index - 1, None), (index + 1, None)]);
+            }
+            statements.push((index, Some(format!("{provided} = rt::provided_binding(&context, &{local});"))));
+            is_provided = true;
+            continue;
+        }
+        let (set, rest) = line.split_once(&extension)?;
+        let (position, value) = rest.split_once(")?, ")?;
+        let is_position = position.split(", ").all(|number| number.parse::<i32>().is_ok());
+        if !set.trim_start().starts_with(&member) || !is_position || identifiers(value).iter().any(is_local) {
+            return None;
+        }
+        statements.push((index, Some(format!("{set}(&{local}, {value}"))));
+    }
+    is_provided.then_some(statements)
+}
+
 /// The binding setter of a registered property whose value is `{CompiledBinding path}` with no
 /// other member of the extension set, as the shared helper of `rt` writes it: `lines` end with
 /// the statements of the value (the extension created with the path, the property set as the
@@ -705,7 +810,7 @@ fn fused_compiled_binding_bind(lines: &[String], statement: &str) -> Option<Stri
         "{COMPILED_BINDING_EXTENSION}::__markup_ProvideValue_0(&{local}, \
          ::core::option::Option::Some(rt::service_provider(&context)));"
     );
-    if call != provide_value || clear != "    context.set_target_property(::core::option::Option::None);" {
+    if call != provide_value || clear.trim_start() != CLEAR_TARGET_PROPERTY {
         return None;
     }
     let receiver = ".upcast_ref::<::ferroui_base::FerroObject>(), ";
@@ -1039,6 +1144,12 @@ struct Emitter<'a> {
     /// order their content appears in the document (a slot is reserved when
     /// the content starts, so nested content follows the content around it).
     deferred_functions: Vec<String>,
+    /// The functions of the content that waits for its first reader, in the order of the objects it belongs to
+    /// ([`Self::leave_content`]).
+    content_functions: Vec<String>,
+    /// The statements written for the object that is being initialised that add to a property whose content can
+    /// wait.
+    additions: Vec<on_demand::Addition>,
     /// The Rust types of the locals whose type the emitter states (`let` of
     /// an object created with its default constructor): what a part of a
     /// split function can be passed ([`split_into_parts`]).
@@ -2411,8 +2522,11 @@ impl<'a> Emitter<'a> {
             let Some(manipulation) = imperative.cast::<XamlAstImperativeValueManipulation>() else {
                 return Err(unsupported(&imperative, "no emitter for this imperative node"));
             };
+            let start = self.lines.len();
             let value = self.value(&manipulation.value().as_node())?;
-            return self.manipulation(&manipulation.manipulation().as_node(), &value);
+            self.manipulation(&manipulation.manipulation().as_node(), &value)?;
+            on_demand::add_initialization(&mut self.additions, &self.lines, start, &value.expr);
+            return Ok(());
         }
         if let Some(n) = node.cast::<FerroNameScopeRegistrationXamlIlNode>() {
             return self.name_scope_registration(node, &n, target);
@@ -2517,7 +2631,11 @@ impl<'a> Emitter<'a> {
                 self.push_parent_statement(target);
             }
         }
-        self.manipulation(&init.manipulation().as_node(), target)?;
+        let outer = std::mem::take(&mut self.additions);
+        let result = self.manipulation(&init.manipulation().as_node(), target);
+        let additions = std::mem::replace(&mut self.additions, outer);
+        result?;
+        self.leave_content(node, target, &additions)?;
         if supports_initialize && self.shares_element_statements(target) {
             // The end of the initialisation of a styled element (after it leaves the parent
             // stack): one function for every element, with the error path of the member.
@@ -2536,6 +2654,105 @@ impl<'a> Emitter<'a> {
             self.line(format!("{};", invoked(format!("{}.try_end_init()", target.expr), true, node)));
         }
         Ok(())
+    }
+
+    /// The class that declares the property of `assignment`, if what the assignment adds to it can wait for the first
+    /// reader of the property: an element, added by content that is built on demand itself to an object that is not
+    /// initialised as a whole.
+    fn content_can_wait(&self, assignment: &XamlPropertyAssignmentNode, target: &Typed<'a>) -> Option<String> {
+        if self.deferred_depth == 0 || self.documents.backend.uses_construction_programs() || !is_identifier(&target.expr) {
+            return None;
+        }
+        let Kind::Class(_) = target.kind else { return None };
+        let property = &assignment.property;
+        if !on_demand::can_wait(property) || self.supports_initialize(&property.declaring_type()) {
+            return None;
+        }
+        let added = assignment.values.borrow().last()?.type_().get_clr_type().ok()?;
+        if !self.types.class_of(&*added).is_some_and(|class| self.types.is_styled_element(class)) {
+            return None;
+        }
+        Some(absolute(self.types.class_of(&*property.declaring_type())?.rust_path()?))
+    }
+
+    /// Leaves the elements the last statements for `target` add to a property whose content can wait to the first
+    /// reader of the property (docs/xaml-themes.md, 2.7): the statements become a function of their own, and
+    /// `rt::content_on_demand` gives it to the object, with the static resources it names, which are looked up
+    /// where the content is declared. Statements that ask the place for more stay as they are ([`on_demand`]).
+    fn leave_content(&mut self, node: &Rc<dyn IXamlAstNode>, target: &Typed<'a>, additions: &[on_demand::Addition]) -> EmitResult<()> {
+        let start = on_demand::start_of_last(additions, self.lines.len());
+        let (Some(last), Kind::Class(class)) = (additions.last().filter(|last| last.lines.end == self.lines.len()), target.kind) else {
+            return Ok(());
+        };
+        let extensions = (
+            self.types.framework_path(FrameworkType::StaticResourceExtension),
+            self.types.framework_path(FrameworkType::DynamicResourceExtension),
+        );
+        let (Some(static_resource), Some(dynamic_resource), Some(path)) = (extensions.0, extensions.1, class.rust_path()) else {
+            return Ok(());
+        };
+        let extensions = on_demand::Extensions { static_resource, dynamic_resource };
+        let (before, added) = self.lines.split_at(start);
+        let Some(resources) = on_demand::static_resources(before, added, &target.expr, &extensions) else {
+            return Ok(());
+        };
+        let statements = self.lines.split_off(start);
+        let function = self.content_function(node, &target.expr, &absolute(path), statements);
+        self.uses_context = true;
+        self.line(format!(
+            "rt::content_on_demand(&context, {}.upcast_ref::<{}>(), &[{}], {function}, {}, {})?;",
+            target.expr,
+            last.class,
+            resources.join(", "),
+            node.line(),
+            node.position()
+        ));
+        Ok(())
+    }
+
+    /// Writes the function that adds the content `statements` add to the object in the local `owner`, of the class at
+    /// `path`, and returns its name.
+    fn content_function(&mut self, node: &Rc<dyn IXamlAstNode>, owner: &str, path: &str, statements: Vec<String>) -> String {
+        let function = format!("{}_content_{}", self.function_name, self.content_functions.len());
+        let document = self.document_name.replace('`', "'").replace(['\r', '\n'], " ");
+        let aliases = self.namespace_aliases.clone();
+        let (document_info, _) = self.deferred_document(&aliases);
+        let statements = theme_styles::dynamic_resource_runs(&mut self.theme_styles, statements);
+        let statements = template_values(described_bindings(shared_static_resource_values(self.types, statements)));
+        let static_resource = self.types.framework_path(FrameworkType::StaticResourceExtension).unwrap_or_default();
+        let (statements, resources) = on_demand::with_held_resources(statements, &static_resource);
+        let mut text = format!(
+            "/// Adds the content of the object at `{document}({},{})` when somebody first reads it.\nfn {function}(\n",
+            node.line(),
+            node.position()
+        );
+        text.push_str("    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,\n");
+        text.push_str(&format!("    {resources}: &rt::HeldResources,\n"));
+        text.push_str(
+            ") -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {\n",
+        );
+        text.push_str(&format!("    let context = rt::deferred_context(service_provider, &{document_info});\n"));
+        text.push_str(&format!("    let {owner} = rt::content_owner::<{path}>(service_provider);\n"));
+        text.push_str(&format!("    context.push_parent(rt::to_value({owner}.clone()));\n"));
+        for line in statements {
+            text.push_str(&line);
+            text.push('\n');
+        }
+        text.push_str("    ::core::result::Result::Ok(::core::option::Option::None)\n}\n");
+        self.content_functions.push(text);
+        function
+    }
+
+    /// The document of a function that builds deferred content declared where `aliases` are the XML namespaces: the
+    /// expression of its `rt::DocumentInfo`, and the table of the namespaces if it is not the one of the document.
+    /// Content of a unit with reflection-binding paths builds with the unit's table (#612, root D).
+    fn deferred_document(&mut self, aliases: &HashMap<String, String>) -> (String, Option<String>) {
+        let table = (*aliases != self.root_namespace_aliases || self.entry_path_types.is_some()).then(|| self.scoped_namespace_table(aliases));
+        let document = match &table {
+            Some(table) => format!("rt::DocumentInfo {{ base_uri: {}.base_uri, namespaces: {table} }}", self.document),
+            None => self.document.clone(),
+        };
+        (document, table)
     }
 
     /// Whether the statements of a styled element `target` that are the same at every element
@@ -2582,7 +2799,12 @@ impl<'a> Emitter<'a> {
             _ => return self.dynamic_assignment(node, assignment, &setters, &value_types, target),
         };
         if let Some(adder) = setter.as_any().downcast_ref::<AdderSetter>() {
-            return self.adder_assignment(node, assignment, adder, target);
+            let start = self.lines.len();
+            self.adder_assignment(node, assignment, adder, target)?;
+            if let Some(class) = self.content_can_wait(assignment, target) {
+                self.additions.push(on_demand::Addition { lines: start..self.lines.len(), class });
+            }
+            return Ok(());
         }
         if let Some(adder) = setter.as_any().downcast_ref::<ResourceAdderSetter>() {
             // An entry a merge inlined from a document of a unit of the theme (#568) is written
@@ -3376,16 +3598,20 @@ impl<'a> Emitter<'a> {
         let value_start = self.lines.len();
         let value = self.value(&value_node)?;
         self.position.set((node.line(), node.position()));
-        // A freshly constructed default TemplateBinding provides itself as a non-null binding.
+        // A freshly constructed default TemplateBinding provides itself as a non-null binding, and so does a DynamicResource.
         // Only eliminate an ordered overload choice when that fact proves its very first branch.
         // Priority has already been evaluated in source order; this binding setter discards it.
         if let Some((_, first)) = branches.first().filter(|(condition, first)| {
-            self.documents.backend.uses_construction_programs() && self.lines.len() == value_start + 2
+            self.lines.len() == value_start + 2
                 && matches!(condition, Some(setter_choice::Predicate::NonNull))
                 && (first.as_any().is::<BindingSetter>() || first.as_any().is::<BindingWithPrioritySetter>())
         }) {
             let bind = self.setter_statement(node, assignment, first, target, &SetterValues::Typed(&value, &value_node), priority.as_deref())?;
-            if let Some(fused) = fused_template_binding_bind(self.types, &self.lines[value_start..], &bind, true) {
+            let written = &self.lines[value_start..];
+            // The other backends find the template bindings in the whole body (`theme_styles::resolve_template_bindings`).
+            let template_binding =
+                || fused_template_binding_bind(self.types, written, &bind, true).filter(|_| self.documents.backend.uses_construction_programs());
+            if let Some(fused) = fused_dynamic_resource_bind(self.types, written, &bind).or_else(template_binding) {
                 self.lines.truncate(value_start);
                 self.line(fused);
                 return Ok(());
@@ -3686,13 +3912,7 @@ impl<'a> Emitter<'a> {
         text.push_str(
             ") -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {\n",
         );
-        // Content of a unit with reflection-binding paths builds with the unit's table (#612, root D).
-        let scoped_table = (declaration_aliases != self.root_namespace_aliases || self.entry_path_types.is_some())
-            .then(|| self.scoped_namespace_table(&declaration_aliases));
-        let document_info = match &scoped_table {
-            Some(table) => format!("rt::DocumentInfo {{ base_uri: {}.base_uri, namespaces: {table} }}", self.document),
-            None => self.document.clone(),
-        };
+        let (document_info, scoped_table) = self.deferred_document(&declaration_aliases);
         // Content in one of the shapes of the rows of theme resources: its addition to a
         // dictionary can be written as a row, and then this function is not emitted.
         if let Some(paths) = self.row_paths.as_ref().filter(|_| !uses_name_scope) {
@@ -3735,7 +3955,7 @@ impl<'a> Emitter<'a> {
                 }
                 let body_lines = match factory_metadata {
                     Some((types, calls)) => construction::lower(&body_lines, &types, &calls, &returned, &self.documents.bytecode_image),
-                    None => shared_static_resource_values(self.types, body_lines),
+                    None => template_values(described_bindings(shared_static_resource_values(self.types, body_lines))),
                 };
                 for line in body_lines {
                     text.push_str(&line);
@@ -4043,7 +4263,7 @@ impl<'a> Emitter<'a> {
         }
         self.line("    builder.build()".to_string());
         self.line("};".to_string());
-        Ok(Typed { expr: format!("{local}.clone()"), kind: self.kind_of(self.types.known(Known::CompiledBindingPath)) })
+        Ok(self.exact(Known::CompiledBindingPath, format!("{local}.clone()")))
     }
 
     /// A container query (`XamlIlQueryNode`): the query before it, then the builder of the
@@ -5823,6 +6043,8 @@ pub fn emit_function<'a>(
         documents,
         function_name,
         deferred_functions: Vec::new(),
+        content_functions: Vec::new(),
+        additions: Vec::new(),
         local_types: HashMap::new(),
         namespace_aliases: root.namespace_scope().or_else(|| root_value.namespace_scope()).map(|scope| scope.aliases().clone()).unwrap_or_default(),
         root_namespace_aliases: root.namespace_scope().or_else(|| root_value.namespace_scope()).map(|scope| scope.aliases().clone()).unwrap_or_default(),
@@ -5965,7 +6187,8 @@ pub fn emit_function<'a>(
         source.push_str(item);
     }
     // The build functions of deferred rows were cleared: their rows build them.
-    for function in emitter.deferred_functions.iter().filter(|function| !function.is_empty()) {
+    let deferred = emitter.deferred_functions.iter().filter(|function| !function.is_empty());
+    for function in deferred.chain(&emitter.content_functions) {
         source.push('\n');
         source.push_str(function);
     }
@@ -6297,7 +6520,7 @@ fn split_into_parts_with_backend(
 
 #[cfg(test)]
 mod tests {
-    #[cfg(feature = "runtime")]
+    #[cfg(feature = "loader")]
     #[test]
     fn relative_font_keeps_the_document_base_uri_in_the_setter_import() {
         use crate::rust_emitter::{compile_documents_with, with_xaml_backend, EmitterHost, TransformOptions};
@@ -6318,7 +6541,7 @@ mod tests {
         assert!(typed.contains("/Assets/Fonts/font.ttf#Example"));
     }
 
-    #[cfg(feature = "runtime")]
+    #[cfg(feature = "loader")]
     #[test]
     fn converted_image_uses_document_context_checked_cast_and_original_setter() {
         use crate::rust_emitter::{compile_documents_with, with_xaml_backend, EmitterHost, TransformOptions};
@@ -6343,7 +6566,7 @@ mod tests {
         assert!(!typed.lines().any(|line| line.trim_start().starts_with("let cast_")));
     }
 
-    #[cfg(feature = "runtime")]
+    #[cfg(feature = "loader")]
     #[test]
     fn resource_capacity_retains_the_result_of_the_resolved_resource_access() {
         use crate::rust_emitter::{compile_documents_with, with_xaml_backend, EmitterHost, TransformOptions};
@@ -6378,7 +6601,7 @@ mod tests {
         }
     }
 
-    #[cfg(feature = "runtime")]
+    #[cfg(feature = "loader")]
     #[test]
     fn proven_default_template_binding_skips_only_its_nonnull_binding_choice() {
         use crate::rust_emitter::{compile_documents_with, with_xaml_backend, EmitterHost, TransformOptions};
@@ -6395,9 +6618,13 @@ mod tests {
             })
             .pop().unwrap().source.unwrap()
         };
-        let native = emit("Content", XamlBackend::Native);
+        let native = super::theme_styles::with_resolved_template_bindings(false, || emit("Content", XamlBackend::Native));
         assert!(native.contains("__markup_ProvideValue_0"));
         assert!(native.contains(".is_some()"));
+        // Written as the binding it always is (#854).
+        let resolved = emit("Content", XamlBackend::Native);
+        assert!(resolved.contains("rt::bind_template_binding("));
+        assert!(!resolved.contains("__markup_ProvideValue_0"));
         let optimized = emit("Content", XamlBackend::Bytecode);
         assert!(!optimized.contains("__markup_ProvideValue_0"));
         assert!(!optimized.contains("::markup::TemplateBinding"));
@@ -6409,6 +6636,66 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn a_binding_nobody_else_names_is_described_in_the_binding_it_provides() {
+        const EXTENSION: &str = COMPILED_BINDING_EXTENSION;
+        let provide = |local: &str| {
+            format!(
+                "    let provided_{local} = {EXTENSION}::__markup_ProvideValue_0(&{local}, \
+                 ::core::option::Option::Some(rt::service_provider(&context)));"
+            )
+        };
+        let set = |local: &str, member: &str, value: &str| {
+            format!("    {COMPILED_BINDING}::__markup_set_{member}(&rt::cast(::core::clone::Clone::clone(&{local}), 56, 26)?, {value});")
+        };
+        let property = "    context.set_target_property(rt::multi_binding_bindings_property());".to_string();
+        let clear = format!("    {CLEAR_TARGET_PROPERTY}");
+        let body = |more: &[String]| {
+            let mut lines = vec![
+                format!("    let a = {EXTENSION}::__markup_new_0();"),
+                "    // Theme.xaml(56,26) a".to_string(),
+                "    let path_0 = {".to_string(),
+                "        builder.build()".to_string(),
+                "    };".to_string(),
+                set("a", "Path", "::core::option::Option::Some(path_0.clone())"),
+                set("a", "Mode", "::ferroui_base::data::BindingMode::OneWay"),
+                property.clone(),
+                provide("a"),
+                clear.clone(),
+                "    bindings.add(provided_a.clone());".to_string(),
+                format!("    let b = {EXTENSION}::__markup_new_1(path_1.clone());"),
+                provide("b"),
+            ];
+            lines.extend_from_slice(more);
+            lines
+        };
+        let described = described_bindings(body(&[]));
+        assert_eq!(described, [
+            "    let a = ::ferroui_base::data::CompiledBinding::__markup_new_0();",
+            "    // Theme.xaml(56,26) a",
+            "    let path_0 = {",
+            "        builder.build()",
+            "    };",
+            "    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&a, ::core::option::Option::Some(path_0.clone()));",
+            "    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&a, ::ferroui_base::data::BindingMode::OneWay);",
+            "    let provided_a = rt::provided_binding(&context, &a);",
+            "    bindings.add(provided_a.clone());",
+            "    let b = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_1.clone());",
+            "    let provided_b = rt::provided_binding(&context, &b);",
+        ]);
+        // Somebody else has the extension, or it is asked twice: its statements stay, those of the other binding do not.
+        for other in ["    context.push_parent(rt::to_value(a.clone()));".to_string(), provide("a"), set("a", "Delay", "3_i32")] {
+            let lines = body(&[other.clone()]);
+            let kept = described_bindings(lines.clone());
+            assert_eq!(kept[..11], lines[..11], "{other}");
+            assert_eq!(kept[12], "    let provided_b = rt::provided_binding(&context, &b);");
+        }
+        // The property is cleared without having been set here.
+        let mut lines = body(&[]);
+        lines.remove(7);
+        assert_eq!(described_bindings(lines.clone())[..10], lines[..10]);
+    }
 
     #[test]
     fn class_names_become_local_names() {
@@ -6558,7 +6845,7 @@ mod tests {
     /// to a property and the value of a `{StaticResource}` are calls of the shared helpers of
     /// `rt` in the native output; the construction programs of the bytecode backend keep the
     /// statements they encode.
-    #[cfg(feature = "runtime")]
+    #[cfg(feature = "loader")]
     #[test]
     fn styled_elements_of_a_template_share_their_repeated_statements() {
         use crate::rust_emitter::XamlBackend;

@@ -22,7 +22,7 @@ impl FerroObjectImpl for ControlTheme {}
 
 impl StyleBaseImpl for ControlTheme {
     fn set_parent(_this: &Self, _parent: Option<&Ref<StyleBase>>) {
-        panic!("ControlThemes cannot be added as a nested style.");
+        crate::refuse!(State, return, "ControlThemes cannot be added as a nested style.");
     }
 
     fn to_display_string(this: &Self) -> String {
@@ -65,6 +65,7 @@ impl ControlTheme {
         // A nested style that begins with the nesting selector matches what the theme targets.
         if self.target_type.replace(value) != value {
             self.plans.changed();
+            self.known().touched();
         }
     }
 
@@ -91,6 +92,7 @@ impl ControlTheme {
 
     pub fn set_based_on(&self, value: Option<Ref<ControlTheme>>) {
         *self.based_on.borrow_mut() = value;
+        self.known().touched();
     }
 
     /// Creates a control theme for the given control type with setters.
@@ -125,13 +127,16 @@ impl ControlTheme {
         debug_assert!(matches!(type_, FrameType::Theme | FrameType::TemplatedParentTheme));
 
         let Some(target_type) = self.target_type.get() else {
-            panic!("ControlTheme has no TargetType.");
+            crate::refuse!(State, return Ok(SelectorMatchResult::NeverThisType), "ControlTheme has no TargetType.");
         };
         crate::perf_count!(ControlThemesEvaluated);
 
         if self.has_setters_or_animations() && target_type.is_assignable_from(target.style_key()) {
             crate::perf_count!(ControlThemesMatched);
-            self.try_attach_instance(target, None, type_, true)?;
+            self.load_setters();
+            if self.has_setters_or_animations() {
+                self.try_attach_instance(target, None, type_, true)?;
+            }
             return Ok(SelectorMatchResult::AlwaysThisType);
         }
 

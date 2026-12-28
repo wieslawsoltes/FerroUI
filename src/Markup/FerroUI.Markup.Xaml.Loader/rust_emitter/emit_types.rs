@@ -474,7 +474,7 @@ pub trait EmitTypes {
 /// Render a value containing the actual metadata owner's type through its
 /// public alias. Only complete type components may be substituted: Foo must
 /// never rewrite FooImpl, nor may a descriptor's path stand for another model.
-#[cfg(any(feature = "emitter", all(test, feature = "runtime")))]
+#[cfg(any(feature = "emitter", all(test, feature = "loader")))]
 pub(super) fn markup_value_rust_type(value: &str, owner: &str, public_path: &str) -> Option<String> {
     fn is_type_boundary(character: char) -> bool {
         character.is_whitespace() || matches!(character, '<' | '>' | ',' | '(' | ')' | '[' | ']' | '&')
@@ -503,9 +503,12 @@ pub(super) fn markup_value_rust_type(value: &str, owner: &str, public_path: &str
     Some(format!("::{public}"))
 }
 
-#[cfg(all(test, any(feature = "emitter", feature = "runtime")))]
+#[cfg(all(test, any(feature = "emitter", feature = "loader")))]
 mod markup_value_rust_type_tests {
     use super::markup_value_rust_type;
+    use std::{any::type_name, rc::Rc};
+
+    pub struct Model;
 
     #[test]
     fn rewrites_legacy_and_rust_1_101_rc_paths_to_std_rc() {
@@ -517,5 +520,22 @@ mod markup_value_rust_type_tests {
             markup_value_rust_type("alloc::rcs::rc::Rc<crate::private::Model>", "crate::private::Model", "pub_crate::Model"),
             Some("::std::rc::Rc<pub_crate::Model>".to_string())
         );
+    }
+
+    #[test]
+    fn a_shared_value_is_written_by_the_public_path_of_rc() {
+        assert_eq!(
+            Some("::std::rc::Rc<app::Model>".to_string()),
+            markup_value_rust_type(type_name::<Rc<Model>>(), type_name::<Model>(), "::app::Model")
+        );
+    }
+
+    #[test]
+    fn a_list_and_a_longer_name_are_told_apart() {
+        assert_eq!(
+            Some("::std::vec::Vec<app::Model>".to_string()),
+            markup_value_rust_type("alloc::vec::Vec<hidden::Model>", "hidden::Model", "::app::Model")
+        );
+        assert_eq!(None, markup_value_rust_type("alloc::vec::Vec<hidden::ModelView>", "hidden::Model", "::app::Model"));
     }
 }

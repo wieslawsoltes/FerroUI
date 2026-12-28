@@ -214,7 +214,7 @@ impl TypedStyleProgram {
             match r.next().map_err(invalid)? {
                 Instruction::Target(t) => ControlTheme::__markup_set_TargetType(&theme, Some(t)),
                 Instruction::Base(key, (l, p)) => based_on(context, &theme, key, l, p)?,
-                Instruction::Set(setter) => add_theme_setter(context, style, &setter)?,
+                Instruction::Set(setter) => StyleBase::__markup_Add_0(style, theme_setter(context, &setter)? as Rc<dyn SetterBase>),
                 Instruction::Style { parent, selector } => {
                     let nested = Style::new();
                     if parent {

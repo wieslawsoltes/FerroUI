@@ -52,13 +52,14 @@ ferroui_base::ferro_overrides! {
 
 impl MenuItemOpenFilePickerBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: OpenFilePickerBehaviorBase::construct(), click_handler: Cell::new(None) }
     }
 
     /// Creates a behavior.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Opens the picker (an `async void` handler in the reference): the operation runs in a job of

@@ -1,6 +1,8 @@
 use crate::ensure_default_factories_registered;
+use ferroui_base::platform::{IFontManagerImpl, IPlatformRenderInterface};
 use ferroui_base::Vector;
 use ferroui_skia_core::SkiaOptions;
+use std::rc::Rc;
 
 /// Skia platform initializer.
 pub struct SkiaPlatform;
@@ -10,6 +12,12 @@ impl SkiaPlatform {
     pub fn initialize() {
         ensure_default_factories_registered();
         ferroui_skia_core::SkiaPlatform::initialize();
+    }
+
+    /// Constructs a standalone Skia render interface and font manager without touching the service locator.
+    pub fn create_standalone(options: SkiaOptions) -> (Rc<dyn IPlatformRenderInterface>, Rc<dyn IFontManagerImpl>) {
+        ensure_default_factories_registered();
+        ferroui_skia_core::SkiaPlatform::create_standalone(options)
     }
 
     /// Initializes the Skia platform: registers the render interface in the service locator.

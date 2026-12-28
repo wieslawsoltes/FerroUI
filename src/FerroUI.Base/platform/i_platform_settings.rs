@@ -6,6 +6,35 @@ use crate::{FerroLocator, LocatorExtensions, Size};
 use std::rc::Rc;
 use std::time::Duration;
 
+/// Coarse operating-system thermal pressure state used by adaptive frame pacing
+/// and power-aware rendering policies.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(u8)]
+pub enum ThermalState {
+    /// Normal operating temperature; full refresh rate and effects permitted.
+    #[default]
+    Nominal = 0,
+    /// Slightly elevated temperature; full interactivity retained.
+    Fair = 1,
+    /// High thermal pressure; frame pacing caps non-critical refresh at 60 Hz.
+    Serious = 2,
+    /// Critical thermal pressure; frame pacing throttles to 30 Hz.
+    Critical = 3,
+}
+
+impl ThermalState {
+    /// Converts a raw `u8` discriminant back into [`ThermalState`].
+    #[inline]
+    pub const fn from_u8(value: u8) -> Self {
+        match value {
+            0 => Self::Nominal,
+            1 => Self::Fair,
+            2 => Self::Serious,
+            _ => Self::Critical,
+        }
+    }
+}
+
 /// A platform-specific settings contract.
 ///
 /// This interface is not meant to be implemented by applications.
@@ -96,6 +125,18 @@ pub trait IPlatformSettings {
     /// consumers read [`energy_saver_enabled`](Self::energy_saver_enabled). The default is an
     /// empty subscription, for platforms that do not report it.
     fn energy_saver_changed(&self, _handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        Disposable::empty()
+    }
+
+    /// Current operating-system thermal pressure state. Platforms that do not expose thermal
+    /// telemetry report [`ThermalState::Nominal`].
+    fn thermal_state(&self) -> ThermalState {
+        ThermalState::Nominal
+    }
+
+    /// Raised when the operating-system thermal pressure state changes. The callback runs on the
+    /// UI thread. The default is an empty subscription.
+    fn thermal_state_changed(&self, _handler: Rc<dyn Fn(ThermalState)>) -> Rc<dyn IDisposable> {
         Disposable::empty()
     }
 }

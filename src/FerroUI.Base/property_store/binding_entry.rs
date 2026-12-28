@@ -1,9 +1,11 @@
 use super::{IValueEntry, ValueFrame};
 use crate::data::{BindingError, BindingValue, BindingValueType};
+use crate::ferro_property::value_equals;
 use crate::reactive::{IDisposable, IObservable, IObserver, ObservableError};
 use crate::{BoxedValue, FerroObject, FerroProperty, Ref, StyledProperty, StyledValue};
 use std::any::Any;
-use std::cell::{Cell, RefCell};
+use ferroui_system::cell::RefCell;
+use std::cell::Cell;
 use std::rc::{Rc, Weak};
 
 // The adapter is installed by the selected overload, so a typed source does
@@ -58,6 +60,18 @@ impl BoundFrame {
     pub(super) fn publish(&self, entry: Rc<dyn IValueEntry>) {
         self.owner.values().on_binding_value_changed(&self.owner, &entry, self.frame.base().priority());
     }
+
+    /// [`publish`](Self::publish) for an entry nobody asked for a value yet: it takes part where the property has a value.
+    #[cfg(feature = "language-binding")]
+    pub(super) fn publish_unasked(&self, property: &'static FerroProperty) {
+        self.owner.values().on_unasked_value_changed(&self.owner, property, self.frame.base().priority());
+    }
+
+    /// Whether no value but one of an animation hides those of the frame.
+    #[cfg(feature = "language-binding")]
+    pub(super) fn is_current(&self, property: &'static FerroProperty) -> bool {
+        self.owner.values().below_animation(property, self.frame.base().priority()).is_some()
+    }
 }
 
 impl BindingEntryState {
@@ -94,6 +108,22 @@ impl BindingEntryState {
             self.phase.set(SubscriptionPhase::Active);
             self.subscription.set(Some(subscription));
         }
+    }
+
+    /// [`finish`](Self::finish) for an entry that has nobody to listen to: whether it still goes on.
+    #[cfg(feature = "language-binding")]
+    pub(super) fn go_on(&self) -> bool {
+        let goes_on = self.phase.get() != SubscriptionPhase::Idle;
+        if goes_on {
+            self.phase.set(SubscriptionPhase::Active);
+        }
+        goes_on
+    }
+
+    /// Whether the store looks for the value right now, and tells what becomes of it itself.
+    #[cfg(feature = "language-binding")]
+    pub(super) fn is_asked(&self) -> bool {
+        self.phase.get() == SubscriptionPhase::CreatingQuiet
     }
 
     pub(super) fn publishes(&self) -> bool {
@@ -155,7 +185,7 @@ impl<T: StyledValue> BindingEntry<T> {
         property: &'static StyledProperty<T>,
         source: BindingSource<T>,
     ) -> Rc<Self> {
-        let has_data_validation = property.get_metadata_for(target).enable_data_validation() == Some(true);
+        let has_data_validation = property.stored().get_metadata_for(target).enable_data_validation() == Some(true);
         Rc::new_cyclic(|this| Self {
             this: this.clone(),
             state: BindingEntryState::new(frame, has_data_validation),
@@ -227,7 +257,7 @@ impl<T: StyledValue> BindingEntry<T> {
         self.state.set_validation(value.value_type(), value.error());
 
         if value.has_value() {
-            let changed = self.value.borrow().as_ref() != Some(value.value());
+            let changed = !self.value.borrow().as_ref().is_some_and(|last| value_equals(last, value.value()));
             if changed {
                 // `replace` releases the borrow before the previous value is
                 // dropped: dropping a value may run code that reads the property.

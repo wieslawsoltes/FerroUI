@@ -70,6 +70,20 @@ impl From<String> for Key {
 pub enum PropValue {
     /// A value, set once. Values compare by value.
     Value(BoxedValue),
+    /// Unboxed inline `f64` value (zero heap allocation, writes directly to `CompactValueStore`).
+    F64(f64),
+    /// Unboxed inline `bool` value.
+    Bool(bool),
+    /// Unboxed inline `i32` value.
+    I32(i32),
+    /// Unboxed inline `u32` value.
+    U32(u32),
+    /// Unboxed inline `Thickness` value (Margin, Padding, BorderThickness).
+    Thickness(ferroui_base::Thickness),
+    /// Unboxed inline `CornerRadius` value.
+    CornerRadius(ferroui_base::CornerRadius),
+    /// Unboxed inline `Color` value.
+    Color(ferroui_base::media::Color),
     /// A value computed by a reactive closure: the property is set again
     /// whenever what the closure read changes.
     Dynamic(Rc<dyn Fn() -> BoxedValue>),
@@ -130,12 +144,58 @@ pub enum PropValue {
     },
 }
 
+impl PropValue {
+    /// Whether this entry holds a plain static local value (boxed or inline unboxed).
+    #[inline]
+    pub(crate) fn is_plain_value(&self) -> bool {
+        matches!(
+            self,
+            PropValue::Value(_)
+                | PropValue::F64(_)
+                | PropValue::Bool(_)
+                | PropValue::I32(_)
+                | PropValue::U32(_)
+                | PropValue::Thickness(_)
+                | PropValue::CornerRadius(_)
+                | PropValue::Color(_)
+        )
+    }
+
+    /// Whether mounting this property needs no reactive `Owner` scope (#811).
+    #[inline]
+    pub(crate) fn is_static(&self) -> bool {
+        self.is_plain_value() || matches!(self, PropValue::TemplateValue(_))
+    }
+
+    /// Converts a plain local value (boxed or inline unboxed) into `PropValue::TemplateValue`.
+    pub(crate) fn to_template_value(&self) -> Option<PropValue> {
+        match self {
+            PropValue::Value(v) => Some(PropValue::TemplateValue(v.clone())),
+            PropValue::F64(v) => Some(PropValue::TemplateValue(Rc::new(*v))),
+            PropValue::Bool(v) => Some(PropValue::TemplateValue(Rc::new(*v))),
+            PropValue::I32(v) => Some(PropValue::TemplateValue(Rc::new(*v))),
+            PropValue::U32(v) => Some(PropValue::TemplateValue(Rc::new(*v))),
+            PropValue::Thickness(v) => Some(PropValue::TemplateValue(Rc::new(*v))),
+            PropValue::CornerRadius(v) => Some(PropValue::TemplateValue(Rc::new(*v))),
+            PropValue::Color(v) => Some(PropValue::TemplateValue(Rc::new(*v))),
+            _ => None,
+        }
+    }
+}
+
 impl PartialEq for PropValue {
     /// Values compare by value; anything else is never equal (a reconciler
     /// sets it again).
     fn eq(&self, other: &Self) -> bool {
         match (self, other) {
             (PropValue::Value(a), PropValue::Value(b)) => a == b,
+            (PropValue::F64(a), PropValue::F64(b)) => a.to_bits() == b.to_bits(),
+            (PropValue::Bool(a), PropValue::Bool(b)) => a == b,
+            (PropValue::I32(a), PropValue::I32(b)) => a == b,
+            (PropValue::U32(a), PropValue::U32(b)) => a == b,
+            (PropValue::Thickness(a), PropValue::Thickness(b)) => a == b,
+            (PropValue::CornerRadius(a), PropValue::CornerRadius(b)) => a == b,
+            (PropValue::Color(a), PropValue::Color(b)) => a == b,
             (PropValue::TemplateValue(a), PropValue::TemplateValue(b)) => a == b,
             (
                 PropValue::Resource { key: a, dynamic: dynamic_a, .. },
@@ -152,6 +212,13 @@ impl fmt::Debug for PropValue {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             PropValue::Value(_) => f.write_str("Value"),
+            PropValue::F64(v) => write!(f, "F64({v})"),
+            PropValue::Bool(v) => write!(f, "Bool({v})"),
+            PropValue::I32(v) => write!(f, "I32({v})"),
+            PropValue::U32(v) => write!(f, "U32({v})"),
+            PropValue::Thickness(v) => write!(f, "Thickness({v:?})"),
+            PropValue::CornerRadius(v) => write!(f, "CornerRadius({v:?})"),
+            PropValue::Color(v) => write!(f, "Color({v:?})"),
             PropValue::Dynamic(_) => f.write_str("Dynamic"),
             PropValue::Follows { source, .. } => write!(f, "Follows({source})"),
             PropValue::TwoWay { .. } => f.write_str("TwoWay"),

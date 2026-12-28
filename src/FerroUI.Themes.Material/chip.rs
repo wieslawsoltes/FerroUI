@@ -186,12 +186,13 @@ impl ButtonImpl for MaterialChipDismissButton {
     }
 }
 impl MaterialChipDismissButton {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Button::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }

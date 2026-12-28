@@ -1104,10 +1104,9 @@ fn flush_bindings(pool: &mut StylePool, run: &mut Vec<FoundBinding<'_>>, lines: 
 
 /// Whether the build and the reference tests of the themes write a template binding whose setter
 /// is chosen at run time as the template binding it always is (#854,
-/// [`resolved_template_bindings`]). Off: the generated files are what they were before the
-/// experiment, byte for byte. The experiment is turned on here, and the checked-in generated
-/// files of the themes are then regenerated.
-pub const DEFAULT_RESOLVED_TEMPLATE_BINDINGS: bool = false;
+/// [`resolved_template_binding`]). On: an element of a template then follows its templated parent
+/// without a binding object of its own (`FerroObject::follow_templated_parent`).
+pub const DEFAULT_RESOLVED_TEMPLATE_BINDINGS: bool = true;
 
 ferroui_base::ferro_thread_local! {
     /// The choice [`with_resolved_template_bindings`] made for the emission on this thread.
@@ -1218,8 +1217,8 @@ fn resolved_template_binding<'l>(
 }
 
 /// `lines`, a body the emitter wrote, with each template binding whose setter is chosen at run
-/// time written as the template binding it always is ([`resolved_template_binding`]), when the
-/// experiment of #854 is on ([`resolves_template_bindings`]); the statements then join the runs
+/// time written as the template binding it always is ([`resolved_template_binding`]), where that
+/// is on (#854, [`resolves_template_bindings`]); the statements then join the runs
 /// of [`template_binding_runs`]. `template_binding` is the path of the class `TemplateBinding`.
 pub(super) fn resolve_template_bindings(lines: Vec<String>, template_binding: Option<&str>) -> Vec<String> {
     let Some(template_binding) = template_binding.filter(|_| resolves_template_bindings()) else {

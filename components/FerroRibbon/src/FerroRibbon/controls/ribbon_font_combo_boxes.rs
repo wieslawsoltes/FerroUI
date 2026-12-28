@@ -16,7 +16,7 @@ ferro_class_info!(RibbonFontComboBox{new:RibbonFontComboBox::new,markup:{namespa
 ferro_impl_classes!(RibbonFontComboBox:VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl,RibbonControlBaseImpl,RibbonInputBaseImpl,RibbonComboBoxImpl);
 impl RibbonFontComboBox {
     pub fn new() -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: RibbonComboBox::construct(),
         })
     }
@@ -71,7 +71,7 @@ ferro_class_info!(RibbonFontSizeComboBox{new:RibbonFontSizeComboBox::new,markup:
 ferro_impl_classes!(RibbonFontSizeComboBox:VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl,RibbonControlBaseImpl,RibbonInputBaseImpl,RibbonComboBoxImpl);
 impl RibbonFontSizeComboBox {
     pub fn new() -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: RibbonComboBox::construct(),
         })
     }

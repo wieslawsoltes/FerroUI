@@ -245,7 +245,8 @@ pub struct RuntimeArray {
     items: Rc<Vec<MarkupValue>>,
 }
 
-type ArrayForm = fn(&[MarkupValue], bool) -> Option<BoxedValue>;
+/// How the items of an array are given as a declared type, and whether that is the optional form.
+type ArrayForm = (fn(&[MarkupValue], bool) -> Option<BoxedValue>, bool);
 
 ferroui_base::ferro_thread_local! {
     static ARRAY_FORMS: std::cell::RefCell<std::collections::HashMap<TypeId, ArrayForm>> =
@@ -278,8 +279,8 @@ impl RuntimeArray {
         ValueTypes::register_nullable::<Vec<T>>();
         ARRAY_FORMS.with(|forms| {
             let mut forms = forms.borrow_mut();
-            forms.insert(TypeId::of::<Vec<T>>(), form::<T> as ArrayForm);
-            forms.insert(TypeId::of::<Option<Vec<T>>>(), form::<T> as ArrayForm);
+            forms.insert(TypeId::of::<Vec<T>>(), (form::<T>, false));
+            forms.insert(TypeId::of::<Option<Vec<T>>>(), (form::<T>, true));
         });
     }
 
@@ -293,8 +294,7 @@ impl RuntimeArray {
             return Ok(Rc::new(Some(self.clone())));
         }
         let form = ARRAY_FORMS.with(|forms| forms.borrow().get(&target.id()).copied());
-        let optional = target.name().starts_with("core::option::Option<");
-        form.and_then(|form| form(&self.items, optional)).ok_or_else(|| {
+        form.and_then(|(form, optional)| form(&self.items, optional)).ok_or_else(|| {
             format!(
                 "An array of {} cannot be passed as a {}: the element type has no registered array form",
                 self.element_type.full_name(),

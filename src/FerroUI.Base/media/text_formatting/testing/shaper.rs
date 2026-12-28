@@ -21,17 +21,25 @@ use crate::utilities::ReadOnlyMemory;
 /// * odd bidi levels give the glyphs in visual order (descending clusters);
 /// * configured ligatures shape a sequence of characters to one glyph and
 ///   one cluster;
-/// * optionally, line break characters shape to no glyph at all.
+/// * optionally, line break characters shape to no glyph at all;
+/// * optionally, a shaping has the concatenation flags it is asked for: the text can be cut at each
+///   printable ASCII character that is a cluster of its own.
 pub struct TestTextShaperImpl {
     ligatures: RefCell<Vec<Vec<u16>>>,
     drop_line_breaks: Cell<bool>,
+    concat_flags: Cell<bool>,
     shape_calls: RefCell<Vec<String>>,
 }
 
 #[allow(dead_code)] // the full harness API is kept for the tests built on top
 impl TestTextShaperImpl {
     pub fn new() -> Self {
-        Self { ligatures: RefCell::new(Vec::new()), drop_line_breaks: Cell::new(false), shape_calls: RefCell::new(Vec::new()) }
+        Self {
+            ligatures: RefCell::new(Vec::new()),
+            drop_line_breaks: Cell::new(false),
+            concat_flags: Cell::new(false),
+            shape_calls: RefCell::new(Vec::new()),
+        }
     }
 
     /// Makes the shaper produce one glyph (and one cluster) for `text`.
@@ -43,6 +51,12 @@ impl TestTextShaperImpl {
     /// shaper does for default ignorables a font cannot hide behind a space glyph.
     pub fn set_drop_line_breaks(&self, value: bool) {
         self.drop_line_breaks.set(value);
+    }
+
+    /// Makes the shaper give the concatenation flags, as a real shaper does: a long text is then
+    /// shaped from the glyphs it had before an edit.
+    pub fn set_concat_flags(&self, value: bool) {
+        self.concat_flags.set(value);
     }
 
     /// The texts shaped so far.
@@ -149,8 +163,21 @@ impl ITextShaperImpl for TestTextShaperImpl {
         let shaped_buffer =
             ShapedBuffer::new(text.clone(), glyphs.len(), glyph_typeface.clone(), font_rendering_em_size, bidi_level);
 
+        let is_ascii = |cluster: i32| {
+            let cluster = cluster as usize;
+            matches!(span[cluster], 0x20..=0x7E) && span.get(cluster + 1).is_none_or(|next| matches!(next, 0x20..=0x7E))
+        };
+        let flags: Vec<u8> = glyphs
+            .iter()
+            .map(|glyph| if is_ascii(glyph.glyph_cluster) { 0 } else { ShapedBuffer::UNSAFE_TO_CONCAT })
+            .collect();
+
         for (i, glyph) in glyphs.into_iter().enumerate() {
             shaped_buffer.set(i, glyph);
+        }
+
+        if self.concat_flags.get() && options.produce_concat_flags() {
+            shaped_buffer.set_concat_flags(flags.into());
         }
 
         shaped_buffer

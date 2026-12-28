@@ -1,3 +1,4 @@
+use super::render_data_resources::PenHandles;
 use super::server_resource_helper_extensions::{
     brush_get_server, brush_render_resource, geometry_get_server, geometry_render_resource, is_immutable_brush,
     is_immutable_pen, pen_get_client, pen_get_server, pen_render_resource,
@@ -7,11 +8,12 @@ use crate::media::{
     BoxShadows, EffectExtensions, Geometry, GlyphRun, IBrush, IDrawingContextCore, IEffect, IPen, ITileBrush,
     RenderOptions, TextOptions,
 };
-use crate::platform::IGeometryImpl;
+use crate::platform::{IGeometryImpl, IGlyphRunImpl};
 use crate::media::imaging::BitmapBlendingMode;
 use crate::rendering::composition::Compositor;
 use crate::rendering::scene3d::Scene3DSnapshot;
 use crate::rendering::scene_graph::ICustomDrawOperation;
+use crate::utilities::{clear_items, ReleaseExcess};
 use crate::{FerroLocator, LocatorExtensions, Matrix, Point, Rect, Ref, RoundedRect};
 use rustc_hash::FxHashSet;
 use std::rc::Rc;
@@ -76,6 +78,8 @@ pub struct RenderDataDrawingContext {
     /// The emptied stream of a recording that was discarded, for the next recording (FerroUI
     /// addition, desktop-performance.md, section 9.28).
     spare_stream: Option<RenderDataStream>,
+    /// Where the pen that was drawn with last is in the table of `stream`: an element draws its lines with one.
+    last_pen: PenHandles,
     resources: Vec<RecordedResource>,
     resources_hash_set: FxHashSet<usize>,
     push_stack: Vec<PushEntry>,
@@ -84,12 +88,43 @@ pub struct RenderDataDrawingContext {
 
 impl RenderDataDrawingContext {
     pub fn new(compositor: Option<Rc<Compositor>>) -> Self {
-        Self { compositor, stream: None, spare_stream: None, resources: Vec::new(), resources_hash_set: FxHashSet::default(), push_stack: Vec::new(), compositing_layers: None }
+        Self { compositor, stream: None, spare_stream: None, last_pen: PenHandles::NULL, resources: Vec::new(), resources_hash_set: FxHashSet::default(), push_stack: Vec::new(), compositing_layers: None }
+    }
+
+    /// The recording, and where the pen it was drawn with last is in its table. One that begins has none.
+    fn recording(&mut self) -> (&mut RenderDataStream, &mut PenHandles) {
+        let (spare, last_pen) = (&mut self.spare_stream, &mut self.last_pen);
+        let stream = self.stream.get_or_insert_with(|| {
+            *last_pen = PenHandles::NULL;
+            spare.take().unwrap_or_default()
+        });
+        (stream, last_pen)
     }
 
     fn stream(&mut self) -> &mut RenderDataStream {
-        let spare = &mut self.spare_stream;
-        self.stream.get_or_insert_with(|| spare.take().unwrap_or_default())
+        self.recording().0
+    }
+
+    /// The handle of the brush, and its reference on the compositor taken.
+    fn intern_brush(&mut self, brush: Option<&Rc<dyn IBrush>>) -> i32 {
+        self.add_brush_resource(brush);
+        let server_brush = brush_get_server(brush, self.compositor.as_deref());
+        self.stream().resources.intern(server_brush)
+    }
+
+    /// The handles of the pen, and its reference on the compositor taken; the pen of the drawing before is not looked up again.
+    fn intern_pen(&mut self, pen: Option<&Rc<dyn IPen>>) -> PenHandles {
+        let Some(known) = pen else { return PenHandles::NULL };
+        let (stream, last_pen) = self.recording();
+        if stream.resources.is_client_pen(last_pen.client, known) {
+            return *last_pen;
+        }
+        self.add_pen_resource(pen);
+        let compositor = self.compositor.as_deref();
+        let (server_pen, client_pen) = (pen_get_server(pen, compositor), pen_get_client(pen, compositor));
+        let (stream, last_pen) = self.recording();
+        *last_pen = stream.resources.intern_pen(server_pen, client_pen);
+        *last_pen
     }
 
     fn add_brush_resource(&mut self, brush: Option<&Rc<dyn IBrush>>) {
@@ -127,6 +162,13 @@ impl RenderDataDrawingContext {
         }
         resource.add_ref_on_compositor(compositor);
         self.resources.push(RecordedResource::Geometry(geometry.clone()));
+    }
+
+    fn record_glyph_run(&mut self, foreground: Option<&Rc<dyn IBrush>>, glyph_run: Arc<dyn IGlyphRunImpl>) {
+        self.add_brush_resource(foreground);
+        let compositor = self.compositor.clone();
+        let server_brush = brush_get_server(foreground, compositor.as_deref());
+        self.stream().draw_glyph_run(server_brush, Some(glyph_run));
     }
 
     fn pushed_scope(&mut self, position_before: usize) {
@@ -185,12 +227,12 @@ impl RenderDataDrawingContext {
         };
         self.flush_stack();
 
-        let resources = std::mem::take(&mut self.resources);
-        self.resources_hash_set.clear();
+        self.forget_resources();
         let stream = self.stream.take();
         match stream {
-            Some(stream) if !resources.is_empty() || stream.opcode_length() > 0 => {
-                let render_data = CompositionRenderData::new(&compositor, stream, resources);
+            Some(stream) if !self.resources.is_empty() || stream.opcode_length() > 0 => {
+                let render_data = CompositionRenderData::new(&compositor, stream, &mut self.resources);
+                self.resources.release_excess();
                 compositor.register_for_serialization(render_data.clone());
                 Some(render_data)
             }
@@ -226,9 +268,9 @@ impl RenderDataDrawingContext {
             let drew = !self.resources.is_empty() || stream.opcode_length() > 0;
             if let (true, false, Some(compositor)) = (drew, previous_is_shared, self.compositor.clone()) {
                 if let Some(stream) = self.stream.take() {
-                    let resources = std::mem::take(&mut self.resources);
-                    self.resources_hash_set.clear();
-                    let emptied = previous.replace_recording(stream, resources);
+                    self.forget_resources();
+                    let emptied = previous.replace_recording(stream, &mut self.resources);
+                    self.resources.release_excess();
                     self.spare_stream.get_or_insert(emptied);
                     compositor.register_for_serialization(previous.clone());
                     return RecordedDrawing::Updated;
@@ -274,6 +316,7 @@ impl RenderDataDrawingContext {
             stream.recycle();
             self.spare_stream = Some(stream);
         }
+        self.forget_resources();
         if let Some(compositor) = &self.compositor {
             for resource in self.resources.drain(..) {
                 resource.with_resource(|r| r.release_on_compositor(compositor));
@@ -281,17 +324,19 @@ impl RenderDataDrawingContext {
         }
         self.resources.clear();
         self.push_stack.clear();
-        self.resources_hash_set.clear();
+    }
+
+    /// Empties the set of the resources of the recording, which are all in the list still.
+    fn forget_resources(&mut self) {
+        clear_items(&mut self.resources_hash_set, self.resources.iter().map(|resource| resource.identity().1));
+        self.resources_hash_set.release_excess();
     }
 }
 
 impl IDrawingContextCore for RenderDataDrawingContext {
     fn draw_line_core(&mut self, pen: &Rc<dyn IPen>, p1: Point, p2: Point) {
-        self.add_pen_resource(Some(pen));
-        let compositor = self.compositor.clone();
-        let server_pen = pen_get_server(Some(pen), compositor.as_deref());
-        let client_pen = pen_get_client(Some(pen), compositor.as_deref());
-        self.stream().draw_line(server_pen, client_pen, p1, p2);
+        let pen = self.intern_pen(Some(pen));
+        self.stream().record_line(pen, p1, p2);
     }
 
     fn draw_geometry_impl_core(
@@ -303,33 +348,20 @@ impl IDrawingContextCore for RenderDataDrawingContext {
         if brush.is_none() && pen.is_none() {
             return;
         }
-        self.add_brush_resource(brush);
-        self.add_pen_resource(pen);
-        let compositor = self.compositor.clone();
-        let server_brush = brush_get_server(brush, compositor.as_deref());
-        let server_pen = pen_get_server(pen, compositor.as_deref());
-        let client_pen = pen_get_client(pen, compositor.as_deref());
-        self.stream().draw_geometry(
-            server_brush,
-            server_pen,
-            client_pen,
-            Some(super::RenderDataResource::GeometryImpl(geometry.clone())),
-        );
+        let brush = self.intern_brush(brush);
+        let pen = self.intern_pen(pen);
+        self.stream().record_geometry(brush, pen, Some(super::RenderDataResource::GeometryImpl(geometry.clone())));
     }
 
     fn draw_geometry_core(&mut self, brush: Option<&Rc<dyn IBrush>>, pen: Option<&Rc<dyn IPen>>, geometry: &Ref<Geometry>) {
         if brush.is_none() && pen.is_none() {
             return;
         }
-        self.add_brush_resource(brush);
-        self.add_pen_resource(pen);
+        let brush = self.intern_brush(brush);
+        let pen = self.intern_pen(pen);
         self.add_geometry_resource(geometry);
-        let compositor = self.compositor.clone();
-        let server_brush = brush_get_server(brush, compositor.as_deref());
-        let server_pen = pen_get_server(pen, compositor.as_deref());
-        let client_pen = pen_get_client(pen, compositor.as_deref());
-        let geometry = geometry_get_server(geometry, compositor.as_deref());
-        self.stream().draw_geometry(server_brush, server_pen, client_pen, geometry);
+        let geometry = geometry_get_server(geometry, self.compositor.as_deref());
+        self.stream().record_geometry(brush, pen, geometry);
     }
 
     fn draw_rectangle_core(
@@ -345,13 +377,9 @@ impl IDrawingContextCore for RenderDataDrawingContext {
         if brush.is_none() && pen.is_none() && *box_shadows == BoxShadows::default() {
             return;
         }
-        self.add_brush_resource(brush);
-        self.add_pen_resource(pen);
-        let compositor = self.compositor.clone();
-        let server_brush = brush_get_server(brush, compositor.as_deref());
-        let server_pen = pen_get_server(pen, compositor.as_deref());
-        let client_pen = pen_get_client(pen, compositor.as_deref());
-        self.stream().draw_rectangle(server_brush, server_pen, client_pen, rrect, box_shadows);
+        let brush = self.intern_brush(brush);
+        let pen = self.intern_pen(pen);
+        self.stream().record_rectangle(brush, pen, rrect, box_shadows);
     }
 
     fn draw_ellipse_core(&mut self, brush: Option<&Rc<dyn IBrush>>, pen: Option<&Rc<dyn IPen>>, rect: Rect) {
@@ -392,10 +420,19 @@ impl IDrawingContextCore for RenderDataDrawingContext {
         if foreground.is_none() {
             return;
         }
-        self.add_brush_resource(foreground);
-        let compositor = self.compositor.clone();
-        let server_brush = brush_get_server(foreground, compositor.as_deref());
-        self.stream().draw_glyph_run(server_brush, Some(glyph_run.platform_impl()));
+        self.record_glyph_run(foreground, glyph_run.platform_impl());
+    }
+
+    fn draw_glyph_run_at(
+        &mut self,
+        foreground: &Rc<dyn IBrush>,
+        origin: Point,
+        glyph_run: &dyn Fn() -> Arc<dyn IGlyphRunImpl>,
+    ) -> bool {
+        self.push_transform_core(Matrix::create_translation(origin.x, origin.y));
+        self.record_glyph_run(Some(foreground), glyph_run());
+        self.pop_transform_core();
+        true
     }
 
     fn push_clip_core(&mut self, rect: Rect) {

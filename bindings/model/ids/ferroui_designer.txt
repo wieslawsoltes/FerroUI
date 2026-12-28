@@ -947,3 +947,5 @@
 946	method ferroui_designer::DesignerSession::runtime_layout_capabilities
 947	method ferroui_designer::DesignerSession::property_transitions
 948	method ferroui_designer::DesignerSession::edit_property_transition_timing
+949	const ferroui_designer::PREVIEW_SIZE_PRESETS
+950	method ferroui_designer::DesignerSession::select

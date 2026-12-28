@@ -173,3 +173,8 @@
 172	constructor ferroui_vello::perf::VrooomPerfTelemetry::from_env
 173	method ferroui_vello::perf::VrooomPerfTelemetry::is_active
 174	method ferroui_vello::perf::VrooomPerfTelemetry::format_line
+175	method ferroui_vello::scene::VelloRenderingModeUnavailable::to_string
+176	method ferroui_vello::VelloPath::id
+177	static_method ferroui_vello::VelloPlatform::create_standalone
+178	method ferroui_vello::VelloFontFace::font_simulations
+179	static_method ferroui_vello::VelloTypeface::from_bytes

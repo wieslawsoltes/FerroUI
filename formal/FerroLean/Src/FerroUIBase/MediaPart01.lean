@@ -157,7 +157,7 @@ def IsNonIncreasing : List Nat → Prop
 def bufferOrderConsistent (bidiLevel : Nat) (clusters : List Nat) : Prop :=
   if bidiLevel % 2 == 0 then IsNonDecreasing clusters else IsNonIncreasing clusters
 
-/-- Correct `ShapedBuffer::with_bidi_level` glyph transformation (`shaped_buffer.rs:747-769`):
+/-- Correct `ShapedBuffer::with_bidi_level` glyph transformation (`shaped_buffer.rs:768-782`):
     whenever bidi parity flips (`oldLevel % 2 ≠ newLevel % 2`), reverse the glyph slice so
     cluster monotonicity (`is_left_to_right() ⇔ non_decreasing(clusters)`) is preserved! -/
 def withBidiLevelGlyphs {α : Type} (oldLevel newLevel : Nat) (gs : List α) : List α :=

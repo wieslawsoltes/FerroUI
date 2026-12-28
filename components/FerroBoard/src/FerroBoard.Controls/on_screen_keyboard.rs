@@ -377,7 +377,7 @@ impl OnScreenKeyboard {
             engine.set_clipboard_service(Rc::new(SystemClipboardService::new()));
         }
         let touch_processor = KeyboardTouchProcessor::new(engine.clone(), scheduler.clone());
-        Ok(instantiate(Self {
+        Ok(instantiate!(Self {
             base: UserControl::construct(),
             root: Grid::new(),
             body: PaddedGrid::new(Thickness::uniform(0.0)),

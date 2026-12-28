@@ -1,10 +1,11 @@
+use ferroui_system::collections::SharedSort;
 use std::any::Any;
 use std::cell::{Cell, Ref, RefCell};
 use std::rc::Rc;
 
 use crate::media::text_formatting::bidi_reorderer::BidiReorderer;
 use crate::media::text_formatting::indexed_text_run::IndexedTextRun;
-use crate::media::text_formatting::unicode::{Codepoint, CodepointEnumerator};
+use crate::media::text_formatting::unicode::{CodepointEnumerator, TextSegmentation};
 use crate::media::text_formatting::{
     DrawableTextRun, FontFamilyLineMetrics, ITextDrawingSink, JustificationProperties, LogicalDirection, ShapedTextRun, TextBounds,
     TextCollapsingProperties, TextLine, TextLineBreak, TextLineMetrics, TextLineMetricsMode, TextParagraphProperties, TextRun,
@@ -46,15 +47,251 @@ pub struct TextLineImpl {
     vertical_padding: Cell<f32>,
 }
 
+/// Where some characters of a run begin and end.
+struct RunEdges {
+    left: f64,
+    right: f64,
+    /// The first of the characters in the glyphs of the run, moved to the start of its cluster, and the one after the last.
+    start_index: i32,
+    end_index: i32,
+    /// How far the first was moved.
+    cluster_offset: i32,
+}
+
 /// The vertical box of a line, from the metrics of its runs.
-struct LineBox {
+pub(super) struct LineBox {
     ascent: f64,
-    height: f64,
-    baseline: f64,
+    pub(super) height: f64,
+    pub(super) baseline: f64,
+    /// The space a minimum line height adds above the runs, and as much below them.
+    padding: f64,
     /// How far below the top of the box the ink bounds are drawn.
     ink_offset: f64,
     /// How far the ink bounds, aligned at a baseline `-ascent` below the top, are moved.
     ink_shift: f64,
+}
+
+impl LineBox {
+    /// The box of a line of `text_runs` in a paragraph with these properties.
+    pub(super) fn new(paragraph_properties: &dyn TextParagraphProperties, text_runs: &[Rc<dyn TextRun>]) -> Self {
+        let default_text_run_properties = paragraph_properties.default_text_run_properties();
+
+        let font_metrics = default_text_run_properties.cached_glyph_typeface().metrics();
+        let font_rendering_em_size = default_text_run_properties.effective_font_rendering_em_size();
+        let scale = font_rendering_em_size / font_metrics.design_em_height as f64;
+        let mut ascent = font_metrics.ascent as f64 * scale;
+        let mut descent = font_metrics.descent as f64 * scale;
+        let mut line_gap = font_metrics.line_gap as f64 * scale;
+        let mut cap_height = font_metrics.cap_height as f64 * scale;
+
+        let line_height = paragraph_properties.line_height();
+        let line_spacing = paragraph_properties.line_spacing();
+        let text_line_bounds = paragraph_properties.text_line_bounds();
+        let use_font_family = paragraph_properties.line_metrics_mode() == TextLineMetricsMode::FontFamily;
+
+        for run in text_runs.iter() {
+            if let Some(text_run) = run.downcast_ref::<ShapedTextRun>() {
+                let text_metrics = text_run.text_metrics();
+
+                if ascent > text_metrics.ascent {
+                    ascent = text_metrics.ascent;
+                }
+
+                if descent < text_metrics.descent {
+                    descent = text_metrics.descent;
+                }
+
+                if line_gap < text_metrics.line_gap {
+                    line_gap = text_metrics.line_gap;
+                }
+
+                if cap_height < text_metrics.cap_height {
+                    cap_height = text_metrics.cap_height;
+                }
+            } else if let Some(drawable_text_run) = run.as_drawable() {
+                if drawable_text_run.baseline() > -ascent {
+                    ascent = -drawable_text_run.baseline();
+                }
+
+                let bottom = drawable_text_run.size().height - drawable_text_run.baseline();
+
+                if bottom > descent {
+                    descent = bottom;
+                }
+            }
+        }
+
+        let half_line_gap = line_gap * 0.5;
+
+        // The box of the line (a FerroUI addition after WinUI's TextLineBounds,
+        // docs/porting/DEVIATIONS.md, Text block): above the baseline the ascent and half the
+        // line gap, or the cap height when the top is trimmed; below it the descent and half the
+        // line gap, or nothing when the bottom is trimmed. `Full` is the reference's box.
+        let (above, gap_above, below, gap_below) = if use_font_family {
+            let metrics = Self::font_family_line_metrics(paragraph_properties, text_runs);
+            (metrics.baseline, 0.0, metrics.height - metrics.baseline, 0.0)
+        } else {
+            let (above, gap_above) =
+                if text_line_bounds.trims_top() { (cap_height.max(0.0), 0.0) } else { (-ascent, half_line_gap) };
+            let (below, gap_below) =
+                if text_line_bounds.trims_bottom() { (0.0, 0.0) } else { (descent, half_line_gap) };
+            (above, gap_above, below, gap_below)
+        };
+
+        let natural_height = above + below + gap_above + gap_below;
+        let mut baseline = above + gap_above;
+        let mut height = natural_height;
+        // How far below the top of the box the ink bounds, aligned at a baseline `-ascent` below
+        // the top, are drawn (half the line gap for `Full`, as the reference has it).
+        let ink_offset = baseline + ascent;
+
+        if !line_height.is_nan() && !MathUtilities::is_zero(line_height) {
+            if line_height <= natural_height {
+                // Clamp to the specified line height
+                height = line_height;
+                baseline = above;
+            } else {
+                // Center the text vertically within the specified line height
+                height = line_height;
+                let extra = line_height - (above + below);
+                baseline = above + extra / 2.0;
+            }
+        }
+
+        height += line_spacing;
+        let minimum = paragraph_properties.minimum_line_height();
+        let padding = if minimum > height && minimum.is_finite() {
+            // The box is exactly the minimum; the line keeps the padding as an `f32`, which
+            // places a run aligned to an edge within a ten-millionth of a pixel of it.
+            let padding = (minimum - height) / 2.0;
+            height = minimum;
+            baseline += padding;
+            padding
+        } else {
+            0.0
+        };
+        // For baseline-aligned runs, family mode reports ink at the actual
+        // draw baseline, including a caller's explicit line height. Other
+        // alignment modes and the default policy retain their existing rules.
+        let ink_offset = if use_font_family { baseline + ascent } else { ink_offset + padding };
+        let ink_shift = if use_font_family {
+            ink_offset
+        } else if text_line_bounds == TextLineBounds::Full {
+            // The padding of a minimum line height moves the ink of a full box with its baseline.
+            padding
+        } else {
+            ink_offset - half_line_gap
+        };
+
+        Self { ascent, height, baseline, padding, ink_offset, ink_shift }
+    }
+
+    fn font_family_line_metrics(
+        paragraph_properties: &dyn TextParagraphProperties,
+        text_runs: &[Rc<dyn TextRun>],
+    ) -> FontFamilyLineMetrics {
+        let bounds = paragraph_properties.text_line_bounds();
+        let mut baseline = 0.0_f64;
+        let mut descent = 0.0_f64;
+        let mut height = 0.0_f64;
+        let mut has_metrics = false;
+
+        for run in text_runs {
+            let metrics = if let Some(text_run) = run.downcast_ref::<ShapedTextRun>() {
+                // Line break markers do not contribute run metrics. A line
+                // containing only markers uses the paragraph's default family.
+                if CodepointEnumerator::new(text_run.text().span()).all(|codepoint| codepoint.is_break_char()) {
+                    continue;
+                }
+                let properties = text_run.run_properties();
+                FontFamilyLineMetrics::new(
+                    properties.requested_font_family(),
+                    properties.effective_font_rendering_em_size(),
+                    bounds,
+                )
+            } else if let Some(object) = run.as_drawable() {
+                // Bound text before adding objects: trimming capitals or
+                // descenders never removes an embedded object's dimensions.
+                FontFamilyLineMetrics { baseline: object.baseline(), height: object.size().height }
+            } else {
+                continue;
+            };
+            has_metrics = true;
+            baseline = baseline.max(metrics.baseline);
+            descent = descent.max(metrics.height - metrics.baseline);
+            height = height.max(metrics.height);
+        }
+
+        if has_metrics {
+            FontFamilyLineMetrics { baseline, height: height.max(baseline + descent) }
+        } else {
+            let properties = paragraph_properties.default_text_run_properties();
+            FontFamilyLineMetrics::new(
+                properties.requested_font_family(),
+                properties.effective_font_rendering_em_size(),
+                bounds,
+            )
+        }
+    }
+}
+
+/// The offset of a line within a box of `box_width` for the text alignment of the paragraph.
+pub(super) fn alignment_offset(
+    paragraph_properties: &dyn TextParagraphProperties,
+    resolved_flow_direction: FlowDirection,
+    box_width: f64,
+    width: f64,
+    width_including_trailing_whitespace: f64,
+) -> f64 {
+    if box_width == f64::INFINITY {
+        return 0.0;
+    }
+
+    let mut text_alignment = paragraph_properties.text_alignment();
+    let paragraph_flow_direction = paragraph_properties.flow_direction();
+
+    if text_alignment == TextAlignment::Justify {
+        text_alignment = TextAlignment::Start;
+    }
+
+    match text_alignment {
+        TextAlignment::Start => {
+            text_alignment = if paragraph_flow_direction == FlowDirection::LeftToRight {
+                TextAlignment::Left
+            } else {
+                TextAlignment::Right
+            };
+        }
+        TextAlignment::End => {
+            text_alignment = if paragraph_flow_direction == FlowDirection::RightToLeft {
+                TextAlignment::Left
+            } else {
+                TextAlignment::Right
+            };
+        }
+        TextAlignment::DetectFromContent => {
+            text_alignment = if resolved_flow_direction == FlowDirection::LeftToRight {
+                TextAlignment::Left
+            } else {
+                TextAlignment::Right
+            };
+        }
+        _ => {}
+    }
+
+    match text_alignment {
+        TextAlignment::Center => {
+            let mut start = (box_width - width) / 2.0;
+
+            if paragraph_flow_direction == FlowDirection::RightToLeft {
+                start -= width_including_trailing_whitespace - width;
+            }
+
+            start.max(0.0)
+        }
+        TextAlignment::Right => (box_width - width_including_trailing_whitespace).max(0.0),
+        _ => 0.0,
+    }
 }
 
 impl TextLineImpl {
@@ -118,6 +355,35 @@ impl TextLineImpl {
         })
     }
 
+    /// This line over `text_runs`, which are its runs in the text after an edit, `offset`
+    /// characters further on (`kept_lines`). Nothing of it is measured again. The line break is
+    /// shared: the runs it had for the line after this one were taken by that line.
+    pub(crate) fn over_runs(
+        &self,
+        text_runs: Vec<Rc<dyn TextRun>>,
+        indexed_text_runs: Rc<[IndexedTextRun]>,
+        offset: i32,
+        paragraph_properties: Rc<dyn TextParagraphProperties>,
+    ) -> Rc<Self> {
+        Rc::new(Self {
+            indexed_text_runs: RefCell::new(Some(indexed_text_runs)),
+            text_runs: RefCell::new(text_runs),
+            paragraph_width: self.paragraph_width,
+            line_indent: self.line_indent,
+            paragraph_properties,
+            text_line_metrics: self.text_line_metrics.clone(),
+            text_line_break: self.text_line_break.clone(),
+            resolved_flow_direction: self.resolved_flow_direction,
+            first_text_source_index: self.first_text_source_index + offset,
+            length: self.length,
+            has_collapsed: self.has_collapsed,
+            ink_pending: self.ink_pending.clone(),
+            ink_bounds: self.ink_bounds.clone(),
+            bounds: self.bounds.clone(),
+            vertical_padding: self.vertical_padding.clone(),
+        })
+    }
+
     /// Orders two text bounds by their left edge.
     pub(crate) fn text_bounds_comparer(x: &TextBounds, y: &TextBounds) -> std::cmp::Ordering {
         x.rectangle().left().total_cmp(&y.rectangle().left())
@@ -164,7 +430,7 @@ impl TextLineImpl {
     /// and overhangs that follow from them.
     fn measure_ink(&self) {
         let text_runs = self.text_runs.borrow();
-        let line_box = self.line_box(&text_runs);
+        let line_box = LineBox::new(&*self.paragraph_properties, &text_runs);
         let mut metrics = self.text_line_metrics.get();
         let mut ink_bounds = Rect::default();
         let mut advance = 0f64;
@@ -347,11 +613,9 @@ impl TextLineImpl {
     }
 
     fn get_run_text_source_position(&self, visual_run_index: usize) -> i32 {
-        if let Some(indexed_text_runs) = self.indexed_text_runs() {
-            for indexed_text_run in indexed_text_runs.iter() {
-                if indexed_text_run.run_index.get() == visual_run_index as i32 {
-                    return indexed_text_run.text_source_character_index;
-                }
+        if let Some(indexed_text_runs) = &*self.indexed_text_runs.borrow() {
+            if let Some(run) = indexed_text_runs.iter().find(|run| run.run_index.get() == visual_run_index as i32) {
+                return run.text_source_character_index;
             }
         }
 
@@ -482,31 +746,7 @@ impl TextLineImpl {
                     let characters = glyph_run.characters();
                     let characters = characters.span();
 
-                    let mut length = 0i32;
-
-                    loop {
-                        let (codepoint, count) = Codepoint::read_at(characters, length as usize);
-
-                        if codepoint == Codepoint::REPLACEMENT_CODEPOINT {
-                            break;
-                        }
-
-                        let mut count = count as i32;
-
-                        if codepoint.value() == 0x0D {
-                            let (next_codepoint, lf_count) = Codepoint::read_at(characters, (length + count) as usize);
-
-                            if next_codepoint.value() == 0x0A {
-                                count += lf_count as i32;
-                            }
-                        }
-
-                        if length + count >= run_offset {
-                            break;
-                        }
-
-                        length += count;
-                    }
+                    let length = TextSegmentation::backspace_start(run_offset as usize, characters) as i32;
 
                     previous_character_hit = CharacterHit::new(character_index - run_offset + length);
                 } else {
@@ -743,61 +983,18 @@ impl TextLineImpl {
         remaining_length: i32,
         current_position: i32,
     ) -> TextRunBounds {
-        let is_left_to_right = current_run.bidi_level() % 2 == 0;
         let glyph_run = current_run.glyph_run();
-
-        let mut start_x = current_x;
-        let mut end_x = current_x;
-
-        // Determine the start of the first hit in local positions
-        let run_offset = 0.max(first_text_source_index - current_position);
-        let first_cluster = glyph_run.metrics().first_cluster;
-
-        // The start index needs to be relative to the first cluster
-        let mut start_index = first_cluster + run_offset;
-        let end_index = start_index + remaining_length;
+        let RunEdges { left, right, start_index, end_index, cluster_offset } =
+            Self::get_run_edges(current_run, current_x, first_text_source_index, remaining_length, current_position);
 
         // Current position is a text source index and first cluster is relative to the GlyphRun's buffer.
-        let text_source_offset = current_position - first_cluster;
+        let text_source_offset = current_position - glyph_run.metrics().first_cluster;
 
         // Deviation (DEVIATIONS.md, Text formatting).
         // A leading or middle ellipsis retains a suffix of the original glyph
         // buffer. Its first cluster can be greater than its compacted position
         // in the collapsed line, so this translation is legitimately negative.
         debug_assert!(text_source_offset >= 0 || self.has_collapsed);
-
-        let mut cluster_offset = 0;
-
-        // Cluster boundary correction
-        if run_offset > 0 {
-            let (character_hit, _) = glyph_run.find_nearest_character_hit(start_index);
-            let cluster_start = character_hit.first_character_index();
-            let cluster_end = cluster_start + character_hit.trailing_length();
-
-            if cluster_start < start_index && cluster_end > start_index {
-                // Remember the cluster correction offset
-                cluster_offset = start_index - cluster_start;
-
-                // Move to the start of the cluster
-                start_index -= cluster_offset;
-            }
-        }
-
-        // Find the visual start and end position of the hit
-        let start_offset = glyph_run.get_distance_from_character_hit(CharacterHit::new(start_index));
-        let end_offset = glyph_run.get_distance_from_character_hit(CharacterHit::new(end_index));
-
-        if is_left_to_right {
-            end_x = start_x + end_offset;
-            start_x += start_offset;
-        } else {
-            // We need the distance from right to left and get_distance_from_character_hit returns a
-            // distance from left to right so we need to adjust the offsets
-            let run_width = current_run.size().width;
-
-            start_x -= run_width - start_offset;
-            end_x -= run_width - end_offset;
-        }
 
         // Find the start of the hit
         let (start_hit, _) = glyph_run.find_nearest_character_hit(start_index);
@@ -821,22 +1018,67 @@ impl TextLineImpl {
 
         let covered_length = 0.max((start_hit_index - end_hit_index).abs() - cluster_offset);
 
-        // Normalize bounds
-        if end_x < start_x {
-            std::mem::swap(&mut end_x, &mut start_x);
-        }
-
-        let run_width = end_x - start_x;
-
         // We need to adjust the local position to the text source
         let text_source_index = text_source_offset + start_hit_index + cluster_offset;
 
         TextRunBounds::new(
-            Rect::new(start_x, 0.0, run_width, self.height()),
+            Rect::new(left, 0.0, right - left, self.height()),
             text_source_index,
             covered_length,
             text_run.clone(),
         )
+    }
+
+    /// Where `remaining_length` characters from `first_text_source_index` on begin and end in a run that is at
+    /// `current_position` in the text, and at `current_x`: its left edge, or the right one where it goes from right to left.
+    fn get_run_edges(
+        current_run: &ShapedTextRun,
+        current_x: f64,
+        first_text_source_index: i32,
+        remaining_length: i32,
+        current_position: i32,
+    ) -> RunEdges {
+        let glyph_run = current_run.glyph_run();
+
+        // Determine the start of the first hit in local positions
+        let run_offset = 0.max(first_text_source_index - current_position);
+
+        // The start index needs to be relative to the first cluster
+        let mut start_index = glyph_run.metrics().first_cluster + run_offset;
+        let end_index = start_index + remaining_length;
+
+        let mut cluster_offset = 0;
+
+        // Cluster boundary correction
+        if run_offset > 0 {
+            let (character_hit, _) = glyph_run.find_nearest_character_hit(start_index);
+            let cluster_start = character_hit.first_character_index();
+            let cluster_end = cluster_start + character_hit.trailing_length();
+
+            if cluster_start < start_index && cluster_end > start_index {
+                // Remember the cluster correction offset
+                cluster_offset = start_index - cluster_start;
+
+                // Move to the start of the cluster
+                start_index -= cluster_offset;
+            }
+        }
+
+        // Find the visual start and end position of the hit
+        let (start_offset, end_offset) = glyph_run.get_distances(start_index, end_index);
+
+        let (start_x, end_x) = if current_run.bidi_level() % 2 == 0 {
+            (current_x + start_offset, current_x + end_offset)
+        } else {
+            // We need the distance from right to left and get_distance_from_character_hit returns a
+            // distance from left to right so we need to adjust the offsets
+            let run_width = current_run.size().width;
+            (current_x - (run_width - start_offset), current_x - (run_width - end_offset))
+        };
+
+        // Normalize bounds
+        let (left, right) = if end_x < start_x { (end_x, start_x) } else { (start_x, end_x) };
+        RunEdges { left, right, start_index, end_index, cluster_offset }
     }
 
     pub fn finalize_line(&self) {
@@ -930,126 +1172,12 @@ impl TextLineImpl {
         (current_run, text_position)
     }
 
-    /// The vertical box of the line.
-    fn line_box(&self, text_runs: &[Rc<dyn TextRun>]) -> LineBox {
-        let default_text_run_properties = self.paragraph_properties.default_text_run_properties();
-
-        let font_metrics = default_text_run_properties.cached_glyph_typeface().metrics();
-        let font_rendering_em_size = default_text_run_properties.effective_font_rendering_em_size();
-        let scale = font_rendering_em_size / font_metrics.design_em_height as f64;
-        let mut ascent = font_metrics.ascent as f64 * scale;
-        let mut descent = font_metrics.descent as f64 * scale;
-        let mut line_gap = font_metrics.line_gap as f64 * scale;
-        let mut cap_height = font_metrics.cap_height as f64 * scale;
-
-        let line_height = self.paragraph_properties.line_height();
-        let line_spacing = self.paragraph_properties.line_spacing();
-        let text_line_bounds = self.paragraph_properties.text_line_bounds();
-        let use_font_family = self.paragraph_properties.line_metrics_mode() == TextLineMetricsMode::FontFamily;
-
-        for run in text_runs.iter() {
-            if let Some(text_run) = run.downcast_ref::<ShapedTextRun>() {
-                let text_metrics = text_run.text_metrics();
-
-                if ascent > text_metrics.ascent {
-                    ascent = text_metrics.ascent;
-                }
-
-                if descent < text_metrics.descent {
-                    descent = text_metrics.descent;
-                }
-
-                if line_gap < text_metrics.line_gap {
-                    line_gap = text_metrics.line_gap;
-                }
-
-                if cap_height < text_metrics.cap_height {
-                    cap_height = text_metrics.cap_height;
-                }
-            } else if let Some(drawable_text_run) = run.as_drawable() {
-                if drawable_text_run.baseline() > -ascent {
-                    ascent = -drawable_text_run.baseline();
-                }
-
-                let bottom = drawable_text_run.size().height - drawable_text_run.baseline();
-
-                if bottom > descent {
-                    descent = bottom;
-                }
-            }
-        }
-
-        let half_line_gap = line_gap * 0.5;
-
-        // The box of the line (a FerroUI addition after WinUI's TextLineBounds,
-        // docs/porting/DEVIATIONS.md, Text block): above the baseline the ascent and half the
-        // line gap, or the cap height when the top is trimmed; below it the descent and half the
-        // line gap, or nothing when the bottom is trimmed. `Full` is the reference's box.
-        let (above, gap_above, below, gap_below) = if use_font_family {
-            let metrics = self.font_family_line_metrics(text_runs);
-            (metrics.baseline, 0.0, metrics.height - metrics.baseline, 0.0)
-        } else {
-            let (above, gap_above) =
-                if text_line_bounds.trims_top() { (cap_height.max(0.0), 0.0) } else { (-ascent, half_line_gap) };
-            let (below, gap_below) =
-                if text_line_bounds.trims_bottom() { (0.0, 0.0) } else { (descent, half_line_gap) };
-            (above, gap_above, below, gap_below)
-        };
-
-        let natural_height = above + below + gap_above + gap_below;
-        let mut baseline = above + gap_above;
-        let mut height = natural_height;
-        // How far below the top of the box the ink bounds, aligned at a baseline `-ascent` below
-        // the top, are drawn (half the line gap for `Full`, as the reference has it).
-        let ink_offset = baseline + ascent;
-
-        if !line_height.is_nan() && !MathUtilities::is_zero(line_height) {
-            if line_height <= natural_height {
-                // Clamp to the specified line height
-                height = line_height;
-                baseline = above;
-            } else {
-                // Center the text vertically within the specified line height
-                height = line_height;
-                let extra = line_height - (above + below);
-                baseline = above + extra / 2.0;
-            }
-        }
-
-        height += line_spacing;
-        let minimum = self.paragraph_properties.minimum_line_height();
-        let padding = if minimum > height && minimum.is_finite() {
-            // The box is exactly the minimum; the line keeps the padding as an `f32`, which
-            // places a run aligned to an edge within a ten-millionth of a pixel of it.
-            let padding = (minimum - height) / 2.0;
-            height = minimum;
-            baseline += padding;
-            padding
-        } else {
-            0.0
-        };
-        self.vertical_padding.set(padding as f32);
-        // For baseline-aligned runs, family mode reports ink at the actual
-        // draw baseline, including a caller's explicit line height. Other
-        // alignment modes and the default policy retain their existing rules.
-        let ink_offset = if use_font_family { baseline + ascent } else { ink_offset + padding };
-        let ink_shift = if use_font_family {
-            ink_offset
-        } else if text_line_bounds == TextLineBounds::Full {
-            // The padding of a minimum line height moves the ink of a full box with its baseline.
-            padding
-        } else {
-            ink_offset - half_line_gap
-        };
-
-        LineBox { ascent, height, baseline, ink_offset, ink_shift }
-    }
-
     /// The metrics of the line without its ink, which [`TextLineImpl::measure_ink`] adds when it
     /// is asked for.
     fn create_line_metrics(&self) -> TextLineMetrics {
         let text_runs = self.text_runs.borrow();
-        let line_box = self.line_box(&text_runs);
+        let line_box = LineBox::new(&*self.paragraph_properties, &text_runs);
+        self.vertical_padding.set(line_box.padding as f32);
         let height = line_box.height;
         let mut width_including_whitespace = 0f64;
         let mut trailing_whitespace_length = 0;
@@ -1120,51 +1248,6 @@ impl TextLineImpl {
         }
     }
 
-    fn font_family_line_metrics(&self, text_runs: &[Rc<dyn TextRun>]) -> FontFamilyLineMetrics {
-        let bounds = self.paragraph_properties.text_line_bounds();
-        let mut baseline = 0.0_f64;
-        let mut descent = 0.0_f64;
-        let mut height = 0.0_f64;
-        let mut has_metrics = false;
-
-        for run in text_runs {
-            let metrics = if let Some(text_run) = run.downcast_ref::<ShapedTextRun>() {
-                // Line break markers do not contribute run metrics. A line
-                // containing only markers uses the paragraph's default family.
-                if CodepointEnumerator::new(text_run.text().span()).all(|codepoint| codepoint.is_break_char()) {
-                    continue;
-                }
-                let properties = text_run.run_properties();
-                FontFamilyLineMetrics::new(
-                    properties.requested_font_family(),
-                    properties.effective_font_rendering_em_size(),
-                    bounds,
-                )
-            } else if let Some(object) = run.as_drawable() {
-                // Bound text before adding objects: trimming capitals or
-                // descenders never removes an embedded object's dimensions.
-                FontFamilyLineMetrics { baseline: object.baseline(), height: object.size().height }
-            } else {
-                continue;
-            };
-            has_metrics = true;
-            baseline = baseline.max(metrics.baseline);
-            descent = descent.max(metrics.height - metrics.baseline);
-            height = height.max(metrics.height);
-        }
-
-        if has_metrics {
-            FontFamilyLineMetrics { baseline, height: height.max(baseline + descent) }
-        } else {
-            let properties = self.paragraph_properties.default_text_run_properties();
-            FontFamilyLineMetrics::new(
-                properties.requested_font_family(),
-                properties.effective_font_rendering_em_size(),
-                bounds,
-            )
-        }
-    }
-
     /// Gets the text line offset x.
     ///
     /// * `width` — the line width.
@@ -1179,64 +1262,13 @@ impl TextLineImpl {
         };
 
         leading_offset
-            + self.get_alignment_offset_x(
+            + alignment_offset(
+                &*self.paragraph_properties,
+                self.resolved_flow_direction,
                 self.paragraph_width - self.line_indent,
                 width,
                 width_including_trailing_whitespace,
             )
-    }
-
-    /// The offset of the line within a box of `box_width` for the text alignment of the paragraph.
-    fn get_alignment_offset_x(&self, box_width: f64, width: f64, width_including_trailing_whitespace: f64) -> f64 {
-        if box_width == f64::INFINITY {
-            return 0.0;
-        }
-
-        let mut text_alignment = self.paragraph_properties.text_alignment();
-        let paragraph_flow_direction = self.paragraph_properties.flow_direction();
-
-        if text_alignment == TextAlignment::Justify {
-            text_alignment = TextAlignment::Start;
-        }
-
-        match text_alignment {
-            TextAlignment::Start => {
-                text_alignment = if paragraph_flow_direction == FlowDirection::LeftToRight {
-                    TextAlignment::Left
-                } else {
-                    TextAlignment::Right
-                };
-            }
-            TextAlignment::End => {
-                text_alignment = if paragraph_flow_direction == FlowDirection::RightToLeft {
-                    TextAlignment::Left
-                } else {
-                    TextAlignment::Right
-                };
-            }
-            TextAlignment::DetectFromContent => {
-                text_alignment = if self.resolved_flow_direction == FlowDirection::LeftToRight {
-                    TextAlignment::Left
-                } else {
-                    TextAlignment::Right
-                };
-            }
-            _ => {}
-        }
-
-        match text_alignment {
-            TextAlignment::Center => {
-                let mut start = (box_width - width) / 2.0;
-
-                if paragraph_flow_direction == FlowDirection::RightToLeft {
-                    start -= width_including_trailing_whitespace - width;
-                }
-
-                start.max(0.0)
-            }
-            TextAlignment::Right => (box_width - width_including_trailing_whitespace).max(0.0),
-            _ => 0.0,
-        }
     }
 
     fn draw_core(
@@ -1440,10 +1472,8 @@ impl TextLine for TextLineImpl {
 
         distance -= self.start();
 
-        let text_runs_length = text_runs.len();
-
         let mut first_index = 0i32;
-        let mut last_index = text_runs_length as i32 - 1;
+        let mut last_index = text_runs.len() as i32 - 1;
 
         // The end of line run has no width and is never hit. It sits at the visual end of the
         // paragraph direction, so it is the first run of a right-to-left line.
@@ -1472,95 +1502,35 @@ impl TextLine for TextLineImpl {
             );
         }
 
-        // process hit that happens within the line
-        let mut character_hit = CharacterHit::default();
+        // The hit is within the line: the run it is in is found first, and only that one is asked. It is the last one where it is
+        // none of those before.
+        let mut hit_run = last_index as usize;
         let mut current_distance = 0.0;
+        // Where two runs meet, the first of them is hit, but behind a run that goes from right to left the second one.
+        let mut is_behind_right_to_left = false;
 
-        let mut i = first_index as usize;
+        for (index, run) in text_runs.iter().enumerate().take(last_index as usize).skip(first_index as usize) {
+            // Deviation (DEVIATIONS.md, Text formatting): behind a run that goes from right to left upstream leaves out the width of
+            // the objects in the line, and finds a character further on.
+            let Some(drawable_text_run) = run.as_drawable() else { continue };
+            let run_end = current_distance + drawable_text_run.size().width;
 
-        while i as i32 <= last_index {
-            let mut current_run = &text_runs[i];
-            let mut current_visual_index = i;
+            is_behind_right_to_left |=
+                run.downcast_ref::<ShapedTextRun>().is_some_and(|run| !run.shaped_buffer().is_left_to_right());
 
-            if current_run
-                .downcast_ref::<ShapedTextRun>()
-                .is_some_and(|shaped_run| !shaped_run.shaped_buffer().is_left_to_right())
-            {
-                let mut right_to_left_index = i;
-
-                while right_to_left_index + 1 <= text_runs_length - 1 {
-                    right_to_left_index += 1;
-
-                    let next_shaped = text_runs[right_to_left_index].downcast_ref::<ShapedTextRun>();
-
-                    if next_shaped.is_none_or(|next_shaped| next_shaped.shaped_buffer().is_left_to_right()) {
-                        break;
-                    }
-
-                    right_to_left_index += 1;
-                }
-
-                let mut j = i;
-
-                // The loop condition is upstream's (it tests `i`, not `j`); the loop
-                // ends through the bounds check and the return below.
-                #[allow(clippy::while_immutable_condition)]
-                while i <= right_to_left_index {
-                    if j > text_runs_length - 1 {
-                        break;
-                    }
-
-                    current_run = &text_runs[j];
-                    current_visual_index = j;
-
-                    let Some(shaped_run) = current_run.downcast_ref::<ShapedTextRun>() else {
-                        j += 1;
-
-                        continue;
-                    };
-
-                    let shaped_run_width = shaped_run.size().width;
-
-                    if current_distance + shaped_run_width <= distance {
-                        current_distance += shaped_run_width;
-
-                        j += 1;
-
-                        continue;
-                    }
-
-                    return Self::get_run_character_hit(
-                        &**current_run,
-                        self.get_run_text_source_position(j),
-                        distance - current_distance,
-                    );
-                }
+            if distance < run_end || distance == run_end && !is_behind_right_to_left {
+                hit_run = index;
+                break;
             }
 
-            character_hit = Self::get_run_character_hit(
-                &**current_run,
-                self.get_run_text_source_position(current_visual_index),
-                distance - current_distance,
-            );
-
-            if let Some(drawable_text_run) = current_run.as_drawable() {
-                if i < text_runs_length - 1 && current_distance + drawable_text_run.size().width < distance {
-                    current_distance += drawable_text_run.size().width;
-
-                    i += 1;
-
-                    continue;
-                }
-            } else {
-                i += 1;
-
-                continue;
-            }
-
-            break;
+            current_distance = run_end;
         }
 
-        character_hit
+        Self::get_run_character_hit(
+            &*text_runs[hit_run],
+            self.get_run_text_source_position(hit_run),
+            distance - current_distance,
+        )
     }
 
     fn get_distance_from_character_hit(&self, character_hit: CharacterHit) -> f64 {
@@ -1640,31 +1610,18 @@ impl TextLine for TextLineImpl {
             &mut directional_width,
         );
 
+        // The caret is at the leading edge of the first run of the direction, which is the last one in the order they are drawn in
+        // where they go from right to left.
+        let (run_index, x) = match current_direction {
+            FlowDirection::LeftToRight => (first_run_index, current_x),
+            FlowDirection::RightToLeft => (last_run_index, current_x + directional_width),
+        };
+        let text_runs = self.text_runs.borrow();
+        let Some(shaped_text_run) = text_runs[run_index as usize].downcast_ref::<ShapedTextRun>() else { return x };
+        let edges = Self::get_run_edges(shaped_text_run, x, character_index, 1, current_position);
         match current_direction {
-            FlowDirection::RightToLeft => self
-                .get_text_run_bounds_right_to_left(
-                    first_run_index,
-                    last_run_index,
-                    current_x + directional_width,
-                    character_index,
-                    current_position,
-                    1,
-                )
-                .0
-                .rectangle()
-                .right(),
-            FlowDirection::LeftToRight => self
-                .get_text_bounds_left_to_right(
-                    first_run_index,
-                    last_run_index,
-                    current_x,
-                    character_index,
-                    current_position,
-                    1,
-                )
-                .0
-                .rectangle()
-                .left(),
+            FlowDirection::LeftToRight => edges.left,
+            FlowDirection::RightToLeft => edges.right,
         }
     }
 
@@ -1844,7 +1801,7 @@ impl TextLine for TextLineImpl {
             remaining_length -= covered_length;
         }
 
-        result.sort_by(Self::text_bounds_comparer);
+        result.sort_shared_by(Self::text_bounds_comparer);
 
         result
     }
@@ -1853,6 +1810,20 @@ impl TextLine for TextLineImpl {
         // Ink that was not asked for is not measured any more. The runs are released with the
         // last handle of the line or of the lines and breaks that share them.
         self.ink_pending.set(false);
+    }
+
+    fn move_by(&mut self, offset: i32) -> bool {
+        match self.indexed_text_runs.get_mut().as_mut().map(Rc::get_mut) {
+            Some(Some(indexed_text_runs)) => {
+                for indexed_text_run in indexed_text_runs {
+                    indexed_text_run.text_source_character_index += offset;
+                }
+            }
+            Some(None) => return false,
+            None => {}
+        }
+        self.first_text_source_index += offset;
+        true
     }
 
     fn as_any(&self) -> &dyn Any {

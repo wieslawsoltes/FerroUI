@@ -1,10 +1,10 @@
 //! The shared frames of videos and cameras as DMA-BUFs on the Vulkan device of the GPU modes on
 //! Linux (#575).
 //!
-//! **Behind a switch.** The environment variable `FERROUI_VELLO_DMA_BUF_IMPORT=1` turns this route
-//! on, until a run in the Linux virtual machine has proved it. Without it, or where the device
-//! lacks one of [`EXTENSIONS`], the device is made by `request_device` exactly as before and
-//! reports no import. Every extension here is optional.
+//! **With a switch.** The route is on by default; the environment variable
+//! `FERROUI_VELLO_DMA_BUF_IMPORT=0` turns it off. Without it, or where the device lacks one of
+//! [`EXTENSIONS`], the device is made by `request_device` and reports no import. Every extension
+//! here is optional.
 //!
 //! A frame's buffer is imported as a `VkImage` with its explicit DRM format modifier, wrapped as a
 //! texture of the device (`hal::vulkan::Device::texture_from_raw`) and becomes a
@@ -72,9 +72,13 @@ const EXTENSIONS: [&CStr; 5] = [
 /// Generations of the feature: a frame made for a device that was replaced is refused.
 static NEXT_GENERATION: AtomicU64 = AtomicU64::new(1);
 
-/// Whether the route is turned on (enabled by default; set `FERROUI_VELLO_DMA_BUF_IMPORT=0` to disable).
+/// Whether the route is turned on (enabled by default; set `FERROUI_VELLO_DMA_BUF_IMPORT=0`, or
+/// `false`, `off` or `no`, to disable).
 fn switched_on() -> bool {
-    std::env::var("FERROUI_VELLO_DMA_BUF_IMPORT").ok().as_deref() != Some("0")
+    !matches!(
+        std::env::var("FERROUI_VELLO_DMA_BUF_IMPORT").ok().as_deref(),
+        Some("0" | "false" | "FALSE" | "off" | "OFF" | "no" | "NO")
+    )
 }
 
 /// The device of `adapter` with the extensions of the import, when the route is turned on and the

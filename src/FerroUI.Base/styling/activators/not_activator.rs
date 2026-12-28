@@ -33,6 +33,14 @@ impl StyleActivator for NotActivator {
         !self.source.get_is_active()
     }
 
+    fn look_at_sources(&self) -> Option<bool> {
+        Some(!self.source.look())
+    }
+
+    fn hears_every_change(&self) -> bool {
+        self.source.kept().is_some()
+    }
+
     fn initialize(&self) {
         self.source.subscribe(self.sink());
     }

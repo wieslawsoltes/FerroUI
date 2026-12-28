@@ -29,11 +29,11 @@ ferro_class!(PivotAutomationPeer: SelectingItemsControlAutomationPeer);
 ferroui_base::ferro_class_info!(PivotAutomationPeer {});
 
 impl FerroObjectImpl for PivotAutomationPeer {}
-impl ControlAutomationPeerImpl for PivotAutomationPeer {}
-impl ItemsControlAutomationPeerImpl for PivotAutomationPeer {}
-impl SelectingItemsControlAutomationPeerImpl for PivotAutomationPeer {}
+ferroui_base::ferro_impl_classes!(PivotAutomationPeer: ControlAutomationPeerImpl);
+ferroui_base::ferro_impl_classes!(PivotAutomationPeer: ItemsControlAutomationPeerImpl);
+ferroui_base::ferro_impl_classes!(PivotAutomationPeer: SelectingItemsControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for PivotAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for PivotAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::Tab
     }
@@ -41,7 +41,7 @@ impl AutomationPeerImpl for PivotAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "Pivot".to_owned()
     }
-}
+} }
 
 impl PivotAutomationPeer {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
@@ -66,9 +66,9 @@ ferroui_base::ferro_class_info!(PivotItemAutomationPeer {
 });
 
 impl FerroObjectImpl for PivotItemAutomationPeer {}
-impl ControlAutomationPeerImpl for PivotItemAutomationPeer {}
+ferroui_base::ferro_impl_classes!(PivotItemAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for PivotItemAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for PivotItemAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::TabItem
     }
@@ -93,7 +93,7 @@ impl AutomationPeerImpl for PivotItemAutomationPeer {
     fn is_control_element_core(_this: &Self) -> bool {
         true
     }
-}
+} }
 
 impl ISelectionItemProvider for ProviderAdapter<PivotItemAutomationPeer> {
     fn peer(&self) -> Ref<AutomationPeer> {

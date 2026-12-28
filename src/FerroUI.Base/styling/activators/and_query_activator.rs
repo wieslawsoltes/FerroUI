@@ -25,7 +25,7 @@ impl AndQueryActivator {
 
     pub fn add(&self, activator: Rc<dyn IStyleActivator>) {
         if self.base.is_subscribed() {
-            panic!("AndQueryActivator is already subscribed.");
+            crate::refuse!(State, return, "AndQueryActivator is already subscribed.");
         }
         self.sources.borrow_mut().push(activator);
     }
@@ -57,6 +57,18 @@ impl StyleActivator for AndQueryActivator {
             }
         }
         result
+    }
+
+    fn look_at_sources(&self) -> Option<bool> {
+        // Every source is looked at, as `evaluate_is_active` evaluates every one.
+        let sources = self.sources.borrow();
+        let mut result = true;
+        for source in sources.iter() {
+            if !source.look() {
+                result = false;
+            }
+        }
+        Some(result)
     }
 
     fn initialize(&self) {

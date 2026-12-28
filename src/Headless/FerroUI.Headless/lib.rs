@@ -17,6 +17,7 @@
 //! [`FerroHeadlessPlatformExtensions::use_headless`] on its builder.
 
 mod ferro_headless_platform;
+mod headless_bitmap_memory;
 mod headless_clock;
 mod ferro_test_application_attribute;
 mod headless_platform_render_interface;
@@ -28,8 +29,16 @@ mod headless_window_extensions;
 mod headless_window_impl;
 mod headless_window_surface;
 mod i_headless_touch_pointer;
+#[cfg(feature = "language-binding")]
+mod stand_ins;
 
 pub use ferro_headless_platform::{FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
+#[cfg(feature = "language-binding")]
+pub use ferro_headless_platform::SharedHeadlessOptions;
+#[cfg(feature = "language-binding")]
+pub use headless_platform_render_interface::headless_render_interface;
+#[cfg(feature = "language-binding")]
+pub use stand_ins::stand_in;
 #[cfg(feature = "vulkan")]
 pub use ferro_headless_platform::FerroHeadlessVulkanExtensions;
 #[cfg(feature = "vulkan")]

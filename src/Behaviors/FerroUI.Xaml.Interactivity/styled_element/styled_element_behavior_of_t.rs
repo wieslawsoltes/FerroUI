@@ -34,6 +34,7 @@ ferroui_base::ferro_overrides! {
 impl StyledElementBehaviorOfT {
     /// Creates the class data for behaviors attached to objects of `associated_type` (the `T` of
     /// the reference); see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct(associated_type: &'static TypeInfo) -> Self {
         Self { base: StyledElementBehavior::construct(), associated_type }
     }

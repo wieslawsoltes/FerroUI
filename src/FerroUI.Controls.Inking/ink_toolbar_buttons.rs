@@ -84,11 +84,11 @@ impl ControlImpl for InkToolbarToolButton {
     }
 }
 
-impl StyledElementImpl for InkToolbarToolButton {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for InkToolbarToolButton {
     fn style_key_override(this: &Self) -> &'static TypeInfo {
         toolbar_style_key(this, RadioButton::TYPE)
     }
-}
+} }
 ferro_properties! { impl InkToolbarToolButton {
     pub fn is_extension_glyph_shown_property() -> StyledProperty<bool> { FerroProperty::register::<InkToolbarToolButton,_>("IsExtensionGlyphShown", true) }
 } }
@@ -116,6 +116,7 @@ impl InkToolbarToolButton {
                 .cast::<InkToolbarEraserButton>()
                 .is_none_or(|eraser| eraser.is_clear_all_visible())
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: RadioButton::construct(),
@@ -124,7 +125,7 @@ impl InkToolbarToolButton {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn tool_kind(&self) -> InkToolbarTool {
         self.tool_kind.get()
@@ -226,6 +227,7 @@ ferro_properties! { impl InkToolbarPenButton {
     }
 } }
 impl InkToolbarPenButton {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: InkToolbarToolButton::construct(),
@@ -238,7 +240,7 @@ impl InkToolbarPenButton {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn palette(&self) -> Palette {
         self.get_value(Self::palette_property())
@@ -413,13 +415,14 @@ impl InkToolbarBallpointPenButton {
         // defaults, so the button has them without the WinUI theme too.
         override_stroke_widths::<InkToolbarBallpointPenButton>(1.0, 24.0, 2.0);
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: InkToolbarPenButton::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }
 #[repr(C)]
@@ -454,13 +457,14 @@ impl InkToolbarPencilButton {
         // defaults, so the button has them without the WinUI theme too.
         override_stroke_widths::<InkToolbarPencilButton>(1.0, 24.0, 4.0);
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: InkToolbarPenButton::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }
 #[repr(C)]
@@ -500,13 +504,14 @@ impl InkToolbarHighlighterButton {
         // as a local value, which wins (see `constructed`).
         override_stroke_widths::<InkToolbarHighlighterButton>(12.0, 64.0, 16.0);
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: InkToolbarPenButton::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }
 
@@ -602,13 +607,14 @@ impl InkToolbarCustomPenButton {
         // defaults, so the button has them without the WinUI theme too.
         override_stroke_widths::<InkToolbarCustomPenButton>(1.0, 10.0, 5.0);
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: InkToolbarPenButton::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn custom_pen(&self) -> Option<Ref<InkToolbarCustomPen>> {
         self.get_value(Self::custom_pen_property())
@@ -647,13 +653,14 @@ impl FerroObjectImpl for InkToolbarEraserButton {
     }
 }
 impl InkToolbarEraserButton {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: InkToolbarToolButton::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }
 #[repr(C)]
@@ -672,13 +679,14 @@ impl FerroObjectImpl for InkToolbarCustomToolButton {
     }
 }
 impl InkToolbarCustomToolButton {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: InkToolbarToolButton::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }
 fn override_stroke_widths<T: ferroui_base::ObjectType>(minimum: f64, maximum: f64, selected: f64) {
@@ -727,12 +735,13 @@ pub struct InkToolbarToggleButton {
 ferro_class!(InkToolbarToggleButton:CheckBox);
 ferro_class_info!(InkToolbarToggleButton{new:InkToolbarToggleButton::new,markup:{properties:[ToggleKind:InkToolbarToggle{get:InkToolbarToggleButton::toggle_kind}],}});
 ferro_impl_classes!(InkToolbarToggleButton:FerroObjectImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl,ContentControlImpl,ButtonImpl,ToggleButtonImpl);
-impl StyledElementImpl for InkToolbarToggleButton {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for InkToolbarToggleButton {
     fn style_key_override(this: &Self) -> &'static TypeInfo {
         toolbar_style_key(this, CheckBox::TYPE)
     }
-}
+} }
 impl InkToolbarToggleButton {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: CheckBox::construct(),
@@ -740,7 +749,7 @@ impl InkToolbarToggleButton {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn toggle_kind(&self) -> InkToolbarToggle {
         self.toggle_kind.get()
@@ -762,13 +771,14 @@ impl FerroObjectImpl for InkToolbarCustomToggleButton {
     }
 }
 impl InkToolbarCustomToggleButton {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: InkToolbarToggleButton::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }
 #[repr(C)]
@@ -788,13 +798,14 @@ impl FerroObjectImpl for InkToolbarRulerButton {
     }
 }
 impl InkToolbarRulerButton {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: InkToolbarToggleButton::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }
 #[repr(C)]
@@ -810,20 +821,21 @@ impl ControlImpl for InkToolbarMenuButton {
     }
 }
 
-impl StyledElementImpl for InkToolbarMenuButton {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for InkToolbarMenuButton {
     fn style_key_override(this: &Self) -> &'static TypeInfo {
         toolbar_style_key(this, ToggleButton::TYPE)
     }
-}
+} }
 ferro_properties! {impl InkToolbarMenuButton{pub fn is_extension_glyph_shown_property()->StyledProperty<bool>{FerroProperty::register::<InkToolbarMenuButton,_>("IsExtensionGlyphShown",true)}}}
 impl InkToolbarMenuButton {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ToggleButton::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn menu_kind(&self) -> InkToolbarMenuKind {
         InkToolbarMenuKind::Stencil
@@ -943,6 +955,7 @@ impl InkToolbarStencilButton {
             self.on_click();
         }
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: InkToolbarMenuButton::construct(),
@@ -955,7 +968,7 @@ impl InkToolbarStencilButton {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     fn create_stencil_flyout(&self) {
         let panel = StackPanel::new();

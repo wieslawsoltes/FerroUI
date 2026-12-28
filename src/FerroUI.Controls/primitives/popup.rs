@@ -7,6 +7,7 @@ use super::{
 use crate::diagnostics::IPopupHostProvider;
 use std::sync::atomic::{AtomicU64, Ordering};
 use crate::presenters::ContentPresenter;
+use crate::utils::HeardProperties;
 use ferroui_base::input::text_input::TransformTrackingHelper;
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::utilities::CancelEventArgs;
@@ -14,7 +15,7 @@ use ferroui_base::ElementRef;
 use crate::{Control, ControlImpl, PixelPointEventArgs, PlacementMode, TopLevel, Window, WindowBase};
 use ferroui_base::data::BindingPriority;
 use ferroui_base::input::raw::{IRawInputEventArgs, RawPointerEventArgs, RawPointerEventType};
-use ferroui_base::input::{InputElement, InputElementImpl, InputManager, PointerPressedEventArgs};
+use ferroui_base::input::{FocusManager, InputElement, InputElementImpl, InputManager, PointerPressedEventArgs};
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{Layoutable, LayoutableImpl};
 use ferroui_base::logical_tree::LogicalTreeAttachmentEventArgs;
@@ -30,7 +31,8 @@ use ferroui_base::{
     StyledElementImpl, StyledElementImplExt, StyledProperty, Visual, VisualImpl, VisualImplExt,
     VisualTreeAttachmentEventArgs, WeakRef,
 };
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::rc::Rc;
 
 /// The value of the `CustomPopupPlacementCallback` property: a callback,
@@ -38,7 +40,7 @@ use std::rc::Rc;
 #[derive(Clone)]
 pub struct CustomPopupPlacementCallbackValue(pub CustomPopupPlacementCallback);
 
-ferroui_base::styled_value!(CustomPopupPlacementCallbackValue);
+ferroui_base::styled_value!(shared CustomPopupPlacementCallbackValue);
 
 impl PartialEq for CustomPopupPlacementCallbackValue {
     fn eq(&self, other: &Self) -> bool {
@@ -62,6 +64,8 @@ pub struct Popup {
     /// light-dismiss popup: the submenu of a menu item (#2037).
     keeps_directional_focus: Cell<bool>,
     open_state: RefCell<Option<Rc<PopupOpenState>>>,
+    /// Where the pointer was in the top level when the popup got a place there first.
+    pointer_position: Cell<Option<Point>>,
     popup_host_changed_handler: HandlerList<dyn Fn(Option<&Rc<dyn IPopupHost>>)>,
     opened_popups: RefCell<Vec<Ref<Popup>>>,
     closed: HandlerList<dyn Fn()>,
@@ -73,7 +77,7 @@ pub struct Popup {
     /// Deviation (DEVIATIONS.md, Popup): the subscriptions to the render
     /// transforms of the placement target and of its ancestors while the
     /// popup is open (`subscribe_placement_target_transforms`).
-    placement_target_transform_subscriptions: RefCell<Vec<Subscription>>,
+    placement_target_transform_subscriptions: RefCell<(HeardProperties, Vec<Subscription>)>,
     queued_for_placement_target_move: Cell<bool>,
     /// Whether a change of the layout bounds of the placement target's
     /// ancestors positions the open popup again
@@ -83,6 +87,8 @@ pub struct Popup {
     /// was last positioned for a change of a render transform.
     last_placement_target_rect: Cell<Option<Rect>>,
 }
+
+ferroui_base::ferro_cells!(Popup { is_using_overlay_layer });
 
 ferro_class!(Popup: Control);
 ferroui_base::ferro_class_info!(Popup { new: Popup::new });
@@ -148,12 +154,12 @@ impl FerroObjectImpl for Popup {
     }
 }
 
-impl StyledElementImpl for Popup {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for Popup {
     fn on_detached_from_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_logical_tree(this, e);
         this.close();
     }
-}
+} }
 
 impl VisualImpl for Popup {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -391,7 +397,16 @@ impl Popup {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
+        Self::construct_following(false)
+    }
+
+    /// Creates the class data of a popup that follows its placement target when layout moves it, or not
+    /// ([`follows_placement_target_layout`](Self::follows_placement_target_layout)).
+    #[doc(hidden)]
+    #[ferroui_base::constructor]
+    pub fn construct_following(follows_placement_target_layout: bool) -> Self {
         Self {
             base: Control::construct(),
             dependency_resolver: RefCell::new(None),
@@ -404,21 +419,22 @@ impl Popup {
             use_winui_light_dismiss_overlay: Cell::new(false),
             keeps_directional_focus: Cell::new(false),
             open_state: RefCell::new(None),
+            pointer_position: Cell::new(None),
             popup_host_changed_handler: HandlerList::new(),
             opened_popups: RefCell::new(Vec::new()),
             closed: HandlerList::new(),
             opened: HandlerList::new(),
             closing: HandlerList::new(),
             close_deferral: RefCell::new(None),
-            placement_target_transform_subscriptions: RefCell::new(Vec::new()),
+            placement_target_transform_subscriptions: RefCell::default(),
             queued_for_placement_target_move: Cell::new(false),
-            follows_placement_target_layout: Cell::new(false),
+            follows_placement_target_layout: Cell::new(follows_placement_target_layout),
             last_placement_target_rect: Cell::new(None),
         }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn subscribe<F: ?Sized + 'static>(&self, select: fn(&Popup) -> &HandlerList<F>, handler: Rc<F>) -> Subscription {
@@ -854,11 +870,13 @@ impl Popup {
 
         let this = self.to_ref();
         let weak = this.downgrade();
-        let popup_host = OverlayPopupHost::create_popup_host(
+        let Some(popup_host) = OverlayPopupHost::create_popup_host(
             &placement_target,
             self.dependency_resolver(),
             self.should_use_overlay_layer(),
-        );
+        ) else {
+            return;
+        };
         let handler_cleanup = Rc::new(CompositeDisposable::with_capacity(7));
 
         let cleanup_popup = Disposable::create({
@@ -1252,7 +1270,14 @@ impl Popup {
     }
 
     fn update_host_position(&self, popup_host: &Rc<dyn IPopupHost>, placement_target: &Ref<Control>) {
-        popup_host.configure_position(PopupPositionRequest::new_with(
+        // A popup placed at the pointer stays where that was when it was placed first (#22359).
+        if self.placement() != PlacementMode::Pointer {
+            self.pointer_position.set(None);
+        } else if self.pointer_position.get().is_none() {
+            let top_level = TopLevel::get_top_level(Some(placement_target));
+            self.pointer_position.set(top_level.map(|top_level| top_level.pointer_in_client()));
+        }
+        let request = PopupPositionRequest::new_with(
             placement_target.clone().upcast(),
             self.placement(),
             Point::new(self.horizontal_offset(), self.vertical_offset()),
@@ -1261,7 +1286,8 @@ impl Popup {
             self.placement_constraint_adjustment(),
             Some(self.placement_rect().unwrap_or_else(|| Rect::from_size(placement_target.bounds().size()))),
             self.custom_popup_placement_callback(),
-        ));
+        );
+        popup_host.configure_position(request.with_pointer_position(self.pointer_position.get()));
     }
 
     fn update_host_sizing(
@@ -1332,15 +1358,22 @@ impl Popup {
             return;
         }
 
-        let mut subscriptions = Vec::new();
+        let (mut heard, mut subscriptions) = (HeardProperties::default(), Vec::new());
+        let properties = [
+            Visual::render_transform_property().as_property(),
+            Visual::render_transform_origin_property().as_property(),
+            Visual::bounds_property().as_property(),
+        ];
+        let properties = if self.follows_placement_target_layout.get() { &properties[..] } else { &properties[..2] };
+        let weak = self.to_ref().downgrade();
+        let handler: Rc<dyn Fn(&FerroPropertyChangedEventArgs<'_>)> = Rc::new(move |e| {
+            if let Some(this) = weak.upgrade() {
+                this.placement_target_ancestor_property_changed(e);
+            }
+        });
         let mut visual = Some(placement_target.clone().upcast::<Visual>());
         while let Some(current) = visual {
-            let weak = self.to_ref().downgrade();
-            subscriptions.push(current.property_changed(move |e| {
-                if let Some(this) = weak.upgrade() {
-                    this.placement_target_ancestor_property_changed(e);
-                }
-            }));
+            heard.hear(&current, properties, &handler);
             if let Some(mutable_transform) =
                 current.render_transform().as_ref().and_then(|render_transform| render_transform.as_mutable_transform())
             {
@@ -1354,13 +1387,12 @@ impl Popup {
 
             visual = current.get_visual_parent();
             if !is_current() {
-                drop(subscriptions);
                 return;
             }
         }
         // Publish only after all virtual transform reads. A nested request may
         // already have subscribed its own target while this one was suspended.
-        let previous = self.placement_target_transform_subscriptions.replace(subscriptions);
+        let previous = self.placement_target_transform_subscriptions.replace((heard, subscriptions));
         self.last_placement_target_rect.set(rect);
         drop(previous);
     }
@@ -1492,6 +1524,7 @@ impl Popup {
             self.set_current_value(Self::is_open_property(), false);
             return;
         };
+        self.pointer_position.set(None);
 
         let this = self.to_ref();
         if let Some(parent_popup) = open_state.parent_popup() {
@@ -1500,6 +1533,7 @@ impl Popup {
             top_level.remove_opened_popup(&this);
         }
 
+        return_focus_to_parent_popup(&open_state);
         if !self.start_close_transitions(generation, &open_state) {
             open_state.dispose();
         }
@@ -1772,6 +1806,20 @@ fn find_parent_popup(placement_target: &Visual) -> Option<Ref<Popup>> {
     }
 
     None
+}
+
+/// The focus in a popup that closes goes back to what had it in the popup it opened from. Deviation (DEVIATIONS.md, Popup): the
+/// element that leaves with the popup would give it to what had it in the window, behind both.
+fn return_focus_to_parent_popup(open_state: &PopupOpenState) {
+    if !open_state.popup_host.as_control().is_keyboard_focus_within() {
+        return;
+    }
+    let Some(parent) = open_state.parent_popup().and_then(|popup| popup.host()) else { return };
+    let parent = parent.as_control();
+    let had_it = FocusManager::get_focus_manager(&parent).and_then(|manager| manager.get_focused_element_in_scope(&parent));
+    if let Some(element) = had_it {
+        element.focus();
+    }
 }
 
 /// The rectangle of `placement_target` in its visual root, render

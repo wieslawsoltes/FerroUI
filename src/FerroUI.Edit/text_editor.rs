@@ -374,6 +374,7 @@ impl TextEditor {
         Self::register_text_menu_events();
     }
 
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Decorator::construct(),
@@ -410,7 +411,7 @@ impl TextEditor {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     ferro_routed_event!(

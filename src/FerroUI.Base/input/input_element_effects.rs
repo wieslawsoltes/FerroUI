@@ -52,11 +52,13 @@ fn route_effect_input(
     deliver(handler, &EffectHostContext::new(&effect, host));
 }
 
-/// Whether a change of `property` is a change of the bounds of the host for its effect.
-fn is_host_bounds_property(property: &'static FerroProperty) -> bool {
-    property == Visual::bounds_property().as_property()
-        || property == Visual::render_transform_property().as_property()
-        || property == Visual::render_transform_origin_property().as_property()
+/// The properties whose change is a change of the bounds of the host for its effect.
+fn host_bounds_properties() -> [&'static FerroProperty; 3] {
+    [
+        Visual::bounds_property().as_property(),
+        Visual::render_transform_property().as_property(),
+        Visual::render_transform_origin_property().as_property(),
+    ]
 }
 
 impl InputElement {
@@ -195,16 +197,14 @@ impl InputElement {
             routes,
             true,
         ));
-        let bounds = self.property_changed(|e| {
-            if !is_host_bounds_property(e.property()) {
-                return;
-            }
-            if let Some(host) = e.sender().downcast_ref::<InputElement>() {
-                let sender: &Interactive = host.upcast();
-                route_effect_input(sender, false, |handler, context| handler.on_host_bounds_changed(context));
-            }
-        }).detach();
-        subscriptions.push(Subscription::new(bounds));
+        subscriptions.extend(host_bounds_properties().map(|property| {
+            self.property_changed_for(property.id(), |e| {
+                if let Some(host) = e.sender().downcast_ref::<InputElement>() {
+                    let sender: &Interactive = host.upcast();
+                    route_effect_input(sender, false, |handler, context| handler.on_host_bounds_changed(context));
+                }
+            })
+        }));
         subscriptions
     }
 }

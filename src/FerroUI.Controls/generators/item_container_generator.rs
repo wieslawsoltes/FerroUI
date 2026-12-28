@@ -17,7 +17,7 @@ pub enum RecycleKey {
     Id(u64),
 }
 
-ferroui_base::styled_value!(RecycleKey);
+ferroui_base::styled_value!(shared RecycleKey);
 
 impl RecycleKey {
     /// Allocates a key that is different from every other key on the

@@ -179,6 +179,10 @@ class WorkspaceTests(unittest.TestCase):
         self.assertNotIn("browser", jobs)
         self.assertIn("linux", jobs)
 
+    def test_the_library_of_the_dotnet_packages_runs_its_step_of_the_linux_job(self):
+        self.assertIn("ferroui-avalonia-native", changed_areas.TARGETS["linux"]["exclude"])
+        self.assertEqual(self.decide("bindings/dotnet/native/src/lib.rs"), {"linux"})
+
     def test_a_platform_backend_runs_its_own_job(self):
         self.assertIn("x11", self.decide("src/FerroUI.X11/lib.rs"))
         self.assertNotIn("macos", self.decide("src/FerroUI.X11/lib.rs"))

@@ -12,7 +12,7 @@ use crate::rendering::composition::generated::{
     ServerCompositionSolidColorBrushHooks, ServerCompositionSolidColorBrushProps,
 };
 use crate::rendering::composition::server::{
-    impl_server_render_resource, props_of, resolve_resource, CompositionProperty, CompositionPropertyOf,
+    impl_server_render_resource, resolve_resource, server_property, CompositionPropertyOf,
     IAnimatedServerObject, IServerObject, IServerRenderResource, IServerRenderResourceHost, ServerCompositor,
     ServerRenderResource, ServerRenderResourceCore, ServerResourceRef,
 };
@@ -23,7 +23,6 @@ use crate::{Matrix, RelativePoint, RelativeScalar, Vector};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
-use std::sync::OnceLock;
 use std::time::Duration;
 
 /// The part of the server-side gradient brushes that upstream's
@@ -66,20 +65,15 @@ impl ServerCompositionGradientBrush {
 
     /// `s_IdOfGradientStopsProperty`.
     pub fn id_of_gradient_stops_property() -> &'static CompositionPropertyOf<Vec<Rc<dyn IGradientStop>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vec<Rc<dyn IGradientStop>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionGradientBrush, Vec<Rc<dyn IGradientStop>>>(
-                "GradientStops",
-                "ServerCompositionGradientBrush",
-                |obj| props_of::<ServerCompositionGradientBrush>(obj).gradient_stops(),
-                |obj, v| {
-                    *props_of::<ServerCompositionGradientBrush>(obj).gradient_stops.borrow_mut() =
-                        v.into_iter().map(ServerResourceRef::from_value).collect()
-                },
-                None,
-                None,
-            )
-        })
+        type Stops = Vec<Rc<dyn IGradientStop>>;
+        server_property!(
+            ServerCompositionGradientBrush.gradient_stops()/store_gradient_stops(): Stops,
+            "GradientStops" of "ServerCompositionGradientBrush"
+        )
+    }
+
+    fn store_gradient_stops(&self, value: Vec<Rc<dyn IGradientStop>>) {
+        *self.gradient_stops.borrow_mut() = value.into_iter().map(ServerResourceRef::from_value).collect();
     }
 
     pub fn gradient_stops(&self) -> Vec<Rc<dyn IGradientStop>> {

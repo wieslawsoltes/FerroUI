@@ -11,10 +11,11 @@ use crate::rendering::composition::server::IServerObject;
 use crate::media::imaging::{BitmapBlendingMode, BitmapInterpolationMode};
 use crate::media::{
     AlignmentX, AlignmentY, BackdropEffectBoundsSource, BackdropEffectCache, BaselinePixelAlignment, BoxShadow, Color,
-    EdgeMode, GradientSpreadMethod, PenLineCap, PenLineJoin, RenderOptions, Stretch, TextHintingMode, TextOptions,
-    TextRenderingMode, TileMode,
+    EdgeMode, GradientSpreadMethod, PenLineCap, PenLineJoin, RenderOptions, SharedBrush, Stretch, TextHintingMode,
+    TextOptions, TextRenderingMode, TileMode,
 };
 use crate::numerics::{Matrix3x2, Matrix4x4, Quaternion, Vector2, Vector3, Vector4};
+use crate::platform::IGlyphRunImpl;
 use crate::rendering::composition::{
     CompositionBlendMode, CompositionGradientExtendMode, CompositionStretch, CompositionTileMode,
     CompositionTransparencyLevel,
@@ -28,6 +29,7 @@ use crate::{
 use std::any::Any;
 use std::collections::VecDeque;
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Duration;
 
 /// A job executed by the server compositor on the render thread.
@@ -79,10 +81,19 @@ pub enum BatchObject {
     /// Preceded by the `ServerObject` the job works with.
     ObjectJob(ServerObjectJob),
     Create(ServerObjectFactory),
+    /// A brush a recording draws with, in its shared form. It and the next one are handles of one
+    /// or two words, and nearly every recording has one of them: they cross as they are, where a
+    /// `Value` is a block that one thread allocates and the other frees.
+    Brush(SharedBrush),
+    /// A glyph run a recording draws.
+    GlyphRun(Arc<dyn IGlyphRunImpl>),
     /// Any other reference-typed payload (render data resources, platform
     /// handles, lists).
     Value(Box<dyn Any + Send>),
 }
+
+/// A batch has a slot for every object that changed and for every reference it holds.
+const _: () = assert!(size_of::<BatchObject>() <= 3 * size_of::<usize>());
 
 impl BatchObject {
     /// Wraps a payload value.

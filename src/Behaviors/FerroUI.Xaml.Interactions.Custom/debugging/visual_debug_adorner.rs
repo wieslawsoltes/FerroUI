@@ -50,13 +50,14 @@ impl VisualImpl for VisualDebugAdorner {
 
 impl VisualDebugAdorner {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     fn construct(adorned_element: Ref<Control>, brush: Ref<SolidColorBrush>) -> Self {
         Self { base: Control::construct(), adorned_element, brush }
     }
 
     /// Creates the adorner of `adorned_element`, drawn with `brush`.
     pub fn new(adorned_element: Ref<Control>, brush: Ref<SolidColorBrush>) -> Ref<Self> {
-        let this = instantiate(Self::construct(adorned_element, brush));
+        let this = instantiate!(Self::construct(adorned_element, brush));
         this.set_is_hit_test_visible(false);
         this
     }

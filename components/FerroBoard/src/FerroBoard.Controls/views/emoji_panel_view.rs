@@ -130,7 +130,7 @@ impl FerroObjectImpl for EmojiPanelView {
 }
 impl EmojiPanelView {
     pub fn new(engine: Rc<KeyboardEngine>, scheduler: Rc<dyn IKeyboardScheduler>) -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: Grid::construct(),
             engine,
             scheduler,

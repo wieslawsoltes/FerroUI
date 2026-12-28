@@ -285,7 +285,11 @@ pub(crate) struct AnimationControllerClock {
     /// The progress and its revision seen last.
     progress_seen: Cell<(f64, f64)>,
     paused: Cell<bool>,
+    stands_still: Cell<bool>,
 }
+
+/// A frame, in ticks.
+const FRAME: i64 = 10_000_000 / 60;
 
 impl AnimationControllerClock {
     /// Attaches the controller whose property set has the id `controller`.
@@ -293,11 +297,25 @@ impl AnimationControllerClock {
         self.controller.set(Some(controller));
         *self.resolved.borrow_mut() = None;
         self.last_now.set(None);
+        self.stands_still.set(false);
     }
 
     /// Whether the controller paused the animation at the last evaluation.
     pub(crate) fn is_paused(&self) -> bool {
         self.paused.get()
+    }
+
+    /// Whether the time of the animation stands still until the controller changes, as the last evaluation left it. What
+    /// changes a controller, a batch or an animation of its entries, brings a tick itself.
+    pub(crate) fn stands_still(&self) -> bool {
+        self.stands_still.get()
+    }
+
+    /// The time from the evaluation at `last` to `now`. While the time stands still the compositor may have no ticks: the
+    /// last one before this one would have been a frame ago.
+    fn since(&self, last: i64, now: i64) -> f64 {
+        let elapsed = now - last;
+        if self.stands_still.get() { elapsed.min(FRAME) as f64 } else { elapsed as f64 }
     }
 
     fn controller_set(&self, compositor: Option<&Rc<ServerCompositor>>) -> Option<Rc<ServerCompositionPropertySet>> {
@@ -331,7 +349,8 @@ impl AnimationControllerClock {
             self.paused.set(false);
             return match self.last_now.get() {
                 Some(last) => {
-                    self.time.set(self.time.get() + (now - last) as f64);
+                    self.time.set(self.time.get() + self.since(last, now));
+                    self.stands_still.set(false);
                     self.last_now.set(Some(now));
                     self.time.get() as i64
                 }
@@ -355,7 +374,7 @@ impl AnimationControllerClock {
             }
             Some(last) => {
                 if !paused && rate.is_finite() {
-                    self.time.set(self.time.get() + (now - last) as f64 * rate);
+                    self.time.set(self.time.get() + self.since(last, now) * rate);
                 }
             }
         }
@@ -374,6 +393,9 @@ impl AnimationControllerClock {
         if time.is_nan() || time < 0.0 {
             self.time.set(0.0);
         }
+        // Backwards the time goes to the start and no further.
+        let goes_on = !paused && rate.is_finite() && (rate > 0.0 || (rate < 0.0 && self.time.get() > 0.0));
+        self.stands_still.set(!goes_on);
         self.time.get() as i64
     }
 }

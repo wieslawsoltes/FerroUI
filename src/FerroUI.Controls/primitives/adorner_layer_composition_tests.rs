@@ -6,7 +6,7 @@ use crate::testing::{CompositorTestServices, MockWindowingPlatform, TestServices
 use crate::{Border, Control, Window};
 use ferroui_base::media::Brushes;
 use ferroui_base::rendering::composition::{CompositingRenderer, CompositionVisual};
-use ferroui_base::{Ref, Visual};
+use ferroui_base::{Ref, Thickness, Visual};
 use std::rc::Rc;
 
 fn shown_window(services: &CompositorTestServices, content: &Ref<Border>) -> Ref<Window> {
@@ -62,6 +62,31 @@ fn adorner_composition_visual_follows_is_clip_enabled() {
     services.run_jobs();
 
     assert_adorns(&adorner, &adorned, false);
+
+    window.close();
+}
+
+#[test]
+fn an_adorner_makes_no_composition_visual_for_the_adorned_visual_nor_for_one_above_it() {
+    let services = CompositorTestServices::start(TestServices::styled_window());
+    let adorned = Border::new();
+    adorned.set_background(Some(Brushes::red()));
+    let above = Border::new();
+    above.set_child(adorned.clone());
+    let window = shown_window(&services, &above);
+
+    let adorner = Border::new();
+    AdornerLayer::set_adorner(&adorned, adorner.clone());
+    services.run_jobs();
+    assert!(adorner.has_composition_visual());
+    // It moves, and the adorner with it.
+    adorned.set_margin(Thickness::new(7.0, 9.0, 0.0, 0.0));
+    services.run_jobs();
+    assert!(!adorned.has_composition_visual() && !above.has_composition_visual());
+
+    // Asked for, the composition visual is the one of the adorned visual, and has the parent the visual tree has.
+    assert_adorns(&adorner, &adorned, true);
+    assert!(above.has_composition_visual());
 
     window.close();
 }

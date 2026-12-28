@@ -17,6 +17,7 @@ fn zeroed<T: Copy>() -> T {
 
 #[test]
 fn generated_functions_0() {
+    assert!(unsafe { ferro_qr_error_to_string(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_qr_error_to_string");
     assert!(unsafe { ferro_qr_frame_geometry_validate(std::ptr::null()) } < 0, "ferro_qr_frame_geometry_validate");
     assert!(unsafe { ferro_qr_analysis_gate_new(0, std::ptr::null_mut()) } < 0, "ferro_qr_analysis_gate_new");
     assert!(ferro_qr_analysis_gate_activate(0, 0, 0) < 0, "ferro_qr_analysis_gate_activate");

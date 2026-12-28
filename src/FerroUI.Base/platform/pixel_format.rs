@@ -1,6 +1,6 @@
 use std::fmt;
 
-#[doc(hidden)]
+/// The formats by their numbers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum PixelFormatEnum {
     Rgb565,
@@ -33,9 +33,14 @@ impl PixelFormat {
     pub const RGB32: PixelFormat = PixelFormats::RGB32;
     pub const BGRA8888: PixelFormat = PixelFormats::BGRA8888;
 
-    #[doc(hidden)]
+    /// The format with a number.
     pub const fn new(format: PixelFormatEnum) -> Self {
         Self { format }
+    }
+
+    /// The number of the format.
+    pub const fn format(&self) -> PixelFormatEnum {
+        self.format
     }
 
     /// The number of bits one pixel occupies.

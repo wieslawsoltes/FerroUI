@@ -91,6 +91,7 @@ pub(crate) fn resolve_storage_provider_from_object(target: Option<&FerroObject>)
 
 impl PickerActionBase {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: InvokeCommandActionBase::construct(), active_picker_operations: Rc::new(RefCell::new(Vec::new())) }
     }

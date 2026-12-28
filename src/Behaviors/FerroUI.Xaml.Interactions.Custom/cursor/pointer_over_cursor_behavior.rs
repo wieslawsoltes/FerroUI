@@ -78,13 +78,14 @@ ferroui_base::ferro_overrides! {
 
 impl PointerOverCursorBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: StyledElementBehaviorOfT::construct(<InputElement as StaticType>::TYPE), handlers: Cell::new(None) }
     }
 
     /// Creates a behavior.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the cursor to apply while the pointer is over the control.

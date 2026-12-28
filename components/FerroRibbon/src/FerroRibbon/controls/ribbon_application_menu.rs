@@ -119,6 +119,7 @@ impl RibbonApplicationMenu {
             })
             .detach();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ContentControl::construct(),
@@ -139,7 +140,7 @@ impl RibbonApplicationMenu {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn items(&self) -> RibbonApplicationMenuItems {
         self.items.clone()

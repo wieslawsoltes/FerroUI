@@ -28,7 +28,7 @@ use super::server::{
 };
 use super::transport::{BatchStreamWriter, IRegisterForSerialization};
 use super::{
-    AsCompositionObject, CompositionBitmapCache, CompositionClip, CompositionObject, CompositionTarget,
+    AdornedPlace, AsCompositionObject, CompositionBitmapCache, CompositionClip, CompositionObject, CompositionTarget,
     CompositionVisualCollection, Compositor, ICompositionObject, ICompositionObjectHost, ICompositorSerializable,
     PendingAnimations,
 };
@@ -292,7 +292,7 @@ impl CompositionVisual {
     /// hit test reads where the composition visuals were in the last frame, and in that frame
     /// what is under this one was a child of the one above it.
     pub(crate) fn hit_tests_through(&self) -> bool {
-        self.root().is_some() && self.is_shown_through_unread()
+        self.visual_props().has_root() && self.is_shown_through_unread()
     }
 
     /// Whether the visual was created for a visual that was shown without a composition
@@ -320,12 +320,37 @@ impl CompositionVisual {
 
     /// The visual this visual is an adorner of: its transform follows that
     /// visual.
+    ///
+    /// An adorner of the visual tree follows a visual that may have no composition visual of its own. That gets one here, as it does where
+    /// it is asked for its composition visual.
     pub fn adorned_visual(&self) -> Option<Rc<CompositionVisual>> {
+        if let Some(adorner) = self.adorner_that_follows() {
+            let adorned = adorner.presentation_source()?.renderer().adorned_by(&adorner)?;
+            return adorned.composition_visual().map(|visual| (*visual).clone());
+        }
         self.visual_props().adorned_visual().and_then(|o| o.into_any_rc().downcast::<CompositionVisual>().ok())
     }
 
     pub fn set_adorned_visual(&self, value: Option<Rc<CompositionVisual>>) {
-        self.visual_props().set_adorned_visual(self, value.map(|v| v as Rc<dyn ICompositionObject>));
+        if let Some(adorner) = self.adorner_that_follows() {
+            adorner.follow(None);
+        }
+        self.show_over(value.as_ref(), AdornedPlace::Itself);
+    }
+
+    /// Shows the visual over `adorned`, or over what is at `place` in it.
+    pub(crate) fn show_over(&self, adorned: Option<&Rc<CompositionVisual>>, place: AdornedPlace) {
+        let props = self.visual_props();
+        props.set_adorned_visual(self, adorned.map(|visual| visual.clone() as Rc<dyn ICompositionObject>));
+        props.set_adorned_place(self, place);
+    }
+
+    /// The visual of the tree this visual shows, when it is an adorner that follows another one of the tree.
+    fn adorner_that_follows(&self) -> Option<Ref<crate::Visual>> {
+        match &self.kind {
+            CompositionVisualKind::DrawList(data) => data.adorner_that_follows(),
+            _ => None,
+        }
     }
 
     pub fn cache_mode(&self) -> Option<Rc<CompositionBitmapCache>> {
@@ -375,6 +400,11 @@ impl CompositionVisual {
         }
 
         let compositor = self.compositor().clone();
+        // A brush of the composition has its server object already, and is
+        // refused before anything changes when it is of another compositor
+        // (not from upstream, which takes no such brush here).
+        let composed = value.as_ref().filter(|brush| brush.as_composition_brush().is_some());
+        let composed = crate::unless_refused!(brush_get_server_resource(composed, Some(&compositor)), return);
         // Release the previous compositor-resource based brush
         if let Some(old) = &current {
             if let Some(resource) = old.as_composition_render_resource() {
@@ -394,12 +424,14 @@ impl CompositionVisual {
                 *self.opacity_mask.borrow_mut() = value;
             }
             _ => {
-                let immutable = value.as_ref().map(|brush| {
-                    let immutable: Rc<dyn IBrush> = BrushExtensions::to_immutable(brush);
-                    super::transport::BatchResource::Value(immutable)
+                let transport = composed.or_else(|| {
+                    value.as_ref().map(|brush| {
+                        let immutable: Rc<dyn IBrush> = BrushExtensions::to_immutable(brush);
+                        super::transport::BatchResource::Value(immutable)
+                    })
                 });
                 *self.opacity_mask.borrow_mut() = value;
-                self.visual_props().set_opacity_mask_brush_transport_field(self, immutable);
+                self.visual_props().set_opacity_mask_brush_transport_field(self, transport);
             }
         }
     }
@@ -688,6 +720,25 @@ mod simulation_ownership_tests {
         assert_eq!(comp.center_point(), Vector3D::new(13.0, 14.0, 0.0));
         assert_eq!(comp.opacity(), 0.9);
         assert_eq!(comp.simulation_property_overrides.get(), 0);
+    }
+
+    #[test]
+    fn scrolling_leaves_an_offset_of_a_simulation_alone() {
+        let services = TestCompositor::new();
+        let visual = Visual::new();
+        visual.set_bounds(Rect::new(0.0, 0.0, 100.0, 500.0));
+        let comp = visual.attach_to_compositor(&services.compositor);
+        visual.synchronize_composition_properties();
+        let patch = SimulationVisualPatch::new().with_offset(5.0, 6.0, 0.0);
+        assert!(patch.apply_to_visual(&visual));
+
+        assert!(visual.apply_scroll_offset_fast_path(Rect::new(0.0, -40.0, 100.0, 500.0)));
+        assert_eq!(comp.offset(), Vector3D::new(5.0, 6.0, 0.0));
+
+        SimulationTarget::visual(visual.clone()).reset_to_identity(false);
+        assert_eq!(comp.offset(), Vector3D::new(0.0, -40.0, 0.0));
+        assert!(visual.apply_scroll_offset_fast_path(Rect::new(0.0, -80.0, 100.0, 500.0)));
+        assert_eq!(comp.offset(), Vector3D::new(0.0, -80.0, 0.0));
     }
 
     #[test]

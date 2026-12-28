@@ -29,6 +29,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_set_clipboard_text_action_new(std::ptr::null_mut()) } < 0, "ferro_set_clipboard_text_action_new");
     assert!(unsafe { ferro_set_clipboard_text_action_text(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_set_clipboard_text_action_text");
     assert!(unsafe { ferro_set_clipboard_text_action_set_text(0, false, std::ptr::null(), 0) } < 0, "ferro_set_clipboard_text_action_set_text");
+    assert!(unsafe { ferro_async_action_mode_to_string(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_async_action_mode_to_string");
     assert!(unsafe { ferro_async_action_group_new(std::ptr::null_mut()) } < 0, "ferro_async_action_group_new");
     assert!(unsafe { ferro_async_action_group_mode(0, std::ptr::null_mut()) } < 0, "ferro_async_action_group_mode");
     assert!(ferro_async_action_group_set_mode(0, 0) < 0, "ferro_async_action_group_set_mode");
@@ -80,11 +81,11 @@ fn generated_functions_0() {
     assert!(ferro_observable_stream_behavior_set_source(0, 0) < 0, "ferro_observable_stream_behavior_set_source");
     assert!(unsafe { ferro_observable_stream_behavior_actions(0, std::ptr::null_mut()) } < 0, "ferro_observable_stream_behavior_actions");
     assert!(ferro_observable_stream_behavior_set_actions(0, 0) < 0, "ferro_observable_stream_behavior_set_actions");
-    assert!(unsafe { ferro_observable_stream_behavior_error_actions(0, std::ptr::null_mut()) } < 0, "ferro_observable_stream_behavior_error_actions");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_observable_stream_behavior_error_actions(0, std::ptr::null_mut()) } < 0, "ferro_observable_stream_behavior_error_actions");
     assert!(ferro_observable_stream_behavior_set_error_actions(0, 0) < 0, "ferro_observable_stream_behavior_set_error_actions");
     assert!(unsafe { ferro_observable_stream_behavior_completed_actions(0, std::ptr::null_mut()) } < 0, "ferro_observable_stream_behavior_completed_actions");
     assert!(ferro_observable_stream_behavior_set_completed_actions(0, 0) < 0, "ferro_observable_stream_behavior_set_completed_actions");
@@ -149,11 +150,11 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_open_file_picker_behavior_base_file_type_filter(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_open_file_picker_behavior_base_file_type_filter");
     assert!(unsafe { ferro_open_file_picker_behavior_base_set_file_type_filter(0, false, std::ptr::null(), 0) } < 0, "ferro_open_file_picker_behavior_base_set_file_type_filter");
     assert!(unsafe { ferro_open_file_picker_behavior_base_execute(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_open_file_picker_behavior_base_execute");
-    assert!(unsafe { ferro_open_folder_picker_action_new(std::ptr::null_mut()) } < 0, "ferro_open_folder_picker_action_new");
 }
 
 #[test]
 fn generated_functions_2() {
+    assert!(unsafe { ferro_open_folder_picker_action_new(std::ptr::null_mut()) } < 0, "ferro_open_folder_picker_action_new");
     assert!(unsafe { ferro_open_folder_picker_action_allow_multiple(0, std::ptr::null_mut()) } < 0, "ferro_open_folder_picker_action_allow_multiple");
     assert!(ferro_open_folder_picker_action_set_allow_multiple(0, false) < 0, "ferro_open_folder_picker_action_set_allow_multiple");
     assert!(unsafe { ferro_open_folder_picker_behavior_base_allow_multiple(0, std::ptr::null_mut()) } < 0, "ferro_open_folder_picker_behavior_base_allow_multiple");

@@ -4,15 +4,15 @@ use super::*;
 
 pub(super) trait Row: 'static {
     fn info(&self) -> (&'static str, i32, i32);
-    fn build(&self, provider: &Rc<dyn IServiceProvider>, document: &DocumentInfo) -> Result<MarkupValue, XamlLoadError>;
+    fn build(&self, place: &Place, document: &DocumentInfo) -> Result<MarkupValue, XamlLoadError>;
 }
 
 macro_rules! row {
     ($type:ty, $build:ident) => {
         impl Row for $type {
             fn info(&self) -> (&'static str, i32, i32) { (self.key, self.line, self.position) }
-            fn build(&self, provider: &Rc<dyn IServiceProvider>, document: &DocumentInfo) -> Result<MarkupValue, XamlLoadError> {
-                $build(provider, document, self)
+            fn build(&self, place: &Place, document: &DocumentInfo) -> Result<MarkupValue, XamlLoadError> {
+                $build(place, document, self)
             }
         }
     };
@@ -45,7 +45,7 @@ pub(super) fn add_rows<S: RowSource>(
 ) -> Result<(), XamlLoadError> {
     for index in 0..rows.len() {
         let row = rows.row(index)?;
-        let builder = DeferredContentBuilder::try_new(move |provider| row.build(provider, document));
+        let builder = DeferredContentBuilder::try_new(move |provider| row.build(&Place::Provider(provider), document));
         let (key, line, position) = row.info();
         add_deferred_row(dictionary, key, context, builder, line, position)?;
     }
@@ -56,8 +56,7 @@ pub(super) fn add_rows<S: RowSource>(
 mod indexed {
     use super::*;
     use std::cell::RefCell;
-    use ferroui_base::controls::{DeferredContentFailed, DeferredResourceGroup, IDeferredResourceGroup, ResourceKey};
-    use super::super::super::xaml_il_runtime_helpers::DeferredCapture;
+    use ferroui_base::controls::{DeferredContentFailed, DeferredResourceGroup, IDeferredResourceGroup};
 
     struct Rows<S: RowSource> {
         rows: S,
@@ -85,7 +84,10 @@ mod indexed {
             // Release the borrow before application code runs: a resource build
             // can reenter registration/lookup on the same dictionary.
             let capture = self.capture(index);
-            let built = capture.try_build(provider, |provider| self.rows.row(index)?.build(provider, self.document));
+            // The dictionary that holds a row is the only one that builds it (`DeferredResourceGroup`),
+            // and gives no services: a row sees what is around its declaration, and nothing else.
+            debug_assert!(provider.is_none(), "a row is built with services");
+            let built = self.rows.row(index).and_then(|row| row.build(&Place::Declaration(&capture), self.document));
             match built {
                 Ok(value) => Ok(value),
                 Err(error) => {
@@ -119,13 +121,10 @@ mod indexed {
                 current = Some((generation, captured, owned, false));
             }
             let (_, captured, owned, recorded) = current.as_mut().expect("the capture of the row");
-            let key = ResourceKey::from(key);
-            if dictionary.contains_key(&key) {
-                return invoked(Err::<(), _>(format!("An item with the same key has already been added. Key: {key}")), line, position);
-            }
+            let key = new_key(dictionary, key, line, position)?;
             if *owned {
                 let content = captured.clone().into_deferred(super::super::super::DeferredContentBuilder::try_new(
-                    move |provider| row.build(provider, document),
+                    move |provider| row.build(&Place::Provider(provider), document),
                 ));
                 dictionary.add_deferred(key, content);
             } else {

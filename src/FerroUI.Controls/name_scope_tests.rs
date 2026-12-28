@@ -257,3 +257,23 @@ fn name_of_a_dropped_element_stays_taken() {
     drop(element);
     assert!(scope.try_register("root", FerroObject::new()).is_err());
 }
+
+#[test]
+fn a_scope_with_many_names_finds_each_of_them() {
+    let _scope = test_scope();
+    let target = NameScope::new();
+    let elements: Vec<_> = (0..40).map(|_| FerroObject::new()).collect();
+    for (number, element) in elements.iter().enumerate() {
+        let name = "n".repeat(number + 1);
+        assert_eq!(target.find(&name), None);
+        target.register(&name, element.clone());
+        assert!(target.try_register(&name, FerroObject::new()).is_err());
+        assert!(target.try_register(&name, element.clone()).is_ok());
+        for (known, element) in elements[..=number].iter().enumerate() {
+            assert_eq!(target.find(&"n".repeat(known + 1)).as_ref(), Some(element));
+        }
+    }
+    assert_eq!(target.find(""), None);
+    target.register("", elements[0].clone());
+    assert_eq!(target.find("").as_ref(), Some(&elements[0]));
+}

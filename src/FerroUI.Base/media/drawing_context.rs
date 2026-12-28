@@ -42,7 +42,7 @@ use crate::media::{
     BoxShadows, FormattedText, Geometry, GlyphRun, IBrush, IExperimentalAcrylicMaterial, IImage, IPen, RenderOptions,
     TextOptions,
 };
-use crate::platform::IGeometryImpl;
+use crate::platform::{IGeometryImpl, IGlyphRunImpl};
 use crate::rendering::scene3d::Scene3DSnapshot;
 use crate::rendering::scene_graph::ICustomDrawOperation;
 use crate::utilities::MathUtilities;
@@ -110,6 +110,20 @@ pub trait IDrawingContextCore {
     /// Draws a glyph run.
     fn draw_glyph_run(&mut self, foreground: Option<&Rc<dyn IBrush>>, glyph_run: &Rc<GlyphRun>);
 
+    /// Draws the platform glyph run `glyph_run` gives moved to `origin`
+    /// ([`ITextDrawingSink::draw_glyph_run_at`]). `false`, with nothing drawn, for a core that
+    /// needs the glyph run itself, the default. The recording core records the platform glyph
+    /// run only.
+    #[doc(hidden)]
+    fn draw_glyph_run_at(
+        &mut self,
+        _foreground: &Rc<dyn IBrush>,
+        _origin: Point,
+        _glyph_run: &dyn Fn() -> Arc<dyn IGlyphRunImpl>,
+    ) -> bool {
+        false
+    }
+
     /// Draws a rectangle filled with an acrylic-like material.
     ///
     /// Upstream only the platform drawing context has this member and
@@ -138,7 +152,7 @@ pub trait IDrawingContextCore {
     }
 
     fn pop_compositing_layer_core(&mut self) {
-        panic!("This drawing context does not support isolated compositing layers");
+        crate::refuse!(NotSupported, return, "This drawing context does not support isolated compositing layers");
     }
 
     fn pop_clip_core(&mut self);
@@ -465,7 +479,7 @@ impl<'a> DrawingContext<'a> {
         }
         let Some(states) = self.states.as_mut() else { return };
         if states.len() != state.level {
-            panic!("Wrong Push/Pop state order");
+            crate::refuse!(State, return, "Wrong Push/Pop state order");
         }
         let restored = states.pop().expect("level is non-zero");
         self.restore(restored);
@@ -574,6 +588,15 @@ impl ITextDrawingSink for DrawingContext<'_> {
         DrawingContext::draw_glyph_run(self, foreground, glyph_run);
     }
 
+    fn draw_glyph_run_at(
+        &mut self,
+        foreground: &Rc<dyn IBrush>,
+        origin: Point,
+        glyph_run: &dyn Fn() -> Arc<dyn IGlyphRunImpl>,
+    ) -> bool {
+        self.core().draw_glyph_run_at(foreground, origin, glyph_run)
+    }
+
     fn draw_rectangle(&mut self, brush: Option<&Rc<dyn IBrush>>, pen: Option<&Rc<dyn IPen>>, rect: Rect) {
         DrawingContext::draw_rectangle(self, brush, pen, rect, 0.0, 0.0, &BoxShadows::default());
     }
@@ -600,7 +623,7 @@ impl ITextDrawingSink for DrawingContext<'_> {
         let Some(states) = self.states.as_mut() else { return };
         match states.pop() {
             Some(PushedStateType::Transform) => self.restore(PushedStateType::Transform),
-            Some(_) => panic!("Wrong Push/Pop state order"),
+            Some(_) => crate::refuse!(State, return, "Wrong Push/Pop state order"),
             None => {}
         }
     }

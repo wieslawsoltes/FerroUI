@@ -19,5 +19,7 @@ fn zeroed<T: Copy>() -> T {
 fn generated_functions_0() {
     assert!(unsafe { ferro_quartz_is_quartz_supported(std::ptr::null_mut()) } < 0, "ferro_quartz_is_quartz_supported");
     assert!(unsafe { ferro_quartz_application_extensions_use_quartz(0, std::ptr::null_mut()) } < 0, "ferro_quartz_application_extensions_use_quartz");
+    assert!(unsafe { ferro_quartz_render_interface_new(std::ptr::null_mut()) } < 0, "ferro_quartz_render_interface_new");
+    assert!(unsafe { ferro_quartz_render_interface_create_standalone(std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_quartz_render_interface_create_standalone");
 }
 

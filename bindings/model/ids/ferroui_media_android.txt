@@ -27,3 +27,4 @@
 26	method ferroui_media_android::AndroidHardwareBufferFrameDescriptor::image_handle_type
 27	method ferroui_media_android::AndroidHardwareBufferFrameDescriptor::semaphore_handle_type
 28	method ferroui_media_android::AndroidHardwareBufferFrameDescriptor::is_valid_zero_copy
+29	struct ferroui_media_android::AndroidHardwareBufferImporter

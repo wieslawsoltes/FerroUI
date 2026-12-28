@@ -131,3 +131,11 @@
 130	method ferroui_vulkan::VulkanAdapterTelemetry::software_telemetry_tag
 131	method ferroui_vulkan::VulkanOptions::with_software_driver_policy
 132	method ferroui_vulkan::VulkanOptions::software_driver_policy
+133	trait_method ferroui_vulkan::IVulkanContextExternalObjectsFeature::get_synchronization_capabilities
+134	method ferroui_vulkan::VulkanError::to_string
+135	method ferroui_vulkan::Version::to_string
+136	method ferroui_vulkan::android_hardware_buffer::AndroidHardwareBufferImageSpec::value_equals
+137	method ferroui_vulkan::android_hardware_buffer::AndroidHardwareBufferImageSpec::value_hash
+138	method ferroui_vulkan::VulkanAdapterTelemetry::value_equals
+139	method ferroui_vulkan::VulkanAdapterTelemetry::value_hash
+140	constructor ferroui_vulkan::VulkanAdapterTelemetry::value_default

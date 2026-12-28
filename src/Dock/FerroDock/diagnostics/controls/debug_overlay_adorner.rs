@@ -97,6 +97,7 @@ ferroui_base::ferro_thread_local! {
     ];
 }
 impl DebugOverlayAdorner {
+    #[ferroui_base::constructor]
     pub(crate) fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -104,7 +105,7 @@ impl DebugOverlayAdorner {
         }
     }
     pub(crate) fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub(crate) fn set_pointer_over(&self, control: Option<Ref<Control>>) {
         if *self.pointer_over.borrow() != control {

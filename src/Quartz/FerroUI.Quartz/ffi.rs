@@ -140,6 +140,7 @@ extern "C" {
         h: f64,
     );
     pub fn q_end_layer(ctx: Ptr);
+    #[cfg(any(not(feature = "metal"), all(test, feature = "media-test-fixtures")))]
     pub fn q_draw_image(
         ctx: Ptr,
         image: Ptr,

@@ -230,6 +230,15 @@ pub fn precompile(
     context: &mut graphite::Context,
     records: Vec<std::borrow::Cow<'static, [u8]>>,
 ) -> Option<std::thread::JoinHandle<usize>> {
+    precompile_with(context, None, records)
+}
+
+/// [`precompile`] for a context with a gate, which the thread holds with each key: Skia may compile there.
+pub(crate) fn precompile_with(
+    context: &mut graphite::Context,
+    gate: Option<&'static super::pipeline_gate::Gate>,
+    records: Vec<std::borrow::Cow<'static, [u8]>>,
+) -> Option<std::thread::JoinHandle<usize>> {
     if records.iter().all(|record| keys(record).is_none_or(|keys| keys.is_empty())) {
         return None;
     }
@@ -246,6 +255,7 @@ pub fn precompile(
     std::thread::Builder::new()
         .name("ferroui-graphite-precompile".to_owned())
         .spawn(move || {
+            ferroui_base::start_time!(Pipelines);
             let _pool = super::AutoReleasePool::new();
             let precompile = precompile;
             let mut taken = 0;
@@ -255,6 +265,7 @@ pub fn precompile(
                     // SAFETY: the handle is a pointer that owns one reference, which the call
                     // takes; the precompile context is this thread's.
                     let key = unsafe { std::mem::transmute::<Data, *mut c_void>(key) };
+                    let _held = gate.map(|gate| gate.hold_to_compile());
                     #[cfg(ferro_skia_graphite_shims)]
                     let ok = unsafe { C_PrecompileContext_precompile(precompile.0, key) };
                     #[cfg(not(ferro_skia_graphite_shims))]

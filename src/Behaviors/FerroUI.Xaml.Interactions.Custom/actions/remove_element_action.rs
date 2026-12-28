@@ -107,13 +107,14 @@ impl StyledElementActionImpl for RemoveElementAction {
 
 impl RemoveElementAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: StyledElementAction::construct() }
     }
 
     /// Creates an action.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the element to remove. If not set, the sender is used. Markup resolves a name

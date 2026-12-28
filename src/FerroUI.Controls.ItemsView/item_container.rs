@@ -184,6 +184,7 @@ impl InputElementImpl for ItemContainer {
 }
 
 impl ItemContainer {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -199,7 +200,7 @@ impl ItemContainer {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The content of the item.

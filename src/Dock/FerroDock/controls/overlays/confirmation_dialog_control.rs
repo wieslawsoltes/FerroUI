@@ -38,6 +38,7 @@ ferro_properties! {impl ConfirmationDialogControl {
 }}
 impl ConfirmationDialogControl {
     /// Constructs the native base and source property defaults.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -45,7 +46,7 @@ impl ConfirmationDialogControl {
     }
     /// Creates the source dialog shell.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets Title.
     pub fn title(&self) -> Option<String> {

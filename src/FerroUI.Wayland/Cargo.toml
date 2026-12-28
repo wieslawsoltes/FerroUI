@@ -28,9 +28,9 @@ ferroui-opengl.workspace = true
 ferroui-vulkan.workspace = true
 # Opt-in Dawn (WebGPU) platform contracts (feature `dawn`, #2420).
 ferroui-dawn = { workspace = true, optional = true }
-# The source files the reference compiles into both Linux backends (the grouping of raw input, the
-# icon loader, the dispatcher over the main loop of GLib) live in the X11 crate.
-ferroui-x11.workspace = true
+# Shared Linux windowing helpers (GLib dispatcher, raw event grouping, icon loader,
+# URI-list helper, scan-code map) live in `ferroui-linux-common` with zero X11 dependency.
+ferroui-linux-common.workspace = true
 bitflags.workspace = true
 
 # What the example draws and shapes text with. Optional, behind the feature the example requires,

@@ -907,6 +907,11 @@ impl Builder {
                 if let Some(declared) = &declared {
                     value = self.source.member_value(declared, &variant, 0);
                 }
+                if value.is_none() {
+                    if let Some(tokens) = &member.value {
+                        value = text_of(tokens).trim().parse::<i64>().ok();
+                    }
+                }
                 rust_variant = Some(variant);
             }
             model.enum_members.push(EnumMemberModel { name: member.name.clone(), rust_variant, rust_value, value });

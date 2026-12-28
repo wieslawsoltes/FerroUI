@@ -16,8 +16,12 @@ impl UriExtensions {
         uri.scheme() == "resm"
     }
 
-    /// Whether the URL has the asset scheme ([`ASSET_SCHEME`]).
+    /// Whether the URL has the asset scheme ([`ASSET_SCHEME`]), or that of the binding of another language.
     pub fn is_asset(uri: &url::Url) -> bool {
+        #[cfg(feature = "language-binding")]
+        if crate::language_binding::is_asset_scheme(uri.scheme()) {
+            return true;
+        }
         uri.scheme() == ASSET_SCHEME
     }
 

@@ -16,6 +16,7 @@ import FerroLean.Registry.CoreFrameworkPart04
 import FerroLean.Registry.CoreFrameworkPart05
 import FerroLean.Registry.CoreFrameworkPart06
 import FerroLean.Registry.CoreFrameworkPart07
+import FerroLean.Registry.CoreFrameworkPart08
 import FerroLean.Registry.DataReactiveDiPart01
 import FerroLean.Registry.DataReactiveDiPart02
 import FerroLean.Registry.DataReactiveDiPart03
@@ -64,6 +65,7 @@ def allLaws : List LawEntry := List.flatten [
   CoreFrameworkPart05.laws,
   CoreFrameworkPart06.laws,
   CoreFrameworkPart07.laws,
+  CoreFrameworkPart08.laws,
   DataReactiveDiPart01.laws,
   DataReactiveDiPart02.laws,
   DataReactiveDiPart03.laws,

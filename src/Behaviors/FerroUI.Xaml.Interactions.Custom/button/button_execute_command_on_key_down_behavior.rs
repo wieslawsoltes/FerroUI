@@ -53,13 +53,14 @@ ferroui_base::ferro_overrides! {
 
 impl ButtonExecuteCommandOnKeyDownBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: ExecuteCommandOnKeyBehaviorBase::construct() }
     }
 
     /// Creates a behavior.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn root_default_key_down(&self, e: &KeyEventArgs) {

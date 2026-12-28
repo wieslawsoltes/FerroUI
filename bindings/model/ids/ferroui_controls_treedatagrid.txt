@@ -678,3 +678,10 @@
 677	constructor ferroui_controls_treedatagrid::TreeDataGridFluentTheme::with_service_provider
 678	method ferroui_controls_treedatagrid::TreeDataGridFluentTheme::as_style
 679	method ferroui_controls_treedatagrid::primitives::TreeDataGridElementFactory::clear
+680	trait_method ferroui_controls_treedatagrid::presentation::TreeDataGridPresentation::move_rows
+681	method ferroui_controls_treedatagrid::primitives::TreeDataGridRowUnrealizeReason::to_string
+682	assoc_const ferroui_controls_treedatagrid::TreeDataGrid::TEMPLATE_PARTS
+683	method ferroui_controls_treedatagrid::TreeDataGridRowDragStartedEventArgs::allowed_effects
+684	method ferroui_controls_treedatagrid::TreeDataGridRowDragStartedEventArgs::set_allowed_effects
+685	method ferroui_controls_treedatagrid::TreeDataGridRowDragStartedEventArgs::key_modifiers
+686	method ferroui_controls_treedatagrid::TreeDataGridSelectionMode::to_string

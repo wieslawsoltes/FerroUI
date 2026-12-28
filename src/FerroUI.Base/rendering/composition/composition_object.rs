@@ -233,7 +233,7 @@ impl CompositionObject {
     /// object that embeds this part.
     pub fn register_for_serialization(&self, this: impl FnOnce() -> Option<Rc<dyn ICompositorSerializable>>) {
         if self.server.is_none() {
-            panic!("The object doesn't have an associated server counterpart");
+            crate::refuse!(State, return, "The object doesn't have an associated server counterpart");
         }
         if self.registered_for_serialization.get() || self.is_disposed.get() {
             return;
@@ -401,13 +401,13 @@ pub trait ICompositionObjectAnimations {
         self.composition_object().note_animation_stopped(property_name);
         if let Some((property, components)) = parse_subchannel(property_name) {
             let Some(property) = self.get_composition_property(property) else {
-                panic!("Unknown property {property_name}");
+                crate::refuse!(Argument, return, "Unknown property {property_name}");
             };
             self.composition_object().stop_subchannel_animation(property, components);
             return;
         }
         let Some(property) = self.get_composition_property(property_name) else {
-            panic!("Unknown property {property_name}");
+            crate::refuse!(Argument, return, "Unknown property {property_name}");
         };
         self.composition_object().stop_animation(property);
     }
@@ -417,11 +417,11 @@ pub trait ICompositionObjectAnimations {
     /// All the animations in the group will be started at the same time on the object.
     fn start_animation_group(&self, grp: &dyn ICompositionAnimationBase) {
         if let Some(animation) = grp.as_composition_animation() {
-            let Some(target) = animation.target() else { panic!("Animation Target can't be null") };
+            let Some(target) = animation.target() else { crate::refuse!(Argument, return, "Animation Target can't be null") };
             self.start_animation(&target, animation);
         } else if let Some(group) = grp.as_composition_animation_group() {
             for a in group.animations() {
-                let Some(target) = a.target() else { panic!("Animation Target can't be null") };
+                let Some(target) = a.target() else { crate::refuse!(Argument, return, "Animation Target can't be null") };
                 self.start_animation(&target, &*a);
             }
         }
@@ -434,7 +434,7 @@ pub trait ICompositionObjectAnimations {
         target: &str,
         final_value: ExpressionVariant,
     ) -> bool {
-        let Some(animation_target) = animation.target() else { panic!("Animation Target can't be null") };
+        let Some(animation_target) = animation.target() else { crate::refuse!(Argument, return false, "Animation Target can't be null") };
         if animation_target == target {
             self.start_animation_with_final_value(&animation_target, animation, Some(final_value));
             true
@@ -460,7 +460,7 @@ pub trait ICompositionObjectAnimations {
             let mut matched = false;
             for a in group.animations() {
                 if a.target().is_none() {
-                    panic!("Animation Target can't be null");
+                    crate::refuse!(Argument, return false, "Animation Target can't be null");
                 }
                 if self.start_animation_group_part(&*a, target, final_value) {
                     matched = true;
@@ -469,17 +469,17 @@ pub trait ICompositionObjectAnimations {
             return matched;
         }
 
-        panic!("the animation is neither an animation nor a group of animations");
+        crate::refuse!(Argument, return false, "the animation is neither an animation nor a group of animations");
     }
 
     /// Stops an animation group.
     fn stop_animation_group(&self, grp: &dyn ICompositionAnimationBase) {
         if let Some(animation) = grp.as_composition_animation() {
-            let Some(target) = animation.target() else { panic!("Animation Target can't be null") };
+            let Some(target) = animation.target() else { crate::refuse!(Argument, return, "Animation Target can't be null") };
             self.stop_animation(&target);
         } else if let Some(group) = grp.as_composition_animation_group() {
             for a in group.animations() {
-                let Some(target) = a.target() else { panic!("Animation Target can't be null") };
+                let Some(target) = a.target() else { crate::refuse!(Argument, return, "Animation Target can't be null") };
                 self.stop_animation(&target);
             }
         }
@@ -513,18 +513,18 @@ fn start_animation_core<O: ICompositionObjectAnimations + ?Sized>(
             .and_then(|p| this.composition_object().pending_animations().get_and_remove(p));
         let wrapper = SubchannelAnimation::new(components, inner, previous);
         if !this.try_start_animation(property, &wrapper, None) {
-            panic!("Unknown property {property_name}");
+            crate::refuse!(Argument, return, "Unknown property {property_name}");
         }
     } else if let Some(controller) = controller {
         // The instance is made here, wrapped so that it comes under the
         // controller, and handed to the start path ready-made.
-        let Some(target) = this.composition_object().server() else { panic!("Unknown property {property_name}") };
+        let Some(target) = this.composition_object().server() else { crate::refuse!(Argument, return, "Unknown property {property_name}") };
         let prepared = PreparedAnimation::new(controller.wrap(animation.create_instance(target, final_value)));
         if !this.try_start_animation(property_name, &prepared, None) {
-            panic!("Unknown property {property_name}");
+            crate::refuse!(Argument, return, "Unknown property {property_name}");
         }
     } else if !this.try_start_animation(property_name, animation, final_value) {
-        panic!("Unknown property {property_name}");
+        crate::refuse!(Argument, return, "Unknown property {property_name}");
     }
     this.composition_object().note_animation_started(property_name, controller.cloned());
 }

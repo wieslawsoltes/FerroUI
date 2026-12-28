@@ -310,10 +310,32 @@ impl IPlatformRenderInterfaceImportedImage for ImportedImage {
         Ok(Arc::new(bitmap))
     }
 
-    /// # Panics
-    /// Always: access to an image is synchronized with shared events.
+    /// Snapshots an automatically-synchronized external Metal texture (such as an `IOSurfaceRef`
+    /// imported without explicit shared events, `#1759`).
     fn snapshot_with_automatic_sync(&self) -> Arc<SharedBitmapImpl> {
-        panic!("Specified method is not supported.");
+        extern "C" fn noop_complete(_: ffi::Ptr, _: i32) {}
+        assert!(
+            !self.device.is_lost() && unsafe { ffi::qm_is_lost(self.backend_generation) } == 0,
+            "The Metal device has been lost"
+        );
+        let bitmap = Bitmap::try_new(
+            ferroui_base::PixelSize::new(self.properties.width, self.properties.height),
+            ferroui_base::Vector::new(96., 96.),
+        )
+        .expect("Failed to allocate Quartz snapshot bitmap");
+        let copied = bitmap.context(|p| unsafe {
+            ffi::qm_convert_frame(
+                p,
+                self.imported.handle(),
+                0,
+                (!self.top_left_origin) as i32,
+                0,
+                std::ptr::null_mut(),
+                noop_complete,
+            )
+        });
+        assert!(copied != 0, "Failed to snapshot automatically-synchronized Metal texture in Quartz");
+        Arc::new(bitmap)
     }
 }
 

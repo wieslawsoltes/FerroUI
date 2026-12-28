@@ -5,7 +5,7 @@ use super::{
 use crate::automation::provider::{
     IExpandCollapseProvider, ISelectionItemProvider, ISelectionProvider, ProviderAdapter,
 };
-use crate::automation::{AutomationError, ExpandCollapsePatternIdentifiers, ExpandCollapseState};
+use crate::automation::{AutomationError, ExpandCollapsePatternIdentifiers, ExpandCollapseState, SelectionItemPatternIdentifiers};
 use crate::{ItemsControl, TreeViewItem};
 use ferroui_base::{
     ferro_class, instantiate, BoxedValue, FerroObjectImpl, FerroObjectImplExt, FerroPropertyChangedEventArgs, Ref,
@@ -39,14 +39,14 @@ impl FerroObjectImpl for TreeViewItemAutomationPeer {
             .detach();
     }
 }
-impl ControlAutomationPeerImpl for TreeViewItemAutomationPeer {}
-impl ItemsControlAutomationPeerImpl for TreeViewItemAutomationPeer {}
+ferroui_base::ferro_impl_classes!(TreeViewItemAutomationPeer: ControlAutomationPeerImpl);
+ferroui_base::ferro_impl_classes!(TreeViewItemAutomationPeer: ItemsControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for TreeViewItemAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for TreeViewItemAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::TreeItem
     }
-}
+} }
 
 impl ISelectionItemProvider for ProviderAdapter<TreeViewItemAutomationPeer> {
     fn peer(&self) -> Ref<AutomationPeer> {
@@ -126,6 +126,15 @@ impl TreeViewItemAutomationPeer {
     }
 
     fn owner_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
+        if e.property() == TreeViewItem::is_selected_property().as_property() {
+            self.raise_property_changed_event(
+                SelectionItemPatternIdentifiers::is_selected_property(),
+                e.get_old_value::<bool>().map(|value| Rc::new(value) as BoxedValue),
+                Some(Rc::new(e.get_new_value::<bool>()) as BoxedValue),
+            );
+            return;
+        }
+
         if e.property() != TreeViewItem::is_expanded_property().as_property()
             && e.property() != ItemsControl::item_count_property().as_property()
         {

@@ -104,7 +104,7 @@ impl DispatcherPriority {
     /// Panics when the priority is outside `INACTIVE..=MAX_VALUE`.
     pub fn validate(priority: DispatcherPriority, parameter_name: &str) {
         if priority < Self::INACTIVE || priority > Self::MAX_VALUE {
-            panic!("Invalid DispatcherPriority value (parameter '{parameter_name}')");
+            crate::refuse!(Argument, return, "Invalid DispatcherPriority value (parameter '{parameter_name}')");
         }
     }
 }

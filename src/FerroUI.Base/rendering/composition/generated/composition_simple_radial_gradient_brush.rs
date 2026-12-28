@@ -7,13 +7,11 @@
 use bitflags::bitflags;
 use crate::RelativePoint;
 use crate::RelativeScalar;
-use crate::rendering::composition::expressions::ExpressionVariant;
-use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerPropertyHost;
 use crate::rendering::composition::server::ServerPropertyValue;
 use crate::rendering::composition::server::ServerValueChange;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -21,7 +19,6 @@ use crate::rendering::composition::transport::BatchValueReader;
 use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
-use std::sync::OnceLock;
 use std::time::Duration;
 
 bitflags! {
@@ -106,18 +103,8 @@ impl ServerCompositionSimpleRadialGradientBrushProps {
     }
 
     /// The composition property of `Center`.
-    pub fn id_of_center_property() -> &'static CompositionPropertyOf<RelativePoint> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<RelativePoint>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSimpleRadialGradientBrushProps, RelativePoint>(
-                "Center",
-                "ServerCompositionSimpleRadialGradientBrush",
-                |obj| props_of::<ServerCompositionSimpleRadialGradientBrushProps>(obj).center.get(),
-                |obj, v| props_of::<ServerCompositionSimpleRadialGradientBrushProps>(obj).center.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSimpleRadialGradientBrushProps>(obj).center.get())),
-                None,
-            )
-        })
+    pub const fn id_of_center_property() -> &'static CompositionPropertyOf<RelativePoint> {
+        server_property!(ServerCompositionSimpleRadialGradientBrushProps.center: Cell<RelativePoint>, "Center" of "ServerCompositionSimpleRadialGradientBrush", readable)
     }
 
     /// `Center`.
@@ -147,18 +134,8 @@ impl ServerCompositionSimpleRadialGradientBrushProps {
     }
 
     /// The composition property of `GradientOrigin`.
-    pub fn id_of_gradient_origin_property() -> &'static CompositionPropertyOf<RelativePoint> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<RelativePoint>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSimpleRadialGradientBrushProps, RelativePoint>(
-                "GradientOrigin",
-                "ServerCompositionSimpleRadialGradientBrush",
-                |obj| props_of::<ServerCompositionSimpleRadialGradientBrushProps>(obj).gradient_origin.get(),
-                |obj, v| props_of::<ServerCompositionSimpleRadialGradientBrushProps>(obj).gradient_origin.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSimpleRadialGradientBrushProps>(obj).gradient_origin.get())),
-                None,
-            )
-        })
+    pub const fn id_of_gradient_origin_property() -> &'static CompositionPropertyOf<RelativePoint> {
+        server_property!(ServerCompositionSimpleRadialGradientBrushProps.gradient_origin: Cell<RelativePoint>, "GradientOrigin" of "ServerCompositionSimpleRadialGradientBrush", readable)
     }
 
     /// `GradientOrigin`.
@@ -188,18 +165,8 @@ impl ServerCompositionSimpleRadialGradientBrushProps {
     }
 
     /// The composition property of `RadiusX`.
-    pub fn id_of_radius_x_property() -> &'static CompositionPropertyOf<RelativeScalar> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<RelativeScalar>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSimpleRadialGradientBrushProps, RelativeScalar>(
-                "RadiusX",
-                "ServerCompositionSimpleRadialGradientBrush",
-                |obj| props_of::<ServerCompositionSimpleRadialGradientBrushProps>(obj).radius_x.get(),
-                |obj, v| props_of::<ServerCompositionSimpleRadialGradientBrushProps>(obj).radius_x.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSimpleRadialGradientBrushProps>(obj).radius_x.get())),
-                None,
-            )
-        })
+    pub const fn id_of_radius_x_property() -> &'static CompositionPropertyOf<RelativeScalar> {
+        server_property!(ServerCompositionSimpleRadialGradientBrushProps.radius_x: Cell<RelativeScalar>, "RadiusX" of "ServerCompositionSimpleRadialGradientBrush", readable)
     }
 
     /// `RadiusX`.
@@ -229,18 +196,8 @@ impl ServerCompositionSimpleRadialGradientBrushProps {
     }
 
     /// The composition property of `RadiusY`.
-    pub fn id_of_radius_y_property() -> &'static CompositionPropertyOf<RelativeScalar> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<RelativeScalar>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSimpleRadialGradientBrushProps, RelativeScalar>(
-                "RadiusY",
-                "ServerCompositionSimpleRadialGradientBrush",
-                |obj| props_of::<ServerCompositionSimpleRadialGradientBrushProps>(obj).radius_y.get(),
-                |obj, v| props_of::<ServerCompositionSimpleRadialGradientBrushProps>(obj).radius_y.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSimpleRadialGradientBrushProps>(obj).radius_y.get())),
-                None,
-            )
-        })
+    pub const fn id_of_radius_y_property() -> &'static CompositionPropertyOf<RelativeScalar> {
+        server_property!(ServerCompositionSimpleRadialGradientBrushProps.radius_y: Cell<RelativeScalar>, "RadiusY" of "ServerCompositionSimpleRadialGradientBrush", readable)
     }
 
     /// `RadiusY`.

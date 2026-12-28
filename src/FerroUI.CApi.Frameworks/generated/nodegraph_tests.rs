@@ -48,6 +48,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_data_path_append(0, 0, std::ptr::null_mut()) } < 0, "ferro_data_path_append");
     assert!(unsafe { ferro_data_path_shift(0, 0, std::ptr::null_mut()) } < 0, "ferro_data_path_shift");
     assert!(unsafe { ferro_data_path_parse(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_data_path_parse");
+    assert!(unsafe { ferro_data_path_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_data_path_to_string");
     assert!(unsafe { ferro_nodegraph_value_is_null(0, std::ptr::null_mut()) } < 0, "ferro_nodegraph_value_is_null");
     assert!(unsafe { ferro_value_as_float(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_value_as_float");
     assert!(unsafe { ferro_value_as_int(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_value_as_int");
@@ -74,17 +75,18 @@ fn generated_functions_0() {
     assert!(ferro_data_tree_merge_from(0, 0) < 0, "ferro_data_tree_merge_from");
     assert!(unsafe { ferro_data_tree_apply_modifier(0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_data_tree_apply_modifier");
     assert!(unsafe { ferro_data_tree_format_panel(0, 0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_data_tree_format_panel");
+    assert!(unsafe { ferro_graph_example_kind_all(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_graph_example_kind_all");
     assert!(unsafe { ferro_graph_example_kind_key(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_graph_example_kind_key");
     assert!(unsafe { ferro_graph_example_kind_from_key(std::ptr::null(), 1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_graph_example_kind_from_key");
     assert!(unsafe { ferro_graph_example_kind_title(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_graph_example_kind_title");
     assert!(unsafe { ferro_graph_example_kind_description(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_graph_example_kind_description");
     assert!(unsafe { ferro_graph_example_kind_instructions(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_graph_example_kind_instructions");
-    assert!(unsafe { ferro_graph_example_kind_build(-1, 0, std::ptr::null_mut()) } < 0, "ferro_graph_example_kind_build");
-    assert!(unsafe { ferro_node_instance_output_tree(0, 0, std::ptr::null_mut()) } < 0, "ferro_node_instance_output_tree");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_graph_example_kind_build(-1, 0, std::ptr::null_mut()) } < 0, "ferro_graph_example_kind_build");
+    assert!(unsafe { ferro_node_instance_output_tree(0, 0, std::ptr::null_mut()) } < 0, "ferro_node_instance_output_tree");
     assert!(unsafe { ferro_node_graph_new(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_node_graph_new");
     assert!(unsafe { ferro_node_graph_clone_definition(0, std::ptr::null_mut()) } < 0, "ferro_node_graph_clone_definition");
     assert!(ferro_node_graph_push_undo_checkpoint(0) < 0, "ferro_node_graph_push_undo_checkpoint");
@@ -136,6 +138,7 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_node_registry_search(0, std::ptr::null(), 1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_node_registry_search");
     assert!(unsafe { ferro_node_registry_all_inputs_are_item_access(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_node_registry_all_inputs_are_item_access");
     assert!(unsafe { ferro_graph_port_new(zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_graph_port_new");
+    assert!(unsafe { ferro_graph_runtime_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_graph_runtime_error_to_string");
     assert!(unsafe { ferro_graph_runtime_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_graph_runtime_new");
     assert!(unsafe { ferro_graph_runtime_graph(0, std::ptr::null_mut()) } < 0, "ferro_graph_runtime_graph");
     assert!(unsafe { ferro_graph_runtime_registry(0, std::ptr::null_mut()) } < 0, "ferro_graph_runtime_registry");
@@ -146,16 +149,17 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_graph_runtime_set_input(0, std::ptr::null(), 1, 0, std::ptr::null_mut()) } < 0, "ferro_graph_runtime_set_input");
     assert!(unsafe { ferro_graph_runtime_clear_input(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_graph_runtime_clear_input");
     assert!(unsafe { ferro_graph_runtime_clear_inputs(0, std::ptr::null_mut()) } < 0, "ferro_graph_runtime_clear_inputs");
-    assert!(unsafe { ferro_graph_runtime_unbind_input(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_graph_runtime_unbind_input");
-    assert!(unsafe { ferro_graph_runtime_unbind_output(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_graph_runtime_unbind_output");
-    assert!(unsafe { ferro_graph_runtime_evaluate(0, 0.0, std::ptr::null_mut()) } < 0, "ferro_graph_runtime_evaluate");
 }
 
 #[test]
 fn generated_functions_2() {
+    assert!(unsafe { ferro_graph_runtime_unbind_input(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_graph_runtime_unbind_input");
+    assert!(unsafe { ferro_graph_runtime_unbind_output(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_graph_runtime_unbind_output");
+    assert!(unsafe { ferro_graph_runtime_evaluate(0, 0.0, std::ptr::null_mut()) } < 0, "ferro_graph_runtime_evaluate");
     assert!(unsafe { ferro_graph_runtime_last_report(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_graph_runtime_last_report");
     assert!(unsafe { ferro_graph_runtime_output(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_graph_runtime_output");
     assert!(ferro_graph_runtime_replace_graph(0, 0) < 0, "ferro_graph_runtime_replace_graph");
+    assert!(unsafe { ferro_node_id_to_string(std::ptr::null(), std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_node_id_to_string");
     assert!(unsafe { ferro_param_modifier_none(std::ptr::null_mut()) } < 0, "ferro_param_modifier_none");
     assert!(unsafe { ferro_param_modifier_is_empty(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_param_modifier_is_empty");
     assert!(unsafe { ferro_param_modifier_badge(std::ptr::null(), std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_param_modifier_badge");
@@ -167,11 +171,15 @@ fn generated_functions_2() {
     assert!(unsafe { ferro_port_spec_required(0, std::ptr::null_mut()) } < 0, "ferro_port_spec_required");
     assert!(unsafe { ferro_node_category_label(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_node_category_label");
     assert!(unsafe { ferro_node_category_accent_argb(0, std::ptr::null_mut()) } < 0, "ferro_node_category_accent_argb");
+    assert!(unsafe { ferro_graph_curve_kind_all(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_graph_curve_kind_all");
     assert!(unsafe { ferro_graph_curve_kind_label(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_graph_curve_kind_label");
     assert!(unsafe { ferro_graph_curve_kind_next(-1, std::ptr::null_mut()) } < 0, "ferro_graph_curve_kind_next");
     assert!(unsafe { ferro_graph_curve_kind_evaluate(-1, 0.0, std::ptr::null(), std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_graph_curve_kind_evaluate");
     assert!(unsafe { ferro_graph_validation_report_is_valid(0, std::ptr::null_mut()) } < 0, "ferro_graph_validation_report_is_valid");
     assert!(unsafe { ferro_graph_validation_report_len(0, std::ptr::null_mut()) } < 0, "ferro_graph_validation_report_len");
     assert!(unsafe { ferro_graph_validation_report_is_empty(0, std::ptr::null_mut()) } < 0, "ferro_graph_validation_report_is_empty");
+    assert!(unsafe { ferro_graph_validation_report_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_graph_validation_report_to_string");
+    assert!(unsafe { ferro_data_path_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_data_path_value_equals");
+    assert!(unsafe { ferro_data_path_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_data_path_value_hash");
 }
 

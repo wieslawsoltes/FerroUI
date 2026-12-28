@@ -58,11 +58,11 @@ pub struct DocumentTabStrip {
 ferro_class!(DocumentTabStrip:TabStrip);
 ferro_class_info!(DocumentTabStrip {new:DocumentTabStrip::new,interfaces:[Rc<dyn IExternalDockSurface> => DocumentTabStrip::as_external_surface],markup:{attributes:[PseudoClasses(":create",":active")]}});
 ferro_impl_classes!(DocumentTabStrip:LayoutableImpl,InteractiveImpl,InputElementImpl,SelectingItemsControlImpl);
-impl StyledElementImpl for DocumentTabStrip {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for DocumentTabStrip {
     fn style_key_override(_this: &Self) -> &'static ferroui_base::TypeInfo {
         Self::TYPE
     }
-}
+} }
 impl FerroObjectImpl for DocumentTabStrip {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -153,6 +153,7 @@ impl VisualImpl for DocumentTabStrip {
 }
 impl DocumentTabStrip {
     /// Constructs the native source class state for inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TabStrip::construct(),
@@ -173,7 +174,7 @@ impl DocumentTabStrip {
     }
     /// Creates the original document tab strip.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     fn static_constructor() {
         ferroui_base::data::core::ValueTypes::register_interface_object::<

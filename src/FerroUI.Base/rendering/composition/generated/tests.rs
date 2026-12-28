@@ -783,8 +783,7 @@ fn derived_blocks_serialize_their_base_first() {
     assert_eq!(color_property.get_field(&*server), Colors::BLUE);
     color_property.set_field(&*server, Colors::GREEN);
     assert_eq!(server.props.props.color(), Colors::GREEN);
-    let get_variant = color_property.get_variant().expect("a color has a variant form");
-    assert_eq!(get_variant(&*server), ExpressionVariant::Color(Colors::GREEN));
+    assert_eq!(color_property.read(&*server), Some(ExpressionVariant::Color(Colors::GREEN)), "a color has a variant form");
 }
 
 #[test]
@@ -832,8 +831,8 @@ fn composition_properties_are_registered_once_with_distinct_ids() {
     // The matrix is declared with a qualified type name, which upstream's
     // table of variant types does not list.
     assert!(ServerCompositionVisualProps::get_composition_property("TransformMatrix").is_none());
-    assert!(ServerCompositionVisualProps::id_of_transform_matrix_property().get_variant().is_none());
-    assert!(ServerCompositionVisualProps::id_of_transform_matrix_property().set_variant().is_some());
+    assert!(!ServerCompositionVisualProps::id_of_transform_matrix_property().is_readable());
+    assert!(ServerCompositionVisualProps::id_of_transform_matrix_property().is_writeable());
     assert_eq!(
         ServerCompositionContainerVisualProps::get_composition_property("Visible").map(|p| p.id()),
         Some(visible.id())
@@ -845,8 +844,8 @@ fn composition_properties_are_registered_once_with_distinct_ids() {
     assert!(ServerCompositionSolidColorBrushProps::get_composition_property("Color").is_some());
     assert!(ServerCompositionSolidColorBrushProps::get_composition_property("Nope").is_none());
     // Only an animated property can be written from a variant.
-    assert!(visible.set_variant().is_some());
-    assert!(ServerCompositionTargetProps::id_of_scaling_property().set_variant().is_none());
+    assert!(visible.is_writeable());
+    assert!(!ServerCompositionTargetProps::id_of_scaling_property().is_writeable());
 }
 
 #[test]
@@ -886,8 +885,8 @@ fn start_animation_sends_the_instance_through_the_seam() {
 
     // The animation writes the field through the property, type-erased.
     let value = started.animation.evaluate(Duration::ZERO, started.current_value);
-    let set_variant = started.property.set_variant().expect("an animated property");
-    set_variant(&*server, value);
+    assert!(started.property.is_writeable(), "an animated property");
+    started.property.write(&*server, value);
     server.notify_animated_value_changed(started.property);
     assert_eq!(server.props.opacity(), 0.25);
     assert_eq!(server.take_log(), ["animated_value_changed Opacity"]);

@@ -429,6 +429,17 @@ if [ -n "$THREADS" ]; then
   # a TOML string as they are: a repository path with a quote or a backslash in it would break it.
   THREADS_DIR="$ROOT/scripts/browser/threads"
   FLAGS+=(--config "target.wasm32-unknown-emscripten.rustflags=[\"-Ctarget-feature=+atomics,+bulk-memory,+mutable-globals,+sign-ext,+nontrapping-fptoint\", \"-Clink-arg=-pthread\", $NO_CHECK_FEATURES\"-Clink-arg=-sPTHREAD_POOL_SIZE=$THREAD_POOL_SIZE\", \"-Clink-arg=-sENVIRONMENT=web,worker\", \"-Clink-arg=-sEXPORTED_RUNTIME_METHODS=GL,HEAPU8,wasmMemory,PThread\", \"-Clink-arg=-sALLOW_MEMORY_GROWTH=1\", \"-Clink-arg=-sINITIAL_MEMORY=${THREAD_INITIAL_MEMORY_MB}MB\", \"-Clink-arg=-sMAXIMUM_MEMORY=${THREAD_MEMORY_MB}MB\", \"-Clink-arg=-Wno-pthreads-mem-growth\", \"-Clink-arg=--extern-pre-js=$THREADS_DIR/ferroui-worker-import.js\", \"-Clink-arg=--post-js=$THREADS_DIR/ferroui-worker-attach.js\"]")
+elif [ -n "${FERROUI_BROWSER_INITIAL_MEMORY_MB:-}" ]; then
+  # Non-threaded browser builds default to 64 MiB initial linear memory in .cargo/config.toml (#760).
+  # Only pass a --config override when the caller explicitly requests a different size.
+  INITIAL_MEMORY_MB="$FERROUI_BROWSER_INITIAL_MEMORY_MB"
+  case "$INITIAL_MEMORY_MB" in
+    ''|*[!0-9]*) echo "FERROUI_BROWSER_INITIAL_MEMORY_MB is not a number: $INITIAL_MEMORY_MB" >&2; exit 2;;
+  esac
+  if [ "$INITIAL_MEMORY_MB" -lt 16 ] || [ "$INITIAL_MEMORY_MB" -gt 2048 ]; then
+    echo "FERROUI_BROWSER_INITIAL_MEMORY_MB is not between 16 and 2048: $INITIAL_MEMORY_MB" >&2; exit 2
+  fi
+  FLAGS+=(--config "target.wasm32-unknown-emscripten.rustflags=[\"-Clink-arg=-sINITIAL_MEMORY=${INITIAL_MEMORY_MB}MB\"]")
 fi
 # The messages of the build name the output directories of the build scripts.
 MESSAGES="$(mktemp)"

@@ -201,6 +201,7 @@ impl StyledElementBehavior {
     }
 
     /// Creates the class data; see [`FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: StyledElement::construct(),

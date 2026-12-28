@@ -88,3 +88,30 @@ pub unsafe extern "C" fn ferro_direct2d_device_luid_view(out: *mut ::ferroui_cap
     })
 }
 
+/// Calls `ferroui_direct2d::Direct2DRenderInterface::new` (generated; see `include/ferroui_direct2d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_direct2_d_render_interface_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_direct2d::Direct2DRenderInterface::new();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_direct2d::Direct2DRenderInterface>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_direct2d::Direct2DRenderInterface::create_standalone` (generated; see `include/ferroui_direct2d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_direct2_d_render_interface_create_standalone(out: *mut FerroHandle, out_: *mut FerroHandle, out__: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let out_ = unsafe { shim::out(out_) }?;
+        let out__ = unsafe { shim::out(out__) }?;
+        let result = ::ferroui_direct2d::Direct2DRenderInterface::create_standalone();
+        let tuple_result = result;
+        { let result = tuple_result.0; out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::IPlatformRenderInterface>(result)); }
+        { let result = tuple_result.1; out_.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::IFontManagerImpl>(result)); }
+        { let result = tuple_result.2; out__.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::ITextShaperImpl>(result)); }
+        Ok(())
+    })
+}
+

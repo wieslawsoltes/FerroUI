@@ -107,11 +107,11 @@ impl FerroObjectImpl for BrushEditor {
     }
 }
 
-impl StyledElementImpl for BrushEditor {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for BrushEditor {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         BrushEditor::TYPE
     }
-}
+} }
 
 impl TemplatedControlImpl for BrushEditor {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
@@ -195,6 +195,7 @@ impl VisualImpl for BrushEditor {
 }
 
 impl BrushEditor {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         let color_view = ColorView::new();
         // Always match XAML.
@@ -209,7 +210,7 @@ impl BrushEditor {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub fn brush(&self) -> Option<Rc<dyn IBrush>> {

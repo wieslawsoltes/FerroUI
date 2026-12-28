@@ -72,13 +72,14 @@ ferroui_base::ferro_overrides! {
 
 impl GlobalHotkeyBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: StyledElementTriggerOfT::construct(<Control as StaticType>::TYPE), top_level: RefCell::new(None) }
     }
 
     /// Creates a behavior.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the key to listen for.

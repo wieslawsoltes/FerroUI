@@ -135,8 +135,9 @@ impl Deref for KeptOutline {
 struct Instance {
     /// The number the outline keys name the instance by.
     number: u64,
-    /// By glyph and variant (`None` for a glyph the face does not have).
-    glyphs: FastGlyphMap<(u16, u16), Option<Arc<KeptOutline>>>,
+    /// By glyph and variant (`None` for a glyph the face does not have), bounded by
+    /// `MAX_GLYPH_CACHE_ENTRIES` generational LRU eviction.
+    glyphs: FastGlyphMap<(u16, u16), crate::cache_budget::LruEntry<Option<Arc<KeptOutline>>>>,
 }
 
 /// A font face of the engine.
@@ -154,7 +155,8 @@ pub(crate) struct FontFace {
     bitmap_glyphs: Mutex<BitmapGlyphCache>,
 }
 
-type BitmapGlyphCache = FastGlyphMap<(u16, u16), Option<Arc<crate::color_glyph::BitmapGlyph>>>;
+type BitmapGlyphCache =
+    FastGlyphMap<(u16, u16), crate::cache_budget::LruEntry<Option<Arc<crate::color_glyph::BitmapGlyph>>>>;
 
 #[derive(Default)]
 struct OutlineCache {
@@ -318,15 +320,18 @@ impl FontFace {
         {
             let cache = self.bitmap_glyphs.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
             if let Some(entry) = cache.get(&(strike_key, glyph)) {
-                return entry.clone();
+                entry.touch();
+                return entry.value.clone();
             }
         }
         let decoded = crate::color_glyph::decode_bitmap_glyph(self, glyph, target_ppem);
         let mut cache = self.bitmap_glyphs.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-        if cache.len() >= 2048 {
-            cache.clear();
-        }
-        cache.entry((strike_key, glyph)).or_insert_with(|| decoded.clone()).clone()
+        crate::cache_budget::evict_lru_to_cap(&mut cache, crate::cache_budget::MAX_COLOR_BITMAP_GLYPH_ENTRIES);
+        cache
+            .entry((strike_key, glyph))
+            .or_insert_with(|| crate::cache_budget::LruEntry::new(decoded.clone()))
+            .value
+            .clone()
     }
 
     /// Returns `COLR` v0 / `CPAL` layers for `glyph`, if present.
@@ -456,7 +461,8 @@ impl FontFace {
         let variant = u16::from(weight) | (u16::from(oblique) << 8);
         let mut outlines = self.outlines.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         if let Some(found) = outlines.get(coordinates).and_then(|instance| instance.glyphs.get(&(glyph, variant))) {
-            return found.clone();
+            found.touch();
+            return found.value.clone();
         }
         let outline = self.outline(glyph, coordinates).map(|mut outline| {
             if weight != 0 && !outline.segments.is_empty() {
@@ -481,10 +487,35 @@ impl FontFace {
             outline
         });
         let instance = outlines.get_or_insert(coordinates);
+        crate::cache_budget::evict_lru_to_cap(&mut instance.glyphs, crate::cache_budget::MAX_GLYPH_CACHE_ENTRIES);
         let key = progpu_native_glyph_outline_key { face: instance.number, glyph: u32::from(glyph), variant: u32::from(variant) };
         let outline = outline.map(|outline| Arc::new(KeptOutline { outline, key, logged: AtomicBool::new(false) }));
-        instance.glyphs.insert((glyph, variant), outline.clone());
+        instance
+            .glyphs
+            .insert((glyph, variant), crate::cache_budget::LruEntry::new(outline.clone()));
         outline
+    }
+
+    /// Trims cached glyph outlines and color bitmap glyphs under memory pressure (`#1667`).
+    pub(crate) fn trim_cached_glyphs(&self) {
+        if let Ok(mut outlines) = self.outlines.lock() {
+            if let Some(default) = outlines.default.as_mut() {
+                crate::cache_budget::evict_lru_to_cap(
+                    &mut default.glyphs,
+                    crate::cache_budget::MAX_GLYPH_CACHE_ENTRIES / 4,
+                );
+            }
+            for instance in outlines.varied.values_mut() {
+                crate::cache_budget::evict_lru_to_cap(
+                    &mut instance.glyphs,
+                    crate::cache_budget::MAX_GLYPH_CACHE_ENTRIES / 4,
+                );
+            }
+        }
+        if let Ok(mut bitmaps) = self.bitmap_glyphs.lock() {
+            bitmaps.clear();
+            bitmaps.shrink_to_fit();
+        }
     }
 
     /// Resolves the drawable outline keys for a batch of glyphs under a single cache lock,
@@ -507,7 +538,8 @@ impl FontFace {
             if let Some(instance) = outlines.get(coordinates) {
                 for (i, &g) in glyphs.iter().enumerate() {
                     if let Some(found) = instance.glyphs.get(&(g, variant)) {
-                        match found {
+                        found.touch();
+                        match &found.value {
                             Some(kept) if kept.drawable() => {
                                 if !kept.logged().load(Ordering::Acquire) {
                                     to_register.push(kept.clone());
@@ -700,5 +732,16 @@ impl FontCatalog {
         let face = FontFace::from_raw(unsafe { progpu_native_font_catalog_load_face(self.raw, index) })?;
         loaded.insert(index, face.clone());
         Some(face)
+    }
+
+    /// Trims cached glyph outlines and color bitmaps across all loaded system faces (`#1667`).
+    pub fn trim_cached_glyphs() {
+        if let Some(catalog) = Self::try_system_if_ready() {
+            if let Ok(loaded) = catalog.loaded.lock() {
+                for face in loaded.values() {
+                    face.trim_cached_glyphs();
+                }
+            }
+        }
     }
 }

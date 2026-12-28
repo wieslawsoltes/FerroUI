@@ -65,6 +65,7 @@ ferroui_base::ferro_overrides! {
 impl AttachedToLogicalTreeBehavior {
     /// Creates the class data for behaviors attached to styled elements of `associated_type` (the
     /// `T` of the reference); see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct(associated_type: &'static TypeInfo) -> Self {
         debug_assert!(
             <StyledElement as StaticType>::TYPE.is_assignable_from(associated_type),

@@ -100,7 +100,7 @@ ferro_class_info!(TimelineLane {
 ferro_impl_classes!(TimelineLane:FerroObjectImpl,StyledElementImpl,LayoutableImpl,InteractiveImpl,ControlImpl);
 impl TimelineLane {
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self {
+        let this = instantiate!(Self {
             base: Control::construct(),
             keys: RefCell::new(vec![]),
             duration: Cell::new(1.0),

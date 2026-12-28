@@ -121,7 +121,8 @@ fn files_and_folders_are_created_found_enumerated_and_deleted() {
     // Deleting: a file, and a folder with its content.
     ready(file.delete_async()).unwrap();
     assert!(!directory.path().join("b.txt").exists());
-    assert!(ready(file.delete_async()).is_err());
+    // A file that is not there is deleted already, as .NET says of one in a folder that is there.
+    ready(file.delete_async()).unwrap();
     let deep = ready(folder.get_folder_async("deep")).unwrap();
     ready(deep.delete_async()).unwrap();
     assert!(!directory.path().join("deep").exists());

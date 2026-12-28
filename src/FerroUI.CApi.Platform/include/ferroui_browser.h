@@ -649,6 +649,10 @@ FerroStatus ferro_browser_app_builder_with_accessibility_settings(FerroHandle th
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_browser_app_builder_with_text_scaling(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_browser::pre_setup_browser`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_pre_setup_browser(FerroHandle builder, FerroHandle options, FerroHandle* out);
+
 // Default `sessionStorage` key used to persist open child window snapshots across page reloads. Any thread.
 //
 // Calls `ferroui_browser::DEFAULT_WINDOWS_STORAGE_KEY`. Returns FERRO_OK, or a negative status with the message in
@@ -680,6 +684,10 @@ FerroStatus ferro_promise_error_name(FerroHandle this, char* buffer, int64_t cap
 // Calls `ferroui_browser::interop::completion_helper::PromiseError::message`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_promise_error_message(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_browser::interop::completion_helper::PromiseError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_promise_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_browser::rendering::BrowserRenderSurface::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -880,6 +888,10 @@ FerroStatus ferro_render_target_browser_surface_size_changed(FerroHandle this, v
 // Calls `ferroui_browser::rendering::RenderTargetBrowserSurface::scaling_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_render_target_browser_surface_scaling_changed(FerroHandle this, void (*handler)(void*), void* handler_data, FerroReleaseFn handler_release, uint64_t* out);
+
+// Calls `ferroui_browser::rendering::RenderTargetBrowserSurface::get_render_surfaces`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_render_target_browser_surface_get_render_surfaces(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
 // Calls `ferroui_browser::rendering::RenderTargetBrowserSurface::shared`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1682,6 +1694,14 @@ FerroStatus ferro_browser_windowing_platform_keyboard(FerroHandle* out);
 // Calls `ferroui_browser::BrowserWindowingPlatform::register`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_windowing_platform_register(void);
+
+// Calls `ferroui_browser::BrowserScreenKey::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_screen_key_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_browser::BrowserScreenKey::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_screen_key_value_hash(FerroHandle this, int32_t* out);
 
 #ifdef __cplusplus
 }

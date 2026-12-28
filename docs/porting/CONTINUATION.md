@@ -4,6 +4,15 @@ This page is the hand-over point for the next working period: what was finished,
 
 The checks that need real hardware or a person at the screen are listed per platform in `manual-verification.md`.
 
+## Hand-over: the state on 2026-12-24, FerroUI.DotNet and the engine
+
+**The branch of pull request 2380** (`modernization/track-7-crate-decoupling-size`) has the generated C# of FerroUI.DotNet, the new style engine and the drawing that draws only what changed, with `main` merged. What is finished, what is left in the recommended order, the faults that `main` has as well, the open decisions and how to go on are on a page of their own: [dotnet-handoff.md](dotnet-handoff.md). The measurements are in [performance-review.md](../performance-review.md).
+
+In one line each:
+
+- **Before a merge:** the frame gate against `main` is not green in 15 of 1,123 numbers, the Rust tests of the merged state have not run on Windows outside CI, and 19 to 22 of 4,871 upstream tests of .NET fail.
+- **Then:** the 29 of 118 .NET operations that are slower than with the official packages, the 11 of 186 cases of the style engine, the size of the library (33.3 MB, the goal is 25), and the rest of the handwritten C# (7,965 lines, the goal is about 4,000).
+
 ## Hand-over: the state on 2026-10-17
 
 **The tracked upstream commit moved** from `17350180` to `66b7273b9a` (49 commits, upstream's `main` on 2026-10-16), on the branch `upstream-sync-66b7273`: the tracking was regenerated for the new commit (`TRACKED_COMMIT=66b7273b9a scripts/port-status/run.sh`, which then read 5 missing files, 49 missing members and 119 missing tests) and the commits were ported in four batches, one Rust commit per upstream commit naming its hash and pull request: text, geometry and media (the immutable stream geometry builder, bidi, truncation, caret, text bounds, the diagnostic text renderer); styling, compositor and controls; the platform backends (Wayland popup positions and application id, X11 EGL visuals, Win32 display changes and DPI, iOS 120 Hz, headless window options, AT-SPI headings, lists and children changes); and the samples (the pointers page; `scripts/sync-control-catalog.sh --commit=<revision>` reads upstream's files of a commit). Four commits have nothing to port (build and packaging of .NET, the dependency graph submission, a typo fix of the documentation, the .NET WebAssembly runtime). After the sync: files 2795/2795, members 30353 present of 36201 with 5848 waived and none missing, and 7363 of 7363 applicable upstream tests. To move again: fetch upstream in the reference checkout, run `run.sh` with `TRACKED_COMMIT` set to the new commit, port `git log 66b7273b9a..<new>` in batches, and regenerate.

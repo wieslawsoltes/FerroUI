@@ -1558,3 +1558,33 @@ fn an_aborted_dialog_handle_ends_canceled_and_leaves_the_dialog_open() {
     Dispatcher::ui_thread().run_jobs(None);
     assert!(!dialog.is_dialog());
 }
+
+/// FerroUI's own: in the reference the window that closes takes the focus of the other one away.
+#[test]
+fn focus_in_another_window_stays_when_an_inactive_one_closes() {
+    let _app = UnitTestApplication::start(TestServices::focusable_window());
+    let window = |platform_impl: &Rc<MockWindowImpl>, has_focus: bool| {
+        let window = window_with_impl(platform_impl);
+        let button = crate::Button::new();
+        window.set_template(crate::top_level_tests::create_template());
+        window.set_content(Some(Rc::new(button.clone())));
+        window.show();
+        window.update_layout();
+        IWindowBaseImpl::activated(&**platform_impl).expect("the activated callback is set")();
+        assert!(!has_focus || button.focus());
+        (window, button)
+    };
+    for had_focus in [false, true] {
+        let (first_impl, second_impl) = (create_impl(), create_impl());
+        let (_first, first_button) = window(&first_impl, had_focus);
+        let (_second, second_button) = window(&second_impl, true);
+        assert!(!first_button.is_focused() && second_button.is_focused());
+
+        closed(&first_impl);
+        assert!(second_button.is_focused(), "the window that closed had the focus once: {had_focus}");
+
+        // The focus of the window itself goes with it.
+        closed(&second_impl);
+        assert!(!second_button.is_focused());
+    }
+}

@@ -15,9 +15,13 @@ publish = false
 [lib]
 path = "lib.rs"
 
+[features]
+default = ["app-builder"]
+app-builder = ["dep:ferroui-controls"]
+
 [dependencies]
 ferroui-base.workspace = true
-ferroui-controls.workspace = true
+ferroui-controls = { workspace = true, optional = true }
 ferroui-render3d = { workspace = true, features = ["wgpu31"] }
 progpu = { path = "../../../third_party/ProGPU", default-features = false, features = ["gpu"] }
 wgpu31.workspace = true

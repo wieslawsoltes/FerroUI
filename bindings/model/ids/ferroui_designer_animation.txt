@@ -155,3 +155,5 @@
 154	method ferroui_designer_animation::AnimationEffect::form
 155	method ferroui_designer_animation::AnimationEffect::with_form
 156	method ferroui_designer_animation::AnimationEffect::to_xaml
+157	method ferroui_designer_animation::AnimationError::to_string
+158	method ferroui_designer_animation::Repeat::to_string

@@ -43,6 +43,7 @@ ferroui_base::ferro_thread_local! {
     static PEN: Rc<dyn IPen> = Pen::with_brush(Some(Brushes::yellow()), 2.0).into();
 }
 impl SelectionOverlayAdorner {
+    #[ferroui_base::constructor]
     pub(crate) fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -50,7 +51,7 @@ impl SelectionOverlayAdorner {
         }
     }
     pub(crate) fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub(crate) fn highlight_rect(&self) -> Option<Rect> {
         self.highlight_rect.get()

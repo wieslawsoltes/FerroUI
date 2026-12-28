@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Avalonia.Controls</AssemblyName>
+    <RootNamespace>Avalonia.Controls</RootNamespace>
+    <IsAvaloniaShimAssembly>true</IsAvaloniaShimAssembly>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.Avalonia.Interop/FerroUI.Avalonia.Interop.csproj" />
+    <ProjectReference Include="../Avalonia.Base/Avalonia.Base.csproj" />
+    <ProjectReference Include="../Avalonia.Remote.Protocol/Avalonia.Remote.Protocol.csproj" />
+  </ItemGroup>
+  <!-- What most sources of the project use. -->
+  <ItemGroup>
+    <Using Include="System;System.Collections;System.Collections.Generic;System.Collections.Specialized;System.ComponentModel;System.Linq;System.Runtime.CompilerServices;System.Text;System.Threading.Tasks;FerroUI.Avalonia.Interop;Avalonia.Collections;Avalonia.Controls.Primitives;Avalonia.Data;Avalonia.Input;Avalonia.Interactivity;Avalonia.Layout;Avalonia.LogicalTree;Avalonia.Media;Avalonia.Platform;Avalonia.Threading;Avalonia.VisualTree" />
+  </ItemGroup>
+</Project>

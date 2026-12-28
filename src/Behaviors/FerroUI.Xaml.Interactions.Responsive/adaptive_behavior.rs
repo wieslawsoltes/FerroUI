@@ -132,6 +132,7 @@ ferroui_base::ferro_overrides! {
 
 impl AdaptiveBehavior {
     /// Creates the class data; see [`FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: StyledElementBehaviorOfT::construct(<Control as StaticType>::TYPE),
@@ -143,7 +144,7 @@ impl AdaptiveBehavior {
 
     /// Creates a behavior.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the source control whose [`Visual::bounds_property`] property is

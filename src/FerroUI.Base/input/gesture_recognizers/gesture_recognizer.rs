@@ -48,6 +48,7 @@ impl GestureRecognizerImpl for GestureRecognizer {
 
 impl GestureRecognizer {
     /// Creates the class data; see [`crate::FerroObject::construct`].
+    #[crate::constructor]
     pub fn construct() -> Self {
         Self { base: StyledElement::construct(), current_pointer: RefCell::new(None), target: RefCell::new(None) }
     }
@@ -72,13 +73,15 @@ impl GestureRecognizer {
         self.set_current_pointer(None);
     }
 
-    pub(crate) fn pointer_released_internal(&self, e: &PointerReleasedEventArgs) {
+    /// Hands a pointer release to the recognizer, as the input devices do for the recognizer that captured the pointer.
+    pub fn pointer_released_internal(&self, e: &PointerReleasedEventArgs) {
         self.set_current_pointer(Some(e.pointer().clone()));
         self.pointer_released(e);
         self.set_current_pointer(None);
     }
 
-    pub(crate) fn pointer_moved_internal(&self, e: &PointerEventArgs) {
+    /// Hands a pointer move to the recognizer, as the input devices do for the recognizer that captured the pointer.
+    pub fn pointer_moved_internal(&self, e: &PointerEventArgs) {
         self.set_current_pointer(Some(e.pointer().clone()));
         self.pointer_moved(e);
         self.set_current_pointer(None);

@@ -8,7 +8,7 @@ pub(crate) struct NestingSelector;
 
 fn match_theme(theme: &ControlTheme, control: &StyledElement) -> SelectorMatch {
     match theme.target_type() {
-        None => panic!("ControlTheme has no TargetType."),
+        None => crate::refuse!(State, SelectorMatch::NEVER_THIS_TYPE, "ControlTheme has no TargetType."),
         Some(target_type) => {
             if target_type.is_assignable_from(control.style_key()) {
                 SelectorMatch::ALWAYS_THIS_TYPE
@@ -56,7 +56,7 @@ impl SelectorNode for NestingSelector {
             }
         }
 
-        panic!("Nesting selector was specified but cannot determine parent selector.");
+        crate::refuse!(State, SelectorMatch::NEVER_THIS_TYPE, "Nesting selector was specified but cannot determine parent selector.")
     }
 
     fn move_previous(&self) -> Option<&Selector> {

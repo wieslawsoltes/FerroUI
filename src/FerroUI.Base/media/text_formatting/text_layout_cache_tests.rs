@@ -3,19 +3,19 @@
 
 use std::rc::Rc;
 
-use crate::media::immutable::ImmutableSolidColorBrush;
+use crate::media::immutable::{ImmutableLinearGradientBrush, ImmutableSolidColorBrush};
 use crate::media::text_formatting::testing::{
     line_text, paragraph_properties, paragraph_properties_with, run_properties, SingleBufferTextSource,
     TextTestScope,
 };
 use crate::media::text_formatting::text_layout_cache::{
-    IDLE_CAPACITY, IDLE_TEXT_CAPACITY, LEFT_INTERVAL, MAX_TEXT_LENGTH,
+    hash_brush, COMPARISONS, IDLE_CAPACITY, IDLE_TEXT_CAPACITY, LEFT_INTERVAL, MAX_TEXT_LENGTH,
 };
 use crate::media::text_formatting::{
     GenericTextRunProperties, ITextSource, TextLayout, TextParagraphProperties, TextRunProperties,
 };
 use crate::media::{
-    BaselineAlignment, Brushes, Colors, FlowDirection, FontFeatureCollection, FontManager, IBrush, SolidColorBrush,
+    BaselineAlignment, Brushes, Color, Colors, FlowDirection, FontFeatureCollection, FontManager, IBrush, SolidColorBrush,
     TextAlignment, TextDecorationCollection, TextTrimming, TextWrapping, Typeface,
 };
 
@@ -167,6 +167,63 @@ fn a_layout_is_shared_for_the_same_brush_and_for_equal_brushes_that_cannot_chang
 
     let without = layout("abc", &with_brush(None), f64::INFINITY);
     assert!(!Rc::ptr_eq(&first, &without));
+}
+
+/// A page in many colours: a text is looked for among those of its own colour, not among all.
+#[test]
+fn a_text_is_not_compared_with_the_same_text_of_another_brush() {
+    let _scope = TextTestScope::new();
+
+    let colors: Vec<Color> = (0..40).map(|index| Color::from_rgb(index, 100, 200 - index)).collect();
+    // Equal brushes that cannot change are other objects each time, as in elements that make their own.
+    let of_values = || colors.iter().map(|color| Rc::new(ImmutableSolidColorBrush::new(*color)) as Rc<dyn IBrush>);
+    // Brushes that can change are told apart as objects, whatever their colour is.
+    let of_objects: Vec<Rc<dyn IBrush>> = (0..40)
+        .map(|index| match index % 2 {
+            0 => Rc::new(ImmutableLinearGradientBrush::from_stops(&[])) as Rc<dyn IBrush>,
+            _ => SolidColorBrush::with_color(Colors::RED).into(),
+        })
+        .collect();
+    let page = || -> Vec<Rc<TextLayout>> {
+        let brushes = of_values().chain(of_objects.iter().cloned()).map(Some).chain([None]);
+        brushes.map(|brush| layout("abc", &with_brush(brush), f64::INFINITY)).collect()
+    };
+
+    let before = COMPARISONS.get();
+    let first = page();
+    assert_eq!((81, 0), (kept(), COMPARISONS.get() - before), "nothing is like another");
+    let second = page();
+    assert!(first.iter().zip(&second).all(|(first, second)| Rc::ptr_eq(first, second)));
+    assert_eq!((81, 81), (kept(), COMPARISONS.get() - before), "each is compared with its own");
+}
+
+/// What the cache takes for the same brush has one hash, in either form of a brush that cannot change.
+#[test]
+fn the_same_brushes_have_the_same_hash() {
+    let hash = |brush: Option<&Rc<dyn IBrush>>| {
+        let mut hasher = rustc_hash::FxHasher::default();
+        hash_brush(brush, &mut hasher);
+        std::hash::Hasher::finish(&hasher)
+    };
+    let solid = |color| Rc::new(ImmutableSolidColorBrush::new(color)) as Rc<dyn IBrush>;
+    let shared = |brush: &Rc<dyn IBrush>| Rc::new(brush.to_shared().expect("a shared form")) as Rc<dyn IBrush>;
+
+    let red = solid(Colors::RED);
+    assert!(*shared(&red) == *red);
+    for other in [red.clone(), solid(Colors::RED), shared(&red), shared(&shared(&red))] {
+        assert_eq!(hash(Some(&red)), hash(Some(&other)));
+    }
+    let gradient: Rc<dyn IBrush> = Rc::new(ImmutableLinearGradientBrush::from_stops(&[]));
+    let (one, other) = (shared(&gradient), shared(&gradient));
+    assert!(*one == *other && hash(Some(&one)) == hash(Some(&other)));
+
+    // A brush that changes its colour stays the brush it is.
+    let changing = SolidColorBrush::with_color(Colors::RED);
+    let brush: Rc<dyn IBrush> = changing.clone().into();
+    let before = hash(Some(&brush));
+    changing.set_color(Colors::BLUE);
+    assert_eq!(before, hash(Some(&brush)));
+    assert!(![hash(None), hash(Some(&red)), hash(Some(&solid(Colors::BLUE)))].contains(&before));
 }
 
 #[test]
@@ -347,6 +404,35 @@ fn a_full_cache_keeps_a_text_from_its_second_request() {
     let after = layout("after", &properties, f64::INFINITY);
     assert!(after.is_shared());
     assert_eq!(1, kept());
+}
+
+/// Prices that swing: each comes back, but only after more others than the cache keeps layouts.
+/// Its layout would be let go before it was found, so it is not kept (section 9.29).
+#[test]
+fn a_text_that_comes_back_after_more_others_than_the_cache_keeps_is_not_kept() {
+    let _scope = TextTestScope::new();
+
+    let properties = plain(12.0);
+    for index in 0..IDLE_CAPACITY + IDLE_CAPACITY / 2 {
+        drop(layout(&format!("fills {index}"), &properties, f64::INFINITY));
+    }
+
+    // Three rounds of the same texts, twice as many as the cache keeps.
+    let mut kept_layouts = 0;
+    for _ in 0..3 {
+        for index in 0..2 * IDLE_CAPACITY {
+            kept_layouts += usize::from(layout(&format!("price {index}"), &properties, f64::INFINITY).is_shared());
+        }
+    }
+    let asked = 6 * IDLE_CAPACITY;
+    assert!(kept_layouts < asked / 10, "{kept_layouts} of {asked} layouts were kept");
+
+    // One that comes back while it is remembered is.
+    drop(layout("soon", &properties, f64::INFINITY));
+    for index in 0..IDLE_CAPACITY / 8 {
+        drop(layout(&format!("between {index}"), &properties, f64::INFINITY));
+    }
+    assert!(layout("soon", &properties, f64::INFINITY).is_shared());
 }
 
 #[test]

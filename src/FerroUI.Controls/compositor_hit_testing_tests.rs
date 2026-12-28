@@ -135,6 +135,13 @@ impl CompositorTestServices {
         &self.top_level
     }
 
+    /// A second window beside that of the fixture, which shows nothing.
+    pub(crate) fn another_top_level(&self) -> Ref<EmbeddableControlRoot> {
+        let platform_impl = MockWindowImpl::bare(MockImplKind::TopLevel);
+        self.services.setup(&platform_impl);
+        EmbeddableControlRoot::with_impl(platform_impl)
+    }
+
     pub(crate) fn set_content(&self, content: &Control) {
         self.top_level.set_content(Some(Control::boxed(content.to_ref())));
     }

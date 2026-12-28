@@ -18,3 +18,4 @@
 17	method ferroui_native::MacOverlaySurfaceProvider::active_tile_count
 18	method ferroui_native::MacOverlaySurfaceProvider::pooled_slot_count
 19	method ferroui_native::MacOverlaySurfaceProvider::hit_test_points
+20	method ferroui_native::FerroNativeRenderingMode::to_string

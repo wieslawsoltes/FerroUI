@@ -18,6 +18,7 @@ pub mod api_table;
 pub mod effects_v4;
 pub mod gpu_ganesh;
 pub mod gpu_graphite;
+mod members;
 pub mod ops;
 pub mod ring;
 pub mod types;

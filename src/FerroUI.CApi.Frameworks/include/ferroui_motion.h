@@ -1170,6 +1170,14 @@ FerroStatus ferro_motion_keyframe_with_ease(FerroHandle this, FerroHandle ease, 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_property_value_spec_resolve_keyframes(FerroHandle this, FerroHandle base_value, int64_t target_index, int64_t total_targets, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
+// Calls `ferroui_motion::MotionObjectRef::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_motion_object_ref_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_motion::MotionObjectRef::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_motion_object_ref_value_hash(FerroHandle this, int32_t* out);
+
 #ifdef __cplusplus
 }
 #endif

@@ -8,12 +8,11 @@ use bitflags::bitflags;
 use crate::CornerRadius;
 use crate::media::ImmutableExperimentalAcrylicMaterial;
 use crate::rendering::composition::ICompositionObjectHost;
-use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerAnimatedPropertyHost;
 use crate::rendering::composition::server::ServerPropertyValue;
 use crate::rendering::composition::server::ServerValueChange;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -21,7 +20,6 @@ use crate::rendering::composition::transport::BatchValueReader;
 use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
-use std::sync::OnceLock;
 use std::time::Duration;
 
 bitflags! {
@@ -214,18 +212,8 @@ impl ServerCompositionExperimentalAcrylicVisualProps {
     }
 
     /// The composition property of `Material`.
-    pub fn id_of_material_property() -> &'static CompositionPropertyOf<ImmutableExperimentalAcrylicMaterial> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<ImmutableExperimentalAcrylicMaterial>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionExperimentalAcrylicVisualProps, ImmutableExperimentalAcrylicMaterial>(
-                "Material",
-                "ServerCompositionExperimentalAcrylicVisual",
-                |obj| props_of::<ServerCompositionExperimentalAcrylicVisualProps>(obj).material.get(),
-                |obj, v| props_of::<ServerCompositionExperimentalAcrylicVisualProps>(obj).material.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_material_property() -> &'static CompositionPropertyOf<ImmutableExperimentalAcrylicMaterial> {
+        server_property!(ServerCompositionExperimentalAcrylicVisualProps.material: Cell<ImmutableExperimentalAcrylicMaterial>, "Material" of "ServerCompositionExperimentalAcrylicVisual")
     }
 
     /// `Material`.
@@ -255,18 +243,8 @@ impl ServerCompositionExperimentalAcrylicVisualProps {
     }
 
     /// The composition property of `CornerRadius`.
-    pub fn id_of_corner_radius_property() -> &'static CompositionPropertyOf<CornerRadius> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<CornerRadius>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionExperimentalAcrylicVisualProps, CornerRadius>(
-                "CornerRadius",
-                "ServerCompositionExperimentalAcrylicVisual",
-                |obj| props_of::<ServerCompositionExperimentalAcrylicVisualProps>(obj).corner_radius.get(),
-                |obj, v| props_of::<ServerCompositionExperimentalAcrylicVisualProps>(obj).corner_radius.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_corner_radius_property() -> &'static CompositionPropertyOf<CornerRadius> {
+        server_property!(ServerCompositionExperimentalAcrylicVisualProps.corner_radius: Cell<CornerRadius>, "CornerRadius" of "ServerCompositionExperimentalAcrylicVisual")
     }
 
     /// `CornerRadius`.

@@ -202,7 +202,7 @@ macro_rules! natural_motion_classes {
             /// number.
             pub fn set_damping_ratio(&self, value: f32) {
                 if value.is_nan() || value < 0.0 || value.is_infinite() {
-                    panic!("The damping ratio must be a non-negative number");
+                    crate::refuse!(Argument, return, "The damping ratio must be a non-negative number");
                 }
                 self.damping_ratio.set(value)
             }
@@ -216,7 +216,7 @@ macro_rules! natural_motion_classes {
             /// Sets the period. Panics when it is zero.
             pub fn set_period(&self, value: Duration) {
                 if value.is_zero() {
-                    panic!("The period of a spring must be positive");
+                    crate::refuse!(Argument, return, "The period of a spring must be positive");
                 }
                 self.period.set(value)
             }
@@ -243,7 +243,7 @@ macro_rules! natural_motion_classes {
                 // start, as in WinUI.
                 let initial_values = match self.initial_value_expressions().parse_all() {
                     Ok(initial_values) => initial_values,
-                    Err(error) => panic!("{error}"),
+                    Err(error) => crate::refuse!(Argument, Default::default(), "{error}"),
                 };
                 let spring = SpringNaturalMotionParameters::<$ty> {
                     final_value: self

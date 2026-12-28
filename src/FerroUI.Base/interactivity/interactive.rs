@@ -1,11 +1,13 @@
+use super::event_route::StoredRouteHandler;
 use super::{EventRoute, IRoutedEventArgs, RouteHandler, RoutedEvent, RoutingStrategies};
 use crate::metadata::MarkupDelegate;
 use crate::BoxedValue;
 use crate::layout::{Layoutable, LayoutableImpl};
+use crate::utilities::RareCell;
 use crate::{
     ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Ref, StyledElementImpl, VisualImpl,
 };
-use std::cell::{Cell, OnceCell, RefCell};
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 /// Identifies a handler added with [`Interactive::add_handler`], for
@@ -15,7 +17,7 @@ pub struct RoutedEventHandlerToken(u64);
 
 struct EventSubscription {
     token: RoutedEventHandlerToken,
-    handler: RouteHandler,
+    handler: StoredRouteHandler,
     routes: RoutingStrategies,
     handled_events_too: bool,
 }
@@ -44,7 +46,12 @@ pub struct Interactive {
     base: Layoutable,
     /// The handlers of the routed events of the instance, made with the first one. Not upstream
     /// (section 9.107): most elements have none, and the list in the element was 32 bytes.
-    event_handlers: OnceCell<Box<RefCell<Vec<EventSubscriptions>>>>,
+    event_handlers: RareCell<RefCell<Vec<EventSubscriptions>>>,
+}
+
+impl Interactive {
+    #[doc(hidden)]
+    pub const __KIND: u16 = crate::type_kinds::INTERACTIVE;
 }
 
 ferro_class! {
@@ -70,18 +77,14 @@ impl Interactive {
     /// direct and bubble routes.
     pub const DEFAULT_ROUTES: RoutingStrategies = RoutingStrategies::DIRECT.union(RoutingStrategies::BUBBLE);
 
-    /// Creates the class data; see [`crate::FerroObject::construct`].
     // Kept out of line, with `Layoutable::construct` inlined into it: the code layout every
     // element construction ran with before #567 added handler methods to this file, which made
     // the compiler inline this into its callers instead (+2.3 % instructions mounting list
     // controls in the gate).
-    #[inline(never)]
-    pub fn construct() -> Self {
-        Self { base: Layoutable::construct(), event_handlers: OnceCell::new() }
-    }
+    crate::ferro_construct!(#[inline(never)] Interactive { base: Layoutable::construct(), event_handlers: RareCell::new() });
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The number of handlers currently attached to all interactives of the
@@ -177,36 +180,12 @@ impl Interactive {
         routes: RoutingStrategies,
         handled_events_too: bool,
     ) -> RoutedEventHandlerToken {
-        // Erase the closure and event-arg marker immediately so validation, downcasting,
-        // and route registration are compiled once per `THandlerArgs` instead of per call site.
-        self.add_typed_handler::<THandlerArgs>(
-            routed_event.as_routed_event(),
-            Rc::new(handler),
-            routes,
-            handled_events_too,
-        )
-    }
-
-    #[inline(never)]
-    fn add_typed_handler<THandlerArgs: IRoutedEventArgs>(
-        &self,
-        routed_event: RoutedEvent,
-        handler: Rc<dyn Fn(&Interactive, &THandlerArgs)>,
-        routes: RoutingStrategies,
-        handled_events_too: bool,
-    ) -> RoutedEventHandlerToken {
-        if !routed_event.event_args_is::<THandlerArgs>() {
-            handler_cannot_be_attached(std::any::type_name::<THandlerArgs>(), routed_event);
+        let untyped = routed_event.as_routed_event();
+        if !untyped.event_args_is::<THandlerArgs>() {
+            handler_cannot_be_attached(crate::type_names::type_name::<THandlerArgs>(), untyped);
         }
-
-        let adapter: RouteHandler = Rc::new(move |sender: &Interactive, args: &dyn IRoutedEventArgs| {
-            match args.downcast_ref::<THandlerArgs>() {
-                Some(typed_args) => handler(sender, typed_args),
-                None => wrong_args_raised(std::any::type_name::<THandlerArgs>()),
-            }
-        });
-
-        self.add_erased_handler(routed_event, adapter, routes, handled_events_too)
+        let stored = make_stored_route_handler::<THandlerArgs, _>(handler);
+        self.add_erased_handler(untyped, stored, routes, handled_events_too)
     }
 
     /// Adds an untyped handler for a routed event: what markup attaches for
@@ -235,13 +214,13 @@ impl Interactive {
         routes: RoutingStrategies,
         handled_events_too: bool,
     ) -> RoutedEventHandlerToken {
-        let adapter: RouteHandler = Rc::new(move |sender: &Interactive, args: &dyn IRoutedEventArgs| {
+        let adapter = Rc::new(move |sender: &Interactive, args: &dyn IRoutedEventArgs| {
             let sender: BoxedValue = Rc::new(sender.to_ref());
             let args: BoxedValue = Rc::new(args.share());
             handler.invoke(&[Some(sender), Some(args)]);
         });
 
-        self.add_erased_handler(routed_event, adapter, routes, handled_events_too)
+        self.add_erased_handler(routed_event, StoredRouteHandler::Typed(adapter), routes, handled_events_too)
     }
 
     /// Adds an already adapted handler for a routed event.
@@ -253,13 +232,13 @@ impl Interactive {
         routes: RoutingStrategies,
         handled_events_too: bool,
     ) -> RoutedEventHandlerToken {
-        self.add_erased_handler(routed_event.as_routed_event(), handler, routes, handled_events_too)
+        self.add_erased_handler(routed_event.as_routed_event(), StoredRouteHandler::Shared(handler), routes, handled_events_too)
     }
 
     fn add_erased_handler(
         &self,
         routed_event: RoutedEvent,
-        handler: RouteHandler,
+        handler: StoredRouteHandler,
         routes: RoutingStrategies,
         handled_events_too: bool,
     ) -> RoutedEventHandlerToken {
@@ -306,11 +285,24 @@ impl Interactive {
     /// Panics if the args have no routed event.
     pub fn raise_event(&self, e: &dyn IRoutedEventArgs) {
         let Some(routed_event) = e.routed_event() else {
-            panic!("Cannot raise an event whose RoutedEvent is null.");
+            crate::refuse!(Argument, return, "Cannot raise an event whose RoutedEvent is null.");
         };
 
-        let route = self.build_event_route(&routed_event);
-        route.raise_event(&self.to_ref(), e);
+        // Of a direct event without a handler here the classes hear, and nobody else: there is no route to build (not from upstream;
+        // desktop-performance.md, section 9.28).
+        if routed_event.routing_strategies() == RoutingStrategies::DIRECT
+            && routed_event.has_raised_subscriptions()
+            && !self.has_handler_for(&routed_event)
+        {
+            return EventRoute::raise_to_classes(&routed_event, self.to_ref(), e);
+        }
+
+        let this = self.to_ref();
+        let mut route = EventRoute::new(&routed_event);
+        if Self::is_heard(routed_event) {
+            self.add_route(&this, routed_event, &mut route);
+        }
+        route.raise_event(&this, e);
     }
 
     /// Invokes a snapshot of this object's handlers without visiting ancestors.
@@ -335,10 +327,7 @@ impl Interactive {
             .expect("Cannot raise an event whose RoutedEvent is null.");
         let source = self.to_ref();
         let mut route = EventRoute::new(&routed_event);
-        if routed_event.has_raised_subscriptions() {
-            route.add_class_handler(&source);
-        }
-        self.add_to_event_route(&source, routed_event, &mut route);
+        self.add_to_event_route(&source, routed_event, routed_event.has_raised_subscriptions(), &mut route);
         route.raise_event_local(&source, e);
     }
 
@@ -350,41 +339,41 @@ impl Interactive {
     }
 
     fn build_erased_route(&self, e: RoutedEvent) -> EventRoute {
-        let mut result = EventRoute::new(&e);
-        let has_class_handlers = e.has_raised_subscriptions();
+        let mut route = EventRoute::new(&e);
+        if Self::is_heard(e) {
+            self.add_route(&self.to_ref(), e, &mut route);
+        }
+        route
+    }
 
-        // Nothing listens to the event anywhere on the thread: the route is
-        // empty whatever the ancestors are, so they are not walked (not
-        // from upstream; desktop-performance.md, section 9.28). A panel that
-        // raises an event from every arrange pays nothing for it then.
-        if !has_class_handlers && !e.has_instance_handlers() {
+    /// Whether anything listens to the event on the thread. Where nothing does its route is
+    /// empty whatever the ancestors are, so they are not walked (not
+    /// from upstream; desktop-performance.md, section 9.28). A panel that
+    /// raises an event from every arrange pays nothing for it then.
+    #[inline]
+    fn is_heard(e: RoutedEvent) -> bool {
+        let is_heard = e.has_raised_subscriptions() || e.has_instance_handlers();
+        if !is_heard {
             crate::perf_count!(RoutedEventRoutesSkipped);
-            return result;
         }
+        is_heard
+    }
 
-        let strategies = e.routing_strategies();
-        let this = self.to_ref();
-
-        if strategies.contains(RoutingStrategies::BUBBLE) || strategies.contains(RoutingStrategies::TUNNEL) {
-            let mut element = Some(this);
-
-            while let Some(current) = element {
-                if has_class_handlers {
-                    result.add_class_handler(&current);
+    /// Adds this object, which `this` is a handle to, and what is above it to the route of an event somebody listens to.
+    fn add_route(&self, this: &Ref<Interactive>, e: RoutedEvent, route: &mut EventRoute) {
+        let has_class_handlers = e.has_raised_subscriptions();
+        self.add_to_event_route(this, e, has_class_handlers, route);
+        if e.routing_strategies().intersects(RoutingStrategies::BUBBLE | RoutingStrategies::TUNNEL) {
+            let mut above = self.interactive_parent();
+            while let Some(element) = above {
+                let has_handlers = element.add_own_handlers(&element, e, route);
+                above = element.interactive_parent();
+                // The marker takes the handle of this walk.
+                if has_class_handlers && !has_handlers {
+                    route.add_marker(element);
                 }
-
-                current.add_to_event_route(&current, e, &mut result);
-                element = current.interactive_parent();
             }
-        } else {
-            if has_class_handlers {
-                result.add_class_handler(&this);
-            }
-
-            self.add_to_event_route(&this, e, &mut result);
         }
-
-        result
     }
 
     fn add_event_subscription(&self, routed_event: RoutedEvent, subscription: EventSubscription) {
@@ -399,18 +388,75 @@ impl Interactive {
         TOTAL_HANDLERS_COUNT.set(TOTAL_HANDLERS_COUNT.get() + 1);
     }
 
-    fn add_to_event_route(&self, this: &Ref<Interactive>, routed_event: RoutedEvent, route: &mut EventRoute) {
-        // The route takes its own references to the handlers, so handlers
-        // may add or remove handlers while the event is being raised; no
-        // user code runs while the list is borrowed here.
-        let Some(event_handlers) = self.event_handlers.get() else { return };
-        let event_handlers = event_handlers.borrow();
+    /// Whether a handler of the event is attached to this object itself: who raises an event of the direct strategy, which no
+    /// other object hears, makes no arguments for it where there is none (and no class handler).
+    pub fn has_handler_for<TEventArgs: ?Sized>(&self, routed_event: &RoutedEvent<TEventArgs>) -> bool {
+        let routed_event = routed_event.as_routed_event();
+        routed_event.has_instance_handlers()
+            && self.event_handlers.get().is_some_and(|handlers| {
+                handlers.borrow().iter().any(|entry| entry.routed_event == routed_event && !entry.subscriptions.is_empty())
+            })
+    }
 
-        if let Some(entry) = event_handlers.iter().find(|entry| entry.routed_event == routed_event) {
-            for sub in &entry.subscriptions {
-                route.add(this, sub.handler.clone(), sub.routes, sub.handled_events_too);
+    /// The handlers of this object, or a marker for the class handlers where it has none: they run before the first handler of an object, and need no
+    /// place of their own then.
+    #[inline]
+    fn add_to_event_route(&self, this: &Ref<Interactive>, routed_event: RoutedEvent, has_class_handlers: bool, route: &mut EventRoute) {
+        if !self.add_own_handlers(this, routed_event, route) && has_class_handlers {
+            route.add_class_handler(this);
+        }
+    }
+
+    /// Adds the handlers of this object, and says whether it has any. Most objects never had one.
+    #[inline]
+    fn add_own_handlers(&self, this: &Ref<Interactive>, routed_event: RoutedEvent, route: &mut EventRoute) -> bool {
+        #[inline(never)]
+        fn add(event_handlers: &RefCell<Vec<EventSubscriptions>>, this: &Ref<Interactive>, routed_event: RoutedEvent, route: &mut EventRoute) -> bool {
+            // The route takes its own references to the handlers, so handlers
+            // may add or remove handlers while the event is being raised; no
+            // user code runs while the list is borrowed here.
+            let event_handlers = event_handlers.borrow();
+            let entry = event_handlers.iter().find(|entry| entry.routed_event == routed_event);
+            let Some(entry) = entry.filter(|entry| !entry.subscriptions.is_empty()) else { return false };
+            route.add_handlers_of(this, entry.subscriptions.iter().map(|sub| (&sub.handler, sub.routes, sub.handled_events_too)));
+            true
+        }
+        self.event_handlers.get().is_some_and(|event_handlers| add(event_handlers, this, routed_event, route))
+    }
+}
+
+#[inline]
+fn make_stored_route_handler<THandlerArgs, F>(handler: F) -> StoredRouteHandler
+where
+    THandlerArgs: IRoutedEventArgs,
+    F: Fn(&Interactive, &THandlerArgs) + 'static,
+{
+    if std::mem::size_of::<F>() == 0 && !std::mem::needs_drop::<F>() {
+        // Zero-capture closure or `fn` item: store bare function pointer with zero heap allocation.
+        std::mem::forget(handler);
+        fn invoke_zst<THandlerArgs: IRoutedEventArgs, F: Fn(&Interactive, &THandlerArgs)>(
+            sender: &Interactive,
+            args: &dyn IRoutedEventArgs,
+        ) {
+            match args.downcast_ref::<THandlerArgs>() {
+                Some(typed_args) => {
+                    // SAFETY: `F` is a zero-sized `!needs_drop` type witnessed by `handler`.
+                    let f: F = unsafe { std::mem::zeroed() };
+                    f(sender, typed_args);
+                }
+                None => wrong_args_raised(crate::type_names::type_name::<THandlerArgs>()),
             }
         }
+        StoredRouteHandler::FnPtr(invoke_zst::<THandlerArgs, F>)
+    } else {
+        // Capturing closure: single Rc allocation instead of nested Rc(adapter(Rc(handler))).
+        let adapter = Rc::new(move |sender: &Interactive, args: &dyn IRoutedEventArgs| {
+            match args.downcast_ref::<THandlerArgs>() {
+                Some(typed_args) => handler(sender, typed_args),
+                None => wrong_args_raised(crate::type_names::type_name::<THandlerArgs>()),
+            }
+        });
+        StoredRouteHandler::Typed(adapter)
     }
 }
 
@@ -430,6 +476,6 @@ fn handler_cannot_be_attached(handler_args: &'static str, routed_event: RoutedEv
 /// The panic of args of another type on a route, compiled once for every handler type.
 #[cold]
 #[inline(never)]
-fn wrong_args_raised(expected: &'static str) -> ! {
-    panic!("Event args of the wrong type were raised: expected {expected}.")
+fn wrong_args_raised(expected: &'static str) {
+    crate::refuse!(Argument, (), "Event args of the wrong type were raised: expected {expected}.")
 }

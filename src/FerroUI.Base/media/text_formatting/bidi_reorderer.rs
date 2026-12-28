@@ -52,18 +52,18 @@ impl BidiReorderer {
             if all_ltr_zero {
                 let len = text_runs.len();
                 let mut pos = first_text_source_index;
-                let mut indexed_text_runs = Vec::with_capacity(len);
-                for (i, run) in text_runs.iter().enumerate() {
-                    indexed_text_runs.push(IndexedTextRun {
+                let indexed_text_runs = text_runs.iter().enumerate().map(|(i, run)| {
+                    let text_source_character_index = pos;
+                    pos += run.length();
+                    IndexedTextRun {
                         text_run: RefCell::new(Some(run.clone())),
-                        text_source_character_index: pos,
+                        text_source_character_index,
                         run_index: Cell::new(i as i32),
                         next_run_index: Cell::new(if i + 1 < len { i as i32 + 1 } else { -1 }),
                         bidi_level: 0,
-                    });
-                    pos += run.length();
-                }
-                return Rc::from(indexed_text_runs);
+                    }
+                });
+                return indexed_text_runs.collect();
             }
         }
 

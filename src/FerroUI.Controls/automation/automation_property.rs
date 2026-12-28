@@ -1,15 +1,18 @@
+use std::sync::atomic::AtomicU8;
+
 /// Identifies a property of an automation peer or of one of its providers.
 ///
 /// Identifiers are compared by identity: two identifiers are equal only if
 /// they are the same identifier.
 pub struct AutomationProperty {
-    // Not zero sized, so that every identifier has an address of its own.
-    _identity: u8,
+    // Not zero sized, so that every identifier has an address of its own, and not a constant: a linker that folds equal
+    // constants (`/OPT:ICF`, `--icf=all`) would make all of them the same one.
+    _identity: AtomicU8,
 }
 
 impl AutomationProperty {
     pub(crate) const fn new() -> Self {
-        Self { _identity: 0 }
+        Self { _identity: AtomicU8::new(0) }
     }
 }
 

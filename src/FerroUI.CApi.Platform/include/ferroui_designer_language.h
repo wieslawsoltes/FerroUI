@@ -108,6 +108,10 @@ FerroStatus ferro_designer_language_event_handler_name(const char* name, int64_t
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_designer_language_plan_event_handler(FerroHandle schema, FerroHandle document, FerroHandle node, const char* name, int64_t name_length, bool has_value, const char* value, int64_t value_length_, FerroHandle* out);
 
+// Calls `ferroui_designer_language::LanguageError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_language_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_designer_language::PropertyInfo::is_command`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_property_info_is_command(FerroHandle this, bool* out);

@@ -1,3 +1,5 @@
+#[cfg(not(target_family = "wasm"))]
+use ferroui_system::collections::SharedSort;
 use std::any::Any;
 use std::cell::RefCell;
 use std::cmp::Ordering;
@@ -1076,7 +1078,12 @@ impl FontCollectionBase {
 
         let mut result = false;
 
-        match source.scheme() {
+        let scheme = source.scheme();
+        // The assets of the binding of another language are read as those of the crates.
+        #[cfg(feature = "language-binding")]
+        let scheme = if crate::language_binding::is_asset_scheme(scheme) { ASSET_SCHEME } else { scheme };
+
+        match scheme {
             ASSET_SCHEME | "resm" => {
                 let font_assets = FontFamilyLoader::load_font_assets(source);
 
@@ -1178,7 +1185,7 @@ impl FontCollectionBase {
         let mut files: Vec<PathBuf> =
             entries.filter_map(Result::ok).map(|entry| entry.path()).filter(|path| path.is_file()).collect();
 
-        files.sort();
+        files.sort_shared_by(Ord::cmp);
 
         let mut result = false;
 

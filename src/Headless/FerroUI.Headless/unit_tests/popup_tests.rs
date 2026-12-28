@@ -59,6 +59,31 @@ fn popup_below(target: &Ref<Border>) -> Ref<Popup> {
     popup
 }
 
+fn a_popup_that_opens_leaves_the_window_active() {
+    let button = Button::new();
+    let popup = Popup::new();
+    popup.set_placement_target(button.clone());
+    popup.set_child(sized_border(20.0, 20.0));
+    let panel = Panel::new();
+    panel.children().add(&button);
+    panel.children().add(&popup);
+    let window = Window::new();
+    window.set_content(Some(Control::boxed(panel)));
+    window.show();
+    Dispatcher::ui_thread().run_jobs(None);
+    assert!(button.focus());
+
+    popup.open();
+    Dispatcher::ui_thread().run_jobs(None);
+
+    assert!(popup.is_open());
+    assert!(window.is_active());
+    assert!(button.is_focused(), "the focus stays in the window");
+
+    window.close();
+}
+ferro_fact!(a_popup_that_opens_leaves_the_window_active);
+
 fn point_to_screen_respects_window_position() {
     let window = Window::new();
     window.set_width(100.0);

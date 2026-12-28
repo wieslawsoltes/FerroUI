@@ -1,4 +1,7 @@
 //! Conversions between the framework's primitives and Skia's.
+//!
+//! The methods of the same names in the package `FerroUI.DotNet.Skia` are written from these functions by its generator (`turned` in
+//! `bindings/dotnet/bind.json`), as far as a function is one expression.
 
 use ferroui_base::media::imaging::{BitmapBlendingMode, BitmapInterpolationMode};
 use ferroui_base::media::{Color, GradientSpreadMethod, PenLineCap, PenLineJoin};
@@ -208,19 +211,13 @@ pub fn to_sk_color(c: Color) -> sk::Color {
 /// The Skia color type of a pixel format, or `None` when Skia has no
 /// equivalent.
 pub fn to_sk_color_type(fmt: PixelFormat) -> Option<sk::ColorType> {
-    if fmt == PixelFormat::RGB565 {
-        return Some(sk::ColorType::RGB565);
+    match fmt {
+        PixelFormat::RGB565 => Some(sk::ColorType::RGB565),
+        PixelFormat::BGRA8888 => Some(sk::ColorType::BGRA8888),
+        PixelFormat::RGBA8888 => Some(sk::ColorType::RGBA8888),
+        PixelFormat::RGB32 => Some(sk::ColorType::RGB888x),
+        _ => None,
     }
-    if fmt == PixelFormat::BGRA8888 {
-        return Some(sk::ColorType::BGRA8888);
-    }
-    if fmt == PixelFormat::RGBA8888 {
-        return Some(sk::ColorType::RGBA8888);
-    }
-    if fmt == PixelFormat::RGB32 {
-        return Some(sk::ColorType::RGB888x);
-    }
-    None
 }
 
 /// The Skia color type of a pixel format.
@@ -279,9 +276,9 @@ pub fn to_alpha_format(fmt: sk::AlphaType) -> AlphaFormat {
 
 pub fn to_sk_shader_tile_mode(m: GradientSpreadMethod) -> sk::TileMode {
     match m {
-        GradientSpreadMethod::Pad => sk::TileMode::Clamp,
         GradientSpreadMethod::Reflect => sk::TileMode::Mirror,
         GradientSpreadMethod::Repeat => sk::TileMode::Repeat,
+        _ => sk::TileMode::Clamp,
     }
 }
 

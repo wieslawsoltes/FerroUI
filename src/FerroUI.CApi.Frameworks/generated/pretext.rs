@@ -570,7 +570,7 @@ pub unsafe extern "C" fn ferro_pretext_layout_layout_with_lines(prepared: FerroH
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_pretext::PreparedTextWithSegments, _>(prepared, |prepared| {
             let result = ::ferroui_pretext::PretextLayout::layout_with_lines(prepared, max_width, line_height);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_pretext::LayoutLinesResult>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_pretext::LayoutLinesResult>(result));
             Ok(())
         })?;
         Ok(())
@@ -584,7 +584,7 @@ pub unsafe extern "C" fn ferro_pretext_layout_layout_next_line(prepared: FerroHa
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_pretext::PreparedTextWithSegments, _>(prepared, |prepared| {
             let result = ::ferroui_pretext::PretextLayout::layout_next_line(prepared, start.into_rust()?, max_width);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_pretext::LayoutLine>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_pretext::LayoutLine>(result));
             Ok(())
         })?;
         Ok(())
@@ -614,7 +614,7 @@ pub unsafe extern "C" fn ferro_pretext_layout_materialize_line_range(prepared: F
         let line = unsafe { shim::value(line) }?.into_rust()?;
         ::ferroui_capi_base::opaque::with::<::ferroui_pretext::PreparedTextWithSegments, _>(prepared, |prepared| {
             let result = ::ferroui_pretext::PretextLayout::materialize_line_range(prepared, &line);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_pretext::LayoutLine>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_pretext::LayoutLine>(result));
             Ok(())
         })?;
         Ok(())
@@ -661,7 +661,7 @@ pub unsafe extern "C" fn ferro_pretext_layout_prepare(this: FerroHandle, text: *
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_pretext::PreparedText>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_pretext::PreparedText>(result));
             Ok(())
         })?;
         Ok(())
@@ -719,7 +719,7 @@ pub unsafe extern "C" fn ferro_rich_inline_item_new(text: *const c_char, text_le
         let text = unsafe { shim::text(text, text_length) }?;
         let font = unsafe { shim::text(font, font_length) }?;
         let result = ::ferroui_pretext::RichInlineItem::new(text, font);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_pretext::RichInlineItem>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_pretext::RichInlineItem>(result));
         Ok(())
     })
 }
@@ -731,7 +731,7 @@ pub unsafe extern "C" fn ferro_rich_inline_item_with_break_mode(this: FerroHandl
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_pretext::RichInlineItem>(this)?;
         let result = ::ferroui_pretext::RichInlineItem::with_break_mode(receiver, crate::pretext::enums::rich_inline_break_mode_from(break_mode)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_pretext::RichInlineItem>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_pretext::RichInlineItem>(result));
         Ok(())
     })
 }
@@ -743,7 +743,7 @@ pub unsafe extern "C" fn ferro_rich_inline_item_with_extra_width(this: FerroHand
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_pretext::RichInlineItem>(this)?;
         let result = ::ferroui_pretext::RichInlineItem::with_extra_width(receiver, extra_width);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_pretext::RichInlineItem>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_pretext::RichInlineItem>(result));
         Ok(())
     })
 }
@@ -816,7 +816,7 @@ pub unsafe extern "C" fn ferro_pretext_layout_layout_next_rich_inline_line_range
         let start = if has_start { Some(start.into_rust()?) } else { None };
         ::ferroui_capi_base::opaque::with::<::ferroui_pretext::PreparedRichInline, _>(prepared, |prepared| {
             let result = ::ferroui_pretext::PretextLayout::layout_next_rich_inline_line_range(prepared, max_width, start);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_pretext::RichInlineLineRange>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_pretext::RichInlineLineRange>(result));
             Ok(())
         })?;
         Ok(())
@@ -831,7 +831,7 @@ pub unsafe extern "C" fn ferro_pretext_layout_materialize_rich_inline_line_range
         ::ferroui_capi_base::opaque::with::<::ferroui_pretext::PreparedRichInline, _>(prepared, |prepared| {
             ::ferroui_capi_base::opaque::with::<::ferroui_pretext::RichInlineLineRange, _>(line, |line| {
                 let result = ::ferroui_pretext::PretextLayout::materialize_rich_inline_line_range(prepared, line);
-                out.set(::ferroui_capi_base::opaque::insert::<::ferroui_pretext::RichInlineLine>(result));
+                out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_pretext::RichInlineLine>(result));
                 Ok(())
             })?;
             Ok(())

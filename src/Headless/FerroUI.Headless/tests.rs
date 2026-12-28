@@ -98,6 +98,19 @@ fn point_to_screen_respects_window_position() {
     window.close();
 }
 
+// Not an upstream test: popups are drawn in the window by default, but one that the platform of a binding made is shown by a window of its own.
+#[cfg(feature = "language-binding")]
+#[test]
+fn a_popup_of_the_platform_of_a_binding_has_a_window() {
+    let _app = HeadlessApplication::start(FerroHeadlessPlatformOptions::default());
+    let window = Window::new();
+    let platform = window.platform_impl().expect("a window that is not closed has a platform");
+
+    assert!(platform.create_popup().is_none());
+    assert!(platform.create_popup_for_given().is_some());
+    window.close();
+}
+
 // --- ServicesTests -------------------------------------------------------------------------------
 
 #[test]

@@ -27,6 +27,16 @@ pub mod enums {
         }
     }
 
+    /// The flags of `ferroui_controls_motion::Vector3TransitionComponents` with the bits `value`.
+    pub fn vector3_transition_components_from(value: i32) -> Outcome<::ferroui_controls_motion::Vector3TransitionComponents> {
+        Ok(::ferroui_controls_motion::Vector3TransitionComponents::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_controls_motion::Vector3TransitionComponents`.
+    pub fn vector3_transition_components_to(value: ::ferroui_controls_motion::Vector3TransitionComponents) -> i32 {
+        value.bits() as i32
+    }
+
 }
 
 /// Calls `ferroui_controls_motion::register_types` (generated; see `include/ferroui_motion_controls.h`). UI thread only.
@@ -58,7 +68,19 @@ pub unsafe extern "C" fn ferro_motion_controls_scalar_transition_duration(object
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls_motion::ScalarTransition>(object)?;
         let result = ::ferroui_controls_motion::ScalarTransition::duration(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_motion::ScalarTransition::duration` (generated; see `include/ferroui_motion_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_scalar_transition_duration_by_value(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseSignedDuration) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_motion::ScalarTransition>(object)?;
+        let result = ::ferroui_controls_motion::ScalarTransition::duration(&receiver);
+        out.set(::ferroui_capi_base::FerroBaseSignedDuration::from_rust(&result));
         Ok(())
     })
 }
@@ -70,6 +92,16 @@ pub extern "C" fn ferro_motion_controls_scalar_transition_set_duration(object: F
         let receiver = shim::object::<::ferroui_controls_motion::ScalarTransition>(object)?;
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(value)?;
         ::ferroui_controls_motion::ScalarTransition::set_duration(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_motion::ScalarTransition::set_duration` (generated; see `include/ferroui_motion_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_scalar_transition_set_duration_by_value(object: FerroHandle, value: ::ferroui_capi_base::FerroBaseSignedDuration) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_motion::ScalarTransition>(object)?;
+        ::ferroui_controls_motion::ScalarTransition::set_duration(&receiver, value.into_rust()?);
         Ok(())
     })
 }
@@ -93,7 +125,19 @@ pub unsafe extern "C" fn ferro_motion_controls_vector3_transition_duration(objec
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls_motion::Vector3Transition>(object)?;
         let result = ::ferroui_controls_motion::Vector3Transition::duration(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_motion::Vector3Transition::duration` (generated; see `include/ferroui_motion_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vector3_transition_duration_by_value(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseSignedDuration) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_motion::Vector3Transition>(object)?;
+        let result = ::ferroui_controls_motion::Vector3Transition::duration(&receiver);
+        out.set(::ferroui_capi_base::FerroBaseSignedDuration::from_rust(&result));
         Ok(())
     })
 }
@@ -105,6 +149,38 @@ pub extern "C" fn ferro_motion_controls_vector3_transition_set_duration(object: 
         let receiver = shim::object::<::ferroui_controls_motion::Vector3Transition>(object)?;
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(value)?;
         ::ferroui_controls_motion::Vector3Transition::set_duration(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_motion::Vector3Transition::set_duration` (generated; see `include/ferroui_motion_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_vector3_transition_set_duration_by_value(object: FerroHandle, value: ::ferroui_capi_base::FerroBaseSignedDuration) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_motion::Vector3Transition>(object)?;
+        ::ferroui_controls_motion::Vector3Transition::set_duration(&receiver, value.into_rust()?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_motion::Vector3Transition::components` (generated; see `include/ferroui_motion_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_motion_controls_vector3_transition_components(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_motion::Vector3Transition>(object)?;
+        let result = ::ferroui_controls_motion::Vector3Transition::components(&receiver);
+        out.set(crate::motion_controls::enums::vector3_transition_components_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_motion::Vector3Transition::set_components` (generated; see `include/ferroui_motion_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_motion_controls_vector3_transition_set_components(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_motion::Vector3Transition>(object)?;
+        ::ferroui_controls_motion::Vector3Transition::set_components(&receiver, crate::motion_controls::enums::vector3_transition_components_from(value)?);
         Ok(())
     })
 }
@@ -383,6 +459,18 @@ pub unsafe extern "C" fn ferro_transition_collection_new(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls_motion::TransitionCollection::new();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_motion::TransitionCollection>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_motion::TransitionCollection::from_items` (generated; see `include/ferroui_motion_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transition_collection_from_items(items: *const FerroHandle, items_count: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let items = unsafe { shim::slice(items, items_count) }?.iter().map(|&h| shim::object::<::ferroui_controls_motion::ThemeTransition>(h)).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_controls_motion::TransitionCollection::from_items(items);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_motion::TransitionCollection>(result));
         Ok(())
     })

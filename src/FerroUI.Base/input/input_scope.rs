@@ -166,11 +166,10 @@ impl InputScope {
                 continue;
             }
             let weak = self.to_ref().downgrade();
-            subscriptions.push(name.property_changed(move |change| {
-                if change.property() == InputScopeName::name_value_property().as_property() {
-                    if let Some(this) = weak.upgrade() {
-                        this.invalidate();
-                    }
+            let name_value = InputScopeName::name_value_property().as_property().id();
+            subscriptions.push(name.property_changed_for(name_value, move |_| {
+                if let Some(this) = weak.upgrade() {
+                    this.invalidate();
                 }
             }));
         }

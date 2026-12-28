@@ -52,6 +52,21 @@ pub struct DataLayout {
 }
 
 impl DataLayout {
+    /// The two numbers an operation has: X and Y, or the angle and zero.
+    pub fn new(first: f64, second: f64) -> Self {
+        Self { first, second }
+    }
+
+    /// X, or the angle.
+    pub fn first(&self) -> f64 {
+        self.first
+    }
+
+    /// Y.
+    pub fn second(&self) -> f64 {
+        self.second
+    }
+
     #[inline]
     pub fn skew(&self) -> SkewLayout {
         SkewLayout { x: self.first, y: self.second }

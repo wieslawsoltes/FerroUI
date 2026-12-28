@@ -109,9 +109,11 @@ impl RibbonItemContent {
                 .detach();
         }
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self::construct_with_text_factory(create_text)
     }
+    #[ferroui_base::constructor]
     pub(crate) fn construct_with_text_factory(text_factory: fn() -> Ref<TextBlock>) -> Self {
         let icon = RibbonIconPresenter::new();
         let line1 = text_factory();
@@ -142,7 +144,7 @@ impl RibbonItemContent {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn icon(&self) -> Option<BoxedValue> {
         self.get_value(Self::icon_property())

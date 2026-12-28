@@ -130,11 +130,11 @@ theorem xaml_il_runtime_theme_run_program_theme_run_import_discriminants_valid (
     FerroLean.Core.Models.FileInvariants.clampNat 0 7 (FerroLean.Core.Models.FileInvariants.clampNat 0 7 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 7 raw :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
 
-/-- `src/Markup/FerroUI.Markup.Xaml/xaml_il/runtime/theme_styles.rs` (L62-L78): theme_styles.rs (`SelectorStep`): 11 enum discriminants are pairwise distinct and clamping raw tags into [0, 10] is bounded & idempotent. -/
-theorem xaml_il_runtime_theme_styles_selector_step_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 10 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 10 raw ≤ 10) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 10 (FerroLean.Core.Models.FileInvariants.clampNat 0 10 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 10 raw :=
+/-- `src/Markup/FerroUI.Markup.Xaml/xaml_il/runtime/theme_styles.rs` (L141-L150): theme_styles.rs (`SetterForm`): 3 enum discriminants are pairwise distinct and clamping raw tags into [0, 2] is bounded & idempotent. -/
+theorem xaml_il_runtime_theme_styles_setter_form_discriminants_valid (raw : Nat) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true ∧
+    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ≤ 2) ∧
+    FerroLean.Core.Models.FileInvariants.clampNat 0 2 (FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
 
 /-- `src/Markup/FerroUI.Markup.Xaml/xaml_il/runtime/theme_units.rs` (L46-L71): theme_units.rs (`ThemeUnit` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/

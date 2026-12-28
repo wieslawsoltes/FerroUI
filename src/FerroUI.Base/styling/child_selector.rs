@@ -14,7 +14,7 @@ impl ChildSelector {
     pub fn new(parent: Option<Selector>) -> Self {
         match parent {
             Some(parent) => Self { parent, selector_string: OnceCell::new() },
-            None => panic!("Child selector must be preceeded by a selector."),
+            None => crate::refuse!(State, Self::new(Some(crate::styling::Selector::new(crate::styling::nesting_selector::NestingSelector))), "Child selector must be preceeded by a selector."),
         }
     }
 }

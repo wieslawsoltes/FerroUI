@@ -20,7 +20,6 @@ path = "lib.rs"
 
 [dependencies]
 ferroui-base.workspace = true
-ferroui-controls.workspace = true
 # Raster + text only: ZERO GPU features and ZERO direct `skia-bindings` dependency.
 skia-safe.workspace = true
 smallvec.workspace = true
@@ -42,6 +41,9 @@ cc.workspace = true
 default = ["async-bitmap-decode"]
 printing = []
 async-bitmap-decode = []
+# What only the binding of another language asks of the renderer: the canvas of a lease until it ends, without a function
+# that draws on it. Off, so that no application of Rust has it.
+language-binding = []
 outline-text = ["dep:skrifa"]
 frame-capture = ["ferroui-base/frame-capture"]
 media3d = ["dep:ferroui-render3d"]

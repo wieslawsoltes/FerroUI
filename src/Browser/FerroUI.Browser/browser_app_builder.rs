@@ -382,7 +382,12 @@ pub trait BrowserAppBuilder {
     fn with_text_scaling(&self) -> AppBuilder;
 }
 
-fn pre_setup_browser(builder: &AppBuilder, options: Option<BrowserPlatformOptions>) -> AppBuilder {
+/// Prepares the browser backend for an application that is set up by its host, with a lifetime of the host: what
+/// [`setup_browser_app`](BrowserAppBuilder::setup_browser_app) and [`start_browser_app`](BrowserAppBuilder::start_browser_app) do first. Without
+/// `options` they are those of the application, or the default ones.
+///
+/// `PreSetupBrowser` in the original, where it is internal: the host is a runtime of another language here.
+pub fn pre_setup_browser(builder: &AppBuilder, options: Option<BrowserPlatformOptions>) -> AppBuilder {
     let options = match options {
         Some(options) => Rc::new(options),
         None => FerroLocator::current().get_service::<BrowserPlatformOptions>().unwrap_or_default(),

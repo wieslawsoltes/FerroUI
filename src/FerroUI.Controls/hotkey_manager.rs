@@ -118,12 +118,9 @@ impl Manager {
         // other reference between the two is weak.
         let property = HotKeyManager::hot_key_property().as_property();
         let this = self.clone();
-        let hotkey_sub = control.property_changed(move |e| {
-            if e.property() == property {
-                this.on_hotkey_changed(e.get_new_value::<Option<KeyGesture>>());
-            }
-        }).detach();
-        *self.hotkey_sub.borrow_mut() = Some(Subscription::new(hotkey_sub));
+        let hotkey_sub = control
+            .property_changed_for(property.id(), move |e| this.on_hotkey_changed(e.get_new_value::<Option<KeyGesture>>()));
+        *self.hotkey_sub.borrow_mut() = Some(hotkey_sub);
         self.on_hotkey_changed(control.get_value(HotKeyManager::hot_key_property()));
 
         let weak = Rc::downgrade(self);

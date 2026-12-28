@@ -6,9 +6,10 @@ use bitflags::bitflags;
 use crate::RelativePoint;
 use crate::media::ITransform;
 use crate::rendering::composition::ICompositionObjectHost;
-use crate::rendering::composition::animations::AnimationInstanceFactory;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
+use crate::rendering::composition::i_composition_object_host::start_implicit_animation;
+use crate::rendering::composition::i_composition_object_host::start_property_animation;
 use crate::rendering::composition::server::AsServerRenderResource;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
@@ -16,8 +17,9 @@ use crate::rendering::composition::server::IServerAnimatedPropertyHost;
 use crate::rendering::composition::server::ServerPropertyValue;
 use crate::rendering::composition::server::ServerResourceRef;
 use crate::rendering::composition::server::ServerValueChange;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::animate_from_batch;
 use crate::rendering::composition::server::read_resource;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchResource;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
@@ -27,7 +29,6 @@ use crate::utilities::OptionCell;
 use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
-use std::sync::OnceLock;
 use std::time::Duration;
 
 bitflags! {
@@ -141,15 +142,10 @@ impl CompositionBrushProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Opacity") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_brush.set(self.changed_fields_of_composition_brush.get() | CompositionBrushChangedFields::OPACITY_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionBrushProps::id_of_opacity_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Opacity", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionBrushProps::id_of_opacity_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_brush.get().contains(CompositionBrushChangedFields::OPACITY_ANIMATED) {
                     self.changed_fields_of_composition_brush.set(self.changed_fields_of_composition_brush.get() & !CompositionBrushChangedFields::OPACITY);
@@ -247,10 +243,12 @@ impl CompositionBrushProps {
         animation: &dyn ICompositionAnimation,
         final_value: Option<ExpressionVariant>,
     ) -> bool {
-        if property_name == "Opacity" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionBrushProps::id_of_opacity_property().base(), server);
-            self.changed_fields_of_composition_brush.set(self.changed_fields_of_composition_brush.get() | CompositionBrushChangedFields::OPACITY_ANIMATED);
+        /// The animated properties of this class, each with the flag of its animation.
+        static ANIMATED: [(&CompositionProperty, u64); 1] = [
+            (ServerCompositionBrushProps::id_of_opacity_property().base(), CompositionBrushChangedFields::OPACITY_ANIMATED.bits() as u64),
+        ];
+        if let Some(flag) = start_property_animation(host, &ANIMATED, property_name, animation, final_value) {
+            self.changed_fields_of_composition_brush.set(self.changed_fields_of_composition_brush.get() | CompositionBrushChangedFields::from_bits_retain(flag as u8));
             host.register_for_serialization();
             return true;
         }
@@ -266,7 +264,7 @@ impl CompositionBrushProps {
             writer.write(self.opacity.get());
         }
         if changed.contains(CompositionBrushChangedFields::OPACITY_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionBrushProps::id_of_opacity_property().base()));
+            host.pending_animations().write(ServerCompositionBrushProps::id_of_opacity_property().base(), writer);
         }
         if changed.contains(CompositionBrushChangedFields::TRANSFORM_ORIGIN) {
             writer.write(self.transform_origin.get());
@@ -333,18 +331,8 @@ impl ServerCompositionBrushProps {
     }
 
     /// The composition property of `Opacity`.
-    pub fn id_of_opacity_property() -> &'static CompositionPropertyOf<f64> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f64>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionBrushProps, f64>(
-                "Opacity",
-                "ServerCompositionBrush",
-                |obj| props_of::<ServerCompositionBrushProps>(obj).opacity.get(),
-                |obj, v| props_of::<ServerCompositionBrushProps>(obj).opacity.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionBrushProps>(obj).opacity.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionBrushProps>(obj).opacity.set(v.cast_or_default::<f64>())),
-            )
-        })
+    pub const fn id_of_opacity_property() -> &'static CompositionPropertyOf<f64> {
+        server_property!(ServerCompositionBrushProps.opacity: Cell<f64>, "Opacity" of "ServerCompositionBrush", readable, animated)
     }
 
     /// `Opacity` (animated).
@@ -358,18 +346,8 @@ impl ServerCompositionBrushProps {
     }
 
     /// The composition property of `TransformOrigin`.
-    pub fn id_of_transform_origin_property() -> &'static CompositionPropertyOf<RelativePoint> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<RelativePoint>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionBrushProps, RelativePoint>(
-                "TransformOrigin",
-                "ServerCompositionBrush",
-                |obj| props_of::<ServerCompositionBrushProps>(obj).transform_origin.get(),
-                |obj, v| props_of::<ServerCompositionBrushProps>(obj).transform_origin.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_transform_origin_property() -> &'static CompositionPropertyOf<RelativePoint> {
+        server_property!(ServerCompositionBrushProps.transform_origin: Cell<RelativePoint>, "TransformOrigin" of "ServerCompositionBrush")
     }
 
     /// `TransformOrigin`.
@@ -399,18 +377,8 @@ impl ServerCompositionBrushProps {
     }
 
     /// The composition property of `Transform`.
-    pub fn id_of_transform_property() -> &'static CompositionPropertyOf<Option<ServerResourceRef<dyn ITransform>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<ServerResourceRef<dyn ITransform>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionBrushProps, Option<ServerResourceRef<dyn ITransform>>>(
-                "Transform",
-                "ServerCompositionBrush",
-                |obj| props_of::<ServerCompositionBrushProps>(obj).transform.get(),
-                |obj, v| props_of::<ServerCompositionBrushProps>(obj).transform.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_transform_property() -> &'static CompositionPropertyOf<Option<ServerResourceRef<dyn ITransform>>> {
+        server_property!(ServerCompositionBrushProps.transform: OptionCell<ServerResourceRef<dyn ITransform>>, "Transform" of "ServerCompositionBrush")
     }
 
     /// `Transform`.
@@ -440,18 +408,8 @@ impl ServerCompositionBrushProps {
     }
 
     /// The composition property of `RelativeTransform`.
-    pub fn id_of_relative_transform_property() -> &'static CompositionPropertyOf<Option<ServerResourceRef<dyn ITransform>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<ServerResourceRef<dyn ITransform>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionBrushProps, Option<ServerResourceRef<dyn ITransform>>>(
-                "RelativeTransform",
-                "ServerCompositionBrush",
-                |obj| props_of::<ServerCompositionBrushProps>(obj).relative_transform.get(),
-                |obj, v| props_of::<ServerCompositionBrushProps>(obj).relative_transform.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_relative_transform_property() -> &'static CompositionPropertyOf<Option<ServerResourceRef<dyn ITransform>>> {
+        server_property!(ServerCompositionBrushProps.relative_transform: OptionCell<ServerResourceRef<dyn ITransform>>, "RelativeTransform" of "ServerCompositionBrush")
     }
 
     /// `RelativeTransform`.
@@ -496,15 +454,8 @@ impl ServerCompositionBrushProps {
             self.set_opacity(host, value);
         }
         if changed.contains(CompositionBrushChangedFields::OPACITY_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Opacity` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_opacity_property().base(),
-                ExpressionVariant::create(self.opacity.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_opacity_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.opacity.get()), committed_at);
         }
         if changed.contains(CompositionBrushChangedFields::TRANSFORM_ORIGIN) {
             let value = reader.read::<RelativePoint>();
@@ -524,9 +475,9 @@ impl ServerCompositionBrushProps {
     /// The composition property with the given name, among the properties
     /// of this class and of its generated bases that have a variant form.
     pub fn get_composition_property(name: &str) -> Option<&'static CompositionProperty> {
-        if name == "Opacity" {
-            return Some(Self::id_of_opacity_property().base());
-        }
-        None
+        static PROPERTIES: [&CompositionProperty; 1] = [
+            ServerCompositionBrushProps::id_of_opacity_property().base(),
+        ];
+        CompositionProperty::named(&PROPERTIES, name)
     }
 }

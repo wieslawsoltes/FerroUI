@@ -33,3 +33,4 @@
 32	struct ferroui_media_windows::WindowsProGpuVideoSurfaceInfo
 33	constructor ferroui_media_windows::WindowsProGpuVideoSurfaceInfo::from_frame_lease
 34	method ferroui_media_windows::WindowsProGpuVideoSurfaceInfo::is_hdr10
+35	struct ferroui_media_windows::NativeGlTextureImporter

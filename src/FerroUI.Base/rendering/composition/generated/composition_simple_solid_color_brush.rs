@@ -6,12 +6,10 @@
 
 use bitflags::bitflags;
 use crate::media::Color;
-use crate::rendering::composition::expressions::ExpressionVariant;
-use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::ServerPropertyValue;
 use crate::rendering::composition::server::ServerValueChange;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -19,7 +17,6 @@ use crate::rendering::composition::transport::BatchValueReader;
 use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
-use std::sync::OnceLock;
 use std::time::Duration;
 use super::ServerCompositionSimpleBrushHooks;
 use super::ServerCompositionSimpleBrushProps;
@@ -91,18 +88,8 @@ impl ServerCompositionSimpleSolidColorBrushProps {
     }
 
     /// The composition property of `Color`.
-    pub fn id_of_color_property() -> &'static CompositionPropertyOf<Color> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Color>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSimpleSolidColorBrushProps, Color>(
-                "Color",
-                "ServerCompositionSimpleSolidColorBrush",
-                |obj| props_of::<ServerCompositionSimpleSolidColorBrushProps>(obj).color.get(),
-                |obj, v| props_of::<ServerCompositionSimpleSolidColorBrushProps>(obj).color.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSimpleSolidColorBrushProps>(obj).color.get())),
-                None,
-            )
-        })
+    pub const fn id_of_color_property() -> &'static CompositionPropertyOf<Color> {
+        server_property!(ServerCompositionSimpleSolidColorBrushProps.color: Cell<Color>, "Color" of "ServerCompositionSimpleSolidColorBrush", readable)
     }
 
     /// `Color`.

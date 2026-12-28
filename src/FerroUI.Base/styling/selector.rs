@@ -41,13 +41,13 @@ pub trait SelectorNode: 'static {
     fn validate_nesting_selector(&self, in_control_theme: bool, mut template_count: i32) {
         if in_control_theme {
             if !self.in_template() && self.is_combinator() {
-                panic!("ControlTheme style may not directly contain a child or descendent selector.");
+                crate::refuse!(State, return, "ControlTheme style may not directly contain a child or descendent selector.");
             }
             if self.as_any().is::<TemplateSelector>() {
                 let count = template_count;
                 template_count += 1;
                 if count > 0 {
-                    panic!("ControlTemplate styles cannot contain multiple template selectors.");
+                    crate::refuse!(State, return, "ControlTemplate styles cannot contain multiple template selectors.");
                 }
             }
         }
@@ -55,7 +55,7 @@ pub trait SelectorNode: 'static {
         match self.move_previous_or_parent() {
             None => {
                 if !self.as_any().is::<NestingSelector>() {
-                    panic!("Child styles must have a nesting selector.");
+                    crate::refuse!(State, return, "Child styles must have a nesting selector.");
                 }
             }
             Some(previous) => previous.0.validate_nesting_selector(in_control_theme, template_count),

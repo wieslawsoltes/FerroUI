@@ -101,6 +101,7 @@ ferroui_base::ferro_overrides! {
 
 impl DeferredElement {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -112,7 +113,7 @@ impl DeferredElement {
     }
 
     pub fn new() -> Ref<Self> {
-        let result = instantiate(Self::construct());
+        let result = instantiate!(Self::construct());
         // The placeholder takes no room and is not shown: WinUI keeps no element there at all.
         result.set_value(Visual::is_visible_property(), false);
         result

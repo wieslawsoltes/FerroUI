@@ -1,8 +1,10 @@
+use super::expression_nodes::ExpressionNode;
 use super::{ExpressionError, IBindingExpressionSink, SinkRef, ValueType, ValueTypes};
 use crate::data::converters::IValueConverter;
 use crate::data::core::plugins::property_value_type;
 use crate::data::{
-    BindingError, BindingErrorType, BindingExpressionBase, BindingNotification, BindingPriority, BindingValueType,
+    BindingChainError, BindingError, BindingErrorType, BindingExpressionBase, BindingNotification, BindingPriority,
+    BindingValueType,
 };
 use crate::logging::{LogArea, LogEventLevel, Logger};
 use crate::property_store::ImmediateValueFrame;
@@ -10,6 +12,7 @@ use crate::reactive::{Disposable, IDisposable, IObservable, IObserver};
 use crate::utilities::{CultureInfo, OptionCell};
 use crate::{BoxedValue, FerroObject, FerroProperty, Ref, StyledElement, UnsetValueType, WeakRef};
 use std::any::Any;
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
@@ -18,6 +21,37 @@ pub enum Publish {
     /// Leave the current value untouched (only the error state changes).
     Unchanged,
     Value(Option<BoxedValue>),
+}
+
+/// An error, as the state of an expression holds it.
+pub(crate) enum HeldError {
+    Made(ExpressionError),
+    /// The value of this node of a binding path could not be read; without a node it is the source of the path.
+    ///
+    /// A template that is built before its elements have a parent breaks the path of most of its bindings, and nobody asks
+    /// for the error of one that is repaired a moment later. So the state keeps what happened, and
+    /// [`error`](UntypedBindingExpressionBase::error) writes the texts of it.
+    OfNode { message: Cow<'static, str>, node: Option<Rc<dyn ExpressionNode>> },
+}
+
+impl HeldError {
+    fn error_type(&self) -> BindingErrorType {
+        match self {
+            HeldError::Made(error) => error.error_type,
+            HeldError::OfNode { .. } => BindingErrorType::Error,
+        }
+    }
+
+    /// Where an error of `node` is in the description of the path. The text of a node does not change, so it is the same
+    /// whether it is read with the error or later.
+    pub(crate) fn point(node: Option<&Rc<dyn ExpressionNode>>) -> String {
+        let mut point = String::new();
+        match node {
+            Some(node) => node.build_string(&mut point),
+            None => point.push_str("(source)"),
+        }
+        point
+    }
 }
 
 /// The state shared by untyped binding expressions.
@@ -42,14 +76,15 @@ pub struct UntypedBindingExpressionBase {
     value: OptionCell<BoxedValue>,
 }
 
-/// The state of an expression that few expressions have: the default value of the target
-/// property, read when the expression has no value; an error; and the adapter of an
-/// expression that is observed instead of bound. An expression without any of them, which
+/// The state of an expression that few expressions have: the unset value of a direct
+/// property, read when the expression has no value (that of a styled property is in one box
+/// for all); an error; and the adapter of an expression that is observed instead of bound.
+/// An expression without any of them, which
 /// is nearly every expression of a template, keeps one empty cell for the three.
 #[derive(Default)]
 struct RareState {
     default_value: Option<Option<BoxedValue>>,
-    error: Option<ExpressionError>,
+    error: Option<HeldError>,
     observable: Weak<ObservableSink>,
 }
 
@@ -106,11 +141,26 @@ impl UntypedBindingExpressionBase {
         self.value.get()
     }
 
+    /// Marks an attached expression as one that runs already, with the value it published last (`None`: none yet).
+    pub(crate) fn go_on_with(&self, value: Option<Option<BoxedValue>>) {
+        crate::perf_count!(BindingExpressionsStarted);
+        self.is_running.set(true);
+        if let Some(value) = value {
+            self.set_value(value);
+        }
+    }
+
     /// Whether the value of the expression is `value` (the same, or equal), without the check
     /// that it runs and without a copy of it.
     #[inline(never)]
     pub(crate) fn has_value(&self, value: Option<&BoxedValue>) -> bool {
-        self.value.with(|current| ValueTypes::identity_equals(value, current))
+        // The value stays in its place meanwhile: the comparison of a type of a program may read the binding or give it another value.
+        ValueTypes::identity_equals(value, self.value.handle().as_ref())
+    }
+
+    /// Whether the value of the expression is equal to `value`, which a property lends; without the check that it runs.
+    pub(crate) fn holds(&self, value: &dyn crate::AnyValue) -> bool {
+        self.value.handle().is_some_and(|current| current.value_eq(value))
     }
 
     /// Whether the value of the expression is the unset marker, without the check that it runs.
@@ -132,7 +182,7 @@ impl UntypedBindingExpressionBase {
         self.read_rare(|rare| rare.is_some_and(|rare| rare.error.is_some()))
     }
 
-    fn set_error(&self, error: Option<ExpressionError>) {
+    fn set_error(&self, error: Option<HeldError>) {
         if error.is_none() && !self.has_error() {
             return;
         }
@@ -157,12 +207,32 @@ impl UntypedBindingExpressionBase {
 
     /// The current error state of the binding expression.
     pub fn error_type(&self) -> BindingErrorType {
-        self.read_rare(|rare| rare.and_then(|rare| rare.error.as_ref()).map(|error| error.error_type))
+        self.read_rare(|rare| rare.and_then(|rare| rare.error.as_ref()).map(HeldError::error_type))
             .unwrap_or(BindingErrorType::None)
     }
 
-    pub(crate) fn error(&self) -> Option<ExpressionError> {
-        self.read_rare(|rare| rare.and_then(|rare| rare.error.clone()))
+    /// The error the expression has now, if any.
+    #[doc(hidden)]
+    pub fn error(&self) -> Option<ExpressionError> {
+        if self.read_rare(|rare| matches!(rare, Some(RareState { error: Some(HeldError::OfNode { .. }), .. }))) {
+            self.write_error_texts();
+        }
+        self.read_rare(|rare| match rare?.error.as_ref()? {
+            HeldError::Made(error) => Some(error.clone()),
+            HeldError::OfNode { .. } => None,
+        })
+    }
+
+    /// Writes the texts of the error of a node. Errors compare by identity: whoever asks again gets the one that is made here.
+    #[cold]
+    fn write_error_texts(&self) {
+        let this = self.this.upgrade();
+        let Some(expression) = this.as_ref().and_then(|this| this.as_untyped()) else { return };
+        let description = expression.description();
+        let Some(HeldError::OfNode { message, node }) = self.write_rare(|rare| rare.error.take()) else { return };
+        let error = BindingChainError::with_expression(message, description, HeldError::point(node.as_ref()));
+        let error = HeldError::Made(ExpressionError::new(BindingError::new(error), BindingErrorType::Error));
+        self.write_rare(|rare| rare.error = Some(error));
     }
 
     /// Whether the binding expression is currently running.
@@ -201,7 +271,7 @@ impl UntypedBindingExpressionBase {
             if !value_changed && !error_changed {
                 break;
             }
-            let sink = self.sink.get();
+            let sink = self.sink.with(|sink| sink.and_then(SinkRef::upgrade));
             if let (Some(sink), Some(this)) = (sink, self.this.upgrade()) {
                 sink.on_changed(&this, value_changed, error_changed);
             }
@@ -222,7 +292,7 @@ impl UntypedBindingExpressionBase {
     /// not been started.
     pub fn get_value(&self) -> Option<BoxedValue> {
         if !self.is_running() {
-            panic!("BindingExpression has not been started.");
+            crate::refuse!(State, return None, "BindingExpression has not been started.");
         }
         self.current_value()
     }
@@ -232,24 +302,24 @@ impl UntypedBindingExpressionBase {
     pub fn get_value_or_default(&self) -> Option<BoxedValue> {
         let result = self.get_value();
         if is_unset(&result) {
-            self.get_cached_default_value()
+            self.default_value()
         } else {
             result
         }
     }
 
-    fn get_cached_default_value(&self) -> Option<BoxedValue> {
+    /// The unset value of a direct property, the default value of a styled property.
+    fn default_value(&self) -> Option<BoxedValue> {
         if let Some(value) = self.read_rare(|rare| rare.and_then(|rare| rare.default_value.clone())) {
             return value;
         }
-        if let (Some(property), Some(target)) = (self.target_property(), self.try_get_target()) {
-            // The unset value of a direct property, the default value of a
-            // styled property.
-            let value = Some(property.routes().route_get_default_value(target.get_type()));
+        let (Some(property), Some(target)) = (self.target_property(), self.try_get_target()) else { return Some(FerroProperty::unset_value()) };
+        let value = Some(property.routes().route_get_default_value(target.get_type()));
+        // That of a styled property is one for all its expressions, which keep nothing of it.
+        if property.is_direct() {
             drop(self.write_rare(|rare| rare.default_value.replace(value.clone())));
-            return value;
         }
-        Some(FerroProperty::unset_value())
+        value
     }
 
     #[doc(hidden)]
@@ -280,11 +350,11 @@ impl UntypedBindingExpressionBase {
         priority: BindingPriority,
     ) {
         if self.sink.is_some() {
-            panic!("BindingExpression was already attached.");
+            crate::refuse!(State, return, "BindingExpression was already attached.");
         }
         if let (Some(existing), Some(new)) = (self.target_property(), target_property) {
             if existing.id() != new.id() {
-                panic!("BindingExpression was already attached to a different property.");
+                crate::refuse!(State, return, "BindingExpression was already attached to a different property.");
             }
         }
         self.sink.set(Some(sink));
@@ -384,20 +454,25 @@ impl UntypedBindingExpressionBase {
 
     /// Publishes a new value and/or error state to the target.
     pub fn publish_value(&self, value: Publish, error: Option<ExpressionError>, force_update: bool) {
+        self.publish_held(value, error.map(HeldError::Made), force_update);
+    }
+
+    /// [`publish_value`](Self::publish_value) with an error whose texts may be written later.
+    pub(crate) fn publish_held(&self, value: Publish, error: Option<HeldError>, force_update: bool) {
         self.publish_value_core(value, error, force_update, true);
     }
 
     /// Keeps source/error state current while a binding deliberately suppresses
     /// a synchronous target echo. A later source reset must compare against the
     /// latest source value, not the value preceding the writeback.
-    pub(crate) fn cache_value(&self, value: Publish, error: Option<ExpressionError>) {
+    pub(crate) fn cache_value(&self, value: Publish, error: Option<HeldError>) {
         self.publish_value_core(value, error, false, false);
     }
 
     fn publish_value_core(
         &self,
         value: Publish,
-        error: Option<ExpressionError>,
+        error: Option<HeldError>,
         force_update: bool,
         notify_sink: bool,
     ) {
@@ -413,16 +488,11 @@ impl UntypedBindingExpressionBase {
         // marker in order to not propagate incorrect data contexts from
         // parent elements while things are being set up.
         let mut value = value;
-        if let Publish::Value(v) = &value {
-            let is_data_context = self
-                .target_property()
-                .is_some_and(|p| p.id() == StyledElement::data_context_property().id());
-            if is_data_context
-                && is_unset(v)
-                && error.as_ref().is_some_and(|e| e.error_type == BindingErrorType::Error)
-            {
-                value = Publish::Value(Some(Rc::new(Option::<BoxedValue>::None)));
-            }
+        if error.as_ref().is_some_and(|e| e.error_type() == BindingErrorType::Error)
+            && matches!(&value, Publish::Value(v) if is_unset(v))
+            && self.target_property().is_some_and(|p| p.id() == StyledElement::data_context_property().id())
+        {
+            value = Publish::Value(Some(Rc::new(Option::<BoxedValue>::None)));
         }
 
         let has_value_changed = match &value {
@@ -449,7 +519,7 @@ impl UntypedBindingExpressionBase {
             self.reload_pending.set((value || has_value_changed, error || has_error_changed));
             return;
         }
-        let sink = self.sink.get();
+        let sink = self.sink.with(|sink| sink.and_then(SinkRef::upgrade));
         let (Some(sink), Some(this)) = (sink, self.this.upgrade()) else { return };
 
         // Expressions, their sources and their targets belong to one thread,
@@ -473,6 +543,13 @@ pub trait UntypedBindingExpression: 'static {
     /// Stops the binding expression. Do not call directly; call
     /// [`stop`](Self::stop).
     fn stop_core(&self);
+
+    /// Whether the expression keeps running when the store no longer takes its value (`IValueEntry::unsubscribe`),
+    /// until it is disposed. An addition to the reference, which stops it: an expression that runs no code of an
+    /// application then has its value ready when the store takes it again, instead of starting anew.
+    fn keeps_running(&self) -> bool {
+        false
+    }
 
     /// Writes the specified value to the binding source if possible. Returns
     /// true if the value could be written.
@@ -616,7 +693,9 @@ macro_rules! impl_untyped_binding_expression {
             }
 
             fn unsubscribe(&self) {
-                $crate::data::core::UntypedBindingExpression::stop(self)
+                if !$crate::data::core::UntypedBindingExpression::keeps_running(self) {
+                    $crate::data::core::UntypedBindingExpression::stop(self)
+                }
             }
 
             fn as_binding_expression(

@@ -48,6 +48,10 @@ extern "C" {
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_mac_overlay_frame_metrics(FerroBasePixelRect bounds, double render_scaling, FerroHandle* out);
 
+// Calls `ferroui_native::FerroNativeRenderingMode::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_native_rendering_mode_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_native::MacOverlayTile::frame_metrics`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_mac_overlay_tile_frame_metrics(FerroHandle this, FerroHandle* out);

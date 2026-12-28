@@ -144,6 +144,20 @@ pub unsafe extern "C" fn ferro_pdf_view_automation_peer_owner(object: FerroHandl
     })
 }
 
+/// Calls `ferroui_controls_pdf::PdfError::to_string` (generated; see `include/ferroui_pdf.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_pdf::PdfError, _>(this, |receiver| {
+            let result = ::ferroui_controls_pdf::PdfError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_pdf::PdfDocument::page_count` (generated; see `include/ferroui_pdf.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_pdf_document_page_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
@@ -180,7 +194,7 @@ pub unsafe extern "C" fn ferro_pdf_document_metadata(this: FerroHandle, out: *mu
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_pdf::PdfDocument, _>(this, |receiver| {
             let result = ::ferroui_controls_pdf::PdfDocument::metadata(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_pdf::PdfMetadata>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_pdf::PdfMetadata>(result));
             Ok(())
         })?;
         Ok(())
@@ -194,7 +208,7 @@ pub unsafe extern "C" fn ferro_pdf_document_bookmarks(this: FerroHandle, buffer:
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_pdf::PdfDocument, _>(this, |receiver| {
             let result = ::ferroui_controls_pdf::PdfDocument::bookmarks(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls_pdf::PdfBookmark>))?;
             Ok(())
         })?;
         Ok(())
@@ -224,7 +238,7 @@ pub unsafe extern "C" fn ferro_pdf_document_search(this: FerroHandle, query: *co
         let query = unsafe { shim::text(query, query_length) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_pdf::PdfDocument, _>(this, |receiver| {
             let result = ::ferroui_controls_pdf::PdfDocument::search(receiver, query, options.into_rust()?);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls_pdf::PdfSearchMatch>))?;
             Ok(())
         })?;
         Ok(())
@@ -266,7 +280,7 @@ pub unsafe extern "C" fn ferro_pdf_page_links(this: FerroHandle, buffer: *mut Fe
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_pdf::PdfPage, _>(this, |receiver| {
             let result = ::ferroui_controls_pdf::PdfPage::links(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls_pdf::PdfLink>))?;
             Ok(())
         })?;
         Ok(())
@@ -367,7 +381,7 @@ pub unsafe extern "C" fn ferro_pdf_page_search(this: FerroHandle, query: *const 
         let query = unsafe { shim::text(query, query_length) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_pdf::PdfPage, _>(this, |receiver| {
             let result = ::ferroui_controls_pdf::PdfPage::search(receiver, query, options.into_rust()?);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls_pdf::PdfSearchMatch>))?;
             Ok(())
         })?;
         Ok(())
@@ -614,7 +628,7 @@ pub unsafe extern "C" fn ferro_pdf_view_error(object: FerroHandle, out: *mut Fer
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls_pdf::PdfView>(object)?;
         let result = ::ferroui_controls_pdf::PdfView::error(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_controls_pdf::PdfError>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_controls_pdf::PdfError>(result));
         Ok(())
     })
 }
@@ -684,7 +698,7 @@ pub unsafe extern "C" fn ferro_pdf_view_bookmarks(object: FerroHandle, buffer: *
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let receiver = shim::object::<::ferroui_controls_pdf::PdfView>(object)?;
         let result = ::ferroui_controls_pdf::PdfView::bookmarks(&receiver);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls_pdf::PdfBookmark>))?;
         Ok(())
     })
 }
@@ -696,7 +710,7 @@ pub unsafe extern "C" fn ferro_pdf_view_metadata(object: FerroHandle, out: *mut 
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls_pdf::PdfView>(object)?;
         let result = ::ferroui_controls_pdf::PdfView::metadata(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_controls_pdf::PdfMetadata>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_controls_pdf::PdfMetadata>(result));
         Ok(())
     })
 }
@@ -721,7 +735,7 @@ pub unsafe extern "C" fn ferro_pdf_view_search_matches(object: FerroHandle, buff
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let receiver = shim::object::<::ferroui_controls_pdf::PdfView>(object)?;
         let result = ::ferroui_controls_pdf::PdfView::search_matches(&receiver);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls_pdf::PdfSearchMatch>))?;
         Ok(())
     })
 }

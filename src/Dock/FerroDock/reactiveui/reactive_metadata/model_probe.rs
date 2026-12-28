@@ -13,11 +13,11 @@ use std::{
 // A successful cast immediately returns the actual source class reference.
 pub(super) struct ModelProbe(pub(super) SourceValue);
 impl AnyValue for ModelProbe {
-    fn any_value_as_any(&self) -> &dyn Any {
-        self.0.as_ref()
+    fn any_value_held(&self) -> Option<&dyn Any> {
+        Some(self.0.as_ref())
     }
     fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
-        std::ptr::addr_eq(self.0.as_ref(), other.any_value_as_any())
+        std::ptr::addr_eq(self.0.as_ref(), other.as_any())
     }
     fn any_value_type_name(&self) -> &'static str {
         "source model projection"

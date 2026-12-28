@@ -9,14 +9,13 @@ use crate::rendering::composition::ICompositionObject;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
 use crate::rendering::composition::server::AsServerRenderResource;
-use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerAnimatedPropertyHost;
 use crate::rendering::composition::server::IServerObject;
 use crate::rendering::composition::server::ServerPropertyValue;
 use crate::rendering::composition::server::ServerValueChange;
-use crate::rendering::composition::server::props_of;
 use crate::rendering::composition::server::read_server_object;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -26,7 +25,6 @@ use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
 use std::rc::Rc;
-use std::sync::OnceLock;
 use std::time::Duration;
 use super::CompositionContainerVisualHooks;
 use super::CompositionContainerVisualProps;
@@ -238,23 +236,20 @@ impl ServerLayerVisualProps {
     }
 
     /// The composition property of `Shadow`.
-    pub fn id_of_shadow_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Rc<dyn IServerObject>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerLayerVisualProps, Option<Rc<dyn IServerObject>>>(
-                "Shadow",
-                "ServerLayerVisual",
-                |obj| props_of::<ServerLayerVisualProps>(obj).shadow.get(),
-                |obj, v| props_of::<ServerLayerVisualProps>(obj).shadow.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_shadow_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+        server_property!(ServerLayerVisualProps.shadow: OptionCell<Rc<dyn IServerObject>>, "Shadow" of "ServerLayerVisual")
     }
 
     /// `Shadow`.
     pub fn shadow(&self) -> Option<Rc<dyn IServerObject>> {
         self.shadow.get()
+    }
+
+    /// Calls `read` with `Shadow`, without a clone of it. `read` must not read or write
+    /// the property.
+    #[inline]
+    pub(crate) fn with_shadow<R>(&self, read: impl FnOnce(Option<&Rc<dyn IServerObject>>) -> R) -> R {
+        self.shadow.with(read)
     }
 
     pub fn set_shadow(&self, host: &dyn ServerLayerVisualHooks, value: Option<Rc<dyn IServerObject>>) {
@@ -279,23 +274,26 @@ impl ServerLayerVisualProps {
     }
 
     /// The composition property of `EffectBrush`.
-    pub fn id_of_effect_brush_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Rc<dyn IServerObject>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerLayerVisualProps, Option<Rc<dyn IServerObject>>>(
-                "EffectBrush",
-                "ServerLayerVisual",
-                |obj| props_of::<ServerLayerVisualProps>(obj).effect_brush.get(),
-                |obj, v| props_of::<ServerLayerVisualProps>(obj).effect_brush.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_effect_brush_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+        server_property!(ServerLayerVisualProps.effect_brush: OptionCell<Rc<dyn IServerObject>>, "EffectBrush" of "ServerLayerVisual")
     }
 
     /// `EffectBrush`.
     pub fn effect_brush(&self) -> Option<Rc<dyn IServerObject>> {
         self.effect_brush.get()
+    }
+
+    /// Whether `EffectBrush` is set, without a clone of it.
+    #[inline]
+    pub(crate) fn has_effect_brush(&self) -> bool {
+        self.effect_brush.is_some()
+    }
+
+    /// Calls `read` with `EffectBrush`, without a clone of it. `read` must not read or write
+    /// the property.
+    #[inline]
+    pub(crate) fn with_effect_brush<R>(&self, read: impl FnOnce(Option<&Rc<dyn IServerObject>>) -> R) -> R {
+        self.effect_brush.with(read)
     }
 
     pub fn set_effect_brush(&self, host: &dyn ServerLayerVisualHooks, value: Option<Rc<dyn IServerObject>>) {

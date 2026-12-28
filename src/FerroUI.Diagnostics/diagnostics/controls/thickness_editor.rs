@@ -110,12 +110,13 @@ impl FerroObjectImpl for ThicknessEditor {
 }
 
 impl ThicknessEditor {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: ContentControl::construct(), is_updating_thickness: Cell::new(false) }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub fn thickness(&self) -> Thickness {

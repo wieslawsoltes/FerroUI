@@ -47,7 +47,7 @@ ferro_class_info!(BitmapIconImage {});
 ferro_impl_classes!(BitmapIconImage:StyledElementImpl,InteractiveImpl,InputElementImpl,ControlImpl,LayoutableImpl);
 impl BitmapIconImage {
     fn new() -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: Image::construct(),
             monochrome: Cell::new(None),
         })
@@ -105,6 +105,7 @@ impl RibbonBitmapElement {
         TemplatedControl::foreground_property()
             .override_default_value::<Self>(Some(SolidColorBrush::from_uint32(0xffffffff).into()));
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: IconElement::construct(),
@@ -114,7 +115,7 @@ impl RibbonBitmapElement {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// What a presenter or a menu shows for a `BitmapIcon`: a bitmap the icon already holds stays
     /// the framework's icon; a URI goes through the ribbon's image pipeline.

@@ -91,6 +91,7 @@ impl VisualImpl for DockableControl {
 }
 impl DockableControl {
     /// Constructs the original panel state for native inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -104,7 +105,7 @@ impl DockableControl {
     }
     /// Creates an original dockable tracking panel.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets TrackingMode.
     pub fn tracking_mode(&self) -> TrackingMode {

@@ -69,6 +69,7 @@ impl Drop for Changing<'_> {
 }
 impl SplitViewDockControl {
     /// Constructs original source state for native inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -80,7 +81,7 @@ impl SplitViewDockControl {
     }
     /// Creates the original native split-view dock container.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     fn on_pane_closed(&self) {
         if self.is_pane_open_changing.get() {

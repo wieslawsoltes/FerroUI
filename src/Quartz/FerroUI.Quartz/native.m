@@ -422,15 +422,28 @@ uint64_t q_fixture_paragraph_typesetters(void) {
   return fixtureParagraphTypesetters;
 }
 #endif
+enum { QParagraphCacheLimit = 8 };
 static QParagraph *paragraph_of(const uint16_t *text, size_t n,
                                 NSDictionary *attributes) {
   NSMutableDictionary *thread = NSThread.currentThread.threadDictionary;
-  static NSString *const key = @"FerroUI.Quartz.Paragraph";
-  QParagraph *last = thread[key];
-  if (last && last.attributes == attributes &&
-      last.text.length == n * sizeof(*text) &&
-      !memcmp(last.text.bytes, text, n * sizeof(*text)))
-    return last;
+  static NSString *const key = @"FerroUI.Quartz.Paragraphs";
+  NSMutableArray<QParagraph *> *cache = thread[key];
+  if (!cache) {
+    cache = [NSMutableArray arrayWithCapacity:QParagraphCacheLimit];
+    thread[key] = cache;
+  }
+  size_t byteLen = n * sizeof(*text);
+  for (NSInteger i = (NSInteger)cache.count - 1; i >= 0; i--) {
+    QParagraph *entry = cache[(NSUInteger)i];
+    if (entry.attributes == attributes && entry.text.length == byteLen &&
+        !memcmp(entry.text.bytes, text, byteLen)) {
+      if ((NSUInteger)i + 1 < cache.count) {
+        [cache removeObjectAtIndex:(NSUInteger)i];
+        [cache addObject:entry];
+      }
+      return entry;
+    }
+  }
   CFStringRef string = CFStringCreateWithCharacters(NULL, text, n);
   if (!string)
     return nil;
@@ -448,10 +461,12 @@ static QParagraph *paragraph_of(const uint16_t *text, size_t n,
   fixtureParagraphTypesetters++;
 #endif
   QParagraph *paragraph = [QParagraph new];
-  paragraph.text = [NSData dataWithBytes:text length:n * sizeof(*text)];
+  paragraph.text = [NSData dataWithBytes:text length:byteLen];
   paragraph.attributes = attributes;
   paragraph.typesetter = typesetter;
-  thread[key] = paragraph;
+  if (cache.count >= QParagraphCacheLimit)
+    [cache removeObjectAtIndex:0];
+  [cache addObject:paragraph];
   return paragraph;
 }
 void q_shape(void *font, const uint16_t *text, size_t n, size_t start,

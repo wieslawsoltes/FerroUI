@@ -69,7 +69,7 @@ impl FerroObjectImpl for ManagedFileChooser {
     }
 }
 
-impl StyledElementImpl for ManagedFileChooser {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for ManagedFileChooser {
     fn on_data_context_changed(this: &Self) {
         Self::parent_on_data_context_changed(this);
 
@@ -107,7 +107,7 @@ impl StyledElementImpl for ManagedFileChooser {
         )
         .detach();
     }
-}
+} }
 
 impl TemplatedControlImpl for ManagedFileChooser {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
@@ -117,13 +117,14 @@ impl TemplatedControlImpl for ManagedFileChooser {
 }
 
 impl ManagedFileChooser {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: TemplatedControl::construct(), quick_links_root: RefCell::new(None), files_view: RefCell::new(None) }
     }
 
     pub fn new() -> Ref<Self> {
         crate::register_types::register_file_chooser_types();
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn model(&self) -> Option<Rc<ManagedFileChooserViewModel>> {

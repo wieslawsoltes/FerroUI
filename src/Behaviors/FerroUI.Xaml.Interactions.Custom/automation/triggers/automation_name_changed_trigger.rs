@@ -49,13 +49,14 @@ ferroui_base::ferro_overrides! {
 
 impl AutomationNameChangedTrigger {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: DisposingTrigger::construct(<Control as StaticType>::TYPE) }
     }
 
     /// Creates a trigger.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn execute(&self) {

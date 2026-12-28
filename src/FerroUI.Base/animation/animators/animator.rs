@@ -8,9 +8,11 @@ use crate::reactive::{
     CompositeDisposable, Disposable, IDisposable, IObservable, IObserver, LightweightSubject,
     ObservableError,
 };
-use crate::{AnyValue, BoxedValue, FerroProperty, FerroPropertyRegistry, PropertyValue, Ref, StyledProperty, Visual};
+use crate::type_names::type_name;
+use crate::{AnyValue, BoxedValue, FerroProperty, FerroPropertyRegistry, PropertyValue, Ref, StyledProperty, StyledValue, Visual};
+use ferroui_system::cell::RefCell;
 use std::any::TypeId;
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::rc::Rc;
 
 /// The rejection of an animator without a target property.
@@ -62,21 +64,39 @@ impl AnimatorBase {
     /// when the animator has no property or the property has another type,
     /// which [`Animator::apply`] checks first with
     /// [`try_styled_property`](Self::try_styled_property).
-    pub fn styled_property<T: PropertyValue>(&self) -> &'static StyledProperty<T> {
-        match self.try_styled_property::<T>() {
-            Ok(property) => property,
-            Err(error) => panic!("{error}"),
+    pub fn styled_property<T: StyledValue>(&self) -> &'static StyledProperty<T> {
+        match self.property.get().and_then(FerroProperty::as_styled::<T>) {
+            Some(property) => property,
+            None => self.refuse_property(type_name::<T>()),
         }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn refuse_property(&self, type_name: &str) -> ! {
+        panic!("{}", self.no_styled_property(type_name))
     }
 
     /// The target property as a styled property of value type `T`; an error
     /// when the animator has no property or the property has another type
     /// (#567).
-    pub fn try_styled_property<T: PropertyValue>(&self) -> Result<&'static StyledProperty<T>, AnimationError> {
-        let property = self.try_styled_property_erased(TypeId::of::<T>(), std::any::type_name::<T>())?;
-        Ok(property
-            .as_styled::<T>()
-            .expect("try_styled_property_erased checked styled codec and property type"))
+    pub fn try_styled_property<T: StyledValue>(&self) -> Result<&'static StyledProperty<T>, AnimationError> {
+        self.property.get().and_then(FerroProperty::as_styled::<T>).ok_or_else(|| self.no_styled_property(type_name::<T>()))
+    }
+
+    /// The rejection of [`try_styled_property`](Self::try_styled_property).
+    #[cold]
+    #[inline(never)]
+    fn no_styled_property(&self, type_name: &str) -> AnimationError {
+        AnimationError(match self.property.get() {
+            None => NO_PROPERTY.to_owned(),
+            Some(property) => format!(
+                "Unable to animate property '{}' of type {} as {}.",
+                property,
+                property.property_type_name(),
+                type_name
+            ),
+        })
     }
 
     /// Non-generic target property check shared by every animator.
@@ -85,19 +105,10 @@ impl AnimatorBase {
         value_type: TypeId,
         value_type_name: &'static str,
     ) -> Result<&'static FerroProperty, AnimationError> {
-        let Some(property) = self.property.get() else {
-            return Err(AnimationError(NO_PROPERTY.to_owned()));
-        };
-        if property.styled_codec_if_any().is_some() && property.property_type() == value_type {
-            Ok(property)
-        } else {
-            Err(AnimationError(format!(
-                "Unable to animate property '{}' of type {} as {}.",
-                property,
-                property.property_type_name(),
-                value_type_name
-            )))
-        }
+        self.property
+            .get()
+            .filter(|property| property.styled_codec_if_any().is_some() && property.property_type() == value_type)
+            .ok_or_else(|| self.no_styled_property(value_type_name))
     }
 }
 
@@ -110,7 +121,7 @@ impl AnimatorBase {
 pub trait Animator: Sized + 'static {
     /// The type of the values the animator produces, which is the value
     /// type of the properties it animates.
-    type Value: crate::StyledValue + Default;
+    type Value: StyledValue + Default;
 
     /// The key frames and the target property.
     fn base(&self) -> &AnimatorBase;
@@ -199,14 +210,18 @@ pub(crate) trait ErasedAnimator: 'static {
     fn simple_spec(&self) -> Option<SimpleAnimatorSpec> {
         None
     }
+    /// Checks that the animator can animate its target property.
+    fn check_property(&self) -> Result<&'static FerroProperty, AnimationError> {
+        self.base().try_styled_property_erased(self.value_type_id(), self.value_type_name())
+    }
     fn default_value_anim(&self) -> AnimValue;
     fn neutral_value_boxed(&self, control: &Animatable) -> BoxedValue;
     fn resolve_frame_value(&self, frame: &AnimatorKeyFrame, neutral_value: &BoxedValue) -> BoxedValue;
     fn interpolate_anim(
         &self,
         progress: f64,
-        old_value: &dyn AnyValue,
-        new_value: &dyn AnyValue,
+        old_value: &BoxedValue,
+        new_value: &BoxedValue,
     ) -> AnimValue;
 
     fn bind_animation_anim(
@@ -220,9 +235,7 @@ pub(crate) trait ErasedAnimator: 'static {
 
     fn apply_final_fill_anim(&self, control: &Animatable, value: &AnimValue) {
         let property = self.base().property().expect(NO_PROPERTY);
-        property
-            .routes()
-            .route_set_value(control, value.as_any(), BindingPriority::LocalValue);
+        control.set_value_untyped(property, value.as_any(), BindingPriority::LocalValue);
     }
 }
 
@@ -236,7 +249,7 @@ impl<A: Animator> ErasedAnimator for A {
     }
 
     fn value_type_name(&self) -> &'static str {
-        std::any::type_name::<A::Value>()
+        type_name::<A::Value>()
     }
 
     fn default_value_anim(&self) -> AnimValue {
@@ -260,8 +273,8 @@ impl<A: Animator> ErasedAnimator for A {
     fn interpolate_anim(
         &self,
         progress: f64,
-        old_value: &dyn AnyValue,
-        new_value: &dyn AnyValue,
+        old_value: &BoxedValue,
+        new_value: &BoxedValue,
     ) -> AnimValue {
         let old = old_value
             .downcast_ref::<A::Value>()
@@ -298,14 +311,14 @@ pub(crate) struct SimpleAnimatorSpec {
 
 impl SimpleAnimatorSpec {
     #[inline]
-    pub(crate) fn new<A: 'static, T: crate::StyledValue + Default>(
+    pub(crate) fn new<A: 'static, T: StyledValue + Default>(
         neutral_kind: NeutralKind,
         interpolate: fn(f64, &dyn AnyValue, &dyn AnyValue) -> AnimValue,
     ) -> Self {
         Self {
             animator_type: TypeId::of::<A>(),
             value_type: TypeId::of::<T>(),
-            value_type_name: std::any::type_name::<T>(),
+            value_type_name: type_name::<T>(),
             neutral_kind,
             default_value: || AnimValue::Boxed(Rc::new(T::default())),
             interpolate,
@@ -313,7 +326,7 @@ impl SimpleAnimatorSpec {
     }
 
     #[inline]
-    pub(crate) fn new_inline<A: 'static, T: crate::StyledValue + Default>(
+    pub(crate) fn new_inline<A: 'static, T: StyledValue + Default>(
         neutral_kind: NeutralKind,
         default_value: fn() -> AnimValue,
         interpolate: fn(f64, &dyn AnyValue, &dyn AnyValue) -> AnimValue,
@@ -321,7 +334,7 @@ impl SimpleAnimatorSpec {
         Self {
             animator_type: TypeId::of::<A>(),
             value_type: TypeId::of::<T>(),
-            value_type_name: std::any::type_name::<T>(),
+            value_type_name: type_name::<T>(),
             neutral_kind,
             default_value,
             interpolate,
@@ -405,10 +418,7 @@ impl ErasedAnimator for SimpleAnimator {
     }
 
     fn neutral_value_boxed(&self, control: &Animatable) -> BoxedValue {
-        let property = self
-            .base
-            .try_styled_property_erased(self.spec.value_type, self.spec.value_type_name)
-            .unwrap_or_else(|error| panic!("{error}"));
+        let property = self.check_property().unwrap_or_else(|error| panic!("{error}"));
         match self.spec.neutral_kind {
             NeutralKind::BaseOrCurrent => default_neutral_value_boxed(control, property),
             NeutralKind::Unanimated => control.values().unanimated_value_boxed(control, property),
@@ -424,10 +434,10 @@ impl ErasedAnimator for SimpleAnimator {
     fn interpolate_anim(
         &self,
         progress: f64,
-        old_value: &dyn AnyValue,
-        new_value: &dyn AnyValue,
+        old_value: &BoxedValue,
+        new_value: &BoxedValue,
     ) -> AnimValue {
-        (self.spec.interpolate)(progress, old_value, new_value)
+        (self.spec.interpolate)(progress, &**old_value, &**new_value)
     }
 }
 
@@ -481,11 +491,127 @@ impl IAnimator for SimpleAnimator {
     }
 }
 
+/// What a language binding gives for the values between two key frames ([`UntypedAnimator`]).
+#[cfg(feature = "language-binding")]
+#[doc(hidden)]
+pub trait AnimationSteps: 'static {
+    /// Whether it has values for the property.
+    fn is_for(&self, property: &'static FerroProperty) -> bool;
+
+    /// What a run has before its first step.
+    fn first(&self, property: &'static FerroProperty) -> BoxedValue;
+
+    /// The value at `progress` between two values of the property.
+    fn between(&self, property: &'static FerroProperty, progress: f64, old_value: &BoxedValue, new_value: &BoxedValue) -> BoxedValue;
+}
+
+/// Runs the steps of a language binding for a property of any type. It knows its values only as what they are for the property, so there
+/// is one for all types (docs/binary-size.md, section 4.40).
+#[cfg(feature = "language-binding")]
+#[doc(hidden)]
+pub struct UntypedAnimator {
+    base: AnimatorBase,
+    steps: Rc<dyn AnimationSteps>,
+}
+
+#[cfg(feature = "language-binding")]
+impl UntypedAnimator {
+    pub fn new(steps: Rc<dyn AnimationSteps>) -> Self {
+        Self { base: AnimatorBase::new(), steps }
+    }
+
+    /// The property, which [`check_property`](ErasedAnimator::check_property) has looked at.
+    fn target(&self) -> &'static FerroProperty {
+        self.base.property().expect("an animator has a property before it runs")
+    }
+}
+
+#[cfg(feature = "language-binding")]
+impl ErasedAnimator for UntypedAnimator {
+    fn base(&self) -> &AnimatorBase {
+        &self.base
+    }
+
+    fn value_type_id(&self) -> TypeId {
+        self.target().property_type()
+    }
+
+    fn value_type_name(&self) -> &'static str {
+        self.target().property_type_name()
+    }
+
+    fn check_property(&self) -> Result<&'static FerroProperty, AnimationError> {
+        let property = self.base.property().ok_or_else(|| AnimationError(NO_PROPERTY.to_owned()))?;
+        if property.is_direct() || !self.steps.is_for(property) {
+            return Err(AnimationError("The property has no values an animator of .NET takes.".to_owned()));
+        }
+        Ok(property)
+    }
+
+    fn default_value_anim(&self) -> AnimValue {
+        AnimValue::Boxed(self.steps.first(self.target()))
+    }
+
+    fn neutral_value_boxed(&self, control: &Animatable) -> BoxedValue {
+        default_neutral_value_boxed(control, self.target())
+    }
+
+    fn resolve_frame_value(&self, frame: &AnimatorKeyFrame, neutral_value: &BoxedValue) -> BoxedValue {
+        frame.boxed_value_of_type(self.value_type_id()).unwrap_or_else(|| neutral_value.clone())
+    }
+
+    fn interpolate_anim(&self, progress: f64, old_value: &BoxedValue, new_value: &BoxedValue) -> AnimValue {
+        AnimValue::Boxed(self.steps.between(self.target(), progress, old_value, new_value))
+    }
+}
+
+#[cfg(feature = "language-binding")]
+impl IAnimator for UntypedAnimator {
+    fn property(&self) -> Option<&'static FerroProperty> {
+        self.base.property()
+    }
+
+    fn set_property(&self, value: Option<&'static FerroProperty>) {
+        self.base.set_property(value)
+    }
+
+    fn count(&self) -> usize {
+        self.base.count()
+    }
+
+    fn get(&self, index: usize) -> Ref<AnimatorKeyFrame> {
+        self.base.get(index)
+    }
+
+    fn add(&self, item: Ref<AnimatorKeyFrame>) {
+        self.base.push(item)
+    }
+
+    fn animator_type(&self) -> TypeId {
+        TypeId::of::<Self>()
+    }
+
+    fn sample_for_preview(&self, control: &Animatable, positions: &[f64]) -> Option<Vec<BoxedValue>> {
+        sample_for_preview_erased(self, None, control, positions)
+    }
+
+    fn apply(
+        self: Rc<Self>,
+        animation: &Animation,
+        control: &Animatable,
+        clock: Option<Rc<dyn IClock>>,
+        match_: Rc<dyn IObservable<bool>>,
+        on_complete: Option<Rc<dyn Fn()>>,
+        should_pause_on_invisible: bool,
+    ) -> Result<Option<Rc<dyn IDisposable>>, AnimationError> {
+        apply_erased(self, animation, control, clock, match_, on_complete, should_pause_on_invisible)
+    }
+}
+
 fn default_neutral_value_boxed(control: &Animatable, property: &'static FerroProperty) -> BoxedValue {
     control
         .values()
-        .get_effective_value(property)
-        .and_then(|effective| effective.boxed_base_value())
+        .get_boxed_base_value(property)
         .unwrap_or_else(|| property.routes().route_get_value(control))
 }
 
@@ -500,9 +626,7 @@ pub(crate) fn apply_erased(
     on_complete: Option<Rc<dyn Fn()>>,
     should_pause_on_invisible: bool,
 ) -> Result<Option<Rc<dyn IDisposable>>, AnimationError> {
-    animator
-        .base()
-        .try_styled_property_erased(animator.value_type_id(), animator.value_type_name())?;
+    animator.check_property()?;
     crate::animation::animation_instance::validate_timing(animation)?;
     let visual_target = control.downcast_ref::<Visual>().map(Visual::to_ref);
     Ok(Some(apply_with_visual(
@@ -801,7 +925,7 @@ pub(crate) fn interpolate_erased(
         progress = key_spline.get_spline_progress(progress);
     }
 
-    animator.interpolate_anim(progress, &*from_value, &*to_value)
+    animator.interpolate_anim(progress, &from_value, &to_value)
 }
 
 pub(crate) fn sample_for_preview_erased(
@@ -810,12 +934,10 @@ pub(crate) fn sample_for_preview_erased(
     target: &Animatable,
     positions: &[f64],
 ) -> Option<Vec<BoxedValue>> {
-    let property = animator.base().property()?;
-    if property.styled_codec_if_any().is_none()
-        || property.property_type() != animator.value_type_id()
-        || (!property.is_attached()
-            && !property.owner_type().is_assignable_from(target.get_type())
-            && !FerroPropertyRegistry::instance().is_registered_for(target, property))
+    let property = animator.check_property().ok()?;
+    if !property.is_attached()
+        && !property.owner_type().is_assignable_from(target.get_type())
+        && !FerroPropertyRegistry::instance().is_registered_for(target, property)
     {
         return None;
     }

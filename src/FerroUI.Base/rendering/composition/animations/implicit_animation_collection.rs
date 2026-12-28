@@ -91,7 +91,7 @@ impl ImplicitAnimationCollection {
     /// Adds an entry. Panics when the key is already present.
     pub fn add(&self, key: &str, value: Rc<dyn ICompositionAnimationBase>) {
         if self.index_of(key).is_some() {
-            panic!("An item with the same key has already been added. Key: {key}");
+            crate::refuse!(Argument, return, "An item with the same key has already been added. Key: {key}");
         }
         self.inner.borrow_mut().push((key.to_owned(), value));
     }

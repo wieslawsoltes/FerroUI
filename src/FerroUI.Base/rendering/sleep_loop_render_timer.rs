@@ -195,6 +195,7 @@ struct Shared {
     wake_event: WakeEvent,
     st: Instant,
     desired_fps: AtomicI32,
+    pacer: Arc<super::FramePacer>,
     /// Set when the timer is dropped, to let the thread exit.
     released: AtomicBool,
 }
@@ -210,6 +211,15 @@ impl SleepLoopRenderTimer {
     /// # Panics
     /// Panics when `fps` is less than 1.
     pub fn new(fps: i32) -> Self {
+        let pacer = Arc::new(super::FramePacer::new(fps.max(1) as u32));
+        Self::with_pacer(fps, pacer)
+    }
+
+    /// Creates a timer governed by an explicit [`FramePacer`](super::FramePacer).
+    ///
+    /// # Panics
+    /// Panics when `fps` is less than 1.
+    pub fn with_pacer(fps: i32, pacer: Arc<super::FramePacer>) -> Self {
         let timer = Self {
             shared: Arc::new(Shared {
                 tick: Mutex::new(None),
@@ -217,6 +227,7 @@ impl SleepLoopRenderTimer {
                 wake_event: WakeEvent::new(),
                 st: Instant::now(),
                 desired_fps: AtomicI32::new(0),
+                pacer,
                 released: AtomicBool::new(false),
             }),
             thread_started: Mutex::new(false),
@@ -233,9 +244,10 @@ impl SleepLoopRenderTimer {
     /// Panics when `value` is less than 1.
     pub fn set_desired_fps(&self, value: i32) {
         if value < 1 {
-            panic!("value ('{value}') must be greater than or equal to '1'. (Parameter 'value')");
+            crate::refuse!(Range, return, "value ('{value}') must be greater than or equal to '1'. (Parameter 'value')");
         }
         self.shared.desired_fps.store(value, Ordering::SeqCst);
+        self.shared.pacer.set_display_fps(value as u32);
     }
 }
 
@@ -253,7 +265,7 @@ impl Shared {
             }
 
             let now = self.st.elapsed();
-            let tick_interval = Duration::from_secs_f64(1.0 / f64::from(self.desired_fps.load(Ordering::SeqCst)));
+            let tick_interval = self.pacer.target_interval(now);
             let (deadline, interrupted) = if immediate_first_tick {
                 immediate_first_tick = false;
                 (now, true)
@@ -270,15 +282,10 @@ impl Shared {
                 return;
             }
             let now = self.st.elapsed();
-            // Carry ordinary timer overshoot into the next wait. Scheduling a
-            // full interval after every late wake compounds Windows wait
-            // granularity into a much lower frame rate. Rebase after a wake
-            // or a missed interval so the loop never replays missed ticks.
-            last_deadline = if interrupted || now.saturating_sub(deadline) >= tick_interval {
-                now
-            } else {
-                deadline
-            };
+            // Apply the 1/4-interval phase-reset pacing rule: carry small jitter into
+            // the next wait, and rebase the phase when overshoot exceeds interval / 4 or
+            // an out-of-turn wakeup fired.
+            last_deadline = super::FramePacer::advance_deadline(now, deadline, tick_interval, interrupted);
 
             let tick = self.tick.lock().unwrap_or_else(PoisonError::into_inner).clone();
             if let Some(tick) = tick {
@@ -325,6 +332,10 @@ impl IRenderTimer for SleepLoopRenderTimer {
         if !self.shared.stopped.load(Ordering::SeqCst) {
             self.shared.wake_event.set();
         }
+    }
+
+    fn frame_pacer(&self) -> Option<Arc<super::FramePacer>> {
+        Some(self.shared.pacer.clone())
     }
 }
 

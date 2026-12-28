@@ -25,7 +25,7 @@ impl<T: ObjectType> RefAdapter<T> {
     /// this only through an interface cast that checked the class.
     #[inline]
     pub(crate) fn class<C: ObjectType>(&self) -> &C {
-        self.object().downcast_ref::<C>().expect("the object implements the interface")
+        ferroui_system::expected!(self.object().downcast_ref::<C>(), "the object implements the interface")
     }
 
     /// The address of the object, used for reference equality.

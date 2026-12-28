@@ -26,7 +26,7 @@ pub struct Geometry {
     is_dirty: Cell<bool>,
     can_invalidate: bool,
     platform_impl: RefCell<Option<Arc<dyn IGeometryImpl>>>,
-    changed: HandlerList<dyn Fn()>,
+    pub(crate) changed: HandlerList<dyn Fn()>,
     transform_subscription: RefCell<Option<Subscription>>,
     resource: CompositorResourceHolder,
 }
@@ -50,7 +50,7 @@ impl GeometryImpl for Geometry {
     }
 
     fn create_defining_geometry(_this: &Self) -> Option<Arc<dyn IGeometryImpl>> {
-        panic!("Geometry is abstract: 'create_defining_geometry' must be implemented by the deriving class")
+        crate::refuse!(NotSupported, return None, "Geometry is abstract: 'create_defining_geometry' must be implemented by the deriving class")
     }
 }
 
@@ -130,7 +130,12 @@ impl Geometry {
     /// The platform-specific implementation of the geometry.
     pub fn platform_impl(&self) -> Option<Arc<dyn IGeometryImpl>> {
         if self.is_dirty.get() {
+            let before = crate::refusal::count();
             let mut geometry = self.create_defining_geometry();
+            // The next one who asks gets the one of the renderer there is by then.
+            if crate::refusal::since(before) {
+                return geometry;
+            }
             let transform = self.transform();
 
             if let (Some(defining), Some(transform)) = (&geometry, &transform) {

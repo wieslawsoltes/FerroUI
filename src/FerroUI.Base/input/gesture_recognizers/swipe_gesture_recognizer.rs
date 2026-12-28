@@ -171,7 +171,7 @@ crate::ferro_properties! { impl SwipeGestureRecognizer {
 
 impl SwipeGestureRecognizer {
     pub fn new() -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: GestureRecognizer::construct(),
             swiping: Cell::new(false),
             tracked_root_point: Cell::new(Point::default()),

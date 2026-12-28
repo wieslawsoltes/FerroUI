@@ -10,6 +10,16 @@ use std::ffi::c_char;
 pub mod enums {
     use ferroui_capi::shim::{self, Outcome};
 
+    /// The flags of `ferroui_controls_inking::CoreInputDeviceTypes` with the bits `value`.
+    pub fn core_input_device_types_from(value: i32) -> Outcome<::ferroui_controls_inking::CoreInputDeviceTypes> {
+        Ok(::ferroui_controls_inking::CoreInputDeviceTypes::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_controls_inking::CoreInputDeviceTypes`.
+    pub fn core_input_device_types_to(value: ::ferroui_controls_inking::CoreInputDeviceTypes) -> i32 {
+        value.bits() as i32
+    }
+
     /// The member of `ferroui_controls_inking::InkDrawingAttributesKind` with the value `value`.
     pub fn ink_drawing_attributes_kind_from(value: i32) -> Outcome<::ferroui_controls_inking::InkDrawingAttributesKind> {
         match value {
@@ -576,6 +586,20 @@ pub unsafe extern "C" fn ferro_ink_clipboard_new(clipboard: FerroHandle, out: *m
     })
 }
 
+/// Calls `ferroui_controls_inking::InkError::to_string` (generated; see `include/ferroui_inking.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ink_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_inking::InkError, _>(this, |receiver| {
+            let result = ::ferroui_controls_inking::InkError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_inking::InkPoint::new` (generated; see `include/ferroui_inking.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ink_point_new(position: ::ferroui_capi_base::FerroBasePoint, pressure: f32, out: *mut crate::inking::FerroInkingInkPoint) -> FerroStatus {
@@ -911,6 +935,42 @@ pub unsafe extern "C" fn ferro_ink_stroke_builder_default_drawing_attributes(thi
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_inking::InkStrokeBuilder, _>(this, |receiver| {
             let result = ::ferroui_controls_inking::InkStrokeBuilder::default_drawing_attributes(receiver);
             out.set(crate::inking::FerroInkingInkDrawingAttributes::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_inking::InkStrokeBuilder::create_stroke` (generated; see `include/ferroui_inking.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ink_stroke_builder_create_stroke(this: FerroHandle, points: *const ::ferroui_capi_base::FerroBasePoint, points_count: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let points = unsafe { shim::slice(points, points_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_inking::InkStrokeBuilder, _>(this, |receiver| {
+            let result = match ::ferroui_controls_inking::InkStrokeBuilder::create_stroke(receiver, points) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_controls_inking::InkStroke>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_inking::InkStrokeBuilder::create_stroke_from_ink_points` (generated; see `include/ferroui_inking.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ink_stroke_builder_create_stroke_from_ink_points(this: FerroHandle, points: *const crate::inking::FerroInkingInkPoint, points_count: i64, transform: ::ferroui_capi_base::FerroBaseMatrix, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let points = unsafe { shim::slice(points, points_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_inking::InkStrokeBuilder, _>(this, |receiver| {
+            let result = match ::ferroui_controls_inking::InkStrokeBuilder::create_stroke_from_ink_points(receiver, points, transform.into_rust()?) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_controls_inking::InkStroke>(result));
             Ok(())
         })?;
         Ok(())
@@ -1607,6 +1667,32 @@ pub unsafe extern "C" fn ferro_ink_presenter_new(out: *mut FerroHandle) -> Ferro
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls_inking::InkPresenter::new();
         out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_controls_inking::InkPresenter>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_inking::InkPresenter::input_device_types` (generated; see `include/ferroui_inking.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ink_presenter_input_device_types(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_inking::InkPresenter, _>(this, |receiver| {
+            let result = ::ferroui_controls_inking::InkPresenter::input_device_types(receiver);
+            out.set(crate::inking::enums::core_input_device_types_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_inking::InkPresenter::set_input_device_types` (generated; see `include/ferroui_inking.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_ink_presenter_set_input_device_types(this: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_inking::InkPresenter, _>(this, |receiver| {
+            ::ferroui_controls_inking::InkPresenter::set_input_device_types(receiver, crate::inking::enums::core_input_device_types_from(value)?);
+            Ok(())
+        })?;
         Ok(())
     })
 }

@@ -6,7 +6,7 @@ use crate::selection::ITreeDataGridSelectionInteraction;
 use crate::TreeDataGrid;
 use ferroui_base::data::core::ValueType;
 use ferroui_base::reactive::Subscription;
-use ferroui_base::{ferro_class, instantiate, BoxedValue, FerroObjectImpl, FerroObjectImplExt, FerroPropertyChangedEventArgs, Ref};
+use ferroui_base::{ferro_class, instantiate, BoxedValue, FerroObjectImpl, FerroObjectImplExt, Ref};
 use ferroui_controls::automation::peers::{
     AutomationControlType, AutomationPeer, AutomationPeerImpl, AutomationPeerImplExt, ControlAutomationPeer,
     ControlAutomationPeerImpl,
@@ -37,12 +37,14 @@ impl FerroObjectImpl for TreeDataGridAutomationPeer {
         Self::parent_constructed(this);
 
         let weak = this.to_ref().downgrade();
-        let subscription = this.owner().property_changed(move |e: &FerroPropertyChangedEventArgs<'_>| {
+        let presentation = TreeDataGrid::presentation_property().as_property();
+        let subscription = this.owner().property_changed_for(presentation.id(), move |_| {
             if let Some(this) = weak.upgrade() {
-                this.on_owner_property_changed(e);
+                this.attach_source(this.owner().presentation());
+                this.raise_selection_changed();
             }
-        }).detach();
-        *this.owner_subscription.borrow_mut() = Some(Subscription::new(subscription));
+        });
+        *this.owner_subscription.borrow_mut() = Some(subscription);
         this.attach_source(this.owner().presentation());
     }
 }
@@ -190,13 +192,6 @@ impl TreeDataGridAutomationPeer {
 
     fn raise_selection_changed(&self) {
         self.raise_property_changed_event(SelectionPatternIdentifiers::selection_property(), None, None);
-    }
-
-    fn on_owner_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
-        if e.property() == TreeDataGrid::presentation_property().as_property() {
-            self.attach_source(self.owner().presentation());
-            self.raise_selection_changed();
-        }
     }
 
     fn on_source_property_changed(&self, name: &str) {

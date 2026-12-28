@@ -70,7 +70,7 @@ pub(super) fn resource_key_value(key: &ResourceKey) -> Option<BoxedValue> {
 /// property system takes it. Only assignable values are accepted: converting
 /// (parsing, numeric conversion) is the business of the caller.
 pub(super) fn property_value(property: &'static FerroProperty, value: Option<BoxedValue>) -> Result<BoxedValue, String> {
-    let type_ = crate::data::core::ValueType::new(property.property_type(), property.property_type_name());
+    let type_ = crate::type_names::value_type_of(property);
     // The unset value is a value of every property.
     if let Some(unset) = value.as_ref().filter(|value| value.is::<crate::UnsetValueType>()) {
         return Ok(unset.clone());
@@ -212,7 +212,7 @@ ferro_markup_type!(class RoutedEvent as "RoutedEvent" {
 /// assignable from the type of the property), as opposed to what builds
 /// its value.
 fn is_template_property(property: &'static FerroProperty) -> bool {
-    let type_ = crate::data::core::ValueType::new(property.property_type(), property.property_type_name());
+    let type_ = crate::type_names::value_type_of(property);
     ValueTypes::is_assignable(type_, crate::data::core::ValueType::of::<Option<Rc<dyn ITemplate>>>())
 }
 
@@ -1096,7 +1096,7 @@ fn back_gesture_event_args<R>(
         .and_then(|args| args.downcast_ref::<BackGestureEventArgs>())
     {
         Some(args) => Ok(f(args)),
-        None => Err(format!("The arguments are not {}.", std::any::type_name::<BackGestureEventArgs>())),
+        None => Err(format!("The arguments are not {}.", crate::type_names::type_name::<BackGestureEventArgs>())),
     }
 }
 

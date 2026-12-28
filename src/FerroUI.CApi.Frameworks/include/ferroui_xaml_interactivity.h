@@ -206,6 +206,14 @@ FerroStatus ferro_invoke_command_action_base_set_pass_event_args_to_command(Ferr
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_invoke_command_action_base_resolve_parameter(FerroHandle object, FerroHandle parameter, FerroHandle* out);
 
+// Calls `ferroui_xaml_interactivity::InteractiveBehaviorBase::routing_strategies`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_interactive_behavior_base_routing_strategies(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_xaml_interactivity::InteractiveBehaviorBase::set_routing_strategies`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_interactive_behavior_base_set_routing_strategies(FerroHandle object, int32_t value);
+
 // Calls `ferroui_xaml_interactivity::InvokeCommandBehaviorBase::command`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_invoke_command_behavior_base_command(FerroHandle object, FerroHandle* out);
@@ -293,6 +301,10 @@ FerroStatus ferro_behavior_collection_associated_object(FerroHandle this, FerroH
 // Calls `ferroui_xaml_interactivity::BehaviorCollection::detach`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_behavior_collection_detach(FerroHandle this);
+
+// Calls `ferroui_xaml_interactivity::ComparisonConditionType::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_comparison_condition_type_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_xaml_interactivity::Condition::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -510,6 +522,10 @@ FerroStatus ferro_untyped_reversible_property_change_revert(FerroHandle this, bo
 // ferro_last_error(). Any thread.
 FerroStatus ferro_templated_parent_helper_set_templated_parent(FerroHandle target_, FerroHandle value);
 
+// Calls `ferroui_xaml_interactivity::helpers::ConversionError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_conversion_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_xaml_interactivity::helpers::TypeConverterHelper::convert`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_type_converter_helper_convert(const char* value, int64_t value_length_, FerroHandle destination_type, FerroHandle* out);
@@ -649,6 +665,14 @@ FerroStatus ferro_event_trigger_base_set_source_object(FerroHandle object, Ferro
 // Calls `ferroui_xaml_interactivity::EventTriggerBase::resolved_source`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_event_trigger_base_resolved_source(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_xaml_interactivity::InteractiveTriggerBase::routing_strategies`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_interactive_trigger_base_routing_strategies(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_xaml_interactivity::InteractiveTriggerBase::set_routing_strategies`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_interactive_trigger_base_set_routing_strategies(FerroHandle object, int32_t value);
 
 // Calls `ferroui_xaml_interactivity::InteractiveTriggerBase::execute`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

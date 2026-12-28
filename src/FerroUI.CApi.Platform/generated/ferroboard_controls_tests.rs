@@ -19,6 +19,7 @@ fn zeroed<T: Copy>() -> T {
 fn generated_functions_0() {
     assert!(unsafe { ferro_haptic_device_vibrate(0, 0, std::ptr::null_mut()) } < 0, "ferro_haptic_device_vibrate");
     assert!(ferro_ferroboard_controls_register_types() < 0, "ferro_ferroboard_controls_register_types");
+    assert!(unsafe { ferro_icon_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_icon_error_to_string");
     assert!(ferro_icon_factory_register(zeroed(), 0) < 0, "ferro_icon_factory_register");
     let status: FerroStatus = ferro_icon_factory_register_nullable(zeroed(), 0);
     assert!(status <= 0, "ferro_icon_factory_register_nullable");
@@ -30,6 +31,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_icon_factory_create_value(0, 0.0, 0, std::ptr::null_mut()) } < 0, "ferro_icon_factory_create_value");
     assert!(unsafe { ferro_icon_factory_create_geometry(zeroed(), 0.0, std::ptr::null_mut()) } < 0, "ferro_icon_factory_create_geometry");
     assert!(unsafe { ferro_icon_factory_create_geometry_value(0, 0.0, std::ptr::null_mut()) } < 0, "ferro_icon_factory_create_geometry_value");
+    assert!(unsafe { ferro_input_override_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_input_override_error_to_string");
     assert!(unsafe { ferro_screen_keyboard_input_get_input_kind(0, std::ptr::null_mut()) } < 0, "ferro_screen_keyboard_input_get_input_kind");
     assert!(ferro_screen_keyboard_input_set_input_kind(0, 0) < 0, "ferro_screen_keyboard_input_set_input_kind");
     assert!(unsafe { ferro_screen_keyboard_input_get_enter_action(0, std::ptr::null_mut()) } < 0, "ferro_screen_keyboard_input_get_enter_action");
@@ -63,6 +65,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_screen_keyboard_input_apply_nullable(0, 0, std::ptr::null_mut()) } < 0, "ferro_screen_keyboard_input_apply_nullable");
     assert!(unsafe { ferro_screen_keyboard_input_is_enabled_for(0, std::ptr::null_mut()) } < 0, "ferro_screen_keyboard_input_is_enabled_for");
     assert!(unsafe { ferro_screen_keyboard_input_is_enabled_for_nullable(0, std::ptr::null_mut()) } < 0, "ferro_screen_keyboard_input_is_enabled_for_nullable");
+    assert!(unsafe { ferro_native_input_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_native_input_error_to_string");
     assert!(unsafe { ferro_text_box_input_target_text_box(0, std::ptr::null_mut()) } < 0, "ferro_text_box_input_target_text_box");
     assert!(unsafe { ferro_text_box_input_target_compute_attributes(0, std::ptr::null_mut()) } < 0, "ferro_text_box_input_target_compute_attributes");
     assert!(ferro_text_box_input_target_try_replace(0, 0, 0, 0) < 0, "ferro_text_box_input_target_try_replace");
@@ -88,15 +91,15 @@ fn generated_functions_0() {
     let status: FerroStatus = ferro_keyboard_strings_set_backspace(0);
     assert!(status <= 0, "ferro_keyboard_strings_set_backspace");
     assert!(unsafe { ferro_keyboard_strings_enter(std::ptr::null_mut()) } < 0, "ferro_keyboard_strings_enter");
+}
+
+#[test]
+fn generated_functions_1() {
     let status: FerroStatus = ferro_keyboard_strings_set_enter(0);
     assert!(status <= 0, "ferro_keyboard_strings_set_enter");
     assert!(unsafe { ferro_keyboard_strings_space(std::ptr::null_mut()) } < 0, "ferro_keyboard_strings_space");
     let status: FerroStatus = ferro_keyboard_strings_set_space(0);
     assert!(status <= 0, "ferro_keyboard_strings_set_space");
-}
-
-#[test]
-fn generated_functions_1() {
     assert!(unsafe { ferro_keyboard_strings_switch_language(std::ptr::null_mut()) } < 0, "ferro_keyboard_strings_switch_language");
     let status: FerroStatus = ferro_keyboard_strings_set_switch_language(0);
     assert!(status <= 0, "ferro_keyboard_strings_set_switch_language");
@@ -188,15 +191,15 @@ fn generated_functions_1() {
     let status: FerroStatus = ferro_keyboard_strings_set_undo(0);
     assert!(status <= 0, "ferro_keyboard_strings_set_undo");
     assert!(unsafe { ferro_keyboard_strings_redo(std::ptr::null_mut()) } < 0, "ferro_keyboard_strings_redo");
+}
+
+#[test]
+fn generated_functions_2() {
     let status: FerroStatus = ferro_keyboard_strings_set_redo(0);
     assert!(status <= 0, "ferro_keyboard_strings_set_redo");
     assert!(unsafe { ferro_keyboard_strings_exit_one_handed(std::ptr::null_mut()) } < 0, "ferro_keyboard_strings_exit_one_handed");
     let status: FerroStatus = ferro_keyboard_strings_set_exit_one_handed(0);
     assert!(status <= 0, "ferro_keyboard_strings_set_exit_one_handed");
-}
-
-#[test]
-fn generated_functions_2() {
     assert!(unsafe { ferro_keyboard_strings_move_keyboard_left(std::ptr::null_mut()) } < 0, "ferro_keyboard_strings_move_keyboard_left");
     let status: FerroStatus = ferro_keyboard_strings_set_move_keyboard_left(0);
     assert!(status <= 0, "ferro_keyboard_strings_set_move_keyboard_left");
@@ -280,13 +283,13 @@ fn generated_functions_2() {
     assert!(ferro_touch_button_set_long_press_delay(0, 0) < 0, "ferro_touch_button_set_long_press_delay");
     assert!(unsafe { ferro_touch_button_value(0, std::ptr::null_mut()) } < 0, "ferro_touch_button_value");
     assert!(ferro_touch_button_set_value(0, 0) < 0, "ferro_touch_button_set_value");
-    assert!(unsafe { ferro_touch_button_content_grid(0, std::ptr::null_mut()) } < 0, "ferro_touch_button_content_grid");
-    assert!(ferro_touch_button_set_content(0, 0) < 0, "ferro_touch_button_set_content");
-    assert!(unsafe { ferro_touch_button_set_icon(0, zeroed(), 0.0, 0, false, std::ptr::null(), 0) } < 0, "ferro_touch_button_set_icon");
 }
 
 #[test]
 fn generated_functions_3() {
+    assert!(unsafe { ferro_touch_button_content_grid(0, std::ptr::null_mut()) } < 0, "ferro_touch_button_content_grid");
+    assert!(ferro_touch_button_set_content(0, 0) < 0, "ferro_touch_button_set_content");
+    assert!(unsafe { ferro_touch_button_set_icon(0, zeroed(), 0.0, 0, false, std::ptr::null(), 0) } < 0, "ferro_touch_button_set_icon");
     assert!(unsafe { ferro_touch_button_set_icon_value(0, 0, 0.0, 0, false, std::ptr::null(), 0) } < 0, "ferro_touch_button_set_icon_value");
     assert!(unsafe { ferro_touch_button_set_text(0, std::ptr::null(), 1, 0.0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_touch_button_set_text");
     assert!(unsafe { ferro_touch_button_set_text_nullable(0, false, std::ptr::null(), 0, 0.0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_touch_button_set_text_nullable");
@@ -304,6 +307,7 @@ fn generated_functions_3() {
     assert!(unsafe { ferro_padded_stack_panel_new(std::ptr::null_mut()) } < 0, "ferro_padded_stack_panel_new");
     assert!(unsafe { ferro_padded_stack_panel_padding(0, std::ptr::null_mut()) } < 0, "ferro_padded_stack_panel_padding");
     assert!(ferro_padded_stack_panel_set_padding(0, zeroed()) < 0, "ferro_padded_stack_panel_set_padding");
+    assert!(unsafe { ferro_emoji_font_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_emoji_font_error_to_string");
     assert!(unsafe { ferro_emoji_font_font_family(0, std::ptr::null_mut()) } < 0, "ferro_emoji_font_font_family");
     assert!(unsafe { ferro_emoji_font_fallback(0, std::ptr::null_mut()) } < 0, "ferro_emoji_font_fallback");
     assert!(ferro_emoji_font_configure(0, 0) < 0, "ferro_emoji_font_configure");
@@ -311,6 +315,7 @@ fn generated_functions_3() {
     assert!(unsafe { ferro_dispatcher_keyboard_scheduler_new(0, std::ptr::null_mut()) } < 0, "ferro_dispatcher_keyboard_scheduler_new");
     assert!(unsafe { ferro_system_clipboard_service_new(std::ptr::null_mut()) } < 0, "ferro_system_clipboard_service_new");
     assert!(unsafe { ferro_system_clipboard_service_for_visual(0, std::ptr::null_mut()) } < 0, "ferro_system_clipboard_service_for_visual");
+    assert!(unsafe { ferro_platform_service_error_to_string(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_platform_service_error_to_string");
     assert!(unsafe { ferro_keyboard_haptic_service_new(0, std::ptr::null_mut()) } < 0, "ferro_keyboard_haptic_service_new");
     assert!(unsafe { ferro_keyboard_haptic_service_perform(0, zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_keyboard_haptic_service_perform");
     let status: FerroStatus = ferro_keyboard_haptics_perform(zeroed(), 0);
@@ -320,6 +325,7 @@ fn generated_functions_3() {
     assert!(ferro_clipboard_monitor_refresh(0) < 0, "ferro_clipboard_monitor_refresh");
     assert!(unsafe { ferro_clipboard_monitor_last_error(0, std::ptr::null_mut()) } < 0, "ferro_clipboard_monitor_last_error");
     assert!(unsafe { ferro_system_input_method_guard_new(0, std::ptr::null_mut()) } < 0, "ferro_system_input_method_guard_new");
+    assert!(unsafe { ferro_theme_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_theme_error_to_string");
     assert!(unsafe { ferro_key_style_rule_new(std::ptr::null_mut()) } < 0, "ferro_key_style_rule_new");
     assert!(unsafe { ferro_key_style_rule_type_value(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_key_style_rule_type_value");
     assert!(ferro_key_style_rule_set_type_value(0, false, 0) < 0, "ferro_key_style_rule_set_type_value");
@@ -346,21 +352,22 @@ fn generated_functions_3() {
     assert!(unsafe { ferro_enter_action_requested_event_args_new(0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_enter_action_requested_event_args_new");
     assert!(unsafe { ferro_on_screen_keyboard_engine(0, std::ptr::null_mut()) } < 0, "ferro_on_screen_keyboard_engine");
     assert!(unsafe { ferro_on_screen_keyboard_touch_processor(0, std::ptr::null_mut()) } < 0, "ferro_on_screen_keyboard_touch_processor");
+}
+
+#[test]
+fn generated_functions_4() {
     assert!(unsafe { ferro_on_screen_keyboard_settings(0, std::ptr::null_mut()) } < 0, "ferro_on_screen_keyboard_settings");
     assert!(ferro_on_screen_keyboard_set_settings(0, 0) < 0, "ferro_on_screen_keyboard_set_settings");
     assert!(unsafe { ferro_on_screen_keyboard_auto_attach(0, std::ptr::null_mut()) } < 0, "ferro_on_screen_keyboard_auto_attach");
     assert!(ferro_on_screen_keyboard_set_auto_attach(0, false) < 0, "ferro_on_screen_keyboard_set_auto_attach");
     assert!(unsafe { ferro_on_screen_keyboard_target_element(0, std::ptr::null_mut()) } < 0, "ferro_on_screen_keyboard_target_element");
     assert!(unsafe { ferro_on_screen_keyboard_is_text_input(0, std::ptr::null_mut()) } < 0, "ferro_on_screen_keyboard_is_text_input");
-}
-
-#[test]
-fn generated_functions_4() {
     assert!(ferro_on_screen_keyboard_refresh_system_clipboard(0) < 0, "ferro_on_screen_keyboard_refresh_system_clipboard");
     assert!(unsafe { ferro_on_screen_keyboard_clipboard_monitor_error(0, std::ptr::null_mut()) } < 0, "ferro_on_screen_keyboard_clipboard_monitor_error");
     assert!(unsafe { ferro_keyboard_visibility_mode_auto(std::ptr::null_mut()) } < 0, "ferro_keyboard_visibility_mode_auto");
     assert!(unsafe { ferro_keyboard_visibility_mode_always_visible(std::ptr::null_mut()) } < 0, "ferro_keyboard_visibility_mode_always_visible");
     assert!(unsafe { ferro_keyboard_visibility_mode_manual(std::ptr::null_mut()) } < 0, "ferro_keyboard_visibility_mode_manual");
+    assert!(unsafe { ferro_host_integration_error_to_string(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_host_integration_error_to_string");
     assert!(unsafe { ferro_screen_keyboard_host_keyboard(0, std::ptr::null_mut()) } < 0, "ferro_screen_keyboard_host_keyboard");
     assert!(unsafe { ferro_screen_keyboard_host_content(0, std::ptr::null_mut()) } < 0, "ferro_screen_keyboard_host_content");
     assert!(ferro_screen_keyboard_host_set_content(0, 0) < 0, "ferro_screen_keyboard_host_set_content");

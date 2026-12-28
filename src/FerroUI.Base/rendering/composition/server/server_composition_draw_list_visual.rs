@@ -1,7 +1,7 @@
 use super::server_draw_items::draw_with_fragment;
 use super::{
-    IServerRenderResource, IServerRenderResourceObserver, IServerVisualContent, ServerCompositionVisual, ServerDrawItems,
-    ServerVisualRenderContext,
+    IServerRenderResource, IServerRenderResourceObserver, IServerVisualContent, OwnDrawing, ServerCompositionVisual,
+    ServerDrawItems, ServerVisualRenderContext,
 };
 use crate::platform::{IDrawingFragment, LtrbRect};
 use crate::rendering::composition::drawing::ServerCompositionRenderData;
@@ -45,6 +45,20 @@ impl ServerCompositionDrawListVisual {
         self.render_commands.borrow().clone()
     }
 
+    /// Whether an application draws by itself in what the visual draws, or in one of its drawing items.
+    pub(crate) fn has_application_drawing(&self) -> bool {
+        let is_own = |commands: &Rc<ServerCompositionRenderData>| commands.has_application_drawing();
+        self.render_commands.borrow().as_ref().is_some_and(is_own)
+            || self.draw_items().is_some_and(|items| {
+                let mut has = false;
+                items.visit_in(0..items.count(), LtrbRect::INFINITE, &mut |item| {
+                    has = item.data.has_application_drawing();
+                    !has
+                });
+                has
+            })
+    }
+
     /// The drawing items of the visual, when it has had any.
     pub fn draw_items(&self) -> Option<&ServerDrawItems> {
         self.items.get().map(|items| &**items)
@@ -52,6 +66,11 @@ impl ServerCompositionDrawListVisual {
 }
 
 impl IServerVisualContent for ServerCompositionDrawListVisual {
+    fn own_drawing(&self) -> OwnDrawing {
+        let bounds = self.render_commands.borrow().as_ref().and_then(|commands| commands.bounds());
+        bounds.map_or(OwnDrawing::Nothing, OwnDrawing::Within)
+    }
+
     fn compute_own_content_bounds(&self, _visual: &ServerCompositionVisual) -> Option<LtrbRect> {
         let own = self.render_commands.borrow().as_ref().and_then(|commands| commands.bounds());
         match self.items.get() {
@@ -62,6 +81,10 @@ impl IServerVisualContent for ServerCompositionDrawListVisual {
 
     fn draw_items(&self) -> Option<&ServerDrawItems> {
         ServerCompositionDrawListVisual::draw_items(self)
+    }
+
+    fn draws_by_size(&self) -> bool {
+        false
     }
 
     fn deserialize_changes_core(

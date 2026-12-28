@@ -151,6 +151,13 @@ impl<T: ObjectType + Upcast<Brush>> RefAdapter<T> {
     fn brush(&self) -> &Brush {
         (*self.0).upcast()
     }
+
+    /// The brush for who asks for the colors it has now ([`Brush::is_read`]).
+    #[inline]
+    fn read(&self) -> Option<&Self> {
+        self.brush().is_read();
+        Some(self)
+    }
 }
 
 impl<T: ObjectType + Upcast<Brush>> IBrush for RefAdapter<T> {
@@ -184,7 +191,7 @@ impl<T: ObjectType + Upcast<Brush>> IBrush for RefAdapter<T> {
 
     fn as_solid_color_brush(&self) -> Option<&dyn ISolidColorBrush> {
         if self.object().is::<SolidColorBrush>() {
-            Some(self)
+            self.read().map(|brush| brush as _)
         } else {
             None
         }
@@ -192,7 +199,7 @@ impl<T: ObjectType + Upcast<Brush>> IBrush for RefAdapter<T> {
 
     fn as_gradient_brush(&self) -> Option<&dyn IGradientBrush> {
         if self.object().is::<GradientBrush>() {
-            Some(self)
+            self.read().map(|brush| brush as _)
         } else {
             None
         }
@@ -337,6 +344,7 @@ impl<T: ObjectType + Upcast<Brush>> IConicGradientBrush for RefAdapter<T> {
 
 impl<T: ObjectType + Upcast<Brush>> IMutableBrush for RefAdapter<T> {
     fn to_immutable(&self) -> Rc<dyn IImmutableBrush> {
+        self.brush().is_read();
         let object = self.object();
         if let Some(solid) = object.downcast_ref::<SolidColorBrush>() {
             solid.to_immutable()

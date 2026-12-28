@@ -1,5 +1,5 @@
 use super::server::ServerObjectId;
-use super::{CompositionObject, Compositor, ICompositionObject};
+use super::{AsCompositionObject, CompositionObject, Compositor, ICompositionObject};
 use std::any::Any;
 use std::rc::Rc;
 
@@ -26,6 +26,16 @@ impl CompositionSurface {
 
     pub fn dispose(&self) {
         self.object.dispose();
+    }
+}
+
+impl AsCompositionObject for CompositionSurface {
+    fn as_composition_object(&self) -> &CompositionObject {
+        &self.object
+    }
+
+    fn composition_type_name(&self) -> &'static str {
+        "CompositionSurface"
     }
 }
 

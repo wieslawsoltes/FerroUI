@@ -56,6 +56,8 @@ pub struct WindowDrawnDecorations {
     effective_geometry_changed: HandlerList<dyn Fn()>,
 }
 
+ferroui_base::ferro_cells!(WindowDrawnDecorations { frame_thickness, has_border, has_shadow, has_title_bar, shadow_thickness, title_bar_height });
+
 /// A caption button of the applied template with the token of its click
 /// handler.
 type CaptionButton = RefCell<Option<(Ref<Button>, RoutedEventHandlerToken)>>;
@@ -243,6 +245,7 @@ impl WindowDrawnDecorations {
     }
 
     /// Field initialisation only.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: StyledElement::construct(),
@@ -272,7 +275,7 @@ impl WindowDrawnDecorations {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Raised when any property affecting the effective geometry changes

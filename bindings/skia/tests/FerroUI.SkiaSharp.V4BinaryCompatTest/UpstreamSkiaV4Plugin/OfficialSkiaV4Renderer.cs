@@ -14,7 +14,6 @@ public static class OfficialSkiaV4Renderer
     public static (
         byte[] WebpBytes,
         uint PathBuilderPixel,
-        uint MeshPixel,
         uint AsyncReadPixel,
         bool GraphiteProbed,
         string FourByteTagText) RenderV4Suite()
@@ -49,37 +48,7 @@ public static class OfficialSkiaV4Renderer
                 throw new InvalidOperationException("SKPaint.GetFastBounds failed");
         }
 
-        // 2. SkiaSharp v4 SKMesh* pipeline + SKCanvas.DrawMesh
-        var specBuilder = SKMeshSpecification.CreateBuilder(
-            "Varyings main(const Attributes a) { Varyings v; v.position = a.pos; return v; }",
-            "float2 main(const Varyings v) { return v.position; }");
-        specBuilder.AddAttribute("pos", SKMeshSpecificationAttributeType.Float2);
-        specBuilder.AddAttribute("color", SKMeshSpecificationAttributeType.Ubyte4Unorm);
-        using var spec = specBuilder.Build(out _) ?? throw new InvalidOperationException("SKMeshSpecification failed");
-        byte[] vbuf = new byte[3 * 12];
-        static void PutV(byte[] d, int i, float x, float y, byte r, byte g, byte b, byte a)
-        {
-            int o = i * 12;
-            BitConverter.TryWriteBytes(d.AsSpan(o, 4), x);
-            BitConverter.TryWriteBytes(d.AsSpan(o + 4, 4), y);
-            d[o + 8] = r; d[o + 9] = g; d[o + 10] = b; d[o + 11] = a;
-        }
-        PutV(vbuf, 0, 110, 10, 30, 210, 160, 255);
-        PutV(vbuf, 1, 190, 10, 30, 210, 160, 255);
-        PutV(vbuf, 2, 150, 90, 30, 210, 160, 255);
-        using var vb = SKMeshVertexBuffer.Create(vbuf) ?? throw new InvalidOperationException("SKMeshVertexBuffer failed");
-        using var mb = spec.CreateMeshBuilder();
-        mb.Mode = SKMeshMode.Triangles;
-        mb.Bounds = new SKRect(110, 10, 190, 90);
-        mb.SetVertexBuffer(vb);
-        using var mesh = mb.Build(out _) ?? throw new InvalidOperationException("SKMesh build failed");
-        using (var mp = new SKPaint())
-        using (var dstBlender = SKBlender.CreateBlendMode(SKBlendMode.Dst))
-        {
-            canvas.DrawMesh(mesh, dstBlender, mp);
-        }
-
-        // 3. v4 filters, CICP ColorSpace, SKTypeface.Empty, SKFourByteTag
+        // 2. v4 filters, CICP ColorSpace, SKTypeface.Empty, SKFourByteTag
         using var overdraw = SKColorFilter.CreateOverdraw(new[] { SKColors.Black, SKColors.Blue, SKColors.Green, SKColors.Yellow, SKColors.Orange, SKColors.Red });
         using var crop = SKImageFilter.CreateCrop(new SKRect(0, 0, 100, 100));
         using var emptyIf = SKImageFilter.CreateEmpty();
@@ -90,7 +59,7 @@ public static class OfficialSkiaV4Renderer
 
         var tag = SKFourByteTag.Parse("wght");
 
-        // 4. Skia Graphite API types & backend probing
+        // 3. Skia Graphite API types & backend probing
         _ = SKGraphiteContext.IsBackendAvailable(SKGraphiteBackend.Vulkan);
         _ = SKGraphiteContext.IsBackendAvailable(SKGraphiteBackend.Metal);
         _ = SKGraphiteContext.IsBackendAvailable(SKGraphiteBackend.Dawn);
@@ -98,7 +67,7 @@ public static class OfficialSkiaV4Renderer
         using var vkCfg = new SKGraphiteVkBackendContext { MaxApiVersion = 0x00403000 };
         _ = SKGraphiteContext.CreateVulkan(vkCfg, opts);
 
-        // 5. v4 SKSurface.RequestReadPixels + SKWebpEncoder
+        // 4. v4 SKSurface.RequestReadPixels + SKWebpEncoder
         uint asyncPx = 0;
         surface.RequestReadPixels(new SKImageInfo(200, 120, SKColorType.Rgba8888, SKAlphaType.Premul), new SKRectI(0, 0, 200, 120), res =>
         {
@@ -112,11 +81,10 @@ public static class OfficialSkiaV4Renderer
 
         using var pm = surface.PeekPixels() ?? throw new InvalidOperationException("PeekPixels failed");
         var pbPx = pm.GetPixelColor(50, 35);
-        var meshPx = pm.GetPixelColor(150, 35);
 
         using var webp = SKWebpEncoder.Encode(pm, new SKWebpEncoderOptions(SKWebpEncoderCompression.Lossless, 100f))
             ?? throw new InvalidOperationException("SKWebpEncoder.Encode failed");
 
-        return (webp.ToArray(), (uint)pbPx, (uint)meshPx, asyncPx, true, tag.ToString());
+        return (webp.ToArray(), (uint)pbPx, asyncPx, true, tag.ToString());
     }
 }

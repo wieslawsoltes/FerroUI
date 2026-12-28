@@ -6,12 +6,11 @@
 
 use bitflags::bitflags;
 use crate::Matrix;
-use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerPropertyHost;
 use crate::rendering::composition::server::ServerPropertyValue;
 use crate::rendering::composition::server::ServerValueChange;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -19,7 +18,6 @@ use crate::rendering::composition::transport::BatchValueReader;
 use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
-use std::sync::OnceLock;
 use std::time::Duration;
 
 bitflags! {
@@ -82,18 +80,8 @@ impl ServerCompositionSimpleTransformProps {
     }
 
     /// The composition property of `Value`.
-    pub fn id_of_value_property() -> &'static CompositionPropertyOf<Matrix> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Matrix>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSimpleTransformProps, Matrix>(
-                "Value",
-                "ServerCompositionSimpleTransform",
-                |obj| props_of::<ServerCompositionSimpleTransformProps>(obj).value.get(),
-                |obj, v| props_of::<ServerCompositionSimpleTransformProps>(obj).value.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_value_property() -> &'static CompositionPropertyOf<Matrix> {
+        server_property!(ServerCompositionSimpleTransformProps.value: Cell<Matrix>, "Value" of "ServerCompositionSimpleTransform")
     }
 
     /// `Value`.

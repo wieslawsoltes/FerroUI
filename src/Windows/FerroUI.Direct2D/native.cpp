@@ -59,6 +59,14 @@ struct DrawCommand {
     double shape[6];
 };
 static_assert(sizeof(DrawCommand)==168,"Rust/native draw command layout mismatch");
+struct SpriteBatchItem {
+    float src[4];
+    float dst[4];
+    float matrix[6];
+    float opacity;
+    float _pad;
+};
+static_assert(sizeof(SpriteBatchItem)==64,"Rust/native sprite batch item layout mismatch");
 static void check(HRESULT hr) {
     if (FAILED(hr)) {
         char message[64]; sprintf_s(message, "Windows graphics HRESULT 0x%08lx", hr);
@@ -1121,6 +1129,11 @@ struct Frame {
     ComPtr<ID2D1DeviceContext4> dc4;
     ComPtr<ID2D1Bitmap1> bitmap;
     ComPtr<ID2D1SolidColorBrush> solidBrush;
+    ComPtr<ID2D1SpriteBatch> spriteBatch;
+    std::vector<D2D1_RECT_F> spriteDsts;
+    std::vector<D2D1_RECT_U> spriteSrcs;
+    std::vector<D2D1_COLOR_F> spriteColors;
+    std::vector<D2D1_MATRIX_3X2_F> spriteTransforms;
     D2D1_COLOR_F solidColor{};
     std::vector<Clip> clips;
     GlyphBatch glyphBatch;
@@ -1577,6 +1590,59 @@ API void d2_gpu_draw_surface(Ptr target,Ptr source,double sx,double sy,double sw
     auto sampling=s.interpolation==1?D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR:s.interpolation==3?D2D1_INTERPOLATION_MODE_MULTI_SAMPLE_LINEAR:s.interpolation>=4?D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC:D2D1_INTERPOLATION_MODE_LINEAR;
     f.dc->DrawBitmap(image.Get(),dst,(float)alpha,sampling,&src);
 } CATCH_VOID
+API void d2_gpu_draw_sprite_batch(Ptr target,Ptr source,const SpriteBatchItem* items,size_t count) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
+    if(!items||count==0)return;
+    auto image=surface(source).snapshot(); auto& s=surface(target); auto& f=s.frame(); auto dc=f.dc.Get();
+    D2D1_MATRIX_3X2_F savedMatrix{}; dc->GetTransform(&savedMatrix);
+    auto imgSize=image->GetPixelSize();
+    auto prevAA=dc->GetAntialiasMode();
+    bool canBatch=f.dc4!=nullptr&&s.interpolation<=2&&dc->GetPrimitiveBlend()==D2D1_PRIMITIVE_BLEND_SOURCE_OVER&&count<=(size_t)UINT32_MAX;
+    if(canBatch) {
+        for(size_t i=0;i<count;++i) {
+            const auto& it=items[i];
+            if((it.matrix[1]!=0.f||it.matrix[2]!=0.f)&&prevAA!=D2D1_ANTIALIAS_MODE_ALIASED) { canBatch=false; break; }
+            float sx=it.src[0],sy=it.src[1],sw=it.src[2],sh=it.src[3];
+            if(sx<0.f||sy<0.f||sw<=0.f||sh<=0.f
+                ||sx!=floorf(sx)||sy!=floorf(sy)||sw!=floorf(sw)||sh!=floorf(sh)
+                ||sx+sw>(float)imgSize.width||sy+sh>(float)imgSize.height) {
+                canBatch=false; break;
+            }
+        }
+    }
+    if(canBatch) {
+        if(!f.spriteBatch)check(f.dc4->CreateSpriteBatch(&f.spriteBatch));
+        f.spriteBatch->Clear();
+        f.spriteDsts.clear(); f.spriteSrcs.clear(); f.spriteColors.clear(); f.spriteTransforms.clear();
+        f.spriteDsts.reserve(count); f.spriteSrcs.reserve(count); f.spriteColors.reserve(count); f.spriteTransforms.reserve(count);
+        for(size_t i=0;i<count;++i) {
+            const auto& it=items[i];
+            f.spriteDsts.push_back(RectF(it.dst[0],it.dst[1],it.dst[0]+it.dst[2],it.dst[1]+it.dst[3]));
+            f.spriteSrcs.push_back(RectU((UINT32)it.src[0],(UINT32)it.src[1],(UINT32)(it.src[0]+it.src[2]),(UINT32)(it.src[1]+it.src[3])));
+            float a=it.opacity<0.f?0.f:(it.opacity>1.f?1.f:it.opacity);
+            f.spriteColors.push_back(ColorF(a,a,a,a));
+            f.spriteTransforms.push_back(Matrix3x2F(it.matrix[0],it.matrix[1],it.matrix[2],it.matrix[3],it.matrix[4],it.matrix[5]));
+        }
+        check(f.spriteBatch->AddSprites((UINT32)count,f.spriteDsts.data(),f.spriteSrcs.data(),f.spriteColors.data(),f.spriteTransforms.data()));
+        if(prevAA!=D2D1_ANTIALIAS_MODE_ALIASED)dc->SetAntialiasMode(D2D1_ANTIALIAS_MODE_ALIASED);
+        dc->SetTransform(Matrix3x2F::Identity());
+        auto interp=s.interpolation==1?D2D1_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR:D2D1_BITMAP_INTERPOLATION_MODE_LINEAR;
+        f.dc4->DrawSpriteBatch(f.spriteBatch.Get(),0,(UINT32)count,image.Get(),interp,D2D1_SPRITE_OPTIONS_NONE);
+        if(prevAA!=D2D1_ANTIALIAS_MODE_ALIASED)dc->SetAntialiasMode(prevAA);
+        dc->SetTransform(savedMatrix);
+        statistics[2]+=count;
+        return;
+    }
+    auto sampling=s.interpolation==1?D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR:s.interpolation==3?D2D1_INTERPOLATION_MODE_MULTI_SAMPLE_LINEAR:s.interpolation>=4?D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC:D2D1_INTERPOLATION_MODE_LINEAR;
+    for(size_t i=0;i<count;++i) {
+        const auto& it=items[i];
+        dc->SetTransform(Matrix3x2F(it.matrix[0],it.matrix[1],it.matrix[2],it.matrix[3],it.matrix[4],it.matrix[5]));
+        auto src=RectF(it.src[0],it.src[1],it.src[0]+it.src[2],it.src[1]+it.src[3]);
+        auto dst=RectF(it.dst[0],it.dst[1],it.dst[0]+it.dst[2],it.dst[1]+it.dst[3]);
+        dc->DrawBitmap(image.Get(),dst,it.opacity,sampling,&src);
+    }
+    dc->SetTransform(savedMatrix);
+    statistics[2]+=count;
+} CATCH_VOID
 API void d2_draw_image(Ptr target,Ptr source,double sx,double sy,double sw,double sh,double dx,double dy,double dw,double dh,double alpha) { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     d2_gpu_draw_surface(target,source,sx,sy,sw,sh,dx,dy,dw,dh,alpha);
 }
@@ -1902,6 +1968,29 @@ API void d2_draw_batch(Ptr p,const DrawCommand* commands,size_t count) try {std:
             if(pendingClips()&&!rectWithinClip(bounds,matrix,clipInterior))applyPendingClips();
             setActual(matrix);
             dc->DrawLine(Point2F(x0,y0),Point2F(x1,y1),f.solid(color(c.params[0],c.params[1],c.params[2],c.params[3])),w,nullptr);
+            ++statistics[1];
+        }
+        else if(c.kind==9) {
+            flush();
+            auto rect=RectF((float)c.shape[0],(float)c.shape[1],(float)c.shape[2],(float)c.shape[3]);
+            float w=(float)c.shape[4];
+            float pad=w*0.5f+1.f;
+            auto bounds=RectF(rect.left-pad,rect.top-pad,rect.right+pad,rect.bottom+pad);
+            if(pendingClips()&&!rectWithinClip(bounds,matrix,clipInterior))applyPendingClips();
+            setActual(matrix);
+            dc->DrawRectangle(rect,f.solid(color(c.params[0],c.params[1],c.params[2],c.params[3])),w,nullptr);
+            ++statistics[1];
+        }
+        else if(c.kind==10) {
+            flush();
+            auto rect=RectF((float)c.shape[0],(float)c.shape[1],(float)c.shape[2],(float)c.shape[3]);
+            float w=(float)c.shift;
+            float pad=w*0.5f+1.f;
+            auto bounds=RectF(rect.left-pad,rect.top-pad,rect.right+pad,rect.bottom+pad);
+            if(pendingClips()&&!rectWithinClip(bounds,matrix,clipInterior))applyPendingClips();
+            setActual(matrix);
+            auto rounded=RoundedRect(rect,(float)c.shape[4],(float)c.shape[5]);
+            dc->DrawRoundedRectangle(rounded,f.solid(color(c.params[0],c.params[1],c.params[2],c.params[3])),w,nullptr);
             ++statistics[1];
         }
         else throw std::runtime_error("Invalid native drawing command");

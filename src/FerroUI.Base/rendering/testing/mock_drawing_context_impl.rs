@@ -3,7 +3,8 @@ use crate::media::imaging::BitmapBlendingMode;
 use crate::platform::{
     AlphaFormat, IBitmapImpl, IDrawingContextImpl, IDrawingContextImplWithEffects, IDrawingContextLayerImpl,
     IDrawingContextWithAcrylicLikeSupport, IGeometryImpl, IGlyphRunImpl, ILockedFramebuffer,
-    IPlatformRenderInterfaceRegion, IReadableBitmapImpl, IRenderTargetBitmapImpl, PixelFormat, PixelFormats,
+    IPlatformRenderInterfaceRegion, IReadableBitmapImpl, IRenderTargetBitmapImpl, MovedPixels, PixelFormat,
+    PixelFormats,
 };
 use crate::{Matrix, PixelSize, Rect, RoundedRect, Vector};
 use std::any::{Any, TypeId};
@@ -19,6 +20,8 @@ pub struct DrawingLog(
     std::sync::Arc<std::sync::atomic::AtomicBool>,
     std::sync::Arc<std::sync::atomic::AtomicBool>,
     std::sync::Arc<std::sync::Mutex<Option<EntryHook>>>,
+    std::sync::Arc<std::sync::atomic::AtomicBool>,
+    std::sync::Arc<std::sync::atomic::AtomicBool>,
     std::sync::Arc<std::sync::atomic::AtomicBool>,
 );
 
@@ -67,6 +70,27 @@ impl DrawingLog {
 
     pub(crate) fn targets_clip_regions_per_draw(&self) -> bool {
         self.5.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    /// Makes the mock render targets that record to this log answer that one more dirty rectangle
+    /// costs them only the walk for it (`IRenderTarget::draws_rects_freely`).
+    pub fn draw_rects_freely(&self, freely: bool) {
+        self.6.store(freely, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    pub(crate) fn targets_draw_rects_freely(&self) -> bool {
+        self.6.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    /// Makes the mock layers that record to this log move pixels
+    /// ([`IDrawingContextLayerImpl::move_pixels`]). Such a layer logs
+    /// `MovePixels <left>, <top>, <width>, <height> by <x>, <y>` for each rectangle.
+    pub fn move_layer_pixels(&self, moves: bool) {
+        self.7.store(moves, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    fn layers_move_pixels(&self) -> bool {
+        self.7.load(std::sync::atomic::Ordering::SeqCst)
     }
 
     /// Makes the mock render targets that record to this log answer that
@@ -246,7 +270,11 @@ impl IDrawingContextImpl for MockDrawingContextImpl {
         self.log.push(format!("DrawColor {color} {blend:?}"));
     }
 
-    fn draw_bitmap(&mut self, _source: &dyn IBitmapImpl, opacity: f64, source_rect: Rect, dest_rect: Rect) {
+    fn draw_bitmap(&mut self, source: &dyn IBitmapImpl, opacity: f64, source_rect: Rect, dest_rect: Rect) {
+        // A test that has to know which one it is numbers them.
+        if source.version() != 0 {
+            self.log.push(format!("Bitmap {}", source.version()));
+        }
         self.log.push(format!("DrawBitmap {opacity} {source_rect} {dest_rect}"));
     }
 
@@ -694,6 +722,16 @@ impl IDrawingContextLayerImpl for MockDrawingContextLayerImpl {
         context.supports_effects = self.supports_effects;
         context.log_effects = self.log_effects;
         Box::new(context)
+    }
+
+    fn move_pixels(&self, moves: &[MovedPixels]) -> bool {
+        if !self.log.layers_move_pixels() {
+            return false;
+        }
+        for MovedPixels { area, by: (x, y) } in moves {
+            self.log.push(format!("MovePixels {}, {}, {}, {} by {x}, {y}", area.left, area.top, area.width(), area.height()));
+        }
+        true
     }
 
     fn has_pending_frame(&self) -> bool {

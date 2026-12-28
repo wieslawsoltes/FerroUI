@@ -28,6 +28,7 @@ ferro_impl_classes!(MaterialAppBarLayout: FerroObjectImpl, StyledElementImpl, Vi
     InteractiveImpl, InputElementImpl, ControlImpl, PanelImpl);
 
 impl MaterialAppBarLayout {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -37,7 +38,7 @@ impl MaterialAppBarLayout {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub(crate) fn set_owner(&self, owner: &MaterialAppBar) {
         *self.owner.borrow_mut() = Some(owner.to_ref().downgrade());

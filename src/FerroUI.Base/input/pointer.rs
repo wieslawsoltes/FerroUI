@@ -176,12 +176,18 @@ impl Pointer {
 
             // We want the capture to be cancellable even if there is no
             // currently captured element.
-            let visual: &Visual = old_capture.as_ref().or(control.as_ref()).expect("one of them is set");
+            let visual = old_capture.as_ref().or(control.as_ref()).expect("one of them is set");
+            let new_args = |target: &Ref<InputElement>| {
+                PointerCaptureChangingEventArgs::new(target, this.clone(), control.clone(), source)
+            };
+            let mut args = new_args(visual);
 
             for notify_target in
                 visual.get_self_and_visual_ancestors().filter_map(|v| v.downcast::<InputElement>().ok())
             {
-                let args = PointerCaptureChangingEventArgs::new(&notify_target, this.clone(), control.clone(), source);
+                if !args.go_on_with(&notify_target) {
+                    args = new_args(&notify_target);
+                }
                 notify_target.raise_event(&args);
 
                 if args.handled() {
@@ -220,6 +226,8 @@ impl Pointer {
         }
 
         if let Some(old_visual) = &old_capture {
+            let mut args = PointerCaptureLostEventArgs::new(old_visual, this.clone());
+
             for notify_target in
                 old_visual.get_self_and_visual_ancestors().filter_map(|v| v.downcast::<InputElement>().ok())
             {
@@ -227,7 +235,10 @@ impl Pointer {
                     break;
                 }
 
-                notify_target.raise_event(&PointerCaptureLostEventArgs::new(&notify_target, this.clone()));
+                if !args.go_on_with(&notify_target) {
+                    args = PointerCaptureLostEventArgs::new(&notify_target, this.clone());
+                }
+                notify_target.raise_event(&args);
             }
         }
 
@@ -253,6 +264,14 @@ impl Pointer {
         if self.type_ != PointerType::Touch {
             let old_input_root = old_capture.as_ref().and_then(|v| v.get_input_root());
             let new_input_root = control.as_ref().and_then(|v| v.get_input_root());
+
+            // Deviation (DEVIATIONS.md, Input): the press that captures for the element it found under the pointer changes
+            // nothing there, and upstream looks for that element once more.
+            if source == CaptureSource::Implicit && old_capture.is_none() && control.is_some() {
+                if new_input_root.as_ref().is_some_and(|root| root.pointer_over_element() == control) {
+                    return;
+                }
+            }
 
             if let Some(old_input_root) = &old_input_root {
                 old_input_root.pointer_over_invalidated();

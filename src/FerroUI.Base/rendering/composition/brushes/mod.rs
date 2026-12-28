@@ -12,6 +12,8 @@ mod server_simple_content_brush;
 mod server_simple_image_brush;
 mod server_xaml_composition_brush;
 
+#[cfg(feature = "language-binding")]
+pub use composition_brush::GradientStopSource;
 pub use composition_brush::{
     CompositionBrush, CompositionConicGradientBrush, CompositionGradientBrush, CompositionLinearGradientBrush,
     CompositionRadialGradientBrush, CompositionSolidColorBrush, CompositionSurfaceBrush,

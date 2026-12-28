@@ -61,6 +61,7 @@ impl RibbonColorPicker {
             .add_class_handler::<Self>(|c, _| c.update_color_bar())
             .detach();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: RibbonSplitButton::construct(),
@@ -72,7 +73,7 @@ impl RibbonColorPicker {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn selected_color(&self) -> Option<Color> {
         self.get_value(Self::selected_color_property())

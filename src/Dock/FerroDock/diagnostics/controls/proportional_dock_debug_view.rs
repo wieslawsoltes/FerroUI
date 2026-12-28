@@ -26,6 +26,7 @@ impl FerroObjectImpl for ProportionalDockDebugView {
 }
 impl ProportionalDockDebugView {
     /// Initializes the inherited native class fields.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: UserControl::construct(),
@@ -33,7 +34,7 @@ impl ProportionalDockDebugView {
     }
     /// Creates and initializes the original compiled property view.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     fn initialize_component(&self) {
         crate::diagnostics::register_types();

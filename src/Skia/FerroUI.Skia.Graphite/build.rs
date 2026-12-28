@@ -31,6 +31,38 @@ fn main() {
         );
     }
 
+    // The binding of another language draws images that are no textures: the provider of the recorder
+    // (`graphite/image_provider.rs`), for which every Graphite of every platform has the same class.
+    if env::var_os("CARGO_FEATURE_LANGUAGE_BINDING").is_some() {
+        println!("cargo:rerun-if-changed=graphite/image_provider.cpp");
+        cc::Build::new()
+            .cpp(true)
+            .std("c++17")
+            .file("graphite/image_provider.cpp")
+            .flag_if_supported("-fvisibility=hidden")
+            .flag_if_supported("-fvisibility-inlines-hidden")
+            .compile("ferroui_image_provider");
+    }
+
+    // The thread pool of the pipelines, where there is one: each job holds the gate of `pipeline_gate.rs`.
+    if is_apple || has_graphite_shims {
+        println!("cargo:rerun-if-changed=graphite/pipeline_executor.cpp");
+        let mut executor = cc::Build::new();
+        executor
+            .cpp(true)
+            .std("c++17")
+            .file("graphite/pipeline_executor.cpp")
+            .flag_if_supported("-fvisibility=hidden")
+            .flag_if_supported("-fvisibility-inlines-hidden")
+            // Skia is built without the types of its classes, which a class made from one of them would name.
+            .flag_if_supported("-fno-rtti")
+            .flag_if_supported("/GR-");
+        if !has_graphite_shims {
+            executor.define("FERROUI_MAKES_THE_POOL", None);
+        }
+        executor.compile("ferroui_pipeline_executor");
+    }
+
     if !is_apple {
         return;
     }
@@ -59,16 +91,14 @@ fn main() {
 
     // Fallback Apple C++ shims when linking an unpatched upstream `skia-bindings` archive.
     if !has_graphite_shims {
-        println!("cargo:rerun-if-changed=graphite/pipeline_executor.cpp");
         println!("cargo:rerun-if-changed=graphite/pipeline_record.cpp");
         cc::Build::new()
             .cpp(true)
             .std("c++17")
-            .file("graphite/pipeline_executor.cpp")
             .file("graphite/pipeline_record.cpp")
             .flag("-fvisibility=hidden")
             .flag("-fvisibility-inlines-hidden")
-            .compile("ferroui_pipeline_executor");
+            .compile("ferroui_pipeline_record");
     }
 
     link_apple_clang_rt();

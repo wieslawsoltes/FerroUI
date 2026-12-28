@@ -21,9 +21,9 @@ ferro_class!(TableViewRowAutomationPeer: ListItemAutomationPeer);
 ferroui_base::ferro_class_info!(TableViewRowAutomationPeer {});
 
 impl FerroObjectImpl for TableViewRowAutomationPeer {}
-impl ControlAutomationPeerImpl for TableViewRowAutomationPeer {}
+ferroui_base::ferro_impl_classes!(TableViewRowAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for TableViewRowAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for TableViewRowAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::DataItem
     }
@@ -60,7 +60,7 @@ impl AutomationPeerImpl for TableViewRowAutomationPeer {
             None
         }
     }
-}
+} }
 
 impl TableViewRowAutomationPeer {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
@@ -79,7 +79,7 @@ fn is_row_content(row: &TableViewRow, content: &BoxedValue) -> bool {
 }
 
 fn is_string(content: &BoxedValue) -> bool {
-    content.downcast_ref::<String>().is_some()
+    ValueTypes::text_of(&**content).is_some()
 }
 
 fn append_cell_name(row: &TableViewRow, cell: &TableViewCell, builder: &mut String) {

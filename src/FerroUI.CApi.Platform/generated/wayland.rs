@@ -119,6 +119,16 @@ pub mod enums {
         }
     }
 
+    /// The flags of `ferroui_wayland::server::persistent::xdg_configure_batch::XdgToplevelStates` with the bits `value`.
+    pub fn xdg_toplevel_states_from(value: i32) -> Outcome<::ferroui_wayland::server::persistent::xdg_configure_batch::XdgToplevelStates> {
+        Ok(::ferroui_wayland::server::persistent::xdg_configure_batch::XdgToplevelStates::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_wayland::server::persistent::xdg_configure_batch::XdgToplevelStates`.
+    pub fn xdg_toplevel_states_to(value: ::ferroui_wayland::server::persistent::xdg_configure_batch::XdgToplevelStates) -> i32 {
+        value.bits() as i32
+    }
+
     /// The member of `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandWsiTransportMode` with the value `value`.
     pub fn wayland_wsi_transport_mode_from(value: i32) -> Outcome<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandWsiTransportMode> {
         match value {
@@ -185,6 +195,16 @@ pub mod enums {
             ::ferroui_wayland::server::wayland_dispatch_priority::WaylandDispatchPriority::Normal => 0,
             ::ferroui_wayland::server::wayland_dispatch_priority::WaylandDispatchPriority::Oob => 1,
         }
+    }
+
+    /// The flags of `ferroui_wayland::text_input_options_converter::ContentHint` with the bits `value`.
+    pub fn content_hint_from(value: i32) -> Outcome<::ferroui_wayland::text_input_options_converter::ContentHint> {
+        Ok(::ferroui_wayland::text_input_options_converter::ContentHint::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_wayland::text_input_options_converter::ContentHint`.
+    pub fn content_hint_to(value: ::ferroui_wayland::text_input_options_converter::ContentHint) -> i32 {
+        value.bits() as i32
     }
 
     /// The member of `ferroui_wayland::text_input_options_converter::ContentPurpose` with the value `value`.
@@ -395,6 +415,32 @@ pub extern "C" fn ferro_iw_surface_event_sink_on_pointer_leave(this: FerroHandle
     })
 }
 
+/// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_pointer_motion` (generated; see `include/ferroui_wayland.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_iw_surface_event_sink_on_pointer_motion(this: FerroHandle, timestamp: u64, position: ::ferroui_capi_base::FerroBasePoint, modifiers: i32) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink, _>(this, |receiver| {
+            ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_pointer_motion(receiver, timestamp, position.into_rust()?, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_pointer_axis` (generated; see `include/ferroui_wayland.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_iw_surface_event_sink_on_pointer_axis(this: FerroHandle, timestamp: u64, delta: ::ferroui_capi_base::FerroBaseVector, modifiers: i32, position: ::ferroui_capi_base::FerroBasePoint) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink, _>(this, |receiver| {
+            ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_pointer_axis(receiver, timestamp, delta.into_rust()?, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?, position.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_touch_move` (generated; see `include/ferroui_wayland.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_iw_surface_event_sink_on_touch_move(this: FerroHandle, timestamp: u64, touch_id: i32, position: ::ferroui_capi_base::FerroBasePoint) -> FerroStatus {
@@ -428,6 +474,48 @@ pub extern "C" fn ferro_iw_surface_event_sink_on_touch_cancel(this: FerroHandle,
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink, _>(this, |receiver| {
             ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_touch_cancel(receiver, touch_id, position.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_key_down` (generated; see `include/ferroui_wayland.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_iw_surface_event_sink_on_key_down(this: FerroHandle, timestamp: u64, modifiers: i32, key: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let key = ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::server::persistent::wayland_key_info::WaylandKeyInfo>(key)?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink, _>(this, |receiver| {
+            ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_key_down(receiver, timestamp, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?, key);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_key_up` (generated; see `include/ferroui_wayland.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_iw_surface_event_sink_on_key_up(this: FerroHandle, timestamp: u64, modifiers: i32, key: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let key = ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::server::persistent::wayland_key_info::WaylandKeyInfo>(key)?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink, _>(this, |receiver| {
+            ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_key_up(receiver, timestamp, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?, key);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_held_key_changed` (generated; see `include/ferroui_wayland.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_iw_surface_event_sink_on_held_key_changed(this: FerroHandle, modifiers: i32, key: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let key = ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::server::persistent::wayland_key_info::WaylandKeyInfo>(key)?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink, _>(this, |receiver| {
+            ::ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_held_key_changed(receiver, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?, key);
             Ok(())
         })?;
         Ok(())
@@ -580,6 +668,19 @@ pub extern "C" fn ferro_iw_xdg_popup_event_sink_on_popup_done(this: FerroHandle)
     })
 }
 
+/// Calls `ferroui_wayland::server::persistent::w_surface::compute_scale` (generated; see `include/ferroui_wayland.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_compute_scale(has_preferred_fractional_scale: bool, preferred_fractional_scale: f64, has_last_preferred_buffer_scale: bool, last_preferred_buffer_scale: i32, output_scales: *const i32, output_scales_count: i64, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let output_scales = unsafe { shim::slice(output_scales, output_scales_count) }?;
+        let result = ::ferroui_wayland::server::persistent::w_surface::compute_scale(has_preferred_fractional_scale.then_some(preferred_fractional_scale), has_last_preferred_buffer_scale.then_some(last_preferred_buffer_scale), output_scales.to_vec());
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_wayland::server::persistent::w_surface::scale_differs` (generated; see `include/ferroui_wayland.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_wayland_scale_differs(new_scale: f64, current_scale: f64, out: *mut bool) -> FerroStatus {
@@ -647,6 +748,20 @@ pub unsafe extern "C" fn ferro_wayland_min_max_size_request(has_min_size: bool, 
         let tuple_result = result;
         { let result = tuple_result.0; let tuple_result = result; { let result = tuple_result.0; out.set(result); } { let result = tuple_result.1; out_.set(result); } }
         { let result = tuple_result.1; let tuple_result = result; { let result = tuple_result.0; out__.set(result); } { let result = tuple_result.1; out___.set(result); } }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::persistent::w_surface::calculate_max_size` (generated; see `include/ferroui_wayland.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_calculate_max_size(has_bounds: bool, bounds: ::ferroui_capi_base::FerroBasePixelSize, output_logical_sizes: *const ::ferroui_capi_base::FerroBasePixelSize, output_logical_sizes_count: i64, out: *mut ::ferroui_capi_base::FerroBaseSize) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let bounds = if has_bounds { Some(bounds.into_rust()?) } else { None };
+        let output_logical_sizes = unsafe { shim::slice(output_logical_sizes, output_logical_sizes_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_wayland::server::persistent::w_surface::calculate_max_size(bounds, output_logical_sizes);
+        out.set(::ferroui_capi_base::FerroBaseSize::from_rust(&result));
         Ok(())
     })
 }
@@ -760,6 +875,30 @@ pub unsafe extern "C" fn ferro_wayland_map_button(button: u32, pressed: bool, ou
     })
 }
 
+/// Calls `ferroui_wayland::server::transient::wayland_input_dispatcher::button_to_modifier` (generated; see `include/ferroui_wayland.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_button_to_modifier(button: u32, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_wayland::server::transient::wayland_input_dispatcher::button_to_modifier(button);
+        out.set(::ferroui_capi_base::enums::raw_input_modifiers_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::transient::wayland_input_dispatcher::modifiers_from_xkb_mask` (generated; see `include/ferroui_wayland.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_modifiers_from_xkb_mask(mask: u32, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_wayland::server::transient::wayland_input_dispatcher::modifiers_from_xkb_mask(mask);
+        out.set(::ferroui_capi_base::enums::raw_input_modifiers_to(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_wayland::server::transient::wayland_text_input_v3::ITextInputV3::enable` (generated; see `include/ferroui_wayland.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_i_text_input_v3_enable(this: FerroHandle) -> FerroStatus {
@@ -780,6 +919,19 @@ pub extern "C" fn ferro_i_text_input_v3_disable(this: FerroHandle) -> FerroStatu
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_wayland::server::transient::wayland_text_input_v3::ITextInputV3, _>(this, |receiver| {
             ::ferroui_wayland::server::transient::wayland_text_input_v3::ITextInputV3::disable(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::transient::wayland_text_input_v3::ITextInputV3::set_content_type` (generated; see `include/ferroui_wayland.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_text_input_v3_set_content_type(this: FerroHandle, hint: i32, purpose: i32) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_wayland::server::transient::wayland_text_input_v3::ITextInputV3, _>(this, |receiver| {
+            ::ferroui_wayland::server::transient::wayland_text_input_v3::ITextInputV3::set_content_type(receiver, crate::wayland::enums::content_hint_from(hint)?, crate::wayland::enums::content_purpose_from(purpose)?);
             Ok(())
         })?;
         Ok(())
@@ -1001,6 +1153,43 @@ pub unsafe extern "C" fn ferro_wayland_build_csd_opaque_region(surface_size: ::f
     })
 }
 
+/// Calls `ferroui_wayland::text_input_options_converter::convert` (generated; see `include/ferroui_wayland.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_convert(options: FerroHandle, out: *mut i32, out_: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let out_ = unsafe { shim::out(out_) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_base::input::text_input::TextInputOptions, _>(options, |options| {
+            let result = ::ferroui_wayland::text_input_options_converter::convert(options);
+            let tuple_result = result;
+            { let result = tuple_result.0; out.set(crate::wayland::enums::content_hint_to(result)); }
+            { let result = tuple_result.1; out_.set(crate::wayland::enums::content_purpose_to(result)); }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::text_input_options_converter::convert_with_input_scope` (generated; see `include/ferroui_wayland.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_convert_with_input_scope(options: FerroHandle, has_scope: bool, scope: i32, out: *mut i32, out_: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let out_ = unsafe { shim::out(out_) }?;
+        shim::ui()?;
+        let scope = if has_scope { Some(::ferroui_capi_base::enums::input_scope_name_value_from(scope)?) } else { None };
+        ::ferroui_capi_base::opaque::with::<::ferroui_base::input::text_input::TextInputOptions, _>(options, |options| {
+            let result = ::ferroui_wayland::text_input_options_converter::convert_with_input_scope(options, scope);
+            let tuple_result = result;
+            { let result = tuple_result.0; out.set(crate::wayland::enums::content_hint_to(result)); }
+            { let result = tuple_result.1; out_.set(crate::wayland::enums::content_purpose_to(result)); }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_wayland::wayland_text_utils::utf16_length` (generated; see `include/ferroui_wayland.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_wayland_utf16_length(text: *const c_char, text_length: i64, out: *mut i32) -> FerroStatus {
@@ -1204,7 +1393,7 @@ pub unsafe extern "C" fn ferro_wayland_screen_handle_new(id: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         let id = ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::screens::WaylandOutputId>(id)?;
         let result = ::ferroui_wayland::screens::WaylandScreenHandle::new(id);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::screens::WaylandScreenHandle>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::screens::WaylandScreenHandle>(result));
         Ok(())
     })
 }
@@ -1216,7 +1405,7 @@ pub unsafe extern "C" fn ferro_wayland_screen_handle_id(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_wayland::screens::WaylandScreenHandle, _>(this, |receiver| {
             let result = ::ferroui_wayland::screens::WaylandScreenHandle::id(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::screens::WaylandOutputId>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::screens::WaylandOutputId>(result));
             Ok(())
         })?;
         Ok(())
@@ -1229,7 +1418,7 @@ pub unsafe extern "C" fn ferro_wayland_output_id_new(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_wayland::screens::WaylandOutputId::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::screens::WaylandOutputId>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::screens::WaylandOutputId>(result));
         Ok(())
     })
 }
@@ -1241,7 +1430,7 @@ pub unsafe extern "C" fn ferro_wayland_outputs_snapshot_new(outputs: *const Ferr
         let out = unsafe { shim::out(out) }?;
         let outputs = unsafe { shim::slice(outputs, outputs_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::screens::WaylandOutputSnapshot>(h)).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroui_wayland::screens::WaylandOutputsSnapshot::new(outputs);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::screens::WaylandOutputsSnapshot>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::screens::WaylandOutputsSnapshot>(result));
         Ok(())
     })
 }
@@ -1300,6 +1489,30 @@ pub extern "C" fn ferro_w_surface_event_sink_proxy_on_pointer_leave(this: FerroH
     })
 }
 
+/// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_pointer_motion` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_w_surface_event_sink_proxy_on_pointer_motion(this: FerroHandle, timestamp: u64, position: ::ferroui_capi_base::FerroBasePoint, modifiers: i32) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy, _>(this, |receiver| {
+            ::ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_pointer_motion(receiver, timestamp, position.into_rust()?, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_pointer_axis` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_w_surface_event_sink_proxy_on_pointer_axis(this: FerroHandle, timestamp: u64, delta: ::ferroui_capi_base::FerroBaseVector, modifiers: i32, position: ::ferroui_capi_base::FerroBasePoint) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy, _>(this, |receiver| {
+            ::ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_pointer_axis(receiver, timestamp, delta.into_rust()?, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?, position.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_touch_move` (generated; see `include/ferroui_wayland.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_w_surface_event_sink_proxy_on_touch_move(this: FerroHandle, timestamp: u64, touch_id: i32, position: ::ferroui_capi_base::FerroBasePoint) -> FerroStatus {
@@ -1330,6 +1543,45 @@ pub extern "C" fn ferro_w_surface_event_sink_proxy_on_touch_cancel(this: FerroHa
     shim::run(|| {
         ::ferroui_capi_base::opaque::with::<::ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy, _>(this, |receiver| {
             ::ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_touch_cancel(receiver, touch_id, position.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_key_down` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_w_surface_event_sink_proxy_on_key_down(this: FerroHandle, timestamp: u64, modifiers: i32, key: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let key = ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::server::persistent::wayland_key_info::WaylandKeyInfo>(key)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy, _>(this, |receiver| {
+            ::ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_key_down(receiver, timestamp, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?, key);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_key_up` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_w_surface_event_sink_proxy_on_key_up(this: FerroHandle, timestamp: u64, modifiers: i32, key: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let key = ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::server::persistent::wayland_key_info::WaylandKeyInfo>(key)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy, _>(this, |receiver| {
+            ::ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_key_up(receiver, timestamp, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?, key);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_held_key_changed` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_w_surface_event_sink_proxy_on_held_key_changed(this: FerroHandle, modifiers: i32, key: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let key = ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::server::persistent::wayland_key_info::WaylandKeyInfo>(key)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy, _>(this, |receiver| {
+            ::ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_held_key_changed(receiver, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?, key);
             Ok(())
         })?;
         Ok(())
@@ -1505,7 +1757,7 @@ pub unsafe extern "C" fn ferro_w_surface_id_new(out: *mut FerroHandle) -> FerroS
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_wayland::server::persistent::w_surface::WSurfaceId::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::server::persistent::w_surface::WSurfaceId>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::server::persistent::w_surface::WSurfaceId>(result));
         Ok(())
     })
 }
@@ -1521,6 +1773,18 @@ pub extern "C" fn ferro_wayland_key_info_apply_to(this: FerroHandle, args: Ferro
             })?;
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::persistent::xdg_configure_batch::XdgConfigureBatch::parse_states` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_xdg_configure_batch_parse_states(data: *const u8, data_count: i64, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let data = unsafe { shim::slice(data, data_count) }?;
+        let result = ::ferroui_wayland::server::persistent::xdg_configure_batch::XdgConfigureBatch::parse_states(data);
+        out.set(crate::wayland::enums::xdg_toplevel_states_to(result));
         Ok(())
     })
 }
@@ -1626,7 +1890,7 @@ pub unsafe extern "C" fn ferro_wayland_dmabuf_feedback_tranches(this: FerroHandl
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_wayland::server::transient::rendering::wayland_dmabuf_feedback::WaylandDmabufFeedback, _>(this, |receiver| {
             let result = ::ferroui_wayland::server::transient::rendering::wayland_dmabuf_feedback::WaylandDmabufFeedback::tranches(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::server::transient::rendering::wayland_dmabuf_feedback::DmabufTranche>))?;
             Ok(())
         })?;
         Ok(())
@@ -1780,7 +2044,7 @@ pub unsafe extern "C" fn ferro_wayland_vulkan_surface_lifecycle_bind(this: Ferro
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle>(this)?;
         let result = ::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::bind(receiver, connection_gen);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle>(result));
         Ok(())
     })
 }
@@ -1804,7 +2068,7 @@ pub unsafe extern "C" fn ferro_wayland_vulkan_surface_lifecycle_dispose_vulkan(t
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle>(this)?;
         let result = ::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::dispose_vulkan(receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle>(result));
         Ok(())
     })
 }
@@ -1816,7 +2080,7 @@ pub unsafe extern "C" fn ferro_wayland_vulkan_surface_lifecycle_destroy_wl_surfa
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle>(this)?;
         let result = ::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::destroy_wl_surface(receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle>(result));
         Ok(())
     })
 }
@@ -2345,7 +2609,7 @@ pub unsafe extern "C" fn ferro_ferro_wayland_error_new(message: *const c_char, m
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_wayland::FerroWaylandError::new(message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::FerroWaylandError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::FerroWaylandError>(result));
         Ok(())
     })
 }
@@ -2356,7 +2620,7 @@ pub unsafe extern "C" fn ferro_ferro_wayland_error_poll(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_wayland::FerroWaylandError::poll();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::FerroWaylandError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::FerroWaylandError>(result));
         Ok(())
     })
 }
@@ -2368,7 +2632,7 @@ pub unsafe extern "C" fn ferro_ferro_wayland_error_network(message: *const c_cha
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_wayland::FerroWaylandError::network(message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::FerroWaylandError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::FerroWaylandError>(result));
         Ok(())
     })
 }
@@ -2380,7 +2644,7 @@ pub unsafe extern "C" fn ferro_ferro_wayland_error_flush(message: *const c_char,
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_wayland::FerroWaylandError::flush(message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::FerroWaylandError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::FerroWaylandError>(result));
         Ok(())
     })
 }
@@ -2391,7 +2655,7 @@ pub unsafe extern "C" fn ferro_ferro_wayland_error_flush_errno(errno: i32, out: 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_wayland::FerroWaylandError::flush_errno(errno);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::FerroWaylandError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::FerroWaylandError>(result));
         Ok(())
     })
 }
@@ -2403,7 +2667,7 @@ pub unsafe extern "C" fn ferro_ferro_wayland_error_read(message: *const c_char, 
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_wayland::FerroWaylandError::read(message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::FerroWaylandError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::FerroWaylandError>(result));
         Ok(())
     })
 }
@@ -2414,7 +2678,7 @@ pub unsafe extern "C" fn ferro_ferro_wayland_error_read_errno(errno: i32, out: *
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_wayland::FerroWaylandError::read_errno(errno);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::FerroWaylandError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::FerroWaylandError>(result));
         Ok(())
     })
 }
@@ -2425,7 +2689,7 @@ pub unsafe extern "C" fn ferro_ferro_wayland_error_protocol_error(out: *mut Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_wayland::FerroWaylandError::protocol_error();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::FerroWaylandError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::FerroWaylandError>(result));
         Ok(())
     })
 }
@@ -2437,7 +2701,7 @@ pub unsafe extern "C" fn ferro_ferro_wayland_error_protocol_error_with_code(erro
         let out = unsafe { shim::out(out) }?;
         let error_message = unsafe { shim::text(error_message, error_message_length) }?;
         let result = ::ferroui_wayland::FerroWaylandError::protocol_error_with_code(error_code, error_message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_wayland::FerroWaylandError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::FerroWaylandError>(result));
         Ok(())
     })
 }
@@ -2449,7 +2713,7 @@ pub unsafe extern "C" fn ferro_ferro_wayland_error_kind(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_wayland::FerroWaylandError, _>(this, |receiver| {
             let result = ::ferroui_wayland::FerroWaylandError::kind(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_cloned::<::ferroui_wayland::ferro_wayland_exception::FerroWaylandErrorKind>(result));
+            out.set(::ferroui_capi_base::opaque::insert_cloned_value::<::ferroui_wayland::ferro_wayland_exception::FerroWaylandErrorKind>(result));
             Ok(())
         })?;
         Ok(())
@@ -2495,6 +2759,32 @@ pub unsafe extern "C" fn ferro_ferro_wayland_error_is_network(this: FerroHandle,
             out.set(result);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::FerroWaylandError::to_string` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ferro_wayland_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::FerroWaylandError, _>(this, |receiver| {
+            let result = ::ferroui_wayland::FerroWaylandError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::WaylandRenderingMode::to_string` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_rendering_mode_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::wayland::enums::wayland_rendering_mode_from(this)?;
+        let result = ::ferroui_wayland::WaylandRenderingMode::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -2612,6 +2902,121 @@ pub unsafe extern "C" fn ferro_xkb_key_transform_filter_key_symbol(has_text: boo
         let text = if has_text { Some(unsafe { shim::text(text, text_length) }?) } else { None };
         let result = ::ferroui_wayland::xkb_key_transform::XkbKeyTransform::filter_key_symbol(text.map(str::to_owned));
         buffer.set_optional(result.as_deref(), present)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::screens::WaylandScreenHandle::value_equals` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_screen_handle_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::screens::WaylandScreenHandle, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_wayland::screens::WaylandScreenHandle, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::screens::WaylandScreenHandle::value_hash` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_screen_handle_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::screens::WaylandScreenHandle, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::screens::WaylandOutputId::value_equals` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_output_id_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::screens::WaylandOutputId, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_wayland::screens::WaylandOutputId, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::screens::WaylandOutputId::value_hash` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_output_id_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::screens::WaylandOutputId, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::screens::WaylandOutputId::value_default` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_output_id_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::screens::WaylandOutputId>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::persistent::w_surface::WSurfaceId::value_equals` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_w_surface_id_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::server::persistent::w_surface::WSurfaceId, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_wayland::server::persistent::w_surface::WSurfaceId, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::persistent::w_surface::WSurfaceId::value_hash` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_w_surface_id_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::server::persistent::w_surface::WSurfaceId, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::persistent::w_surface::WSurfaceId::value_default` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_w_surface_id_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_wayland::server::persistent::w_surface::WSurfaceId>(result));
         Ok(())
     })
 }

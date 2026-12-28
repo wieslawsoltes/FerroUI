@@ -45,6 +45,14 @@ FerroStatus ferro_direct2d_device_luid(uint8_t* buffer, int64_t capacity, int64_
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_direct2d_device_luid_view(FerroSlice* out);
 
+// Calls `ferroui_direct2d::Direct2DRenderInterface::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_direct2_d_render_interface_new(FerroHandle* out);
+
+// Calls `ferroui_direct2d::Direct2DRenderInterface::create_standalone`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_direct2_d_render_interface_create_standalone(FerroHandle* out, FerroHandle* out_, FerroHandle* out__);
+
 #ifdef __cplusplus
 }
 #endif

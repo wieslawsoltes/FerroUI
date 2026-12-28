@@ -514,6 +514,7 @@ impl InputElementImpl for LiveChart {
 }
 
 impl LiveChart {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -550,7 +551,7 @@ impl LiveChart {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn revision(&self) -> u64 {
         self.revision.get()

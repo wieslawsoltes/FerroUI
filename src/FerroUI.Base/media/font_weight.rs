@@ -9,6 +9,7 @@ use crate::utilities::FormatError;
 /// range 1..=1000 (variable fonts and the OS/2 table produce values between the
 /// named ones), so this is an open set: a number with named constants.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[repr(transparent)]
 pub struct FontWeight(pub i32);
 
 #[allow(non_upper_case_globals)]

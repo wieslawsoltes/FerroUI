@@ -35,7 +35,7 @@ include = [
 ]
 # The Objective-C runtime functions the views of macOS call (hosted.rs): imports of the library, not
 # part of the ABI.
-exclude = ["sel_registerName", "objc_msgSend"]
+exclude = ["sel_registerName", "objc_msgSend", "RELEASED_AT_ONCE"]
 
 [fn]
 args = "auto"

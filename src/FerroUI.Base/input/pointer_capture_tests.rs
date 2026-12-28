@@ -166,3 +166,34 @@ fn ferro_element_capture_entry_supports_custom_pointer_implementations() {
     assert!(pointer.captured().is_none());
     assert!(element.pointer_captures().is_empty());
 }
+
+#[test]
+fn the_args_of_a_lost_capture_somebody_keeps_stay_those_of_their_element() {
+    let _scope = crate::threading::Dispatcher::unit_test_scope();
+    let elements: Vec<_> = (0..6).map(|_| InputElement::new()).collect();
+    for pair in elements.windows(2) {
+        pair[0].visual_children().add(pair[1].clone().upcast());
+    }
+    let told = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let kept = Rc::new(std::cell::RefCell::new(Vec::new()));
+    for (index, element) in elements.iter().enumerate() {
+        let (told, kept) = (told.clone(), kept.clone());
+        element.pointer_capture_lost(move |sender, e| {
+            assert!(!e.handled() && e.is_source(sender));
+            told.borrow_mut().push(index);
+            e.set_handled(true);
+            if index % 2 == 1 {
+                kept.borrow_mut().push((index, e.clone()));
+            }
+        });
+    }
+    let pointer = Pointer::new(13, PointerType::Mouse, true);
+    pointer.capture(Some(&elements[5]));
+    pointer.capture(None);
+
+    assert_eq!(*told.borrow(), [5, 4, 3, 2, 1, 0]);
+    assert_eq!(kept.borrow().len(), 3);
+    for (index, args) in kept.borrow().iter() {
+        assert!(args.handled() && args.is_source(&elements[*index]), "the args of element {index}");
+    }
+}

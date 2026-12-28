@@ -207,3 +207,6 @@
 206	static_method ferroui_controls_color_picker::primitives::ColorHelper::get_relative_luminance
 207	static_method ferroui_controls_color_picker::primitives::ColorHelper::to_display_name_exists
 208	static_method ferroui_controls_color_picker::primitives::ColorHelper::to_display_name
+209	assoc_const ferroui_controls_color_picker::primitives::ColorPreviewer::TEMPLATE_PARTS
+210	assoc_const ferroui_controls_color_picker::primitives::ColorSpectrum::TEMPLATE_PARTS
+211	assoc_const ferroui_controls_color_picker::ColorView::TEMPLATE_PARTS

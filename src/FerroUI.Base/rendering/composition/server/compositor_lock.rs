@@ -348,6 +348,11 @@ impl<T: 'static> LockBound<T> {
         &self.value
     }
 
+    /// The value as [`get`](Self::get) gives it, or `None` when it is bound to the lock of another compositor.
+    pub fn of<'a>(&'a self, server: &'a ServerCompositor) -> Option<&'a T> {
+        self.server.is_server(server).then(|| &*self.value)
+    }
+
     /// Runs `f` with the value, for a caller that is not inside the
     /// compositor lock: the calling thread enters it for the call. `None`
     /// once the compositor has released the server compositor.

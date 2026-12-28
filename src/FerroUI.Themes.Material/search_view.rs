@@ -298,6 +298,7 @@ impl InputElementImpl for MaterialSearchView {
 }
 
 impl MaterialSearchView {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ContentControl::construct(),
@@ -321,7 +322,7 @@ impl MaterialSearchView {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn query(&self) -> Option<String> {
         self.get_value(Self::query_property())

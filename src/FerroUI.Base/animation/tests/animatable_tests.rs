@@ -104,6 +104,26 @@ fn transition_is_applied_when_local_value_changes() {
     assert!(target.was_applied(1.0, 0.5));
 }
 
+/// The change is told at once, and the transition hears it where the value is an effective one as it does in a slot.
+#[test]
+fn a_transition_hears_a_change_wherever_the_value_is() {
+    start();
+    let target = create_target();
+    let (control, _root) = create_control(&target);
+    let property = Visual::opacity_property();
+    let before = crate::property_store::TOLD_WITH_WHAT_FOLLOWS.get();
+    control.set_opacity(0.5);
+    assert!(control.values().get_effective_value(property.as_property()).is_none());
+    assert!(target.was_applied(1.0, 0.5));
+    control.set_value_with_priority(property, 0.2, BindingPriority::Style);
+    assert!(control.values().get_effective_value(property.as_property()).is_some());
+    target.clear();
+    control.set_opacity(0.7);
+    assert_eq!(target.call_count(), 1);
+    assert!(target.was_applied(0.5, 0.7));
+    assert_eq!(crate::property_store::TOLD_WITH_WHAT_FOLLOWS.get(), before);
+}
+
 #[test]
 fn transition_is_not_applied_when_animated_value_changes() {
     start();
@@ -929,4 +949,74 @@ fn a_value_that_is_not_a_number_equals_itself_as_a_property_value() {
     assert!(value_equals(&1.5, &1.5));
     let (a, b): (BoxedValue, BoxedValue) = (Rc::new(f64::NAN), Rc::new(f64::NAN));
     assert!(*a == *b);
+}
+
+/// What a transition knows of its object is made when the property changes for the first time. Which transitions start, and from which value to which,
+/// is the same after any history as where all of it is made with the transition.
+#[test]
+fn a_transition_starts_from_the_value_it_would_have_kept() {
+    use crate::animation::animatable::KEEPS_AT_ONCE;
+    type Seen = Vec<(u64, u64, Vec<Vec<(u64, u64)>>)>;
+    start();
+    let run = |seed: u64, keeps_at_once: bool| -> Seen {
+        KEEPS_AT_ONCE.set(keeps_at_once);
+        let (opacity, width) = (Visual::opacity_property(), Layoutable::width_property());
+        let mut chance = seed;
+        let mut next = move |count: usize| {
+            chance = chance.wrapping_mul(0x5851_F42D_4C95_7F2D).wrapping_add(0x1405_7B7E_F767_814F);
+            (chance >> 40) as usize % count
+        };
+        let known = [MockTransition::new(opacity.as_property()), MockTransition::new(width.as_property()), MockTransition::new(opacity.as_property())];
+        let root = TestRoot::new();
+        for (class, value) in [("a", 0.9), ("b", 0.8), ("c", 0.7)] {
+            root.styles().add(Style::with_setters(Selectors::of_type::<Border>().class(class), [Setter::new(opacity, value), Setter::new(width, 100.0 * value)]));
+        }
+        let target = Border::new();
+        root.set_child(&target);
+        let mut animations = Vec::new();
+        let mut seen = Seen::new();
+        for _ in 0..100 {
+            let value = [0.1, 0.3, 0.5, 0.8, 1.0][next(5)];
+            match next(16) {
+                0 | 1 => target.set_opacity(value),
+                2 => target.clear_value(opacity),
+                3 => target.set_current_value(opacity, value),
+                4 => animations.push(target.set_value_with_priority(opacity, value, BindingPriority::Animation)),
+                5 | 6 => {
+                    if let Some(Some(animation)) = animations.pop() {
+                        animation.dispose();
+                    }
+                }
+                7 => target.set_width(100.0 * value),
+                8..=10 => {
+                    let class = ["a", "b", "c"][next(3)];
+                    if !target.classes().remove(class) {
+                        target.classes().add(class);
+                    }
+                }
+                11 => target.disable_transitions(),
+                12 => target.enable_transitions(),
+                13 => target.set_transitions((next(4) != 0).then(|| Transitions::from_items(known.iter().filter(|_| next(2) == 0).map(MockTransition::handle)))),
+                _ => {
+                    let Some(list) = target.transitions() else { continue };
+                    let one = known[next(3)].handle();
+                    if !list.remove(&one) {
+                        list.insert(next(list.count() + 1), one);
+                    }
+                }
+            }
+            let calls = known.iter().map(|one| one.calls.borrow().iter().map(|call| (call.old_value.to_bits(), call.new_value.to_bits())).collect()).collect();
+            seen.push((target.opacity().to_bits(), target.width().to_bits(), calls));
+        }
+        KEEPS_AT_ONCE.set(false);
+        seen
+    };
+    let mut started = 0;
+    for seed in 1..400 {
+        let (at_once, later) = (run(seed, true), run(seed, false));
+        started += later.last().unwrap().2.iter().map(Vec::len).sum::<usize>();
+        let differs = at_once.iter().zip(&later).position(|(one, other)| one != other);
+        assert_eq!(differs, None, "of seed {seed}: {:?}", differs.map(|at| (&at_once[at], &later[at])));
+    }
+    assert!(started > 1000, "{started} transitions were started");
 }

@@ -78,6 +78,7 @@ pub(crate) fn source_min(a: f64, b: f64) -> f64 {
     }
 }
 impl UniformWrapPanel {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -87,7 +88,7 @@ impl UniformWrapPanel {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn item_width(&self) -> f64 {
         self.item_width.get()

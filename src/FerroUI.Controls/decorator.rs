@@ -69,13 +69,10 @@ impl Decorator {
         Self::child_property().changed().add_class_handler::<Decorator>(|x, e| x.child_changed(e)).detach();
     }
 
-    /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
-    pub fn construct() -> Self {
-        Self { base: Control::construct(), kept_padding: Default::default() }
-    }
+    ferroui_base::ferro_construct!(Decorator { base: Control::construct(), kept_padding: Default::default() });
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The decorated control.

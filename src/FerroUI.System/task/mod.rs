@@ -54,8 +54,10 @@
 
 mod canceled;
 pub(crate) mod executor;
+mod executors;
 mod join;
 pub mod oneshot;
+mod runnable;
 mod schedule;
 mod shared;
 
@@ -64,6 +66,11 @@ pub use executor::{
     block_on, current_schedule, is_current_schedule, poll_now, run_pending, set_current_schedule, set_thread_schedule, spawn_local, spawn_local_on,
     spawn_local_on_result, spawn_on, thread_schedule, try_id,
 };
+pub use executors::{
+    snapshot_channel, BackgroundExecutor, ForegroundExecutor, SnapshotReceiver, SnapshotRecvFuture, SnapshotSendFuture,
+    SnapshotSender, Task, TryRecvError, TrySendError,
+};
 pub use join::{AbortHandle, Id, JoinError, JoinHandle};
+pub use runnable::Runnable;
 pub use schedule::{FirstPoll, Schedule};
 pub use shared::{Flatten, OnFinishedId, Shared, SharedSender};

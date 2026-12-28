@@ -388,3 +388,43 @@ fn service_interface_methods_dispatch_through_opaque_trait_handles() {
         ferro_release(button);
     });
 }
+
+#[test]
+fn the_functions_of_an_interface_take_an_object_that_implements_it() {
+    use ferroui_capi_base::opaque::{register_view, Seen};
+    use ferroui_controls::primitives::{as_logical_scrollable, ILogicalScrollable};
+    use std::cell::Cell;
+    use std::ffi::c_void;
+
+    unsafe extern "C" fn count(data: *mut c_void) {
+        // SAFETY: the data of the handler is the counter of the test, which outlives the subscription.
+        let counter = unsafe { &*data.cast::<Cell<i32>>() };
+        counter.set(counter.get() + 1);
+    }
+
+    ui(|| {
+        let (mut presenter, mut border): (FerroHandle, FerroHandle) = (0, 0);
+        assert_eq!(unsafe { ferro_items_presenter_new(&mut presenter) }, FERRO_OK);
+        assert_eq!(unsafe { ferro_border_new(&mut border) }, FERRO_OK);
+        assert_eq!(ferro_i_logical_scrollable_raise_scroll_invalidated(presenter), FERRO_TYPE_MISMATCH);
+
+        register_view::<dyn ILogicalScrollable>(|object| as_logical_scrollable(object).map(Seen::Own));
+        let told = Cell::new(0);
+        let mut heard: FerroHandle = 0;
+        let data = std::ptr::from_ref(&told).cast_mut().cast();
+        // SAFETY: the counter lives longer than the subscription, and both places can be written.
+        let status = unsafe { ferro_i_logical_scrollable_scroll_invalidated(presenter, Some(count), data, None, &mut heard) };
+        assert_eq!(status, FERRO_OK);
+        assert_eq!(ferro_i_logical_scrollable_raise_scroll_invalidated(presenter), FERRO_OK);
+        assert_eq!(told.get(), 1);
+        let mut is_enabled = true;
+        assert_eq!(unsafe { ferro_i_logical_scrollable_is_logical_scroll_enabled(presenter, &mut is_enabled) }, FERRO_OK);
+        assert!(!is_enabled);
+        // One that does not implement it is refused as before, and so is one that is gone.
+        assert_eq!(ferro_i_logical_scrollable_raise_scroll_invalidated(border), FERRO_TYPE_MISMATCH);
+        assert_eq!(ferroui_capi_base::ferro_opaque_release(heard), FERRO_OK);
+        assert_eq!(ferro_release(border), FERRO_OK);
+        assert_eq!(ferro_release(presenter), FERRO_OK);
+        assert_eq!(ferro_i_logical_scrollable_raise_scroll_invalidated(presenter), FERRO_BAD_HANDLE);
+    });
+}

@@ -88,7 +88,7 @@ impl OpenGlControlBaseImpl for OpenGlControlBase {
     fn on_open_gl_lost(_this: &Self) {}
 
     fn on_open_gl_render(_this: &Self, _gl: &GlInterface, _fb: i32) {
-        panic!("OpenGlControlBase is abstract: 'on_open_gl_render' must be implemented by the deriving class")
+        ferroui_base::refuse!(NotSupported, return, "OpenGlControlBase is abstract: 'on_open_gl_render' must be implemented by the deriving class")
     }
 }
 
@@ -123,6 +123,7 @@ impl FerroObjectImpl for OpenGlControlBase {
 
 impl OpenGlControlBase {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -222,7 +223,7 @@ impl OpenGlControlBase {
         };
         let frame = match resources.begin_draw(self.get_pixel_size(&*source)) {
             Ok(frame) => frame,
-            Err(error) => panic!("{error}"),
+            Err(error) => ferroui_base::refuse!(State, return, "{error}"),
         };
         self.on_open_gl_render(&resources.context().gl_interface(), resources.fbo());
         frame.dispose();

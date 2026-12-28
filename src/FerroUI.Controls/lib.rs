@@ -13,6 +13,8 @@ pub mod chrome;
 pub mod diagnostics;
 pub mod embedding;
 pub mod hosting;
+#[cfg(feature = "language-binding")]
+pub mod language_binding;
 pub mod media;
 pub mod converters;
 pub mod metadata;
@@ -540,6 +542,8 @@ mod border_tests;
 #[cfg(test)]
 mod element_size_tests;
 #[cfg(test)]
+mod stated_reactions_tests;
+#[cfg(test)]
 mod kept_value_tests;
 #[cfg(test)]
 mod canvas_tests;
@@ -720,6 +724,8 @@ mod text_menu_tests;
 mod autofill_tests;
 #[cfg(test)]
 mod text_box_spell_check_tests;
+#[cfg(all(test, feature = "perf-counters"))]
+mod layout_work_tests;
 
 mod masked_text_box;
 pub use masked_text_box::MaskedTextBox;

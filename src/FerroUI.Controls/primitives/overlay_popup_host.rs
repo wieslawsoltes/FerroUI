@@ -47,13 +47,11 @@ ferro_impl_classes!(
 
 impl IFocusScope for OverlayPopupHost {}
 
-impl FerroObjectImpl for OverlayPopupHost {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for OverlayPopupHost {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
 
-        let popup: Rc<dyn IManagedPopupPositionerPopup> =
-            Rc::new(OverlayPopupHostPositionerPopup(this.to_ref().downgrade()));
-        let positioner: Rc<dyn IPopupPositioner> = Rc::new(ManagedPopupPositioner::new(popup));
+        let positioner: Rc<dyn IPopupPositioner> = Rc::new(ManagedPopupPositioner::new(this.placed_popup()));
         if this.positioner.set(positioner).is_err() {
             unreachable!("the host is constructed once");
         }
@@ -64,7 +62,7 @@ impl FerroObjectImpl for OverlayPopupHost {
         }
         *this.keyboard_navigation_handler.borrow_mut() = keyboard_navigation_handler;
     }
-}
+} }
 
 impl InteractiveImpl for OverlayPopupHost {
     fn interactive_parent(this: &Self) -> Option<Ref<Interactive>> {
@@ -122,7 +120,7 @@ impl OverlayPopupHost {
 
     /// Creates a host that is shown on `overlay_layer` (internal upstream).
     pub fn new(overlay_layer: &Ref<PopupOverlayLayer>) -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: ContentControl::construct(),
             overlay_layer: overlay_layer.downgrade(),
             positioner: OnceCell::new(),
@@ -225,6 +223,11 @@ impl OverlayPopupHost {
         Rc::new(OverlayPopupHostHost(self.to_ref()))
     }
 
+    /// The host as what its positioner places.
+    pub(crate) fn placed_popup(&self) -> Rc<dyn IManagedPopupPositionerPopup> {
+        Rc::new(OverlayPopupHostPositionerPopup(self.to_ref().downgrade()))
+    }
+
     /// Creates the popup host for a popup placed relative to `target`: a
     /// native popup root when the platform of the top-level of `target`
     /// creates popups and `should_use_overlay_layer` is false, otherwise an
@@ -233,26 +236,43 @@ impl OverlayPopupHost {
     ///
     /// # Panics
     ///
-    /// Panics when neither can be created.
+    /// Panics when neither can be created; `None` where a binding of another language gets that as an error.
     pub fn create_popup_host(
         target: &Visual,
         dependency_resolver: Option<Rc<dyn IFerroDependencyResolver>>,
         should_use_overlay_layer: bool,
-    ) -> Rc<dyn IPopupHost> {
+    ) -> Option<Rc<dyn IPopupHost>> {
         if !should_use_overlay_layer {
-            if let Some(top_level) = TopLevel::get_top_level(Some(target)) {
-                let popup_impl = top_level.platform_impl().and_then(|platform_impl| platform_impl.create_popup());
+            let top_level = TopLevel::get_top_level(Some(target));
+            // The platform a binding has for the window makes a popup, too, or says that there is none.
+            #[cfg(feature = "language-binding")]
+            let given = top_level.as_ref().and_then(|top_level| top_level.given_platform()).map(|platform| platform.create_popup());
+            #[cfg(feature = "language-binding")]
+            let top_level = top_level.filter(|_| !matches!(given, Some(None)));
+            if let Some(top_level) = top_level {
+                let popup_impl = top_level.platform_impl().and_then(|platform_impl| {
+                    #[cfg(feature = "language-binding")]
+                    if given.is_some() {
+                        return platform_impl.create_popup_for_given();
+                    }
+                    platform_impl.create_popup()
+                });
                 if let Some(popup_impl) = popup_impl {
-                    return PopupRoot::new_with_resolver(&top_level, popup_impl, dependency_resolver).to_popup_host();
+                    let root = PopupRoot::new_with_resolver(&top_level, popup_impl, dependency_resolver);
+                    #[cfg(feature = "language-binding")]
+                    if let Some(given) = given.flatten() {
+                        given.give_to(&root);
+                    }
+                    return Some(root.to_popup_host());
                 }
             }
         }
 
         if let Some(overlay_layer) = PopupOverlayLayer::get_popup_overlay_layer(target) {
-            return OverlayPopupHost::new(&overlay_layer).to_popup_host();
+            return Some(OverlayPopupHost::new(&overlay_layer).to_popup_host());
         }
 
-        panic!("Unable to create IPopupImpl and no overlay layer is found for the target control");
+        ferroui_base::refuse!(State, None, "Unable to create IPopupImpl and no overlay layer is found for the target control")
     }
 }
 

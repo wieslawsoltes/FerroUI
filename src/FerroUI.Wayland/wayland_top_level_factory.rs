@@ -7,7 +7,7 @@ use ferroui_base::input::KeyboardDevice;
 use ferroui_base::reactive::IDisposable;
 use ferroui_controls::platform::{ITopLevelImpl, ITrayIconImpl, IWindowIconImpl, IWindowImpl, IWindowingPlatform};
 use ferroui_freedesktop::DBusTrayIconImpl;
-use ferroui_x11::x11_icon_loader::X11IconData;
+use ferroui_linux_common::x11_icon_loader::X11IconData;
 use std::rc::Rc;
 
 pub struct WaylandTopLevelFactory {

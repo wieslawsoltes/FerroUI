@@ -40,10 +40,64 @@ impl Named {
 
     fn is(&self, value: &BoxedValue) -> bool {
         match self {
-            Named::Element(named) => ValueTypes::as_object(&**value).as_ref() == Some(named),
-            Named::Owner(owner) => ValueTypes::as_object(&**value).is_some_and(|element| owner.points_to(&element)),
             Named::Value(named) => ValueTypes::reference_equals(named, value),
+            named => ValueTypes::as_object(&**value).is_some_and(|element| named.is_element(&element)),
         }
+    }
+
+    fn is_element(&self, element: &Ref<FerroObject>) -> bool {
+        match self {
+            Named::Element(named) => named == element,
+            Named::Owner(owner) => owner.points_to(element),
+            Named::Value(_) => false,
+        }
+    }
+}
+
+/// How many names are looked through without an index.
+const NAMES_WITHOUT_INDEX: usize = 16;
+
+/// The names of a scope in the order they came. A template has a few, which take one block for their texts and one for
+/// what they name; a document may have hundreds, which have an index beside them.
+#[derive(Default)]
+struct Names {
+    /// The texts of all names, one after the other.
+    text: String,
+    /// Where the text of each ends, and what it names.
+    named: Vec<(usize, Named)>,
+    index: HashMap<Box<str>, usize>,
+}
+
+impl Names {
+    fn place(&self, name: &str) -> Option<usize> {
+        if self.named.len() > NAMES_WITHOUT_INDEX {
+            return self.index.get(name).copied();
+        }
+        let mut start = 0;
+        self.named.iter().position(|(end, _)| self.text.as_bytes()[std::mem::replace(&mut start, *end)..*end] == *name.as_bytes())
+    }
+
+    fn get(&self, name: &str) -> Option<&Named> {
+        self.place(name).map(|place| &self.named[place].1)
+    }
+
+    /// Adds a name that is not there.
+    fn add(&mut self, name: &str, named: Named) {
+        self.text.push_str(name);
+        self.named.push((self.text.len(), named));
+        let count = self.named.len();
+        if count > NAMES_WITHOUT_INDEX + 1 {
+            self.index.insert(name.into(), count - 1);
+        } else if count > NAMES_WITHOUT_INDEX {
+            let mut start = 0;
+            for (place, (end, _)) in self.named.iter().enumerate() {
+                self.index.insert(self.text[std::mem::replace(&mut start, *end)..*end].into(), place);
+            }
+        }
+    }
+
+    fn all_mut(&mut self) -> impl Iterator<Item = &mut Named> {
+        self.named.iter_mut().map(|(_, named)| named)
     }
 }
 
@@ -51,7 +105,7 @@ impl Named {
 #[derive(Default)]
 pub struct NameScope {
     is_completed: Cell<bool>,
-    inner: RefCell<HashMap<String, Named>>,
+    inner: RefCell<Names>,
     // The elements the scope is attached to (`NameScope::set_name_scope`).
     owners: RefCell<Vec<WeakRef<FerroObject>>>,
     pending_searches: RefCell<HashMap<String, SynchronousCompletionAsyncResultSource<FindResult>>>,
@@ -100,18 +154,36 @@ impl NameScope {
     fn is_owner(&self, element: &Ref<FerroObject>) -> bool {
         self.owners.borrow().iter().any(|owner| owner.points_to(element))
     }
+
+    /// Who waits for a name, if somebody does.
+    fn take_search(&self, name: &str) -> Option<SynchronousCompletionAsyncResultSource<FindResult>> {
+        let mut searches = self.pending_searches.borrow_mut();
+        if searches.is_empty() {
+            return None;
+        }
+        searches.remove(name)
+    }
 }
 
 impl INameScope for NameScope {
     fn try_register(&self, name: &str, element: Ref<FerroObject>) -> Result<(), NameScopeError> {
-        // An element of the object model is neither null nor unsupported.
-        self.try_register_value(name, std::rc::Rc::new(element)).map_err(|error| match error {
-            NameScopeValueError::Completed => NameScopeError::Completed,
-            NameScopeValueError::DuplicateName(name) => NameScopeError::DuplicateName(name),
-            NameScopeValueError::UnsupportedValue | NameScopeValueError::NullValue => {
-                unreachable!("an element of the object model is a supported, non-null value")
-            }
-        })
+        if self.is_completed.get() {
+            return Err(NameScopeError::Completed);
+        }
+        // A name whose element was dropped (the element the scope was
+        // attached to) stays taken, as it is while the element is alive.
+        let is_same = self.inner.borrow().get(name).map(|existing| existing.is_element(&element));
+        match is_same {
+            Some(true) => return Ok(()),
+            Some(false) => return Err(NameScopeError::DuplicateName(name.to_string())),
+            None => {}
+        }
+        let named = if self.is_owner(&element) { Named::Owner(element.downgrade()) } else { Named::Element(element.clone()) };
+        self.inner.borrow_mut().add(name, named);
+        if let Some(search) = self.take_search(name) {
+            search.set_result(Some(std::rc::Rc::new(element)));
+        }
+        Ok(())
     }
 
     fn try_register_value(&self, name: &str, value: BoxedValue) -> Result<(), NameScopeValueError> {
@@ -137,10 +209,9 @@ impl INameScope for NameScope {
                     Some(element) => Named::Element(element),
                     None => Named::Value(value.clone()),
                 };
-                self.inner.borrow_mut().insert(name.to_string(), named);
-                let pending = self.pending_searches.borrow_mut().remove(name);
-                if let Some(tcs) = pending {
-                    tcs.set_result(Some(value));
+                self.inner.borrow_mut().add(name, named);
+                if let Some(search) = self.take_search(name) {
+                    search.set_result(Some(value));
                 }
             }
         }
@@ -196,7 +267,7 @@ impl INameScope for NameScope {
             owners.push(owner.downgrade());
         }
         drop(owners);
-        for named in self.inner.borrow_mut().values_mut() {
+        for named in self.inner.borrow_mut().all_mut() {
             if matches!(named, Named::Element(element) if element == owner) {
                 *named = Named::Owner(owner.downgrade());
             }
@@ -205,7 +276,7 @@ impl INameScope for NameScope {
 
     fn detached_from(&self, owner: &Ref<FerroObject>) {
         self.owners.borrow_mut().retain(|known| known.upgrade().is_some() && !known.points_to(owner));
-        for named in self.inner.borrow_mut().values_mut() {
+        for named in self.inner.borrow_mut().all_mut() {
             if matches!(named, Named::Owner(known) if known.points_to(owner)) {
                 *named = Named::Element(owner.clone());
             }

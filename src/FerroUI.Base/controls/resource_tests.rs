@@ -4,9 +4,10 @@
 //! Ported from the resource tests of the reference implementation.
 
 use super::*;
+use crate::layout::{Layoutable, LayoutableImpl};
 use crate::reactive::{Disposable, IDisposable, ObservableExt};
 use crate::styling::test_support::*;
-use crate::styling::{Style, Styles, ThemeVariant};
+use crate::styling::{ControlTheme, Setter, Style, Styles, ThemeVariant};
 use crate::*;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -383,6 +384,106 @@ fn deferred_resource_is_built_once_on_demand() {
     assert!(!target.contains_deferred_key(&key("foo")));
 }
 
+/// Adds a resource whose value is what `ask` gives, as text. Gives the number of its builds, of which there are at most 20:
+/// a look-up that goes around would go on until the stack is full.
+fn add_that_asks(target: &ResourceDictionary, name: &str, ask: impl Fn() -> Option<String> + 'static) -> Rc<Cell<u32>> {
+    let builds = Rc::new(Cell::new(0));
+    let count = builds.clone();
+    target.add_deferred_fn(name, move |_| {
+        count.set(count.get() + 1);
+        assert!(count.get() < 20, "the look-up goes around");
+        Some(Rc::new(ask().unwrap_or("nothing".into())))
+    });
+    builds
+}
+
+/// What a resource of `target` is, from another resource.
+fn asks(target: &Ref<ResourceDictionary>, name: &'static str) -> impl Fn() -> Option<String> + 'static {
+    let target = target.downgrade();
+    move || string(target.upgrade()?.try_get_value(&key(name)))
+}
+
+/// A resource that found another one first does not find itself either: the end of the other build is not its own.
+#[test]
+fn a_resource_that_found_another_one_does_not_find_itself() {
+    let target = ResourceDictionary::new();
+    let other = add_that_asks(&target, "other", || Some("other".into()));
+    let (first, then) = (asks(&target, "other"), asks(&target, "itself"));
+    let builds = add_that_asks(&target, "itself", move || Some(format!("{}, {}", first()?, then().unwrap_or("nothing".into()))));
+    for _ in 0..2 {
+        assert_eq!(string(target.try_get_value(&key("itself"))).as_deref(), Some("other, nothing"));
+    }
+    assert_eq!((other.get(), builds.get()), (1, 1));
+}
+
+/// The same where the other build failed or panicked, and the resource that did is built at the next request.
+#[test]
+fn a_build_that_fails_ends_only_itself() {
+    struct Fails(Cell<u32>);
+    impl IDeferredContent for Fails {
+        fn build(&self, provider: Option<&Rc<dyn crate::metadata::IServiceProvider>>) -> Option<BoxedValue> {
+            self.try_build(provider).ok().flatten()
+        }
+
+        fn try_build(&self, _: Option<&Rc<dyn crate::metadata::IServiceProvider>>) -> Result<Option<BoxedValue>, DeferredContentFailed> {
+            self.0.set(self.0.get() + 1);
+            match self.0.get() {
+                1 => Err(DeferredContentFailed),
+                2 => std::panic::resume_unwind(Box::new("a panic of the build")),
+                _ => Ok(Some(Rc::new("made".to_string()))),
+            }
+        }
+    }
+
+    let target = ResourceDictionary::new();
+    target.add_deferred("other", Rc::new(Fails(Cell::new(0))));
+    let (first, then) = (asks(&target, "other"), asks(&target, "itself"));
+    let builds = add_that_asks(&target, "itself", move || {
+        let ask = || std::panic::catch_unwind(std::panic::AssertUnwindSafe(&first)).unwrap_or(Some("panicked".into()));
+        let found = [ask(), then(), ask(), then(), ask(), then()];
+        Some(found.map(|found| found.unwrap_or("nothing".into())).join(", "))
+    });
+    assert_eq!(string(target.try_get_value(&key("itself"))).as_deref(), Some("nothing, nothing, panicked, nothing, made, nothing"));
+    assert_eq!(builds.get(), 1);
+}
+
+/// A resource that names one of another dictionary, which names it.
+#[test]
+fn resources_of_two_dictionaries_that_name_each_other_do_not_find_each_other() {
+    let (first, second) = (ResourceDictionary::new(), ResourceDictionary::new());
+    let one = add_that_asks(&first, "one", asks(&second, "two"));
+    let two = add_that_asks(&second, "two", asks(&first, "one"));
+    // One of the same name in the other dictionary is another one.
+    let same = add_that_asks(&second, "one", asks(&first, "one"));
+    assert_eq!(string(second.try_get_value(&key("one"))).as_deref(), Some("nothing"));
+    assert_eq!((one.get(), two.get(), same.get()), (1, 1, 1));
+}
+
+/// Two resources in each of two dictionaries, in one ring: each names one of the other dictionary, so between the two questions
+/// for the first one its dictionary has built another one.
+#[test]
+fn a_ring_through_two_dictionaries_ends_where_it_began() {
+    let (first, second) = (ResourceDictionary::new(), ResourceDictionary::new());
+    let ring = [
+        (&first, "one", &second, "one"),
+        (&second, "one", &first, "two"),
+        (&first, "two", &second, "two"),
+        (&second, "two", &first, "one"),
+    ]
+    .map(|(of, name, other, names)| add_that_asks(of, name, asks(other, names)));
+    assert_eq!(string(first.try_get_value(&key("one"))).as_deref(), Some("nothing"));
+    assert_eq!(ring.map(|builds| builds.get()), [1, 1, 1, 1]);
+}
+
+/// Resources of one dictionary that name each other are not there for each other, as one that names itself is not.
+#[test]
+fn resources_that_name_each_other_do_not_find_each_other() {
+    let target = ResourceDictionary::new();
+    let ring = [("one", "two"), ("two", "three"), ("three", "one")].map(|(name, names)| add_that_asks(&target, name, asks(&target, names)));
+    assert_eq!(string(target.try_get_value(&key("two"))).as_deref(), Some("nothing"));
+    assert_eq!(ring.map(|builds| builds.get()), [1, 1, 1]);
+}
+
 #[test]
 fn not_shared_deferred_resource_is_built_on_every_request() {
     struct Content(Rc<Cell<u32>>);
@@ -581,6 +682,48 @@ fn adding_resource_should_raise_resources_changed_on_logical_children() {
     assert!(raised_on_child.get());
 }
 
+#[repr(C)]
+struct PassesOn {
+    base: Layoutable,
+    told: Cell<u32>,
+    other: Ref<Class1>,
+}
+
+ferro_class!(PassesOn: Layoutable);
+ferro_impl_classes!(PassesOn: FerroObjectImpl, VisualImpl, LayoutableImpl);
+
+impl StyledElementImpl for PassesOn {
+    fn notify_child_resources_changed(this: &Self, e: ResourcesChangedEventArgs) {
+        this.told.set(this.told.get() + 1);
+        this.other.notify_resources_changed(e, true);
+        Self::parent_notify_child_resources_changed(this, e);
+    }
+}
+
+/// Elements nobody hears at or below are passed by. A class that passes the change on itself may tell somebody who is in no tree of the element, so
+/// it is told each time, wherever it is.
+#[test]
+fn a_class_that_passes_changed_resources_on_is_told_though_nobody_below_it_hears() {
+    let target = Class3::new();
+    let between = Class3::new();
+    let other = Class1::new();
+    let raised = Rc::new(Cell::new(0));
+    let r = raised.clone();
+    other.resources_changed(move |_| r.set(r.get() + 1)).detach();
+    let passes_on = instantiate(PassesOn { base: Layoutable::construct(), told: Cell::new(0), other });
+    assert!(!passes_on.tells_only_children_of_resources() && between.tells_only_children_of_resources());
+
+    set_child(&between, &passes_on);
+    target.resources().add_value("foo", "before".to_string());
+    assert_eq!((0, 0), (passes_on.told.get(), raised.get()));
+
+    set_child(&target, &between);
+    target.resources().add_value("bar", "after".to_string());
+    assert_eq!((1, 1), (passes_on.told.get(), raised.get()));
+    passes_on.resources().add_value("own", "own".to_string());
+    assert_eq!((2, 2), (passes_on.told.get(), raised.get()));
+}
+
 #[test]
 fn adding_resource_to_styles_should_raise_resources_changed() {
     let target = Class1::new();
@@ -637,6 +780,231 @@ fn resources_changed_is_raised_when_attached_to_and_detached_from_logical_tree()
 
     remove_child(&root, &target);
     assert_eq!(raised.get(), 2);
+}
+
+/// Not upstream: an element with nobody at it or below it who hears is not told, and passes nothing on.
+#[test]
+fn all_who_hear_changed_resources_are_told_after_any_history() {
+    const COUNT: usize = 24;
+    for seed in 1..=60_u64 {
+        let mut state = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        let mut next = move |below: usize| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state % below as u64) as usize
+        };
+        let all: Vec<Ref<StyledElement>> = (0..COUNT).map(|at| if at == 0 { TestRoot::new().upcast() } else { Class3::new().upcast() }).collect();
+        let mut parents = [None; COUNT];
+        let told = Rc::new(RefCell::new(Vec::new()));
+        let mut hearers = Vec::new();
+        for step in 0..300 {
+            match next(6) {
+                0 | 1 => {
+                    let child = 1 + next(COUNT - 1);
+                    if let Some(parent) = parents[child].take() {
+                        let parent: &Ref<StyledElement> = &all[parent];
+                        parent.logical_children().remove(&all[child]);
+                    } else {
+                        let parent = next(child);
+                        all[parent].logical_children().add(all[child].clone());
+                        parents[child] = Some(parent);
+                    }
+                }
+                2 => {
+                    let (at, told) = (next(COUNT), told.clone());
+                    hearers.push((at, all[at].resources_changed(move |_| told.borrow_mut().push(at))));
+                }
+                3 if !hearers.is_empty() => drop(hearers.swap_remove(next(hearers.len()))),
+                _ => {
+                    let host = next(COUNT);
+                    told.borrow_mut().clear();
+                    all[host].resources().add_value(format!("{step}"), step);
+                    let is_below = |at: usize| std::iter::successors(Some(at), |at| parents[*at]).any(|at| at == host);
+                    let mut expected: Vec<usize> = hearers.iter().map(|(at, _)| *at).filter(|at| is_below(*at)).collect();
+                    expected.sort_unstable();
+                    let mut told = told.borrow().clone();
+                    told.sort_unstable();
+                    assert_eq!(told, expected, "seed {seed}, step {step}");
+                }
+            }
+        }
+    }
+}
+
+/// Not upstream: two elements at one place (`shared_lookups::Place`) for one theme variant find the same resources, also where one of them was asked before
+/// something above them moved.
+#[cfg(feature = "language-binding")]
+#[test]
+fn elements_at_one_place_find_the_same() {
+    const COUNT: usize = 20;
+    let mut from_before = 0;
+    for seed in 1..=40_u64 {
+        let mut state = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        let mut next = move |below: usize| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state % below as u64) as usize
+        };
+        let make = |at: usize| -> Ref<StyledElement> { if at == 0 { TestRoot::new().upcast() } else { Class3::new().upcast() } };
+        let mut all: Vec<Ref<StyledElement>> = (0..COUNT).map(make).collect();
+        let mut parents = [None; COUNT];
+        // What was found at the places since the last change of resources.
+        let (mut version, mut known): (_, Vec<(shared_lookups::Place, usize, [Option<usize>; 2])>) = (shared_lookups::version(), Vec::new());
+        for step in 0..400 {
+            match next(8) {
+                0 | 1 => {
+                    let child = 1 + next(COUNT - 1);
+                    if let Some(parent) = parents[child].take() {
+                        let parent: &Ref<StyledElement> = &all[parent];
+                        parent.logical_children().remove(&all[child]);
+                    } else {
+                        let parent = next(child);
+                        all[parent].logical_children().add(all[child].clone());
+                        parents[child] = Some(parent);
+                    }
+                }
+                2 => {
+                    // Another element, which may lie where this one was.
+                    let at = 1 + next(COUNT - 1);
+                    if parents[at].is_none() && !parents.contains(&Some(at)) {
+                        all[at] = make(at);
+                    }
+                }
+                kind @ (3 | 4) => {
+                    let (resources, key) = (all[next(COUNT)].resources(), key(["a", "b"][next(2)]));
+                    if !resources.remove(&key) || kind == 3 {
+                        resources.add_value(key, step);
+                    }
+                }
+                _ => {}
+            }
+            let find = |at: usize| ["a", "b"].map(|name| all[at].try_find_resource(&key(name), None).flatten().and_then(|value| value.downcast_ref::<usize>().copied()));
+            if shared_lookups::version() != version {
+                version = shared_lookups::version();
+                known.clear();
+            }
+            for at in (0..COUNT).map(|at| (at + step) % COUNT) {
+                let (place, found) = (shared_lookups::Place::of(&all[at]), find(at));
+                assert!(place.is_of(&all[at]));
+                match known.iter().find(|(known, ..)| known.is_of(&all[at])) {
+                    Some((_, before, known)) => {
+                        assert_eq!(found, *known, "seed {seed}, step {step}, element {at}");
+                        from_before += usize::from(*before != step);
+                    }
+                    None => known.push((place, step, found)),
+                }
+            }
+        }
+    }
+    assert!(from_before > 10_000, "known from a step before: {from_before}");
+}
+
+/// Not upstream, which keeps no answers. A resource that is defined again from the one above it is not there while it is built, so the one above is found
+/// then. That is the answer of this moment alone: each later question finds the resource that was built.
+#[test]
+fn an_answer_from_while_a_resource_is_built_is_not_kept() {
+    let (parent, target) = (Class3::new(), Class1::new());
+    set_child(&parent, &target);
+    for key in [key("foo"), ResourceKey::Type(Class1::TYPE), ResourceKey::object(7)] {
+        parent.resources().add_value(key.clone(), "above".to_string());
+        let (element, name, builds) = (target.downgrade(), key.clone(), Rc::new(Cell::new(0)));
+        let count = builds.clone();
+        target.resources().add_deferred_fn(key.clone(), move |_| {
+            count.set(count.get() + 1);
+            let above = string(Some(element.upgrade()?.find_resource(&name)))?;
+            Some(Rc::new(above + ", again"))
+        });
+        // The first question builds it, the second one is the first whose answer is kept, the others ask with the key that is known by then.
+        for question in 1..=4 {
+            #[cfg(feature = "language-binding")]
+            let before = resource_answers_version();
+            assert_eq!(string(Some(target.find_resource(&key))).as_deref(), Some("above, again"), "{key}, question {question}");
+            // A host language keeps an answer where the number is the same after the question.
+            #[cfg(feature = "language-binding")]
+            assert_eq!(resource_answers_version() == before, question > 1, "{key}, question {question}");
+        }
+        assert_eq!(string(Some(parent.find_resource(&key))).as_deref(), Some("above"));
+        assert_eq!(builds.get(), 1);
+    }
+}
+
+/// The same for a colour that is a brush for who asks.
+#[test]
+fn a_brush_of_a_resource_that_is_defined_again_is_the_one_of_that_resource() {
+    use crate::data::core::ValueType;
+    use crate::media::immutable::ImmutableSolidColorBrush;
+    use crate::media::{Color, Colors, IBrush};
+
+    fn brush(value: Option<BoxedValue>) -> Option<BoxedValue> {
+        let color = value.as_ref().and_then(|value| value.downcast_ref::<Color>().copied());
+        color.map_or(value, |color| Some(Rc::new(Rc::new(ImmutableSolidColorBrush::new(color)) as Rc<dyn IBrush>)))
+    }
+    let color = |element: &StyledElement, key: &ResourceKey| {
+        let found = element.try_get_cached_resource_for_target(key, None, ValueType::of::<Rc<dyn IBrush>>(), brush);
+        found.and_then(|(value, _)| value?.downcast_ref::<Rc<dyn IBrush>>()?.as_solid_color_brush().map(|brush| brush.color()))
+    };
+    let (parent, target, key) = (Class3::new(), Class1::new(), key("accent"));
+    set_child(&parent, &target);
+    parent.resources().add_value(key.clone(), Colors::RED);
+    let element = target.downgrade();
+    target.resources().add_deferred_fn("accent", move |_| {
+        let above = element.upgrade()?.find_resource(&"accent".into())?;
+        assert_eq!(above.downcast_ref::<Color>(), Some(&Colors::RED));
+        Some(Rc::new(Colors::BLUE))
+    });
+    for _ in 0..3 {
+        assert_eq!((color(&target, &key), color(&parent, &key)), (Some(Colors::BLUE), Some(Colors::RED)));
+    }
+}
+
+/// A control theme that is based on the one with its key above it is that of each element below it.
+#[test]
+fn a_control_theme_based_on_the_one_above_is_that_of_every_element() {
+    let (root, parent) = (TestRoot::new(), Class3::new());
+    set_child(&root, &parent);
+    let above = ControlTheme::with_setters(Class1::TYPE, [Setter::new(Class1::double_property(), 7.0)]);
+    root.resources().add(Class1::TYPE, Some(boxed(above)));
+    let element = parent.downgrade();
+    parent.resources().add_deferred_fn(Class1::TYPE, move |_| {
+        let above = element.upgrade()?.find_resource(&Class1::TYPE.into())?;
+        let again = ControlTheme::with_setters(Class1::TYPE, [Setter::new(Class1::foo_property(), "again".to_string())]);
+        again.set_based_on(above.downcast_ref::<Ref<ControlTheme>>().cloned());
+        Some(boxed(again))
+    });
+    for element in [Class1::new(), Class1::new(), Class1::new()] {
+        set_child(&parent, &element);
+        assert_eq!((element.foo().as_str(), element.double()), ("again", 7.0));
+    }
+}
+
+/// A resource whose build failed is built again at the next question, and what it is then is the answer.
+#[test]
+fn an_answer_from_a_build_that_failed_is_not_kept() {
+    struct FailsOnce(Rc<Cell<u32>>);
+    impl IDeferredContent for FailsOnce {
+        fn build(&self, _: Option<&Rc<dyn crate::metadata::IServiceProvider>>) -> Option<BoxedValue> {
+            unreachable!("a dictionary asks whether the build failed")
+        }
+
+        fn try_build(&self, _: Option<&Rc<dyn crate::metadata::IServiceProvider>>) -> Result<Option<BoxedValue>, DeferredContentFailed> {
+            self.0.set(self.0.get() + 1);
+            if self.0.get() == 1 { Err(DeferredContentFailed) } else { Ok(Some(Rc::new("made".to_string()))) }
+        }
+    }
+
+    let (parent, target, key) = (Class3::new(), Class1::new(), key("foo"));
+    set_child(&parent, &target);
+    parent.resources().add_value("foo", "above".to_string());
+    let builds = Rc::new(Cell::new(0));
+    target.resources().add_deferred("foo", Rc::new(FailsOnce(builds.clone())));
+    // Not there, so the one above is found, as upstream.
+    assert_eq!(string(Some(target.find_resource(&key))).as_deref(), Some("above"));
+    for _ in 0..3 {
+        assert_eq!(string(Some(target.find_resource(&key))).as_deref(), Some("made"));
+    }
+    assert_eq!(builds.get(), 2);
 }
 
 #[test]

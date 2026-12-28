@@ -21,7 +21,7 @@ pub unsafe extern "C" fn ferro_media_browser_unsupported(message: *const c_char,
         shim::ui()?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_media_browser::unsupported(message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_media::MediaError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_media::MediaError>(result));
         Ok(())
     })
 }
@@ -65,7 +65,7 @@ pub unsafe extern "C" fn ferro_web_gl_frame_producer_device(this: FerroHandle, o
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_media_browser::WebGlFrameProducer, _>(this, |receiver| {
             let result = ::ferroui_media_browser::WebGlFrameProducer::device(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::rendering::composition::frames::DeviceIdentity>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::rendering::composition::frames::DeviceIdentity>(result));
             Ok(())
         })?;
         Ok(())

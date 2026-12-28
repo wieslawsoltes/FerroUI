@@ -99,6 +99,20 @@ pub unsafe extern "C" fn ferro_designer_collaboration_max_presence_actors(out: *
     })
 }
 
+/// Calls `ferroui_designer_collaboration::CollaborationError::to_string` (generated; see `include/ferroui_designer_collaboration.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_collaboration_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_designer_collaboration::CollaborationError, _>(this, |receiver| {
+            let result = ::ferroui_designer_collaboration::CollaborationError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_designer_collaboration::DocumentReplica::actor` (generated; see `include/ferroui_designer_collaboration.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_document_replica_actor(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -149,7 +163,7 @@ pub unsafe extern "C" fn ferro_document_replica_message(this: FerroHandle, opera
         let operations = unsafe { shim::slice(operations, operations_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroui_designer_collaboration::Operation>(h)).collect::<shim::Outcome<Vec<_>>>()?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_collaboration::DocumentReplica, _>(this, |receiver| {
             let result = ::ferroui_designer_collaboration::DocumentReplica::message(receiver, operations);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_collaboration::SyncMessage>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_collaboration::SyncMessage>(result));
             Ok(())
         })?;
         Ok(())
@@ -191,7 +205,7 @@ pub unsafe extern "C" fn ferro_document_replica_conflicts(this: FerroHandle, buf
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_collaboration::DocumentReplica, _>(this, |receiver| {
             let result = ::ferroui_designer_collaboration::DocumentReplica::conflicts(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_collaboration::Conflict>))?;
             Ok(())
         })?;
         Ok(())
@@ -223,7 +237,7 @@ pub unsafe extern "C" fn ferro_document_replica_shared_id(this: FerroHandle, nod
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_collaboration::DocumentReplica, _>(this, |receiver| {
             let result = ::ferroui_designer_collaboration::DocumentReplica::shared_id(receiver, node);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_designer_collaboration::SharedNodeId>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_designer_collaboration::SharedNodeId>(result));
             Ok(())
         })?;
         Ok(())
@@ -237,7 +251,7 @@ pub unsafe extern "C" fn ferro_document_replica_root(this: FerroHandle, out: *mu
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_collaboration::DocumentReplica, _>(this, |receiver| {
             let result = ::ferroui_designer_collaboration::DocumentReplica::root(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_collaboration::SharedNodeId>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_collaboration::SharedNodeId>(result));
             Ok(())
         })?;
         Ok(())
@@ -265,7 +279,7 @@ pub unsafe extern "C" fn ferro_document_replica_snapshot(this: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_collaboration::DocumentReplica, _>(this, |receiver| {
             let result = ::ferroui_designer_collaboration::DocumentReplica::snapshot(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_collaboration::Snapshot>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_collaboration::Snapshot>(result));
             Ok(())
         })?;
         Ok(())
@@ -278,6 +292,37 @@ pub extern "C" fn ferro_document_replica_prune_presence(this: FerroHandle, now_m
     shim::run(|| {
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_designer_collaboration::DocumentReplica, _>(this, |receiver| {
             ::ferroui_designer_collaboration::DocumentReplica::prune_presence(receiver, now_millis, ttl_millis);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_collaboration::OperationId::value_equals` (generated; see `include/ferroui_designer_collaboration.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_operation_id_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_designer_collaboration::OperationId, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_designer_collaboration::OperationId, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_collaboration::OperationId::value_hash` (generated; see `include/ferroui_designer_collaboration.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_operation_id_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_designer_collaboration::OperationId, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
             Ok(())
         })?;
         Ok(())

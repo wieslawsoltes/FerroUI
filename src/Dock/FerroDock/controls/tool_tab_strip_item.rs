@@ -43,11 +43,11 @@ ferro_class_info!(ToolTabStripItem {
     new: ToolTabStripItem::new
 });
 ferro_impl_classes!(ToolTabStripItem:LayoutableImpl,InteractiveImpl,InputElementImpl,TemplatedControlImpl,ContentControlImpl);
-impl StyledElementImpl for ToolTabStripItem {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for ToolTabStripItem {
     fn style_key_override(_this: &Self) -> &'static ferroui_base::TypeInfo {
         Self::TYPE
     }
-}
+} }
 impl FerroObjectImpl for ToolTabStripItem {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -132,6 +132,7 @@ ferro_properties! {impl ToolTabStripItem {
 }}
 impl ToolTabStripItem {
     /// Constructs the native source class state for inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TabStripItem::construct(),
@@ -142,7 +143,7 @@ impl ToolTabStripItem {
     }
     /// Creates an original source tab item.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets TabContextMenu.

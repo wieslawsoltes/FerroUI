@@ -33,6 +33,14 @@ FerroStatus ferro_quartz_is_quartz_supported(bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_quartz_application_extensions_use_quartz(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_quartz::QuartzRenderInterface::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_quartz_render_interface_new(FerroHandle* out);
+
+// Calls `ferroui_quartz::QuartzRenderInterface::create_standalone`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_quartz_render_interface_create_standalone(FerroHandle* out, FerroHandle* out_, FerroHandle* out__);
+
 #ifdef __cplusplus
 }
 #endif

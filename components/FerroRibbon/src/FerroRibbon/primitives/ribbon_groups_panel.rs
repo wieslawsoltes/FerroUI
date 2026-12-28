@@ -146,6 +146,7 @@ macro_rules! cell_property {
     };
 }
 impl RibbonGroupsPanel {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -165,7 +166,7 @@ impl RibbonGroupsPanel {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     cell_property!(is_simplified, set_is_simplified, is_simplified, bool);
     cell_property!(is_adaptive, set_is_adaptive, is_adaptive, bool);

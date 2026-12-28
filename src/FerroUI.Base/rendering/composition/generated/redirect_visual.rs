@@ -9,14 +9,13 @@ use crate::rendering::composition::ICompositionObject;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
 use crate::rendering::composition::server::AsServerRenderResource;
-use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerAnimatedPropertyHost;
 use crate::rendering::composition::server::IServerObject;
 use crate::rendering::composition::server::ServerPropertyValue;
 use crate::rendering::composition::server::ServerValueChange;
-use crate::rendering::composition::server::props_of;
 use crate::rendering::composition::server::read_server_object;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -26,7 +25,6 @@ use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
 use std::rc::Rc;
-use std::sync::OnceLock;
 use std::time::Duration;
 use super::CompositionContainerVisualHooks;
 use super::CompositionContainerVisualProps;
@@ -238,18 +236,8 @@ impl ServerRedirectVisualProps {
     }
 
     /// The composition property of `Source`.
-    pub fn id_of_source_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Rc<dyn IServerObject>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerRedirectVisualProps, Option<Rc<dyn IServerObject>>>(
-                "Source",
-                "ServerRedirectVisual",
-                |obj| props_of::<ServerRedirectVisualProps>(obj).source.get(),
-                |obj, v| props_of::<ServerRedirectVisualProps>(obj).source.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_source_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+        server_property!(ServerRedirectVisualProps.source: OptionCell<Rc<dyn IServerObject>>, "Source" of "ServerRedirectVisual")
     }
 
     /// `Source`.
@@ -279,18 +267,8 @@ impl ServerRedirectVisualProps {
     }
 
     /// The composition property of `SourceSurface`.
-    pub fn id_of_source_surface_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Rc<dyn IServerObject>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerRedirectVisualProps, Option<Rc<dyn IServerObject>>>(
-                "SourceSurface",
-                "ServerRedirectVisual",
-                |obj| props_of::<ServerRedirectVisualProps>(obj).source_surface.get(),
-                |obj, v| props_of::<ServerRedirectVisualProps>(obj).source_surface.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_source_surface_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+        server_property!(ServerRedirectVisualProps.source_surface: OptionCell<Rc<dyn IServerObject>>, "SourceSurface" of "ServerRedirectVisual")
     }
 
     /// `SourceSurface`.

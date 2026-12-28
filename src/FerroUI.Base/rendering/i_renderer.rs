@@ -31,6 +31,14 @@ pub trait IRenderer {
         self.add_dirty(visual);
     }
 
+    /// Whether it is enough that the renderer hears of the elements of a subtree that leaves its logical parent, all of which ask to be measured again, at the
+    /// beginning of the next layout pass, and only of those that are in the visual tree then: the renderer of FerroUI draws after that pass, and nobody can
+    /// tell when it heard. Any other renderer hears of each at once (FerroUI addition, docs/porting/desktop-performance.md, section 9.244).
+    #[doc(hidden)]
+    fn waits_for_layout(&self) -> bool {
+        false
+    }
+
     /// Mark a visual whose composition properties changed (its render transform or opacity)
     /// but whose own drawing did not: a renderer that keeps the drawing of a visual apart from
     /// its properties synchronizes the properties without recording the drawing again. The
@@ -43,6 +51,21 @@ pub trait IRenderer {
     /// Informs the renderer that the z-ordering of a visual's children has
     /// changed.
     fn recalculate_children(&self, visual: &Visual);
+
+    /// The composition visual of `visual`, below which something was not recorded as it was far outside a clip, was given to a caller of
+    /// `Visual::composition_visual` or `Visual::attach_to_compositor` for the first time. The visual calls it at that moment, once for a
+    /// composition visual and never when the visual moves: the renderer has an update pass, which records what is below, as the caller may
+    /// have the render thread move it. The default does nothing: a renderer that records everything has nothing to do (FerroUI addition,
+    /// docs/porting/desktop-performance.md, section 9.138).
+    #[doc(hidden)]
+    fn composition_visual_given_out(&self, _visual: &Visual) {}
+
+    /// Informs the renderer that children of a visual came, left or changed places, and that what shows them was told which: it has its next
+    /// update pass. The default lists all the children again (FerroUI deviation, docs/porting/desktop-performance.md, sections 9.128 and 9.134).
+    #[doc(hidden)]
+    fn children_reordered(&self, visual: &Visual) {
+        self.recalculate_children(visual);
+    }
 
     /// Called when a resize notification is received by the control being
     /// rendered.
@@ -98,6 +121,18 @@ pub trait IRenderer {
     /// the visuals below (FerroUI addition, docs/porting/desktop-performance.md, section 9.41).
     /// The default does nothing: a renderer without a compositor has no composition tree.
     fn composition_visual_materialized(&self, _visual: &Visual) {}
+
+    /// `adorner`, a visual in the visual tree of the renderer, is shown where `adorned` is from here on; with `None` it follows none any
+    /// more (FerroUI addition, docs/porting/desktop-performance.md, section 9.228). The default does nothing: a renderer without a
+    /// compositor shows an adorner where the layout put it.
+    #[doc(hidden)]
+    fn adorner_follows(&self, _adorner: &Visual, _adorned: Option<&Visual>) {}
+
+    /// The visual `adorner` follows.
+    #[doc(hidden)]
+    fn adorned_by(&self, _adorner: &Visual) -> Option<crate::Ref<Visual>> {
+        None
+    }
 
     /// Runs `departure`, in which visuals leave the visual tree of the renderer, and returns the
     /// composition visuals the renderer kept for them: they live until what is returned is

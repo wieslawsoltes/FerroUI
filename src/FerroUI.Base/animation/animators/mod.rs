@@ -32,6 +32,8 @@ mod uint64_animator;
 mod vector_animator;
 
 pub use animator::{Animator, AnimatorBase};
+#[cfg(feature = "language-binding")]
+pub use animator::{AnimationSteps, UntypedAnimator};
 pub(crate) use animator::{
     apply_with_visual, boxed_interpolate, inline_interpolate, interpolate_erased, run, ErasedAnimator, NeutralKind,
     SimpleAnimator, SimpleAnimatorSpec,

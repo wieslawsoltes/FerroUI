@@ -98,6 +98,7 @@ impl DefaultRenderLoop {
     }
 
     fn timer_tick(&self, _time: Duration) {
+        crate::count_activity!(ticks);
         if self.in_tick.compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst).is_ok() {
             let _in_tick = InTickGuard(&self.in_tick);
 
@@ -213,6 +214,10 @@ impl IRenderLoop for DefaultRenderLoop {
         // The timer knows how to tick early, if it can; the tick itself goes
         // through `timer_tick` like any other.
         self.timer.request_tick_out_of_turn();
+    }
+
+    fn frame_pacer(&self) -> Option<Arc<super::FramePacer>> {
+        self.timer.frame_pacer()
     }
 }
 

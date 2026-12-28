@@ -29,6 +29,10 @@ FerroStatus ferro_ferro_shaped_text_draw(FerroHandle this, FerroHandle sink, Fer
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ferro_text_measurer_factory_try_current(FerroHandle* out);
 
+// Calls `ferroui_pretext_media::FerroTextMeasurerFactory::with_culture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_text_measurer_factory_with_culture(FerroHandle this, const char* culture, int64_t culture_length, FerroHandle* out);
+
 // Calls `ferroui_pretext_media::FerroTextMeasurerFactory::create_layout`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ferro_text_measurer_factory_create_layout(FerroHandle this, FerroHandle* out);

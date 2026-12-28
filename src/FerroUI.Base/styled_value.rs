@@ -8,6 +8,7 @@
 //! (docs/binary-size.md, section 4.27).
 
 use crate::{styled_value, ElementRef, FerroObject, ObjectType, Ref, StyledValue, WeakRef};
+use ferroui_system::CloneRunsNoProgramCode;
 
 /// Shared property-store storage type for all object handles (`Ref<T>`).
 ///
@@ -23,6 +24,9 @@ pub struct StoredRef(pub(crate) Ref<FerroObject>);
 impl StyledValue for StoredRef {
     type Storage = Self;
     const SHARED_STORAGE: bool = true;
+    // SAFETY: a clone adds one to the count of the object, and two are compared by the object they are of.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> =
+        unsafe { CloneRunsNoProgramCode::stated_with_comparison() };
 
     #[inline(always)]
     fn into_storage(self) -> Self {
@@ -55,6 +59,9 @@ impl PartialEq for StoredWeakRef {
 impl StyledValue for StoredWeakRef {
     type Storage = Self;
     const SHARED_STORAGE: bool = true;
+    // SAFETY: a clone adds one to the count of the weak references, and two are compared by the object they are of.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> =
+        unsafe { CloneRunsNoProgramCode::stated_with_comparison() };
 
     #[inline(always)]
     fn into_storage(self) -> Self {
@@ -81,6 +88,9 @@ fn foreign_stored_ref() -> ! {
 
 impl<T: ObjectType> StyledValue for Ref<T> {
     type Storage = StoredRef;
+    // SAFETY: a clone adds one to the count of the object, and two are compared by the object they are of.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> =
+        unsafe { CloneRunsNoProgramCode::stated_with_comparison() };
 
     #[inline(always)]
     fn into_storage(self) -> StoredRef {
@@ -112,27 +122,32 @@ impl<T: ObjectType> StyledValue for Ref<T> {
     }
 }
 
-// The value types of this crate that are their own storage type.
-styled_value!(
-    crate::Point, crate::Rect, crate::Size, crate::Vector, crate::Thickness, crate::CornerRadius,
-    crate::Matrix, crate::PixelRect, crate::RelativePoint, crate::RelativeRect, crate::RelativeScalar,
-    crate::media::Color, crate::media::BoxShadow, crate::media::BoxShadows, crate::input::KeyGesture,
-    crate::animation::Transitions, crate::controls::NameScopeRef, crate::styling::ThemeVariant,
-    crate::Vector3D, crate::media::FontFamily, crate::media::FontWeight, crate::media::HsvColor,
-    crate::media::FontVariationSettings,
-    crate::media::text_formatting::TextTabStops, crate::animation::SignedDuration,
+// The value types of this crate that are their own storage type: those many properties have, and those .NET reads in memory.
+// SAFETY: a clone copies numbers and adds one to the count of what is shared. Two are compared by their numbers and texts, or by what they share.
+styled_value!(unsafe stated_with_comparison
+    crate::media::Color, crate::media::BoxShadow, crate::media::FontWeight, crate::media::HslColor, crate::media::HsvColor,
+    crate::animation::SignedDuration, crate::numerics::Quaternion, crate::media::BoxShadows, crate::media::FontFamily,
+    crate::animation::Transitions, crate::controls::NameScopeRef,
+);
+// SAFETY: a clone adds one to the count of the key. The key, by which two are compared, may be of a type of a program.
+styled_value!(unsafe stated crate::styling::ThemeVariant);
+
+// Those few properties have.
+styled_value!(shared
+    crate::input::KeyGesture, crate::media::FontVariationSettings, crate::media::text_formatting::TextTabStops,
     crate::animation::RepeatBehavior, crate::animation::TimelineDuration, crate::utilities::CultureInfo,
-    crate::utilities::DateTime, crate::utilities::DateTimeOffset, crate::utilities::Decimal,
-    crate::utilities::Uri, crate::utilities::UriRef,
-    crate::interactivity::RoutedEvent, crate::data::core::ValueType, crate::numerics::Quaternion,
+    crate::utilities::DateTime, crate::utilities::DateTimeOffset, crate::utilities::Decimal, crate::utilities::Uri,
+    crate::utilities::UriRef, crate::interactivity::RoutedEvent, crate::data::core::ValueType,
 );
 
-styled_value!(impl<T> for crate::collections::FerroList<T>);
-styled_value!(impl<K, V> for crate::collections::FerroDictionary<K, V>);
-
+styled_value!(shared impl<T> for crate::collections::FerroList<T>);
+styled_value!(shared impl<K, V> for crate::collections::FerroDictionary<K, V>);
 
 impl<T: ObjectType> StyledValue for ElementRef<T> {
     type Storage = StoredWeakRef;
+    // SAFETY: a clone adds one to the count of the weak references, and two are compared by the object they are of.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> =
+        unsafe { CloneRunsNoProgramCode::stated_with_comparison() };
 
     #[inline(always)]
     fn into_storage(self) -> StoredWeakRef {
@@ -178,6 +193,9 @@ where
     WeakRef<T>: Clone + PartialEq,
 {
     type Storage = StoredWeakRef;
+    // SAFETY: a clone adds one to the count of the weak references, and two are compared by the object they are of.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> =
+        unsafe { CloneRunsNoProgramCode::stated_with_comparison() };
 
     #[inline(always)]
     fn into_storage(self) -> StoredWeakRef {
@@ -229,6 +247,7 @@ mod tests {
         assert!(<Option<StoredRef> as StyledValue>::SHARED_STORAGE);
         assert!(<StoredWeakRef as StyledValue>::SHARED_STORAGE);
         assert!(<Option<StoredWeakRef> as StyledValue>::SHARED_STORAGE);
+        assert!(StoredRef::CLONE_RUNS_NO_PROGRAM_CODE.is_stated() && <Option<StoredWeakRef> as StyledValue>::CLONE_RUNS_NO_PROGRAM_CODE.is_stated());
         assert_eq!(std::mem::size_of::<Ref<crate::Visual>>(), std::mem::size_of::<StoredRef>());
         assert_eq!(std::mem::size_of::<ElementRef<crate::Visual>>(), std::mem::size_of::<StoredWeakRef>());
     }

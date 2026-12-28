@@ -131,7 +131,7 @@ impl ControlImpl for NumericUpDown {
     }
 }
 
-impl FerroObjectImpl for NumericUpDown {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for NumericUpDown {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
 
@@ -146,7 +146,7 @@ impl FerroObjectImpl for NumericUpDown {
             }
         }).detach();
     }
-}
+} }
 
 impl InputElementImpl for NumericUpDown {
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
@@ -580,6 +580,7 @@ impl NumericUpDown {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -596,7 +597,7 @@ impl NumericUpDown {
 
     /// Creates a numeric up-down control.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The spinner template part.
@@ -1142,7 +1143,10 @@ impl NumericUpDown {
             if force_text_update {
                 // A format string that is not valid is an error of the
                 // developer: the reference throws here.
-                let new_text = self.convert_value_to_text().unwrap_or_else(|error| panic!("{}", error.0));
+                let new_text = match self.convert_value_to_text() {
+                    Ok(new_text) => new_text,
+                    Err(error) => ferroui_base::refuse!(Argument, return false, "{}", error.0),
+                };
                 if self.text() != new_text {
                     self.set_current_value(Self::text_property(), new_text);
                 }
@@ -1297,7 +1301,9 @@ fn is_digit(c: char) -> bool {
 /// The value restricted to the range of `min` to `max` (the decimal form of
 /// the reference's clamp utility).
 fn clamp(value: Decimal, min: Decimal, max: Decimal) -> Decimal {
-    assert!(min <= max, "{min} cannot be greater than {max}.");
+    if min > max {
+        ferroui_base::refuse!(Argument, return value, "{min} cannot be greater than {max}.");
+    }
 
     if value < min {
         min

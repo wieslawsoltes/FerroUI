@@ -21,8 +21,8 @@ use ferroui_base::threading::{Dispatcher, IDispatcherImpl};
 use ferroui_base::{FerroLocator, LocatorExtensions};
 use ferroui_controls::platform::{IMountedVolumeInfoProvider, IPlatformIconLoader, IScreenImpl, IWindowingPlatform};
 use ferroui_freedesktop::{DBusPlatformSettings, LinuxMountedVolumeInfoProvider};
+use ferroui_linux_common::x11_icon_loader::X11IconLoader;
 use ferroui_vulkan::VulkanOptions;
-use ferroui_x11::x11_icon_loader::X11IconLoader;
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::mpsc::channel;
@@ -37,7 +37,7 @@ impl WaylandPlatform {
     /// Panics when the backend cannot be started (the exception of the reference).
     pub fn initialize(options: WaylandPlatformOptions) {
         if let Some(error) = Self::try_initialize(options) {
-            error.throw();
+            ferroui_base::refuse!(State, (), "{error}");
         }
     }
 

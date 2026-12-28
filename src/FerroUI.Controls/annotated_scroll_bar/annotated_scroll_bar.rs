@@ -246,6 +246,7 @@ ferroui_base::ferro_properties! { impl AnnotatedScrollBar {
 
 impl AnnotatedScrollBar {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -282,7 +283,7 @@ impl AnnotatedScrollBar {
 
     /// Creates a bar without labels.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The labels of the rail (`Labels`); the list is created when it is first read.

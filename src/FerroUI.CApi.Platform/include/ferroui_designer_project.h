@@ -105,6 +105,10 @@ FerroStatus ferro_designer_project_rust_string_like(const char* token, int64_t t
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_designer_project_rust_source_offset(const char* source, int64_t source_length, uint32_t line, uint32_t column, int64_t* out, bool* present);
 
+// Calls `ferroui_designer_project::ProjectError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_project_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_designer_project::MarkupCatalog::packaged_assets`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_markup_catalog_packaged_assets(FerroHandle this, FerroHandle* out);
@@ -253,6 +257,12 @@ FerroStatus ferro_created_source_file_source(FerroHandle this, char* buffer, int
 // ferro_last_error(). Any thread.
 FerroStatus ferro_repository_ancestor(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Returns the constant `ferroui_designer_project::project_templates::Template::ALL` (generated; see `include/ferroui_designer_project.h`). Any thread.
+//
+// Calls `ferroui_designer_project::project_templates::Template::ALL`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_template_all(int32_t* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_designer_project::project_templates::Template::label`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_template_label(int32_t this, char* buffer, int64_t capacity, int64_t* length);
@@ -300,6 +310,14 @@ FerroStatus ferro_rust_module_sources_for_module(FerroHandle this, const char* u
 // Calls `ferroui_designer_project::RustModuleSources::with_file_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rust_module_sources_with_file_text(FerroHandle this, const char* uri, int64_t uri_length, const char* source, int64_t source_length, FerroHandle* out);
+
+// Calls `ferroui_designer_project::PublishedAssetMove::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_published_asset_move_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_designer_project::PublishedAssetMove::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_published_asset_move_value_hash(FerroHandle this, int32_t* out);
 
 #ifdef __cplusplus
 }

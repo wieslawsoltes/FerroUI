@@ -15,9 +15,13 @@ impl OrSelector {
     /// Creates the selector from the selectors to OR.
     pub fn new(selectors: Vec<Selector>) -> Self {
         if selectors.len() <= 1 {
-            panic!("Need more than one selector to OR.");
+            crate::refuse!(Argument, (), "Need more than one selector to OR.");
         }
         Self { selectors, selector_string: OnceCell::new(), target_type: OnceCell::new() }
+    }
+
+    pub(super) fn selectors(&self) -> &[Selector] {
+        &self.selectors
     }
 
     fn evaluate_target_type(&self) -> Option<&'static TypeInfo> {

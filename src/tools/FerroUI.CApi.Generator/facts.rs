@@ -18,6 +18,7 @@ use std::path::{Path, PathBuf};
 /// The crates the generic calls know: (directory, crate).
 pub const FACT_CRATES: &[(&str, &str)] = &[
     ("src/FerroUI.Base", "ferroui_base"),
+    ("src/FerroUI.Geometry", "ferroui_base"),
     ("src/FerroUI.Controls", "ferroui_controls"),
 ];
 
@@ -61,7 +62,10 @@ impl Facts {
     pub fn read(root: &Path) -> Result<Facts, String> {
         let mut facts = Facts::default();
         for (directory, krate) in FACT_CRATES {
-            facts.read_paths(&root.join(directory).join("rust_paths.rs"), krate)?;
+            let paths_file = root.join(directory).join("rust_paths.rs");
+            if paths_file.is_file() {
+                facts.read_paths(&paths_file, krate)?;
+            }
         }
         for (directory, krate) in FACT_CRATES {
             let base = root.join(directory);

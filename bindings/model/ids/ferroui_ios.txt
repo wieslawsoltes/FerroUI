@@ -247,3 +247,8 @@
 246	method ferroui_ios::IosOverlaySurfaceProvider::active_tile_count
 247	method ferroui_ios::IosOverlaySurfaceProvider::pooled_slot_count
 248	method ferroui_ios::IosOverlaySurfaceProvider::hit_test_points
+249	function ferroui_ios::input_handler::convert_modifier_keys
+250	function ferroui_ios::ios_platform_menu::modifier_flags
+251	function ferroui_ios::ios_platform_menu::is_reserved_shortcut
+252	assoc_const ferroui_ios::ios_platform_feedback::ImpactStyle::ALL
+253	method ferroui_ios::IosRenderingMode::to_string

@@ -120,6 +120,7 @@ impl WindowNotificationManager {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -130,7 +131,7 @@ impl WindowNotificationManager {
 
     /// Creates a notification manager that is not hosted yet.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Creates a notification manager hosted by `host`: the top-level that
@@ -324,7 +325,7 @@ impl WindowNotificationManager {
     }
 
     /// Installs the manager within the adorner layer of the top-level.
-    fn install_from_top_level(&self, top_level: &Ref<TopLevel>) {
+    pub(crate) fn install_from_top_level(&self, top_level: &Ref<TopLevel>) {
         // As upstream, the top-level keeps the manager alive through the
         // handler until its template is applied again.
         let this = self.to_ref();

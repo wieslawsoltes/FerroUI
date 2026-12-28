@@ -225,14 +225,16 @@ impl IPlatformGraphicsOpenGlContextFactory for D3D11AngleWin32PlatformGraphics {
     /// Panics when `versions` has no OpenGL ES 3, and when the context
     /// cannot be created (the exceptions of the reference).
     fn create_context(&self, versions: Option<&[GlVersion]>) -> Rc<dyn IGlContext> {
+        self.try_create_context(versions).unwrap_or_else(|error| panic!("{error}"))
+    }
+
+    fn try_create_context(&self, versions: Option<&[GlVersion]>) -> Result<Rc<dyn IGlContext>, OpenGlError> {
         if !versions_can_be_met(versions) {
-            panic!("{}", OpenGlError::new("Unable to create context with requested version"));
+            return Err(OpenGlError::new("Unable to create context with requested version"));
         }
 
-        match self.create_display().and_then(Self::create_context_for_display) {
-            Ok(context) => context,
-            Err(error) => panic!("{error}"),
-        }
+        let context = self.create_display().and_then(Self::create_context_for_display)?;
+        Ok(context)
     }
 }
 

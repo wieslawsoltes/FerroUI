@@ -1,4 +1,4 @@
-use crate::interop::JsObject;
+use crate::interop::{dom_helper, JsObject};
 use ferroui_controls::platform::{INativeControlHostDestroyableControlHandle, IPlatformHandle};
 use std::any::Any;
 use std::cell::RefCell;
@@ -6,6 +6,16 @@ use std::sync::atomic::{AtomicIsize, Ordering};
 
 /// The descriptor of handles that wrap an object of the page.
 pub(crate) const ELEMENT_REFERENCE_DESCRIPTOR: &str = "JSObject";
+
+/// The object of the page a handle stands for: that of a handle of this crate, or the one the host of the application keeps at the page under the
+/// number of its own handle ([`dom_helper::object_of_host`]).
+pub(crate) fn object_of(handle: &dyn IPlatformHandle) -> Option<JsObject> {
+    match handle.as_any().downcast_ref::<JsObjectControlHandle>() {
+        Some(own) => own.object(),
+        None if handle.handle_descriptor() == Some(ELEMENT_REFERENCE_DESCRIPTOR) => dom_helper::object_of_host(handle.handle()),
+        None => None,
+    }
+}
 
 static NEXT_HANDLE: AtomicIsize = AtomicIsize::new(1);
 

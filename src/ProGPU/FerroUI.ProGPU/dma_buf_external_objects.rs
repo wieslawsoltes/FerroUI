@@ -246,7 +246,11 @@ impl IExternalObjectsRenderInterfaceContextFeature for ProGpuDmaBufExternalObjec
     }
 
     fn supported_image_handle_types(&self) -> Vec<String> {
-        vec![HandleTypes::DMA_BUF_FILE_DESCRIPTOR.into()]
+        #[allow(unused_mut)]
+        let mut types = vec![HandleTypes::DMA_BUF_FILE_DESCRIPTOR.into()];
+        #[cfg(target_os = "android")]
+        types.push(HandleTypes::ANDROID_HARDWARE_BUFFER.into());
+        types
     }
 
     fn supported_semaphore_types(&self) -> Vec<String> {
@@ -262,7 +266,13 @@ impl IExternalObjectsRenderInterfaceContextFeature for ProGpuDmaBufExternalObjec
         handle: Rc<dyn IPlatformHandle>,
         properties: PlatformGraphicsExternalImageProperties,
     ) -> Rc<dyn IPlatformRenderInterfaceImportedImage> {
-        if handle.handle_descriptor() != Some(HandleTypes::DMA_BUF_FILE_DESCRIPTOR) {
+        let descriptor = handle.handle_descriptor();
+        let is_dma_buf = descriptor == Some(HandleTypes::DMA_BUF_FILE_DESCRIPTOR);
+        #[cfg(target_os = "android")]
+        let is_ahb = descriptor == Some(HandleTypes::ANDROID_HARDWARE_BUFFER);
+        #[cfg(not(target_os = "android"))]
+        let is_ahb = false;
+        if !is_dma_buf && !is_ahb {
             panic!("Importing this platform handle is not supported");
         }
         let width = properties.width.max(0) as u32;
@@ -311,7 +321,7 @@ impl IExternalObjectsRenderInterfaceContextFeature for ProGpuDmaBufExternalObjec
         if texture.is_none() {
             notes::note_once(
                 "progpu-dmabuf-media-import-failed",
-                "ProGPU could not import a DMA-BUF frame on its Vulkan device",
+                "ProGPU could not import a DMA-BUF / AHardwareBuffer frame on its Vulkan device",
             );
         }
         Rc::new(ProGpuDmaBufImportedImage {
@@ -340,6 +350,10 @@ impl IExternalObjectsRenderInterfaceContextFeature for ProGpuDmaBufExternalObjec
         image_handle_type: &str,
     ) -> CompositionGpuImportedImageSynchronizationCapabilities {
         if image_handle_type == HandleTypes::DMA_BUF_FILE_DESCRIPTOR {
+            return CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC;
+        }
+        #[cfg(target_os = "android")]
+        if image_handle_type == HandleTypes::ANDROID_HARDWARE_BUFFER {
             return CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC;
         }
         CompositionGpuImportedImageSynchronizationCapabilities::default()

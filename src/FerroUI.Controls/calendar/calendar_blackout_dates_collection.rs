@@ -135,7 +135,9 @@ impl CalendarBlackoutDatesCollection {
     ///
     /// Panics when the range contains a selected date of the calendar.
     pub fn insert(&self, index: usize, item: Rc<CalendarDateRange>) {
-        assert!(index <= self.count(), "Index must be within the bounds of the List.");
+        if index > self.count() {
+            ferroui_base::refuse!(Range, return, "Index must be within the bounds of the List.");
+        }
         self.insert_item(index, item);
     }
 
@@ -153,7 +155,9 @@ impl CalendarBlackoutDatesCollection {
 
     /// Removes the range at the specified index of the collection.
     pub fn remove_at(&self, index: usize) {
-        assert!(index < self.count(), "Index was out of range.");
+        if index >= self.count() {
+            ferroui_base::refuse!(Range, return, "Index was out of range.");
+        }
         self.remove_item(index);
     }
 
@@ -161,7 +165,9 @@ impl CalendarBlackoutDatesCollection {
     ///
     /// Panics when the range contains a selected date of the calendar.
     pub fn set(&self, index: usize, item: Rc<CalendarDateRange>) {
-        assert!(index < self.count(), "Index was out of range.");
+        if index >= self.count() {
+            ferroui_base::refuse!(Range, return, "Index was out of range.");
+        }
         self.set_item(index, item);
     }
 
@@ -205,7 +211,7 @@ impl CalendarBlackoutDatesCollection {
         Self::ensure_valid_thread();
 
         if !self.is_valid(&item) {
-            panic!("Value is not valid. (Parameter 'item')");
+            ferroui_base::refuse!(Range, return, "Value is not valid. (Parameter 'item')");
         }
 
         self.list.insert(index, item);
@@ -229,7 +235,7 @@ impl CalendarBlackoutDatesCollection {
         Self::ensure_valid_thread();
 
         if !self.is_valid(&item) {
-            panic!("Value is not valid. (Parameter 'item')");
+            ferroui_base::refuse!(Range, return, "Value is not valid. (Parameter 'item')");
         }
 
         self.list.set(index, item);

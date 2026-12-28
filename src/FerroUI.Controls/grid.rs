@@ -1,6 +1,7 @@
 // This source file is adapted from the Windows Presentation Foundation project.
 // (https://github.com/dotnet/wpf/)
 
+use ferroui_base::utilities::SharedSort;
 use crate::{
     ColumnDefinition, ColumnDefinitions, Control, ControlImpl, Decorator, DefinitionBase, GridUnitType, Panel, PanelImpl,
     PanelImplExt, RowDefinition, RowDefinitions,
@@ -14,7 +15,8 @@ use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, instantiate, AttachedProperty, FerroObjectImpl, FerroProperty, FerroPropertyChangedEventArgs, Rect, Ref, Size, StyledElementImpl,
     StyledProperty, StyledPropertyOptions, Thickness, VisualImpl,
 };
-use std::cell::{Cell, OnceCell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::{Cell, OnceCell};
 use std::cmp::Ordering;
 use std::ops::{BitOr, BitOrAssign, Index};
 use std::rc::Rc;
@@ -977,6 +979,7 @@ impl Grid {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -990,7 +993,7 @@ impl Grid {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Sets the `Column` property on a control.
@@ -1765,7 +1768,7 @@ impl Grid {
                 //  follow ascending order with the preferred size as the key
                 //  of sorting.
                 //
-                temp_definitions[..count].sort_by(|x, y| {
+                temp_definitions[..count].sort_shared_by(|x, y| {
                     Self::span_preferred_distribution_order(&definitions[*x as usize], &definitions[*y as usize])
                 });
 
@@ -1817,7 +1820,7 @@ impl Grid {
                 //  follow ascending order with the max size as the key of
                 //  sorting.
                 //
-                temp_definitions[..count].sort_by(|x, y| {
+                temp_definitions[..count].sort_shared_by(|x, y| {
                     Self::span_max_distribution_order(&definitions[*x as usize], &definitions[*y as usize])
                 });
 
@@ -2015,7 +2018,7 @@ impl Grid {
             let mut remaining_star_weight = total_star_weight - taken_star_weight;
             // Sort by w/min (stored in MeasureSize), descending. The list is
             // queried from the back, i.e. in ascending order of w/min.
-            temp_definitions[..min_count].sort_by(|x, y| {
+            temp_definitions[..min_count].sort_shared_by(|x, y| {
                 compare_to(
                     definitions[*y as usize].measure_size(),
                     definitions[*x as usize].measure_size(),
@@ -2023,7 +2026,7 @@ impl Grid {
             });
             // Sort by w/max (stored in SizeCache), ascending. The list is
             // queried from the back, i.e. in descending order of w/max.
-            temp_definitions[def_count..def_count + max_count].sort_by(|x, y| {
+            temp_definitions[def_count..def_count + max_count].sort_shared_by(|x, y| {
                 compare_to(
                     definitions[*x as usize].size_cache(),
                     definitions[*y as usize].size_cache(),
@@ -2174,7 +2177,7 @@ impl Grid {
 
         if star_count > 0 {
             // Sort by *-weight (stored in MeasureSize), ascending.
-            temp_definitions[..star_count].sort_by(|x, y| {
+            temp_definitions[..star_count].sort_shared_by(|x, y| {
                 compare_to(
                     definitions[*x as usize].measure_size(),
                     definitions[*y as usize].measure_size(),
@@ -2353,13 +2356,13 @@ impl Grid {
             let mut remaining_available_size = final_size - taken_size;
             let mut remaining_star_weight = total_star_weight - taken_star_weight;
 
-            definition_indices[..min_count].sort_by(|x, y| {
+            definition_indices[..min_count].sort_shared_by(|x, y| {
                 compare_to(
                     definitions[*y as usize].measure_size(),
                     definitions[*x as usize].measure_size(),
                 )
             });
-            definition_indices[def_count..def_count + max_count].sort_by(|x, y| {
+            definition_indices[def_count..def_count + max_count].sort_shared_by(|x, y| {
                 compare_to(
                     definitions[*x as usize].size_cache(),
                     definitions[*y as usize].size_cache(),
@@ -2512,7 +2515,7 @@ impl Grid {
         }
 
         if star_count > 0 {
-            definition_indices[..star_count].sort_by(|x, y| {
+            definition_indices[..star_count].sort_shared_by(|x, y| {
                 compare_to(
                     definitions[*x as usize].measure_size(),
                     definitions[*y as usize].measure_size(),
@@ -2615,7 +2618,7 @@ impl Grid {
 
                 // Sort rounding errors
                 definition_indices[..def_count]
-                    .sort_by(|x, y| compare_to(rounding_errors[*x as usize], rounding_errors[*y as usize]));
+                    .sort_shared_by(|x, y| compare_to(rounding_errors[*x as usize], rounding_errors[*y as usize]));
                 let mut adjusted_size = rounded_taken_size;
                 let dpi_increment = 1.0 / dpi;
 
@@ -2813,14 +2816,14 @@ impl Grid {
     /// Takes the layout time array of definition indices out of its thread
     /// slot, with at least `required_length` entries reset to -1.
     fn take_temp_definitions(required_length: usize) -> Vec<i32> {
-        let mut temp_definitions = TEMP_DEFINITIONS.take();
+        let mut temp_definitions = TEMP_DEFINITIONS.with(RefCell::take);
         temp_definitions.clear();
         temp_definitions.resize(required_length, -1);
         temp_definitions
     }
 
     fn return_temp_definitions(temp_definitions: Vec<i32>) {
-        TEMP_DEFINITIONS.set(temp_definitions);
+        TEMP_DEFINITIONS.with(|kept| kept.replace(temp_definitions));
     }
 
     /// Takes the array of definition indices out of the grid; it is put back
@@ -3038,7 +3041,7 @@ impl VisualImpl for GridLinesRenderer {
 
 impl GridLinesRenderer {
     pub(crate) fn new() -> Ref<Self> {
-        instantiate(Self { base: Control::construct() })
+        instantiate!(Self { base: Control::construct() })
     }
 
     /// Draws a single grid line.

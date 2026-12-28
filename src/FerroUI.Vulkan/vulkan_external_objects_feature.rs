@@ -73,19 +73,22 @@ impl VulkanExternalObjectsFeature {
     /// a system.
     pub(crate) fn supported_types_for(windows: bool) -> (Vec<String>, Vec<String>) {
         if windows {
-            //TODO: keyed muted
             (
                 vec![
                     KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_NT_HANDLE.to_string(),
                     KnownPlatformGraphicsExternalImageHandleTypes::VULKAN_OPAQUE_NT_HANDLE.to_string(),
                     KnownPlatformGraphicsExternalImageHandleTypes::VULKAN_OPAQUE_KMT_HANDLE.to_string(),
+                    KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_GLOBAL_SHARED_HANDLE.to_string(),
                 ],
                 vec![
                     KnownPlatformGraphicsExternalSemaphoreHandleTypes::VULKAN_OPAQUE_NT_HANDLE.to_string(),
                     KnownPlatformGraphicsExternalSemaphoreHandleTypes::VULKAN_OPAQUE_KMT_HANDLE.to_string(),
+                    KnownPlatformGraphicsExternalSemaphoreHandleTypes::DIRECT3D12_FENCE_NT_HANDLE.to_string(),
                 ],
             )
         } else {
+            // An `AHardwareBuffer*` is added by `new` where the device has the extensions for it. The
+            // GPUs of Skia import one by `VulkanAhbImporter`, which asks the buffer for its size.
             (
                 vec![KnownPlatformGraphicsExternalImageHandleTypes::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR.to_string()],
                 vec![
@@ -156,6 +159,9 @@ pub(crate) fn semaphore_handle_type(handle_descriptor: Option<&str>) -> Option<v
         KnownPlatformGraphicsExternalSemaphoreHandleTypes::VULKAN_OPAQUE_NT_HANDLE => {
             Some(vk::ExternalSemaphoreHandleTypeFlags::OPAQUE_WIN32)
         }
+        KnownPlatformGraphicsExternalSemaphoreHandleTypes::DIRECT3D12_FENCE_NT_HANDLE => {
+            Some(vk::ExternalSemaphoreHandleTypeFlags::D3D12_FENCE)
+        }
         _ => None,
     }
 }
@@ -170,9 +176,6 @@ pub(crate) fn memory_handle_type(handle_descriptor: Option<&str>) -> Option<vk::
         KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR => {
             Some(vk::ExternalMemoryHandleTypeFlags::DMA_BUF_EXT)
         }
-        KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER => {
-            Some(vk::ExternalMemoryHandleTypeFlags::ANDROID_HARDWARE_BUFFER_ANDROID)
-        }
         KnownPlatformGraphicsExternalImageHandleTypes::VULKAN_OPAQUE_KMT_HANDLE => {
             Some(vk::ExternalMemoryHandleTypeFlags::OPAQUE_WIN32_KMT)
         }
@@ -181,6 +184,12 @@ pub(crate) fn memory_handle_type(handle_descriptor: Option<&str>) -> Option<vk::
         }
         KnownPlatformGraphicsExternalImageHandleTypes::VULKAN_OPAQUE_NT_HANDLE => {
             Some(vk::ExternalMemoryHandleTypeFlags::OPAQUE_WIN32)
+        }
+        KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_GLOBAL_SHARED_HANDLE => {
+            Some(vk::ExternalMemoryHandleTypeFlags::D3D11_TEXTURE_KMT)
+        }
+        KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER => {
+            Some(vk::ExternalMemoryHandleTypeFlags::ANDROID_HARDWARE_BUFFER_ANDROID)
         }
         _ => None,
     }
@@ -220,13 +229,17 @@ impl IVulkanContextExternalObjectsFeature for VulkanExternalObjectsFeature {
         image_handle_type: &str,
     ) -> CompositionGpuImportedImageSynchronizationCapabilities {
         if !supports(&self.supported_image_handle_types, Some(image_handle_type)) {
-            panic!("Value does not fall within the expected range.");
+            ferroui_base::refuse!(
+                Argument,
+                return CompositionGpuImportedImageSynchronizationCapabilities::default(),
+                "Value does not fall within the expected range."
+            );
         }
+        // No keyed mutex: no snapshot of these images takes one.
         if image_handle_type == KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_NT_HANDLE {
             return CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC
                 | CompositionGpuImportedImageSynchronizationCapabilities::SEMAPHORES;
         }
-        //TODO: keyed muted
         CompositionGpuImportedImageSynchronizationCapabilities::SEMAPHORES
     }
 
@@ -236,31 +249,47 @@ impl IVulkanContextExternalObjectsFeature for VulkanExternalObjectsFeature {
         properties: PlatformGraphicsExternalImageProperties,
     ) -> Rc<dyn IVulkanExternalImage> {
         if !supports(&self.supported_image_handle_types, handle.handle_descriptor()) {
-            panic!("Specified method is not supported.");
+            ferroui_base::refuse!(
+                NotSupported,
+                return Rc::new(ImportedImage::none(&self.context, &self.pool)),
+                "Specified method is not supported."
+            );
         }
 
         match ImportedImage::new(self.context.clone(), self.pool.clone(), handle, properties) {
             Ok(image) => Rc::new(image),
-            Err(error) => panic!("{error}"),
+            Err(error) => {
+                ferroui_base::refuse!(
+                    State,
+                    Rc::new(ImportedImage::none(&self.context, &self.pool)),
+                    "{error}"
+                )
+            }
         }
     }
 
     fn import_semaphore(&self, handle: Rc<dyn IPlatformHandle>) -> Rc<dyn IVulkanExternalSemaphore> {
-        if !supports(&self.supported_semaphore_types, handle.handle_descriptor()) {
-            panic!("Specified method is not supported.");
-        }
+        let imported = |semaphore: Option<VulkanSemaphore>| {
+            Rc::new(ImportedSemaphore { context: self.context.clone(), pool: self.pool.clone(), sem: RefCell::new(semaphore) })
+        };
+        let type_bit = supports(&self.supported_semaphore_types, handle.handle_descriptor())
+            .then(|| semaphore_handle_type(handle.handle_descriptor()))
+            .flatten();
+        let Some(type_bit) = type_bit else {
+            ferroui_base::refuse!(NotSupported, return imported(None), "Specified method is not supported.")
+        };
 
-        let type_bit = semaphore_handle_type(handle.handle_descriptor())
-            .unwrap_or_else(|| panic!("Specified method is not supported."));
-
-        let semaphore = VulkanSemaphore::new(self.context.clone()).unwrap_or_else(|error| panic!("{error}"));
+        let semaphore = match VulkanSemaphore::new(self.context.clone()) {
+            Ok(semaphore) => semaphore,
+            Err(error) => ferroui_base::refuse!(State, return imported(None), "{error}"),
+        };
         let api = self.context.device_api();
         let device = self.context.device_handle();
         let descriptor = handle.handle_descriptor();
         let is_fd = descriptor
             == Some(KnownPlatformGraphicsExternalSemaphoreHandleTypes::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR)
             || descriptor == Some(KnownPlatformGraphicsExternalSemaphoreHandleTypes::ANDROID_SYNC_FD);
-        let imported = if is_fd {
+        let result = if is_fd {
             // Per Vulkan 1.4 Section 7.4, SYNC_FD semaphore imports require TEMPORARY permanence.
             let flags = if type_bit == vk::ExternalSemaphoreHandleTypeFlags::SYNC_FD {
                 vk::SemaphoreImportFlags::TEMPORARY
@@ -280,11 +309,11 @@ impl IVulkanContextExternalObjectsFeature for VulkanExternalObjectsFeature {
                 .semaphore(semaphore.handle());
             api.import_semaphore_win32_handle_khr(device, &info).throw_on_error("vkImportSemaphoreWin32HandleKHR")
         };
-        if let Err(error) = imported {
+        if let Err(error) = result {
             semaphore.dispose();
-            panic!("{error}");
+            ferroui_base::refuse!(State, return imported(None), "{error}");
         }
-        Rc::new(ImportedSemaphore { context: self.context.clone(), pool: self.pool.clone(), sem: RefCell::new(Some(semaphore)) })
+        imported(Some(semaphore))
     }
 }
 
@@ -328,11 +357,15 @@ impl IVulkanExternalSemaphore for ImportedSemaphore {
     }
 
     fn submit_wait_semaphore(&self) {
-        self.submit_semaphore(true, false).unwrap_or_else(|error| panic!("{error}"));
+        if let Err(error) = self.submit_semaphore(true, false) {
+            ferroui_base::refuse!(State, (), "{error}");
+        }
     }
 
     fn submit_signal_semaphore(&self) {
-        self.submit_semaphore(false, true).unwrap_or_else(|error| panic!("{error}"));
+        if let Err(error) = self.submit_semaphore(false, true) {
+            ferroui_base::refuse!(State, (), "{error}");
+        }
     }
 
     fn dispose(&self) {
@@ -347,6 +380,13 @@ struct ImportedImage {
 }
 
 impl ImportedImage {
+    /// An image without anything, for a refused import. Only the library of a binding goes on after a refusal.
+    #[allow(dead_code)]
+    fn none(context: &Rc<dyn IVulkanPlatformGraphicsContext>, pool: &Rc<VulkanCommandBufferPool>) -> Self {
+        let size = PixelSize::new(0, 0);
+        Self { base: VulkanImageBase::new(context.clone(), pool.clone(), vk::Format::UNDEFINED, size, 1) }
+    }
+
     fn new(
         context: Rc<dyn IVulkanPlatformGraphicsContext>,
         command_buffer_pool: Rc<VulkanCommandBufferPool>,
@@ -364,19 +404,22 @@ impl ImportedImage {
             .unwrap_or_else(|| panic!("Specified method is not supported."));
         let mut external_alloc = vk::ExternalMemoryImageCreateInfo::default().handle_types(type_bit);
 
-        let is_d3d11_nt = type_bit == vk::ExternalMemoryHandleTypeFlags::D3D11_TEXTURE;
+        let is_d3d11 = matches!(
+            type_bit,
+            vk::ExternalMemoryHandleTypeFlags::D3D11_TEXTURE | vk::ExternalMemoryHandleTypeFlags::D3D11_TEXTURE_KMT
+        );
         let create_memory = |image: vk::Image, size: u64, memory_type_bits: u32| {
             let handle = &import_handle;
 
             if properties.memory_offset != 0 {
                 return Err(VulkanError::new("Invalid memory offset"));
             }
-            if !is_d3d11_nt && properties.memory_size != size {
+            if !is_d3d11 && properties.memory_size != size {
                 return Err(VulkanError::new("Invalid memory size"));
             }
 
             let mut allowed_bits = memory_type_bits;
-            if is_d3d11_nt {
+            if is_d3d11 {
                 let mut handle_props = vk::MemoryWin32HandlePropertiesKHR::default();
                 context
                     .device_api()
@@ -389,16 +432,19 @@ impl ImportedImage {
                     .throw_on_error("vkGetMemoryWin32HandlePropertiesKHR")?;
                 allowed_bits &= handle_props.memory_type_bits;
                 if allowed_bits == 0 {
-                    return Err(VulkanError::new("No Vulkan memory type accepts the D3D11 NT handle"));
+                    return Err(VulkanError::new("No Vulkan memory type accepts the handle of the D3D11 texture"));
                 }
             }
 
             let mut dedicated = vk::MemoryDedicatedAllocateInfo::default().image(image);
 
-            let is_posix_handle = handle.handle_descriptor()
-                == Some(KnownPlatformGraphicsExternalImageHandleTypes::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR)
-                || handle.handle_descriptor()
-                    == Some(KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR);
+            let is_posix_handle = matches!(
+                handle.handle_descriptor(),
+                Some(
+                    KnownPlatformGraphicsExternalImageHandleTypes::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR
+                        | KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR
+                )
+            );
             let is_ahb_handle = handle.handle_descriptor()
                 == Some(KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER);
             let mut win32_info = vk::ImportMemoryWin32HandleInfoKHR::default()
@@ -410,7 +456,7 @@ impl ImportedImage {
             let mut ahb_info = vk::ImportAndroidHardwareBufferInfoANDROID::default()
                 .buffer(if is_ahb_handle { handle.handle() as *mut vk::AHardwareBuffer } else { std::ptr::null_mut() });
 
-            let memory_type_index = if is_d3d11_nt {
+            let memory_type_index = if is_d3d11 {
                 find_memory_type_or_any(&*context, allowed_bits, vk::MemoryPropertyFlags::DEVICE_LOCAL)
             } else {
                 VulkanMemoryHelper::find_suitable_memory_type_index(
@@ -439,8 +485,8 @@ impl ImportedImage {
         };
 
         base.initialize(Some(&mut external_alloc), Some(&create_memory))?;
-        if is_d3d11_nt {
-            // A D3D11 texture shared by an NT handle starts in COMMON (GENERAL in Vulkan) and
+        if is_d3d11 {
+            // A D3D11 texture shared by a handle starts in COMMON (GENERAL in Vulkan) and
             // must not be transitioned from UNDEFINED (which may discard its contents).
             base.set_current_layout(
                 properties
@@ -799,11 +845,17 @@ mod tests {
     #[test]
     fn handles_are_file_descriptors_or_windows_handles() {
         let (images, semaphores) = VulkanExternalObjectsFeature::supported_types_for(false);
-        assert_eq!(images, ["VulkanOpaquePosixFileDescriptor"]);
+        assert!(images.iter().any(|t| t == "VulkanOpaquePosixFileDescriptor"));
         assert_eq!(semaphores, ["VulkanOpaquePosixFileDescriptor"]);
         let (images, semaphores) = VulkanExternalObjectsFeature::supported_types_for(true);
-        assert_eq!(images, ["D3D11TextureNtHandle", "VulkanOpaqueNtHandle", "VulkanOpaqueKmtHandle"]);
-        assert_eq!(semaphores, ["VulkanOpaqueNtHandle", "VulkanOpaqueKmtHandle"]);
+        assert_eq!(
+            images,
+            ["D3D11TextureNtHandle", "VulkanOpaqueNtHandle", "VulkanOpaqueKmtHandle", "D3D11TextureGlobalSharedHandle"]
+        );
+        assert_eq!(
+            semaphores,
+            ["VulkanOpaqueNtHandle", "VulkanOpaqueKmtHandle", "Direct3D12FenceNtHandle"]
+        );
     }
 
     #[test]
@@ -812,19 +864,21 @@ mod tests {
         use vk::ExternalSemaphoreHandleTypeFlags as Semaphore;
         assert_eq!(memory_handle_type(Some("VulkanOpaquePosixFileDescriptor")), Some(Memory::OPAQUE_FD));
         assert_eq!(memory_handle_type(Some("DmaBufFileDescriptor")), Some(Memory::DMA_BUF_EXT));
+        assert_eq!(memory_handle_type(Some("VulkanOpaqueKmtHandle")), Some(Memory::OPAQUE_WIN32_KMT));
+        assert_eq!(memory_handle_type(Some("VulkanOpaqueNtHandle")), Some(Memory::OPAQUE_WIN32));
+        assert_eq!(memory_handle_type(Some("D3D11TextureNtHandle")), Some(Memory::D3D11_TEXTURE));
+        assert_eq!(memory_handle_type(Some("D3D11TextureGlobalSharedHandle")), Some(Memory::D3D11_TEXTURE_KMT));
         assert_eq!(
             memory_handle_type(Some("AndroidHardwareBuffer")),
             Some(Memory::ANDROID_HARDWARE_BUFFER_ANDROID)
         );
-        assert_eq!(memory_handle_type(Some("D3D11TextureNtHandle")), Some(Memory::D3D11_TEXTURE));
-        assert_eq!(memory_handle_type(Some("VulkanOpaqueKmtHandle")), Some(Memory::OPAQUE_WIN32_KMT));
-        assert_eq!(memory_handle_type(Some("VulkanOpaqueNtHandle")), Some(Memory::OPAQUE_WIN32));
         assert_eq!(memory_handle_type(Some("IOSurfaceRef")), None);
         assert_eq!(memory_handle_type(None), None);
         assert_eq!(semaphore_handle_type(Some("VulkanOpaquePosixFileDescriptor")), Some(Semaphore::OPAQUE_FD));
         assert_eq!(semaphore_handle_type(Some("AndroidSyncFd")), Some(Semaphore::SYNC_FD));
         assert_eq!(semaphore_handle_type(Some("VulkanOpaqueKmtHandle")), Some(Semaphore::OPAQUE_WIN32_KMT));
         assert_eq!(semaphore_handle_type(Some("VulkanOpaqueNtHandle")), Some(Semaphore::OPAQUE_WIN32));
+        assert_eq!(semaphore_handle_type(Some("Direct3D12FenceNtHandle")), Some(Semaphore::D3D12_FENCE));
         assert_eq!(semaphore_handle_type(Some("MetalSharedEvent")), None);
         assert_eq!(semaphore_handle_type(None), None);
     }

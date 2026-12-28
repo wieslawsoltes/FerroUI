@@ -465,3 +465,8 @@
 464	method ferroui_browser::BrowserOverlaySurfaceProvider::graphics_mode
 465	method ferroui_browser::BrowserOverlaySurfaceProvider::active_tile_count
 466	method ferroui_browser::BrowserOverlaySurfaceProvider::should_capture_css_pointer
+467	function ferroui_browser::pre_setup_browser
+468	method ferroui_browser::interop::completion_helper::PromiseError::to_string
+469	method ferroui_browser::rendering::RenderTargetBrowserSurface::get_render_surfaces
+470	method ferroui_browser::BrowserScreenKey::value_equals
+471	method ferroui_browser::BrowserScreenKey::value_hash

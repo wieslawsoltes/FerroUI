@@ -21,6 +21,7 @@ ferroui-controls.workspace = true
 # separate lock files of the components can change with it.
 ferroui-dialogs.workspace = true
 ferroui-freedesktop.workspace = true
+ferroui-linux-common.workspace = true
 # Printing through the print portal (`printing`, #1891): the type of the print provider a window
 # registers. Optional: an application that does not print links none of it.
 ferroui-printing = { workspace = true, optional = true }

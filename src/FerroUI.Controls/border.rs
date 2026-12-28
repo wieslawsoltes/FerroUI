@@ -7,7 +7,7 @@ use ferroui_base::media::{BackgroundSizing, BoxShadows, DrawingContext, IBrush};
 use ferroui_base::property_store::HotValue;
 use ferroui_base::utilities::{AbsentCell, MathUtilities, OptionCell};
 use ferroui_base::{
-    ferro_class, ferro_impl_classes, ferro_property, instantiate, CornerRadius, FerroObjectImpl, FerroObjectImplExt,
+    ferro_class, ferro_impl_classes, ferro_property, CornerRadius, FerroObjectImpl, FerroObjectImplExt,
     FerroProperty, FerroPropertyChangedEventArgs, Ref, Size, StyledElementImpl, StyledProperty,
     StyledPropertyOptions, Thickness, Visual, VisualImpl,
 };
@@ -65,16 +65,9 @@ impl VisualImpl for Border {
     }
 
     // The rounded clip of the immediate renderer (`IVisualWithRoundRectClip`
-    // upstream).
+    // upstream), and of a border without a composition visual (section 9.115).
     fn clip_to_bounds_radius(this: &Self) -> Option<CornerRadius> {
         Some(this.corner_radius())
-    }
-
-    // A border that clips to its bounds clips with its corner radius, which is what its
-    // composition visual does: its drawing is not an item of the composition visual above
-    // (docs/porting/desktop-performance.md, section 9.42).
-    fn requires_composition_visual(this: &Self) -> bool {
-        this.clip_to_bounds()
     }
 
     fn create_composition_visual(
@@ -93,7 +86,8 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Border {
     // The names the handler below matches. A name added to the handler is added here.
     inherited_reactions: ferroui_base::InheritedReactions::to(|property| {
         matches!(property.name(), "UseLayoutRounding" | "BorderThickness" | "CornerRadius").into()
-    });
+    })
+    .for_every_property();
 
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -206,20 +200,17 @@ impl Border {
         Layoutable::affects_measure::<Border>(&[Self::border_thickness_property().as_property()]);
     }
 
-    /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
-    pub fn construct() -> Self {
-        Self {
-            base: Decorator::construct(),
-            layout_thickness: AbsentCell::new(),
-            scale: Cell::new(0.0),
-            border_render_helper: LazyBorderRenderHelper::default(),
-            border_visual: OptionCell::new(),
-            kept: HotValue::default(),
-        }
-    }
+    ferroui_base::ferro_construct!(Border {
+        base: Decorator::construct(),
+        layout_thickness: AbsentCell::new(),
+        scale: Cell::new(0.0),
+        border_render_helper: LazyBorderRenderHelper::default(),
+        border_visual: OptionCell::new(),
+        kept: HotValue::default(),
+    });
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        ferroui_base::instantiate!(Self::construct())
     }
 
     #[inline]

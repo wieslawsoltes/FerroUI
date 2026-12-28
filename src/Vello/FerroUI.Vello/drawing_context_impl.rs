@@ -222,6 +222,7 @@ enum SavedKind {
     ColorMatrix,
     /// A source of a pixel operation: the scene of the device it is
     /// recorded into.
+    #[cfg(any(feature = "hybrid", feature = "gpu", feature = "hybrid-webgl"))]
     PixelSource,
     /// An explicitly isolated blend group, including saved multiplied opacity.
     CompositingLayer,
@@ -690,6 +691,7 @@ impl DrawingContextImpl {
             SavedKind::Nothing => {}
             SavedKind::Effect => self.end_effect(),
             SavedKind::ColorMatrix => self.end_color_matrix(),
+            #[cfg(any(feature = "hybrid", feature = "gpu", feature = "hybrid-webgl"))]
             SavedKind::PixelSource => self.end_pixel_source(),
             SavedKind::CompositingLayer => {
                 self.sink().pop_layer();
@@ -2019,7 +2021,16 @@ impl IDrawingContextImpl for DrawingContextImpl {
         let geometry_impl = Self::geometry_impl(geometry);
 
         if let (Some(brush), Some(fill_path)) = (brush, geometry_impl.fill_path()) {
-            self.fill_path(brush, rect, fill_path.path(), to_fill(fill_path.fill_rule()));
+            let raw_path = fill_path.path();
+            let allow_pre_flatten = self.rendering_mode() != VelloRenderingMode::Gpu;
+            if allow_pre_flatten && crate::helpers::flattened_cache::should_cache_flattened(raw_path) {
+                let c = self.device_transform().as_coeffs();
+                let scale = c[0].hypot(c[1]).max(c[2].hypot(c[3]));
+                let flattened = crate::helpers::flattened_cache::get_or_flatten(fill_path.id(), raw_path, scale);
+                self.fill_path(brush, rect, &flattened, to_fill(fill_path.fill_rule()));
+            } else {
+                self.fill_path(brush, rect, raw_path, to_fill(fill_path.fill_rule()));
+            }
         }
 
         if let (Some(pen), Some(stroke_path)) = (pen, geometry_impl.stroke_path()) {
@@ -2602,6 +2613,222 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
     fn get_feature(&mut self, _feature_type: TypeId) -> Option<Rc<dyn Any>> {
         None
+    }
+
+    fn prefers_primitive_batches(&self) -> bool {
+        false
+    }
+
+    fn draw_primitive_batches(&mut self, batches: &[ferroui_base::rendering::UiPrimitiveBatch<'_>]) {
+        use ferroui_base::rendering::{
+            rgba_f32_to_color, UiPrimitiveBatch, UI_QUAD_HAS_BORDER, UI_QUAD_HAS_FILL, UI_QUAD_IS_ROUNDED,
+        };
+
+        if batches.is_empty() {
+            return;
+        }
+        let saved_transform = self.transform();
+        let mut current_transform = saved_transform;
+        let ctx_opacity = if self.uses_opacity_layer() { 1.0 } else { self.current_opacity };
+
+        for batch in batches {
+            match batch {
+                UiPrimitiveBatch::Quads(quads) => {
+                    for quad in *quads {
+                        let w = quad.bounds[2] as f64;
+                        let h = quad.bounds[3] as f64;
+                        if w <= 0.0 || h <= 0.0 {
+                            continue;
+                        }
+                        let m = quad.matrix();
+                        if m != current_transform {
+                            self.set_transform(m);
+                            current_transform = m;
+                        }
+                        let clip = quad.local_clip();
+                        if let Some(clip_rect) = clip {
+                            self.push_clip(clip_rect);
+                        }
+                        let local = Rect::new(quad.bounds[0] as f64, quad.bounds[1] as f64, w, h);
+                        let rrect = quad.rounded_rect();
+                        let is_rounded = (quad.flags & UI_QUAD_IS_ROUNDED) != 0;
+                        let border_pad = if (quad.flags & UI_QUAD_HAS_BORDER) != 0 {
+                            (quad.border_width as f64) * 0.5
+                        } else {
+                            0.0
+                        };
+                        if !self.is_clipped_out(local.inflate(border_pad)) {
+                            let transform = self.device_transform();
+                            let anti_alias = self.anti_alias();
+                            let kurbo_rect = to_kurbo_rect(local);
+
+                            if (quad.flags & UI_QUAD_HAS_FILL) != 0 {
+                                let c = rgba_f32_to_color(quad.fill_rgba);
+                                let alpha = (c.a as f64 / 255.0) * (quad.opacity as f64) * ctx_opacity;
+                                let color = AlphaColor::from_rgba8(
+                                    c.r,
+                                    c.g,
+                                    c.b,
+                                    (alpha.clamp(0.0, 1.0) * 255.0).round() as u8,
+                                );
+                                let paint = VelloScenePaint {
+                                    brush: VelloSceneBrush::Solid(color),
+                                    transform: Affine::IDENTITY,
+                                };
+                                self.start_with_backdrop();
+                                let sink = self.scene();
+                                if is_rounded {
+                                    let allow_pre_flatten = sink.rendering_mode() != VelloRenderingMode::Gpu;
+                                    with_flattened_rounded_rect(rrect, transform, allow_pre_flatten, |path, path_transform| {
+                                        Self::fill_with_adjusted_paint(
+                                            sink,
+                                            path,
+                                            Fill::NonZero,
+                                            transform,
+                                            path_transform,
+                                            &paint,
+                                            anti_alias,
+                                        );
+                                    });
+                                } else {
+                                    sink.fill_rect(
+                                        kurbo_rect,
+                                        transform,
+                                        &paint,
+                                        BlendMode::default(),
+                                        anti_alias,
+                                    );
+                                }
+                            }
+
+                            if (quad.flags & UI_QUAD_HAS_BORDER) != 0 && quad.border_width > 0.0 {
+                                let c = rgba_f32_to_color(quad.border_rgba);
+                                let alpha = (c.a as f64 / 255.0) * (quad.opacity as f64) * ctx_opacity;
+                                let color = AlphaColor::from_rgba8(
+                                    c.r,
+                                    c.g,
+                                    c.b,
+                                    (alpha.clamp(0.0, 1.0) * 255.0).round() as u8,
+                                );
+                                let paint = VelloScenePaint {
+                                    brush: VelloSceneBrush::Solid(color),
+                                    transform: Affine::IDENTITY,
+                                };
+                                let thickness = quad.border_width as f64;
+                                let half = thickness * 0.5;
+                                let rad = rrect.radii_top_left.x;
+                                let uniform_circular = !is_rounded
+                                    || (rad > 0.0
+                                        && [
+                                            rrect.radii_top_left,
+                                            rrect.radii_top_right,
+                                            rrect.radii_bottom_right,
+                                            rrect.radii_bottom_left,
+                                        ]
+                                        .iter()
+                                        .all(|v| v.x == rad && v.y == rad)
+                                        && 2.0 * rad <= local.width
+                                        && 2.0 * rad <= local.height);
+                                self.start_with_backdrop();
+                                let sink = self.scene();
+                                if uniform_circular {
+                                    let allow_pre_flatten = sink.rendering_mode() != VelloRenderingMode::Gpu;
+                                    let outer = if is_rounded {
+                                        let ov = Vector::new(rad + half, rad + half);
+                                        RoundedRect {
+                                            rect: Rect::new(
+                                                local.x - half,
+                                                local.y - half,
+                                                local.width + thickness,
+                                                local.height + thickness,
+                                            ),
+                                            radii_top_left: ov,
+                                            radii_top_right: ov,
+                                            radii_bottom_right: ov,
+                                            radii_bottom_left: ov,
+                                        }
+                                    } else {
+                                        RoundedRect::from_rect(Rect::new(
+                                            local.x - half,
+                                            local.y - half,
+                                            local.width + thickness,
+                                            local.height + thickness,
+                                        ))
+                                    };
+                                    let inner = (thickness < local.width && thickness < local.height).then(|| {
+                                        let inner_rect = Rect::new(
+                                            local.x + half,
+                                            local.y + half,
+                                            local.width - thickness,
+                                            local.height - thickness,
+                                        );
+                                        let inner_rad = if is_rounded { (rad - half).max(0.0) } else { 0.0 };
+                                        if inner_rad > 0.0 {
+                                            let iv = Vector::new(inner_rad, inner_rad);
+                                            RoundedRect {
+                                                rect: inner_rect,
+                                                radii_top_left: iv,
+                                                radii_top_right: iv,
+                                                radii_bottom_right: iv,
+                                                radii_bottom_left: iv,
+                                            }
+                                        } else {
+                                            RoundedRect::from_rect(inner_rect)
+                                        }
+                                    });
+                                    with_flattened_rounded_rect_ring(
+                                        outer,
+                                        inner,
+                                        transform,
+                                        allow_pre_flatten,
+                                        |path, path_transform| {
+                                            Self::fill_with_adjusted_paint(
+                                                sink,
+                                                path,
+                                                Fill::NonZero,
+                                                transform,
+                                                path_transform,
+                                                &paint,
+                                                anti_alias,
+                                            );
+                                        },
+                                    );
+                                } else {
+                                    let stroke = kurbo::Stroke::new(thickness);
+                                    let path = rounded_rect_path(rrect);
+                                    sink.stroke(&path, &stroke, transform, &paint, anti_alias);
+                                }
+                            }
+                        }
+
+                        if clip.is_some() {
+                            self.pop_clip();
+                        }
+                    }
+                }
+                other => {
+                    let single = match other {
+                        UiPrimitiveBatch::Shadows(s) => UiPrimitiveBatch::Shadows(s),
+                        UiPrimitiveBatch::GlyphRuns { font_key, items } => {
+                            UiPrimitiveBatch::GlyphRuns { font_key: *font_key, items }
+                        }
+                        UiPrimitiveBatch::Sprites { texture_key, items } => {
+                            UiPrimitiveBatch::Sprites { texture_key: *texture_key, items }
+                        }
+                        UiPrimitiveBatch::Quads(_) => unreachable!(),
+                    };
+                    if current_transform != saved_transform {
+                        self.set_transform(saved_transform);
+                    }
+                    ferroui_base::rendering::replay_primitive_batches_default(self, &[single]);
+                    current_transform = self.transform();
+                }
+            }
+        }
+
+        if current_transform != saved_transform {
+            self.set_transform(saved_transform);
+        }
     }
 
     fn as_any_mut(&mut self) -> &mut dyn Any {

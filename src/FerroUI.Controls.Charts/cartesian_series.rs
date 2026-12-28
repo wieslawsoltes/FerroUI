@@ -9,7 +9,6 @@ use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, DirectProperty,
     FerroObject, FerroObjectImpl, FerroProperty, Ref, StyledProperty,
 };
-use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -115,7 +114,7 @@ ferro_properties! { impl CartesianSeries {
 /// inspector) that the series rejects: the old axis stays and the reason is logged.
 fn log_rejected_axis(series: &CartesianSeries, property: &str, error: &ChartError) {
     if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::PROPERTY) {
-        logger.log(Some(series as &dyn Any), &format!("{property} was not changed: {error}"));
+        logger.log(Some(series as &FerroObject), &format!("{property} was not changed: {error}"));
     }
 }
 

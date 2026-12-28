@@ -123,7 +123,7 @@ fn get_composition_property_returns_registered_properties(prop_name: &str) {
 
     let property = property.expect("the property is registered");
     assert_eq!(prop_name, property.name());
-    assert!(property.get_variant().is_some());
+    assert!(property.is_readable());
 }
 
 theory!(get_composition_property_returns_registered_properties:

@@ -26,3 +26,4 @@
 25	constructor ferroui_designer_collaboration_host::HostError::new
 26	method ferroui_designer_collaboration_host::Secret::expose
 27	method ferroui_designer_collaboration_host::Request::authority
+28	method ferroui_designer_collaboration_host::HostError::to_string

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <!-- Consumes the packed ship-ready FerroUI.DotNet.* bait-and-switch NuGet suite -->
+  <ItemGroup>
+    <PackageReference Include="FerroUI.DotNet" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.DotNet.Desktop" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.DotNet.Headless" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.DotNet.Themes.Fluent" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.DotNet.Themes.Simple" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.DotNet.Themes.Extras" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.DotNet.Fonts.Inter" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.DotNet.Controls.ColorPicker" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.DotNet.Backends" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.DotNet.Crates" Version="12.2.1-ferroui.1" />
+  </ItemGroup>
+</Project>

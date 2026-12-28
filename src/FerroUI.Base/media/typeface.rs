@@ -29,11 +29,11 @@ impl Typeface {
     /// Panics when `weight` is not positive.
     pub fn with_style(font_family: FontFamily, style: FontStyle, weight: FontWeight, stretch: FontStretch) -> Self {
         if weight.value() <= 0 {
-            panic!("Font weight must be > 0.");
+            crate::refuse!(Argument, (), "Font weight must be > 0.");
         }
 
         if (stretch as i32) < 1 {
-            panic!("Font stretch must be > 1.");
+            crate::refuse!(Argument, (), "Font stretch must be > 1.");
         }
 
         Self { font_family, style, weight, stretch, font_variations: None }

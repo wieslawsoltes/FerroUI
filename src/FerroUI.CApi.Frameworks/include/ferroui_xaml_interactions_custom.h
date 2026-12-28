@@ -278,6 +278,14 @@ FerroStatus ferro_resources_changed_trigger_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_routed_event_trigger_execute(FerroHandle object, FerroHandle e);
 
+// Calls `ferroui_xaml_interactions_custom::RoutedEventTriggerBase::event_routing_strategy`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_routed_event_trigger_base_event_routing_strategy(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_xaml_interactions_custom::RoutedEventTriggerBase::set_event_routing_strategy`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_routed_event_trigger_base_set_event_routing_strategy(FerroHandle object, int32_t value);
+
 // Calls `ferroui_xaml_interactions_custom::RoutedEventTriggerBase::mark_as_handled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_routed_event_trigger_base_mark_as_handled(FerroHandle object, bool* out);
@@ -293,6 +301,14 @@ FerroStatus ferro_routed_event_trigger_base_of_t_execute(FerroHandle object, Fer
 // Calls `ferroui_xaml_interactions_custom::RoutedEventTriggerBehavior::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_routed_event_trigger_behavior_new(FerroHandle* out);
+
+// Calls `ferroui_xaml_interactions_custom::RoutedEventTriggerBehavior::routing_strategies`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_routed_event_trigger_behavior_routing_strategies(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_xaml_interactions_custom::RoutedEventTriggerBehavior::set_routing_strategies`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_routed_event_trigger_behavior_set_routing_strategies(FerroHandle object, int32_t value);
 
 // Calls `ferroui_xaml_interactions_custom::RoutedEventTriggerBehavior::source_interactive`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -370,9 +386,25 @@ FerroStatus ferro_execute_command_on_key_behavior_base_set_key(FerroHandle objec
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_execute_command_on_key_behavior_base_gesture(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_xaml_interactions_custom::ExecuteCommandOnKeyBehaviorBase::gesture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_execute_command_on_key_behavior_base_gesture_by_value(FerroHandle object, FerroBaseKeyGesture* out, bool* present);
+
 // Calls `ferroui_xaml_interactions_custom::ExecuteCommandOnKeyBehaviorBase::set_gesture`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_execute_command_on_key_behavior_base_set_gesture(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_xaml_interactions_custom::ExecuteCommandOnKeyBehaviorBase::set_gesture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_execute_command_on_key_behavior_base_set_gesture_by_value(FerroHandle object, bool has_value, FerroBaseKeyGesture value);
+
+// Calls `ferroui_xaml_interactions_custom::ExecuteCommandRoutedEventBehaviorBase::event_routing_strategy`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_execute_command_routed_event_behavior_base_event_routing_strategy(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_xaml_interactions_custom::ExecuteCommandRoutedEventBehaviorBase::set_event_routing_strategy`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_execute_command_routed_event_behavior_base_set_event_routing_strategy(FerroHandle object, int32_t value);
 
 // Calls `ferroui_xaml_interactions_custom::ExecuteCommandRoutedEventBehaviorBase::mark_as_handled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -1170,6 +1202,14 @@ FerroStatus ferro_focus_behavior_base_navigation_method(FerroHandle object, int3
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_focus_behavior_base_set_navigation_method(FerroHandle object, int32_t value);
 
+// Calls `ferroui_xaml_interactions_custom::FocusBehaviorBase::key_modifiers`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_focus_behavior_base_key_modifiers(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_xaml_interactions_custom::FocusBehaviorBase::set_key_modifiers`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_focus_behavior_base_set_key_modifiers(FerroHandle object, int32_t value);
+
 // Calls `ferroui_xaml_interactions_custom::FocusControlBehavior::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_focus_control_behavior_new(FerroHandle* out);
@@ -1302,6 +1342,22 @@ FerroStatus ferro_click_event_trigger_click_mode(FerroHandle object, int32_t* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_click_event_trigger_set_click_mode(FerroHandle object, int32_t value);
 
+// Calls `ferroui_xaml_interactions_custom::ClickEventTrigger::routing_strategies`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_click_event_trigger_routing_strategies(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_xaml_interactions_custom::ClickEventTrigger::set_routing_strategies`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_click_event_trigger_set_routing_strategies(FerroHandle object, int32_t value);
+
+// Calls `ferroui_xaml_interactions_custom::ClickEventTrigger::key_modifiers`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_click_event_trigger_key_modifiers(FerroHandle object, int32_t* out, bool* present);
+
+// Calls `ferroui_xaml_interactions_custom::ClickEventTrigger::set_key_modifiers`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_click_event_trigger_set_key_modifiers(FerroHandle object, bool has_value, int32_t value);
+
 // Calls `ferroui_xaml_interactions_custom::ClickEventTrigger::is_default`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_click_event_trigger_is_default(FerroHandle object, bool* out);
@@ -1378,9 +1434,17 @@ FerroStatus ferro_key_down_trigger_set_key(FerroHandle object, bool has_value, i
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_down_trigger_gesture(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_xaml_interactions_custom::KeyDownTrigger::gesture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_key_down_trigger_gesture_by_value(FerroHandle object, FerroBaseKeyGesture* out, bool* present);
+
 // Calls `ferroui_xaml_interactions_custom::KeyDownTrigger::set_gesture`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_down_trigger_set_gesture(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_xaml_interactions_custom::KeyDownTrigger::set_gesture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_key_down_trigger_set_gesture_by_value(FerroHandle object, bool has_value, FerroBaseKeyGesture value);
 
 // Calls `ferroui_xaml_interactions_custom::KeyGestureTrigger::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -1390,9 +1454,17 @@ FerroStatus ferro_key_gesture_trigger_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_gesture_trigger_gesture(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_xaml_interactions_custom::KeyGestureTrigger::gesture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_key_gesture_trigger_gesture_by_value(FerroHandle object, FerroBaseKeyGesture* out, bool* present);
+
 // Calls `ferroui_xaml_interactions_custom::KeyGestureTrigger::set_gesture`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_gesture_trigger_set_gesture(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_xaml_interactions_custom::KeyGestureTrigger::set_gesture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_key_gesture_trigger_set_gesture_by_value(FerroHandle object, bool has_value, FerroBaseKeyGesture value);
 
 // Calls `ferroui_xaml_interactions_custom::KeyGestureTrigger::fired_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -1418,9 +1490,17 @@ FerroStatus ferro_key_trigger_set_key(FerroHandle object, bool has_value, int32_
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_trigger_gesture(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_xaml_interactions_custom::KeyTrigger::gesture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_key_trigger_gesture_by_value(FerroHandle object, FerroBaseKeyGesture* out, bool* present);
+
 // Calls `ferroui_xaml_interactions_custom::KeyTrigger::set_gesture`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_trigger_set_gesture(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_xaml_interactions_custom::KeyTrigger::set_gesture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_key_trigger_set_gesture_by_value(FerroHandle object, bool has_value, FerroBaseKeyGesture value);
 
 // Calls `ferroui_xaml_interactions_custom::KeyTrigger::event`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -1446,9 +1526,17 @@ FerroStatus ferro_key_up_trigger_set_key(FerroHandle object, bool has_value, int
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_up_trigger_gesture(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_xaml_interactions_custom::KeyUpTrigger::gesture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_key_up_trigger_gesture_by_value(FerroHandle object, FerroBaseKeyGesture* out, bool* present);
+
 // Calls `ferroui_xaml_interactions_custom::KeyUpTrigger::set_gesture`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_up_trigger_set_gesture(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_xaml_interactions_custom::KeyUpTrigger::set_gesture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_key_up_trigger_set_gesture_by_value(FerroHandle object, bool has_value, FerroBaseKeyGesture value);
 
 // Calls `ferroui_xaml_interactions_custom::LostFocusTrigger::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -1978,17 +2066,33 @@ FerroStatus ferro_fade_in_behavior_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_fade_in_behavior_initial_delay(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_xaml_interactions_custom::FadeInBehavior::initial_delay`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_fade_in_behavior_initial_delay_by_value(FerroHandle object, FerroBaseSignedDuration* out);
+
 // Calls `ferroui_xaml_interactions_custom::FadeInBehavior::set_initial_delay`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_fade_in_behavior_set_initial_delay(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_xaml_interactions_custom::FadeInBehavior::set_initial_delay`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_fade_in_behavior_set_initial_delay_by_value(FerroHandle object, FerroBaseSignedDuration value);
 
 // Calls `ferroui_xaml_interactions_custom::FadeInBehavior::duration`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_fade_in_behavior_duration(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_xaml_interactions_custom::FadeInBehavior::duration`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_fade_in_behavior_duration_by_value(FerroHandle object, FerroBaseSignedDuration* out);
+
 // Calls `ferroui_xaml_interactions_custom::FadeInBehavior::set_duration`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_fade_in_behavior_set_duration(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_xaml_interactions_custom::FadeInBehavior::set_duration`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_fade_in_behavior_set_duration_by_value(FerroHandle object, FerroBaseSignedDuration value);
 
 // Calls `ferroui_xaml_interactions_custom::PlayAnimationBehavior::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -2065,6 +2169,14 @@ FerroStatus ferro_start_built_animation_action_execute(FerroHandle object, Ferro
 // Calls `ferroui_xaml_interactions_custom::ButtonClickEventTriggerBehavior::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_button_click_event_trigger_behavior_new(FerroHandle* out);
+
+// Calls `ferroui_xaml_interactions_custom::ButtonClickEventTriggerBehavior::key_modifiers`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_button_click_event_trigger_behavior_key_modifiers(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_xaml_interactions_custom::ButtonClickEventTriggerBehavior::set_key_modifiers`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_button_click_event_trigger_behavior_set_key_modifiers(FerroHandle object, int32_t value);
 
 // Calls `ferroui_xaml_interactions_custom::ButtonExecuteCommandOnKeyDownBehavior::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -2602,6 +2714,10 @@ FerroStatus ferro_static_render_target_bitmap_behavior_render(FerroHandle object
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_static_render_target_bitmap_behavior_as_render_target_bitmap_render_host(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_xaml_interactions_custom::ChangeSize::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_change_size_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_xaml_interactions_custom::HorizontalScrollViewerBehavior::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_horizontal_scroll_viewer_behavior_new(FerroHandle* out);
@@ -3034,6 +3150,10 @@ FerroStatus ferro_show_window_action_window(FerroHandle object, FerroHandle* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_show_window_action_set_window(FerroHandle object, FerroHandle value);
 
+// Calls `ferroui_xaml_interactions_custom::WindowActionType::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_window_action_type_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_xaml_interactions_custom::WindowAction::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_action_new(FerroHandle* out);
@@ -3362,6 +3482,10 @@ FerroStatus ferro_tilt_effect_behavior_set_tilt_strength(FerroHandle object, dou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_break_action_new(FerroHandle* out);
 
+// Calls `ferroui_xaml_interactions_custom::LogActionLevel::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_log_action_level_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_xaml_interactions_custom::LogAction::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_log_action_new(FerroHandle* out);
@@ -3530,6 +3654,14 @@ FerroStatus ferro_global_hotkey_behavior_key(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_global_hotkey_behavior_set_key(FerroHandle object, int32_t value);
 
+// Calls `ferroui_xaml_interactions_custom::GlobalHotkeyBehavior::key_modifiers`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_global_hotkey_behavior_key_modifiers(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_xaml_interactions_custom::GlobalHotkeyBehavior::set_key_modifiers`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_global_hotkey_behavior_set_key_modifiers(FerroHandle object, int32_t value);
+
 // Calls `ferroui_xaml_interactions_custom::InactivityTrigger::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_inactivity_trigger_new(FerroHandle* out);
@@ -3550,6 +3682,10 @@ FerroStatus ferro_lose_focus_on_enter_behavior_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_select_all_on_focus_behavior_new(FerroHandle* out);
 
+// Calls `ferroui_xaml_interactions_custom::FluidMoveScope::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_fluid_move_scope_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_xaml_interactions_custom::FluidMoveBehavior::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_fluid_move_behavior_new(FerroHandle* out);
@@ -3566,9 +3702,17 @@ FerroStatus ferro_fluid_move_behavior_set_applies_to(FerroHandle object, int32_t
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_fluid_move_behavior_duration(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_xaml_interactions_custom::FluidMoveBehavior::duration`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_fluid_move_behavior_duration_by_value(FerroHandle object, FerroBaseSignedDuration* out);
+
 // Calls `ferroui_xaml_interactions_custom::FluidMoveBehavior::set_duration`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_fluid_move_behavior_set_duration(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_xaml_interactions_custom::FluidMoveBehavior::set_duration`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_fluid_move_behavior_set_duration_by_value(FerroHandle object, FerroBaseSignedDuration value);
 
 // Calls `ferroui_xaml_interactions_custom::MoveElementToPanelAction::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -3646,6 +3790,10 @@ FerroStatus ferro_screens_ref_new(FerroHandle value, FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_screens_ref_get(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_xaml_interactions_custom::SortDirection::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_sort_direction_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_xaml_interactions_custom::SelectingItemsControlSearchBehavior::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selecting_items_control_search_behavior_new(FerroHandle* out);
@@ -3678,6 +3826,14 @@ FerroStatus ferro_selecting_items_control_search_behavior_set_sort_order(FerroHa
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_show_behavior_base_target_control(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_xaml_interactions_custom::ShowBehaviorBase::event_routing_strategy`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_show_behavior_base_event_routing_strategy(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_xaml_interactions_custom::ShowBehaviorBase::set_event_routing_strategy`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_show_behavior_base_set_event_routing_strategy(FerroHandle object, int32_t value);
+
 // Calls `ferroui_xaml_interactions_custom::ShowBehaviorBase::show`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_show_behavior_base_show(FerroHandle object, bool* out);
@@ -3702,9 +3858,17 @@ FerroStatus ferro_show_on_key_down_behavior_set_key(FerroHandle object, bool has
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_show_on_key_down_behavior_gesture(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_xaml_interactions_custom::ShowOnKeyDownBehavior::gesture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_show_on_key_down_behavior_gesture_by_value(FerroHandle object, FerroBaseKeyGesture* out, bool* present);
+
 // Calls `ferroui_xaml_interactions_custom::ShowOnKeyDownBehavior::set_gesture`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_show_on_key_down_behavior_set_gesture(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_xaml_interactions_custom::ShowOnKeyDownBehavior::set_gesture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_show_on_key_down_behavior_set_gesture_by_value(FerroHandle object, bool has_value, FerroBaseKeyGesture value);
 
 // Calls `ferroui_xaml_interactions_custom::ShowOnTappedBehavior::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -3729,6 +3893,10 @@ FerroStatus ferro_clipboard_monitor_behavior_has_data(FerroHandle object, bool* 
 // Calls `ferroui_xaml_interactions_custom::ClipboardMonitorBehavior::content_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_clipboard_monitor_behavior_content_changed(FerroHandle object, void (*handler)(void*), void* handler_data, FerroReleaseFn handler_release, FerroHandle* out);
+
+// Calls `ferroui_xaml_interactions_custom::NetworkStatus::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_network_status_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_xaml_interactions_custom::NetworkStatusTrigger::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

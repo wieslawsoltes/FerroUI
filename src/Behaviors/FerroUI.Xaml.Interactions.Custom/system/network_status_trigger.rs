@@ -83,13 +83,14 @@ ferroui_base::ferro_overrides! {
 
 impl NetworkStatusTrigger {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: StyledElementTriggerOfT::construct(<Control as StaticType>::TYPE), is_listening: Cell::new(false) }
     }
 
     /// Creates a trigger.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the network status to listen for.

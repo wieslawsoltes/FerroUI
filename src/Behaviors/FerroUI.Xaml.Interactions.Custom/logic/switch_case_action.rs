@@ -144,13 +144,14 @@ impl StyledElementActionImpl for SwitchCaseAction {
 
 impl SwitchCaseAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: StyledElementAction::construct(), cases_subscription: RefCell::new(None) }
     }
 
     /// Creates an action.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the value compared with the values of the cases. This is a property of the

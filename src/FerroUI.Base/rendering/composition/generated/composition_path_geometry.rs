@@ -12,7 +12,7 @@ use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::ServerPropertyValue;
 use crate::rendering::composition::server::ServerValueChange;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -22,7 +22,6 @@ use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
 use std::sync::Arc;
-use std::sync::OnceLock;
 use std::time::Duration;
 use super::CompositionGeometryHooks;
 use super::CompositionGeometryProps;
@@ -199,18 +198,8 @@ impl ServerCompositionPathGeometryProps {
     }
 
     /// The composition property of `Path`.
-    pub fn id_of_path_property() -> &'static CompositionPropertyOf<Option<Arc<CompositionPath>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Arc<CompositionPath>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionPathGeometryProps, Option<Arc<CompositionPath>>>(
-                "Path",
-                "ServerCompositionPathGeometry",
-                |obj| props_of::<ServerCompositionPathGeometryProps>(obj).path.get(),
-                |obj, v| props_of::<ServerCompositionPathGeometryProps>(obj).path.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_path_property() -> &'static CompositionPropertyOf<Option<Arc<CompositionPath>>> {
+        server_property!(ServerCompositionPathGeometryProps.path: OptionCell<Arc<CompositionPath>>, "Path" of "ServerCompositionPathGeometry")
     }
 
     /// `Path`.

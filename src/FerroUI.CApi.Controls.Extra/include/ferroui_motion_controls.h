@@ -17,6 +17,11 @@
 #define FERRO_MOTION_CONTROLS_PARALLAX_SOURCE_OFFSET_KIND_ABSOLUTE 0
 #define FERRO_MOTION_CONTROLS_PARALLAX_SOURCE_OFFSET_KIND_RELATIVE 1
 
+/* The members of `ferroui_controls_motion::Vector3TransitionComponents`. */
+#define FERRO_MOTION_CONTROLS_VECTOR3_TRANSITION_COMPONENTS_X 1
+#define FERRO_MOTION_CONTROLS_VECTOR3_TRANSITION_COMPONENTS_Y 2
+#define FERRO_MOTION_CONTROLS_VECTOR3_TRANSITION_COMPONENTS_Z 4
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -33,9 +38,17 @@ FerroStatus ferro_motion_controls_scalar_transition_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_motion_controls_scalar_transition_duration(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_controls_motion::ScalarTransition::duration`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_scalar_transition_duration_by_value(FerroHandle object, FerroBaseSignedDuration* out);
+
 // Calls `ferroui_controls_motion::ScalarTransition::set_duration`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_motion_controls_scalar_transition_set_duration(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_controls_motion::ScalarTransition::set_duration`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_scalar_transition_set_duration_by_value(FerroHandle object, FerroBaseSignedDuration value);
 
 // Calls `ferroui_controls_motion::Vector3Transition::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -45,9 +58,25 @@ FerroStatus ferro_motion_controls_vector3_transition_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_motion_controls_vector3_transition_duration(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_controls_motion::Vector3Transition::duration`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_vector3_transition_duration_by_value(FerroHandle object, FerroBaseSignedDuration* out);
+
 // Calls `ferroui_controls_motion::Vector3Transition::set_duration`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_motion_controls_vector3_transition_set_duration(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_controls_motion::Vector3Transition::set_duration`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_vector3_transition_set_duration_by_value(FerroHandle object, FerroBaseSignedDuration value);
+
+// Calls `ferroui_controls_motion::Vector3Transition::components`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_motion_controls_vector3_transition_components(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_controls_motion::Vector3Transition::set_components`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_motion_controls_vector3_transition_set_components(FerroHandle object, int32_t value);
 
 // Calls `ferroui_controls_motion::ParallaxView::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -148,6 +177,10 @@ FerroStatus ferro_popup_theme_transition_set_from_vertical_offset(FerroHandle ob
 // Calls `ferroui_controls_motion::TransitionCollection::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_transition_collection_new(FerroHandle* out);
+
+// Calls `ferroui_controls_motion::TransitionCollection::from_items`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transition_collection_from_items(const FerroHandle* items, int64_t items_count, FerroHandle* out);
 
 // Calls `ferroui_controls_motion::ThemeTransitions::get_children_transitions`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

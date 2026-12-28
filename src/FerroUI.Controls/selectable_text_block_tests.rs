@@ -973,6 +973,36 @@ fn click_counts_select_caret_word_and_all() {
 }
 
 #[test]
+fn a_click_takes_any_selection_away() {
+    let _scope = test_scope();
+    let words = "one two \u{5D0}\u{5D1}\u{5D2} \u{5D3}  three\n".repeat(20);
+    for text in ["0123", "\u{5D0}\u{5D1}\u{5D2}  ", &words] {
+        let target = text_block(text);
+        let _root = root_with(&target, Size::new(300.0, 400.0));
+        let length = utf16_length(text);
+        let mouse = Mouse::new();
+        let click = |(start, end), at, modifiers| {
+            target.set_selection_start(start);
+            target.set_selection_end(end);
+            mouse.down_with(&target, MouseButton::Left, at, modifiers, 1);
+            mouse.up(&target, MouseButton::Left, at);
+            (target.selection_start(), target.selection_end())
+        };
+
+        for (x, y) in (0..25).flat_map(|x| (0..13).map(move |y| (f64::from(x) * 9.0, f64::from(y) * 30.0 + 1.0))) {
+            let at = Point::new(x, y);
+            let (caret, _) = click((0, 0), at, KeyModifiers::NONE);
+            for selection in [(0, length), (length, 0), (1, 3), (3, 1), (caret, length), (0, caret)] {
+                let what = format!("at {at:?}, {selection:?} was selected in {length}");
+                assert_eq!(click(selection, at, KeyModifiers::NONE), (caret, caret), "{what}");
+                let (first, last) = (selection.0.min(caret), selection.0.max(caret));
+                assert_eq!(click(selection, at, KeyModifiers::SHIFT), (first, last), "{what}, Shift");
+            }
+        }
+    }
+}
+
+#[test]
 fn shift_click_extends_the_selection() {
     let _scope = test_scope();
     let target = text_block("hello world");
@@ -1084,4 +1114,38 @@ fn a_selectable_text_block_shapes_its_text_once_for_layouts_at_other_widths() {
     block.set_selection_end(6);
     block.measure(Size::new(80.0, 100.0));
     assert!(block.text_layout().text_lines().len() > 1);
+}
+
+/// A selection without a foreground of its own draws the text again and leaves its layout; with one
+/// the runs of the text are others.
+#[test]
+fn a_selection_lays_the_text_out_again_only_for_its_foreground() {
+    let _scope = test_scope();
+    let block = text_block("a text of several words");
+    let root = root_with(&block, Size::new(300.0, 100.0));
+    let renderer = Rc::new(crate::test_support::MarkingRenderer::default());
+    root.set_renderer(renderer.clone());
+    let runs = |block: &SelectableTextBlock| block.text_layout().text_lines()[0].text_runs().len();
+    let layout = block.text_layout();
+    let plain = runs(&block);
+
+    for (start, end) in [(2, 6), (2, 9), (12, 9), (3, 3)] {
+        renderer.take(&block);
+        block.set_selection_start(start);
+        block.set_selection_end(end);
+        assert!(renderer.take(&block).0 > 0, "the selection is drawn");
+        assert!(block.is_measure_valid());
+        assert!(Rc::ptr_eq(&layout, &block.text_layout()));
+    }
+
+    block.set_selection_foreground_brush(Some(Brushes::red()));
+    block.set_selection_end(8);
+    root.layout_manager().execute_layout_pass();
+    assert!(!Rc::ptr_eq(&layout, &block.text_layout()));
+    assert_eq!(runs(&block), plain + 2);
+
+    // Without the foreground the text is of one run again.
+    block.set_selection_foreground_brush(None);
+    root.layout_manager().execute_layout_pass();
+    assert_eq!(runs(&block), plain);
 }

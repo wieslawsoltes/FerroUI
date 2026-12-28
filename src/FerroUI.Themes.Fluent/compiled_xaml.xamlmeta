@@ -103,7 +103,7 @@
           "keys": [],
           "type_keys": ["ContentPage"],
           "references": ["SystemControlForegroundBaseHighBrush", "SystemControlPageBackgroundAltHighBrush"],
-          "types": ["ContentPage", "ContentPresenter", "ControlTemplate", "ControlTheme", "DockPanel", "ResourceDictionary", "Setter"]
+          "types": ["Border", "ContentPage", "ContentPresenter", "ControlTemplate", "ControlTheme", "DockPanel", "ResourceDictionary", "Setter"]
         },
         {
           "name": "Controls/DrawerPage.xaml",

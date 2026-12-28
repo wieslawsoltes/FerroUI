@@ -166,20 +166,20 @@ fn invoke_command(method: &Rc<dyn IXamlMethod>, arguments: &[MarkupValue]) -> Re
 /// command parameter to the parameter type and calls the method; the exception of a failed
 /// cast, or the one the method throws, escapes `ICommand.Execute`. The counterpart of an
 /// escaping exception is a panic that names it.
-fn raise_command_failure(method: &Rc<dyn IXamlMethod>, parameter: Option<&BoxedValue>, error: MarkupInvokeError) -> ! {
+fn raise_command_failure(method: &Rc<dyn IXamlMethod>, parameter: Option<&BoxedValue>, error: MarkupInvokeError) {
     match error {
         MarkupInvokeError::Argument { expected, actual, .. } => {
             let is_value_type = method.parameters().first().is_some_and(|p| p.is_value_type());
             if parameter.is_none() && is_value_type {
                 // `unbox.any` of a null reference.
-                panic!("NullReferenceException: Object reference not set to an instance of an object.");
+                ferroui_base::refuse!(State, return, "NullReferenceException: Object reference not set to an instance of an object.");
             }
-            panic!("InvalidCastException: Unable to cast object of type '{actual}' to type '{expected}'.");
+            ferroui_base::refuse!(State, (), "InvalidCastException: Unable to cast object of type '{actual}' to type '{expected}'.");
         }
         MarkupInvokeError::ArgumentCount { .. } => {
-            panic!("TargetParameterCountException: {}.{}: {error}", method.declaring_type().get_full_name(), method.name())
+            ferroui_base::refuse!(State, (), "TargetParameterCountException: {}.{}: {error}", method.declaring_type().get_full_name(), method.name())
         }
-        MarkupInvokeError::Failed(message) => panic!("{message}"),
+        MarkupInvokeError::Failed(message) => ferroui_base::refuse!(State, (), "{message}"),
     }
 }
 

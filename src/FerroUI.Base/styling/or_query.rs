@@ -13,7 +13,7 @@ impl OrQuery {
     /// Creates the query from the queries to OR.
     pub fn new(queries: Vec<StyleQuery>) -> Self {
         if queries.len() <= 1 {
-            panic!("Need more than one query to OR.");
+            crate::refuse!(Argument, (), "Need more than one query to OR.");
         }
         Self { queries, query_string: OnceCell::new() }
     }

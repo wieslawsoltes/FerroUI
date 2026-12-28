@@ -41,3 +41,4 @@
 40	method ferroui_media_camera::CameraSession::set_control
 41	method ferroui_media_camera::CameraSession::stop
 42	method ferroui_media_camera::CameraRecording::cancel
+43	method ferroui_media_camera::CameraError::to_string

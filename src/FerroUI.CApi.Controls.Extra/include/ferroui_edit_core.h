@@ -1108,6 +1108,10 @@ FerroStatus ferro_anchor_segment_length(FerroHandle this, int64_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_anchor_segment_segment(FerroHandle this, FerroEditCoreSimpleSegment* out);
 
+// Calls `ferroui_edit_core::document::DocumentError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_edit_core_document_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_edit_core::document::DocumentEdit::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_document_edit_new(int64_t offset, int64_t length_, const char* text, int64_t text_length, FerroHandle* out);
@@ -1410,6 +1414,10 @@ FerroStatus ferro_text_location_new(int64_t line, int64_t column, FerroEditCoreT
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_location_is_empty(const FerroEditCoreTextLocation* this, bool* out);
 
+// Calls `ferroui_edit_core::TextLocation::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_location_to_string(const FerroEditCoreTextLocation* this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_edit_core::document::SimpleSegment::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_simple_segment_new(int64_t offset, int64_t length_, FerroEditCoreSimpleSegment* out);
@@ -1453,6 +1461,10 @@ FerroStatus ferro_text_snapshot_index_of_utf16(FerroHandle this, const uint16_t*
 // Calls `ferroui_edit_core::document::TextSnapshot::last_index_of_utf16`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_snapshot_last_index_of_utf16(FerroHandle this, const uint16_t* value, int64_t value_count, int64_t offset, int64_t length_, int32_t comparison, int64_t* out, bool* present);
+
+// Calls `ferroui_edit_core::document::SegmentError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_segment_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_edit_core::document::TextSegment::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1790,6 +1802,10 @@ FerroStatus ferro_weak_line_tracker_is_registered(FerroHandle this, bool* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_editor_options_indentation_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_edit_core::editing::EditError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_edit_core_edit_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_edit_core::editing::EditorSession::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_editor_session_new(FerroHandle document, FerroHandle* out);
@@ -2034,6 +2050,10 @@ FerroStatus ferro_text_document_accessor_with_range(FerroHandle document, int64_
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_document_accessor_into_edits(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
+// Calls `ferroui_edit_core::editing::IndentationError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_indentation_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_edit_core::editing::LineHeightFactor::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_line_height_factor_new(double value, FerroHandle* out);
@@ -2041,6 +2061,10 @@ FerroStatus ferro_line_height_factor_new(double value, FerroHandle* out);
 // Calls `ferroui_edit_core::editing::LineHeightFactor::get`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_line_height_factor_get(FerroHandle this, double* out);
+
+// Calls `ferroui_edit_core::editing::InvalidLineHeightFactor::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_invalid_line_height_factor_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_edit_core::editing::TextSegmentReadOnlySectionProvider::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -2154,6 +2178,14 @@ FerroStatus ferro_selection_empty(int64_t offset, FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_selection_simple(int64_t anchor, int64_t caret, FerroHandle* out);
 
+// Calls `ferroui_edit_core::editing::Selection::from_segments`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_selection_from_segments(const FerroEditCoreSelectionSegment* segments, int64_t segments_count, int64_t primary, FerroHandle* out);
+
+// Calls `ferroui_edit_core::editing::Selection::from_rectangle_segments`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_selection_from_rectangle_segments(const FerroEditCoreSelectionSegment* segments, int64_t segments_count, int64_t primary, FerroHandle* out);
+
 // Calls `ferroui_edit_core::editing::Selection::is_rectangular`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_selection_is_rectangular(FerroHandle this, bool* out);
@@ -2193,6 +2225,10 @@ FerroStatus ferro_selection_update_on_document_change(FerroHandle this, FerroHan
 // Calls `ferroui_edit_core::editing::TextTransformation::offset_change_mapping`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_transformation_offset_change_mapping(int32_t this, int32_t* out);
+
+// Calls `ferroui_edit_core::folding::FoldingError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_folding_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_edit_core::folding::FoldingManager::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -2406,6 +2442,10 @@ FerroStatus ferro_highlighting_color_effective_font_style(FerroHandle this, int3
 // ferro_last_error(). Any thread.
 FerroStatus ferro_highlighting_color_merge_with(FerroHandle this, FerroHandle overlay, FerroHandle* out);
 
+// Calls `ferroui_edit_core::highlighting::HighlightingError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_highlighting_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_edit_core::highlighting::HighlightingDefinition::load`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_highlighting_definition_load(const char* xml, int64_t xml_length, FerroHandle* out);
@@ -2481,6 +2521,10 @@ FerroStatus ferro_highlighting_color_to_css(FerroHandle this, char* buffer, int6
 // Calls `ferroui_edit_core::highlighting::HtmlClipboard::create_cf_html`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_html_clipboard_create_cf_html(const char* fragment, int64_t fragment_length, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_edit_core::highlighting::RichTextError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_rich_text_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_edit_core::highlighting::RichTextModel::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -2613,6 +2657,10 @@ FerroStatus ferro_rich_text_substring(FerroHandle this, int64_t offset, int64_t 
 // Calls `ferroui_edit_core::highlighting::RichText::concat`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rich_text_concat(const FerroHandle* texts, int64_t texts_count, FerroHandle* out);
+
+// Calls `ferroui_edit_core::highlighting::RichText::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_rich_text_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_edit_core::highlighting::PlainRichTextWriter::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -2774,6 +2822,10 @@ FerroStatus ferro_save_xshd_visitor_as_str(FerroHandle this, char* buffer, int64
 // ferro_last_error(). Any thread.
 FerroStatus ferro_save_xshd_visitor_into_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_edit_core::search::SearchError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_search_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_edit_core::search::RegexSearchStrategy::options`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_regex_search_strategy_options(FerroHandle this, FerroEditCoreSearchOptions* out);
@@ -2882,6 +2934,10 @@ FerroStatus ferro_snippet_insertion_context_insert_anchor(FerroHandle this, cons
 // ferro_last_error(). Any thread.
 FerroStatus ferro_snippet_insertion_context_insert_element(FerroHandle this, FerroHandle element);
 
+// Calls `ferroui_edit_core::snippets::SnippetError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_snippet_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_edit_core::snippets::PreparedSnippet::text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_prepared_snippet_text(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
@@ -2949,6 +3005,10 @@ FerroStatus ferro_snippet_session_downgrade(FerroHandle this, FerroHandle* out);
 // Calls `ferroui_edit_core::snippets::SnippetSession::link`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_snippet_session_link(FerroHandle document, FerroEditCoreSimpleSegment main, const FerroEditCoreSimpleSegment* bound, int64_t bound_count, FerroHandle* out);
+
+// Calls `ferroui_edit_core::snippets::SnippetSession::active_elements`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_snippet_session_active_elements(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
 // Calls `ferroui_edit_core::snippets::SnippetSession::get_active_element`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -3073,6 +3133,10 @@ FerroStatus ferro_text_view_position_location(FerroHandle this, FerroEditCoreTex
 // Calls `ferroui_edit_core::TextViewPosition::set_location`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_view_position_set_location(FerroHandle this, FerroEditCoreTextLocation location);
+
+// Calls `ferroui_edit_core::TextViewPosition::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_view_position_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_edit_core::document::DocumentSubscription::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -3252,6 +3316,10 @@ FerroStatus ferro_text_encoding_byte_order_mark(int32_t this, uint8_t* buffer, i
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_encoding_byte_order_mark_view(int32_t this, FerroSlice* out);
 
+// Calls `ferroui_edit_core::utils::TextEncoding::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_encoding_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_edit_core::utils::Utf16Memory::slice`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_utf16_memory_slice(FerroHandle this, int64_t offset, int64_t length_, FerroHandle* out);
@@ -3259,6 +3327,38 @@ FerroStatus ferro_utf16_memory_slice(FerroHandle this, int64_t offset, int64_t l
 // Calls `ferroui_edit_core::utils::Utf16Memory::shares_storage_with`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_utf16_memory_shares_storage_with(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_edit_core::document::LiveDocumentLine::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_live_document_line_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_edit_core::document::LiveDocumentLine::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_live_document_line_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_edit_core::highlighting::HighlightingState::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_highlighting_state_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_edit_core::highlighting::HighlightingState::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_highlighting_state_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_edit_core::highlighting::HighlightingState::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_highlighting_state_value_default(FerroHandle* out);
+
+// Calls `ferroui_edit_core::TextViewPosition::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_view_position_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_edit_core::TextViewPosition::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_view_position_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_edit_core::TextViewPosition::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_view_position_value_default(FerroHandle* out);
 
 #ifdef __cplusplus
 }

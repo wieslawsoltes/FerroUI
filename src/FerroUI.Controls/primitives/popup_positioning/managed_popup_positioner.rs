@@ -1,6 +1,7 @@
 use super::{IPopupPositioner, PopupAnchor, PopupGravity, PopupPositionerConstraintAdjustment, PopupPositionerParameters};
 use ferroui_base::utilities::math_utilities;
-use ferroui_base::{Point, Rect, Size};
+use ferroui_base::{Point, Rect, Size, Thickness};
+use std::cell::Cell;
 use std::rc::Rc;
 
 /// The popup that a [`ManagedPopupPositioner`] positions.
@@ -53,6 +54,65 @@ impl ManagedPopupPositioner {
     /// Creates a positioner for `popup`.
     pub fn new(popup: Rc<dyn IManagedPopupPositionerPopup>) -> Self {
         Self { popup }
+    }
+
+    /// Where a popup goes that is not of this framework (one of a language binding): its position in
+    /// the coordinates of the positioner, and its size in the units of the parameters. The other
+    /// parameters are what [`IManagedPopupPositionerPopup`] says of a popup.
+    #[allow(clippy::too_many_arguments)]
+    pub fn place(
+        size: Size,
+        deflate: Thickness,
+        anchor_rectangle: Rect,
+        anchor: PopupAnchor,
+        gravity: PopupGravity,
+        constraint_adjustment: PopupPositionerConstraintAdjustment,
+        offset: Point,
+        parent_client_area_screen_geometry: Rect,
+        scaling: f64,
+        screens: &[ManagedPopupPositionerScreenInfo],
+    ) -> Rect {
+        struct Popup {
+            screens: Vec<ManagedPopupPositionerScreenInfo>,
+            parent: Rect,
+            scaling: f64,
+            place: Cell<Rect>,
+        }
+
+        impl IManagedPopupPositionerPopup for Popup {
+            fn screens(&self) -> Vec<ManagedPopupPositionerScreenInfo> {
+                self.screens.clone()
+            }
+
+            fn parent_client_area_screen_geometry(&self) -> Rect {
+                self.parent
+            }
+
+            fn scaling(&self) -> f64 {
+                self.scaling
+            }
+
+            fn move_and_resize(&self, device_point: Point, virtual_size: Size) {
+                self.place.set(Rect::from_position_size(device_point, virtual_size));
+            }
+        }
+
+        let popup = Rc::new(Popup {
+            screens: screens.to_vec(),
+            parent: parent_client_area_screen_geometry,
+            scaling,
+            place: Cell::new(Rect::default()),
+        });
+        let mut parameters = PopupPositionerParameters::default();
+        parameters.size = size;
+        parameters.deflate = deflate;
+        parameters.anchor_rectangle = anchor_rectangle;
+        parameters.constraint_adjustment = constraint_adjustment;
+        parameters.offset = offset;
+        parameters.set_anchor(anchor);
+        parameters.set_gravity(gravity);
+        Self::new(popup.clone()).update(parameters);
+        popup.place.get()
     }
 
     fn get_anchor_point(anchor_rect: Rect, edge: PopupAnchor) -> Point {

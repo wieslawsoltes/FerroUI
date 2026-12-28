@@ -16,9 +16,9 @@ ferro_class!(ContentControlAutomationPeer: ControlAutomationPeer);
 ferroui_base::ferro_class_info!(ContentControlAutomationPeer {});
 
 impl FerroObjectImpl for ContentControlAutomationPeer {}
-impl ControlAutomationPeerImpl for ContentControlAutomationPeer {}
+ferroui_base::ferro_impl_classes!(ContentControlAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for ContentControlAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for ContentControlAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::Pane
     }
@@ -43,7 +43,13 @@ impl AutomationPeerImpl for ContentControlAutomationPeer {
             if !is_null_or_white_space(&child_name) {
                 child_name
             } else {
-                let name = owner.content().and_then(|content| content_display_name(&content));
+                let name = owner.content().and_then(|content| {
+                    #[cfg(feature = "language-binding")]
+                    if let name @ Some(_) = crate::language_binding::first_text(&owner, &content) {
+                        return name;
+                    }
+                    content_display_name(&content)
+                });
                 // A presenter that recognizes access keys shows text content through an
                 // `AccessText`, which hides the marker (#1509).
                 if presenter.is_some_and(|presenter| presenter.recognizes_access_key()) {
@@ -69,7 +75,7 @@ impl AutomationPeerImpl for ContentControlAutomationPeer {
     fn is_control_element_core(_this: &Self) -> bool {
         false
     }
-}
+} }
 
 fn is_null_or_white_space(value: &Option<String>) -> bool {
     value.as_deref().is_none_or(|value| value.chars().all(char::is_whitespace))

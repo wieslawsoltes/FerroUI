@@ -598,7 +598,7 @@ pub unsafe extern "C" fn ferro_render3d_render(scene: FerroHandle, size: ::ferro
         shim::ui()?;
         ::ferroui_capi_base::opaque::with::<::ferroui_base::rendering::scene3d::Scene3DSnapshot, _>(scene, |scene| {
             let result = ::ferroui_render3d::cpu::render(scene, size.into_rust()?, scale, options.into_rust()?);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_render3d::Scene3DImage>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_render3d::Scene3DImage>(result));
             Ok(())
         })?;
         Ok(())
@@ -1014,7 +1014,7 @@ pub unsafe extern "C" fn ferro_brush_texture_source_key(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_render3d::brush::BrushTextureSource, _>(this, |receiver| {
             let result = ::ferroui_render3d::brush::BrushTextureSource::key(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_render3d::brush::BrushTextureKey>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_render3d::brush::BrushTextureKey>(result));
             Ok(())
         })?;
         Ok(())
@@ -1042,7 +1042,7 @@ pub unsafe extern "C" fn ferro_brush_texture_source_texels(this: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_render3d::brush::BrushTextureSource, _>(this, |receiver| {
             let result = ::ferroui_render3d::brush::BrushTextureSource::texels(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_render3d::brush::BrushTexels>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_render3d::brush::BrushTexels>(result));
             Ok(())
         })?;
         Ok(())
@@ -1128,7 +1128,7 @@ pub unsafe extern "C" fn ferro_material_brush_uniforms(this: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_render3d::brush::MaterialBrush, _>(this, |receiver| {
             let result = ::ferroui_render3d::brush::MaterialBrush::uniforms(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_cloned::<::ferroui_render3d::brush::BrushUniforms>(result));
+            out.set(::ferroui_capi_base::opaque::insert_cloned_value::<::ferroui_render3d::brush::BrushUniforms>(result));
             Ok(())
         })?;
         Ok(())
@@ -1250,7 +1250,7 @@ pub unsafe extern "C" fn ferro_cpu_rasterizer_render(this: FerroHandle, scene: F
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_render3d::CpuRasterizer, _>(this, |receiver| {
             ::ferroui_capi_base::opaque::with::<::ferroui_base::rendering::scene3d::Scene3DSnapshot, _>(scene, |scene| {
                 let result = ::ferroui_render3d::CpuRasterizer::render(receiver, scene, size.into_rust()?, scale, options.into_rust()?);
-                out.set(::ferroui_capi_base::opaque::insert::<::ferroui_render3d::Scene3DImage>(result));
+                out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_render3d::Scene3DImage>(result));
                 Ok(())
             })?;
             Ok(())
@@ -1349,7 +1349,7 @@ pub unsafe extern "C" fn ferro_frame_uniforms_of(scene: FerroHandle, out: *mut F
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_base::rendering::scene3d::Scene3DSnapshot, _>(scene, |scene| {
             let result = ::ferroui_render3d::uniforms::FrameUniforms::of(scene);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_render3d::uniforms::FrameUniforms>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_render3d::uniforms::FrameUniforms>(result));
             Ok(())
         })?;
         Ok(())

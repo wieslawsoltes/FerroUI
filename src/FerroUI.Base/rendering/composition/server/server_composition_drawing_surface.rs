@@ -65,8 +65,7 @@ fn acquire_frame(
         return Ok(bitmap);
     }
     let bitmap = image.image().acquire_shared_bitmap(frame)?;
-    let item = bitmap.clone();
-    let counted = RefCountable::create(bitmap, move || item.dispose());
+    let counted = RefCountable::create_with(bitmap, |item| item.dispose());
     let weak = counted.downgrade();
     ACQUIRED_FRAMES.with(|frames| {
         frames.borrow_mut().push(AcquiredFrame { identity, device_generation, context, bitmap: weak });
@@ -131,8 +130,7 @@ impl ServerCompositionDrawingSurface {
     }
 
     fn update(&self, new_image: std::sync::Arc<crate::platform::SharedBitmapImpl>, context: Rc<dyn IPlatformRenderInterfaceContext>) {
-        let item = new_image.clone();
-        self.set_bitmap(RefCountable::create(new_image, move || item.dispose()), Some(context));
+        self.set_bitmap(RefCountable::create_with(new_image, |item| item.dispose()), Some(context));
     }
 
     pub(crate) fn set_bitmap(
@@ -232,7 +230,9 @@ impl ServerCompositionDrawingSurface {
     pub fn update_with_automatic_sync(&self, image: &ServerImportedGpuImage) -> UpdateResult {
         self.with_current_context(|| {
             self.perform_sanity_checks(image)?;
-            self.update(image.image().snapshot_with_automatic_sync(), image.context().clone());
+            // What a refused snapshot gives is no content: the job ends with what was refused.
+            let snapshot = crate::unless_refused!(image.image().snapshot_with_automatic_sync(), return Ok(()));
+            self.update(snapshot, image.context().clone());
             Ok(())
         })
     }
@@ -245,7 +245,11 @@ impl ServerCompositionDrawingSurface {
     ) -> UpdateResult {
         self.with_current_context(|| {
             self.perform_sanity_checks(image)?;
-            self.update(image.image().snapshot_with_keyed_mutex(acquire_index, release_index), image.context().clone());
+            let snapshot = crate::unless_refused!(
+                image.image().snapshot_with_keyed_mutex(acquire_index, release_index),
+                return Ok(())
+            );
+            self.update(snapshot, image.context().clone());
             Ok(())
         })
     }
@@ -262,10 +266,11 @@ impl ServerCompositionDrawingSurface {
             if !wait.is_usable(&compositor) || !signal.is_usable(&compositor) {
                 return Err(context_lost());
             }
-            self.update(
+            let snapshot = crate::unless_refused!(
                 image.image().snapshot_with_semaphores(&wait.semaphore(), &signal.semaphore()),
-                image.context().clone(),
+                return Ok(())
             );
+            self.update(snapshot, image.context().clone());
             Ok(())
         })
     }
@@ -284,15 +289,16 @@ impl ServerCompositionDrawingSurface {
             if !wait.is_usable(&compositor) || !signal.is_usable(&compositor) {
                 return Err(context_lost());
             }
-            let snapshot = image
-                .image()
-                .try_snapshot_with_timeline_semaphores(
+            let snapshot = crate::unless_refused!(
+                image.image().try_snapshot_with_timeline_semaphores(
                     &wait.semaphore(),
                     wait_for_value,
                     &signal.semaphore(),
                     signal_value,
-                )
-                .map_err(|_| context_lost())?;
+                ),
+                return Ok(())
+            )
+            .map_err(|_| context_lost())?;
             self.update(snapshot, image.context().clone());
             Ok(())
         })

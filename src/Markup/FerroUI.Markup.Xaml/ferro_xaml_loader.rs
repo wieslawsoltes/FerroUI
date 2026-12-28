@@ -179,10 +179,10 @@ impl FerroXamlLoader {
         base_uri: Option<&url::Url>,
     ) -> Result<BoxedValue, XamlLoadError> {
         if FerroLocator::current().get_service::<dyn IAssetLoader>().is_none() {
-            panic!("{NO_ASSET_LOADER}");
+            ferroui_base::refuse!(State, return Err(XamlLoadError::with_message(NO_ASSET_LOADER)), "{NO_ASSET_LOADER}");
         }
         if uri.is_relative() && base_uri.is_none() {
-            panic!("{RELATIVE_WITHOUT_BASE}");
+            ferroui_base::refuse!(Argument, return Err(XamlLoadError::with_message(RELATIVE_WITHOUT_BASE)), "{RELATIVE_WITHOUT_BASE}");
         }
         Self::try_load_with_service_provider(sp, uri, base_uri)
     }

@@ -283,7 +283,7 @@ pub(crate) fn with_handle<R>(object: &FerroObject, instance: &Instance, call: im
     if remembered != 0 && handles::is_handle_of(remembered, address) {
         return call(remembered);
     }
-    if let Some(handle) = handles::find(address) {
+    if let Some(handle) = handles::find(object) {
         instance.handle.set(handle);
         return call(handle);
     }

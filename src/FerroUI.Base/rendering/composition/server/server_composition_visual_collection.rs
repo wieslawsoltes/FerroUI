@@ -8,6 +8,7 @@ use std::any::{Any, TypeId};
 #[cfg(test)]
 use std::cell::Cell;
 use std::cell::RefCell;
+use std::ops::Range;
 use std::rc::{Rc, Weak};
 use std::time::Duration;
 
@@ -119,6 +120,8 @@ pub struct ServerCompositionVisualCollection {
     /// The items as visuals: what the tree walks iterate.
     typed: RefCell<Rc<Vec<Rc<ServerCompositionVisual>>>>,
     table: RefCell<ChildrenTable>,
+    /// The pairs of child visuals, by their numbers in `typed`, that are painted in the other order than in the last frame, those of one after each other.
+    passed: RefCell<Vec<(u32, u32)>>,
 }
 
 impl ServerCompositionVisualCollection {
@@ -130,8 +133,18 @@ impl ServerCompositionVisualCollection {
                 props: ServerCompositionVisualCollectionProps::new(),
                 typed: RefCell::new(Rc::new(Vec::new())),
                 table: RefCell::new(ChildrenTable::default()),
+                passed: RefCell::new(Vec::new()),
             }
         })
+    }
+
+    /// Notes the children that passed each other in the list that was just read, for the update pass.
+    pub(super) fn note_passed(&self, pairs: Vec<(u32, u32)>) {
+        self.passed.replace(pairs);
+    }
+
+    pub(super) fn take_passed(&self) -> Vec<(u32, u32)> {
+        std::mem::take(&mut *self.passed.borrow_mut())
     }
 
     /// A snapshot of the items.
@@ -183,6 +196,37 @@ impl ServerCompositionVisualCollection {
             if d {
                 table.dirty_bits[chunk] |= 1u64 << (index & (CHUNK_SIZE - 1));
             }
+        }
+    }
+
+    /// There are `count` other children in place of those that were at `range`: the table has their rows, and those after them know where they are.
+    fn change_table(&self, range: Range<usize>, count: usize) {
+        let children = self.typed.borrow();
+        let mut table = self.table.borrow_mut();
+        if !table.current || children.len() < TABLE_FROM {
+            drop((children, table));
+            return self.read_table();
+        }
+        let new = &children[range.start..range.start + count];
+        let ends = if count == range.len() { range.end } else { children.len() };
+        for (index, child) in children.iter().enumerate().take(ends).skip(range.start) {
+            child.set_index_in_parent(index);
+        }
+        let first = range.start >> CHUNK_SHIFT;
+        table.bounds.splice(range.clone(), new.iter().map(|child| child.transformed_sub_tree_bounds().unwrap_or(NOWHERE)));
+        table.dirty.splice(range, new.iter().map(|child| child.update_pass_comes_here()));
+        // The chunks that have other children than before.
+        let table = &mut *table;
+        let chunks = children.len().div_ceil(CHUNK_SIZE);
+        table.chunk_bounds.resize(chunks, NOWHERE);
+        table.chunk_bounds_dirty.resize(chunks, false);
+        table.dirty_bits.resize(chunks, 0);
+        for chunk in first..ends.div_ceil(CHUNK_SIZE) {
+            table.chunk_bounds_dirty[chunk] = true;
+            table.any_chunk_bounds_dirty = true;
+            let start = chunk << CHUNK_SHIFT;
+            let dirty = &table.dirty[start..(start + CHUNK_SIZE).min(children.len())];
+            table.dirty_bits[chunk] = dirty.iter().enumerate().fold(0, |bits, (at, dirty)| bits | u64::from(*dirty) << at);
         }
     }
 
@@ -297,6 +341,12 @@ impl ServerCompositionVisualCollection {
     /// (all in the space of the holder): `from` without a table, the number of children when there
     /// is none.
     pub(super) fn next_child_in_rects(&self, from: usize, clips: &[LtrbRect], origin: LtrbRect) -> usize {
+        self.next_child_that(from, |bounds| intersects_any(bounds, clips, origin))
+    }
+
+    /// The first child at or after `from` that `meets` says yes of: it is asked for the bounds of a
+    /// child in the space of the holder, and for those around several children.
+    pub(super) fn next_child_that(&self, from: usize, meets: impl Fn(LtrbRect) -> bool) -> usize {
         if self.table.borrow().any_chunk_bounds_dirty {
             self.table.borrow_mut().ensure_chunk_bounds();
         }
@@ -313,12 +363,12 @@ impl ServerCompositionVisualCollection {
         while i < len {
             let chunk = i >> CHUNK_SHIFT;
             let chunk_end = ((chunk + 1) << CHUNK_SHIFT).min(len);
-            if !intersects_any(table.chunk_bounds[chunk], clips, origin) {
+            if !meets(table.chunk_bounds[chunk]) {
                 i = chunk_end;
                 continue;
             }
             for idx in i..chunk_end {
-                if intersects_any(table.bounds[idx], clips, origin) {
+                if meets(table.bounds[idx]) {
                     next = idx;
                     i = len;
                     break;
@@ -347,14 +397,25 @@ impl_animated_server_object!(ServerCompositionVisualCollection, object);
 
 impl IServerObject for ServerCompositionVisualCollection {
     fn deserialize_changes_core(&self, reader: &mut BatchStreamReader<'_>, committed_at: Duration) {
-        self.props.deserialize_changes_core(self, reader, committed_at);
-        *self.typed.borrow_mut() = Rc::new(self.props.list().items::<ServerCompositionVisual>());
-        self.read_table();
+        let Some((range, count)) = self.props.deserialize_changes_core(self, reader, committed_at) else { return };
+        // No update pass came here since children passed others in the list before (a second batch of the frame, a holder that is not visible): the numbers are of
+        // that list, and each of these children is drawn again itself.
+        for pairs in self.take_passed().chunk_by(|a, b| a.0 == b.0) {
+            let child = self.typed.borrow()[pairs[0].0 as usize].clone();
+            child.order_changed();
+        }
+        let new = self.props.list().items_of::<ServerCompositionVisual>(range.start..range.start + count);
+        let before: Vec<_> = Rc::make_mut(&mut *self.typed.borrow_mut()).splice(range.clone(), new).collect();
+        self.change_table(range.clone(), count);
+        if let Some(compositor) = self.object.compositor() {
+            compositor.orders.children_changed(range.start, before, count, self.list());
+        }
     }
 
     fn dispose(&self) {
         self.props.list().clear();
         *self.typed.borrow_mut() = Rc::new(Vec::new());
+        self.take_passed();
         self.read_table();
     }
 

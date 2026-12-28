@@ -1254,6 +1254,43 @@ fn dispatcher_timer_ticks_when_due() {
     assert_eq!(ticks.get(), 1);
 }
 
+/// A timer that is started anew all the time while another one is due first leaves no entry for each start, and each timer ticks when it is due.
+#[test]
+fn timers_started_anew_leave_nothing_behind() {
+    let _t = DispatcherTests::new();
+    let impl_ = SimpleDispatcherImpl::new(SimpleKind::Simple);
+    Dispatcher::reset_for_unit_tests();
+    let dispatcher = Dispatcher::new(Some(impl_.clone()));
+    impl_.set_now(100);
+
+    let ticks = Rc::new(RefCell::new(Vec::new()));
+    let timer = |name: &'static str, interval: u64| {
+        let timer = DispatcherTimer::with_interval(Duration::from_millis(interval), DispatcherPriority::NORMAL, &dispatcher);
+        let ticks = ticks.clone();
+        timer.tick(move |timer| { ticks.borrow_mut().push(name); timer.stop(); }).detach();
+        timer.start();
+        timer
+    };
+    let (_first, idle, tip) = (timer("first", 50), timer("idle", 60_000), timer("tip", 400));
+    let entries = || Dispatcher::current_thread_local().unwrap().timer_heap.borrow().len();
+    for start in 0..10_000 {
+        idle.set_interval(Duration::from_millis(60_000 + start % 7));
+        tip.stop();
+        tip.start();
+        assert!(entries() <= 2 * 3 + 64 + 1, "{} entries of 3 timers", entries());
+    }
+    assert_eq!(Dispatcher::snapshot_timers_for_unit_tests().len(), 3);
+    let due = |timer: &DispatcherTimer| timer.due_time_in_ms();
+    assert_eq!((due(&tip), due(&idle)), (500, 60_100 + 9_999 % 7));
+    for (now, expected) in [(150, 1), (499, 1), (500, 2), (60_099, 2), (70_000, 3)] {
+        impl_.set_now(now);
+        dispatcher.promote_timers();
+        dispatcher.run_jobs(None);
+        assert_eq!(ticks.borrow().len(), expected, "at {now}");
+    }
+    assert_eq!(*ticks.borrow(), ["first", "tip", "idle"]);
+}
+
 #[test]
 fn dropping_the_tick_guard_removes_the_handler() {
     // #1911: the guard of `tick` removes the handler when it is dropped.
@@ -2463,6 +2500,37 @@ fn start_local_polls_the_future_inside_the_call_then_from_jobs_of_its_priority()
     let mut aborted = t.ui_thread.start_local(std::future::pending::<()>());
     aborted.abort();
     assert_eq!(outcome_of(&mut aborted).as_deref(), Some("canceled"));
+}
+
+/// A task that waits for an answer of another language goes on within the call that gives it, and from jobs again after that.
+#[cfg(feature = "language-binding")]
+#[test]
+fn who_waits_for_a_binding_goes_on_within_its_answer() {
+    use crate::language_binding::{go_on, start_at_once};
+    let t = DispatcherTests::new();
+    let run = |is_within: bool| {
+        let order = Rc::new(RefCell::new(Vec::new()));
+        let asked = Rc::new(RefCell::new(None::<std::task::Waker>));
+        let waker = asked.clone();
+        let question = start_at_once(std::future::poll_fn(move |context| {
+            if waker.borrow_mut().replace(context.waker().clone()).is_some() { Poll::Ready(()) } else { Poll::Pending }
+        }));
+        let (d, o) = (t.ui_thread.clone(), order.clone());
+        let task = t.ui_thread.start_local(async move {
+            question.await.unwrap();
+            o.borrow_mut().push("answered".to_string());
+            d.invoke_async_local_with_priority(|| (), DispatcherPriority::NORMAL).await.unwrap();
+            o.borrow_mut().push("next".to_string());
+        });
+        let answer = asked.borrow().clone().unwrap();
+        if is_within { go_on(|| answer.wake()) } else { answer.wake() }
+        order.borrow_mut().push("the call is over".to_string());
+        t.ui_thread.run_jobs(None);
+        assert!(task.is_finished());
+        names(&order)
+    };
+    assert_eq!(run(true), ["answered", "the call is over", "next"]);
+    assert_eq!(run(false), ["the call is over", "answered", "next"]);
 }
 
 // The ordering guarantees that phase C4 of #423 keeps (docs/idiomatic-rust-async.md); a child

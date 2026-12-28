@@ -80,6 +80,7 @@ impl RibbonZoomControl {
                 .detach();
         }
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: RibbonControlBase::construct(),
@@ -94,7 +95,7 @@ impl RibbonZoomControl {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn value(&self) -> f64 {
         self.get_value(Self::value_property())

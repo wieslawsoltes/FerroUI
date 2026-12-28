@@ -2,6 +2,7 @@
 //! bindings use where the managed original reflects over the run-time type
 //! of a source object.
 
+use ferroui_system::collections::SharedSort;
 use crate::data::core::{IPropertyInfo, ValueType, ValueTypes};
 use crate::data::BindingError;
 use crate::metadata::{MarkupIndexer, MarkupMethod, MarkupProperty, MarkupType, MarkupValue};
@@ -94,7 +95,7 @@ pub(crate) fn find_best_command_method(value: &dyn AnyValue, name: &str) -> Meth
             .iter()
             .map(|(_, method)| format!("'{}'", ValueTypes::type_full_name(method.parameters[0]())))
             .collect();
-        parameter_types.sort();
+        parameter_types.sort_shared_by(Ord::cmp);
         return MethodLookup::Error(format!(
             "Unable to resolve method of name '{name}' on type '{}'. \
              Found {} overloads accepting one parameter: {}. \

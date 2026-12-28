@@ -25,11 +25,11 @@ ferro_class_info!(ToolPinnedControl {
     new: ToolPinnedControl::new
 });
 ferro_impl_classes!(ToolPinnedControl:FerroObjectImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,TemplatedControlImpl);
-impl StyledElementImpl for ToolPinnedControl {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for ToolPinnedControl {
     fn style_key_override(_this: &Self) -> &'static ferroui_base::TypeInfo {
         Self::TYPE
     }
-}
+} }
 impl ControlImpl for ToolPinnedControl {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         ToolPinnedControlAutomationPeer::new(this).upcast()
@@ -71,6 +71,7 @@ ferro_properties! {impl ToolPinnedControl {
 }}
 impl ToolPinnedControl {
     /// Constructs the native source class for inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ItemsControl::construct(),
@@ -78,7 +79,7 @@ impl ToolPinnedControl {
     }
     /// Creates the source pinned-tools container.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets Orientation.
     pub fn orientation(&self) -> Orientation {

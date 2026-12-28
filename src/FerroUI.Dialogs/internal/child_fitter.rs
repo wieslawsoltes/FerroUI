@@ -32,12 +32,13 @@ impl LayoutableImpl for ChildFitter {
 }
 
 impl ChildFitter {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Decorator::construct() }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }
 

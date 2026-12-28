@@ -71,6 +71,7 @@ impl VisualImpl for DocumentContentControl {
 }
 impl DocumentContentControl {
     /// Constructs original source state for native inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -79,7 +80,7 @@ impl DocumentContentControl {
     }
     /// Creates the original native content host.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     fn apply_generated_theme(&self, data_context: Option<&BoxedValue>) {
         generated_theme::apply(self, data_context);

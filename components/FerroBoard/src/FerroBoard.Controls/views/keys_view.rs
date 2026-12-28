@@ -191,6 +191,7 @@ impl FerroObjectImpl for KeysView {
     }
 }
 impl KeysView {
+    #[ferroui_base::constructor]
     pub fn construct(
         engine: Rc<KeyboardEngine>,
         touch: Rc<KeyboardTouchProcessor>,
@@ -224,7 +225,7 @@ impl KeysView {
         touch: Rc<KeyboardTouchProcessor>,
         scheduler: Rc<dyn IKeyboardScheduler>,
     ) -> Ref<Self> {
-        instantiate(Self::construct(engine, touch, scheduler))
+        instantiate!(Self::construct(engine, touch, scheduler))
     }
     pub fn geometry(&self) -> Rc<KeyboardGeometryOptions> {
         self.geometry.borrow().clone()

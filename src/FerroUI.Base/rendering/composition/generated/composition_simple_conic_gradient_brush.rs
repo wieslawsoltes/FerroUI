@@ -6,13 +6,11 @@
 
 use bitflags::bitflags;
 use crate::RelativePoint;
-use crate::rendering::composition::expressions::ExpressionVariant;
-use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerPropertyHost;
 use crate::rendering::composition::server::ServerPropertyValue;
 use crate::rendering::composition::server::ServerValueChange;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -20,7 +18,6 @@ use crate::rendering::composition::transport::BatchValueReader;
 use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
-use std::sync::OnceLock;
 use std::time::Duration;
 
 bitflags! {
@@ -93,18 +90,8 @@ impl ServerCompositionSimpleConicGradientBrushProps {
     }
 
     /// The composition property of `Angle`.
-    pub fn id_of_angle_property() -> &'static CompositionPropertyOf<f64> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f64>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSimpleConicGradientBrushProps, f64>(
-                "Angle",
-                "ServerCompositionSimpleConicGradientBrush",
-                |obj| props_of::<ServerCompositionSimpleConicGradientBrushProps>(obj).angle.get(),
-                |obj, v| props_of::<ServerCompositionSimpleConicGradientBrushProps>(obj).angle.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSimpleConicGradientBrushProps>(obj).angle.get())),
-                None,
-            )
-        })
+    pub const fn id_of_angle_property() -> &'static CompositionPropertyOf<f64> {
+        server_property!(ServerCompositionSimpleConicGradientBrushProps.angle: Cell<f64>, "Angle" of "ServerCompositionSimpleConicGradientBrush", readable)
     }
 
     /// `Angle`.
@@ -134,18 +121,8 @@ impl ServerCompositionSimpleConicGradientBrushProps {
     }
 
     /// The composition property of `Center`.
-    pub fn id_of_center_property() -> &'static CompositionPropertyOf<RelativePoint> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<RelativePoint>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSimpleConicGradientBrushProps, RelativePoint>(
-                "Center",
-                "ServerCompositionSimpleConicGradientBrush",
-                |obj| props_of::<ServerCompositionSimpleConicGradientBrushProps>(obj).center.get(),
-                |obj, v| props_of::<ServerCompositionSimpleConicGradientBrushProps>(obj).center.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSimpleConicGradientBrushProps>(obj).center.get())),
-                None,
-            )
-        })
+    pub const fn id_of_center_property() -> &'static CompositionPropertyOf<RelativePoint> {
+        server_property!(ServerCompositionSimpleConicGradientBrushProps.center: Cell<RelativePoint>, "Center" of "ServerCompositionSimpleConicGradientBrush", readable)
     }
 
     /// `Center`.

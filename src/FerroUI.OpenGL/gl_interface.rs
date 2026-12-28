@@ -54,6 +54,36 @@ impl GlContextInfo {
     }
 }
 
+/// What OpenGL says of a shader or a program that was just made: `None` when
+/// that succeeded, its log when it failed.
+///
+/// `status` names the value that tells which, `value_of` reads a value of the
+/// shader or the program by its name, and `log_of` writes its log and the
+/// length of it. A log that says it has no length gets `unknown_length` bytes.
+#[doc(hidden)]
+pub fn log_of_failure(
+    status: i32,
+    unknown_length: i32,
+    value_of: impl Fn(i32, &mut i32),
+    log_of: impl Fn(&mut [u8], &mut i32),
+) -> Option<String> {
+    let mut is_made = 0;
+    value_of(status, &mut is_made);
+    if is_made != 0 {
+        return None;
+    }
+    let mut length = 0;
+    value_of(GL_INFO_LOG_LENGTH, &mut length);
+    if length == 0 {
+        length = unknown_length;
+    }
+    let mut log = vec![0u8; length.max(0) as usize];
+    let mut written = 0;
+    log_of(&mut log, &mut written);
+    let written = (written.max(0) as usize).min(log.len());
+    Some(String::from_utf8_lossy(&log[..written]).into_owned())
+}
+
 /// GlInterface only includes essential members and members necessary for the
 /// framework itself. It is not a general-purpose interface for OpenGL API.
 ///
@@ -462,48 +492,28 @@ impl GlInterface {
     pub fn compile_shader_and_get_error(&self, shader: i32, source: &str) -> Option<String> {
         self.shader_source_string(shader, source);
         self.compile_shader(shader);
-        let mut compiled = 0;
-        // SAFETY: `compiled` is valid for the one value written.
-        unsafe { self.get_shaderiv(shader, GL_COMPILE_STATUS, &mut compiled) };
-        if compiled != 0 {
-            return None;
-        }
-        let mut log_length = 0;
-        // SAFETY: `log_length` is valid for the one value written.
-        unsafe { self.get_shaderiv(shader, GL_INFO_LOG_LENGTH, &mut log_length) };
-        if log_length == 0 {
-            log_length = 4096;
-        }
-        let mut log_data = vec![0u8; log_length.max(0) as usize];
-        let mut len = 0;
-        // SAFETY: the buffer holds `log_length` bytes, the most OpenGL writes.
-        unsafe { self.get_shader_info_log(shader, log_length, &mut len, log_data.as_mut_ptr() as *mut c_void) };
-        Some(Self::log_to_string(&log_data, len))
+        log_of_failure(
+            GL_COMPILE_STATUS,
+            4096,
+            // SAFETY: `value` is valid for the one value written.
+            |name, value| unsafe { self.get_shaderiv(shader, name, value) },
+            // SAFETY: the buffer has the length that is passed, the most OpenGL writes.
+            |log, len| unsafe { self.get_shader_info_log(shader, log.len() as i32, len, log.as_mut_ptr() as *mut c_void) },
+        )
     }
 
     /// Links the program. Returns the linker's log when linking fails and
     /// `None` when it succeeds.
     pub fn link_program_and_get_error(&self, program: i32) -> Option<String> {
         self.link_program(program);
-        let mut compiled = 0;
-        // SAFETY: `compiled` is valid for the one value written.
-        unsafe { self.get_programiv(program, GL_LINK_STATUS, &mut compiled) };
-        if compiled != 0 {
-            return None;
-        }
-        let mut log_length = 0;
-        // SAFETY: `log_length` is valid for the one value written.
-        unsafe { self.get_programiv(program, GL_INFO_LOG_LENGTH, &mut log_length) };
-        let mut log_data = vec![0u8; log_length.max(0) as usize];
-        let mut len = 0;
-        // SAFETY: the buffer holds `log_length` bytes, the most OpenGL writes.
-        unsafe { self.get_program_info_log(program, log_length, &mut len, log_data.as_mut_ptr() as *mut c_void) };
-        Some(Self::log_to_string(&log_data, len))
-    }
-
-    fn log_to_string(log_data: &[u8], len: i32) -> String {
-        let len = (len.max(0) as usize).min(log_data.len());
-        String::from_utf8_lossy(&log_data[..len]).into_owned()
+        log_of_failure(
+            GL_LINK_STATUS,
+            0,
+            // SAFETY: `value` is valid for the one value written.
+            |name, value| unsafe { self.get_programiv(program, name, value) },
+            // SAFETY: the buffer has the length that is passed, the most OpenGL writes.
+            |log, len| unsafe { self.get_program_info_log(program, log.len() as i32, len, log.as_mut_ptr() as *mut c_void) },
+        )
     }
 
     fn c_string(value: &str) -> CString {

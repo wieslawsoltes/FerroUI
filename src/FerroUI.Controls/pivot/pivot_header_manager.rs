@@ -215,13 +215,9 @@ impl PivotHeaderManager {
             Some(pivot_item) => {
                 header_item.set_content(pivot_item.header());
                 let weak = header_item.downgrade();
-                Some(pivot_item.property_changed(move |e| {
-                    if e.property() == PivotItem::header_property().as_property() {
-                        if let (Some(header_item), Some(pivot_item)) =
-                            (weak.upgrade(), e.sender().downcast_ref::<PivotItem>())
-                        {
-                            header_item.set_content(pivot_item.header());
-                        }
+                Some(pivot_item.property_changed_for(PivotItem::header_property().as_property().id(), move |e| {
+                    if let (Some(header_item), Some(pivot_item)) = (weak.upgrade(), e.sender().downcast_ref::<PivotItem>()) {
+                        header_item.set_content(pivot_item.header());
                     }
                 }).detach())
             }

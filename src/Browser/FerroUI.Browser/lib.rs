@@ -79,7 +79,7 @@ mod windowing_platform;
 pub use browser_accessibility::BrowserAccessibility;
 pub use browser_activatable_lifetime::BrowserActivatableLifetime;
 pub use browser_app_builder::{
-    register_progpu_renderer, BrowserAccessibilityMode, BrowserAppBuilder, BrowserPlatformOptions, BrowserRenderer,
+    pre_setup_browser, register_progpu_renderer, BrowserAccessibilityMode, BrowserAppBuilder, BrowserPlatformOptions, BrowserRenderer,
     BrowserRenderingMode,
 };
 pub use browser_app_state::{BrowserAppState, BrowserWindowSnapshot, DEFAULT_WINDOWS_STORAGE_KEY};

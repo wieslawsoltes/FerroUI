@@ -429,7 +429,7 @@ impl EllipticalArc {
     /// Panics if `max_degree` is not between 1 and 3.
     pub(crate) fn set_max_degree(&mut self, max_degree: i32) {
         if !(1..=3).contains(&max_degree) {
-            panic!("maxDegree must be between 1 and 3");
+            crate::refuse!(Argument, return, "maxDegree must be between 1 and 3");
         }
         self.max_degree = max_degree;
     }
@@ -441,7 +441,7 @@ impl EllipticalArc {
     /// Panics if `default_flatness` is lower than 1e-10.
     pub(crate) fn set_default_flatness(&mut self, default_flatness: f64) {
         if default_flatness < 1.0E-10 {
-            panic!("defaultFlatness must be greater than 1.0e-10");
+            crate::refuse!(Argument, return, "defaultFlatness must be greater than 1.0e-10");
         }
         self.default_flatness = default_flatness;
     }
@@ -832,7 +832,7 @@ impl EllipticalArc {
         let _ = open_new_figure;
 
         if degree < 1 || degree > self.max_degree {
-            panic!("degree should be between {} and {}", 1, self.max_degree);
+            crate::refuse!(Argument, return, "degree should be between {} and {}", 1, self.max_degree);
         }
 
         let (a, b, cx, cy) = (self.a, self.b, self.cx, self.cy);

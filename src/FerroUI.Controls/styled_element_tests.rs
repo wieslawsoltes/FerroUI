@@ -138,6 +138,7 @@ impl StylingRoot {
 
     pub(crate) fn set_styling_parent(&self, value: Option<StyleHostRef>) {
         *self.styling_parent.borrow_mut() = value;
+        self.styling_parent_changed();
     }
 }
 

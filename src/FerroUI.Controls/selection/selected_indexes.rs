@@ -50,7 +50,7 @@ impl<T: PropertyValue> SelectedIndexes<T> {
 impl<T: PropertyValue> IReadOnlySelectionList<i32> for SelectedIndexes<T> {
     fn get(&self, index: usize) -> i32 {
         if index >= self.count() {
-            panic!("The index was out of range.");
+            ferroui_base::refuse!(Range, return -1, "The index was out of range.");
         }
 
         let owner = self.owner();

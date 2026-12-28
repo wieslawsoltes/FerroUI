@@ -66,7 +66,7 @@ impl FerroObjectImpl for Inline {
 
 impl InlineImpl for Inline {
     fn build_text_run(_this: &Self, _text_runs: &mut Vec<Rc<dyn TextRun>>) {
-        panic!("Inline is abstract.")
+        ferroui_base::refuse!(NotSupported, return, "Inline is abstract.")
     }
 
     fn measure_embedded_controls(_this: &Self, _block_size: Size) -> bool {
@@ -74,7 +74,7 @@ impl InlineImpl for Inline {
     }
 
     fn append_text(_this: &Self, _string_builder: &mut String) {
-        panic!("Inline is abstract.")
+        ferroui_base::refuse!(NotSupported, return, "Inline is abstract.")
     }
 }
 
@@ -112,6 +112,7 @@ impl Inline {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TextElement::construct(),

@@ -144,6 +144,7 @@ ferro_properties! {impl ToolChromeControl {
 }}
 impl ToolChromeControl {
     /// Constructs original native source class state for inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ContentControl::construct(),
@@ -159,7 +160,7 @@ impl ToolChromeControl {
     }
     /// Creates original tool chrome with inactive pseudo classes.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets the chrome title, including the original null property default.
     pub fn title(&self) -> Option<String> {

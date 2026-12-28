@@ -6,7 +6,7 @@ use super::{
 use crate::data::{BindingBase, BindingPriority};
 use crate::property_store::{BoxedBindingEntry, IValueEntry, SetterBindingEntry, ValueFrame};
 use crate::reactive::IObservable;
-use crate::{AnyValue, BoxedValue, FerroProperty, PropertyValue, StyledElement, StyledProperty};
+use crate::{AnyValue, BoxedValue, FerroProperty, StyledElement, StyledProperty, StyledValue};
 use std::any::Any;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::fmt;
@@ -40,13 +40,47 @@ pub enum SetterValue {
 /// sets it to the result of a template.
 pub struct Setter {
     property: Cell<Option<&'static FerroProperty>>,
-    value: RefCell<Option<SetterValue>>,
+    value: RefCell<Held>,
     direct: OnceCell<Rc<DirectPropertySetterInstance>>,
     // WinUI's `Setter.Target` (an opt-in addition, DEVIATIONS.md, WinUI additions to upstream
     // controls): `None`, the default, is the upstream setter.
     target: RefCell<Option<Rc<TargetPropertyPath>>>,
+    /// A style has looked at what kind of setter this is (`setters_version`).
+    is_known: Cell<bool>,
 }
 
+/// The value of a setter as it holds it.
+enum Held {
+    Value(Option<SetterValue>),
+    Resource(ResourceReference),
+}
+
+/// A reference to a resource by its key, and what makes the binding of it when somebody asks for the value.
+#[derive(Clone, Copy)]
+pub(crate) struct ResourceReference(&'static &'static str, fn(&'static str) -> Rc<dyn BindingBase>);
+
+impl ResourceReference {
+    pub fn binding(self) -> Rc<dyn BindingBase> {
+        (self.1)(self.0)
+    }
+}
+
+crate::ferro_thread_local! {
+    /// Moves when a setter changes that a style has looked at, or a list of setters or animations that a rule was made of: what was made of it is looked at
+    /// again.
+    static VERSION: Cell<u32> = const { Cell::new(0) };
+}
+
+#[cold]
+pub(crate) fn setters_changed() {
+    VERSION.with(|version| version.set(version.get().wrapping_add(1)));
+}
+
+/// The version of the setters styles have looked at.
+#[inline]
+pub(in crate::styling) fn setters_version() -> u32 {
+    VERSION.with(Cell::get)
+}
 
 /// Compares by identity (reference equality), as the reference type this
 /// mirrors.
@@ -61,9 +95,10 @@ impl Default for Setter {
     fn default() -> Self {
         Self {
             property: Cell::new(None),
-            value: RefCell::new(None),
+            value: RefCell::new(Held::Value(None)),
             direct: OnceCell::new(),
             target: RefCell::new(None),
+            is_known: Cell::new(false),
         }
     }
 }
@@ -75,7 +110,7 @@ impl Setter {
     }
 
     /// Creates a setter that sets a styled property to a value.
-    pub fn new<T: PropertyValue>(property: &'static StyledProperty<T>, value: T) -> Rc<Self> {
+    pub fn new<T: StyledValue>(property: &'static StyledProperty<T>, value: T) -> Rc<Self> {
         Self::with_value(property, SetterValue::Value(Rc::new(value)))
     }
 
@@ -106,7 +141,16 @@ impl Setter {
     pub fn with_value(property: &'static FerroProperty, value: SetterValue) -> Rc<Self> {
         let setter = Self::default();
         setter.property.set(Some(property));
-        *setter.value.borrow_mut() = Some(value);
+        *setter.value.borrow_mut() = Held::Value(Some(value));
+        Rc::new(setter)
+    }
+
+    /// Creates a setter that binds a property to the resource `key`; `binding` makes the binding when it is needed.
+    #[doc(hidden)]
+    pub fn with_resource(property: &'static FerroProperty, key: &'static &'static str, binding: fn(&'static str) -> Rc<dyn BindingBase>) -> Rc<Self> {
+        let setter = Self::default();
+        setter.property.set(Some(property));
+        *setter.value.borrow_mut() = Held::Resource(ResourceReference(key, binding));
         Rc::new(setter)
     }
 
@@ -116,7 +160,14 @@ impl Setter {
     }
 
     pub fn set_property(&self, value: Option<&'static FerroProperty>) {
-        self.property.set(value)
+        self.property.set(value);
+        self.changed();
+    }
+
+    fn changed(&self) {
+        if self.is_known.replace(false) {
+            setters_changed();
+        }
     }
 
     /// The target of the setter in a visual state (WinUI's `Setter.Target`): the object whose
@@ -131,22 +182,64 @@ impl Setter {
 
     pub fn set_target(&self, value: Option<Rc<TargetPropertyPath>>) {
         *self.target.borrow_mut() = value;
+        self.changed();
     }
 
     /// The property value.
+    #[inline]
     pub fn value(&self) -> Option<SetterValue> {
-        self.value.borrow().clone()
+        if let Held::Value(value) = &*self.value.borrow() {
+            return value.clone();
+        }
+        self.make_binding()
+    }
+
+    /// The value lent to `read`, where it is a source of values or a template: what an element can make its entry of without running anything.
+    #[inline]
+    pub(crate) fn with_source<R>(&self, read: impl FnOnce(&SetterValue) -> R) -> Option<R> {
+        match &*self.value.borrow() {
+            Held::Value(Some(value @ (SetterValue::Binding(_) | SetterValue::Template(_)))) => Some(read(value)),
+            _ => None,
+        }
+    }
+
+    /// The binding of the resource the setter refers to, which is its value from now on.
+    #[cold]
+    fn make_binding(&self) -> Option<SetterValue> {
+        let resource = match &*self.value.borrow() {
+            Held::Value(value) => return value.clone(),
+            Held::Resource(resource) => *resource,
+        };
+        let value = Some(SetterValue::BindingBase(resource.binding()));
+        *self.value.borrow_mut() = Held::Value(value.clone());
+        value
+    }
+
+    /// Whether the value is one for all elements: none, or a plain one.
+    pub(super) fn is_plain(&self) -> bool {
+        matches!(&*self.value.borrow(), Held::Value(None | Some(SetterValue::Value(_))))
+    }
+
+    /// The reference to a resource that the value is: its binding, or how to make it where nobody asked for that yet.
+    pub(super) fn resource(&self) -> Option<Result<Rc<dyn BindingBase>, ResourceReference>> {
+        match &*self.value.borrow() {
+            Held::Value(Some(SetterValue::BindingBase(binding))) if binding.is_resource_reference() => Some(Ok(binding.clone())),
+            Held::Value(_) => None,
+            Held::Resource(resource) => Some(Err(*resource)),
+        }
     }
 
     pub fn set_value(&self, value: Option<SetterValue>) {
-        *self.value.borrow_mut() = value;
+        *self.value.borrow_mut() = Held::Value(value);
+        self.changed();
     }
 
     /// Sets a plain value that wants to be notified that it has become a
     /// setter value. `boxed` is the value as it will be set on the property.
     pub fn set_setter_value(&self, value: &dyn ISetterValue, boxed: BoxedValue) {
         value.initialize(self);
-        *self.value.borrow_mut() = Some(SetterValue::Value(boxed));
+        *self.value.borrow_mut() = Held::Value(Some(SetterValue::Value(boxed)));
+        self.changed();
     }
 
     fn ensure_property(&self) -> &'static FerroProperty {
@@ -158,9 +251,9 @@ impl Setter {
 
     fn plain_value(&self) -> Option<BoxedValue> {
         match &*self.value.borrow() {
-            Some(SetterValue::Value(value)) => Some(value.clone()),
+            Held::Value(Some(SetterValue::Value(value))) => Some(value.clone()),
             // A setter without a value sets null, where the property takes it.
-            None => self.property.get().and_then(Self::null_value),
+            Held::Value(None) => self.property.get().and_then(Self::null_value),
             _ => None,
         }
     }
@@ -168,10 +261,7 @@ impl Setter {
     /// The null of the value type of `property` (`None` of an optional
     /// type), if the type has one: what a setter whose value is null sets.
     fn null_value(property: &'static FerroProperty) -> Option<BoxedValue> {
-        crate::data::core::ValueTypes::null_value(crate::data::core::ValueType::new(
-            property.property_type(),
-            property.property_type_name(),
-        ))
+        crate::data::core::ValueTypes::null_value(crate::type_names::value_type_of(property))
     }
 
     fn set_binding(
@@ -220,6 +310,12 @@ impl Setter {
         }
     }
 
+    /// What a setter that is refused does: nothing.
+    #[cfg(feature = "language-binding")]
+    fn nothing() -> SetterInstance {
+        SetterInstance { kind: SetterInstanceKind::Other(Rc::new(DirectPropertySetterInstance)), is_setter: false }
+    }
+
     fn set_direct_value(&self, property: &'static FerroProperty, target: &StyledElement, value: &BoxedValue) -> SetterInstance {
         let value: &dyn AnyValue = &**value;
         target.set_value_untyped(property, value.as_any(), BindingPriority::LocalValue);
@@ -238,20 +334,45 @@ impl SetterBase for Setter {
         Some(self)
     }
 
+    fn as_shared_setter(self: Rc<Self>) -> Option<Rc<Setter>> {
+        Some(self)
+    }
+
+    fn shared_entry(self: Rc<Self>) -> Option<Rc<dyn IValueEntry>> {
+        self.is_known.set(true);
+        let property = self.property.get()?;
+        if property.is_direct() || self.target.borrow().is_some() || crate::ClassBindingManager::is_classes_binding_property(property).is_some() {
+            return None;
+        }
+        let is_plain = match &*self.value.borrow() {
+            Held::Value(Some(SetterValue::Value(value))) => {
+                let value: &dyn AnyValue = &**value;
+                property.is_valid_value(value.as_any())
+            }
+            Held::Value(None) => Self::null_value(property).is_some(),
+            _ => false,
+        };
+        is_plain.then(|| self as Rc<dyn IValueEntry>)
+    }
+
     fn instance(self: Rc<Self>, instance: &Rc<StyleInstance>, target: &StyledElement) -> SetterInstance {
         let Some(property) = self.property.get() else {
-            panic!("Setter.Property must be set.");
+            crate::refuse!(State, return Self::nothing(), "Setter.Property must be set.");
         };
 
         if self.target.borrow().is_some() {
-            panic!(
+            crate::refuse!(
+                State,
+                return Self::nothing(),
                 "Setter.Target is only valid in a visual state, not in '{}'.",
                 instance.source_display()
             );
         }
 
         if property.is_direct() && instance.has_activator() {
-            panic!(
+            crate::refuse!(
+                State,
+                return Self::nothing(),
                 "Cannot set direct property '{}' in '{}' because the style has an activator.",
                 property,
                 instance.source_display()
@@ -260,7 +381,9 @@ impl SetterBase for Setter {
 
         if instance.has_activator() {
             if let Some(class_property_name) = crate::ClassBindingManager::is_classes_binding_property(property) {
-                panic!(
+                crate::refuse!(
+                    State,
+                    return Self::nothing(),
                     "Cannot set Class Binding property '(Classes.{})' in '{}' because the style has an activator.",
                     class_property_name,
                     instance.source_display()
@@ -268,18 +391,17 @@ impl SetterBase for Setter {
             }
         }
 
-        let value = self.value.borrow().clone();
-        match value {
+        match self.value() {
             Some(SetterValue::Binding(source)) => self.set_binding(property, instance, target, source),
             Some(SetterValue::BindingBase(binding)) => self.set_binding_base(property, instance, target, binding),
             Some(SetterValue::Template(template)) => SetterInstance {
-                kind: SetterInstanceKind::Entry(Rc::new(PropertySetterTemplateInstance::new(property, template))),
+                kind: SetterInstanceKind::Entry(Rc::new(PropertySetterTemplateInstance::new(property, template, target))),
                 is_setter: false,
             },
             Some(SetterValue::Value(value)) => {
                 let inner: &dyn AnyValue = &*value;
                 if !property.is_valid_value(inner.as_any()) {
-                    panic!("Setter value '{:?}' is not a valid value for property '{}'.", inner, property);
+                    crate::refuse!(State, return Self::nothing(), "Setter value '{:?}' is not a valid value for property '{}'.", inner, property);
                 }
                 if property.is_direct() {
                     self.set_direct_value(property, target, &value)
@@ -292,7 +414,7 @@ impl SetterBase for Setter {
             None => match Self::null_value(property) {
                 Some(null) if property.is_direct() => self.set_direct_value(property, target, &null),
                 Some(_) => SetterInstance { kind: SetterInstanceKind::Entry(self), is_setter: true },
-                None => panic!("Setter value '(null)' is not a valid value for property '{}'.", property),
+                None => crate::refuse!(State, Self::nothing(), "Setter value '(null)' is not a valid value for property '{}'.", property),
             },
         }
     }
@@ -327,8 +449,8 @@ impl IValueEntry for Setter {
 impl fmt::Display for Setter {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let property = self.property.get().map(|p| p.name().to_string()).unwrap_or_default();
-        match &*self.value.borrow() {
-            Some(SetterValue::Value(value)) => write!(f, "Setter: {property} = {:?}", &**value),
+        match self.value() {
+            Some(SetterValue::Value(value)) => write!(f, "Setter: {property} = {:?}", &*value),
             Some(SetterValue::Binding(_)) | Some(SetterValue::BindingBase(_)) => {
                 write!(f, "Setter: {property} = (binding)")
             }

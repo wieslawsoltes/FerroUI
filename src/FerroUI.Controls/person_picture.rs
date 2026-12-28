@@ -286,6 +286,7 @@ impl PersonPicture {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         let badge_image_brush = ImageBrush::new();
         badge_image_brush.set_stretch(Stretch::UniformToFill);
@@ -301,7 +302,7 @@ impl PersonPicture {
 
     /// Creates a picture without a person.
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self::construct());
+        let this = instantiate!(Self::construct());
         this.set_value(Self::template_settings_property(), Some(PersonPictureTemplateSettings::new()));
         this
     }

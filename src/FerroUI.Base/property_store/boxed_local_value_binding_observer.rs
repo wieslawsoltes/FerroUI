@@ -58,11 +58,13 @@ impl BoxedLocalValueBindingObserver {
         let Some(owner) = self.state.owner.upgrade() else { return };
         let (value, error) = value.into_value_and_error();
         let value = match value {
-            Some(v) if self.property.is_valid_value(v.as_any()) => Some(v),
+            Some(v) if self.property.accepts(&v) => Some(v),
             None if kind == BindingValueType::DATA_VALIDATION_ERROR => None,
             _ => Some(boxed_binding_default(self.property, &owner, &self.default_value)),
         };
         if let Some(v) = value {
+            #[cfg(all(debug_assertions, feature = "hot-reload"))]
+            owner.values().record_local_write(self.property);
             // A styled property's value is written by its codec directly (one call).
             match self.property.styled_codec_if_any() {
                 Some(codec) => codec.set_local_boxed(&owner, v),

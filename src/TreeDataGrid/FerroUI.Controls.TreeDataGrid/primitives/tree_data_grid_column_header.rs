@@ -123,9 +123,10 @@ impl FerroObjectImpl for TreeDataGridColumnHeader {
 
             if let Some(owner) = owner {
                 let weak = this.to_ref().downgrade();
-                let subscription = owner.property_changed(move |e| {
+                let property = TreeDataGrid::can_user_resize_columns_property().as_property();
+                let subscription = owner.property_changed_for(property.id(), move |_| {
                     if let Some(this) = weak.upgrade() {
-                        this.on_owner_property_changed(e);
+                        this.on_can_user_resize_columns_changed();
                     }
                 }).detach();
                 *this.owner.borrow_mut() = Some((owner.downgrade(), subscription));
@@ -202,6 +203,7 @@ impl TreeDataGridColumnHeader {
     pub const PSEUDO_CLASSES: PseudoClassesAttribute = PseudoClassesAttribute::new(&[":resizable"]);
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Button::construct(),
@@ -219,7 +221,7 @@ impl TreeDataGridColumnHeader {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Whether the user can resize the column.
@@ -318,13 +320,11 @@ impl TreeDataGridColumnHeader {
         }
     }
 
-    fn on_owner_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
+    fn on_can_user_resize_columns_changed(&self) {
         let Some(owner) = self.owner() else { return };
 
-        if e.property() == TreeDataGrid::can_user_resize_columns_property().as_property() {
-            let model_value = self.model().and_then(|model| model.can_user_resize());
-            self.set_can_user_resize(model_value.unwrap_or_else(|| owner.can_user_resize_columns()));
-        }
+        let model_value = self.model().and_then(|model| model.can_user_resize());
+        self.set_can_user_resize(model_value.unwrap_or_else(|| owner.can_user_resize_columns()));
     }
 
     fn resizer_drag_delta(&self, e: &VectorEventArgs) {

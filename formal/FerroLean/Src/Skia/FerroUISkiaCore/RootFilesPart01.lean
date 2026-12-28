@@ -33,7 +33,7 @@ theorem custom_shader_effects_lifecycle_close_fail_closed (s : FerroLean.Core.Mo
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
 
-/-- `src/Skia/FerroUI.Skia.Core/drawing_context_impl.rs` (L42-L52): drawing_context_impl.rs (`CanvasSource`): 5 enum discriminants are pairwise distinct and clamping raw tags into [0, 4] is bounded & idempotent. -/
+/-- `src/Skia/FerroUI.Skia.Core/context_canvas.rs` (L14-L48): context_canvas.rs (`CanvasSource`): 5 enum discriminants are pairwise distinct and clamping raw tags into [0, 4] is bounded & idempotent. -/
 theorem drawing_context_impl_canvas_source_discriminants_valid (raw : Nat) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3, 4] = true ∧
     (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 4 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 4 raw ≤ 4) ∧

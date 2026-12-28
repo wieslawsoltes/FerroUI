@@ -3,6 +3,8 @@
 
 use crate::media::{Brush, GradientBrush, LinearGradientBrush, SolidColorBrush};
 use crate::animation::Animatable;
+use crate::input::InputElement;
+use crate::interactivity::Interactive;
 use crate::layout::Layoutable;
 use crate::{FerroObject, ObjectType, StaticType, StyledElement, TypeIdentity, TypeInfo, Visual};
 
@@ -49,6 +51,29 @@ fn the_identity_check_gives_the_answers_of_the_type_check() {
                 base.name()
             );
         }
+    }
+}
+
+/// The bits of the classes that have one (`type_kinds`) say what the walk over the bases says, and no two classes have the same.
+#[test]
+fn a_check_by_kind_gives_the_answers_of_the_type_check() {
+    fn check<T: ObjectType>(type_: &'static TypeInfo) {
+        let is_it = <T as StaticType>::TYPE.is_assignable_from(type_);
+        assert_eq!(type_.is::<T>(), is_it, "{} is a {}", type_.name(), T::IDENTITY.name());
+    }
+    let kinds = [FerroObject::KIND, StyledElement::KIND, Visual::KIND, Layoutable::KIND, Interactive::KIND, InputElement::KIND];
+    assert!(kinds.iter().all(|kind| kind.count_ones() == 1), "each of them has a bit");
+    assert_eq!(kinds.iter().fold(0, |all, kind| all | kind).count_ones() as usize, kinds.len(), "of its own");
+    assert_eq!((Animatable::KIND, Brush::KIND), (0, 0), "a class that takes none has none, also below one that has");
+    for (_, type_) in classes().into_iter().chain([(Interactive::IDENTITY, <Interactive as StaticType>::TYPE), (InputElement::IDENTITY, <InputElement as StaticType>::TYPE)]) {
+        check::<FerroObject>(type_);
+        check::<Animatable>(type_);
+        check::<StyledElement>(type_);
+        check::<Visual>(type_);
+        check::<Layoutable>(type_);
+        check::<Interactive>(type_);
+        check::<InputElement>(type_);
+        check::<Brush>(type_);
     }
 }
 

@@ -495,6 +495,35 @@ impl DrawingContext {
             self.bitmap.queue(command, Some(DrawResource::Path(geometry)));
         }
     }
+    fn queue_solid_glyph_run(&self, paint: Color, opacity: f64, run: &GlyphRun) {
+        let [r, g, b, a] = color(paint, opacity);
+        let Some(mut command) = self.command(2) else {
+            return;
+        };
+        let (shift, aliased) = {
+            let text = self.text_options.last().copied().unwrap_or_default();
+            let options = self.options.last().copied().unwrap_or_default();
+            let mode = if text.text_rendering_mode == TextRenderingMode::Unspecified {
+                options.text_rendering_mode
+            } else {
+                text.text_rendering_mode
+            };
+            let shift = if self.snaps_baseline(text) {
+                let baseline =
+                    (run.origin.y * self.transform.m22 + self.transform.m32) * self.scale.y;
+                (baseline.round() - baseline) / (self.transform.m22 * self.scale.y)
+            } else {
+                0.
+            };
+            (shift, (mode == TextRenderingMode::Alias) as i32)
+        };
+        let positioned = run.positioned();
+        command.resource = positioned.0 .0;
+        command.params = [r, g, b, a];
+        command.shift = shift;
+        command.text_aliased = aliased;
+        self.bitmap.queue(command, Some(DrawResource::Glyphs(positioned)));
+    }
     fn fill(&mut self, path: &BezPath, rule: FillRule, brush: &dyn IBrush, bounds: impl FnOnce() -> Rect) {
         if let Some(paint) = solid_color(brush) {
             self.queue_solid(
@@ -956,32 +985,7 @@ impl IDrawingContextImpl for DrawingContext {
             .as_solid_color_brush()
             .filter(|_| run.simulations.is_empty())
         {
-            let [r, g, b, a] = color(solid.color(), brush.opacity());
-            let Some(mut command) = self.command(2) else {
-                return;
-            };
-            let (shift, aliased) = {
-                let text = self.text_options.last().copied().unwrap_or_default();
-                let options = self.options.last().copied().unwrap_or_default();
-                let mode = if text.text_rendering_mode == TextRenderingMode::Unspecified {
-                    options.text_rendering_mode
-                } else {
-                    text.text_rendering_mode
-                };
-                let shift = if self.snaps_baseline(text) {
-                    let baseline = (run.origin.y * self.transform.m22 + self.transform.m32) * self.scale.y;
-                    (baseline.round() - baseline) / (self.transform.m22 * self.scale.y)
-                } else {
-                    0.
-                };
-                (shift, (mode == TextRenderingMode::Alias) as i32)
-            };
-            let positioned = run.positioned();
-            command.resource = positioned.0 .0;
-            command.params = [r, g, b, a];
-            command.shift = shift;
-            command.text_aliased = aliased;
-            self.bitmap.queue(command, Some(DrawResource::Glyphs(positioned)));
+            self.queue_solid_glyph_run(solid.color(), brush.opacity(), run);
         } else {
             self.fill(run.outlines(), FillRule::NonZero, brush, || run.bounds)
         }
@@ -1161,6 +1165,296 @@ impl IDrawingContextImpl for DrawingContext {
     }
     fn pop_text_options(&mut self) {
         self.text_options.pop();
+    }
+    fn prefers_primitive_batches(&self) -> bool {
+        true
+    }
+    fn draw_primitive_batches(&mut self, batches: &[ferroui_base::rendering::UiPrimitiveBatch<'_>]) {
+        use ferroui_base::rendering::{
+            rgba_f32_to_color, UiPrimitiveBatch, UI_QUAD_HAS_BORDER, UI_QUAD_HAS_FILL, UI_QUAD_IS_ROUNDED,
+        };
+
+        if batches.is_empty() {
+            return;
+        }
+        let saved_transform = self.transform;
+        for batch in batches {
+            match batch {
+                UiPrimitiveBatch::Quads(quads) => {
+                    for quad in *quads {
+                        let w = quad.bounds[2] as f64;
+                        let h = quad.bounds[3] as f64;
+                        if w <= 0. || h <= 0. {
+                            continue;
+                        }
+                        self.transform = quad.matrix();
+                        let clip = quad.local_clip();
+                        if let Some(clip_rect) = clip {
+                            self.push_clip(clip_rect);
+                        }
+                        let rect = Rect::new(quad.bounds[0] as f64, quad.bounds[1] as f64, w, h);
+                        let is_rounded = (quad.flags & UI_QUAD_IS_ROUNDED) != 0;
+                        let c = quad.corner_radii;
+                        let is_uniform = c[0] == c[1] && c[1] == c[2] && c[2] == c[3];
+                        let opacity = quad.opacity as f64;
+
+                        if (quad.flags & UI_QUAD_HAS_FILL) != 0 {
+                            let paint = rgba_f32_to_color(quad.fill_rgba);
+                            if !is_rounded {
+                                if let Some(mut command) = self.command(5) {
+                                    command.params = color(paint, opacity);
+                                    command.shape = [rect.x, rect.y, rect.right(), rect.bottom(), 0., 0.];
+                                    self.bitmap.queue(command, None);
+                                }
+                            } else if is_uniform {
+                                let r = (c[0] as f64).max(0.);
+                                let scale = 1.0_f64
+                                    .min(if r > 0. { rect.width / (2. * r) } else { 1. })
+                                    .min(if r > 0. { rect.height / (2. * r) } else { 1. });
+                                if let Some(mut command) = self.command(6) {
+                                    command.params = color(paint, opacity);
+                                    command.shape = [
+                                        rect.x,
+                                        rect.y,
+                                        rect.right(),
+                                        rect.bottom(),
+                                        r * scale,
+                                        r * scale,
+                                    ];
+                                    self.bitmap.queue(command, None);
+                                }
+                            } else {
+                                let rr = RoundedRect::new(
+                                    rect,
+                                    Vector::new(c[0] as f64, c[0] as f64),
+                                    Vector::new(c[1] as f64, c[1] as f64),
+                                    Vector::new(c[2] as f64, c[2] as f64),
+                                    Vector::new(c[3] as f64, c[3] as f64),
+                                );
+                                self.queue_solid(|| rounded_native(rr), paint, opacity, FillRule::NonZero);
+                            }
+                        }
+
+                        if (quad.flags & UI_QUAD_HAS_BORDER) != 0 && quad.border_width > 0. {
+                            let paint = rgba_f32_to_color(quad.border_rgba);
+                            if !is_rounded {
+                                if let Some(mut command) = self.command(9) {
+                                    command.params = color(paint, opacity);
+                                    command.shape = [
+                                        rect.x,
+                                        rect.y,
+                                        rect.right(),
+                                        rect.bottom(),
+                                        quad.border_width as f64,
+                                        0.,
+                                    ];
+                                    self.bitmap.queue(command, None);
+                                }
+                            } else if is_uniform {
+                                let r = (c[0] as f64).max(0.);
+                                let scale = 1.0_f64
+                                    .min(if r > 0. { rect.width / (2. * r) } else { 1. })
+                                    .min(if r > 0. { rect.height / (2. * r) } else { 1. });
+                                if let Some(mut command) = self.command(10) {
+                                    command.params = color(paint, opacity);
+                                    command.shape = [
+                                        rect.x,
+                                        rect.y,
+                                        rect.right(),
+                                        rect.bottom(),
+                                        r * scale,
+                                        r * scale,
+                                    ];
+                                    command.shift = quad.border_width as f64;
+                                    self.bitmap.queue(command, None);
+                                }
+                            } else {
+                                let rr = RoundedRect::new(
+                                    rect,
+                                    Vector::new(c[0] as f64, c[0] as f64),
+                                    Vector::new(c[1] as f64, c[1] as f64),
+                                    Vector::new(c[2] as f64, c[2] as f64),
+                                    Vector::new(c[3] as f64, c[3] as f64),
+                                );
+                                let pen = immutable::ImmutablePen::with_brush(
+                                    Some(Rc::new(immutable::ImmutableSolidColorBrush::with_opacity(paint, opacity))),
+                                    quad.border_width as f64,
+                                );
+                                let path = rounded(rr);
+                                self.shape(None, Some(&pen), &path, None, FillRule::NonZero);
+                            }
+                        }
+
+                        if clip.is_some() {
+                            self.pop_clip();
+                        }
+                    }
+                }
+                UiPrimitiveBatch::GlyphRuns { items, .. } => {
+                    for item in *items {
+                        self.transform = item.transform;
+                        let clip = item.local_clip;
+                        if let Some(clip_rect) = clip {
+                            self.push_clip(clip_rect);
+                        }
+                        if let (Some(brush), Some(run)) =
+                            (item.foreground, item.glyph_run.as_any().downcast_ref::<GlyphRun>())
+                        {
+                            if let Some(solid) = brush
+                                .as_solid_color_brush()
+                                .filter(|_| run.simulations.is_empty())
+                            {
+                                self.queue_solid_glyph_run(solid.color(), brush.opacity(), run);
+                            } else {
+                                self.fill(run.outlines(), FillRule::NonZero, brush, || run.bounds);
+                            }
+                        } else if let Some(run) = item.glyph_run.as_any().downcast_ref::<GlyphRun>() {
+                            if run.simulations.is_empty() {
+                                self.queue_solid_glyph_run(
+                                    rgba_f32_to_color(item.header.color_rgba),
+                                    1.0,
+                                    run,
+                                );
+                            } else {
+                                let brush = immutable::ImmutableSolidColorBrush::new(rgba_f32_to_color(
+                                    item.header.color_rgba,
+                                ));
+                                self.fill(run.outlines(), FillRule::NonZero, &brush, || run.bounds);
+                            }
+                        }
+                        if clip.is_some() {
+                            self.pop_clip();
+                        }
+                    }
+                }
+                UiPrimitiveBatch::Sprites { items, .. } => {
+                    let options = self.options.last().copied().unwrap_or_default();
+                    let source_over = blend(options.bitmap_blending_mode) == Some(0);
+                    let mut i = 0usize;
+                    let mut staged: Vec<ffi::SpriteBatchItem> = Vec::new();
+                    while i < items.len() {
+                        let first = &items[i];
+                        let is_shared = first
+                            .bitmap
+                            .as_any()
+                            .is::<crate::external_objects::SharedFrameBitmap>();
+                        let candidate = if source_over && !is_shared && first.local_clip.is_none() {
+                            Bitmap::from_impl(first.bitmap)
+                        } else {
+                            None
+                        };
+                        if let Some(bmp) = candidate {
+                            staged.clear();
+                            let mut j = i;
+                            while j < items.len() {
+                                let item = &items[j];
+                                if item.local_clip.is_some()
+                                    || item
+                                        .bitmap
+                                        .as_any()
+                                        .is::<crate::external_objects::SharedFrameBitmap>()
+                                {
+                                    break;
+                                }
+                                let Some(next_bmp) = Bitmap::from_impl(item.bitmap) else {
+                                    break;
+                                };
+                                if !bmp.ptr_eq(next_bmp) {
+                                    break;
+                                }
+                                let m = item.transform;
+                                if (m.m11 * m.m22 - m.m12 * m.m21).abs() >= 1e-15 {
+                                    staged.push(ffi::SpriteBatchItem {
+                                        src: [
+                                            item.source_rect.x as f32,
+                                            item.source_rect.y as f32,
+                                            item.source_rect.width as f32,
+                                            item.source_rect.height as f32,
+                                        ],
+                                        dst: [
+                                            item.dest_rect.x as f32,
+                                            item.dest_rect.y as f32,
+                                            item.dest_rect.width as f32,
+                                            item.dest_rect.height as f32,
+                                        ],
+                                        matrix: [
+                                            (m.m11 * self.scale.x) as f32,
+                                            (m.m12 * self.scale.y) as f32,
+                                            (m.m21 * self.scale.x) as f32,
+                                            (m.m22 * self.scale.y) as f32,
+                                            (m.m31 * self.scale.x) as f32,
+                                            (m.m32 * self.scale.y) as f32,
+                                        ],
+                                        opacity: item.opacity as f32,
+                                        _pad: 0.0,
+                                    });
+                                }
+                                j += 1;
+                            }
+                            if !staged.is_empty() {
+                                self.transform = Matrix::IDENTITY;
+                                if self.prepare() {
+                                    bmp.draw_sprite_batch_to(&self.bitmap, &staged);
+                                }
+                            }
+                            i = j;
+                            continue;
+                        }
+                        self.transform = first.transform;
+                        let clip = first.local_clip;
+                        if let Some(clip_rect) = clip {
+                            self.push_clip(clip_rect);
+                        }
+                        self.draw_bitmap(
+                            first.bitmap,
+                            first.opacity,
+                            first.source_rect,
+                            first.dest_rect,
+                        );
+                        if clip.is_some() {
+                            self.pop_clip();
+                        }
+                        i += 1;
+                    }
+                }
+                UiPrimitiveBatch::Shadows(shadows) => {
+                    for shadow in *shadows {
+                        self.transform = shadow.matrix();
+                        let clip = shadow.local_clip();
+                        if let Some(clip_rect) = clip {
+                            self.push_clip(clip_rect);
+                        }
+                        let rect = Rect::new(
+                            shadow.bounds[0] as f64,
+                            shadow.bounds[1] as f64,
+                            shadow.bounds[2] as f64,
+                            shadow.bounds[3] as f64,
+                        );
+                        let c = shadow.corner_radii;
+                        let rr = RoundedRect::new(
+                            rect,
+                            Vector::new(c[0] as f64, c[0] as f64),
+                            Vector::new(c[1] as f64, c[1] as f64),
+                            Vector::new(c[2] as f64, c[2] as f64),
+                            Vector::new(c[3] as f64, c[3] as f64),
+                        );
+                        let box_shadow = BoxShadow {
+                            offset_x: shadow.offset[0] as f64,
+                            offset_y: shadow.offset[1] as f64,
+                            blur: shadow.blur_radius as f64,
+                            spread: shadow.spread as f64,
+                            color: rgba_f32_to_color(shadow.color_rgba),
+                            is_inset: shadow.is_inset.as_bool(),
+                        };
+                        self.box_shadow_gpu(rr, &box_shadow);
+                        if clip.is_some() {
+                            self.pop_clip();
+                        }
+                    }
+                }
+            }
+        }
+        self.transform = saved_transform;
     }
     fn as_drawing_context_impl_with_effects(
         &mut self,

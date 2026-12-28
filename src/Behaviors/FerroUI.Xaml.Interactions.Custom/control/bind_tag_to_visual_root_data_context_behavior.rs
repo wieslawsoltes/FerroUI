@@ -44,13 +44,14 @@ ferroui_base::ferro_overrides! {
 
 impl BindTagToVisualRootDataContextBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: DisposingBehavior::construct(<Control as StaticType>::TYPE) }
     }
 
     /// Creates a behavior.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     // The reference throws when the source or the target is null; both are references here.

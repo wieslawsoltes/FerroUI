@@ -420,6 +420,29 @@ impl IDrawingContextImpl for CompositorDrawingContextProxy {
         self
     }
 
+    fn draw_primitive_batches(&mut self, batches: &[crate::rendering::UiPrimitiveBatch<'_>]) {
+        self.flush();
+        if self.post_transform.is_none() {
+            self.inner.draw_primitive_batches(batches);
+        } else {
+            crate::rendering::replay_primitive_batches_default(self, batches);
+        }
+    }
+
+    fn prefers_primitive_batches(&self) -> bool {
+        self.post_transform.is_none() && self.inner.prefers_primitive_batches()
+    }
+
+    fn band_y_bounds(&self) -> Option<&[(i32, i32)]> {
+        if self.post_transform.is_none() { self.inner.band_y_bounds() } else { None }
+    }
+
+    fn set_active_band_mask(&mut self, mask: u8) {
+        if self.post_transform.is_none() {
+            self.inner.set_active_band_mask(mask);
+        }
+    }
+
     fn dispose(&mut self) {
         self.flush();
         debug_assert!(self.transform_stack.is_empty());

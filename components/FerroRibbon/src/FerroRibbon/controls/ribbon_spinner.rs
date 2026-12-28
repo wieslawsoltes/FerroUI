@@ -83,6 +83,7 @@ impl RibbonSpinner {
             .add_class_handler::<Self>(|c, _| c.update_text())
             .detach();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: RibbonInputBase::construct(),
@@ -99,7 +100,7 @@ impl RibbonSpinner {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn value(&self) -> f64 {
         self.get_value(Self::value_property())

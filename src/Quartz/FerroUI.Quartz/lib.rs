@@ -35,8 +35,11 @@ use ferroui_base::{
         GeometryCombineMode, GlyphRun as MediaGlyphRun, GlyphTypeface,
     },
     platform::*,
-    FerroLocator, PixelSize, Point, Rect, Vector,
+    PixelSize, Point, Rect, Vector,
 };
+#[cfg(feature = "app-builder")]
+use ferroui_base::FerroLocator;
+#[cfg(feature = "app-builder")]
 use ferroui_controls::AppBuilder;
 use geometry::{Builder, Geometry};
 use kurbo::BezPath;
@@ -56,9 +59,11 @@ pub fn is_quartz_supported() -> bool {
     unsafe { ffi::q_supported() != 0 }
 }
 
+#[cfg(feature = "app-builder")]
 pub trait QuartzApplicationExtensions {
     fn use_quartz(&self) -> AppBuilder;
 }
+#[cfg(feature = "app-builder")]
 impl QuartzApplicationExtensions for AppBuilder {
     fn use_quartz(&self) -> AppBuilder {
         if !is_quartz_supported() {
@@ -67,14 +72,15 @@ impl QuartzApplicationExtensions for AppBuilder {
         }
         self.use_rendering_subsystem(
             || {
+                let (render_interface, font_manager, _) = QuartzRenderInterface::create_standalone();
                 #[cfg(all(feature = "metal", ferro_memory_diagnostics))]
                 memory_counters::register();
                 ferroui_base::platform::set_backend_bitmap_decoder(&BITMAP_DECODER);
                 FerroLocator::current_mutable()
                     .bind::<dyn IPlatformRenderInterface>()
-                    .to_constant(Rc::new(QuartzRenderInterface) as Rc<dyn IPlatformRenderInterface>)
+                    .to_constant(render_interface)
                     .bind::<dyn IFontManagerImpl>()
-                    .to_constant(Rc::new(fonts::FontManager::default()) as Rc<dyn IFontManagerImpl>);
+                    .to_constant(font_manager);
             },
             if cfg!(feature = "metal") { "QuartzMetal" } else { "Quartz" },
         )
@@ -88,7 +94,23 @@ impl QuartzApplicationExtensions for AppBuilder {
         )
     }
 }
+#[derive(Default)]
 pub struct QuartzRenderInterface;
+impl QuartzRenderInterface {
+    /// Creates a standalone Quartz render interface without touching [`FerroLocator`].
+    pub fn new() -> Self {
+        Self
+    }
+
+    /// Creates standalone Quartz render, font manager, and CoreText shaper implementations.
+    pub fn create_standalone() -> (Rc<dyn IPlatformRenderInterface>, Rc<dyn IFontManagerImpl>, Rc<dyn ITextShaperImpl>) {
+        (
+            Rc::new(Self::new()),
+            Rc::new(fonts::FontManager::default()),
+            Rc::new(fonts::TextShaper),
+        )
+    }
+}
 
 static BITMAP_DECODER: ferroui_base::platform::BitmapDecoder =
     ferroui_base::platform::BitmapDecoder::Decoder(&ImageIoDecoder);

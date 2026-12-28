@@ -33,12 +33,13 @@ ferroui_base::ferro_overrides! {
 
 impl ComboBoxValidationBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: PropertyValidationBehavior::construct(<ComboBox as StaticType>::TYPE, TypeId::of::<Option<BoxedValue>>()) }
     }
 
     /// Initializes a new instance of the [`ComboBoxValidationBehavior`] class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }

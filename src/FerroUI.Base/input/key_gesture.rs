@@ -75,10 +75,14 @@ impl KeyGesture {
     /// same key, where the numpad operation keys match their regular
     /// counterparts.
     pub fn matches(&self, key_event: Option<&KeyEventArgs>) -> bool {
-        key_event.is_some_and(|key_event| {
-            key_event.key_modifiers == self.key_modifiers
-                && Self::resolve_num_pad_operation_key(key_event.key) == Self::resolve_num_pad_operation_key(self.key)
-        })
+        key_event.is_some_and(|key_event| self.matches_key(key_event.key, key_event.key_modifiers))
+    }
+
+    /// Whether a key pressed with modifiers matches the gesture, as [`matches`](Self::matches) says
+    /// it of an event.
+    pub fn matches_key(&self, key: Key, key_modifiers: KeyModifiers) -> bool {
+        key_modifiers == self.key_modifiers
+            && Self::resolve_num_pad_operation_key(key) == Self::resolve_num_pad_operation_key(self.key)
     }
 
     fn try_parse_key(key_str: &str) -> Option<Key> {

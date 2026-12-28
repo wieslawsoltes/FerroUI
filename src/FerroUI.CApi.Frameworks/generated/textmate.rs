@@ -521,6 +521,31 @@ pub unsafe extern "C" fn ferro_language_configuration_word_pattern(this: FerroHa
     })
 }
 
+/// Calls `ferroui_textmate::Language::to_string` (generated; see `include/ferroui_textmate.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_language_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_textmate::Language, _>(this, |receiver| {
+            let result = ::ferroui_textmate::Language::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_textmate::ThemeName::ALL` (generated; see `include/ferroui_textmate.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_theme_name_all(buffer: *mut i32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_textmate::ThemeName::ALL;
+        buffer.set(result.iter().copied().map(crate::textmate::enums::theme_name_to))?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_textmate::ThemeName::resource_name` (generated; see `include/ferroui_textmate.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_theme_name_resource_name(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -540,7 +565,7 @@ pub unsafe extern "C" fn ferro_bundled_catalog_languages(this: FerroHandle, buff
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_textmate::BundledCatalog, _>(this, |receiver| {
             let result = ::ferroui_textmate::BundledCatalog::languages(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_textmate::Language>))?;
             Ok(())
         })?;
         Ok(())
@@ -554,7 +579,7 @@ pub unsafe extern "C" fn ferro_bundled_catalog_grammar_contributions(this: Ferro
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_textmate::BundledCatalog, _>(this, |receiver| {
             let result = ::ferroui_textmate::BundledCatalog::grammar_contributions(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_textmate::GrammarContribution>))?;
             Ok(())
         })?;
         Ok(())
@@ -721,6 +746,32 @@ pub unsafe extern "C" fn ferro_color_map_colors_view(this: FerroHandle, out: *mu
     })
 }
 
+/// Calls `ferroui_textmate::Error::to_string` (generated; see `include/ferroui_textmate.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_textmate::Error, _>(this, |receiver| {
+            let result = ::ferroui_textmate::Error::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_textmate::FilenameGlobError::to_string` (generated; see `include/ferroui_textmate.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_filename_glob_error_to_string(this: *const crate::textmate::FerroTextmateFilenameGlobError, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_textmate::FilenameGlobError::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_textmate::FilenameGlob::new` (generated; see `include/ferroui_textmate.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_filename_glob_new(pattern: *const c_char, pattern_length: i64, out: *mut FerroHandle) -> FerroStatus {
@@ -731,7 +782,7 @@ pub unsafe extern "C" fn ferro_filename_glob_new(pattern: *const c_char, pattern
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_textmate::FilenameGlob>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_textmate::FilenameGlob>(result));
         Ok(())
     })
 }
@@ -1302,7 +1353,7 @@ pub unsafe extern "C" fn ferro_registry_diagnostics(this: FerroHandle, buffer: *
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_textmate::Registry, _>(this, |receiver| {
             let result = ::ferroui_textmate::Registry::diagnostics(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_textmate::GrammarLoadDiagnostic>))?;
             Ok(())
         })?;
         Ok(())
@@ -1446,9 +1497,51 @@ pub unsafe extern "C" fn ferro_theme_defaults(this: FerroHandle, out: *mut Ferro
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_textmate::Theme, _>(this, |receiver| {
             let result = ::ferroui_textmate::Theme::defaults(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_textmate::TokenStyle>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_textmate::TokenStyle>(result));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_textmate::RegexPattern::value_equals` (generated; see `include/ferroui_textmate.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_regex_pattern_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_textmate::RegexPattern, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_textmate::RegexPattern, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_textmate::RegexPattern::value_hash` (generated; see `include/ferroui_textmate.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_regex_pattern_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_textmate::RegexPattern, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_textmate::RegexPattern::value_default` (generated; see `include/ferroui_textmate.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_regex_pattern_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_textmate::RegexPattern>(result));
         Ok(())
     })
 }

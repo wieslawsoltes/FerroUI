@@ -2,20 +2,26 @@ use crate::media::imaging::bitmap_memory::BitmapMemory;
 use crate::media::imaging::pixel_format_readers::PixelFormatReader;
 use crate::media::imaging::{Bitmap, BitmapEncoderOptions, BitmapInterpolationMode, IBitmap};
 use crate::media::{DrawingContext, IImage, IImageBrushSource};
-use crate::platform::{self, AlphaFormat, ILockedFramebuffer, IWriteableBitmapImpl, PixelFormat};
+use crate::platform::{self, AlphaFormat, ILockedFramebuffer, IWriteableBitmapImpl, LentPixels, PixelFormat};
 use crate::utilities::RefCounted;
 use crate::{PixelRect, PixelSize, Rect, Size, Vector};
 use std::any::Any;
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::io::{Read, Write};
 use std::ops::Deref;
 use std::rc::Rc;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 /// Holds a writeable bitmap image.
 pub struct WriteableBitmap {
     base: Bitmap,
     /// Holds a buffer with a pixel format that requires transcoding.
-    pixel_format_memory: Option<Rc<RefCell<BitmapMemory>>>,
+    pixel_format_memory: Option<Arc<Mutex<BitmapMemory>>>,
+}
+
+/// The transcoding buffer, for as long as it is read or written: a bitmap belongs to no thread.
+fn borrow(memory: &Mutex<BitmapMemory>) -> MutexGuard<'_, BitmapMemory> {
+    memory.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl Deref for WriteableBitmap {
@@ -43,10 +49,10 @@ impl WriteableBitmap {
         Self::from_impl(platform_impl, pixel_format_memory)
     }
 
-    fn from_impl(platform_impl: std::sync::Arc<dyn IWriteableBitmapImpl>, pixel_format_memory: Option<BitmapMemory>) -> Self {
+    fn from_impl(platform_impl: Arc<dyn IWriteableBitmapImpl>, pixel_format_memory: Option<BitmapMemory>) -> Self {
         Self {
             base: Bitmap::from_impl(platform_impl),
-            pixel_format_memory: pixel_format_memory.map(|memory| Rc::new(RefCell::new(memory))),
+            pixel_format_memory: pixel_format_memory.map(|memory| Arc::new(Mutex::new(memory))),
         }
     }
 
@@ -66,7 +72,7 @@ impl WriteableBitmap {
 
         let min_stride = (format.bits_per_pixel() as i32 * size.width + 7) / 8;
         if min_stride > stride {
-            panic!("stride is out of range: {stride}");
+            crate::refuse!(Range, return result, "stride is out of range: {stride}");
         }
 
         let locked = result.lock();
@@ -87,7 +93,7 @@ impl WriteableBitmap {
     /// The pixel format of the bitmap.
     pub fn format(&self) -> Option<PixelFormat> {
         match &self.pixel_format_memory {
-            Some(memory) => Some(memory.borrow().format()),
+            Some(memory) => Some(borrow(memory).format()),
             None => self.base.format(),
         }
     }
@@ -105,7 +111,7 @@ impl WriteableBitmap {
         };
 
         let (size, row_bytes, format, alpha_format) = {
-            let memory = memory.borrow();
+            let memory = borrow(memory);
             (memory.size(), memory.row_bytes(), memory.format(), memory.alpha_format())
         };
 
@@ -117,8 +123,20 @@ impl WriteableBitmap {
             dpi: self.dpi(),
             format,
             alpha_format,
+            lent: LentPixels::default(),
             disposed: Cell::new(false),
         })
+    }
+
+    /// Who has the pixels, where a language binding may lock them itself ([`IReadableBitmapImpl::held_pixels`](platform::IReadableBitmapImpl::held_pixels)).
+    /// Not where they are converted when they are given back.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    pub fn pixel_place(&self) -> Option<&'static platform::PixelPlace> {
+        if self.pixel_format_memory.is_some() {
+            return None;
+        }
+        Some(self.base.platform_impl().item().as_readable_bitmap()?.held_pixels()?.place())
     }
 
     /// Copies the pixels of `source_rect` into `buffer`, whose rows are
@@ -163,9 +181,9 @@ impl WriteableBitmap {
         dpi: Vector,
         format: Option<PixelFormat>,
         alpha_format: Option<AlphaFormat>,
-    ) -> (std::sync::Arc<dyn IWriteableBitmapImpl>, Option<BitmapMemory>) {
+    ) -> (Arc<dyn IWriteableBitmapImpl>, Option<BitmapMemory>) {
         if size.width <= 0 || size.height <= 0 {
-            panic!("Size should be >= (1,1)");
+            crate::refuse!(Argument, return Self::create_platform_impl(PixelSize::new(1, 1), dpi, None, None), "Size should be >= (1,1)");
         }
 
         let ri = platform::render_interface();
@@ -178,7 +196,7 @@ impl WriteableBitmap {
         }
 
         if !PixelFormatReader::supports_format(final_format) {
-            panic!("Pixel format {final_format} is not supported");
+            crate::refuse!(NotSupported, return Self::create_platform_impl(PixelSize::new(1, 1), dpi, None, None), "Pixel format {final_format} is not supported");
         }
 
         final_alpha_format = if final_format.has_alpha() { final_alpha_format } else { AlphaFormat::Opaque };
@@ -191,13 +209,14 @@ impl WriteableBitmap {
 /// A framebuffer over the transcoding buffer of a [`WriteableBitmap`]: when
 /// it is disposed, the pixels are converted into the platform bitmap.
 struct MemoryLockedFramebuffer {
-    memory: Rc<RefCell<BitmapMemory>>,
-    platform_impl: std::sync::Arc<crate::platform::SharedBitmapImpl>,
+    memory: Arc<Mutex<BitmapMemory>>,
+    platform_impl: Arc<crate::platform::SharedBitmapImpl>,
     size: PixelSize,
     row_bytes: i32,
     dpi: Vector,
     format: PixelFormat,
     alpha_format: AlphaFormat,
+    lent: LentPixels,
     disposed: Cell<bool>,
 }
 
@@ -258,11 +277,11 @@ impl Drop for MemoryLockedFramebuffer {
 
 impl ILockedFramebuffer for MemoryLockedFramebuffer {
     fn address(&self) -> *mut u8 {
-        self.memory.borrow_mut().data_mut().as_mut_ptr()
+        self.lent.address().unwrap_or_else(|| borrow(&self.memory).data_mut().as_mut_ptr())
     }
 
     fn with_data(&self, access: &mut dyn FnMut(&mut [u8])) {
-        access(self.memory.borrow_mut().data_mut());
+        self.lent.lend(borrow(&self.memory).data_mut(), access);
     }
 
     fn size(&self) -> PixelSize {
@@ -291,7 +310,7 @@ impl ILockedFramebuffer for MemoryLockedFramebuffer {
         }
         let inner = self.platform_impl.as_readable_bitmap().expect("the platform bitmap is writeable").lock();
         let (alpha_format, row_bytes) = (inner.alpha_format(), inner.row_bytes());
-        let memory = self.memory.borrow();
+        let memory = borrow(&self.memory);
         inner.with_data(&mut |dest| memory.copy_to_rgba(alpha_format, dest, row_bytes));
         inner.dispose();
     }
@@ -334,7 +353,7 @@ impl IBitmap for WriteableBitmap {
 
     fn dispose(&self) {
         if let Some(memory) = &self.pixel_format_memory {
-            memory.borrow_mut().dispose();
+            borrow(memory).dispose();
         }
         self.base.dispose()
     }

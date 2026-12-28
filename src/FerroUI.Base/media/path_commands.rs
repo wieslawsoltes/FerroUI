@@ -48,6 +48,42 @@ impl PathCommand {
         Ok(recorder.commands)
     }
 
+    /// The calls [`record`](Self::record) has for `path_data` as numbers, for a language that makes
+    /// them on a geometry context of its own: `0` begins a figure (`x, y, filled`), `1` is a line
+    /// (`x, y, stroked`), `2` a cubic curve (three points, stroked), `3` a quadratic one (two
+    /// points, stroked), `4` an arc (`x, y, width, height, angle, large, clockwise, stroked`), `6`
+    /// ends a figure (`closed`) and `7` sets the fill rule. Flags are `0` and `1`.
+    pub fn numbers(path_data: &str) -> Result<Vec<f64>, FormatError> {
+        let flag = f64::from;
+        let mut numbers = Vec::new();
+        for command in Self::record(path_data)? {
+            match command {
+                PathCommand::SetFillRule(rule) => numbers.extend([7.0, f64::from(rule as i32)]),
+                PathCommand::BeginFigure(p, filled) => numbers.extend([0.0, p.x, p.y, flag(filled)]),
+                PathCommand::LineTo(p, stroked) => numbers.extend([1.0, p.x, p.y, flag(stroked)]),
+                PathCommand::QuadraticBezierTo(a, p, stroked) => {
+                    numbers.extend([3.0, a.x, a.y, p.x, p.y, flag(stroked)]);
+                }
+                PathCommand::CubicBezierTo(a, b, p, stroked) => {
+                    numbers.extend([2.0, a.x, a.y, b.x, b.y, p.x, p.y, flag(stroked)]);
+                }
+                PathCommand::ArcTo(p, size, angle, large, direction, stroked) => numbers.extend([
+                    4.0,
+                    p.x,
+                    p.y,
+                    size.width,
+                    size.height,
+                    angle,
+                    flag(large),
+                    flag(direction == SweepDirection::Clockwise),
+                    flag(stroked),
+                ]),
+                PathCommand::EndFigure(closed) => numbers.extend([6.0, flag(closed)]),
+            }
+        }
+        Ok(numbers)
+    }
+
     /// Makes the calls of `commands` on `context`, in order.
     pub fn replay(commands: &[PathCommand], context: &mut dyn IGeometryContext) {
         for command in commands {

@@ -35,9 +35,11 @@ impl TextLeadingPrefixCharacterEllipsis {
         text_run_properties: Rc<dyn TextRunProperties>,
         flow_direction: FlowDirection,
     ) -> Self {
-        if prefix_length < 0 {
-            panic!("Specified argument was out of the range of valid values. (Parameter 'prefixLength')");
-        }
+        let prefix_length = if prefix_length < 0 {
+            crate::refuse!(Range, 0, "Specified argument was out of the range of valid values. (Parameter 'prefixLength')")
+        } else {
+            prefix_length
+        };
 
         Self {
             prefix_length,

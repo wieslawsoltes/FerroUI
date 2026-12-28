@@ -92,9 +92,33 @@ where
     }
 }
 
+/// How many places of a table are emptied together in the time one item is looked up and removed.
+const PLACES_PER_REMOVAL: usize = 256;
+
+/// Empties a set whose items are all among `items`.
+///
+/// `HashSet::clear` writes a byte for every place of the table, and a table keeps the places of
+/// the largest content it ever had: after the first frame of a large tree, a frame that queues
+/// three objects wrote half a megabyte to forget them (desktop-performance.md, section 9.133).
+/// A table with few items for its size loses them one by one instead, and keeps its storage.
+pub(crate) fn clear_items<T, S>(set: &mut HashSet<T, S>, items: impl ExactSizeIterator<Item = T>)
+where
+    T: Eq + std::hash::Hash,
+    S: std::hash::BuildHasher,
+{
+    if set.capacity() / PLACES_PER_REMOVAL > items.len() {
+        for item in items {
+            set.remove(&item);
+        }
+        debug_assert!(set.is_empty(), "the set has an item that is not among the ones given");
+    }
+    // Nothing to do for a set that is empty by now.
+    set.clear();
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{ReleaseExcess, RETAINED_BUFFER_BYTES};
+    use super::{clear_items, ReleaseExcess, RETAINED_BUFFER_BYTES};
     use std::collections::{HashMap, HashSet, VecDeque};
 
     const KEPT_WORDS: usize = RETAINED_BUFFER_BYTES / 8;
@@ -129,6 +153,21 @@ mod tests {
         let mut bytes: Vec<u8> = Vec::with_capacity(3 * RETAINED_BUFFER_BYTES);
         bytes.release_excess();
         assert_eq!(bytes.capacity(), RETAINED_BUFFER_BYTES);
+    }
+
+    #[test]
+    fn a_set_is_emptied_by_its_items_whatever_its_size() {
+        for places in [0, 8, 100_000] {
+            for count in [0, 1, 3, 500, 5_000] {
+                let mut set: HashSet<usize> = HashSet::with_capacity(places);
+                set.extend(0..count);
+                let capacity = set.capacity();
+                clear_items(&mut set, 0..count);
+                assert!(set.is_empty(), "{count} items in {places} places");
+                assert_eq!(set.capacity(), capacity, "the storage is kept");
+                assert!(set.insert(count / 2), "an item can be added again");
+            }
+        }
     }
 
     #[test]

@@ -132,13 +132,14 @@ ferro_properties! { impl MaterialExtendedFab {
 }}
 
 impl MaterialExtendedFab {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Button::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn icon(&self) -> Option<BoxedValue> {
         self.get_value(Self::icon_property())
@@ -342,6 +343,7 @@ impl MaterialExtendedFabLayout {
             Self::size_variant_property().as_property()
         ]);
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         let scheme = MaterialMotionScheme::Expressive;
         Self {
@@ -362,7 +364,7 @@ impl MaterialExtendedFabLayout {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn is_expanded(&self) -> bool {
         self.get_value(Self::is_expanded_property())

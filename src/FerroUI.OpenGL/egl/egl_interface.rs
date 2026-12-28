@@ -9,7 +9,9 @@ use std::rc::Rc;
 /// The interface is built from a loader of entry points
 /// ([`EglInterface::new`]), or from the EGL library of the system, loaded by
 /// name, whose `eglGetProcAddress` resolves them
-/// ([`EglInterface::from_library`], [`EglInterface::new_default`]).
+/// ([`EglInterface::from_library`], [`EglInterface::new_default`]). It is
+/// their addresses, for any thread.
+#[derive(Clone)]
 pub struct EglInterface {
     egl: EglEntryPoints,
 }

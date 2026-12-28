@@ -345,6 +345,7 @@ impl MaterialBottomSheetHost {
         InputElement::focusable_property().override_default_value::<Self>(true);
     }
 
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ContentControl::construct(),
@@ -373,7 +374,7 @@ impl MaterialBottomSheetHost {
     }
 
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self::construct());
+        let this = instantiate!(Self::construct());
         KeyboardNavigation::set_tab_navigation(&this, KeyboardNavigationMode::Cycle);
         let weak = this.downgrade();
         this.add_handler_with(

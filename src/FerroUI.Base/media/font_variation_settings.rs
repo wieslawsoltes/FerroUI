@@ -1,6 +1,7 @@
+use crate::utilities::ValueRc;
+use ferroui_system::collections::SharedSort;
 use std::fmt;
 use std::hash::{Hash, Hasher};
-use std::rc::Rc;
 use std::str::FromStr;
 
 use crate::media::fonts::OpenTypeTag;
@@ -94,7 +95,7 @@ fn write_invariant(f: &mut fmt::Formatter<'_>, value: f64) -> fmt::Result {
 /// were specified in.
 #[derive(Clone, Debug)]
 pub struct FontVariationSettings {
-    variations: Rc<[FontVariation]>,
+    variations: ValueRc<[FontVariation]>,
     hash_code: u64,
 }
 
@@ -102,7 +103,7 @@ impl FontVariationSettings {
     fn from_sorted(sorted_variations: Vec<FontVariation>) -> Self {
         let hash_code = Self::compute_hash_code(&sorted_variations);
 
-        Self { variations: Rc::from(sorted_variations), hash_code }
+        Self { variations: ValueRc::from(sorted_variations), hash_code }
     }
 
     /// The empty settings: no axis is varied.
@@ -126,7 +127,7 @@ impl FontVariationSettings {
             // Infinite values are usable - they clamp to the axis range like any other
             // out-of-range value when the settings are applied. NaN has no such meaning.
             if variation.value.is_nan() {
-                panic!("Value for axis '{}' must not be NaN.", variation.tag);
+                crate::refuse!(Argument, continue, "Value for axis '{}' must not be NaN.", variation.tag);
             }
 
             // Last-wins for duplicate tags, matching CSS font-variation-settings.
@@ -136,7 +137,7 @@ impl FontVariationSettings {
             }
         }
 
-        builder.sort_by_key(|variation| variation.tag.value());
+        builder.sort_shared_by_key(|variation| variation.tag.value());
 
         Self::from_sorted(builder)
     }
@@ -344,7 +345,7 @@ impl fmt::Display for FontVariationSettings {
 
 impl PartialEq for FontVariationSettings {
     fn eq(&self, other: &Self) -> bool {
-        if Rc::ptr_eq(&self.variations, &other.variations) {
+        if ValueRc::ptr_eq(&self.variations, &other.variations) {
             return true;
         }
 

@@ -104,6 +104,14 @@ pub trait ISkiaSurface {
         false
     }
 
+    /// Moves pixels of the surface before the next frame is drawn on it
+    /// (`IDrawingContextLayerImpl::move_pixels`), on the GPU. `false`, having moved nothing, by
+    /// default.
+    fn move_pixels(&self, moves: &[ferroui_base::platform::MovedPixels]) -> bool {
+        let _ = moves;
+        false
+    }
+
     /// The rows of pixels the next frame drawn on the surface can change
     /// (`IDrawingContextLayerImpl::set_frame_dirty_rows`); a surface that draws its frames whole
     /// ignores it.

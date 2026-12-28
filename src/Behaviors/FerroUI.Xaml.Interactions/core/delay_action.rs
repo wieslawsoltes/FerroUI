@@ -52,13 +52,14 @@ impl StyledElementActionImpl for DelayAction {
 
 impl DelayAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: StyledElementAction::construct() }
     }
 
     /// Creates an action.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the duration to wait; [`Duration::MAX`] waits forever (see

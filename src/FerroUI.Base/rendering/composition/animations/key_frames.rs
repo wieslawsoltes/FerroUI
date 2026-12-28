@@ -29,20 +29,20 @@ impl<T: Copy + Default + 'static> KeyFrames<T> {
 
     fn validate(&self, key: f32) {
         if key < 0.0 || key > 1.0 {
-            panic!("Key frame key");
+            crate::refuse!(Argument, return, "Key frame key");
         }
         if let Some(last) = self.items.last() {
             if last.normalized_progress_key > key {
-                panic!("Key frame key {key} is less than the previous one");
+                crate::refuse!(Argument, return, "Key frame key {key} is less than the previous one");
             }
         }
     }
 
     pub fn insert_expression_key_frame(&mut self, normalized_progress_key: f32, value: &str, easing_function: Rc<dyn IEasing>) {
-        self.validate(normalized_progress_key);
+        crate::unless_refused!(self.validate(normalized_progress_key), return);
         let expression = match Expression::parse(value) {
             Ok(expression) => expression,
-            Err(error) => panic!("{error}"),
+            Err(error) => crate::refuse!(Argument, return, "{error}"),
         };
         self.items.push(KeyFrame {
             normalized_progress_key,
@@ -53,7 +53,7 @@ impl<T: Copy + Default + 'static> KeyFrames<T> {
     }
 
     pub fn insert(&mut self, normalized_progress_key: f32, value: T, easing_function: Rc<dyn IEasing>) {
-        self.validate(normalized_progress_key);
+        crate::unless_refused!(self.validate(normalized_progress_key), return);
         self.items.push(KeyFrame { normalized_progress_key, value, expression: None, easing_function });
     }
 

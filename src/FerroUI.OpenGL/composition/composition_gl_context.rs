@@ -1,7 +1,7 @@
 use super::composition_gl_texture::CompositionGlTexture;
 use super::task_support::{join, start};
 use super::{ICompositionGlContext, ICompositionGlTexture};
-use crate::{IGlContext, IGlContextExternalObjectsFeature};
+use crate::{IGlContext, IGlContextExternalObjectsFeature, OpenGlError};
 use ferroui_base::rendering::composition::{
     CompositionDrawingSurface, Compositor, ICompositionGpuInterop, RenderInterfaceFeature,
 };
@@ -65,23 +65,24 @@ impl ICompositionGlContext for CompositionGlContext {
         !self.disposed.get() && !self.gl_context.is_lost() && !self.interop.is_lost()
     }
 
-    /// # Panics
-    /// Panics if the context is disposed or no longer valid for interop, if the surface
-    /// belongs to another compositor, or if the size is smaller than one pixel (the
-    /// exceptions of the original).
-    fn create_texture(&self, surface: &CompositionDrawingSurface, size: PixelSize) -> Rc<dyn ICompositionGlTexture> {
+    /// The errors are the exceptions of the original.
+    fn try_create_texture(
+        &self,
+        surface: &CompositionDrawingSurface,
+        size: PixelSize,
+    ) -> Result<Rc<dyn ICompositionGlTexture>, OpenGlError> {
         self.compositor.dispatcher().verify_access();
         if self.disposed.get() {
-            panic!("Cannot access a disposed object. Object name: 'ICompositionGlContext'.");
+            return Err(OpenGlError::new("Cannot access a disposed object. Object name: 'ICompositionGlContext'."));
         }
         if !self.is_valid_for_interop() {
-            panic!("This context is no longer valid for interop with the compositor");
+            return Err(OpenGlError::new("This context is no longer valid for interop with the compositor"));
         }
         if !Rc::ptr_eq(surface.compositor(), &self.compositor) {
-            panic!("The surface belongs to a different Compositor");
+            return Err(OpenGlError::new("The surface belongs to a different Compositor"));
         }
         if size.width < 1 || size.height < 1 {
-            panic!("Specified argument was out of the range of valid values. (Parameter 'size')");
+            return Err(OpenGlError::new("Specified argument was out of the range of valid values. (Parameter 'size')"));
         }
 
         let owner = self.this.upgrade().expect("a context that is called is alive");
@@ -96,9 +97,9 @@ impl ICompositionGlContext for CompositionGlContext {
                 surface.clone(),
                 size,
             ),
-        };
+        }?;
         self.textures.borrow_mut().push(texture.clone());
-        texture
+        Ok(texture)
     }
 
     fn dispose_async(&self) -> JoinHandle<()> {

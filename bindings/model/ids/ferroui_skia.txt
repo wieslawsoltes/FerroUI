@@ -164,3 +164,8 @@
 163	method ferroui_skia::GlyphRunImpl::has_vector_outlines
 164	method ferroui_skia::PictureRenderTarget::create_export_drawing_context
 165	method ferroui_skia::PictureRenderTarget::create_export_drawing_context_with_bounds
+166	static_method ferroui_skia::SkiaPlatform::create_standalone
+167	method ferroui_skia::SkiaTypeface::platform_simulations
+168	method ferroui_skia::TextRenderingOverride::to_string
+169	struct ferroui_skia::RecordedLeases
+170	trait_method ferroui_skia::gpu::ISkiaSurface::move_pixels

@@ -20,15 +20,20 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_i_animation_builder_build(0, 0, std::ptr::null_mut()) } < 0, "ferro_i_animation_builder_build");
     assert!(ferro_xaml_behaviors_animations_register_types() < 0, "ferro_xaml_behaviors_animations_register_types");
     assert!(unsafe { ferro_animation_factory_create_fade_in(0, 0, std::ptr::null_mut()) } < 0, "ferro_animation_factory_create_fade_in");
+    assert!(unsafe { ferro_animation_factory_create_fade_in_by_value(zeroed(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_animation_factory_create_fade_in_by_value");
     assert!(unsafe { ferro_animation_factory_create_fade_in_timeline(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_animation_factory_create_fade_in_timeline");
+    assert!(unsafe { ferro_animation_factory_create_fade_in_timeline_by_value(zeroed(), zeroed(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_animation_factory_create_fade_in_timeline_by_value");
     assert!(unsafe { ferro_animation_runner_run_async(0, 0, std::ptr::null_mut()) } < 0, "ferro_animation_runner_run_async");
     assert!(unsafe { ferro_animation_runner_try_run(0, 0, std::ptr::null_mut()) } < 0, "ferro_animation_runner_try_run");
     assert!(unsafe { ferro_animation_runner_try_run_async(0, 0, std::ptr::null_mut()) } < 0, "ferro_animation_runner_try_run_async");
     assert!(unsafe { ferro_animation_runner_try_build_and_run(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_animation_runner_try_build_and_run");
     assert!(unsafe { ferro_animation_runner_try_build_and_run_async(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_animation_runner_try_build_and_run_async");
     assert!(unsafe { ferro_fluid_move_animation_create(0.0, 0.0, 0, std::ptr::null_mut()) } < 0, "ferro_fluid_move_animation_create");
+    assert!(unsafe { ferro_fluid_move_animation_create_by_value(0.0, 0.0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_fluid_move_animation_create_by_value");
     assert!(ferro_fluid_move_animation_run(0, 0.0, 0.0, 0) < 0, "ferro_fluid_move_animation_run");
+    assert!(ferro_fluid_move_animation_run_by_value(0, 0.0, 0.0, zeroed()) < 0, "ferro_fluid_move_animation_run_by_value");
     assert!(unsafe { ferro_fluid_move_animation_try_run(0, 0.0, 0.0, 0, std::ptr::null_mut()) } < 0, "ferro_fluid_move_animation_try_run");
+    assert!(unsafe { ferro_fluid_move_animation_try_run_by_value(0, 0.0, 0.0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_fluid_move_animation_try_run_by_value");
     assert!(ferro_attention_animations_set_bounce(0, 0.0) < 0, "ferro_attention_animations_set_bounce");
     assert!(ferro_attention_animations_set_flash(0, 0.0) < 0, "ferro_attention_animations_set_flash");
     assert!(ferro_attention_animations_set_pulse(0, 0.0) < 0, "ferro_attention_animations_set_pulse");
@@ -76,15 +81,15 @@ fn generated_functions_0() {
     assert!(ferro_entrance_animations_set_slide_in_down(0, 0.0) < 0, "ferro_entrance_animations_set_slide_in_down");
     assert!(ferro_entrance_animations_set_slide_in_left(0, 0.0) < 0, "ferro_entrance_animations_set_slide_in_left");
     assert!(ferro_entrance_animations_set_slide_in_right(0, 0.0) < 0, "ferro_entrance_animations_set_slide_in_right");
+}
+
+#[test]
+fn generated_functions_1() {
     assert!(ferro_entrance_animations_set_slide_in_up(0, 0.0) < 0, "ferro_entrance_animations_set_slide_in_up");
     assert!(ferro_entrance_animations_set_zoom_in(0, 0.0) < 0, "ferro_entrance_animations_set_zoom_in");
     assert!(ferro_entrance_animations_set_zoom_in_down(0, 0.0) < 0, "ferro_entrance_animations_set_zoom_in_down");
     assert!(ferro_entrance_animations_set_zoom_in_left(0, 0.0) < 0, "ferro_entrance_animations_set_zoom_in_left");
     assert!(ferro_entrance_animations_set_zoom_in_right(0, 0.0) < 0, "ferro_entrance_animations_set_zoom_in_right");
-}
-
-#[test]
-fn generated_functions_1() {
     assert!(ferro_entrance_animations_set_zoom_in_up(0, 0.0) < 0, "ferro_entrance_animations_set_zoom_in_up");
     assert!(ferro_entrance_animations_set_jack_in_the_box(0, 0.0) < 0, "ferro_entrance_animations_set_jack_in_the_box");
     assert!(ferro_entrance_animations_set_roll_in(0, 0.0) < 0, "ferro_entrance_animations_set_roll_in");
@@ -144,15 +149,15 @@ fn generated_functions_1() {
     assert!(ferro_framer_motion_animations_set_slide_in_from_bottom(0, 0.0) < 0, "ferro_framer_motion_animations_set_slide_in_from_bottom");
     assert!(ferro_framer_motion_animations_set_pop_in(0, 0.0) < 0, "ferro_framer_motion_animations_set_pop_in");
     assert!(ferro_framer_motion_animations_set_pop_out(0, 0.0) < 0, "ferro_framer_motion_animations_set_pop_out");
+}
+
+#[test]
+fn generated_functions_2() {
     assert!(ferro_framer_motion_animations_set_spring_in(0, 0.0) < 0, "ferro_framer_motion_animations_set_spring_in");
     assert!(ferro_framer_motion_animations_set_spring_out(0, 0.0) < 0, "ferro_framer_motion_animations_set_spring_out");
     assert!(ferro_framer_motion_animations_set_rotate_in(0, 0.0) < 0, "ferro_framer_motion_animations_set_rotate_in");
     assert!(ferro_framer_motion_animations_set_rotate_out(0, 0.0) < 0, "ferro_framer_motion_animations_set_rotate_out");
     assert!(ferro_framer_motion_animations_set_scale_in(0, 0.0) < 0, "ferro_framer_motion_animations_set_scale_in");
-}
-
-#[test]
-fn generated_functions_2() {
     assert!(ferro_framer_motion_animations_set_scale_out(0, 0.0) < 0, "ferro_framer_motion_animations_set_scale_out");
     assert!(unsafe { ferro_orbit_animation_new(std::ptr::null_mut()) } < 0, "ferro_orbit_animation_new");
     assert!(unsafe { ferro_orbit_animation_orientation(0, std::ptr::null_mut()) } < 0, "ferro_orbit_animation_orientation");

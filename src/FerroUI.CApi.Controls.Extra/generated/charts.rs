@@ -993,6 +993,20 @@ pub unsafe extern "C" fn ferro_chart_automation_peer_new(chart: FerroHandle, out
     })
 }
 
+/// Calls `ferroui_controls_charts::ChartError::to_string` (generated; see `include/ferroui_charts.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_charts::ChartError, _>(this, |receiver| {
+            let result = ::ferroui_controls_charts::ChartError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_charts::DataLabelOverride::new` (generated; see `include/ferroui_charts.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_data_label_override_new(text: *const c_char, text_length: i64, brush: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -1093,7 +1107,7 @@ pub unsafe extern "C" fn ferro_date_time_axis_minimum(object: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls_charts::DateTimeAxis>(object)?;
         let result = ::ferroui_controls_charts::DateTimeAxis::minimum(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -1118,7 +1132,7 @@ pub unsafe extern "C" fn ferro_date_time_axis_maximum(object: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls_charts::DateTimeAxis>(object)?;
         let result = ::ferroui_controls_charts::DateTimeAxis::maximum(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::DateTimeOffset>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::DateTimeOffset>(result));
         Ok(())
     })
 }
@@ -1202,8 +1216,8 @@ pub unsafe extern "C" fn ferro_date_time_axis_resolve_range(object: FerroHandle,
         let values = unsafe { shim::slice(values, values_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(h)).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroui_controls_charts::DateTimeAxis::resolve_range(&receiver, &values);
         let tuple_result = result;
-        { let result = tuple_result.0; out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result)); }
-        { let result = tuple_result.1; out_.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::utilities::DateTimeOffset>(result)); }
+        { let result = tuple_result.0; out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result)); }
+        { let result = tuple_result.1; out_.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>(result)); }
         Ok(())
     })
 }
@@ -1231,7 +1245,7 @@ pub unsafe extern "C" fn ferro_date_time_axis_ticks(object: FerroHandle, minimum
         let minimum = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(minimum)?;
         let maximum = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::utilities::DateTimeOffset>(maximum)?;
         let result = ::ferroui_controls_charts::DateTimeAxis::ticks(&receiver, minimum, maximum, shim::index(target_tick_count)?);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::utilities::DateTimeOffset>))?;
         Ok(())
     })
 }
@@ -1451,7 +1465,7 @@ pub unsafe extern "C" fn ferro_sample_value_from_boxed(value: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         let value = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_base::AnyValue>(value)?;
         let result = ::ferroui_controls_charts::SampleValue::from_boxed(&value);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_controls_charts::SampleValue>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_controls_charts::SampleValue>(result));
         Ok(())
     })
 }
@@ -1582,7 +1596,7 @@ pub unsafe extern "C" fn ferro_samples_value_at(object: FerroHandle, index: i64,
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls_charts::Samples>(object)?;
         let result = ::ferroui_controls_charts::Samples::value_at(&receiver, shim::index(index)?);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_controls_charts::SampleValue>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_controls_charts::SampleValue>(result));
         Ok(())
     })
 }

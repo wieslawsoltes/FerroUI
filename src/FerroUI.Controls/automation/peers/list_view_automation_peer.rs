@@ -29,15 +29,15 @@ ferro_class!(ListViewBaseAutomationPeer: SelectingItemsControlAutomationPeer);
 ferroui_base::ferro_class_info!(ListViewBaseAutomationPeer {});
 
 impl FerroObjectImpl for ListViewBaseAutomationPeer {}
-impl ControlAutomationPeerImpl for ListViewBaseAutomationPeer {}
-impl ItemsControlAutomationPeerImpl for ListViewBaseAutomationPeer {}
-impl SelectingItemsControlAutomationPeerImpl for ListViewBaseAutomationPeer {}
+ferroui_base::ferro_impl_classes!(ListViewBaseAutomationPeer: ControlAutomationPeerImpl);
+ferroui_base::ferro_impl_classes!(ListViewBaseAutomationPeer: ItemsControlAutomationPeerImpl);
+ferroui_base::ferro_impl_classes!(ListViewBaseAutomationPeer: SelectingItemsControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for ListViewBaseAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for ListViewBaseAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::List
     }
-}
+} }
 
 impl ListViewBaseAutomationPeer {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
@@ -60,15 +60,15 @@ ferro_class!(ListViewAutomationPeer: ListViewBaseAutomationPeer);
 ferroui_base::ferro_class_info!(ListViewAutomationPeer {});
 
 impl FerroObjectImpl for ListViewAutomationPeer {}
-impl ControlAutomationPeerImpl for ListViewAutomationPeer {}
-impl ItemsControlAutomationPeerImpl for ListViewAutomationPeer {}
-impl SelectingItemsControlAutomationPeerImpl for ListViewAutomationPeer {}
+ferroui_base::ferro_impl_classes!(ListViewAutomationPeer: ControlAutomationPeerImpl);
+ferroui_base::ferro_impl_classes!(ListViewAutomationPeer: ItemsControlAutomationPeerImpl);
+ferroui_base::ferro_impl_classes!(ListViewAutomationPeer: SelectingItemsControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for ListViewAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for ListViewAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "ListView".to_owned()
     }
-}
+} }
 
 impl ListViewAutomationPeer {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
@@ -94,8 +94,8 @@ ferroui_base::ferro_class_info!(ListViewBaseItemAutomationPeer {
 });
 
 impl FerroObjectImpl for ListViewBaseItemAutomationPeer {}
-impl ControlAutomationPeerImpl for ListViewBaseItemAutomationPeer {}
-impl AutomationPeerImpl for ListViewBaseItemAutomationPeer {}
+ferroui_base::ferro_impl_classes!(ListViewBaseItemAutomationPeer: ControlAutomationPeerImpl);
+ferroui_base::ferro_impl_classes!(ListViewBaseItemAutomationPeer: AutomationPeerImpl);
 
 impl IInvokeProvider for ProviderAdapter<ListViewBaseItemAutomationPeer> {
     fn peer(&self) -> Ref<AutomationPeer> {
@@ -152,13 +152,13 @@ ferro_class!(ListViewItemAutomationPeer: ListViewBaseItemAutomationPeer);
 ferroui_base::ferro_class_info!(ListViewItemAutomationPeer {});
 
 impl FerroObjectImpl for ListViewItemAutomationPeer {}
-impl ControlAutomationPeerImpl for ListViewItemAutomationPeer {}
+ferroui_base::ferro_impl_classes!(ListViewItemAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for ListViewItemAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for ListViewItemAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "ListViewItem".to_owned()
     }
-}
+} }
 
 impl ListViewItemAutomationPeer {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
@@ -182,15 +182,15 @@ ferro_class!(GridViewAutomationPeer: ListViewBaseAutomationPeer);
 ferroui_base::ferro_class_info!(GridViewAutomationPeer {});
 
 impl FerroObjectImpl for GridViewAutomationPeer {}
-impl ControlAutomationPeerImpl for GridViewAutomationPeer {}
-impl ItemsControlAutomationPeerImpl for GridViewAutomationPeer {}
-impl SelectingItemsControlAutomationPeerImpl for GridViewAutomationPeer {}
+ferroui_base::ferro_impl_classes!(GridViewAutomationPeer: ControlAutomationPeerImpl);
+ferroui_base::ferro_impl_classes!(GridViewAutomationPeer: ItemsControlAutomationPeerImpl);
+ferroui_base::ferro_impl_classes!(GridViewAutomationPeer: SelectingItemsControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for GridViewAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for GridViewAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "GridView".to_owned()
     }
-}
+} }
 
 impl GridViewAutomationPeer {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
@@ -214,13 +214,13 @@ ferro_class!(GridViewItemAutomationPeer: ListViewBaseItemAutomationPeer);
 ferroui_base::ferro_class_info!(GridViewItemAutomationPeer {});
 
 impl FerroObjectImpl for GridViewItemAutomationPeer {}
-impl ControlAutomationPeerImpl for GridViewItemAutomationPeer {}
+ferroui_base::ferro_impl_classes!(GridViewItemAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for GridViewItemAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for GridViewItemAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "GridViewItem".to_owned()
     }
-}
+} }
 
 impl GridViewItemAutomationPeer {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

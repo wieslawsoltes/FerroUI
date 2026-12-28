@@ -211,6 +211,13 @@ FerroStatus ferro_markup_xaml_loader_ferro_list_converter_definition(char* buffe
 // ferro_last_error(). Any thread.
 FerroStatus ferro_markup_xaml_loader_ferro_dictionary_definition(char* buffer, int64_t capacity, int64_t* length);
 
+// The attribute of a collection property whose content can wait for the first reader of the property
+// (`ferroui_controls::templates::IContentOnDemand`). Any thread.
+//
+// Calls `ferroui_markup_xaml_loader::core_table::CONTENT_ON_DEMAND`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_markup_xaml_loader_content_on_demand(char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_markup_xaml_loader::core_table::attribute_type_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_markup_xaml_loader_attribute_type_name(const char* name, int64_t name_length, char* buffer, int64_t capacity, int64_t* length);
@@ -266,6 +273,10 @@ FerroStatus ferro_ast_group_transformation_context_current_document(FerroHandle 
 // Calls `ferroui_markup_xaml_loader::compiler_extensions::group_transformers::AstGroupTransformationContext::set_current_document`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ast_group_transformation_context_set_current_document(FerroHandle this, FerroHandle value);
+
+// Calls `ferroui_markup_xaml_loader::compiler_extensions::group_transformers::AstGroupTransformationContext::documents`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ast_group_transformation_context_documents(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
 // Calls `ferroui_markup_xaml_loader::compiler_extensions::group_transformers::XamlRuntimeIncludeFallback::is_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -422,6 +433,14 @@ FerroStatus ferro_ferro_xaml_il_data_context_type_metadata_node_is_uninferrable(
 // Calls `ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindPath::is_function`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_x_bind_path_is_function(FerroHandle this, bool* out);
+
+// Calls `ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindPath::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_x_bind_path_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindArgument::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_x_bind_argument_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_markup_xaml_loader::compiler_extensions::visitors::NameScopeRegistrationVisitor::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

@@ -313,6 +313,7 @@ impl InputElementImpl for TableViewGroupHeader {
 
 impl TableViewGroupHeader {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ContentControl::construct(),
@@ -323,7 +324,7 @@ impl TableViewGroupHeader {
     }
 
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self::construct());
+        let this = instantiate!(Self::construct());
         this.pseudo_classes().set(":expanded", true);
         this.pseudo_classes().set(":expandable", true);
         this

@@ -44,7 +44,7 @@ fn argument<T: Clone + 'static>(arguments: &[MarkupValue], index: usize) -> Resu
         .ok_or(MarkupInvokeError::ArgumentCount { expected: index + 1, actual: arguments.len() })?;
     from_markup_value::<T>(value).ok_or_else(|| MarkupInvokeError::Argument {
         index,
-        expected: std::any::type_name::<T>(),
+        expected: ferroui_base::type_names::type_name::<T>(),
         actual: match value {
             Some(value) => value.type_name().to_string(),
             None => "null".to_string(),

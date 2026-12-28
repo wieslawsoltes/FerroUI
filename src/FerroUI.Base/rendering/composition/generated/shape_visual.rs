@@ -9,14 +9,13 @@ use crate::rendering::composition::ICompositionObject;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
 use crate::rendering::composition::server::AsServerRenderResource;
-use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerAnimatedPropertyHost;
 use crate::rendering::composition::server::IServerObject;
 use crate::rendering::composition::server::ServerPropertyValue;
 use crate::rendering::composition::server::ServerValueChange;
-use crate::rendering::composition::server::props_of;
 use crate::rendering::composition::server::read_server_object;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -26,7 +25,6 @@ use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
 use std::rc::Rc;
-use std::sync::OnceLock;
 use std::time::Duration;
 use super::CompositionContainerVisualHooks;
 use super::CompositionContainerVisualProps;
@@ -238,18 +236,8 @@ impl ServerShapeVisualProps {
     }
 
     /// The composition property of `Shapes`.
-    pub fn id_of_shapes_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Rc<dyn IServerObject>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerShapeVisualProps, Option<Rc<dyn IServerObject>>>(
-                "Shapes",
-                "ServerShapeVisual",
-                |obj| props_of::<ServerShapeVisualProps>(obj).shapes.get(),
-                |obj, v| props_of::<ServerShapeVisualProps>(obj).shapes.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_shapes_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+        server_property!(ServerShapeVisualProps.shapes: OptionCell<Rc<dyn IServerObject>>, "Shapes" of "ServerShapeVisual")
     }
 
     /// `Shapes`.
@@ -279,18 +267,8 @@ impl ServerShapeVisualProps {
     }
 
     /// The composition property of `ViewBox`.
-    pub fn id_of_view_box_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Rc<dyn IServerObject>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerShapeVisualProps, Option<Rc<dyn IServerObject>>>(
-                "ViewBox",
-                "ServerShapeVisual",
-                |obj| props_of::<ServerShapeVisualProps>(obj).view_box.get(),
-                |obj, v| props_of::<ServerShapeVisualProps>(obj).view_box.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_view_box_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+        server_property!(ServerShapeVisualProps.view_box: OptionCell<Rc<dyn IServerObject>>, "ViewBox" of "ServerShapeVisual")
     }
 
     /// `ViewBox`.

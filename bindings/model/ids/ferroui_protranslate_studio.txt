@@ -137,3 +137,5 @@
 136	method ferroui_protranslate_studio::StudioDocument::prepare_missing_translations
 137	method ferroui_protranslate_studio::StudioDocument::accept_suggestion
 138	method ferroui_protranslate_studio::StudioDocument::accept_suggestions
+139	assoc_const ferroui_protranslate_studio::AiProvider::ALL
+140	method ferroui_protranslate_studio::StudioError::to_string

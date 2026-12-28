@@ -20,14 +20,14 @@ path = "lib.rs"
 
 [dependencies]
 ferroui-base.workspace = true
-ferroui-controls.workspace = true
+ferroui-controls = { workspace = true, optional = true }
 ferroui-skia-core = { workspace = true, default-features = false }
 ferroui-opengl = { workspace = true, optional = true }
 ferroui-metal = { workspace = true, optional = true }
 ferroui-vulkan = { workspace = true, optional = true }
 ferroui-dawn = { workspace = true, optional = true }
 ferroui-skia-graphite = { workspace = true, default-features = false, optional = true }
-ferroui-skia-dawn = { workspace = true, optional = true }
+ferroui-skia-dawn = { workspace = true, default-features = false, optional = true }
 ferroui-skia-ganesh = { workspace = true, default-features = false, optional = true }
 
 # Default GPU driver crate per target, matching published prebuilt `skia-bindings` archives:
@@ -50,11 +50,17 @@ ferroui-skia-ganesh = { workspace = true, default-features = false, features = [
 ferroui-skia-ganesh = { workspace = true, default-features = false, features = ["gl"] }
 
 [features]
-default = ["opengl", "metal", "vulkan-interop", "async-bitmap-decode"]
+default = ["app-builder", "opengl", "metal", "vulkan-interop", "async-bitmap-decode"]
+# Enables `AppBuilder::use_skia()` extension (`ferroui-controls`). Disable with
+# `default-features = false` to embed `ferroui-skia` standalone without `ferroui-controls`.
+app-builder = ["dep:ferroui-controls", "ferroui-skia-graphite?/app-builder", "ferroui-skia-dawn?/app-builder", "ferroui-skia-ganesh?/app-builder"]
 # Geometry path data extraction for vector printing (`ferroui-printing`).
 printing = ["ferroui-skia-core/printing"]
 # Off-UI-thread bitmap decoding hook (`set_backend_bitmap_decoder`, #1908).
 async-bitmap-decode = ["ferroui-skia-core/async-bitmap-decode"]
+# What only the binding of another language asks of the renderer: the canvas of a lease until it ends, without a function
+# that draws on it. Off, so that no application of Rust has it.
+language-binding = ["ferroui-skia-core/language-binding", "ferroui-skia-graphite?/language-binding"]
 # OpenGL / OpenGL ES / WebGL GPU interop contracts (`ferroui-opengl`).
 opengl = ["dep:ferroui-opengl"]
 # Metal GPU interop contracts (`ferroui-metal`).

@@ -16,7 +16,7 @@ path = "lib.rs"
 
 [features]
 default = ["skia", "image-fetcher"]
-skia = ["dep:ferroui-skia", "ferroui-skia/opengl", "ferroui-skia/metal", "ferroui-skia/vulkan-interop", "dep:ferroui-harfbuzz", "ferroui-win32/angle"]
+skia = ["dep:ferroui-skia", "ferroui-skia/app-builder", "ferroui-skia/opengl", "ferroui-skia/metal", "ferroui-skia/vulkan-interop", "dep:ferroui-harfbuzz", "ferroui-win32/angle"]
 # Skia Ganesh on Vulkan on desktop platforms that do not include it by default (#2404).
 vulkan = ["skia", "ferroui-skia?/vulkan", "ferroui-win32/vulkan"]
 # Skia Graphite on Vulkan on desktop platforms (#2404).

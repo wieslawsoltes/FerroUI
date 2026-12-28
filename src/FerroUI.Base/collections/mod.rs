@@ -20,6 +20,8 @@ pub use i_ferro_list_item_validator::IFerroListItemValidator;
 pub use i_ferro_read_only_dictionary::IFerroReadOnlyDictionary;
 pub use i_ferro_read_only_list::IFerroReadOnlyList;
 pub use notify_collection_changed_extensions::NotifyCollectionChangedExtensions;
+#[cfg(feature = "language-binding")]
+pub use ferro_list::ListView;
 pub use ferro_list::{
     SharedNotifyCollectionChangedEventArgs,
     CollectionChangedHandler, FerroList, NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs,

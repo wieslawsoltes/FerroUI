@@ -115,7 +115,7 @@ impl TopLevelHost {
     /// Creates the host of a top-level and makes the top-level its visual
     /// child.
     pub(crate) fn new(tl: &Ref<TopLevel>) -> Ref<Self> {
-        let host = instantiate(Self {
+        let host = instantiate!(Self {
             base: Control::construct(),
             top_level: RefCell::new(tl.downgrade()),
             decoration_inset: Cell::new(Thickness::default()),

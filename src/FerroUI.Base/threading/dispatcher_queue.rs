@@ -3,6 +3,8 @@ use std::sync::Arc;
 
 use super::dispatcher::DispatcherState;
 use super::dispatcher_operation::OperationCore;
+#[cfg(feature = "language-binding")]
+use super::dispatcher_priority_queue::{chain_index, QueueWords};
 use super::{CancellationToken, Dispatcher, DispatcherOperationStatus, DispatcherPriority, IDispatcherImpl};
 
 impl Dispatcher {
@@ -19,14 +21,32 @@ impl Dispatcher {
                 return;
             }
             st.explicit_background_processing_requested = true;
+            Self::say_who_is_called(st);
             background.request_background_processing();
         } else if st.due_time_for_background_processing.is_none() {
             st.due_time_for_background_processing = Some(impl_.now() + 1);
+            Self::say_who_is_called(st);
             self.update_os_timer_locked(st);
         }
     }
 
+    /// Says a language binding for which jobs the platform is asked to call ([`QueueWords::calls`]).
+    #[inline]
+    fn say_who_is_called(st: &DispatcherState) {
+        #[cfg(feature = "language-binding")]
+        st.queue.set_calls(if st.signaled {
+            DispatcherPriority::MAX_VALUE
+        } else if st.explicit_background_processing_requested || st.due_time_for_background_processing.is_some() {
+            DispatcherPriority::INPUT
+        } else {
+            DispatcherPriority::INVALID
+        });
+        #[cfg(not(feature = "language-binding"))]
+        let _ = st;
+    }
+
     pub(crate) fn on_ready_for_explicit_background_processing(&self) {
+        crate::count_activity!(turns);
         self.lock().explicit_background_processing_requested = false;
         self.execute_jobs_core(true);
     }
@@ -44,27 +64,45 @@ impl Dispatcher {
         priority: Option<DispatcherPriority>,
         cancellation_token: &CancellationToken,
     ) {
+        self.run_jobs_while(priority, || !cancellation_token.is_cancelled());
+    }
+
+    /// Runs the jobs down to a priority as long as `goes_on` says so before each one: a language binding ends this where one of its own jobs failed.
+    #[doc(hidden)]
+    pub fn run_jobs_while(&self, priority: Option<DispatcherPriority>, goes_on: impl Fn() -> bool) {
         if self.lock().disabled_processing_count > 0 {
-            panic!("Cannot perform this operation while dispatcher processing is suspended.");
+            crate::refuse!(State, return, "Cannot perform this operation while dispatcher processing is suspended.");
         }
 
         let mut priority = priority.unwrap_or(DispatcherPriority::MINIMUM_ACTIVE_VALUE);
         if priority < DispatcherPriority::MINIMUM_ACTIVE_VALUE {
             priority = DispatcherPriority::MINIMUM_ACTIVE_VALUE;
         }
-        while !cancellation_token.is_cancelled() {
+        loop {
+            // The look comes first: an item whose last turn has run goes with it, also where nothing else runs.
             let job = self.lock().queue.peek();
-            let Some(job) = job else {
+            let Some(job) = job.filter(|_| goes_on()) else {
                 return;
             };
             if job.priority() < priority {
                 return;
+            }
+            // Nobody asks for input here.
+            #[cfg(feature = "language-binding")]
+            if job.is_turns() {
+                self.execute_turn(&job, priority);
+                continue;
             }
             self.execute_job(&job);
         }
     }
 
     pub(crate) fn execute_job(&self, job: &Arc<OperationCore>) {
+        #[cfg(feature = "language-binding")]
+        if job.is_turns() {
+            return self.execute_turn(job, DispatcherPriority::DEFAULT);
+        }
+        self.end_row();
         let dead_local_operations = {
             let mut st = self.lock();
             if job.status() != DispatcherOperationStatus::Pending {
@@ -85,7 +123,68 @@ impl Dispatcher {
         self.promote_timers();
     }
 
+    /// Runs one turn of an item. The host keeps what fails in it, and calls back for nothing else, so there is no panic to filter. A turn with a priority below
+    /// `lowest` does not follow at once, and none follows such a one: the platform is asked for input before it, or it is not to run now.
+    #[cfg(feature = "language-binding")]
+    fn execute_turn(&self, item: &Arc<OperationCore>, lowest: DispatcherPriority) {
+        // The item may have its next use, with another priority, as soon as its last turn is taken.
+        let priority = item.priority();
+        let (dead_local_operations, host) = {
+            let mut st = self.lock();
+            // One that was added after the end does not run.
+            if st.has_shutdown_finished {
+                st.queue.remove_item(item);
+                return;
+            }
+            if !st.queue.take_turn(item) {
+                return;
+            }
+            let goes_on = priority >= lowest
+                && !st.waits_for_timers
+                && !self.has_shutdown_started()
+                && !st.turn_host.as_ref().is_some_and(|host| host.is_beside());
+            self.words.until.store(0, Ordering::Relaxed);
+            self.words.lowest.store(chain_index(lowest) as u32, Ordering::Relaxed);
+            self.words.goes_on.store(if !goes_on { 0 } else if st.due_time_found { 1 } else { 2 }, Ordering::Relaxed);
+            (std::mem::take(&mut st.dead_local_operations), st.turn_host.clone())
+        };
+        for operation_id in dead_local_operations {
+            self.discard_local_operation(operation_id);
+        }
+        if let Some(host) = host {
+            let _restore = self.enter_job(priority);
+            host.turn(priority);
+            // Another one of the row may have had another priority.
+            if Self::current_priority() != Some(priority) {
+                Self::set_current_priority(Some(priority));
+            }
+        }
+        // Where this was within another turn, that one is followed by a look at the queue.
+        self.end_row();
+        self.promote_timers();
+    }
+
+    /// The turn of a language binding that runs is not followed by another one at once ([`QueueWords::goes_on`]).
+    #[inline]
+    pub(crate) fn end_row(&self) {
+        #[cfg(feature = "language-binding")]
+        self.words.goes_on.store(0, Ordering::Relaxed);
+    }
+
+    /// Queues a turn of the host ([`set_turn_host`](Self::set_turn_host)): a job the host keeps. Any thread. The host does it without this where the number
+    /// of its priority has room ([`QueueWords::turns`]).
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    pub fn post_turn(&self, priority: DispatcherPriority) {
+        let mut st = self.lock();
+        if !st.has_shutdown_finished {
+            st.queue.enqueue_turn(priority);
+            self.request_processing_locked(&mut st);
+        }
+    }
+
     pub(crate) fn signaled(&self) {
+        crate::count_activity!(turns);
         self.lock().signaled = false;
 
         self.execute_jobs_core(false);
@@ -93,9 +192,12 @@ impl Dispatcher {
 
     pub(crate) fn execute_jobs_core(&self, from_explicit_background_processing_callback: bool) {
         let mut background_job_execution_started_at: Option<i64> = None;
+        // The platform has called: who adds a turn from now on asks it again.
+        #[cfg(feature = "language-binding")]
+        Self::say_who_is_called(&self.lock());
         loop {
             let (job, maximum_input_starvation_time) = {
-                let st = self.lock();
+                let mut st = self.lock();
                 (st.queue.peek(), st.maximum_input_starvation_time)
             };
             let Some(impl_) = self.local_impl() else {
@@ -190,6 +292,7 @@ impl Dispatcher {
     fn request_foreground_processing_locked(st: &mut DispatcherState, impl_: Option<&dyn IDispatcherImpl>) {
         if !st.signaled {
             st.signaled = true;
+            Self::say_who_is_called(st);
             match impl_ {
                 Some(impl_) => impl_.signal(),
                 None => st.signal.signal(),
@@ -221,6 +324,13 @@ impl Dispatcher {
             self.request_processing_locked(&mut st);
         }
         notify
+    }
+
+    /// What a language binding reads of the queue without a call and without the lock. A job another thread queues at that moment is seen or not, as with it.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    pub fn queue_words(&self) -> Arc<QueueWords> {
+        self.words.clone()
     }
 
     /// Whether a job with at least the given priority is queued.

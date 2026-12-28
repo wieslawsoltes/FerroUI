@@ -116,8 +116,8 @@ pub struct ScrollGestureInertiaStartingEventArgs {
 ferro_routed_event_args!(ScrollGestureInertiaStartingEventArgs: RoutedEventArgs);
 
 impl ScrollGestureInertiaStartingEventArgs {
-    #[allow(dead_code)]
-    pub(crate) fn new(id: i32, inertia: Vector) -> Self {
+    /// Creates scroll gesture inertia starting event args.
+    pub fn new(id: i32, inertia: Vector) -> Self {
         Self {
             base: RoutedEventArgs::with_event(InputElement::scroll_gesture_inertia_starting_event()),
             id,

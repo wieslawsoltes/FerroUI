@@ -1,0 +1,59 @@
+<Project>
+  <!-- The upstream files of the projects. Those of whole.props are compiled as they are; of the others the generator takes the members it does not
+       write itself (Generated/Originals). -->
+  <Import Project="links.props" />
+  <Import Project="whole.props" />
+  <PropertyGroup>
+    <AvaloniaSource>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '../../third_party/Avalonia/src'))</AvaloniaSource>
+  </PropertyGroup>
+  <ItemGroup>
+    <_Taken Include="@(Linked)" Exclude="@(Whole)" />
+    <Linked Remove="@(_Taken)" />
+    <Compile Include="@(Linked->'$(AvaloniaSource)%(Identity)')" Link="Linked/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="@(LinkedResource->'$(AvaloniaSource)%(Identity)')" Link="Linked/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(IntermediateOutputPath)linked.assets" LogicalName="!AvaloniaResources" Condition="'@(LinkedAsset)' != ''" />
+  </ItemGroup>
+  <!-- The files an assembly has as `avares://<assembly>/...`, in the one resource the asset loader reads: the length of the index, its version, the
+       number of files, for each its address, place and length, then the files (AvaloniaResourcesIndex.cs). -->
+  <UsingTask TaskName="PackAssets" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Output ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var index = new MemoryStream();
+        var entries = new BinaryWriter(index);
+        entries.Write(2);
+        entries.Write(Files.Length);
+        int at = 0;
+        foreach (var file in Files)
+        {
+            int length = (int)new FileInfo(file.ItemSpec).Length;
+            entries.Write(file.GetMetadata("Address"));
+            entries.Write(at);
+            entries.Write(length);
+            at += length;
+        }
+        using (var packed = new BinaryWriter(File.Create(Output)))
+        {
+            packed.Write((int)index.Length);
+            packed.Write(index.ToArray());
+            foreach (var file in Files) packed.Write(File.ReadAllBytes(file.ItemSpec));
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+  <Target Name="PackLinkedAssets" BeforeTargets="PrepareResources;CoreCompile" Condition="'@(LinkedAsset)' != ''"
+          Inputs="@(LinkedAsset->'$(AvaloniaSource)%(Identity)');$(MSBuildThisFileDirectory)links.props;$(MSBuildThisFileFullPath)" Outputs="$(IntermediateOutputPath)linked.assets">
+    <ItemGroup>
+      <_PackedAsset Include="@(LinkedAsset->'$(AvaloniaSource)%(Identity)')" />
+    </ItemGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <PackAssets Files="@(_PackedAsset)" Output="$(IntermediateOutputPath)linked.assets" />
+  </Target>
+  <Target Name="CheckAvaloniaSource" BeforeTargets="CoreCompile" Condition="'@(Linked)' != '' and !Exists('$(AvaloniaSource)Avalonia.Base')">
+    <Error Text="$(MSBuildProjectName) compiles files of third_party/Avalonia, which is not checked out. Run: git submodule update --init --checkout third_party/Avalonia" />
+  </Target>
+</Project>

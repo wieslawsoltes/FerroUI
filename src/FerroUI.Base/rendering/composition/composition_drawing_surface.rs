@@ -1,8 +1,9 @@
 use super::server::{IServerObject, LockBound, ServerCompositionDrawingSurface, ServerCompositor, ServerObjectId};
 use super::{
     CompositionSurface, Compositor, ICompositionImportedGpuImage, ICompositionImportedGpuSemaphore, ServerImportedGpuImage,
-    ServerImportedGpuSemaphore, ServerJobTask,
+    ServerImportedGpuSemaphore, ServerJobError, ServerJobTask,
 };
+use crate::platform::PlatformGraphicsContextLostError;
 use std::ops::Deref;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -36,6 +37,11 @@ fn imported_semaphore(semaphore: &dyn ICompositionImportedGpuSemaphore) -> Arc<L
     }
 }
 
+/// What was imported, for the compositor it was imported with. Another one has another graphics context, which is the error of the update.
+fn imported<'a, T: 'static>(object: &'a LockBound<T>, compositor: &'a ServerCompositor) -> Result<&'a T, ServerJobError> {
+    object.of(compositor).ok_or_else(|| Arc::new(PlatformGraphicsContextLostError) as ServerJobError)
+}
+
 impl CompositionDrawingSurface {
     pub(crate) fn new(compositor: &Rc<Compositor>) -> CompositionDrawingSurface {
         let server = compositor.create_server_object(|compositor, _| ServerCompositionDrawingSurface::new(compositor));
@@ -55,7 +61,7 @@ impl CompositionDrawingSurface {
     /// disposed surface disposes the new snapshot.
     fn invoke(
         &self,
-        update: impl FnOnce(&ServerCompositor, &ServerCompositionDrawingSurface) -> Result<(), crate::rendering::composition::ServerJobError>
+        update: impl FnOnce(&ServerCompositor, &ServerCompositionDrawingSurface) -> Result<(), ServerJobError>
             + Send
             + 'static,
     ) -> ServerJobTask<()> {
@@ -101,7 +107,7 @@ impl CompositionDrawingSurface {
     ) -> ServerJobTask<()> {
         let img = imported_image(image);
         self.invoke(move |compositor, server| {
-            server.update_with_keyed_mutex(img.get(compositor), acquire_index, release_index)
+            server.update_with_keyed_mutex(imported(&img, compositor)?, acquire_index, release_index)
         })
     }
 
@@ -120,7 +126,7 @@ impl CompositionDrawingSurface {
         let wait = imported_semaphore(wait_for_semaphore);
         let signal = imported_semaphore(signal_semaphore);
         self.invoke(move |compositor, server| {
-            server.update_with_semaphores(img.get(compositor), wait.get(compositor), signal.get(compositor))
+            server.update_with_semaphores(imported(&img, compositor)?, imported(&wait, compositor)?, imported(&signal, compositor)?)
         })
     }
 
@@ -142,10 +148,10 @@ impl CompositionDrawingSurface {
         let signal = imported_semaphore(signal_semaphore);
         self.invoke(move |compositor, server| {
             server.update_with_timeline_semaphores(
-                img.get(compositor),
-                wait.get(compositor),
+                imported(&img, compositor)?,
+                imported(&wait, compositor)?,
                 wait_for_value,
-                signal.get(compositor),
+                imported(&signal, compositor)?,
                 signal_value,
             )
         })
@@ -155,7 +161,7 @@ impl CompositionDrawingSurface {
     /// provided by the underlying platform
     pub fn update_async(&self, image: &dyn ICompositionImportedGpuImage) -> ServerJobTask<()> {
         let img = imported_image(image);
-        self.invoke(move |compositor, server| server.update_with_automatic_sync(img.get(compositor)))
+        self.invoke(move |compositor, server| server.update_with_automatic_sync(imported(&img, compositor)?))
     }
 
     /// Publishes a directly sampled immutable frame. Producer readiness is
@@ -168,7 +174,7 @@ impl CompositionDrawingSurface {
     ) -> ServerJobTask<()> {
         let image = imported_image(image);
         self.invoke(move |compositor, server| {
-            server.update_shared_frame(image.get(compositor), frame, producer_ready)
+            server.update_shared_frame(imported(&image, compositor)?, frame, producer_ready)
         })
     }
 
@@ -183,7 +189,7 @@ impl CompositionDrawingSurface {
     ) -> ServerJobTask<()> {
         let image = imported_image(image);
         self.invoke(move |compositor, server| {
-            server.update_frame_slot(image.get(compositor), frame, producer_ready, &slot)
+            server.update_frame_slot(imported(&image, compositor)?, frame, producer_ready, &slot)
         })
     }
 

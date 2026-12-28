@@ -519,9 +519,13 @@ fn assert_equal_precision(expected: f64, actual: f64, precision: i32) {
 
 /// The glyph run of "Text" in Inter at 14 pixels and its Skia implementation.
 fn text_run() -> (Rc<GlyphRun>, std::sync::Arc<dyn ferroui_base::platform::IGlyphRunImpl>) {
+    text_run_of("Text")
+}
+
+fn text_run_of(text: &str) -> (Rc<GlyphRun>, std::sync::Arc<dyn ferroui_base::platform::IGlyphRunImpl>) {
     let typeface = Typeface::from_name("resm:FerroUI.Skia.UnitTests.Assets?assembly=ferroui-skia#Inter");
     let options = TextShaperOptions::with_all(typeface.glyph_typeface(), 14.0, 0, None, 0.0, 0.0, None);
-    let shaped_buffer = TextShaper::current().shape_text(&ReadOnlyMemory::from_str("Text"), &options);
+    let shaped_buffer = TextShaper::current().shape_text(&ReadOnlyMemory::from_str(text), &options);
     let glyph_run = create_glyph_run(&shaped_buffer);
     let platform_impl = glyph_run.platform_impl();
     (glyph_run, platform_impl)
@@ -544,6 +548,68 @@ fn repeated_draws_of_a_glyph_run_draw_the_one_cached_blob() {
     run.draw(surface.canvas(), TextOptions::default(), RenderOptions::default(), origin, &paint);
     let again = run.get_text_blob(TextOptions::default(), RenderOptions::default()).unwrap().unique_id();
     assert_eq!(first, again);
+}
+
+#[test]
+fn a_glyph_run_drawn_once_is_one_block_and_the_blob_of_the_second_draw_draws_the_same() {
+    let _app = start();
+    let (_glyph_run, platform_impl) = text_run();
+    let run = platform_impl.as_any().downcast_ref::<GlyphRunImpl>().unwrap();
+    let paint = skia_safe::Paint::default();
+    let origin = ferroui_base::Point::new(2.0, 20.0);
+    let draw = || {
+        let mut surface = skia_safe::surfaces::raster_n32_premul((64, 32)).unwrap();
+        run.draw(surface.canvas(), TextOptions::default(), RenderOptions::default(), origin, &paint);
+        let pixels = surface.peek_pixels().unwrap();
+        pixels.bytes().unwrap().to_vec()
+    };
+    assert!(run.is_one_block());
+    let first = draw();
+    assert!(first.iter().any(|&byte| byte != 0), "the text is drawn");
+    // Neither a draw nor the release of the run makes what only a second draw needs.
+    platform_impl.dispose();
+    assert!(run.is_one_block());
+    assert_eq!(draw(), first);
+    assert!(!run.is_one_block());
+    assert_eq!(draw(), first);
+}
+
+#[test]
+fn a_glyph_run_draws_the_same_from_two_threads_with_other_options_and_many_glyphs() {
+    let _app = start();
+    let draw = |run: &GlyphRunImpl, text_options: TextOptions| {
+        let mut surface = skia_safe::surfaces::raster_n32_premul((320, 32)).unwrap();
+        let origin = ferroui_base::Point::new(2.0, 20.0);
+        run.draw(surface.canvas(), text_options, RenderOptions::default(), origin, &skia_safe::Paint::default());
+        let pixels = surface.peek_pixels().unwrap();
+        pixels.bytes().unwrap().to_vec()
+    };
+    let options = [TextRenderingMode::Antialias, TextRenderingMode::Alias]
+        .map(|text_rendering_mode| TextOptions { text_rendering_mode, ..TextOptions::default() });
+
+    // Glyphs in the run itself, and more than it has room for.
+    for text in ["Text", "A text of more glyphs than a run holds"] {
+        // What a run of its own draws the first time.
+        let expected = options.map(|text_options| {
+            let (_glyph_run, platform_impl) = text_run_of(text);
+            draw(platform_impl.as_any().downcast_ref::<GlyphRunImpl>().unwrap(), text_options)
+        });
+        assert_ne!(expected[0], expected[1]);
+
+        let (_glyph_run, platform_impl) = text_run_of(text);
+        let run = platform_impl.as_any().downcast_ref::<GlyphRunImpl>().unwrap();
+        assert_eq!(run.glyph_indices().len(), text.len());
+        std::thread::scope(|scope| {
+            for first in [0, 1] {
+                let (draw, options, expected) = (&draw, &options, &expected);
+                scope.spawn(move || {
+                    for index in (first..20).map(|turn| turn % 2) {
+                        assert!(draw(run, options[index]) == expected[index], "{text:?} with {:?}", options[index]);
+                    }
+                });
+            }
+        });
+    }
 }
 
 #[test]

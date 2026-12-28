@@ -18,6 +18,7 @@ fn zeroed<T: Copy>() -> T {
 #[test]
 fn generated_functions_0() {
     assert!(unsafe { ferro_vulkan_create_khr_render_target(0, 0, std::ptr::null_mut()) } < 0, "ferro_vulkan_create_khr_render_target");
+    assert!(unsafe { ferro_i_vulkan_context_external_objects_feature_get_synchronization_capabilities(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_i_vulkan_context_external_objects_feature_get_synchronization_capabilities");
     assert!(unsafe { ferro_i_vulkan_context_external_objects_feature_import_image(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_i_vulkan_context_external_objects_feature_import_image");
     assert!(unsafe { ferro_i_vulkan_context_external_objects_feature_import_semaphore(0, 0, std::ptr::null_mut()) } < 0, "ferro_i_vulkan_context_external_objects_feature_import_semaphore");
     assert!(unsafe { ferro_i_vulkan_external_semaphore_handle(0, std::ptr::null_mut()) } < 0, "ferro_i_vulkan_external_semaphore_handle");
@@ -80,11 +81,11 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_sync_fd_ownership_on_vk_import_result(0, false, std::ptr::null_mut()) } < 0, "ferro_sync_fd_ownership_on_vk_import_result");
     assert!(unsafe { ferro_sync_fd_ownership_caller_must_close(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_sync_fd_ownership_caller_must_close");
     assert!(unsafe { ferro_sync_fd_ownership_mark_closed(0, std::ptr::null_mut()) } < 0, "ferro_sync_fd_ownership_mark_closed");
-    assert!(ferro_android_hardware_buffer_image_spec_validate(0) < 0, "ferro_android_hardware_buffer_image_spec_validate");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(ferro_android_hardware_buffer_image_spec_validate(0) < 0, "ferro_android_hardware_buffer_image_spec_validate");
     assert!(unsafe { ferro_android_hardware_buffer_image_spec_aligned_allocation_size_16k(0, std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_image_spec_aligned_allocation_size_16k");
     assert!(unsafe { ferro_utf8_buffer_array_count(0, std::ptr::null_mut()) } < 0, "ferro_utf8_buffer_array_count");
     assert!(unsafe { ferro_utf8_buffer_array_u_count(0, std::ptr::null_mut()) } < 0, "ferro_utf8_buffer_array_u_count");
@@ -98,6 +99,7 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_vulkan_error_from_code(std::ptr::null(), 1, 0, std::ptr::null_mut()) } < 0, "ferro_vulkan_error_from_code");
     assert!(unsafe { ferro_vulkan_error_message(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_vulkan_error_message");
     assert!(unsafe { ferro_vulkan_error_throw_on_error(std::ptr::null(), 1, 0) } < 0, "ferro_vulkan_error_throw_on_error");
+    assert!(unsafe { ferro_vulkan_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_vulkan_error_to_string");
     assert!(unsafe { ferro_vulkan_frame_completion_queue_new(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_frame_completion_queue_new");
     assert!(ferro_vulkan_frame_completion_queue_schedule(0, 0) < 0, "ferro_vulkan_frame_completion_queue_schedule");
     assert!(unsafe { ferro_vulkan_frame_completion_queue_poll(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_frame_completion_queue_poll");
@@ -108,6 +110,7 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_vulkan_offscreen_image_image_info(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_offscreen_image_image_info");
     assert!(unsafe { ferro_vulkan_offscreen_image_device(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_offscreen_image_device");
     assert!(unsafe { ferro_version_new(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_version_new");
+    assert!(unsafe { ferro_version_to_string(std::ptr::null(), std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_version_to_string");
     assert!(unsafe { ferro_vulkan_software_driver_policy_parse_token(std::ptr::null(), 1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_vulkan_software_driver_policy_parse_token");
     assert!(unsafe { ferro_vulkan_software_driver_policy_from_env(std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_vulkan_software_driver_policy_from_env");
     assert!(unsafe { ferro_vulkan_adapter_telemetry_is_hardware_qualified(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_adapter_telemetry_is_hardware_qualified");
@@ -118,5 +121,10 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_vulkan_platform_specific_options_khr_surface_factory(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_platform_specific_options_khr_surface_factory");
     assert!(unsafe { ferro_vulkan_platform_graphics_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_vulkan_platform_graphics_new");
     assert!(unsafe { ferro_vulkan_platform_graphics_try_create(0, 0, std::ptr::null_mut()) } < 0, "ferro_vulkan_platform_graphics_try_create");
+    assert!(unsafe { ferro_android_hardware_buffer_image_spec_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_image_spec_value_equals");
+    assert!(unsafe { ferro_android_hardware_buffer_image_spec_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_image_spec_value_hash");
+    assert!(unsafe { ferro_vulkan_adapter_telemetry_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_vulkan_adapter_telemetry_value_equals");
+    assert!(unsafe { ferro_vulkan_adapter_telemetry_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_adapter_telemetry_value_hash");
+    assert!(unsafe { ferro_vulkan_adapter_telemetry_value_default(std::ptr::null_mut()) } < 0, "ferro_vulkan_adapter_telemetry_value_default");
 }
 

@@ -1,0 +1,47 @@
+[package]
+name = "ferroui-render"
+description = "Standalone multi-backend 2D rendering facade for FerroUI (Skia, Vello, Quartz, Direct2D, HarfBuzz) with zero ferroui-controls dependency"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = ["harfbuzz"]
+# Enable HarfBuzz standalone text shaping without pulling in `ferroui-controls`.
+harfbuzz = ["dep:ferroui-harfbuzz"]
+# Enable the Skia rendering backend standalone without pulling in `ferroui-controls`.
+skia = ["dep:ferroui-skia"]
+# Enable the pure-Rust Vello rendering backend standalone without pulling in `ferroui-controls`.
+vello = ["dep:ferroui-vello"]
+# Enable the Apple Quartz/Metal backend standalone on macOS/iOS without pulling in `ferroui-controls`.
+quartz = ["dep:ferroui-quartz"]
+# Enable the Windows Direct2D/DirectWrite backend standalone on Windows without pulling in `ferroui-controls`.
+direct2d = ["dep:ferroui-direct2d"]
+
+[dependencies]
+ferroui-geometry.workspace = true
+ferroui-graphics-contracts.workspace = true
+ferroui-rendering-contracts.workspace = true
+# Explicit path+version pins allow `default-features = false` so `ferroui-render` stays completely
+# free of `ferroui-controls` even when backends are enabled.
+ferroui-harfbuzz = { version = "=0.7.0-preview.1", path = "../HarfBuzz/FerroUI.HarfBuzz", default-features = false, optional = true }
+ferroui-skia = { version = "=0.7.0-preview.1", path = "../Skia/FerroUI.Skia", default-features = false, features = ["opengl", "metal", "vulkan-interop"], optional = true }
+ferroui-vello = { version = "=0.7.0-preview.1", path = "../Vello/FerroUI.Vello", default-features = false, optional = true }
+
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+ferroui-quartz = { version = "=0.7.0-preview.1", path = "../Quartz/FerroUI.Quartz", default-features = false, optional = true }
+
+[target.'cfg(windows)'.dependencies]
+ferroui-direct2d = { version = "=0.7.0-preview.1", path = "../Windows/FerroUI.Direct2D", default-features = false, optional = true }
+
+[package.metadata.release]
+group = "rendering"

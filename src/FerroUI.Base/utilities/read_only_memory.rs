@@ -99,6 +99,11 @@ impl<T> ReadOnlyMemory<T> {
             _ => false,
         }
     }
+
+    /// Whether both are the same range of the same buffer.
+    pub(crate) fn shares_range_with(&self, other: &Self) -> bool {
+        self.start == other.start && self.length == other.length && self.shares_owner_with(other)
+    }
 }
 
 impl<T: Clone> ReadOnlyMemory<T> {

@@ -26,7 +26,6 @@ use crate::rendering::scene_graph::ICustomDrawOperation;
 use crate::rendering::scene3d::Scene3DSnapshot;
 use crate::utilities::RefCounted;
 use crate::{Matrix, Rect};
-use std::rc::Rc;
 use std::sync::Arc;
 
 /// A resource of a recording in a form that crosses threads.
@@ -36,7 +35,7 @@ enum SharedResource {
     Brush(SharedBrush),
     Pen(SharedPen),
     GeometryImpl(Arc<dyn IGeometryImpl>),
-    GlyphRun(Arc<Arc<dyn IGlyphRunImpl>>),
+    GlyphRun(Arc<dyn IGlyphRunImpl>),
     Bitmap(Arc<RefCounted<SharedBitmapImpl>>),
     Custom(Arc<dyn ICustomDrawOperation>),
     Effect(Arc<dyn crate::media::IImmutableEffect>),
@@ -53,6 +52,8 @@ impl SharedResource {
             RenderDataResource::Pen(pen) | RenderDataResource::ClientPen(pen) => {
                 shared_pen_of(&**pen).map_or(SharedResource::None, SharedResource::Pen)
             }
+            RenderDataResource::SharedBrush(brush) => SharedResource::Brush(brush.clone()),
+            RenderDataResource::SharedPen(pen) => SharedResource::Pen(pen.clone()),
             RenderDataResource::GeometryImpl(geometry) => SharedResource::GeometryImpl(geometry.clone()),
             RenderDataResource::Geometry(geometry) => {
                 geometry.geometry_impl().map_or(SharedResource::None, SharedResource::GeometryImpl)
@@ -74,8 +75,8 @@ impl SharedResource {
     fn to_resource(&self) -> RenderDataResource {
         match self {
             SharedResource::None => RenderDataResource::NotSent,
-            SharedResource::Brush(brush) => RenderDataResource::Brush(Rc::new(brush.clone())),
-            SharedResource::Pen(pen) => RenderDataResource::Pen(Rc::new(pen.clone())),
+            SharedResource::Brush(brush) => RenderDataResource::SharedBrush(brush.clone()),
+            SharedResource::Pen(pen) => RenderDataResource::SharedPen(pen.clone()),
             SharedResource::GeometryImpl(geometry) => RenderDataResource::GeometryImpl(geometry.clone()),
             SharedResource::GlyphRun(run) => RenderDataResource::GlyphRun(run.clone()),
             SharedResource::Bitmap(bitmap) => RenderDataResource::Bitmap(bitmap.clone()),
@@ -176,6 +177,7 @@ mod tests {
     use super::*;
     use crate::media::{Brushes, DrawingBrush, GeometryDrawing, IBrush, RectangleGeometry, Stretch};
     use crate::rendering::testing::{DrawingLog, MockDrawingContextImpl, MockPlatformRenderInterface};
+    use std::rc::Rc;
 
     #[test]
     fn a_drawing_brush_is_recorded_with_shared_resources_and_replayed_anywhere() {

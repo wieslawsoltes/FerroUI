@@ -169,8 +169,39 @@ ferro_class_info!(DesignSurface {
 ferro_impl_classes!(DesignSurface: FerroObjectImpl, StyledElementImpl, LayoutableImpl, InteractiveImpl, ControlImpl);
 
 impl DesignSurface {
+    #[ferroui_base::constructor]
+    fn construct() -> Self {
+        Self {
+            base: Control::construct(),
+            session: RefCell::new(None),
+            commit: RefCell::new(None),
+            changed: RefCell::new(None),
+            gesture: RefCell::new(None),
+            insert: RefCell::new(None),
+            grid: Cell::new(8.0),
+            canvas_guides: RefCell::new(crate::CanvasGuideSettings::default()),
+            interactive: Cell::new(false),
+            gesture_context: RefCell::new(None),
+            releasing_capture: Cell::new(false),
+            zoom: Cell::new(1.0),
+            cursor_position: Cell::new(None),
+            pointer_inside: Cell::new(false),
+            snap_guides: RefCell::new(Vec::new()),
+            helpers_visible: Cell::new(true),
+            focus_order_visible: Cell::new(false),
+            helper_epoch: Cell::new(0),
+            helper_cache: RefCell::new(None),
+            helper_refresh_queued: Cell::new(false),
+            helper_preview: RefCell::new(None),
+            helper_error: RefCell::new(None),
+            helper_focus: Cell::new(None),
+            helper_hover: Cell::new(None),
+            helper_subscription: RefCell::new(None),
+        }
+    }
+
     pub fn new() -> Ref<Self> {
-        let result = instantiate(Self::default());
+        let result = instantiate!(Self::construct());
         result.set_focusable(true);
         let weak = result.downgrade();
         *result.helper_subscription.borrow_mut() = Some(result.layout_updated(move || {
@@ -593,33 +624,7 @@ impl DesignSurface {
 }
 impl Default for DesignSurface {
     fn default() -> Self {
-        Self {
-            base: Control::construct(),
-            session: RefCell::new(None),
-            commit: RefCell::new(None),
-            changed: RefCell::new(None),
-            gesture: RefCell::new(None),
-            insert: RefCell::new(None),
-            grid: Cell::new(8.0),
-            canvas_guides: RefCell::new(crate::CanvasGuideSettings::default()),
-            interactive: Cell::new(false),
-            gesture_context: RefCell::new(None),
-            releasing_capture: Cell::new(false),
-            zoom: Cell::new(1.0),
-            cursor_position: Cell::new(None),
-            pointer_inside: Cell::new(false),
-            snap_guides: RefCell::new(Vec::new()),
-            helpers_visible: Cell::new(true),
-            focus_order_visible: Cell::new(false),
-            helper_epoch: Cell::new(0),
-            helper_cache: RefCell::new(None),
-            helper_refresh_queued: Cell::new(false),
-            helper_preview: RefCell::new(None),
-            helper_error: RefCell::new(None),
-            helper_focus: Cell::new(None),
-            helper_hover: Cell::new(None),
-            helper_subscription: RefCell::new(None),
-        }
+        Self::construct()
     }
 }
 

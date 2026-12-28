@@ -20,6 +20,11 @@ path = "lib.rs"
 # for Rust desktop apps through `ferroui-desktop/image-fetcher`, and in C ABI builds by `images` or
 # `type-tables` (disabled in by-use C ABI builds that do not select the `images` area).
 image-fetcher = []
+# What only the binding of another language needs: the device of the first window is made by a thread
+# while the runtime of that language still starts (`metal::ahead`), and the native side
+# says when the first frame is on the screen (FRN_START). Off by default: an application of Rust has
+# none of it.
+language-binding = ["ferroui-base/language-binding"]
 # The text ranges of an editor's text provider for VoiceOver: the Objective-C text range methods of
 # the accessibility element (character, line, selection and style ranges) and the TextProvider
 # methods of the automation peer behind them. Off by default, so an application without an editor

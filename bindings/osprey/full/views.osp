@@ -451,8 +451,9 @@ fn listBox(attrs, children) = Element { elementType: 212, elementAttrs: attrs, e
 // the class ListBoxItem. A selectable item in a `ListBox`.
 fn listBoxItem(attrs, children) = Element { elementType: 214, elementAttrs: attrs, elementChildren: children }
 // listView(attrs: List<Attr<M>>, children: List<Element<M>>) -> Element<M>: an element of the
-// class ListView. A vertical list of items (WinUI's `ListView`): a [`ListViewBase`] whose
-// items panel is an [`ItemsStackPanel`] and whose containers are [`ListViewItem`]s.
+// class ListView. Where the items of a list are now, for a language binding that reads them
+// there: the first of them, how many there are, and a number that is another one after every
+// change, by which who goes through the list finds that it is no more the one it began with.
 fn listView(attrs, children) = Element { elementType: 216, elementAttrs: attrs, elementChildren: children }
 // listViewHeaderItem(attrs: List<Attr<M>>, children: List<Element<M>>) -> Element<M>: an
 // element of the class ListViewHeaderItem. The header of a group of a [`ListView`] (WinUI's

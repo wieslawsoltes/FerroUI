@@ -351,6 +351,7 @@ impl MaterialRangeSlider {
             RoutedEvent::register::<Self, _>("ValueChangeFinished", RoutingStrategies::BUBBLE)
         }
     );
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -364,7 +365,7 @@ impl MaterialRangeSlider {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn minimum(&self) -> f64 {
         self.get_value(Self::minimum_property())
@@ -726,6 +727,7 @@ impl MaterialRangeSliderThumb {
     fn static_constructor() {
         InputElement::focusable_property().override_default_value::<Self>(true);
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: RangeBase::construct(),
@@ -735,7 +737,7 @@ impl MaterialRangeSliderThumb {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     fn owner(&self) -> Option<Ref<MaterialRangeSlider>> {
         self.owner.borrow().as_ref().and_then(WeakRef::upgrade)
@@ -842,6 +844,7 @@ ferro_class_info!(MaterialRangeSliderLayout {
 });
 ferro_impl_classes!(MaterialRangeSliderLayout: FerroObjectImpl, StyledElementImpl, InteractiveImpl, InputElementImpl, ControlImpl, PanelImpl);
 impl MaterialRangeSliderLayout {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -849,7 +852,7 @@ impl MaterialRangeSliderLayout {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     fn owner(&self) -> Option<Ref<MaterialRangeSlider>> {
         self.owner.borrow().as_ref().and_then(WeakRef::upgrade)

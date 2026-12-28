@@ -18,8 +18,12 @@
 //! swapchain instead of the framebuffer, as the window of the platform is drawn: a GPU backend
 //! then draws on the system's GPU device without reading the frames back, each frame waits until
 //! the device has drawn it, and the line adds the wait (`device_wait_ms_per_frame`, a part of the
-//! render time; `scripts/perf/gate.py --surface metal|vulkan`). Every scene's line has the memory
-//! the process holds after its measured frames (`frames_mb`).
+//! render time; `scripts/perf/gate.py --surface metal|vulkan`). `GATE_SURFACE=none` draws nothing:
+//! what is left is the framework's own work. The module `counting` has the other variables: how
+//! Skia draws the frames on a GPU, and the pace of a display. On Metal the line also has what the
+//! device did for a frame: how long it drew (`device_ms_per_frame`), the command buffers it was given
+//! (`device_commits_per_frame`) and their render passes (`device_passes_per_frame`). Every scene's line has the memory the
+//! process holds after its measured frames (`frames_mb`).
 //!
 //! The render loop, the surface and the clock are those of the gauntlet's frame gate
 //! (`samples/GauntletBenchmark/tests/frame_gate.rs`): a thread of the test ticks the render loop
@@ -35,9 +39,13 @@
 //! with, per frame: the time the UI thread spent running its jobs, the time the render thread spent
 //! in its ticks and the wall time; and, once: the time the scene took to build and the window to
 //! show it (its first layout, recording and commit). Where the system counts them, the line has
-//! the instructions the process retired for a measured frame, on all its threads, and those of
-//! the build and the show (`build_instructions`, `show_instructions`, `startup_instructions`):
-//! the gate reads them to tell a time that changed from work that changed.
+//! the instructions the process retired for a measured frame, on all its threads
+//! (`instructions_per_frame`), and by thread: the jobs of the UI thread
+//! (`ui_instructions_per_frame`), the ticks of the render thread (`render_instructions_per_frame`),
+//! the threads that draw bands (`bands_instructions_per_frame`) and all the others
+//! (`rest_instructions_per_frame`); and those of the build and the show (`build_instructions`,
+//! `show_instructions`, `startup_instructions`): the gate reads them to tell a time that changed
+//! from work that changed. A second line has the threads by name.
 //!
 //! The scenes of the start (`STARTUP_SCENES`) are shown once and measured to their first frame,
 //!
@@ -62,6 +70,10 @@
 //! `FERROUI_HEAP_SITES=build|show|first|all` adds the blocks that phase left alive by the calls
 //! that allocated them, which `scripts/perf/heap-sites.py` reads.
 //!
+//! These are first starts: a process of the benchmarks finds nothing that another one kept (the module
+//! `counting::kept`). `starts_again_of_tiles` and `starts_again_of_controls` start the same scenes five
+//! times in one folder and print the line of the second start.
+//!
 //! `sizes_of_an_element` prints the sizes of the objects an element in the tree is made of,
 //!
 //! ```text
@@ -83,7 +95,7 @@ use ferroui_base::rendering::{IRenderLoop, IRenderLoopTask};
 use ferroui_base::input::raw::{RawPointerEventArgs, RawPointerEventType};
 use ferroui_base::input::{IInputDevice, InputManager, MouseDevice, RawInputModifiers};
 use ferroui_base::styling::ThemeVariant;
-use ferroui_base::threading::Dispatcher;
+use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::{PixelSize, Point, Ref, Vector};
 use ferroui_controls::testing::{CompositorTestServices, MockWindowingPlatform, TestServices};
 use ferroui_controls::{Application, Control, Window};
@@ -91,13 +103,19 @@ use ferroui_themes_fluent::FluentTheme;
 use ferroui_frame_benchmarks::{Clock, FrameHost, Roboto, Scene, SCENES, STARTUP_SCENES, WARM_UP};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
+use std::path::Path;
+use std::process::Command;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, Once};
 use std::thread;
 use std::time::{Duration, Instant};
 
+mod counting;
 mod heap;
+
+use counting::nothing::{chosen, NothingSurface};
+use counting::{device, kept, threads};
 
 /// The window of the desktop program (`app.rs`), in points, and the scaling of a display of high
 /// density.
@@ -129,10 +147,11 @@ fn variable(name: &str, fallback: i32) -> i32 {
 /// device and its queue (Skia with Graphite or Ganesh, ProGPU with its engine), and each frame
 /// waits, when it is presented, until the device has drawn it, without reading it back. The frame
 /// times then hold the work of the device the same way for every backend; the wait is reported as
-/// `device_wait_ms_per_frame`. Without it: the raster framebuffer, into which a GPU backend reads
-/// every frame back.
+/// `device_wait_ms_per_frame`. `GATE_SURFACE=none` gives it a surface that only counts its frames.
+/// Without it: the raster framebuffer, into which a GPU backend reads every frame back.
 enum GateSurface {
     Raster(Arc<AtomicU32>),
+    Nothing(Arc<AtomicU32>),
     #[cfg(target_os = "macos")]
     Metal(Arc<ferroui_metal::offscreen::OffscreenMetalSurface>),
     Vulkan(Arc<ferroui_vulkan::offscreen::OffscreenVulkanSurface>),
@@ -142,24 +161,20 @@ enum GateSurface {
 
 impl GateSurface {
     /// Whether the environment asks for the Metal surface.
+    #[cfg(target_os = "macos")]
     fn metal() -> bool {
-        cfg!(target_os = "macos") && std::env::var("GATE_SURFACE").is_ok_and(|value| value.trim() == "metal")
+        counting::surface() == "metal"
     }
 
     /// Whether the environment asks for the cross-platform Vulkan headless surface.
     fn vulkan() -> bool {
-        std::env::var("GATE_SURFACE").is_ok_and(|value| value.trim() == "vulkan")
+        counting::surface() == "vulkan"
     }
 
     /// Whether the environment asks for the Dawn (WebGPU) offscreen surface.
+    #[cfg(feature = "graphite-dawn")]
     fn dawn() -> bool {
-        cfg!(feature = "graphite-dawn")
-            && std::env::var("GATE_SURFACE").is_ok_and(|value| value.trim() == "dawn")
-    }
-
-    /// Whether the selected surface waits for a GPU device and reports `device_wait_ms_per_frame`.
-    fn has_device_wait() -> bool {
-        Self::metal() || Self::vulkan() || Self::dawn()
+        counting::surface() == "dawn"
     }
 
     /// The graphics the compositor is made with: the GPU device's for Metal, Vulkan, or Dawn surfaces.
@@ -188,8 +203,11 @@ impl GateSurface {
         if Self::metal() {
             use ferroui_metal::offscreen::{OffscreenFramePresentation, OffscreenMetalSurface};
             let size = PixelSize::new((WIDTH * scaling()) as i32, (HEIGHT * scaling()) as i32);
-            // Both backends draw with the queue of the device's context, which the surface waits for.
-            let surface = OffscreenMetalSurface::new(size, scaling(), OffscreenFramePresentation::Drawn, None);
+            // Both backends draw with the queue of the device's context, which the surface waits for: but
+            // not at the pace of a display, where the next frame begins while the device draws this one.
+            let presentation =
+                if counting::is_paced() { OffscreenFramePresentation::Committed } else { OffscreenFramePresentation::Drawn };
+            let surface = OffscreenMetalSurface::new(size, scaling(), presentation, None);
             window_impl.setup_surfaces(vec![surface.clone() as Arc<dyn IPlatformRenderSurface>]);
             return GateSurface::Metal(surface);
         }
@@ -214,6 +232,11 @@ impl GateSurface {
             return GateSurface::Dawn(surface);
         }
         let frames = Arc::new(AtomicU32::new(0));
+        if counting::surface() == "none" {
+            let surface = NothingSurface::new(frames.clone());
+            window_impl.setup_surfaces(vec![Arc::new(surface) as Arc<dyn IPlatformRenderSurface>]);
+            return GateSurface::Nothing(frames);
+        }
         window_impl.setup_surfaces(vec![Arc::new(RasterSurface { frames: frames.clone() }) as Arc<dyn IPlatformRenderSurface>]);
         GateSurface::Raster(frames)
     }
@@ -221,7 +244,7 @@ impl GateSurface {
     /// The frames the surface received.
     fn frames(&self) -> u32 {
         match self {
-            GateSurface::Raster(frames) => frames.load(Ordering::SeqCst),
+            GateSurface::Raster(frames) | GateSurface::Nothing(frames) => frames.load(Ordering::SeqCst),
             #[cfg(target_os = "macos")]
             GateSurface::Metal(surface) => surface.frames(),
             GateSurface::Vulkan(surface) => surface.frames(),
@@ -230,11 +253,35 @@ impl GateSurface {
         }
     }
 
+    /// The count of the frames, for the render thread.
+    fn counter(&self) -> FrameCounter {
+        match self {
+            GateSurface::Raster(frames) | GateSurface::Nothing(frames) => {
+                let frames = frames.clone();
+                Box::new(move || frames.load(Ordering::SeqCst))
+            }
+            #[cfg(target_os = "macos")]
+            GateSurface::Metal(surface) => {
+                let surface = surface.clone();
+                Box::new(move || surface.frames())
+            }
+            GateSurface::Vulkan(surface) => {
+                let surface = surface.clone();
+                Box::new(move || surface.frames())
+            }
+            #[cfg(feature = "graphite-dawn")]
+            GateSurface::Dawn(surface) => {
+                let surface = surface.clone();
+                Box::new(move || surface.frames())
+            }
+        }
+    }
+
     /// How long the frames waited for the device to draw them, in all: nothing on the raster
-    /// surface.
+    /// surface and on the one that draws nothing.
     fn device_wait(&self) -> Duration {
         match self {
-            GateSurface::Raster(_) => Duration::ZERO,
+            GateSurface::Raster(_) | GateSurface::Nothing(_) => Duration::ZERO,
             #[cfg(target_os = "macos")]
             GateSurface::Metal(surface) => surface.waited(),
             GateSurface::Vulkan(surface) => surface.waited(),
@@ -319,8 +366,13 @@ fn dump(framebuffer: &Rc<RetainedFramebuffer>, frame: u32) {
 
 // --- the render thread ---------------------------------------------------------------------------
 
+/// Returns how many frames the surface of the window received.
+type FrameCounter = Box<dyn Fn() -> u32 + Send>;
+
 #[derive(Default)]
 struct RenderLoopState {
+    /// The number the system gives the render thread.
+    thread: u64,
     /// The loop was woken and has not ticked since.
     requested: bool,
     /// A tick is running.
@@ -330,6 +382,13 @@ struct RenderLoopState {
     stopped: bool,
     /// The time spent inside the ticks so far.
     tick_time: Duration,
+    /// What the render thread did in its ticks.
+    ticks: threads::Own,
+    /// At the pace of a display: the frames that missed a refresh, and the refreshes they missed.
+    /// A frame that changes nothing is not presented, and the one after it is late here: the two say
+    /// something about the scenes whose every frame is another picture.
+    late_frames: u32,
+    missed_refreshes: u64,
 }
 
 /// A render loop ticked by a thread of its own when it is woken: the compositor wakes it for
@@ -347,9 +406,12 @@ impl WokenRenderLoop {
     }
 
     /// The body of the render thread: ticks when the loop is woken, and after [`TICK_INTERVAL`]
-    /// when the last tick asked for another.
-    fn run(&self) {
+    /// when the last tick asked for another; at the pace of a display, with the refresh that
+    /// follows. `presented` counts the frames of the surface.
+    fn run(&self, presented: &dyn Fn() -> u32) {
+        let mut display = counting::pace::Display::of_the_environment();
         let mut state = self.state();
+        state.thread = threads::current();
         loop {
             while !state.stopped && !state.requested {
                 let (next, result) = self.changed.wait_timeout(state, TICK_INTERVAL).unwrap_or_else(|e| e.into_inner());
@@ -361,10 +423,20 @@ impl WokenRenderLoop {
             if state.stopped {
                 return;
             }
+            if let Some(display) = &display {
+                drop(state);
+                display.wait();
+                state = self.state();
+                if state.stopped {
+                    return;
+                }
+            }
             state.requested = false;
             state.ticking = true;
             drop(state);
 
+            let shown = presented();
+            let counted = threads::own();
             let start = Instant::now();
             let tasks = self.tasks.lock().unwrap_or_else(|e| e.into_inner()).clone();
             let mut wants_next_tick = false;
@@ -372,17 +444,37 @@ impl WokenRenderLoop {
                 wants_next_tick |= task.render();
             }
             let elapsed = start.elapsed();
+            let counted = threads::own().since(counted);
+            let missed = display.as_mut().filter(|_| presented() != shown).map_or(0, |display| display.frame_is_ready());
 
             state = self.state();
+            state.missed_refreshes += missed;
+            state.late_frames += u32::from(missed > 0);
             state.ticking = false;
             state.wants_next_tick = wants_next_tick;
             state.tick_time += elapsed;
+            state.ticks.add(counted);
             self.changed.notify_all();
         }
     }
 
     fn tick_time(&self) -> Duration {
         self.state().tick_time
+    }
+
+    fn ticks(&self) -> threads::Own {
+        self.state().ticks
+    }
+
+    /// The frames that missed a refresh so far, and the refreshes they missed.
+    fn missed(&self) -> (u32, u64) {
+        let state = self.state();
+        (state.late_frames, state.missed_refreshes)
+    }
+
+    /// The number of the render thread, once it runs.
+    fn thread(&self) -> u64 {
+        self.state().thread
     }
 
     /// Waits until the tick that is running, if one is, has ended and its time was counted.
@@ -506,9 +598,15 @@ struct Run {
     rendered: u32,
     ui: Duration,
     render: Duration,
+    /// The instructions the UI thread retired in the jobs of the frames, and the render thread in its ticks.
+    jobs: threads::Own,
+    ticks: threads::Own,
     wall: Duration,
     /// Of `render`, the time the frames waited for the device (the Metal surface).
     device_wait: Duration,
+    /// At the pace of a display: the frames that missed a refresh, and the refreshes they missed.
+    late_frames: u32,
+    missed_refreshes: u64,
 }
 
 /// The render interface, the font manager and the text shaper of the gate: those of the desktop
@@ -520,21 +618,22 @@ fn with_backend(services: TestServices) -> TestServices {
     #[cfg(feature = "progpu")]
     if std::env::var("FERROUI_RENDERER").is_ok_and(|value| value.trim() == "progpu") {
         return services
-            .with_render_interface(Rc::new(ferroui_progpu::ProGpuPlatformRenderInterface::new()))
+            .with_render_interface(chosen(Rc::new(ferroui_progpu::ProGpuPlatformRenderInterface::new())))
             .with_font_manager_impl(Rc::new(ferroui_progpu::ProGpuFontManager::new()))
             .with_text_shaper_impl(Rc::new(ferroui_progpu::ProGpuTextShaper::new()));
     }
     #[cfg(feature = "progpu-rust")]
     if std::env::var("FERROUI_RENDERER").is_ok_and(|value| value.trim() == "progpu-rust") {
         return services
-            .with_render_interface(Rc::new(ferroui_progpu_rust::ProGpuPlatformRenderInterface::new()))
+            .with_render_interface(chosen(Rc::new(ferroui_progpu_rust::ProGpuPlatformRenderInterface::new())))
             .with_font_manager_impl(Rc::new(ferroui_progpu_rust::ProGpuFontManager::new()))
             .with_text_shaper_impl(Rc::new(ferroui_progpu_rust::ProGpuTextShaper::new()));
     }
     #[cfg(feature = "skia")]
     {
+        counting::choose_how_skia_draws();
         services
-            .with_render_interface(Rc::new(ferroui_skia::PlatformRenderInterface::new(None, None)))
+            .with_render_interface(chosen(Rc::new(ferroui_skia::PlatformRenderInterface::new(None, None))))
             .with_font_manager_impl(Rc::new(ferroui_skia::FontManagerImpl::new()))
             .with_text_shaper_impl(Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new()))
     }
@@ -553,6 +652,7 @@ impl Gate {
     /// Shows `screen`; with `pointer`, a mouse moves to that point of the window first, so that
     /// pointer-over and tooltips follow the scene as on a desktop with the pointer in the window.
     fn start(scene: &Scene) -> Gate {
+        kept::own_folder();
         let pointer = scene.pointer.then_some(Point::new(WIDTH / 2.0, HEIGHT / 2.0));
         Clock::reset();
         let started = Instant::now();
@@ -603,29 +703,30 @@ impl Gate {
         window.set_height(HEIGHT);
         window.set_can_resize(false);
         let (memory_before, heap_before) = (resident_megabytes(), heap::snapshot());
-        let instructions_before = instructions();
+        let instructions_before = threads::process_instructions();
         heap::sites("build", true);
         let built = Instant::now();
         let screen = FrameHost::new((scene.build)());
         let build = built.elapsed();
         heap::sites("build", false);
-        let instructions_built = instructions();
+        let instructions_built = threads::process_instructions();
         let (memory_built, heap_built) = (resident_megabytes(), heap::snapshot());
         heap::sites("show", true);
         let shown = Instant::now();
         window.set_content(Some(Control::boxed(&screen)));
         let content = shown.elapsed();
-        let instructions_content = instructions();
+        let instructions_content = threads::process_instructions();
         let heap_content = heap::snapshot();
         window.show();
         let show = shown.elapsed();
-        let instructions_shown = instructions();
+        let instructions_shown = threads::process_instructions();
         heap::sites("show", false);
         let (memory_shown, heap_shown) = (resident_megabytes(), heap::snapshot());
         heap::sites("first", true);
 
         let thread_loop = render_loop.clone();
-        let render_thread = thread::spawn(move || thread_loop.run());
+        let presented = surface.counter();
+        let render_thread = thread::spawn(move || thread_loop.run(&*presented));
         Gate {
             input_impl,
             pointer,
@@ -670,8 +771,12 @@ impl Gate {
             rendered: self.surface.frames(),
             ui,
             render: self.render_loop.tick_time().saturating_sub(tick_time),
+            jobs: threads::Own::default(),
+            ticks: threads::Own::default(),
             wall,
             device_wait: self.surface.device_wait().saturating_sub(waited),
+            late_frames: 0,
+            missed_refreshes: 0,
         }
     }
 
@@ -708,15 +813,24 @@ impl Gate {
         let target = first + frames;
         let rendered = self.surface.frames();
         let tick_time = self.render_loop.tick_time();
+        let ticks = self.render_loop.ticks();
+        let (late_frames, missed_refreshes) = self.render_loop.missed();
+        let mut jobs_did = threads::Own::default();
         let waited = self.surface.device_wait();
         let start = Instant::now();
         let mut ui = Duration::ZERO;
         let mut last = first;
         let mut moved_at = start;
         while Clock::frame() < target {
-            let jobs = Instant::now();
-            Dispatcher::ui_thread().run_jobs(None);
-            ui += jobs.elapsed();
+            // A look at an empty queue is neither timed nor counted: a UI thread that is done sooner waits longer for the render thread and looks
+            // more often, and would seem to cost more. A job that is posted after the look is run, and counted, in the next turn.
+            if Dispatcher::ui_thread().has_jobs_with_priority(DispatcherPriority::SYSTEM_IDLE) {
+                let counted = threads::own();
+                let jobs = Instant::now();
+                Dispatcher::ui_thread().run_jobs(None);
+                ui += jobs.elapsed();
+                jobs_did.add(threads::own().since(counted));
+            }
             let frame = Clock::frame();
             if frame != last {
                 last = frame;
@@ -731,8 +845,12 @@ impl Gate {
             rendered: self.surface.frames() - rendered,
             ui,
             render: self.render_loop.tick_time().saturating_sub(tick_time),
+            jobs: jobs_did,
+            ticks: self.render_loop.ticks().since(ticks),
             wall: start.elapsed(),
             device_wait: self.surface.device_wait().saturating_sub(waited),
+            late_frames: self.render_loop.missed().0 - late_frames,
+            missed_refreshes: self.render_loop.missed().1 - missed_refreshes,
         }
     }
 }
@@ -768,36 +886,32 @@ fn warm_up_the_process() {
     });
 }
 
-/// The instructions the processor retired for the process up to now, where the system counts
-/// them (macOS on Apple silicon: `proc_pid_rusage` with `RUSAGE_INFO_V4`, whose thirtieth 64-bit
-/// field after the identifier they are, as the harness of the benchmarks reads them). The
-/// instructions of a frame, of every thread of the process, say whether a time that changed is
-/// work that changed: they do not move with where a build puts its code or with what else the
-/// machine does.
-#[cfg(target_os = "macos")]
-fn instructions() -> Option<u64> {
-    const FLAVOR: i32 = 4;
-    const INSTRUCTIONS: usize = 2 + 29;
-    unsafe extern "C" {
-        fn proc_pid_rusage(pid: i32, flavor: i32, buffer: *mut u64) -> i32;
-        fn getpid() -> i32;
-    }
-    let mut buffer = [0_u64; 64];
-    // SAFETY: the buffer is longer than the structure of the flavor asked for and aligned as its
-    // 64-bit fields are; the call writes that structure and nothing else.
-    let status = unsafe { proc_pid_rusage(getpid(), FLAVOR, buffer.as_mut_ptr()) };
-    (status == 0 && buffer[INSTRUCTIONS] != 0).then_some(buffer[INSTRUCTIONS])
-}
-
-#[cfg(not(target_os = "macos"))]
-fn instructions() -> Option<u64> {
-    None
-}
-
 /// The instructions between two counts, as a field of the line of the gate: nothing where the
 /// system does not count them.
 fn counted_field(name: &str, from: Option<u64>, to: Option<u64>) -> String {
     from.zip(to).map(|(from, to)| format!(",\"{name}\":{}", to.saturating_sub(from))).unwrap_or_default()
+}
+
+/// The scenes in which most frames change nothing that is seen, and of how many frames one may be drawn. The times of a frame are those of a
+/// frame that was drawn (`presented_frames` of the gate), so a scene that draws what it need not looks faster there, not slower.
+const FEW_PICTURES: [(&str, u32); 1] = [("width", 10)];
+
+/// The scenes in which every frame is another picture: one more of them drawn is one less left out.
+const EVERY_FRAME_CHANGES: [&str; 1] = ["cards"];
+
+/// The instructions and the cycles of a frame on each of the two threads, as fields of the line of the gate: nothing where the system does not count them.
+fn thread_fields(run: &Run) -> String {
+    if run.jobs.instructions == 0 {
+        return String::new();
+    }
+    let per_frame = |count: u64| count / u64::from(run.frames.max(1));
+    format!(
+        ",\"ui_instructions_per_frame\":{},\"render_instructions_per_frame\":{},\"ui_cycles_per_frame\":{},\"render_cycles_per_frame\":{}",
+        per_frame(run.jobs.instructions),
+        per_frame(run.ticks.instructions),
+        per_frame(run.jobs.cycles),
+        per_frame(run.ticks.cycles)
+    )
 }
 
 /// Shows the scene, runs the warm-up frames and the measured ones, and prints the line of the gate
@@ -809,35 +923,47 @@ fn measure(scene: &Scene) {
     warm_up_the_process();
     let gate = Gate::start(scene);
     gate.run(warmup);
+    kept::wait_until_written();
     gate.move_pointer();
     gate.run(warmup.min(10));
     let counters = ferroui_base::diagnostics::perf_counters::snapshot();
-    let before = instructions();
+    let watch = device::begin();
+    let before = threads::begin(gate.render_loop.thread());
     let run = gate.run(frames);
-    let counted = before
-        .zip(instructions())
-        .map(|(before, after)| after.saturating_sub(before) as f64 / f64::from(run.frames))
-        .map(|counted| format!(",\"instructions_per_frame\":{counted:.0}"))
-        .unwrap_or_default();
+    let parts = before.and_then(threads::Before::end);
+    let drawn = watch.map(device::Watch::end);
+    let counted =
+        parts.as_ref().map(|parts| parts.fields(run.frames, run.jobs.instructions, run.ticks.instructions)).unwrap_or_default();
     // The build and the show are measured once, and their times move with the state of the
     // machine: the instructions they took say whether they did more.
     let [at_start, at_built, _, at_shown] = gate.instructions;
     let counted = counted
+        + &thread_fields(&run)
         + &counted_field("build_instructions", at_start, at_built)
         + &counted_field("show_instructions", at_built, at_shown)
         + &counted_field("startup_instructions", at_start, at_shown);
     let counters = ferroui_base::diagnostics::perf_counters::snapshot().since(&counters);
     assert!(run.rendered > 0, "{bench}: the surface received no frame");
+    if let Some((_, one_in)) = FEW_PICTURES.iter().find(|(name, _)| *name == scene.name) {
+        let most = run.frames.div_ceil(*one_in);
+        assert!(run.rendered <= most, "{bench}: {} of {} frames were drawn, and at most {most} show something else", run.rendered, run.frames);
+    }
 
     let per_frame = |time: Duration| time.as_secs_f64() * 1000.0 / f64::from(run.frames);
     let (ui, render, wall) = (per_frame(run.ui), per_frame(run.render), per_frame(run.wall));
     // The device's part of the render time, on Metal, Vulkan, or Dawn GPU surfaces; the memory after the frames.
-    let device_wait = if GateSurface::has_device_wait() {
+    let mut device_wait = if counting::draws_on_a_gpu() {
         format!(",\"device_wait_ms_per_frame\":{:.4}", per_frame(run.device_wait))
     } else {
         String::new()
     };
-    let memory = format!(",\"frames_mb\":{:.1}", resident_megabytes());
+    device_wait += &drawn.map(|drawn| drawn.fields(run.frames)).unwrap_or_default();
+    device_wait += &counting::surface_fields();
+    if counting::is_paced() {
+        device_wait += &format!(",\"late_frames\":{},\"missed_refreshes\":{}", run.late_frames, run.missed_refreshes);
+    }
+    let every_frame = if EVERY_FRAME_CHANGES.contains(&scene.name) { ",\"every_frame\":true" } else { "" };
+    let memory = format!("{every_frame},\"frames_mb\":{:.1}", resident_megabytes());
     let milliseconds = |time: Duration| time.as_secs_f64() * 1000.0;
     let (build, show) = (milliseconds(gate.build), milliseconds(gate.show));
     println!(
@@ -857,9 +983,14 @@ fn measure(scene: &Scene) {
         1000.0 / wall,
         scene.guards
     );
+    if let Some(parts) = &parts {
+        println!("{bench} threads, in millions of instructions a frame: {}", parts.summary(run.frames));
+    }
     if cfg!(feature = "counters") {
         println!("{bench} counters:\n{}", counters.report_per(u64::from(run.frames), "frame"));
     }
+    drop(gate);
+    kept::take_away();
 }
 
 /// Shows a scene of the start, waits for its first frame, and prints the line of the gate and a
@@ -876,7 +1007,7 @@ fn measure_start(scene: &Scene) {
     let counters = ferroui_base::diagnostics::perf_counters::snapshot();
     let gate = Gate::start(scene);
     let first = gate.first_frame();
-    let instructions_first = instructions();
+    let instructions_first = threads::process_instructions();
     let counters = ferroui_base::diagnostics::perf_counters::snapshot().since(&counters);
     assert!(first.rendered > 0, "{bench}: the surface received no frame");
     heap::sites("first", false);
@@ -912,7 +1043,8 @@ fn measure_start(scene: &Scene) {
          \"content_ms\":{content:.3},\"show_ms\":{show:.3},\"first_ui_ms\":{first_ui:.3},\
          \"first_render_ms\":{first_render:.3},\"first_frame_ms\":{first_frame:.3},\"startup_ms\":{startup:.3},\
          \"build_mb\":{build_mb:.1},\"show_mb\":{show_mb:.1},\"first_frame_mb\":{first_frame_mb:.1},\
-         \"startup_mb\":{startup_mb:.1}{counted}}}"
+         \"startup_mb\":{startup_mb:.1}{counted}{}}}",
+        counting::surface_fields()
     );
     println!(
         "{bench}: services in {services:.1} ms; built in {build:.1} ms, taken as the content in {content:.1} ms, \
@@ -958,6 +1090,78 @@ fn measure_start(scene: &Scene) {
             println!("{bench} heap sites:\n{sites}{bench} heap sites end");
         }
     }
+    drop(gate);
+    kept::take_away();
+}
+
+/// How often the scene of a start is started in one folder ([`measure_starts_again`]).
+const STARTS: usize = 5;
+
+/// How long such a process stays after its first frame: what the framework keeps of the pipelines is
+/// written a moment after the last of them was made.
+const WRITING_TIME_MS: &str = "1500";
+
+/// How a line of the gate begins, up to the name of the benchmark.
+const BEGINNING: &str = "GATE {\"bench\":\"";
+
+/// Starts the scene that `test` measures again and again, each time in a process of its own, with one
+/// folder for what a process keeps for the next one ([`kept`]). The scenes above are first starts: they
+/// find it empty. From the second start on it is what a user has, so the line is that of the second,
+/// under the name `startup/<scene>, second start`, with what was in the folder after it (`kept_bytes`).
+/// The fields `fifth_...` are of the fifth: it finds what the second found, so it must not cost more,
+/// and must not leave more.
+fn measure_starts_again(test: &str) {
+    let folder = kept::Folder::new("starts");
+    let program = std::env::current_exe().expect("the program of the benchmarks");
+    let starts: Vec<(String, u64)> = (0..STARTS)
+        .map(|_| {
+            let ran = Command::new(&program)
+                .args([test, "--exact", "--ignored", "--nocapture", "--test-threads=1"])
+                .env(kept::FOLDER, folder.path())
+                .env("FERROUI_GATE_END_DELAY_MS", WRITING_TIME_MS)
+                .output()
+                .expect("a start in a process of its own");
+            let text = String::from_utf8_lossy(&ran.stdout);
+            let line = text.lines().find_map(|line| line.find(BEGINNING).map(|at| line[at..].to_owned()));
+            let line = line.filter(|_| ran.status.success());
+            let line = line.unwrap_or_else(|| panic!("{test}: a start failed\n{text}{}", String::from_utf8_lossy(&ran.stderr)));
+            (line, bytes_in(folder.path()))
+        })
+        .collect();
+    let (second, kept_bytes) = &starts[1];
+    let (fifth, fifth_kept_bytes) = &starts[STARTS - 1];
+    let (name, fields) = second.strip_prefix(BEGINNING).and_then(|line| line.split_once('"')).expect("a line that begins with its name");
+    let of_the_fifth: String = ["first_frame_instructions", "startup_instructions"]
+        .iter()
+        .filter_map(|name| Some(format!(",\"fifth_{name}\":{}", number(fifth, name)?)))
+        .collect();
+    println!(
+        "{BEGINNING}{name}, second start\"{},\"kept_bytes\":{kept_bytes},\"fifth_kept_bytes\":{fifth_kept_bytes}{of_the_fifth}}}",
+        fields.trim_end().trim_end_matches('}')
+    );
+    println!("{test}, one start after another in one folder, the instructions and the render thread's time of the first frame, and the bytes kept after it:");
+    for (at, (line, bytes)) in starts.iter().enumerate() {
+        let [instructions, render] = ["first_frame_instructions", "first_render_ms"].map(|name| number(line, name).unwrap_or(0.0));
+        println!("  start {}: {:.1} M, {render:.1} ms, {:.2} MB", at + 1, instructions / 1.0e6, *bytes as f64 / 1.0e6);
+    }
+}
+
+/// The number of a field of a line of the gate.
+fn number(line: &str, field: &str) -> Option<f64> {
+    let value = line.split_once(&format!("\"{field}\":"))?.1;
+    value[..value.find([',', '}'])?].parse().ok()
+}
+
+/// The bytes of all files below a folder.
+fn bytes_in(folder: &Path) -> u64 {
+    let entries = std::fs::read_dir(folder).into_iter().flatten().flatten();
+    entries
+        .map(|entry| match entry.metadata() {
+            Ok(data) if data.is_dir() => bytes_in(&entry.path()),
+            Ok(data) => data.len(),
+            Err(_) => 0,
+        })
+        .sum()
 }
 
 /// What the elements of a shown scene ask of the compositor: how many draw, and how many set
@@ -1239,6 +1443,21 @@ macro_rules! starts {
 starts! {
     start_of_tiles => "tiles",
     start_of_controls => "controls",
+}
+
+macro_rules! starts_again {
+    ($($test:ident => $start:literal),* $(,)?) => {$(
+        #[test]
+        #[ignore = "a start benchmark: run in an optimised build with --ignored --nocapture --test-threads=1"]
+        fn $test() {
+            measure_starts_again($start);
+        }
+    )*};
+}
+
+starts_again! {
+    starts_again_of_tiles => "start_of_tiles",
+    starts_again_of_controls => "start_of_controls",
 }
 
 #[test]

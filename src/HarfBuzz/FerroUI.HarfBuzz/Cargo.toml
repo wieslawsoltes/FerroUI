@@ -14,9 +14,13 @@ categories.workspace = true
 [lib]
 path = "lib.rs"
 
+[features]
+default = ["app-builder"]
+app-builder = ["dep:ferroui-controls"]
+
 [dependencies]
 ferroui-base.workspace = true
-ferroui-controls.workspace = true
+ferroui-controls = { workspace = true, optional = true }
 harfbuzz-sys.workspace = true
 
 [dev-dependencies]

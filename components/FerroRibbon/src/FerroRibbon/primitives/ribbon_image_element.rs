@@ -34,6 +34,7 @@ ferro_properties! {impl RibbonImageElement {
     }
 }}
 impl RibbonImageElement {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: IconElement::construct(),
@@ -42,7 +43,7 @@ impl RibbonImageElement {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// What a presenter or a menu shows for an image.
     pub(crate) fn with_source(source: Option<Rc<dyn IImage>>) -> Ref<IconElement> {

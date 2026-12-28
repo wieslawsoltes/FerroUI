@@ -74,4 +74,11 @@ theorem styling_visual_query_provider_lifecycle_close_fail_closed (s : FerroLean
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
 
+/-- `src/FerroUI.Base/styling/style_table.rs` (L28-L58): style_table.rs (`SelectorStep`): 13 enum discriminants are pairwise distinct and clamping raw tags into [0, 12] is bounded & idempotent. -/
+theorem styling_style_table_selector_step_discriminants_valid (raw : Nat) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] = true ∧
+    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 12 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 12 raw ≤ 12) ∧
+    FerroLean.Core.Models.FileInvariants.clampNat 0 12 (FerroLean.Core.Models.FileInvariants.clampNat 0 12 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 12 raw :=
+  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
+
 end FerroLean.Src.FerroUIBase.StylingFilesPart03

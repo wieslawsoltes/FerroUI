@@ -31,13 +31,13 @@
     {
       "path": "src/FerroUI.Base/media/text_formatting",
       "implementation": "coreFormatting",
-      "fileCount": 74,
+      "fileCount": 77,
       "primaryLaw": "FerroLean.Src.FerroUIBase.MediaPart02.with_bidi_level_preserves_order"
     },
     {
       "path": "src/FerroUI.Base/media/text_formatting/unicode",
       "implementation": "coreFormatting",
-      "fileCount": 53,
+      "fileCount": 54,
       "primaryLaw": "FerroLean.Src.FerroUIBase.MediaPart03.bidi_x9_removes_boundary_neutral"
     },
     {
@@ -205,7 +205,7 @@
     {
       "path": "src/HarfBuzz/FerroUI.HarfBuzz",
       "implementation": "backendHarfBuzz",
-      "fileCount": 10,
+      "fileCount": 11,
       "primaryLaw": "FerroLean.Src.HarfBuzz.FerroUIHarfBuzz.Root.plain_ascii_rejects_kerx_and_trak"
     },
     {
@@ -259,7 +259,7 @@
     {
       "path": "src/Skia/FerroUI.Skia.Core/text",
       "implementation": "backendSkia",
-      "fileCount": 38,
+      "fileCount": 42,
       "primaryLaw": "FerroLean.Src.Skia.FerroUISkiaCore.Root.glyph_run_offset_preserves_width"
     },
     {

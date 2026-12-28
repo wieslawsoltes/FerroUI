@@ -17,6 +17,13 @@ pub struct GlyphInfo {
 }
 
 impl GlyphInfo {
+    /// Whether the glyph is drawn as `other` is and takes as much room: the clusters aside.
+    pub(crate) fn has_look_of(&self, other: &GlyphInfo) -> bool {
+        self.glyph_index == other.glyph_index
+            && self.glyph_advance == other.glyph_advance
+            && self.glyph_offset == other.glyph_offset
+    }
+
     #[inline]
     pub const fn new(glyph_index: u16, glyph_cluster: i32, glyph_advance: f64) -> Self {
         Self { glyph_index, glyph_cluster, glyph_advance, glyph_offset: Vector::new(0.0, 0.0) }

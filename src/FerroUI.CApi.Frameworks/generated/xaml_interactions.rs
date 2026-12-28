@@ -171,6 +171,18 @@ pub unsafe extern "C" fn ferro_set_clipboard_text_action_set_text(object: FerroH
     })
 }
 
+/// Calls `ferroui_xaml_interactions::AsyncActionMode::to_string` (generated; see `include/ferroui_xaml_interactions.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_async_action_mode_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::xaml_interactions::enums::async_action_mode_from(this)?;
+        let result = ::ferroui_xaml_interactions::AsyncActionMode::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions::AsyncActionGroup::new` (generated; see `include/ferroui_xaml_interactions.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_async_action_group_new(out: *mut FerroHandle) -> FerroStatus {

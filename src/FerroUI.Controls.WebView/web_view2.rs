@@ -165,6 +165,7 @@ impl WebView2 {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: NativeControlHost::construct(),
@@ -197,7 +198,7 @@ impl WebView2 {
 
     /// Creates a web view.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The address of the document.

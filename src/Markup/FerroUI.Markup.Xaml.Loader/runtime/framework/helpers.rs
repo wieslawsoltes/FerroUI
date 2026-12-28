@@ -3,7 +3,7 @@
 
 use std::rc::Rc;
 
-use ferroui_base::data::core::{ValueType, ValueTypes};
+use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::BindingBase;
 use ferroui_base::metadata::{from_markup_value, MarkupValue};
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Ref};
@@ -116,7 +116,7 @@ pub(crate) fn exact_property_value(
     value: &MarkupValue,
     line_info: &dyn IXamlLineInfo,
 ) -> XamlResult<BoxedValue> {
-    let target = ValueType::new(property.property_type(), property.property_type_name());
+    let target = ferroui_base::type_names::value_type_of(property);
     crate::runtime::type_system::to_exact_value(value, target).map_err(|e| {
         runtime_error(
             "InvalidCastException",

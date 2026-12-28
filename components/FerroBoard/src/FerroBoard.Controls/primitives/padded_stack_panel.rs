@@ -33,13 +33,14 @@ impl PaddedStackPanel {
     fn static_constructor() {
         Layoutable::affects_measure::<PaddedStackPanel>(&[Self::padding_property().as_property()]);
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: StackPanel::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn padding(&self) -> Thickness {
         self.get_value(Self::padding_property())

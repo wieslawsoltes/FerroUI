@@ -530,6 +530,9 @@ impl IRenderTarget for MockRenderTarget {
     fn clips_regions_per_draw(&self) -> bool {
         self.log.targets_clip_regions_per_draw()
     }
+    fn draws_rects_freely(&self) -> bool {
+        self.log.targets_draw_rects_freely()
+    }
     fn dispose(&self) {
         self.disposed.set(true);
     }

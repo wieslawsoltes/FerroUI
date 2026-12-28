@@ -43,6 +43,22 @@ impl fmt::Display for PlatformHandle {
     }
 }
 
+impl raw_window_handle::HasWindowHandle for PlatformHandle {
+    fn window_handle(&self) -> Result<raw_window_handle::WindowHandle<'_>, raw_window_handle::HandleError> {
+        let raw = self.raw_window_handle().ok_or(raw_window_handle::HandleError::Unavailable)?;
+        // SAFETY: the handle borrows from `self` for the returned lifetime.
+        Ok(unsafe { raw_window_handle::WindowHandle::borrow_raw(raw) })
+    }
+}
+
+impl raw_window_handle::HasDisplayHandle for PlatformHandle {
+    fn display_handle(&self) -> Result<raw_window_handle::DisplayHandle<'_>, raw_window_handle::HandleError> {
+        let raw = self.raw_display_handle().ok_or(raw_window_handle::HandleError::Unavailable)?;
+        // SAFETY: the display handle borrows from `self` for the returned lifetime.
+        Ok(unsafe { raw_window_handle::DisplayHandle::borrow_raw(raw) })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -99,5 +115,36 @@ mod tests {
         // The default equality is identity.
         assert!(b.equals(&b));
         assert!(!b.equals(&IdentityHandle(b.0)));
+    }
+
+    #[test]
+    fn raw_window_handle_06_maps_platform_descriptors() {
+        use raw_window_handle::{HasDisplayHandle, HasWindowHandle, RawDisplayHandle, RawWindowHandle};
+
+        let x11 = PlatformHandle::new(0x1234, Some("XID"));
+        assert!(matches!(x11.window_handle().unwrap().as_raw(), RawWindowHandle::Xlib(h) if h.window == 0x1234));
+        assert!(x11.display_handle().is_err());
+
+        let win = PlatformHandle::new(0x5678, Some("HWND"));
+        assert!(matches!(win.window_handle().unwrap().as_raw(), RawWindowHandle::Win32(h) if h.hwnd.get() == 0x5678));
+        assert!(matches!(win.display_handle().unwrap().as_raw(), RawDisplayHandle::Windows(_)));
+
+        let mac = PlatformHandle::new(0x9abc, Some("NSView"));
+        assert!(matches!(mac.window_handle().unwrap().as_raw(), RawWindowHandle::AppKit(_)));
+        assert!(matches!(mac.display_handle().unwrap().as_raw(), RawDisplayHandle::AppKit(_)));
+
+        let ios = PlatformHandle::new(0xdef0, Some("UIView"));
+        assert!(matches!(ios.window_handle().unwrap().as_raw(), RawWindowHandle::UiKit(_)));
+        assert!(matches!(ios.display_handle().unwrap().as_raw(), RawDisplayHandle::UiKit(_)));
+
+        let android = PlatformHandle::new(0x1111, Some("ANativeWindow"));
+        assert!(matches!(android.window_handle().unwrap().as_raw(), RawWindowHandle::AndroidNdk(_)));
+        assert!(matches!(android.display_handle().unwrap().as_raw(), RawDisplayHandle::Android(_)));
+
+        let wayland = PlatformHandle::new(0x2222, Some("wl_surface"));
+        assert!(matches!(wayland.window_handle().unwrap().as_raw(), RawWindowHandle::Wayland(_)));
+
+        let zero = PlatformHandle::new(0, Some("HWND"));
+        assert!(zero.window_handle().is_err());
     }
 }

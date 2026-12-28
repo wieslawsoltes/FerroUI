@@ -200,6 +200,12 @@ impl DefaultMenuInteractionHandler {
         self.menu.borrow().clone()
     }
 
+    /// The handler as those have it that share it.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn shared(&self) -> Option<Rc<Self>> {
+        self.this.upgrade()
+    }
+
     /// The delay before a submenu opens or closes when the pointer hovers
     /// over a menu item.
     pub fn menu_show_delay() -> Duration {
@@ -476,9 +482,14 @@ impl DefaultMenuInteractionHandler {
 
     /// The default implementation of [`raw_input`](Self::raw_input).
     pub fn base_raw_input(&self, e: &dyn IRawInputEventArgs) {
-        let mouse = e.downcast_ref::<RawPointerEventArgs>();
+        if let Some(mouse) = e.downcast_ref::<RawPointerEventArgs>() {
+            self.raw_pointer_input(mouse.type_());
+        }
+    }
 
-        if mouse.is_some_and(|mouse| mouse.type_() == RawPointerEventType::NonClientLeftButtonDown) {
+    /// What the handler does by the raw input of a pointer.
+    pub(crate) fn raw_pointer_input(&self, type_: RawPointerEventType) {
+        if type_ == RawPointerEventType::NonClientLeftButtonDown {
             if let Some(menu) = self.menu() {
                 menu.close();
             }
@@ -507,7 +518,7 @@ impl DefaultMenuInteractionHandler {
 
     pub(crate) fn attach_core(&self, menu: Rc<dyn IMenu>) {
         if self.menu.borrow().is_some() {
-            panic!("DefaultMenuInteractionHandler is already attached.");
+            ferroui_base::refuse!(NotSupported, return, "DefaultMenuInteractionHandler is already attached.");
         }
 
         *self.menu.borrow_mut() = Some(menu.clone());
@@ -611,7 +622,7 @@ impl DefaultMenuInteractionHandler {
     pub(crate) fn detach_core(&self, menu: &dyn IMenu) {
         let attached = self.menu();
         let Some(attached) = attached.filter(|attached| same_menu_element(&**attached, menu)) else {
-            panic!("DefaultMenuInteractionHandler is not attached to the menu.");
+            ferroui_base::refuse!(NotSupported, return, "DefaultMenuInteractionHandler is not attached to the menu.");
         };
 
         let element = attached.element();

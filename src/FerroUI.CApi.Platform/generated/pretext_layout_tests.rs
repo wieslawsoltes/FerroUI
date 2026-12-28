@@ -17,10 +17,13 @@ fn zeroed<T: Copy>() -> T {
 
 #[test]
 fn generated_functions_0() {
+    assert!(unsafe { ferro_layout_error_to_string(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_layout_error_to_string");
     assert!(unsafe { ferro_column_flow_layout_layout_into_columns(0, std::ptr::null(), 0, std::ptr::null(), 0, std::ptr::null(), 0, 0.0, 0.0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_column_flow_layout_layout_into_columns");
     assert!(unsafe { ferro_rect_obstacle_right(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_rect_obstacle_right");
     assert!(unsafe { ferro_rect_obstacle_bottom(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_rect_obstacle_bottom");
     assert!(unsafe { ferro_interval_width(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_interval_width");
+    assert!(unsafe { ferro_obstacle_layout_helper_carve_text_line_slots(zeroed(), std::ptr::null(), 0, 0.0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_obstacle_layout_helper_carve_text_line_slots");
+    assert!(unsafe { ferro_obstacle_layout_helper_carve_text_line_slots_view(zeroed(), std::ptr::null(), 0, 0.0, std::ptr::null_mut()) } < 0, "ferro_obstacle_layout_helper_carve_text_line_slots_view");
     assert!(unsafe { ferro_obstacle_layout_helper_circle_interval_for_band(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_obstacle_layout_helper_circle_interval_for_band");
     assert!(unsafe { ferro_obstacle_layout_helper_ellipse_interval_for_band(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_obstacle_layout_helper_ellipse_interval_for_band");
     assert!(unsafe { ferro_obstacle_layout_helper_get_rect_intervals_for_band(std::ptr::null(), 0, 0.0, 0.0, 0.0, 0.0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_obstacle_layout_helper_get_rect_intervals_for_band");

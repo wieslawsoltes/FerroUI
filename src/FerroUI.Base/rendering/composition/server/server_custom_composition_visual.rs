@@ -89,6 +89,7 @@ pub struct ServerCompositionCustomVisual {
 
 impl ServerCompositionCustomVisual {
     pub(crate) fn new(handler: Rc<dyn ICompositionCustomVisualHandler>) -> Self {
+        crate::rendering::composition::drawing::note_application_drawing();
         let clock = Rc::new_cyclic(|this: &Weak<CustomVisualClock>| CustomVisualClock {
             visual: RefCell::new(Weak::new()),
             handler: handler.clone(),
@@ -117,7 +118,7 @@ impl ServerCompositionCustomVisual {
     pub(crate) fn handler_register_for_next_animation_frame_update(visual: &ServerCompositionVisual) {
         let Some(content) = visual.content_as::<ServerCompositionCustomVisual>() else { return };
         content.clock.wants_next_animation_frame_after_tick.set(true);
-        if visual.root().is_some() {
+        if visual.has_root() {
             content.clock.add_to_clock();
         }
     }

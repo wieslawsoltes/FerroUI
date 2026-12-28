@@ -1,6 +1,6 @@
 use super::{ISetterInstance, ITemplate};
 use crate::property_store::IValueEntry;
-use crate::{AnyValue, BoxedValue, FerroProperty};
+use crate::{AnyValue, BoxedValue, FerroProperty, StyledElement, WeakRef};
 use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -11,22 +11,26 @@ pub(crate) struct PropertySetterTemplateInstance {
     template: Rc<dyn ITemplate>,
     value: RefCell<Option<BoxedValue>>,
     property: &'static FerroProperty,
+    target: WeakRef<StyledElement>,
 }
 
 impl PropertySetterTemplateInstance {
-    pub fn new(property: &'static FerroProperty, template: Rc<dyn ITemplate>) -> Self {
-        Self { template, value: RefCell::new(None), property }
+    pub fn new(property: &'static FerroProperty, template: Rc<dyn ITemplate>, target: &StyledElement) -> Self {
+        Self { template, value: RefCell::new(None), property, target: target.to_ref().downgrade() }
     }
 
     fn get_value(&self) -> BoxedValue {
         if let Some(value) = &*self.value.borrow() {
             return value.clone();
         }
-        let built = self.template.build();
+        let built = match self.target.upgrade() {
+            Some(target) => self.template.build_for(&target),
+            None => self.template.build(),
+        };
         // The object the template built is a value of the property when it is
         // assignable to its type (the managed runtime casts it): it is held
         // as a value of exactly that type.
-        let type_ = crate::data::core::ValueType::new(self.property.property_type(), self.property.property_type_name());
+        let type_ = crate::type_names::value_type_of(self.property);
         let value = crate::data::core::ValueTypes::try_cast(&built, type_).unwrap_or(built);
         *self.value.borrow_mut() = Some(value.clone());
         value
@@ -50,7 +54,7 @@ impl IValueEntry for PropertySetterTemplateInstance {
         if self.property.routes().route_copy_value(value.as_any(), out) {
             true
         } else {
-            panic!(
+            crate::refuse!(State, return false,
                 "The template of the setter for property '{}' built a value of type {}: expected {}.",
                 self.property.name(),
                 value.type_name(),

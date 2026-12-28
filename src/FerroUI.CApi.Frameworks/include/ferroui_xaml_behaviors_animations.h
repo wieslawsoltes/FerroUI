@@ -29,9 +29,17 @@ FerroStatus ferro_xaml_behaviors_animations_register_types(void);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_animation_factory_create_fade_in(FerroHandle initial_delay, FerroHandle duration, FerroHandle* out);
 
+// Calls `ferroui_xaml_behaviors_animations::AnimationFactory::create_fade_in`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_animation_factory_create_fade_in_by_value(FerroBaseSignedDuration initial_delay, FerroBaseSignedDuration duration, FerroHandle* out);
+
 // Calls `ferroui_xaml_behaviors_animations::AnimationFactory::create_fade_in_timeline`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_animation_factory_create_fade_in_timeline(FerroHandle initial_delay, FerroHandle fade_completion_time, FerroHandle total_duration, FerroHandle* out);
+
+// Calls `ferroui_xaml_behaviors_animations::AnimationFactory::create_fade_in_timeline`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_animation_factory_create_fade_in_timeline_by_value(FerroBaseSignedDuration initial_delay, FerroBaseSignedDuration fade_completion_time, FerroBaseSignedDuration total_duration, FerroHandle* out);
 
 // Calls `ferroui_xaml_behaviors_animations::AnimationRunner::run_async`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -57,13 +65,25 @@ FerroStatus ferro_animation_runner_try_build_and_run_async(FerroHandle control, 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_fluid_move_animation_create(double offset_x, double offset_y, FerroHandle duration, FerroHandle* out);
 
+// Calls `ferroui_xaml_behaviors_animations::FluidMoveAnimation::create`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_fluid_move_animation_create_by_value(double offset_x, double offset_y, FerroBaseSignedDuration duration, FerroHandle* out);
+
 // Calls `ferroui_xaml_behaviors_animations::FluidMoveAnimation::run`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_fluid_move_animation_run(FerroHandle target_, double offset_x, double offset_y, FerroHandle duration);
 
+// Calls `ferroui_xaml_behaviors_animations::FluidMoveAnimation::run`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_fluid_move_animation_run_by_value(FerroHandle target_, double offset_x, double offset_y, FerroBaseSignedDuration duration);
+
 // Calls `ferroui_xaml_behaviors_animations::FluidMoveAnimation::try_run`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_fluid_move_animation_try_run(FerroHandle target_, double offset_x, double offset_y, FerroHandle duration, bool* out);
+
+// Calls `ferroui_xaml_behaviors_animations::FluidMoveAnimation::try_run`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_fluid_move_animation_try_run_by_value(FerroHandle target_, double offset_x, double offset_y, FerroBaseSignedDuration duration, bool* out);
 
 // Calls `ferroui_xaml_behaviors_animations::AttentionAnimations::set_bounce`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

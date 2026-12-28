@@ -18,6 +18,19 @@ pub trait IClock: IObservable<SignedDuration> + 'static {
     fn runs_animations(&self) -> bool {
         true
     }
+
+    /// One subscriber of the clock is paused. It keeps its place and gets each tick there is, but a clock that asks for
+    /// frames as long as it has subscribers asks for none on its behalf, until
+    /// [`subscriber_goes_on`](Self::subscriber_goes_on). A clock that ticks by itself does nothing.
+    #[doc(hidden)]
+    fn subscriber_rests(&self) {}
+
+    /// One subscriber that rested goes on, or left. The time of the last tick the clock would have had by now if it had been
+    /// asked for frames meanwhile, for the subscriber to leave out what passed; `None` where the ticks went on.
+    #[doc(hidden)]
+    fn subscriber_goes_on(&self) -> Option<SignedDuration> {
+        None
+    }
 }
 
 impl PartialEq for dyn IClock {

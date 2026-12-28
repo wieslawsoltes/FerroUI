@@ -96,6 +96,7 @@ ferro_properties! {impl ManagedWindowLayer {
 }}
 impl ManagedWindowLayer {
     /// Constructs the original field state.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -109,7 +110,7 @@ impl ManagedWindowLayer {
     }
     /// Creates the original native layer.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets the owning dock.
     pub fn dock(&self) -> Option<Rc<dyn IDock>> {

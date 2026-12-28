@@ -40,7 +40,7 @@ use crate::scene::{Outline, Paint, Primitive, Scene, Step, Tint};
 #[derive(Clone, Default)]
 pub struct SceneData(pub Rc<Scene>);
 
-ferroui_base::styled_value!(SceneData);
+ferroui_base::styled_value!(shared SceneData);
 
 impl PartialEq for SceneData {
     fn eq(&self, other: &Self) -> bool {
@@ -52,7 +52,7 @@ impl PartialEq for SceneData {
 #[derive(Clone)]
 pub struct SceneLink(pub Rc<dyn Fn(Value)>);
 
-ferroui_base::styled_value!(SceneLink);
+ferroui_base::styled_value!(shared SceneLink);
 
 impl PartialEq for SceneLink {
     fn eq(&self, other: &Self) -> bool {
@@ -141,6 +141,7 @@ impl SceneSurface {
         Visual::affects_render::<SceneSurface>(&[Self::scene_property().as_property()]);
     }
 
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -151,7 +152,7 @@ impl SceneSurface {
     }
 
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self::construct());
+        let this = instantiate!(Self::construct());
         this.set_focusable(true);
         this
     }

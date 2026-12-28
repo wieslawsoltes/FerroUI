@@ -224,7 +224,7 @@ impl RibbonCustomizeDialog {
             collect_commands(&ribbon)?,
             RibbonStrings::current().custom_group_suffix(),
         )?;
-        let this = instantiate(Self {
+        let this = instantiate!(Self {
             base: RibbonDialogHost::construct(),
             ribbon,
             editor: RefCell::new(editor),

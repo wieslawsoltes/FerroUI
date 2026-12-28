@@ -1,4 +1,5 @@
 import FerroLean.Src.FerroUIRemoteProtocol.Input
 import FerroLean.Src.FerroUIRemoteProtocol.InputFiles
+import FerroLean.Src.FerroUIRemoteProtocol.KeyNames
 import FerroLean.Src.FerroUIRemoteProtocol.Root
 import FerroLean.Src.FerroUIRemoteProtocol.RootFiles

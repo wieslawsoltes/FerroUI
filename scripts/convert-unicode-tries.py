@@ -7,8 +7,10 @@ Upstream (Avalonia, MIT) generates its Unicode tables from the Unicode Character
 Database with the tool ``src/tools/Avalonia.UnicodeTrieGenerator`` (it downloads
 the UCD files and writes ``*.trie.cs`` / ``*.data.cs`` into
 ``src/Avalonia.Base/Media/TextFormatting/Unicode``). That tool is NOT ported and
-is not run here: this script only transliterates its committed output, so the
-Rust tables are bit-for-bit the upstream tables.
+is not run here: this script only transliterates its committed output. A trie
+gives the same value for each code point as the one of upstream, and has 16 bits
+where that has 32: the data has the numbers of the values, of which there are a
+few hundred, and the values are a table of their own.
 
 Inputs (read from ``<upstream>/src/Avalonia.Base/Media/TextFormatting/Unicode``):
 
@@ -109,6 +111,52 @@ def parse_numbers(body):
     return [int(token, 0) for token in re.findall(r"0x[0-9A-Fa-f]+|\d+", strip_comments(body))]
 
 
+# The layout of a trie (unicode_trie_builder_constants.rs): the index of the BMP and of the lead surrogates, 32 entries for UTF-8, which nothing reads, the first
+# index of the other planes, and their second one, whose blocks have 64 entries.
+INDEX_2_BMP_LENGTH, INDEX_1_OFFSET = 0x820, 0x840
+# Where a lead surrogate is in the index of the BMP.
+LEADS = 0xd800 >> 5
+
+
+def index_length(data, high_start):
+    """Where the data begin: after the last block of the index."""
+    index_1 = [data[INDEX_1_OFFSET + i] for i in range((high_start - 0x10000) >> 11)]
+    blocks = [data[at] << 2 for start in [0, *index_1] for at in range(start, start + (64 if start else INDEX_2_BMP_LENGTH))]
+    length = max([INDEX_1_OFFSET + len(index_1)] + [start + 64 for start in index_1])
+    if length > min(blocks):
+        sys.exit("the index of a trie ends at %d, and its data begin at %d" % (length, min(blocks)))
+    return length
+
+
+def place(data, high_start, code_point, leads=0x800):
+    """Where the value of a code point is: with `leads`, where the index of the lead surrogates is, in the trie of upstream (`UnicodeTrie.Get`)."""
+    if code_point > 0xffff and code_point >= high_start:
+        return len(data) - 4
+    if 0xd800 <= code_point <= 0xdbff:
+        at = leads + ((code_point - 0xd800) >> 5)
+    elif code_point <= 0xffff:
+        at = code_point >> 5
+    else:
+        at = data[INDEX_1_OFFSET - 32 + (code_point >> 11)] + (code_point >> 5 & 63)
+    return (data[at] << 2) + (code_point & 31)
+
+
+def packed(data, high_start):
+    """The entries with the numbers of the values in place of the values, where the data begin, and the values."""
+    start = index_length(data, high_start)
+    values = list(dict.fromkeys(data[start:]))
+    number = {value: i for i, value in enumerate(values)}
+    # Nothing reads the entries for UTF-8. Those of the lead surrogates have the code points of these at the place where every other code point
+    # of the BMP is looked up; upstream has their code units there, which nothing reads either.
+    entries = data[:LEADS] + data[0x800:INDEX_2_BMP_LENGTH] + data[0xdc00 >> 5:INDEX_2_BMP_LENGTH] + [0] * (INDEX_1_OFFSET - INDEX_2_BMP_LENGTH) + data[INDEX_1_OFFSET:start] + [number[value] for value in data[start:]]
+    if max(entries) > 0xffff:
+        sys.exit("a trie has an entry of more than 16 bits")
+    for code_point in range(0x110000):
+        if values[entries[place(entries, high_start, code_point, LEADS)]] != data[place(data, high_start, code_point)]:
+            sys.exit("U+%04X has another value" % code_point)
+    return entries, start, values
+
+
 def convert_trie(upstream_dir, out_dir, version, source_file, rust_file, struct_name):
     text = read(os.path.join(upstream_dir, source_file))
     if not re.search(r"\bclass\s+%s\b" % struct_name, text):
@@ -123,27 +171,30 @@ def convert_trie(upstream_dir, out_dir, version, source_file, rust_file, struct_
         sys.exit("%s: expected exactly one array literal, found %d" % (source_file, len(literals)))
     data = parse_numbers(literals[0])
 
+    entries, start, values = packed(data, high_start)
+
     out = [header(version, source_file)]
     out.append("use super::unicode_trie::UnicodeTrie;\n\n")
     out.append("/// The generated `%s` lookup table.\n" % struct_name)
     out.append("pub(crate) struct %s;\n\n" % struct_name)
     out.append("impl %s {\n" % struct_name)
-    out.append("    /// The trie over [`%s::data`].\n" % struct_name)
+    out.append("    /// The trie over the data.\n")
     out.append("    #[inline(always)]\n")
     out.append("    pub(crate) const fn trie() -> UnicodeTrie<'static> {\n")
-    out.append("        UnicodeTrie::new(&DATA, 0x%08X, 0x%08X)\n" % (high_start, error_value))
-    out.append("    }\n\n")
-    out.append("    /// The serialized trie (index followed by data).\n")
-    out.append("    #[allow(dead_code)] // upstream member, only the lookups are used so far\n")
-    out.append("    #[inline(always)]\n")
-    out.append("    pub(crate) const fn data() -> &'static [u32] {\n")
-    out.append("        &DATA\n")
+    out.append("        const TRIE: UnicodeTrie<'static> = UnicodeTrie::new(&DATA, %d, &VALUES, 0x%08X, 0x%08X);\n" % (start, high_start, error_value))
+    out.append("        TRIE\n")
     out.append("    }\n")
     out.append("}\n\n")
+    out.append("/// The serialized trie: %d entries of the index, followed by the data, which are places in `VALUES`.\n" % start)
     out.append("#[rustfmt::skip]\n")
-    out.append("static DATA: [u32; %d] = [\n" % len(data))
-    for i in range(0, len(data), 12):
-        out.append("    " + ", ".join("0x%08X" % v for v in data[i:i + 12]) + ",\n")
+    out.append("static DATA: [u16; %d] = [\n" % len(entries))
+    for i in range(0, len(entries), 24):
+        out.append("    " + ", ".join(str(v) for v in entries[i:i + 24]) + ",\n")
+    out.append("];\n\n")
+    out.append("#[rustfmt::skip]\n")
+    out.append("static VALUES: [u32; %d] = [\n" % len(values))
+    for i in range(0, len(values), 12):
+        out.append("    " + ", ".join("0x%08X" % v for v in values[i:i + 12]) + ",\n")
     out.append("];\n")
     write(os.path.join(out_dir, rust_file), "".join(out))
 

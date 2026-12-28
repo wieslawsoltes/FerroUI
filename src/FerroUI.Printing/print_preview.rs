@@ -271,6 +271,7 @@ impl TemplatedControlImpl for PrintPreview {
 
 impl PrintPreview {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -290,7 +291,7 @@ impl PrintPreview {
 
     /// A preview without a document.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The document shown, as a [`PrintDocument`].
@@ -682,6 +683,7 @@ ferro_impl_classes!(PrintPreviewPage: FerroObjectImpl, StyledElementImpl, Intera
 
 impl PrintPreviewPage {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -694,7 +696,7 @@ impl PrintPreviewPage {
 
     /// A view that shows nothing until a preview owns it.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn for_preview(owner: &WeakRef<PrintPreview>, page_number: usize, is_thumbnail: bool) -> Ref<Self> {

@@ -88,7 +88,7 @@ ferroui_base::ferro_properties! { impl TreeDataGridTemplateCell {
     );
 } }
 
-impl StyledElementImpl for TreeDataGridTemplateCell {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TreeDataGridTemplateCell {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_logical_tree(this, e);
 
@@ -119,7 +119,7 @@ impl StyledElementImpl for TreeDataGridTemplateCell {
             None => this.clear_content_if_detached(),
         }
     }
-}
+} }
 
 impl VisualImpl for TreeDataGridTemplateCell {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -193,6 +193,7 @@ impl TreeDataGridCellImpl for TreeDataGridTemplateCell {
 
 impl TreeDataGridTemplateCell {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TreeDataGridCell::construct(),
@@ -206,7 +207,7 @@ impl TreeDataGridTemplateCell {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The value of the cell model, the content the cell template is applied to.

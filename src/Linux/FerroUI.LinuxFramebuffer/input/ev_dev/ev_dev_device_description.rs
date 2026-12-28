@@ -42,6 +42,27 @@ impl EvDevDeviceDescription {
         }
     }
 
+    /// The devices the environment names: one variable per device, whose
+    /// name begins with `prefix`, in the order of the names. An addition:
+    /// a binding has names of its own for them.
+    #[doc(hidden)]
+    pub fn from_environment(prefix: &str) -> Result<Vec<Self>, String> {
+        // One that is no Unicode text names no device.
+        let mut variables: Vec<(String, String)> = std::env::vars_os()
+            .filter_map(|(key, value)| Some((key.into_string().ok()?, value.into_string().ok()?)))
+            .filter(|(key, _)| key.starts_with(prefix))
+            .collect();
+        variables.sort();
+
+        if variables.is_empty() {
+            return Err(format!(
+                "No device device description found, specify devices by adding {prefix}{{name}} environment variables"
+            ));
+        }
+
+        variables.iter().map(|(_, value)| Self::parse_from_env(value)).collect()
+    }
+
     /// Parses the value of an environment variable that names a device.
     pub(crate) fn parse_from_env(env: &str) -> Result<Self, String> {
         let format_ex = || FORMAT_ERROR.to_owned();

@@ -61,6 +61,8 @@ perf_counters! {
     /// value, which go on to the handlers of the property and the listeners
     /// of the object.
     PropertyChangesEffective => "property changes of an effective value",
+    PropertyChangesSettled => "property changes no class hears, of which only the effects are applied",
+    PropertyChangesToldToLayers => "property changes of which only the classes are told that react to them",
     /// `PropertyChangedObservable::notify`: the property has at least one
     /// handler (the class handlers and the subscriptions to the property).
     PropertyChangesWithPropertyHandlers => "property changes with handlers of the property",
@@ -85,7 +87,7 @@ perf_counters! {
     /// `ValueStore::on_inheritance_ancestor_changed`: visits that update the
     /// nearest inherited-value holder, including stops at local holders.
     InheritanceAncestorWalkVisits => "objects visited by inheritance ancestor maintenance",
-    /// `ValueStore::on_ancestor_inherited_value_changed`: visits for a change
+    /// `InheritedChange::reaches`: visits for a change
     /// to an existing inherited effective value, including local overrides.
     InheritedEffectiveValueWalkVisits => "objects visited by inherited effective value changes",
 
@@ -199,6 +201,9 @@ perf_counters! {
     /// `TextFormatterImpl::format_line_with_cache`: a cache was given, did
     /// not hold the line, and the shaped runs were added to it.
     TextRunCacheMisses => "text run cache misses",
+    /// `TextRunCache::begin_layout`: the shaped runs of a paragraph a change of the text left as it
+    /// was stayed in the cache.
+    TextRunCacheEntriesKept => "text run cache entries kept over an edit",
     /// `TextRunCache::adopt_line_glyph_runs`: a run of a line took the platform glyph run of
     /// the same glyphs of the layout before.
     TextGlyphRunsKept => "text glyph runs kept from the layout before",
@@ -295,6 +300,12 @@ perf_counters! {
     RenderFramesDrawn => "render: frames drawn",
     /// `ServerCompositionTarget::render_frame`: the pixels of the bounds of the dirty region.
     RenderDirtyBoundsPixels => "render: pixels of the dirty bounds",
+    /// `ServerCompositionTarget`: the walks of the scene, one for each rectangle a frame is drawn in.
+    RenderWalks => "render: walks of the scene",
+    /// `ServerCompositionTarget`: the pixels of the rectangles of these walks.
+    RenderWalkPixels => "render: pixels of the rectangles drawn",
+    /// `ServerCompositionTarget::begin_scene`: the pixels the layer moved to where they are now.
+    RenderPixelsMoved => "render: pixels moved in the layer",
     /// `ServerCompositionTarget::render_frame`: the pixels of the target.
     RenderTargetPixels => "render: pixels of the target",
     /// The update pass (`UpdateContext::pre_subgraph`): a visual was visited.
@@ -366,6 +377,20 @@ perf_counters! {
     /// `PipelinedLayer::play_bands`: the draws of those that lie in the rows of the band that
     /// walks them (#1364); the rest is out-of-band work.
     SkiaBandDrawsInside => "skia: draws the bands of pipelined frames draw in their rows",
+    /// `ContextCanvas::draw` and `draw_text`: a drawing call on the canvas of a drawing context, one
+    /// for each band it lies in.
+    SkiaCanvasDraws => "skia: drawing calls on a canvas",
+    /// `ContextCanvas::push_clip`: a clip was pushed, counted for each band.
+    SkiaClipsPushed => "skia: clips pushed, for each canvas",
+    /// `HeldClips::apply`: a clip was put on a canvas, because a draw could reach over it.
+    SkiaClipsApplied => "skia: clips put on a canvas",
+    /// `MergedText::add`: a glyph run was not drawn by itself but with others like it.
+    SkiaTextRunsMerged => "skia: glyph runs merged",
+    /// `MergedText::draw`: the drawing calls the merged glyph runs took.
+    SkiaMergedTextsDrawn => "skia: drawing calls of merged glyph runs",
+    /// `ContextCanvas::merge` and `prepared`: the merged glyph runs were drawn before the end of the
+    /// frame, because something is drawn over one of them.
+    SkiaMergedTextsDrawnEarly => "skia: merged glyph runs drawn for a draw over them",
 }
 
 /// The number of counters.

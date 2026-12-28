@@ -25,6 +25,7 @@ fn generated_functions_0() {
     assert!(ferro_native_camera_session_stop(0) < 0, "ferro_native_camera_session_stop");
     assert!(unsafe { ferro_camera_provider_permission(0, std::ptr::null_mut()) } < 0, "ferro_camera_provider_permission");
     assert!(unsafe { ferro_camera_error_new(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_camera_error_new");
+    assert!(unsafe { ferro_camera_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_camera_error_to_string");
     assert!(unsafe { ferro_camera_capture_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_camera_capture_new");
     assert!(ferro_camera_capture_rebind_provider(0, 0) < 0, "ferro_camera_capture_rebind_provider");
     assert!(unsafe { ferro_camera_capture_permission(0, std::ptr::null_mut()) } < 0, "ferro_camera_capture_permission");

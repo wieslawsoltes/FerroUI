@@ -45,7 +45,7 @@ impl EffectExtensions {
             return custom.padding();
         }
 
-        panic!("Unknown effect type");
+        crate::refuse!(Argument, Default::default(), "Unknown effect type")
     }
 
     /// The sampling radius of a backdrop effect in the visual's local space:

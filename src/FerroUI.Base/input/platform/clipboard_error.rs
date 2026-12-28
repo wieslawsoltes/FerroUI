@@ -89,6 +89,12 @@ impl ClipboardError {
         ClipboardError::new(ClipboardErrorKind::Other, message)
     }
 
+    /// The error with a code by which who reports it knows it again.
+    #[cfg(feature = "language-binding")]
+    pub fn with_code(self, code: i32) -> ClipboardError {
+        ClipboardError { code: Some(code), ..self }
+    }
+
     /// The category of the failure.
     pub fn kind(&self) -> ClipboardErrorKind {
         self.kind

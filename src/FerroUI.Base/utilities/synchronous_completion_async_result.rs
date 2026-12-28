@@ -95,7 +95,7 @@ impl<T: Clone + 'static> SynchronousCompletionAsyncResultSource<T> {
         let continuations = {
             let mut inner = self.inner.borrow_mut();
             if inner.result.is_some() {
-                panic!("Asynchronous operation is already completed");
+                crate::refuse!(State, return, "Asynchronous operation is already completed");
             }
             inner.result = Some(result);
             std::mem::take(&mut inner.continuations)

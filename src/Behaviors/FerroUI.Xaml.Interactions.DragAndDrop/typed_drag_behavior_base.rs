@@ -144,6 +144,7 @@ pub(crate) fn is_instance_of_type(data_type: ValueType, value: Option<&BoxedValu
 
 impl TypedDragBehaviorBase {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: StyledElementBehaviorOfT::construct(<Control as StaticType>::TYPE),

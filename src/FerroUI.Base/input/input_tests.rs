@@ -1,6 +1,8 @@
 //! Tests for the input core: input elements, focus, devices, pointer-over
 //! tracking, gestures and hit testing.
 
+use super::keyboard_device::LOOKED_THROUGH;
+use super::navigation::TreeWalk;
 use super::raw::*;
 use super::*;
 use crate::interactivity::{Interactive, InteractiveImpl, RoutedEventArgs, RoutingStrategies};
@@ -28,6 +30,8 @@ struct TestControl {
     /// When set, the children the control names in tab order
     /// (`children_in_tab_focus_order`).
     tab_focus_order: RefCell<Option<Vec<Ref<InputElement>>>>,
+    /// How often the children were asked for by the navigation.
+    children_read: Cell<usize>,
 }
 
 ferro_class!(TestControl: InputElement);
@@ -49,6 +53,7 @@ impl InputElementImpl for TestControl {
     }
 
     fn children_in_tab_focus_order(this: &Self) -> Option<Vec<Ref<InputElement>>> {
+        this.children_read.set(this.children_read.get() + 1);
         this.tab_focus_order.borrow().clone()
     }
 
@@ -77,6 +82,7 @@ impl TestControl {
             should_enable: Cell::new(true),
             custom_navigation: RefCell::new(None),
             tab_focus_order: RefCell::new(None),
+            children_read: Cell::new(0),
         })
     }
 
@@ -176,6 +182,8 @@ struct TestHost {
     layout_manager: RefCell<Option<Rc<LayoutManager>>>,
     focus_manager: Rc<FocusManager>,
     hit_tester: Rc<ManagedHitTester>,
+    /// How often somebody asked for the hit tester.
+    hit_tests: Cell<usize>,
     platform_settings: RefCell<Option<Rc<dyn IPlatformSettings>>>,
     pointer_over_element: RefCell<Option<Ref<InputElement>>>,
     cursor_element: RefCell<Option<Ref<InputElement>>>,
@@ -195,6 +203,7 @@ impl TestHost {
             layout_manager: RefCell::new(None),
             focus_manager: FocusManager::new(),
             hit_tester: Rc::new(ManagedHitTester::new()),
+            hit_tests: Cell::new(0),
             platform_settings: RefCell::new(Some(Rc::new(DefaultPlatformSettings::default()))),
             pointer_over_element: RefCell::new(None),
             cursor_element: RefCell::new(None),
@@ -298,6 +307,7 @@ impl IPresentationSource for TestHost {
         self.platform_settings.borrow().clone()
     }
     fn hit_tester(&self) -> Rc<dyn IHitTester> {
+        self.hit_tests.set(self.hit_tests.get() + 1);
         self.hit_tester.clone()
     }
     fn input_root(&self) -> Rc<dyn IInputRoot> {
@@ -889,6 +899,27 @@ fn focus_events_carry_old_and_new_elements() {
 // (`input_element_focus_tests.rs` of `ferroui-controls`). The tests of this
 // section and of "focus manager navigation" are not from upstream.
 
+/// Not a port: a binding can have a root within a window. What was focused in it before gets the focus back where a scope in it goes, with what has the focus.
+#[cfg(feature = "language-binding")]
+#[test]
+fn a_root_within_a_window_gives_the_focus_back() {
+    let _keyboard = real_focus();
+    let (outer, inner) = (TestControl::new("outer"), TestControl::new("inner"));
+    outer.set_focusable(true);
+    inner.set_focusable(true);
+    let scope = TestControl::create("scope", false, true).with_children(&[&inner]);
+    let within = TestControl::create("root within", true, true).with_children(&[&scope, &outer]);
+    let root = TestRoot::with_child(&within);
+    let focused = || root.focus_manager().get_focused_element();
+
+    outer.focus();
+    inner.focus();
+    assert_eq!(focused(), Some(inner.clone().upcast()));
+
+    within.remove_child(&scope);
+    assert_eq!(focused(), Some(outer.clone().upcast()));
+}
+
 /// Not a port: a focus scope does not own its focused element. A focused
 /// focus scope is its own focused element, and it must still be released
 /// when the last reference to it is dropped.
@@ -1242,6 +1273,33 @@ fn raw_press_is_routed_to_hit_tested_element_and_captures_it() {
 
     assert_eq!(*released.borrow(), ["decorator"]);
     assert!(device.pointer().captured().is_none());
+}
+
+/// The tree is asked once what is under the pointer, for the event. Only where that is disabled the press looks for what is
+/// enabled behind it.
+#[test]
+fn a_press_takes_the_element_its_event_was_tested_for() {
+    let device = MouseDevice::new();
+    let tree = pointer_tree();
+    let pressed = Rc::new(RefCell::new(Vec::new()));
+    let sources = pressed.clone();
+    tree.root.root.pointer_pressed(move |_, e| {
+        sources.borrow_mut().extend(e.source().and_then(|source| source.cast::<TestControl>()).map(|source| source.label));
+    });
+    let host = &tree.root.host;
+    let press = |position| {
+        host.hit_tests.set(0);
+        host.pointer(&device, RawPointerEventType::LeftButtonDown, position, 0);
+        let asked = host.hit_tests.get();
+        host.pointer(&device, RawPointerEventType::LeftButtonUp, position, 1);
+        (asked, pressed.take())
+    };
+
+    assert_eq!(press(OVER_DECORATOR), (1, vec!["decorator"]));
+    assert_eq!(press(OVER_CANVAS), (1, vec!["canvas"]));
+    tree.border.set_is_enabled(false);
+    assert_eq!(press(OVER_DECORATOR), (2, vec!["panel"]));
+    assert_eq!(host.pointer_over_element(), Some(tree.panel.clone().upcast()));
 }
 
 #[test]
@@ -2290,6 +2348,24 @@ fn tapped_should_not_be_raised_on_double_tapped_release() {
 }
 
 #[test]
+fn tapped_should_not_be_raised_after_double_tapped_when_the_pointer_moves() {
+    let mouse = MouseTestHelper::new();
+    let tree = gesture_tree();
+    let result = log();
+    add_gesture_handlers(&tree, &result, false);
+    let place = |x| Point::new(x, 50.0);
+
+    mouse.down_at(&tree.border, MouseButton::Left, place(50.0), 1);
+    mouse.up(&tree.border, MouseButton::Left, Some(place(50.0)));
+    mouse.down_at(&tree.border, MouseButton::Left, place(56.0), 2);
+    // Farther than a hold allows, and still where a tap may end.
+    mouse.move_to(&tree.border, place(57.0));
+    mouse.up(&tree.border, MouseButton::Left, Some(place(52.0)));
+
+    assert_eq!(*result.borrow(), ["bp", "dp", "br", "dr", "bt", "dt", "bp", "dp", "bdt", "ddt", "br", "dr"]);
+}
+
+#[test]
 fn double_tapped_should_be_raised_after_control_changes() {
     let mouse = MouseTestHelper::new();
     let border1 = TestControl::new("border1").at(0.0, 0.0, 100.0, 100.0);
@@ -2711,6 +2787,39 @@ fn translate_point_and_transform_to_visual() {
     assert_eq!(tree.decorator.point_to_client(PixelPoint::new(111, 22)), Point::new(1.0, 2.0));
 }
 
+/// The transforms of many visuals to one are those each has alone: visuals with one parent and with others, the visual itself, one above it, one
+/// beside it, and one out of the tree.
+#[test]
+fn transforms_to_one_visual_are_those_of_each() {
+    let root = TestControl::new("root");
+    root.set_bounds(Rect::new(0.0, 0.0, 400.0, 400.0));
+    let place = |parent: &Visual, name, x, y| {
+        let child = TestControl::new(name);
+        child.set_bounds(Rect::new(x, y, 64.0, 32.0));
+        parent.visual_children().add(child.clone().upcast());
+        child
+    };
+    let to = place(&root, "to", 8.0, 16.0);
+    let mirrored = place(&to, "mirrored", 24.0, 4.0);
+    mirrored.set_flow_direction(crate::media::FlowDirection::RightToLeft);
+    let turned = place(&to, "turned", 5.0, 6.0);
+    turned.set_render_transform(Some(Rc::new(crate::media::immutable::ImmutableTransform::new(Matrix::new(0.0, 2.0, -1.0, 0.0, 3.0, 4.0)))));
+    let beside = place(&root, "beside", 100.0, 200.0);
+    let alone = TestControl::new("alone");
+
+    let mut visuals = vec![to.clone(), root.clone(), beside.clone(), alone, mirrored.clone(), turned.clone()];
+    for parent in [&to, &mirrored, &mirrored, &turned, &beside, &mirrored] {
+        visuals.push(place(parent, "first", 1.0, 2.0));
+        visuals.push(place(parent, "second", 0.0, 0.0));
+    }
+    let mut transforms = crate::visual_tree::TransformsTo::new(&to);
+    for visual in visuals.iter().chain(visuals.iter().rev()) {
+        assert_eq!(visual.transform_to_visual(&to), transforms.of(visual), "{}", visual.label);
+    }
+    assert_eq!(None, transforms.of(&visuals[3]));
+    assert_ne!(None, transforms.of(&beside));
+}
+
 #[test]
 fn translate_point_respects_mirror_transform() {
     let tree = pointer_tree();
@@ -3018,6 +3127,207 @@ fn next_continue_returns_child_of_top_level() {
 fn next_continue_wraps() {
     let t = two_stacks(None, None);
     assert_eq!(next_of(&t.b[5], Next), Some("b1"));
+}
+
+#[test]
+fn a_tab_key_reads_the_children_of_a_panel_once() {
+    let (before, after) = (button("before"), button("after"));
+    let texts: Vec<_> = (0..300).map(|_| TestControl::new("text")).collect();
+    let panel = stack(&texts.iter().collect::<Vec<_>>());
+    let _top = stack_with(KeyboardNavigationMode::Cycle, &[&before, &panel, &after]);
+
+    // Over the panel and around the ends of the group, both ways.
+    for (from, direction, to) in
+        [(&before, Next, "after"), (&after, Previous, "before"), (&after, Next, "before"), (&before, Previous, "after")]
+    {
+        panel.children_read.set(0);
+        assert_eq!(next_of(from, direction), Some(to));
+        assert_eq!(panel.children_read.get(), 1, "from {} to {to}", from.label);
+    }
+}
+
+#[test]
+fn a_tab_key_reads_the_children_of_a_panel_of_groups_once() {
+    let (before, after) = (button("before"), button("after"));
+    let groups: Vec<_> = (0..300).map(|_| stack_with(KeyboardNavigationMode::Local, &[])).collect();
+    let panel = stack(&groups.iter().collect::<Vec<_>>());
+    let _top = stack_with(KeyboardNavigationMode::Cycle, &[&before, &panel, &after]);
+
+    for (from, direction, to) in [(&before, Next, "after"), (&after, Previous, "before")] {
+        panel.children_read.set(0);
+        assert_eq!(next_of(from, direction), Some(to));
+        assert_eq!(panel.children_read.get(), 1, "from {} to {to}", from.label);
+    }
+}
+
+/// Numbers that are the same in every run.
+struct Dice(u32);
+
+impl Dice {
+    fn below(&mut self, count: usize) -> usize {
+        self.0 = self.0.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+        (self.0 >> 16) as usize % count
+    }
+}
+
+/// A group of 50 elements at any place, some of them hidden, disabled or without a tab stop, and some a group of their own
+/// with one of `modes`. The outermost is the first.
+fn random_tree(random: &mut Dice, scopes: bool, modes: &[KeyboardNavigationMode]) -> Vec<Ref<TestControl>> {
+    let mut all = vec![stack_with(KeyboardNavigationMode::Cycle, &[])];
+    for _ in 0..50 {
+        let scope = scopes && random.below(6) == 0;
+        let child = if scope { TestControl::scope("scope") } else { TestControl::new("child") };
+        child.set_is_visible(random.below(8) != 0);
+        child.set_is_enabled(random.below(8) != 0);
+        if random.below(4) == 0 {
+            child.set_tab_index(random.below(3) as i32);
+        }
+        if random.below(6) == 0 {
+            KeyboardNavigation::set_tab_navigation(&child, modes[random.below(modes.len())]);
+        } else {
+            child.set_focusable(random.below(3) != 0);
+            child.set_is_tab_stop(random.below(6) != 0);
+        }
+        all[random.below(all.len())].add_child(&child);
+        all.push(child);
+    }
+    all
+}
+
+/// The elements a Tab key visits below `container`, one after the other: by their tab index, and of one tab index in the
+/// order of the tree. A group of its own is there with its index, and all that is in it comes at once.
+fn tab_order(container: &Ref<TestControl>) -> Vec<Ref<TestControl>> {
+    fn collect(parent: &TestControl, found: &mut Vec<Ref<TestControl>>) {
+        if !parent.is_visible() || !parent.is_effectively_enabled() {
+            return;
+        }
+        for child in parent.visual_children_snapshot().iter().flat_map(|children| children.iter()) {
+            let child = child.cast::<TestControl>().expect("the trees are made of test controls");
+            found.push(child.clone());
+            if KeyboardNavigation::get_tab_navigation(&child) == KeyboardNavigationMode::Continue {
+                collect(&child, found);
+            }
+        }
+    }
+    let mut found = Vec::new();
+    collect(container, &mut found);
+    found.sort_by_key(|control| KeyboardNavigation::get_tab_index(control));
+    let mut order = Vec::new();
+    for control in found {
+        if KeyboardNavigation::get_tab_navigation(&control) != KeyboardNavigationMode::Continue {
+            order.extend(tab_order(&control));
+        } else if control.focusable() && control.is_tab_stop() && control.is_visible() && control.is_effectively_enabled() {
+            order.push(control);
+        }
+    }
+    order
+}
+
+#[test]
+fn a_tab_key_follows_the_tab_indexes_and_the_order_of_the_tree() {
+    let mut random = Dice(11);
+    let mut keys = 0;
+    for tree in 0..200 {
+        let all = random_tree(&mut random, false, &[KeyboardNavigationMode::Local]);
+        let _root = TestRoot::with_child(&all[0]);
+        let order = tab_order(&all[0]);
+        for (at, current) in order.iter().enumerate() {
+            let (current, next) = (element(current), element(&order[(at + 1) % order.len()]));
+            assert!(KeyboardNavigationHandler::get_next(&current, Next) == Some(next.clone()), "tree {tree}, after {at}");
+            assert!(KeyboardNavigationHandler::get_next(&next, Previous) == Some(current), "tree {tree}, before {at}");
+            keys += 2;
+        }
+    }
+    assert!(keys > 2_000, "only {keys} keys");
+}
+
+/// Where the focus goes from one element of a tree to any other, the elements that had it within and do not have it any more are
+/// told so once, from the innermost to the outermost, and then those that have it now. They are found on the way up: the children of
+/// an element are looked through only where that element itself had the focus.
+#[test]
+fn only_what_the_focus_leaves_and_enters_is_told_so() {
+    let _keyboard = real_focus();
+    let mut random = Dice(5);
+    let mut moves = 0;
+    for _ in 0..60 {
+        let all = random_tree(&mut random, false, &[KeyboardNavigationMode::Local]);
+        let root = TestRoot::with_child(&all[0]);
+        let told = Rc::new(RefCell::new(Vec::new()));
+        let property = InputElement::is_keyboard_focus_within_property().as_property();
+        let _heard: Vec<_> = (0..all.len())
+            .map(|index| {
+                let told = told.clone();
+                all[index].property_changed_for(property.id(), move |e| told.borrow_mut().push((index, e.get_new_value::<bool>())))
+            })
+            .collect();
+        // From an element up to the outermost, by their places in the tree.
+        let way_up = |index: usize| {
+            let mut way = vec![index];
+            while let Some(parent) = all[way[way.len() - 1]].visual_parent() {
+                let Some(parent) = all.iter().position(|control| control.clone().upcast::<Visual>() == parent) else { break };
+                way.push(parent);
+            }
+            way
+        };
+
+        let mut before = Vec::new();
+        for _ in 0..60 {
+            let index = random.below(all.len());
+            LOOKED_THROUGH.set(0);
+            if !root.focus_manager().focus(Some(&element(&all[index])), NavigationMethod::Unspecified, KeyModifiers::NONE) {
+                assert!(told.borrow().is_empty());
+                continue;
+            }
+            let now = way_up(index);
+            let left = before.iter().filter(|index| !now.contains(index)).map(|&index| (index, false));
+            let entered = now.iter().filter(|index| !before.contains(index)).map(|&index| (index, true));
+            assert_eq!(told.take(), left.chain(entered).collect::<Vec<_>>());
+            let goes_below = before.first().is_some_and(|had| *had != index && now.contains(had));
+            assert_eq!(LOOKED_THROUGH.get(), usize::from(goes_below));
+            assert!((0..all.len()).all(|index| all[index].is_keyboard_focus_within() == now.contains(&index)));
+            before = now;
+            moves += 1;
+        }
+        root.focus_manager().focus(None, NavigationMethod::Unspecified, KeyModifiers::NONE);
+    }
+    assert!(moves > 500, "only {moves} moves");
+}
+
+/// Each step of a walk that goes on is the step of a walk that begins there, which knows nothing of the way: over
+/// trees with groups, hidden and disabled elements, and scopes that remember the element that had their focus.
+#[test]
+fn a_walk_that_goes_on_visits_what_walks_that_begin_anew_visit() {
+    let _keyboard = real_focus();
+    let mut random = Dice(7);
+    let modes = [
+        KeyboardNavigationMode::None,
+        KeyboardNavigationMode::Once,
+        KeyboardNavigationMode::Local,
+        KeyboardNavigationMode::Contained,
+    ];
+    let mut steps = 0;
+    for _ in 0..30 {
+        let all = random_tree(&mut random, true, &modes);
+        let root = TestRoot::with_child(&all[0]);
+        for control in all.iter().filter(|control| control.focusable()) {
+            root.focus_manager().focus(Some(&element(control)), NavigationMethod::Unspecified, KeyModifiers::NONE);
+        }
+
+        let top = element(&all[0]);
+        for start in &all {
+            for step in [TreeWalk::next, TreeWalk::previous] {
+                let (mut goes_on, mut at) = (TreeWalk::default(), element(start));
+                for _ in 0..all.len() * 2 {
+                    let anew = step(&mut TreeWalk::default(), &at, &top);
+                    assert!(step(&mut goes_on, &at, &top) == anew);
+                    let Some(next) = anew else { break };
+                    at = next;
+                    steps += 1;
+                }
+            }
+        }
+    }
+    assert!(steps > 10_000, "only {steps} steps");
 }
 
 #[test]
@@ -3882,6 +4192,23 @@ fn can_change_key_bindings_in_keybinding_event_handler() {
 }
 
 #[test]
+fn a_key_makes_no_list_of_key_bindings() {
+    let target = KeyboardDevice::new();
+    let button = button("button");
+    let panel = TestControl::new("panel").with_children(&[&button]);
+    let root = TestRoot::with_child(&panel);
+    let command = TestCommand::new();
+    root.root.key_bindings().add(key_binding(&command, KeyGesture::from_key(Key::F5)));
+    target.set_focused_element(Some(&element(&button)), NavigationMethod::Pointer, KeyModifiers::NONE);
+
+    assert!(key_down(&target, &root, Key::F5, RawInputModifiers::NONE));
+
+    assert_eq!(command.executed.get(), 1);
+    assert!(button.existing_key_bindings().is_none());
+    assert!(panel.existing_key_bindings().is_none());
+}
+
+#[test]
 fn key_bindings_of_ancestors_are_consulted_and_respect_can_execute() {
     let target = KeyboardDevice::new();
     let button = button("button");
@@ -4039,6 +4366,103 @@ fn gesture_recognizers_receive_pointer_events_and_capture() {
     assert!(recognizer.target().is_none());
     assert!(recognizer.parent().is_none());
     assert!(!tree.canvas.gesture_recognizers().remove(&recognizer));
+}
+
+type Calls = Rc<RefCell<Vec<(&'static str, &'static str)>>>;
+
+/// An element that logs the calls of its pointer members, in one list with its recognizer.
+#[repr(C)]
+struct LoggedControl {
+    base: InputElement,
+    label: &'static str,
+    calls: Calls,
+    handles: bool,
+}
+
+ferro_class!(LoggedControl: InputElement);
+ferro_impl_classes!(LoggedControl: FerroObjectImpl, StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl);
+
+impl InputElementImpl for LoggedControl {
+    fn on_pointer_moved(this: &Self, e: &PointerEventArgs) {
+        this.calls.borrow_mut().push((this.label, "member"));
+        e.set_handled(this.handles);
+    }
+
+    fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
+        this.calls.borrow_mut().push((this.label, "member"));
+        e.set_handled(this.handles);
+    }
+
+    fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
+        this.calls.borrow_mut().push((this.label, "member"));
+        e.set_handled(this.handles);
+    }
+}
+
+#[repr(C)]
+struct LoggedRecognizer {
+    base: GestureRecognizer,
+    label: &'static str,
+    calls: Calls,
+}
+
+ferro_class!(LoggedRecognizer: GestureRecognizer);
+ferro_impl_classes!(LoggedRecognizer: FerroObjectImpl, StyledElementImpl);
+
+impl GestureRecognizerImpl for LoggedRecognizer {
+    fn pointer_pressed(this: &Self, _e: &PointerPressedEventArgs) {
+        this.calls.borrow_mut().push((this.label, "recognizer"));
+    }
+
+    fn pointer_released(this: &Self, _e: &PointerReleasedEventArgs) {
+        this.calls.borrow_mut().push((this.label, "recognizer"));
+    }
+
+    fn pointer_moved(this: &Self, _e: &PointerEventArgs) {
+        this.calls.borrow_mut().push((this.label, "recognizer"));
+    }
+
+    fn pointer_capture_lost(_this: &Self, _pointer: &Rc<dyn IPointer>) {}
+}
+
+#[test]
+fn one_class_handler_calls_the_member_of_an_element_and_its_recognizers() {
+    let calls = Calls::default();
+    let control = |label, handles| {
+        let control = instantiate(LoggedControl { base: InputElement::construct(), label, calls: calls.clone(), handles });
+        let recognizer = LoggedRecognizer { base: GestureRecognizer::construct(), label, calls: calls.clone() };
+        control.gesture_recognizers().add(&instantiate(recognizer));
+        control.set_bounds(Rect::new(0.0, 0.0, 100.0, 100.0));
+        control
+    };
+    let (outer, middle, inner) = (control("outer", false), control("middle", true), control("inner", false));
+    middle.visual_children().add(inner.clone().upcast());
+    outer.visual_children().add(middle.clone().upcast());
+    let root = TestRoot::new();
+    root.root.visual_children().add(outer.clone().upcast());
+
+    // Each of the class handlers of an event is run through for every element from the source to the root.
+    assert_eq!(InputElement::pointer_moved_event().listeners().get(), 1);
+    assert_eq!(InputElement::pointer_capture_lost_event().listeners().get(), 1);
+
+    // The member of an element is called before its recognizers. Once the event is handled, the recognizers alone hear it.
+    let device = MouseDevice::new();
+    let position = Point::new(10.0, 10.0);
+    let types = [RawPointerEventType::Move, RawPointerEventType::LeftButtonDown, RawPointerEventType::LeftButtonUp];
+    for (timestamp, type_) in types.into_iter().enumerate() {
+        assert!(root.host.pointer(&device, type_, position, timestamp as u64));
+        assert_eq!(
+            calls.take(),
+            [
+                ("inner", "member"),
+                ("inner", "recognizer"),
+                ("middle", "member"),
+                ("middle", "recognizer"),
+                ("outer", "recognizer")
+            ],
+            "{type_:?}"
+        );
+    }
 }
 
 // --- touch and pen -----------------------------------------------------------------
@@ -6037,6 +6461,45 @@ fn transform_tracking_helper_reports_the_transform_to_the_root() {
     child.set_bounds(Rect::new(1.0, 1.0, 10.0, 10.0));
     crate::threading::Dispatcher::current_dispatcher().run_jobs(None);
     assert_eq!(changes.borrow().len(), count);
+}
+
+#[test]
+fn what_follows_one_property_of_an_element_does_not_listen_to_the_others() {
+    // An inherited value that passes an element is raised there when somebody on the element listens to it.
+    let inherited = InputElement::cursor_property().as_property();
+    let child = TestControl::new("child");
+    let parent = TestControl::new("parent").with_children(&[&child]);
+    let root = TestRoot::with_child(&parent);
+    assert!(!parent.hears_inherited(inherited));
+
+    parent.gesture_recognizers().add(&TestGestureRecognizer::new());
+    assert!(!parent.hears_inherited(inherited));
+
+    let _tracked = TransformTrackingHelper::track(&child.clone().upcast(), true, |_, _| {});
+    for element in [&child, &parent, &root.root] {
+        assert!(!element.hears_inherited(inherited), "{}", element.label);
+    }
+}
+
+/// Additional: a popup and a text box follow the place of an element through all it is in, and one handler hears for all of them.
+#[test]
+fn a_tracked_transform_hears_everything_above_with_one_handler() {
+    let child = TestControl::new("child");
+    let mut top = child.clone();
+    for _ in 0..10 {
+        top = TestControl::new("parent").with_children(&[&top]);
+    }
+    let _root = TestRoot::with_child(&top);
+
+    let helper = TransformTrackingHelper::new(true);
+    helper.set_visual(Some(&child.clone().upcast()));
+    assert_eq!(top.property_changed_subscriber_count(), 1);
+    // Here, with the two handlers that hear of the tree, and with the one of the bounds.
+    assert_eq!(Rc::strong_count(&helper), 4);
+
+    helper.dispose();
+    assert_eq!(top.property_changed_subscriber_count(), 0);
+    assert_eq!(Rc::strong_count(&helper), 1);
 }
 
 // --- chrome hit testing, bitmap cursors, geometry hit testing -------------------

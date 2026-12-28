@@ -1,0 +1,23 @@
+[package]
+name = "ferroui-rendering-contracts"
+description = "Backend-neutral 2D drawing context, text shaper, font manager, and coalesced UiPrimitiveBatch contracts for FerroUI"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+ferroui-base.workspace = true
+ferroui-geometry.workspace = true
+ferroui-graphics-contracts.workspace = true
+
+[package.metadata.release]
+group = "rendering"

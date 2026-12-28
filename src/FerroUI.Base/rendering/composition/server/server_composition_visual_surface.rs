@@ -48,6 +48,9 @@ pub struct ServerCompositionVisualSurface {
     /// cover the source).
     follows_source_bounds: Cell<bool>,
     followed_source_bounds: Cell<Option<LtrbRect>>,
+    /// The size of the source as the last frame had it, where it is that of the surface. A
+    /// source that is seen the same at another size does not count as changed.
+    followed_source_size: Cell<Vector>,
 }
 
 /// The image of a frozen visual surface: an offscreen layer, and the size of
@@ -75,6 +78,7 @@ impl ServerCompositionVisualSurface {
             frozen_content: RefCell::new(None),
             follows_source_bounds: Cell::new(false),
             followed_source_bounds: Cell::new(None),
+            followed_source_size: Cell::new(Vector::default()),
         });
         surface.base.object().activate();
         compositor.register_visual_surface(Rc::downgrade(&surface));
@@ -163,10 +167,16 @@ impl ServerCompositionVisualSurface {
             return false;
         }
         let Some(source) = self.source_visual() else { return false };
-        if source.root().is_none() {
+        if !source.has_root() {
             return false;
         }
         let mut changed = source.has_pending_render_changes();
+        if self.props.source_size() == Vector::default() {
+            let size = source.size();
+            if self.followed_source_size.replace(size) != size {
+                changed = true;
+            }
+        }
         if self.follows_source_bounds.get() {
             // The bounds of the last update of the target, which the
             // pending changes of the last frame may have moved.
@@ -216,7 +226,7 @@ impl ServerCompositionVisualSurface {
             self.content_changed();
             return;
         };
-        let scaling = source.root().map(|root| root.scaling()).filter(|scaling| *scaling > 0.0).unwrap_or(1.0);
+        let scaling = source.with_root(|root| root.scaling()).filter(|scaling| *scaling > 0.0).unwrap_or(1.0);
         let size = Size::new(rect.width, rect.height);
         let pixel_size = PixelSize::from_size_ceiling(size, scaling);
         if pixel_size.width < 1 || pixel_size.height < 1 {

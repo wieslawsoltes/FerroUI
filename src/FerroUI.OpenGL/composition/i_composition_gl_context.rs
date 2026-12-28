@@ -1,5 +1,5 @@
 use super::ICompositionGlTexture;
-use crate::IGlContext;
+use crate::{IGlContext, OpenGlError};
 use ferroui_base::rendering::composition::{CompositionDrawingSurface, Compositor};
 use ferroui_base::threading::JoinHandle;
 use ferroui_base::PixelSize;
@@ -26,7 +26,23 @@ pub trait ICompositionGlContext {
     /// to the specified composition surface. Requires the OpenGL context to be current.
     ///
     /// `size` is the size of the texture in pixels.
-    fn create_texture(&self, surface: &CompositionDrawingSurface, size: PixelSize) -> Rc<dyn ICompositionGlTexture>;
+    ///
+    /// # Panics
+    /// Panics if the context is disposed or no longer valid for interop, if the surface
+    /// belongs to another compositor, if the size is smaller than one pixel, or if the
+    /// texture cannot be created.
+    fn create_texture(&self, surface: &CompositionDrawingSurface, size: PixelSize) -> Rc<dyn ICompositionGlTexture> {
+        self.try_create_texture(surface, size).unwrap_or_else(|error| panic!("{error}"))
+    }
+
+    /// [`create_texture`](Self::create_texture) that fails, instead of panicking: a context
+    /// can be lost at any time.
+    #[doc(hidden)]
+    fn try_create_texture(
+        &self,
+        surface: &CompositionDrawingSurface,
+        size: PixelSize,
+    ) -> Result<Rc<dyn ICompositionGlTexture>, OpenGlError>;
 
     /// Releases the context and its textures (`DisposeAsync`).
     fn dispose_async(&self) -> JoinHandle<()>;

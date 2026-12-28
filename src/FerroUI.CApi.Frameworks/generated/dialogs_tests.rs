@@ -32,6 +32,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_managed_file_chooser_filter_view_model_name(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_managed_file_chooser_filter_view_model_name");
     assert!(unsafe { ferro_managed_file_chooser_filter_view_model_index(0, std::ptr::null_mut()) } < 0, "ferro_managed_file_chooser_filter_view_model_index");
     assert!(unsafe { ferro_managed_file_chooser_filter_view_model_is_match(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_managed_file_chooser_filter_view_model_is_match");
+    assert!(unsafe { ferro_managed_file_chooser_filter_view_model_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_managed_file_chooser_filter_view_model_to_string");
     assert!(unsafe { ferro_managed_file_chooser_item_view_model_new(std::ptr::null_mut()) } < 0, "ferro_managed_file_chooser_item_view_model_new");
     assert!(unsafe { ferro_managed_file_chooser_item_view_model_from_navigation_item(0, std::ptr::null_mut()) } < 0, "ferro_managed_file_chooser_item_view_model_from_navigation_item");
     assert!(unsafe { ferro_managed_file_chooser_item_view_model_display_name(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_managed_file_chooser_item_view_model_display_name");
@@ -63,6 +64,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_managed_file_chooser_view_model_set_file_name(0, false, std::ptr::null(), 0) } < 0, "ferro_managed_file_chooser_view_model_set_file_name");
     assert!(unsafe { ferro_managed_file_chooser_view_model_selecting_folder(0, std::ptr::null_mut()) } < 0, "ferro_managed_file_chooser_view_model_selecting_folder");
     assert!(unsafe { ferro_managed_file_chooser_view_model_show_filters(0, std::ptr::null_mut()) } < 0, "ferro_managed_file_chooser_view_model_show_filters");
+    assert!(unsafe { ferro_managed_file_chooser_view_model_selection_mode(0, std::ptr::null_mut()) } < 0, "ferro_managed_file_chooser_view_model_selection_mode");
     assert!(unsafe { ferro_managed_file_chooser_view_model_title(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_managed_file_chooser_view_model_title");
     assert!(unsafe { ferro_managed_file_chooser_view_model_quick_links_selected_index(0, std::ptr::null_mut()) } < 0, "ferro_managed_file_chooser_view_model_quick_links_selected_index");
     assert!(ferro_managed_file_chooser_view_model_set_quick_links_selected_index(0, 0) < 0, "ferro_managed_file_chooser_view_model_set_quick_links_selected_index");
@@ -79,12 +81,12 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_managed_file_chooser_view_model_can_ok(0, 0, std::ptr::null_mut()) } < 0, "ferro_managed_file_chooser_view_model_can_ok");
     assert!(ferro_managed_file_chooser_view_model_ok(0) < 0, "ferro_managed_file_chooser_view_model_ok");
     assert!(ferro_managed_file_chooser_view_model_select_single_file(0, 0) < 0, "ferro_managed_file_chooser_view_model_select_single_file");
-    assert!(unsafe { ferro_managed_storage_fallback_new(std::ptr::null_mut()) } < 0, "ferro_managed_storage_fallback_new");
-    assert!(unsafe { ferro_resource_selector_converter_new(std::ptr::null_mut()) } < 0, "ferro_resource_selector_converter_new");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_managed_storage_fallback_new(std::ptr::null_mut()) } < 0, "ferro_managed_storage_fallback_new");
+    assert!(unsafe { ferro_resource_selector_converter_new(std::ptr::null_mut()) } < 0, "ferro_resource_selector_converter_new");
     assert!(unsafe { ferro_resource_selector_converter_as_value_converter(0, std::ptr::null_mut()) } < 0, "ferro_resource_selector_converter_as_value_converter");
     assert!(unsafe { ferro_resource_selector_converter_convert(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_resource_selector_converter_convert");
     assert!(unsafe { ferro_resource_selector_converter_convert_back(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_resource_selector_converter_convert_back");
@@ -100,5 +102,6 @@ fn generated_functions_1() {
     assert!(ferro_managed_file_dialog_options_set_allow_directory_selection(0, false) < 0, "ferro_managed_file_dialog_options_set_allow_directory_selection");
     assert!(unsafe { ferro_managed_file_dialog_options_custom_volume_info_provider(0, std::ptr::null_mut()) } < 0, "ferro_managed_file_dialog_options_custom_volume_info_provider");
     assert!(ferro_managed_file_dialog_options_set_custom_volume_info_provider(0, 0) < 0, "ferro_managed_file_dialog_options_set_custom_volume_info_provider");
+    assert!(unsafe { ferro_managed_storage_fallback_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_managed_storage_fallback_value_equals");
 }
 

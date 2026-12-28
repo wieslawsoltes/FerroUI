@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 /// Finds the descriptor of an assembly by name.
-pub(crate) trait IAssemblyDescriptorResolver {
+pub trait IAssemblyDescriptorResolver {
     /// The descriptor of the assembly with the given name. Fails when no
     /// such assembly is known.
     fn get_assembly(&self, name: &str) -> Result<Rc<dyn IAssemblyDescriptor>, String>;

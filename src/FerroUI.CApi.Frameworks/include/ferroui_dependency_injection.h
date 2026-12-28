@@ -135,6 +135,10 @@ FerroStatus ferro_service_descriptor_is_keyed_service(FerroHandle this, bool* ou
 // ferro_last_error(). Any thread.
 FerroStatus ferro_service_descriptor_dependencies(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
+// Calls `ferroui_dependency_injection::ServiceDescriptor::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_service_descriptor_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_dependency_injection::AsyncServiceScope::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_async_service_scope_new(FerroHandle scope, FerroHandle* out);
@@ -168,6 +172,34 @@ FerroStatus ferro_service_key_any(FerroHandle* out);
 // Calls `ferroui_dependency_injection::ServiceKey::is_any`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_service_key_is_any(FerroHandle this, bool* out);
+
+// Calls `ferroui_dependency_injection::ServiceError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_service_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_dependency_injection::ServiceType::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dependency_injection_service_type_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_dependency_injection::ServiceType::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dependency_injection_service_type_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_dependency_injection::ServiceKey::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_service_key_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_dependency_injection::ServiceKey::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_service_key_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_dependency_injection::ServiceIdentifier::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_service_identifier_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_dependency_injection::ServiceIdentifier::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_service_identifier_value_hash(FerroHandle this, int32_t* out);
 
 #ifdef __cplusplus
 }

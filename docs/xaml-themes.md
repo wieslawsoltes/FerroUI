@@ -61,7 +61,7 @@ units of the build's own output.
 |---|---|---|
 | Plain resources: brushes with a literal colour or a resource colour, `x:Double`, `Thickness`, `CornerRadius`, `Color`, `x:String`, `{StaticResource}` aliases | Static row tables, one shared builder per shape (`rt::add_literal_brushes`, `rt::add_double_resources`, ...) | Added at load. A value row (`x:Double`, `Thickness`, `CornerRadius`, `Color`, `x:String`) is added as its value; a brush or alias row is built on its first lookup (section 2.2) |
 | Other resources | One deferred build function per resource (`rt::add_deferred_resource`) | On first lookup |
-| Control themes | One static table per theme, interpreted by `rt::build_control_theme`; selector chains are static slices, shared when identical | Once per theme, on first use of the control type |
+| Control themes | One static table per theme, read by `rt::build_control_theme`; selector chains are static slices, shared when identical | The theme once, on first use of the control type; its setters and nested styles when an element needs them (section 2.6) |
 | Control templates | Native code; what every element repeats (the parent stack, the end of the initialisation, the name, a `{CompiledBinding}` bound to a property) is a call of a shared helper of `rt` (`docs/porting/xaml.md`, 9.3.7) | Every time a control applies its template |
 | Template bindings in a template | Runs of (target, source) pairs, applied by `rt::bind_template_bindings` | With the template |
 | Dynamic resources in a template | Runs on one object of (property, key) pairs, bound by `rt::bind_dynamic_resources`; one alone is a call of `rt::bind_dynamic_resource` | With the template |
@@ -71,16 +71,16 @@ A control theme whose content the table cannot express keeps native code for tha
 Today that means one with animations, a resource dictionary of its own, or a use of the name
 scope.
 
-**Template bindings whose setter is chosen at run time (#854, an experiment, off).** A property
-with several setters (`ContentPresenter.Content`, of type `object`) whose value is
-`{TemplateBinding Content}` is written as the choice of the setter when the template runs: the
-binding, its provided value, a test of the value, the binding branch and a branch that sets the
-value with the template priority. The provided value of a template binding is the binding
-itself, never null, so the binding branch is the one that runs. With
-`DEFAULT_RESOLVED_TEMPLATE_BINDINGS = true` (`rust_emitter/theme_styles.rs`; or
-`with_resolved_template_bindings` for the emission of a closure) the nine statements are
-`rt::bind_template_binding(..)`, the statement of a property with one setter, and they join the
-runs of template bindings of their object. The WinUI theme has 141 of these choices, Fluent 88,
+**Template bindings of a property with several setters (#854).** A property with several setters
+(`ContentPresenter.Content`, of type `object`) whose value is `{TemplateBinding Content}` would be
+written as the choice of the setter when the template runs: the binding, its provided value, a
+test of the value, the binding branch and a branch that sets the value with the template
+priority. The provided value of a template binding is the binding itself, never null, so the
+binding branch is the one that runs. The nine statements are therefore written as
+`rt::bind_template_binding(..)`, the statement of a property with one setter, and join the
+runs of template bindings of their object (`DEFAULT_RESOLVED_TEMPLATE_BINDINGS` in
+`rust_emitter/theme_styles.rs`; `with_resolved_template_bindings` for the emission of a
+closure). The WinUI theme has 141 of these choices, Fluent 88,
 Simple 82, macOS 134. A choice whose locals are named elsewhere, or of any other shape, stays
 as it was. `scripts/themes/repeated_sequences.py` counts the repeated sequences of the template
 functions in the source and in a linked executable, for the next shared sequences.
@@ -283,6 +283,85 @@ trimming (section 3) are unchanged, and a shape the encoder does not recognise s
 checked-in references of section 2 are native output: with another backend their comparison
 tests fail by design. Design, coverage and measurements:
 [docs/porting/typed-xaml.md](porting/typed-xaml.md).
+
+### 2.6 Control themes stay tables until an element needs a part
+
+A control theme of a theme has many nested styles, one for each state and part, with a selector and setters each.
+`rt::build_control_theme` therefore gives the `ControlTheme` its table (`ferroui_base::styling::StyleTable`,
+`src/FerroUI.Base/styling/style_table.rs`) and makes at once only what depends on the place the theme is built at, in the
+order of the document: the theme it is based on, templates, `{StaticResource}` values and values that need statements. So a
+missing resource is the same error at the same line and position, at the same moment, and a static resource is the one that
+was there when the theme was built, whatever becomes of it later.
+
+The rest becomes objects when it is needed:
+
+| Part | Made |
+|---|---|
+| The setters of the control theme | When the first element is styled with it, or when `setters()` is read |
+| A nested style | When the style engine finds that its selector matches an element or may match it in another state, or when `children()` is read |
+| The setters of a nested style | With the rule that the engine makes of it, or when they are read |
+| The selector of a nested style | When the engine cannot decide it from the steps alone, or when it is read |
+| The binding of a `{DynamicResource}` in a setter | When the resource is looked up for the first element, or when the value of the setter is read |
+
+So a control that is shown has objects for nearly all of its nested styles: one for `:pointerover` may match as soon as the
+pointer comes. What stays data are the selectors, and the styles for parts and types that the control does not have.
+
+The engine reads the steps of a selector directly (`styling/engine/table.rs`). That gives the same condition as the
+selector the steps stand for, so there is one set of rules, whether a style is data or an object. Two properties hold for
+everybody who works with themes at run time:
+
+- A nested style has one object for as long as its theme lives. Reading `children()` gives the objects the engine already
+  made, and the others with them. A change of a setter, of a selector or of the list reaches the elements as with a theme
+  written in code; from the first reading on the engine asks the objects.
+- `BasedOn` works in both directions between a theme that is a table and one made in code.
+
+The test `theme_tables` of the Fluent, Simple and WinUI themes makes the rules of every control theme of the program both
+ways, from the table and from the same document loaded at run time, and compares them.
+
+A setter value costs time at load when it is a `{StaticResource}` or needs statements. A `{DynamicResource}` and a constant
+cost nothing until they are used.
+
+### 2.7 The items of a menu that is a resource wait for their first reader
+
+A theme gives every text control a context menu. The menu is a resource, so it is made when the first text control is styled,
+but its items are needed only when somebody opens the menu. The generated code therefore gives such a menu its items as a
+function that runs when somebody first asks for them.
+
+This is a property of the class, not of the menus of a theme. A class takes part when it
+
+- marks a collection property with the attribute `ContentOnDemand` in its markup metadata, and
+- implements `IContentOnDemand` (`src/FerroUI.Controls/templates/content_on_demand.rs`) and calls `ContentOnDemand::add_to`
+  wherever its code reads the collection.
+
+`MenuFlyout.Items` is the first such property. Every way to the items goes through `MenuFlyout::items()`: reading, changing,
+counting and enumerating them, opening the menu, the menu of the platform, a binding, the designer and the C ABI. The items
+are then added in the order of the document, before the reader gets the collection, so whoever listens to the collection hears
+only of later changes, as with a menu that was filled at once.
+
+The compiler leaves elements to the first reader when all of this holds:
+
+- They are the last statements for the object, and the object is part of a resource, a template or a setter value.
+- They ask the place they are declared at for nothing but their parents, compiled bindings, `{DynamicResource}` and
+  `{StaticResource}` with a text as its key.
+
+Otherwise the elements are added at once. That is the case for an item with an `x:Name`, an event handler, a template, a theme
+variant of its own or another markup extension.
+
+What this means for the values of the items:
+
+| Value | When it is decided |
+|---|---|
+| `{StaticResource}` | When the menu is made: there is one look-up for each place that names a resource, so a resource with `x:Shared="False"` is made anew for each of them, and the function that makes the items gets the values. A resource that an item around it declares is still nearer. The items keep that value even if the resource is replaced or removed before they are read. If one of the resources is missing, the items are made with the menu, so what follows is what always followed: an error with its line and position, or, for a property of a control, a second look when the control is initialised. |
+| `{DynamicResource}`, bindings | As always: they follow their source from the moment the item exists |
+| The theme variant that a theme dictionary around the menu gives its items | When the menu is made: it is the key that the dictionary has then, even if the key changes before the items are read |
+| `{x:Static}`, constants | When the items are read |
+| An error in an item, such as a value of the wrong type | When the items are read, with the same text. The menu then has no items, and the next reader tries again. |
+
+A document loaded at run time (`RuntimeXamlLoader`) adds the items at once.
+
+What it costs and gives: the first window of a theme no longer makes the items, and the first opening of a menu makes them. It
+needs fewer instructions than before the items waited, but makes 3% to 5% more bytes. The numbers are in
+`docs/porting/desktop-performance.md`, section 9.196.
 
 ## 3. Units and theme trimming
 
@@ -807,7 +886,7 @@ regeneration of each theme's `compiled_xaml_tests`) and the emitter corpus
 | Roots from the dependencies' documents; `full-themes` as the keep-all switch | #602 | On `main` |
 | Theme trimming on by default (`theme-trimming = false` to turn off) | #602 | On `main` |
 | Control theme tables, selector slices, StaticResource setter helper, template binding runs (step 5) | #568, #607 | On `main` |
-| Template bindings whose setter is chosen at run time resolved (`DEFAULT_RESOLVED_TEMPLATE_BINDINGS`, off); the count of repeated template sequences | #854 | In review, to be measured |
+| Template bindings of a property with several setters resolved by the compiler (`DEFAULT_RESOLVED_TEMPLATE_BINDINGS`, on); the count of repeated template sequences | #854 | Done |
 | Namespace tables of reflection-binding paths per unit (root D) | #612 | On `main` |
 | Constructors only with the tables of types (`full-reflection` since #1489); compiled `{x:Type}` of a page registers its constructor (B3) | #612 | In review |
 | Units for the Material theme (step 6): `MaterialTheme::with_parts`, control documents as units | #568 | In review |

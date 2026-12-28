@@ -196,7 +196,7 @@ pub unsafe extern "C" fn ferro_inspect_check_visual(visual: FerroHandle, viewpor
         let visual = shim::object::<::ferroui_base::Visual>(visual)?;
         let viewport = shim::object::<::ferroui_base::Visual>(viewport)?;
         let result = ::ferroui_inspect::check_visual(&visual, &viewport);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_inspect::VisualFinding>))?;
         Ok(())
     })
 }
@@ -393,7 +393,7 @@ pub unsafe extern "C" fn ferro_inspector_properties(object_: FerroHandle, buffer
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let object_ = shim::object::<::ferroui_base::FerroObject>(object_)?;
         let result = ::ferroui_inspect::Inspector::properties(&object_);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_inspect::PropertyInfo>))?;
         Ok(())
     })
 }
@@ -438,7 +438,7 @@ pub unsafe extern "C" fn ferro_inspector_styles(object_: FerroHandle, buffer: *m
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let object_ = shim::object::<::ferroui_base::FerroObject>(object_)?;
         let result = ::ferroui_inspect::Inspector::styles(&object_);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_inspect::StyleFrame>))?;
         Ok(())
     })
 }
@@ -549,7 +549,7 @@ pub unsafe extern "C" fn ferro_inspector_layout_sample(visual: FerroHandle, root
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_inspect::LayoutSample>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_inspect::LayoutSample>(result));
         Ok(())
     })
 }

@@ -18,6 +18,11 @@ impl Class2 {
     ferro_property!(pub fn bar_property() -> StyledProperty<String> {
         FerroProperty::register::<Class2, _>("Bar", s("bardefault"))
     });
+
+    // Not upstream.
+    ferro_property!(pub fn length_property() -> StyledProperty<f64> {
+        FerroProperty::register::<Class2, _>("Length", 0.0)
+    });
 }
 
 #[test]
@@ -198,4 +203,101 @@ fn typed_accessors_route_by_property_kind() {
     let other = Class1::new();
     assert!(other.get_typed_base_value(Class1::foo_property()).is_none());
     assert!(other.get_base_value_untyped(Class1::foo_property()).is::<UnsetValueType>());
+}
+
+/// The number in a text, none for one that is no number.
+fn number(text: String) -> f64 {
+    text.parse().unwrap_or(f64::NAN)
+}
+
+/// Not a port: an observable tells a value again only when it is another one, and one that is not a number is the same as another that is not.
+#[test]
+fn an_observable_tells_what_is_not_a_number_once() {
+    let target = Class2::new();
+    let told: std::rc::Rc<std::cell::RefCell<[Vec<String>; 4]>> = Default::default();
+    let tells = |at: usize| {
+        let told = told.clone();
+        move |value: f64| told.borrow_mut()[at].push(value.to_string())
+    };
+    let property = Class1::foo_property();
+    target.get_observable_with(property, number).subscribe_fn(tells(0));
+    let tell = tells(1);
+    target.get_binding_observable_with(property, number).subscribe_fn(move |value| tell(*value.value()));
+    target.get_observable(Class2::length_property()).subscribe_fn(tells(2));
+    let tell = tells(3);
+    target.get_binding_observable(Class2::length_property()).subscribe_fn(move |value| tell(*value.value()));
+    target.bind_to_own(Class2::length_property(), property.as_property(), |object| number(object.get_value(Class1::foo_property())));
+    for text in ["one", "2", "2.0", "three", "four", "5"] {
+        target.set_value(property, s(text));
+    }
+    let told = told.borrow();
+    assert_eq!((&told[0], &told[1]), (&vec![s("NaN"), s("2"), s("NaN"), s("5")], &told[0]));
+    assert_eq!((&told[2], &told[3]), (&vec![s("0"), s("NaN"), s("2"), s("NaN"), s("5")], &told[2]));
+}
+
+/// Not a port: what a property that follows another one is given is given once, so that a value set since stays until there is another one to follow.
+#[test]
+fn a_property_that_follows_what_is_not_a_number_keeps_the_value_set_since() {
+    for is_own in [true, false] {
+        let target = Class2::new();
+        if is_own {
+            target.bind_to_own(Class2::length_property(), Class1::foo_property().as_property(), |object| number(object.get_value(Class1::foo_property())));
+        } else {
+            target.bind(Class2::length_property(), target.get_observable_with(Class1::foo_property(), number), crate::data::BindingPriority::LocalValue);
+        }
+        assert!(target.get_value(Class2::length_property()).is_nan());
+        target.set_value(Class2::length_property(), 1.0);
+        target.set_value(Class1::foo_property(), s("not a number either"));
+        assert_eq!(target.get_value(Class2::length_property()), 1.0, "in one block: {is_own}");
+        target.set_value(Class1::foo_property(), s("2"));
+        assert_eq!(target.get_value(Class2::length_property()), 2.0, "in one block: {is_own}");
+    }
+}
+
+/// A property that follows another one of its object in one block against a binding to an observable of it: the same changes in the same order, on
+/// histories in which both properties are set, cleared and bound again.
+#[test]
+fn bind_to_own_does_what_a_binding_to_the_observable_does() {
+    fn told_by(is_own: bool, seed: u64) -> Vec<String> {
+        let target = Class2::new();
+        let told: std::rc::Rc<std::cell::RefCell<Vec<String>>> = Default::default();
+        let log = told.clone();
+        target
+            .property_changed(move |e| {
+                let shown = |value: &dyn std::any::Any| value.downcast_ref::<String>().cloned();
+                log.borrow_mut().push(format!("{} {:?} {:?} {:?}", e.property().name(), e.old_value().and_then(shown), shown(e.new_value()), e.priority()));
+            })
+            .detach();
+        let bind = |target: &Class2| {
+            if is_own {
+                target.bind_to_own(Class2::bar_property(), Class1::foo_property().as_property(), |object| object.get_value(Class1::foo_property()) + "!");
+            } else {
+                let observable = target.get_observable_with(Class1::foo_property(), |value| value + "!");
+                let _binding = target.bind(Class2::bar_property(), observable, crate::data::BindingPriority::LocalValue);
+            }
+        };
+        let mut state = seed * 0x9E37_79B9;
+        let mut below = move |end: u64| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 16) % end
+        };
+        for _ in 0..40 {
+            match below(8) {
+                0 | 1 => bind(&target),
+                2 => target.set_value(Class2::bar_property(), format!("set {}", below(3))),
+                3 => target.clear_value(Class2::bar_property()),
+                4 => target.clear_value(Class1::foo_property()),
+                _ => target.set_value(Class1::foo_property(), format!("source {}", below(3))),
+            }
+            let line = format!("{} {}", target.get_value(Class2::bar_property()), target.property_changed_subscriber_count());
+            told.borrow_mut().push(line);
+        }
+        let told = told.borrow().clone();
+        told
+    }
+    for seed in 1..60 {
+        assert_eq!(told_by(true, seed), told_by(false, seed), "seed {seed}");
+    }
 }
