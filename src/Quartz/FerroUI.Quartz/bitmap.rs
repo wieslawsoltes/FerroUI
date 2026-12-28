@@ -501,7 +501,7 @@ impl IDrawingContextLayerImpl for Bitmap {
             }
             let dst_bitmap = dst.bitmap();
             let (src_ptr, dst_ptr) = (Arc::as_ptr(&self.0) as usize, Arc::as_ptr(&dst_bitmap.0) as usize);
-            let copied = if src_ptr < dst_ptr {
+            if src_ptr < dst_ptr {
                 self.context(|src_ctx| {
                     dst_bitmap.context(|dst_ctx| unsafe { ffi::q_blit_replacing(dst_ctx, src_ctx) != 0 })
                 })
@@ -509,8 +509,7 @@ impl IDrawingContextLayerImpl for Bitmap {
                 dst_bitmap.context(|dst_ctx| {
                     self.context(|src_ctx| unsafe { ffi::q_blit_replacing(dst_ctx, src_ctx) != 0 })
                 })
-            };
-            copied
+            }
         }
         #[cfg(feature = "metal")]
         {

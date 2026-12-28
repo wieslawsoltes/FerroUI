@@ -1075,9 +1075,8 @@ void q_gradient(void *c, const double *colors, const double *stops, size_t n,
     qm_gradient(c, colors, stops, n, x1, y1, x2, y2, radius, radial);
 #else
 
-    CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
     CGGradientRef gradient =
-        CGGradientCreateWithColorComponents(cs, colors, stops, n);
+        CGGradientCreateWithColorComponents(q_srgb(), colors, stops, n);
     if (gradient) {
       if (radial)
         CGContextDrawRadialGradient(c, gradient, CGPointMake(x1, y1), 0,
@@ -1087,7 +1086,6 @@ void q_gradient(void *c, const double *colors, const double *stops, size_t n,
                                     CGPointMake(x2, y2), 3);
       CGGradientRelease(gradient);
     }
-    CGColorSpaceRelease(cs);
 
 #endif
 
@@ -1116,6 +1114,52 @@ void q_begin_layer(void *c, double opacity, int blend) {
     return;
   }
 }
+#ifndef QUARTZ_METAL
+void q_begin_layer_rect(void *c, double opacity, int blend, double x, double y,
+                        double w, double h) {
+  @try {
+    if (!c)
+      return;
+    CGContextSaveGState(c);
+    CGContextSetAlpha(c, opacity);
+    CGContextSetBlendMode(c, blend);
+    CGContextBeginTransparencyLayerWithRect(c, CGRectMake(x, y, w, h), NULL);
+  } @catch (NSException *error) {
+    NSLog(@"Quartz native operation failed: %@", error);
+    return;
+  }
+}
+void q_fill_rect(void *c, double x, double y, double w, double h, double r,
+                 double g, double b, double a) {
+  @try {
+    if (!c)
+      return;
+    CGContextSetRGBFillColor(c, r, g, b, a);
+    CGContextFillRect(c, CGRectMake(x, y, w, h));
+  } @catch (NSException *error) {
+    NSLog(@"Quartz native operation failed: %@", error);
+    return;
+  }
+}
+void q_stroke_rect(void *c, double x, double y, double w, double h,
+                   double width, double miter, double r, double g, double b,
+                   double a) {
+  @try {
+    if (!c)
+      return;
+    CGContextSaveGState(c);
+    CGContextSetRGBStrokeColor(c, r, g, b, a);
+    CGContextSetLineWidth(c, width);
+    CGContextSetLineJoin(c, kCGLineJoinMiter);
+    CGContextSetMiterLimit(c, isfinite(miter) ? miter : 10.0);
+    CGContextStrokeRect(c, CGRectMake(x, y, w, h));
+    CGContextRestoreGState(c);
+  } @catch (NSException *error) {
+    NSLog(@"Quartz native operation failed: %@", error);
+    return;
+  }
+}
+#endif
 void q_end_layer(void *c) {
   @try {
     if (!c)
@@ -1362,11 +1406,9 @@ void q_render_image(void *image, uint8_t *out, size_t width, size_t height,
   @try {
     if (!image || !out || !width || !height)
       return;
-    CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
     CGContextRef c = CGBitmapContextCreate(
-        out, width, height, 8, width * 4, cs,
+        out, width, height, 8, width * 4, q_srgb(),
         kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little);
-    CGColorSpaceRelease(cs);
     if (!c)
       return;
     CGContextSetInterpolationQuality(c, (CGInterpolationQuality)quality);
@@ -1457,12 +1499,10 @@ void q_shadow(void *c, double x, double y, double blur, double r, double g,
     qm_shadow(c, x, y, blur, r, g, b, a);
 #else
 
-    CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
     double components[] = {r, g, b, a};
-    CGColorRef color = CGColorCreate(cs, components);
+    CGColorRef color = CGColorCreate(q_srgb(), components);
     CGContextSetShadowWithColor(c, CGSizeMake(x, -y), blur, color);
     CGColorRelease(color);
-    CGColorSpaceRelease(cs);
 
 #endif
 
