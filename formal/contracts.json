@@ -64512,6 +64512,27 @@
       "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.native_qshaping_fonts_type_contract",
       "pattern": "void q_clip_glyphs\\([\\s\\S]*?CGContextSetTextDrawingMode\\(c, kCGTextClip\\)[\\s\\S]*?CTFontDrawGlyphs",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.effective_value_noop_and_trivial_copy_fast_path",
+      "file": "src/FerroUI.Base/property_store/effective_value.rs",
+      "law": "FerroLean.Src.FerroUIBase.PropertyStorePart01.init_well_formed",
+      "pattern": "fn is_trivial_copy_storage<T: 'static>\\(\\) -> bool[\\s\\S]*?if !value_changed\\s*&& self\\.state\\.priority\\.get\\(\\) == priority",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.value_store_zero_alloc_local_option_str_contract",
+      "file": "src/FerroUI.Base/property_store/value_store.rs",
+      "law": "FerroLean.Performance.StylingSelectorCacheAndValueStore.value_store_remove_empty_frame_advances_generation",
+      "pattern": "pub fn set_local_option_str\\([\\s\\S]*?is_uncoerced_local_option_str_equal\\(value\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_controls.text_block_id_dispatch_and_zero_alloc_set_text",
+      "file": "src/FerroUI.Controls/text_block.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootFilesPart07.text_block_bounded_clamp_order_safe",
+      "pattern": "struct TextBlockReactionIds[\\s\\S]*?self\\.set_local_option_str\\(Self::text_property\\(\\), value\\)",
+      "dotall": true
     }
   ]
 }

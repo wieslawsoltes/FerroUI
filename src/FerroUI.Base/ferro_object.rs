@@ -859,6 +859,17 @@ impl FerroObject {
         }
     }
 
+    /// Sets a local `Option<String>` styled property without allocating a `String` when
+    /// the effective value is already an uncoerced local value equal to `value`.
+    #[inline]
+    pub fn set_local_option_str(
+        &self,
+        property: &'static StyledProperty<Option<String>>,
+        value: Option<&str>,
+    ) {
+        self.values.set_local_option_str(self, property, value);
+    }
+
     /// Sets a property value with the given priority. For priorities other
     /// than local value, disposing the returned handle removes the value.
     pub fn set_value_with_priority<T: crate::StyledValue>(
