@@ -1038,13 +1038,13 @@ GauntletScreen buildGauntlet(Swatches sw, CustomClasses cls, int tierIdx, double
   if (useSignals) g.sigTbl = FerroSignalTable(256);
   g.posts = makePosts();
 
-  final avNative = pkg.malloc<ffi.Uint8>(avatarSize * avatarSize * 4);
-  final avView = avNative.asTypedList(avatarSize * avatarSize * 4);
+  final avatarBuf = pkg.malloc<ffi.Uint8>(avatarSize * avatarSize * 4);
+  final avView = avatarBuf.asTypedList(avatarSize * avatarSize * 4);
   for (var i = 0; i < avatarCount; i++) {
     fillAvatarRgba(i, avView);
-    g.avatars[i] = FerroAbiImages.bitmapFromPixels(avatarSize, avatarSize, ferroPixelRgba8888, ferroAlphaOpaque, avatarSize * 4, avNative, avView.length);
+    g.avatars[i] = FerroAbiImages.bitmapFromPixels(avatarSize, avatarSize, ferroPixelRgba8888, ferroAlphaOpaque, avatarSize * 4, avatarBuf, avView.length);
   }
-  pkg.malloc.free(avNative);
+  pkg.malloc.free(avatarBuf);
 
   for (var i = 0; i < 8; i++) {
     final rgb = paletteArgb[i] & 0x00FFFFFF;
