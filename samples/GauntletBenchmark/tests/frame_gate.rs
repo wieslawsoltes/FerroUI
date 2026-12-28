@@ -344,6 +344,8 @@ struct RenderLoopState {
     /// A task of the last tick asked for the next one.
     wants_next_tick: bool,
     stopped: bool,
+    /// Number of render ticks completed so far.
+    ticks_completed: u64,
     /// The time spent inside the ticks so far.
     tick_time: Duration,
 }
@@ -392,6 +394,7 @@ impl WokenRenderLoop {
             state = self.state();
             state.ticking = false;
             state.wants_next_tick = wants_next_tick;
+            state.ticks_completed = state.ticks_completed.wrapping_add(1);
             state.tick_time += elapsed;
             self.changed.notify_all();
         }
@@ -401,15 +404,17 @@ impl WokenRenderLoop {
         self.state().tick_time
     }
 
-    /// Waits until a tick ends, for `timeout` at most.
-    fn wait_for_progress(&self, timeout: Duration) {
+    fn ticks_completed(&self) -> u64 {
+        self.state().ticks_completed
+    }
+
+    /// Waits until a render tick completes beyond `seen_ticks`, for `timeout` at most.
+    fn wait_for_progress(&self, seen_ticks: u64, timeout: Duration) {
         let state = self.state();
-        if state.requested || state.ticking {
-            let _ = self.changed.wait_timeout(state, timeout);
-        } else {
-            drop(state);
-            thread::yield_now();
+        if state.ticks_completed != seen_ticks || state.stopped {
+            return;
         }
+        let _ = self.changed.wait_timeout(state, timeout);
     }
 
     /// Waits until no render tick is pending, running, or scheduled for draw-ahead completion,
@@ -729,6 +734,7 @@ impl Gate {
         let mut frame_ui = Duration::ZERO;
         let mut frame_render_start = tick_time;
         while Clock::frame() < target {
+            let seen_ticks = self.render_loop.ticks_completed();
             let jobs = Instant::now();
             Dispatcher::ui_thread().run_jobs(None);
             let job_elapsed = jobs.elapsed();
@@ -760,7 +766,7 @@ impl Gate {
                 continue;
             }
             assert!(moved_at.elapsed() < FRAME_TIMEOUT, "the frame index stood at {frame} for {FRAME_TIMEOUT:?}");
-            self.render_loop.wait_for_progress(Duration::from_millis(1));
+            self.render_loop.wait_for_progress(seen_ticks, Duration::from_millis(2));
         }
         Run {
             frames: (Clock::frame() - first) as u32,

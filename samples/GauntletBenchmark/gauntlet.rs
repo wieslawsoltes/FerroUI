@@ -47,6 +47,9 @@ use std::rc::Rc;
 ferroui_base::ferro_thread_local! {
     static FRAME: Cell<i32> = const { Cell::new(0) };
     static ADVANCED: RefCell<Vec<(usize, Rc<dyn Fn(i32)>)>> = const { RefCell::new(Vec::new()) };
+    static ADVANCED_VERSION: Cell<u64> = const { Cell::new(0) };
+    static SNAPSHOT: RefCell<Vec<Rc<dyn Fn(i32)>>> = const { RefCell::new(Vec::new()) };
+    static SNAPSHOT_VERSION: Cell<u64> = const { Cell::new(u64::MAX) };
     static SWATCHES: Rc<Swatches> = Rc::new(Swatches::new());
 }
 
@@ -62,10 +65,20 @@ impl Clock {
     pub fn advance() -> i32 {
         let frame = FRAME.get() + 1;
         FRAME.set(frame);
-        let mut index = 0;
-        while let Some(on_frame) = ADVANCED.with_borrow(|advanced| advanced.get(index).map(|(_, f)| f.clone())) {
+        let mut snapshot = SNAPSHOT.take();
+        let version = ADVANCED_VERSION.get();
+        if SNAPSHOT_VERSION.get() != version {
+            snapshot.clear();
+            ADVANCED.with_borrow(|advanced| {
+                snapshot.extend(advanced.iter().map(|(_, f)| Rc::clone(f)));
+            });
+            SNAPSHOT_VERSION.set(version);
+        }
+        for on_frame in &snapshot {
             on_frame(frame);
-            index += 1;
+        }
+        if SNAPSHOT.with_borrow(|s| s.is_empty()) {
+            SNAPSHOT.replace(snapshot);
         }
         frame
     }
@@ -75,6 +88,7 @@ impl Clock {
     pub fn follow<T>(control: &T, on_frame: impl Fn(i32) + 'static) {
         let key = control as *const T as *const () as usize;
         ADVANCED.with_borrow_mut(|advanced| advanced.push((key, Rc::new(on_frame))));
+        ADVANCED_VERSION.set(ADVANCED_VERSION.get().wrapping_add(1));
     }
 
     pub fn unfollow<T>(control: &T) {
@@ -82,6 +96,7 @@ impl Clock {
         ADVANCED.with_borrow_mut(|advanced| {
             if let Some(position) = advanced.iter().rposition(|(k, _)| *k == key) {
                 advanced.remove(position);
+                ADVANCED_VERSION.set(ADVANCED_VERSION.get().wrapping_add(1));
             }
         });
     }
@@ -132,6 +147,11 @@ impl Swatches {
     pub fn get() -> Rc<Swatches> {
         SWATCHES.with(Rc::clone)
     }
+
+    #[inline]
+    pub fn with<R>(f: impl FnOnce(&Swatches) -> R) -> R {
+        SWATCHES.with(|swatches| f(swatches))
+    }
 }
 
 /// Colors and text the gauntlet's controls share at one tier's scale.
@@ -149,7 +169,9 @@ impl Look {
         let text = TextBlock::new();
         text.set_font_size(size * self.s);
         text.set_foreground(Some(color.clone()));
-        text.set_font_weight(if bold { FontWeight::Bold } else { FontWeight::Normal });
+        if bold {
+            text.set_font_weight(FontWeight::Bold);
+        }
         text
     }
 
@@ -617,7 +639,9 @@ ferro_overrides! { impl VisualImpl for Bar {
         let track = Rect::new(0.0, 0.0, bounds.width, bounds.height);
         let radius = this.radius;
         let none = BoxShadows::default();
-        context.draw_rectangle(Some(&Swatches::get().hairline), None, track, radius, radius, &none);
+        Swatches::with(|swatches| {
+            context.draw_rectangle(Some(&swatches.hairline), None, track, radius, radius, &none);
+        });
         let filled = Rect::new(0.0, 0.0, track.width * (this.share)(Clock::frame()), track.height);
         context.draw_rectangle(Some(&*this.fill.borrow()), None, filled, radius, radius, &none);
     }
@@ -645,6 +669,7 @@ struct TickerTile {
     price: Ref<TextBlock>,
     change: Ref<TextBlock>,
     bar: Ref<Bar>,
+    was_up: Cell<bool>,
 }
 
 ferro_class!(TickerTile: Border);
@@ -695,7 +720,14 @@ impl TickerTile {
             control.set_vertical_alignment(VerticalAlignment::Center);
             row.children().add(control);
         }
-        let this = instantiate(Self { base: Border::construct(), quote, price, change, bar });
+        let this = instantiate(Self {
+            base: Border::construct(),
+            quote,
+            price,
+            change,
+            bar,
+            was_up: Cell::new(true),
+        });
         this.set_background(Some(swatches.white.clone()));
         this.set_corner_radius(CornerRadius::uniform(6.0 * s));
         this.set_padding(Thickness::symmetric(6.0 * s, 3.0 * s));
@@ -705,15 +737,20 @@ impl TickerTile {
     }
 
     fn on_frame(&self, frame: i32) {
-        let swatches = Swatches::get();
         let cents = ticker_cents(&self.quote, frame);
         self.price.set_text(Some(&cents_text(cents)));
         self.change.set_text(Some(&change_text(&self.quote, cents)));
-        self.change.set_foreground(Some(if cents >= self.quote.base_cents {
-            swatches.up.clone()
-        } else {
-            swatches.down.clone()
-        }));
+        let is_up = cents >= self.quote.base_cents;
+        if is_up != self.was_up.get() {
+            self.was_up.set(is_up);
+            Swatches::with(|swatches| {
+                self.change.set_foreground(Some(if is_up {
+                    swatches.up.clone()
+                } else {
+                    swatches.down.clone()
+                }));
+            });
+        }
         self.bar.invalidate_visual();
     }
 }
