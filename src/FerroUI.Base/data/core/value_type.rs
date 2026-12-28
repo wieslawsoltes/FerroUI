@@ -1619,11 +1619,12 @@ impl ValueTypes {
             // SAFETY: `id == TypeId::of::<Ref<FerroObject>>()` just verified the concrete type of `any`.
             return Some(unsafe { &*(any as *const dyn std::any::Any as *const Ref<FerroObject>) }.clone());
         }
-        Self::object_of_registered_type(value, id)
+        Self::object_of_type(value, id)
     }
 
     /// [`as_object`](Self::as_object) for whoever has asked `value` for its type already: `id` is that type. To ask takes two calls through the
     /// table of the value, and a value may stand for another one.
+    #[inline]
     pub(crate) fn object_of_type(value: &dyn AnyValue, id: TypeId) -> Option<Ref<FerroObject>> {
         debug_assert_eq!(id, value_type_id(value), "the type is that of the value");
         if id == TypeId::of::<Ref<FerroObject>>() {

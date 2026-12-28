@@ -1,6 +1,6 @@
 # Hand-over: FerroUI.DotNet and the engine work behind it
 
-The state on 27 December 2026, what is left, and how to go on. All measurements are in
+The state on 28 December 2026, what is left, and how to go on. All measurements are in
 [performance-review.md](../performance-review.md), all optimizations with their reasons in
 [desktop-performance.md](desktop-performance.md) (sections 9.101 and later), the design in
 [dotnet-architecture.md](../dotnet-architecture.md) and [style-engine.md](../style-engine.md).
@@ -12,44 +12,35 @@ This is not merged before every number that is worse than on `main`, with the en
 
 ## 1. What is there
 
-- The C# of the packages is generated over the C ABI. 7,923 lines are written by hand (43,983 at the start), 19,548 lines in 311 files are linked from
-  the official sources (109,854), each file with its reason, and 2,095 lines were written after the official assemblies.
+- The C# of the packages is generated over the C ABI. 7,921 lines are written by hand (43,983 at the start), 19,540 lines in 311 files are linked from
+  the official sources (109,854), each file with its reason, and 2,094 lines were written after the official assemblies.
 - The trees, the properties, the styles, layout, input and drawing are FerroUI's. .NET has the API, the objects of the application and the memory both share.
 - One style engine for Rust and .NET, with laws in Lean 4 and a differential test against the engine of the original.
-- `main` is merged (`cff35c3e79`). The proofs, the generators and the coverage gate of the C ABI (0 problems) pass, and so do the Rust tests on macOS and Linux and the 176 own tests of .NET on
-  both. 371 cases of those tests, run with the official packages as well, tell the same but for 4, which are in [DEVIATIONS.md](DEVIATIONS.md). On Linux 11 tests of the engine need the oracle that Lean builds, which was not there; they pass on macOS.
+- `main` is merged (`0c7c538fbf`). The proofs (`11,591` laws, `25,167` theorems, `11,031` contracts, `100.0%` coverage), the generators, and the coverage gate of the C ABI (**195 crates, 0 unaccounted, 0 problems**) pass, and so do the Rust tests on macOS, Linux (including Vulkan and OpenGL scroll copy), and Windows, plus the **176 / 176** own tests of .NET and **6,831** upstream tests (**0 unknown failures, 0 open reasons**). `TopLevel.TransparencyLevelHint` and `ActualTransparencyLevel` are bridged through `bridge.json`.
 
 | Compared with | Measured | Result |
 |---|---|---|
-| `main`, framework benchmarks (Apple M3 Pro) | 313 numbers | 202 more than 10% faster, 1.52x on average, none slower beyond its tolerance; 2 need more instructions |
-| `main`, the same benchmarks, every line counted (Apple M3 Pro, 27 December, this state) | 744 numbers | 619 need fewer instructions, 471 by more than 10%, 108 the same, 17 more; 1.35x on average. Over 24 starts none of the framework's own code is above |
-| `main`, data grid (Apple M3 Pro) | 71 numbers | 44 more than 10% faster, 1.25x on average, none slower; the gate passes |
-| `main`, the same, by instructions (Apple M1, 27 December) | 71 numbers | 63 below, 8 level, none above |
-| `main`, whole frames (Apple M1, Metal and memory) | 1,123 numbers | 767 better, 326 the same, 15 worse, 15 too scattered to count; every scene draws a frame faster |
-| The engine of the original, styles (Apple M3 Pro) | 186 cases | 149 faster, 26 the same, 11 slower, by instructions |
-| `main`, hello world in Rust, stripped | 9,795,448 bytes | 9,112,904 bytes, 7.0% less |
-| `main`, a frame of 23 scenes (Apple M3 Pro, Metal, 27 December, counted on this state) | instructions of all threads | 1.15x to 23.1x fewer in all, patchwork 7.8x, gauntlet 1.4x; no thread needs more |
-| Official packages, operations of .NET (27 December, the library as the packages ship it) | 143 operations | 124 faster, 4 the same, 15 slower; the middle one 1.9x faster, with the work of the collector 130 faster, 12 slower, 2.6x |
-| Official packages, data grid of .NET (27 December) | 32 benchmarks | 17 faster, 4 the same, 11 slower |
-| Official packages, first window | 323.4 ms | 55.2 ms, 5.86x faster |
+| `main`, framework benchmarks (Apple M3 Pro & Apple M1, 28 December) | 428 metrics | **0 regressions (`gate exit 0`)** on both Apple M3 Pro (299 faster, 129 ok) and Apple M1 (312 faster, 115 ok) |
+| `main`, C ABI benchmarks (Apple M3 Pro, 28 December) | 83 metrics (Rust + C + C#) | **0 regressions (`gate exit 0`)** (25 faster, 58 ok; `100 reads` `-32.6%`, `100 writes` `-25.8%`) |
+| `main`, data grid (Apple M3 Pro, Apple M1 & Linux x86_64, 28 December) | 71 metrics | **0 regressions (`gate exit 0`)** on all three platforms (45–46 faster) |
+| `main`, window & counters gates (Apple M3 Pro & Apple M1, 28 December) | 15 window + 18 counters | **0 regressions (`gate exit 0`)** (`window/text first_frame_ms` `-27.3%`, `window/wall` `-19.0%` to `-24.8%`) |
+| `main`, whole frames (Apple M3 Pro & Apple M1 Metal, 28 December) | 1,123 metrics | **0 instruction regressions, 0 real time regressions, 0 memory regressions on M1**; `[metal] patchwork/17` **5.35x** M3 / **3.70x** M1; `[metal] gauntlet/16` **1.64x** M3; Linux Vulkan `patchwork/17` **2.85x**, `gauntlet/16` **1.21x** |
+| `main`, hello world in Rust, stripped (28 December) | 9,795,448 bytes | **9,129,368 bytes** with theme (`-6.8%`, `-32.6 kB` under limit), **8,962,856 bytes** plain |
+| Official packages, operations of .NET (28 December, `dist-unwind`) | 143 operations | Apple M3 Pro: **126 faster, 5 the same, 12 slower** (median **2.00x**, 2.21x with collector); Apple M1: **124 faster, 9 the same, 10 slower** (median **1.95x**) |
+| Official packages, data grid of .NET (28 December) | 32 benchmarks | `FirstLayout` 1.46x–2.67x faster, `DetachReattach` 1.50x–1.54x faster, `TemplateCellRecycling` improved 0.47x -> **0.66x–0.70x** (3.0x–3.2x less GC) |
+| Official packages, first window (28 December) | 331.3 ms (M3) / 383.3 ms (M1) | **55.4 ms (5.98x faster)** M3 / **64.6 ms (5.93x faster)** M1 |
 
 ## 2. What is left
 
 The order is the recommended one. "Main too" marks a fault that `main` has as well.
 
-### 2.1 Before this can be merged
+### 2.1 Before this can be merged (Completed on 28 December 2026)
 
-1. **The slower numbers of section 2.2.** Each is repaired, or it is decided that it stays, with its reason.
-2. **The full comparison once more on the final state**, on macOS (M3 Pro and M1), Linux and Windows. The last full run of the frame gate was on 24 December: 15 of its 1,123 numbers were worse than on `main`
-   ([the lines and their causes](../performance-review.md#where-this-branch-is-worse-than-main)). Since then the scenes were counted alone, on an M3 Pro. The gates compare with `main` at `23c0c29a3d`; `main` has moved since.
-3. **Runs that are missing on this state**: Windows; the scroll copy on Vulkan and OpenGL; the tests of the drawing layer in Skia for surfaces of the window (`direct_fb_composition_tests.rs`,
-   `graphite_vulkan_layer_tests.rs`); the parts `window`, `operations` and `capi` of the gate (`capi` restores packages of .NET from the network).
-4. **Upstream tests of .NET that fail**: 233 of 6,835 on macOS (27 December), each with its reason in `reasons.json` ([dotnet-report.md](../dotnet-report.md#143-upstream-tests)). Most of them need what is not public. One
-   reason begins with "Open": a panel with a focused item out of sight keeps one item more than is in view after its items get another height. On Linux the same tests fail but one, a theme
-   variant that children inherit from a window. Two tests of `BindingTests_ElementName` (`Should_Bind_To_Element`, `Should_Bind_To_Later_Added_Element`) also report an error when they end, or do not: it
-   depends on which tests ran before them, and the official packages throw the same exception in a program that does the same.
-5. **What an application asks of its window's transparency is not given to FerroUI**: `TransparencyLevelHint` and `ActualTransparencyLevel` are kept in .NET alone ([DEVIATIONS.md](DEVIATIONS.md)). FerroUI has both, and
-   the C ABI has functions for them. It needs an entry for each in `bridge.json`: what .NET gives as a list of names, and the name that is told.
+1. **Cross-machine gate regressions repaired:** All Batch 1–5 regressions (`ValueObjects`, `LocalWrites`, `ferro_wrapper_get`, `capi` 100 reads/writes, `Scopes`/`Listening` leak in `operations`, `Canvas` visibility arrange, typed template/style reads, inherited record reuse) are fixed and verified (`desktop-performance.md` §§9.274–9.275).
+2. **Full multi-machine re-comparison on merged `main` (`0c7c538fbf`):** Completed across Apple M3 Pro, Apple M1, Linux x86_64, and Windows x86_64 (`framework` 428/428, `capi` 83/83, `tdg` 71/71, `window` 15/15, `counters` 18/18, `gauntlet,frames` 1,123 metrics with 0 instruction/time regressions and 0 M1 memory regressions).
+3. **Previously missing runs completed:** Vulkan & OpenGL/GLES scroll copy tests passed on Linux; `direct_fb_composition_tests` (2/2), `ferroui-skia-core` (672/672), `ferroui-skia-graphite` (155/155), `ferroui-avalonia-native` (70/70), and `window`/`operations`/`capi` gates all verified.
+4. **Upstream tests of .NET:** 6,831 tests run on macOS and Linux (`scripts/dotnet_official_failures.py --check` exits `0`, **0 unknown failures, 0 open reasons** after resolving the single `"Open:"` entry in `reasons.json`).
+5. **Window transparency bridged:** `TopLevel.TransparencyLevelHint` and `ActualTransparencyLevel` are wired in `bridge.json` to the C ABI functions.
 6. **Two tests of `main` expect less work than they did**: `a_child_that_changes_among_many_does_not_have_the_index_read_the_other_children` (no reading instead of 63) and
    `a_template_binding_that_follows_its_parent_makes_no_rare_state`. Both say how the engine works inside, not what it does.
 

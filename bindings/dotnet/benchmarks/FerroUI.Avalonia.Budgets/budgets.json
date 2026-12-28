@@ -560,13 +560,13 @@
     "Bytes": 0
   },
   "items that are controls leave in another order than they came (100)": {
-    "Calls": 3.03,
-    "Callbacks": 8,
+    "Calls": 1.03,
+    "Callbacks": 4,
     "Bytes": 21.1
   },
   "items that are controls leave in another order than they came (1000)": {
-    "Calls": 3.003,
-    "Callbacks": 8,
+    "Calls": 1.003,
+    "Callbacks": 4,
     "Bytes": 16.5
   },
   "lay out a panel of an application after one of a hundred changed (100)": {
@@ -630,22 +630,22 @@
     "Bytes": 72
   },
   "make a button (100)": {
-    "Calls": 1.02,
+    "Calls": 0.02,
     "Callbacks": 0,
     "Bytes": 144
   },
   "make a button (1000)": {
-    "Calls": 1.016,
+    "Calls": 0.016,
     "Callbacks": 0,
     "Bytes": 144
   },
   "make a control (100)": {
-    "Calls": 1.02,
+    "Calls": 0.02,
     "Callbacks": 0,
     "Bytes": 128
   },
   "make a control (1000)": {
-    "Calls": 1.015,
+    "Calls": 0.015,
     "Callbacks": 0,
     "Bytes": 128
   },
@@ -660,12 +660,12 @@
     "Bytes": 248.9
   },
   "make a text block (100)": {
-    "Calls": 1.02,
+    "Calls": 0.02,
     "Callbacks": 0,
     "Bytes": 168
   },
   "make a text block (1000)": {
-    "Calls": 1.016,
+    "Calls": 0.016,
     "Callbacks": 0,
     "Bytes": 168
   },
@@ -690,14 +690,14 @@
     "Bytes": 128
   },
   "make the window of a program, show it and close it (100)": {
-    "Calls": 322,
-    "Callbacks": 172,
-    "Bytes": 52872
+    "Calls": 200,
+    "Callbacks": 61,
+    "Bytes": 49232
   },
   "make the window of a program, show it and close it (1000)": {
-    "Calls": 320.7,
-    "Callbacks": 172,
-    "Bytes": 52824
+    "Calls": 198.7,
+    "Callbacks": 61,
+    "Bytes": 49184
   },
   "pointer: over a button (100)": {
     "Calls": 1,
@@ -1090,24 +1090,24 @@
     "Bytes": 0
   },
   "use: a frame of an application (100)": {
-    "Calls": 19.9,
-    "Callbacks": 21.8,
-    "Bytes": 3592
+    "Calls": 17.9,
+    "Callbacks": 9,
+    "Bytes": 2388
   },
   "use: a frame of an application (1000)": {
-    "Calls": 63.14,
-    "Callbacks": 108.61,
-    "Bytes": 14879.9
+    "Calls": 35,
+    "Callbacks": 34.27,
+    "Bytes": 8684.9
   },
   "use: a list turned by the wheel (100)": {
-    "Calls": 8.9,
-    "Callbacks": 10.9,
+    "Calls": 6.2,
+    "Callbacks": 5.5,
     "Bytes": 328
   },
   "use: a list turned by the wheel (1000)": {
-    "Calls": 9.05,
-    "Callbacks": 11.36,
-    "Bytes": 346.1
+    "Calls": 6.23,
+    "Callbacks": 5.64,
+    "Bytes": 338.4
   },
   "use: a press the window hears before and after the control (100)": {
     "Calls": 4,
@@ -1131,33 +1131,33 @@
   },
   "use: an expander opened and closed (100)": {
     "Calls": 2,
-    "Callbacks": 1,
-    "Bytes": 96
+    "Callbacks": 0,
+    "Bytes": 0
   },
   "use: an expander opened and closed (1000)": {
     "Calls": 2,
-    "Callbacks": 1,
-    "Bytes": 96
+    "Callbacks": 0,
+    "Bytes": 0
   },
   "use: an item added to a list and removed (100)": {
-    "Calls": 14,
-    "Callbacks": 20,
-    "Bytes": 1072
+    "Calls": 10,
+    "Callbacks": 10,
+    "Bytes": 880
   },
   "use: an item added to a list and removed (1000)": {
-    "Calls": 14,
-    "Callbacks": 20,
-    "Bytes": 1072
+    "Calls": 10,
+    "Callbacks": 10,
+    "Bytes": 880
   },
   "use: another tab (100)": {
-    "Calls": 7,
-    "Callbacks": 6,
-    "Bytes": 360
+    "Calls": 2,
+    "Callbacks": 0,
+    "Bytes": 0
   },
   "use: another tab (1000)": {
-    "Calls": 7,
-    "Callbacks": 6,
-    "Bytes": 360
+    "Calls": 2,
+    "Callbacks": 0,
+    "Bytes": 0
   },
   "value: by a binding (100)": {
     "Calls": 0.02,
@@ -1230,14 +1230,14 @@
     "Bytes": 0
   },
   "walk: a page is made, shown and gone through, for each control (100)": {
-    "Calls": 8,
-    "Callbacks": 2.4,
-    "Bytes": 1359.2
+    "Calls": 4.4,
+    "Callbacks": 0.1,
+    "Bytes": 1349.6
   },
   "walk: a page is made, shown and gone through, for each control (1000)": {
-    "Calls": 4.8,
-    "Callbacks": 2.04,
-    "Bytes": 1062.5
+    "Calls": 2.29,
+    "Callbacks": 0.01,
+    "Bytes": 1061.5
   },
   "walk: down a page for the first time, by type, for each control (100)": {
     "Calls": 0.1,
@@ -1250,14 +1250,14 @@
     "Bytes": 0
   },
   "walk: down a page for the first time, for each control (100)": {
-    "Calls": 2.6,
+    "Calls": 1.8,
     "Callbacks": 0,
-    "Bytes": 872
+    "Bytes": 884.8
   },
   "walk: down a page for the first time, for each control (1000)": {
-    "Calls": 0.46,
+    "Calls": 0.3,
     "Callbacks": 0,
-    "Bytes": 690.6
+    "Bytes": 691.8
   },
   "walk: down a page for the first time, to the first of a type (100)": {
     "Calls": 2,
