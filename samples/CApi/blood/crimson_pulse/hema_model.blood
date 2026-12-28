@@ -1,0 +1,260 @@
+// Contract-verified hemodynamics, erythrocyte physics, P-QRS-T cardiac ECG math,
+// and FerroUI GPU/Metal runtime shader effect builders for Crimson Pulse.
+
+namespace crimson_pulse
+
+@derive(Copy, Eq, Show)
+pub enum ShaderMode {
+    BloodRipple
+    ArterialFlame
+    HemaSpotlight
+    PulseGrid
+}
+
+@derive(Copy, Eq, Show)
+pub enum BloodType {
+    ONeg
+    OPos
+    APos
+    BPos
+    ABPos
+}
+
+@derive(Copy, Eq, Show)
+pub struct RippleDrop {
+    pub x: f64
+    pub y: f64
+    pub age: f64
+    pub strength: f64
+}
+
+@derive(Copy, Eq, Show)
+pub struct HemodynamicsState {
+    pub bpm: f64 = 74.0
+    pub spo2: f64 = 98.0
+    pub viscosity: f64 = 0.28
+    pub shader_intensity: f64 = 0.85
+    pub shader_mode: ShaderMode = .BloodRipple
+    pub blood_type: BloodType = .ONeg
+    pub dark_mode: bool = true
+    pub phase: f64 = 1.4
+    pub pointer_x: f64 = 0.54
+    pub pointer_y: f64 = 0.46
+    pub drop1: RippleDrop = RippleDrop { x: 0.34, y: 0.42, age: 0.22, strength: 1.0 }
+    pub drop2: RippleDrop = RippleDrop { x: 0.68, y: 0.58, age: 0.50, strength: 0.85 }
+    pub drop3: RippleDrop = RippleDrop { x: 0.50, y: 0.32, age: 0.76, strength: 0.60 }
+    pub drops_injected: i64 = 3i64
+}
+
+pub fn clamp_f64(v: f64, lo: f64, hi: f64) -> f64 {
+    if v < lo { lo } else if v > hi { hi } else { v }
+}
+
+/// Formats a floating-point number with 2 decimal digits for deterministic shader uniforms.
+pub fn fmt2(v: f64) -> str {
+    let neg = v < 0.0
+    let av = if neg { -v } else { v }
+    let scaled = (av * 100.0 + 0.5).to_i64()
+    let whole = scaled / 100i64
+    let frac = scaled % 100i64
+    let fstr = if frac < 10i64 { "0$frac" } else { "$frac" }
+    if neg { "-$whole.$fstr" } else { "$whole.$fstr" }
+}
+
+/// Formats a floating-point number as a rounded integer string.
+pub fn fmt0(v: f64) -> str {
+    let rounded = if v >= 0.0 { (v + 0.5).to_i64() } else { (v - 0.5).to_i64() }
+    "$rounded"
+}
+
+pub fn ShaderMode.label(m: ShaderMode) -> str {
+    match m {
+        .BloodRipple => "DROP RIPPLE"
+        .ArterialFlame => "PLASMA FLAME"
+        .HemaSpotlight => "MICROSCOPE"
+        .PulseGrid => "PULSE GRID"
+    }
+}
+
+pub fn ShaderMode.pipeline_name(m: ShaderMode) -> str {
+    match m {
+        .BloodRipple => "water-ripple (WGSL -> Metal MSL)"
+        .ArterialFlame => "burning-flame (WGSL -> Metal MSL)"
+        .HemaSpotlight => "pointer-spotlight (WGSL -> Metal MSL)"
+        .PulseGrid => "reactive-grid (WGSL -> Metal MSL)"
+    }
+}
+
+pub fn BloodType.label(bt: BloodType) -> str {
+    match bt {
+        .ONeg => "O- UNIVERSAL"
+        .OPos => "O+ DONOR"
+        .APos => "A+ ARTERIAL"
+        .BPos => "B+ PLASMA"
+        .ABPos => "AB+ RECIPIENT"
+    }
+}
+
+pub fn BloodType.short_code(bt: BloodType) -> str {
+    match bt {
+        .ONeg => "O- NEG"
+        .OPos => "O+ POS"
+        .APos => "A+ POS"
+        .BPos => "B+ POS"
+        .ABPos => "AB+ POS"
+    }
+}
+
+pub fn BloodType.from_index(idx: i64) -> BloodType {
+    match idx {
+        1i64 => .OPos
+        2i64 => .APos
+        3i64 => .BPos
+        4i64 => .ABPos
+        _ => .ONeg
+    }
+}
+
+pub fn BloodType.to_index(bt: BloodType) -> i64 {
+    match bt {
+        .ONeg => 0i64
+        .OPos => 1i64
+        .APos => 2i64
+        .BPos => 3i64
+        .ABPos => 4i64
+    }
+}
+
+/// Computes arterial systolic and diastolic pressure (mmHg) from heart rate and viscosity.
+pub fn HemodynamicsState.blood_pressure(s: HemodynamicsState) -> (i64, i64) {
+    let sys = (104.0 + (s.bpm - 60.0) * 0.34 + s.viscosity * 28.0 + 0.5).to_i64()
+    let dia = (68.0 + (s.bpm - 60.0) * 0.16 + s.viscosity * 18.0 + 0.5).to_i64()
+    (sys, dia)
+}
+
+/// Maps blood oxygenation SpO2 (70%..100%) to arterial crimson (#EE1E3E) vs venous maroon (#6B0D22).
+pub fn hemoglobin_rgb(spo2: f64) -> (f64, f64, f64) {
+    let t = clamp_f64((spo2 - 70.0) / 30.0, 0.0, 1.0)
+    let r = 104.0 + t * 134.0
+    let g = 13.0 + t * 20.0
+    let b = 34.0 + t * 28.0
+    (r, g, b)
+}
+
+/// Evaluates an authentic P-QRS-T cardiac ECG deflection in [-0.35, +1.0] for cycle phase `u` in [0, 1).
+pub fn ecg_waveform(u_raw: f64) -> f64 {
+    let u = u_raw - (u_raw.to_i64()).to_f64()
+    let p = if u < 0.0 { u + 1.0 } else { u }
+    // Smooth rational peaks approximating atrial P, ventricular QRS spike, and repolarization T wave.
+    let dp = (p - 0.16) / 0.038
+    let p_wave = 0.16 / (1.0 + dp * dp * dp * dp + dp * dp)
+
+    let dq = (p - 0.295) / 0.014
+    let q_wave = -0.18 / (1.0 + dq * dq)
+
+    let dr = (p - 0.33) / 0.013
+    let r_wave = 1.0 / (1.0 + dr * dr * 1.4)
+
+    let ds = (p - 0.365) / 0.016
+    let s_wave = -0.32 / (1.0 + ds * ds)
+
+    let dt = (p - 0.58) / 0.055
+    let t_wave = 0.28 / (1.0 + dt * dt + 0.4 * dt * dt * dt * dt)
+
+    clamp_f64(p_wave + q_wave + r_wave + s_wave + t_wave, -0.38, 1.0)
+}
+
+/// Injects a new blood droplet ripple at normalized viewport coordinates `(x, y)`.
+pub fn HemodynamicsState.inject_drop(s: HemodynamicsState, x: f64, y: f64) -> HemodynamicsState
+    ensures { r => r.drops_injected == s.drops_injected + 1i64 }
+{
+    let cx = clamp_f64(x, 0.08, 0.92)
+    let cy = clamp_f64(y, 0.08, 0.92)
+    HemodynamicsState {
+        bpm: s.bpm
+        spo2: s.spo2
+        viscosity: s.viscosity
+        shader_intensity: s.shader_intensity
+        shader_mode: s.shader_mode
+        blood_type: s.blood_type
+        dark_mode: s.dark_mode
+        phase: s.phase
+        pointer_x: cx
+        pointer_y: cy
+        drop1: RippleDrop { x: cx, y: cy, age: 0.14, strength: 1.0 }
+        drop2: s.drop1
+        drop3: s.drop2
+        drops_injected: s.drops_injected + 1i64
+    }
+}
+
+priv fn advance_drop(d: RippleDrop, delta: f64) -> RippleDrop {
+    let a = d.age + delta * 0.42
+    let wrapped = if a > 0.98 { 0.10 } else { a }
+    RippleDrop { x: d.x, y: d.y, age: wrapped, strength: d.strength }
+}
+
+/// Advances arterial flow phase and droplet ring decay by `dt` seconds.
+pub fn HemodynamicsState.step(s: HemodynamicsState, dt: f64) -> HemodynamicsState {
+    let beats_per_sec = s.bpm / 60.0
+    let next_phase = s.phase + dt * beats_per_sec * 2.4
+    HemodynamicsState {
+        bpm: s.bpm
+        spo2: s.spo2
+        viscosity: s.viscosity
+        shader_intensity: s.shader_intensity
+        shader_mode: s.shader_mode
+        blood_type: s.blood_type
+        dark_mode: s.dark_mode
+        phase: next_phase
+        pointer_x: s.pointer_x
+        pointer_y: s.pointer_y
+        drop1: advance_drop(s.drop1, dt)
+        drop2: advance_drop(s.drop2, dt)
+        drop3: advance_drop(s.drop3, dt)
+        drops_injected: s.drops_injected
+    }
+}
+
+/// Builds the live FerroUI GPU/Metal `Visual.Effect` shader specification string for the active mode.
+pub fn HemodynamicsState.shader_effect_spec(s: HemodynamicsState) -> str {
+    let inten = clamp_f64(s.shader_intensity, 0.1, 1.0)
+    let px = fmt2(s.pointer_x)
+    let py = fmt2(s.pointer_y)
+    match s.shader_mode {
+        .BloodRipple => {
+            let d1x = fmt2(s.drop1.x)
+            let d1y = fmt2(s.drop1.y)
+            let d1a = fmt2(s.drop1.age)
+            let d1s = fmt2(s.drop1.strength * inten)
+            let d2x = fmt2(s.drop2.x)
+            let d2y = fmt2(s.drop2.y)
+            let d2a = fmt2(s.drop2.age)
+            let d2s = fmt2(s.drop2.strength * inten)
+            let d3x = fmt2(s.drop3.x)
+            let d3y = fmt2(s.drop3.y)
+            let d3a = fmt2(s.drop3.age)
+            let d3s = fmt2(s.drop3.strength * inten)
+            let dist = fmt2(8.0 + inten * 12.0)
+            let tint = fmt2(0.32 + inten * 0.35)
+            "water-ripple(is-pointer-over=true, pointer-x=$px, pointer-y=$py, ripple-1-center=$d1x,$d1y, ripple-1-age=$d1a, ripple-1-strength=$d1s, ripple-2-center=$d2x,$d2y, ripple-2-age=$d2a, ripple-2-strength=$d2s, ripple-3-center=$d3x,$d3y, ripple-3-age=$d3a, ripple-3-strength=$d3s, distortion=$dist, max-radius=0.58, ring-width=0.055, tint-strength=$tint, color=#FF4057)"
+        }
+        .ArterialFlame => {
+            let burn = fmt2(0.55 + inten * 0.42)
+            let fphase = fmt2(s.phase * 1.4)
+            let dist = fmt2(6.0 + inten * 9.0)
+            let glow = fmt2(0.55 + inten * 0.45)
+            let smoke = fmt2(0.18 + s.viscosity * 0.35)
+            "burning-flame(ignition-x=$px, ignition-y=0.76, burn-amount=$burn, flame-phase=$fphase, is-pressed=true, flame-height=0.84, distortion=$dist, glow-strength=$glow, smoke-strength=$smoke, core-color=#FFB3BF, ember-color=#DC1F3A)"
+        }
+        .HemaSpotlight => {
+            let rad = fmt2(0.28 + inten * 0.20)
+            let strg = fmt2(0.55 + inten * 0.45)
+            "pointer-spotlight(pointer-x=$px, pointer-y=$py, is-pointer-over=true, is-pressed=true, radius=$rad, strength=$strg, press-boost=0.32, color=#FF4057)"
+        }
+        .PulseGrid => {
+            let strg = fmt2(0.45 + inten * 0.45)
+            "reactive-grid(pointer-x=$px, pointer-y=$py, is-pointer-over=true, is-pressed=true, cell-size=22, strength=$strg, press-boost=0.35, color=#FF4057)"
+        }
+    }
+}

@@ -1,0 +1,228 @@
+// Procedural bloodstream erythrocyte renderer (`WriteableBitmap` + `ferro_buffer_lock`)
+// and custom vector arterial ECG oscilloscope control (`ferro_class_register` + `DrawContext`).
+
+namespace crimson_pulse
+
+pub const VESSEL_W: i32 = 340i32
+pub const VESSEL_H: i32 = 196i32
+
+/// Packs an 8-bit colour channel clamped to `[0, 255]`.
+priv fn clamp_u8(v: f64) -> u8 {
+    if v <= 0.0 { 0u8 } else if v >= 255.0 { 255u8 } else { v.to_u8() }
+}
+
+/// Paints an arterial bloodstream specimen directly into a locked FerroUI `WriteableBitmap`:
+/// - Flowing SpO2-oxygenated crimson plasma eddies
+/// - Vessel endothelium walls with specular top/bottom lumen reflections
+/// - 14 3D-shaded biconcave red blood cells (erythrocytes) with dark central pallor & rim highlights
+/// - Coagulation fibrin strands modulated by `state.viscosity`
+pub fn paint_bloodstream(bmp: u64, s: HemodynamicsState) -> u64 needs { ferroui.FerroAbi } {
+    let (lock_id, buf) = ferroui.abi.buffer_lock(bmp, ferroui.constants.FERRO_BUFFER_WRITE)
+    if lock_id <= 0i64 { return 0u64 }
+
+    let w = buf.width.to_u64()
+    let h = buf.height.to_u64()
+    let stride = buf.stride.to_u64()
+    let total = stride * h
+    let scratch = std.bytes.Bytes.zeroed(total)
+    let out = scratch.slice_mut(0u64, total)
+    let is_rgba = buf.format == ferroui.constants.FERRO_PIXEL_RGBA8888
+
+    let wf = w.to_f64()
+    let hf = h.to_f64()
+    let (hb_r, hb_g, hb_b) = hemoglobin_rgb(s.spo2)
+    let phase = s.phase
+    let visc = s.viscosity
+
+    // 1. Background flowing arterial plasma + vessel lumen wall depth + fibrin filaments.
+    for yi in 0u64..h {
+        let row_off = yi * stride
+        let ny = (yi.to_f64() / hf) * 2.0 - 1.0
+        // Parabolic Poiseuille lumen brightness (brighter in center, dark arterial wall edges).
+        let wall = clamp_f64(1.0 - ny * ny * 0.78, 0.14, 1.0)
+        // Subtle glowing vessel wall inner rim near |ny| ~ 0.86.
+        let rim_dist = if ny > 0.0 { ny - 0.86 } else { -ny - 0.86 }
+        let rim = 0.22 / (1.0 + rim_dist * rim_dist * 180.0)
+        let y_wave = std.f64.sin(yi.to_f64() * 0.065 + phase * 0.9)
+
+        for xi in 0u64..w {
+            let nx = xi.to_f64() / wf
+            let flow = std.f64.sin(nx * 14.0 - phase * 1.6 + y_wave * 1.4)
+                + 0.55 * std.f64.cos(nx * 25.0 - phase * 2.3 - yi.to_f64() * 0.045)
+            // Organic flowing arterial plasma eddies + subtle deep coagulation filaments at high viscosity.
+            let swirl = std.f64.sin(nx * 9.5 + ny * 3.8 - phase * 1.1)
+                + 0.6 * std.f64.cos(nx * 16.0 - ny * 5.2 - phase * 1.8)
+            let plasma = 0.24 + 0.14 * flow * 0.5 + 0.10 * swirl * 0.5 + 0.28 * wall
+
+            // Subtle organic fibrin wisps (only prominent when coagulation viscosity rises).
+            let wisp = std.f64.sin(nx * 20.0 + std.f64.sin(ny * 6.0 + phase * 0.4) * 2.2 - phase * 0.7)
+            let filament = clamp_f64((wisp - 0.86) * 7.0, 0.0, 1.0) * visc * 0.36
+
+            let r = clamp_u8(hb_r * plasma + 115.0 * rim + 170.0 * filament + 10.0)
+            let g = clamp_u8(hb_g * plasma + 20.0 * rim + 38.0 * filament + 3.0)
+            let b = clamp_u8(hb_b * plasma + 32.0 * rim + 56.0 * filament + 7.0)
+
+            let p = row_off + xi * 4u64
+            if is_rgba {
+                out[p] = r
+                out[p + 1u64] = g
+                out[p + 2u64] = b
+                out[p + 3u64] = 255u8
+            } else {
+                out[p] = b
+                out[p + 1u64] = g
+                out[p + 2u64] = r
+                out[p + 3u64] = 255u8
+            }
+        }
+    }
+
+    // 2. Overlay 14 3D-shaded biconcave Red Blood Cells (erythrocytes) drifting along Poiseuille stream.
+    let cell_count = 14i64
+    let i = 0i64
+    while i < cell_count {
+        let fi = i.to_f64()
+        let depth = 0.52 + 0.48 * ((i % 4i64).to_f64() / 3.0)
+        // Faster cells near center of the vessel (Poiseuille velocity profile).
+        let lane = 0.18 + 0.64 * (((fi * 0.6180339) - ((fi * 0.6180339).to_i64()).to_f64()))
+        let lane_center = (lane - 0.5) * 2.0
+        let speed = (0.14 + 0.24 * (1.0 - lane_center * lane_center)) * (s.bpm / 72.0) * depth
+        let raw_x = (fi * 0.19 + phase * speed * 0.35)
+        let frac_x = raw_x - (raw_x.to_i64()).to_f64()
+        let cx = frac_x * (wf + 52.0) - 26.0
+        let cy = lane * hf + std.f64.sin(phase * 0.8 + fi * 1.9) * 6.0
+
+        let rx = (11.5 + 11.0 * depth)
+        let ry = rx * (0.64 + 0.26 * std.f64.cos(phase * 0.5 + fi * 1.1) * std.f64.cos(phase * 0.5 + fi * 1.1))
+        let angle = std.f64.sin(phase * 0.4 + fi * 1.7) * 0.55
+        let ca = std.f64.cos(angle)
+        let sa = std.f64.sin(angle)
+
+        let bound = (rx + 4.0).to_i64()
+        let x0 = if cx.to_i64() - bound < 0i64 { 0i64 } else { cx.to_i64() - bound }
+        let x1 = if cx.to_i64() + bound >= w.to_i64() { w.to_i64() - 1i64 } else { cx.to_i64() + bound }
+        let y0 = if cy.to_i64() - bound < 0i64 { 0i64 } else { cy.to_i64() - bound }
+        let y1 = if cy.to_i64() + bound >= h.to_i64() { h.to_i64() - 1i64 } else { cy.to_i64() + bound }
+
+        let pyi = y0
+        while pyi <= y1 {
+            let dy = pyi.to_f64() - cy
+            let row_off = pyi.to_u64() * stride
+            let pxi = x0
+            while pxi <= x1 {
+                let dx = pxi.to_f64() - cx
+                let ux = (dx * ca + dy * sa) / rx
+                let uy = (-dx * sa + dy * ca) / ry
+                let r2 = ux * ux + uy * uy
+                if r2 < 1.0 {
+                    // Authentic erythrocyte biconcave disc profile: thick torus rim around r ~ 0.66, dimpled pallor center!
+                    let dist = std.f64.sqrt(r2)
+                    let edge_aa = clamp_f64((1.0 - dist) * 7.0, 0.0, 1.0)
+                    let dimple = 0.42 + 0.58 * (1.0 - (dist - 0.66) * (dist - 0.66) * 2.1)
+                    // Specular light from upper-left (-0.45, -0.55).
+                    let lx = ux + 0.38
+                    let ly = uy + 0.42
+                    let spec = 0.65 / (1.0 + (lx * lx + ly * ly) * 14.0)
+                    let shade = clamp_f64(dimple * (0.62 + 0.52 * depth), 0.2, 1.25)
+
+                    let cr = clamp_f64(hb_r * shade + 125.0 * spec, 0.0, 255.0)
+                    let cg = clamp_f64(hb_g * shade * 0.85 + 75.0 * spec, 0.0, 255.0)
+                    let cb = clamp_f64(hb_b * shade * 0.90 + 85.0 * spec, 0.0, 255.0)
+
+                    let alpha = edge_aa * (0.55 + 0.40 * depth)
+                    let inv_a = 1.0 - alpha
+                    let p = row_off + pxi.to_u64() * 4u64
+                    if is_rgba {
+                        out[p] = clamp_u8(out[p].to_f64() * inv_a + cr * alpha)
+                        out[p + 1u64] = clamp_u8(out[p + 1u64].to_f64() * inv_a + cg * alpha)
+                        out[p + 2u64] = clamp_u8(out[p + 2u64].to_f64() * inv_a + cb * alpha)
+                        out[p + 3u64] = 255u8
+                    } else {
+                        out[p] = clamp_u8(out[p].to_f64() * inv_a + cb * alpha)
+                        out[p + 1u64] = clamp_u8(out[p + 1u64].to_f64() * inv_a + cg * alpha)
+                        out[p + 2u64] = clamp_u8(out[p + 2u64].to_f64() * inv_a + cr * alpha)
+                        out[p + 3u64] = 255u8
+                    }
+                }
+                pxi += 1i64
+            }
+            pyi += 1i64
+        }
+        i += 1i64
+    }
+
+    let _ = ferroui.abi.buffer_copy_in(buf, scratch.view_of())
+    let _ = ferroui.abi.buffer_release(lock_id)
+    let g = ferroui.abi.buffer_generation(bmp)
+    if g > 0i64 { g.to_u64() } else { 0u64 }
+}
+
+/// Custom-drawn vector arterial ECG oscilloscope render routine (`DrawContext`).
+pub fn render_ecg_scope(ctx_id: i64, bw: f64, bh: f64, bpm: f64, phase: f64, dark_mode: bool) -> i32 needs { ferroui.FerroAbi } {
+    if bw <= 4.0 || bh <= 4.0 { return 0i32 }
+    let dc = ferroui.DrawContext.from_raw(ctx_id)
+    try {
+        let bg = if dark_mode { 0xFF0A0A0Di64 } else { 0xFF141113i64 }
+        let minor = 0xFF1E171Bi64
+        let major = 0xFF331B22i64
+        let border = 0xFF3D1A25i64
+
+        dc.fill_rounded_rect(0.0, 0.0, bw, bh, 3.0, bg)?
+
+        // Diagnostic ECG paper grid (minor + major millimeter divisions).
+        let gx = 16.0
+        let col_idx = 1i64
+        while gx < bw {
+            let c = if col_idx % 4i64 == 0i64 { major } else { minor }
+            dc.line(gx, 1.0, gx, bh - 1.0, c, 1.0)?
+            gx += 16.0
+            col_idx += 1i64
+        }
+        let gy = 16.0
+        let row_idx = 1i64
+        while gy < bh {
+            let c = if row_idx % 3i64 == 0i64 { major } else { minor }
+            dc.line(1.0, gy, bw - 1.0, gy, c, 1.0)?
+            gy += 16.0
+            row_idx += 1i64
+        }
+
+        // Isoelectric baseline.
+        let base_y = bh * 0.64
+        let amp = bh * 0.50
+        dc.line(6.0, base_y, bw - 6.0, base_y, 0xFF4B1A26i64, 1.0)?
+
+        // Sweeping crimson P-QRS-T cardiac waveform with glowing drop shadow + trailing decay.
+        let cycles = 2.0 + (bpm - 60.0) / 55.0
+        let steps = 110i64
+        let pad_x = 8.0
+        let span_x = bw - 16.0
+        let _ = ferroui.abi.draw_push_drop_shadow(ctx_id, 0.0, 0.0, 7.0, 0xDDFF3050i64, 0.0, 0.0, bw, bh)
+
+        let prev_x = pad_x
+        let prev_y = base_y - ecg_waveform(phase * 0.32) * amp
+        let k = 1i64
+        while k <= steps {
+            let t = k.to_f64() / steps.to_f64()
+            let x = pad_x + t * span_x
+            let w_val = ecg_waveform(t * cycles + phase * 0.32)
+            let y = base_y - w_val * amp
+            let seg_color = if t > 0.80 { 0xFFFF5570i64 } else if t > 0.45 { 0xFFDC1F3Ai64 } else { 0xFF8C1429i64 }
+            let thick = if t > 0.80 { 2.4 } else { 1.8 }
+            dc.line(prev_x, prev_y, x, y, seg_color, thick)?
+            prev_x = x
+            prev_y = y
+            k += 1i64
+        }
+
+        // Leading bright crimson phosphor head dot.
+        dc.fill_ellipse(prev_x - 4.5, prev_y - 4.5, 9.0, 9.0, 0x66FF4057i64)?
+        dc.fill_ellipse(prev_x - 2.5, prev_y - 2.5, 5.0, 5.0, 0xFFFFD6DCi64)?
+        let _ = ferroui.abi.draw_pop(ctx_id)
+
+        dc.stroke_rect(0.5, 0.5, bw - 1.0, bh - 1.0, border, 1.0)?
+        0i32
+    } catch {
+        ferroui.FerroError { code, .. } => code
+    }
+}

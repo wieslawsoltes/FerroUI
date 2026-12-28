@@ -129,6 +129,10 @@ pub fn main() -> u8 fails { std.sys.IoError, ferroui.FerroError, VerifyFail } {
             return verify_all()?
         }
         let which = args[0u64]
+        if which == "capture_all" {
+            let dir = if args.len() > 1u64 { args[1u64] } else { "." }
+            return capture_all(dir)?
+        }
         if which == "counter" { return run_task(.Counter)? }
         if which == "temperature" { return run_task(.Temperature)? }
         if which == "flight_booker" { return run_task(.FlightBooker)? }
@@ -136,7 +140,7 @@ pub fn main() -> u8 fails { std.sys.IoError, ferroui.FerroError, VerifyFail } {
         if which == "crud" { return run_task(.Crud)? }
         if which == "circle_drawer" { return run_task(.CircleDrawer)? }
         if which == "cells" { return run_task(.Cells)? }
-        std.sys.Stdio.write_out("unknown task: $which (expected verify_all|counter|temperature|flight_booker|timer|crud|circle_drawer|cells)\n")?
+        std.sys.Stdio.write_out("unknown task: $which (expected verify_all|capture_all|counter|temperature|flight_booker|timer|crud|circle_drawer|cells)\n")?
         2u8
     }
 }

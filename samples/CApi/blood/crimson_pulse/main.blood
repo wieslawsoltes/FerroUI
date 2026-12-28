@@ -1,0 +1,410 @@
+// Crimson Pulse — Standalone creative Blood C ABI showcase featuring:
+// - Standalone Blood WinUI 3 theme (`ferroui-themes-blood`) in both Dark (Obsidian Ink) & Light (Archival Paper)
+// - Official `blood-lang.org` WOFF2 web typography (`Anton`, `OpenMono Cond`, `OpenMono Kinky`, `IBM Plex Mono`)
+// - Real-time procedural arterial bloodstream bitmap (`WriteableBitmap` + `ferro_buffer_lock`)
+// - Real FerroUI GPU/Metal WGSL->MSL runtime shader effects (`water-ripple`, `burning-flame`, `pointer-spotlight`, `reactive-grid`, `scanline`, `drop-shadow`)
+// - Custom vector ECG oscilloscope control (`ferro_class_register` + `DrawContext`)
+
+namespace crimson_pulse
+
+pub const WIN_W: f64 = 936.0
+pub const WIN_H: f64 = 646.0
+pub const SCOPE_W: f64 = 528.0
+pub const SCOPE_H: f64 = 92.0
+pub const VIEWPORT_W: f64 = 528.0
+pub const VIEWPORT_H: f64 = 296.0
+
+pub struct AppSession {
+    pub state: HemodynamicsState
+    pub bitmap: u64
+    pub header_host: u64
+    pub controls_host: u64
+    pub telemetry_host: u64
+    pub viewport_box: u64
+    pub ecg_control: u64
+    pub ecg_bpm_prop: i64
+    pub ecg_phase_prop: i64
+    pub ecg_dark_prop: i64
+    pub viewport_label: u64
+}
+
+pub extern service Callbacks {
+    @c_symbol("cp_blood_on_start")
+    fn on_start_sym() -> std.ffi.CFn<fn(i64) -> i64>
+    @c_symbol("cp_blood_dispatch")
+    fn dispatch_sym() -> std.ffi.CFn<fn(i64, u64, i64) -> i64>
+    @c_symbol("cp_blood_on_tick")
+    fn on_tick_sym() -> std.ffi.CFn<fn(i64, i64) -> i64>
+    @c_symbol("cp_blood_ecg_create")
+    fn ecg_create_sym() -> std.ffi.CFn<fn(u64, u64) -> i32>
+    @c_symbol("cp_blood_ecg_measure")
+    fn ecg_measure_sym() -> std.ffi.CFn<fn(u64, u64, f64, f64, mut f64, mut f64) -> i32>
+    @c_symbol("cp_blood_ecg_render")
+    fn ecg_render_sym() -> std.ffi.CFn<fn(u64, u64, i64) -> i32>
+    @c_symbol("cp_blood_viewport_click")
+    fn viewport_click_sym() -> std.ffi.CFn<fn(i64, u64, i64) -> i64>
+}
+
+pub struct EcgProps {
+    pub bpm_prop: i64
+    pub phase_prop: i64
+    pub dark_prop: i64
+}
+
+@c_fn("cp_blood_ecg_create")
+pub fn ecg_create(class_data: u64, obj: u64) -> i32 needs { ferroui.FerroAbi } {
+    ferroui.abi.object_set_data(obj, class_data, .None)
+}
+
+@c_fn("cp_blood_ecg_measure")
+pub fn ecg_measure(_data: u64, _obj: u64, aw: f64, ah: f64, mut w: f64, mut h: f64) -> i32 {
+    w = if aw < SCOPE_W { aw } else { SCOPE_W }
+    h = if ah < SCOPE_H { ah } else { SCOPE_H }
+    0i32
+}
+
+@c_fn("cp_blood_ecg_render")
+pub fn ecg_render(data: u64, obj: u64, ctx_id: i64) -> i32 needs { ferroui.FerroAbi } {
+    if data == 0u64 { return 0i32 }
+    let props = std.hot.box_take<EcgProps>(data)
+    let bpm = ferroui.abi.get_f64_or(obj, props.bpm_prop, 74.0)
+    let phase = ferroui.abi.get_f64_or(obj, props.phase_prop, 0.0)
+    let dark_i = ferroui.abi.get_f64_or(obj, props.dark_prop, 1.0)
+    std.hot.box_put<EcgProps>(data, props)
+    let bw = ferroui.abi.layout_bounds_width(obj)
+    let bh = ferroui.abi.layout_bounds_height(obj)
+    render_ecg_scope(ctx_id, bw, bh, bpm, phase, dark_i > 0.5)
+}
+
+priv fn sync_scene(sess: AppSession) needs { ferroui.FerroAbi } {
+    let _ = paint_bloodstream(sess.bitmap, sess.state)
+    let shader = sess.state.shader_effect_spec()
+    let _ = ferroui.abi.set_str(sess.viewport_box, ferroui.props.EFFECT, shader)
+    let _ = ferroui.abi.set_f64(sess.ecg_control, sess.ecg_bpm_prop, sess.state.bpm)
+    let _ = ferroui.abi.set_f64(sess.ecg_control, sess.ecg_phase_prop, sess.state.phase)
+    let _ = ferroui.abi.set_f64(sess.ecg_control, sess.ecg_dark_prop, if sess.state.dark_mode { 1.0 } else { 0.0 })
+    let _ = try {
+        ferroui.commit_vnode(sess.header_host, header_view(sess.state))?
+        ferroui.commit_vnode(sess.controls_host, controls_panel_view(sess.state))?
+        ferroui.commit_vnode(sess.telemetry_host, telemetry_strip_view(sess.state))?
+        0i64
+    } catch { _ => 0i64 }
+}
+
+@c_fn("cp_blood_viewport_click")
+pub fn on_viewport_click(_tag: i64, sender: u64, _arg: i64) -> i64 needs { ferroui.FerroAbi } {
+    let box_id = ferroui.abi.signal_get_i64(0i64).to_u64()
+    if box_id == 0u64 { return 0i64 }
+    let sess = std.hot.box_take<AppSession>(box_id)
+    let px = ferroui.abi.event_x(sender) / VIEWPORT_W
+    let py = ferroui.abi.event_y(sender) / VIEWPORT_H
+    sess.state = sess.state.inject_drop(px, py)
+    sync_scene(sess)
+    std.hot.box_put<AppSession>(box_id, move sess)
+    0i64
+}
+
+@c_fn("cp_blood_dispatch")
+pub fn on_dispatch(tag: i64, sender: u64, _arg: i64) -> i64 needs { ferroui.FerroAbi } {
+    let box_id = ferroui.abi.signal_get_i64(0i64).to_u64()
+    if box_id == 0u64 { return 0i64 }
+    let sess = std.hot.box_take<AppSession>(box_id)
+    if tag == TAG_MODE_RIPPLE {
+        sess.state.shader_mode = .BloodRipple
+    } else if tag == TAG_MODE_FLAME {
+        sess.state.shader_mode = .ArterialFlame
+    } else if tag == TAG_MODE_SPOTLIGHT {
+        sess.state.shader_mode = .HemaSpotlight
+    } else if tag == TAG_MODE_GRID {
+        sess.state.shader_mode = .PulseGrid
+    } else if tag == TAG_THEME_TOGGLE {
+        sess.state.dark_mode = !sess.state.dark_mode
+        let variant = if sess.state.dark_mode { "BloodDark" } else { "BloodLight" }
+        let _ = ferroui.abi.theme_set_variant(0u64, variant)
+    } else if tag == TAG_INJECT_DROP {
+        let nx = 0.24 + ((sess.state.drops_injected % 5i64).to_f64() * 0.14)
+        let ny = 0.30 + ((sess.state.drops_injected % 3i64).to_f64() * 0.20)
+        sess.state = sess.state.inject_drop(nx, ny)
+    } else if tag == TAG_PULSE_SURGE {
+        sess.state.bpm = if sess.state.bpm > 125.0 { 74.0 } else { 148.0 }
+        sess.state.viscosity = if sess.state.bpm > 125.0 { 0.56 } else { 0.28 }
+    } else if tag == TAG_SLIDER_BPM {
+        sess.state.bpm = clamp_f64(ferroui.abi.get_f64_or(sender, ferroui.props.VALUE, 74.0), 48.0, 180.0)
+    } else if tag == TAG_SLIDER_SPO2 {
+        sess.state.spo2 = clamp_f64(ferroui.abi.get_f64_or(sender, ferroui.props.VALUE, 98.0), 70.0, 100.0)
+    } else if tag == TAG_SLIDER_INTENSITY {
+        sess.state.shader_intensity = clamp_f64(ferroui.abi.get_f64_or(sender, ferroui.props.VALUE, 85.0) / 100.0, 0.1, 1.0)
+    } else if tag == TAG_BLOOD_TYPE {
+        let idx = ferroui.abi.get_i64_or(sender, ferroui.props.SELECTED_INDEX, 0i64)
+        sess.state.blood_type = BloodType.from_index(idx)
+    }
+    sync_scene(sess)
+    std.hot.box_put<AppSession>(box_id, move sess)
+    0i64
+}
+
+@c_fn("cp_blood_on_tick")
+pub fn on_tick(token: i64, elapsed_us: i64) -> i64 needs { ferroui.FerroAbi } {
+    let box_id = token.to_u64()
+    if box_id == 0u64 { return 1i64 }
+    let sess = std.hot.box_take<AppSession>(box_id)
+    let dt = if elapsed_us > 0i64 { clamp_f64(elapsed_us.to_f64() / 1000000.0, 0.008, 0.08) } else { 0.033 }
+    sess.state = sess.state.step(dt)
+    let _ = paint_bloodstream(sess.bitmap, sess.state)
+    let _ = ferroui.abi.set_str(sess.viewport_box, ferroui.props.EFFECT, sess.state.shader_effect_spec())
+    let _ = ferroui.abi.set_f64(sess.ecg_control, sess.ecg_phase_prop, sess.state.phase)
+    std.hot.box_put<AppSession>(box_id, move sess)
+    0i64
+}
+
+priv fn build_window_scene(initial: HemodynamicsState) -> (ferroui.Window, AppSession) needs { ferroui.FerroAbi, Callbacks } fails { ferroui.FerroError } {
+    let native_fmt = ferroui.abi.bitmap_native_format()
+    let fmt = if native_fmt == ferroui.constants.FERRO_PIXEL_RGBA8888.to_i64() {
+        ferroui.constants.FERRO_PIXEL_RGBA8888
+    } else {
+        ferroui.constants.FERRO_PIXEL_BGRA8888
+    }
+    let bmp = ferroui.abi.bitmap_create(VESSEL_W, VESSEL_H, fmt, ferroui.constants.FERRO_ALPHA_PREMUL)
+    let _ = paint_bloodstream(bmp, initial)
+
+    // Register custom BloodEcgScope control class.
+    let ecg_cls = ferroui.register_custom_class("BloodEcgScope", ferroui.CONTROL_BASE_CONTROL)?
+    let bpm_prop = ferroui.register_custom_property(ecg_cls, "Bpm", ferroui.constants.FERRO_SIGNAL_F64, 74.0, "", ferroui.constants.FERRO_PROPERTY_AFFECTS_RENDER.to_i64())?
+    let phase_prop = ferroui.register_custom_property(ecg_cls, "Phase", ferroui.constants.FERRO_SIGNAL_F64, 0.0, "", ferroui.constants.FERRO_PROPERTY_AFFECTS_RENDER.to_i64())?
+    let dark_prop = ferroui.register_custom_property(ecg_cls, "DarkMode", ferroui.constants.FERRO_SIGNAL_F64, 1.0, "", ferroui.constants.FERRO_PROPERTY_AFFECTS_RENDER.to_i64())?
+    let prop_box = std.hot.box_new<EcgProps>(EcgProps { bpm_prop, phase_prop, dark_prop })
+    ferroui.abi.check(ferroui.abi.class_set_data(ecg_cls, prop_box))?
+    ferroui.abi.check(ferroui.abi.class_on_create(ecg_cls, .Some(Callbacks.ecg_create_sym())))?
+    ferroui.abi.check(ferroui.abi.class_on_measure(ecg_cls, .Some(Callbacks.ecg_measure_sym())))?
+    ferroui.abi.check(ferroui.abi.class_on_render(ecg_cls, .Some(Callbacks.ecg_render_sym())))?
+
+    let win = ferroui.Window.create()?
+    win.set_title("CRIMSON PULSE — Blood Hemodynamics & GPU Shader Studio")?
+    ferroui.set_width(win, WIN_W)?
+    ferroui.set_height(win, WIN_H)?
+
+    let root = ferroui.StackPanel.create()?
+    root.set_orientation(.Vertical)?
+    root.set_spacing(12.0)?
+    ferroui.set_margin(root, "18,16,18,16")?
+
+    let header_host = ferroui.StackPanel.create()?
+    root.add_child(header_host.raw())?
+
+    // Main 2-column content area: Left = Bloodstream Shader Viewport + ECG + Telemetry, Right = Controls.
+    let body = ferroui.StackPanel.create()?
+    body.set_orientation(.Horizontal)?
+    body.set_spacing(16.0)?
+
+    let left_col = ferroui.StackPanel.create()?
+    left_col.set_orientation(.Vertical)?
+    left_col.set_spacing(10.0)?
+
+    // Framed Bloodstream Shader Viewport (Image backed by live WriteableBitmap + live Metal GPU Effect!).
+    let viewport_frame = ferroui.Border.create()?
+    ferroui.abi.check(ferroui.abi.set_str(viewport_frame.raw(), ferroui.props.BORDER_BRUSH, "#DC1F3A"))?
+    ferroui.abi.check(ferroui.abi.set_str(viewport_frame.raw(), ferroui.props.BORDER_THICKNESS, "1"))?
+    ferroui.abi.check(ferroui.abi.set_str(viewport_frame.raw(), ferroui.props.CORNER_RADIUS, "4"))?
+    ferroui.abi.check(ferroui.abi.set_str(viewport_frame.raw(), ferroui.props.BACKGROUND, "#090406"))?
+    ferroui.set_width(viewport_frame, VIEWPORT_W + 2.0)?
+    ferroui.set_height(viewport_frame, VIEWPORT_H + 2.0)?
+
+    let viewport_box = ferroui.Border.create()?
+    ferroui.set_width(viewport_box, VIEWPORT_W)?
+    ferroui.set_height(viewport_box, VIEWPORT_H)?
+    ferroui.abi.check(ferroui.abi.set_str(viewport_box.raw(), ferroui.props.CORNER_RADIUS, "3"))?
+    ferroui.abi.check(ferroui.abi.set_bool(viewport_box.raw(), ferroui.props.CLIP_TO_BOUNDS, true))?
+
+    let vessel_img = ferroui.Image.create()?
+    ferroui.abi.check(ferroui.abi.set_handle(vessel_img.raw(), ferroui.props.SOURCE, bmp))?
+    ferroui.set_width(vessel_img, VIEWPORT_W)?
+    ferroui.set_height(vessel_img, VIEWPORT_H)?
+    ferroui.abi.check(ferroui.abi.set_i64(vessel_img.raw(), ferroui.props.STRETCH, 1i64))?
+    viewport_box.add_child(vessel_img.raw())?
+    viewport_frame.add_child(viewport_box.raw())?
+    let _ = ferroui.abi.subscribe(viewport_box.raw(), ferroui.events.POINTER_PRESSED, .Some(Callbacks.viewport_click_sym()), 1i64)
+    left_col.add_child(viewport_frame.raw())?
+
+    // Custom Vector ECG Oscilloscope with subtle scanline shader overlay!
+    let ecg_control = ferroui.abi.create(ecg_cls)
+    ferroui.abi.check(ferroui.abi.set_str(ecg_control, ferroui.props.EFFECT, "scanline(spacing=4, strength=0.22)"))?
+    left_col.add_child(ecg_control)?
+
+    // Bottom Telemetry Strip
+    let telemetry_host = ferroui.StackPanel.create()?
+    left_col.add_child(telemetry_host.raw())?
+
+    // Right Controls Column
+    let controls_host = ferroui.StackPanel.create()?
+
+    body.add_child(left_col.raw())?
+    body.add_child(controls_host.raw())?
+    root.add_child(body.raw())?
+    win.add_child(root.raw())?
+
+    let sess = AppSession {
+        state: initial
+        bitmap: bmp
+        header_host: header_host.raw()
+        controls_host: controls_host.raw()
+        telemetry_host: telemetry_host.raw()
+        viewport_box: viewport_box.raw()
+        ecg_control
+        ecg_bpm_prop: bpm_prop
+        ecg_phase_prop: phase_prop
+        ecg_dark_prop: dark_prop
+        viewport_label: 0u64
+    }
+    sync_scene(sess)
+
+    vessel_img.release()?
+    viewport_frame.release()?
+    left_col.release()?
+    body.release()?
+    root.release()?
+    (win, sess)
+}
+
+@c_fn("cp_blood_on_start")
+pub fn on_start(token: i64) -> i64 needs { ferroui.FerroAbi, Callbacks } {
+    try {
+        let _ = ferroui.abi.theme_set_variant(0u64, "BloodDark")
+        ferroui.init_signals(16i64)?
+        let slot0 = ferroui.SharedSlot.new_i64(token)?
+        if slot0.slot != 0i64 {
+            ferroui.abi.check(ferroui.abi.signal_set_i64(0i64, token))?
+        }
+        ferroui.abi.check(ferroui.abi.frame_dispatcher(.Some(Callbacks.dispatch_sym())))?
+
+        let (win, sess) = build_window_scene(HemodynamicsState {})?
+        std.hot.box_put<AppSession>(token.to_u64(), move sess)
+        win.show()?
+
+        let _ = ferroui.abi.timer_start(33i64, .Some(Callbacks.on_tick_sym()), token)
+        win.release()?
+        0i64
+    } catch {
+        ferroui.FerroError { .. } => -1i64
+    }
+}
+
+priv fn capture_mode(win: ferroui.Window, sess: AppSession, variant: str, out_path: str) needs { std.sys.Stdio, ferroui.FerroAbi } fails { std.sys.IoError, ferroui.FerroError } {
+    ferroui.abi.check(ferroui.abi.theme_set_variant(0u64, variant))?
+    sync_scene(sess)
+    ferroui.abi.check(ferroui.abi.headless_resize(win.raw(), WIN_W, WIN_H, 2.0))?
+    let frame = ferroui.abi.headless_render(win.raw())
+    if frame <= 0i64 {
+        let msg = ferroui.abi.last_error_message()
+        std.sys.Stdio.write_out("crimson_pulse capture warning ($out_path): $msg\n")?
+    }
+    ferroui.abi.check(ferroui.abi.headless_png_write(win.raw(), out_path))?
+    std.sys.Stdio.write_out("captured $out_path (${WIN_W}x${WIN_H} @2x)\n")?
+}
+
+/// Captures 5 deterministic 2x HiDPI showcase screenshots spanning all 4 GPU Metal shaders + Dark & Light Blood themes!
+pub fn capture_showcase(out_dir: str) -> u8 needs { std.sys.Stdio, ferroui.FerroAbi, Callbacks } fails { std.sys.IoError, ferroui.FerroError } {
+    ferroui.abi.check_library()?
+    ferroui.abi.check(ferroui.abi.headless_init(1i32, 0xFFDC1F3Ai64))?
+    ferroui.abi.check(ferroui.abi.theme_set_variant(0u64, "BloodDark"))?
+    ferroui.abi.check(ferroui.abi.frame_dispatcher_queued())?
+
+    let (win, sess) = build_window_scene(HemodynamicsState {})?
+    win.show()?
+
+    // 1. Dark Obsidian Ink + Blood Drop Ripple Metal GPU Shader (74 BPM, 98% SpO2)
+    capture_mode(win, sess, "BloodDark", "$out_dir/crimson_01_ripple_dark.png")?
+
+    // 2. Dark Obsidian Ink + Arterial Plasma Flame Metal GPU Shader (148 BPM Pulse Surge!)
+    sess.state.shader_mode = .ArterialFlame
+    sess.state.bpm = 148.0
+    sess.state.viscosity = 0.54
+    sess.state.shader_intensity = 0.94
+    sess.state.phase = 2.65
+    capture_mode(win, sess, "BloodDark", "$out_dir/crimson_02_flame_dark.png")?
+
+    // 3. Dark Obsidian Ink + Hema Microscope Pointer Spotlight Metal GPU Shader (Venous 78% SpO2)
+    sess.state.shader_mode = .HemaSpotlight
+    sess.state.bpm = 64.0
+    sess.state.spo2 = 78.0
+    sess.state.blood_type = .APos
+    sess.state.pointer_x = 0.50
+    sess.state.pointer_y = 0.48
+    sess.state.shader_intensity = 0.92
+    capture_mode(win, sess, "BloodDark", "$out_dir/crimson_03_spotlight_dark.png")?
+
+    // 4. Dark Obsidian Ink + Bio-Telemetry Reactive Grid Metal GPU Shader
+    sess.state.shader_mode = .PulseGrid
+    sess.state.bpm = 96.0
+    sess.state.spo2 = 96.0
+    sess.state.blood_type = .ABPos
+    sess.state.pointer_x = 0.56
+    sess.state.pointer_y = 0.44
+    sess.state.shader_intensity = 0.88
+    capture_mode(win, sess, "BloodDark", "$out_dir/crimson_04_grid_dark.png")?
+
+    // 5. Archival Paper (Light Blood WinUI 3 Variant) + Blood Drop Ripple Metal GPU Shader
+    sess.state.shader_mode = .BloodRipple
+    sess.state.dark_mode = false
+    sess.state.bpm = 74.0
+    sess.state.spo2 = 99.0
+    sess.state.blood_type = .ONeg
+    sess.state.viscosity = 0.24
+    sess.state.shader_intensity = 0.86
+    capture_mode(win, sess, "BloodLight", "$out_dir/crimson_05_archival_light.png")?
+
+    win.close()?
+    win.release()?
+    std.sys.Stdio.write_out("crimson_pulse capture_showcase: ALL 5 SHADER SHOWCASE SCREENSHOTS CAPTURED!\n")?
+    0u8
+}
+
+pub fn main() -> u8 fails { std.sys.IoError, ferroui.FerroError } {
+    provide { std.sys.Host, ferroui.FerroAbi, Callbacks } {
+        if false {
+            let _ = on_start(0i64)
+            let _ = on_dispatch(0i64, 0u64, 0i64)
+            let _ = on_tick(0i64, 0i64)
+            let _ = ecg_create(0u64, 0u64)
+            let a = 0.0
+            let b = 0.0
+            let _ = ecg_measure(0u64, 0u64, 0.0, 0.0, mut a, mut b)
+            let _ = ecg_render(0u64, 0u64, 0i64)
+            let _ = on_viewport_click(0i64, 0u64, 0i64)
+        }
+        let args = std.os.args()
+        if args.len() > 0u64 && args[0u64] == "capture_showcase" {
+            let dir = if args.len() > 1u64 { args[1u64] } else { "." }
+            return capture_showcase(dir)?
+        }
+        if args.len() > 0u64 && args[0u64] == "verify" {
+            let s = HemodynamicsState {}.inject_drop(0.4, 0.5).step(0.033)
+            let spec = s.shader_effect_spec()
+            if spec.is_empty() { return 1u8 }
+            std.sys.Stdio.write_out("crimson_pulse verify: ok ($spec)\n")?
+            return 0u8
+        }
+
+        ferroui.abi.check_library()?
+        let placeholder = std.hot.box_new<AppSession>(AppSession {
+            state: HemodynamicsState {}
+            bitmap: 0u64
+            header_host: 0u64
+            controls_host: 0u64
+            telemetry_host: 0u64
+            viewport_box: 0u64
+            ecg_control: 0u64
+            ecg_bpm_prop: 0i64
+            ecg_phase_prop: 0i64
+            ecg_dark_prop: 0i64
+            viewport_label: 0u64
+        })
+        let st = ferroui.abi.app_run(0u64, .Some(Callbacks.on_start_sym()), placeholder.to_i64())
+        let _ = std.hot.box_into_inner<AppSession>(placeholder)
+        if st != ferroui.STATUS_OK {
+            let msg = ferroui.abi.last_error_message()
+            std.sys.Stdio.write_out("crimson_pulse run failed ($st): $msg\n")?
+            return 1u8
+        }
+        0u8
+    }
+}

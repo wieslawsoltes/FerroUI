@@ -1,0 +1,40 @@
+[package]
+name = "ferroui-themes-blood"
+description = "The FerroUI Blood theme: a WinUI 3 theme styled after the Blood programming language (blood-lang.org) with its bundled OpenMono, Anton and IBM Plex Mono WOFF2 web fonts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT AND OFL-1.1"
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+keywords.workspace = true
+categories.workspace = true
+
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = []
+# Forward optional WinUI control theme groups when needed.
+dialogs = ["ferroui-themes-winui/dialogs"]
+media-controls = ["ferroui-themes-winui/media-controls"]
+
+[dependencies]
+ferroui-base = { workspace = true }
+ferroui-controls = { workspace = true }
+ferroui-fonts-web = { workspace = true, features = ["woff2"] }
+ferroui-fonts-web-core = { workspace = true }
+ferroui-themes-winui = { path = "../FerroUI.Themes.WinUI", version = "=0.7.0-preview.1", default-features = false }
+
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["testing"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+ferroui-vello = { path = "../Vello/FerroUI.Vello" }
+
+[package.metadata.release]
+group = "controls"

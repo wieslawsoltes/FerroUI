@@ -2048,6 +2048,7 @@ dependencies = [
  "ferroui-native",
  "ferroui-quartz",
  "ferroui-skia",
+ "ferroui-themes-blood",
  "ferroui-themes-fluent",
  "ferroui-x11",
  "objc2",
@@ -4482,6 +4483,18 @@ dependencies = [
 [[package]]
 name = "ferroui-textmate-grammars"
 version = "0.7.0-preview.1"
+
+[[package]]
+name = "ferroui-themes-blood"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-fonts-web",
+ "ferroui-fonts-web-core",
+ "ferroui-themes-winui",
+ "ferroui-vello",
+]
 
 [[package]]
 name = "ferroui-themes-console"
