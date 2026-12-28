@@ -93,6 +93,7 @@ pub fn initialize_win32_platform(options: Option<Win32PlatformOptions>) -> Rc<Wi
         value.downcast_ref::<String>().cloned()
     })));
 
+    ferroui_base::ensure_platform_core_hooks();
     let compositor = Compositor::new(platform.platform_graphics(), false);
     if FirstFramePipelines::current() == FirstFramePipelines::Prewarm {
         compositor.prepare_render_interface();

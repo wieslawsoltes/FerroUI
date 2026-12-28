@@ -106,7 +106,11 @@ mod element_ref;
 mod visual;
 mod visual_tree_attachment_event_args;
 
-pub(crate) fn ensure_platform_core_hooks() {
+/// Registers `ferroui-base` hooks into lower standalone crates (`ferroui-platform-core`,
+/// `ferroui-rendering-contracts`, `ferroui-compositor`), including the `MediaContext`
+/// default compositor scheduler. Idempotent and safe to call before `Compositor::new`.
+#[doc(hidden)]
+pub fn ensure_platform_core_hooks() {
     use std::sync::Once;
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
