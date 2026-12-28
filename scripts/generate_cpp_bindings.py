@@ -472,8 +472,9 @@ public:
     BufferLock(BufferLock&& other) noexcept : lock_(std::exchange(other.lock_, 0)), buffer_(other.buffer_) {}
     ~BufferLock() {
         if (std::int64_t cur = std::exchange(lock_, 0); cur != 0) {
-            if (auto* raw = detail::resolve_raw_symbol("ferro_buffer_release")) {
-                reinterpret_cast<decltype(&::ferro_buffer_release)>(raw)(cur);
+            static std::atomic<void*> sym_{nullptr};
+            if (auto fn = detail::resolve_cached_nothrow<decltype(&::ferro_buffer_release)>(sym_, "ferro_buffer_release")) {
+                fn(cur);
             }
         }
     }
@@ -488,7 +489,11 @@ public:
     }
 #endif
     /// Gives the memory back now; the pointers of `buffer()` are no longer valid.
-    void release() { detail::check(FERRO_CPP_LAZY_CALL(ferro_buffer_release, std::exchange(lock_, 0))); }
+    void release() {
+        if (std::int64_t cur = std::exchange(lock_, 0); cur != 0) {
+            detail::check(FERRO_CPP_LAZY_CALL(ferro_buffer_release, cur));
+        }
+    }
 
 private:
     std::int64_t lock_ = 0;
@@ -608,6 +613,19 @@ inline Fn resolve_cached(std::atomic<void*>& slot, const char* name) {
                 FERRO_NOT_SUPPORTED,
                 std::string("symbol '") + name +
                     "' is not exported by the loaded FerroUI library; add its area or function to ferroui.json and rebuild the library");
+        }
+        slot.store(sym, std::memory_order_release);
+    }
+    return reinterpret_cast<Fn>(sym);
+}
+
+template <class Fn>
+inline Fn resolve_cached_nothrow(std::atomic<void*>& slot, const char* name) noexcept {
+    void* sym = slot.load(std::memory_order_acquire);
+    if (!sym) {
+        sym = resolve_raw_symbol(name);
+        if (!sym) {
+            return nullptr;
         }
         slot.store(sym, std::memory_order_release);
     }
@@ -810,105 +828,140 @@ private:
 /// Reusable 8-byte aligned binary frame encoder (`ferro_frame_commit_bytes`, docs/bindings-design.md §4).
 class FrameEncoder {
 public:
-    explicit FrameEncoder(std::size_t initial_capacity = 4096) { buf_.reserve(initial_capacity); }
+    explicit FrameEncoder(std::size_t initial_capacity = 4096) {
+        if (initial_capacity > 0) {
+            data_ = static_cast<std::uint8_t*>(std::malloc(initial_capacity));
+            if (data_) cap_ = initial_capacity;
+        }
+    }
+    ~FrameEncoder() { std::free(data_); }
+    FrameEncoder(const FrameEncoder&) = delete;
+    FrameEncoder& operator=(const FrameEncoder&) = delete;
+    FrameEncoder(FrameEncoder&& o) noexcept
+        : data_(std::exchange(o.data_, nullptr)), size_(std::exchange(o.size_, 0)), cap_(std::exchange(o.cap_, 0)) {}
+    FrameEncoder& operator=(FrameEncoder&& o) noexcept {
+        if (this != &o) {
+            std::free(data_);
+            data_ = std::exchange(o.data_, nullptr);
+            size_ = std::exchange(o.size_, 0);
+            cap_ = std::exchange(o.cap_, 0);
+        }
+        return *this;
+    }
 
-    void reset() noexcept { buf_.clear(); }
-    const std::uint8_t* data() const noexcept { return buf_.data(); }
-    std::size_t size() const noexcept { return buf_.size(); }
+    void reset() noexcept { size_ = 0; }
+    const std::uint8_t* data() const noexcept { return data_; }
+    std::size_t size() const noexcept { return size_; }
 
     FrameEncoder& open(std::int64_t type_id, std::int64_t key = 0) {
-        append_header(1, 24);
-        append_i64(type_id);
-        append_i64(key);
+        std::uint8_t* p = reserve_raw(24);
+        write_u32(p + 0, 1);
+        write_u32(p + 4, 24);
+        write_i64(p + 8, type_id);
+        write_i64(p + 16, key);
         return *this;
     }
 
     FrameEncoder& close() {
-        append_header(2, 8);
+        std::uint8_t* p = reserve_raw(8);
+        write_u32(p + 0, 2);
+        write_u32(p + 4, 8);
         return *this;
     }
 
     FrameEncoder& str(std::int64_t property, std::string_view value) {
-        const std::size_t padded = (value.size() + 7U) & ~std::size_t{7U};
-        append_header(3, static_cast<std::uint32_t>(24U + padded));
-        append_i64(property);
-        append_i64(static_cast<std::int64_t>(value.size()));
-        const std::size_t pos = buf_.size();
-        buf_.resize(pos + padded, 0);
-        if (!value.empty()) {
-            std::memcpy(buf_.data() + pos, value.data(), value.size());
-        }
+        const std::size_t n = value.size();
+        const std::size_t padded = (n + 7U) & ~std::size_t{7U};
+        std::uint8_t* p = reserve_raw(24U + padded);
+        write_u32(p + 0, 3);
+        write_u32(p + 4, static_cast<std::uint32_t>(24U + padded));
+        write_i64(p + 8, property);
+        write_i64(p + 16, static_cast<std::int64_t>(n));
+        if (n > 0) std::memcpy(p + 24, value.data(), n);
+        if (padded > n) std::memset(p + 24 + n, 0, padded - n);
         return *this;
     }
 
     FrameEncoder& f64(std::int64_t property, double value) {
-        append_header(4, 24);
-        append_i64(property);
-        std::uint64_t bits = 0;
-        std::memcpy(&bits, &value, sizeof(bits));
-        append_u64(bits);
+        std::uint8_t* p = reserve_raw(24);
+        write_u32(p + 0, 4);
+        write_u32(p + 4, 24);
+        write_i64(p + 8, property);
+        std::memcpy(p + 16, &value, 8);
         return *this;
     }
 
     FrameEncoder& i64(std::int64_t property, std::int64_t value) {
-        append_header(5, 24);
-        append_i64(property);
-        append_i64(value);
+        std::uint8_t* p = reserve_raw(24);
+        write_u32(p + 0, 5);
+        write_u32(p + 4, 24);
+        write_i64(p + 8, property);
+        write_i64(p + 16, value);
         return *this;
     }
 
     FrameEncoder& bool_(std::int64_t property, bool value) {
-        append_header(6, 24);
-        append_i64(property);
-        append_i64(value ? 1 : 0);
+        std::uint8_t* p = reserve_raw(24);
+        write_u32(p + 0, 6);
+        write_u32(p + 4, 24);
+        write_i64(p + 8, property);
+        write_i64(p + 16, value ? 1 : 0);
         return *this;
     }
 
     FrameEncoder& on(std::int64_t event_id, std::int64_t tag, std::int64_t value_property = 0) {
-        append_header(7, 32);
-        append_i64(event_id);
-        append_i64(tag);
-        append_i64(value_property);
+        std::uint8_t* p = reserve_raw(32);
+        write_u32(p + 0, 7);
+        write_u32(p + 4, 32);
+        write_i64(p + 8, event_id);
+        write_i64(p + 16, tag);
+        write_i64(p + 24, value_property);
         return *this;
     }
 
     FrameEncoder& key_str(std::string_view key) {
-        const std::size_t padded = (key.size() + 7U) & ~std::size_t{7U};
-        append_header(9, static_cast<std::uint32_t>(16U + padded));
-        append_i64(static_cast<std::int64_t>(key.size()));
-        const std::size_t pos = buf_.size();
-        buf_.resize(pos + padded, 0);
-        if (!key.empty()) {
-            std::memcpy(buf_.data() + pos, key.data(), key.size());
-        }
+        const std::size_t n = key.size();
+        const std::size_t padded = (n + 7U) & ~std::size_t{7U};
+        std::uint8_t* p = reserve_raw(16U + padded);
+        write_u32(p + 0, 9);
+        write_u32(p + 4, static_cast<std::uint32_t>(16U + padded));
+        write_i64(p + 8, static_cast<std::int64_t>(n));
+        if (n > 0) std::memcpy(p + 16, key.data(), n);
+        if (padded > n) std::memset(p + 16 + n, 0, padded - n);
         return *this;
     }
 
     FrameEncoder& memo(std::int64_t version, std::int64_t tag_base = 0) {
-        append_header(10, 24);
-        append_i64(version);
-        append_i64(tag_base);
+        std::uint8_t* p = reserve_raw(24);
+        write_u32(p + 0, 10);
+        write_u32(p + 4, 24);
+        write_i64(p + 8, version);
+        write_i64(p + 16, tag_base);
         return *this;
     }
 
     FrameEncoder& reuse(std::int64_t key, std::int64_t version, std::int64_t tag_base = 0) {
-        append_header(11, 32);
-        append_i64(key);
-        append_i64(version);
-        append_i64(tag_base);
+        std::uint8_t* p = reserve_raw(32);
+        write_u32(p + 0, 11);
+        write_u32(p + 4, 32);
+        write_i64(p + 8, key);
+        write_i64(p + 16, version);
+        write_i64(p + 24, tag_base);
         return *this;
     }
 
     FrameEncoder& bind(std::int64_t property, std::int64_t slot) {
-        append_header(12, 24);
-        append_i64(property);
-        append_i64(slot);
+        std::uint8_t* p = reserve_raw(24);
+        write_u32(p + 0, 12);
+        write_u32(p + 4, 24);
+        write_i64(p + 8, property);
+        write_i64(p + 16, slot);
         return *this;
     }
 
     void commit(const Object& root) const {
         detail::check(ferro_frame_commit_bytes(
-            root.handle(), buf_.data(), static_cast<std::int64_t>(buf_.size())));
+            root.handle(), data_, static_cast<std::int64_t>(size_)));
     }
 
     static Object find(const Object& root, std::int64_t key) {
@@ -920,23 +973,29 @@ public:
     }
 
 private:
-    void append_u32(std::uint32_t v) {
-        const std::size_t pos = buf_.size();
-        buf_.resize(pos + 4);
-        std::memcpy(buf_.data() + pos, &v, 4);
-    }
-    void append_u64(std::uint64_t v) {
-        const std::size_t pos = buf_.size();
-        buf_.resize(pos + 8);
-        std::memcpy(buf_.data() + pos, &v, 8);
-    }
-    void append_i64(std::int64_t v) { append_u64(static_cast<std::uint64_t>(v)); }
-    void append_header(std::uint32_t op, std::uint32_t byte_size) {
-        append_u32(op);
-        append_u32(byte_size);
+    static inline void write_u32(std::uint8_t* dst, std::uint32_t v) noexcept { std::memcpy(dst, &v, 4); }
+    static inline void write_i64(std::uint8_t* dst, std::int64_t v) noexcept { std::memcpy(dst, &v, 8); }
+
+    std::uint8_t* reserve_raw(std::size_t extra) {
+        const std::size_t needed = size_ + extra;
+        if (needed > cap_) grow(needed);
+        std::uint8_t* out = data_ + size_;
+        size_ = needed;
+        return out;
     }
 
-    std::vector<std::uint8_t> buf_;
+    void grow(std::size_t needed) {
+        std::size_t next = cap_ ? cap_ * 2U : 4096U;
+        while (next < needed) next *= 2U;
+        auto* p = static_cast<std::uint8_t*>(std::realloc(data_, next));
+        if (!p) throw std::bad_alloc();
+        data_ = p;
+        cap_ = next;
+    }
+
+    std::uint8_t* data_ = nullptr;
+    std::size_t size_ = 0;
+    std::size_t cap_ = 0;
 };
 
 /// Non-owning typed view matching `std::span<T>` in C++20 and usable under C++17 as well.
@@ -1041,8 +1100,9 @@ public:
 private:
     void release_nothrow() noexcept {
         if (std::int64_t cur = std::exchange(id_, 0); cur != 0) {
-            if (auto* raw = detail::resolve_raw_symbol("ferro_operation_release")) {
-                reinterpret_cast<FerroStatus (*)(std::int64_t)>(raw)(cur);
+            static std::atomic<void*> sym_{nullptr};
+            if (auto fn = detail::resolve_cached_nothrow<FerroStatus (*)(std::int64_t)>(sym_, "ferro_operation_release")) {
+                fn(cur);
             }
         }
     }
@@ -1086,8 +1146,9 @@ public:
 private:
     void release_nothrow() noexcept {
         if (std::int64_t cur = std::exchange(token_, 0); cur != 0) {
-            if (auto* raw = detail::resolve_raw_symbol("ferro_slice_release")) {
-                reinterpret_cast<FerroStatus (*)(std::int64_t)>(raw)(cur);
+            static std::atomic<void*> sym_{nullptr};
+            if (auto fn = detail::resolve_cached_nothrow<FerroStatus (*)(std::int64_t)>(sym_, "ferro_slice_release")) {
+                fn(cur);
             }
         }
     }
