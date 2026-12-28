@@ -1,16 +1,12 @@
 use super::PresentationSource;
-#[cfg(any(not(target_os = "macos"), test, feature = "testing"))]
-use ferroui_base::input::raw::RawTouchEventArgs;
 use ferroui_base::input::raw::{
     IDragDropDevice, IRawInputEventArgs, InputDeviceKind, PlatformRawInputEvent,
     PlatformRawInputEventKind, RawDragEvent, RawKeyEventArgs, RawMouseWheelEventArgs, RawPointerEventArgs,
-    RawPointerGestureEventArgs, RawTextInputEventArgs,
+    RawPointerGestureEventArgs, RawTextInputEventArgs, RawTouchEventArgs,
 };
 use ferroui_base::input::text_input::TextInputMethodCommit;
-#[cfg(any(not(target_os = "macos"), test, feature = "testing"))]
-use ferroui_base::input::TouchDevice;
 use ferroui_base::input::{
-    DragDropDevice, IInputDevice, IInputRoot, InputElement, KeyboardDevice, MouseDevice, PenDevice,
+    DragDropDevice, IInputDevice, IInputRoot, InputElement, KeyboardDevice, MouseDevice, PenDevice, TouchDevice,
 };
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
 use ferroui_base::threading::Dispatcher;
@@ -40,10 +36,7 @@ impl PresentationSource {
                 .get_service::<MouseDevice>()
                 .map(|d| d as Rc<dyn IInputDevice>)
                 .unwrap_or_else(|| MouseDevice::new()),
-            #[cfg(any(not(target_os = "macos"), test, feature = "testing"))]
             InputDeviceKind::Touch => TouchDevice::new(),
-            #[cfg(all(target_os = "macos", not(any(test, feature = "testing"))))]
-            InputDeviceKind::Touch => MouseDevice::new(),
             InputDeviceKind::Pen => PenDevice::new(false),
             InputDeviceKind::DragDrop => FerroLocator::current()
                 .get_service::<dyn IDragDropDevice>()
@@ -161,7 +154,6 @@ impl PresentationSource {
                 }
                 self.dispatch_raw_input(event, Rc::new(args));
             }
-            #[cfg(any(not(target_os = "macos"), test, feature = "testing"))]
             PlatformRawInputEventKind::Touch(t) => {
                 let device = self.resolve_input_device(event);
                 let args = RawTouchEventArgs::with_point(
@@ -181,8 +173,6 @@ impl PresentationSource {
                 }
                 self.dispatch_raw_input(event, Rc::new(args));
             }
-            #[cfg(all(target_os = "macos", not(any(test, feature = "testing"))))]
-            PlatformRawInputEventKind::Touch(_) => {}
             PlatformRawInputEventKind::Gesture(g) => {
                 let device = self.resolve_input_device(event);
                 let args = RawPointerGestureEventArgs::new(
