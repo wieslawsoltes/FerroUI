@@ -160,6 +160,13 @@ def main : IO Unit := do
     rSig.set 44
     rSig.set 45
   expect ((← rSig.get) == 45 && (← notifyCount.get) == 1) "BatchScope coalesces 3 signal writes into 1 flush"
+  let notifyB ← IO.mkRef (0 : Nat)
+  let rSigB ← Signal.create (1 : Nat) (some (notifyB.modify (· + 1))) (some bScope)
+  bScope.run do
+    rSig.set 46
+    rSigB.set 2
+    rSig.set 47
+  expect ((← notifyCount.get) == 2 && (← notifyB.get) == 1) "BatchScope flushes all distinct signals without dropping earlier ones"
 
   -- 6. Custom control registration in Lean 4
   let customId ← registerCustomControl {
@@ -182,6 +189,12 @@ def main : IO Unit := do
       Abi.check (← Abi.setValue text.raw Props.text.id (FerroValue.ofText "Tagged UTF-8"))
       let (stTxt, gotTxt) ← Abi.getValue text.raw Props.text.id Abi.Constants.FERRO_VALUE_TEXT
       expect (stTxt == Abi.statusOk && gotTxt.textVal == "Tagged UTF-8") "Values area setValue/getValue text round-trip"
+      let batchBorder ← Border.create
+      let marginVal : FerroValue := { kind := Abi.Constants.FERRO_VALUE_THICKNESS, a := 2.0, b := 4.0, c := 6.0, d := 8.0 }
+      let failedBatch ← Abi.setValues #[{ object := batchBorder.raw, property := Props.margin.id, value := marginVal }]
+      let (stMar, gotMar) ← Abi.getValue batchBorder.raw Props.margin.id Abi.Constants.FERRO_VALUE_THICKNESS
+      expect (failedBatch == 0 && stMar == Abi.statusOk && gotMar.a == 2.0 && gotMar.b == 4.0 && gotMar.c == 6.0 && gotMar.d == 8.0) "Values area setValues preserves quad Thickness (a,b,c,d)"
+      batchBorder.release
     -- Theming area (style classes)
     let stCls ← Abi.styleClassAdd btn.raw "accent"
     if stCls == Abi.statusOk then

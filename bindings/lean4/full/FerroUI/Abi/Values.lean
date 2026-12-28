@@ -7,11 +7,12 @@ import FerroUI.Abi.Types
 
 namespace FerroUI.Abi
 
-@[extern "ferro_lean_set_values"] private opaque setValuesRaw (objs : @& Array Handle) (props : @& Array Int64) (kinds : @& Array Int32) (ivs : @& Array Int64) (fvs : @& FloatArray) (hvs : @& Array Handle) (svs : @& Array String) : IO Int64
+@[extern "ferro_lean_set_values"] private opaque setValuesRaw (objs : @& Array Handle) (props : @& Array Int64) (kinds : @& Array Int32) (ivs : @& Array Int64) (fvs : @& FloatArray) (hvs : @& Array Handle) (svs : @& Array String) (quads : @& FloatArray) : IO Int64
 def setValues (records : Array FerroValueRecord) : IO Int64 :=
+  let quads := records.foldl (fun acc r => (((acc.push r.value.a).push r.value.b).push r.value.c).push r.value.d) (FloatArray.emptyWithCapacity (records.size * 4))
   setValuesRaw (records.map (·.object)) (records.map (·.property)) (records.map (·.value.kind))
     (records.map (·.value.i64Val)) (records.foldl (fun acc r => acc.push r.value.f64Val) FloatArray.empty)
-    (records.map (·.value.handleVal)) (records.map (·.value.textVal))
+    (records.map (·.value.handleVal)) (records.map (·.value.textVal)) quads
 @[extern "ferro_lean_set_value"] private opaque setValueRaw (object : Handle) (property : Int64) (kind : Int32) (i64Val : Int64) (f64Val : Float) (handleVal : Handle) (textVal : @& String) (a b c d : Float) : IO Status
 def setValue (object : Handle) (property : Int64) (value : FerroValue) : IO Status :=
   setValueRaw object property value.kind value.i64Val value.f64Val value.handleVal value.textVal value.a value.b value.c value.d
