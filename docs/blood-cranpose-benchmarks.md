@@ -161,6 +161,8 @@ All runs measured `240` frames after `60` warm-up frames at `2560 × 1640` physi
    - **Batched tile creation / binary frames for `ScrollPatch`**: `ScrollPatch` allocates 53 tile controls per frame across individual C ABI calls; batching newly created rows into a single `ferro_frame_commit_bytes` call or recycling tile handles would reduce per-frame FFI calls further.
    - **GPU-backed headless / windowed C ABI**: Exposing Quartz-Metal (`ferroui-quartz` with Metal) behind the C ABI desktop/headless surface unlocks the **8–13×** GPU rendering speedup observed on Rust (`wall/20`: `898.2 FPS`, `gauntlet/16`: `28.2 FPS`, `patchwork/17`: `35.3 FPS`), where Blood's `0.01–3.83 ms` mutation cost remains well within the frame budget.
 
+> For a deep-dive root-cause investigation into every benchmark row where the C ABI or Blood outperformed native Rust (covering measurement boundaries, visual parity gaps, Quartz CPU's 100.8 MB/frame pixel-copy floor, `ValueStore`/`TextBlock` hot paths, and a prioritized optimization roadmap OPT-1 through OPT-8), see [docs/c-abi-vs-rust-performance-analysis.md](c-abi-vs-rust-performance-analysis.md).
+
 ---
 
 ## 6. Reproducing These Benchmarks

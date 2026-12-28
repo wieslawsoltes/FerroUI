@@ -40,7 +40,7 @@ Every C ABI function (**424/424** functions across all **27** areas), constant (
 | `seven_guis` (all 7GUIs apps + verify_all, **full**) | 370,663 B (362.0 KB) | **370,704 B (362.0 KB)** | **+228.9 KB** | **0** |
 | `cranpose_bench` (all 3 Cranpose screens + Chat + Signals, **full**) | 405,067 B (395.6 KB) | **405,120 B (395.6 KB)** *(402,832 B full `strip`)* | **+262.5 KB** | **0** |
 
-> For full head-to-head **Blood vs Rust binary-size & Cranpose frame-time comparisons** (including Mach-O segment breakdowns, shared `libferroui_capi.dylib` amortization, Quartz CPU raster, and Quartz-Metal GPU references), see [docs/blood-cranpose-benchmarks.md](blood-cranpose-benchmarks.md).
+> For full head-to-head **Blood vs Rust binary-size & Cranpose frame-time comparisons** (including Mach-O segment breakdowns, shared `libferroui_capi.dylib` amortization, Quartz CPU raster, and Quartz-Metal GPU references), see [docs/blood-cranpose-benchmarks.md](blood-cranpose-benchmarks.md). For the root-cause analysis of why specific C ABI / Blood metrics beat native Rust and the proposed optimization roadmap, see [docs/c-abi-vs-rust-performance-analysis.md](c-abi-vs-rust-performance-analysis.md).
 
 ### Compile-Time Class Hierarchy & Effect Safety
 
