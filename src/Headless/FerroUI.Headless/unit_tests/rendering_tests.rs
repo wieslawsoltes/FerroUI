@@ -3,7 +3,7 @@
 
 use super::oneshot;
 use super::test_application::ferro_fact;
-use crate::FerroHeadlessPlatform;
+use ferroui_headless::FerroHeadlessPlatform;
 use ferroui_base::animation::{DoubleTransition, ITransition, Transitions};
 use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use ferroui_base::input::InputElement;
