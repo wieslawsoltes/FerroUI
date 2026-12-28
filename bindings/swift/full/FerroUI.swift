@@ -403,24 +403,24 @@ public func focusMove(_ element: some FerroObjectProtocol, _ direction: Int32) t
 }
 
 private let ferroLastErrorCode = Library.function("ferro_last_error_code", (@convention(c) () -> Int32).self)
-private let ferroBitmapCreate = Library.function(
+private let ferroBitmapCreate = Library.optional(
     "ferro_bitmap_create", (@convention(c) (Int32, Int32, Int32, Int32) -> UInt64).self)
-private let ferroBitmapFromPixels = Library.function(
+private let ferroBitmapFromPixels = Library.optional(
     "ferro_bitmap_from_pixels",
     (@convention(c) (Int32, Int32, Int32, Int32, Int32, UnsafePointer<UInt8>?, Int64) -> UInt64).self)
-private let ferroBitmapDecode = Library.function(
+private let ferroBitmapDecode = Library.optional(
     "ferro_bitmap_decode", (@convention(c) (UnsafePointer<UInt8>?, Int64, Int32) -> UInt64).self)
-private let ferroBitmapPixelWidth = Library.function("ferro_bitmap_pixel_width", (@convention(c) (UInt64) -> Int64).self)
-private let ferroBitmapPixelHeight = Library.function("ferro_bitmap_pixel_height", (@convention(c) (UInt64) -> Int64).self)
-private let ferroBitmapNativeFormat = Library.function("ferro_bitmap_native_format", (@convention(c) () -> Int64).self)
-private let ferroBufferLock = Library.function(
+private let ferroBitmapPixelWidth = Library.optional("ferro_bitmap_pixel_width", (@convention(c) (UInt64) -> Int64).self)
+private let ferroBitmapPixelHeight = Library.optional("ferro_bitmap_pixel_height", (@convention(c) (UInt64) -> Int64).self)
+private let ferroBitmapNativeFormat = Library.optional("ferro_bitmap_native_format", (@convention(c) () -> Int64).self)
+private let ferroBufferLock = Library.optional(
     "ferro_buffer_lock", (@convention(c) (UInt64, Int32, UnsafeMutableRawPointer?) -> Int64).self)
-private let ferroBufferRelease = Library.function("ferro_buffer_release", (@convention(c) (Int64) -> Int32).self)
-private let ferroBufferGeneration = Library.function("ferro_buffer_generation", (@convention(c) (UInt64) -> Int64).self)
-private let ferroBufferRead = Library.function(
+private let ferroBufferRelease = Library.optional("ferro_buffer_release", (@convention(c) (Int64) -> Int32).self)
+private let ferroBufferGeneration = Library.optional("ferro_buffer_generation", (@convention(c) (UInt64) -> Int64).self)
+private let ferroBufferRead = Library.optional(
     "ferro_buffer_read",
     (@convention(c) (UInt64, Int32, Int32, Int32, Int32, Int32, UnsafeMutablePointer<UInt8>?, Int64) -> Int32).self)
-private let ferroBufferWrite = Library.function(
+private let ferroBufferWrite = Library.optional(
     "ferro_buffer_write",
     (@convention(c) (UInt64, Int32, Int32, Int32, Int32, Int32, UnsafePointer<UInt8>?, Int64) -> Int32).self)
 
@@ -450,43 +450,66 @@ public struct Bitmap: FerroObjectProtocol, Hashable {
 
     /// A writeable bitmap, transparent.
     public static func create(width: Int32, height: Int32, format: Int32 = bgra8888, alpha: Int32 = premul) throws -> Bitmap {
-        return Bitmap(handle: try ferroIssued(ferroBitmapCreate(width, height, format, alpha)))
+        guard let fn = ferroBitmapCreate else { throw ferroNotSupportedError("ferro_bitmap_create") }
+        return Bitmap(handle: try ferroIssued(fn(width, height, format, alpha)))
     }
 
     /// A bitmap with a copy of `pixels`, rows `stride` bytes apart.
     public static func fromPixels(width: Int32, height: Int32, pixels: [UInt8], stride: Int32, format: Int32 = bgra8888,
                                   alpha: Int32 = premul) throws -> Bitmap {
-        let handle = pixels.withUnsafeBufferPointer { ferroBitmapFromPixels(width, height, format, alpha, stride, $0.baseAddress, Int64($0.count)) }
+        guard let fn = ferroBitmapFromPixels else { throw ferroNotSupportedError("ferro_bitmap_from_pixels") }
+        let handle = pixels.withUnsafeBufferPointer { fn(width, height, format, alpha, stride, $0.baseAddress, Int64($0.count)) }
         return Bitmap(handle: try ferroIssued(handle))
     }
 
     /// A bitmap decoded from the bytes of a PNG, a JPEG or a WebP.
     public static func decode(_ bytes: [UInt8], writeable: Bool = false) throws -> Bitmap {
-        let handle = bytes.withUnsafeBufferPointer { ferroBitmapDecode($0.baseAddress, Int64($0.count), writeable ? 1 : 0) }
+        guard let fn = ferroBitmapDecode else { throw ferroNotSupportedError("ferro_bitmap_decode") }
+        let handle = bytes.withUnsafeBufferPointer { fn($0.baseAddress, Int64($0.count), writeable ? 1 : 0) }
         return Bitmap(handle: try ferroIssued(handle))
     }
 
     /// The pixel format the renderer keeps without a conversion.
-    public static func nativeFormat() throws -> Int32 { Int32(try ferroValue(ferroBitmapNativeFormat())) }
+    public static func nativeFormat() throws -> Int32 {
+        guard let fn = ferroBitmapNativeFormat else { throw ferroNotSupportedError("ferro_bitmap_native_format") }
+        return Int32(try ferroValue(fn()))
+    }
 
-    public var pixelWidth: Int32 { get throws { Int32(try ferroValue(ferroBitmapPixelWidth(handle))) } }
-    public var pixelHeight: Int32 { get throws { Int32(try ferroValue(ferroBitmapPixelHeight(handle))) } }
+    public var pixelWidth: Int32 {
+        get throws {
+            guard let fn = ferroBitmapPixelWidth else { throw ferroNotSupportedError("ferro_bitmap_pixel_width") }
+            return Int32(try ferroValue(fn(handle)))
+        }
+    }
+    public var pixelHeight: Int32 {
+        get throws {
+            guard let fn = ferroBitmapPixelHeight else { throw ferroNotSupportedError("ferro_bitmap_pixel_height") }
+            return Int32(try ferroValue(fn(handle)))
+        }
+    }
     /// Raised by every release of a lock that wrote.
-    public var generation: UInt64 { get throws { UInt64(try ferroValue(ferroBufferGeneration(handle))) } }
+    public var generation: UInt64 {
+        get throws {
+            guard let fn = ferroBufferGeneration else { throw ferroNotSupportedError("ferro_buffer_generation") }
+            return UInt64(try ferroValue(fn(handle)))
+        }
+    }
 
     public func lock(_ access: Int32 = BufferLock.write) throws -> BufferLock { try BufferLock(self, access) }
 
     /// Copies `pixels` into a rectangle (one copy, a lock and a release).
     public func writePixels(x: Int32, y: Int32, width: Int32, height: Int32, pixels: [UInt8], stride: Int32) throws {
-        let status = pixels.withUnsafeBufferPointer { ferroBufferWrite(handle, x, y, width, height, stride, $0.baseAddress, Int64($0.count)) }
+        guard let fn = ferroBufferWrite else { throw ferroNotSupportedError("ferro_buffer_write") }
+        let status = pixels.withUnsafeBufferPointer { fn(handle, x, y, width, height, stride, $0.baseAddress, Int64($0.count)) }
         try ferroCheck(status)
     }
 
     /// A copy of the pixels of a rectangle, rows `stride` bytes apart.
     public func readPixels(x: Int32, y: Int32, width: Int32, height: Int32, stride: Int32) throws -> [UInt8] {
+        guard let fn = ferroBufferRead else { throw ferroNotSupportedError("ferro_buffer_read") }
         var pixels = [UInt8](repeating: 0, count: Int(stride) * Int(height))
         let status = pixels.withUnsafeMutableBufferPointer {
-            ferroBufferRead(handle, x, y, width, height, stride, $0.baseAddress, Int64($0.count))
+            fn(handle, x, y, width, height, stride, $0.baseAddress, Int64($0.count))
         }
         try ferroCheck(status)
         return pixels
@@ -524,9 +547,10 @@ public final class BufferLock {
 
     public init(_ object: some FerroObjectProtocol, _ access: Int32 = BufferLock.write) throws {
         // Stack-allocated 48-byte FerroBuffer (zero heap allocation, cached ferro_buffer_lock).
+        guard let fn = ferroBufferLock else { throw ferroNotSupportedError("ferro_buffer_lock") }
         var raw = _FerroBufferRaw()
         id = try withUnsafeMutablePointer(to: &raw) { ptr in
-            try ferroValue(ferroBufferLock(object.handle, access, UnsafeMutableRawPointer(ptr)))
+            try ferroValue(fn(object.handle, access, UnsafeMutableRawPointer(ptr)))
         }
         format = raw.format
         alpha = raw.alpha
@@ -541,11 +565,14 @@ public final class BufferLock {
     public func release() throws {
         let lock = id
         id = 0
-        if lock != 0 { try ferroCheck(ferroBufferRelease(lock)) }
+        if lock != 0 {
+            guard let fn = ferroBufferRelease else { throw ferroNotSupportedError("ferro_buffer_release") }
+            try ferroCheck(fn(lock))
+        }
     }
 
     deinit {
-        if id != 0 { _ = ferroBufferRelease(id) }
+        if id != 0, let fn = ferroBufferRelease { _ = fn(id) }
     }
 }
 
