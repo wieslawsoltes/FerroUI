@@ -778,7 +778,7 @@ mod tests {
             gl_surface.create_gl_render_target(&context)
         })) {
             Ok(target) => target,
-            Err(payload) if dxgi_unavailable.load(Ordering::Relaxed) => {
+            Err(_payload) if dxgi_unavailable.load(Ordering::Relaxed) => {
                 // Non-interactive Windows Session 0 (e.g., OpenSSH / headless service) forbids
                 // DXGI swap-chain creation (DXGI_ERROR_NOT_CURRENTLY_AVAILABLE). We still verified
                 // ANGLE D3D11 startup, IDXGIFactory2 resolution, and custom factory invocation.

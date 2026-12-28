@@ -44,19 +44,19 @@ jobs:
       - name: Test ferroui-win32 SwapChainGlSurface & ferroui-uwp
         shell: pwsh
         run: |
-          cargo test --target x86_64-pc-windows-msvc -p ferroui-win32 --features angle --lib swap_chain_gl_surface
-          cargo test --target x86_64-pc-windows-msvc -p ferroui-win32 --lib swap_chain_top_level_impl
-          cargo test --target x86_64-pc-windows-msvc -p ferroui-uwp
+          cargo test --locked --target x86_64-pc-windows-msvc -p ferroui-win32 --features angle --lib swap_chain_gl_surface
+          cargo test --locked --target x86_64-pc-windows-msvc -p ferroui-win32 --lib swap_chain_top_level_impl
+          cargo test --locked --target x86_64-pc-windows-msvc -p ferroui-uwp --features angle
 
       - name: Clippy ferroui-uwp and control-catalog-xbox
         shell: pwsh
         run: |
-          cargo clippy --target x86_64-pc-windows-msvc -p ferroui-uwp -p control-catalog-xbox -- -D warnings
+          cargo clippy --locked --no-deps --target x86_64-pc-windows-msvc -p ferroui-uwp -p control-catalog-xbox -- -D warnings
 
       - name: Build ControlCatalog.Xbox (xbox-test profile)
         shell: pwsh
         run: |
-          $args = @('build', '--target', 'x86_64-pc-windows-msvc', '--profile', 'xbox-test', '-p', 'control-catalog-xbox')
+          $args = @('build', '--locked', '--target', 'x86_64-pc-windows-msvc', '--profile', 'xbox-test', '-p', 'control-catalog-xbox')
           if ('${{ inputs.debug_server }}' -eq 'true') {
             $args += @('--features', 'debug-server')
           }
