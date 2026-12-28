@@ -1,0 +1,2885 @@
+// Osprey 0.40.1 Cranpose benchmark suite over FerroUI C ABI (Issue #2560, Epic #2549).
+// Full 1:1 parity with samples/CApi/cranpose_bench/main.c across Still Wall, Gauntlet
+// (100% viewport fill, CharacterEllipsis, StackedLayers inside content > area, custom
+// Bar & Sparkline controls), and Patchwork + Chat (O(1) ferro_panel_move_child,
+// batched scalar Frame ScrollPatch, 6x4 TableBlock, 512-pt StreamGeometry Charts) in
+// direct and shared-memory signal modes.
+
+import ferroui::*
+
+// Monotonic nanoseconds on macOS (CLOCK_UPTIME_RAW = 8).
+extern fn clock_gettime_nsec_np(clock: int32) -> int
+
+fn nowNs() = clock_gettime_nsec_np(clock: toInt32(8))
+
+// ---- Constants --------------------------------------------------------------------------------
+fn winWidth() = 1280.0
+fn winHeight() = 820.0
+fn rollingWindow() = 16
+fn postCount() = 5000
+fn barCount() = 24
+fn cardRowsPerCluster() = 5
+fn avatarCount() = 8
+fn sparkPoints() = 48
+fn layerColumns() = 8
+
+fn wallGap() = 1.0
+fn wallClockHeight() = 24.0
+fn wallClockText() = 14.0
+fn wallCorner() = 2.0
+fn wallCursorWidth() = 2.0
+fn wallWidth() = 1280.0
+fn wallHeight() = 740.0
+
+fn pwGap() = 1.0
+fn pwPatchCols() = 3
+fn pwPatchRows() = 3
+fn pwJump() = 37
+fn pwChartPoints() = 512
+fn pwChartStroke() = 1.0
+fn pwCardFrames() = 32
+fn pwDepth() = 12
+
+fn chatWidth() = 320.0
+fn chatTokensPerFrame() = 4
+fn chatTokenChars() = 6
+fn chatGifHold() = 2
+fn chatSpinnerSize() = 16.0
+fn chatSpinDegrees() = 12.0
+fn chatGifSize() = 64.0
+fn chatText() = 12.0
+fn chatHeadingText() = 14.0
+fn chatCodeText() = 11.0
+fn chatTurnLen() = 15
+fn gauntletScrollPerFrame() = 3.0
+
+// Canonical FerroUI enum values
+fn orientHorizontal() = 0
+fn wrapWrap() = 1
+fn halignLeft() = 1
+fn halignCenter() = 2
+fn halignRight() = 3
+fn valignTop() = 1
+fn valignCenter() = 2
+fn scrollDisabled() = 0
+fn scrollHidden() = 2
+fn stretchUniformToFill() = 3
+
+fn ferroFillNonzero() = 1
+fn ferroPixelRgba8888() = 2
+fn ferroAlphaOpaque() = 2
+
+fn chatKindUser() = 0
+fn chatKindHeading() = 1
+fn chatKindParagraph() = 2
+fn chatKindCode() = 3
+fn chatKindTable() = 4
+fn chatKindGif() = 5
+fn chatKindButtons() = 6
+
+// ---- Color tables -----------------------------------------------------------------------------
+fn paletteArgb(i) = match i % 8 {
+    0 => 4293870660
+    1 => 4294538006
+    2 => 4293571336
+    3 => 4280468830
+    4 => 4279548070
+    5 => 4282090230
+    6 => 4287323382
+    _ => 4293675161
+}
+
+fn paletteHex(i) = match i % 8 {
+    0 => "#FFEF4444"
+    1 => "#FFF97316"
+    2 => "#FFEAB308"
+    3 => "#FF22C55E"
+    4 => "#FF14B8A6"
+    5 => "#FF3B82F6"
+    6 => "#FF8B5CF6"
+    _ => "#FFEC4899"
+}
+
+fn chipBgHex(i) = match i % 8 {
+    0 => "#FFFEE2E2"
+    1 => "#FFFFEDD5"
+    2 => "#FFFEF9C3"
+    3 => "#FFDCFCE7"
+    4 => "#FFCCFBF1"
+    5 => "#FFDBEAFE"
+    6 => "#FFEDE9FE"
+    _ => "#FFFCE7F3"
+}
+
+fn gradEndHex(i) = match i % 8 {
+    0 => "#FF7F1D1D"
+    1 => "#FF7C2D12"
+    2 => "#FF713F12"
+    3 => "#FF14532D"
+    4 => "#FF134E4A"
+    5 => "#FF1E3A8A"
+    6 => "#FF4C1D95"
+    _ => "#FF831843"
+}
+
+fn pileTransHex(i) = match i % 8 {
+    0 => "#99EF4444"
+    1 => "#99F97316"
+    2 => "#99EAB308"
+    3 => "#9922C55E"
+    4 => "#9914B8A6"
+    5 => "#993B82F6"
+    6 => "#998B5CF6"
+    _ => "#99EC4899"
+}
+
+fn sparkFillArgb(i) = match i % 8 {
+    0 => 1089422404
+    1 => 1090089750
+    2 => 1089123080
+    3 => 1076020574
+    4 => 1075099814
+    5 => 1077641974
+    6 => 1082875126
+    _ => 1089226905
+}
+
+// ---- Dictionaries & static text ---------------------------------------------------------------
+fn wordAt(i) = match i % 46 {
+    0 => "lorem"
+    1 => "ipsum"
+    2 => "dolor"
+    3 => "sit"
+    4 => "amet"
+    5 => "consectetur"
+    6 => "adipiscing"
+    7 => "elit"
+    8 => "sed"
+    9 => "do"
+    10 => "eiusmod"
+    11 => "tempor"
+    12 => "incididunt"
+    13 => "ut"
+    14 => "labore"
+    15 => "et"
+    16 => "dolore"
+    17 => "magna"
+    18 => "aliqua"
+    19 => "enim"
+    20 => "ad"
+    21 => "minim"
+    22 => "veniam"
+    23 => "quis"
+    24 => "nostrud"
+    25 => "exercitation"
+    26 => "ullamco"
+    27 => "laboris"
+    28 => "nisi"
+    29 => "aliquip"
+    30 => "ex"
+    31 => "ea"
+    32 => "commodo"
+    33 => "consequat"
+    34 => "duis"
+    35 => "aute"
+    36 => "irure"
+    37 => "in"
+    38 => "reprehenderit"
+    39 => "voluptate"
+    40 => "velit"
+    41 => "esse"
+    42 => "cillum"
+    43 => "fugiat"
+    44 => "nulla"
+    _ => "pariatur"
+}
+
+fn firstNameAt(i) = match i % 16 {
+    0 => "Ada"
+    1 => "Linus"
+    2 => "Grace"
+    3 => "Alan"
+    4 => "Barbara"
+    5 => "Dennis"
+    6 => "Ken"
+    7 => "Margaret"
+    8 => "Edsger"
+    9 => "Donald"
+    10 => "Frances"
+    11 => "John"
+    12 => "Radia"
+    13 => "Tim"
+    14 => "Guido"
+    _ => "Bjarne"
+}
+
+fn lastNameAt(i) = match i % 16 {
+    0 => "Lovelace"
+    1 => "Torvalds"
+    2 => "Hopper"
+    3 => "Turing"
+    4 => "Liskov"
+    5 => "Ritchie"
+    6 => "Thompson"
+    7 => "Hamilton"
+    8 => "Dijkstra"
+    9 => "Knuth"
+    10 => "Allen"
+    11 => "McCarthy"
+    12 => "Perlman"
+    13 => "Berners"
+    14 => "Rossum"
+    _ => "Stroustrup"
+}
+
+fn tagAt(i) = match i % 12 {
+    0 => "#rust"
+    1 => "#kotlin"
+    2 => "#compose"
+    3 => "#android"
+    4 => "#gpu"
+    5 => "#layout"
+    6 => "#text"
+    7 => "#perf"
+    8 => "#wgpu"
+    9 => "#skia"
+    10 => "#ui"
+    _ => "#mobile"
+}
+
+fn chatTextAt(i) = match i % 15 {
+    0 => "Why does the list stutter when one row changes?"
+    1 => "What happens in a frame"
+    2 => "The list stutters because a small change starts a large amount of work. The row that changed shows a counter, and the counter gets a new value on every frame. The row measures its text again, which is right, because the text is new. The row then tells its parent that its size may have changed. The parent does not check whether the size really changed. It measures and places every one of its children again, the ones on the screen and the ones kept ready beyond its edges. Each child measures its own text again, although none of that text changed. A frame that should cost one row costs the whole list, and the cost grows with the number of rows, not with the size of the change."
+    3 => "The profile shows the same thing from the other side. Most of the frame goes to text shaping, and nearly all of the shaped strings are equal to the strings of the frame before. The cache of shaped text does not help, because the list asks for each string at a width that differs by a fraction of a point from the width of the last frame, so every lookup misses. Drawing takes a small part of the frame and does not change, because the picture is almost the same."
+    4 => "Three things to change"
+    5 => "- Give the row a fixed height. A row whose size cannot change needs no new layout of its parent, so the work stops at the row."
+    6 => "- Round the width that the list passes to its rows to whole points. Equal strings then meet equal widths, and the cache of shaped text answers."
+    7 => "- Read the counter in the draw phase where the toolkit allows it. A value that changes only what is drawn should not start composition or layout."
+    8 => "// Measure only the row that changed.\nfn relayout(rows: &mut [Row], dirty: usize) -> f32 {\n    let row = &mut rows[dirty];\n    if row.width == 320.0 {\n        return row.height;\n    }\n    row.label = \"measured\";\n    row.height = row.measure(320.0);\n    row.height\n}\n\n// A row of fixed height ends the pass.\nfn place(rows: &mut [Row], first: usize) {\n    let mut top = 0.0;\n    for row in &mut rows[first..] {\n        row.top = top;\n        top = top + row.height;\n    }\n}\n"
+    9 => "With the boundary in place the frame lays out one row and leaves the others alone. I ran the list of two thousand rows before and after the change, on the same device and at the same scroll position. These are the passes of one frame, as the median of three hundred frames:"
+    10 => ""
+    11 => ""
+    12 => "Drawing is now the largest pass, and it did not move. The next step is to keep the drawing of the rows that did not change and to draw only the row with the counter. That needs a look at how the list records its rows, which I have not read yet. The picture above turns while the benchmark runs; it stops when the run ends. Tell me whether to apply the three changes, or to show the diff first."
+    13 => ""
+    _ => "Waiting for your answer."
+}
+
+fn tableCellAt(r, c) = match r * 4 + c {
+    0 => "Pass"
+    1 => "Before"
+    2 => "After"
+    3 => "Change"
+    4 => "Compose"
+    5 => "1.92 ms"
+    6 => "0.31 ms"
+    7 => "-84%"
+    8 => "Measure"
+    9 => "4.70 ms"
+    10 => "0.22 ms"
+    11 => "-95%"
+    12 => "Place"
+    13 => "1.18 ms"
+    14 => "0.09 ms"
+    15 => "-92%"
+    16 => "Draw"
+    17 => "2.46 ms"
+    18 => "2.41 ms"
+    19 => "-2%"
+    20 => "Frame"
+    21 => "10.26 ms"
+    22 => "3.03 ms"
+    _ => "-70%"
+}
+
+fn chatDoingAt(k) = match k {
+    0 => "Reading"
+    1 => "Writing"
+    2 => "Writing"
+    3 => "Writing code"
+    4 => "Filling the table"
+    5 => "Drawing"
+    _ => "Waiting"
+}
+
+fn wallWAt(t) = match t {
+    0 => 64.0
+    1 => 54.0
+    2 => 46.0
+    3 => 40.0
+    4 => 34.0
+    5 => 30.0
+    6 => 26.0
+    7 => 22.0
+    8 => 19.0
+    9 => 16.0
+    10 => 14.0
+    11 => 12.0
+    12 => 10.0
+    13 => 8.0
+    14 => 7.0
+    15 => 6.0
+    16 => 5.0
+    17 => 5.0
+    18 => 4.0
+    _ => 3.0
+}
+
+fn wallHAt(t) = match t {
+    0 => 40.0
+    1 => 34.0
+    2 => 29.0
+    3 => 25.0
+    4 => 21.0
+    5 => 18.0
+    6 => 16.0
+    7 => 14.0
+    8 => 12.0
+    9 => 10.0
+    10 => 9.0
+    11 => 8.0
+    12 => 7.0
+    13 => 6.0
+    14 => 5.0
+    15 => 4.0
+    16 => 4.0
+    17 => 3.0
+    18 => 3.0
+    _ => 3.0
+}
+
+type TierSpec = { tsCols: int, tsScale: float, tsTickers: int, tsDepth: int, tsLayers: int, tsLayerRows: int }
+
+fn gauntletTier(tier) = match tier {
+    1 => TierSpec { tsCols: 1, tsScale: 1.00, tsTickers: 8, tsDepth: 6, tsLayers: 1, tsLayerRows: 2 }
+    2 => TierSpec { tsCols: 2, tsScale: 0.85, tsTickers: 12, tsDepth: 8, tsLayers: 1, tsLayerRows: 2 }
+    3 => TierSpec { tsCols: 2, tsScale: 0.70, tsTickers: 16, tsDepth: 10, tsLayers: 2, tsLayerRows: 3 }
+    4 => TierSpec { tsCols: 3, tsScale: 0.60, tsTickers: 20, tsDepth: 12, tsLayers: 2, tsLayerRows: 3 }
+    5 => TierSpec { tsCols: 3, tsScale: 0.50, tsTickers: 28, tsDepth: 14, tsLayers: 2, tsLayerRows: 4 }
+    6 => TierSpec { tsCols: 4, tsScale: 0.45, tsTickers: 36, tsDepth: 16, tsLayers: 3, tsLayerRows: 4 }
+    7 => TierSpec { tsCols: 4, tsScale: 0.40, tsTickers: 44, tsDepth: 20, tsLayers: 3, tsLayerRows: 5 }
+    8 => TierSpec { tsCols: 5, tsScale: 0.35, tsTickers: 56, tsDepth: 24, tsLayers: 3, tsLayerRows: 5 }
+    9 => TierSpec { tsCols: 6, tsScale: 0.30, tsTickers: 72, tsDepth: 28, tsLayers: 4, tsLayerRows: 6 }
+    10 => TierSpec { tsCols: 7, tsScale: 0.27, tsTickers: 96, tsDepth: 32, tsLayers: 4, tsLayerRows: 6 }
+    11 => TierSpec { tsCols: 8, tsScale: 0.25, tsTickers: 120, tsDepth: 40, tsLayers: 4, tsLayerRows: 7 }
+    12 => TierSpec { tsCols: 10, tsScale: 0.20, tsTickers: 160, tsDepth: 48, tsLayers: 5, tsLayerRows: 7 }
+    13 => TierSpec { tsCols: 12, tsScale: 0.18, tsTickers: 200, tsDepth: 56, tsLayers: 5, tsLayerRows: 8 }
+    14 => TierSpec { tsCols: 14, tsScale: 0.16, tsTickers: 240, tsDepth: 64, tsLayers: 5, tsLayerRows: 8 }
+    15 => TierSpec { tsCols: 16, tsScale: 0.14, tsTickers: 300, tsDepth: 72, tsLayers: 6, tsLayerRows: 9 }
+    _ => TierSpec { tsCols: 20, tsScale: 0.12, tsTickers: 400, tsDepth: 80, tsLayers: 6, tsLayerRows: 10 }
+}
+
+// ---- Utility helpers --------------------------------------------------------------------------
+fn f2i(x) = match floatToInt(x) {
+    Success { value } => value
+    Error { message: _ } => 0
+}
+
+fn sub(s, a, b) = match substring(s, a, b) {
+    Success { value } => value
+    Error { message: _ } => ""
+}
+
+fn padZero(n, w) = match padStart(toString(n), w, "0") {
+    Success { value } => value
+    Error { message: _ } => toString(n)
+}
+
+fn pow10(n) = match n {
+    0 => 1
+    1 => 10
+    2 => 100
+    3 => 1000
+    4 => 10000
+    _ => 100000
+}
+
+fn fmtFixed(v, dec) = {
+    let neg = v < 0.0
+    let av = neg ? -v : v
+    let mult = pow10(dec)
+    let scaled = f2i(floor(av * toFloat(mult) + 0.5))
+    let ip = intDiv(scaled, mult)
+    let fp = scaled % mult
+    let pfx = neg && scaled > 0 ? "-" : ""
+    match dec == 0 {
+        true => "${pfx}${ip}"
+        false => "${pfx}${ip}.${padZero(fp, dec)}"
+    }
+}
+
+fn fmt4(v) = fmtFixed(v, 2)
+
+fn getInt(xs, idx) = match listGet(xs, idx) {
+    Success { value } => value
+    Error { message: _ } => 0
+}
+
+fn listSetAt(xs, idx, v) = {
+    let before = range(0, idx) |> fold([], fn(acc, i) => listAppend(acc, getInt(xs, i)))
+    let withVal = listAppend(before, v)
+    let n = listLength(xs)
+    range(idx + 1, n) |> fold(withVal, fn(acc, i) => listAppend(acc, getInt(xs, i)))
+}
+
+fn envStr(name, fallback) = match env(name) {
+    Success { value } => value == "" ? fallback : value
+    Error { message: _ } => fallback
+}
+
+fn envInt(name, fallback) = match env(name) {
+    Success { value } => match parseInt(value) {
+        Success { value: v } => v
+        Error { message: _ } => fallback
+    }
+    Error { message: _ } => fallback
+}
+
+fn envFloat(name, fallback) = match env(name) {
+    Success { value } => match parseFloat(value) {
+        Success { value: v } => v
+        Error { message: _ } => fallback
+    }
+    Error { message: _ } => fallback
+}
+
+// Thin C ABI helpers
+fn mk(t) = ferro_create(typeId: t)
+fn rel(h) = { let _ = ferro_release(object: h) }
+fn addC(p, c) = { let _ = ferro_add_child(parent: p, child: c) }
+fn remC(p, c) = { let _ = ferro_remove_child(parent: p, child: c) }
+fn sF64(h, p, v) = { let _ = ferro_set_f64(object: h, property: p, value: v) }
+fn sI64(h, p, v) = { let _ = ferro_set_i64(object: h, property: p, value: v) }
+fn sBool(h, p, v) = { let _ = ferro_set_bool(object: h, property: p, value: v) }
+fn sH(h, p, v) = { let _ = ferro_set_handle(object: h, property: p, value: v) }
+fn sStr(h, p, s) = { let _ = ferro_set_str(object: h, property: p, text: s, length: -1) }
+fn tid(name) = ferro_type_id(name: name, length: -1)
+fn pid(name) = ferro_property_id(name: name, length: -1)
+
+fn sThick(h, p, l, t, r, b) = sStr(h, p, "${fmt4(l)},${fmt4(t)},${fmt4(r)},${fmt4(b)}")
+fn sCorner(h, p, r) = sStr(h, p, fmt4(r))
+
+// ---- Deterministic RNG & math -----------------------------------------------------------------
+fn u32Mask(x) = bitAnd(x, 4294967295)
+
+fn rngSeed(seed) = {
+    let m = u32Mask(wrapMul(u32Mask(seed), 2654435761))
+    let st = u32Mask(bitXor(m, 2779096485))
+    st == 0 ? 1 : st
+}
+
+fn rngNext(s) = {
+    let x1 = u32Mask(bitXor(s, u32Mask(shiftLeft(s, 13))))
+    let x2 = u32Mask(bitXor(x1, shiftRightLogical(x1, 17)))
+    u32Mask(bitXor(x2, u32Mask(shiftLeft(x2, 5))))
+}
+
+fn compactCount(v) = v >= 1000 ? "${intDiv(v, 1000)}.${intDiv(v % 1000, 100)}k" : toString(v)
+
+fn capFirst(s) = "${toUpperCase(sub(s, 0, 1))}${sub(s, 1, byteLength(s))}"
+
+type SentRes = { srState: int, srText: string }
+
+fn buildSentenceStep(st, idx, count, acc) = match idx >= count {
+    true => SentRes { srState: st, srText: acc }
+    false => {
+        let st1 = rngNext(st)
+        let w = wordAt(st1 % 46)
+        let piece = idx == 0 ? capFirst(w) : "${acc} ${w}"
+        buildSentenceStep(st1, idx + 1, count, piece)
+    }
+}
+
+fn buildSentence(st, minW, maxW, dot) = {
+    let st1 = rngNext(st)
+    let count = minW + st1 % (maxW - minW + 1)
+    let r = buildSentenceStep(st1, 0, count, "")
+    SentRes { srState: r.srState, srText: dot ? "${r.srText}." : r.srText }
+}
+
+fn skipRng(st, n) = match n <= 0 {
+    true => st
+    false => skipRng(rngNext(st), n - 1)
+}
+
+type Post = {
+    poColor: int, poTitle: string, poBody: string, poSub: string,
+    poTag0: string, poTc0: int, poTag1: string, poTc1: int, poTag2: string, poTc2: int,
+    poS0: string, poS1: string, poS2: string
+}
+
+fn makeOnePost(i) = {
+    let s0 = rngSeed(i + 1)
+    let s1 = rngNext(s0)
+    let firstName = firstNameAt(s1 % 16)
+    let s2 = rngNext(s1)
+    let lastName = lastNameAt(s2 % 16)
+    let s3 = rngNext(rngNext(rngNext(s2)))
+    let color = s3 % 8
+    let rTitle = buildSentence(s3, 4, 8, false)
+    let rBody = buildSentence(rTitle.srState, 22, 38, true)
+    let s4 = skipRng(rBody.srState, barCount())
+    let s5 = rngNext(s4)
+    let w0 = s5 % 12
+    let s6 = rngNext(s5)
+    let w1 = s6 % 12
+    let s7 = rngNext(s6)
+    let w2 = s7 % 12
+    let s8 = rngNext(s7)
+    let st0 = compactCount(s8 % 20000)
+    let s9 = rngNext(s8)
+    let st1 = compactCount(s9 % 20000)
+    let s10 = rngNext(s9)
+    let st2 = compactCount(s10 % 20000)
+    Post {
+        poColor: color, poTitle: rTitle.srText, poBody: rBody.srText,
+        poSub: "by ${firstName} ${lastName} . ${tagAt(w0)}",
+        poTag0: tagAt(w0), poTc0: w0 % 8,
+        poTag1: tagAt(w1), poTc1: w1 % 8,
+        poTag2: tagAt(w2), poTc2: w2 % 8,
+        poS0: st0, poS1: st1, poS2: st2
+    }
+}
+
+fn makePosts() = range(0, postCount()) |> fold([], fn(acc, i) => listAppend(acc, makeOnePost(i)))
+
+fn getPost(posts, idx) = match listGet(posts, idx) {
+    Success { value } => value
+    Error { message: _ } => makeOnePost(0)
+}
+
+type RawTicker = { rtSym: string, rtBaseC: int, rtSwingC: int, rtStep: int, rtPhase: int }
+type TickerGenAcc = { tgState: int, tgList: List<RawTicker> }
+type SymAcc = { saState: int, saStr: string }
+
+fn makeSymChars(st, rem, acc) = match rem <= 0 {
+    true => SymAcc { saState: st, saStr: acc }
+    false => {
+        let st1 = rngNext(st)
+        let ch = match fromCodePoint(65 + st1 % 26) {
+            Success { value } => value
+            Error { message: _ } => "A"
+        }
+        makeSymChars(st1, rem - 1, "${acc}${ch}")
+    }
+}
+
+fn makeTickers(count) = {
+    let res = range(0, count) |> fold(TickerGenAcc { tgState: rngSeed(31337), tgList: [] }, fn(acc, _i) => {
+        let s1 = rngNext(acc.tgState)
+        let n = 3 + s1 % 2
+        let symR = makeSymChars(s1, n, "")
+        let s2 = rngNext(symR.saState)
+        let baseC = 1000 + s2 % 99000
+        let s3 = rngNext(s2)
+        let swingC = 50 + s3 % 950
+        let s4 = rngNext(s3)
+        let step = 1 + s4 % 9
+        let s5 = rngNext(s4)
+        let phase = s5 % 2000
+        TickerGenAcc {
+            tgState: s5,
+            tgList: listAppend(acc.tgList, RawTicker { rtSym: symR.saStr, rtBaseC: baseC, rtSwingC: swingC, rtStep: step, rtPhase: phase })
+        }
+    })
+    res.tgList
+}
+
+fn getRawTicker(ts, idx) = match listGet(ts, idx) {
+    Success { value } => value
+    Error { message: _ } => RawTicker { rtSym: "AAA", rtBaseC: 1000, rtSwingC: 50, rtStep: 1, rtPhase: 0 }
+}
+
+fn triangle(v, period) = {
+    let pos = v % period
+    let half = intDiv(period, 2)
+    let d = pos - half
+    half - (d < 0 ? -d : d)
+}
+
+fn tickerCents(baseC, swingC, step, phase, frame) = {
+    let wave = triangle(frame * step + phase, 2000)
+    baseC + intDiv(swingC * (wave - 500), 500)
+}
+
+fn tickerShare(baseC, swingC, step, phase, frame) = {
+    let cents = tickerCents(baseC, swingC, step, phase, frame)
+    let raw = toFloat(cents - baseC + swingC) / (2.0 * toFloat(swingC))
+    raw < 0.0 ? 0.0 : raw > 1.0 ? 1.0 : raw
+}
+
+fn wallLabel(idx) = padZero(idx < 0 ? 0 : idx, 5)
+
+fn wallValue(idx) = {
+    let h = u32Mask(wrapMul(u32Mask(idx), 2654435761))
+    padZero(shiftRightLogical(h, 22) % 1000, 3)
+}
+
+// ---- IDs & Swatches ---------------------------------------------------------------------------
+type Ids = {
+    idWindow: int, idGrid: int, idStack: int, idBorder: int, idCanvas: int, idPanel: int, idWrap: int,
+    idText: int, idImage: int, idButton: int, idScroller: int, idBrush: int, idTranslate: int, idRotate: int,
+    idContent: int, idBg: int, idFg: int, idTextP: int, idFontSize: int, idFontWeight: int, idLineHeight: int,
+    idMaxLines: int, idWrapping: int, idTrimming: int, idWidth: int, idHeight: int, idMargin: int, idPadding: int,
+    idCorner: int, idBorderBrush: int, idBorderThick: int, idBoxShadow: int, idClip: int, idOpacity: int,
+    idVisible: int, idOrient: int, idSpacing: int, idItemSp: int, idLineSp: int, idHalign: int, idValign: int,
+    idGridRow: int, idGridCol: int, idRowDefs: int, idColDefs: int, idCleft: int, idCtop: int, idZindex: int,
+    idRtransform: int, idX: int, idY: int, idAngle: int, idColor: int, idSource: int, idStretch: int,
+    idVscroll: int, idHscroll: int, idOffset: int
+}
+
+fn loadIds() = Ids {
+    idWindow: tid("Window"), idGrid: tid("Grid"), idStack: tid("StackPanel"), idBorder: tid("Border"),
+    idCanvas: tid("Canvas"), idPanel: tid("Panel"), idWrap: tid("WrapPanel"), idText: tid("TextBlock"),
+    idImage: tid("Image"), idButton: tid("Button"), idScroller: tid("ScrollViewer"), idBrush: tid("SolidColorBrush"),
+    idTranslate: tid("TranslateTransform"), idRotate: tid("RotateTransform"),
+    idContent: pid("Content"), idBg: pid("Background"), idFg: pid("Foreground"), idTextP: pid("Text"),
+    idFontSize: pid("FontSize"), idFontWeight: pid("FontWeight"), idLineHeight: pid("LineHeight"),
+    idMaxLines: pid("MaxLines"), idWrapping: pid("TextWrapping"), idTrimming: pid("TextTrimming"),
+    idWidth: pid("Width"), idHeight: pid("Height"), idMargin: pid("Margin"), idPadding: pid("Padding"),
+    idCorner: pid("CornerRadius"), idBorderBrush: pid("BorderBrush"), idBorderThick: pid("BorderThickness"),
+    idBoxShadow: pid("BoxShadow"), idClip: pid("ClipToBounds"), idOpacity: pid("Opacity"),
+    idVisible: pid("IsVisible"), idOrient: pid("Orientation"), idSpacing: pid("Spacing"),
+    idItemSp: pid("ItemSpacing"), idLineSp: pid("LineSpacing"), idHalign: pid("HorizontalAlignment"),
+    idValign: pid("VerticalAlignment"), idGridRow: pid("Grid.Row"), idGridCol: pid("Grid.Column"),
+    idRowDefs: pid("RowDefinitions"), idColDefs: pid("ColumnDefinitions"), idCleft: pid("Canvas.Left"),
+    idCtop: pid("Canvas.Top"), idZindex: pid("ZIndex"), idRtransform: pid("RenderTransform"),
+    idX: pid("X"), idY: pid("Y"), idAngle: pid("Angle"), idColor: pid("Color"),
+    idSource: pid("Source"), idStretch: pid("Stretch"), idVscroll: pid("VerticalScrollBarVisibility"),
+    idHscroll: pid("HorizontalScrollBarVisibility"), idOffset: pid("Offset")
+}
+
+fn makeBrush(ids, hex) = {
+    let b = mk(ids.idBrush)
+    sStr(b, ids.idColor, hex)
+    b
+}
+
+type Swatches = {
+    swWhite: int, swBlack: int, swInk: int, swBody: int, swMuted: int, swHairline: int,
+    swUp: int, swDown: int, swSurface: int, swTopBar: int, swSubtitle: int,
+    swWallBg: int, swLayerBg: int, swNestedBg: int, swPileOpaque: int,
+    swChatBg: int, swChatUser: int, swChatPanel: int, swDrawHairline: int,
+    swPalette: List<int>, swChipBg: List<int>, swGradEnd: List<int>,
+    swPileTrans: List<int>, swDrawPalette: List<int>, swDrawChartPens: List<int>,
+    swLevelBg0: int, swLevelBg1: int
+}
+
+fn makeSwatches(ids) = Swatches {
+    swWhite: makeBrush(ids, "#FFFFFFFF"),
+    swBlack: makeBrush(ids, "#FF000000"),
+    swInk: makeBrush(ids, "#FF0F172A"),
+    swBody: makeBrush(ids, "#FF334155"),
+    swMuted: makeBrush(ids, "#FF64748B"),
+    swHairline: makeBrush(ids, "#FFE2E8F0"),
+    swUp: makeBrush(ids, "#FF15803D"),
+    swDown: makeBrush(ids, "#FFB91C1C"),
+    swSurface: makeBrush(ids, "#FFF1F5F9"),
+    swTopBar: makeBrush(ids, "#FF0F172A"),
+    swSubtitle: makeBrush(ids, "#FF94A3B8"),
+    swWallBg: makeBrush(ids, "#FF0F1220"),
+    swLayerBg: makeBrush(ids, "#C01E293B"),
+    swNestedBg: makeBrush(ids, "#E6FFFFFF"),
+    swPileOpaque: makeBrush(ids, "#FF000000"),
+    swChatBg: makeBrush(ids, "#FF14182B"),
+    swChatUser: makeBrush(ids, "#FF2B3A67"),
+    swChatPanel: makeBrush(ids, "#FF0B0E1A"),
+    swDrawHairline: ferro_draw_brush(argb: 4293060848),
+    swPalette: range(0, 8) |> fold([], fn(acc, i) => listAppend(acc, makeBrush(ids, paletteHex(i)))),
+    swChipBg: range(0, 8) |> fold([], fn(acc, i) => listAppend(acc, makeBrush(ids, chipBgHex(i)))),
+    swGradEnd: range(0, 8) |> fold([], fn(acc, i) => listAppend(acc, makeBrush(ids, gradEndHex(i)))),
+    swPileTrans: range(0, 8) |> fold([], fn(acc, i) => listAppend(acc, makeBrush(ids, pileTransHex(i)))),
+    swDrawPalette: range(0, 8) |> fold([], fn(acc, i) => listAppend(acc, ferro_draw_brush(argb: paletteArgb(i)))),
+    swDrawChartPens: range(0, 8) |> fold([], fn(acc, i) => listAppend(acc, ferro_draw_pen(argb: paletteArgb(i), thickness: pwChartStroke()))),
+    swLevelBg0: makeBrush(ids, "#FFF1F5F9"),
+    swLevelBg1: makeBrush(ids, "#FFE2E8F0")
+}
+
+// ---- Global callback state (mut cells via effects) --------------------------------------------
+type ClsProps = {
+    clBarCls: int, clBarKind: int, clBarSlot: int, clBarFg: int, clBarRad: int, clBarFrame: int,
+    clSparkCls: int, clSparkCard: int, clSparkCol: int, clSparkFrame: int,
+    clChartsCls: int, clDrawHairline: int
+}
+
+type TickerBarInfo = { tbBaseC: int, tbSwingC: int, tbStep: int, tbPhase: int }
+
+effect GlobalMut {
+    setCls: fn(ClsProps) -> Unit
+    setTickerBars: fn(List<TickerBarInfo>) -> Unit
+    setSparkFills: fn(List<int>) -> Unit
+    setSparkPens: fn(List<int>) -> Unit
+    setChartGeoms: fn(List<int>) -> Unit
+    setChartPens: fn(List<int>) -> Unit
+}
+
+mut gCls = ClsProps {
+    clBarCls: 0, clBarKind: 0, clBarSlot: 0, clBarFg: 0, clBarRad: 0, clBarFrame: 0,
+    clSparkCls: 0, clSparkCard: 0, clSparkCol: 0, clSparkFrame: 0,
+    clChartsCls: 0, clDrawHairline: 0
+}
+mut gTickerBars: List<TickerBarInfo> = []
+mut gSparkFills: List<int> = []
+mut gSparkPens: List<int> = []
+mut gChartGeoms: List<int> = []
+mut gChartPens: List<int> = []
+
+fn putCls(v) = {
+    handle GlobalMut { setCls x => { gCls = x } setTickerBars _ => nothing() setSparkFills _ => nothing() setSparkPens _ => nothing() setChartGeoms _ => nothing() setChartPens _ => nothing() }
+    perform GlobalMut.setCls(v)
+}
+
+fn putTickerBars(v) = {
+    handle GlobalMut { setCls _ => nothing() setTickerBars x => { gTickerBars = x } setSparkFills _ => nothing() setSparkPens _ => nothing() setChartGeoms _ => nothing() setChartPens _ => nothing() }
+    perform GlobalMut.setTickerBars(v)
+}
+
+fn putSparkBrushes(fills, pens) = {
+    handle GlobalMut { setCls _ => nothing() setTickerBars _ => nothing() setSparkFills x => { gSparkFills = x } setSparkPens y => { gSparkPens = y } setChartGeoms _ => nothing() setChartPens _ => nothing() }
+    perform GlobalMut.setSparkFills(fills)
+    perform GlobalMut.setSparkPens(pens)
+}
+
+fn putChartsData(geoms, pens) = {
+    handle GlobalMut { setCls _ => nothing() setTickerBars _ => nothing() setSparkFills _ => nothing() setSparkPens _ => nothing() setChartGeoms x => { gChartGeoms = x } setChartPens y => { gChartPens = y } }
+    perform GlobalMut.setChartGeoms(geoms)
+    perform GlobalMut.setChartPens(pens)
+}
+
+fn getTickerBar(idx) = match listGet(gTickerBars, idx) {
+    Success { value } => value
+    Error { message: _ } => TickerBarInfo { tbBaseC: 1000, tbSwingC: 50, tbStep: 1, tbPhase: 0 }
+}
+
+fn renderBar(_data: Ptr, self, ctx) = {
+    handle Arith {
+        overflow _op _lhs _rhs wrapped => wrapped
+        divideByZero _op _lhs => 0.0
+        remainderByZero _lhs => 0
+    }
+    let bw = ferro_layout_bounds_width(object: self)
+    let bh = ferro_layout_bounds_height(object: self)
+    match bw <= 0.0 || bh <= 0.0 {
+        true => toInt32(0)
+        false => {
+            let kind = ferro_get_i64_or(object: self, property: gCls.clBarKind, fallback: 0)
+            let slot = ferro_get_i64_or(object: self, property: gCls.clBarSlot, fallback: 0)
+            let frame = ferro_get_i64_or(object: self, property: gCls.clBarFrame, fallback: 0)
+            let fg = ferro_get_i64_or(object: self, property: gCls.clBarFg, fallback: 0)
+            let r = ferro_get_f64_or(object: self, property: gCls.clBarRad, fallback: 0.0)
+            let share = match kind == 0 {
+                true => {
+                    let tb = getTickerBar(slot)
+                    tickerShare(tb.tbBaseC, tb.tbSwingC, tb.tbStep, tb.tbPhase, frame)
+                }
+                false => toFloat((frame * 3 + slot * 37) % 1000) / 1000.0
+            }
+            let rc = ferro_draw_rect(context: ctx, x: 0.0, y: 0.0, width: bw, height: bh, radiusX: r, radiusY: r, brush: gCls.clDrawHairline, pen: 0)
+            match toInt(rc) != 0 {
+                true => rc
+                false => {
+                    let fw = bw * share
+                    match fw > 0.0 {
+                        true => ferro_draw_rect(context: ctx, x: 0.0, y: 0.0, width: fw, height: bh, radiusX: r, radiusY: r, brush: fg, pen: 0)
+                        false => toInt32(0)
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn renderSpark(_data: Ptr, self, ctx) = {
+    handle Arith {
+        overflow _op _lhs _rhs wrapped => wrapped
+        divideByZero _op _lhs => 0.0
+        remainderByZero _lhs => 0
+    }
+    let w = ferro_layout_bounds_width(object: self)
+    let h = ferro_layout_bounds_height(object: self)
+    match w <= 0.0 || h <= 0.0 {
+        true => toInt32(0)
+        false => {
+            let card = ferro_get_i64_or(object: self, property: gCls.clSparkCard, fallback: 0)
+            let colIdx = ferro_get_i64_or(object: self, property: gCls.clSparkCol, fallback: 0)
+            let frame = ferro_get_i64_or(object: self, property: gCls.clSparkFrame, fallback: 0)
+            let step = w / toFloat(sparkPoints() - 1)
+            let ab = ferro_path_begin(fillRule: toInt32(ferroFillNonzero()))
+            let sb = ferro_path_begin(fillRule: toInt32(ferroFillNonzero()))
+            match ab <= 0 || sb <= 0 {
+                true => toInt32(0)
+                false => {
+                    let _ = ferro_path_figure(path: ab, x: 0.0, y: h, filled: true)
+                    let cardF = toFloat(card)
+                    let phase = (toFloat(frame) + cardF * 7.0) * 0.11
+                    range(0, sparkPoints()) |> forEach(fn(i) => {
+                        let fi = toFloat(i)
+                        let px = fi * step
+                        let py = h * (0.5 - 0.38 * sin(fi * 0.32 + phase) - 0.08 * sin(fi * 1.7 + cardF))
+                        let _ = ferro_path_line_to(path: ab, x: px, y: py)
+                        match i == 0 {
+                            true => { let _ = ferro_path_figure(path: sb, x: px, y: py, filled: false) }
+                            false => { let _ = ferro_path_line_to(path: sb, x: px, y: py) }
+                        }
+                    })
+                    let _ = ferro_path_line_to(path: ab, x: w, y: h)
+                    let _ = ferro_path_end_figure(path: ab, closed: true)
+                    let _ = ferro_path_end_figure(path: sb, closed: false)
+                    let ag = ferro_path_finish(path: ab)
+                    let sg = ferro_path_finish(path: sb)
+                    let _ = match ag != 0 {
+                        true => {
+                            let _ = ferro_draw_geometry(context: ctx, geometry: ag, brush: getInt(gSparkFills, colIdx), pen: 0)
+                            rel(ag)
+                        }
+                        false => nothing()
+                    }
+                    let _ = match sg != 0 {
+                        true => {
+                            let _ = ferro_draw_geometry(context: ctx, geometry: sg, brush: 0, pen: getInt(gSparkPens, colIdx))
+                            rel(sg)
+                        }
+                        false => nothing()
+                    }
+                    toInt32(0)
+                }
+            }
+        }
+    }
+}
+
+fn renderCharts(_data: Ptr, _self: int, ctx) = {
+    handle Arith {
+        overflow _op _lhs _rhs wrapped => wrapped
+        divideByZero _op _lhs => 0.0
+        remainderByZero _lhs => 0
+    }
+    let n = listLength(gChartGeoms)
+    range(0, n) |> forEach(fn(i) => {
+        let g = getInt(gChartGeoms, i)
+        match g != 0 {
+            true => { let _ = ferro_draw_geometry(context: ctx, geometry: g, brush: 0, pen: getInt(gChartPens, i)) }
+            false => nothing()
+        }
+    })
+    toInt32(0)
+}
+
+fn registerClasses(sw) = {
+    let barCls = controlClass("OspreyCranposeBar", baseControl())
+    let barKind = integerProperty(barCls, "BarKind", 0, 0)
+    let barSlot = integerProperty(barCls, "BarSlot", 0, 0)
+    let barFg = integerProperty(barCls, "BarFg", 0, 0)
+    let barRad = numberProperty(barCls, "BarRad", 0.0, 0)
+    let barFrame = integerProperty(barCls, "Frame", 0, affectsRender())
+    let _ = ferro_class_on_render(classId: barCls, callback: renderBar)
+    let sparkCls = controlClass("OspreyCranposeSparkline", baseControl())
+    let sparkCard = integerProperty(sparkCls, "SparkCard", 0, 0)
+    let sparkCol = integerProperty(sparkCls, "SparkCol", 0, 0)
+    let sparkFrame = integerProperty(sparkCls, "Frame", 0, affectsRender())
+    let _ = ferro_class_on_render(classId: sparkCls, callback: renderSpark)
+    let chartsCls = controlClass("OspreyCranposeCharts", baseControl())
+    let _ = ferro_class_on_render(classId: chartsCls, callback: renderCharts)
+    putCls(ClsProps {
+        clBarCls: barCls, clBarKind: barKind, clBarSlot: barSlot, clBarFg: barFg, clBarRad: barRad, clBarFrame: barFrame,
+        clSparkCls: sparkCls, clSparkCard: sparkCard, clSparkCol: sparkCol, clSparkFrame: sparkFrame,
+        clChartsCls: chartsCls, clDrawHairline: sw.swDrawHairline
+    })
+}
+
+// ---- Shared UI builders -----------------------------------------------------------------------
+fn makeText(ids, sz, fg, bold) = {
+    let tb = mk(ids.idText)
+    sF64(tb, ids.idFontSize, sz)
+    sH(tb, ids.idFg, fg)
+    let _ = match bold {
+        true => sStr(tb, ids.idFontWeight, "Bold")
+        false => nothing()
+    }
+    tb
+}
+
+fn trimmingEllipsis() = "CharacterEllipsis"
+
+fn makeParagraph(ids, sz, fg, maxLines, bold) = {
+    let tb = makeText(ids, sz, fg, bold)
+    sF64(tb, ids.idLineHeight, sz * 1.4)
+    sI64(tb, ids.idMaxLines, maxLines)
+    sI64(tb, ids.idWrapping, wrapWrap())
+    sStr(tb, ids.idTrimming, trimmingEllipsis())
+    tb
+}
+
+fn makeTopBar(ids, sw, titleS) = {
+    let t = makeText(ids, 16.0, sw.swWhite, true)
+    sStr(t, ids.idTextP, titleS)
+    let sub = makeText(ids, 11.0, sw.swSubtitle, false)
+    sStr(sub, ids.idTextP, "FerroUI Osprey Bindings")
+    let col = mk(ids.idStack)
+    sI64(col, ids.idValign, valignCenter())
+    addC(col, t)
+    addC(col, sub)
+    let bar = mk(ids.idBorder)
+    sF64(bar, ids.idHeight, 56.0)
+    sH(bar, ids.idBg, sw.swTopBar)
+    sThick(bar, ids.idPadding, 16.0, 0.0, 16.0, 0.0)
+    addC(bar, col)
+    rel(t)
+    rel(sub)
+    rel(col)
+    bar
+}
+
+type TileHandles = { thRoot: int, thLbl: int, thVal: int, thSpot: int }
+
+fn makeTile(ids, sw, w, h, textH, pad, bg, idx, keep) = {
+    let lbl = makeText(ids, textH * 0.30, sw.swWhite, true)
+    let val = makeText(ids, textH * 0.26, sw.swWhite, false)
+    let dot = textH * 0.22
+    let spot = mk(ids.idBorder)
+    sF64(spot, ids.idWidth, dot)
+    sF64(spot, ids.idHeight, dot)
+    sCorner(spot, ids.idCorner, dot * 0.5)
+    sI64(spot, ids.idValign, valignCenter())
+    let line = mk(ids.idStack)
+    sI64(line, ids.idOrient, orientHorizontal())
+    sF64(line, ids.idSpacing, dot * 0.5)
+    addC(line, spot)
+    addC(line, val)
+    let content = mk(ids.idStack)
+    addC(content, lbl)
+    addC(content, line)
+    let b = mk(ids.idBorder)
+    sF64(b, ids.idWidth, w)
+    sF64(b, ids.idHeight, h)
+    sCorner(b, ids.idCorner, wallCorner())
+    sThick(b, ids.idPadding, pad, pad, pad, pad)
+    sBool(b, ids.idClip, true)
+    let _ = match bg != 0 {
+        true => sH(b, ids.idBg, bg)
+        false => nothing()
+    }
+    addC(b, content)
+    let _ = match idx >= 0 {
+        true => {
+            sStr(lbl, ids.idTextP, wallLabel(idx))
+            sStr(val, ids.idTextP, wallValue(idx))
+            sH(spot, ids.idBg, getInt(sw.swChipBg, intDiv(idx, 8) % 8))
+        }
+        false => nothing()
+    }
+    rel(line)
+    rel(content)
+    match keep {
+        true => TileHandles { thRoot: b, thLbl: lbl, thVal: val, thSpot: spot }
+        false => {
+            rel(lbl)
+            rel(val)
+            rel(spot)
+            TileHandles { thRoot: b, thLbl: 0, thVal: 0, thSpot: 0 }
+        }
+    }
+}
+
+fn bindTile(ids, sw, th, idx, bg) = {
+    sStr(th.thLbl, ids.idTextP, wallLabel(idx))
+    sStr(th.thVal, ids.idTextP, wallValue(idx))
+    sH(th.thSpot, ids.idBg, getInt(sw.swChipBg, intDiv(idx, 8) % 8))
+    match bg != 0 {
+        true => sH(th.thRoot, ids.idBg, bg)
+        false => nothing()
+    }
+}
+
+// ==================== SCREEN 1: STILL WALL ====================
+type WallScreen = {
+    wsRoot: int, wsClock: int, wsShift: int, wsTw: float, wsTh: float,
+    wsCols: int, wsTiles: int, wsUseSig: bool, wsSigClk: int, wsSigX: int, wsSigY: int
+}
+
+fn makeWallScreen(ids, sw, tier, useSignals) = {
+    let tidx = (tier < 1 ? 1 : tier > 20 ? 20 : tier) - 1
+    let tw = wallWAt(tidx)
+    let th = wallHAt(tidx)
+    let colsRaw = f2i(floor((wallWidth() - wallGap()) / (tw + wallGap())))
+    let cols = colsRaw < 1 ? 1 : colsRaw
+    let rowsRaw = f2i(floor((wallHeight() - wallGap()) / (th + wallGap())))
+    let rows = rowsRaw < 1 ? 1 : rowsRaw
+    let tiles = cols * rows
+    let clock = makeText(ids, wallClockText(), sw.swWhite, false)
+    sThick(clock, ids.idMargin, 8.0, 0.0, 8.0, 0.0)
+    sI64(clock, ids.idValign, valignCenter())
+    sI64(clock, ids.idGridRow, 1)
+    let wall = mk(ids.idCanvas)
+    sBool(wall, ids.idClip, true)
+    sI64(wall, ids.idGridRow, 2)
+    let pad = th * 0.06
+    range(0, tiles) |> forEach(fn(i) => {
+        let tb = makeTile(ids, sw, tw, th, th, pad, getInt(sw.swPalette, i % 8), i, false).thRoot
+        sF64(tb, ids.idCleft, wallGap() + toFloat(i % cols) * (tw + wallGap()))
+        sF64(tb, ids.idCtop, wallGap() + toFloat(intDiv(i, cols)) * (th + wallGap()))
+        addC(wall, tb)
+        rel(tb)
+    })
+    let cursorShift = mk(ids.idTranslate)
+    let cur = mk(ids.idBorder)
+    sF64(cur, ids.idWidth, tw)
+    sF64(cur, ids.idHeight, th)
+    sCorner(cur, ids.idCorner, wallCorner())
+    sH(cur, ids.idBorderBrush, sw.swWhite)
+    sThick(cur, ids.idBorderThick, wallCursorWidth(), wallCursorWidth(), wallCursorWidth(), wallCursorWidth())
+    sH(cur, ids.idRtransform, cursorShift)
+    addC(wall, cur)
+    rel(cur)
+    let root = mk(ids.idGrid)
+    sH(root, ids.idBg, sw.swWallBg)
+    sStr(root, ids.idRowDefs, "56,24,*")
+    let top = makeTopBar(ids, sw, "Still wall")
+    addC(root, top)
+    addC(root, clock)
+    addC(root, wall)
+    rel(top)
+    rel(wall)
+    let sigs = match useSignals {
+        true => {
+            let _ = signalsInit(64)
+            let sc = signalText("")
+            let _ = signalBind(clock, ids.idTextP, sc)
+            let sx = signalNumber(0.0)
+            let _ = signalBind(cursorShift, ids.idX, sx)
+            let sy = signalNumber(0.0)
+            let _ = signalBind(cursorShift, ids.idY, sy)
+            [sc, sx, sy]
+        }
+        false => [0, 0, 0]
+    }
+    let ws = WallScreen {
+        wsRoot: root, wsClock: clock, wsShift: cursorShift, wsTw: tw, wsTh: th,
+        wsCols: cols, wsTiles: tiles, wsUseSig: useSignals,
+        wsSigClk: getInt(sigs, 0), wsSigX: getInt(sigs, 1), wsSigY: getInt(sigs, 2)
+    }
+    wallOnFrame(ids, ws, 0)
+    ws
+}
+
+fn wallOnFrame(ids, ws, frame) = {
+    let clk = "frame ${padZero(frame, 6)}"
+    let ci = (frame * 37) % (ws.wsTiles < 1 ? 1 : ws.wsTiles)
+    let cx = wallGap() + toFloat(ci % ws.wsCols) * (ws.wsTw + wallGap())
+    let cy = wallGap() + toFloat(intDiv(ci, ws.wsCols)) * (ws.wsTh + wallGap())
+    match ws.wsUseSig {
+        true => {
+            signalSetText(ws.wsSigClk, clk)
+            signalSetNumber(ws.wsSigX, cx)
+            signalSetNumber(ws.wsSigY, cy)
+            let _ = signalsApply()
+        }
+        false => {
+            sStr(ws.wsClock, ids.idTextP, clk)
+            sF64(ws.wsShift, ids.idX, cx)
+            sF64(ws.wsShift, ids.idY, cy)
+        }
+    }
+}
+
+// ==================== SCREEN 2: GAUNTLET ====================
+type TickerView = { tkBaseC: int, tkSwingC: int, tkStep: int, tkPhase: int, tkPrice: int, tkChange: int, tkBar: int }
+
+type CardView = {
+    cvAv: int, cvTitle: int, cvSub: int, cvBody: int, cvProg: int, cvPct: int, cvSpark: int,
+    cvChipB0: int, cvChipB1: int, cvChipB2: int,
+    cvChipT0: int, cvChipT1: int, cvChipT2: int,
+    cvStat0: int, cvStat1: int, cvStat2: int,
+    cvBadge: int, cvBadgeTilt: int
+}
+
+type ClusterChip = { ccBorder: int, ccTxt: int, ccRem: int, ccCol: int }
+
+type LayerView = {
+    lvIdx: int, lvTilt: int, lvShift: int, lvNtilt: int,
+    lvSigT: int, lvSigX: int, lvSigY: int, lvSigN: int
+}
+
+type GauntletScreen = {
+    gsRoot: int, gsContent: int, gsListShift: int, gsCols: int, gsScale: float, gsDpi: float,
+    gsUseSig: bool, gsSigW: int, gsSigSy: int,
+    gsPosts: List<Post>, gsAvatars: List<int>,
+    gsTickers: List<TickerView>, gsCardRows: List<List<CardView>>,
+    gsClusterRows: List<List<ClusterChip>>, gsLayers: List<LayerView>
+}
+
+effect GauntletMut {
+    setGFirstRow: fn(int) -> Unit
+    setGTickerUp: fn(List<int>) -> Unit
+}
+
+mut gLastFirstRow = -1
+mut gTickerUp: List<int> = []
+
+fn putGFirstRow(v) = {
+    handle GauntletMut { setGFirstRow x => { gLastFirstRow = x } setGTickerUp _ => nothing() }
+    perform GauntletMut.setGFirstRow(v)
+}
+
+fn putGTickerUp(v) = {
+    handle GauntletMut { setGFirstRow _ => nothing() setGTickerUp x => { gTickerUp = x } }
+    perform GauntletMut.setGTickerUp(v)
+}
+
+fn joinStars(n, sep, i, acc) = match i >= n {
+    true => acc
+    false => joinStars(n, sep, i + 1, i == 0 ? "*" : "${acc}${sep}*")
+}
+
+fn buildCardIntoRow(ids, sw, s, crRoot, c) = {
+    let av = mk(ids.idImage)
+    sF64(av, ids.idWidth, 32.0 * s)
+    sF64(av, ids.idHeight, 32.0 * s)
+    sI64(av, ids.idStretch, stretchUniformToFill())
+    let avc = mk(ids.idBorder)
+    sCorner(avc, ids.idCorner, 16.0 * s)
+    sBool(avc, ids.idClip, true)
+    sI64(avc, ids.idValign, valignCenter())
+    sThick(avc, ids.idMargin, 0.0, 0.0, 8.0 * s, 0.0)
+    addC(avc, av)
+    let title = makeParagraph(ids, 13.0 * s, sw.swInk, 2, true)
+    let sub = makeText(ids, 11.0 * s, sw.swMuted, false)
+    sI64(sub, ids.idMaxLines, 1)
+    sStr(sub, ids.idTrimming, trimmingEllipsis())
+    let ht = mk(ids.idStack)
+    sI64(ht, ids.idValign, valignCenter())
+    addC(ht, title)
+    addC(ht, sub)
+    sI64(ht, ids.idGridCol, 1)
+    let hdr = mk(ids.idGrid)
+    sStr(hdr, ids.idColDefs, "Auto,*")
+    addC(hdr, avc)
+    addC(hdr, ht)
+    rel(avc)
+    rel(ht)
+    let body = makeParagraph(ids, 12.0 * s, sw.swBody, 4, false)
+    let prog = mk(gCls.clBarCls)
+    sF64(prog, ids.idHeight, 6.0 * s)
+    sI64(prog, ids.idValign, valignCenter())
+    sI64(prog, gCls.clBarKind, 1)
+    sF64(prog, gCls.clBarRad, 3.0 * s)
+    sI64(prog, gCls.clBarFg, getInt(sw.swDrawPalette, 0))
+    let pct = makeText(ids, 10.0 * s, sw.swMuted, false)
+    sI64(pct, ids.idValign, valignCenter())
+    sThick(pct, ids.idMargin, 6.0 * s, 0.0, 0.0, 0.0)
+    sI64(pct, ids.idGridCol, 1)
+    let prow = mk(ids.idGrid)
+    sStr(prow, ids.idColDefs, "*,Auto")
+    addC(prow, prog)
+    addC(prow, pct)
+    let spark = mk(gCls.clSparkCls)
+    sF64(spark, ids.idHeight, 36.0 * s)
+    let cflow = mk(ids.idWrap)
+    sF64(cflow, ids.idItemSp, 4.0 * s)
+    sF64(cflow, ids.idLineSp, 4.0 * s)
+    let ct0 = makeText(ids, 10.0 * s, sw.swInk, false)
+    let cb0 = mk(ids.idBorder)
+    sCorner(cb0, ids.idCorner, 10.0 * s)
+    sThick(cb0, ids.idPadding, 8.0 * s, 3.0 * s, 8.0 * s, 3.0 * s)
+    addC(cb0, ct0)
+    addC(cflow, cb0)
+    let ct1 = makeText(ids, 10.0 * s, sw.swInk, false)
+    let cb1 = mk(ids.idBorder)
+    sCorner(cb1, ids.idCorner, 10.0 * s)
+    sThick(cb1, ids.idPadding, 8.0 * s, 3.0 * s, 8.0 * s, 3.0 * s)
+    addC(cb1, ct1)
+    addC(cflow, cb1)
+    let ct2 = makeText(ids, 10.0 * s, sw.swInk, false)
+    let cb2 = mk(ids.idBorder)
+    sCorner(cb2, ids.idCorner, 10.0 * s)
+    sThick(cb2, ids.idPadding, 8.0 * s, 3.0 * s, 8.0 * s, 3.0 * s)
+    addC(cb2, ct2)
+    addC(cflow, cb2)
+    let footer = mk(ids.idGrid)
+    sStr(footer, ids.idColDefs, "*,1,*,1,*")
+    let st0 = makeText(ids, 12.0 * s, sw.swInk, true)
+    sI64(st0, ids.idHalign, halignCenter())
+    let fl0 = makeText(ids, 9.0 * s, sw.swMuted, false)
+    sStr(fl0, ids.idTextP, "likes")
+    sI64(fl0, ids.idHalign, halignCenter())
+    let ctr0 = mk(ids.idStack)
+    addC(ctr0, st0)
+    addC(ctr0, fl0)
+    sI64(ctr0, ids.idGridCol, 0)
+    addC(footer, ctr0)
+    rel(fl0)
+    rel(ctr0)
+    let d1 = mk(ids.idBorder)
+    sH(d1, ids.idBg, sw.swHairline)
+    sI64(d1, ids.idGridCol, 1)
+    addC(footer, d1)
+    rel(d1)
+    let st1 = makeText(ids, 12.0 * s, sw.swInk, true)
+    sI64(st1, ids.idHalign, halignCenter())
+    let fl1 = makeText(ids, 9.0 * s, sw.swMuted, false)
+    sStr(fl1, ids.idTextP, "replies")
+    sI64(fl1, ids.idHalign, halignCenter())
+    let ctr1 = mk(ids.idStack)
+    addC(ctr1, st1)
+    addC(ctr1, fl1)
+    sI64(ctr1, ids.idGridCol, 2)
+    addC(footer, ctr1)
+    rel(fl1)
+    rel(ctr1)
+    let d2 = mk(ids.idBorder)
+    sH(d2, ids.idBg, sw.swHairline)
+    sI64(d2, ids.idGridCol, 3)
+    addC(footer, d2)
+    rel(d2)
+    let st2 = makeText(ids, 12.0 * s, sw.swInk, true)
+    sI64(st2, ids.idHalign, halignCenter())
+    let fl2 = makeText(ids, 9.0 * s, sw.swMuted, false)
+    sStr(fl2, ids.idTextP, "shares")
+    sI64(fl2, ids.idHalign, halignCenter())
+    let ctr2 = mk(ids.idStack)
+    addC(ctr2, st2)
+    addC(ctr2, fl2)
+    sI64(ctr2, ids.idGridCol, 4)
+    addC(footer, ctr2)
+    rel(fl2)
+    rel(ctr2)
+    let col = mk(ids.idStack)
+    sF64(col, ids.idSpacing, 6.0 * s)
+    addC(col, hdr)
+    addC(col, body)
+    addC(col, prow)
+    addC(col, spark)
+    addC(col, cflow)
+    addC(col, footer)
+    rel(hdr)
+    rel(prow)
+    rel(cflow)
+    rel(footer)
+    let fbox = mk(ids.idBorder)
+    sH(fbox, ids.idBg, sw.swWhite)
+    sH(fbox, ids.idBorderBrush, sw.swHairline)
+    sThick(fbox, ids.idBorderThick, 1.0, 1.0, 1.0, 1.0)
+    sCorner(fbox, ids.idCorner, 12.0 * s)
+    let pi = 10.0 * s - 1.0 > 0.0 ? 10.0 * s - 1.0 : 0.0
+    sThick(fbox, ids.idPadding, pi, pi, pi, pi)
+    sStr(fbox, ids.idBoxShadow, "0 ${fmt4(s)} ${fmt4(3.0 * s)} 0 #3D000000")
+    addC(fbox, col)
+    rel(col)
+    let hot = makeText(ids, 9.0 * s, sw.swWhite, true)
+    sStr(hot, ids.idTextP, "HOT")
+    let badge = mk(ids.idBorder)
+    sH(badge, ids.idBg, getInt(sw.swPalette, 0))
+    sCorner(badge, ids.idCorner, 8.0 * s)
+    sThick(badge, ids.idPadding, 6.0 * s, 2.0 * s, 6.0 * s, 2.0 * s)
+    sI64(badge, ids.idHalign, halignRight())
+    sI64(badge, ids.idValign, valignTop())
+    sThick(badge, ids.idMargin, 6.0 * s, 6.0 * s, 6.0 * s, 6.0 * s)
+    sF64(badge, ids.idOpacity, 0.9)
+    let badgeTilt = mk(ids.idRotate)
+    sH(badge, ids.idRtransform, badgeTilt)
+    addC(badge, hot)
+    rel(hot)
+    let cp = mk(ids.idPanel)
+    sI64(cp, ids.idValign, valignTop())
+    addC(cp, fbox)
+    addC(cp, badge)
+    rel(fbox)
+    sI64(cp, ids.idGridCol, c * 2)
+    addC(crRoot, cp)
+    rel(cp)
+    CardView {
+        cvAv: av, cvTitle: title, cvSub: sub, cvBody: body, cvProg: prog, cvPct: pct, cvSpark: spark,
+        cvChipB0: cb0, cvChipB1: cb1, cvChipB2: cb2, cvChipT0: ct0, cvChipT1: ct1, cvChipT2: ct2,
+        cvStat0: st0, cvStat1: st1, cvStat2: st2, cvBadge: badge, cvBadgeTilt: badgeTilt
+    }
+}
+
+type ClusterBuildAcc = { cbInner: int, cbChips: List<ClusterChip> }
+type SetBuildAcc = { sbCardRows: List<List<CardView>>, sbClusterRows: List<List<ClusterChip>> }
+
+fn buildClusterInto(ids, sw, s, depth, clCols, listStack) = {
+    let acc = range(0, depth + 1) |> fold(ClusterBuildAcc { cbInner: 0, cbChips: [] }, fn(a, rem) => {
+        let row = mk(ids.idGrid)
+        sStr(row, ids.idColDefs, clCols)
+        let chips1 = range(0, 3) |> fold(a.cbChips, fn(cs, c) => {
+            let txt = makeText(ids, 9.0 * s, sw.swWhite, false)
+            sI64(txt, ids.idWrapping, wrapWrap())
+            let b = mk(ids.idBorder)
+            sCorner(b, ids.idCorner, 2.0 * s)
+            sI64(b, ids.idValign, valignTop())
+            sI64(b, ids.idGridCol, c * 2)
+            addC(b, txt)
+            addC(row, b)
+            listAppend(cs, ClusterChip { ccBorder: b, ccTxt: txt, ccRem: rem, ccCol: c })
+        })
+        let st = mk(ids.idStack)
+        sF64(st, ids.idSpacing, s)
+        addC(st, row)
+        rel(row)
+        let _ = match a.cbInner != 0 {
+            true => {
+                addC(st, a.cbInner)
+                rel(a.cbInner)
+            }
+            false => nothing()
+        }
+        let view = mk(ids.idBorder)
+        sH(view, ids.idBg, rem % 2 == 0 ? sw.swLevelBg0 : sw.swLevelBg1)
+        sCorner(view, ids.idCorner, 4.0 * s)
+        sThick(view, ids.idPadding, 3.0 * s, s, s, s)
+        addC(view, st)
+        rel(st)
+        ClusterBuildAcc { cbInner: view, cbChips: chips1 }
+    })
+    sThick(acc.cbInner, ids.idMargin, 8.0 * s, 0.0, 8.0 * s, 8.0 * s)
+    addC(listStack, acc.cbInner)
+    acc.cbChips
+}
+
+fn makeGauntletScreen(ids, sw, tierIdx, dpi, useSignals) = {
+    let tier = gauntletTier(tierIdx < 1 ? 1 : tierIdx > 16 ? 16 : tierIdx)
+    let cols = tier.tsCols
+    let s = tier.tsScale
+    let nTickers = tier.tsTickers
+    let depth = tier.tsDepth
+    let nLayers = tier.tsLayers
+    let layerRows = tier.tsLayerRows
+    let _ = match useSignals {
+        true => signalsInit(256)
+        false => 0
+    }
+    let posts = makePosts()
+    let avatars = range(0, avatarCount()) |> fold([], fn(acc, _i) =>
+        listAppend(acc, ferro_bitmap_create(width: toInt32(64), height: toInt32(64), format: toInt32(ferroPixelRgba8888()), alpha: toInt32(ferroAlphaOpaque())))
+    )
+    let sFills = range(0, 8) |> fold([], fn(acc, i) => listAppend(acc, ferro_draw_brush(argb: sparkFillArgb(i))))
+    let sPens = range(0, 8) |> fold([], fn(acc, i) => listAppend(acc, ferro_draw_pen(argb: paletteArgb(i), thickness: 1.5 * s)))
+    putSparkBrushes(sFills, sPens)
+
+    let tickerPanel = mk(ids.idWrap)
+    sF64(tickerPanel, ids.idItemSp, 4.0 * s)
+    sF64(tickerPanel, ids.idLineSp, 4.0 * s)
+    sThick(tickerPanel, ids.idMargin, 8.0 * s, 8.0 * s, 8.0 * s, 8.0 * s)
+    let rawT = makeTickers(nTickers)
+    let tBars = range(0, nTickers) |> fold([], fn(acc, i) => {
+        let rt = getRawTicker(rawT, i)
+        listAppend(acc, TickerBarInfo { tbBaseC: rt.rtBaseC, tbSwingC: rt.rtSwingC, tbStep: rt.rtStep, tbPhase: rt.rtPhase })
+    })
+    putTickerBars(tBars)
+    putGTickerUp(range(0, nTickers) |> fold([], fn(acc, _i) => listAppend(acc, 1)))
+    putGFirstRow(-1)
+
+    let tickers = range(0, nTickers) |> fold([], fn(acc, i) => {
+        let rt = getRawTicker(rawT, i)
+        let sym = makeText(ids, 10.0 * s, sw.swInk, true)
+        sStr(sym, ids.idTextP, rt.rtSym)
+        sI64(sym, ids.idValign, valignCenter())
+        let price = makeText(ids, 10.0 * s, sw.swBody, false)
+        sI64(price, ids.idValign, valignCenter())
+        let change = makeText(ids, 10.0 * s, sw.swUp, false)
+        sI64(change, ids.idValign, valignCenter())
+        let barObj = mk(gCls.clBarCls)
+        sF64(barObj, ids.idWidth, 20.0 * s)
+        sF64(barObj, ids.idHeight, 4.0 * s)
+        sI64(barObj, ids.idValign, valignCenter())
+        sI64(barObj, gCls.clBarKind, 0)
+        sI64(barObj, gCls.clBarSlot, i)
+        sF64(barObj, gCls.clBarRad, 2.0 * s)
+        sI64(barObj, gCls.clBarFg, getInt(sw.swDrawPalette, i % 8))
+        let row = mk(ids.idStack)
+        sI64(row, ids.idOrient, orientHorizontal())
+        sF64(row, ids.idSpacing, 4.0 * s)
+        addC(row, sym)
+        addC(row, price)
+        addC(row, change)
+        addC(row, barObj)
+        let b = mk(ids.idBorder)
+        sH(b, ids.idBg, sw.swWhite)
+        sCorner(b, ids.idCorner, 6.0 * s)
+        sThick(b, ids.idPadding, 6.0 * s, 3.0 * s, 6.0 * s, 3.0 * s)
+        addC(b, row)
+        addC(tickerPanel, b)
+        rel(sym)
+        rel(row)
+        rel(b)
+        listAppend(acc, TickerView { tkBaseC: rt.rtBaseC, tkSwingC: rt.rtSwingC, tkStep: rt.rtStep, tkPhase: rt.rtPhase, tkPrice: price, tkChange: change, tkBar: barObj })
+    })
+
+    let sets = s <= 0.16 ? 3 : s <= 0.45 ? 2 : 1
+    let listStack = mk(ids.idStack)
+    let listShift = mk(ids.idTranslate)
+    sH(listStack, ids.idRtransform, listShift)
+    let colsDef = joinStars(cols, ",${fmt4(8.0 * s)},", 0, "")
+    let clCols = "*,${fmt4(2.0 * s)},*,${fmt4(2.0 * s)},*"
+    let built = range(0, sets) |> fold(SetBuildAcc { sbCardRows: [], sbClusterRows: [] }, fn(sa, _setIdx) => {
+        let rows1 = range(0, 5) |> fold(sa.sbCardRows, fn(crs, _r) => {
+            let crRoot = mk(ids.idGrid)
+            sThick(crRoot, ids.idMargin, 8.0 * s, 0.0, 8.0 * s, 8.0 * s)
+            sStr(crRoot, ids.idColDefs, colsDef)
+            let cards = range(0, cols) |> fold([], fn(cs, c) => listAppend(cs, buildCardIntoRow(ids, sw, s, crRoot, c)))
+            addC(listStack, crRoot)
+            listAppend(crs, cards)
+        })
+        let clChips = buildClusterInto(ids, sw, s, depth, clCols, listStack)
+        SetBuildAcc { sbCardRows: rows1, sbClusterRows: listAppend(sa.sbClusterRows, clChips) }
+    })
+
+    let viewport = mk(ids.idBorder)
+    sBool(viewport, ids.idClip, true)
+    addC(viewport, listStack)
+    rel(listStack)
+    let area = mk(ids.idGrid)
+    sBool(area, ids.idClip, true)
+    sI64(area, ids.idGridRow, 1)
+    addC(area, viewport)
+    rel(viewport)
+
+    let layers = range(0, nLayers) |> fold([], fn(acc, l) => {
+        let title = makeText(ids, 13.0, sw.swWhite, true)
+        sStr(title, ids.idTextP, "Stacked layer ${l + 1}")
+        let cells = mk(ids.idStack)
+        sF64(cells, ids.idSpacing, 3.0)
+        range(0, layerRows) |> forEach(fn(r) => {
+            let line = mk(ids.idStack)
+            sI64(line, ids.idOrient, orientHorizontal())
+            sF64(line, ids.idSpacing, 3.0)
+            range(0, layerColumns()) |> forEach(fn(c) => {
+                let cell = r * layerColumns() + c
+                let lbl = makeText(ids, 9.0, sw.swWhite, false)
+                sStr(lbl, ids.idTextP, toString(cell + 1))
+                sI64(lbl, ids.idHalign, halignCenter())
+                sI64(lbl, ids.idValign, valignCenter())
+                let bc = mk(ids.idBorder)
+                sH(bc, ids.idBg, getInt(sw.swPalette, (l * 3 + cell) % 8))
+                sCorner(bc, ids.idCorner, 4.0)
+                sF64(bc, ids.idWidth, 22.0)
+                sF64(bc, ids.idHeight, 22.0)
+                addC(bc, lbl)
+                addC(line, bc)
+                rel(lbl)
+                rel(bc)
+            })
+            addC(cells, line)
+            rel(line)
+        })
+        let hd = makeText(ids, 11.0, sw.swInk, true)
+        sStr(hd, ids.idTextP, "Nested in layer ${l + 1}")
+        let nb = makeText(ids, 11.0, sw.swBody, false)
+        sStr(nb, ids.idTextP, "Tilts against its panel")
+        let nl = mk(ids.idStack)
+        sF64(nl, ids.idSpacing, 2.0)
+        addC(nl, hd)
+        addC(nl, nb)
+        let nested = mk(ids.idBorder)
+        sH(nested, ids.idBg, sw.swNestedBg)
+        sCorner(nested, ids.idCorner, 8.0)
+        sThick(nested, ids.idPadding, 8.0, 8.0, 8.0, 8.0)
+        let ntilt = mk(ids.idRotate)
+        sH(nested, ids.idRtransform, ntilt)
+        addC(nested, nl)
+        rel(hd)
+        rel(nb)
+        rel(nl)
+        let col = mk(ids.idStack)
+        sF64(col, ids.idSpacing, 8.0)
+        addC(col, title)
+        addC(col, cells)
+        addC(col, nested)
+        rel(title)
+        rel(cells)
+        rel(nested)
+        let tilt = mk(ids.idRotate)
+        let innerB = mk(ids.idBorder)
+        sF64(innerB, ids.idWidth, 220.0)
+        sH(innerB, ids.idBg, sw.swLayerBg)
+        sCorner(innerB, ids.idCorner, 12.0)
+        sThick(innerB, ids.idPadding, 10.0, 10.0, 10.0, 10.0)
+        sH(innerB, ids.idRtransform, tilt)
+        addC(innerB, col)
+        rel(col)
+        let shift = mk(ids.idTranslate)
+        let outer = mk(ids.idBorder)
+        sI64(outer, ids.idHalign, halignLeft())
+        sI64(outer, ids.idValign, valignTop())
+        sH(outer, ids.idRtransform, shift)
+        addC(outer, innerB)
+        rel(innerB)
+        addC(area, outer)
+        rel(outer)
+        let ls = match useSignals {
+            true => {
+                let st = signalNumber(0.0)
+                let _ = signalBind(tilt, ids.idAngle, st)
+                let sx = signalNumber(0.0)
+                let _ = signalBind(shift, ids.idX, sx)
+                let sy = signalNumber(0.0)
+                let _ = signalBind(shift, ids.idY, sy)
+                let sn = signalNumber(0.0)
+                let _ = signalBind(ntilt, ids.idAngle, sn)
+                [st, sx, sy, sn]
+            }
+            false => [0, 0, 0, 0]
+        }
+        listAppend(acc, LayerView {
+            lvIdx: l, lvTilt: tilt, lvShift: shift, lvNtilt: ntilt,
+            lvSigT: getInt(ls, 0), lvSigX: getInt(ls, 1), lvSigY: getInt(ls, 2), lvSigN: getInt(ls, 3)
+        })
+    })
+
+    let content = mk(ids.idGrid)
+    sStr(content, ids.idRowDefs, "Auto,*")
+    sI64(content, ids.idHalign, halignLeft())
+    sI64(content, ids.idGridRow, 1)
+    addC(content, tickerPanel)
+    addC(content, area)
+    rel(tickerPanel)
+    rel(area)
+    let root = mk(ids.idGrid)
+    sH(root, ids.idBg, sw.swSurface)
+    sStr(root, ids.idRowDefs, "56,*")
+    let top = makeTopBar(ids, sw, "Gauntlet")
+    addC(root, top)
+    addC(root, content)
+    rel(top)
+
+    let rootSigs = match useSignals {
+        true => {
+            let swSig = signalNumber(0.0)
+            let _ = signalBind(content, ids.idWidth, swSig)
+            let sySig = signalNumber(0.0)
+            let _ = signalBind(listShift, ids.idY, sySig)
+            [swSig, sySig]
+        }
+        false => [0, 0]
+    }
+    let gs = GauntletScreen {
+        gsRoot: root, gsContent: content, gsListShift: listShift, gsCols: cols, gsScale: s, gsDpi: dpi,
+        gsUseSig: useSignals, gsSigW: getInt(rootSigs, 0), gsSigSy: getInt(rootSigs, 1),
+        gsPosts: posts, gsAvatars: avatars, gsTickers: tickers,
+        gsCardRows: built.sbCardRows, gsClusterRows: built.sbClusterRows, gsLayers: layers
+    }
+    gauntletOnFrame(ids, sw, gs, 0)
+    gs
+}
+
+fn rebindGauntletRows(ids, sw, gs, firstRow) = {
+    let nCardRows = listLength(gs.gsCardRows)
+    range(0, nCardRows) |> forEach(fn(r) => {
+        match listGet(gs.gsCardRows, r) {
+            Success { value: cards } => {
+                let fc = (firstRow + r) * gs.gsCols
+                range(0, listLength(cards)) |> forEach(fn(c) => {
+                    match listGet(cards, c) {
+                        Success { value: cv } => {
+                            let card = fc + c
+                            let p = getPost(gs.gsPosts, card % postCount())
+                            sH(cv.cvAv, ids.idSource, getInt(gs.gsAvatars, card % avatarCount()))
+                            sStr(cv.cvTitle, ids.idTextP, p.poTitle)
+                            sStr(cv.cvSub, ids.idTextP, p.poSub)
+                            sStr(cv.cvBody, ids.idTextP, p.poBody)
+                            sI64(cv.cvProg, gCls.clBarSlot, card)
+                            sI64(cv.cvProg, gCls.clBarFg, getInt(sw.swDrawPalette, card % 8))
+                            sI64(cv.cvSpark, gCls.clSparkCard, card)
+                            sI64(cv.cvSpark, gCls.clSparkCol, p.poColor % 8)
+                            sH(cv.cvChipB0, ids.idBg, getInt(sw.swChipBg, p.poTc0))
+                            sStr(cv.cvChipT0, ids.idTextP, p.poTag0)
+                            sH(cv.cvChipT0, ids.idFg, getInt(sw.swGradEnd, p.poTc0))
+                            sH(cv.cvChipB1, ids.idBg, getInt(sw.swChipBg, p.poTc1))
+                            sStr(cv.cvChipT1, ids.idTextP, p.poTag1)
+                            sH(cv.cvChipT1, ids.idFg, getInt(sw.swGradEnd, p.poTc1))
+                            sH(cv.cvChipB2, ids.idBg, getInt(sw.swChipBg, p.poTc2))
+                            sStr(cv.cvChipT2, ids.idTextP, p.poTag2)
+                            sH(cv.cvChipT2, ids.idFg, getInt(sw.swGradEnd, p.poTc2))
+                            sStr(cv.cvStat0, ids.idTextP, p.poS0)
+                            sStr(cv.cvStat1, ids.idTextP, p.poS1)
+                            sStr(cv.cvStat2, ids.idTextP, p.poS2)
+                            sBool(cv.cvBadge, ids.idVisible, card % 5 == 0)
+                        }
+                        Error { message: _ } => nothing()
+                    }
+                })
+            }
+            Error { message: _ } => nothing()
+        }
+    })
+    let nClusters = listLength(gs.gsClusterRows)
+    range(0, nClusters) |> forEach(fn(ci) => {
+        match listGet(gs.gsClusterRows, ci) {
+            Success { value: chips } => {
+                let cl = intDiv(firstRow, cardRowsPerCluster()) + ci
+                range(0, listLength(chips)) |> forEach(fn(k) => {
+                    match listGet(chips, k) {
+                        Success { value: ch } => {
+                            sStr(ch.ccTxt, ids.idTextP, "C${cl}.L${ch.ccRem}.${ch.ccCol}")
+                            sH(ch.ccBorder, ids.idBg, getInt(sw.swPalette, (ch.ccRem + ch.ccCol + cl) % 8))
+                        }
+                        Error { message: _ } => nothing()
+                    }
+                })
+            }
+            Error { message: _ } => nothing()
+        }
+    })
+}
+
+fn gauntletOnFrame(ids, sw, gs, frame) = {
+    let wf = 0.92 + 0.08 * toFloat(triangle(frame * 3, 200)) / 100.0
+    let w = floor(winWidth() * gs.gsDpi * wf + 0.5) / gs.gsDpi
+    let rowPitch = 180.0 * gs.gsScale
+    let scrollY = toFloat(frame) * gauntletScrollPerFrame()
+    let firstRow = f2i(scrollY / rowPitch)
+    let subY = -(scrollY - toFloat(firstRow) * rowPitch)
+    let _ = match gs.gsUseSig {
+        true => {
+            signalSetNumber(gs.gsSigW, w)
+            signalSetNumber(gs.gsSigSy, subY)
+        }
+        false => {
+            sF64(gs.gsContent, ids.idWidth, w)
+            sF64(gs.gsListShift, ids.idY, subY)
+        }
+    }
+    let _ = match firstRow != gLastFirstRow {
+        true => {
+            putGFirstRow(firstRow)
+            rebindGauntletRows(ids, sw, gs, firstRow)
+        }
+        false => nothing()
+    }
+    let nTickers = listLength(gs.gsTickers)
+    range(0, nTickers) |> forEach(fn(i) => {
+        match listGet(gs.gsTickers, i) {
+            Success { value: t } => {
+                let cents = tickerCents(t.tkBaseC, t.tkSwingC, t.tkStep, t.tkPhase, frame)
+                let a = cents < 0 ? -cents : cents
+                sStr(t.tkPrice, ids.idTextP, "${cents < 0 ? "-" : ""}${intDiv(a, 100)}.${padZero(a % 100, 2)}")
+                let bp = intDiv((cents - t.tkBaseC) * 10000, t.tkBaseC)
+                let ab = bp < 0 ? -bp : bp
+                sStr(t.tkChange, ids.idTextP, "${bp < 0 ? "-" : "+"}${intDiv(ab, 100)}.${padZero(ab % 100, 2)}%")
+                let isUp = cents >= t.tkBaseC ? 1 : 0
+                let prevUp = getInt(gTickerUp, i)
+                let _ = match isUp != prevUp {
+                    true => {
+                        putGTickerUp(listSetAt(gTickerUp, i, isUp))
+                        sH(t.tkChange, ids.idFg, isUp == 1 ? sw.swUp : sw.swDown)
+                    }
+                    false => nothing()
+                }
+                sI64(t.tkBar, gCls.clBarFrame, frame)
+            }
+            Error { message: _ } => nothing()
+        }
+    })
+    let nCardRows = listLength(gs.gsCardRows)
+    range(0, nCardRows) |> forEach(fn(r) => {
+        match listGet(gs.gsCardRows, r) {
+            Success { value: cards } => {
+                let fc = (firstRow + r) * gs.gsCols
+                range(0, listLength(cards)) |> forEach(fn(c) => {
+                    match listGet(cards, c) {
+                        Success { value: cv } => {
+                            let card = fc + c
+                            let pct = intDiv((frame * 3 + card * 37) % 1000, 10)
+                            sStr(cv.cvPct, ids.idTextP, "${pct}%")
+                            sI64(cv.cvProg, gCls.clBarFrame, frame)
+                            sI64(cv.cvSpark, gCls.clSparkFrame, frame)
+                            match card % 5 == 0 {
+                                true => sF64(cv.cvBadgeTilt, ids.idAngle, toFloat(triangle(frame * 2 + card * 30, 40)) * 0.5 - 5.0)
+                                false => nothing()
+                            }
+                        }
+                        Error { message: _ } => nothing()
+                    }
+                })
+            }
+            Error { message: _ } => nothing()
+        }
+    })
+    range(0, listLength(gs.gsLayers)) |> forEach(fn(i) => {
+        match listGet(gs.gsLayers, i) {
+            Success { value: lv } => {
+                let l = lv.lvIdx
+                let deg = toFloat(triangle(frame + l * 29, 48)) * 0.5 - 6.0
+                let lx = toFloat(48 + 28 * l + triangle(frame * 2 + l * 37, 160) - 40)
+                let ly = toFloat(48 + 72 * l + triangle(frame + l * 53, 120) - 30)
+                match gs.gsUseSig {
+                    true => {
+                        signalSetNumber(lv.lvSigT, deg)
+                        signalSetNumber(lv.lvSigX, lx)
+                        signalSetNumber(lv.lvSigY, ly)
+                        signalSetNumber(lv.lvSigN, -deg)
+                    }
+                    false => {
+                        sF64(lv.lvTilt, ids.idAngle, deg)
+                        sF64(lv.lvShift, ids.idX, lx)
+                        sF64(lv.lvShift, ids.idY, ly)
+                        sF64(lv.lvNtilt, ids.idAngle, -deg)
+                    }
+                }
+            }
+            Error { message: _ } => nothing()
+        }
+    })
+    match gs.gsUseSig {
+        true => { let _ = signalsApply() }
+        false => nothing()
+    }
+}
+
+// ==================== SCREEN 3: PATCHWORK + CHAT ====================
+type CardPlaceRes = { plCid: int, plTop: float, plOk: bool }
+
+fn cardsPlace(slots, height, place, frame) = {
+    let moves = intDiv(frame, pwCardFrames())
+    let along = toFloat(frame % pwCardFrames()) / toFloat(pwCardFrames())
+    let pitch = height + pwGap()
+    let came = intDiv(moves + 1, 2) + (moves + 1) % 2
+    match moves % 2 == 0 {
+        true => {
+            let cid = came + slots - 1 - place
+            match cid < 0 {
+                true => CardPlaceRes { plCid: -1, plTop: 0.0, plOk: false }
+                false => CardPlaceRes { plCid: cid, plTop: pwGap() + (toFloat(place) - 1.0 + along) * pitch, plOk: true }
+            }
+        }
+        false => match place >= slots {
+            true => CardPlaceRes { plCid: -1, plTop: 0.0, plOk: false }
+            false => {
+                let other = 2 < slots - 1 ? 2 : slots - 1
+                let t = 2.0 * along - 1.0
+                let reach = toFloat(other) * pitch * (1.0 - abs(t))
+                let moved = place == 0 ? reach : place == other ? -reach : 0.0
+                CardPlaceRes { plCid: came + slots - 1 - place, plTop: pwGap() + toFloat(place) * pitch + moved, plOk: true }
+            }
+        }
+    }
+}
+
+fn chatBlockKind(slot) = match slot % chatTurnLen() {
+    0 => chatKindUser()
+    1 => chatKindHeading()
+    4 => chatKindHeading()
+    8 => chatKindCode()
+    10 => chatKindTable()
+    11 => chatKindGif()
+    13 => chatKindButtons()
+    _ => chatKindParagraph()
+}
+
+fn chatBlockTokens(slot) = {
+    let k = chatBlockKind(slot)
+    match k == chatKindHeading() || k == chatKindParagraph() || k == chatKindCode() {
+        true => intDiv(byteLength(chatTextAt(slot % chatTurnLen())) + chatTokenChars() - 1, chatTokenChars())
+        false => k == chatKindTable() ? 6 : 1
+    }
+}
+
+type ChatTokRes = { ctCount: int, ctBlock: int, ctShown: int }
+
+fn chatStartSum(idx, cur, acc) = match cur >= idx {
+    true => acc
+    false => chatStartSum(idx, cur + 1, acc + chatBlockTokens(cur))
+}
+
+fn chatFindBlock(b, within) = {
+    let st = chatStartSum(b, 0, 0)
+    match st > within && b > 0 {
+        true => chatFindBlock(b - 1, within)
+        false => b
+    }
+}
+
+fn chatTokenAfter(countIn) = {
+    let count = countIn < 1 ? 1 : countIn
+    let idx = count - 1
+    let tot = chatStartSum(chatTurnLen(), 0, 0)
+    let turn = intDiv(idx, tot)
+    let within = idx % tot
+    let b = chatFindBlock(chatTurnLen() - 1, within)
+    let st = chatStartSum(b, 0, 0)
+    ChatTokRes { ctCount: count, ctBlock: turn * chatTurnLen() + b, ctShown: within - st + 1 }
+}
+
+fn makePatchBox(ids, pw, ph) = {
+    let c = mk(ids.idCanvas)
+    sF64(c, ids.idWidth, pw)
+    sF64(c, ids.idHeight, ph)
+    sBool(c, ids.idClip, true)
+    c
+}
+
+fn makeScrollRowBatched(ids, cols, tw, th, row) = {
+    let pad = th * 0.06
+    let dot = th * 0.22
+    let padS = fmt4(pad)
+    let corS = fmt4(wallCorner())
+    let marS = "${fmt4(pwGap())},0,0,${fmt4(pwGap())}"
+    let drS = fmt4(dot * 0.5)
+    let _ = ferro_frame_begin()
+    let _ = ferro_frame_open(typeId: ids.idStack, key: 0)
+    let _ = ferro_frame_i64(property: ids.idOrient, value: orientHorizontal())
+    let _ = ferro_frame_f64(property: ids.idSpacing, value: pwGap())
+    let _ = ferro_frame_str(property: ids.idMargin, text: marS, length: -1)
+    range(0, cols) |> forEach(fn(c) => {
+        let idx = row * cols + c
+        let _ = ferro_frame_open(typeId: ids.idBorder, key: 0)
+        let _ = ferro_frame_f64(property: ids.idWidth, value: tw)
+        let _ = ferro_frame_f64(property: ids.idHeight, value: th)
+        let _ = ferro_frame_str(property: ids.idCorner, text: corS, length: -1)
+        let _ = ferro_frame_str(property: ids.idPadding, text: padS, length: -1)
+        let _ = ferro_frame_bool(property: ids.idClip, value: true)
+        let _ = ferro_frame_str(property: ids.idBg, text: paletteHex(idx % 8), length: -1)
+        let _ = ferro_frame_open(typeId: ids.idStack, key: 0)
+        let _ = ferro_frame_open(typeId: ids.idText, key: 0)
+        let _ = ferro_frame_f64(property: ids.idFontSize, value: th * 0.30)
+        let _ = ferro_frame_str(property: ids.idFg, text: "#FFFFFFFF", length: -1)
+        let _ = ferro_frame_str(property: ids.idFontWeight, text: "Bold", length: -1)
+        let _ = ferro_frame_str(property: ids.idTextP, text: wallLabel(idx), length: -1)
+        let _ = ferro_frame_close()
+        let _ = ferro_frame_open(typeId: ids.idStack, key: 0)
+        let _ = ferro_frame_i64(property: ids.idOrient, value: orientHorizontal())
+        let _ = ferro_frame_f64(property: ids.idSpacing, value: dot * 0.5)
+        let _ = ferro_frame_open(typeId: ids.idBorder, key: 0)
+        let _ = ferro_frame_f64(property: ids.idWidth, value: dot)
+        let _ = ferro_frame_f64(property: ids.idHeight, value: dot)
+        let _ = ferro_frame_str(property: ids.idCorner, text: drS, length: -1)
+        let _ = ferro_frame_i64(property: ids.idValign, value: valignCenter())
+        let _ = ferro_frame_str(property: ids.idBg, text: chipBgHex(intDiv(idx, 8) % 8), length: -1)
+        let _ = ferro_frame_close()
+        let _ = ferro_frame_open(typeId: ids.idText, key: 0)
+        let _ = ferro_frame_f64(property: ids.idFontSize, value: th * 0.26)
+        let _ = ferro_frame_str(property: ids.idFg, text: "#FFFFFFFF", length: -1)
+        let _ = ferro_frame_str(property: ids.idTextP, text: wallValue(idx), length: -1)
+        let _ = ferro_frame_close()
+        let _ = ferro_frame_close()
+        let _ = ferro_frame_close()
+        let _ = ferro_frame_close()
+    })
+    let _ = ferro_frame_close()
+    let host = mk(ids.idBorder)
+    let _ = ferro_frame_commit(root: host)
+    host
+}
+
+fn paraPatchStr(s, paraLen, word, num) = {
+    let o = word * 6
+    let rep = padZero(num % 100000, 5)
+    let left = o > 0 ? sub(s, 0, o) : ""
+    let right = o + 5 < paraLen ? sub(s, o + 5, paraLen) : ""
+    "${left}${rep}${right}"
+}
+
+type CardPoolItem = { cpRoot: int, cpHdr: int, cpTitle: int, cpShift: int, cpTiles: List<TileHandles> }
+type ChatSlot = { csRoot: int, csTb: int, csImg: int, csKind: int, csTableRows: List<int> }
+
+type PatchworkScreen = {
+    psRoot: int, psClock: int, psSpinnerTilt: int, psUseSig: bool, psSigClk: int, psSigSpin: int,
+    psTw: float, psTh: float, psPtCols: int, psPtRows: int,
+    psRecolorTiles: List<int>,
+    psCardsPatch: int, psCr: int, psSl: int, psCh: float, psCardPlaces: int, psCardPool: List<CardPoolItem>,
+    psReorderCount: int, psReorderWrap: int,
+    psDeepCols: int, psDeepRows: int, psDeepNumbers: List<int>,
+    psScrollTotal: int, psScrollVis: int, psScrollStack: int,
+    psParaWords: int, psParaLen: int, psParaText: int,
+    psPileCount: int, psPileTiles: List<int>,
+    psChatGifBmps: List<int>, psChatListStack: int, psChatSlots: List<ChatSlot>,
+    psChatStatusTb: int, psChatScroller: int
+}
+
+effect PwMut {
+    setPwCardMoves: fn(int) -> Unit
+    setPwCardWid: fn(List<int>) -> Unit
+    setPwCardAtt: fn(List<int>) -> Unit
+    setPwCardPlaced: fn(List<int>) -> Unit
+    setPwReorderSwapped: fn(int) -> Unit
+    setPwScrollLast: fn(int) -> Unit
+    setPwScrollRows: fn(List<int>) -> Unit
+    setPwParaChanged: fn(int) -> Unit
+    setPwParaStr: fn(string) -> Unit
+    setPwPileOpaque: fn(int) -> Unit
+    setPwChatTok: fn(int) -> Unit
+    setPwChatLastBlk: fn(int) -> Unit
+    setPwChatTurns: fn(List<int>) -> Unit
+    setPwChatNows: fn(List<int>) -> Unit
+    setPwChatTblShown: fn(int) -> Unit
+}
+
+mut gPwCardMoves = -1
+mut gPwCardWid: List<int> = []
+mut gPwCardAtt: List<int> = []
+mut gPwCardPlaced: List<int> = []
+mut gPwReorderSwapped = -1
+mut gPwScrollLast = 0
+mut gPwScrollRows: List<int> = []
+mut gPwParaChanged = 0
+mut gPwParaStr = ""
+mut gPwPileOpaque = 0
+mut gPwChatTok = 0
+mut gPwChatLastBlk = -1
+mut gPwChatTurns: List<int> = []
+mut gPwChatNows: List<int> = []
+mut gPwChatTblShown = 0
+
+fn pwSetCards(moves, wids, atts, placed) = {
+    handle PwMut {
+        setPwCardMoves v => { gPwCardMoves = v }
+        setPwCardWid v => { gPwCardWid = v }
+        setPwCardAtt v => { gPwCardAtt = v }
+        setPwCardPlaced v => { gPwCardPlaced = v }
+        setPwReorderSwapped _ => nothing()
+        setPwScrollLast _ => nothing()
+        setPwScrollRows _ => nothing()
+        setPwParaChanged _ => nothing()
+        setPwParaStr _ => nothing()
+        setPwPileOpaque _ => nothing()
+        setPwChatTok _ => nothing()
+        setPwChatLastBlk _ => nothing()
+        setPwChatTurns _ => nothing()
+        setPwChatNows _ => nothing()
+        setPwChatTblShown _ => nothing()
+    }
+    perform PwMut.setPwCardMoves(moves)
+    perform PwMut.setPwCardWid(wids)
+    perform PwMut.setPwCardAtt(atts)
+    perform PwMut.setPwCardPlaced(placed)
+}
+
+fn pwSetReorder(swp) = {
+    handle PwMut {
+        setPwCardMoves _ => nothing() setPwCardWid _ => nothing() setPwCardAtt _ => nothing() setPwCardPlaced _ => nothing()
+        setPwReorderSwapped v => { gPwReorderSwapped = v }
+        setPwScrollLast _ => nothing() setPwScrollRows _ => nothing() setPwParaChanged _ => nothing() setPwParaStr _ => nothing()
+        setPwPileOpaque _ => nothing() setPwChatTok _ => nothing() setPwChatLastBlk _ => nothing() setPwChatTurns _ => nothing() setPwChatNows _ => nothing() setPwChatTblShown _ => nothing()
+    }
+    perform PwMut.setPwReorderSwapped(swp)
+}
+
+fn pwSetScroll(lastF, rows) = {
+    handle PwMut {
+        setPwCardMoves _ => nothing() setPwCardWid _ => nothing() setPwCardAtt _ => nothing() setPwCardPlaced _ => nothing()
+        setPwReorderSwapped _ => nothing()
+        setPwScrollLast v => { gPwScrollLast = v }
+        setPwScrollRows v => { gPwScrollRows = v }
+        setPwParaChanged _ => nothing() setPwParaStr _ => nothing() setPwPileOpaque _ => nothing() setPwChatTok _ => nothing() setPwChatLastBlk _ => nothing() setPwChatTurns _ => nothing() setPwChatNows _ => nothing() setPwChatTblShown _ => nothing()
+    }
+    perform PwMut.setPwScrollLast(lastF)
+    perform PwMut.setPwScrollRows(rows)
+}
+
+fn pwSetPara(ch, s) = {
+    handle PwMut {
+        setPwCardMoves _ => nothing() setPwCardWid _ => nothing() setPwCardAtt _ => nothing() setPwCardPlaced _ => nothing()
+        setPwReorderSwapped _ => nothing() setPwScrollLast _ => nothing() setPwScrollRows _ => nothing()
+        setPwParaChanged v => { gPwParaChanged = v }
+        setPwParaStr v => { gPwParaStr = v }
+        setPwPileOpaque _ => nothing() setPwChatTok _ => nothing() setPwChatLastBlk _ => nothing() setPwChatTurns _ => nothing() setPwChatNows _ => nothing() setPwChatTblShown _ => nothing()
+    }
+    perform PwMut.setPwParaChanged(ch)
+    perform PwMut.setPwParaStr(s)
+}
+
+fn pwSetPile(po) = {
+    handle PwMut {
+        setPwCardMoves _ => nothing() setPwCardWid _ => nothing() setPwCardAtt _ => nothing() setPwCardPlaced _ => nothing()
+        setPwReorderSwapped _ => nothing() setPwScrollLast _ => nothing() setPwScrollRows _ => nothing() setPwParaChanged _ => nothing() setPwParaStr _ => nothing()
+        setPwPileOpaque v => { gPwPileOpaque = v }
+        setPwChatTok _ => nothing() setPwChatLastBlk _ => nothing() setPwChatTurns _ => nothing() setPwChatNows _ => nothing() setPwChatTblShown _ => nothing()
+    }
+    perform PwMut.setPwPileOpaque(po)
+}
+
+fn pwSetChat(tok, lastBlk, turns, nows, tblShown) = {
+    handle PwMut {
+        setPwCardMoves _ => nothing() setPwCardWid _ => nothing() setPwCardAtt _ => nothing() setPwCardPlaced _ => nothing()
+        setPwReorderSwapped _ => nothing() setPwScrollLast _ => nothing() setPwScrollRows _ => nothing() setPwParaChanged _ => nothing() setPwParaStr _ => nothing() setPwPileOpaque _ => nothing()
+        setPwChatTok v => { gPwChatTok = v }
+        setPwChatLastBlk v => { gPwChatLastBlk = v }
+        setPwChatTurns v => { gPwChatTurns = v }
+        setPwChatNows v => { gPwChatNows = v }
+        setPwChatTblShown v => { gPwChatTblShown = v }
+    }
+    perform PwMut.setPwChatTok(tok)
+    perform PwMut.setPwChatLastBlk(lastBlk)
+    perform PwMut.setPwChatTurns(turns)
+    perform PwMut.setPwChatNows(nows)
+    perform PwMut.setPwChatTblShown(tblShown)
+}
+
+fn buildDeepNest(ids, sw, pad, i, num, inner, lv) = match lv < 0 {
+    true => inner
+    false => {
+        let nest = mk(ids.idBorder)
+        sH(nest, ids.idBg, getInt(sw.swPalette, (i + lv) % 8))
+        sThick(nest, ids.idPadding, pad, pad, pad, pad)
+        addC(nest, inner)
+        let _ = match inner != num {
+            true => rel(inner)
+            false => nothing()
+        }
+        buildDeepNest(ids, sw, pad, i, num, nest, lv - 1)
+    }
+}
+
+fn buildChatSlot(ids, sw, gifBmp0, i) = {
+    let k = chatBlockKind(i)
+    match k {
+        0 => {
+            let tb = makeText(ids, chatText(), sw.swWhite, false)
+            sStr(tb, ids.idTextP, chatTextAt(i))
+            sF64(tb, ids.idLineHeight, chatText() * 1.4)
+            sI64(tb, ids.idWrapping, wrapWrap())
+            let b = mk(ids.idBorder)
+            sH(b, ids.idBg, sw.swChatUser)
+            sCorner(b, ids.idCorner, 10.0)
+            sThick(b, ids.idPadding, 10.0, 6.0, 10.0, 6.0)
+            sI64(b, ids.idHalign, halignRight())
+            sThick(b, ids.idMargin, 0.0, 0.0, 0.0, 8.0)
+            addC(b, tb)
+            ChatSlot { csRoot: b, csTb: tb, csImg: 0, csKind: k, csTableRows: [] }
+        }
+        1 => {
+            let tb = makeText(ids, chatHeadingText(), sw.swWhite, true)
+            sF64(tb, ids.idLineHeight, chatHeadingText() * 1.4)
+            sI64(tb, ids.idWrapping, wrapWrap())
+            sThick(tb, ids.idMargin, 0.0, 0.0, 0.0, 8.0)
+            ChatSlot { csRoot: tb, csTb: tb, csImg: 0, csKind: k, csTableRows: [] }
+        }
+        2 => {
+            let tb = makeText(ids, chatText(), sw.swWhite, false)
+            sF64(tb, ids.idLineHeight, chatText() * 1.4)
+            sI64(tb, ids.idWrapping, wrapWrap())
+            sThick(tb, ids.idMargin, 0.0, 0.0, 0.0, 8.0)
+            ChatSlot { csRoot: tb, csTb: tb, csImg: 0, csKind: k, csTableRows: [] }
+        }
+        3 => {
+            let tb = makeText(ids, chatCodeText(), sw.swWhite, false)
+            sF64(tb, ids.idLineHeight, chatCodeText() * 1.4)
+            sI64(tb, ids.idWrapping, wrapWrap())
+            let b = mk(ids.idBorder)
+            sH(b, ids.idBg, sw.swChatPanel)
+            sCorner(b, ids.idCorner, 6.0)
+            sThick(b, ids.idPadding, 8.0, 8.0, 8.0, 8.0)
+            sThick(b, ids.idMargin, 0.0, 0.0, 0.0, 8.0)
+            addC(b, tb)
+            ChatSlot { csRoot: b, csTb: tb, csImg: 0, csKind: k, csTableRows: [] }
+        }
+        5 => {
+            let img = mk(ids.idImage)
+            sF64(img, ids.idWidth, chatGifSize())
+            sF64(img, ids.idHeight, chatGifSize())
+            sH(img, ids.idSource, gifBmp0)
+            sThick(img, ids.idMargin, 0.0, 0.0, 0.0, 8.0)
+            ChatSlot { csRoot: img, csTb: 0, csImg: img, csKind: k, csTableRows: [] }
+        }
+        6 => {
+            let row = mk(ids.idStack)
+            sI64(row, ids.idOrient, orientHorizontal())
+            sF64(row, ids.idSpacing, 6.0)
+            sThick(row, ids.idMargin, 0.0, 0.0, 0.0, 8.0)
+            let b0 = mk(ids.idButton)
+            sStr(b0, ids.idContent, "Apply")
+            addC(row, b0)
+            rel(b0)
+            let b1 = mk(ids.idButton)
+            sStr(b1, ids.idContent, "Show diff")
+            addC(row, b1)
+            rel(b1)
+            let b2 = mk(ids.idButton)
+            sStr(b2, ids.idContent, "Dismiss")
+            addC(row, b2)
+            rel(b2)
+            ChatSlot { csRoot: row, csTb: 0, csImg: 0, csKind: k, csTableRows: [] }
+        }
+        _ => {
+            let st = mk(ids.idStack)
+            sThick(st, ids.idMargin, 0.0, 0.0, 0.0, 8.0)
+            let trows = range(0, 6) |> fold([], fn(acc, r) => {
+                let line = mk(ids.idGrid)
+                sStr(line, ids.idColDefs, "*,*,*,*")
+                range(0, 4) |> forEach(fn(c) => {
+                    let cell = makeText(ids, chatCodeText(), sw.swWhite, r == 0)
+                    sStr(cell, ids.idTextP, tableCellAt(r, c))
+                    sF64(cell, ids.idLineHeight, chatCodeText() * 1.4)
+                    sI64(cell, ids.idGridCol, c)
+                    addC(line, cell)
+                    rel(cell)
+                })
+                let b = mk(ids.idBorder)
+                let _ = match r == 0 || r % 2 == 1 {
+                    true => sH(b, ids.idBg, sw.swChatPanel)
+                    false => nothing()
+                }
+                sThick(b, ids.idPadding, 6.0, 3.0, 6.0, 3.0)
+                addC(b, line)
+                rel(line)
+                listAppend(acc, b)
+            })
+            ChatSlot { csRoot: st, csTb: 0, csImg: 0, csKind: k, csTableRows: trows }
+        }
+    }
+}
+
+fn makePatchworkScreen(ids, sw, tier, useSignals) = {
+    let _ = match useSignals {
+        true => signalsInit(64)
+        false => 0
+    }
+    let tidx = (tier < 1 ? 1 : tier > 20 ? 20 : tier) - 1
+    let tw = wallWAt(tidx)
+    let th = wallHAt(tidx)
+    let areaH = winHeight() - 56.0 - wallClockHeight()
+    let pw = floor((winWidth() - chatWidth()) / toFloat(pwPatchCols()))
+    let ph = floor(areaH / toFloat(pwPatchRows()))
+    let ptColsRaw = f2i(floor((pw - pwGap()) / (tw + pwGap())))
+    let ptCols = ptColsRaw < 1 ? 1 : ptColsRaw
+    let ptRowsRaw = f2i(floor((ph - pwGap()) / (th + pwGap())))
+    let ptRows = ptRowsRaw < 1 ? 1 : ptRowsRaw
+    let pad = th * 0.06
+    let ptCount = ptCols * ptRows
+
+    let clock = makeText(ids, wallClockText(), sw.swWhite, false)
+    sThick(clock, ids.idMargin, 8.0, 0.0, 8.0, 0.0)
+    sI64(clock, ids.idValign, valignCenter())
+    sI64(clock, ids.idGridRow, 1)
+    let patches = mk(ids.idCanvas)
+
+    // 0. Still
+    let p0 = makePatchBox(ids, pw, ph)
+    range(0, ptCount) |> forEach(fn(i) => {
+        let tb = makeTile(ids, sw, tw, th, th, pad, getInt(sw.swPalette, i % 8), i, false).thRoot
+        sF64(tb, ids.idCleft, pwGap() + toFloat(i % ptCols) * (tw + pwGap()))
+        sF64(tb, ids.idCtop, pwGap() + toFloat(intDiv(i, ptCols)) * (th + pwGap()))
+        addC(p0, tb)
+        rel(tb)
+    })
+    sF64(p0, ids.idCleft, 0.0)
+    sF64(p0, ids.idCtop, 0.0)
+    addC(patches, p0)
+    rel(p0)
+
+    // 1. Charts
+    let p1 = makePatchBox(ids, pw, ph)
+    let chc = intDiv(ptCols, 2) < 1 ? 1 : intDiv(ptCols, 2)
+    let chr = intDiv(ptRows, 2) < 1 ? 1 : intDiv(ptRows, 2)
+    let chw = 2.0 * tw + pwGap()
+    let chh = 2.0 * th + pwGap()
+    let step = chw / toFloat(pwChartPoints() - 1)
+    let geoms = range(0, chc * chr) |> fold([], fn(acc, i) => {
+        let ox = pwGap() + toFloat(i % chc) * (chw + pwGap())
+        let oy = pwGap() + toFloat(intDiv(i, chc)) * (chh + pwGap())
+        let pb = ferro_path_begin(fillRule: toInt32(ferroFillNonzero()))
+        let fi = toFloat(i)
+        range(0, pwChartPoints()) |> forEach(fn(pt) => {
+            let at = toFloat(pt) * 0.125
+            let val = 0.5 + 0.38 * sin(at * 0.32 + fi * 0.77) + 0.08 * sin(at * 1.7 + fi)
+            let px = ox + toFloat(pt) * step
+            let py = oy + chh * (1.0 - val)
+            match pt == 0 {
+                true => { let _ = ferro_path_figure(path: pb, x: px, y: py, filled: false) }
+                false => { let _ = ferro_path_line_to(path: pb, x: px, y: py) }
+            }
+        })
+        let _ = ferro_path_end_figure(path: pb, closed: false)
+        listAppend(acc, ferro_path_finish(path: pb))
+    })
+    let pens = range(0, chc * chr) |> fold([], fn(acc, i) => listAppend(acc, getInt(sw.swDrawChartPens, i % 8)))
+    putChartsData(geoms, pens)
+    let chObj = mk(gCls.clChartsCls)
+    sF64(chObj, ids.idWidth, pw)
+    sF64(chObj, ids.idHeight, ph)
+    addC(p1, chObj)
+    rel(chObj)
+    sF64(p1, ids.idCleft, pw)
+    sF64(p1, ids.idCtop, 0.0)
+    addC(patches, p1)
+    rel(p1)
+
+    // 2. Recolor
+    let p2 = makePatchBox(ids, pw, ph)
+    let recolorTiles = range(0, ptCount) |> fold([], fn(acc, i) => {
+        let c = (i + intDiv(intDiv(i, ptCols), ptRows)) % 8
+        let tb = makeTile(ids, sw, tw, th, th, pad, getInt(sw.swPalette, c), i, false).thRoot
+        sF64(tb, ids.idCleft, pwGap() + toFloat(i % ptCols) * (tw + pwGap()))
+        sF64(tb, ids.idCtop, pwGap() + toFloat(intDiv(i, ptCols)) * (th + pwGap()))
+        addC(p2, tb)
+        listAppend(acc, tb)
+    })
+    sF64(p2, ids.idCleft, pw * 2.0)
+    sF64(p2, ids.idCtop, 0.0)
+    addC(patches, p2)
+    rel(p2)
+
+    // 3. Cards
+    let cardsPatch = makePatchBox(ids, pw, ph)
+    let cr = intDiv(ptRows, 4) < 1 ? 1 : intDiv(ptRows, 4)
+    let ch = th + toFloat(cr) * (th + pwGap())
+    let slRaw = f2i((ph - pwGap()) / (ch + pwGap()))
+    let sl = slRaw < 1 ? 1 : slRaw
+    let cardPlaces = sl + 1
+    let initNeg = range(0, cardPlaces) |> fold([], fn(acc, _i) => listAppend(acc, -1))
+    let initZero = range(0, cardPlaces) |> fold([], fn(acc, _i) => listAppend(acc, 0))
+    pwSetCards(-1, initNeg, initZero, initNeg)
+    let cardPool = range(0, cardPlaces) |> fold([], fn(acc, _p) => {
+        let title = makeText(ids, th * 0.30, sw.swWhite, true)
+        let hdr = mk(ids.idBorder)
+        sF64(hdr, ids.idWidth, toFloat(ptCols) * tw + toFloat(ptCols - 1) * pwGap())
+        sF64(hdr, ids.idHeight, th)
+        sCorner(hdr, ids.idCorner, wallCorner())
+        sThick(hdr, ids.idPadding, pad, pad, pad, pad)
+        sBool(hdr, ids.idClip, true)
+        addC(hdr, title)
+        let rootC = mk(ids.idStack)
+        sF64(rootC, ids.idSpacing, pwGap())
+        sThick(rootC, ids.idMargin, pwGap(), 0.0, pwGap(), 0.0)
+        let shift = mk(ids.idTranslate)
+        sH(rootC, ids.idRtransform, shift)
+        addC(rootC, hdr)
+        let tiles = range(0, cr) |> fold([], fn(ts, _r) => {
+            let line = mk(ids.idStack)
+            sI64(line, ids.idOrient, orientHorizontal())
+            sF64(line, ids.idSpacing, pwGap())
+            let ts1 = range(0, ptCols) |> fold(ts, fn(tsInner, _c) => {
+                let tile = makeTile(ids, sw, tw, th, th, pad, 0, -1, true)
+                addC(line, tile.thRoot)
+                listAppend(tsInner, tile)
+            })
+            addC(rootC, line)
+            rel(line)
+            ts1
+        })
+        listAppend(acc, CardPoolItem { cpRoot: rootC, cpHdr: hdr, cpTitle: title, cpShift: shift, cpTiles: tiles })
+    })
+    sF64(cardsPatch, ids.idCleft, 0.0)
+    sF64(cardsPatch, ids.idCtop, ph)
+    addC(patches, cardsPatch)
+
+    // 4. Reorder
+    let p4 = makePatchBox(ids, pw, ph)
+    let reorderCountRaw = intDiv(ptCount * 2, 5)
+    let reorderCount = reorderCountRaw < 1 ? 1 : reorderCountRaw
+    pwSetReorder(-1)
+    let reorderWrap = mk(ids.idWrap)
+    sF64(reorderWrap, ids.idItemSp, pwGap())
+    sF64(reorderWrap, ids.idLineSp, pwGap())
+    range(0, reorderCount) |> forEach(fn(i) => {
+        let h = u32Mask(wrapMul(u32Mask(i), 2654435761))
+        let units = shiftRightLogical(h, 22) % 3 + 1
+        let tb = makeTile(ids, sw, toFloat(units) * tw + toFloat(units - 1) * pwGap(), th, th, pad, getInt(sw.swPalette, i % 8), i, false).thRoot
+        addC(reorderWrap, tb)
+        rel(tb)
+    })
+    let rf = mk(ids.idBorder)
+    sF64(rf, ids.idWidth, pw)
+    sF64(rf, ids.idHeight, ph)
+    sThick(rf, ids.idPadding, pwGap(), pwGap(), pwGap(), pwGap())
+    addC(rf, reorderWrap)
+    addC(p4, rf)
+    rel(rf)
+    sF64(p4, ids.idCleft, pw)
+    sF64(p4, ids.idCtop, ph)
+    addC(patches, p4)
+    rel(p4)
+
+    // 5. Deep
+    let p5 = makePatchBox(ids, pw, ph)
+    let deepNumbers = range(0, chc * chr) |> fold([], fn(acc, i) => {
+        let num = makeText(ids, th * 0.30, sw.swWhite, true)
+        sStr(num, ids.idTextP, padZero((i * 7 + intDiv(intDiv(i, chc), chr)) % 1000, 3))
+        let inner = buildDeepNest(ids, sw, pad, i, num, num, pwDepth() - 1)
+        sF64(inner, ids.idWidth, chw)
+        sF64(inner, ids.idHeight, chh)
+        sF64(inner, ids.idCleft, pwGap() + toFloat(i % chc) * (chw + pwGap()))
+        sF64(inner, ids.idCtop, pwGap() + toFloat(intDiv(i, chc)) * (chh + pwGap()))
+        addC(p5, inner)
+        rel(inner)
+        listAppend(acc, num)
+    })
+    sF64(p5, ids.idCleft, pw * 2.0)
+    sF64(p5, ids.idCtop, ph)
+    addC(patches, p5)
+    rel(p5)
+
+    // 6. Scroll
+    let p6 = makePatchBox(ids, pw, ph)
+    let scrollTotal = intDiv(100000, ptCols)
+    let scrollStack = mk(ids.idStack)
+    sThick(scrollStack, ids.idMargin, 0.0, pwGap(), 0.0, 0.0)
+    let scrollRows = range(0, ptRows) |> fold([], fn(acc, r) => {
+        let h = makeScrollRowBatched(ids, ptCols, tw, th, r)
+        addC(scrollStack, h)
+        listAppend(acc, h)
+    })
+    pwSetScroll(0, scrollRows)
+    addC(p6, scrollStack)
+    sF64(p6, ids.idCleft, 0.0)
+    sF64(p6, ids.idCtop, ph * 2.0)
+    addC(patches, p6)
+    rel(p6)
+
+    // 7. Paragraph
+    let p7 = makePatchBox(ids, pw, ph)
+    let paraWords = ptCount * 3
+    let paraLen = paraWords > 0 ? paraWords * 6 - 1 : 0
+    let paraParts = range(0, paraWords) |> fold([], fn(acc, w) => listAppend(acc, padZero(w == 0 ? 0 : w, 5)))
+    let paraInit = join(paraParts, " ")
+    pwSetPara(0, paraInit)
+    let paraText = makeText(ids, th * 0.30, sw.swWhite, false)
+    sF64(paraText, ids.idLineHeight, th * 0.30 * 1.4)
+    sF64(paraText, ids.idWidth, pw - 2.0 * pwGap())
+    sI64(paraText, ids.idWrapping, wrapWrap())
+    sF64(paraText, ids.idCleft, pwGap())
+    sF64(paraText, ids.idCtop, pwGap())
+    sStr(paraText, ids.idTextP, paraInit)
+    addC(p7, paraText)
+    sF64(p7, ids.idCleft, pw)
+    sF64(p7, ids.idCtop, ph * 2.0)
+    addC(patches, p7)
+    rel(p7)
+
+    // 8. Pile
+    let p8 = makePatchBox(ids, pw, ph)
+    let pic = ptCols - 1 < 1 ? 1 : ptCols - 1
+    let pir = ptRows - 1 < 1 ? 1 : ptRows - 1
+    let pileCount = pic * pir
+    let pileTiles = range(0, pileCount) |> fold([], fn(acc, i) => {
+        let tb = makeTile(ids, sw, chw, chh, th, 0.0, getInt(sw.swPileTrans, i % 8), i, false).thRoot
+        sF64(tb, ids.idCleft, pwGap() + toFloat(i % pic) * (tw + pwGap()))
+        sF64(tb, ids.idCtop, pwGap() + toFloat(intDiv(i, pic)) * (th + pwGap()))
+        addC(p8, tb)
+        listAppend(acc, tb)
+    })
+    pwSetPile(0)
+    sH(getInt(pileTiles, 0), ids.idBg, sw.swPileOpaque)
+    sF64(p8, ids.idCleft, pw * 2.0)
+    sF64(p8, ids.idCtop, ph * 2.0)
+    addC(patches, p8)
+    rel(p8)
+
+    // 9. Chat pane
+    let chatGifBmps = range(0, 8) |> fold([], fn(acc, _f) =>
+        listAppend(acc, ferro_bitmap_create(width: toInt32(32), height: toInt32(32), format: toInt32(ferroPixelRgba8888()), alpha: toInt32(ferroAlphaOpaque())))
+    )
+    let chatListStack = mk(ids.idStack)
+    sThick(chatListStack, ids.idMargin, 8.0, 8.0, 8.0, 0.0)
+    let gifBmp0 = getInt(chatGifBmps, 0)
+    let chatSlots = range(0, chatTurnLen()) |> fold([], fn(acc, i) => listAppend(acc, buildChatSlot(ids, sw, gifBmp0, i)))
+    let initTurns = range(0, chatTurnLen()) |> fold([], fn(acc, _i) => listAppend(acc, -1))
+    let initNows = range(0, chatTurnLen()) |> fold([], fn(acc, _i) => listAppend(acc, 999999))
+    pwSetChat(0, -1, initTurns, initNows, 0)
+
+    let chatScroller = mk(ids.idScroller)
+    sI64(chatScroller, ids.idVscroll, scrollHidden())
+    sI64(chatScroller, ids.idHscroll, scrollDisabled())
+    addC(chatScroller, chatListStack)
+    let chatSpinnerTilt = mk(ids.idRotate)
+    let sp = mk(ids.idBorder)
+    sF64(sp, ids.idWidth, chatSpinnerSize())
+    sF64(sp, ids.idHeight, chatSpinnerSize())
+    sCorner(sp, ids.idCorner, chatSpinnerSize() * 0.5)
+    sH(sp, ids.idBorderBrush, getInt(sw.swPalette, 5))
+    sThick(sp, ids.idBorderThick, 2.5, 2.5, 2.5, 2.5)
+    sH(sp, ids.idRtransform, chatSpinnerTilt)
+    let chatStatusTb = makeText(ids, chatText(), sw.swWhite, false)
+    sF64(chatStatusTb, ids.idLineHeight, chatText() * 1.4)
+    let sline = mk(ids.idStack)
+    sI64(sline, ids.idOrient, orientHorizontal())
+    sF64(sline, ids.idSpacing, 6.0)
+    sThick(sline, ids.idMargin, 8.0, 0.0, 8.0, 0.0)
+    sI64(sline, ids.idValign, valignCenter())
+    addC(sline, sp)
+    addC(sline, chatStatusTb)
+    rel(sp)
+    let sbar = mk(ids.idBorder)
+    sH(sbar, ids.idBg, sw.swChatPanel)
+    sI64(sbar, ids.idGridRow, 1)
+    addC(sbar, sline)
+    rel(sline)
+    let croot = mk(ids.idGrid)
+    sF64(croot, ids.idWidth, chatWidth())
+    sH(croot, ids.idBg, sw.swChatBg)
+    sStr(croot, ids.idRowDefs, "*,28")
+    sI64(croot, ids.idGridCol, 1)
+    addC(croot, chatScroller)
+    addC(croot, sbar)
+    rel(sbar)
+    let body = mk(ids.idGrid)
+    sStr(body, ids.idColDefs, "*,320")
+    sI64(body, ids.idGridRow, 2)
+    addC(body, patches)
+    addC(body, croot)
+    rel(patches)
+    rel(croot)
+    let root = mk(ids.idGrid)
+    sH(root, ids.idBg, sw.swWallBg)
+    sStr(root, ids.idRowDefs, "56,24,*")
+    let top = makeTopBar(ids, sw, "Patchwork")
+    addC(root, top)
+    addC(root, clock)
+    addC(root, body)
+    rel(top)
+    rel(body)
+
+    let sigs = match useSignals {
+        true => {
+            let sc = signalText("")
+            let _ = signalBind(clock, ids.idTextP, sc)
+            let ss = signalNumber(0.0)
+            let _ = signalBind(chatSpinnerTilt, ids.idAngle, ss)
+            [sc, ss]
+        }
+        false => [0, 0]
+    }
+    let ps = PatchworkScreen {
+        psRoot: root, psClock: clock, psSpinnerTilt: chatSpinnerTilt, psUseSig: useSignals,
+        psSigClk: getInt(sigs, 0), psSigSpin: getInt(sigs, 1),
+        psTw: tw, psTh: th, psPtCols: ptCols, psPtRows: ptRows,
+        psRecolorTiles: recolorTiles,
+        psCardsPatch: cardsPatch, psCr: cr, psSl: sl, psCh: ch, psCardPlaces: cardPlaces, psCardPool: cardPool,
+        psReorderCount: reorderCount, psReorderWrap: reorderWrap,
+        psDeepCols: chc, psDeepRows: chr, psDeepNumbers: deepNumbers,
+        psScrollTotal: scrollTotal, psScrollVis: ptRows, psScrollStack: scrollStack,
+        psParaWords: paraWords, psParaLen: paraLen, psParaText: paraText,
+        psPileCount: pileCount, psPileTiles: pileTiles,
+        psChatGifBmps: chatGifBmps, psChatListStack: chatListStack, psChatSlots: chatSlots,
+        psChatStatusTb: chatStatusTb, psChatScroller: chatScroller
+    }
+    patchworkOnFrame(ids, sw, ps, 0)
+    ps
+}
+
+fn bindChatSlot(ids, ps, slotIdx, blockIdx, shown) = match listGet(ps.psChatSlots, slotIdx) {
+    Error { message: _ } => nothing()
+    Success { value: slot } => {
+        let k = slot.csKind
+        match k == chatKindHeading() || k == chatKindParagraph() || k == chatKindCode() {
+            true => {
+                let full = chatTextAt(blockIdx % chatTurnLen())
+                let flen = byteLength(full)
+                let now = shown >= flen ? flen : (shown * chatTokenChars() < flen ? shown * chatTokenChars() : flen)
+                let turn = intDiv(blockIdx, chatTurnLen())
+                match getInt(gPwChatTurns, slotIdx) == turn && getInt(gPwChatNows, slotIdx) == now {
+                    true => nothing()
+                    false => {
+                        pwSetChat(gPwChatTok, gPwChatLastBlk, listSetAt(gPwChatTurns, slotIdx, turn), listSetAt(gPwChatNows, slotIdx, now), gPwChatTblShown)
+                        let pfx = k == chatKindCode() ? "// #${padZero(turn % 100000, 5)}\n" : "#${padZero(turn % 100000, 5)} "
+                        sStr(slot.csTb, ids.idTextP, "${pfx}${sub(full, 0, now)}")
+                    }
+                }
+            }
+            false => match k == chatKindTable() {
+                true => {
+                    let cnt = shown < 0 ? 0 : shown > 6 ? 6 : shown
+                    let cur = gPwChatTblShown
+                    let _ = match cur > cnt {
+                        true => range(cnt, cur) |> forEach(fn(r) => remC(slot.csRoot, getInt(slot.csTableRows, cur - 1 - (r - cnt))))
+                        false => match cur < cnt {
+                            true => range(cur, cnt) |> forEach(fn(r) => addC(slot.csRoot, getInt(slot.csTableRows, r)))
+                            false => nothing()
+                        }
+                    }
+                    pwSetChat(gPwChatTok, gPwChatLastBlk, gPwChatTurns, gPwChatNows, cnt)
+                }
+                false => nothing()
+            }
+        }
+    }
+}
+
+fn findAttachedCard(cardPlaces, wid, pi) = match pi >= cardPlaces {
+    true => -1
+    false => getInt(gPwCardAtt, pi) == 1 && getInt(gPwCardWid, pi) == wid ? pi : findAttachedCard(cardPlaces, wid, pi + 1)
+}
+
+fn findFreeCard(cardPlaces, pi) = match pi >= cardPlaces {
+    true => -1
+    false => getInt(gPwCardAtt, pi) == 0 ? pi : findFreeCard(cardPlaces, pi + 1)
+}
+
+fn patchworkUpdateCards(ids, sw, ps, frame) = {
+    let moves = intDiv(frame, pwCardFrames())
+    let _ = match moves != gPwCardMoves {
+        true => {
+            let begun = moves * pwCardFrames()
+            let wanted = range(0, ps.psCardPlaces) |> fold([], fn(acc, p) => {
+                let r = cardsPlace(ps.psSl, ps.psCh, p, begun)
+                listAppend(acc, r.plOk ? r.plCid : -1)
+            })
+            pwSetCards(moves, gPwCardWid, gPwCardAtt, gPwCardPlaced)
+            range(0, ps.psCardPlaces) |> forEach(fn(pi) => {
+                match getInt(gPwCardAtt, pi) == 1 && !listContains(wanted, getInt(gPwCardWid, pi)) {
+                    true => match listGet(ps.psCardPool, pi) {
+                        Success { value: pc } => {
+                            remC(ps.psCardsPatch, pc.cpRoot)
+                            pwSetCards(moves, listSetAt(gPwCardWid, pi, -1), listSetAt(gPwCardAtt, pi, 0), gPwCardPlaced)
+                        }
+                        Error { message: _ } => nothing()
+                    }
+                    false => nothing()
+                }
+            })
+            let totalT = ps.psPtCols * ps.psCr
+            range(0, ps.psCardPlaces) |> forEach(fn(p) => {
+                let wid = getInt(wanted, p)
+                match wid < 0 {
+                    true => pwSetCards(moves, gPwCardWid, gPwCardAtt, listSetAt(gPwCardPlaced, p, -1))
+                    false => {
+                        let existing = findAttachedCard(ps.psCardPlaces, wid, 0)
+                        let found = match existing >= 0 {
+                            true => existing
+                            false => {
+                                let freeIdx = findFreeCard(ps.psCardPlaces, 0)
+                                let _ = match freeIdx >= 0 {
+                                    true => match listGet(ps.psCardPool, freeIdx) {
+                                        Success { value: pc } => {
+                                            sH(pc.cpHdr, ids.idBg, getInt(sw.swGradEnd, wid % 8))
+                                            sStr(pc.cpTitle, ids.idTextP, "Group ${padZero(wid % 100000, 5)}")
+                                            range(0, listLength(pc.cpTiles)) |> forEach(fn(i) => {
+                                                match listGet(pc.cpTiles, i) {
+                                                    Success { value: th } => {
+                                                        let tidx = (wid * totalT + i) % 100000
+                                                        bindTile(ids, sw, th, tidx, getInt(sw.swPalette, tidx % 8))
+                                                    }
+                                                    Error { message: _ } => nothing()
+                                                }
+                                            })
+                                            addC(ps.psCardsPatch, pc.cpRoot)
+                                            pwSetCards(moves, listSetAt(gPwCardWid, freeIdx, wid), listSetAt(gPwCardAtt, freeIdx, 1), gPwCardPlaced)
+                                        }
+                                        Error { message: _ } => nothing()
+                                    }
+                                    false => nothing()
+                                }
+                                freeIdx
+                            }
+                        }
+                        let _ = match found >= 0 {
+                            true => match listGet(ps.psCardPool, found) {
+                                Success { value: pc } => sI64(pc.cpRoot, ids.idZindex, p)
+                                Error { message: _ } => nothing()
+                            }
+                            false => nothing()
+                        }
+                        pwSetCards(moves, gPwCardWid, gPwCardAtt, listSetAt(gPwCardPlaced, p, found))
+                    }
+                }
+            })
+        }
+        false => nothing()
+    }
+    range(0, ps.psCardPlaces) |> forEach(fn(p) => {
+        let pi = getInt(gPwCardPlaced, p)
+        match pi >= 0 {
+            true => match listGet(ps.psCardPool, pi) {
+                Success { value: pc } => {
+                    let r = cardsPlace(ps.psSl, ps.psCh, p, frame)
+                    sF64(pc.cpShift, ids.idY, r.plOk ? r.plTop : 0.0 - ps.psCh)
+                }
+                Error { message: _ } => nothing()
+            }
+            false => nothing()
+        }
+    })
+}
+
+fn patchworkOnFrame(ids, sw, ps, frame) = {
+    let clk = "frame ${padZero(frame, 6)}"
+    let spin = toFloat(frame) * chatSpinDegrees()
+    let _ = match ps.psUseSig {
+        true => {
+            signalSetText(ps.psSigClk, clk)
+            signalSetNumber(ps.psSigSpin, spin)
+        }
+        false => {
+            sStr(ps.psClock, ids.idTextP, clk)
+            sF64(ps.psSpinnerTilt, ids.idAngle, spin)
+        }
+    }
+
+    // 2. Recolor
+    let rf = ((ps.psPtRows - frame % ps.psPtRows) % ps.psPtRows) * ps.psPtCols
+    range(rf, rf + ps.psPtCols) |> forEach(fn(idx) => {
+        let c = (idx + intDiv(intDiv(idx, ps.psPtCols) + frame, ps.psPtRows)) % 8
+        sH(getInt(ps.psRecolorTiles, idx), ids.idBg, getInt(sw.swPalette, c))
+    })
+
+    // 3. Cards
+    patchworkUpdateCards(ids, sw, ps, frame)
+
+    // 4. Reorder
+    let _ = match ps.psReorderCount >= 2 {
+        true => {
+            let swap = (frame * pwJump()) % (ps.psReorderCount - 1)
+            let prev = gPwReorderSwapped
+            match swap != prev {
+                true => {
+                    let _ = match prev >= 0 {
+                        true => toInt(ferro_panel_move_child(object: ps.psReorderWrap, fromIndex: prev, toIndex: prev + 1))
+                        false => 0
+                    }
+                    let _ = ferro_panel_move_child(object: ps.psReorderWrap, fromIndex: swap, toIndex: swap + 1)
+                    pwSetReorder(swap)
+                }
+                false => nothing()
+            }
+        }
+        false => nothing()
+    }
+
+    // 5. Deep
+    let df = ((ps.psDeepRows - frame % ps.psDeepRows) % ps.psDeepRows) * ps.psDeepCols
+    range(df, df + ps.psDeepCols) |> forEach(fn(idx) => {
+        let num = (idx * 7 + intDiv(intDiv(idx, ps.psDeepCols) + frame, ps.psDeepRows)) % 1000
+        sStr(getInt(ps.psDeepNumbers, idx), ids.idTextP, padZero(num, 3))
+    })
+
+    // 6. Scroll
+    let span = ps.psScrollTotal > ps.psScrollVis ? ps.psScrollTotal - ps.psScrollVis : 0
+    let first = frame % (span + 1)
+    let _ = match first != gPwScrollLast {
+        true => match first == gPwScrollLast + 1 && ps.psScrollVis > 0 {
+            true => {
+                let old = getInt(gPwScrollRows, 0)
+                let _ = ferro_frame_clear(root: old)
+                remC(ps.psScrollStack, old)
+                rel(old)
+                let nr = makeScrollRowBatched(ids, ps.psPtCols, ps.psTw, ps.psTh, first + ps.psScrollVis - 1)
+                addC(ps.psScrollStack, nr)
+                pwSetScroll(first, listAppend(listDrop(gPwScrollRows, 1), nr))
+            }
+            false => {
+                range(0, listLength(gPwScrollRows)) |> forEach(fn(i) => {
+                    let old = getInt(gPwScrollRows, i)
+                    let _ = ferro_frame_clear(root: old)
+                    remC(ps.psScrollStack, old)
+                    rel(old)
+                })
+                let newRows = range(0, ps.psScrollVis) |> fold([], fn(acc, r) => {
+                    let nr = makeScrollRowBatched(ids, ps.psPtCols, ps.psTw, ps.psTh, first + r)
+                    addC(ps.psScrollStack, nr)
+                    listAppend(acc, nr)
+                })
+                pwSetScroll(first, newRows)
+            }
+        }
+        false => nothing()
+    }
+
+    // 7. Paragraph
+    let restored = paraPatchStr(gPwParaStr, ps.psParaLen, gPwParaChanged, gPwParaChanged)
+    let nextCh = (frame * pwJump()) % (ps.psParaWords < 1 ? 1 : ps.psParaWords)
+    let updated = paraPatchStr(restored, ps.psParaLen, nextCh, frame % 100000)
+    pwSetPara(nextCh, updated)
+    sStr(ps.psParaText, ids.idTextP, updated)
+
+    // 8. Pile
+    let oldPo = gPwPileOpaque
+    sH(getInt(ps.psPileTiles, oldPo), ids.idBg, getInt(sw.swPileTrans, oldPo % 8))
+    let newPo = (frame * pwJump()) % ps.psPileCount
+    pwSetPile(newPo)
+    sH(getInt(ps.psPileTiles, newPo), ids.idBg, sw.swPileOpaque)
+
+    // 9. Chat
+    let _ = match listGet(ps.psChatSlots, 11) {
+        Success { value: gifSlot } => sH(gifSlot.csImg, ids.idSource, getInt(ps.psChatGifBmps, intDiv(frame, chatGifHold()) % 8))
+        Error { message: _ } => nothing()
+    }
+    let nextTok = gPwChatTok + chatTokensPerFrame()
+    let tr = chatTokenAfter(nextTok)
+    let doing = chatDoingAt(chatBlockKind(tr.ctBlock % chatTurnLen()))
+    sStr(ps.psChatStatusTb, ids.idTextP, "${doing}... (${padZero(tr.ctCount % 1000000, 6)} tokens)")
+    let before = gPwChatLastBlk
+    pwSetChat(nextTok, tr.ctBlock, gPwChatTurns, gPwChatNows, gPwChatTblShown)
+    let _ = match before >= 0 && before != tr.ctBlock {
+        true => bindChatSlot(ids, ps, before % chatTurnLen(), before, 999999)
+        false => nothing()
+    }
+    let _ = match tr.ctBlock < chatTurnLen() && tr.ctBlock > before {
+        true => {
+            let startB = before < 0 ? 0 : before + 1
+            let endB = tr.ctBlock + 1 < chatTurnLen() ? tr.ctBlock + 1 : chatTurnLen()
+            range(startB, endB) |> forEach(fn(b) => {
+                match listGet(ps.psChatSlots, b) {
+                    Success { value: slt } => addC(ps.psChatListStack, slt.csRoot)
+                    Error { message: _ } => nothing()
+                }
+            })
+        }
+        false => nothing()
+    }
+    bindChatSlot(ids, ps, tr.ctBlock % chatTurnLen(), tr.ctBlock, tr.ctShown)
+    sStr(ps.psChatScroller, ids.idOffset, "0,100000")
+
+    match ps.psUseSig {
+        true => { let _ = signalsApply() }
+        false => nothing()
+    }
+}
+
+// ---- Overtime stats over integer nanosecond samples -------------------------------------------
+type OvertimeStats = {
+    otMean: float, otP50: float, otP95: float, otP99: float, otMax: float,
+    otWorst: float, otDrift: float, otSpikePct: float, otSpikeCnt: int
+}
+
+type WinAcc = { waSum: int, waBest: int }
+
+fn computeOvertime(samplesNs) = {
+    let n = listLength(samplesNs)
+    match n <= 0 {
+        true => OvertimeStats { otMean: 0.0, otP50: 0.0, otP95: 0.0, otP99: 0.0, otMax: 0.0, otWorst: 0.0, otDrift: 1.0, otSpikePct: 0.0, otSpikeCnt: 0 }
+        false => {
+            let sorted = listSort(samplesNs)
+            let totalNs = range(0, n) |> fold(0, fn(acc, i) => acc + getInt(samplesNs, i))
+            let meanMs = toFloat(totalNs) / (toFloat(n) * 1000000.0)
+            let p50 = toFloat(getInt(sorted, intDiv(n, 2))) / 1000000.0
+            let i95Raw = f2i(ceil(toFloat(n - 1) * 0.95))
+            let i95 = i95Raw > n - 1 ? n - 1 : i95Raw
+            let i99Raw = f2i(ceil(toFloat(n - 1) * 0.99))
+            let i99 = i99Raw > n - 1 ? n - 1 : i99Raw
+            let p95 = toFloat(getInt(sorted, i95)) / 1000000.0
+            let p99 = toFloat(getInt(sorted, i99)) / 1000000.0
+            let maxMs = toFloat(getInt(sorted, n - 1)) / 1000000.0
+            let win = rollingWindow() < n ? rollingWindow() : n
+            let initSum = range(0, win) |> fold(0, fn(acc, i) => acc + getInt(samplesNs, i))
+            let wRes = range(win, n) |> fold(WinAcc { waSum: initSum, waBest: initSum }, fn(acc, i) => {
+                let s1 = acc.waSum + getInt(samplesNs, i) - getInt(samplesNs, i - win)
+                WinAcc { waSum: s1, waBest: s1 > acc.waBest ? s1 : acc.waBest }
+            })
+            let worstMs = toFloat(wRes.waBest) / (toFloat(win) * 1000000.0)
+            let q = intDiv(n, 4) < 1 ? 1 : intDiv(n, 4)
+            let eSum = range(0, q) |> fold(0, fn(acc, i) => acc + getInt(samplesNs, i))
+            let lSum = range(0, q) |> fold(0, fn(acc, i) => acc + getInt(samplesNs, n - q + i))
+            let early = toFloat(eSum) / (toFloat(q) * 1000000.0)
+            let late = toFloat(lSum) / (toFloat(q) * 1000000.0)
+            let drift = early > 0.000001 ? late / early : 1.0
+            let thresh = p50 * 2.0 > p50 + 4.0 ? p50 * 2.0 : p50 + 4.0
+            let spikes = range(0, n) |> fold(0, fn(acc, i) => toFloat(getInt(samplesNs, i)) / 1000000.0 > thresh ? acc + 1 : acc)
+            OvertimeStats {
+                otMean: meanMs, otP50: p50, otP95: p95, otP99: p99, otMax: maxMs,
+                otWorst: worstMs, otDrift: drift, otSpikePct: toFloat(spikes) * 100.0 / toFloat(n), otSpikeCnt: spikes
+            }
+        }
+    }
+}
+
+type BenchAcc = { baMut: List<int>, baEng: List<int>, baWall: List<int>, baRendered: int }
+
+fn emitResult(scenario, tier, mode, frames, warmup, scale, setupMs, mutNs, engNs, wallNs, rendered, liveHandles, scriptMode) = {
+    let ms = computeOvertime(mutNs)
+    let es = computeOvertime(engNs)
+    let ws = computeOvertime(wallNs)
+    let fps = ws.otMean > 0.000001 ? 1000.0 / ws.otMean : 0.0
+    let bench = "${scenario}/${tier}"
+    let gateLine = "OSPREY_GATE {\"bench\":\"${bench}\",\"mode\":\"${mode}\",\"frames\":${frames},\"warmup\":${warmup},\"scale\":${fmtFixed(scale, 1)},\"setup_ms\":${fmtFixed(setupMs, 2)},\"mutate_ms_per_frame\":${fmtFixed(ms.otMean, 4)},\"engine_ms_per_frame\":${fmtFixed(es.otMean, 4)},\"wall_ms_per_frame\":${fmtFixed(ws.otMean, 4)},\"fps\":${fmtFixed(fps, 1)},\"rendered\":${rendered},\"live_handles\":${liveHandles},\"wall_p50_ms\":${fmtFixed(ws.otP50, 4)},\"wall_p95_ms\":${fmtFixed(ws.otP95, 4)},\"wall_p99_ms\":${fmtFixed(ws.otP99, 4)},\"wall_max_ms\":${fmtFixed(ws.otMax, 4)},\"mutate_p95_ms\":${fmtFixed(ms.otP95, 4)},\"engine_p95_ms\":${fmtFixed(es.otP95, 4)},\"worst_window_ms\":${fmtFixed(ws.otWorst, 4)},\"drift_ratio\":${fmtFixed(ws.otDrift, 4)},\"spike_count\":${ws.otSpikeCnt},\"spike_pct\":${fmtFixed(ws.otSpikePct, 2)}}"
+    let humanLine = "${bench} (${mode}, ${f2i(winWidth() * scale)}x${f2i(winHeight() * scale)}): setup=${fmtFixed(setupMs, 2)}ms | mutate=${fmtFixed(ms.otMean, 4)}ms + engine=${fmtFixed(es.otMean, 4)}ms = wall=${fmtFixed(ws.otMean, 4)}ms (${fmtFixed(fps, 1)} fps) | p50=${fmtFixed(ws.otP50, 4)}ms p95=${fmtFixed(ws.otP95, 4)}ms p99=${fmtFixed(ws.otP99, 4)}ms max=${fmtFixed(ws.otMax, 4)}ms worst16=${fmtFixed(ws.otWorst, 4)}ms drift=${fmtFixed(ws.otDrift, 4)}x spikes=${fmtFixed(ws.otSpikePct, 2)}% | handles=${liveHandles}"
+    let scriptLine = scriptMode ? "\nscript: cranpose ${bench} handles=${liveHandles}: ${liveHandles == 56 ? "ok" : "FAILED"}" : ""
+    print("${gateLine}\n${humanLine}${scriptLine}")
+}
+
+fn main() = {
+    handle Arith {
+        overflow _op _lhs _rhs wrapped => wrapped
+        divideByZero _op _lhs => 0.0
+        remainderByZero _lhs => 0
+    }
+    let scriptMode = envSet("FERROUI_SAMPLE_SCRIPT")
+    let scenario = scriptMode ? "wall" : envStr("PERF_SCENARIO", "gauntlet")
+    let defTier = scenario == "wall" ? (scriptMode ? 14 : 20) : scenario == "patchwork" ? 17 : 16
+    let tier = scriptMode ? 14 : envInt("PERF_TIER", defTier)
+    let mode = scriptMode ? "direct" : envStr("PERF_MODE", "direct")
+    let useSignals = mode == "signals"
+    let warmup = scriptMode ? 1 : envInt("GATE_WARMUP", 60)
+    let frames = scriptMode ? 2 : envInt("GATE_FRAMES", 240)
+    let scale = scriptMode ? 1.0 : envFloat("GATE_SCALE", 2.0)
+    let capturePath = envStr("PERF_CAPTURE_PATH", "")
+
+    let _ = ferro_headless_init(theme: toInt32(0), accent: 0)
+    let _ = registerTypes()
+    let ids = loadIds()
+    let sw = makeSwatches(ids)
+    registerClasses(sw)
+
+    let window = mk(ids.idWindow)
+    let tSetup0 = nowNs()
+    match scenario {
+        "wall" => {
+            let ws = makeWallScreen(ids, sw, tier, useSignals)
+            sH(window, ids.idContent, ws.wsRoot)
+            let _ = ferro_show(window: window)
+            let _ = ferro_headless_resize(window: window, width: winWidth(), height: winHeight(), scale: scale)
+            let _ = ferro_headless_render(window: window)
+            let setupMs = toFloat(nowNs() - tSetup0) / 1000000.0
+            range(1, warmup + 1) |> forEach(fn(k) => {
+                wallOnFrame(ids, ws, k)
+                let _ = ferro_headless_render(window: window)
+            })
+            let rBefore = ferro_headless_render(window: window)
+            let res = range(0, frames) |> fold(BenchAcc { baMut: [], baEng: [], baWall: [], baRendered: rBefore }, fn(acc, i) => {
+                let t0 = nowNs()
+                wallOnFrame(ids, ws, warmup + 1 + i)
+                let t1 = nowNs()
+                let rAfter = ferro_headless_render(window: window)
+                let t2 = nowNs()
+                BenchAcc { baMut: listAppend(acc.baMut, t1 - t0), baEng: listAppend(acc.baEng, t2 - t1), baWall: listAppend(acc.baWall, t2 - t0), baRendered: rAfter }
+            })
+            let _ = match capturePath != "" {
+                true => toInt(ferro_headless_png_write(object: window, path: capturePath, length: -1))
+                false => 0
+            }
+            emitResult(scenario, tier, mode, frames, warmup, scale, setupMs, res.baMut, res.baEng, res.baWall, res.baRendered - rBefore, ferro_handle_count(), scriptMode)
+        }
+        "patchwork" => {
+            let ps = makePatchworkScreen(ids, sw, tier, useSignals)
+            sH(window, ids.idContent, ps.psRoot)
+            let _ = ferro_show(window: window)
+            let _ = ferro_headless_resize(window: window, width: winWidth(), height: winHeight(), scale: scale)
+            let _ = ferro_headless_render(window: window)
+            let setupMs = toFloat(nowNs() - tSetup0) / 1000000.0
+            range(1, warmup + 1) |> forEach(fn(k) => {
+                patchworkOnFrame(ids, sw, ps, k)
+                let _ = ferro_headless_render(window: window)
+            })
+            let rBefore = ferro_headless_render(window: window)
+            let res = range(0, frames) |> fold(BenchAcc { baMut: [], baEng: [], baWall: [], baRendered: rBefore }, fn(acc, i) => {
+                let t0 = nowNs()
+                patchworkOnFrame(ids, sw, ps, warmup + 1 + i)
+                let t1 = nowNs()
+                let rAfter = ferro_headless_render(window: window)
+                let t2 = nowNs()
+                BenchAcc { baMut: listAppend(acc.baMut, t1 - t0), baEng: listAppend(acc.baEng, t2 - t1), baWall: listAppend(acc.baWall, t2 - t0), baRendered: rAfter }
+            })
+            let _ = match capturePath != "" {
+                true => toInt(ferro_headless_png_write(object: window, path: capturePath, length: -1))
+                false => 0
+            }
+            emitResult(scenario, tier, mode, frames, warmup, scale, setupMs, res.baMut, res.baEng, res.baWall, res.baRendered - rBefore, ferro_handle_count(), scriptMode)
+        }
+        _ => {
+            let gs = makeGauntletScreen(ids, sw, tier, scale, useSignals)
+            sH(window, ids.idContent, gs.gsRoot)
+            let _ = ferro_show(window: window)
+            let _ = ferro_headless_resize(window: window, width: winWidth(), height: winHeight(), scale: scale)
+            let _ = ferro_headless_render(window: window)
+            let setupMs = toFloat(nowNs() - tSetup0) / 1000000.0
+            range(1, warmup + 1) |> forEach(fn(k) => {
+                gauntletOnFrame(ids, sw, gs, k)
+                let _ = ferro_headless_render(window: window)
+            })
+            let rBefore = ferro_headless_render(window: window)
+            let res = range(0, frames) |> fold(BenchAcc { baMut: [], baEng: [], baWall: [], baRendered: rBefore }, fn(acc, i) => {
+                let t0 = nowNs()
+                gauntletOnFrame(ids, sw, gs, warmup + 1 + i)
+                let t1 = nowNs()
+                let rAfter = ferro_headless_render(window: window)
+                let t2 = nowNs()
+                BenchAcc { baMut: listAppend(acc.baMut, t1 - t0), baEng: listAppend(acc.baEng, t2 - t1), baWall: listAppend(acc.baWall, t2 - t0), baRendered: rAfter }
+            })
+            let _ = match capturePath != "" {
+                true => toInt(ferro_headless_png_write(object: window, path: capturePath, length: -1))
+                false => 0
+            }
+            emitResult(scenario, tier, mode, frames, warmup, scale, setupMs, res.baMut, res.baEng, res.baWall, res.baRendered - rBefore, ferro_handle_count(), scriptMode)
+        }
+    }
+    rel(window)
+}

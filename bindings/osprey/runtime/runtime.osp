@@ -244,21 +244,25 @@ fn messageAt(view, tag) = {
 // ---- driving an interface from a script -----------------------------------------------------
 
 // The control of the element with the key `key` in the windows of the frames (0 when none).
+// Returns a retained handle; the caller must release it with `ferro_release` when done.
 // findKey(key: int) -> int
-fn findKey(key) = {
-    let found = ferro_frame_find(root: 0, key: key)
-    let _ = ferro_release(object: found)
-    found
-}
+fn findKey(key) = ferro_frame_find(root: 0, key: key)
 
 // The text of the control of the element with the key `key` (a text box, a text block).
 // textAt(key: int) -> string
-fn textAt(key) = "${ferro_get_cstr_or(object: findKey(key: key), property: textPropertyId(), fallback: "")}"
+fn textAt(key) = {
+    let found = findKey(key: key)
+    let text = "${ferro_get_cstr_or(object: found, property: textPropertyId(), fallback: "")}"
+    let _ = if found != 0 { toInt(ferro_release(object: found)) } else { 0 }
+    text
+}
 
 // Writes `text` into the control of the element with the key `key`, as typing does: its events
 // go to the dispatcher (a text box posts TextChanged; `ferro_run_jobs` runs it at once).
 // typeAt(key: int, text: string) -> Unit
 fn typeAt(key, text) = {
-    let _ = ferro_set_str(object: findKey(key: key), property: textPropertyId(), text: text, length: -1)
+    let found = findKey(key: key)
+    let _ = ferro_set_str(object: found, property: textPropertyId(), text: text, length: -1)
+    let _ = if found != 0 { toInt(ferro_release(object: found)) } else { 0 }
     let _ = ferro_run_jobs()
 }

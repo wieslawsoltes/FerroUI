@@ -1,0 +1,9 @@
+# Osprey 0.40.1 Cranpose benchmark suite over FerroUI C ABI (Issue #2560, Epic #2549).
+[project]
+name = "cranpose_bench"
+source_roots = ["src", "ferroui", "../../../../bindings/osprey/runtime"]
+default_namespace = "app"
+entry = "src/main.osp"
+
+[modules]
+allow_wildcard_imports = true

@@ -139,7 +139,7 @@ class Usage:
     def manifest(self):
         result = {"classes": sorted(self.classes), "properties": sorted(self.properties),
                   "events": sorted(self.events)}
-        if not self.osprey:
+        if not self.osprey or self.groups:
             result["abi"] = sorted(self.groups)
         # Only when there are any: a manifest without generated functions is the one of before.
         if self.functions:
@@ -237,6 +237,19 @@ def read_csharp(text, spellings, usage):
 def read_osprey(text, spellings, usage):
     usage.osprey = True
     code = LITERAL.sub('""', text)
+    for call in ABI_CALL.findall(code):
+        if call in spellings.entries:
+            usage.classes.add(spellings.entries[call])
+        if call in spellings.generated:
+            usage.functions.add(call)
+            continue
+        group = group_of(call)
+        if group != "core":
+            usage.groups.add(group)
+    if re.search(r"\b(?:signalsInit|signalNumber|signalText|signalBind|signalsApply)\b", code):
+        usage.groups.add("signals")
+    if re.search(r"\b(?:controlClass|integerProperty|numberProperty)\b", code):
+        usage.groups.add("controls")
     for word in re.findall(r"\b([a-zA-Z_]\w*)\s*\(", code):
         if word in spellings.osprey_classes:
             usage.classes.add(spellings.osprey_classes[word])
