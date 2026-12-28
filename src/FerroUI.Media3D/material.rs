@@ -23,7 +23,7 @@ use crate::MaterialCollection;
 use ferroui_base::animation::Animatable;
 use ferroui_base::media::{shared_brush_of, subscribe_invalidated, Color, IBrush, ISceneBrush, SharedBrush};
 use ferroui_base::reactive::{IDisposable, Subscription};
-use ferroui_base::rendering::scene3d::{find_frame_provider, IScene3DFrameProvider, Scene3DBrushContent};
+use ferroui_base::rendering::scene3d::{find_frame_provider, IScene3DFrameProvider};
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, FerroObjectImpl,
     FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty,
@@ -116,7 +116,7 @@ impl Material {
                 Some(kept) if same_brush => (kept.id, kept.generation + 1),
                 _ => (NEXT_CONTENT.fetch_add(1, Ordering::Relaxed), 1),
             };
-            let shared = Scene3DBrushContent::record(scene, id, generation)
+            let shared = (ferroui_base::rendering::scene3d::BRUSH_CONTENT_RECORDER)(scene, id, generation)
                 .and_then(|content| SharedBrush::from_scene_content(&**brush, content));
             *kept = Some(KeptContent { brush: identity, id, generation, shared });
             self.content_dirty.set(false);

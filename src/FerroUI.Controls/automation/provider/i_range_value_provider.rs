@@ -49,6 +49,14 @@ pub trait IRangeValueProvider {
     /// An [`AutomationError`] when the state of the element refuses the call
     /// (the exception the member throws in the original).
     fn set_value(&self, value: f64) -> Result<(), AutomationError>;
+
+    #[doc(hidden)]
+    fn to_accessibility_range_value_pattern(
+        &self,
+        provider: std::rc::Rc<dyn IRangeValueProvider>,
+    ) -> std::rc::Rc<dyn ferroui_accessibility_contracts::IRangeValuePattern> {
+        crate::automation::accessibility_adapter::wrap_range_value_provider(provider)
+    }
 }
 
 impl PartialEq for dyn IRangeValueProvider {

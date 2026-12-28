@@ -15,7 +15,6 @@ use ferroui_base::{
     FerroLocator, IFerroDependencyResolver, LocatorExtensions, PixelPoint, Point, Ref, Size, Visual, WeakRef,
 };
 use std::cell::{Cell, OnceCell, RefCell};
-use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 
 /// Connects the root visual of a top-level to its platform implementation,
@@ -26,7 +25,7 @@ pub struct PresentationSource {
     pub(super) pointer_over_pre_processor: RefCell<Option<Rc<PointerOverPreProcessor>>>,
     pointer_over_pre_processor_subscription: RefCell<Option<Subscription>>,
     pub(super) input_manager: Option<Rc<dyn IInputManager>>,
-    pub(super) input_devices: RefCell<HashMap<(InputDeviceKind, InputDeviceId), Rc<dyn IInputDevice>>>,
+    pub(super) input_devices: RefCell<Vec<((InputDeviceKind, InputDeviceId), Rc<dyn IInputDevice>)>>,
     focus_manager: Rc<FocusManager>,
     root_visual: RefCell<Option<Ref<InputElement>>>,
     pub(super) focus_root: WeakRef<InputElement>,
@@ -75,7 +74,7 @@ impl PresentationSource {
                 pointer_over_pre_processor: RefCell::new(None),
                 pointer_over_pre_processor_subscription: RefCell::new(None),
                 input_manager,
-                input_devices: RefCell::new(HashMap::new()),
+                input_devices: RefCell::new(Vec::new()),
                 focus_manager: FocusManager::new(),
                 root_visual: RefCell::new(None),
                 focus_root: default_focus_visual.downgrade(),
@@ -104,6 +103,7 @@ impl PresentationSource {
         platform_impl.set_chrome_hit_test(Some(Rc::new(move |point| {
             weak.upgrade().and_then(|source| source.hit_test_chrome_element(point))
         })));
+        #[cfg(any(target_os = "windows", test, feature = "testing"))]
         if let Some(win32_opts) = (&*platform_impl as &dyn ferroui_base::platform::IOptionalFeatureProvider)
             .try_get::<dyn crate::platform::IWin32OptionsTopLevelImpl>()
         {
@@ -227,6 +227,7 @@ impl PresentationSource {
             platform_impl.set_input(None);
             platform_impl.set_chrome_hit_test(None);
             platform_impl.set_accessibility_root(None);
+            #[cfg(any(target_os = "windows", test, feature = "testing"))]
             if let Some(win32_opts) = (&*platform_impl as &dyn ferroui_base::platform::IOptionalFeatureProvider)
                 .try_get::<dyn crate::platform::IWin32OptionsTopLevelImpl>()
             {

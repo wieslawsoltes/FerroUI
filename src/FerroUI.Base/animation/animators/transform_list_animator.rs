@@ -34,7 +34,7 @@ impl TransformListAnimator {
         }
         let interpolated = with_operations(from.as_deref(), |from| {
             with_operations(to.as_deref(), |to| {
-                TransformOperations::try_interpolate(from, to, progress)
+                TransformOperations::try_interpolate(from, to, progress, std::marker::PhantomData)
             })
         });
         interpolated

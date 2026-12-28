@@ -10,6 +10,7 @@ pub mod fonts;
 pub mod imaging;
 pub mod immutable;
 pub mod text_formatting;
+pub mod transformation;
 
 mod acrylic_background_source;
 mod acrylic_effect;

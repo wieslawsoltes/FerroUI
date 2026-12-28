@@ -186,14 +186,29 @@ static EFFECT_PARSER: std::sync::OnceLock<fn(&str) -> Result<Rc<dyn crate::media
     std::sync::OnceLock::new();
 
 #[doc(hidden)]
+pub fn register_brush_parser(brush: fn(&str) -> Result<Rc<dyn crate::media::IBrush>, FormatError>) {
+    let _ = BRUSH_PARSER.set(brush);
+}
+
+#[doc(hidden)]
+pub fn register_transform_parser(transform: fn(&str) -> Result<Rc<dyn crate::media::ITransform>, FormatError>) {
+    let _ = TRANSFORM_PARSER.set(transform);
+}
+
+#[doc(hidden)]
+pub fn register_effect_parser(effect: fn(&str) -> Result<Rc<dyn crate::media::effects::IEffect>, FormatError>) {
+    let _ = EFFECT_PARSER.set(effect);
+}
+
+#[doc(hidden)]
 pub fn register_markup_parsers(
     brush: fn(&str) -> Result<Rc<dyn crate::media::IBrush>, FormatError>,
     transform: fn(&str) -> Result<Rc<dyn crate::media::ITransform>, FormatError>,
     effect: fn(&str) -> Result<Rc<dyn crate::media::effects::IEffect>, FormatError>,
 ) {
-    let _ = BRUSH_PARSER.set(brush);
-    let _ = TRANSFORM_PARSER.set(transform);
-    let _ = EFFECT_PARSER.set(effect);
+    register_brush_parser(brush);
+    register_transform_parser(transform);
+    register_effect_parser(effect);
 }
 
 impl dyn crate::media::IBrush {
@@ -239,10 +254,31 @@ impl dyn crate::media::fonts::IFontCollection {
 impl dyn crate::media::ITransform {
     #[doc(hidden)]
     pub fn __markup_parse(text: String) -> Result<Rc<dyn crate::media::ITransform>, FormatError> {
-        match TRANSFORM_PARSER.get() {
-            Some(parse) => parse(text.as_str()),
-            None => Err(FormatError::new("ITransform parser not registered")),
+        if let Some(parse) = TRANSFORM_PARSER.get() {
+            return parse(text.as_str());
         }
+        crate::media::transformation::TransformOperations::parse(text.as_str())
+            .map(|operations| -> Rc<dyn crate::media::ITransform> { operations })
+    }
+}
+
+#[allow(non_snake_case)]
+impl crate::media::transformation::TransformOperations {
+    #[doc(hidden)]
+    pub fn __markup_parse(text: String) -> Result<Rc<Self>, FormatError> {
+        Self::parse(text.as_str())
+    }
+    #[doc(hidden)]
+    pub fn __markup_get_IsIdentity(operations: &Rc<Self>) -> bool {
+        operations.is_identity()
+    }
+    #[doc(hidden)]
+    pub fn __markup_get_Value(operations: &Rc<Self>) -> crate::Matrix {
+        operations.value()
+    }
+    #[doc(hidden)]
+    pub fn __markup_static_get_Identity() -> Rc<Self> {
+        Self::identity()
     }
 }
 

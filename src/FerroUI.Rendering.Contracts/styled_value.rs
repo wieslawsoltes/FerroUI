@@ -86,3 +86,6 @@ __styled_enum!(AcrylicBrushBackgroundSource { HostBackdrop, Backdrop });
 __styled_enum!(BackdropEffectBoundsSource { Layout, Subtree });
 __styled_enum!(BackdropEffectCache { Default, Retained, Volatile });
 __styled_enum!(TextLineBounds { Full, TrimToCapHeight, TrimToBaseline, Tight });
+
+use crate::media::transformation::OperationType;
+__styled_enum!(OperationType { Translate, Rotate, Scale, Skew, Matrix, Identity });

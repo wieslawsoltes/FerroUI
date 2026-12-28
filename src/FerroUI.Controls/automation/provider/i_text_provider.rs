@@ -123,6 +123,14 @@ pub trait ITextProvider {
         &self,
         handler: Rc<dyn Fn()>,
     ) -> Result<Rc<dyn IDisposable>, ProviderError>;
+
+    #[doc(hidden)]
+    fn to_accessibility_text_pattern(
+        &self,
+        provider: Rc<dyn ITextProvider>,
+    ) -> Rc<dyn ferroui_accessibility_contracts::ITextPattern> {
+        crate::automation::accessibility_adapter::wrap_text_provider(provider)
+    }
 }
 
 impl PartialEq for dyn ITextProvider {

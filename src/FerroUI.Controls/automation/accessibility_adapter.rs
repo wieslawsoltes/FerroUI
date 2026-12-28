@@ -8,8 +8,31 @@ use super::provider::{
     ITextProvider2, ITextRangeProvider, IToggleProvider, IValueProvider, IWindowProvider, TextSpanOps,
 };
 use super::{AutomationProperties, AutomationPropertyChangedEventArgs};
-use crate::primitives::PopupRoot;
-use crate::{Control, TextBox, TopLevel};
+use crate::{Control, TopLevel};
+use std::sync::OnceLock;
+
+/// Lazy accessibility hook registered by `PopupRoot` when constructed so apps that
+/// never instantiate popups dead-code-eliminate `PopupRoot` and `Popup`.
+pub(crate) struct PopupRootAccessibilityHooks {
+    pub is_popup_root: fn(&Control) -> bool,
+    pub owned_popup_focus: fn(&Ref<AutomationPeer>) -> Option<(Ref<Control>, Ref<AutomationPeer>)>,
+}
+
+static PASSWORD_CONTROL_CHECK: OnceLock<fn(&Control) -> bool> = OnceLock::new();
+static POPUP_ROOT_HOOKS: OnceLock<PopupRootAccessibilityHooks> = OnceLock::new();
+static SCROLL_BAR_PEER_HOOK: OnceLock<fn(&Ref<AutomationPeer>, bool) -> Option<Ref<AutomationPeer>>> = OnceLock::new();
+
+pub(crate) fn register_password_control_check(check: fn(&Control) -> bool) {
+    let _ = PASSWORD_CONTROL_CHECK.set(check);
+}
+
+pub(crate) fn register_popup_root_hooks(hooks: PopupRootAccessibilityHooks) {
+    let _ = POPUP_ROOT_HOOKS.set(hooks);
+}
+
+pub(crate) fn register_scroll_bar_peer_hook(hook: fn(&Ref<AutomationPeer>, bool) -> Option<Ref<AutomationPeer>>) {
+    let _ = SCROLL_BAR_PEER_HOOK.set(hook);
+}
 use ferroui_accessibility_contracts::{
     AccessibilityBoxFuture, AccessibilityLandmark, AccessibilityLiveSetting, AccessibilityNodeId,
     AccessibilityPropertyChangedEventArgs, AccessibilityPropertyValue, AccessibilityRole, AccessibilityState,
@@ -22,7 +45,6 @@ use ferroui_accessibility_contracts::{
     TextScrollPlacement, TextSelectionSpans, TextStyleSpan, TextUnit, ToggleState, WindowInteractionState,
     WindowVisualState,
 };
-use ferroui_base::input::KeyboardDevice;
 use ferroui_base::platform::IPlatformHandle;
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::{AnyValue, BoxedValue, PixelPoint, PixelRect, Point, Rect, Ref, WeakRef};
@@ -44,8 +66,19 @@ impl IWeakAccessibilityNode for WeakAutomationPeerAccessibilityNode {
 }
 
 /// Wraps `peer` as an [`IAccessibilityNode`].
+#[inline(never)]
 pub fn accessibility_node_for_peer(peer: &Ref<AutomationPeer>) -> Rc<dyn IAccessibilityNode> {
     Rc::new(AutomationPeerAccessibilityNode(peer.clone()))
+}
+
+#[inline(never)]
+fn opt_node(peer: Option<Ref<AutomationPeer>>) -> Option<Rc<dyn IAccessibilityNode>> {
+    peer.map(|p| accessibility_node_for_peer(&p))
+}
+
+#[inline(never)]
+fn non_empty(s: String) -> Option<String> {
+    if s.is_empty() { None } else { Some(s) }
 }
 
 /// Extracts the underlying [`AutomationPeer`] from an [`IAccessibilityNode`] if it was
@@ -125,14 +158,30 @@ fn convert_property_changed(e: &AutomationPropertyChangedEventArgs) -> Accessibi
 }
 
 impl AutomationPeerAccessibilityNode {
+    #[inline(never)]
     fn owner_control(&self) -> Option<Ref<Control>> {
         self.0
             .downcast_ref::<ControlAutomationPeer>()
             .and_then(|peer| peer.try_owner())
     }
 
+    #[inline(never)]
     fn is_interop(&self) -> bool {
         self.0.downcast_ref::<InteropAutomationPeer>().is_some()
+    }
+
+    #[inline(never)]
+    fn get_provider_by_type_id(&self, type_id: std::any::TypeId) -> Option<BoxedValue> {
+        if self.is_interop() || !self.0.is_element_available() {
+            return None;
+        }
+        self.0.get_provider_core(ferroui_base::data::core::ValueType::new(type_id, ""))
+    }
+
+    fn get_provider<I: ?Sized + 'static>(&self) -> Option<Rc<I>> {
+        let provider = self.get_provider_by_type_id(std::any::TypeId::of::<Rc<I>>())?;
+        let provider: &dyn AnyValue = &*provider;
+        provider.downcast_ref::<Rc<I>>().cloned()
     }
 }
 
@@ -142,7 +191,7 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
     }
 
     fn parent(&self) -> Option<Rc<dyn IAccessibilityNode>> {
-        self.0.get_parent().map(|p| accessibility_node_for_peer(&p))
+        opt_node(self.0.get_parent())
     }
 
     fn children(&self) -> Vec<Rc<dyn IAccessibilityNode>> {
@@ -153,22 +202,22 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
     }
 
     fn automation_root(&self) -> Option<Rc<dyn IAccessibilityNode>> {
-        self.0.get_automation_root().map(|p| accessibility_node_for_peer(&p))
+        opt_node(self.0.get_automation_root())
     }
 
     fn visual_root(&self) -> Option<Rc<dyn IAccessibilityNode>> {
-        self.0.get_visual_root().map(|p| accessibility_node_for_peer(&p))
+        opt_node(self.0.get_visual_root())
     }
 
     fn labeled_by(&self) -> Option<Rc<dyn IAccessibilityNode>> {
         if self.is_interop() {
             return None;
         }
-        self.0.get_labeled_by().map(|p| accessibility_node_for_peer(&p))
+        opt_node(self.0.get_labeled_by())
     }
 
     fn events_source(&self) -> Option<Rc<dyn IAccessibilityNode>> {
-        self.0.events_source().map(|p| accessibility_node_for_peer(&p))
+        opt_node(self.0.events_source())
     }
 
     fn templated_parent(&self) -> Option<Rc<dyn IAccessibilityNode>> {
@@ -203,8 +252,7 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
         if self.is_interop() {
             return None;
         }
-        let control_peer = self.0.clone().cast::<ControlAutomationPeer>()?;
-        let owner = control_peer.try_owner()?;
+        let owner = self.owner_control()?;
         AutomationProperties::get_class_name_override(&owner)
     }
 
@@ -212,8 +260,7 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
         if self.is_interop() {
             return None;
         }
-        let s = self.0.get_name();
-        if s.is_empty() { None } else { Some(s) }
+        non_empty(self.0.get_name())
     }
 
     fn automation_id(&self) -> Option<String> {
@@ -227,16 +274,14 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
         if self.is_interop() {
             return None;
         }
-        let s = self.0.get_help_text();
-        if s.is_empty() { None } else { Some(s) }
+        non_empty(self.0.get_help_text())
     }
 
     fn placeholder_text(&self) -> Option<String> {
         if self.is_interop() {
             return None;
         }
-        let s = self.0.get_placeholder_text();
-        if s.is_empty() { None } else { Some(s) }
+        non_empty(self.0.get_placeholder_text())
     }
 
     fn full_description(&self) -> Option<String> {
@@ -325,8 +370,7 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
         if self.is_interop() {
             return None;
         }
-        if let Some(control_peer) = self.0.cast::<ControlAutomationPeer>() {
-            let owner = control_peer.try_owner()?;
+        if let Some(owner) = self.owner_control() {
             let source = owner.presentation_source()?;
             source.root_visual()?;
             if let (Some(first), Some(last)) = (
@@ -343,8 +387,7 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
         if self.is_interop() {
             return None;
         }
-        if let Some(control_peer) = self.0.cast::<ControlAutomationPeer>() {
-            let owner = control_peer.try_owner()?;
+        if let Some(owner) = self.owner_control() {
             let source = owner.presentation_source()?;
             source.root_visual()?;
             return source.point_to_client(point);
@@ -378,8 +421,11 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
     }
 
     fn try_retain_live(&self) -> Option<Rc<dyn Any>> {
-        if let Some(peer) = self.0.cast::<ControlAutomationPeer>() {
-            return peer.try_owner().map(|owner| Rc::new(owner) as Rc<dyn Any>);
+        if let Some(owner) = self.owner_control() {
+            return Some(Rc::new(owner) as Rc<dyn Any>);
+        }
+        if self.0.downcast_ref::<ControlAutomationPeer>().is_some() {
+            return None;
         }
         self.0.is_element_available().then(|| Rc::new(()) as Rc<dyn Any>)
     }
@@ -430,13 +476,13 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
             s |= AccessibilityState::DIALOG;
         }
         if let Some(owner) = self.owner_control() {
-            if owner.downcast_ref::<TextBox>().is_some_and(|tb| tb.password_char() != '\0') {
+            if PASSWORD_CONTROL_CHECK.get().is_some_and(|check| check(&owner)) {
                 s |= AccessibilityState::PASSWORD;
             }
             if AutomationProperties::get_is_required_for_form(&owner) {
                 s |= AccessibilityState::REQUIRED_FOR_FORM;
             }
-            if owner.is::<PopupRoot>() {
+            if POPUP_ROOT_HOOKS.get().is_some_and(|hooks| (hooks.is_popup_root)(&owner)) {
                 s |= AccessibilityState::POPUP;
             }
             if owner.cast::<crate::WindowBase>().is_some_and(|w| w.is_active()) {
@@ -462,7 +508,7 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
         if self.is_interop() {
             return false;
         }
-        let Some(owner) = self.0.clone().cast::<ControlAutomationPeer>().and_then(|peer| peer.try_owner()) else {
+        let Some(owner) = self.owner_control() else {
             return false;
         };
         let Some(manager) = ferroui_base::input::FocusManager::get_focus_manager(&owner) else {
@@ -507,7 +553,7 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
     }
 
     fn on_detached(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        if let Some(owner) = self.0.clone().cast::<ControlAutomationPeer>().and_then(|peer| peer.try_owner()) {
+        if let Some(owner) = self.owner_control() {
             let sub = owner.detached_from_visual_tree(move |_| handler());
             Disposable::create(move || sub.dispose())
         } else {
@@ -516,138 +562,78 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
     }
 
     fn as_invoke(&self) -> Option<Rc<dyn IInvokePattern>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn IInvokeProvider>()
-            .map(|p| Rc::new(InvokePatternAdapter(p)) as Rc<dyn IInvokePattern>)
+        let p = self.get_provider::<dyn IInvokeProvider>()?;
+        Some(p.to_accessibility_invoke_pattern(p.clone()))
     }
 
     fn as_toggle(&self) -> Option<Rc<dyn ITogglePattern>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn IToggleProvider>()
-            .map(|p| Rc::new(TogglePatternAdapter(p)) as Rc<dyn ITogglePattern>)
+        let p = self.get_provider::<dyn IToggleProvider>()?;
+        Some(p.to_accessibility_toggle_pattern(p.clone()))
     }
 
     fn as_value(&self) -> Option<Rc<dyn IValuePattern>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn IValueProvider>()
-            .map(|p| Rc::new(ValuePatternAdapter(p)) as Rc<dyn IValuePattern>)
+        let p = self.get_provider::<dyn IValueProvider>()?;
+        Some(p.to_accessibility_value_pattern(p.clone()))
     }
 
     fn as_range_value(&self) -> Option<Rc<dyn IRangeValuePattern>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn IRangeValueProvider>()
-            .map(|p| Rc::new(RangeValuePatternAdapter(p)) as Rc<dyn IRangeValuePattern>)
+        let p = self.get_provider::<dyn IRangeValueProvider>()?;
+        Some(p.to_accessibility_range_value_pattern(p.clone()))
     }
 
     fn as_selection(&self) -> Option<Rc<dyn ISelectionPattern>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn ISelectionProvider>()
-            .map(|p| Rc::new(SelectionPatternAdapter(p)) as Rc<dyn ISelectionPattern>)
+        let p = self.get_provider::<dyn ISelectionProvider>()?;
+        Some(p.to_accessibility_selection_pattern(p.clone()))
     }
 
     fn as_selection_item(&self) -> Option<Rc<dyn ISelectionItemPattern>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn ISelectionItemProvider>()
-            .map(|p| Rc::new(SelectionItemPatternAdapter(p)) as Rc<dyn ISelectionItemPattern>)
+        let p = self.get_provider::<dyn ISelectionItemProvider>()?;
+        Some(p.to_accessibility_selection_item_pattern(p.clone()))
     }
 
     fn as_expand_collapse(&self) -> Option<Rc<dyn IExpandCollapsePattern>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn IExpandCollapseProvider>()
-            .map(|p| Rc::new(ExpandCollapsePatternAdapter(p)) as Rc<dyn IExpandCollapsePattern>)
+        let p = self.get_provider::<dyn IExpandCollapseProvider>()?;
+        Some(p.to_accessibility_expand_collapse_pattern(p.clone()))
     }
 
     fn as_scroll(&self) -> Option<Rc<dyn IScrollPattern>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn IScrollProvider>()
-            .map(|p| Rc::new(ScrollPatternAdapter(p)) as Rc<dyn IScrollPattern>)
+        let p = self.get_provider::<dyn IScrollProvider>()?;
+        Some(p.to_accessibility_scroll_pattern(p.clone()))
     }
 
     fn as_window(&self) -> Option<Rc<dyn IWindowPattern>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn IWindowProvider>()
+        self.get_provider::<dyn IWindowProvider>()
             .map(|p| Rc::new(WindowPatternAdapter(p)) as Rc<dyn IWindowPattern>)
     }
 
     fn as_text(&self) -> Option<Rc<dyn ITextPattern>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn ITextProvider>()
-            .map(|p| Rc::new(TextPatternAdapter(p)) as Rc<dyn ITextPattern>)
+        let p = self.get_provider::<dyn ITextProvider>()?;
+        Some(p.to_accessibility_text_pattern(p.clone()))
     }
 
     fn as_text2(&self) -> Option<Rc<dyn ITextPattern2>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn ITextProvider2>()
-            .map(|p| Rc::new(TextPattern2Adapter(p)) as Rc<dyn ITextPattern2>)
+        let p = self.get_provider::<dyn ITextProvider2>()?;
+        Some(p.to_accessibility_text2_pattern(p.clone()))
     }
 
     fn as_text_edit(&self) -> Option<Rc<dyn ITextEditPattern>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn ITextEditProvider>()
-            .map(|p| Rc::new(TextEditPatternAdapter(p)) as Rc<dyn ITextEditPattern>)
+        let p = self.get_provider::<dyn ITextEditProvider>()?;
+        Some(p.to_accessibility_text_edit_pattern(p.clone()))
     }
 
     fn as_text_child(&self) -> Option<Rc<dyn ITextChildPattern>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn ITextChildProvider>()
-            .map(|p| Rc::new(TextChildPatternAdapter(p)) as Rc<dyn ITextChildPattern>)
+        let p = self.get_provider::<dyn ITextChildProvider>()?;
+        Some(p.to_accessibility_text_child_pattern(p.clone()))
     }
 
     fn as_root(&self) -> Option<Rc<dyn IRootAccessibilityNode>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn IRootProvider>()
+        self.get_provider::<dyn IRootProvider>()
             .map(|p| Rc::new(RootAccessibilityAdapter(p)) as Rc<dyn IRootAccessibilityNode>)
     }
 
     fn as_embedded_root(&self) -> Option<Rc<dyn IEmbeddedRootAccessibilityNode>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn IEmbeddedRootProvider>()
-            .map(|p| Rc::new(EmbeddedRootAccessibilityAdapter(p)) as Rc<dyn IEmbeddedRootAccessibilityNode>)
+        let p = self.get_provider::<dyn IEmbeddedRootProvider>()?;
+        Some(p.to_accessibility_embedded_root_pattern(p.clone()))
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -656,6 +642,46 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
 }
 
 // --- Pattern adapters -----------------------------------------------------------
+
+pub(crate) fn wrap_invoke_provider(p: Rc<dyn IInvokeProvider>) -> Rc<dyn IInvokePattern> {
+    Rc::new(InvokePatternAdapter(p))
+}
+pub(crate) fn wrap_toggle_provider(p: Rc<dyn IToggleProvider>) -> Rc<dyn ITogglePattern> {
+    Rc::new(TogglePatternAdapter(p))
+}
+pub(crate) fn wrap_value_provider(p: Rc<dyn IValueProvider>) -> Rc<dyn IValuePattern> {
+    Rc::new(ValuePatternAdapter(p))
+}
+pub(crate) fn wrap_range_value_provider(p: Rc<dyn IRangeValueProvider>) -> Rc<dyn IRangeValuePattern> {
+    Rc::new(RangeValuePatternAdapter(p))
+}
+pub(crate) fn wrap_selection_provider(p: Rc<dyn ISelectionProvider>) -> Rc<dyn ISelectionPattern> {
+    Rc::new(SelectionPatternAdapter(p))
+}
+pub(crate) fn wrap_selection_item_provider(p: Rc<dyn ISelectionItemProvider>) -> Rc<dyn ISelectionItemPattern> {
+    Rc::new(SelectionItemPatternAdapter(p))
+}
+pub(crate) fn wrap_expand_collapse_provider(p: Rc<dyn IExpandCollapseProvider>) -> Rc<dyn IExpandCollapsePattern> {
+    Rc::new(ExpandCollapsePatternAdapter(p))
+}
+pub(crate) fn wrap_scroll_provider(p: Rc<dyn IScrollProvider>) -> Rc<dyn IScrollPattern> {
+    Rc::new(ScrollPatternAdapter(p))
+}
+pub(crate) fn wrap_text_provider(p: Rc<dyn ITextProvider>) -> Rc<dyn ITextPattern> {
+    Rc::new(TextPatternAdapter(p))
+}
+pub(crate) fn wrap_text2_provider(p: Rc<dyn ITextProvider2>) -> Rc<dyn ITextPattern2> {
+    Rc::new(TextPattern2Adapter(p))
+}
+pub(crate) fn wrap_text_edit_provider(p: Rc<dyn ITextEditProvider>) -> Rc<dyn ITextEditPattern> {
+    Rc::new(TextEditPatternAdapter(p))
+}
+pub(crate) fn wrap_text_child_provider(p: Rc<dyn ITextChildProvider>) -> Rc<dyn ITextChildPattern> {
+    Rc::new(TextChildPatternAdapter(p))
+}
+pub(crate) fn wrap_embedded_root_provider(p: Rc<dyn IEmbeddedRootProvider>) -> Rc<dyn IEmbeddedRootAccessibilityNode> {
+    Rc::new(EmbeddedRootAccessibilityAdapter(p))
+}
 
 struct InvokePatternAdapter(Rc<dyn IInvokeProvider>);
 impl IInvokePattern for InvokePatternAdapter {
@@ -751,7 +777,7 @@ impl ISelectionItemPattern for SelectionItemPatternAdapter {
     fn selection_container(&self) -> Option<Rc<dyn ISelectionPattern>> {
         self.0
             .selection_container()
-            .map(|c| Rc::new(SelectionPatternAdapter(c)) as Rc<dyn ISelectionPattern>)
+            .map(|c| c.to_accessibility_selection_pattern(c.clone()))
     }
     fn selection_container_node(&self) -> Option<Rc<dyn IAccessibilityNode>> {
         self.0.selection_container_peer().map(|p| accessibility_node_for_peer(&p))
@@ -816,12 +842,12 @@ impl IScrollPattern for ScrollPatternAdapter {
         self.0.set_scroll_percent(horizontal_percent, vertical_percent)
     }
     fn horizontal_scroll_bar(&self) -> Option<Rc<dyn IAccessibilityNode>> {
-        let peer = self.0.peer().cast::<super::peers::ScrollViewerAutomationPeer>()?;
-        peer.get_horizontal_scroll_bar_peer().map(|p| accessibility_node_for_peer(&p))
+        let hook = SCROLL_BAR_PEER_HOOK.get()?;
+        hook(&self.0.peer(), true).map(|p| accessibility_node_for_peer(&p))
     }
     fn vertical_scroll_bar(&self) -> Option<Rc<dyn IAccessibilityNode>> {
-        let peer = self.0.peer().cast::<super::peers::ScrollViewerAutomationPeer>()?;
-        peer.get_vertical_scroll_bar_peer().map(|p| accessibility_node_for_peer(&p))
+        let hook = SCROLL_BAR_PEER_HOOK.get()?;
+        hook(&self.0.peer(), false).map(|p| accessibility_node_for_peer(&p))
     }
 }
 
@@ -1214,21 +1240,9 @@ impl ITextChildPattern for TextChildPatternAdapter {
     }
 }
 
-fn owned_popup_focus(peer: &Ref<AutomationPeer>) -> Option<(Ref<PopupRoot>, Ref<AutomationPeer>)> {
-    let owner = peer.cast::<ControlAutomationPeer>()?.try_owner()?.cast::<TopLevel>()?;
-    let focus = KeyboardDevice::instance()?.focused_element()?.cast::<Control>()?;
-    let focus_root = TopLevel::get_top_level(Some(&focus))?.cast::<PopupRoot>()?;
-    let mut popup = focus_root.clone();
-    loop {
-        if !popup.is_visible() {
-            return None;
-        }
-        let parent = popup.parent_top_level()?;
-        if parent.ptr_eq(&owner) {
-            return Some((focus_root, ControlAutomationPeer::create_peer_for_element(&focus)));
-        }
-        popup = parent.cast::<PopupRoot>()?;
-    }
+fn owned_popup_focus(peer: &Ref<AutomationPeer>) -> Option<(Ref<Control>, Ref<AutomationPeer>)> {
+    let hooks = POPUP_ROOT_HOOKS.get()?;
+    (hooks.owned_popup_focus)(peer)
 }
 
 struct RootAccessibilityAdapter(Rc<dyn IRootProvider>);
@@ -1244,10 +1258,11 @@ impl IRootAccessibilityNode for RootAccessibilityAdapter {
     }
     fn get_focus(&self) -> Option<Rc<dyn IAccessibilityNode>> {
         let peer = self.0.peer();
-        self.0
-            .get_focus()
-            .or_else(|| owned_popup_focus(&peer).map(|(_, focus)| focus))
-            .map(|p| accessibility_node_for_peer(&p))
+        opt_node(
+            self.0
+                .get_focus()
+                .or_else(|| owned_popup_focus(&peer).map(|(_, focus)| focus)),
+        )
     }
     fn get_focus_with_root(&self) -> Option<(Rc<dyn IAccessibilityNode>, Rc<dyn IAccessibilityNode>)> {
         let peer = self.0.peer();
@@ -1259,7 +1274,7 @@ impl IRootAccessibilityNode for RootAccessibilityAdapter {
         Some((accessibility_node_for_peer(&popup_peer), accessibility_node_for_peer(&focus)))
     }
     fn get_node_from_point(&self, point: Point) -> Option<Rc<dyn IAccessibilityNode>> {
-        self.0.get_peer_from_point(point).map(|p| accessibility_node_for_peer(&p))
+        opt_node(self.0.get_peer_from_point(point))
     }
     fn on_focus_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
         self.0.focus_changed(handler)

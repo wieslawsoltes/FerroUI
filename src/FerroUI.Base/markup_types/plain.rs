@@ -797,6 +797,7 @@ ferro_markup_type!(class crate::media::FontManager as "FontManager" {
 
 // A list of transform operations: the text content of an element is its text form.
 ferro_markup_type!(class TransformOperations {
+    external_fns: true,
     namespace: "FerroUI.Media.Transformation",
     handles: [Rc<TransformOperations>, Option<Rc<TransformOperations>>],
     this: Rc<TransformOperations>,

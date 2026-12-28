@@ -118,21 +118,19 @@ pub fn ensure_platform_core_hooks() {
             source.downcast_ref::<FerroObject>().map(|object| object.get_type().name())
         });
         type_names::install_resolver();
-        ferroui_rendering_contracts::rendering::scene3d::register_scene3d_brush_content_recorder(
-            rendering::scene3d::record_brush_content,
-        );
         ferroui_compositor::ensure_compositor_hooks();
         ferroui_compositor::register_opaque_owner_hooks(&rendering::composition::OPAQUE_OWNER_HOOKS);
         ferroui_compositor::register_mutable_resource_hooks(&media::MUTABLE_RESOURCE_HOOKS);
         ferroui_compositor::register_default_compositor_scheduler(|| media::MediaContext::instance().scheduler());
         ferroui_compositor::easings::register_spline_easing_parse_hooks(&animation::easings::SPLINE_EASING_PARSE_HOOKS);
-        ferroui_rendering_contracts::markup_shims::register_markup_parsers(
-            media::Brush::parse,
-            |s| {
-                media::transformation::TransformOperations::parse(s)
-                    .map(|operations| -> std::rc::Rc<dyn media::ITransform> { operations })
-            },
-            media::effects::Effect::parse,
+        #[cfg(any(test, feature = "full-reflection"))]
+        {
+            ferroui_rendering_contracts::markup_shims::register_brush_parser(media::Brush::parse);
+            ferroui_rendering_contracts::markup_shims::register_effect_parser(media::effects::Effect::parse);
+        }
+        #[cfg(any(test, feature = "testing", feature = "language-binding"))]
+        ferroui_rendering_contracts::rendering::scene3d::register_scene3d_brush_content_recorder(
+            rendering::scene3d::record_brush_content,
         );
         #[cfg(feature = "language-binding")]
         {

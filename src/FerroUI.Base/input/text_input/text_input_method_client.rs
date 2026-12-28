@@ -145,6 +145,27 @@ pub trait TextInputMethodClient: 'static {
     fn request_reset(&self) {
         self.events().raise_reset_requested();
     }
+
+    #[doc(hidden)]
+    fn to_platform_input_method_client(
+        &self,
+        client: Rc<dyn TextInputMethodClient>,
+        _: std::marker::PhantomData<()>,
+    ) -> Rc<dyn ITextInputMethodClient> {
+        super::adapt_text_input_method_client(client)
+    }
+
+    #[doc(hidden)]
+    fn create_input_method_connection(
+        &self,
+        owner: &Ref<InputElement>,
+        client: &Rc<dyn TextInputMethodClient>,
+        _: std::marker::PhantomData<()>,
+    ) -> (Rc<TextInputMethodConnection>, Rc<dyn ITextInputMethodConnection>) {
+        let connection = TextInputMethodConnection::new(owner, client);
+        let dyn_connection: Rc<dyn ITextInputMethodConnection> = connection.clone();
+        (connection, dyn_connection)
+    }
 }
 
 fn downcast_connection(conn: Rc<dyn ITextInputMethodConnection>) -> Option<Rc<TextInputMethodConnection>> {

@@ -31,6 +31,14 @@ pub trait ITextEditProvider: ITextProvider {
         &self,
         handler: Rc<dyn Fn(&TextEditTextChangedEventArgs)>,
     ) -> Result<Rc<dyn IDisposable>, ProviderError>;
+
+    #[doc(hidden)]
+    fn to_accessibility_text_edit_pattern(
+        &self,
+        provider: Rc<dyn ITextEditProvider>,
+    ) -> Rc<dyn ferroui_accessibility_contracts::ITextEditPattern> {
+        crate::automation::accessibility_adapter::wrap_text_edit_provider(provider)
+    }
 }
 
 impl PartialEq for dyn ITextEditProvider {

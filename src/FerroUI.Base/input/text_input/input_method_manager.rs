@@ -168,8 +168,7 @@ impl TextInputMethodManager {
         if !uses_connection(&*client) {
             return;
         }
-        let connection = TextInputMethodConnection::new(&owner, &client);
-        let dyn_connection: Rc<dyn super::ITextInputMethodConnection> = connection.clone();
+        let (connection, dyn_connection) = client.create_input_method_connection(&owner, &client, std::marker::PhantomData);
         client.events().set_connection(Some(&dyn_connection));
         *self.connection.borrow_mut() = Some(connection);
     }
@@ -297,7 +296,7 @@ impl TextInputMethodManager {
         self.transform_tracker.set_visual(text_view_visual.as_ref());
 
         if let Some(im) = &im {
-            im.set_client(client.map(super::adapt_text_input_method_client));
+            im.set_client(client.map(|c| c.to_platform_input_method_client(c.clone(), std::marker::PhantomData)));
         }
 
         self.update_cursor_rect();
@@ -320,7 +319,7 @@ impl TextInputMethodManager {
         if !self.is_current(generation) {
             return;
         }
-        im.set_client(client.map(super::adapt_text_input_method_client));
+        im.set_client(client.map(|c| c.to_platform_input_method_client(c.clone(), std::marker::PhantomData)));
         if self.is_current(generation) {
             self.update_cursor_rect();
         }

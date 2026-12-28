@@ -9,7 +9,10 @@ pub use ferroui_rendering_contracts::rendering::scene3d::{
 mod brush_content;
 mod video_frame;
 
+#[cfg(any(test, feature = "testing", feature = "language-binding"))]
 pub(crate) use brush_content::record_brush_content;
+#[doc(hidden)]
+pub use brush_content::BRUSH_CONTENT_RECORDER;
 pub use video_frame::{find_frame_provider, register_frame_provider};
 
 #[cfg(test)]

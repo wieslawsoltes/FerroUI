@@ -296,7 +296,7 @@
     {
       "path": "src/FerroUI.Base",
       "domain": "coreFramework",
-      "fileCount": 1025,
+      "fileCount": 1021,
       "primaryLaw": "FerroLean.Src.FerroUIBase.PropertyStorePart01.init_well_formed"
     },
     {
@@ -1028,7 +1028,7 @@
     {
       "path": "src/FerroUI.Rendering.Contracts",
       "domain": "graphicsAndGpu",
-      "fileCount": 375,
+      "fileCount": 380,
       "primaryLaw": "FerroLean.Src.FerroUIRenderingContracts.Root.rendering_contracts_exports_contract"
     },
     {

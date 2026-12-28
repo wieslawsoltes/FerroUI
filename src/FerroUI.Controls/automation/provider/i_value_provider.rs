@@ -23,6 +23,14 @@ pub trait IValueProvider {
     ///
     /// Windows: `IValueProvider.SetValue`. macOS: `NSAccessibilityProtocol.setAccessibilityValue`.
     fn set_value(&self, value: Option<&str>) -> Result<(), ProviderError>;
+
+    #[doc(hidden)]
+    fn to_accessibility_value_pattern(
+        &self,
+        provider: std::rc::Rc<dyn IValueProvider>,
+    ) -> std::rc::Rc<dyn ferroui_accessibility_contracts::IValuePattern> {
+        crate::automation::accessibility_adapter::wrap_value_provider(provider)
+    }
 }
 
 impl PartialEq for dyn IValueProvider {

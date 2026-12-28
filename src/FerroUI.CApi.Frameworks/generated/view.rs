@@ -1990,7 +1990,7 @@ pub unsafe extern "C" fn ferro_transforms_to_operations(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_view::Transforms, _>(this, |receiver| {
             let result = ::ferroui_view::Transforms::to_operations(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroui_base::media::transformation::TransformOperations>(result));
+            out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_base::media::transformation::TransformOperations>(result));
             Ok(())
         })?;
         Ok(())

@@ -2,7 +2,7 @@
 //! element to assistive technology, the automation peers and the provider
 //! contracts the peers implement.
 
-mod accessibility_adapter;
+pub(crate) mod accessibility_adapter;
 mod automation_properties;
 mod automation_property_changed_event_args;
 mod i_automation_event_sink;

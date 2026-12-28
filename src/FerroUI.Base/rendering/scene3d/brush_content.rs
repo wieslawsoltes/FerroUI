@@ -122,6 +122,12 @@ impl IScene3DBrushContentImpl for ContentValues {
     }
 }
 
+/// Function pointer to the `Scene3DBrushContent::record` implementation of `FerroUI.Base`.
+/// Referenced lazily by 3D scene material recording so 2D-only binaries dead-code-eliminate
+/// the 3D scene-brush recorder.
+#[doc(hidden)]
+pub static BRUSH_CONTENT_RECORDER: fn(&dyn ISceneBrush, u64, u64) -> Option<Scene3DBrushContent> = record_brush_content;
+
 /// Records the current content of `brush` as content `id` at `generation`.
 /// Registered as the `Scene3DBrushContent::record` hook by `FerroUI.Base`.
 pub(crate) fn record_brush_content(brush: &dyn ISceneBrush, id: u64, generation: u64) -> Option<Scene3DBrushContent> {

@@ -85,6 +85,10 @@ impl IScrollProvider for ProviderAdapter<ScrollViewerAutomationPeer> {
 impl ScrollViewerAutomationPeer {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     pub fn construct(owner: &ScrollViewer) -> Self {
+        crate::automation::accessibility_adapter::register_scroll_bar_peer_hook(|peer, horizontal| {
+            let sv = peer.cast::<ScrollViewerAutomationPeer>()?;
+            if horizontal { sv.get_horizontal_scroll_bar_peer() } else { sv.get_vertical_scroll_bar_peer() }
+        });
         Self { base: ControlAutomationPeer::construct(owner) }
     }
 
