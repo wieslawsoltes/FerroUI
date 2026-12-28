@@ -179,6 +179,8 @@ And on `call_overhead` (1024 signal slots on both Rust and Blood):
    - **GPU-backed headless / windowed C ABI**: Exposing Quartz-Metal (`ferroui-quartz` with Metal) behind the C ABI desktop/headless surface unlocks the **8–13×** GPU rendering speedup observed on Rust (`wall/20`: `898.2 FPS`, `gauntlet/16`: `28.2 FPS`, `patchwork/17`: `35.3 FPS`), where Blood's `0.01–3.83 ms` mutation cost remains well within the frame budget.
 
 > For a deep-dive root-cause investigation into every benchmark row where the C ABI or Blood outperformed native Rust (covering measurement boundaries, visual parity gaps, Quartz CPU's 100.8 MB/frame pixel-copy floor, `ValueStore`/`TextBlock` hot paths, and a prioritized optimization roadmap OPT-1 through OPT-8), see [docs/c-abi-vs-rust-performance-analysis.md](c-abi-vs-rust-performance-analysis.md).
+>
+> For the cross-language comparison across all 12 FerroUI C ABI bindings (C11, C++17, Zig, Swift, C#, Go, Dart, Python, LuaJIT, Lean 4, Osprey, and Blood), see [docs/c-abi-all-languages-cranpose-benchmarks.md](c-abi-all-languages-cranpose-benchmarks.md).
 
 ---
 
