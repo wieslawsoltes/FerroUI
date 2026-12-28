@@ -13,6 +13,7 @@ use ferroui_base::platform::{
 };
 use ferroui_base::PixelSize;
 use ferroui_skia_core::gpu::ISkiaGpu;
+use ferroui_skia_core::{ImmutableBitmap, SurfaceRenderTarget, SurfaceRenderTargetCreateInfo};
 use ferroui_skia_ganesh::vulkan::VulkanSkiaGpu;
 use ferroui_vulkan::ash::{self, vk};
 use ferroui_vulkan::{
@@ -25,6 +26,9 @@ use std::any::Any;
 use std::ffi::{c_void, CStr, CString};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
+
+#[path = "../../FerroUI.Skia.Core/unit_tests/moved_scenes.rs"]
+mod moved_scenes;
 
 fn skip(reason: &str) {
     if std::env::var("FERROUI_VULKAN_TEST_REQUIRE").is_ok_and(|value| value == "1") {
@@ -237,6 +241,37 @@ fn skia_draws_a_frame_into_the_image_of_a_vulkan_session_and_presents_it() {
     scoped.dispose();
 
     target.dispose();
+    gpu.dispose();
+}
+
+/// On any device: a layer needs no surface to present to.
+#[test]
+fn moved_pixels_of_a_layer_on_vulkan_are_the_bytes_that_were_there() {
+    let loader = match loader() {
+        Ok(loader) => loader,
+        Err(reason) => return skip(&reason),
+    };
+    let platform_options = VulkanPlatformSpecificOptions { get_proc_address_delegate: Some(loader), ..Default::default() };
+    let mut options = VulkanOptions::default();
+    options.vulkan_instance_creation_options.require_surface_extension = false;
+    options.vulkan_device_creation_options.require_swapchain_extension = false;
+    let Some(graphics) = VulkanPlatformGraphics::try_create(&options, platform_options) else {
+        return skip("the Vulkan implementation has no instance or no device");
+    };
+    let context = graphics.create_context();
+    let features: &dyn IOptionalFeatureProvider = &*context;
+    let vulkan = features.try_get::<dyn IVulkanPlatformGraphicsContext>().expect("the context is a Vulkan context");
+    let gpu = VulkanSkiaGpu::new(vulkan, None, None);
+    let scoped = gpu.try_get_gr_context().expect("the Ganesh context");
+    let layer = SurfaceRenderTarget::new(moved_scenes::sized(SurfaceRenderTargetCreateInfo {
+        gr_context: Some(scoped.value().clone()),
+        gpu: Some(gpu.clone() as Rc<dyn ISkiaGpu>),
+        ..SurfaceRenderTargetCreateInfo::default()
+    }));
+    moved_scenes::check_moved_pixels(&layer);
+    ferroui_base::platform::IBitmapImpl::dispose(&layer);
+    drop(layer);
+    scoped.dispose();
     gpu.dispose();
 }
 

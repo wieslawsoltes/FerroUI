@@ -52,6 +52,9 @@ namespace Avalonia.Threading
             return 1;
         }
 
+        /// <summary>The dispatcher has ended, the only one that calls for it, and its timers end, those of FerroUI on the UI thread too. Another thread has no part in it.</summary>
+        public void EndTimers() { if (dispatcher.CheckAccess()) Run(FerroRun.End); }
+
         private void Hear(FerroRun how) { if (dispatcher._queue == this) Run(how); }
 
         /// <summary>Runs the first job, unless its priority is lower than one.</summary>
@@ -70,26 +73,17 @@ namespace Avalonia.Threading
             return true;
         }
 
-        /// <summary>Has a timer run from now on, or no more where the ticks are negative.</summary>
-        public void SetTimer(DispatcherTimer timer, DispatcherPriority priority, long ticks)
+        /// <summary>FerroUI hears before the next job what becomes of a timer until then. The thread of the dispatcher only.</summary>
+        public void Note(DispatcherTimer timer, DispatcherPriority priority, long ticks, bool begins)
         {
-            if (ticks < 0) _timers.Remove(timer.Number);
-            else _timers[timer.Number] = timer;
-            SetTimer(timer.Number, priority.Value, ticks);
+            if (timer.IsKnown = ticks >= 0) _timers[timer.Number] = timer;
+            else _timers.Remove(timer.Number);
+            FerroTimers.Note(in _places, timer.Number, priority.Value, ticks, ticks < 0 ? 0 : platform.Now, begins);
         }
 
         /// <summary>The timers that run on the UI thread, for a test. One of FerroUI has an object here for as long as the test needs it.</summary>
-        public List<DispatcherTimer> Timers
-        {
-            get
-            {
-                List<DispatcherTimer> all = [];
-                while (FerroImports.TimerAt(all.Count) is { Number: not 0 } timer) all.Add(TimerOf(timer.Number) ?? new() { Number = timer.Number, Interval = new(timer.Ticks) });
-                return all;
-            }
-        }
-
-        private DispatcherTimer? TimerOf(long number) { lock (dispatcher.InstanceLock) return _timers.GetValueOrDefault(number); }
+        public List<DispatcherTimer> Timers => [.. Enumerable.Range(0, int.MaxValue).Select(FerroImports.TimerAt).TakeWhile(static timer => timer.Number != 0)
+            .Select(timer => _timers.GetValueOrDefault(timer.Number) ?? new() { Number = timer.Number, Interval = new(timer.Ticks) })];
 
         protected override bool IsEnding => dispatcher.HasShutdownStarted;
 
@@ -98,7 +92,7 @@ namespace Avalonia.Threading
             switch (what)
             {
                 case FerroAsk.Turn: RunFirst((int)value); break;
-                case FerroAsk.Tick: TimerOf(value)?.RunTick(); break;
+                case FerroAsk.Tick: _timers.GetValueOrDefault(value)?.RunTick(); break;
                 case FerroAsk.Signal: platform.Signal(); break;
                 case FerroAsk.Timer: platform.UpdateTimer(value == long.MinValue ? null : value); break;
                 case FerroAsk.Now: return platform.Now;
@@ -124,11 +118,11 @@ namespace Avalonia.Threading
     internal sealed class FerroDispatcherImpl : IControlledDispatcherImpl
     {
         public bool CurrentThreadIsLoopThread => true;
-        public long Now => Environment.TickCount64;
+        public long Now => Jobs.Now;
         public void Signal() { }
         public event Action? Signaled { add { } remove { } }
         public event Action? Timer { add { } remove { } }
-        public void UpdateTimer(long? dueTimeInMs) { }
+        public void UpdateTimer(long? dueTimeInMs) => Jobs.EndTimers();
         public bool CanQueryPendingInput => true;
         public bool HasPendingInput => false;
         internal FerroJobQueue Jobs = null!;
@@ -140,16 +134,11 @@ namespace Avalonia.Threading
         internal bool HasShutdownFinished => _hasShutdownFinished;
         internal FerroJobQueue _queue = null!;
 
-#pragma warning disable CA2255 // the dispatcher has to hear of FerroUI before an application calls anything
-        [ModuleInitializer]
-        internal static void Listen() => FerroNative.WhenStarted(UseFerro);
-#pragma warning restore CA2255
-
         /// <summary>Gives FerroUI, on each thread it gets, what the program has turned out to need (<see cref="Media.Fonts.FontAssets"/>).</summary>
         internal static Action? Given;
 
         /// <summary>FerroUI runs on this thread: the dispatcher of the thread is its, and no other thread is the UI thread.</summary>
-        private static void UseFerro()
+        internal static void UseFerro()
         {
             if (!FerroNative.IsUiThread) return;
             Given?.Invoke();
@@ -199,17 +188,23 @@ namespace Avalonia.Threading
     public partial class DispatcherTimer
     {
         private static long s_last;
-        /// <summary>FerroUI has the timer that runs, by this number.</summary>
+        private Action? _fire;
+        /// <summary>FerroUI has the timer that runs by this number, and knows it or will before the next job.</summary>
         internal long Number { get; init; } = Interlocked.Increment(ref s_last);
+        internal bool IsKnown;
 
-        /// <summary>Has FerroUI run the timer as it is now. Any thread.</summary>
-        private void Arm() => Arm(_isEnabled && !_dispatcher.HasShutdownFinished);
-        private void Arm(bool runs) { lock (_dispatcher.InstanceLock) _dispatcher._queue.SetTimer(this, _priority, runs ? _interval.Ticks : -1); }
+        /// <summary>FerroUI has the timer as it is now, unless a job has its next tick already. The thread of the dispatcher starts it for any other.</summary>
+        private void Arm(bool begins = false)
+        {
+            bool runs = _isEnabled && _operation is not { IsQueued: true } && !_dispatcher.HasShutdownFinished;
+            if (!_dispatcher.CheckAccess()) _dispatcher.Post(() => Arm(), DispatcherPriority.Send);
+            else if (runs || IsKnown) _dispatcher._queue.Note(this, _priority, runs ? _interval.Ticks : -1, begins);
+        }
 
         /// <summary>A handler that failed was the last one the timer has called.</summary>
         internal void RunTick()
         {
-            if (_dispatcher.HasShutdownFinished || _operation is not { } operation) { Arm(false); return; }
+            if (_dispatcher.HasShutdownFinished || _operation is not { } operation) { _dispatcher._queue.Note(this, _priority, -1, false); return; }
             operation.Status = DispatcherOperationStatus.Executing;
             operation.Execute();
         }

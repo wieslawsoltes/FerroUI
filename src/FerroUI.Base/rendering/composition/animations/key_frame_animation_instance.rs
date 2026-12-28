@@ -207,7 +207,8 @@ impl<T: ExpressionVariantValue> KeyFrameAnimationInstance<T> {
             // The animation is over: the batches it belongs to may complete.
             self.release_completion_now();
         }
-        self.base.set_rests(self.clock.stands_still());
+        let is_endless = self.iteration_behavior == AnimationIterationBehavior::Forever;
+        self.base.set_rests(self.clock.stands_still() || is_endless && self.base.is_unseen());
         res
     }
 

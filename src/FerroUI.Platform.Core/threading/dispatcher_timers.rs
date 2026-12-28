@@ -1,3 +1,4 @@
+use ferroui_system::collections::SharedSort;
 use std::cmp::Reverse;
 use std::rc::Rc;
 
@@ -194,6 +195,12 @@ impl Dispatcher {
         let Some(local) = self.try_local() else {
             return;
         };
+        #[cfg(feature = "language-binding")]
+        if local.passes_timers.take() {
+            return;
+        }
+        #[cfg(feature = "language-binding")]
+        self.take_what_waits_for_timers(&local);
         if local.timers.borrow().is_empty() {
             let st = self.lock();
             if !st.due_time_found {
@@ -257,7 +264,7 @@ impl Dispatcher {
                     .values()
                     .map(|(gen, t)| (*gen, t.clone()))
                     .collect();
-                entries.sort_by_key(|(gen, _)| *gen);
+                entries.sort_shared_by_key(|(gen, _)| *gen);
                 entries.into_iter().map(|(_, t)| t).collect()
             })
             .unwrap_or_default()

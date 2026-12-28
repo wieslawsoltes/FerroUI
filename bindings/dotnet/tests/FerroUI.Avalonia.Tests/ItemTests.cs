@@ -7,7 +7,12 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
 using Avalonia.Data;
+using Avalonia.Media;
+using Avalonia.Input;
+using Avalonia.Headless;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
@@ -225,5 +230,329 @@ internal static partial class Program
         valued.Items.Add("b");
         Close(Shown(valued));
         Assert(valued.SelectedIndex == 1, $"The item with the value is selected, not {valued.SelectedIndex}");
+    }
+
+    /// <summary>A list that moves its selection as its keys do.</summary>
+    private sealed class MovingList : ListBox
+    {
+        protected override Type StyleKeyOverride => typeof(ListBox);
+        public bool Move(NavigationDirection way) => MoveSelection(way, wrap: true);
+    }
+
+    /// <summary>What official tests check with services FerroUI has in another form: a UI thread for each test, no keyboard, and a timer that outlives its press.</summary>
+    private static void TestFocusAndSelection()
+    {
+        static T Shown<T>(T control) where T : Control { new Window { Width = 300, Height = 300, Content = control }.Show(); return control; }
+        static Window Of(Control control) => (Window)TopLevel.GetTopLevel(control)!;
+        static Point At(Control control) => control.TranslatePoint(new Point(5, 5), Of(control))!.Value;
+        static void Click(Control control) { Of(control).MouseMove(At(control)); Of(control).MouseDown(At(control), MouseButton.Left); Of(control).MouseUp(At(control), MouseButton.Left); }
+
+        // Looking for an item that takes the focus ends where none does.
+        foreach (var (way, selected) in new[] { (NavigationDirection.Next, 0), (NavigationDirection.First, -1), (NavigationDirection.Last, -1) })
+        {
+            var moving = Shown(new MovingList { Items = { new ListBoxItem { Focusable = false }, new ListBoxItem { Focusable = false } }, SelectedIndex = selected });
+            Assert(!moving.Move(way) && moving.SelectedIndex == selected, $"{way} selects {moving.SelectedIndex}");
+            Of(moving).Close();
+        }
+
+        // Of equal items the one that is pressed is selected, and that one is brought into view.
+        var list = Shown(new ListBox { ItemsSource = new[] { "a", "b", "c", "a", "b", "c" }, SelectionMode = SelectionMode.AlwaysSelected });
+        Click(list.ContainerFromIndex(1)!);
+        var (pressed, asked) = (list.ContainerFromIndex(3)!, new List<object?>());
+        list.AddHandler(Control.RequestBringIntoViewEvent, (_, e) => asked.Add(e.TargetObject), handledEventsToo: true);
+        Click(pressed);
+        Dispatcher.UIThread.RunJobs();
+        Assert(list.SelectedIndex == 3 && list.GetRealizedContainers().Single(static one => one.Classes.Contains(":selected")) == pressed, $"The item at 3 is selected, not {list.SelectedIndex}");
+        Assert(asked.Count > 0 && asked.All(one => one == pressed), $"Shown are {string.Join(", ", asked.Select(one => list.IndexFromContainer((Control)one!)))}");
+        Of(list).Close();
+
+        // An element that gets the focus is scrolled to where its scroll viewer does that.
+        foreach (bool scrolls in new[] { true, false })
+        {
+            var last = new Button { Height = 900 };
+            var viewer = Shown(new ScrollViewer { BringIntoViewOnFocusChange = scrolls, Content = new StackPanel { Children = { new Button { Height = 900 }, last } } });
+            last.Focus();
+            Of(last).UpdateLayout();
+            Assert(last.IsFocused && viewer.Offset.Y > 0 == scrolls, $"The offset is {viewer.Offset.Y} where it scrolls: {scrolls}");
+            Of(viewer).Close();
+        }
+
+        // A finger gives the focus when it leaves, not when it comes.
+        var touched = Shown(new Button { Width = 50, Height = 50 });
+        var finger = new Pointer(Pointer.GetNextFreeId(), PointerType.Touch, true);
+        touched.RaiseEvent(new PointerPressedEventArgs(touched, finger, Of(touched), default, 0, new(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed), KeyModifiers.None));
+        Assert(!touched.IsFocused, "The finger is still there");
+        touched.RaiseEvent(new PointerReleasedEventArgs(touched, finger, Of(touched), default, 1, new(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased), KeyModifiers.None, MouseButton.Left));
+        Assert(touched.IsFocused, "The finger left");
+        Of(touched).Close();
+
+        // A press is held when its time is over, and not when it ended or went away before.
+        var held = Shown(new Border { Background = Brushes.Red });
+        InputElement.SetIsHoldWithMouseEnabled(held, true);
+        var states = new List<HoldingState>();
+        held.AddHandler(InputElement.HoldingEvent, (_, e) => states.Add(e.HoldingState));
+        foreach (var (what, ends) in new (int, Action<Window>)[] { (0, static window => window.MouseUp(new Point(50, 50), MouseButton.Left)), (0, static window => window.MouseMove(new Point(150, 150))), (1, static _ => { }) })
+        {
+            Of(held).MouseDown(new Point(50, 50), MouseButton.Left);
+            ends(Of(held));
+            using var time = new System.Threading.CancellationTokenSource(400);
+            Dispatcher.UIThread.MainLoop(time.Token);
+            Assert(states.Count(static state => state == HoldingState.Started) == what, $"Held {what} times: {string.Join(", ", states)}");
+            Of(held).MouseUp(new Point(50, 50), MouseButton.Left);
+        }
+        Of(held).Close();
+
+        // An element hears that there are other resources when it comes into the tree of a window, and not while its parent is in none.
+        var (below, heard) = (new Border(), 0);
+        below.ResourcesChanged += (_, _) => heard++;
+        var around = new Decorator { Resources = { { "a", "b" } }, Child = below };
+        Assert(heard == 0, $"Its parent is in no tree, heard {heard}");
+        var inTree = Shown(new Decorator());
+        inTree.Child = around;
+        Assert(heard == 1, $"The resources around it are others once, heard {heard}");
+        Of(inTree).Close();
+
+        var box = Shown(new AutoCompleteBox { ItemsSource = new[] { "a" }, FilterMode = AutoCompleteFilterMode.Custom });
+        Exception? missing = null;
+        try { box.Text = "a"; } catch (Exception e) { missing = e; }
+        Assert(missing?.GetType() == typeof(Exception), $"A filter of its own is needed, and that is an Exception: {missing?.GetType().Name}");
+        Of(box).Close();
+    }
+
+    /// <summary>A node of a tree, which may be selected.</summary>
+    private sealed class TreeRow : INotifyPropertyChanged
+    {
+        public string Name { get; init; } = "";
+        public ObservableCollection<TreeRow> Children { get; init; } = [];
+        public bool IsSelected { get; set { field = value; PropertyChanged?.Invoke(this, new(nameof(IsSelected))); } }
+        public event PropertyChangedEventHandler? PropertyChanged;
+        public override string ToString() => Name;
+    }
+
+    /// <summary>FerroUI selects in a tree, and .NET has the list of what is selected: also when all items of a row, or of the tree, are gone at once.</summary>
+    private static void TestSelectionOfATree()
+    {
+        static TreeRow[] Nodes(ObservableCollection<TreeRow> all) => [.. all.SelectMany(static one => Nodes(one.Children).Prepend(one))];
+        static (TreeView, ObservableCollection<TreeRow>) Shown(SelectionMode mode, params string[] selected)
+        {
+            ObservableCollection<TreeRow> all = [new() { Name = "root", Children = [new() { Name = "one" }, new() { Name = "two", Children = [new() { Name = "leaf" }] }] }, new() { Name = "other" }];
+            foreach (var node in Nodes(all)) node.IsSelected = selected.Contains(node.Name);
+            var tree = new TreeView { ItemsSource = all, SelectionMode = mode, ItemTemplate = new FuncTreeDataTemplate<TreeRow>(static (one, _) => new TextBlock { Text = one?.Name }, static one => one.Children) };
+            if (selected.Length > 0) tree.Styles.Add(new Style(static x => x.OfType<TreeViewItem>()) { Setters = { new Setter(TreeViewItem.IsSelectedProperty, new Binding(nameof(TreeRow.IsSelected))) } });
+            new Window { Width = 300, Height = 300, Content = tree }.Show();
+            foreach (var row in tree.GetRealizedTreeContainers().OfType<TreeViewItem>().ToArray()) tree.ExpandSubTree(row);
+            Dispatcher.UIThread.RunJobs();
+            return (tree, all);
+        }
+        static string Selected(TreeView tree) => $"{tree.SelectedItem}: {string.Join(" ", tree.SelectedItems.Cast<object>())}";
+        static void Close(TreeView tree) => ((Window)TopLevel.GetTopLevel(tree)!).Close();
+
+        // The items of a row go one by one, or all at once, and with them those that are selected; the others stay.
+        foreach (bool isOne in new[] { true, false })
+        {
+            var (tree, all) = Shown(SelectionMode.Multiple);
+            foreach (var item in new[] { all[1], all[0].Children[1] }) tree.SelectedItems.Add(item);
+            List<string> gone = [];
+            tree.SelectionChanged += (_, e) => gone.Add($"-{string.Join(" ", e.RemovedItems.Cast<object>())} +{string.Join(" ", e.AddedItems.Cast<object>())}");
+            if (isOne) all[0].Children.RemoveAt(1);
+            else all[0].Children.Clear();
+            Assert(Selected(tree) == "other: other" && string.Join("|", gone) == "-two +", $"Selected are {Selected(tree)} after {string.Join("|", gone)}");
+            all.Clear();
+            Assert(tree.SelectedItem is null && tree.SelectedItems.Count == 0 && gone[^1] == "-other +", $"Selected are {Selected(tree)} after {string.Join("|", gone)}");
+            Close(tree);
+        }
+
+        // What is selected stays while a row gets items one by one and has them moved, and goes with an item another one takes the place of, and with the list.
+        var (many, first) = Shown(SelectionMode.Multiple);
+        var row = first[0];
+        while (row.Children.Count < 40) { row.Children.Insert(row.Children.Count / 2, new() { Name = $"{row.Children.Count}" }); if (row.Children.Count % 10 == 0) many.SelectedItems.Add(row.Children[row.Children.Count / 2]); }
+        for (int at = 0; at < 10; at++) row.Children.Move(at, 39 - at);
+        Dispatcher.UIThread.RunJobs();
+        string names = Selected(many);
+        Assert(many.SelectedItems.Count == 4 && many.SelectedItems.Cast<object>().All(row.Children.Contains), $"Selected are {names} after items came and moved");
+        var third = (TreeRow)many.SelectedItems[2]!;
+        row.Children[row.Children.IndexOf(third)] = new() { Name = "another" };
+        Assert(many.SelectedItems.Count == 3 && !many.SelectedItems.Contains(third), $"Selected are {Selected(many)} after the third of {names} had another one in its place");
+        ((TreeViewItem)many.TreeContainerFromItem(row)!).ItemsSource = new[] { new TreeRow { Name = "of another list" } };
+        Assert(many.SelectedItems.Count == 0 && many.SelectedItem is null, $"Selected are {Selected(many)} after the row got another list");
+        Close(many);
+
+        // A row below another that is marked by a style is selected as one of the tree itself is.
+        var (marked, _) = Shown(SelectionMode.Multiple, "root", "two");
+        Assert(Selected(marked) == "root: root two", $"Marked are {Selected(marked)}");
+        Close(marked);
+        var (single, nodes) = Shown(SelectionMode.Single, "root", "two");
+        Assert(Selected(single) == "two: two" && Nodes(nodes).Single(static one => one.IsSelected).Name == "two", $"The last one that is marked is selected: {Selected(single)}");
+        Close(single);
+
+        // A row that left the tree still makes rows for its items.
+        var (left, model) = Shown(SelectionMode.Single);
+        var two = model[0].Children[1];
+        model[0].Children.Remove(two);
+        two.Children.Add(new() { Name = "new" });
+        model[0].Children.Add(two);
+        Dispatcher.UIThread.RunJobs();
+        Assert(left.TreeContainerFromItem(two) is TreeViewItem { ItemCount: 2 }, "The row is there again with both items");
+        Close(left);
+    }
+
+    /// <summary>What is not there is not made up: a command that is not found cannot be run, a text that is no date is none, and what cannot be read is the default.</summary>
+    private static void TestWhatIsNotThere()
+    {
+        foreach (var control in new Control[] { new Button { [!Button.CommandProperty] = new Binding("Run") }, new MenuItem { [!MenuItem.CommandProperty] = new Binding("Run") } })
+        {
+            var window = new Window { Width = 300, Height = 300, Content = control is MenuItem item ? new Menu { Items = { item } } : control };
+            window.Show();
+            List<bool> enabled = [];
+            foreach (var model in new object?[] { new object(), new { Run = new Doing(true) }, new { Run = new Doing(false) }, new object() })
+            {
+                control.DataContext = model;
+                enabled.Add(control.IsEffectivelyEnabled);
+            }
+            Assert(enabled is [false, true, false, false], $"{control.GetType().Name} is enabled: {string.Join(" ", enabled)}");
+            window.Close();
+        }
+
+        var dates = new CalendarDatePicker { TextConverter = new DayText() };
+        new Window { Width = 300, Height = 300, Content = dates }.Show();
+        var box = dates.GetVisualDescendants().OfType<TextBox>().First();
+        List<string> read = [];
+        foreach (string typed in new[] { "day 3", "day 9", "no day" })
+        {
+            box.Text = typed;
+            box.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
+            read.Add($"{dates.SelectedDate?.Day} {dates.Text}");
+        }
+        Assert(string.Join(", ", read) == "3 day 3, 9 day 9, 9 day 9", $"The dates are {string.Join(", ", read)}");
+        ((Window)TopLevel.GetTopLevel(dates)!).Close();
+
+        var text = new TextBlock();
+        var run = new global::Avalonia.Controls.Documents.Run("Hello");
+        text.Inlines!.Add(run);
+        text.Inlines = null;
+        Assert(run.Parent is null, "The text has it no more");
+        text.Inlines = [run];
+        Assert(run.Parent == text && text.Inlines.Text == "Hello", "The text has it again");
+
+        // Markup that is read when the program runs binds to the items of a list and of a dictionary, and to what a class calls its members, by types.
+        var books = (StackPanel)global::Avalonia.Markup.Xaml.AvaloniaRuntimeXamlLoader.Load("<StackPanel xmlns='https://github.com/avaloniaui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' " +
+            "xmlns:l='clr-namespace:Avalonia.Own.Things' x:DataType='l:Shelf'><TextBlock Text='{CompiledBinding Books[1]}'/><TextBlock Text='{CompiledBinding Places[top]}'/><TextBlock Text='{CompiledBinding AvaloniaNotes}'/></StackPanel>", typeof(global::Avalonia.Own.Things.Shelf).Assembly);
+        books.DataContext = new global::Avalonia.Own.Things.Shelf();
+        Assert(books.Children is [TextBlock { Text: "second" }, TextBlock { Text: "3" }, TextBlock { Text: "note" }], $"The books are {string.Join(", ", books.Children.Select(static one => ((TextBlock)one).Text))}");
+
+        Assert(Refuses<InvalidOperationException>(static () => new DataTemplates { new global::Avalonia.Markup.Xaml.Templates.DataTemplate() }), "A template without a type can not be found in a list");
+        var words = new global::Avalonia.Media.TextFormatting.Unicode.WordBreakEnumerator("two words");
+        List<string> parts = [];
+        while (words.MoveNext(out var word)) parts.Add($"{word.Offset} {word.Text}");
+        Assert(string.Join(", ", parts) == "0 two, 3  , 4 words", $"The words are {string.Join(", ", parts)}");
+        Assert(!PixelSize.TryParse("1024x768", out var size) && size == default, $"The size is {size}");
+        Assert(!Color.TryParse("no color", out var color) && color == default, $"The color is {color}");
+
+        // What cannot be done for a reason of its own is an Exception, whose text is that of FerroUI alone.
+        var (left, right) = (new Border(), new Border());
+        RelativePanel.SetRightOf(left, right);
+        RelativePanel.SetRightOf(right, left);
+        Exception? failure = null;
+        try { new RelativePanel { Children = { left, right } }.Measure(new Size(100, 100)); } catch (Exception e) { failure = e; }
+        Assert(failure?.GetType() == typeof(Exception) && failure.Message == "RelativePanel error: Circular dependency detected. Layout could not complete.", $"The failure is {failure?.GetType().Name}: {failure?.Message}");
+    }
+
+    /// <summary>The theme of FerroUI shows the errors of a control, and gives them to the box in it.</summary>
+    private static void TestErrorsShown()
+    {
+        foreach (var control in new Control[] { new TextBox(), new AutoCompleteBox(), new CalendarDatePicker(), new ComboBox(), new NumericUpDown() })
+        {
+            string name = control.GetType().Name;
+            object[] errors = ["It is wrong", new Row("no row"), 3, "four", "five", "six"];
+            var window = new Window { Width = 300, Height = 300, Content = control };
+            window.Show();
+            DataValidationErrors.SetErrors(control, errors);
+            window.UpdateLayout();
+            var shown = control.GetVisualDescendants().OfType<DataValidationErrors>().Where(static one => one.Owner is { } owner && DataValidationErrors.GetHasErrors(owner)).ToArray();
+            Assert(shown.Any(one => DataValidationErrors.GetErrors(one.Owner!)!.SequenceEqual(errors)), $"{name}: the errors are not those of a control in it");
+            var texts = shown.SelectMany(static one => one.GetVisualDescendants().OfType<TextBlock>()).Select(static text => text.Text).ToArray();
+            Assert(errors.All(error => texts.Contains(error.ToString())), $"{name} shows {string.Join(", ", texts)}");
+
+            DataValidationErrors.SetErrors(control, new List<object> { "another" });
+            window.UpdateLayout();
+            texts = shown.SelectMany(static one => one.GetVisualDescendants().OfType<TextBlock>()).Where(static text => text.IsEffectivelyVisible).Select(static text => text.Text).ToArray();
+            Assert(texts.Contains("another") && !texts.Contains("four"), $"{name} shows {string.Join(", ", texts)}");
+            DataValidationErrors.ClearErrors(control);
+            window.UpdateLayout();
+            Assert(!shown.Any(static one => DataValidationErrors.GetHasErrors(one.Owner!) || DataValidationErrors.GetErrors(one.Owner!)?.Any() == true), $"{name} has no errors any more");
+            window.Close();
+        }
+
+        // What an application gives a box in the template of a control as a current value lasts until that control has another one for it.
+        var around = new AutoCompleteBox { Foreground = Brushes.Green };
+        var host = new Window { Width = 300, Height = 300, Content = around };
+        host.Show();
+        var box = around.GetVisualDescendants().OfType<TextBox>().First();
+        List<string> colors = [$"{box.Foreground}"];
+        box.PropertyChanged += (_, e) => { if (e.Property == TextBox.ForegroundProperty) colors.Add($"{e.OldValue} to {e.NewValue}"); };
+        box.SetCurrentValue(TextBox.ForegroundProperty, Brushes.Red);
+        around.Foreground = Brushes.Blue;
+        Assert(string.Join(", ", colors) == "Green, Green to Red, Red to Blue" && Equals(box.Foreground, Brushes.Blue), $"The colors are {string.Join(", ", colors)} and {box.Foreground}");
+
+        // Who hears a current value hears it once, with the one before, and may write again meanwhile. The box follows in FerroUI.
+        colors.Clear();
+        List<string> heard = [];
+        around.PropertyChanged += (_, e) =>
+        {
+            if (e.Property != AutoCompleteBox.ForegroundProperty) return;
+            heard.Add($"{e.OldValue} to {e.NewValue}, set: {around.IsSet(AutoCompleteBox.ForegroundProperty)}, shown: {around.Foreground}");
+            if (Equals(e.NewValue, Brushes.Red)) around.SetCurrentValue(AutoCompleteBox.ForegroundProperty, Brushes.Yellow);
+        };
+        around.SetCurrentValue(AutoCompleteBox.ForegroundProperty, Brushes.Red);
+        Assert(string.Join("; ", heard) == "Blue to Red, set: True, shown: Red; Red to Yellow, set: True, shown: Yellow", $"A current value is heard as {string.Join("; ", heard)}");
+        Assert(Equals(around.Foreground, Brushes.Yellow) && Equals(box.Foreground, Brushes.Yellow) && colors[^1].EndsWith(" to Yellow", StringComparison.Ordinal), $"The box follows with {string.Join(", ", colors)}, and shows {box.Foreground}");
+        host.Close();
+    }
+
+    /// <summary>What a tab shows has the data context of the tab, by a binding of either of them, and that of no other one for a moment.</summary>
+    private static void TestDataOfTabs()
+    {
+        foreach (bool isOnTab in new[] { true, false })
+        {
+            (TabItem Tab, UserControl View, TextBlock Text) Made(string path)
+            {
+                var text = new TextBlock { [!TextBlock.TextProperty] = new Binding("Name") };
+                var view = new UserControl { Content = text };
+                var tab = new TabItem { Header = path, Content = view };
+                (isOnTab ? tab : (Control)view).Bind(StyledElement.DataContextProperty, new Binding(path));
+                return (tab, view, text);
+            }
+
+            var (one, two) = (Made("One"), Made("Two"));
+            var tabs = new TabControl { DataContext = new { One = new Row("one"), Two = new Row("two") }, Items = { one.Tab, two.Tab } };
+            var window = new Window { Width = 300, Height = 300, Content = tabs };
+            window.Show();
+            Assert(one.View.DataContext is Row { Name: "one" } && one.Text.Text == "one", $"The first tab shows {one.View.DataContext ?? "nothing"} {one.Text.Text}");
+            List<object?> seen = [];
+            two.View.DataContextChanged += (_, _) => seen.Add(two.View.DataContext);
+            tabs.SelectedIndex = 1;
+            window.UpdateLayout();
+            Assert(two.View.DataContext is Row { Name: "two" } && two.Text.Text == "two", $"The second tab shows {two.View.DataContext ?? "nothing"} {two.Text.Text}");
+            Assert(!isOnTab || seen.All(static data => data is Row { Name: "two" }), $"The second tab had {string.Join(", ", seen.Select(static data => data ?? "nothing"))}");
+            tabs.SelectedIndex = 0;
+            window.UpdateLayout();
+            Assert(one.View.DataContext is Row { Name: "one" } && one.Text.Text == "one", $"The first tab shows {one.View.DataContext ?? "nothing"} {one.Text.Text} again");
+            window.Close();
+        }
+    }
+
+    private sealed class Doing(bool can) : System.Windows.Input.ICommand
+    {
+        public event EventHandler? CanExecuteChanged { add { } remove { } }
+        public bool CanExecute(object? parameter) => can;
+        public void Execute(object? parameter) { }
+    }
+
+    /// <summary>The days of one month as texts.</summary>
+    private sealed class DayText : global::Avalonia.Data.Converters.IValueConverter
+    {
+        public object? Convert(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture) => value is DateTime date ? $"day {date.Day}" : null;
+        public object? ConvertBack(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture)
+            => targetType == typeof(DateTime?) && value is string text && int.TryParse(text.Replace("day ", ""), out int day) ? new DateTime(2024, 5, day) : AvaloniaProperty.UnsetValue;
     }
 }

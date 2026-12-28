@@ -146,26 +146,35 @@ impl HotStamp {
     }
 }
 
+/// How often [`undisturbed`] runs a test at most.
+#[cfg(test)]
+const TRIES: usize = 20;
+
+/// Runs `test` again when the metadata changed during it more often than the test changes it:
+/// the generation of the metadata is one for the process, and the tests of the crate, some
+/// of which override metadata, run on several threads. A test that fails while nothing else
+/// changed the metadata fails at once, and one that something disturbed in each of [`TRIES`]
+/// runs fails after the last of them.
+#[cfg(test)]
+pub(crate) fn undisturbed(changes: u32, test: impl Fn()) {
+    let mut seen = changes;
+    for run in 1..=TRIES {
+        let generation = metadata_generation();
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(&test));
+        seen = metadata_generation().wrapping_sub(generation);
+        match result {
+            Ok(()) if seen == changes => return,
+            Err(panic) if seen == changes || run == TRIES => std::panic::resume_unwind(panic),
+            _ => {}
+        }
+    }
+    panic!("the metadata changed {seen} times instead of {changes} in the last of {TRIES} runs");
+}
+
 #[cfg(test)]
 mod tests {
     // Not from upstream.
     use super::*;
-
-    /// Runs `test` until the metadata changed during it only as often as the test changes it:
-    /// the generation of the metadata is one for the process, and the tests of the crate, some
-    /// of which override metadata, run on several threads.
-    fn undisturbed(changes: u32, test: impl Fn()) {
-        loop {
-            let generation = metadata_generation();
-            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(&test));
-            if metadata_generation() == generation.wrapping_add(changes) {
-                if let Err(panic) = result {
-                    std::panic::resume_unwind(panic);
-                }
-                return;
-            }
-        }
-    }
 
     #[test]
     fn a_group_keeps_each_value_until_the_generation_changes() {
@@ -223,5 +232,23 @@ mod tests {
             assert_eq!(9, stamp.get(8, 1, &first, || 9));
             assert_eq!(5, stamp.get(8, 2, &second, || 50));
         });
+    }
+
+    #[test]
+    fn a_test_that_is_wrong_in_every_run_fails_after_a_fixed_number_of_them() {
+        // Whether it is wrong, how often it changes the metadata, and how often it says it does.
+        for (wrong, changes, said) in [(true, 1, 0), (false, 1, 0), (true, 0, 0)] {
+            let runs = Cell::new(0);
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                undisturbed(said, || {
+                    runs.set(runs.get() + 1);
+                    (0..changes).for_each(|_| advance_metadata_generation());
+                    assert!(!wrong, "a count that is wrong");
+                });
+            }));
+            assert!(result.is_err(), "{wrong}, {changes}");
+            assert!(runs.get() <= TRIES, "{} runs", runs.get());
+            assert!(changes == said || runs.get() == TRIES, "{} runs", runs.get());
+        }
     }
 }

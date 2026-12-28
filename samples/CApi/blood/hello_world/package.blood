@@ -1,0 +1,11 @@
+Package {
+    name: "hello_world"
+    entry: "hello_world.main"
+    caps: [.Stdio, .Env]
+    deps: [
+        Dep { name: "ferroui", allow_ffi: true }
+    ]
+    ffi: .Some { value: Ffi {
+        symbols: ["hw_blood_*"]
+    } }
+}

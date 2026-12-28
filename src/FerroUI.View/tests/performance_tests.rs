@@ -3,7 +3,8 @@
 
 use crate::generated::builders::*;
 use crate::reactive::{signal, Owner};
-use crate::{rerender, view_stats, Element, IntoElement};
+use crate::mount::placed_read;
+use crate::{for_each, rerender, view_stats, Element, IntoElement};
 
 fn host_operations() -> u64 {
     view_stats().host_operations
@@ -53,6 +54,46 @@ fn keyed_children_are_reordered_with_the_fewest_moves() {
     for control in &before {
         assert!(after.iter().any(|c| c.ptr_eq(control)), "every control is kept");
     }
+    owner.dispose();
+}
+
+/// A parent that runs again gives most lists the children they have: their texts are patched, and
+/// what the list places is neither put together nor compared. Another order is placed as before.
+#[test]
+fn a_list_that_runs_again_over_its_children_does_not_place_them_again() {
+    let owner = Owner::new_root();
+    let (order, tick) = owner.with(|| (signal(vec![1, 2, 3]), signal(0)));
+    let panel = owner.with(|| {
+        rerender(move || {
+            let tick = tick.get();
+            let rows = order.get().into_iter().map(|id| text_block().key(id).text(format!("{id} at {tick}")).into_element());
+            stack_panel()
+                .child(text_block().text("header"))
+                .children(rows.collect::<Vec<_>>())
+                .child(for_each(move || order.get(), |id| *id, move |id| text_block().text(format!("item {id} at {tick}"))))
+        })
+        .into_element()
+        .mount()
+        .cast::<StackPanel>()
+        .unwrap()
+    });
+    assert_eq!(shown(&panel), ["header", "1 at 0", "2 at 0", "3 at 0", "item 1 at 0", "item 2 at 0", "item 3 at 0"]);
+    let before = controls(&panel);
+
+    let (read, operations) = (placed_read(), host_operations());
+    tick.set(1);
+    assert_eq!(shown(&panel), ["header", "1 at 1", "2 at 1", "3 at 1", "item 1 at 1", "item 2 at 1", "item 3 at 1"]);
+    assert_eq!(placed_read() - read, 0, "the same children: nothing is put together to be compared");
+    assert_eq!(host_operations() - operations, 0, "and nothing is placed");
+    assert!(before.iter().zip(controls(&panel)).all(|(a, b)| a.ptr_eq(&b)), "every control is kept");
+
+    order.set(vec![3, 1, 2]);
+    assert_eq!(shown(&panel), ["header", "3 at 1", "1 at 1", "2 at 1", "item 3 at 1", "item 1 at 1", "item 2 at 1"]);
+    assert!(placed_read() - read > 0, "another order is compared and placed");
+    order.set(vec![1, 2]);
+    assert_eq!(shown(&panel), ["header", "1 at 1", "2 at 1", "item 1 at 1", "item 2 at 1"]);
+    order.set(vec![1, 2, 4]);
+    assert_eq!(shown(&panel), ["header", "1 at 1", "2 at 1", "4 at 1", "item 1 at 1", "item 2 at 1", "item 4 at 1"]);
     owner.dispose();
 }
 

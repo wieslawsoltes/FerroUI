@@ -214,11 +214,45 @@ theorem written_out_before_or_after (cover : Nat → Option Int) (below : Nat �
   | some i => rfl
   | none => simp [given, h]
 
-/-- A rule of a style that is stronger than a template may not be over an item that stays in the list: the list alone is
-asked, and gives the weaker value. So the list is written out first (`ValueStore::is_over_template`). -/
+/-- A rule of a style that is stronger than a template is not seen where the list is asked first, which gives the weaker value. So the item is marked
+while such a rule stands over it (`TemplatePart::covered`). -/
 theorem a_stronger_rule_is_not_seen_by_the_list :
     ∃ (items : List Item) (strong : Int), read (fun _ => none) (fun _ => strong) (given items) 0 ≠ strong :=
   ⟨[⟨0, some 1, none⟩], 2, by decide⟩
+
+/-- What is read of a property that has an item: the value of the item, unless a rule stands over it. Then, and where the item has no value yet, the
+value that the strongest rule gives (`rules`), or what is weaker (`below`). -/
+def readMarked (covered : Bool) (item rules : Option Int) (below : Int) : Int :=
+  if covered then rules.getD below else item.getD (rules.getD below)
+
+/-- What the entries give: a rule that is stronger than a template, the template, a rule that always holds. -/
+def readEntries (strong item weak : Option Int) (below : Int) : Int :=
+  strong.getD (item.getD (weak.getD below))
+
+/-- The state gives the value of the strongest rule. -/
+def strongest (strong weak : Option Int) : Option Int :=
+  match strong with
+  | some value => some value
+  | none => weak
+
+/-- An item that is marked as long as a stronger rule is on is read as the entries are. -/
+theorem a_marked_item_is_read_as_an_entry (strong item weak : Option Int) (below : Int) :
+    readMarked strong.isSome item (strongest strong weak) below = readEntries strong item weak below := by
+  cases strong <;> cases item <;> cases weak <;> rfl
+
+/-- What is told of a property: nothing where the value stays. -/
+def toldOf (old new : Int) : List (Int × Int) := if old = new then [] else [(old, new)]
+
+/-- The rules turn, and the item takes other values on the way: what is told in the end is what the entries tell. -/
+theorem a_turn_of_the_rules_is_told_as_with_entries (strong strong' item item' weak weak' : Option Int) (below : Int) :
+    toldOf (readMarked strong.isSome item (strongest strong weak) below) (readMarked strong'.isSome item' (strongest strong' weak') below)
+      = toldOf (readEntries strong item weak below) (readEntries strong' item' weak' below) := by
+  rw [a_marked_item_is_read_as_an_entry, a_marked_item_is_read_as_an_entry]
+
+/-- The item goes on taking the value of the templated parent under the rule, and nobody hears of it. -/
+theorem an_item_under_a_rule_is_silent (item item' rules : Option Int) (below : Int) :
+    toldOf (readMarked true item rules below) (readMarked true item' rules below) = [] := by
+  simp [toldOf, readMarked]
 
 /-- An item that covers what a local value hides tells nothing, and is read when the local value goes. -/
 theorem a_covered_item_is_silent (cover : Nat → Option Int) (src : Nat) (v : Int) (i : Item) (h : cover i.id ≠ none) :

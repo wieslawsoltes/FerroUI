@@ -25,19 +25,21 @@ pub struct Bitmap {
 /// is released.
 #[doc(hidden)]
 pub fn create_bitmap_ref(platform_impl: std::sync::Arc<crate::platform::SharedBitmapImpl>) -> RefCounted<crate::platform::SharedBitmapImpl> {
-    let item = platform_impl.clone();
-    #[cfg(feature = "memory-diagnostics")]
+    #[cfg(any(feature = "memory-diagnostics", test))]
     {
-        let size = platform_impl.pixel_size();
-        let bytes = size.width.max(0) as u64 * size.height.max(0) as u64 * 4;
-        crate::diagnostics::memory_diagnostics::bitmap_created(bytes);
-        RefCountable::create(platform_impl, move || {
+        fn bytes_of(item: &crate::platform::SharedBitmapImpl) -> u64 {
+            let size = item.pixel_size();
+            size.width.max(0) as u64 * size.height.max(0) as u64 * 4
+        }
+        crate::diagnostics::memory_diagnostics::bitmap_created(bytes_of(&*platform_impl));
+        RefCountable::create_with(platform_impl, |item| {
+            let bytes = bytes_of(item);
             item.dispose();
             crate::diagnostics::memory_diagnostics::bitmap_released(bytes);
         })
     }
-    #[cfg(not(feature = "memory-diagnostics"))]
-    RefCountable::create(platform_impl, move || item.dispose())
+    #[cfg(not(any(feature = "memory-diagnostics", test)))]
+    RefCountable::create_with(platform_impl, |item| item.dispose())
 }
 
 impl Bitmap {
@@ -223,17 +225,17 @@ impl Bitmap {
 
     /// The dots per inch (DPI) of the image.
     pub fn dpi(&self) -> Vector {
-        self.platform_impl.item().dpi()
+        self.platform_impl.ask(|bitmap| bitmap.dpi())
     }
 
     /// The size of the image, in device independent pixels.
     pub fn size(&self) -> Size {
-        self.platform_impl.item().pixel_size().to_size_with_dpi_vector(self.dpi())
+        self.pixel_size().to_size_with_dpi_vector(self.dpi())
     }
 
     /// The size of the bitmap, in device pixels.
     pub fn pixel_size(&self) -> PixelSize {
-        self.platform_impl.item().pixel_size()
+        self.platform_impl.ask(|bitmap| bitmap.pixel_size())
     }
 
     /// The platform-specific bitmap implementation.

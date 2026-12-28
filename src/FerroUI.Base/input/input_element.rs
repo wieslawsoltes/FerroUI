@@ -173,31 +173,8 @@ crate::ferro_overrides! { impl FerroObjectImpl for InputElement {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
 
-        const HANDLER: PropertyChangeHandler = PropertyChangeHandler::InputElement;
-        if !change.reaches(HANDLER) {
-            return;
-        }
-
-        if change.is_for(HANDLER, Self::is_focused_property().as_property()) {
-            this.update_pseudo_classes(Some(change.get_new_value::<bool>()), None);
-        } else if change.is_for(HANDLER, Self::is_pointer_over_property().as_property()) {
-            this.update_pseudo_classes(None, Some(change.get_new_value::<bool>()));
-        } else if change.is_for(HANDLER, Self::is_keyboard_focus_within_property().as_property()) {
-            this.set_pseudo_class(":focus-within", change.get_new_value::<bool>());
-        } else if change.is_for(HANDLER, Visual::is_visible_property().as_property())
-            && !change.get_new_value::<bool>()
-            && this.is_keyboard_focus_within()
-        {
-            if let Some(focus_manager) = FocusManager::get_focus_manager(this) {
-                match (focus_manager.get_focused_element(), this.visual_parent()) {
-                    (Some(focused_element), Some(visual_parent)) => {
-                        focus_manager.clear_focus_on_element_removed(&focused_element, &visual_parent);
-                    }
-                    _ => {
-                        focus_manager.focus(None, NavigationMethod::Unspecified, KeyModifiers::NONE);
-                    }
-                }
-            }
+        if change.reaches(PropertyChangeHandler::InputElement) {
+            this.input_property_changed(change);
         }
     }
 } }
@@ -607,6 +584,33 @@ impl InputElement {
             )
         }
     );
+
+    /// What the class does when one of the properties it named has changed ([`on_property_changed`](crate::FerroObjectImpl::on_property_changed)).
+    #[inline(never)]
+    fn input_property_changed(&self, change: &FerroPropertyChangedEventArgs<'_>) {
+        const HANDLER: PropertyChangeHandler = PropertyChangeHandler::InputElement;
+        if change.is_for(HANDLER, Self::is_focused_property().as_property()) {
+            self.update_pseudo_classes(Some(change.get_new_value::<bool>()), None);
+        } else if change.is_for(HANDLER, Self::is_pointer_over_property().as_property()) {
+            self.update_pseudo_classes(None, Some(change.get_new_value::<bool>()));
+        } else if change.is_for(HANDLER, Self::is_keyboard_focus_within_property().as_property()) {
+            self.set_pseudo_class(":focus-within", change.get_new_value::<bool>());
+        } else if change.is_for(HANDLER, Visual::is_visible_property().as_property())
+            && !change.get_new_value::<bool>()
+            && self.is_keyboard_focus_within()
+        {
+            if let Some(focus_manager) = FocusManager::get_focus_manager(self) {
+                match (focus_manager.get_focused_element(), self.visual_parent()) {
+                    (Some(focused_element), Some(visual_parent)) => {
+                        focus_manager.clear_focus_on_element_removed(&focused_element, &visual_parent);
+                    }
+                    _ => {
+                        focus_manager.focus(None, NavigationMethod::Unspecified, KeyModifiers::NONE);
+                    }
+                }
+            }
+        }
+    }
 
     /// The static initialisation of the class: registers the class handlers
     /// that route the input events to the `on_*` virtual members and the

@@ -3,9 +3,13 @@
 //! additions the emitter wrote before #568), written out here as the emitter wrote them.
 
 use super::*;
-use crate::xaml_il::runtime::compiled::{add_deferred_resource, populate_context, service_provider};
-use ferroui_base::controls::ResourceKey;
+use crate::xaml_il::runtime::compiled::{
+    add_deferred_resource, cast, populate_context, property_value, provide_value_invoked, service_provider, static_resource_content,
+    CONTEXTS, TEXTS,
+};
+use ferroui_base::controls::IResourceDictionary;
 use ferroui_base::data::core::ValueTypes;
+use ferroui_base::styling::ThemeVariant;
 use ferroui_base::BoxedValue;
 
 const NAMESPACES: XmlNamespaceTable =
@@ -381,16 +385,99 @@ fn resource_aliases_are_deferred_and_build_the_resource_they_name() {
 }
 
 #[test]
+fn a_row_that_names_a_resource_is_built_without_a_context() {
+    static ALIASES: &[ResourceAliasRow] =
+        &[ResourceAliasRow { key: "Alias", target: "Accent", namespaces: None, line: 6, position: 5, value_line: 7, value_position: 9 }];
+    static LITERALS: &[LiteralBrushRow] = &[LiteralBrushRow { key: "Literal", color: ACCENT, namespaces: None, line: 8, position: 5 }];
+    static STATICS: &[StaticBrushRow] = &[StaticBrushRow {
+        key: "Static", color_key: "Accent", namespaces: None, line: 9, position: 8, value_line: 9, value_position: 70,
+    }];
+    let (dictionary, context) = populated();
+    // The variant of the dictionary around the declaration is the one the value is looked up for.
+    let dark = ResourceDictionary::new();
+    dark.add("Accent", Some(Rc::new(Color::from_uint32(0xFF00_0000)) as BoxedValue));
+    dictionary.remove(&"Accent".into());
+    dictionary.add_theme_dictionary(ThemeVariant::dark(), dark.clone());
+    dictionary.add_theme_dictionary(ThemeVariant::light(), {
+        let light = ResourceDictionary::new();
+        light.add("Accent", Some(Rc::new(Color::from_uint32(ACCENT)) as BoxedValue));
+        light
+    });
+    let declared = ResourceDictionary::new();
+    declared.set_key(Some(ThemeVariant::dark()));
+    context.push_parent(to_value(declared.clone()));
+    add_resource_aliases(&declared, &context, &DOCUMENT, ALIASES).expect("the alias is added");
+    add_literal_brushes(&declared, &context, &DOCUMENT, LITERALS).expect("the brush is added");
+    add_static_brushes(&declared, &context, &DOCUMENT, STATICS).expect("the brush is added");
+    let before = CONTEXTS.with(std::cell::Cell::get);
+    assert_eq!(resource(&declared, "Alias").downcast_ref::<Color>(), Some(&Color::from_uint32(0xFF00_0000)));
+    assert_eq!(brush_color(&resource(&declared, "Literal")), Color::from_uint32(ACCENT));
+    assert_eq!(brush_color(&resource(&declared, "Static")), Color::from_uint32(0xFF00_0000));
+    assert_eq!(CONTEXTS.with(std::cell::Cell::get), before);
+}
+
+#[test]
 fn a_failed_alias_is_the_error_of_the_static_resource_at_the_value_position() {
     static MISSING: ResourceAliasRow =
         ResourceAliasRow { key: "Alias", target: "Missing", namespaces: None, line: 6, position: 5, value_line: 7, value_position: 9 };
     let (_dictionary, context) = populated();
     let provider = service_provider(&context);
-    let error = build_resource_alias(&provider, &DOCUMENT, &MISSING).err().expect("the target is missing");
+    let error = build_resource_alias(&Place::Provider(&provider), &DOCUMENT, &MISSING).err().expect("the target is missing");
     // The statement of the build function the emitter wrote for the alias.
     let expected = static_resource_content(&provider, &DOCUMENT, "Missing", 7, 9).err().expect("the target is missing");
     assert_eq!(error.message(), expected.message());
     assert!(at_position(&error, 7, 9), "{}", error.message());
+    // And the extension itself at the same place.
+    let extension = StaticResourceExtension::__markup_new_1(string_object("Missing"));
+    let provided = invoked(extension.provide_value(&provider), 7, 9).err().expect("the target is missing");
+    assert_eq!(error.message(), provided.message());
+    assert!(error.message().starts_with("Static resource 'Missing' not found."), "{}", error.message());
+}
+
+/// A resource that names one that names a missing one: the error is that of the missing one, at the row that names it, and all
+/// of them are there as soon as it is.
+#[test]
+fn a_chain_of_aliases_that_ends_nowhere_says_what_is_missing() {
+    static CHAIN: &[ResourceAliasRow] = &[
+        ResourceAliasRow { key: "Outer", target: "Inner", namespaces: None, line: 6, position: 2, value_line: 6, value_position: 20 },
+        ResourceAliasRow { key: "Inner", target: "Missing", namespaces: None, line: 7, position: 2, value_line: 7, value_position: 20 },
+    ];
+    let (dictionary, context) = populated();
+    add_resource_aliases(&dictionary, &context, &DOCUMENT, CHAIN).expect("the aliases are added");
+    let error = crate::xaml_error_scope::with_xaml_errors(|| {
+        assert!(dictionary.try_get_value(&ResourceKey::from("Outer")).is_none());
+        Ok(())
+    })
+    .expect_err("the chain ends nowhere");
+    assert!(error.message().starts_with("Static resource 'Missing' not found."), "{}", error.message());
+    assert!(at_position(&error, 7, 20), "{}", error.message());
+    assert!(deferred(&dictionary, "Outer") && deferred(&dictionary, "Inner"));
+    dictionary.add("Missing", Some(Rc::new(String::from("found")) as BoxedValue));
+    let (outer, inner) = (resource(&dictionary, "Outer"), resource(&dictionary, "Inner"));
+    assert!(Rc::ptr_eq(&outer, &inner) && Rc::ptr_eq(&outer, &resource(&dictionary, "Outer")));
+}
+
+/// Two resources that name each other: neither is found while the other one is built, which is the error of the row that asks.
+#[test]
+fn aliases_that_name_each_other_are_an_error() {
+    static RING: &[ResourceAliasRow] = &[
+        ResourceAliasRow { key: "One", target: "Two", namespaces: None, line: 6, position: 2, value_line: 6, value_position: 20 },
+        ResourceAliasRow { key: "Two", target: "One", namespaces: None, line: 7, position: 2, value_line: 7, value_position: 20 },
+    ];
+    let (dictionary, context) = populated();
+    add_resource_aliases(&dictionary, &context, &DOCUMENT, RING).expect("the aliases are added");
+    for (key, missing, line) in [("One", "One", 7), ("Two", "Two", 6)] {
+        let error = crate::xaml_error_scope::with_xaml_errors(|| {
+            assert!(dictionary.try_get_value(&ResourceKey::from(key)).is_none());
+            Ok(())
+        })
+        .expect_err("a ring has no value");
+        assert!(error.message().starts_with(&format!("Static resource '{missing}' not found.")), "{}", error.message());
+        assert!(at_position(&error, line, 20), "{}", error.message());
+    }
+    // One of them gets a value: the other one finds it.
+    dictionary.set("Two", Some(Rc::new(String::from("found")) as BoxedValue));
+    assert_eq!(resource(&dictionary, "One").downcast_ref::<String>().map(String::as_str), Some("found"));
 }
 
 #[test]
@@ -512,12 +599,12 @@ fn a_static_brush_fails_with_the_errors_of_the_generated_build() {
     // A value no setter of the colour takes, then a key that is not found.
     for key in ["Text", "Missing"] {
         let row = static_row(key);
-        let error = build_static_brush(&provider, &DOCUMENT, &row).err().expect("the build fails");
+        let error = build_static_brush(&Place::Provider(&provider), &DOCUMENT, &row).err().expect("the build fails");
         let expected = generated_static_brush(&provider, key).err().expect("the generated build fails");
         assert_eq!(error.message(), expected.message());
         assert!(at_position(&error, 9, 70), "{}", error.message());
     }
-    let error = build_static_brush(&provider, &DOCUMENT, &static_row("Text")).err().expect("no setter");
+    let error = build_static_brush(&Place::Provider(&provider), &DOCUMENT, &static_row("Text")).err().expect("no setter");
     assert!(error.message().starts_with("No setter of property Color accepts a value of type "), "{}", error.message());
 }
 
@@ -563,6 +650,25 @@ fn a_plain_value_row_is_the_statement_the_emitter_wrote() {
     let expected = resource(&reference, "Width");
     assert_eq!(built.value_type_id(), expected.value_type_id());
     assert_eq!(built.downcast_ref::<f64>(), expected.downcast_ref::<f64>());
+}
+
+/// The key of a resource is the text of the row: no object is made of it on the way.
+#[test]
+fn a_resource_is_added_with_its_key_alone() {
+    fn build(_: &Rc<dyn IServiceProvider>) -> Result<MarkupValue, XamlLoadError> {
+        Ok(to_object(2.0_f64))
+    }
+    let (dictionary, context) = populated();
+    let before = TEXTS.with(std::cell::Cell::get);
+    add_double_resources(&dictionary, &[ValueRow { key: "Width", value: 24.0, line: 1, position: 2 }]).expect("a number");
+    add_color_resources(&dictionary, &[ValueRow { key: "Shade", value: ACCENT, line: 2, position: 2 }]).expect("a colour");
+    add_deferred_resource(&dictionary, "Late", ValueType::object(), &context, build, 3, 2).expect("deferred content");
+    assert_eq!(TEXTS.with(std::cell::Cell::get), before);
+    assert_eq!(resource(&dictionary, "Width").downcast_ref::<f64>(), Some(&24.0));
+    assert_eq!(resource(&dictionary, "Late").downcast_ref::<f64>(), Some(&2.0));
+    let error = add_deferred_resource(&dictionary, "Late", ValueType::object(), &context, build, 7, 8).expect_err("a key is added twice");
+    assert!(error.message().contains("An item with the same key has already been added. Key: Late"), "{}", error.message());
+    assert!(at_position(&error, 7, 8), "{}", error.message());
 }
 
 #[test]

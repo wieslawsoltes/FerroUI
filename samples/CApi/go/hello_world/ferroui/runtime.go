@@ -241,16 +241,29 @@ func Init() error { return check(C.ferro_init()) }
 
 // PropertyID is the ID of a property name.
 func PropertyID(name string) int64 {
-	text := C.CString(name)
-	defer C.free(unsafe.Pointer(text))
-	return int64(C.ferro_property_id(text, -1))
+	data := &emptyText[0]
+	if len(name) > 0 {
+		data = (*C.char)(unsafe.Pointer(unsafe.StringData(name)))
+	}
+	return int64(C.ferro_property_id(data, C.int64_t(len(name))))
 }
 
 // EventID is the ID of an event name.
 func EventID(name string) int64 {
-	text := C.CString(name)
-	defer C.free(unsafe.Pointer(text))
-	return int64(C.ferro_event_id(text, -1))
+	data := &emptyText[0]
+	if len(name) > 0 {
+		data = (*C.char)(unsafe.Pointer(unsafe.StringData(name)))
+	}
+	return int64(C.ferro_event_id(data, C.int64_t(len(name))))
+}
+
+// TypeID is the ID of a type name.
+func TypeID(name string) int64 {
+	data := &emptyText[0]
+	if len(name) > 0 {
+		data = (*C.char)(unsafe.Pointer(unsafe.StringData(name)))
+	}
+	return int64(C.ferro_type_id(data, C.int64_t(len(name))))
 }
 
 // Raise raises a routed event on the object, as the control does (for tests and scripts).

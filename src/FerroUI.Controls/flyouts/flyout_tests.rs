@@ -9,7 +9,7 @@
 //! The `TestFlyout` of the reference only makes the popup of the flyout
 //! public; it is public here, so the tests use [`Flyout`] itself.
 
-use super::{Flyout, FlyoutBase, FlyoutPresenter, FlyoutShowMode, MenuFlyout};
+use super::{Flyout, FlyoutBase, FlyoutPresenter, FlyoutShowMode, MenuFlyout, PopupFlyoutBase};
 use crate::platform::{IPopupImpl, ITopLevelImpl, IWindowImpl};
 use crate::primitives::{LightDismissOverlayLayer, PopupRoot, TemplatedControl};
 use crate::mouse_test_helper::MouseTestHelper;
@@ -25,7 +25,7 @@ use ferroui_base::data::{BindingMode, ReflectionBinding};
 use ferroui_base::input::raw::{RawPointerEventArgs, RawPointerEventType};
 use ferroui_base::input::{
     ContextRequestedEventArgs, IKeyboardDevice, InputElement, Key, KeyEventArgs, KeyModifiers, KeyboardDevice,
-    MouseButton, MouseDevice, Pointer, PointerPointProperties, PointerPressedEventArgs, PointerType, PointerUpdateKind, RawInputModifiers,
+    KeyboardNavigationHandler, MouseButton, MouseDevice, NavigationDirection, Pointer, PointerPointProperties, PointerPressedEventArgs, PointerType, PointerUpdateKind, RawInputModifiers,
 };
 use ferroui_base::interactivity::RoutingStrategies;
 use ferroui_base::layout::{HorizontalAlignment, VerticalAlignment};
@@ -59,10 +59,17 @@ fn create_window_mock(use_overlay_popups: bool) -> Rc<MockWindowImpl> {
         if use_overlay_popups {
             return None;
         }
-        let parent: Rc<dyn ITopLevelImpl> = weak.upgrade()?;
-        Some(MockWindowingPlatform::create_popup_mock(parent) as Rc<dyn IPopupImpl>)
+        Some(create_popup_impl(weak.upgrade()?))
     });
 
+    mock
+}
+
+/// A popup of the platform, which can have popups itself.
+fn create_popup_impl(parent: Rc<dyn ITopLevelImpl>) -> Rc<dyn IPopupImpl> {
+    let mock = MockWindowingPlatform::create_popup_mock(parent);
+    let weak = Rc::downgrade(&mock);
+    mock.setup_create_popup(move |_| Some(create_popup_impl(weak.upgrade()?)));
     mock
 }
 
@@ -514,6 +521,134 @@ fn escape_returns_the_focus_to_what_had_it(use_overlay_popups: bool) {
         assert_eq!(Some(before.clone()), focused());
         assert!(before.classes().contains(":focus-visible"), "a key brought it back");
     }
+}
+
+/// However a flyout closes, the element that had the focus when it opened has it again, and an element that got it since keeps it.
+fn closing_returns_the_focus_to_what_had_it(use_overlay_popups: bool) {
+    let _app = create_services_with_focus(use_overlay_popups);
+    let window = prepared_window(None);
+    let (button, flyout_text_box) = button_with_focusable_flyout_content(FlyoutShowMode::Standard);
+    let (document, other) = (focusable(), focusable());
+    let panel = Panel::new();
+    for control in [document.clone().upcast::<Control>(), button.clone().upcast(), other.clone().upcast()] {
+        panel.children().add(control);
+    }
+    window.set_content(Some(Control::boxed(panel)));
+    window.show();
+    let focused = || window.focus_manager().get_focused_element();
+    let flyout = button.flyout().unwrap();
+    let popup = flyout.cast::<PopupFlyoutBase>().expect("it is shown by a popup").popup();
+    let press_beside_it = || {
+        let overlay = LightDismissOverlayLayer::get_light_dismiss_overlay_layer(&window).expect("it is in the window");
+        overlay.raise_event(&create_pointer_pressed_event_args(&window, Point::new(900.0, 900.0)));
+    };
+    let ways: [(&str, &dyn Fn()); 3] =
+        [("hidden", &|| flyout.hide()), ("its popup closed", &|| popup.close()), ("a press beside it", &press_beside_it)];
+    for (way, close) in ways {
+        for before in [document.clone().upcast::<InputElement>(), button.clone().upcast()] {
+            before.focus();
+            flyout.show_at(&button);
+            assert_eq!(Some(flyout_text_box.clone().upcast::<InputElement>()), focused());
+            close();
+            assert!(!flyout.is_open(), "{way}");
+            assert_eq!(Some(before.clone()), focused(), "{way}");
+
+            flyout.show_at(&button);
+            other.focus();
+            close();
+            assert_eq!(Some(other.clone().upcast::<InputElement>()), focused(), "{way}");
+        }
+    }
+}
+
+/// Pages of buttons, some of them disabled, with a tab index or with a flyout: Tab and Shift+Tab go along the buttons by their
+/// tab index and place, and go on from the button whose flyout was opened and closed.
+fn a_tab_key_goes_over_closed_flyouts(use_overlay_popups: bool) {
+    let _app = create_services_with_focus(use_overlay_popups);
+    let mut number = 3_u32;
+    let mut below = |count: u32| {
+        number = number.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+        (number >> 16) % count
+    };
+    let mut keys = 0;
+    for page in 0..60 {
+        let window = prepared_window(None);
+        let panel = Panel::new();
+        let mut order = Vec::new();
+        for _ in 0..8 {
+            let has_flyout = below(2) == 0;
+            let (button, flyout_text_box) = button_with_focusable_flyout_content(FlyoutShowMode::Standard);
+            if !has_flyout {
+                button.set_flyout(None);
+            }
+            button.set_is_enabled(below(4) != 0);
+            if below(3) == 0 {
+                button.set_tab_index(below(3) as i32);
+            }
+            panel.children().add(button.clone());
+            if button.is_enabled() {
+                order.push((button, flyout_text_box));
+            }
+        }
+        order.sort_by_key(|(button, _)| button.tab_index());
+        window.set_content(Some(Control::boxed(panel)));
+        window.show();
+        let focused = || window.focus_manager().get_focused_element();
+        let next_of = |element: &Ref<InputElement>, direction| KeyboardNavigationHandler::get_next(element, direction);
+
+        for (at, (button, flyout_text_box)) in order.iter().enumerate() {
+            let button: Ref<InputElement> = button.clone().upcast();
+            button.focus();
+            if let Some(flyout) = order[at].0.flyout() {
+                flyout.show_at(&order[at].0);
+                let inside: Ref<InputElement> = flyout_text_box.clone().upcast();
+                assert_eq!(Some(inside.clone()), focused(), "page {page}, {at}");
+                assert_eq!(Some(inside.clone()), next_of(&inside, NavigationDirection::Next), "page {page}, {at}: it is alone there");
+                flyout.hide();
+            }
+            assert_eq!(Some(button.clone()), focused(), "page {page}, {at}");
+            let next: Ref<InputElement> = order[(at + 1) % order.len()].0.clone().upcast();
+            assert_eq!(Some(next.clone()), next_of(&button, NavigationDirection::Next), "page {page}, after {at}");
+            assert_eq!(Some(button), next_of(&next, NavigationDirection::Previous), "page {page}, before {at}");
+            keys += 2;
+        }
+        window.close();
+    }
+    assert!(keys > 500, "only {keys} keys");
+}
+
+/// A flyout that opens in a flyout gives the focus back to what had it there, and not to what had it in the window.
+fn closing_a_flyout_in_a_flyout_leaves_the_focus_in_the_outer_one(use_overlay_popups: bool) {
+    let _app = create_services_with_focus(use_overlay_popups);
+    let window = prepared_window(None);
+    let (inner_button, inner_text_box) = button_with_focusable_flyout_content(FlyoutShowMode::Standard);
+    let outer_text_box = focusable();
+    let outer_panel = Panel::new();
+    outer_panel.children().add(outer_text_box.clone());
+    outer_panel.children().add(inner_button.clone());
+    let outer = Flyout::new();
+    outer.set_content(Some(Control::boxed(outer_panel)));
+    let button = Button::new();
+    button.set_flyout(outer.clone());
+    window.set_content(Some(Control::boxed(button.clone())));
+    window.show();
+    let focused = || window.focus_manager().get_focused_element();
+    let element = |control: &Ref<Border>| Some(control.clone().upcast::<InputElement>());
+    let inner = inner_button.flyout().unwrap();
+
+    button.focus();
+    outer.show_at(&button);
+    assert_eq!(element(&outer_text_box), focused());
+    for before in [outer_text_box.clone().upcast::<InputElement>(), inner_button.clone().upcast()] {
+        before.focus();
+        inner.show_at(&inner_button);
+        assert_eq!(element(&inner_text_box), focused());
+        inner.hide();
+        assert!(outer.is_open() && !inner.is_open());
+        assert_eq!(Some(before), focused());
+    }
+    outer.hide();
+    assert_eq!(Some(button.upcast::<InputElement>()), focused());
 }
 
 fn context_requested_opens_context_flyout(use_overlay_popups: bool) {
@@ -1125,6 +1260,9 @@ flyout_tests! {
     show_mode_standard_attemps_focus_flyout_content,
     show_mode_transient_does_not_move_focus_from_target,
     escape_returns_the_focus_to_what_had_it,
+    closing_returns_the_focus_to_what_had_it,
+    a_tab_key_goes_over_closed_flyouts,
+    closing_a_flyout_in_a_flyout_leaves_the_focus_in_the_outer_one,
     context_requested_opens_context_flyout,
     key_up_raised_on_target_opens_context_flyout,
     key_up_raised_on_target_closes_opened_context_flyout,

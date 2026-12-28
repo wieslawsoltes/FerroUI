@@ -1,4 +1,3 @@
-#nullable enable
 namespace Avalonia.Controls
 {
     /// <summary>FerroUI selects and expands. .NET knows what the items are, and has the lists of them.</summary>
@@ -9,19 +8,19 @@ namespace Avalonia.Controls
 
         internal sealed override void ElementTreeSelectionChanged(FerroRoom<nint> owners, FerroRoom<int> places, int added, int removed)
         {
-            var items = new object?[added + removed];
+            var items = new object?[added + (removed < 0 ? -1 - removed : removed)];
             for (int i = 0; i < items.Length; i++) items[i] = (FerroElementBridge.ElementOfData(owners[places[i * 2]]) as ItemsControl)?.ItemAt(places[i * 2 + 1]);
-            Follow(items[..added], items[added..]);
-            RaiseEvent(new SelectionChangedEventArgs(SelectingItemsControl.SelectionChangedEvent, items[added..], items[..added]) { Source = this });
+            var gone = removed < 0 ? [.. SelectedItems.Cast<object?>().Except(items)] : items[added..];
+            Follow(items[..added], gone);
+            RaiseEvent(new SelectionChangedEventArgs(SelectingItemsControl.SelectionChangedEvent, gone, items[..added]) { Source = this });
         }
 
         /// <summary>The list, and the first item of it, are what FerroUI has selected.</summary>
         private void Follow(object?[] selected, object?[] deselected)
         {
-            var isFollowing = _isFollowing;
-            _isFollowing = true;
+            (var isFollowing, _isFollowing) = (_isFollowing, true);
             foreach (var item in deselected) SelectedItems.Remove(item);
-            foreach (var item in selected) if (!SelectedItems.Contains(item)) SelectedItems.Add(item);
+            foreach (var item in selected) if (!(SelectedItems is [.., var last] && Equals(last, item)) && !SelectedItems.Contains(item)) SelectedItems.Add(item);
             SetCurrentValue(SelectedItemProperty, SelectedItems.Count > 0 ? SelectedItems[0]! : null!);
             _isFollowing = isFollowing;
         }

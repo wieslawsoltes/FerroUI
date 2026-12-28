@@ -1,0 +1,13 @@
+Workspace {
+    members: [
+        "bindings/blood/full"
+        "samples/CApi/blood/binding_test"
+        "samples/CApi/blood/call_overhead"
+        "samples/CApi/blood/gauge"
+        "samples/CApi/blood/pixels"
+        "samples/CApi/blood/knob"
+        "samples/CApi/blood/headless_test"
+        "samples/CApi/blood/seven_guis"
+        "samples/CApi/blood/cranpose_bench"
+    ]
+}

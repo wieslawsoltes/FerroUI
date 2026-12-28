@@ -19,7 +19,7 @@ use ferroui_base::interactivity::{
 };
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::logical_tree::LogicalTreeAttachmentEventArgs;
-use ferroui_base::utilities::WeakEvents;
+use ferroui_base::utilities::{RareCell, WeakEvents};
 use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, ferro_routed_event, BoxedValue, DirectProperty,
@@ -27,7 +27,7 @@ use ferroui_base::{
     StyledElementImplExt, StyledProperty, StyledPropertyOptions, Visual, VisualImpl, VisualImplExt,
     VisualTreeAttachmentEventArgs,
 };
-use std::cell::{Cell, OnceCell, RefCell};
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 /// Defines how a [`Button`] reacts to clicks.
@@ -59,7 +59,7 @@ pub struct Button {
     // Not upstream (docs/porting/desktop-performance.md, section 9.107): what a button with a
     // command, a flyout or `IsDefault` / `IsCancel` keeps, made with the first of it. Most
     // buttons have none of it, and it was 144 bytes of every button.
-    rare: OnceCell<Box<ButtonRare>>,
+    rare: RareCell<ButtonRare>,
     is_subscribed_to_command: Cell<bool>,
     command_can_execute: Cell<bool>,
     is_flyout_open: Cell<bool>,
@@ -112,6 +112,7 @@ impl ControlImpl for Button {
 
 ferroui_base::ferro_overrides! { impl FerroObjectImpl for Button {
     // What the handler below compares with. A name added to the handler is added here.
+    inherited_reactions: ferroui_base::InheritedReactions::NONE;
     binding_reactions: |property| {
         matches!(
             property.name(),
@@ -617,7 +618,7 @@ impl Button {
     ferroui_base::ferro_construct!(Button {
         base: ContentControl::construct(),
         hotkey: Cell::new(None),
-        rare: OnceCell::new(),
+        rare: RareCell::new(),
         is_subscribed_to_command: Cell::new(false),
         command_can_execute: Cell::new(true),
         is_flyout_open: Cell::new(false),

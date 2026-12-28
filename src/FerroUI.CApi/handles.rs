@@ -113,6 +113,12 @@ pub(crate) fn get(handle: FerroHandle) -> Result<Ref<FerroObject>> {
     TABLE.with(|table| table.object(handle).cloned())?.ok_or_else(|| bad_handle(handle))
 }
 
+/// [`get`] when the caller has already verified [`thread::check`].
+#[inline]
+pub(crate) fn get_checked(handle: FerroHandle) -> Result<Ref<FerroObject>> {
+    TABLE.with_checked(|table| table.object(handle).cloned()).ok_or_else(|| bad_handle(handle))
+}
+
 /// The object of `handle` where it is of the class `class`: `None` for one of another class. Its reference is counted only then.
 #[cfg(feature = "shim")]
 #[inline(always)]
@@ -136,6 +142,17 @@ pub(crate) fn is_handle_of(handle: FerroHandle, address: usize) -> bool {
         .unwrap_or(false)
 }
 
+/// [`is_handle_of`] when the caller has already verified [`thread::check`].
+#[inline]
+pub(crate) fn is_handle_of_checked(handle: FerroHandle, address: usize) -> bool {
+    TABLE.with_checked(|table| {
+        split(handle)
+            .and_then(|(index, generation)| table.slots.get(index).filter(|slot| slot.generation == generation))
+            .and_then(|slot| slot.object.as_ref())
+            .is_some_and(|object| self::address(object) == address)
+    })
+}
+
 /// The handle an object has, if it has one; no reference is counted.
 pub(crate) fn find(object: &FerroObject) -> Option<FerroHandle> {
     TABLE.with(|table| table.place(object).map(|index| join(index, table.slots[index].generation))).ok().flatten()
@@ -147,13 +164,13 @@ pub(crate) fn insert(object: Ref<FerroObject>) -> Result<FerroHandle> {
     TABLE.with(|table| table.give(object))?.ok_or_else(|| Error::new(FERRO_BAD_HANDLE, "handle reference count overflow"))
 }
 
-/// As [`handle_of`] for all of `objects` that are there, with one look at the thread and at the table for them: `given` hears the place of each and its
+/// As [`handle_of`] for each of `objects` that is there, with one look at the thread and at the table for them: `given` hears the place of each and its
 /// handle, and uses no handle itself. Whether this is the UI thread.
 #[doc(hidden)]
-pub fn handles_of(objects: &mut [Option<Ref<FerroObject>>], mut given: impl FnMut(usize, FerroHandle)) -> bool {
+pub fn handles_of(objects: impl IntoIterator<Item = Option<Ref<FerroObject>>>, mut given: impl FnMut(usize, FerroHandle)) -> bool {
     let given = TABLE.with(|table| {
-        for (place, object) in objects.iter_mut().enumerate() {
-            if let Some(handle) = object.take().and_then(|object| table.give(object)) {
+        for (place, object) in objects.into_iter().enumerate() {
+            if let Some(handle) = object.and_then(|object| table.give(object)) {
                 given(place, handle);
             }
         }
@@ -232,15 +249,23 @@ pub(crate) fn release(handle: FerroHandle) -> Result<()> {
     }
 }
 
-/// Has the processor fetch the memory of an object that is dropped soon, all of its lines at once: what is dropped was made long ago, and each line
-/// would be waited for on its own.
+/// The bytes the processor brings from the memory at once.
+const LINE: usize = if cfg!(all(target_arch = "aarch64", target_vendor = "apple")) { 128 } else { 64 };
+
+/// The lines of the processor some memory lies in, each once: asked for twice, a line has the processor wait for it.
 #[inline]
-fn fetch(object: &Ref<FerroObject>) {
-    for line in object.memory().step_by(64) {
+fn lines(memory: std::ops::Range<usize>) -> impl Iterator<Item = usize> {
+    (memory.start & !(LINE - 1)..memory.end).step_by(LINE)
+}
+
+/// Has the processor fetch the lines of `memory`.
+#[inline]
+fn fetch_memory(memory: std::ops::Range<usize>) {
+    for line in lines(memory) {
         // SAFETY: a hint about memory that is there, which reads and writes nothing.
         #[cfg(target_arch = "aarch64")]
         unsafe {
-            std::arch::asm!("prfm pstl1keep, [{}]", in(reg) line, options(nostack, preserves_flags, readonly));
+            std::arch::asm!("prfm pstl2keep, [{}]", in(reg) line, options(nostack, preserves_flags, readonly));
         }
         // SAFETY: as above.
         #[cfg(target_arch = "x86_64")]
@@ -250,6 +275,13 @@ fn fetch(object: &Ref<FerroObject>) {
         #[cfg(not(any(target_arch = "aarch64", target_arch = "x86_64")))]
         let _ = line;
     }
+}
+
+/// Has the processor fetch the memory of an object that is dropped soon, all of its lines at once: what is dropped was made long ago, and each line
+/// would be waited for on its own. They go where many can be on their way at a time, which is not the nearest place.
+#[inline]
+fn fetch(object: &Ref<FerroObject>) {
+    fetch_memory(object.memory());
 }
 
 /// How many objects [`release_all`] drops together: as much memory as is near the processor at once.
@@ -274,9 +306,11 @@ pub fn release_all(handles: &[FerroHandle], next: &[FerroHandle]) -> usize {
     let mut released = 0;
     for (at, some) in handles.chunks(RELEASED_AT_ONCE).enumerate() {
         let rest = &handles[handles.len().min((at + 1) * RELEASED_AT_ONCE)..];
-        let mut next = if rest.is_empty() { next.chunks(1) } else { rest.chunks(1) };
+        let after = if rest.is_empty() { next } else { rest };
         // Dropped after the table is released, as in `release`.
         let mut freed = [const { None }; RELEASED_AT_ONCE];
+        let mut prefetch = [(0usize, 0usize); RELEASED_AT_ONCE];
+        let mut prefetch_len = 0;
         let _ = TABLE.with(|table| {
             for (handle, place) in some.iter().zip(&mut freed) {
                 if let Some(object) = table.give_back(*handle) {
@@ -284,13 +318,29 @@ pub fn release_all(handles: &[FerroHandle], next: &[FerroHandle]) -> usize {
                     released += 1;
                 }
             }
-        });
-        for object in freed {
-            next.next().into_iter().for_each(fetch_all);
-            // A panic of one keeps none of the others.
-            if object.is_some() {
-                crate::error::call(|| drop(object));
+            for &handle in after.iter().take(RELEASED_AT_ONCE) {
+                if let Some(object) = split(handle).and_then(|(index, _)| table.slots.get(index)?.object.as_ref()) {
+                    let memory = object.memory();
+                    prefetch[prefetch_len] = (memory.start, memory.end);
+                    prefetch_len += 1;
+                }
             }
+        });
+        let before = ferroui_base::refusal::count();
+        for (i, object) in freed.into_iter().enumerate() {
+            if i < prefetch_len {
+                let (start, end) = prefetch[i];
+                fetch_memory(start..end);
+            }
+            // A panic of one keeps none of the others.
+            if let Some(object) = object {
+                if let Err(payload) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || drop(object))) {
+                    crate::error::record_panic(&*payload);
+                }
+            }
+        }
+        if ferroui_base::refusal::since(before) {
+            crate::error::record_refusal_since(before);
         }
     }
     released
@@ -380,4 +430,31 @@ pub fn known_handle(object: &FerroObject) -> Option<FerroHandle> {
 /// [`ferro_create`] would have returned for it. `None` off the UI thread.
 pub fn handle_of(object: Ref<FerroObject>) -> Option<FerroHandle> {
     insert(object).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{lines, LINE};
+
+    /// Each byte of an object is in a line that is fetched, and no line is asked for twice.
+    #[test]
+    fn each_line_of_an_object_is_fetched_once() {
+        for (from, size) in [(LINE, LINE), (LINE + 8, 1), (3 * LINE - 8, 16), (5 * LINE + 64, 1016), (6 * LINE - 16, 2 * LINE + 32)] {
+            let mut wanted: Vec<usize> = (from..from + size).map(|at| at / LINE * LINE).collect();
+            wanted.dedup();
+            assert_eq!(lines(from..from + size).collect::<Vec<_>>(), wanted, "{size} bytes at {from}");
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_line_is_as_long_as_the_system_says() {
+        extern "C" {
+            fn sysctlbyname(name: *const std::ffi::c_char, value: *mut usize, size: *mut usize, new: *const u8, new_size: usize) -> i32;
+        }
+        let (mut line, mut size) = (0_usize, std::mem::size_of::<usize>());
+        // SAFETY: the name ends with a zero, and there is room for the value, a number of 64 bits.
+        assert_eq!(unsafe { sysctlbyname(c"hw.cachelinesize".as_ptr(), &mut line, &mut size, std::ptr::null(), 0) }, 0);
+        assert_eq!(LINE, line);
+    }
 }

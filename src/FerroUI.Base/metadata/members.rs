@@ -23,7 +23,8 @@ use crate::AnyValue;
 /// their members are reached through the handle of the contract.
 pub fn markup_types_of(value: &dyn AnyValue) -> Vec<&'static MarkupType> {
     let mut result = Vec::new();
-    if let Some(object) = ValueTypes::as_object(value) {
+    let handle = value.value_type_id();
+    if let Some(object) = ValueTypes::object_of_type(value, handle) {
         let mut current = Some(object.get_type());
         while let Some(class) = current {
             if let Some(markup) = class.markup() {
@@ -33,7 +34,7 @@ pub fn markup_types_of(value: &dyn AnyValue) -> Vec<&'static MarkupType> {
         }
         return result;
     }
-    let mut current = MarkupType::find_by_handle(value.value_type_id());
+    let mut current = MarkupType::find_by_handle(handle);
     while let Some(markup) = current {
         // A base chain that leads back to itself ends the walk.
         if result.iter().any(|seen| std::ptr::eq(*seen, markup)) {

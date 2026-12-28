@@ -26,6 +26,23 @@
 #   make -C samples/CApi test-swift  # the tests of the Swift bindings (no window, no display)
 #   make -C samples/CApi run-zig     # the hello world window in Zig (needs a Zig toolchain, 0.15 or later)
 #   make -C samples/CApi test-zig    # the tests of the Zig bindings (no window, no display)
+#   make -C samples/CApi run-blood   # the hello world window in Blood (needs blood v0.0.25+)
+#   make -C samples/CApi test-blood  # the tests of the Blood bindings (no window, no display)
+#   make -C samples/CApi test-headless-blood # the golden scene from Blood (ferro_headless_init, no display)
+#   make -C samples/CApi test-seven-guis-blood # all 7GUIs unit tests & live C ABI reconciliation in Blood
+#   make -C samples/CApi bench-blood # the cost of calls from Blood (blood/call_overhead)
+#   make -C samples/CApi bench-cranpose-c      # Cranpose benchmarks (wall/gauntlet/patchwork) in direct C11
+#   make -C samples/CApi bench-cranpose-cpp    # Cranpose benchmarks in C++17
+#   make -C samples/CApi bench-cranpose-zig    # Cranpose benchmarks in Zig
+#   make -C samples/CApi bench-cranpose-swift  # Cranpose benchmarks in Swift
+#   make -C samples/CApi bench-cranpose-csharp # Cranpose benchmarks in C#
+#   make -C samples/CApi bench-cranpose-go     # Cranpose benchmarks in Go
+#   make -C samples/CApi bench-cranpose-dart   # Cranpose benchmarks in Dart (AOT)
+#   make -C samples/CApi bench-cranpose-python # Cranpose benchmarks in Python
+#   make -C samples/CApi bench-cranpose-lua    # Cranpose benchmarks in LuaJIT
+#   make -C samples/CApi bench-cranpose-lean4  # Cranpose benchmarks in Lean 4
+#   make -C samples/CApi bench-cranpose-osprey # Cranpose benchmarks in Osprey
+#   make -C samples/CApi bench-cranpose-blood  # Cranpose benchmarks in Blood
 #   make -C samples/CApi bench CARGO_FLAGS="--release --no-default-features --features type-tables,areas" PROFILE=release
 #                                  # the cost of the calls from C (call_overhead.c)
 #   make -C samples/CApi bench-build CARGO_FLAGS="..." PROFILE=release
@@ -59,13 +76,16 @@ SWIFT ?= swift
 SWIFTC ?= swiftc
 ZIG ?= zig
 LAKE ?= lake
+BLOOD ?= blood
+LUAJIT ?= luajit
+OSPREY ?= osprey
 LIBRARY_FILE := $(LIBDIR)/$(if $(filter Darwin,$(shell uname -s)),libferroui_capi.dylib,libferroui_capi.so)
 GO_ENV = CGO_ENABLED=1 CGO_CFLAGS="-I$(INCLUDE)" CGO_LDFLAGS="-L$(LIBDIR) -lferroui_capi -Wl,-rpath,$(LIBDIR) -lpthread"
 WARNINGS := -Wall -Wextra -Werror
 LIBS := -L$(LIBDIR) -lferroui_capi -Wl,-rpath,$(LIBDIR) -lpthread -lm
 
 
-.PHONY: all library test-capture test-capture-window test-headless test-headless-c test-headless-cpp test-headless-python run run-compiled run-gauge run-pixels run-knob run-cpp run-go run-dart run-csharp run-python run-swift run-zig run-lean4 test test-cpp test-go test-dart test-csharp test-csharp-hosted test-python test-swift test-zig test-lean4 test-seven-guis-lean4 test-trimmed-cpp test-trimmed-python test-trimmed-swift test-trimmed-dart test-trimmed-csharp test-trimmed-zig test-trimmed-go test-trimmed-lean4 bench bench-build bench-cpp bench-csharp bench-csharp-build bench-lean4 clean
+.PHONY: all library test-capture test-capture-window test-headless test-headless-c test-headless-cpp test-headless-python test-headless-blood run run-compiled run-gauge run-pixels run-knob run-gauge-blood run-pixels-blood run-knob-blood run-cpp run-go run-dart run-csharp run-python run-swift run-zig run-lean4 run-blood test test-cpp test-go test-dart test-csharp test-csharp-hosted test-python test-swift test-zig test-lean4 test-blood test-seven-guis-lean4 test-seven-guis-blood test-trimmed-cpp test-trimmed-python test-trimmed-swift test-trimmed-dart test-trimmed-csharp test-trimmed-zig test-trimmed-go test-trimmed-lean4 test-trimmed-blood bench bench-build bench-cpp bench-csharp bench-csharp-build bench-lean4 bench-blood bench-cranpose-c bench-cranpose-cpp bench-cranpose-zig bench-cranpose-swift bench-cranpose-csharp bench-cranpose-go bench-cranpose-dart bench-cranpose-python bench-cranpose-lua bench-cranpose-lean4 bench-cranpose-osprey bench-cranpose-blood clean
 
 all: $(OUT)/hello_world $(OUT)/gauge $(OUT)/pixels $(OUT)/knob $(OUT)/abi_test $(OUT)/capture_test $(OUT)/capture_window_test $(OUT)/headless_test
 
@@ -212,6 +232,99 @@ test-seven-guis-lean4: library
 bench-lean4: library
 	cd lean4/call_overhead && $(LAKE) build && FERROUI_LIBRARY=$(LIBRARY_FILE) ./.lake/build/bin/call_overhead
 
+run-blood: library
+	mkdir -p $(OUT)/blood
+	cd blood/hello_world && $(BLOOD) build --release -o $(OUT)/blood/hello_world
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/blood/hello_world
+
+test-blood: library
+	mkdir -p $(OUT)/blood
+	cd $(ROOT) && $(BLOOD) build binding_test.main -o $(OUT)/blood/binding_test
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/blood/binding_test
+
+test-headless-blood: library
+	mkdir -p $(OUT)/blood $(OUT)/headless
+	cd $(ROOT) && $(BLOOD) build headless_test.main -o $(OUT)/blood/headless_test
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/blood/headless_test $(CURDIR)/goldens $(OUT)/headless
+
+test-seven-guis-blood: library
+	mkdir -p $(OUT)/blood
+	cd $(ROOT) && $(BLOOD) test seven_guis && $(BLOOD) build seven_guis.main -o $(OUT)/blood/seven_guis
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/blood/seven_guis verify_all
+
+run-gauge-blood: library
+	mkdir -p $(OUT)/blood
+	cd $(ROOT) && $(BLOOD) build gauge.main -o $(OUT)/blood/gauge
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/blood/gauge
+
+run-pixels-blood: library
+	mkdir -p $(OUT)/blood
+	cd $(ROOT) && $(BLOOD) build pixels.main -o $(OUT)/blood/pixels
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/blood/pixels
+
+run-knob-blood: library
+	mkdir -p $(OUT)/blood
+	cd $(ROOT) && $(BLOOD) build knob.main -o $(OUT)/blood/knob
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/blood/knob
+
+bench-blood: library
+	mkdir -p $(OUT)/blood
+	cd $(ROOT) && $(BLOOD) build call_overhead.main --release -o $(OUT)/blood/call_overhead
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/blood/call_overhead
+
+bench-cranpose-c: library
+	mkdir -p $(OUT)
+	$(CC) -std=c11 -O3 $(WARNINGS) -I$(INCLUDE) -Icranpose_bench cranpose_bench/main.c -o $(OUT)/cranpose_c $(LIBS)
+	$(OUT)/cranpose_c
+
+bench-cranpose-cpp: library
+	mkdir -p $(OUT)
+	$(CXX) -std=c++17 -O3 $(WARNINGS) -I$(ROOT)/bindings/cpp/full -I$(INCLUDE) -Icranpose_bench cpp/cranpose_bench/main.cpp -o $(OUT)/cranpose_cpp $(LIBS)
+	$(OUT)/cranpose_cpp
+
+bench-cranpose-zig: library
+	cd zig/cranpose_bench && $(ZIG) build -Doptimize=ReleaseFast -Dlib=$(LIBDIR)
+	FERROUI_LIBRARY=$(LIBRARY_FILE) zig/cranpose_bench/zig-out/bin/cranpose_zig
+
+bench-cranpose-swift: library
+	mkdir -p $(OUT)
+	$(SWIFTC) -O -whole-module-optimization swift/cranpose_bench/main.swift $(ROOT)/bindings/swift/full/FerroUI.swift -o $(OUT)/cranpose_swift
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/cranpose_swift
+
+bench-cranpose-csharp: library
+	mkdir -p $(OUT)/csharp_cranpose
+	$(DOTNET) build csharp/cranpose_bench/cranpose_bench.csproj -c Release -o $(OUT)/csharp_cranpose
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(DOTNET) $(OUT)/csharp_cranpose/cranpose_bench.dll
+
+bench-cranpose-go: library
+	mkdir -p $(OUT)
+	cd go/cranpose_bench && $(GO_ENV) $(GO) build -o $(OUT)/cranpose_go .
+	$(OUT)/cranpose_go
+
+bench-cranpose-dart: library
+	mkdir -p $(OUT)
+	cd dart/cranpose_bench && $(DART) pub get && $(DART) compile exe main.dart -o $(OUT)/cranpose_dart
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/cranpose_dart
+
+bench-cranpose-python: library
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(PYTHON) python/cranpose_bench/main.py
+
+bench-cranpose-lua: library
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(LUAJIT) lua/cranpose_bench/main.lua
+
+bench-cranpose-lean4: library
+	cd lean4/cranpose_bench && $(LAKE) build cranpose_bench && FERROUI_LIBRARY=$(LIBRARY_FILE) ./.lake/build/bin/cranpose_bench
+
+bench-cranpose-osprey: library
+	mkdir -p $(OUT)
+	cd osprey-bindings/cranpose_bench && LIBRARY_PATH=$(LIBDIR) $(OSPREY) build . --memory=arc --quiet -o $(OUT)/cranpose_osprey
+	DYLD_LIBRARY_PATH=$(LIBDIR) LD_LIBRARY_PATH=$(LIBDIR) $(OUT)/cranpose_osprey
+
+bench-cranpose-blood: library
+	mkdir -p $(OUT)/blood
+	cd $(ROOT) && $(BLOOD) test cranpose_bench && $(BLOOD) build cranpose_bench.main --release -o $(OUT)/blood/cranpose_bench
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/blood/cranpose_bench
+
 # Trimmed-library tests (#2105): verify bindings load cleanly against a core-only trimmed library
 # (without optional areas or generated area crates) and report FERRO_NOT_SUPPORTED naming
 # ferroui.json for absent symbols.
@@ -244,6 +357,11 @@ test-trimmed-go: library
 
 test-trimmed-lean4: library
 	cd lean4/binding_test && $(LAKE) build && FERROUI_TRIMMED=1 FERROUI_LIBRARY=$(LIBRARY_FILE) ./.lake/build/bin/binding_test
+
+test-trimmed-blood: library
+	mkdir -p $(OUT)/blood
+	cd $(ROOT) && $(BLOOD) build binding_test.main -o $(OUT)/blood/binding_test
+	FERROUI_TRIMMED=1 FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/blood/binding_test
 
 bench-cpp: CXXFLAGS = -std=c++17 -O2
 bench-cpp: $(OUT)/call_overhead_cpp

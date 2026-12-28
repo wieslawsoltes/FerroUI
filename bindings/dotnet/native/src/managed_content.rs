@@ -6,24 +6,27 @@ use crate::managed::{for_call, managed_of, original_table, peer_data, status_of,
 use crate::managed_calls::HOOK_PRESENTERS;
 use crate::managed_object::{Form, ManagedObject, ObjectData};
 use crate::managed_popups::PlacementForm;
-use crate::managed_resources::{write, write_transform, ValueForm};
+use crate::managed_resources::{number_of, write, write_transform, ValueForm};
 use crate::managed_trees::{ferro_avalonia_owner_of, is_of_net};
 use crate::records::record_of;
 use crate::slots::{give, kind_of, ManagedProperties, ENUMERATION, FLAGS};
 use crate::store::{both, call, give_untold, net_beside, tell_given};
 use ferroui_base::data::core::{UntypedObservableBindingExpression, ValueTypes};
 use ferroui_base::data::{BindingBase, BindingExpressionBase, BindingPriority, CompiledBinding};
+use ferroui_base::input::KeyGesture;
 use ferroui_base::media::ITransform;
-use ferroui_base::reactive::IDisposable;
+use ferroui_base::reactive::{IDisposable, Subscription};
+use ferroui_base::styling::ThemeVariant;
 use ferroui_base::{BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, Ref, StyledElement, StyledProperty, StyledPropertyOptions, Upcast};
 use ferroui_capi::{
     ferro_get_value, object_of, property_of, FerroHandle, FerroStatus, FerroValue, FerroValueData, FERRO_BAD_HANDLE, FERRO_TYPE_MISMATCH, FERRO_VALUE_TEXT,
 };
+use ferroui_capi_base::enums;
 use ferroui_controls::language_binding::{Copied, CopiedFrom};
 use ferroui_controls::language_binding::content::{give_made, give_search, set_hooks, take_search, ContentHooks, DataOf, Search};
 use ferroui_controls::presenters::{as_content_presenter_host, ContentPresenter};
 use ferroui_controls::templates::{DataTemplates, IControlTemplate, IDataTemplate, IRecyclingDataTemplate, ITemplateWithParam, ITreeDataTemplate};
-use ferroui_controls::{Application, Control, ItemsControl, ItemsSource, MultiPage};
+use ferroui_controls::{Application, Control, ItemsControl, ItemsSource, MultiPage, NavigationPage};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::c_void;
 use std::rc::Rc;
@@ -105,6 +108,7 @@ ferroui_base::ferro_thread_local! {
     static BUILT: RefCell<Option<Built>> = const { RefCell::new(None) };
     static KEPT: OnceCell<&'static StyledProperty<ManagedObject>> = const { OnceCell::new() };
     static MEMBER: OnceCell<&'static StyledProperty<ManagedObject>> = const { OnceCell::new() };
+    static FOLLOWS: OnceCell<&'static StyledProperty<Follows>> = const { OnceCell::new() };
     /// The item of the container .NET has prepared now.
     static PREPARED: RefCell<ManagedObject> = RefCell::new(ManagedObject::default());
 }
@@ -112,6 +116,32 @@ ferroui_base::ferro_thread_local! {
 /// The property a presenter has the .NET object of its child in, which lives as long as that is shown.
 fn kept_property() -> &'static StyledProperty<ManagedObject> {
     KEPT.with(|known| *known.get_or_init(|| FerroProperty::register_with::<ManagedProperties, ManagedObject>("KeptChild", StyledPropertyOptions::new(ManagedObject::default()))))
+}
+
+/// What has an element follow the data context another one has in .NET, as long as it is there.
+#[derive(Clone, Default)]
+struct Follows(Option<Rc<Subscription>>);
+
+impl PartialEq for Follows {
+    fn eq(&self, other: &Self) -> bool {
+        match (&self.0, &other.0) {
+            (Some(one), Some(other)) => Rc::ptr_eq(one, other),
+            (one, other) => one.is_none() && other.is_none(),
+        }
+    }
+}
+
+impl std::fmt::Debug for Follows {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Follows")
+    }
+}
+
+ferroui_base::styled_value!(Follows);
+
+/// The property an element has that in.
+fn follows_property() -> &'static StyledProperty<Follows> {
+    FOLLOWS.with(|known| *known.get_or_init(|| FerroProperty::register_with::<ManagedProperties, Follows>("Follows", StyledPropertyOptions::new(Follows::default()))))
 }
 
 /// The property an items control has the template in that .NET made to show a member of each item (`DisplayMemberBinding`).
@@ -318,10 +348,8 @@ fn data_context(presenter: &ContentPresenter, made: Option<&BoxedValue>, data: D
     let object: &FerroObject = presenter.upcast();
     let value = match data {
         DataOf::Nothing => None,
-        DataOf::Given => presenter
-            .host()
-            .and_then(|host| crate::class_parts::selected(&host))
-            .map(|tab| tab.get_value(property)),
+        // It has that of the tab, which it follows ([`copied`]).
+        DataOf::Given => return,
         DataOf::Content(None) => (is_of_net(object) || made.is_some()).then(ManagedObject::default),
         DataOf::Content(Some(content)) => content
             .downcast_ref::<ManagedObject>()
@@ -339,9 +367,31 @@ fn data_context(presenter: &ContentPresenter, made: Option<&BoxedValue>, data: D
     }
 }
 
-/// Gives an element values for a control of FerroUI (`write`), and what .NET has beside them: that first, as what FerroUI shows for a value may ask
-/// for it. .NET hears of it when both sides have their values.
+/// Gives an element values for a control of FerroUI (`write`), and what .NET has beside them. A data context it gets from another object is that of the object
+/// from now on, until it gets another value from a control: FerroUI's own has no value for an object of .NET, and tells nobody of another one.
 pub(crate) fn copied(target: &FerroObject, values: &[Copied<'_>], write: &mut dyn FnMut()) {
+    let follows = FOLLOWS.with(|known| known.get().copied());
+    if let Some(follows) = follows.filter(|follows| target.is_set(follows.as_property())) {
+        target.clear_value(follows);
+    }
+    give_copied(target, values, write);
+    let context = StyledElement::data_context_property().as_property();
+    let given = values.iter().find_map(|value| match value.from {
+        CopiedFrom::Property(source, from) if std::ptr::eq(value.property, context) && std::ptr::eq(from, context) => Some(source),
+        _ => None,
+    });
+    let Some((source, net)) = given.zip(net_beside(context)) else { return };
+    let shown = target.to_weak();
+    let heard = source.property_changed_for(net.id(), move |change| {
+        let Some(target) = shown.upgrade() else { return };
+        let value = Copied { property: context, from: CopiedFrom::Property(change.sender(), context), is_current: false };
+        give_copied(&target, &[value], &mut || ());
+    });
+    target.set_value(follows_property(), Follows(Some(Rc::new(heard))));
+}
+
+/// Gives the values: those of .NET first, as what FerroUI shows for one may ask for it. .NET hears of them when both sides have theirs.
+fn give_copied(target: &FerroObject, values: &[Copied<'_>], write: &mut dyn FnMut()) {
     let mut told = Vec::new();
     for value in values {
         let Some(property) = net_beside(value.property) else { continue };
@@ -611,7 +661,7 @@ pub(crate) fn read_value(object: &FerroObject, property: &'static FerroProperty,
     if let Some(source) = (*value).as_any().downcast_ref::<Option<ItemsSource>>() {
         return Some(source.as_ref().is_none_or(|source| write_list(object, source, form)));
     }
-    let (is_written, value) = write_of(property, value, form)?;
+    let Some((is_written, value)) = write_of(property, value, form) else { return write_pages(object, property, form).then_some(true) };
     let before = LAST.with(|last| last.replace(value));
     drop(before);
     Some(is_written)
@@ -622,6 +672,10 @@ pub(crate) fn write_of(property: &'static FerroProperty, value: BoxedValue, form
     /// The kinds of the numbers of 64 and of 32 bits (`slots.rs`).
     const LONG: i32 = 12;
     const INT: i32 = 4;
+    /// A key with its modifiers, which is no value .NET has the handle of.
+    const KEYS: i32 = 7;
+    /// A variant of the theme, by its number (`ThemeVariant.Of`).
+    const VARIANT: i32 = 8;
     let kind = kind_of(property);
     if let Some(template) = (*value).as_any().downcast_ref::<Option<Rc<dyn IDataTemplate>>>() {
         if let Some(data) = template.as_ref().and_then(data_of_template) {
@@ -654,6 +708,14 @@ pub(crate) fn write_of(property: &'static FerroProperty, value: BoxedValue, form
         (form.what, form.kind, form.value) = (12, class, handle);
         return Some((true, None));
     }
+    if let Some(Some(gesture)) = (*value).as_any().downcast_ref::<Option<KeyGesture>>() {
+        (form.what, form.kind, form.value, form.second) = (12, KEYS, enums::key_to(gesture.key()) as u64, gesture.key_modifiers().bits() as u64);
+        return Some((true, None));
+    }
+    if let Some(variant) = (*value).as_any().downcast_ref::<Option<ThemeVariant>>() {
+        (form.what, form.kind, form.value) = (12, VARIANT, number_of(variant.as_ref()) as u64);
+        return Some((true, None));
+    }
     let value = ValueTypes::normalize(value);
     write(&value, form).then_some((true, value))
 }
@@ -664,6 +726,14 @@ fn write_list(object: &FerroObject, source: &ItemsSource, form: &mut ValueForm) 
     let Some(owner) = object.downcast_ref::<StyledElement>().and_then(StyledElement::templated_parent) else { return false };
     let is_its = crate::managed::has_items(&owner, source) || owner.downcast_ref::<MultiPage>().is_some_and(|page| page.pages_items_source().as_ref() == Some(source));
     let Some(data) = peer_data(&owner).filter(|_| is_its) else { return false };
+    (form.what, form.value) = (13, data as u64);
+    true
+}
+
+/// Writes where .NET has the pages a navigation page begins with, which are those on its stack: it is the one with them. False for any other list.
+fn write_pages(object: &FerroObject, property: &'static FerroProperty, form: &mut ValueForm) -> bool {
+    let is_its = property == MultiPage::pages_property().as_property() && object.downcast_ref::<NavigationPage>().is_some();
+    let Some(data) = peer_data(object).filter(|_| is_its) else { return false };
     (form.what, form.value) = (13, data as u64);
     true
 }
@@ -823,5 +893,11 @@ pub(crate) mod tests {
         // SAFETY: the forms live until the next call.
         let forms = unsafe { &*contents_of([None, Some(&shown)]).cast::<[ValueForm; 2]>() };
         assert_eq!((forms[0].what, text(&forms[1]).as_str()), (0, "shown"));
+        // A variant of the theme comes by its number.
+        for (variant, number) in [(None, 0), (Some(ThemeVariant::light()), 2), (Some(ThemeVariant::dark()), 3)] {
+            let mut form = ValueForm::none();
+            let is_written = write_of(ThemeVariant::actual_theme_variant_property().as_property(), Rc::new(variant), &mut form).is_some_and(|(is_written, kept)| is_written && kept.is_none());
+            assert_eq!((is_written, form.what, form.kind, form.value), (true, 12, 8, number));
+        }
     }
 }

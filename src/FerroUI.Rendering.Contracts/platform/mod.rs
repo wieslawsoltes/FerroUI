@@ -2,13 +2,13 @@
 
 pub use ferroui_geometry::{LtrbPixelRect, LtrbRect, SurfaceOrientation};
 pub use ferroui_graphics_contracts::platform::{
-    surfaces, AlphaFormat, IBitmapImpl, IExternalObjectsHandleWrapRenderInterfaceContextFeature,
+    surfaces, AlphaFormat, Held, HeldPixels, IBitmapImpl, IExternalObjectsHandleWrapRenderInterfaceContextFeature,
     IExternalObjectsRenderInterfaceContextFeature, IExternalObjectsWrappedGpuHandle, ILockedFramebuffer,
     INativePlatformHandleSurface, IPartialPresentationBuffer, IPartialPresentationFeature, IPlatformGraphics,
     IPlatformGraphicsContext, IPlatformGraphicsReadyStateFeature, IPlatformRenderInterfaceImportedImage,
     IPlatformRenderInterfaceImportedObject, IPlatformRenderInterfaceImportedSemaphore, IReadableBitmapImpl,
     ISurfaceOrientation, IWriteableBitmapImpl, KnownPlatformGraphicsExternalImageHandleTypes,
-    KnownPlatformGraphicsExternalSemaphoreHandleTypes, LeasedPlatformHandle, PixelFormat, PixelFormatEnum,
+    KnownPlatformGraphicsExternalSemaphoreHandleTypes, LeasedPlatformHandle, LentPixels, PixelFormat, PixelFormatEnum,
     PixelFormats, PlatformGraphicsContextLostError, PlatformGraphicsDeviceAdapterDescription,
     PlatformGraphicsDrmFormat, PlatformGraphicsExternalImageDmaBufProperties, PlatformGraphicsExternalImageFormat,
     PlatformGraphicsExternalImageProperties, PlatformGraphicsExternalImageVulkanProperties, PlatformRenderTargetState,
@@ -17,7 +17,9 @@ pub use ferroui_graphics_contracts::platform::{
 };
 #[cfg(feature = "language-binding")]
 #[doc(hidden)]
-pub use ferroui_graphics_contracts::platform::{refused_bitmap, refused_image, refused_semaphore};
+pub use ferroui_graphics_contracts::platform::{
+    refused_bitmap, refused_image, refused_semaphore, thread_number, PixelPlace,
+};
 pub use ferroui_platform_core::platform::{
     register_assets, register_manifest_resources, AssetAssembly, AssetStream, IAssetLoader, IOptionalFeatureProvider,
     IPlatformHandle, IPlatformThreadingInterface, IRuntimePlatform, IScopedResource, PlatformHandle,
@@ -90,3 +92,6 @@ pub use i_stream_geometry_impl::IStreamGeometryImpl;
 pub use i_text_shaper_impl::ITextShaperImpl;
 pub use i_transformed_geometry_impl::ITransformedGeometryImpl;
 pub use render_interface_access::render_interface;
+#[cfg(feature = "language-binding")]
+#[doc(hidden)]
+pub use render_interface_access::set_render_interface_of_threads;

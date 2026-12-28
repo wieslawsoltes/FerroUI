@@ -214,7 +214,13 @@ ferro_lib_t ferro_get_lib(void);
 void *ferro_load_sym(ferro_lib_t lib, const char *name);
 void ferro_set_local_err(FerroStatus code, const char *msg);
 void ferro_set_not_supported(const char *sym);
-void ferro_clear_local_err(void);
+extern bool ferro_g_has_local_err;
+void ferro_clear_local_err_slow(void);
+static inline void ferro_clear_local_err(void) {
+    if (FERRO_UNLIKELY(ferro_g_has_local_err)) {
+        ferro_clear_local_err_slow();
+    }
+}
 const char *ferro_local_err_msg(void);
 FerroStatus ferro_local_err_code(void);
 

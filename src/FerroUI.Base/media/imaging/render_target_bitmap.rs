@@ -31,9 +31,7 @@ impl RenderTargetBitmap {
 
     /// Creates a bitmap of the given size, in pixels, and DPI.
     pub fn with_dpi(pixel_size: PixelSize, dpi: Vector) -> RenderTargetBitmap {
-        let item = Self::create_impl(pixel_size, dpi);
-        let release = item.clone();
-        Self::from_ref(RefCountable::create(item, move || release.dispose()))
+        Self::from_ref(RefCountable::create_with(Self::create_impl(pixel_size, dpi), |item| item.dispose()))
     }
 
     fn from_ref(platform_impl: RefCounted<dyn IRenderTargetBitmapImpl>) -> RenderTargetBitmap {

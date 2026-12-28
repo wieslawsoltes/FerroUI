@@ -36,7 +36,7 @@ pub use spring_solver::SpringSolver;
 mod absent_cell;
 mod option_cell;
 pub use absent_cell::{Absent, AbsentCell};
-pub use option_cell::OptionCell;
+pub use option_cell::{OptionCell, RareCell};
 
 pub use ferroui_platform_core::utilities::{
     clear_items, current_locale, current_ui_locale, locale, number_format, parent_locale, register_resting_buffers,

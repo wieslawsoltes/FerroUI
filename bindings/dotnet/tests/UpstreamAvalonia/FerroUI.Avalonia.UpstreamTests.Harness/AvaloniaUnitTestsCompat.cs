@@ -73,7 +73,10 @@ namespace Avalonia.UnitTests
             // A window a test leaves open keeps the application of that test in the original. FerroUI has one for all tests, so the window would get
             // the styles and the template of each test after it: it goes with its test.
             if (FerroNative.IsAvailable && FerroNative.IsUiThread)
+            {
                 foreach (var window in TopLevel.s_open.OfType<Window>().ToArray()) window.CloseCore(WindowCloseReason.ApplicationShutdown, true, true);
+                TestPlatform.EndTimers();
+            }
             if (FerroNative.IsAvailable)
                 FerroHandleRegistry.DrainPendingReleases();
             _scope.Dispose();
@@ -208,7 +211,16 @@ namespace Avalonia.UnitTests
     {
         private static readonly AvaloniaHeadlessPlatformOptions s_options = new() { UseHeadlessDrawing = false, OverlayPopups = false };
 
-        internal static bool HasPopups { set => s_options.OverlayPopups = !value; }
+        /// <summary>Whether the windows of the platform of a test make popups.</summary>
+        internal static void HasPopupsOf(IWindowingPlatform? platform) => s_options.OverlayPopups = platform is MockWindowingPlatform && platform.CreateWindow().CreatePopup() is null;
+
+        /// <summary>What a test left waiting for its time ticks when the test ends: the dispatcher of the next one has no timers in the original.</summary>
+        internal static void EndTimers()
+        {
+            if (Dispatcher.FromThread(Thread.CurrentThread) is not { HasShutdownStarted: false } dispatcher) return;
+            foreach (var timer in dispatcher._queue.Timers)
+                if (timer.Number < 0 && dispatcher._queue.Timers.Any(running => running.Number == timer.Number)) timer.ForceFire();
+        }
 
         [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_ferro")]
         private static extern ref FerroOwned OwnedOf(AvaloniaHeadlessPlatformOptions options);
@@ -254,7 +266,7 @@ namespace Avalonia.UnitTests
             if (FerroNative.IsAvailable) MockGlobalClock.Use(app.Services.GlobalClock is MockGlobalClock);
             // The keyboard is that of FerroUI, which the test before had, too.
             if (FerroNative.IsAvailable) KeyboardDevice.Instance?.SetFocusedElement(null, NavigationMethod.Unspecified, KeyModifiers.None, false);
-            if (FerroNative.IsAvailable) TestPlatform.HasPopups = app.Services.WindowingPlatform is not MockWindowingPlatform { HasPopups: false };
+            if (FerroNative.IsAvailable) TestPlatform.HasPopupsOf(app.Services.WindowingPlatform);
             if (app.Services.WindowingPlatform != null)
                 AvaloniaLocator.CurrentMutable.Bind<IWindowingPlatform>().ToConstant(app.Services.WindowingPlatform);
             return Disposable.Create(() =>
@@ -500,111 +512,6 @@ namespace Avalonia.UnitTests
             => new Compositor(null!);
     }
 
-    public class MockWindowingPlatform : IWindowingPlatform
-    {
-        private static readonly Size s_screenSize = new Size(1280, 1024);
-        private readonly Func<IWindowImpl>? _windowImpl;
-        private readonly Func<IWindowBaseImpl, IPopupImpl?>? _popupImpl;
-        private readonly Func<ITrayIconImpl?>? _trayIconImpl;
-
-        public MockWindowingPlatform(
-            Func<IWindowImpl>? windowImpl = null,
-            Func<IWindowBaseImpl, IPopupImpl?>? popupImpl = null,
-            Func<ITrayIconImpl?>? trayIconImpl = null)
-        {
-            _windowImpl = windowImpl;
-            _popupImpl = popupImpl;
-            _trayIconImpl = trayIconImpl;
-        }
-
-        /// <summary>Whether a window of this platform makes popups.</summary>
-        internal bool HasPopups
-        {
-            get
-            {
-                try { return (_popupImpl is null ? CreateWindow().CreatePopup() : _popupImpl(Mock.Of<IWindowImpl>())) is not null; }
-                catch (Exception) { return true; }
-            }
-        }
-
-        public static Mock<IWindowImpl> CreateWindowMock(double initialWidth = 800, double initialHeight = 600, Compositor? compositor = null)
-        {
-            var windowImpl = new Mock<IWindowImpl>();
-            var clientSize = new Size(initialWidth, initialHeight);
-            windowImpl.SetupAllProperties();
-            windowImpl.Setup(x => x.ClientSize).Returns(() => clientSize);
-            windowImpl.Setup(x => x.MaxAutoSizeHint).Returns(s_screenSize);
-            windowImpl.Setup(x => x.DesktopScaling).Returns(1);
-            windowImpl.Setup(x => x.RenderScaling).Returns(1);
-            windowImpl.Setup(r => r.TryGetFeature(It.IsAny<Type>())).Returns((object?)null);
-            windowImpl.Setup(x => x.TryGetFeature(It.Is<Type>(t => t == typeof(IScreenImpl)))).Returns(CreateScreenMock().Object);
-            windowImpl.Setup(x => x.CreatePopup()).Returns(() => CreatePopupMock(windowImpl.Object).Object);
-            windowImpl.Setup(x => x.Move(It.IsAny<PixelPoint>())).Callback<PixelPoint>(x =>
-            {
-                windowImpl.Setup(w => w.Position).Returns(x);
-                windowImpl.Object.PositionChanged?.Invoke(x);
-            });
-            windowImpl.Setup(x => x.PointToScreen(It.IsAny<Point>())).Returns<Point>(p => PixelPoint.FromPoint(p, 1) + windowImpl.Object.Position);
-            windowImpl.Setup(x => x.PointToClient(It.IsAny<PixelPoint>())).Returns<PixelPoint>(p => (p - windowImpl.Object.Position).ToPoint(1));
-            windowImpl.Setup(x => x.Resize(It.IsAny<Size>(), It.IsAny<WindowResizeReason>())).Callback<Size, WindowResizeReason>((x, y) =>
-            {
-                var constrained = x.Constrain(s_screenSize);
-                if (constrained != clientSize)
-                {
-                    clientSize = constrained;
-                    windowImpl.Object.Resized?.Invoke(clientSize, y);
-                }
-            });
-            windowImpl.Setup(x => x.Show(true, It.IsAny<bool>())).Callback(() =>
-            {
-                windowImpl.Object.Resized?.Invoke(windowImpl.Object.ClientSize, WindowResizeReason.Unspecified);
-                windowImpl.Object.Activated?.Invoke();
-            });
-            return windowImpl;
-        }
-
-        public static Mock<IPopupImpl> CreatePopupMock(IWindowBaseImpl parent)
-        {
-            var popupImpl = new Mock<IPopupImpl>();
-            var clientSize = new Size();
-            var position = new PixelPoint();
-            popupImpl.SetupAllProperties();
-            popupImpl.Setup(x => x.ClientSize).Returns(() => clientSize);
-            popupImpl.Setup(x => x.MaxAutoSizeHint).Returns(s_screenSize);
-            popupImpl.Setup(x => x.DesktopScaling).Returns(1);
-            popupImpl.Setup(x => x.RenderScaling).Returns(1);
-            popupImpl.Setup(x => x.Position).Returns(() => position);
-            popupImpl.Setup(x => x.PointToScreen(It.IsAny<Point>())).Returns<Point>(p => PixelPoint.FromPoint(p, 1) + position);
-            popupImpl.Setup(x => x.PointToClient(It.IsAny<PixelPoint>())).Returns<PixelPoint>(p => (p - position).ToPoint(1));
-            popupImpl.Setup(r => r.TryGetFeature(It.IsAny<Type>())).Returns((object?)null);
-            return popupImpl;
-        }
-
-        public static Mock<IScreenImpl> CreateScreenMock()
-        {
-            var screenImpl = new Mock<IScreenImpl>();
-            var bounds = new PixelRect(0, 0, (int)s_screenSize.Width, (int)s_screenSize.Height);
-            var screen = new MockScreen(96, bounds, bounds, true);
-            screenImpl.Setup(x => x.AllScreens).Returns(new[] { screen });
-            screenImpl.Setup(x => x.ScreenCount).Returns(1);
-            return screenImpl;
-        }
-
-        public IWindowImpl CreateWindow()
-        {
-            if (_windowImpl != null) return _windowImpl();
-            var mock = CreateWindowMock();
-            if (_popupImpl != null)
-                mock.Setup(x => x.CreatePopup()).Returns(() => _popupImpl(mock.Object));
-            return mock.Object;
-        }
-
-        public ITopLevelImpl CreateEmbeddableTopLevel() => CreateWindow();
-        public IWindowImpl CreateEmbeddableWindow() => CreateWindow();
-        public ITrayIconImpl? CreateTrayIcon() => _trayIconImpl?.Invoke();
-        public void GetWindowsZOrder(ReadOnlySpan<IWindowImpl> windows, Span<long> zOrder) => zOrder.Clear();
-    }
-
     public class HeadlessUnitTestApplication : Application
     {
         public HeadlessUnitTestApplication()
@@ -636,29 +543,6 @@ namespace Avalonia.UnitTests
                 locatorScope.Dispose();
                 SynchronizationContext.SetSynchronizationContext(oldContext);
             }
-        }
-    }
-
-    public class TestPlatformSettings(PlatformThemeVariant themeVariant) : DefaultPlatformSettings
-    {
-        private PlatformColorValues _colorValues = new() { ThemeVariant = themeVariant };
-        public override PlatformColorValues GetColorValues() => _colorValues;
-        public PlatformThemeVariant ThemeVariant
-        {
-            get => _colorValues.ThemeVariant;
-            set => SetColorValues(new PlatformColorValues
-            {
-                ThemeVariant = value,
-                ContrastPreference = _colorValues.ContrastPreference,
-                AccentColor1 = _colorValues.AccentColor1,
-                AccentColor2 = _colorValues.AccentColor2,
-                AccentColor3 = _colorValues.AccentColor3,
-            });
-        }
-        public void SetColorValues(PlatformColorValues colorValues)
-        {
-            _colorValues = colorValues;
-            OnColorValuesChanged(colorValues);
         }
     }
 

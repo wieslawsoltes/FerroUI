@@ -196,7 +196,7 @@ impl Scene {
     fn settle(&self, before: &[Tile], now: &[Tile]) -> Vec<LtrbRect> {
         let child_visuals = |tiles: &[Tile]| -> Vec<Tile> { tiles.iter().filter(|tile| tile.is_child_visual).cloned().collect() };
         let (before, now) = (child_visuals(before), child_visuals(now));
-        let order = ChildOrder::between(&before, &now, |tile| tile.id as usize);
+        let order = ChildOrder::between(0, &before, &now, 0, |tile| tile.id as usize);
         self.items.settle_order(order.as_ref());
         let Some(order) = order else { return Vec::new() };
         let ids = |tiles: &[Tile]| tiles.iter().map(|tile| tile.id).collect::<Vec<u32>>();

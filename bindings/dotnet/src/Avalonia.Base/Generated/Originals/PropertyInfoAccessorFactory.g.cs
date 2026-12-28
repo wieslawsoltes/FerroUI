@@ -112,6 +112,7 @@ namespace Avalonia.Data.Core.Plugins
             }
         }
 
+        internal override bool Reads(object source) => _reference.TryGetTarget(out var o) && o == source;
         protected virtual bool ListensForIndexerNames => _property.Name == CommonPropertyNames.IndexerName;
 
         protected override void SubscribeCore()

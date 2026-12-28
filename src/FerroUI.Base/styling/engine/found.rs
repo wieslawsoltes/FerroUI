@@ -12,15 +12,17 @@
 //! listen from then on. Mostly that is the order of a look, and nothing is written down. An element whose classes turned since, or whose template or local
 //! value hid one of the setters, has the state of a set that knows the order ([`History`]), which it shares with those that came the same way.
 
-use super::set::{is_on, set_on, Edge, On, Rule, RuleEntry, StateRef, StyleSet, StyleState};
+use super::set::{is_on, set_on, Edge, EntryKind, On, Rule, RuleEntry, StateRef, StyleSet, StyleState, Winner};
 use crate::controls::resource_preview;
 use crate::controls::shared_lookups::{version, Looked};
 use crate::data::{BindingBase, ResourceFound};
 use crate::media::IBrush;
 use crate::property_store::IValueEntry;
 use crate::{BoxedValue, FerroObject, FerroProperty, StyledElement};
+use ferroui_system::collections::SharedSort;
 use std::any::Any;
-use std::cell::RefCell;
+use crate::styling::setter::ResourceReference;
+use std::cell::{OnceCell, RefCell};
 use std::ptr::NonNull;
 use std::rc::{Rc, Weak};
 
@@ -40,17 +42,24 @@ pub(crate) struct Resource {
     /// Its place in the rule.
     pub place: u32,
     pub property: &'static FerroProperty,
-    binding: Rc<dyn BindingBase>,
+    /// What the setter had when the rule was made: the binding, or the reference it is made of when the resource is looked up first.
+    binding: Result<Rc<dyn BindingBase>, (ResourceReference, OnceCell<Rc<dyn BindingBase>>)>,
 }
 
 impl Resource {
     pub(super) fn of(rule: u32, place: u32, entry: &RuleEntry) -> Option<Self> {
-        Some(Self { rule, place, property: entry.property, binding: entry.resource()? })
+        let EntryKind::Own(setter) = &entry.kind else { return None };
+        let binding = setter.resource()?.map_err(|reference| (reference, OnceCell::new()));
+        Some(Self { rule, place, property: entry.property, binding })
+    }
+
+    fn binding(&self) -> &Rc<dyn BindingBase> {
+        self.binding.as_ref().unwrap_or_else(|(reference, made)| made.get_or_init(|| reference.binding()))
     }
 
     /// What the setter gives an element: the resource it finds, converted for the property, or the default value where it finds none.
     fn look_up(&self, element: &StyledElement) -> BoxedValue {
-        let found = self.binding.resolve_resource(element, self.property, &mut ResourceFound::default()).flatten();
+        let found = self.binding().resolve_resource(element, self.property, &mut ResourceFound::default()).flatten();
         // Neither the unset value nor one that could not be converted.
         let found = found.filter(|value| value.value_type_id() == self.property.property_type());
         found.unwrap_or_else(|| self.property.routes().route_get_default_value(element.get_type()))
@@ -89,6 +98,12 @@ impl IValueEntry for FoundEntry {
     fn unsubscribe(&self) {}
 }
 
+/// A found resource of a set, and what the states of the set have of it.
+pub(crate) struct FoundValue {
+    entry: Rc<FoundEntry>,
+    given: Winner,
+}
+
 /// The order in which the setters of resources first gave the elements of a set a value.
 pub(crate) struct History {
     /// The numbers of the setters.
@@ -103,7 +118,7 @@ pub(crate) struct History {
 pub(crate) enum Found {
     /// The resources found so far, beside [`StyleSet::resources`]: none for a setter that gave no value yet. And the order in which they were told:
     /// none where those that give a value now are all that ever did, in the order of a look.
-    Shared(Rc<StyleSet>, Box<[Option<Rc<FoundEntry>>]>, Option<History>),
+    Shared(Rc<StyleSet>, Rc<[Option<FoundValue>]>, Option<History>),
     /// Each element keeps what its setters find.
     Alone(Rc<StyleSet>),
 }
@@ -176,11 +191,21 @@ impl StyleSet {
         Some((at, &self.resources[at]))
     }
 
-    fn found_at(&self, at: usize) -> Option<&Rc<FoundEntry>> {
+    fn found_value(&self, at: usize) -> Option<&FoundValue> {
         match &self.found {
             Some(Found::Shared(_, entries, _)) => entries[at].as_ref(),
             _ => None,
         }
+    }
+
+    fn found_at(&self, at: usize) -> Option<&Rc<FoundEntry>> {
+        self.found_value(at).map(|found| &found.entry)
+    }
+
+    /// What the setter of a rule gives with the resource that was found.
+    pub(super) fn found_winner(&self, rule: u32, place: u32) -> Option<&Winner> {
+        let (at, _) = self.resource(rule, place)?;
+        self.found_value(at).map(|found| &found.given)
     }
 
     /// The value found for the setter of a rule.
@@ -219,7 +244,7 @@ impl StyleSet {
         let mut others = to.followed();
         others.retain(is_other);
         if let Some(history) = to.set().history() {
-            others.sort_by_key(|at| history.told.iter().position(|told| told == at).unwrap_or(usize::MAX));
+            others.sort_shared_by_key(|at| history.told.iter().position(|told| told == at).unwrap_or(usize::MAX));
         }
         others.into_iter().map(|at| to.set().resources[at as usize].property).collect()
     }
@@ -280,13 +305,17 @@ impl StyleSet {
             return set;
         }
         // One value has one entry, by which two states are compared.
-        let entry = |(at, wanted): (usize, Wanted)| match wanted {
-            Wanted::Nothing => None,
-            Wanted::Known(known) => Some(known),
-            Wanted::Value(value) => {
-                let known = self.alive().find_map(|set| set.found_at(at).filter(|entry| is_same(&entry.value, &value)).cloned());
-                Some(known.unwrap_or_else(|| Rc::new(FoundEntry { property: self.resources[at].property, value })))
-            }
+        let entry = |(at, wanted): (usize, Wanted)| {
+            let entry = match wanted {
+                Wanted::Nothing => return None,
+                Wanted::Known(known) => known,
+                Wanted::Value(value) => {
+                    let known = self.alive().find_map(|set| set.found_at(at).filter(|entry| is_same(&entry.value, &value)).cloned());
+                    known.unwrap_or_else(|| Rc::new(FoundEntry { property: self.resources[at].property, value }))
+                }
+            };
+            let priority = self.rules[self.resources[at].rule as usize].priority;
+            Some(FoundValue { given: Winner::new(entry.property, entry.clone(), entry.value.clone(), priority, true), entry })
         };
         let entries = wanted.into_iter().enumerate().map(entry).collect();
         let set = self.make_with(Found::Shared(self.clone(), entries, None));
@@ -315,7 +344,7 @@ impl StyleState {
     fn followed(&self) -> Vec<u32> {
         let resources = &self.set().resources;
         let mut all: Vec<u32> = (0..resources.len() as u32).filter(|at| is_on(&self.follows.0, *at as usize)).collect();
-        all.sort_by_key(|at| (std::cmp::Reverse(resources[*at as usize].rule), resources[*at as usize].place));
+        all.sort_shared_by_key(|at| (std::cmp::Reverse(resources[*at as usize].rule), resources[*at as usize].place));
         all
     }
 

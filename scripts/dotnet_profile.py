@@ -6,6 +6,7 @@ small functions in their callers, unrolled loops. With a recording (`-C profile-
 marked for size as well, and of those alone the compiler takes out equal pieces (the machine outliner), so that code that ran has not one more jump.
 
     python3 scripts/dotnet_profile.py record --folder <folder>    the wrapper for a build that counts
+    python3 scripts/dotnet_profile.py run --folder <folder> --library <library that counts>    what is to stay fast: the benchmarks, a start, a window
     python3 scripts/dotnet_profile.py merge --folder <folder>     what its runs wrote becomes <folder>/library.profdata
     python3 scripts/dotnet_profile.py use --folder <folder>       the wrapper for a build with that recording
     python3 scripts/dotnet_profile.py crates --folder <folder>    how much of each crate ran
@@ -37,6 +38,9 @@ import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import symsize  # noqa: E402
 
 RECORDING = "library.profdata"
 # The crate that is linked, after which link-time optimization goes over the whole program.
@@ -112,6 +116,30 @@ def use(folder: Path, without=()) -> Path:
     return write_wrapper(folder, "uses a recording", [f"profile-use={recording}", f"llvm-args={NEVER}"], [f"llvm-args={mark}" for mark in MARKS], without)
 
 
+# What an application does often or while somebody waits: every operation of the benchmarks, the first window, and a window on the screen that shows each control
+# with each theme, scrolls, types, animates and draws with the renderer that ships. Below bindings/dotnet/benchmarks: the project, and what it is called with.
+PROGRAMS = (
+    ("FerroUI.Avalonia.Budgets", ("sample", "sample.json")),
+    ("FerroUI.Avalonia.Budgets/Ours", ("start", "start.txt")),
+    ("FerroUI.Avalonia.Tour", ()),
+    ("FerroUI.Avalonia.Tour", ("simple",)),
+)
+
+
+def run(folder: Path, library: Path) -> None:
+    """Runs the programs with a library that counts. A program that fails has recorded less than it should: that is an error."""
+    benchmarks = Path(__file__).resolve().parent.parent / "bindings" / "dotnet" / "benchmarks"
+    runs = folder / "runs"
+    environment = {**os.environ, "FERROUI_AVALONIA_LIBRARY": str(library.resolve()), "LLVM_PROFILE_FILE": str(runs / "%m.profraw")}
+    for project in dict.fromkeys(project for project, _ in PROGRAMS):
+        subprocess.run(["dotnet", "build", "-c", "Release", "-v", "q", "-nologo", str(benchmarks / project)], check=True, env={**os.environ, "FERROUI_AVALONIA_LIBRARY": str(library.resolve())})
+    for project, arguments in PROGRAMS:
+        built = sorted((benchmarks / project / "bin" / "Release").glob(f"*/{Path(project).name}.dll"))
+        subprocess.run(["dotnet", str(built[-1]), *arguments], cwd=folder, env=environment, check=True)
+    if not any(runs.glob("*.profraw")):
+        raise SystemExit(f"{library} does not count: build it with the wrapper of `record`")
+
+
 def rustc() -> str:
     return os.environ.get("RUSTC", "rustc")
 
@@ -141,8 +169,25 @@ def merge_tools():
     return [place for place in dict.fromkeys(places) if place and os.access(place, os.X_OK)]
 
 
-def merge(folder: Path) -> str:
-    """Makes the recording from the runs, with the first tool whose file rustc reads; returns that tool."""
+def without_rare(text: str, times: int) -> str:
+    """A recording as text in which a function counts as never run when no part of it ran `times` times. The parts are asked and not the calls: a function
+    that is called once and goes round often is not rare."""
+    kept = []
+    for one in text.split("\n\n"):
+        lines = one.split("\n")
+        if "# Counter Values:" in lines:
+            first = lines.index("# Counter Values:") + 1
+            after = first + int(lines[lines.index("# Num Counters:") + 1])
+            counts = [int(count) for count in lines[first:after]]
+            if 0 < max(counts) < times:
+                # Without what it called, too: that would be a call to copy into it.
+                one = "\n".join(lines[:first] + ["0"] * len(counts))
+        kept.append(one)
+    return "\n\n".join(kept)
+
+
+def merge(folder: Path, rare: int = 0) -> str:
+    """Makes the recording from the runs, with the first tool whose file rustc reads; returns that tool. What ran less than `rare` times counts as never run."""
     runs = sorted((folder / "runs").glob("*.profraw"))
     if not runs:
         raise SystemExit(f"no run wrote anything to {folder / 'runs'}: LLVM_PROFILE_FILE names the file, and a process that is ended writes none")
@@ -152,6 +197,10 @@ def merge(folder: Path) -> str:
         if done.returncode:
             refused.append(f"{tool}: {done.stderr.strip()}")
             continue
+        if rare:
+            text = subprocess.check_output([tool, "merge", "-text", "-o", "-", str(folder / RECORDING)], text=True)
+            (folder / "often.proftext").write_text(without_rare(text, rare), encoding="utf-8")
+            subprocess.run([tool, "merge", "-o", str(folder / RECORDING), str(folder / "often.proftext")], check=True)
         try:
             check_readable(folder / RECORDING, folder)
         except SystemExit as reason:
@@ -185,6 +234,8 @@ def recorded(folder: Path) -> dict[str, bool]:
 
 def crate_of(name: str) -> str:
     """The crate a mangled name begins with; of an implementation (`<T as Trait>`) that of the type."""
+    if re.match(r"_?_R", name):
+        return symsize.crate_of_v0(name) or "other"
     found = re.match(r"_?_ZN(\d+)", name)
     if found is None:
         return "exported"
@@ -205,24 +256,30 @@ def crates(found: dict[str, bool]) -> list[tuple[str, int, int]]:
 
 def check(library: Path, found: dict[str, bool]) -> tuple[int, int]:
     """How many functions of the workspace in the library are in the recording, and how many there are."""
-    names = {line.split()[-1] for line in subprocess.check_output(["nm", str(library)], text=True).splitlines() if re.search(r" [tT] _?_ZN\d+_?(?:\$\w+?\$)*ferroui_", line)}
+    named = (line.split()[-1] for line in subprocess.check_output(["nm", str(library)], text=True).splitlines() if re.search(r" [tT] _?_(?:ZN|R)", line))
+    names = {name for name in named if crate_of(name).startswith("ferroui_")}
     known = {name.lstrip("_") for name in found}
     return sum(name.lstrip("_") in known for name in names), len(names)
 
 
 def main(arguments=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
-    parser.add_argument("command", choices=("record", "merge", "use", "crates", "check"))
+    parser.add_argument("command", choices=("record", "run", "merge", "use", "crates", "check"))
     parser.add_argument("--folder", type=Path, required=True)
     parser.add_argument("--without", default="", help="crates that are built without the recording, with commas between: those it can not judge, as nothing of them can run where it is made")
+    parser.add_argument("--rare", type=int, default=0, help="for merge: a function no part of which ran so many times is made small like one that never ran")
     parser.add_argument("--library", type=Path)
     given = parser.parse_args(arguments)
     folder = given.folder.resolve()
     (folder / "runs").mkdir(parents=True, exist_ok=True)
     if given.command == "record":
         print(record(folder))
+    elif given.command == "run":
+        if given.library is None:
+            parser.error("run needs --library")
+        run(folder, given.library)
     elif given.command == "merge":
-        tool = merge(folder)
+        tool = merge(folder, given.rare)
         found = recorded(folder)
         print(f"{folder / RECORDING}: {len(found)} functions, {sum(found.values())} ran, by {tool}")
     elif given.command == "use":

@@ -30,7 +30,8 @@ pub struct GridLength {
     value: f64,
 }
 
-ferroui_base::styled_value!(GridLength);
+// SAFETY: a value is numbers alone, which are copied and compared as such.
+ferroui_base::styled_value!(unsafe stated_with_comparison GridLength);
 
 impl GridLength {
     /// A length that indicates that a row or column should auto-size to fit

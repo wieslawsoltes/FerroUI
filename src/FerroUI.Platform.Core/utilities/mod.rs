@@ -70,6 +70,9 @@ pub use cancel_event_args::CancelEventArgs;
 pub use compare_info::{CompareInfo, CompareOptions, ICompareRules, StringComparison};
 pub use composite_format_error::FormatError as CompositeFormatError;
 pub use culture_info::{parent_locale, CultureInfo, CultureTypes};
+#[cfg(feature = "language-binding")]
+#[doc(hidden)]
+pub use current_locale::ask_before_formatting;
 pub use current_locale::{current_locale, current_ui_locale, set_current_locale, set_current_ui_locale};
 pub use date_time::{system_time_now, DateTime, SystemTimeRangeError, UtcNowProvider};
 pub use date_time_format_info::{CalendarWeekRule, DateTimeFormatInfo, DateTimeFormatInfoRef, DateTimeFormatProvider};

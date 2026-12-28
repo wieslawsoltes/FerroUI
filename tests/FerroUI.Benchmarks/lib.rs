@@ -36,6 +36,7 @@ pub mod styling;
 pub mod styling_subsystem;
 pub mod text;
 pub mod themes;
+pub mod threading;
 pub mod traversal;
 pub mod trees;
 pub mod utilities;
@@ -64,6 +65,7 @@ pub fn register(registry: &mut Registry) {
     styling_subsystem::register(registry);
     text::register(registry);
     themes::register(registry);
+    threading::register(registry);
     traversal::register(registry);
     trees::register(registry);
     utilities::register(registry);

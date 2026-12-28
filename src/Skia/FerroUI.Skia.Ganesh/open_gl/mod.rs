@@ -8,6 +8,9 @@ mod gl_skia_shared_texture_for_composition;
 #[cfg(feature = "media3d")]
 pub(crate) mod scene3d;
 
+#[cfg(test)]
+mod tests;
+
 pub use fbo_skia_surface::FboSkiaSurface;
 pub use ferroui_opengl::features::IGlSkiaSpecificOptionsFeature;
 pub use gl_render_target::GlRenderTarget;

@@ -1,5 +1,7 @@
 use crate::drawing_context_impl::{CreateInfo, DrawingContextImpl, FrameEnd};
-use crate::gpu::{drawable_image, needs_mipmaps, ISkiaGpu, ISkiaGpuRenderSession, ISkiaGrContext, ISkiaSurface};
+use crate::gpu::{
+    drawable_image, flush_standalone, needs_mipmaps, ISkiaGpu, ISkiaGpuRenderSession, ISkiaGrContext, ISkiaSurface, OpenFrame,
+};
 use crate::helpers::image_saving_helper;
 use crate::helpers::pixel_format_helper;
 use crate::i_drawable_bitmap_impl::IDrawableBitmapImpl;
@@ -236,7 +238,8 @@ impl SurfaceRenderTarget {
     }
 
     /// Configures whether disposing a drawing context flushes the owning GPU context (used for
-    /// standalone offscreen render targets that have no window render session).
+    /// standalone offscreen render targets that have no window render session), unless a frame that is
+    /// drawn meanwhile does it ([`flush_standalone`]).
     pub(crate) fn with_flush_on_frame_end(mut self, flush: bool) -> Self {
         self.flush_on_frame_end = flush;
         self
@@ -440,6 +443,7 @@ impl IDrawingContextLayerImpl for SurfaceRenderTarget {
         dirty_rows: Option<(i32, i32)>,
         draw_band: &mut dyn FnMut(ferroui_rendering_contracts::platform::LtrbRect, &mut dyn IDrawingContextImpl),
     ) -> bool {
+        let frame = self.gr_context.clone().map(OpenFrame::on);
         let handled = self.surface.record_in_bands(dirty_rows, &mut |(left, top, right, bottom), canvas| {
             let create_info = CreateInfo {
                 canvas: Some(canvas),
@@ -460,15 +464,11 @@ impl IDrawingContextLayerImpl for SurfaceRenderTarget {
             );
             context.dispose();
         });
+        drop(frame);
         if handled {
             self.version.set(self.version.get().wrapping_add(1));
-            if self.flush_on_frame_end {
-                if let Some(gpu) = &self.gpu {
-                    if let Some(scoped) = gpu.try_get_gr_context() {
-                        scoped.value().flush();
-                        scoped.dispose();
-                    }
-                }
+            if let Some(gpu) = self.gpu.as_ref().filter(|_| self.flush_on_frame_end) {
+                flush_standalone(&**gpu);
             }
         }
         handled
@@ -635,6 +635,8 @@ half4 main(float2 coord) {
 
         let diff_effect = runtime_effects::compile(ProgramKind::Shader, DIFF_TILE8_SKSL)?;
         let reduce_effect = runtime_effects::compile(ProgramKind::Shader, REDUCE_TILE8_SKSL)?;
+        gr_context.effect_comes(&diff_effect);
+        gr_context.effect_comes(&reduce_effect);
 
         let ref_gpu = drawable_image(Some(gr_context.as_ref()), ref_image, false);
         let clamp = (TileMode::Clamp, TileMode::Clamp);

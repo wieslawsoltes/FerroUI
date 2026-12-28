@@ -77,16 +77,16 @@ fn main() {
             position: 1,
         });
     }
-    let table = rt::ControlThemeTable {
+    let table: &'static rt::ControlThemeTable = Box::leak(Box::new(rt::ControlThemeTable {
         parent: false,
         members: Box::leak(members.into_boxed_slice()),
-    };
+    }));
     let dictionary = ResourceDictionary::new();
     let context = rt::populate_context(None, &DOCUMENT, rt::to_value(dictionary));
     let mut samples = Vec::new();
     black_box(allocations::snapshot());
     let theme = measure("build_theme", &mut samples, || {
-        let value = rt::build_control_theme(&context, &table).unwrap().unwrap();
+        let value = rt::build_control_theme(&context, table).unwrap().unwrap();
         ValueTypes::as_object(&*value)
             .unwrap()
             .cast::<ControlTheme>()

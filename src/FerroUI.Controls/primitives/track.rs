@@ -51,6 +51,7 @@ ferro_impl_classes!(Track: StyledElementImpl, VisualImpl, InteractiveImpl, Input
 
 ferroui_base::ferro_overrides! { impl FerroObjectImpl for Track {
     // What the handler below compares with. A name added to the handler is added here.
+    inherited_reactions: ferroui_base::InheritedReactions::NONE;
     binding_reactions: |property| matches!(property.name(), "Orientation" | "DeferThumbDrag").into();
 
     fn constructed(this: &Self) {

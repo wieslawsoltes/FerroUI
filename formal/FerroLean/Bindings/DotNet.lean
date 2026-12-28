@@ -40,6 +40,7 @@ import FerroLean.Bindings.DotNet.OneTreeLaws
 import FerroLean.Bindings.DotNet.OperationCosts
 import FerroLean.Bindings.DotNet.OperationLaws
 import FerroLean.Bindings.DotNet.Operations
+import FerroLean.Bindings.DotNet.OwnersByTurn
 import FerroLean.Bindings.DotNet.PathTexts
 import FerroLean.Bindings.DotNet.PropertyTables
 import FerroLean.Bindings.DotNet.RecordNumbers
@@ -58,6 +59,7 @@ import FerroLean.Bindings.DotNet.ValuesByPlace
 import FerroLean.Bindings.DotNet.TreesInPlace
 import FerroLean.Bindings.DotNet.ValuesGivenBack
 import FerroLean.Bindings.DotNet.JoinedTurns
+import FerroLean.Bindings.DotNet.TurnsSeen
 import FerroLean.Bindings.DotNet.TurnsWait
 import FerroLean.Bindings.DotNet.TimersAsked
 import FerroLean.Bindings.DotNet.PeerTables
@@ -67,3 +69,5 @@ import FerroLean.Bindings.DotNet.MenuHandlers
 import FerroLean.Bindings.DotNet.WindowPlatforms
 import FerroLean.Bindings.DotNet.KnownPlaces
 import FerroLean.Bindings.DotNet.ListsLooked
+import FerroLean.Bindings.DotNet.ToldInOneList
+import FerroLean.Bindings.DotNet.UnheardWrites

@@ -28,6 +28,7 @@ use ferroui_controls::selection::{
 use ferroui_controls::{IItemsList, ItemsChangedEventArgs, ItemsSource, ItemsView, SelectionMode, TreeView};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
+use std::collections::HashSet;
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};
 
@@ -233,21 +234,31 @@ pub(crate) fn place_of(item: &Option<BoxedValue>) -> i32 {
     }
 }
 
-/// The selection of a tree changed: each item has the number of its control among those .NET is told first.
+/// The selection of a tree changed: each item has a number of its control among those .NET is told first. Where all items of a control are others at
+/// once, the ones that were selected have no place any more: .NET is told those that still are instead, and their number as `-1 - n`.
 fn tell_tree(tree: &TreeView, removed: &[Option<BoxedValue>], added: &[Option<BoxedValue>]) {
     let Some((data, calls)) = peer_data(tree.upcast()).zip(callbacks()) else { return };
     let mut owners: Vec<*mut c_void> = Vec::new();
     let mut places = Vec::new();
-    for item in added.iter().chain(removed) {
+    let stay = removed.iter().any(|item| place_of(item) == UNKNOWN).then(|| tree.selected_items().snapshot());
+    let stay = stay.as_ref().map(|all| {
+        let number = |item: &Option<BoxedValue>| item.as_ref().and_then(|item| item.downcast_ref::<ManagedItem>()).map(ManagedItem::number);
+        let came: HashSet<i64> = added.iter().filter_map(number).collect();
+        let is_there = |item: &&Option<BoxedValue>| number(item).map_or_else(|| !added.contains(item), |number| !came.contains(&number));
+        all.iter().filter(is_there).cloned().collect::<Vec<_>>()
+    });
+    let others = stay.as_deref().unwrap_or(removed);
+    for item in added.iter().chain(others) {
         let owner = item.as_ref().and_then(|item| item.downcast_ref::<ManagedItem>()).map_or(std::ptr::null_mut(), ManagedItem::owner_data);
-        let number = owners.iter().position(|known| *known == owner).unwrap_or_else(|| {
+        // The next ones of the same control are often behind it: a control that comes again has another number.
+        if owners.last() != Some(&owner) {
             owners.push(owner);
-            owners.len() - 1
-        });
-        places.extend([number as i32, place_of(item)]);
+        }
+        places.extend([owners.len() as i32 - 1, place_of(item)]);
     }
+    let number = if stay.is_some() { -1 - others.len() as i32 } else { others.len() as i32 };
     // SAFETY: .NET gave the function and the data; the lists live through the call.
-    unsafe { (calls.tree_selection_changed)(data, owners.as_ptr().cast(), owners.len() as i32, places.as_ptr(), added.len() as i32, removed.len() as i32) };
+    unsafe { (calls.tree_selection_changed)(data, owners.as_ptr().cast(), owners.len() as i32, places.as_ptr(), added.len() as i32, number) };
 }
 
 /// Selects rows of a tree: one change, of which .NET is told once. The first `others` of them are selected no more; with -1, all that are
@@ -825,6 +836,7 @@ impl ManagedModel {
     fn new(control: &Ref<SelectingItemsControl>, own: Option<Rc<SelectionModel<BoxedValue>>>) -> Rc<dyn ISelectionModel> {
         let control: Ref<FerroObject> = control.clone().upcast();
         let events = Rc::new(ModelEvents { changed: Event::new(), selection_changed: HandlerList::new(), lost: HandlerList::new() });
+        crate::records::hold(&control);
         EVENTS.with(|all| all.borrow_mut().insert(address_of(&control), Rc::downgrade(&events)));
         Rc::new(Self { control: control.downgrade(), own, events })
     }

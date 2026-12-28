@@ -67,7 +67,7 @@ impl Drop for NetTimer {
     fn drop(&mut self) {
         lock(&TIMERS).remove(&self.number);
         // A loop of the background stops its timer with the next tick, which nobody hears any more.
-        if self.tick().is_some() {
+        if self.tick().is_some() && !crate::managed::is_process_exiting() {
             self.set_tick(None);
         }
     }

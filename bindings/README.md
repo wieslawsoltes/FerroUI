@@ -29,7 +29,11 @@ same facts and a new language is one backend:
    and Lean 4 the ninth (`scripts/generate_lean4_bindings.py`, `bindings/lean4/`, zero-cost typed
    handles, fluent builders, React-like `rsx!`/`ui!` macros and hooks, zero-copy binary frames,
    mapped shared-memory signals, and machine-checked Lean 4 proofs, `samples/CApi/lean4/`,
-   `docs/lean4.md`).
+   `docs/lean4.md`), Lua / Luau the tenth (`scripts/generate_lua_bindings.py`, `bindings/lua/`),
+   and Blood the eleventh (`scripts/generate_blood_bindings.py`, `bindings/blood/`, `@repr(transparent)`
+   typed handles with pure `Is<Class>` marker traits, effect-tracked `FerroAbi`, move-chaining `VNode`
+   builders, zero-copy binary frames, mapped C11 atomic signals, custom vector controls, and
+   contract-verified models, `samples/CApi/blood/`, `docs/blood.md`).
 
 ```sh
 python3 scripts/generate_api_model.py          # the model and the ID table of the library
@@ -42,12 +46,17 @@ python3 scripts/generate_python_bindings.py    # the Python bindings: full, and 
 python3 scripts/generate_swift_bindings.py     # the Swift bindings: full, and each sample's selection
 python3 scripts/generate_zig_bindings.py       # the Zig bindings: full, and each sample's selection
 python3 scripts/generate_lean4_bindings.py     # the Lean 4 bindings: full, and each sample's selection
-python3 scripts/test_generate_bindings.py      # the tests of both
+python3 scripts/generate_lua_bindings.py       # the Lua / Luau bindings: LuaJIT FFI, Luau .d.luau, C module
+python3 scripts/generate_blood_bindings.py     # the Blood bindings: full, and each sample's selection
+python3 scripts/test_generate_bindings.py      # the tests of all generators
 ```
 
 Both scripts take `--check`, which CI runs: a change of the framework (a control, a property,
 an event, the ABI) that is not generated again fails the build. The design that the model and
 the ABI are shaped by (performance and idiom in each language) is docs/bindings-design.md.
+End-to-end Cranpose benchmark results, binary sizes, and binding optimization reports across all
+12 C ABI languages (C11, C++17, Zig, Swift, C#, Go, Dart, Python, LuaJIT, Lean 4, Osprey, and
+Blood) are summarized in [docs/c-abi-all-languages-cranpose-benchmarks.md](../docs/c-abi-all-languages-cranpose-benchmarks.md).
 
 ## The model
 

@@ -1106,7 +1106,7 @@ fn an_error_a_fallible_handler_returns_reaches_the_dispatcher_and_the_route_goes
     assert!(reached.get(), "a handled error does not stop the route");
 }
 
-/// Args that count how often they are asked for their routing state, which is at least once for every element an event visits.
+/// Args that count how often they are asked for their routing state.
 #[derive(Clone)]
 struct CountedArgs {
     base: RoutedEventArgs,
@@ -1165,23 +1165,154 @@ fn a_pass_nobody_listens_to_visits_no_element() {
         event.add_class_handler::<TestInteractive>(move |_, _| calls.set(calls.get() + 1)).detach();
     }
 
+    // The elements the passes of a raise go over, and how often the args are asked.
+    let raise = |event| {
+        let before = event_route::VISITED.get();
+        let asked = asked_in_one_raise(event, source);
+        (event_route::VISITED.get() - before, asked)
+    };
+
     // The tunnel pass of the second event costs the change of the route alone, whatever the depth is.
-    let expected = asked_in_one_raise(&one_pass, source);
+    let (_, expected) = raise(&one_pass);
     assert_eq!(calls.replace(0), DEPTH);
-    let asked = asked_in_one_raise(&two_passes, source);
+    let (visited, asked) = raise(&two_passes);
     assert_eq!(calls.replace(0), DEPTH);
+    assert_eq!(visited, DEPTH, "in the bubble pass alone");
     assert!(asked < expected + 10, "asked {asked} times, {expected} times in the bubble pass alone");
 
     // An instance handler of the bubble pass does not bring the other pass back, and one of the tunnel pass does.
     let bubble = |_: &Interactive, _: &CountedArgs| {};
     let token = elements[DEPTH / 2].add_handler(&two_passes, bubble);
-    assert!(asked_in_one_raise(&two_passes, source) < expected + 20);
+    assert_eq!(raise(&two_passes).0, DEPTH);
     assert!(elements[DEPTH / 2].remove_handler(&two_passes, token));
     let tunnelled = calls.clone();
     elements[0].add_handler_with(&two_passes, move |_, _| tunnelled.set(tunnelled.get() + 100), RoutingStrategies::TUNNEL, false);
     calls.set(0);
-    source.raise_event(&CountedArgs { base: RoutedEventArgs::with_event(&two_passes), asked: Rc::default() });
+    assert_eq!(raise(&two_passes).0, 2 * DEPTH);
     assert_eq!(calls.get(), 100 + DEPTH);
+}
+
+/// Args are asked for their state by a call of a table: once for each raise, and not once or more for each element.
+#[test]
+fn an_event_asks_its_args_for_their_state_whatever_the_depth_is() {
+    let asked = [4, 40].map(|depth| {
+        let elements = chain(depth);
+        let event = |strategies| RoutedEvent::<CountedArgs>::new("counted", strategies, TestInteractive::TYPE);
+        let (of_handlers, of_another_class) = (event(BUBBLE_TUNNEL), event(RoutingStrategies::BUBBLE));
+        let calls = Rc::new(Cell::new(0));
+        for element in &elements {
+            let calls = calls.clone();
+            element.add_handler(&of_handlers, move |_, _| calls.set(calls.get() + 1));
+        }
+        of_another_class.add_class_handler::<InputElement>(|_, _| panic!("no element is one")).detach();
+        let asked = [&of_handlers, &of_another_class].map(|event| asked_in_one_raise(event, &elements[depth - 1]));
+        assert_eq!(calls.get(), depth);
+        asked
+    });
+    assert_eq!(asked[0], asked[1], "of 4 elements and of 40");
+}
+
+/// Random routes run as the rule says: from the root down and up again, and at each element the handlers of its class before its own. An element has
+/// a place on the route for each of its handlers, and one if it has none.
+#[test]
+fn the_handlers_of_random_routes_run_in_their_order() {
+    const PASSES: [RoutingStrategies; 2] = [RoutingStrategies::TUNNEL, RoutingStrategies::BUBBLE];
+
+    /// A handler of an element, or of the class of all.
+    struct Told {
+        at: Option<usize>,
+        routes: RoutingStrategies,
+        hears_handled: bool,
+        handles: bool,
+        leaves_another_route: bool,
+    }
+
+    let mut most = 0;
+    for seed in crate::tree_tests::seeds(500) {
+        let chance = Cell::new(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
+        let below = |count: usize| {
+            chance.set(chance.get().wrapping_mul(0x5851_F42D_4C95_7F2D).wrapping_add(0x1405_7B7E_F767_814F));
+            (chance.get() >> 40) as usize % count
+        };
+        let routes = || [PASSES[0], PASSES[1], BUBBLE_TUNNEL][below(3)];
+        let strategies = routes();
+        let event = RoutedEvent::<RoutedEventArgs>::new("test", strategies, TestInteractive::TYPE);
+        let elements = chain(1 + below(5));
+        let count = below(8);
+        let told: Vec<Told> = (0..count)
+            .map(|_| Told {
+                at: below(elements.len() + 2).checked_sub(2),
+                routes: routes(),
+                hears_handled: below(3) == 0,
+                handles: below(8) == 0,
+                leaves_another_route: below(3) == 0,
+            })
+            .collect();
+
+        // The handler, the element and the pass.
+        let heard: Rc<RefCell<Vec<(usize, usize, RoutingStrategies)>>> = Rc::default();
+        let places: Rc<[usize]> = elements.iter().map(|element| std::ptr::from_ref::<Interactive>(element).addr()).collect();
+        for (number, one) in told.iter().enumerate() {
+            let (heard, places, handles, turns) = (heard.clone(), places.clone(), one.handles, one.leaves_another_route);
+            let run = move |sender: &Interactive, e: &RoutedEventArgs| {
+                let sender = std::ptr::from_ref(sender).addr();
+                heard.borrow_mut().push((number, places.iter().position(|place| *place == sender).expect("one of the chain"), e.route()));
+                if handles {
+                    e.set_handled(true);
+                }
+                if turns {
+                    e.set_route(RoutingStrategies::DIRECT);
+                }
+            };
+            match one.at {
+                Some(at) => {
+                    elements[at].add_handler_with(&event, run, one.routes, one.hears_handled);
+                }
+                None => {
+                    let run = move |sender: &TestInteractive, e: &RoutedEventArgs| run(sender, e);
+                    event.add_class_handler_with::<TestInteractive>(run, one.routes, one.hears_handled).detach();
+                }
+            }
+        }
+
+        let args = RoutedEventArgs::with_event(&event);
+        let before = event_route::VISITED.get();
+        elements[elements.len() - 1].raise_event(&args);
+        let visited = event_route::VISITED.get() - before;
+
+        let (mut expected, mut is_handled, mut visits) = (Vec::new(), false, 0);
+        let has_class_handler = told.iter().any(|one| one.at.is_none());
+        for pass in PASSES.into_iter().filter(|pass| strategies.contains(*pass) && told.iter().any(|one| one.routes.contains(*pass))) {
+            let is_down = pass == RoutingStrategies::TUNNEL;
+            for step in 0..elements.len() {
+                let at = if is_down { step } else { elements.len() - 1 - step };
+                let (class, mut own): (Vec<_>, Vec<_>) = (0..count).filter(|one| told[*one].at.is_none_or(|of| of == at)).partition(|one| told[*one].at.is_none());
+                visits += own.len().max(usize::from(has_class_handler));
+                if is_down {
+                    own.reverse();
+                }
+                // The handlers of a class read the pass one of them leaves, and all hear a direct event; the handlers of the element get theirs back.
+                let mut route = pass;
+                for number in class.into_iter().chain(own) {
+                    let one = &told[number];
+                    if one.at.is_some() {
+                        route = pass;
+                    }
+                    if (one.routes | RoutingStrategies::DIRECT).contains(route) && (!is_handled || one.hears_handled) {
+                        expected.push((number, at, route));
+                        is_handled |= one.handles;
+                        if one.leaves_another_route {
+                            route = RoutingStrategies::DIRECT;
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(*heard.borrow(), expected, "seed {seed}");
+        assert_eq!((args.handled(), visited), (is_handled, visits), "seed {seed}");
+        most = most.max(expected.len());
+    }
+    assert!(most > 10, "at most {most} handlers ran");
 }
 
 #[test]
@@ -1225,4 +1356,80 @@ fn the_passes_of_an_event_follow_its_class_handlers() {
     drop(added.take());
     assert_eq!(raise(), [("tunnel", "parent"), ("tunnel", "child")]);
     drop(parent);
+}
+
+/// The pointer enters and leaves, a capture goes, a size changes: each is told to one object, mostly for its class alone.
+#[test]
+fn a_direct_event_only_a_class_hears_makes_no_route() {
+    const DIRECT: RoutingStrategies = RoutingStrategies::DIRECT;
+    let event = RoutedEvent::<RoutedEventArgs>::new("test", DIRECT, TestInteractive::TYPE);
+    let target = TestInteractive::new("target");
+    let other = TestInteractive::new("other");
+    other.add_handler(&event, |_, _| {});
+    let heard = Rc::new(RefCell::new(Vec::new()));
+
+    let (class, late, has_late) = (heard.clone(), heard.clone(), Cell::new(false));
+    let class_handler = move |x: &TestInteractive, e: &RoutedEventArgs| {
+        assert!(e.is_source(x));
+        class.borrow_mut().push(("class", e.route()));
+        // A handler that comes during the event hears the next one, as it does on a route.
+        if !has_late.replace(true) {
+            let late = late.clone();
+            x.add_handler(&event, move |_, e| late.borrow_mut().push(("late", e.route())));
+        }
+        e.set_route(RoutingStrategies::BUBBLE);
+    };
+    event.add_class_handler::<TestInteractive>(class_handler).detach();
+    let finished = heard.clone();
+    event.route_finished().subscribe(move |e| finished.borrow_mut().push(("finished", e.route()))).detach();
+    let raise = || {
+        let before = event_route::LISTS_RENTED.get();
+        target.raise_event(&RoutedEventArgs::with_event(&event));
+        (heard.take(), event_route::LISTS_RENTED.get() - before)
+    };
+
+    assert_eq!(raise(), (vec![("class", DIRECT), ("finished", DIRECT)], 0));
+    assert_eq!(raise(), (vec![("class", DIRECT), ("late", DIRECT), ("finished", DIRECT)], 1));
+}
+
+/// A route that ends lets go of each element and of each handler once and in their order, with places without a handler between them, and also where a handler
+/// panics as it goes.
+#[test]
+fn a_route_that_ends_releases_each_place_once() {
+    struct Goes {
+        index: usize,
+        panics: bool,
+        gone: Rc<RefCell<Vec<usize>>>,
+    }
+    impl Drop for Goes {
+        fn drop(&mut self) {
+            self.gone.borrow_mut().push(self.index);
+            assert!(!self.panics, "a handler that panics as it goes");
+        }
+    }
+    const BUBBLE: RoutingStrategies = RoutingStrategies::BUBBLE;
+    let ev = untyped_event(BUBBLE);
+    for length in [0, 1, 2, 5, 17, 40, 300] {
+        for panics_at in [None, Some(0), Some(length / 2), Some(length)] {
+            let gone = Rc::new(RefCell::new(Vec::new()));
+            let targets: Vec<Ref<Interactive>> = (0..length).map(|_| TestInteractive::new("place").upcast()).collect();
+            let mut route = EventRoute::new(&ev);
+            let mut with_handler = Vec::new();
+            for (index, target) in targets.iter().enumerate() {
+                if index % 3 == 1 {
+                    route.add_class_handler(target);
+                    continue;
+                }
+                let goes = Goes { index, panics: panics_at == Some(index), gone: gone.clone() };
+                route.add(target, Rc::new(move |_, _| _ = &goes), BUBBLE, false);
+                with_handler.push(index);
+            }
+            let ended = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| drop(route)));
+            assert_eq!(ended.is_err(), panics_at.is_some_and(|index| with_handler.contains(&index)));
+            assert_eq!(*gone.borrow(), with_handler, "{length} places, a panic at {panics_at:?}");
+            let places: Vec<_> = targets.iter().map(Ref::downgrade).collect();
+            drop(targets);
+            assert!(places.iter().all(|place| place.upgrade().is_none()), "the route has none of them any more");
+        }
+    }
 }

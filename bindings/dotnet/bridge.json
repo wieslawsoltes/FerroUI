@@ -1490,6 +1490,13 @@
       "given": "number: i32"
     },
     {
+      "class": "Visual",
+      "slot": "has_data_from_above",
+      "name": "HasDataFromAbove",
+      "told": "Equals(DataContext, InheritanceParent?.GetValue(DataContextProperty))",
+      "answers": "bool"
+    },
+    {
       "class": "InputElement",
       "slot": "next_element",
       "name": "NextElement",
@@ -2458,6 +2465,19 @@
         "set": true
       }
     },
+    "Avalonia.Controls.ItemsControl": {
+      "Items": {
+        "own": "_itemsHere",
+        "which": "OwnItems"
+      }
+    },
+    "Avalonia.Controls.MenuFlyout": {
+      "Items": {
+        "own": true,
+        "content": true,
+        "which": "OwnItems"
+      }
+    },
     "Avalonia.Controls.MultiPage": {
       "Pages": {
         "changes": "PagesChanged",
@@ -2470,7 +2490,9 @@
     },
     "Avalonia.Controls.NavigationPage": {
       "Pages": {
-        "refuses": true
+        "refuses": true,
+        "reversed": "NavigationStack",
+        "of": "Page"
       },
       "NavigationStack": {
         "read": "",
@@ -2736,6 +2758,12 @@
       },
       "Avalonia.Controls.Primitives.TemplatedControl": {
         "Template": "OnTemplateChanged(AvaloniaPropertyChangedEventArgs)"
+      },
+      "Avalonia.Controls.TopLevel": {
+        "TransparencyLevelHint": [
+          "FerroUI.Avalonia.Interop.FerroNative.SetStr16(FerroHandle, FerroUI.Avalonia.Interop.FerroIds.Properties.TransparencyLevelHint, now is { Count: > 0 } ? string.Join(',', now) : \"\")",
+          "PlatformImpl?.SetTransparencyLevelHint(now ?? [])"
+        ]
       }
     }
   },
@@ -2753,6 +2781,7 @@
       "Bounds": "HearsInApplication",
       "Trees": "OnAttachedToVisualTree(VisualTreeAttachmentEventArgs) OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs) OnAttachedToVisualTreeCore(VisualTreeAttachmentEventArgs) OnDetachedFromVisualTreeCore(VisualTreeAttachmentEventArgs)",
       "Places": "OnVisualParentChanged(Visual,Visual) InvalidateMirrorTransform()",
+      "Mirror": "InvalidateMirrorTransform()",
       "Interfaces": "this is Input.IFocusScope or Input.ICustomKeyboardNavigation or Rendering.ICustomHitTest && !OwnAssemblies.Contains(GetType())"
     },
     "Layoutable": {
@@ -2965,7 +2994,7 @@
     "Visual": {
       "2": "OnAttachedToVisualTreeCore VisualTreeAttachmentEventArgs",
       "3": "OnDetachedFromVisualTreeCore VisualTreeAttachmentEventArgs",
-      "6": "InvalidateMirrorTransform()+OnVisualParentChanged Visual"
+      "6": "Mirror?InvalidateMirrorTransform()+OnVisualParentChanged Visual"
     },
     "ContentPresenter": {
       "8": "=Child Control"
@@ -3176,10 +3205,10 @@
     "Avalonia.Data.NativeBindings": [
       "managed_binding.rs",
       {
-        "follow": "Follow(BindingBase, AvaloniaObject, int, long, Followed*)",
+        "follow": "Follow(BindingBase, AvaloniaObject, int, Followed*)",
         "bind": "Bind(BindingBase, AvaloniaObject, AvaloniaObject, int, FerroObjectForm*)",
         "end": "BindingExpressionBase.Dispose()",
-        "convert": "Convert(Converters.IValueConverter, bool, ValueForm*, bool) quiet"
+        "convert": "Convert(Converters.IValueConverter, bool, ValueForm*, int) quiet"
       }
     ],
     "Avalonia.Logging.NativeLog": [
@@ -3295,13 +3324,15 @@
         "native": "Native(FerroObjectForm*, ValueForm*)",
         "adapt": "Adapt(int, ValueForm*)",
         "told": "IResourceListener.Told(int, int)",
-        "owner_told": "IResourceHost.NotifyHostedResourcesChanged(new ResourcesChangedEventArgs)"
+        "owner_told": "IResourceHost.NotifyHostedResourcesChanged(new ResourcesChangedEventArgs)",
+        "each": "Each(FerroObjectForm*, FerroObjectForm*, int)"
       }
     ],
     "Avalonia.Styling.NativeStyles": [
       "managed_styles.rs",
       {
         "setters": "StyleBase.Give(void*)",
+        "has_any": "get StyleBase.HasSettersOrAnimations()",
         "build": "Build(ITemplate, AvaloniaObject, int, void*)",
         "apply": "Setter.ApplyTo(AvaloniaObject, bool)"
       }
@@ -3310,7 +3341,9 @@
       "managed_styles.rs",
       {
         "known": "Known(AvaloniaObject)",
-        "equal": "IsEqual(object?, object?, AvaloniaObject?, int)"
+        "go": "Go(object, Followed*)",
+        "equal": "IsEqual(object?, object?, AvaloniaObject?, int)",
+        "same": "ReferenceEquals(object?, object?)"
       }
     ],
     "Avalonia.Input.Pointer": [
@@ -3742,6 +3775,7 @@
     "bindings/dotnet/native/src/managed_paths.rs": [],
     "bindings/dotnet/native/src/managed_elements.rs": [],
     "bindings/dotnet/native/src/managed_collected.rs": [],
+    "bindings/dotnet/native/src/managed_owned.rs": [],
     "bindings/dotnet/native/src/managed_mixins.rs": [],
     "bindings/dotnet/native/src/managed_markup.rs": [],
     "bindings/dotnet/native/src/managed_automation.rs": [],
@@ -3757,6 +3791,10 @@
     ],
     "bindings/dotnet/native/src/store.rs": [],
     "bindings/dotnet/native/src/shown.rs": [],
+    "bindings/dotnet/native/src/unheard.rs": [],
+    "bindings/dotnet/native/src/heirs.rs": [
+      "Heirs"
+    ],
     "bindings/dotnet/native/src/changes.rs": [],
     "bindings/dotnet/native/src/records.rs": [
       "Record",
@@ -3819,6 +3857,9 @@
       "FerroSlice"
     ],
     "bindings/dotnet/native/src/managed_released.rs": [],
+    "src/FerroUI.Graphics.Contracts/platform/held_pixels.rs": [
+      "PixelPlace"
+    ],
     "src/FerroUI.Base/language_binding.rs": [
       "TreePlaces"
     ],
@@ -3843,7 +3884,12 @@
       "ferro_avalonia_address_take"
     ],
     "bindings/dotnet/native/src/members_bitmaps.rs": [
-      "ferro_avalonia_bitmap_shown"
+      "ferro_avalonia_bitmap_changed",
+      "ferro_avalonia_bitmap_lock",
+      "ferro_avalonia_bitmap_shown",
+      "ferro_avalonia_pixels_give",
+      "ferro_avalonia_pixels_wait",
+      "ferro_avalonia_thread_number"
     ],
     "bindings/dotnet/native/src/managed_clipboard.rs": [],
     "bindings/dotnet/native/src/members_lifetime.rs": [
@@ -3922,6 +3968,7 @@
     "tree_notify": "",
     "tree_parent": "",
     "tree_select": "",
+    "variant_find": "",
     "variant_request": "",
     "text_client_changed": ""
   },
@@ -4193,6 +4240,7 @@
         "private protected TellClass(Type type)": "Gives FerroUI the default a class of an application has, and has it ask this property what a value is coerced to for one that coerces.",
         "private protected ForgetDefault()": "A class got another default: the one all have is none any more.",
         "internal ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values)": "FerroUI gave an object another value.",
+        "internal ValueInherited(AvaloniaObject from, Heirs* heirs)": "Those below an object inherit another value it has.",
         "internal Coerce(AvaloniaObject target, nint value): bool = false": "What .NET makes of a value FerroUI is about to take: whether it is another one."
       },
       "Avalonia.Input.InputElement": {
@@ -4317,6 +4365,10 @@
     {
       "name": "measure_invalidated",
       "doc": "The measure of the element is no longer valid."
+    },
+    {
+      "name": "moved",
+      "doc": "Another element is above the element than the one its object has from there."
     },
     {
       "name": "build_template",
@@ -4554,6 +4606,15 @@
       "does": "AvaloniaProperty.OfNumber(property).ValueChanged(this, (BindingPriority)priority, flags, values)"
     },
     {
+      "name": "value_inherited",
+      "args": [
+        "property i32",
+        "heirs memory"
+      ],
+      "doc": "The value of an object went to those below it that inherit it, which hear it now, one after another (`Heirs` in `heirs.rs`).",
+      "does": "AvaloniaProperty.OfNumber(property).ValueInherited(this, (Heirs*)heirs)"
+    },
+    {
       "name": "coerce",
       "args": [
         "property i32",
@@ -4601,11 +4662,11 @@
       "args": [
         "owners objects(controls)",
         "controls i32",
-        "places ints((added + removed) * 2)",
+        "places ints((added + (removed < 0 ? -1 - removed : removed)) * 2)",
         "added i32",
         "removed i32"
       ],
-      "doc": "The same for a tree: the .NET objects of the controls that have the items, and two numbers for each item, that of its control and its index."
+      "doc": "The same for a tree: the .NET objects of the controls that have the items, and two numbers for each item, that of its control and its index. With -1 - n removed, the n that follow are those that stay, and all others are not selected any more."
     },
     {
       "name": "class_changed",
@@ -4800,10 +4861,10 @@
       ],
       "from": [
         "LOGICAL_CHILDREN",
-        "GIVEN_PAGES"
+        "OWN_ITEMS"
       ],
       "without": "_CHILDREN|_COMMANDS|OPENED_|_PAGES",
-      "doc": "The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, the columns of a table, and the pages .NET gives a page with several."
+      "doc": "The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, the columns of a table, the pages .NET gives a page with several, and the items FerroUI put into a control or a menu itself, as a theme does."
     },
     {
       "name": "FerroSelect",
@@ -4885,6 +4946,7 @@
         "Io": "System.IO.IOException",
         "AccessDenied": "UnauthorizedAccessException",
         "BadHandle": "ObjectDisposedException: null",
+        "Error": "Exception",
         "*": "FerroInteropException: status"
       },
       "others": {
@@ -4958,6 +5020,12 @@
         "name": "Encoding.UTF8.GetString"
       },
       "calls": "Give"
+    },
+    {
+      "in": "FerroCulture",
+      "name": "OnFormats",
+      "type": "FerroFormatsFn",
+      "calls": "Send"
     },
     {
       "in": "FerroJobs",
@@ -5241,7 +5309,7 @@
         [
           "GetString",
           "get_str",
-          "plain"
+          "reads"
         ],
         [
           "ResolvePropertyId",
@@ -5280,19 +5348,19 @@
           "SetHandle",
           "set_handle",
           "ignore",
-          "plain"
+          "reads"
         ],
         [
           "SetStr16",
           "set_str16",
           "ignore",
-          "plain"
+          "reads"
         ],
         [
           "Clear",
           "clear",
           "ignore",
-          "plain"
+          "reads"
         ],
         [
           "Invalidate",
@@ -5465,7 +5533,7 @@
           "of object",
           "named propertyName",
           "ignore",
-          "plain"
+          "reads"
         ],
         [
           "GetString",
@@ -5473,7 +5541,7 @@
           "property called propertyName",
           "of object",
           "named propertyName",
-          "plain"
+          "reads"
         ],
         [
           "AddChild",
@@ -5577,12 +5645,6 @@
           "plain"
         ],
         [
-          "SetTimer",
-          "jobs_timer",
-          "of jobs",
-          "plain"
-        ],
-        [
           "Fire",
           "jobs_fire",
           "of jobs"
@@ -5641,6 +5703,32 @@
           "mirror",
           "of object",
           "reads",
+          "access protected internal virtual"
+        ]
+      ]
+    },
+    {
+      "in": "ItemsControl",
+      "package": "Avalonia.Controls",
+      "space": "Avalonia.Controls",
+      "objects": true,
+      "known": "NativeAddress",
+      "calls": [
+        [
+          "Step",
+          "container_step",
+          "of control",
+          "container: Control by {}.NativeAddress",
+          "what: FerroContainer",
+          "index = -1",
+          "before = -1",
+          "access internal"
+        ],
+        [
+          "ClearContainerForItemOverride",
+          "clear_container",
+          "of control",
+          "container: Control by {}.NativeAddress",
           "access protected internal virtual"
         ]
       ]
@@ -5796,22 +5884,26 @@
         [
           "IsEffectivelyEnabled",
           "is_effectively_enabled",
-          "bool"
+          "bool",
+          "still"
         ],
         [
           "IsFocused",
           "is_focused",
-          "bool"
+          "bool",
+          "still"
         ],
         [
           "IsKeyboardFocusWithin",
           "is_keyboard_focus_within",
-          "bool"
+          "bool",
+          "still"
         ],
         [
           "IsPointerOver",
           "is_pointer_over",
-          "bool"
+          "bool",
+          "still"
         ]
       ]
     }

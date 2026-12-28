@@ -209,6 +209,10 @@ FerroStatus ferro_headless_key_event(FerroHandle top_level, bool down, int32_t k
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_headless_last_frame(FerroHandle top_level, FerroHandle* out);
 
+// Calls `ferroui_headless::last_frame_number`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_headless_last_frame_number(FerroHandle top_level, uint64_t* out);
+
 // Calls `ferroui_headless::HeadlessUnitTestSession::dispose`. Returns FERRO_OK, or a negative
 // status with the message in ferro_last_error(). Any thread.
 FerroStatus ferro_headless_unit_test_session_dispose(FerroHandle this);

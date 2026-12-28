@@ -29,7 +29,7 @@ use ferroui_controls::platform::{
 use ferroui_controls::embedding::EmbeddableControlRoot;
 use ferroui_controls::primitives::popup_positioning::PopupPositionerParameters;
 use ferroui_controls::primitives::PopupRoot;
-use ferroui_controls::{Control, FeedbackAction, PlatformFeedbackExtensions, TopLevel, Window, WindowBase};
+use ferroui_controls::{Control, FeedbackAction, PlatformFeedbackExtensions, TopLevel, Window, WindowBase, WindowTransparencyLevel};
 use std::any::{Any, TypeId};
 use std::cell::Cell;
 use std::ffi::{c_char, c_void};
@@ -147,7 +147,9 @@ impl GivenPopup for NetPopup {
 
 impl Drop for NetPopup {
     fn drop(&mut self) {
-        self.give(None);
+        if !crate::managed::is_process_exiting() {
+            self.give(None);
+        }
     }
 }
 
@@ -452,6 +454,26 @@ pub extern "C" fn ferro_avalonia_top_level_handle_scaling_changed(object: FerroH
 pub extern "C" fn ferro_avalonia_top_level_handle_lost_focus(object: FerroHandle) -> FerroStatus {
     told(of_top_level(object, |platform| platform.lost_focus()), |lost| {
         lost();
+        Ok(())
+    })
+}
+
+/// The platform gave the window another transparency level. UI thread only.
+///
+/// # Safety
+/// `level` is a text of `level_length` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_top_level_handle_transparency_level_changed(object: FerroHandle, level: *const c_char, level_length: i64) -> FerroStatus {
+    told(of_top_level(object, |platform| platform.transparency_level_changed()), |changed| {
+        // SAFETY: the caller's.
+        let level = match unsafe { shim::text(level, level_length)? } {
+            "Transparent" => WindowTransparencyLevel::transparent(),
+            "Blur" => WindowTransparencyLevel::blur(),
+            "AcrylicBlur" => WindowTransparencyLevel::acrylic_blur(),
+            "Mica" => WindowTransparencyLevel::mica(),
+            _ => WindowTransparencyLevel::none(),
+        };
+        changed(level);
         Ok(())
     })
 }

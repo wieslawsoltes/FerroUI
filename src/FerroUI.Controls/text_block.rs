@@ -62,11 +62,7 @@ pub struct TextBlock {
     /// (FerroUI deviation, desktop-performance.md section 9.21): upstream makes the collection,
     /// its logical children and its subscription in the constructor of every text block; most
     /// text blocks show `Text` and never use it.
-    inlines_made: Cell<bool>,
-    /// Set while the first use of `inlines` makes the collection and raises the change that
-    /// connects it: an empty collection in place of none changes nothing of what the text block
-    /// shows, so the change invalidates nothing (a read of a property does not invalidate).
-    making_inlines: Cell<bool>,
+    inlines_made: Cell<InlinesMade>,
     clear_text_internal: Cell<bool>,
     /// The (resolved) text alignment the cached layout was created with.
     layout_text_alignment: Cell<TextAlignment>,
@@ -81,6 +77,19 @@ pub struct TextBlock {
     /// written in its place (docs/porting/desktop-performance.md, section 9.143): the block has no
     /// layout then ([`current_text_layout`](TextBlock::current_text_layout)).
     text_layout_retired: Cell<bool>,
+    /// Whether an inline has lost its styles, which the next measure applies again.
+    inline_styles_left: Cell<bool>,
+}
+
+/// Whether a text block has a collection of inlines.
+#[derive(Clone, Copy, PartialEq)]
+enum InlinesMade {
+    No,
+    /// The first use of `inlines` makes the collection and raises the change that connects it: an
+    /// empty collection in place of none changes nothing of what the text block shows, so the
+    /// change invalidates nothing (a read of a property does not invalidate).
+    Now,
+    Yes,
 }
 
 ferro_class! {
@@ -112,6 +121,68 @@ impl ControlImpl for TextBlock {
     }
 }
 ferroui_base::ferro_impl_classes!(TextBlock: StyledElementImpl);
+
+#[derive(Clone, Copy)]
+struct TextBlockReactionIds {
+    text: u32,
+    foreground: u32,
+    font_size: u32,
+    font_weight: u32,
+    font_style: u32,
+    font_family: u32,
+    font_stretch: u32,
+    font_variations: u32,
+    flow_direction: u32,
+    letter_spacing: u32,
+    font_features: u32,
+    text_decorations: u32,
+    text_wrapping: u32,
+    text_trimming: u32,
+    text_alignment: u32,
+    padding: u32,
+    line_height: u32,
+    line_spacing: u32,
+    max_lines: u32,
+    text_line_bounds: u32,
+    layout_rounding_placement: u32,
+    inlines: u32,
+}
+
+ferroui_base::ferro_thread_local! {
+    static TEXT_BLOCK_REACTION_IDS: OnceCell<TextBlockReactionIds> = const { OnceCell::new() };
+}
+
+impl TextBlockReactionIds {
+    #[inline]
+    fn current() -> Self {
+        TEXT_BLOCK_REACTION_IDS.with(|cell| {
+            *cell.get_or_init(|| Self {
+                text: TextBlock::text_property().id(),
+                foreground: TextBlock::foreground_property().id(),
+                font_size: TextBlock::font_size_property().id(),
+                font_weight: TextBlock::font_weight_property().id(),
+                font_style: TextBlock::font_style_property().id(),
+                font_family: TextBlock::font_family_property().id(),
+                font_stretch: TextBlock::font_stretch_property().id(),
+                font_variations: TextBlock::font_variations_property().id(),
+                flow_direction: Visual::flow_direction_property().id(),
+                letter_spacing: TextBlock::letter_spacing_property().id(),
+                font_features: TextBlock::font_features_property().id(),
+                text_decorations: TextBlock::text_decorations_property().id(),
+                text_wrapping: TextBlock::text_wrapping_property().id(),
+                text_trimming: TextBlock::text_trimming_property().id(),
+                text_alignment: TextBlock::text_alignment_property().id(),
+                padding: TextBlock::padding_property().id(),
+                line_height: TextBlock::line_height_property().id(),
+                line_spacing: TextBlock::line_spacing_property().id(),
+                max_lines: TextBlock::max_lines_property().id(),
+                text_line_bounds: TextBlock::text_line_bounds_property().id(),
+                layout_rounding_placement: TextBlock::layout_rounding_placement_property().id(),
+                inlines: TextBlock::inlines_property().id(),
+            })
+        })
+    }
+}
 
 ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextBlock {
     // What the handler below compares with: the typography properties and the names it
@@ -156,71 +227,82 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextBlock {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
 
-        if change.property() == Self::font_features_property().as_property() {
-            this.refresh_font_features_subscription();
-        }
-        // WinUI's Typography attached properties shape the text (an addition,
-        // DEVIATIONS.md, Text block).
-        if Typography::is_property(change.property()) {
-            this.invalidate_text_layout();
-        }
+        let property = change.property();
+        let id = property.id();
+        let ids = TextBlockReactionIds::current();
 
-        if change.property() == Self::text_property().as_property()
-            && this.has_complex_content()
-            && !this.clear_text_internal.get()
-        {
-            if let Some(inlines) = this.inlines() {
-                inlines.clear();
-            }
-        }
-
-        // A name added here is added to `inherited_reactions` above.
-        match change.property().name() {
-            // Properties that affect shaping: invalidate the run cache + layout.
-            "FontSize" | "FontWeight" | "FontStyle" | "FontFamily" | "FontStretch" | "FontVariations"
-            | "FlowDirection" | "LetterSpacing" | "FontFeatures" | "DesignTextEnvironment" => {
-                this.invalidate_text_layout();
-            }
-            // Color-only foreground change on plain text: repaint existing layout without
-            // re-shaping or invalidating measure.
-            "Foreground" => {
-                this.invalidate_text_foreground();
-            }
-            // What the text is drawn with: the shaped runs stay, with the new style.
-            "TextDecorations" => {
-                this.invalidate_text_layout_for_style();
-            }
-            // The text: the shaped runs go, the run and paragraph properties are not made of it.
-            "Text" => {
-                this.invalidate_text_layout_for_text();
-            }
-            // Properties that do not affect shaping: preserve the run cache.
-            "TextWrapping" | "TextTrimming" | "TextAlignment" | "Padding" | "LineHeight" | "LineSpacing"
-            | "MaxLines" => {
-                this.invalidate_text_layout_keep_cache();
-            }
-            "TextLineBounds" => {
-                this.coerce_value(Visual::clip_to_bounds_property().as_property());
-                this.invalidate_text_layout_keep_cache();
-            }
-            // A FerroUI addition: where the text goes in the height layout rounding adds. It
-            // moves the text and the embedded controls, not the size.
-            "LayoutRoundingPlacement" => {
-                this.invalidate_visual();
-                this.invalidate_arrange();
-            }
-            "Inlines" => {
-                let (old_value, new_value) = change.get_old_and_new_value::<Option<InlineCollection>>();
-                this.on_inlines_changed(old_value, new_value);
-                // The collection made by a first read is empty and replaces none: the text and
-                // its layout are what they were. Invalidating here made a read of the property
-                // (an inspector listing the properties of a text block, from a render) an
-                // invalidation in the render pass.
-                if !this.is_making_inlines() {
-                    this.invalidate_text_layout();
+        // Dispatch by thread-local property ID with the hottest per-frame properties first
+        // (`Text` and `Foreground`) instead of matching 18+ `&str` names on every change.
+        if id == ids.text {
+            if this.has_complex_content() && !this.clear_text_internal.get() {
+                if let Some(inlines) = this.inlines() {
+                    inlines.clear();
                 }
             }
-            _ => {}
+            this.invalidate_text_layout_for_text();
+            return;
+        }
+        if id == ids.foreground {
+            this.invalidate_text_foreground();
+            return;
+        }
+        if id == ids.font_size
+            || id == ids.font_weight
+            || id == ids.font_style
+            || id == ids.font_family
+            || id == ids.font_stretch
+            || id == ids.font_variations
+            || id == ids.flow_direction
+            || id == ids.letter_spacing
+        {
+            this.invalidate_text_layout();
+            return;
+        }
+        if id == ids.font_features {
+            this.refresh_font_features_subscription();
+            this.invalidate_text_layout();
+            return;
+        }
+        if id == ids.text_decorations {
+            this.invalidate_text_layout_for_style();
+            return;
+        }
+        if id == ids.text_wrapping
+            || id == ids.text_trimming
+            || id == ids.text_alignment
+            || id == ids.padding
+            || id == ids.line_height
+            || id == ids.line_spacing
+            || id == ids.max_lines
+        {
+            this.invalidate_text_layout_keep_cache();
+            return;
+        }
+        if id == ids.text_line_bounds {
+            this.coerce_value(Visual::clip_to_bounds_property().as_property());
+            this.invalidate_text_layout_keep_cache();
+            return;
+        }
+        if id == ids.layout_rounding_placement {
+            this.invalidate_visual();
+            this.invalidate_arrange();
+            return;
+        }
+        if id == ids.inlines {
+            let (old_value, new_value) = change.get_old_and_new_value::<Option<InlineCollection>>();
+            this.on_inlines_changed(old_value, new_value);
+            // The collection made by a first read is empty and replaces none: the text and
+            // its layout are what they were. Invalidating here made a read of the property
+            // (an inspector listing the properties of a text block, from a render) an
+            // invalidation in the render pass.
+            if !this.is_making_inlines() {
+                this.invalidate_text_layout();
+            }
+            return;
+        }
+        // Cold attached properties: WinUI's Typography properties and preview DesignTextEnvironment.
+        if Typography::is_property(property) || property.name() == "DesignTextEnvironment" {
+            this.invalidate_text_layout();
         }
     }
 } }
@@ -372,6 +454,12 @@ impl LayoutableImpl for TextBlock {
                 }
             }
 
+            // A style sets properties of the inlines, which invalidates the block, so it is applied
+            // here and not where the runs are made: a drawing makes them too.
+            if this.inline_styles_left.get() {
+                this.inline_styles_left.set(false);
+                TextElement::apply_styles_below(this);
+            }
             this.ensure_text_runs();
 
             if this.measure_embedded_controls(deflated_size) {
@@ -806,6 +894,14 @@ impl IInlineHost for TextBlockInlineHost {
         }
     }
 
+    fn invalidate_styles(&self) {
+        // The styles that change something of the text invalidate it when they are applied.
+        if let Some(text_block) = self.0.upgrade() {
+            text_block.inline_styles_left.set(true);
+            text_block.invalidate_measure();
+        }
+    }
+
     fn with_visual_children(&self, f: &mut dyn FnMut(&FerroList<Ref<Visual>>)) {
         if let Some(text_block) = self.0.upgrade() {
             f(text_block.visual_children());
@@ -1084,8 +1180,8 @@ impl TextBlock {
         text_runs: RefCell::new(None),
         text_runs_embed_controls: Cell::new(true),
         inlines: RefCell::new(None),
-        inlines_made: Cell::new(false),
-        making_inlines: Cell::new(false),
+        inlines_made: Cell::new(InlinesMade::No),
+        inline_styles_left: Cell::new(false),
         inlines_invalidated: OptionCell::new(),
         inline_host: OnceCell::new(),
         clear_text_internal: Cell::new(false),
@@ -1272,7 +1368,7 @@ impl TextBlock {
     }
 
     pub fn set_text(&self, value: Option<&str>) {
-        self.set_value(Self::text_property(), value.map(str::to_owned))
+        self.set_local_option_str(Self::text_property(), value)
     }
 
     /// The font family used to draw the control's text.
@@ -1437,19 +1533,18 @@ impl TextBlock {
 
     /// The inlines.
     pub fn inlines(&self) -> Option<InlineCollection> {
-        if !self.inlines_made.get() {
+        if self.inlines_made.get() == InlinesMade::No {
             // Made on first use and set as upstream's constructor sets it: the change it raises
             // connects the collection (here and in derived controls).
-            self.inlines_made.set(true);
-            // The flag is cleared by a guard: a handler of the change may panic in a test.
-            struct Made<'a>(&'a Cell<bool>);
+            self.inlines_made.set(InlinesMade::Now);
+            // A guard ends that: a handler of the change may panic in a test.
+            struct Made<'a>(&'a Cell<InlinesMade>);
             impl Drop for Made<'_> {
                 fn drop(&mut self) {
-                    self.0.set(false);
+                    self.0.set(InlinesMade::Yes);
                 }
             }
-            self.making_inlines.set(true);
-            let _made = Made(&self.making_inlines);
+            let _made = Made(&self.inlines_made);
             self.set_and_raise(Self::inlines_property(), &self.inlines, Some(InlineCollection::new()));
         }
         self.inlines.borrow().clone()
@@ -1464,11 +1559,11 @@ impl TextBlock {
     /// Whether the change of `Inlines` being raised is the collection made on first use: no
     /// content changed, and a handler has nothing to lay out or draw again for it.
     pub(crate) fn is_making_inlines(&self) -> bool {
-        self.making_inlines.get()
+        self.inlines_made.get() == InlinesMade::Now
     }
 
     pub fn set_inlines(&self, value: Option<InlineCollection>) {
-        if !self.inlines_made.get() {
+        if self.inlines_made.get() == InlinesMade::No {
             // The collection a getter would make is replaced: it is the old value.
             self.inlines();
         }

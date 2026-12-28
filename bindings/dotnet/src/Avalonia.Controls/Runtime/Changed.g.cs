@@ -310,3 +310,20 @@ namespace Avalonia.Controls.Primitives
         }
     }
 }
+
+namespace Avalonia.Controls
+{
+    public partial class TopLevel
+    {
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnOwnPropertyChanged(change);
+            if (change.Property == TransparencyLevelHintProperty)
+            {
+                var (before, now) = change.ValuesOf(TransparencyLevelHintProperty);
+                FerroUI.Avalonia.Interop.FerroNative.SetStr16(FerroHandle, FerroUI.Avalonia.Interop.FerroIds.Properties.TransparencyLevelHint, now is { Count: > 0 } ? string.Join(',', now) : "");
+                PlatformImpl?.SetTransparencyLevelHint(now ?? []);
+            }
+        }
+    }
+}

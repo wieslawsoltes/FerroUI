@@ -1,11 +1,22 @@
 use super::moves::{Move, Moves};
 use super::walker::{walk, IServerTreeVisitor, TreeWalkContext};
 use super::ServerCompositionVisual;
-use crate::media::EffectExtensions;
 use crate::platform::LtrbRect;
 use crate::rendering::composition::server::{CompositorPools, IDirtyRectCollector};
 use crate::Matrix;
 use std::rc::Rc;
+
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// How many trees the update pass walked.
+    static UPDATE_WALKS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// How many trees the update pass walked since the last call.
+#[cfg(test)]
+pub(crate) fn take_update_walks() -> usize {
+    UPDATE_WALKS.with(|walks| walks.replace(0))
+}
 
 struct UpdateContext<'a> {
     context: TreeWalkContext,
@@ -83,6 +94,16 @@ impl<'a> UpdateContext<'a> {
         }
     }
 
+    /// Whether `node` is drawn again as a whole. One of which nothing was seen before and nothing is now has no place that is drawn again,
+    /// neither itself nor below it (not from upstream, which draws it; section 9.190).
+    fn is_drawn_whole(node: &ServerCompositionVisual) -> bool {
+        if node.shows_nothing() {
+            return node.is_dirty_for_render.get() && !node.showed_nothing();
+        }
+        // The content says whether it has an effect (the default is that of the visual).
+        node.is_dirty_for_render.get() || (node.is_dirty_for_render_in_subgraph.get() && node.content.has_effect(node))
+    }
+
     fn need_to_push_bounds_affecting_properties(node: &ServerCompositionVisual) -> bool {
         node.is_dirty_for_render_in_subgraph.get()
             || node.needs_to_add_extra_dirty_rect_to_dirty_region.get()
@@ -97,8 +118,8 @@ impl<'a> UpdateContext<'a> {
         }
 
         if let Some(mut bounds) = node.sub_tree_bounds.get() {
-            if let Some(effect) = node.effect() {
-                bounds = bounds.inflate(EffectExtensions::get_effect_output_padding(Some(&*effect)));
+            if let Some(padding) = node.effect_padding() {
+                bounds = bounds.inflate(padding);
                 node.sub_tree_bounds.set(Some(bounds));
             }
             // What the content adds around its subtree (not from upstream).
@@ -181,7 +202,7 @@ impl IServerTreeVisitor for UpdateContext<'_> {
         // its new place, and it is not drawn again itself.
         if node.has_moved_only() {
             node.set_has_moved_only(false);
-            if !node.is_dirty_for_render.get() && !self.begin_move(node) {
+            if !node.is_dirty_for_render.get() && !node.shows_nothing() && !self.begin_move(node) {
                 node.is_dirty_for_render.set(true);
             }
         }
@@ -199,16 +220,14 @@ impl IServerTreeVisitor for UpdateContext<'_> {
 
         // If this node has an alpha mask an we caused its inner bounds to change
         // then treat the node as if _isDirtyForRender was set.
-        if node.needs_bounding_box_update.get() && node.opacity_mask_brush().is_some() {
+        if node.needs_bounding_box_update.get() && node.has_opacity_mask() {
             node.is_dirty_for_render.set(true);
         }
 
         // Special handling for effects: just add the entire node's old subtree bounds as a dirty region
         // WPF does this because they had legacy effects with non-affine transforms, we do this because
         // it's something to be done in the future (maybe)
-        if node.is_dirty_for_render.get()
-            || (node.is_dirty_for_render_in_subgraph.get() && node.content.has_effect(node))
-        {
+        if Self::is_drawn_whole(node) {
             // If bounds haven't actually changed, there is no point in adding them now since they will be added
             // again in PostSubgraph.
             if node.needs_bounding_box_update.get() && !self.are_dirty_regions_disabled() {
@@ -221,6 +240,9 @@ impl IServerTreeVisitor for UpdateContext<'_> {
 
             // If we added a node in the parent chain to the bbox we don't need to add anything below this node
             // to the dirty region.
+            self.dirty_region_disable_count += 1;
+        }
+        if node.shows_nothing() {
             self.dirty_region_disable_count += 1;
         }
 
@@ -261,9 +283,7 @@ impl IServerTreeVisitor for UpdateContext<'_> {
         container.children().map_or(from, |children| children.next_dirty_child(from))
     }
 
-    fn post_subgraph(&mut self, node: &Rc<ServerCompositionVisual>) {
-        let parent = node.parent();
-
+    fn post_subgraph(&mut self, node: &Rc<ServerCompositionVisual>, container: Option<&Rc<ServerCompositionVisual>>) {
         let bounds_updated = node.needs_bounding_box_update.get();
         if bounds_updated {
             // The children the table left out (not from upstream; section 9.48): their bounds
@@ -279,8 +299,10 @@ impl IServerTreeVisitor for UpdateContext<'_> {
         }
 
         //
-        // Update state on the parent node if we have a parent.
-        if let Some(parent) = parent {
+        // Update state on the parent node if we have a parent. Only that of the root of the walk is read from it.
+        debug_assert!(container.is_none_or(|container| node.with_parent(|parent| std::ptr::eq(parent, &**container)) == Some(true)));
+        let above_root = if container.is_none() { node.parent() } else { None };
+        if let Some(parent) = container.or(above_root.as_ref()) {
             // Update the bounding box on the parent.
             if parent.needs_bounding_box_update.get() {
                 parent
@@ -312,13 +334,28 @@ impl IServerTreeVisitor for UpdateContext<'_> {
                 let child_bounds = |child: usize| {
                     let bounds = node.children()?.list().get(child)?.transformed_sub_tree_bounds()?;
                     // One that paints what is behind it reads that beyond its bounds.
-                    Some(if node.root().is_some_and(|root| root.has_backdrops()) { LtrbRect::INFINITE } else { bounds })
+                    Some(if node.is_among_backdrops() { LtrbRect::INFINITE } else { bounds })
                 };
                 items.drain_dirty_rects(&child_bounds, &mut |rect| {
                     if add {
                         self.add_to_dirty_region(Some(rect));
                     }
                 });
+            }
+        }
+
+        // The child visuals that passed each other (not from upstream; section 9.189): what both of the two cover.
+        if node.take_children_passed() {
+            let is_everywhere = node.is_among_backdrops();
+            // Where one of two came or moved it is drawn again itself, and one that left has no bounds here.
+            let (children, passed) = node.children().map(|children| (children.list(), children.take_passed())).unwrap_or_default();
+            let bounds = |child: u32| children[child as usize].transformed_sub_tree_bounds();
+            for pairs in passed.chunk_by(|a, b| a.0 == b.0) {
+                let Some(one) = bounds(pairs[0].0) else { continue };
+                for other in pairs.iter().filter_map(|pair| bounds(pair.1)) {
+                    // One that paints what is behind it reads that beyond its bounds.
+                    self.add_to_dirty_region(if is_everywhere { Some(one.union(other)) } else { one.intersect_or_null(other) });
+                }
             }
         }
 
@@ -335,11 +372,11 @@ impl IServerTreeVisitor for UpdateContext<'_> {
         // Special handling for effects: just add the entire node's old subtree bounds as a dirty region
         // WPF does this because they had legacy effects with non-affine transforms, we do this because
         // it's something to be done in the future (maybe)
-        // As in PreSubgraph: the content says whether it has an effect (the
-        // default is `effect().is_some()`), so the count stays balanced.
-        if node.is_dirty_for_render.get()
-            || (node.is_dirty_for_render_in_subgraph.get() && node.content.has_effect(node))
-        {
+        // As in PreSubgraph, so the counts stay balanced.
+        if node.shows_nothing() {
+            self.dirty_region_disable_count -= 1;
+        }
+        if Self::is_drawn_whole(node) {
             self.dirty_region_disable_count -= 1;
             self.add_to_dirty_region(node.transformed_sub_tree_bounds.get());
         }
@@ -350,6 +387,7 @@ impl IServerTreeVisitor for UpdateContext<'_> {
             }
         }
 
+        node.set_showed_nothing(node.shows_nothing());
         node.is_dirty_for_render.set(false);
         node.is_dirty_for_render_in_subgraph.set(false);
         node.needs_bounding_box_update.set(false);
@@ -360,7 +398,10 @@ impl IServerTreeVisitor for UpdateContext<'_> {
 
 impl ServerCompositionVisual {
     pub fn update_root(self: &Rc<Self>, tracker: Rc<dyn IDirtyRectCollector>, transform: Matrix, clip: LtrbRect) {
-        self.update_root_with_moves(tracker, transform, clip, None);
+        // As at a child of a table: where nothing changed in the visual or below it, a visit changes nothing. That is most ticks.
+        if self.update_pass_comes_here() {
+            self.update_root_with_moves(tracker, transform, clip, None);
+        }
     }
 
     /// The update pass, which finds the visuals whose pixels can be moved among those of `moves`.
@@ -372,7 +413,12 @@ impl ServerCompositionVisual {
         moves: Option<&Moves>,
     ) {
         let Some(compositor) = self.compositor() else { return };
+        #[cfg(test)]
+        UPDATE_WALKS.with(|walks| walks.set(walks.get() + 1));
         let pools = compositor.pools();
+        if let Some(moves) = moves {
+            moves.begin_pass(clip);
+        }
         let mut context = UpdateContext::new(pools, tracker, transform, clip, moves);
         walk(&mut context, self, pools);
         context.dispose(pools);

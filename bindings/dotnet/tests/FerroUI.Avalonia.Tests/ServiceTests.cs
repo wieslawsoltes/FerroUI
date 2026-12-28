@@ -293,6 +293,26 @@ internal static partial class Program
         Assert(seen.All(static list => list.SequenceEqual(Enumerable.Range(0, 5000))), $"All jobs of all threads run, in their order: {string.Join(" ", seen.Select(static list => list.Count))}");
     }
 
+    /// <summary>Another job may follow at once, also where it has another priority: it finds what it would find after a look at the queue of FerroUI, and nothing
+    /// that waits is later for it. What is expected is what the official packages do.</summary>
+    private static void TestWhatAJobFinds()
+    {
+        // What the official packages answer.
+        string[] expected =
+        [
+            "a:one bde-DE:two cfr-FR fr-FR",
+            "heard first heard second after",
+            "heard last thrown last normal default",
+            "beside job0:flows then0:flows job1:flows then1:flows job2:flows then2:flows below yielded:flows told:flows",
+            "outer waits inner ends back next",
+            "first second moved third Aborted",
+            "2 ticks between the jobs",
+        ];
+        var parts = JobTrace.Parts().ToList();
+        Assert(parts.Count == expected.Length, $"Every part of the jobs ran: {parts.Count}");
+        foreach (var (part, wanted) in parts.Zip(expected)) Assert(part == wanted, $"The jobs saw: {part}, not {wanted}");
+    }
+
     private static void TestNotifications()
     {
         var window = new Window { Width = 400, Height = 300, Content = new Border { Background = Brushes.White } };
@@ -474,6 +494,47 @@ internal static partial class Program
         return ((delegate* unmanaged[Cdecl]<long*, int, int>)System.Runtime.InteropServices.NativeLibrary.GetExport(library, "ferro_avalonia_alive"))(numbers, capacity);
     }
 
+    private static void TestNewestGo()
+    {
+        // The objects .NET and FerroUI have for each other: the second number.
+        static unsafe long Shared()
+        {
+            long* numbers = stackalloc long[32];
+            Alive(numbers, 32);
+            return numbers[1];
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static void Make(int count, int collected)
+        {
+            for (int i = 1; i <= count; i++)
+            {
+                _ = new Control();
+                if (i % collected == 0) GC.Collect(0);
+            }
+        }
+
+        static void Settle()
+        {
+            GC.WaitForPendingFinalizers();
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        GC.Collect();
+        Settle();
+        long before = Shared();
+        // A collection comes while what the one before it took is looked for.
+        Make(100_000, 1000);
+        GC.Collect(0);
+        Settle();
+        Assert(Shared() < before + 20_000, $"Those a collection took go, however soon the next one comes: {before}, {Shared()}");
+        // The collector sees small objects, but is asked to come before what FerroUI has for them is far from the processor.
+        int collections = GC.CollectionCount(0);
+        Make(60_000, int.MaxValue);
+        Settle();
+        Assert(GC.CollectionCount(0) - collections >= 3 && Shared() < before + 40_000, $"The collector comes for many new ones: {GC.CollectionCount(0) - collections} times, {before}, {Shared()}");
+    }
+
     private static void TestTextsAreReleased()
     {
         // The texts FerroUI has, as `ferro_avalonia_alive` counts them: the last of its numbers.
@@ -560,6 +621,17 @@ internal static partial class Program
         window.Close();
     }
 
+    /// <summary>A cell as an application writes one, whose class hears its data context.</summary>
+    private sealed class HearingCell : Border
+    {
+        public static int Heard;
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == DataContextProperty) Heard++;
+        }
+    }
+
     /// <summary>Nothing about a panel may take more than its share when it has more children: four times as many take about four
     /// times as long. A search in a list for each child takes sixteen times as long; the limit is in between.</summary>
     private static void TestManyChildren()
@@ -594,6 +666,14 @@ internal static partial class Program
                 Time("taking the panel away", () => window.Content = null);
                 Time("removing half from the end", () => { for (int i = count - 1; i >= count / 2; i--) canvas.Children.RemoveAt(i); });
                 Time("clearing it", () => canvas.Children.Clear());
+                // A text is a value FerroUI has beside the one of .NET: each cell hears of both as one change.
+                var cells = new Canvas();
+                for (int i = 0; i < count; i++) cells.Children.Add(new HearingCell { [!Border.TagProperty] = new Binding() });
+                window.Content = cells;
+                HearingCell.Heard = 0;
+                Time("a text as the data context of cells that hear it", () => window.DataContext = $"text {round}");
+                Assert(HearingCell.Heard == count && cells.Children.All(cell => Equals(((Border)cell).Tag, $"text {round}")), $"Each cell hears it once: {HearingCell.Heard} of {count}");
+                window.Content = null;
                 window.Close();
                 Dispatcher.UIThread.RunJobs();
             }
@@ -734,6 +814,70 @@ internal static partial class Program
         ui.RunJobs();
         Assert(ran[^1] == "loop over", "A loop inside a job ends");
 
+        // A timer from before the loop ticks in it, and one that a job starts there. They tick by the time that is over, not by the time they are heard of.
+        ran.Clear();
+        void Once(string name, int milliseconds, DispatcherPriority priority = default) =>
+            DispatcherTimer.RunOnce(() => ran.Add(name), TimeSpan.FromMilliseconds(milliseconds), priority);
+        ui.Post(() =>
+        {
+            var frame = new DispatcherFrame();
+            Once("due", 1);
+            Thread.Sleep(5);
+            ui.Post(() => { Once("later", 60); Once("in the loop", 1); });
+            DispatcherTimer.RunOnce(() => frame.Continue = false, TimeSpan.FromMilliseconds(120));
+            ui.PushFrame(frame);
+            ran.Add("loop over");
+        });
+        ui.RunJobs();
+        Assert(ran.SequenceEqual(["due", "in the loop", "later", "loop over"]), $"Timers of a loop inside a job: {string.Join(", ", ran)}");
+
+        // The same in a loop of the system, a message box for example: the platform calls while the job that opened it runs, also for the timers.
+        var inside = new List<string>();
+        var thread = new Thread(() =>
+        {
+            var system = new SystemLoop();
+            var own = NewDispatcher(system);
+            void Tick(string name, int milliseconds)
+            {
+                var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(milliseconds), DispatcherPriority.Send, own);
+                timer.Tick += (_, _) => { inside.Add($"{name} at {system.Now}"); timer.Stop(); };
+                timer.Start();
+            }
+            own.Post(() =>
+            {
+                Tick("timer", 5);
+                own.Post(() => { inside.Add("posted"); Tick("timer of a job", 3); });
+                Task.Run(() => own.Post(() => inside.Add("posted by another thread"))).Wait();
+                system.Run();
+                inside.Add("loop over");
+            });
+            own.Post(() => inside.Add("next"));
+            system.Run();
+        });
+        thread.Start();
+        thread.Join();
+        Assert(inside.SequenceEqual(["next", "posted", "posted by another thread", "timer of a job at 3", "timer at 5", "loop over"]), $"A loop of the system inside a job: {string.Join(", ", inside)}");
+
+        // A timer that is due at once has its place among the jobs when it starts, by its priority.
+        ran.Clear();
+        ui.Post(() =>
+        {
+            void At(string name, DispatcherPriority priority)
+            {
+                var timer = new DispatcherTimer(priority);
+                timer.Tick += (_, _) => { ran.Add(name); timer.Stop(); };
+                timer.Start();
+            }
+            ui.Post(() => ran.Add("job before"));
+            At("tick", DispatcherPriority.Default);
+            At("lower tick", DispatcherPriority.Background);
+            ui.Post(() => ran.Add("job after"));
+            ui.Post(() => ran.Add("lower job after"), DispatcherPriority.Background);
+            At("higher tick", DispatcherPriority.Send);
+        });
+        ui.RunJobs();
+        Assert(ran.SequenceEqual(["higher tick", "job before", "tick", "job after", "lower tick", "lower job after"]), $"Timers that are due at once: {string.Join(", ", ran)}");
+
         // A timer ticks until it is stopped: a handler gives it another interval, and another thread starts it again.
         int ticks = 0;
         ui.Post(() =>
@@ -755,11 +899,117 @@ internal static partial class Program
         ui.RunJobs();
         Assert(ticks == 9, $"A timer that was stopped ticks no more, got {ticks} ticks");
 
+        // Many timers start in one job. A tick stops one whose own waits already, starts one that has ticked, and one that it stops at once.
+        var heard = new List<int>();
+        ui.Post(() =>
+        {
+            var frame = new DispatcherFrame();
+            var never = new DispatcherTimer(DispatcherPriority.Send) { Interval = TimeSpan.FromTicks(1) };
+            never.Tick += (_, _) => heard.Add(-1);
+            var all = new DispatcherTimer[40];
+            for (int i = 0; i < all.Length; i++)
+            {
+                int number = i;
+                all[i] = new() { Interval = TimeSpan.FromMilliseconds(1) };
+                all[i].Tick += (_, _) =>
+                {
+                    if (number == 0 && heard.Count > 0) frame.Continue = false;
+                    heard.Add(number);
+                    all[number].Stop();
+                    if (number == 3) all[4].Stop();
+                    if (number == 5) all[0].Start();
+                    if (number != 6) return;
+                    never.Start();
+                    never.Stop();
+                };
+            }
+            foreach (var timer in all) timer.Start();
+            ui.PushFrame(frame);
+        });
+        ui.RunJobs();
+        ui.RunJobs();
+        Assert(heard.SequenceEqual([.. Enumerable.Range(0, 40).Where(static number => number != 4), 0]), $"The ticks of many timers: {string.Join(", ", heard)}");
+
+        // Another thread stops a timer that is due, and starts it again, while a job runs: the tick is one from before, though the dispatcher has not heard of it.
+        int early = 0;
+        var again = new DispatcherTimer(DispatcherPriority.Send) { Interval = TimeSpan.FromMilliseconds(1) };
+        again.Tick += (_, _) => early++;
+        ui.Post(again.Start);
+        ui.Post(() =>
+        {
+            early = 0;
+            Thread.Sleep(5);
+            Task.Run(() => { again.Stop(); again.Interval = TimeSpan.FromHours(1); again.Start(); }).Wait();
+        });
+        ui.RunJobs();
+        Assert(early == 0 && again.IsEnabled, $"A timer that another thread starts again has its whole time, got {early} ticks");
+        again.Tick += (_, _) => again.Stop();
+        again.Interval = TimeSpan.Zero;
+        ui.RunJobs();
+        Assert(early == 0 && again.IsEnabled, $"It is due now, but there is no job after which anybody looks at the timers, got {early} ticks");
+        ui.Post(static () => { });
+        ui.RunJobs();
+        Assert(early == 1 && !again.IsEnabled, $"It ticks after the next job, got {early} ticks");
+
+        // A timer that is due ticks after the job that runs next or runs already, before the others that wait, and after none where there is none.
+        void Due(string expected, Action<DispatcherTimer> start, params DispatcherPriority[] waiting)
+        {
+            ran.Clear();
+            var timer = new DispatcherTimer(DispatcherPriority.Send) { Interval = TimeSpan.FromMilliseconds(1) };
+            timer.Tick += (_, _) => { ran.Add("tick"); timer.Stop(); };
+            foreach (var priority in waiting) ui.Post(() => ran.Add("job"), priority);
+            start(timer);
+            ui.RunJobs();
+            timer.Stop();
+            ui.RunJobs();
+            Assert(string.Join(", ", ran) == expected, $"A timer that is due with {waiting.Length} jobs: {string.Join(", ", ran)}, not {expected}");
+        }
+        foreach (var start in new Action<DispatcherTimer>[]
+        {
+            static timer => { timer.Start(); Thread.Sleep(5); },
+            static timer => { timer.Interval = TimeSpan.FromHours(1); timer.Start(); timer.Interval = TimeSpan.Zero; },
+        })
+        {
+            Due("", start);
+            Due("job, tick", start, DispatcherPriority.Background);
+            Due("job, tick, job", start, DispatcherPriority.Background, DispatcherPriority.Background);
+            Due("job, tick, job", start, DispatcherPriority.Send, DispatcherPriority.Normal);
+            Due("job, starts, tick, job", timer => ui.Post(() => { start(timer); ran.Add("starts"); }), DispatcherPriority.Send, DispatcherPriority.Background);
+        }
+
+        // Jobs that wait run at once, one after the other. A timer that was due before the first one ticks after that one, and one that is due in another one after it.
+        void Row(string expected, Action<DispatcherTimer> before, Action<DispatcherTimer> within, int pause = 0)
+        {
+            ran.Clear();
+            var timer = new DispatcherTimer(DispatcherPriority.Send) { Interval = TimeSpan.FromMilliseconds(100) };
+            timer.Tick += (_, _) => { ran.Add("tick"); timer.Stop(); };
+            ui.Post(() => before(timer));
+            ui.RunJobs();
+            Thread.Sleep(pause);
+            ui.Post(() => ran.Add("first"));
+            ui.Post(() => { ran.Add("second"); within(timer); });
+            for (int i = 0; i < 3; i++) ui.Post(() => ran.Add("job"));
+            ui.RunJobs();
+            timer.Stop();
+            Assert(string.Join(", ", ran) == expected, $"A timer among jobs that follow each other: {string.Join(", ", ran)}, not {expected}");
+        }
+        Row("first, tick, second, job, job, job", static timer => timer.Start(), static _ => { }, 130);
+        Row("first, second, tick, job, job, job", static timer => timer.Start(), static _ => Thread.Sleep(130));
+        Row("first, second, tick, job, job, job", static timer => timer.Start(), static timer => timer.Interval = TimeSpan.Zero);
+        Row("first, second, tick, job, job, job", static _ => { }, static timer => { timer.Interval = TimeSpan.Zero; timer.Start(); });
+        Row("first, second, tick, job, job, job", static _ => { }, static timer => { timer.Interval = TimeSpan.FromMilliseconds(1); timer.Start(); Thread.Sleep(5); });
+        Row("first, second, job, job, job", static timer => timer.Start(), static _ => { });
+
         foreach (var mode in new[] { ShutdownMode.OnLastWindowClose, ShutdownMode.OnMainWindowClose, ShutdownMode.OnExplicitShutdown })
         {
             // What still waits when the application ends belongs to this round.
             var seen = new List<string>();
-            var (main, other) = (new Window { Title = "main" }, new Window { Title = "other" });
+            var list = new ListBox { ItemsSource = new[] { "one", "two" }, IsTextSearchEnabled = true };
+            var pressed = new Border { Height = 40, Background = Brushes.Red };
+            var held = new TaskCompletionSource();
+            InputElement.SetIsHoldWithMouseEnabled(pressed, true);
+            pressed.Holding += (_, e) => { if (e.HoldingState == HoldingState.Started) held.TrySetResult(); };
+            var (main, other) = (new Window { Title = "main", Content = new StackPanel { Children = { pressed, list } } }, new Window { Title = "other" });
             using var life = new ClassicDesktopStyleApplicationLifetime { ShutdownMode = mode, MainWindow = main };
             life.Exit += (_, e) => seen.Add($"exit {e.ApplicationExitCode}");
             main.Opened += async (_, _) =>
@@ -767,6 +1017,16 @@ internal static partial class Program
                 other.Show();
                 await Task.Delay(1);
                 seen.Add($"open {life.Windows.Count}");
+                // The search waits a second for another letter.
+                list.RaiseEvent(new TextInputEventArgs { RoutedEvent = InputElement.TextInputEvent, Text = "t" });
+                Assert(list.SelectedIndex == 1 && Timers(null).Count > 0, "The list looks for what is typed, with a timer of FerroUI");
+                // Each dispatcher has the press that is held anew. The second one still waits when the application ends.
+                var point = pressed.TranslatePoint(new Point(5, 5), main)!.Value;
+                main.MouseDown(point, MouseButton.Left);
+                await Task.WhenAny(held.Task, Task.Delay(5000));
+                Assert(held.Task.IsCompleted, "A press is held");
+                main.MouseUp(point, MouseButton.Left);
+                main.MouseDown(point, MouseButton.Left);
                 main.Close();
                 await Task.Delay(1);
                 seen.Add($"open {life.Windows.Count}");
@@ -784,6 +1044,7 @@ internal static partial class Program
             // The dispatcher ends with the application. The next one has its own.
             ResetDispatcher(null);
             UseFerro(null);
+            Assert(Timers(null).Count == 0, "The timers of FerroUI end with the dispatcher too");
             SynchronizationContext.SetSynchronizationContext(null);
             AvaloniaSynchronizationContext.InstallIfNeeded();
             Dispatcher.UIThread.RunJobs();
@@ -794,8 +1055,39 @@ internal static partial class Program
     [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.StaticMethod, Name = "ResetForUnitTests")]
     private static extern void ResetDispatcher(Dispatcher? ofType);
 
+    [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.StaticMethod, Name = "SnapshotTimersForUnitTests")]
+    private static extern List<DispatcherTimer> Timers(Dispatcher? ofType);
+
     [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.StaticMethod, Name = "UseFerro")]
     private static extern void UseFerro(Dispatcher? ofType);
+
+    [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.Constructor)]
+    private static extern Dispatcher NewDispatcher(IDispatcherImpl? impl);
+
+    /// <summary>A platform of the system: it calls once for all that asked it since it did. Its clock goes to the next time it is asked for when nothing else is to do.</summary>
+    private sealed class SystemLoop : IDispatcherImpl
+    {
+        private int _asked;
+        private long? _due;
+        public bool CurrentThreadIsLoopThread => true;
+        public event Action? Signaled;
+        public event Action? Timer;
+        public long Now { get; private set; }
+        public void Signal() => Interlocked.Increment(ref _asked);
+        public void UpdateTimer(long? dueTimeInMs) => _due = dueTimeInMs;
+
+        /// <summary>A loop of the system, which ends when nobody has asked for a call.</summary>
+        public void Run()
+        {
+            while (true)
+            {
+                if (Interlocked.Exchange(ref _asked, 0) != 0) { Signaled?.Invoke(); continue; }
+                if (_due is not { } due) return;
+                (_due, Now) = (null, Math.Max(Now, due));
+                Timer?.Invoke();
+            }
+        }
+    }
 
     private static Color PixelAt(Window window, int x, int y)
     {

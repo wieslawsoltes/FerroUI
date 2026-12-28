@@ -16,6 +16,11 @@ struct Part {
 
 impl Part {
     fn new() -> Self {
+        Self::of_template(|_| {})
+    }
+
+    /// `give` gives the part what the template has for it, before it has its templated parent.
+    fn of_template(give: impl FnOnce(&Class1)) -> Self {
         let (root, control, part) = (TestRoot::new(), Class2::new(), Class1::new());
         let told: Rc<RefCell<Vec<String>>> = Rc::default();
         let log = told.clone();
@@ -26,6 +31,7 @@ impl Part {
             }
         })
         .detach();
+        give(&part);
         control.logical_children().add(part.clone().upcast::<StyledElement>());
         part.set_templated_parent(control.clone().upcast::<FerroObject>());
         Self { root, control, part, told }
@@ -539,6 +545,267 @@ fn a_value_that_the_next_look_replaces_is_replaced_after_its_resource_changed() 
     });
 }
 
+/// How many lists of templates were written out since the last call; none, where that is not a matter of the engine that shares states.
+fn lists_written() -> u32 {
+    let written = crate::property_store::ValueStore::take_lists_written();
+    if engine::is_enabled() { written } else { 0 }
+}
+
+/// A part whose template gives it one value, and has it follow the control with another.
+fn part_with_a_list() -> Part {
+    let of = Part::of_template(|part| {
+        part.set_template_value(plain(), 300);
+        assert!(part.follow_templated_parent(other(), plain()), "a list has it");
+    });
+    of.is(plain(), 300, Template, &["DiffPlain 3 to 300 Template", "DiffOther 4 to 3 Template"]);
+    lists_written();
+    of
+}
+
+/// The values a template gives stay in their list while a rule stands over them. They are told where a look comes to the template when the rule goes, with
+/// what the control has by then.
+#[test]
+fn a_rule_stands_over_the_values_of_a_template() {
+    in_each_engine(|_| {
+        let of = part_with_a_list();
+        of.style(Some("one"), &[(other(), 11), (coerced(), 13), (plain(), 10)]);
+        of.style(Some("two"), &[(plain(), 20)]);
+        of.style(None, &[(plain(), 30)]);
+        of.attach();
+        of.is(plain(), 300, Template, &[]);
+        let classes = of.part.classes();
+        for value in [91, 92] {
+            classes.add("one");
+            let under = of.control.get_value(plain());
+            let told = [format!("DiffOther {under} to 11 StyleTrigger"), "DiffCoerced 2 to 13 StyleTrigger".into(), "DiffPlain 300 to 10 StyleTrigger".into()];
+            of.is(plain(), 10, StyleTrigger, &told.each_ref().map(String::as_str));
+            // Nobody hears of the value under the rule.
+            of.control.set_value(plain(), value);
+            of.is(other(), 11, StyleTrigger, &[]);
+            classes.add("two");
+            of.is(plain(), 20, StyleTrigger, &["DiffPlain 10 to 20 StyleTrigger"]);
+            classes.remove("one");
+            let told = [format!("DiffOther 11 to {value} Template"), "DiffCoerced 13 to 2 Unset".into()];
+            of.is(other(), value, Template, &told.each_ref().map(String::as_str));
+            classes.remove("two");
+            of.is(plain(), 300, Template, &["DiffPlain 20 to 300 Template"]);
+        }
+        of.control.set_value(plain(), 93);
+        of.is(other(), 93, Template, &["DiffOther 92 to 93 Template"]);
+        assert_eq!(lists_written(), 0);
+    });
+}
+
+/// The same for a rule whose setter follows a resource, and where the resource changes meanwhile.
+#[test]
+fn a_rule_with_a_resource_stands_over_the_values_of_a_template() {
+    in_each_engine(|_| {
+        let of = part_with_a_list();
+        let resources = of.root.resources();
+        resource(&resources, "first", 1000);
+        of.style_of(Some("one"), other(), "first");
+        of.style(Some("one"), &[(plain(), 10)]);
+        of.attach();
+        for value in [1001, 1002] {
+            of.part.classes().add("one");
+            let told = ["DiffPlain 300 to 10 StyleTrigger".into(), format!("DiffOther 3 to {} StyleTrigger", value - 1)];
+            of.is(other(), value - 1, StyleTrigger, &told.each_ref().map(String::as_str));
+            resource(&resources, "first", value);
+            of.is(other(), value, StyleTrigger, &[&format!("DiffOther {} to {value} StyleTrigger", value - 1)]);
+            of.part.classes().remove("one");
+            of.is(other(), 3, Template, &["DiffPlain 10 to 300 Template", &format!("DiffOther {value} to 3 Template")]);
+        }
+        assert_eq!(lists_written(), 0);
+    });
+}
+
+/// Nobody can tell when the list is written out: also not while a rule stands over a value of it.
+#[test]
+fn a_list_is_written_out_under_a_rule() {
+    in_each_engine(|_| {
+        for asks_on in [false, true] {
+            let of = part_with_a_list();
+            of.style(Some("one"), &[(other(), 11), (plain(), 10)]);
+            of.attach();
+            of.part.classes().add("one");
+            of.is(plain(), 10, StyleTrigger, &["DiffOther 3 to 11 StyleTrigger", "DiffPlain 300 to 10 StyleTrigger"]);
+            if asks_on {
+                of.part.get_expression(other().as_property());
+            }
+            of.is(other(), 11, StyleTrigger, &[]);
+            of.control.set_value(plain(), 91);
+            of.is(other(), 11, StyleTrigger, &[]);
+            of.part.set_value(plain(), 90);
+            of.is(plain(), 90, data::BindingPriority::LocalValue, &["DiffPlain 10 to 90 LocalValue"]);
+            of.part.classes().remove("one");
+            of.is(other(), 91, Template, &["DiffOther 11 to 91 Template"]);
+            of.part.clear_value(plain());
+            of.is(plain(), 300, Template, &["DiffPlain 90 to 300 Template"]);
+            of.part.classes().add("one");
+            of.is(plain(), 10, StyleTrigger, &["DiffOther 91 to 11 StyleTrigger", "DiffPlain 300 to 10 StyleTrigger"]);
+            of.part.set_value(plain(), 90);
+            of.part.clear_value(plain());
+            of.is(plain(), 10, StyleTrigger, &["DiffPlain 10 to 90 LocalValue", "DiffPlain 90 to 10 StyleTrigger"]);
+        }
+    });
+}
+
+/// An animation, a local value and one that code sets have a say in a property of the list, among rules, while the control changes what the part follows: the
+/// property is told what one with an entry for it is, and the list stays as it is.
+#[test]
+fn what_else_has_a_say_in_a_property_leaves_the_list_of_a_template() {
+    use data::BindingPriority::{Animation, LocalValue};
+    // Where a frame has its place among the rules, and where a rule comes over a value that code set, the element is told by looks, which take entries.
+    let run = |list: bool, by_looks: bool| {
+        let of = Part::of_template(|part| {
+            give(part, plain(), 300, list);
+            if !(list && part.follow_templated_parent(other(), plain())) {
+                assert!(!list, "a list has it");
+                let binding = data::TemplateBinding::default();
+                binding.set_property(Some(plain().as_property()));
+                let _ = part.bind_binding(other().as_property(), &binding);
+            }
+        });
+        of.style(Some("one"), &[(other(), 11), (plain(), 10)]);
+        of.style(None, &[(plain(), 30), (other(), 31)]);
+        of.attach();
+        lists_written();
+        let mut all = vec![of.told.take()];
+        let (classes, control) = (of.part.classes(), &of.control);
+        let mut value = 90;
+        for property in [plain(), other()] {
+            for priority in [Animation, LocalValue].into_iter().chain(by_looks.then_some(StyleTrigger)) {
+                for changes in 0..8 {
+                    value += 1;
+                    let given = of.part.set_value_with_priority(property, value, priority);
+                    if changes & 1 != 0 {
+                        classes.add("one");
+                    }
+                    if changes & 2 != 0 {
+                        control.set_value(plain(), value + 100);
+                    }
+                    if changes & 4 != 0 {
+                        classes.remove("one");
+                    }
+                    all.push(vec![format!("{} {:?}", of.part.get_value(property), of.part.values().get_boxed_base_value(property.as_property()).map(|base| (*base).downcast_ref::<i32>().copied()))]);
+                    match given {
+                        Some(given) => given.dispose(),
+                        None => of.part.clear_value(property),
+                    }
+                    control.set_value(plain(), value + 200);
+                    classes.remove("one");
+                    // A value set over it stays until something replaces it.
+                    of.part.set_current_value(property, value + 300);
+                    if changes & 1 != 0 {
+                        control.set_value(plain(), value + 400);
+                    }
+                    if by_looks && changes & 2 != 0 {
+                        classes.add("one");
+                    }
+                    classes.remove("one");
+                    of.part.clear_value(property);
+                    all.push(of.told.take());
+                    all.push(vec![format!("{} {:?}", of.part.get_value(property), of.part.values().get_priority(property.as_property()))]);
+                }
+            }
+        }
+        (all, lists_written())
+    };
+    in_each_engine(|_| {
+        for by_looks in [false, true] {
+            let ((entries, _), (list, written)) = (run(false, by_looks), run(true, by_looks));
+            for (at, (entries, list)) in entries.iter().zip(&list).enumerate() {
+                assert_eq!(entries, list, "at {at}");
+            }
+            assert!(by_looks || written == 0, "the list was written out");
+        }
+    });
+}
+
+/// The states of an element come and go beside a transition that runs: its property has the value of that, the others are told as ever, and nothing needs
+/// a look at every value. One that rests has no say, and one that runs stays when the styles of the element go.
+#[test]
+fn rules_come_and_go_beside_a_transition() {
+    use crate::property_store::TransitionRun;
+    use data::BindingPriority::Animation;
+    in_each_engine(|_| {
+        let of = part_with_a_list();
+        of.style(Some("one"), &[(other(), 11), (plain(), 10)]);
+        of.style(Some("two"), &[(coerced(), 12)]);
+        of.attach();
+        let (runs, rests) = (TransitionRun::new(plain()), TransitionRun::new(other()));
+        let object: &FerroObject = (*of.part).upcast();
+        rests.begins(object, 400);
+        rests.ends(object);
+        runs.begins(object, 500);
+        let told = ["DiffOther 3 to 400 Animation", "DiffOther 400 to 3 Template", "DiffPlain 300 to 500 Animation"];
+        of.is(plain(), 500, Animation, &told);
+        crate::property_store::take_going_counts();
+        of.part.classes().add("one");
+        of.is(plain(), 500, Animation, &["DiffOther 3 to 11 StyleTrigger"]);
+        assert_eq!(of.part.get_base_value(plain()), Some(10));
+        runs.goes_on(object, 501);
+        of.part.classes().add("two");
+        of.is(plain(), 501, Animation, &["DiffPlain 500 to 501 Animation", "DiffCoerced 2 to 12 StyleTrigger"]);
+        of.part.classes().remove("two");
+        of.is(plain(), 501, Animation, &["DiffCoerced 12 to 2 Unset"]);
+        assert_eq!(crate::property_store::take_going_counts()[2], 0, "looks at all");
+        of.root.logical_children().clear();
+        of.is(plain(), 501, Animation, &["DiffOther 11 to 3 Template"]);
+        assert_eq!(of.part.get_base_value(plain()), Some(300));
+        runs.ends(object);
+        of.is(plain(), 300, Template, &["DiffPlain 501 to 300 Template"]);
+        assert_eq!(lists_written(), 0);
+    });
+}
+
+/// A value set over that of a template stays at every look, as the entry it was set over is still the one that gives the property a value: the element goes
+/// from state to state without a look at all its values. A rule for the property is another entry, and replaces it.
+#[test]
+fn a_current_value_over_that_of_a_template_needs_no_look() {
+    in_each_engine(|of| {
+        of.style(Some("one"), &[(other(), 11)]);
+        of.style(Some("two"), &[(plain(), 10)]);
+        give(&of.part, plain(), 300, false);
+        of.attach();
+        of.is(plain(), 300, Template, &["DiffPlain 3 to 300 Template"]);
+        of.part.set_current_value(plain(), 60);
+        of.is(plain(), 60, Template, &["DiffPlain 300 to 60 Template"]);
+        crate::property_store::take_going_counts();
+        of.part.classes().add("one");
+        of.is(plain(), 60, Template, &["DiffOther 4 to 11 StyleTrigger"]);
+        of.part.classes().remove("one");
+        of.is(plain(), 60, Template, &["DiffOther 11 to 4 Unset"]);
+        assert_eq!(crate::property_store::take_going_counts()[2], 0, "looks at all");
+        of.part.classes().add("two");
+        of.is(plain(), 10, StyleTrigger, &["DiffPlain 60 to 10 StyleTrigger"]);
+        of.part.classes().remove("two");
+        of.is(plain(), 300, Template, &["DiffPlain 10 to 300 Template"]);
+    });
+}
+
+/// The same for a value that took over from one set by `set_current_value`, while it is the strongest that a look finds.
+#[test]
+fn a_value_that_took_over_from_a_current_value_needs_no_look() {
+    in_each_engine(|of| {
+        let source = LightweightSubject::<i32>::new();
+        let _binding = of.part.bind(plain(), Rc::new(source.clone()), Template);
+        source.on_next(20);
+        of.style(Some("one"), &[(other(), 11)]);
+        of.attach();
+        of.part.set_current_value(plain(), 60);
+        source.on_next(30);
+        let told = ["DiffPlain 3 to 20 Template", "DiffPlain 20 to 60 Template", "DiffPlain 60 to 30 Template"];
+        of.is(plain(), 30, Template, &told);
+        crate::property_store::take_going_counts();
+        of.part.classes().add("one");
+        of.is(plain(), 30, Template, &["DiffOther 4 to 11 StyleTrigger"]);
+        of.part.classes().remove("one");
+        of.is(plain(), 30, Template, &["DiffOther 11 to 4 Unset"]);
+        assert_eq!(crate::property_store::take_going_counts()[2], 0, "looks at all");
+    });
+}
+
 /// The values of a template are told in their order, also the one over which a rule stands whose binding gives nothing.
 #[test]
 fn values_of_a_template_are_told_in_order_where_a_rule_gives_none() {
@@ -596,6 +863,239 @@ fn a_weaker_rule_that_goes_does_not_begin_the_resource_of_a_template() {
         of.is(plain(), 10, StyleTrigger, &["DiffPlain 1000 to 10 StyleTrigger"]);
         of.root.logical_children().remove(&of.control.clone().upcast::<StyledElement>());
         of.is(plain(), 3, Template, &["DiffPlain 10 to 3 Template"]);
+    });
+}
+
+/// An element that notes each change of a value it is told of, also of one under an animation, and that begins its transition again there, as an element does
+/// whose brush is on the way to another one.
+#[repr(C)]
+struct Moving {
+    base: StyledElement,
+    told: RefCell<Vec<String>>,
+    again: RefCell<Option<Rc<crate::property_store::TransitionRun<i32>>>>,
+}
+
+ferro_class!(Moving: StyledElement);
+ferro_impl_classes!(Moving: StyledElementImpl);
+
+impl FerroObjectImpl for Moving {
+    fn on_property_changed_core(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
+        if (0..4).any(|index| int_property(index).as_property().id() == change.property().id()) {
+            let (name, value, is_under) = (change.property().name(), change.get_new_value::<i32>(), !change.is_effective_value_change());
+            this.told.borrow_mut().push(format!("{name} {value} {:?}{}", change.priority(), if is_under { " (base)" } else { "" }));
+            let again = this.again.borrow().clone().filter(|_| is_under && change.property().id() == plain().as_property().id());
+            if let Some(again) = again {
+                again.begins(this.upcast(), value + 1000);
+            }
+        }
+        Self::parent_on_property_changed_core(this, change);
+    }
+}
+
+/// Rules turn while a transition of their property runs, as those of a button that is let go before its brush is that of the pressed one: what comes under the
+/// transition is told, and the property is not looked at for it. For an element whose template gives the property a value in its list, for one with a frame, and
+/// for one with neither. One of the two transitions begins where its property has no value.
+#[test]
+fn rules_that_turn_under_a_transition_tell_the_value_under_it() {
+    use crate::property_store::{TransitionRun, ValueStore};
+    use data::BindingPriority::Animation;
+    let run = |given: usize, again: bool| {
+        let (root, control) = (TestRoot::new(), Class2::new());
+        let part = instantiate(Moving { base: StyledElement::construct(), told: RefCell::default(), again: RefCell::default() });
+        if given == 1 {
+            part.set_template_value(plain(), 300);
+        }
+        let _given = (given == 2).then(|| part.set_value_with_priority(plain(), 40, Template));
+        control.logical_children().add(part.clone().upcast::<StyledElement>());
+        part.set_templated_parent(control.clone().upcast::<FerroObject>());
+        let of = |class: &str| Selectors::of_type::<Moving>().class(class);
+        root.styles().add(Style::with_setters(Selectors::of_type::<Moving>(), [Setter::new(plain(), 30)]));
+        root.styles().add(Style::with_setters(of("one"), [Setter::new(other(), 11), Setter::new(plain(), 10)]));
+        root.styles().add(Style::with_setters(of("two"), [Setter::new(plain(), 20)]));
+        root.logical_children().add(control.clone().upcast::<StyledElement>());
+        part.apply_styling();
+        let object: &FerroObject = (*part).upcast();
+        let (first, second) = (TransitionRun::new(plain()), TransitionRun::new(other()));
+        first.begins(object, 500);
+        second.begins(object, 600);
+        part.again.replace(again.then(|| first.clone()));
+        part.told.take();
+        ValueStore::take_looks();
+        crate::property_store::take_going_counts();
+        let mut all = Vec::new();
+        for (class, comes) in [("one", true), ("two", true), ("one", false), ("two", false), ("two", true), ("one", true), ("two", false), ("one", false)] {
+            if comes { part.classes().add(class) } else { let _ = part.classes().remove(class); }
+            let bases = [plain(), other()].map(|property| part.values().get_boxed_base_value(property.as_property()).map(|base| (*base).downcast_ref::<i32>().copied()));
+            assert_eq!(part.values().get_priority(plain().as_property()), Animation);
+            all.push(format!("{class} {comes}: {:?}, {} {bases:?}", part.told.take(), part.get_value(plain())));
+        }
+        let looks = (ValueStore::take_looks(), crate::property_store::take_going_counts()[2]);
+        first.ends(object);
+        second.ends(object);
+        all.push(format!("{:?}, {} {}", part.told.take(), part.get_value(plain()), part.get_value(other())));
+        (all, looks)
+    };
+    for (given, again) in [(0, false), (1, false), (2, false), (0, true), (1, true), (2, true)] {
+        testing::use_new_engine(false);
+        let (frames, _) = run(given, again);
+        testing::use_new_engine(true);
+        let (rules, looks) = run(given, again);
+        assert_eq!(rules, frames, "{given}, {again}");
+        assert!(frames[0].contains("DiffPlain 10 StyleTrigger (base)") && frames[0].contains("DiffOther 11 StyleTrigger (base)"), "{}", frames[0]);
+        assert_eq!(looks, (0, 0), "looks at a property, and at all: {given}, {again}");
+    }
+}
+
+/// The last rules of an element go, and come again: a value they gave ends without a look at its property where nothing else gives one, and what else the element
+/// has for the property takes over as with the engine of the original.
+#[test]
+fn values_that_end_with_the_last_rules_are_told_without_a_look() {
+    use crate::property_store::ValueStore;
+    let besides: [(&str, fn(&Part)); 5] = [
+        ("nothing", |_| {}),
+        ("a value of the template", |of| { let _ = of.part.set_value_with_priority(coerced(), 20, Template); }),
+        ("a value set over that of the rule", |of| of.part.set_current_value(coerced(), 30)),
+        ("a local value", |of| of.part.set_value(coerced(), 40)),
+        ("an animation", |of| { let _ = of.part.set_value_with_priority(coerced(), 45, data::BindingPriority::Animation); }),
+    ];
+    for (beside, give) in besides {
+        let seen = RefCell::new(Vec::new());
+        in_each_engine(|of| {
+            of.control.set_value(inherited(), 9);
+            of.style(None, &[(coerced(), 12), (inherited(), 13), (plain(), 10)]);
+            of.attach();
+            give(of);
+            let now = || {
+                let values = [coerced(), inherited(), plain()].map(|property| (of.part.get_value(property), of.part.values().get_priority(property.as_property())));
+                (of.told.take(), values)
+            };
+            let mut all = vec![now()];
+            ValueStore::take_looks();
+            crate::property_store::take_going_counts();
+            of.part.invalidate_styles(false);
+            let looks = (ValueStore::take_looks(), crate::property_store::take_going_counts()[2]);
+            all.push(now());
+            of.part.apply_styling();
+            all.push(now());
+            seen.borrow_mut().push((all, looks));
+        });
+        let seen = seen.into_inner();
+        for (all, looks) in &seen[1..] {
+            assert_eq!(*all, seen[0].0, "{beside}");
+            if beside == "nothing" {
+                assert_eq!(*looks, (0, 0), "looks at a property, and at all");
+            }
+        }
+        assert_eq!(seen[0].0[1].1[1..], [(9, Inherited), (3, Unset)], "{beside}");
+    }
+}
+
+/// An element makes an entry of its own for each source of a style when the setter is asked, and the source begins then: what a handler of a value before it
+/// did, or another source, is found as with the engine of the original. Each entry takes one look at those that are there.
+#[test]
+fn the_sources_of_a_style_begin_at_their_places() {
+    let steps: [(&str, fn(&Part)); 5] = [
+        ("nothing", |_| {}),
+        ("the styles go", |of| of.root.styles().clear()),
+        ("a class with a stronger style", |of| of.part.classes().add("one")),
+        ("a local value of the last property", |of| of.part.set_value(other(), 40)),
+        ("the element goes", |of| of.root.logical_children().clear()),
+    ];
+    let mut differ = Vec::new();
+    for (step, take) in steps {
+        // The engine of the original passes over the setter after a source that has ended (DEVIATIONS.md), so that is the last one.
+        for ended in [None, Some((other(), 14))] {
+            let ends = ended.map_or("none", |(property, _)| property.as_property().name());
+            let seen = RefCell::new(Vec::new());
+            in_each_engine(|of| {
+                crate::property_store::take_entries_lent();
+                let all = begin_three_sources(of, take, ended.map(|(_, value)| value));
+                if engine::is_enabled() && step == "nothing" && ended.is_none() {
+                    assert_eq!(crate::property_store::take_entries_lent(), 6, "three sources that began twice");
+                }
+                seen.borrow_mut().push(all);
+            });
+            let seen = seen.into_inner();
+            // A source that has ended begins anew each time it is asked for its value, however often that is.
+            let once = |all: &[Begun]| -> Vec<Begun> {
+                let of_ended = |line: &str| line.split(' ').next() == Some(ends);
+                all.iter()
+                    .map(|(told, begun, values)| {
+                        let first = |at: usize| !of_ended(&begun[at]) || !begun[..at].contains(&begun[at]);
+                        (told.clone(), (0..begun.len()).filter(|at| first(*at)).map(|at| begun[at].clone()).collect(), *values)
+                    })
+                    .collect()
+            };
+            for ours in &seen[1..] {
+                if once(&seen[0]) != once(ours) {
+                    differ.push(format!("{step}, {ends} ends: {:?} originally, {ours:?} here", seen[0]));
+                }
+            }
+        }
+    }
+    assert!(differ.is_empty(), "{}", differ.join("\n"));
+}
+
+/// What an element was told, which sources began and ended, and the values of the three properties with their priorities.
+type Begun = (Vec<String>, Vec<String>, [(i32, data::BindingPriority); 3]);
+
+/// A style with three sources comes to the part, and `take` is done when the first of them has given its value: what is seen then, out of the tree and
+/// back in it. The source that gives `ends` has ended with it.
+fn begin_three_sources(of: &Part, take: fn(&Part), ends: Option<i32>) -> Vec<Begun> {
+    let begun: Rc<RefCell<Vec<String>>> = Rc::default();
+    let source = |property: &'static StyledProperty<i32>, value: i32| {
+        let (log, name) = (begun.clone(), property.as_property().name());
+        let source = Observable::create(move |observer: Rc<dyn IObserver<BoxedValue>>| {
+            log.borrow_mut().push(format!("{name} begins"));
+            observer.on_next(Rc::new(value));
+            if ends == Some(value) {
+                observer.on_completed();
+            }
+            let log = log.clone();
+            Disposable::create(move || log.borrow_mut().push(format!("{name} ends")))
+        });
+        Setter::new_binding(property.as_property(), source)
+    };
+    let selector = Selectors::of_type::<Class1>();
+    of.root.styles().add(Style::with_setters(selector, [source(coerced(), 12), source(inherited(), 13), source(other(), 14)]));
+    of.style(Some("one"), &[(inherited(), 23)]);
+    let (weak, met) = (of.part.downgrade(), Cell::new(false));
+    let (root, control, told) = (of.root.clone(), of.control.clone(), of.told.clone());
+    of.part.property_changed(move |change| {
+        if change.property().id() == coerced().as_property().id() && !met.replace(true) {
+            take(&Part { root: root.clone(), control: control.clone(), part: weak.upgrade().unwrap(), told: told.clone() });
+        }
+    })
+    .detach();
+    of.attach();
+    let now = || {
+        let values = [coerced(), inherited(), other()].map(|property| (of.part.get_value(property), of.part.values().get_priority(property.as_property())));
+        (of.told.take(), begun.take(), values)
+    };
+    let mut all = vec![now()];
+    of.part.invalidate_styles(false);
+    all.push(now());
+    of.part.apply_styling();
+    all.push(now());
+    all
+}
+
+/// A local value takes the place of one that was set over the value of an animation, and the animation is asked again by the next look at every property.
+#[test]
+fn an_animation_gives_its_value_again_before_the_rules_that_come_with_the_look() {
+    in_each_engine(|of| {
+        of.style(Some("one"), &[(coerced(), 12), (other(), 13)]);
+        of.attach();
+        of.part.set_value(plain(), 80);
+        let _runs = of.part.set_value_with_priority(plain(), 200, data::BindingPriority::Animation);
+        of.part.set_current_value(plain(), 60);
+        // It comes under the animation, and nobody hears of it.
+        of.part.set_value(plain(), 81);
+        let told = ["DiffPlain 3 to 80 LocalValue", "DiffPlain 80 to 200 Animation", "DiffPlain 200 to 60 Animation"];
+        of.is(plain(), 60, data::BindingPriority::Animation, &told);
+        of.part.classes().add("one");
+        let told = ["DiffPlain 60 to 200 Animation", "DiffCoerced 2 to 12 StyleTrigger", "DiffOther 4 to 13 StyleTrigger"];
+        of.is(plain(), 200, data::BindingPriority::Animation, &told);
     });
 }
 
@@ -802,6 +1302,56 @@ fn who_listens_because_a_style_changed_hears_of_the_next_change() {
         resource(&of.root.resources(), "first", 1001);
         assert_eq!(calls.get(), Some(1));
     });
+}
+
+/// A handler that hears of a property before the activators of the styles do gives the element a class: the rule that asks for both is on from then on.
+#[test]
+fn a_class_that_comes_while_a_property_is_told_finds_its_new_value() {
+    in_each_engine(|of| {
+        let selector = Selectors::of_type::<Class1>().property_equals(plain(), 10).class("one");
+        of.root.styles().add(Style::with_setters(selector, [Setter::new(other(), 11)]));
+        let (part, seen) = (of.part.downgrade(), Rc::new(Cell::new(0)));
+        let sees = seen.clone();
+        of.part
+            .property_changed(move |change| {
+                if let Some(part) = part.upgrade().filter(|_| change.property().id() == plain().as_property().id()) {
+                    part.classes().set("one", change.get_new_value::<i32>() == 10);
+                    sees.set(part.get_value(other()));
+                }
+            })
+            .detach();
+        of.attach();
+        for (value, found) in [(10, 11), (9, 4), (10, 11)] {
+            of.part.set_value(plain(), value);
+            assert_eq!(seen.get(), found);
+        }
+    });
+}
+
+/// The handlers of the collection hear of a class first, then the styles, then the listeners of the classes in the order in which they were added, also
+/// those who listened before the styles came. The styles are not among the listeners.
+#[test]
+fn the_styles_hear_of_a_class_after_the_collection_and_before_the_listeners() {
+    testing::use_new_engine(true);
+    let of = Part::new();
+    of.style(Some("one"), &[(other(), 11)]);
+    let classes = of.part.classes();
+    let hears = |name: &'static str| {
+        let (part, told) = (of.part.downgrade(), of.told.clone());
+        move || told.borrow_mut().push(format!("{name} finds {}", part.upgrade().map_or(0, |part| part.get_value(other()))))
+    };
+    classes.add_listener(Rc::new(hears("the first listener")));
+    of.attach();
+    classes.add_listener(Rc::new(hears("the second listener")));
+    let of_collection = hears("the collection");
+    classes.add_collection_changed(Rc::new(move |_| of_collection()));
+    assert_eq!(classes.listener_count(), 2);
+    classes.add("one");
+    let told = ["the collection finds 4", "DiffOther 4 to 11 StyleTrigger", "the first listener finds 11", "the second listener finds 11"];
+    of.is(other(), 11, StyleTrigger, &told);
+    classes.remove("one");
+    let told = ["the collection finds 11", "DiffOther 11 to 4 Unset", "the first listener finds 4", "the second listener finds 4"];
+    of.is(other(), 4, Unset, &told);
 }
 
 /// The rules an element gets as a part of another control ask the classes of that one, and those it had from the theme of the control before go on asking

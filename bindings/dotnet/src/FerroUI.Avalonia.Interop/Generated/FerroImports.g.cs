@@ -604,6 +604,24 @@ public unsafe partial struct IndexRange
     public int End;
 }
 
+/// <summary>What .NET has to know to make its object for one of FerroUI, beside what <c>Made</c>
+/// says.</summary>
+public unsafe partial struct Taken
+{
+    /// <summary>The number of its type, as <c>ferro_type_of</c> gives it.</summary>
+    public long Class;
+    /// <summary>The object that keeps the one .NET makes (<c>ferro_avalonia_owner_of</c>).</summary>
+    public nint Owner;
+}
+
+/// <summary>Where a way down a tree is: at an element, and at the place of its next child to go on
+/// with.</summary>
+public unsafe partial struct WayStep
+{
+    public void* Element;
+    public uint Next;
+}
+
 /// <summary>A child for .NET: its object, 1 without one, and where it is.</summary>
 public unsafe partial struct TreeChild
 {
@@ -661,6 +679,30 @@ public unsafe partial struct ElementCalls
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, byte> Is;
 }
 
+/// <summary>Where the handle of one object is. The memory of a place stays as long as the program runs, and
+/// it has one object after the other.</summary>
+public unsafe partial struct OwnerPlace
+{
+    /// <summary>The weak handle of the object, 0 until .NET has made one.</summary>
+    public nint Weak;
+    /// <summary>The handle the object owns, and in a place that is free the address of the next
+    /// one.</summary>
+    public ulong Handle;
+    /// <summary>How often the place was taken and given back: odd while an object has it.</summary>
+    public ulong Turn;
+}
+
+/// <summary>What a room begins with.</summary>
+public unsafe partial struct OwnerRoom
+{
+    /// <summary>An object has come into one of the places since the last look, or is there that is not old
+    /// yet.</summary>
+    public uint IsNew;
+    /// <summary>1 where the places are those of the UI thread. It is written before anybody has one of
+    /// them.</summary>
+    public uint IsOfUiThread;
+}
+
 /// <summary>What .NET answers while a document is loaded: the number of a type or a member by its token;
 /// where the type of a number is; the result of a member; and nothing, for a handle that is needed no
 /// more.</summary>
@@ -701,22 +743,22 @@ public unsafe partial struct PeerCalls
 public unsafe partial struct BindingCalls
 {
     /// <summary>Has the property with a number in .NET of an object, by its data, follow a binding: the
-    /// values go to the source with the number, but for the one there is at once. Nothing is written for an
-    /// object .NET does not know.</summary>
-    public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, int, long, Followed*, void> Follow;
+    /// values go to the source with the number in the answer, but for the one there is at once. Nothing is
+    /// written for an object .NET does not know.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, int, Followed*, void> Follow;
     /// <summary>Binds the property with a number in .NET of an element FerroUI made to a binding, which the
     /// object with this data holds: that keeps the expression, whose form is written.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, void*, int, FerroObjectForm*, void> Bind;
     /// <summary>Ends an expression.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void> End;
-    /// <summary>Has a converter of .NET convert a text or a number in its place, back when the second
-    /// argument says so, to a text when the last one does: whether it did. A text lives until the next
+    /// <summary>Has a converter of .NET convert a value in its place, back when the second argument says so,
+    /// to what the last one says (<c>CONVERTS_…</c>): whether it did. A text lives until the next
     /// call.</summary>
-    public delegate* unmanaged[Cdecl]<FerroObjectForm*, byte, ValueForm*, byte, byte> Convert;
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, byte, ValueForm*, int, byte> Convert;
 }
 
-/// <summary>What .NET has for a binding it was asked for: the form of the expression, which the object
-/// keeps, and the value the expression has already, with the state as
+/// <summary>What .NET answers when it is asked for the values of a source: the form of the expression, which
+/// the object keeps, where it was asked for a binding, and the value there is already, with the state as
 /// <c>crate::store::ferro_avalonia_store_next</c> takes both. There is room for a value of every kind at
 /// <c>value</c>.</summary>
 public unsafe partial struct Followed
@@ -724,6 +766,11 @@ public unsafe partial struct Followed
     public FerroObjectForm Expression;
     public void* Value;
     public int State;
+    /// <summary>The number of the source.</summary>
+    public long Number;
+    /// <summary>The answer .NET owes besides, which it was asked for before this one: .NET has them in a
+    /// row.</summary>
+    public Followed* Above;
 }
 
 /// <summary>What a property follows without .NET: a property of the control its template is for, or, with no
@@ -793,6 +840,9 @@ public unsafe partial struct ResourceCalls
     public delegate* unmanaged[Cdecl]<void*, int, int, void> Told;
     /// <summary>Tells an owner that is no object of FerroUI that its resources changed.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, int, void> OwnerTold;
+    /// <summary>Gives each object of a list a place, with the holder of the list: how many there are, and
+    /// none of them where there is no room for all.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, FerroObjectForm*, int, int> Each;
 }
 
 /// <summary>What an element answered: it holds while <c>version</c> is that of <c>ResourceAnswers</c>. The
@@ -828,6 +878,9 @@ public unsafe partial struct StyleCalls
     /// <summary>Gives the setters of a style with <c>ferro_avalonia_style_setters</c>: whether it could. If
     /// not, the style has none and asks again at the next element.</summary>
     public delegate* unmanaged[Cdecl]<void*, void*, byte> Setters;
+    /// <summary>Whether a style has a setter or an animation, for one that is added somewhere: its setters
+    /// stay unmade.</summary>
+    public delegate* unmanaged[Cdecl]<void*, byte> HasAny;
     /// <summary>Builds what the template of a setter makes for the element at an address, which keeps it, as
     /// a value of the property with a number of .NET.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, int, void*, void> Build;
@@ -842,17 +895,24 @@ public unsafe partial struct KeptCalls
 {
     /// <summary>Has .NET make its object for the element at an address, which FerroUI made.</summary>
     public delegate* unmanaged[Cdecl]<void*, void> Known;
+    /// <summary>Has what a source of values was opened with (<c>crate::store::ferro_avalonia_store_open</c>)
+    /// give them from now on, the one there is as the answer. Without room for that it stops until then, as
+    /// a stronger value hides them.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, Followed*, void> Go;
     /// <summary>Whether two objects are equal; for a property .NET keeps, by its number, whether an object
     /// has a value equal to the second.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, FerroObjectForm*, void*, int, byte> Equal;
+    /// <summary>Whether two are one object.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, FerroObjectForm*, byte> Same;
 }
 
 /// <summary>A setter: <c>what</c> is 0 for a value of the type of <c>kind</c> at <c>value</c>, 1 for a
 /// binding, 2 for a template, 3 for the setter itself when .NET keeps the property, and 5 for what the
 /// property follows without .NET, which <c>crate::managed_binding::ferro_avalonia_follow</c> made; the form
 /// of the object is there. <c>property</c> is null for 3. For an object <c>fourth</c> is 1 when <c>third</c>
-/// is the handle of what it is for FerroUI, whose property beside this one gets it too, and 2 when it is
-/// that of a template.</summary>
+/// is the handle of what it is for FerroUI, whose property beside this one gets it too, 2 when it is that of
+/// a template, and 3 when <c>third</c> is the color of a brush that does not change: .NET reads the brush of
+/// the application again where FerroUI gives that color back.</summary>
 public unsafe partial struct SetterForm
 {
     public void* Property;
@@ -891,6 +951,25 @@ public unsafe partial struct TransitionForm
     /// <summary>The property it moves: that of FerroUI beside one of .NET whose values are
     /// objects.</summary>
     public void* Property;
+}
+
+/// <summary>What .NET reads of those that inherit a value.</summary>
+public unsafe partial struct Heirs
+{
+    /// <summary>The value before.</summary>
+    public FerroObjectForm Before;
+    /// <summary>The new one.</summary>
+    public FerroObjectForm Now;
+    /// <summary>The version of all inherited values.</summary>
+    public ulong* Values;
+    /// <summary>The number of the last change of a place in the trees.</summary>
+    public ulong* Places;
+    /// <summary>The records of the objects, in the order they hear it.</summary>
+    public FerroRecord** Records;
+    /// <summary>How many there are.</summary>
+    public int Count;
+    /// <summary>How many .NET has told.</summary>
+    public int Told;
 }
 
 /// <summary>The records of the objects with an effect that is not taken yet: .NET adds one behind the
@@ -1075,6 +1154,33 @@ public unsafe partial struct Counterpart
     public ulong Value;
 }
 
+/// <summary>What a timer of .NET is from a time on.</summary>
+public unsafe partial struct TimerNote
+{
+    /// <summary>The number of the timer.</summary>
+    public long Number;
+    /// <summary>The time between two ticks in units of 100 nanoseconds, below 0 for a timer that has
+    /// ended.</summary>
+    public long Ticks;
+    /// <summary>What the clock of the dispatcher showed when that time began
+    /// (<c>ferro_avalonia_jobs_now</c>, or that of a platform of .NET).</summary>
+    public long Since;
+    public int Priority;
+    /// <summary>1 where the timer began again: a tick that waits is none any more.</summary>
+    public uint Begins;
+}
+
+/// <summary>What .NET noted of its timers, which FerroUI takes before it runs another job (<c>shared.rs</c>,
+/// <c>timers</c>): a timer that starts and stops in between costs nothing here.</summary>
+public unsafe partial struct TimerNotes
+{
+    public uint Count;
+    /// <summary>1 while a job that takes them waits for its turn: .NET asks for none then
+    /// (<c>ferro_avalonia_jobs_timers</c>).</summary>
+    public uint IsAwaited;
+    public TimerNote* All;
+}
+
 /// <summary>Where .NET reads what waits in a dispatcher, and adds turns for its jobs.</summary>
 public unsafe partial struct JobPlaces
 {
@@ -1082,16 +1188,31 @@ public unsafe partial struct JobPlaces
     public void* Jobs;
     /// <summary>A bit for each priority a job waits with, the lowest for <c>first</c>.</summary>
     public uint* Waiting;
-    /// <summary>The number of the turns of .NET that the last item of the queue has, from bit 24 on their
-    /// priority, 1 for <c>first</c>, and bit 31 where no other item of this priority is before it; 0 where
-    /// it has none.</summary>
-    public uint* LastTurns;
-    /// <summary>1 while a turn runs that another one of the same item may follow without a return to
-    /// FerroUI.</summary>
+    /// <summary>A word for each priority from <c>first</c> on: the number of the turns of .NET another one
+    /// joins, with bit 29 where they have their place in the queue, bit 31 where nothing else of this
+    /// priority is before it, and bit 30 after one was taken.</summary>
+    public uint* Turns;
+    /// <summary>Not 0 while a turn runs that another one may follow without a return to FerroUI: 1 as long
+    /// as no timer is due, and 2 where none runs.</summary>
     public uint* GoesOn;
     public int First;
     /// <summary>The highest priority.</summary>
     public int Last;
+    /// <summary>Where .NET notes what becomes of its timers. The thread of the dispatcher only.</summary>
+    public TimerNotes* Timers;
+    /// <summary>A bit for each priority whose jobs the platform is asked to call for, the lowest for
+    /// <c>first</c>.</summary>
+    public uint* Calls;
+    /// <summary>A bit for each priority with turns that have no place in the queue yet, the lowest for
+    /// <c>first</c>: <c>waiting</c> has them when FerroUI has looked.</summary>
+    public uint* Arrived;
+    /// <summary>What the clock of .NET shows when a timer is due, 0 for each turn FerroUI calls for: .NET
+    /// asks once (<c>ferro_avalonia_jobs_until</c>), where another turn follows. The thread of the
+    /// dispatcher only.</summary>
+    public long* Until;
+    /// <summary>The lowest priority, from <c>first</c> on, a turn may have that follows without a
+    /// return.</summary>
+    public uint* Lowest;
 }
 
 /// <summary>A timer that runs on the UI thread.</summary>
@@ -1249,6 +1370,39 @@ public unsafe partial struct FerroReleased
     public FerroRecord* Record;
 }
 
+/// <summary>Where the pixels of a bitmap are, and who has them, for the binding. The memory of a place stays
+/// as long as the program runs and has one bitmap after the other: who still knows it when its bitmap has
+/// gone finds another number in <c>bitmap</c>, and nothing it reads or writes there is somebody
+/// else's.</summary>
+public unsafe partial struct PixelPlace
+{
+    /// <summary>The number of the thread that has the pixels, 0 where none has. Bit 31 says that another one
+    /// sleeps until they are free, and bit 30 that something goes when they are given back, as the bitmap
+    /// where it was released in between: who gives them back tells FerroUI then.</summary>
+    public uint Holder;
+    /// <summary>How often that thread has locked them beside the first time. It alone reads and writes
+    /// this.</summary>
+    public uint Depth;
+    /// <summary>Another number each time the binding gives them back. Who has them reads and writes
+    /// it.</summary>
+    public uint Version;
+    /// <summary>The bytes from one row to the next.</summary>
+    public int RowBytes;
+    /// <summary>The handle the binding has for the bitmap, and one of none while the place belongs to
+    /// nobody.</summary>
+    public ulong Bitmap;
+    /// <summary>The first pixel.</summary>
+    public nint Address;
+    public int Width;
+    public int Height;
+    public double DpiX;
+    public double DpiY;
+    /// <summary>The number of the pixel format in the C ABI.</summary>
+    public int Format;
+    /// <summary>The number of the alpha format in the C ABI.</summary>
+    public int AlphaFormat;
+}
+
 /// <summary>Where an element has what is above it, what is below it, and what holds for it and those above
 /// it, in bytes from its start: a binding reads the trees there, with no copy of them and no call for a step
 /// (docs/dotnet-architecture.md, section 3.7). Only the thread of the interface may, as only that one
@@ -1277,6 +1431,9 @@ public unsafe partial struct TreePlaces
     public uint IsFocused;
     public uint IsKeyboardFocusWithin;
     public uint IsPointerOver;
+    /// <summary>A byte with the bits <c>TreePlaces::ABOVE_KNOWN</c> and <c>TreePlaces::ROOT</c>, among
+    /// others that are FerroUI's own.</summary>
+    public uint TreeMarks;
 }
 
 /// <summary>Where the items of a list are now, for a language binding that reads them there: the first of
@@ -3528,19 +3685,21 @@ public static unsafe partial class FerroImports
     /// <summary>Has FerroUI write and read numbers and dates in this thread as a culture of .NET does, and
     /// take the language of another: <c>text</c> (UTF-8) has the names of the two. <c>conventions</c> is
     /// called when something is first written or read, which may be never, and for each other culture that
-    /// is used.</summary>
+    /// is used; <c>formats</c> before each text that is written or read with the culture of the
+    /// thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_culture")]
-    public static partial int SetCulture(byte* text, long length, delegate* unmanaged[Cdecl]<byte*, long, void> conventions);
+    public static partial int SetCulture(byte* text, long length, delegate* unmanaged[Cdecl]<byte*, long, void> conventions, delegate* unmanaged[Cdecl]<void> formats);
 
     /// <summary>Has FerroUI write and read numbers and dates in this thread as a culture of .NET does, and
     /// take the language of another: <c>text</c> (UTF-8) has the names of the two. <c>conventions</c> is
     /// called when something is first written or read, which may be never, and for each other culture that
-    /// is used.</summary>
+    /// is used; <c>formats</c> before each text that is written or read with the culture of the
+    /// thread.</summary>
     [System.Runtime.CompilerServices.SkipLocalsInit]
-    public static int SetCulture(string? text, delegate* unmanaged[Cdecl]<byte*, long, void> conventions)
+    public static int SetCulture(string? text, delegate* unmanaged[Cdecl]<byte*, long, void> conventions, delegate* unmanaged[Cdecl]<void> formats)
     {
         long __length = 0;
-        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return SetCulture(__text, __length, conventions);
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) return SetCulture(__text, __length, conventions, formats);
     }
 
     /// <summary>Gives the culture that is asked for, which is mostly the one this thread writes and reads
@@ -3606,6 +3765,11 @@ public static unsafe partial class FerroImports
         fixed (byte* __name = &MemoryMarshal.GetReference(name)) return Part(control, __name, name.Length);
     }
 
+    /// <summary>Somebody in .NET hears the changes of a direct place property on every object from now on
+    /// (bit 0 <c>Parent</c>, bit 1 <c>TemplatedParent</c>, bit 2 <c>VisualParent</c>). Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hear_place")]
+    public static partial void HearPlace(uint which);
+
     /// <summary>Where .NET reads how many elements wait for its collector, and behind it how many may until
     /// it asks for a collection: it writes the largest number there once it did.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_left")]
@@ -3624,24 +3788,11 @@ public static unsafe partial class FerroImports
     public static partial void* Above(void* @object, int what);
 
     /// <summary>The address of the first element of a class below another one, in the visual tree or in the
-    /// logical one, null for none: each element comes before those below it. It reads, and calls nobody; UI
-    /// thread only.</summary>
+    /// logical one, null for none: each element comes before those below it. It reads the lists where they
+    /// are, as nothing changes one meanwhile, and calls nobody; UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_find")]
     [SuppressGCTransition]
     public static partial void* TreeFind(void* @object, [MarshalAs(UnmanagedType.U1)] bool isVisual, void* @class);
-
-    /// <summary>How many steps up a tree it is from an element to another one, 0 to itself and -1 where that
-    /// is not above it; to the top of the tree where <c>above</c> is null. The tree is the visual one or the
-    /// logical one. It reads, and calls nobody; UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_distance")]
-    [SuppressGCTransition]
-    public static partial int TreeDistance(void* @object, void* above, [MarshalAs(UnmanagedType.U1)] bool isVisual);
-
-    /// <summary>The address of the nearest element of the visual tree two elements are in, which may be one
-    /// of them, null for none. It reads, and calls nobody; UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_common")]
-    [SuppressGCTransition]
-    public static partial void* TreeCommon(void* one, void* other);
 
     /// <summary>The .NET object of the element .NET made that is the nearest around one FerroUI made: that
     /// one keeps what .NET has for the other. 0 for none. It reads, and calls nobody; UI thread
@@ -3650,17 +3801,24 @@ public static unsafe partial class FerroImports
     [SuppressGCTransition]
     public static partial nint OwnerOf(void* @object);
 
-    /// <summary>The object at an address, for which .NET makes one of its own: the number of its type, as
-    /// <c>ferro_type_of</c> gives it, and its handle with one more reference. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_take_at")]
-    public static partial long TakeAt(void* @object, ulong* handle);
+    /// <summary>Makes the object at an address ready for the one .NET makes for it, and as many more as
+    /// there is room for of those that come after it on a way down the tree and have none: <c>way</c> has
+    /// the <c>steps</c> of that way, each below the one before, and the last one has the object as a child.
+    /// Each gets its handle with one more reference, and its record with a weak <c>GCHandle</c> nobody uses,
+    /// or without one where .NET makes it; it tells .NET what happens to it from now on, and <c>hooks</c>
+    /// are the members .NET hears. When it has made its objects, .NET adds them to those it looks at
+    /// (<c>ferro_avalonia_elements_made</c>). One it asks for again until then has the same handle and the
+    /// same weak one. How many there are: 0 for an object .NET can not hear, and for none. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_take")]
+    public static partial int Take(void* @object, WayStep* way, int steps, [MarshalAs(UnmanagedType.U1)] bool isVisual, uint hooks, FerroMade* made, Taken* taken, int room);
 
     /// <summary>Writes <c>room</c> children of an element from <c>from</c> on, of the list <c>which</c> (0
     /// logical, 1 visual, 2 those of a panel, 3 the columns and 4 the rows of a grid, 5 the inlines of a
     /// text block or of a span, 8 the commands a command bar shows and 9 those in its overflow, 10 the
     /// popups that are open in a window, 11 the pages of a navigation page and 12 those over all, 13 the
-    /// columns of a table view), and returns how many the list has. It reads, and calls nobody; UI thread
-    /// only.</summary>
+    /// columns of a table view, 15 the items FerroUI put into a control or a menu itself), and returns how
+    /// many the list has. It reads, and calls nobody; UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_children")]
     [SuppressGCTransition]
     public static partial int TreeChildren(void* @object, int which, int from, TreeChild* children, int room);
@@ -3833,14 +3991,17 @@ public static unsafe partial class FerroImports
     public static partial void* ElementsAdd(ulong handle, nint peer);
 
     /// <summary>As <c>ferro_avalonia_elements_add</c>, for objects <c>ferro_avalonia_make</c> made without a
-    /// weak handle, whose records have those .NET made for them by now. The others are in the list since
-    /// they were made. Any thread.</summary>
+    /// weak handle, whose records have those .NET made for them by now: the others are in the list since
+    /// they were made. Any thread. And on the UI thread for those .NET took (<c>ferro_avalonia_take</c>),
+    /// whose objects are there already, but for one that was added by who asked for it while those before it
+    /// were made.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_elements_made")]
-    public static partial void ElementsMade(FerroMade* made, int count);
+    public static partial void ElementsMade(FerroMade* made, int count, [MarshalAs(UnmanagedType.U1)] bool isThere);
 
-    /// <summary>The elements a collection may have taken, of which <c>count</c> says how many: .NET looks at
-    /// each and adds to the address of its record 1 for one only a full collection takes from now on, and 2
-    /// for one whose object is gone. They stay there until <c>ferro_avalonia_elements_looked</c>. On the
+    /// <summary>The next ones a collection may have taken, of which <c>count</c> says how many, 0 at the
+    /// end: .NET looks at each and adds to the address of its record 1 for one only a full collection takes
+    /// from now on, and 2 for one whose object is gone. First come the places of <c>look</c>, some at a
+    /// time, and then all elements, which stay there until <c>ferro_avalonia_elements_looked</c>. On the
     /// thread of the finalizers.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_elements_look")]
     public static partial FerroReleased* ElementsLook([MarshalAs(UnmanagedType.U1)] bool isFull, int* count);
@@ -3852,6 +4013,30 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_elements_looked")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool ElementsLooked([MarshalAs(UnmanagedType.U1)] bool isFull, long memory, int collections);
+
+    /// <summary>The address of the first free place of the UI thread, 0 for none: it takes and gives them
+    /// back itself.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_owner_free")]
+    public static partial ulong* OwnerFree();
+
+    /// <summary>The free places for the UI thread, which has none any more: all of its side there are, and
+    /// at least one.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_owner_places")]
+    public static partial OwnerPlace* OwnerPlaces();
+
+    /// <summary>The address of that number: who tells the collector sets it to 0
+    /// (<c>shared::owners::tell</c>).</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pixels_untold")]
+    public static partial long* PixelsUntold();
+
+    /// <summary>A free place for an object of another thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_owner_place")]
+    public static partial OwnerPlace* OwnerPlace();
+
+    /// <summary>Gives a place back whose object has let go of its handle, where thread or place is not of
+    /// the UI thread: the handle, which the caller releases.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_owner_give")]
+    public static partial ulong OwnerGive(OwnerPlace* place);
 
     /// <summary>Gives the controls of a class the pseudo class <c>:pressed</c> while a pointer presses them.
     /// UI thread only.</summary>
@@ -3995,11 +4180,16 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_variant_key")]
     public static partial int VariantKey(int number, KeyForm* key);
 
-    /// <summary>The variant an element or the application has now, 0 for none. It calls nothing of .NET. UI
-    /// thread only.</summary>
+    /// <summary>The variant an element or the application has now, 0 for none, and -1 where
+    /// <c>ferro_avalonia_variant_find</c> has to look. It calls nothing of .NET. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_variant_of")]
     [SuppressGCTransition]
     public static partial int VariantOf(void* @object);
+
+    /// <summary>The same where the variant has no number yet, or .NET has to say whether it is equal to one
+    /// that has. The leaf knows it from then on, where it is a new one. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_variant_find")]
+    public static partial int VariantFind(void* @object);
 
     /// <summary>Asks for a variant for an element and what is in it, or for the application; 0 for the one
     /// around it. UI thread only.</summary>
@@ -4232,13 +4422,15 @@ public static unsafe partial class FerroImports
 
     /// <summary>Says what a transition that starts is now: its time in ticks of 100 nanoseconds, its curve
     /// by its name, and what finds the values between two others, where .NET does. <c>start</c> is what it
-    /// was asked with. UI thread only.</summary>
+    /// was asked with, null for one that has changed since: FerroUI asks again then. UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transition_start")]
     public static partial int TransitionStart(void* start, long duration, long delay, byte* easing, long easingLength, FerroObjectForm* own);
 
     /// <summary>Says what a transition that starts is now: its time in ticks of 100 nanoseconds, its curve
     /// by its name, and what finds the values between two others, where .NET does. <c>start</c> is what it
-    /// was asked with. UI thread only.</summary>
+    /// was asked with, null for one that has changed since: FerroUI asks again then. UI thread
+    /// only.</summary>
     [System.Runtime.CompilerServices.SkipLocalsInit]
     public static int TransitionStart(void* start, long duration, long delay, string? easing, FerroObjectForm* own)
     {
@@ -4344,16 +4536,26 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_direct_changed")]
     public static partial int DirectChanged(void* @object, int number);
 
+    /// <summary>Gives a property one value of .NET at a priority other than that of local values.
+    /// <c>number</c> gets that of the value until <c>ferro_avalonia_store_end</c> takes it back, 0 for a
+    /// failure. <c>told</c> is as that of <c>ferro_avalonia_slot_write</c>. When <c>paused</c> is non-null
+    /// and a weaker binding source is paused, its form is written to <c>paused</c> for .NET to pause after
+    /// the call returns instead of calling back into .NET. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_set")]
+    public static partial int StoreSet(void* @object, void* property, uint kind, int priority, void* value, ulong* told, long* number, FerroObjectForm* paused);
+
     /// <summary>Opens a source of values of a property at a priority other than that of local values: an
-    /// observable, a binding or one value of .NET. Its number until <c>ferro_avalonia_store_end</c>, 0 for a
-    /// failure. UI thread only.</summary>
+    /// observable or a binding of .NET. Its number until <c>ferro_avalonia_store_end</c>, 0 for a failure.
+    /// <c>from</c> is what .NET has the values from, which is asked for them when the store wants them, and
+    /// told when it does not any more (<c>KeptCalls::go</c>): below 0 where it does not want them yet. No
+    /// object for one that gives them without being asked. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_open")]
-    public static partial long StoreOpen(void* @object, void* property, uint kind, int priority);
+    public static partial long StoreOpen(void* @object, void* property, uint kind, int priority, FerroObjectForm* from);
 
     /// <summary>Gives a source its next value: <c>state</c> is 0 for none (the property has its default
-    /// value at the priority), 1 to leave the value as it is, 2 for <c>value</c>, and 3 when there are no
-    /// more. 1 for a source that ended. <c>told</c> is as that of <c>ferro_avalonia_slot_write</c>. UI
-    /// thread only.</summary>
+    /// value at the priority), 1 to leave the value as it is, 2 for <c>value</c>, or <c>EQUAL</c>, and 3
+    /// when there are no more. 1 for a source that ended. <c>told</c> is as that of
+    /// <c>ferro_avalonia_slot_write</c>. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_next")]
     public static partial int StoreNext(long number, int state, void* value, ulong* told);
 
@@ -4402,6 +4604,23 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_told_value")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool ToldValue(ulong number, ValueForm* form);
+
+    /// <summary>Gives a property its first object as the local value, over the default or what a style
+    /// gives, with what the property of FerroUI beside it gets later. False, with nothing done but that the
+    /// object is let go of again, where <c>crate::slots::ferro_avalonia_slot_write_both</c> has to do it. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_first")]
+    [SuppressGCTransition]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool SlotFirst(void* @object, void* property, FerroObjectForm* value, ulong beside);
+
+    /// <summary>Where the object is that is the current value of a property (<c>SetCurrentValue</c>), and of
+    /// the one of FerroUI beside it, for .NET to put another one there. Null where nothing gave one, where
+    /// an animation is over it, and where somebody else has it too. The address is good until FerroUI does
+    /// something else. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_current")]
+    [SuppressGCTransition]
+    public static partial FerroObjectForm* SlotCurrent(void* @object, void* property);
 
     /// <summary>The list of this thread, for the life of the process. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_changes")]
@@ -4513,12 +4732,12 @@ public static unsafe partial class FerroImports
     }
 
     /// <summary>Sets the local value of a property (<c>how</c> is 0), or its current value (1), or a local
-    /// one the property of FerroUI beside it has already (2). A change somebody in .NET hears goes to
-    /// <c>told</c>, where nobody in FerroUI hears it after that: the status is
-    /// <c>crate::store::FERRO_AVALONIA_TOLD</c> then, and .NET tells it itself. It has the flags of
-    /// <c>value_changed</c> in the lower half of the first number, the priority in the upper one, and then
-    /// the values. Any other change is told before this returns, and with no <c>told</c> each. UI thread
-    /// only.</summary>
+    /// one the property of FerroUI beside it has already (2), with <c>EQUAL</c> for an object .NET found
+    /// equal to the one the property has. A change somebody in .NET hears goes to <c>told</c>, where nobody
+    /// in FerroUI hears it after that: the status is <c>crate::store::FERRO_AVALONIA_TOLD</c> then, and .NET
+    /// tells it itself. It has the flags of <c>value_changed</c> in the lower half of the first number, the
+    /// priority in the upper one, and then the values. Any other change is told before this returns, and
+    /// with no <c>told</c> each. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_write")]
     public static partial int SlotWrite(void* @object, void* property, uint kind, void* value, int how, ulong* told);
 
@@ -4535,15 +4754,16 @@ public static unsafe partial class FerroImports
     public static partial int SlotOver(void* @object, void* property, uint kind, void* value);
 
     /// <summary>Writes an object of .NET to the property .NET has for it, and what it is in FerroUI to the
-    /// property of FerroUI beside it, when the object has the value now. With no <c>value</c> .NET has the
-    /// value already, and only FerroUI gets it. <c>told</c> is as that of <c>ferro_avalonia_slot_write</c>:
-    /// who hears the change hears it after both have the value, with room for the answer and without. UI
-    /// thread only.</summary>
+    /// property of FerroUI beside it, when the object has the value now: as the local value of both, or as
+    /// the current one (<c>is_current</c>). With no <c>value</c> .NET has the value already, and only
+    /// FerroUI gets it, as what it is there. <c>told</c> is as that of <c>ferro_avalonia_slot_write</c>: who
+    /// hears the change hears it after both have the value, with room for the answer and without. UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_write_both")]
-    public static partial int SlotWriteBoth(void* @object, void* property, FerroObjectForm* value, Counterpart* own, ulong* told);
+    public static partial int SlotWriteBoth(void* @object, void* property, FerroObjectForm* value, Counterpart* own, [MarshalAs(UnmanagedType.U1)] bool isCurrent, ulong* told);
 
     /// <summary>The same, which has every change told before it returns.</summary>
-    public static int SlotWriteBoth(void* @object, void* property, FerroObjectForm* value, Counterpart* own) => SlotWriteBoth(@object, property, value, own, null);
+    public static int SlotWriteBoth(void* @object, void* property, FerroObjectForm* value, Counterpart* own, bool isCurrent) => SlotWriteBoth(@object, property, value, own, isCurrent, null);
 
     /// <summary>The value a property has, whatever gives it: 1 for the default of an inherited one, which is
     /// that of the class of the object, 2 where FerroUI gave the property beside it a value and .NET this
@@ -4574,8 +4794,9 @@ public static unsafe partial class FerroImports
     public static partial nint JobsFree(void* jobs);
 
     /// <summary>Gives a job of .NET its turn: .NET hears of it when the jobs of this priority queued before
-    /// are done. Where the last item of the queue has turns of this priority, .NET adds one itself
-    /// (<c>JobPlaces::last_turns</c>). Any thread.</summary>
+    /// are done. .NET does it without this where the number of the turns has room (<c>JobPlaces::turns</c>),
+    /// and has the platform called with <c>ferro_avalonia_jobs_wake</c> where nobody has. Any
+    /// thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_post")]
     public static partial int JobsPost(void* jobs, int priority);
 
@@ -4583,23 +4804,44 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_wake")]
     public static partial int JobsWake(void* jobs);
 
+    /// <summary>The milliseconds until a timer is due in the dispatcher: 0 where one is, and many where none
+    /// runs. The thread of the dispatcher only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_until")]
+    public static partial long JobsUntil(void* jobs);
+
+    /// <summary>What the clock of the dispatcher shows, in milliseconds: .NET notes with it when a timer was
+    /// started. The platform is one of FerroUI, whose clock is that of the system: a leaf calls nobody.
+    /// Where the platform is an object of .NET, .NET asks that itself (<c>IDispatcherImpl.Now</c>), and this
+    /// function would call it: a build with debug assertions ends there (<c>for_call</c>). The thread of the
+    /// dispatcher only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_now")]
+    [SuppressGCTransition]
+    public static partial long JobsNow(void* jobs);
+
+    /// <summary>The turn .NET goes on with has another priority than the last one: what its job starts in
+    /// FerroUI goes on with this one. When FerroUI has the thread again it goes on as before. The thread of
+    /// a dispatcher, in a turn.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_priority")]
+    [SuppressGCTransition]
+    public static partial void JobsPriority(int priority);
+
     /// <summary>Whether the platform of the dispatcher can run a loop inside its own. Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_has_loops")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool JobsHasLoops(void* jobs);
 
-    /// <summary>Runs what <c>how</c> says, one of <c>FERRO_RUN_*</c>: the jobs of both sides down to the
-    /// priority <c>least</c>, a loop, or what the platform was asked for, which is the jobs of FerroUI on
-    /// this thread too. All of it ends with a job that fails or is the last one, and a loop with nothing
-    /// else. The thread of the dispatcher only.</summary>
+    /// <summary>Does what <c>how</c> says, one of <c>FERRO_RUN_*</c>: runs the jobs of both sides down to
+    /// the priority <c>least</c>, a loop, or what the platform was asked for, which is the jobs of FerroUI
+    /// on this thread too, or ends the timers. All that runs ends with a job that fails or is the last one,
+    /// and a loop with nothing else. The thread of the dispatcher only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_run")]
     public static partial int JobsRun(void* jobs, int how, int least);
 
-    /// <summary>Has the timer with a number of .NET tick each time after <c>ticks</c> of 100 nanoseconds
-    /// from now on, a tick being a job at <c>priority</c>, or no more where they are negative. Any thread:
-    /// that of the dispatcher does what was asked last.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_timer")]
-    public static partial int JobsTimer(void* jobs, long timer, int priority, long ticks);
+    /// <summary>Has FerroUI take what .NET noted of its timers (<c>TimerNotes</c>): before it looks at them
+    /// again or runs another job, and at once where there is no more room, or the platform is an object of
+    /// .NET, which may look at its clock before. The thread of the dispatcher only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_timers")]
+    public static partial int JobsTimers(void* jobs);
 
     /// <summary>The timer at a place among those that run on the UI thread, in the order they were started,
     /// for the tests of an application. A timer of FerroUI, as that of a press that is held or of a tool
@@ -4644,6 +4886,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_linked")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool Linked(uint version, long numbers, ulong functions);
+
+    /// <summary>The version of this library, for a program that was generated for another one, with its
+    /// number.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_build")]
+    public static partial byte* Build(ulong* number);
 
     /// <summary>The table, or NULL for code generated for another one.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bound")]
@@ -4879,6 +5126,32 @@ public static unsafe partial class FerroImports
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bitmap_shown")]
     public static partial ulong BitmapShown(ulong bitmap);
+
+    /// <summary>Locks a bitmap for this thread, which gives the pixels back at the place <c>out</c> gets
+    /// (<c>shared.rs</c>). Where the pixels stay at one place as long as the bitmap lives, the place has its
+    /// handle, and .NET takes them there itself the next time. Waits while another thread has them. Any
+    /// thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bitmap_lock")]
+    public static partial int BitmapLock(ulong @this, PixelPlace** @out);
+
+    /// <summary>Sleeps until no other thread has the pixels, and has them then for this one, whose number is
+    /// <c>thread</c>. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pixels_wait")]
+    public static partial void PixelsWait(PixelPlace* place, uint thread);
+
+    /// <summary>Gives the pixels back where another thread waits for them, or something goes with them. The
+    /// thread that has them.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pixels_give")]
+    public static partial void PixelsGive(PixelPlace* place);
+
+    /// <summary>The number this thread has the pixels of a bitmap with: the same each time, and that of no
+    /// other thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_thread_number")]
+    public static partial uint ThreadNumber();
+
+    /// <summary>What shows the bitmap draws it again: its pixels are other ones. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bitmap_changed")]
+    public static partial void BitmapChanged(ulong @this);
 
     /// <summary>Sets what .NET does with the clipboards of a window. Once, before the first such
     /// window.</summary>
@@ -5323,6 +5596,16 @@ public static unsafe class FerroCalls
         return result;
     }
 
+    /// <summary>The same where the variant has no number yet, or .NET has to say whether it is equal to one
+    /// that has. The leaf knows it from then on, where it is a new one. UI thread only.</summary>
+    public static int VariantFind(void* @object)
+    {
+        FerroElementBridge.Enter();
+        int result = FerroImports.VariantFind(@object);
+        FerroElementBridge.Leave();
+        return result;
+    }
+
     /// <summary>Asks for a variant for an element and what is in it, or for the application; 0 for the one
     /// around it. UI thread only.</summary>
     public static void VariantRequest(void* @object, int number)
@@ -5532,10 +5815,10 @@ public static unsafe class FerroCalls
         return result;
     }
 
-    /// <summary>Runs what <c>how</c> says, one of <c>FERRO_RUN_*</c>: the jobs of both sides down to the
-    /// priority <c>least</c>, a loop, or what the platform was asked for, which is the jobs of FerroUI on
-    /// this thread too. All of it ends with a job that fails or is the last one, and a loop with nothing
-    /// else. The thread of the dispatcher only.</summary>
+    /// <summary>Does what <c>how</c> says, one of <c>FERRO_RUN_*</c>: runs the jobs of both sides down to
+    /// the priority <c>least</c>, a loop, or what the platform was asked for, which is the jobs of FerroUI
+    /// on this thread too, or ends the timers. All that runs ends with a job that fails or is the last one,
+    /// and a loop with nothing else. The thread of the dispatcher only.</summary>
     public static void JobsRun(void* jobs, int how, int least)
     {
         FerroElementBridge.Begin();

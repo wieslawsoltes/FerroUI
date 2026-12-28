@@ -19,20 +19,25 @@ def group (size : Nat) (rest : List α) (left : Nat) : List α := rest.drop (res
 /-- What stays for the next turn. -/
 def stays (size : Nat) (rest : List α) (left : Nat) : List α := rest.take (rest.length - count size rest.length left)
 
-/-- What is fetched while the group goes: as many from the end of what stays as may go still. -/
+/-- What is fetched while the group goes: as many from the end of what stays as go together. -/
 def fetched (size : Nat) (rest : List α) (left : Nat) : List α :=
   let from' := rest.length - count size rest.length left
-  let after := min (min from' (left - count size rest.length left)) size
-  (stays size rest left).drop (from' - after)
+  (stays size rest left).drop (from' - min from' size)
 
 theorem count_le (size length left : Nat) : count size length left ≤ length := by unfold count; omega
 
-/-- What is fetched is what goes in the next turn. -/
-theorem what_is_fetched_goes_next (size : Nat) (rest : List α) (left : Nat) :
-    fetched size rest left = group size (stays size rest left) (left - count size rest.length left) := by
+/-- What is fetched is what goes next, at once or when objects are taken back the next time: that is never less than a
+    group. -/
+theorem what_is_fetched_goes_next (size : Nat) (rest : List α) (left next : Nat) (whole : size ≤ next) :
+    fetched size rest left = group size (stays size rest left) next := by
   have length : (stays size rest left).length = rest.length - count size rest.length left := by
     simp [stays, List.length_take]
-  simp [fetched, group, length, count]
+  have same : count size (rest.length - count size rest.length left) next =
+      min (rest.length - count size rest.length left) size := by
+    generalize rest.length - count size rest.length left = from'
+    unfold count
+    omega
+  simp only [fetched, group, length, same]
 
 /-- Every one goes once: the group and what stays are the list. -/
 theorem a_group_and_the_rest_are_all (size : Nat) (rest : List α) (left : Nat) :

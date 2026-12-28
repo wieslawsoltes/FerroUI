@@ -46,6 +46,8 @@ pub use ferroui_platform_core::refusal;
 
 #[doc(hidden)]
 pub use ferroui_platform_core::{count_activity, perf_count, perf_count_virtual, refuse, start_time, unless_refused};
+#[doc(hidden)]
+pub use ferroui_graphics_contracts::pixels_stay;
 #[cfg(all(unix, not(target_os = "emscripten")))]
 #[doc(hidden)]
 pub use ferroui_platform_core::native_functions;

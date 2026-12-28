@@ -12,16 +12,18 @@
 //! releases the handle ([`forget`]); an element that outlives its object behaves as its class does.
 
 pub use crate::managed_calls::*;
+use crate::class_parts::ClassPart;
 use crate::custom_draw::run_managed_render;
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_media::slice;
 use crate::managed_resources::ValueForm;
 use crate::managed_selection::ManagedSelection;
 use crate::managed_trees::{tell, DATA_CONTEXT_BEGINS, DATA_CONTEXT_ENDS};
-use crate::records::{give_first_records, give_record, hold, numbered, record_of, take_from, Record};
+use crate::records::{give_record, give_records, hold, hold_from_before, numbered, record_of, take_from, Record};
 use ferroui_base::collections::FerroList;
 use ferroui_base::controls::{NameScope, NameScopeRef};
 use ferroui_base::input::InputElement;
+use ferroui_base::language_binding::{watched_when_made, Marks};
 use ferroui_base::layout::{Layoutable, MeasureHold};
 use ferroui_base::media::{DrawingContext, Geometry};
 use ferroui_base::reactive::Subscription;
@@ -39,11 +41,12 @@ use ferroui_controls::shapes::Shape;
 use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::primitives::{Popup, PopupFlyoutBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
-use ferroui_controls::{Application, Control, ItemsControl, ItemsSource, Panel, TopLevel, TreeViewItem, VirtualizingPanel, Window};
+use ferroui_controls::{Application, Control, ItemsControl, ItemsSource, Panel, TopLevel, TreeView, TreeViewItem, VirtualizingPanel, Window};
 use std::any::{Any, TypeId};
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
+use std::mem::MaybeUninit;
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -87,7 +90,18 @@ struct PatchedHead {
     original: *const FerroObjectVTable,
     /// The class of .NET of the object, null for an object of a class of FerroUI.
     class: *const ManagedClass,
+    /// Whether its objects need something beyond the table ([`connect`]).
+    connects: bool,
+    /// Its objects have the handlers that stay with them.
+    is_connected: bool,
+    /// What [`connect`] finds for the class, once it was asked.
+    parts: OnceCell<Vec<&'static ClassPart>>,
+    /// The number of the type of its objects, 0 until somebody asked ([`number_of`]).
+    number: Cell<i64>,
 }
+
+/// The bit beside those of `HOOK_…` for a table with [`PatchedHead::is_connected`].
+const CONNECTED: u32 = 1 << 31;
 
 /// Its lower half on 32 bits.
 const MAGIC: usize = 0x4645_5252_4f4d_4754_u64 as usize;
@@ -115,19 +129,18 @@ impl std::hash::Hasher for AddressHasher {
         }
     }
     fn write_usize(&mut self, value: usize) {
-        self.0 = (value as u64 >> 4).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        self.0 = (self.0 ^ value as u64 >> 4).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    }
+    fn write_u32(&mut self, value: u32) {
+        self.write_usize((value as usize) << 4);
     }
 }
 
 pub(crate) type Addresses<T> = HashMap<usize, T, std::hash::BuildHasherDefault<AddressHasher>>;
 
 ferroui_base::ferro_thread_local! {
-    static CALLBACKS: Cell<Option<&'static ManagedCallbacks>> = const { Cell::new(None) };
     static SUBSCRIPTIONS: RefCell<Addresses<Subscriptions>> = RefCell::new(Addresses::default());
-    static TELL: Rc<dyn Fn(&ferroui_base::FerroPropertyChangedEventArgs<'_>)> = Rc::new(crate::store::changed_made);
-    /// The handlers that tell the changes of an object FerroUI made, as long as .NET has one for it.
-    static TOLD: RefCell<Addresses<u64>> = RefCell::new(Addresses::default());
-    static TABLES: RefCell<HashMap<(usize, usize, u32), &'static PatchedHead>> = RefCell::new(HashMap::new());
+    static TABLES: RefCell<HashMap<(usize, usize, u32), &'static PatchedHead, std::hash::BuildHasherDefault<AddressHasher>>> = RefCell::default();
     /// The name scopes of the templates being built, the innermost last.
     static SCOPES: RefCell<Vec<NameScopeRef>> = const { RefCell::new(Vec::new()) };
     /// The templates of .NET that are alive.
@@ -184,9 +197,27 @@ pub(crate) fn for_call<T>(functions: T) -> T {
     functions
 }
 
+/// Whether the operating system is tearing down dynamic libraries during process exit, when the .NET runtime has already destroyed its thread state.
+#[inline]
+pub(crate) fn is_process_exiting() -> bool {
+    #[cfg(windows)]
+    {
+        #[link(name = "ntdll")]
+        extern "system" {
+            fn RtlDllShutdownInProgress() -> u8;
+        }
+        // SAFETY: `RtlDllShutdownInProgress` is a thread-safe query with no preconditions.
+        unsafe { RtlDllShutdownInProgress() != 0 }
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
+
 #[inline]
 pub(crate) fn callbacks() -> Option<&'static ManagedCallbacks> {
-    for_call(CALLBACKS.with(Cell::get))
+    for_call(crate::store::tls().callbacks.get())
 }
 
 /// The .NET object of an object and the functions of .NET, for what calls it.
@@ -216,7 +247,7 @@ pub(crate) fn original_table<T: ObjectType + Upcast<FerroObject>>(this: &T) -> &
 
 /// The table of the FerroUI class of an element, for the calls of `base.`.
 pub(crate) fn original<T: ObjectType + Upcast<FerroObject>>(this: &T) -> &'static T::VTable {
-    if is_patched(this.upcast()) { original_table(this) } else { FerroObject::vtable_of(this) }
+    if head_of(this.upcast()).is_some() { original_table(this) } else { FerroObject::vtable_of(this) }
 }
 
 pub(crate) fn peer_data(object: &FerroObject) -> Option<*mut c_void> {
@@ -234,11 +265,22 @@ pub(crate) fn change_interest(object: &FerroObject, change: impl FnOnce(u32) -> 
     }
 }
 
-/// Whether the table of an object is one this module made. Its address says so: the table stays when .NET lets go of the object, whose
+/// What is before the table of an object, for one this module made. Its address says so: the table stays when .NET lets go of the object, whose
 /// record says nothing then.
-fn is_patched(object: &FerroObject) -> bool {
-    let table = FerroObject::vtable_of::<FerroObject>(object) as *const FerroObjectVTable as usize;
-    REGIONS.iter().map(|region| region.load(Ordering::Relaxed)).take_while(|start| *start != 0).any(|start| table.wrapping_sub(start) < REGION)
+fn head_of(object: &FerroObject) -> Option<&'static PatchedHead> {
+    let table = std::ptr::from_ref(FerroObject::vtable_of::<FerroObject>(object));
+    let is_patched = REGIONS.iter().map(|region| region.load(Ordering::Relaxed)).take_while(|start| *start != 0).any(|start| (table as usize).wrapping_sub(start) < REGION);
+    // SAFETY: a table of this module follows its head, and stays as long as the process.
+    is_patched.then(|| unsafe { &*table.cast::<PatchedHead>().sub(1) })
+}
+
+/// The number of the type of an object, as `ferro_type_of` gives it for its handle: it is asked once for each table.
+pub(crate) fn number_of(object: &FerroObject, handle: FerroHandle) -> i64 {
+    let Some(number) = head_of(object).map(|head| &head.number) else { return ferroui_capi::ferro_type_of(handle) };
+    if number.get() == 0 {
+        number.set(ferroui_capi::ferro_type_of(handle));
+    }
+    number.get()
 }
 
 /// The tables lie in regions of their own that are never given back: where each starts, 0 for none.
@@ -339,7 +381,7 @@ fn data_context_end_slot(this: &StyledElement) {
 
 fn tell_data_context(this: &StyledElement, what: i32) {
     // The data context of FerroUI gets the same value, in an update of its own.
-    let property = crate::slots::DATA_CONTEXT_OF_NET.with(Cell::get);
+    let property = crate::store::tls().data_context_of_net.get();
     if property.is_some_and(|property| ferroui_base::language_binding::is_updating_data_context(this, property)) {
         tell(this.upcast(), what, [std::ptr::null(); 3]);
     }
@@ -468,10 +510,13 @@ fn prepare_container_slot(this: &ItemsControl, container: &Ref<Control>, item: &
 }
 
 fn container_prepared_slot(this: &ItemsControl, container: &Ref<Control>, item: &Option<BoxedValue>, index: i32) {
-    // An item of a tree passes this on to its tree, which is another object with another .NET one.
+    // A row of a tree passes this on to its tree, which selects the rows below it that are marked. The tree of .NET is not told by that: it would look
+    // for the item among its own.
     let object: &FerroObject = this.upcast();
-    if !object.is::<TreeViewItem>() {
-        (original_table(this).container_for_item_prepared_override)(this, container, item, index);
+    match object.downcast_ref::<TreeViewItem>().map(|row| row.find_logical_ancestor_of_type::<TreeView>(false)) {
+        None => (original_table(this).container_for_item_prepared_override)(this, container, item, index),
+        Some(Some(tree)) => (original::<ItemsControl>(&tree).container_for_item_prepared_override)(&tree, container, item, index),
+        Some(None) => {}
     }
     if let Some((peer, calls)) = managed(this.upcast()).filter(|(peer, _)| peer.hooks & HOOK_PREPARED != 0) {
         // SAFETY: as in `measure_slot`.
@@ -586,13 +631,12 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
     // most-derived class of `object`, `size` bytes long (`TypeInfo::table_size`). A table is `#[repr(C)]` and starts
     // with the table of its base, so the part of a base class is written where the object derives from it.
     unsafe {
-        head.write(PatchedHead { magic: MAGIC, original, class });
+        head.write(PatchedHead { magic: MAGIC, original, class, connects: needs_connection(object.get_type(), hooks), is_connected: hooks & CONNECTED != 0, parts: OnceCell::new(), number: Cell::new(0) });
         let table = head.add(1) as *mut u8;
         std::ptr::copy_nonoverlapping(original as *const u8, table, size);
+        (*(table as *mut FerroObjectVTable)).on_property_changed_core = if class.is_null() { crate::store::made_slot } else { crate::store::changed_slot };
         if !class.is_null() {
-            let root = &mut *(table as *mut FerroObjectVTable);
-            root.type_info = (*class).type_info;
-            root.on_property_changed_core = crate::store::changed_slot;
+            (*(table as *mut FerroObjectVTable)).type_info = (*class).type_info;
             if object.is::<StyledElement>() {
                 (*(table as *mut StyledTable)).style_key_override = style_key_slot;
                 if hooks & HOOK_DATA_CONTEXT != 0 {
@@ -659,15 +703,22 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
     }
 }
 
-/// Gives an object the table of its class with the slots of `hooks`, and of the class of .NET it is made for. `false` for a type
-/// that has no table of its own.
+/// The size of the virtual table of the objects of a class. One made at run time, as by another language, has the table of the class it derives from.
+fn table_size(class: &'static TypeInfo) -> Option<usize> {
+    std::iter::successors(Some(class), |class| class.base_type()).find_map(|class| class.table_size())
+}
+
+/// Gives an object the table of its class with the slots of `hooks`, and of the class of .NET it is made for. `false` where no size of a table is
+/// known, which every class of objects has or one above it: the last error names the class.
 fn give_table(object: &FerroObject, hooks: u32, class: *const ManagedClass) -> bool {
-    let table = FerroObject::vtable_of::<FerroObject>(object) as *const FerroObjectVTable;
-    // SAFETY: a patched table follows its head.
-    let original = if is_patched(object) { unsafe { (*(table as *const PatchedHead).sub(1)).original } } else { table };
+    let head = head_of(object);
+    let original = head.map_or_else(|| std::ptr::from_ref(FerroObject::vtable_of::<FerroObject>(object)), |head| head.original);
+    let hooks = if head.is_some_and(|head| head.is_connected) { hooks | CONNECTED } else { hooks };
     // SAFETY: a class lives as long as the process.
     let known = unsafe { class.as_ref() }.or_else(|| class_of(object));
-    let Some(size) = known.map_or_else(|| object.get_type().table_size(), |class| class.table_size) else {
+    let Some(size) = known.map_or_else(|| table_size(object.get_type()), |class| class.table_size) else {
+        let name = object.get_type().name();
+        ferroui_capi::shim::run(|| Err(ferroui_capi::shim::failed_display(&format_args!("the size of the virtual table of {name} is not known"))));
         return false;
     };
     let table = patched(original, size, hooks, class, object);
@@ -687,7 +738,7 @@ pub struct ManagedClass {
     made_as: &'static TypeInfo,
     /// The class whose theme its objects have.
     style_key: Cell<&'static TypeInfo>,
-    /// The size of the virtual table of `made_as`, none where this module does not know it.
+    /// The size of the virtual table of `made_as` ([`table_size`]).
     table_size: Option<usize>,
     /// What makes an object of the class and the table it gets, known from the first one.
     maker: Cell<Option<Maker>>,
@@ -714,12 +765,8 @@ type StyledTable = <StyledElement as ObjectType>::VTable;
 
 /// The class of .NET of an object.
 pub(crate) fn class_of(object: &FerroObject) -> Option<&'static ManagedClass> {
-    if !is_patched(object) {
-        return None;
-    }
-    let table = FerroObject::vtable_of::<FerroObject>(object) as *const FerroObjectVTable;
-    // SAFETY: a patched table follows its head; a class lives as long as the process.
-    unsafe { (*(table as *const PatchedHead).sub(1)).class.as_ref() }
+    // SAFETY: a class lives as long as the process.
+    unsafe { head_of(object)?.class.as_ref() }
 }
 
 fn style_key_slot(this: &StyledElement) -> &'static TypeInfo {
@@ -776,7 +823,7 @@ pub unsafe extern "C" fn ferro_avalonia_class(name: *const u8, length: i32, pare
     let above = CLASSES.with(|classes| classes.borrow().get(&(parent as *const TypeInfo as usize)).copied());
     let made_as = above.map_or_else(|| stand_in(parent), |class| class.made_as);
     let style_key = if std::ptr::eq(made_as, stand_in(parent)) { parent } else { made_as };
-    let class: &'static ManagedClass = Box::leak(Box::new(ManagedClass { type_info, made_as, style_key: Cell::new(style_key), table_size: made_as.table_size(), maker: Cell::new(None), hooks: Cell::new(None), interfaces: Cell::new(None) }));
+    let class: &'static ManagedClass = Box::leak(Box::new(ManagedClass { type_info, made_as, style_key: Cell::new(style_key), table_size: table_size(made_as), maker: Cell::new(None), hooks: Cell::new(None), interfaces: Cell::new(None) }));
     CLASSES.with(|classes| classes.borrow_mut().insert(type_info as *const TypeInfo as usize, class));
     type_info
 }
@@ -825,8 +872,9 @@ fn make_first(made_as: &'static TypeInfo, managed: Option<&'static ManagedClass>
             let table = FerroObject::vtable_of::<FerroObject>(&object) as *const FerroObjectVTable as *const ();
             class.maker.set(Some(Maker { make, table, size: object.memory().len() + 2 * std::mem::size_of::<usize>() }));
         }
-        // Its table is not known here: a handler of the object tells its changes.
-        _ => drop(object.add_property_changed_handler(Rc::new(crate::store::changed_made))),
+        _ => {
+            give_table(&object, 0, std::ptr::null());
+        }
     }
     object
 }
@@ -854,38 +902,50 @@ const AT_ONCE: usize = 64;
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32, made: *mut Made) -> i32 {
     let managed = CLASSES.with(|classes| classes.borrow().get(&(class as usize)).copied());
-    match managed.and_then(|class| class.maker.get()) {
-        Some(maker) => crate::managed_released::for_making(maker.size),
-        None => crate::managed_released::if_waiting(),
+    if managed.and_then(|class| class.maker.get()).is_none() {
+        crate::managed_released::if_waiting();
     }
     // SAFETY: the caller's.
     let made_as: &'static TypeInfo = managed.map_or_else(|| unsafe { &*class }, |class| class.made_as);
-    // What is no part of a tree, a window or a popup does something when it is made.
-    let can_wait = made_as.derives_from(Visual::IDENTITY) && !made_as.derives_from(TopLevel::IDENTITY) && !made_as.derives_from(Popup::IDENTITY);
+    // What is no part of a tree, a window or a popup does something when it is made, but for a brush, a pen and a transform.
+    let can_wait = made_as.derives_from(Visual::IDENTITY) && !made_as.derives_from(TopLevel::IDENTITY) && !made_as.derives_from(Popup::IDENTITY)
+        || ferroui_base::language_binding::is_idle_until_used(made_as);
     let count = count.clamp(0, if can_wait { AT_ONCE as i32 } else { 1 }) as usize;
     let hooks = managed.and_then(|class| class.hooks.get());
     let is_style = made_as.derives_from(ferroui_base::styling::StyleBase::IDENTITY);
     let is_application = made_as.derives_from(Application::IDENTITY);
-    let connects = needs_connection(made_as) || hooks.unwrap_or(0) & HOOK_SIGNALS != 0;
-    let before = refusal::count();
+    let connects = needs_connection(made_as, hooks.unwrap_or(0));
     let mut ready = 0;
     let status = status_of(|| {
         if !can_wait && !ferroui_controls::platform::platform_manager_can_make(made_as) {
             return;
         }
-        let maker = || managed.and_then(|class| class.maker.get());
+        let mut maker = managed.and_then(|class| class.maker.get());
+        if let Some(maker) = &maker {
+            crate::managed_released::for_making(maker.size);
+        }
         let mut objects = [const { None }; AT_ONCE];
         let mut count_made = 0;
+        let before = refusal::count();
         for place in objects.iter_mut().take(count) {
-            let object = match maker() {
+            if count_made == ferroui_capi::RELEASED_AT_ONCE {
+                if let Some(maker) = &maker {
+                    crate::managed_released::for_making(maker.size);
+                }
+            }
+            let object = match maker {
                 Some(maker) => {
                     let object = (maker.make)();
                     // SAFETY: the table is the one of the class for what this constructor makes, as `give_table` gave it to the first;
-                    // the object is instantiated.
-                    unsafe { object.attach(Weak::<()>::new(), maker.table) };
+                    // the object is already instantiated by `(maker.make)()`.
+                    unsafe { object.set_vtable(maker.table) };
                     object
                 }
-                None => make_first(made_as, managed),
+                None => {
+                    let object = make_first(made_as, managed);
+                    maker = managed.and_then(|class| class.maker.get());
+                    object
+                }
             };
             // One without a part it needs goes, and .NET hears what that is.
             if refusal::since(before) {
@@ -899,12 +959,15 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
         // SAFETY: as many are written.
         let made = unsafe { std::slice::from_raw_parts_mut(made, count_made) };
         // What each object needs a table for is done for all of them, with one look at each table.
-        if !ferroui_capi::handles_of(&mut objects[..count_made], |place, handle| made[place].handle = handle) {
+        if !ferroui_capi::handles_of(objects[..count_made].iter_mut().map(Option::take), |place, handle| made[place].handle = handle) {
             return;
         }
+        if let Some(maker) = maker {
+            crate::managed_collected::note_made(count_made, maker.size);
+        }
         // The first one of a class shows how others are made, or that .NET hears of them in another way.
-        let is_of_class = maker().is_some();
-        give_first_records(made, |object, record| {
+        let is_of_class = maker.is_some();
+        give_records(made, watched_when_made, |object, record| {
             if is_style {
                 crate::managed_styles::connect(object);
             }
@@ -949,10 +1012,6 @@ pub(crate) fn forget(gone: impl Iterator<Item = (FerroHandle, isize)>) {
 /// Forgets what is in a table by the address of an object ([`hold`]).
 #[cold]
 fn forget_held(address: usize) {
-    if let Some(handler) = TOLD.with(|told| told.borrow_mut().remove(&address)) {
-        // SAFETY: .NET holds the object until the release this is of has ended.
-        unsafe { &*(address as *const FerroObject) }.remove_property_changed_handler(handler);
-    }
     OWNERS.with(|owners| owners.borrow_mut().remove(&address));
     crate::managed_scroll::forget(address);
     crate::managed_resources::forget(address);
@@ -982,7 +1041,7 @@ pub unsafe extern "C" fn ferro_avalonia_managed_callbacks(callbacks: *const Mana
     // SAFETY: the caller's.
     let table = unsafe { *callbacks };
     // Once for a program: the functions stay as long as it runs.
-    CALLBACKS.with(|slot| slot.set(Some(Box::leak(Box::new(table)))));
+    crate::store::tls().callbacks.set(Some(Box::leak(Box::new(table))));
     FERRO_OK
 }
 
@@ -993,32 +1052,99 @@ pub extern "C" fn ferro_avalonia_managed_attach(handle: FerroHandle, data: *mut 
     let Some(object) = object_of(handle) else {
         return FERRO_BAD_HANDLE;
     };
-    let before = peer_of(&object);
-    let hooks = hooks | before.map_or(0, |peer| peer.hooks);
-    if hooks != before.map_or(0, |peer| peer.hooks) && !give_table(&object, hooks, class_of(&object).map_or(std::ptr::null(), |class| class)) {
-        return FERRO_TYPE_MISMATCH;
+    if attach(&object, data, hooks) { FERRO_OK } else { ferroui_capi::ferro_last_error_code() }
+}
+
+/// See [`ferro_avalonia_managed_attach`]; the object has a handle. `false` for one without a table ([`give_table`]).
+pub(crate) fn attach(object: &FerroObject, data: *mut c_void, hooks: u32) -> bool {
+    let known = know(object, data, hooks);
+    if known.is_some_and(|(_, connects)| connects) {
+        connect(&object.to_ref());
     }
-    let record = give_record(&object);
-    record.data.set(data);
-    record.set_hooks(hooks);
-    record.know();
-    // Something may be known of an element from before it had an object of .NET.
-    hold(&object);
-    crate::managed_scroll::listen(hooks);
-    if hooks & HOOK_ROOT != 0 && before.is_none_or(|peer| peer.hooks & HOOK_ROOT == 0) {
-        crate::managed_trees::make_root(&object);
+    known.is_some()
+}
+
+/// All of [`attach`] but what tells the object of .NET something at once: its record, and whether [`connect`] is left to do.
+fn know(object: &FerroObject, data: *mut c_void, hooks: u32) -> Option<(&'static Record, bool)> {
+    let calls = calls_of(object, hooks)?;
+    let record = give_record(object);
+    calls.note(object, record, data);
+    Some((record, calls.connects))
+}
+
+/// What the table of an object calls .NET for from now on.
+struct Calls {
+    hooks: u32,
+    /// What it called it for before.
+    had: u32,
+    /// Whether [`connect`] is left to do.
+    connects: bool,
+}
+
+/// Has the table of an object call .NET for `hooks` too: `None` where that can not be.
+fn calls_of(object: &FerroObject, hooks: u32) -> Option<Calls> {
+    let (before, head) = (peer_of(object), head_of(object));
+    // SAFETY: a class lives as long as the process.
+    let class = head.and_then(|head| unsafe { head.class.as_ref() });
+    let had = before.map_or(0, |peer| peer.hooks);
+    let hooks = hooks | had;
+    // One FerroUI made gets a table that tells .NET its changes, which one of a class of .NET has since it was made.
+    let is_new = before.is_none() && class.is_none();
+    if (is_new || hooks != had) && !give_table(object, hooks, class.map_or(std::ptr::null(), |class| class)) {
+        return None;
     }
-    if before.is_none() && class_of(&object).is_none() {
-        // An object FerroUI made: no table of a class of .NET tells its changes. All of them have the same handler.
-        let handler = object.add_property_changed_handler(TELL.with(Rc::clone));
-        if let Some(before) = TOLD.with(|told| told.borrow_mut().insert(address_of(&object), handler)) {
-            object.remove_property_changed_handler(before);
+    Some(Calls { hooks, had, connects: before.is_none_or(|peer| !peer.is_known) && head_of(object).is_none_or(|head| head.connects) })
+}
+
+impl Calls {
+    /// The record of the object says so. `data` is the weak `GCHandle` of its object of .NET.
+    fn note(&self, object: &FerroObject, record: &Record, data: *mut c_void) {
+        record.data.set(data);
+        record.set_hooks(self.hooks);
+        record.know();
+        hold_from_before(object);
+        crate::managed_scroll::listen(self.hooks);
+        if self.hooks & HOOK_ROOT != 0 && self.had & HOOK_ROOT == 0 {
+            crate::managed_trees::make_root(object);
         }
     }
-    if before.is_none_or(|peer| !peer.is_known) {
-        connect(&object);
+}
+
+/// As [`know`], for objects .NET makes its own for next: each gets a handle with one more reference, and its record says that an object is due. One thing is
+/// done after the other for all of them, so that they wait for their memory together. How many there are, up to the first one that can not call .NET for `hooks`.
+///
+/// # Safety
+/// `made` has the addresses of objects, [`AT_ONCE`] at most, that are not known yet.
+pub(crate) unsafe fn know_due(made: &mut [Made], hooks: u32) -> usize {
+    // First of all, as only the UI thread has handles: nothing is changed on another one.
+    let first = made.as_mut_ptr();
+    // SAFETY: the caller's. One after the other is read and then written.
+    let objects = (0..made.len()).map(|place| Some(unsafe { &*(*first.add(place)).object }.to_ref()));
+    if !ferroui_capi::handles_of(objects, |place, handle| unsafe { (*first.add(place)).handle = handle }) {
+        return 0;
     }
-    FERRO_OK
+    // Most calls are for one: nothing is prepared for those that do not come.
+    let (mut calls, mut count) = ([const { MaybeUninit::uninit() }; AT_ONCE], 0);
+    for (one, calls) in made.iter().zip(&mut calls) {
+        // SAFETY: the handle keeps the object.
+        let Some(known) = (one.handle != 0).then(|| calls_of(unsafe { &*one.object }, hooks)).flatten() else { break };
+        calls.write(known);
+        count += 1;
+    }
+    let (made, refused) = made.split_at_mut(count);
+    refused.iter().filter(|one| one.handle != 0).for_each(|one| _ = ferroui_capi::ferro_release(one.handle));
+    let mut calls = calls[..count].iter();
+    // FerroUI may hear of any property at once: .NET gives only those it made itself a value without a call, so nobody looks for what one of these hears.
+    give_records(made, |_| Marks::ALL, |object, record| {
+        if let Some(calls) = calls.next() {
+            // SAFETY: the first `count` of them are written.
+            let calls: &Calls = unsafe { calls.assume_init_ref() };
+            calls.note(object, record, std::ptr::null_mut());
+            // What it has already is told to the object of .NET, which is not there yet.
+            record.set_due(calls.connects);
+        }
+    });
+    count
 }
 
 /// An object got a template of .NET: it asks when that is applied.
@@ -1028,24 +1154,42 @@ pub(crate) fn hear_template(object: &FerroObject) {
     }
 }
 
-/// Whether [`connect`] does anything for the objects of a class that have no events FerroUI tells (`HOOK_SIGNALS`).
-fn needs_connection(class: &'static TypeInfo) -> bool {
-    class.derives_from(TopLevel::IDENTITY) || crate::class_parts::connects(class)
+/// Whether [`connect`] does anything for the objects of a class with these hooks: a table says it for all that have it (`PatchedHead::connects`).
+fn needs_connection(class: &TypeInfo, hooks: u32) -> bool {
+    hooks & HOOK_SIGNALS != 0 || class.derives_from(TopLevel::IDENTITY) || class.derives_from(AutomationPeer::IDENTITY) || crate::class_parts::connects(class)
 }
 
-/// What an element FerroUI tells .NET of needs beyond its table.
-fn connect(object: &Ref<FerroObject>) {
-    if let Some(top_level) = object.cast::<TopLevel>() {
-        connect_top_level(&top_level);
+/// What an element FerroUI tells .NET of needs beyond its table. Some of it is told at once, so .NET has its object. An element may have one object of
+/// .NET after another: the handlers that stay with the element are added for the first, and its table says so from then on.
+pub(crate) fn connect(object: &Ref<FerroObject>) {
+    let is_first = head_of(object).is_none_or(|head| !head.is_connected);
+    if is_first {
+        let hooks = peer_of(object).map_or(0, |peer| peer.hooks);
+        give_table(object, hooks | CONNECTED, class_of(object).map_or(std::ptr::null(), |class| class));
+    }
+    let found;
+    let parts = match head_of(object) {
+        Some(head) => head.parts.get_or_init(|| crate::class_parts::of(object.get_type())),
+        None => {
+            found = crate::class_parts::of(object.get_type());
+            &found
+        }
+    };
+    if is_first {
+        if let Some(top_level) = object.cast::<TopLevel>() {
+            connect_top_level(&top_level);
+        }
         if let Some(window) = object.cast::<Window>() {
             connect_window(&window);
         }
-    } else if let Some(peer) = object.cast::<AutomationPeer>() {
+        crate::class_parts::connect(parts, object);
+    }
+    if let Some(peer) = object.cast::<AutomationPeer>() {
         let told = crate::managed_automation::tell_changes(&peer);
         hold(object);
         SUBSCRIPTIONS.with(|all| all.borrow_mut().entry(address_of(object)).or_default().peer = Some(told));
     }
-    crate::class_parts::connect(object);
+    crate::class_parts::tell(parts, object);
     if peer_of(object).is_some_and(|peer| peer.hooks & HOOK_SIGNALS != 0) {
         crate::managed_events::OVERRIDDEN_SIGNALS.iter().for_each(|member| hear_signal(object, *member));
     }
@@ -1276,8 +1420,8 @@ pub(crate) struct ManagedTemplate {
 
 impl Drop for ManagedTemplate {
     fn drop(&mut self) {
-        // No control has it any more, and .NET has let go of it: its object is gone.
-        crate::managed_released::reuse(self.data);
+        // No control has it any more, and .NET has let go of it, but what is finalized with the object of .NET may have that still.
+        crate::managed_collected::let_go(self.data);
         let _ = TEMPLATES.try_with(|templates| templates.set(templates.get() - 1));
     }
 }
@@ -1514,6 +1658,11 @@ pub struct ManagedItem {
 ferroui_base::styled_value!(ManagedItem);
 
 impl ManagedItem {
+    /// What tells it from all others.
+    pub(crate) fn number(&self) -> i64 {
+        self.id
+    }
+
     /// The .NET object of the items control, or null.
     pub(crate) fn owner_data(&self) -> *mut c_void {
         self.owner_peer().map_or(std::ptr::null_mut(), |peer| peer.data)
@@ -1543,14 +1692,19 @@ impl ManagedItem {
         element
     }
 
-    /// The index of the item now. Items are asked for one after another, so it is looked for beside the last one first.
+    /// The index of the item now. Items are asked for one after another, so it is looked for beside the last one first: also where they came one by one, as those put in front of
+    /// each other, whose numbers go down.
     pub(crate) fn index(&self) -> Option<i32> {
         let items = items_of(self.owner)?;
         let items = items.snapshot();
         let last = LAST_PLACE.with(Cell::get);
         let near = items.get(last).and_then(|known| usize::try_from(last as i64 + self.id - known.id).ok());
         let is_here = |at: &usize| items.get(*at).is_some_and(|item| item.id == self.id);
-        let index = near.filter(is_here).or_else(|| items.iter().position(|item| item.id == self.id))?;
+        let index = near.into_iter().chain([last + 1, last.wrapping_sub(1)]).find(is_here).or_else(|| {
+            #[cfg(test)]
+            tests::SEARCHES.with(|searches| searches.set(searches.get() + 1));
+            items.iter().position(|item| item.id == self.id)
+        })?;
         LAST_PLACE.with(|place| place.set(index));
         i32::try_from(index).ok()
     }
@@ -1568,9 +1722,12 @@ impl ManagedItem {
         LEAVING.with(|all| {
             let all = all.borrow();
             let (leaving, are_moved) = all.get(&self.owner)?;
-            // Those that came together have their numbers in order.
-            let near = usize::try_from(self.id - leaving.first()?.id).ok().filter(|at| leaving.get(*at).is_some_and(|item| item.id == self.id));
-            let place = near.or_else(|| leaving.iter().position(|item| item.id == self.id))?;
+            // Those that came together have their numbers in order, and they are asked for one after another.
+            let is_here = |at: &usize| leaving.get(*at).is_some_and(|item| item.id == self.id);
+            let near = usize::try_from(self.id - leaving.first()?.id).ok();
+            let last = LAST_LEFT.with(Cell::get);
+            let place = near.into_iter().chain([last, last + 1]).find(is_here).or_else(|| leaving.iter().position(|item| item.id == self.id))?;
+            LAST_LEFT.with(|left| left.set(place));
             Some((i32::try_from(place).ok()?, *are_moved))
         })
     }
@@ -1620,6 +1777,8 @@ ferroui_base::ferro_thread_local! {
     static WANTED: RefCell<Vec<i32>> = const { RefCell::new(Vec::new()) };
     /// Where the item was that was looked for last.
     static LAST_PLACE: Cell<usize> = const { Cell::new(0) };
+    /// The same among the items that leave.
+    static LAST_LEFT: Cell<usize> = const { Cell::new(0) };
 }
 
 /// The key of the items of a control: its address.
@@ -1708,7 +1867,7 @@ pub extern "C" fn ferro_avalonia_items_changed(
         return selection.items_changed(change);
     }
     let of_control: crate::class_parts::ItemsOf = ItemsControl::items_source_property;
-    let Some(place) = crate::class_parts::items(&object).or_else(|| object.is::<ItemsControl>().then_some(of_control)) else {
+    let Some(place) = object.is::<ItemsControl>().then_some(of_control).or_else(|| crate::class_parts::items(&object)) else {
         return FERRO_TYPE_MISMATCH;
     };
     // The items of a list FerroUI gave the control itself, as one of a page its tab control, are there.
@@ -1723,16 +1882,20 @@ pub extern "C" fn ferro_avalonia_items_changed(
         let was_ahead = ITEMS.with(|all| all.borrow_mut().get_mut(&key).is_some_and(|items| std::mem::replace(&mut items.is_ahead, is_ahead)));
         // The list says what was told ahead of it.
         let is_known = was_ahead && usize::try_from(count) == Ok(items.count());
-        return if is_known { FERRO_OK } else { change_list(key, &items, change) };
+        if is_known {
+            return FERRO_OK;
+        }
+        let (status, goes) = change_list(key, &items, change);
+        return if goes && status == FERRO_OK { status_of(|| unselect_gone(&object, key)) } else { status };
     }
     // The first items of a control are in a list of its own.
     let list = if is_change { LIST_OF_CONTROL } else { action };
     status_of(|| {
         // Without a count there are no items to select from yet.
         let items = usize::try_from(count).ok().map(|count| Rc::new(FerroList::from_items(new_items(key, count))));
-        ITEMS.with(|all| match &items {
-            Some(items) => drop(all.borrow_mut().insert(key, Items { tokens: items.clone(), list, is_ahead })),
-            None => drop(all.borrow_mut().remove(&key)),
+        let before = ITEMS.with(|all| match &items {
+            Some(items) => all.borrow_mut().insert(key, Items { tokens: items.clone(), list, is_ahead }),
+            None => all.borrow_mut().remove(&key),
         });
         let source = items.map(ItemsSource::from);
         if let Some(control) = object.downcast_ref::<SelectingItemsControl>() {
@@ -1740,7 +1903,21 @@ pub extern "C" fn ferro_avalonia_items_changed(
         }
         // The property of .NET has the list an application gave, which is none where it puts the items into the control.
         crate::shown::kept_there(&object, place(), source.map(Some));
+        if before.is_some_and(|before| before.tokens.count() > 0) {
+            unselect_gone(&object, key);
+        }
     })
+}
+
+/// The selection of a tree loses the items a row has not any more, where all of them are others now: FerroUI finds those of a row by the data context of
+/// the rows below it, which is the object of .NET. It looks at all that is selected, so it is asked only where items have gone.
+fn unselect_gone(object: &FerroObject, key: usize) {
+    let Some(tree) = object.downcast_ref::<TreeViewItem>().and_then(|row| row.find_logical_ancestor_of_type::<TreeView>(false)) else { return };
+    let selected = tree.selected_items();
+    let is_gone = |item: &Option<BoxedValue>| item.as_ref().and_then(|item| item.downcast_ref::<ManagedItem>()).is_some_and(|item| item.owner == key && item.index().is_none());
+    for item in selected.snapshot().iter().filter(|item| is_gone(item)) {
+        selected.remove(item);
+    }
 }
 
 /// The places of the items that are elements marked as selected, where an application put the items into the control itself: each of them is a logical
@@ -1790,21 +1967,30 @@ pub(crate) fn wanted_items(owner: usize) -> Option<Vec<ManagedItem>> {
 
 /// Changes the items of a control. What does not say where the items are, or how many, makes all of them new, as a change does after which there would be
 /// more items than there are, or fewer: a handler that heard of it before changed the list again.
-fn change_list(owner: usize, items: &FerroList<ManagedItem>, change: ItemsChange) -> FerroStatus {
+/// It answers whether items have gone with it, too.
+fn change_list(owner: usize, items: &FerroList<ManagedItem>, change: ItemsChange) -> (FerroStatus, bool) {
     let range = |index: i32, count: i32| usize::try_from(index).ok().zip(usize::try_from(count).ok());
     let (held, now) = (items.count(), usize::try_from(change.count).unwrap_or(0));
     let leave = |at: usize, count: usize, does: &dyn Fn()| while_leaving(owner, (items.snapshot()[at..at + count].to_vec(), change.action == 3), does);
-    status_of(|| match (change.action, range(change.new_index, change.new_count), range(change.old_index, change.old_count)) {
-        (0, Some((at, count)), _) if held + count <= now => items.insert_range(at.min(held), new_items(owner, count)),
+    let goes = Cell::new(held > 0);
+    let status = status_of(|| match (change.action, range(change.new_index, change.new_count), range(change.old_index, change.old_count)) {
+        (0, Some((at, count)), _) if held + count <= now => {
+            goes.set(false);
+            items.insert_range(at.min(held), new_items(owner, count));
+        }
         (1, _, Some((at, count))) if at + count <= held && held - count >= now => leave(at, count, &|| items.remove_range(at, count)),
         (2, Some((at, count)), Some((_, before))) if count == before && at + count <= held => leave(at, count, &|| {
             for (offset, item) in new_items(owner, count).into_iter().enumerate() {
                 items.set(at + offset, item);
             }
         }),
-        (3, Some((target, _)), Some((at, count))) if at + count <= held => leave(at, count, &|| items.move_range(at, count, target)),
+        (3, Some((target, _)), Some((at, count))) if at + count <= held => {
+            goes.set(false);
+            leave(at, count, &|| items.move_range(at, count, target));
+        }
         _ => drop(items.replace_all(new_items(owner, now))),
-    })
+    });
+    (status, goes.get())
 }
 
 /// The container of an item of an items control, or the index of a container (`container` not 0, the
@@ -1904,7 +2090,7 @@ pub(crate) mod tests {
     /// An object of a class of .NET. No two have the same number for the object of .NET.
     pub(crate) fn make(class: *const TypeInfo) -> Element {
         ferroui_base::ferro_thread_local! { static NEXT: Cell<usize> = const { Cell::new(1 << 20) }; }
-        let mut made = std::mem::MaybeUninit::<Made>::uninit();
+        let mut made = MaybeUninit::<Made>::uninit();
         let data = NEXT.with(|next| next.replace(next.get() + 8));
         // SAFETY: there is room for one, which is written, and its handle keeps the object.
         unsafe {
@@ -1919,6 +2105,32 @@ pub(crate) mod tests {
     pub(crate) fn of_ferro(name: &str) -> Ref<FerroObject> {
         // SAFETY: a type this module gave.
         unsafe { &*type_named(name) }.create_instance().unwrap()
+    }
+
+    ferroui_base::ferro_thread_local! {
+        /// How often an item was looked for among all.
+        pub(super) static SEARCHES: Cell<usize> = const { Cell::new(0) };
+    }
+
+    /// The items of a list that came one by one, at the front or at the end, are found beside each other: none is looked for among all but the first.
+    #[test]
+    fn items_that_came_one_by_one_are_found_beside_each_other() {
+        const OWNER: usize = 0x10;
+        for is_front in [true, false] {
+            let tokens = FerroList::new();
+            for number in 0..100 {
+                tokens.insert(if is_front { 0 } else { number }, ManagedItem { id: 1_000 + number as i64 * 3, owner: OWNER });
+            }
+            ITEMS.with(|items| items.borrow_mut().insert(OWNER, Items { tokens: Rc::new(tokens), list: LIST_OF_OBJECTS, is_ahead: false }));
+            let all = items_of(OWNER).unwrap().snapshot();
+            LAST_PLACE.with(|place| place.set(50));
+            SEARCHES.with(|searches| searches.set(0));
+            for (index, item) in all.iter().enumerate().chain(all.iter().enumerate().rev()) {
+                assert_eq!(item.index(), Some(index as i32));
+            }
+            assert_eq!(SEARCHES.with(Cell::get), 1);
+        }
+        ITEMS.with(|items| items.borrow_mut().remove(&OWNER));
     }
 
     /// Called by the test of what needs the UI thread.
@@ -1940,7 +2152,40 @@ pub(crate) mod tests {
         assert!(record_of(&object).is_none());
     }
 
-    ferroui_base::ferro_thread_local! { static TOLD: RefCell<Vec<(usize, i32)>> = const { RefCell::new(Vec::new()) }; }
+    ferroui_base::ferro_thread_local! {
+        static TOLD: RefCell<Vec<(usize, i32)>> = const { RefCell::new(Vec::new()) };
+        static SCROLLED: RefCell<Vec<(usize, f64)>> = const { RefCell::new(Vec::new()) };
+    }
+
+    unsafe extern "C" fn tell_scrolled(data: *mut c_void, _: f64, y: f64, _: f64, _: f64, _: f64, _: f64) {
+        SCROLLED.with(|scrolled| scrolled.borrow_mut().push((data as usize, y)));
+    }
+
+    /// The handlers that stay with an element are added once, however many objects of .NET it has one after another. Called by the test of what needs the UI thread.
+    pub(crate) fn an_element_is_connected_once() {
+        use ferroui_base::Vector;
+        use ferroui_controls::{ScrollChangedEventArgs, ScrollViewer};
+        assert_eq!(ferro_init(), FERRO_OK);
+        let calls = ManagedCallbacks { scroll_changed: tell_scrolled, ..ManagedCallbacks::none() };
+        // SAFETY: the table lives through the call.
+        assert_eq!(unsafe { ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
+        let viewer = ScrollViewer::new();
+        let scroll = || {
+            viewer.raise_event(&ScrollChangedEventArgs::new(Vector::default(), Vector::new(0.0, 1.0), Vector::default()));
+            SCROLLED.with(RefCell::take)
+        };
+        for data in [8_usize, 16, 24] {
+            let handle = ferroui_capi::handle_of(viewer.clone().upcast()).unwrap();
+            assert_eq!(ferro_avalonia_managed_attach(handle, data as *mut c_void, 0), FERRO_OK);
+            assert_eq!(scroll(), [(data, 1.0)]);
+            // More members are asked for later: it is still connected.
+            assert_eq!(ferro_avalonia_managed_attach(handle, data as *mut c_void, HOOK_TREES), FERRO_OK);
+            assert_eq!(scroll(), [(data, 1.0)]);
+            // SAFETY: one handle and its object.
+            assert_eq!(unsafe { crate::ferro_avalonia_batch_release(&handle, &(data as *mut c_void), 1) }, 1);
+            assert!(scroll().is_empty(), ".NET has no object for it");
+        }
+    }
 
     unsafe extern "C" fn tell_member(data: *mut c_void, member: i32) {
         TOLD.with(|told| told.borrow_mut().push((data as usize, member)));

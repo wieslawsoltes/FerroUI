@@ -18,16 +18,18 @@
 
 use super::device_work::{count, Load};
 use super::*;
-use crate::graphite::{band_clips, band_count, GraphiteGrContext, PipelinedLayerSurface};
+use crate::graphite::{band_clips, band_count, GraphiteGrContext, PipelinedLayerSurface, FRAME_IS_WAITED_FOR, LONG_RECORDING};
 use ferroui_skia_core::gpu::{ISkiaGpu, ISkiaGrContext, ISkiaSurface};
 use ferroui_skia_core::{
-    GlyphRunImpl, ISkiaApiLeaseFeature, SkiaFramePipelining, SkiaOptions, TextRenderingSettings,
+    CanvasSource, GlyphRunImpl, ISkiaApiLeaseFeature, SkiaFramePipelining, SkiaOptions, TextRenderingSettings,
     DEFAULT_FRAME_PIPELINING_BANDS, MAX_FRAME_PIPELINING_BANDS,
 };
 use ferroui_rendering_contracts::media::text_formatting::GlyphInfo;
 use ferroui_rendering_contracts::{Matrix, Point};
 
 mod moved_pixels;
+#[path = "../../../FerroUI.Skia.Core/unit_tests/pixels_within_a_frame.rs"]
+mod pixels_within_a_frame;
 mod shadows;
 
 const WIDTH: i32 = 320;
@@ -962,16 +964,17 @@ fn the_bands_of_a_layer_are_disjoint_and_cover_it() {
     }
 }
 
-/// The scene, and over it six thousand small rectangles in the rows from 150 to 255: the lower band of two equal
-/// bands draws all of them. They lie on whole pixels and have square corners, so no pixel of them is
-/// antialiased: Skia draws the antialiased edges of thousands of small shapes that overlap a few levels
-/// differently from one run to the next (with rounded corners at fractions of a pixel, the ordinary layer
-/// against its own frame before in 4 of 64 runs, and the two layers in 6 of 39), and the layers are compared
-/// byte by byte.
+/// The scene, and over it 30,000 small rectangles in the rows from 150 to 254: the lower band of two equal
+/// bands draws all of them, and takes several times as long as the bands of a frame have to work to be moved
+/// (`MIN_BALANCED_COST`), on a fast machine with nothing else to do as well. They lie on whole pixels and have
+/// square corners, so no pixel of them is antialiased: Skia draws the antialiased edges of thousands of small
+/// shapes that overlap a few levels differently from one run to the next (with rounded corners at fractions of
+/// a pixel, the ordinary layer against its own frame before in 4 of 64 runs, and the two layers in 6 of 39),
+/// and the layers are compared byte by byte.
 fn draw_scene_with_a_heavy_lower_part(context: &mut dyn IDrawingContextImpl) {
     draw_scene(context);
-    for index in 0..6_000u32 {
-        let (column, row) = (f64::from(index % 60), f64::from(index / 60));
+    for index in 0..30_000u32 {
+        let (column, row) = (f64::from(index % 60), f64::from(index / 60 % 100));
         let bounds = Rect::new(column * 5.0, 150.0 + row, 6.0, 5.0);
         let color = 0xff00_0000 | (index.wrapping_mul(2_654_435_761) >> 8);
         let shape = RoundedRect::from_radius(bounds, 0.0);
@@ -1078,6 +1081,285 @@ fn the_bands_inserted_after_a_flush_are_submitted_when_the_next_frame_begins() {
     layers.gr_context.submit_inserted_bands();
     assert_eq!(0, layers.gr_context.take_unsubmitted_band_inserts());
     layers.dispose();
+}
+
+/// A frame takes the bands of the frame before along in its own command buffer. They get one of their own only while a frame is recorded that
+/// takes long, as the frame before it did: the GPU draws them meanwhile.
+#[test]
+fn the_bands_go_to_the_gpu_with_the_next_frame_unless_that_takes_long() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let layers = Layers::new(&device, SkiaFramePipelining::On);
+    let target = window(&layers, WIDTH, HEIGHT);
+    let area = Rect::new(96.0, 84.0, 120.0, 90.0);
+    // The command buffers of a frame of a rectangle, and how long it took to its flush.
+    let frame = |recording: std::time::Duration| {
+        let mut took = std::time::Duration::ZERO;
+        let work = count(&device, || {
+            let begun = std::time::Instant::now();
+            let mut context = layers.pipelined.create_drawing_context();
+            context.draw_rectangle(Some(&solid(0xff2080a0)), None, RoundedRect::from_rect(area), &BoxShadows::default());
+            std::thread::sleep(recording);
+            context.dispose();
+            assert!(layers.is_pending());
+            let mut context = target.create_drawing_context();
+            layers.pipelined.blit(&mut *context);
+            context.dispose();
+            layers.gr_context.flush();
+            took = begun.elapsed();
+            layers.pipelined.complete_pending_frame();
+        });
+        (work.commits, took)
+    };
+    let mut before = frame(std::time::Duration::ZERO).1;
+    let mut short = 0;
+    for _ in 0..64 {
+        let (commits, took) = frame(std::time::Duration::ZERO);
+        // Any frame may take long on a machine that is busy.
+        if before < LONG_RECORDING {
+            short += 1;
+            assert_eq!(1, commits, "a frame after one of {before:?}");
+        }
+        before = took;
+    }
+    assert!(short > 0, "all of 64 frames of a rectangle took {LONG_RECORDING:?} or longer, the last {before:?}");
+
+    frame(LONG_RECORDING);
+    assert_eq!(2, frame(LONG_RECORDING).0, "the bands are drawn while the frame is recorded");
+    target.dispose();
+    layers.dispose();
+}
+
+/// Keeps the GPU from what is committed to the queue of a device from now on, for as long as it lives.
+struct Hold(Id);
+
+impl Hold {
+    fn new(device: &TestMetalDevice) -> Self {
+        let _pool = crate::metal::AutoReleasePool::new();
+        // SAFETY: the device and its queue are valid; the methods are called with their signatures. The event has a reference of its own.
+        let event = unsafe {
+            let wait: unsafe extern "C" fn(Id, Sel, Id, u64) = std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
+            let event = send(device.device, sel(b"newSharedEvent\0"));
+            let commands = send(device.queue, sel(b"commandBuffer\0"));
+            wait(commands, sel(b"encodeWaitForEvent:value:\0"), event, 1);
+            send(commands, sel(b"commit\0"));
+            event
+        };
+        Self(event)
+    }
+}
+
+impl Drop for Hold {
+    fn drop(&mut self) {
+        // SAFETY: the event is valid until its reference is given back here, and the method is called with its signature.
+        unsafe {
+            let signal: unsafe extern "C" fn(Id, Sel, u64) = std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
+            signal(self.0, sel(b"setSignaledValue:\0"), 1);
+            send(self.0, sel(b"release\0"));
+        }
+    }
+}
+
+/// While the frames wait for the GPU, the bands go to it at once, however short the frames are: it is still at the work of a frame, or the
+/// window took the last one only when it was drawn. A window that waits for the display before it gives a texture finds the GPU done.
+#[test]
+fn the_bands_go_to_the_gpu_at_once_while_it_is_behind() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let layers = Layers::new(&device, SkiaFramePipelining::On);
+    let size = PixelSize::new(WIDTH, HEIGHT);
+    // SAFETY: the device is valid; the texture is released below, when nothing draws onto it any more.
+    let texture = unsafe { create_texture(device.device, WIDTH as usize, HEIGHT as usize) };
+    let waits = Waits::default();
+    let surface: std::sync::Arc<dyn IPlatformRenderSurface> = std::sync::Arc::new(TextureSurface {
+        texture: texture as usize,
+        size,
+        presented: Default::default(),
+        waits: waits.clone(),
+    });
+    let window = layers.context.create_render_target(std::slice::from_ref(&surface));
+    let scene_info = RenderTargetSceneInfo::new(size, 1.0, CompositionTransparencyLevel::None);
+    let draw = || {
+        let (mut target, _) = window.create_drawing_context(&scene_info);
+        let mut context = layers.pipelined.create_drawing_context();
+        let area = RoundedRect::from_rect(Rect::new(96.0, 84.0, 120.0, 90.0));
+        context.draw_rectangle(Some(&solid(0xff2080a0)), None, area, &BoxShadows::default());
+        context.dispose();
+        assert!(layers.is_pending());
+        layers.pipelined.blit(&mut *target);
+        target.dispose();
+        layers.pipelined.complete_pending_frame();
+    };
+    // The command buffers of a frame, which begins when the GPU has nothing left to do. The window waits that long before it gives the
+    // texture, and after the flush.
+    let frame = |wait: [std::time::Duration; 2]| {
+        for (place, wait) in waits.0.iter().zip(wait) {
+            place.store(wait.as_micros() as u64, std::sync::atomic::Ordering::SeqCst);
+        }
+        count(&device, draw).commits
+    };
+    let (none, wait) = (std::time::Duration::ZERO, 4 * FRAME_IS_WAITED_FOR);
+    // Any step may take long on a machine that is busy, but not in all of them.
+    let goes_along = |wait: [std::time::Duration; 2]| (0..64).any(|_| frame(wait) == 1);
+    frame([none; 2]);
+    assert!(goes_along([none; 2]), "the bands go along with the next frame");
+    assert!(goes_along([wait, none]), "the window waits for the display");
+
+    frame([none, wait]);
+    assert_eq!(2, frame([none; 2]), "the window took the frame before when it was drawn");
+
+    // Whether a frame is drawn is known with the bindings of FerroUI alone.
+    if cfg!(ferro_skia_graphite_shims) {
+        let hold = Hold::new(&device);
+        draw();
+        let work = count(&device, || {
+            draw();
+            drop(hold);
+        });
+        assert_eq!(2, work.commits, "the GPU is still to draw the frame before");
+    }
+    window.dispose();
+    layers.dispose();
+    // SAFETY: balances the +1 of `newTextureWithDescriptor:`; nothing references the texture any more.
+    unsafe { send(texture, sel(b"release\0")) };
+}
+
+/// A surface that is drawn for a frame while the frame is drawn goes to the GPU with the frame, before what reads it: in no command buffer of
+/// its own, whoever draws the frame. One that is drawn by itself is sent when its drawing ends.
+#[test]
+fn a_surface_drawn_within_a_frame_is_sent_with_the_frame() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let (area, green) = (Rect::new(0.0, 0.0, 64.0, 48.0), [0x22, 0xc5, 0x5e, 0xff]);
+    for (is_pipelined, in_bands) in [(false, false), (true, false), (true, true)] {
+        let layers = Layers::new(&device, SkiaFramePipelining::On);
+        let layer = if is_pipelined { &layers.pipelined } else { &layers.ordinary };
+        let surface = || {
+            let surface = layers.context.create_offscreen_render_target(PixelSize::new(64, 48), Vector::new(1.0, 1.0), true);
+            let mut context = surface.create_drawing_context();
+            context.draw_rectangle(Some(&solid(0xff22c55e)), None, RoundedRect::from_rect(area), &BoxShadows::default());
+            context.dispose();
+            surface
+        };
+        let target = window(&layers, WIDTH, HEIGHT);
+        let frame = |surfaces: bool| {
+            let draw = |context: &mut dyn IDrawingContextImpl| {
+                draw_scene(context);
+                if surfaces {
+                    let surface = surface();
+                    context.draw_bitmap(&*surface, 1.0, area, Rect::new(150.0, 110.0, 64.0, 48.0));
+                    surface.dispose();
+                }
+            };
+            if !in_bands || !layer.record_in_bands(None, &mut |_, context| draw(context)) {
+                let mut context = layer.create_drawing_context();
+                draw(&mut *context);
+                context.dispose();
+            }
+            assert_eq!(is_pipelined, layers.is_pending());
+            let mut context = target.create_drawing_context();
+            layer.blit(&mut *context);
+            context.dispose();
+            layers.gr_context.flush();
+            layer.complete_pending_frame();
+        };
+        (0..4).for_each(|_| frame(true));
+        // The least of a few: a frame that takes long sends the bands of the one before by themselves.
+        let commits = |surfaces| (0..8).map(|_| count(&device, || frame(surfaces)).commits).min();
+        assert_eq!(commits(false), commits(true), "pipelined: {is_pipelined}, in bands: {in_bands}");
+
+        let shown = bytes(layer);
+        for (x, y) in [(151, 111), (180, 127), (180, 128), (213, 157)] {
+            let at = ((y * WIDTH + x) * 4) as usize;
+            assert_eq!(green, shown[at..][..4], "pipelined: {is_pipelined}, in bands: {in_bands}, at {x}, {y}");
+        }
+        layers.gr_context.flush();
+        let alone = count(&device, || surface().dispose());
+        assert_eq!(1, alone.commits, "{alone:?}");
+        target.dispose();
+        layers.dispose();
+    }
+}
+
+/// The same as on Ganesh (`metal/tests.rs` of its crate).
+#[test]
+fn pixels_of_a_surface_drawn_within_a_frame_are_sent_before_they_leave() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let layers = Layers::new(&device, SkiaFramePipelining::On);
+    let window = create_info(&layers.gpu, &layers.gr_context);
+    pixels_within_a_frame::check(&layers.context, window, || layers.gr_context.flush_count());
+    layers.dispose();
+}
+
+/// Whether nobody else has the picture.
+fn is_only_holder(picture: &skia_safe::Picture) -> bool {
+    // SAFETY: a handle of a picture is `repr(transparent)` over the pointer to the native picture, which begins
+    // with its reference count.
+    unsafe {
+        let native = *(picture as *const skia_safe::Picture).cast::<*const skia_bindings::SkRefCntBase>();
+        skia_bindings::C_SkRefCntBase_unique(native)
+    }
+}
+
+/// The pictures of a frame go with the next frame to the threads, which destroy them: the render thread
+/// only receives the answers. Where no frame follows, nothing is kept.
+#[test]
+fn the_bands_destroy_the_pictures_of_the_frame_before() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    for by_band in [true, false] {
+        let layers = Layers::new(&device, SkiaFramePipelining::On);
+        let target = window(&layers, WIDTH, HEIGHT);
+        // Records a frame and returns its pictures.
+        let frame = || {
+            let mut pictures = Vec::new();
+            let mut record = |source: CanvasSource| {
+                let CanvasSource::Recorder { mut recorder, on_finished, .. } = source else { panic!("a recorder") };
+                recorder.recording_canvas().expect("a canvas").clear(skia_safe::Color::GREEN);
+                let picture = recorder.finish_recording_as_picture(None);
+                pictures.extend(picture.clone());
+                on_finished(picture);
+            };
+            if by_band {
+                assert!(layers.surface.record_in_bands(None, &mut |_, source| record(source)));
+            } else {
+                record(layers.surface.begin_recorded_frame().expect("a recorded frame"));
+            }
+            assert!(layers.is_pending());
+            pictures
+        };
+        let show = || {
+            let mut context = target.create_drawing_context();
+            layers.pipelined.blit(&mut *context);
+            context.dispose();
+            layers.gr_context.flush();
+        };
+        let first = frame();
+        assert_eq!(if by_band { BANDS } else { 1 }, first.len());
+        show();
+        // The first frame is received, and its pictures wait in the threads until they are told to insert the
+        // second one.
+        let second = frame();
+        assert!(!first.iter().any(is_only_holder), "by band: {by_band}: the render thread let go of a picture");
+        show();
+        layers.pipelined.complete_pending_frame();
+        assert!(second.iter().all(is_only_holder), "by band: {by_band}: a picture is kept although no frame follows");
+        target.dispose();
+        // The end of the context waits for the threads.
+        layers.dispose();
+        assert!(first.iter().all(is_only_holder), "by band: {by_band}: the threads kept a picture");
+    }
 }
 
 /// A target of `width` by `height` pixels on the context of the layers, filled with an opaque colour.
@@ -1459,7 +1741,7 @@ fn a_direct_frame_of_a_window_is_two_passes_and_makes_nothing_new() {
     // SAFETY: the device is valid; the texture is released below, when nothing draws onto it any more.
     let texture = unsafe { create_texture(device.device, WIDTH as usize, HEIGHT as usize) };
     let surface: std::sync::Arc<dyn IPlatformRenderSurface> =
-        std::sync::Arc::new(TextureSurface { texture: texture as usize, size, presented: Default::default() });
+        std::sync::Arc::new(TextureSurface { texture: texture as usize, size, presented: Default::default(), waits: Waits::default() });
     let gpu = crate::metal::SkiaMetalGpu::new(device.clone(), None, None);
     let gr_context = gpu.gr_context();
     let context = ferroui_skia_core::SkiaContext::new(Some(gpu));

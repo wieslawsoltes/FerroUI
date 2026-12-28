@@ -10,7 +10,8 @@ clock takes a number, and runs every handler. So its source has to say it. There
 - A function of the C ABI is generated, and this looks at what it does. It is a leaf when it asks an object or a value for one member that only reads
   (`reads_only`), or when it reckons with numbers and structs of them, and nothing it reaches is more than that (`reckons`).
 - A function of the binding says itself that it is one (`leaf` in `managed.rs`). This follows all it calls (`reached`): what is in the binding to its
-  source, and what is not has to be among the names below, which were looked at. Another name is an error that says who calls it.
+  source, and what is not has to be among the names below, which were looked at. Another name is an error that says who calls it. An operator has no
+  name: a comparison in a function that has something .NET may have to compare is an error too (`compared`), unless it is among those with a reason.
 - The functions of the table of the binding that are in the C ABI are named in `bridge.json`, and are followed in the same way.
 
 What refuses something (`refuse!`) is none: it has the dispatcher look later whether somebody took the refusal, and the loop of an application may be
@@ -41,6 +42,8 @@ MEMBER = re.compile(r"self\.(\w+)\(\)")
 FIELD = re.compile(r"self\.\w+(?![\w(.])")
 CONSTANT = re.compile(r"\b(?:[A-Z]\w*::)+[A-Z]\w*\b(?!\()|\b\d+(?:\.\d+)?\b|\b(?:true|false)\b")
 BETWEEN = re.compile(r"[\s!&|<>=()+\-*/]*")
+# What is compared with a constant is a number or a member of an enumeration. The type of two others is not said, and two objects are compared as .NET says.
+WITH_CONSTANT = re.compile(rf"(?:{CONSTANT.pattern})\s*[=!]=|[=!]=\s*(?:{CONSTANT.pattern})")
 
 # What a function that reckons is made of: the C ABI around it, and what numbers, tuples, options and slices have. No cell, lock or object is among them.
 AROUND = re.compile(r"shim::(?:run|out|value|slice|index|count|hash|character|optional_out)\b|[\w:]*enums::\w+_(?:from|to)\b|[\w:]*Ferro\w+::from_rust\b|\bvalue::into_rust\b|\.into_rust\b")
@@ -55,29 +58,36 @@ SUMS = frozenset("""abs acos asin atan atan2 cbrt ceil clamp copysign cos cosh e
 WORDS = frozenset("if while match for return in fn move loop as let else unsafe dyn impl where mut ref pub cfg any all not".split())
 
 # What a function of the binding that is a leaf may call. First what the standard library has: it calls what it is given, whose source is there.
-STANDARD = frozenset("""add add_assign all and and_then any as_any as_deref as_deref_mut as_mut as_mut_ptr as_ptr as_ref as_str bits borrow borrow_mut cast cast_const cast_mut chain clone cloned
+STANDARD = frozenset("""add add_assign all and and_then any as_any as_deref as_deref_mut as_mut as_mut_ptr as_ptr as_ref as_str bits borrow borrow_mut byte_add cast cast_const cast_mut chain clone cloned
     collect is_ok ok_or_else contains contains_key copied count default downcast downcast_ref downgrade enumerate eq expect extend fetch_and fetch_or filter filter_map find find_map first flatten fold
     for_each from from_bits from_ref from_raw_parts from_raw_parts_mut get get_mut get_or_insert_with insert into into_iter is_empty is_finite is_none is_none_or is_null is_some
-    is_some_and iter iter_mut last last_mut len load map map_err map_or map_or_else max min ne new next null null_mut ok ok_or or or_else partition_point pop position ptr_eq push read retain
+    is_some_and iter iter_mut last last_mut leak len load map map_err map_or map_or_else max min ne new next null null_mut ok ok_or or or_else partition_point pop position ptr_eq push read retain
     replace rev set size_of skip step_by store strong_count sub successors swap take take_while then then_some to_bits to_string trailing_zeros try_from try_into try_with unwrap_or
     unwrap_or_default unwrap_or_else upgrade values values_mut with with_borrow with_borrow_mut with_capacity wrapping_add wrapping_mul wrapping_sub write zip as_bytes""".split())
-TYPES = re.compile(r"[fiu]\d+|[iu]size|bool|str|Box|Rc|Arc|Weak|Cell|RefCell|Option|Some|String|Vec|HashMap|NonNull|Default|From|Into|Any")
+TYPES = re.compile(r"[fiu]\d+|[iu]size|bool|str|Box|Rc|Arc|Weak|Cell|RefCell|Option|Some|String|Vec|HashMap|NonNull|OnceCell|Default|From|Into|Any")
 # Then what FerroUI has. Each of them was looked at: it reads fields of an object, values of its store or a list it has, or writes to a field nobody hears of.
 LOOKED_AT = frozenset("""
     cast downcast_ref is to_ref upcast Ref::upcast get_type FerroObject::vtable_of record_number id is_assignable_from ferroui_capi::base_type_of
     object_of ferroui_capi::call parent visual_parent templated_parent inheritance_parent interactive_parent styling_parent visual_root presenter
     items_panel_root items_control template_calendar Application::current Visual::visual_children_snapshot StyledElement::logical_children_snapshot
-    children snapshot opened_popups navigation_stack modal_stack language_binding::known_inlines Span::inlines TextBlock::text_property bounds
-    render_scaling Marks::of value_priority is_animating is_set value_is_overridden with_value ThemeVariant::actual_theme_variant_property
-    language_binding::put_member_over may_have_resources resource_answers_version selected_index anchor_index single_select ranges_enabled is_selected
+    children snapshot opened_popups navigation_stack modal_stack language_binding::known_inlines language_binding::known_items language_binding::known_items_of_menu Span::inlines TextBlock::text_property bounds
+    render_scaling Marks::of value_priority has_own_value is_animating is_set value_is_overridden with_value ThemeVariant::actual_theme_variant_property
+    language_binding::put_member_over language_binding::put_over language_binding::take_away as_styled finds_the_same may_have_resources resource_answers_version note_shared_answer selected_index anchor_index single_select ranges_enabled is_selected
     node binding::selected selection_mode IndexRange::get_at IndexRange::get_count IndexRange::from_index binding::model_of as_internal_selection_model commit_select
     commit_deselect base_on_items_added ItemsView::window MarkupType::registered_types ferroui_skia_capi::ferro_skia_api_table class_parts::with_list
     shim::run shim::out opaque::get_rc composition_type_name type_name code_page_coverage is_primary IEasing::ease SpringEasing::with_values KeySplineSolver::new get_spline_progress
-    WeakRef::upgrade Form::default thread::check thread::guard
+    WeakRef::upgrade Form::default thread::check thread::guard key inherit_variant
     handles::status handles::get handles::retain Error::new error::status_or_value ids::intern_type""".split())
 # And of the binding what holds a lock for one look into a table or one entry, where nobody is called and nobody waits, and what writes the form of a value it
-# has: the object the value is, its numbers, the address of its text or one more handle.
-LOOKED_AT |= {"managed_registry::with", "managed_resources::write"}
+# has: the object the value is, its numbers, the address of its text or one more handle. And what puts a number or several over those of a style: it has nothing to
+# do with a value of another form. And the control an item of a list is, by whatever handle that has it: one more handle of it, by one look into the table of the types.
+LOOKED_AT |= {"managed_registry::with", "managed_resources::write", "slots::over_as", "Control::from_boxed"}
+# The priority the jobs of a thread go on with: on the thread of the dispatcher, in a turn, it is a field, and one of the schedules the dispatcher keeps takes the
+# place of another one it keeps.
+LOOKED_AT |= {"Dispatcher::set_current_priority", "DispatcherPriority::try_from"}
+# The clock of a dispatcher whose platform is one of FerroUI: each reads that of the system. `ferro_avalonia_jobs_now` is for those alone, as .NET asks a platform
+# that is an object of its own itself (`FerroDispatcherImpl.Now` is the only caller); a build with debug assertions ends where it is not so.
+LOOKED_AT |= {"Dispatcher::now"}
 
 
 COMMENT = re.compile(r"""//[^\n]*|/\*.*?\*/|b?r(#*)".*?"\1|b?"(?:\\.|[^"\\])*"|b?'(?:\\[^']+|[^\\'])'""", re.S)
@@ -187,7 +197,9 @@ def members(crate: str) -> dict:
 def reads_only(crate: str, name: str, member: str, seen: tuple = ()) -> bool:
     """Whether a member of a class only reads."""
     bodies = members(crate).get((name, member), [])
-    if len(bodies) != 1 or member in seen or ";" in bodies[0] or "{" in bodies[0]:
+    if len(bodies) != 1 or member in seen or ";" in bodies[0] or "{" in bodies[0] :
+        return False
+    if f"{name}::{member}" not in COMPARES_OTHERS and re.search(r"[=!]=", WITH_CONSTANT.sub(" ", bodies[0])):
         return False
     body = PLAIN.sub(" ", re.sub(r"\n\s*\.", ".", bodies[0]))
     if not all(reads_only(crate, name, other, (*seen, member)) for other in MEMBER.findall(body)):
@@ -304,8 +316,59 @@ def own() -> dict:
     return {one.name: one for of_file in binding()[0].values() for one in of_file if SAYS.match(one.body)}
 
 
-def reached(function: Function, all_of: dict, taken: dict) -> dict:
-    """What a leaf reaches that nobody has looked at, or that calls .NET, and the functions on the way to it."""
+# What may have an object of .NET in it: .NET says whether two of those are equal, and `==`, `contains` and a look into a map ask it.
+COMPARED_BY_NET = frozenset({"ResourceKey", "ThemeVariant", "BoxedValue", "ResourceValue", "AnyValue"})
+COMPARES = re.compile(r"(?<![=!<>])[=!]=(?!=)|\.(?:binary_search|cmp|contains|contains_key|entry|eq|get|get_mut|insert|ne|remove)\(\s*(?![\s)])|\b(?:debug_)?assert_(?:eq|ne)!")
+# The functions that have such a thing, or do not say what they have, and compare something else, or compare it without .NET.
+COMPARES_OTHERS = {
+    "MaskedTextProvider::mask_completed": "two counts of characters",
+    "MaskedTextProvider::mask_full": "two counts of characters",
+    "managed::head_of": "the address of a table with the regions this module put its tables in",
+    "managed_object::new": "the number of a form with that of no object",
+    "managed_object::only_place": "how many copies of an object there are, and whether something came with it",
+    "managed_resources::are_the_same": "two texts or two types: where one of the keys is an object, it has its answer before",
+    "managed_resources::ferro_avalonia_resource_known": "the numbers of keys, variants and changes, and the addresses of hosts",
+    "managed_selection::read": "an index with a range",
+    "shown::is_kept": "the count of kept properties with zero",
+    "store::known_of": "nothing: it looks at a place of a slice, by the number of a property",
+    "store::known_slice": "the length of the cached slice with zero",
+    "store::own_beside": "nothing: it looks at a place of a list, by the number of a property",
+}
+ITEM = re.compile(r"^\s*(?:pub(?:\([^)]*\))? )?(?:(?:struct|enum|union|type) (\w+)[^;{(=]*(\{(?:[^{}]|\{[^{}]*\})*\}|\([^;]*;|=[^;]*;)|static (\w+): ([^=;]+))", re.M)
+
+
+def words(text: str) -> set:
+    return set(re.findall(r"\w+", text))
+
+
+def with_objects(sources: dict, all_of: dict, taken: dict) -> dict:
+    """The names in each source of the binding for what may have an object of .NET in it: types, statics, and functions that return it."""
+    items = {file: [(one[1] or one[3], words(one[2] or one[4])) for one in ITEM.finditer(plain(text))] for file, text in sources.items()}
+    for file, of_file in all_of.items():
+        items[file] += [(one.name, words(one.head.rpartition("->")[2])) for one in of_file if "->" in one.head and not one.owner]
+        items[file] += [(one.owner, COMPARED_BY_NET) for one in of_file if one.name == "eq" and reached(one, all_of, taken).keys() & {"for_call", "callbacks"}]
+    found, count = {file: set(COMPARED_BY_NET) for file in items}, 0
+    while count != (count := sum(map(len, found.values()))):
+        for file, of_file in items.items():
+            found[file] |= {name for name, of_item in of_file if of_item & found[file]} | {name for name, other in taken[file].items() if name in found.get(other, ())}
+    return found
+
+
+def compared(function: Function, names: dict) -> str:
+    """The first line where a function compares something while it has what .NET may have to compare. Empty where there is none, or it was looked at."""
+    if f"{function.file}::{function.name}" in COMPARES_OTHERS or not words(f"{function.owner} {function.head} {function.body}") & names[function.file]:
+        return ""
+    return next((" ".join(line.split()) for line in function.body.split("\n") if COMPARES.search(line)), "")
+
+
+def passed(function: Function) -> set:
+    """The names a function gives on, without those of its own: they may be functions."""
+    own = [function.head, *re.findall(r"\bfn \w+[^{]*|\blet [^=;]*=|\|[^|\n]*\|", function.body)]
+    return set(re.findall(r"[(,]\s*([a-z_]\w*)\s*(?=[,)])", function.body)) - words(" ".join(own))
+
+
+def reached(function: Function, all_of: dict, taken: dict, names: dict | None = None) -> dict:
+    """What a leaf reaches that nobody has looked at, or that calls .NET, and the functions on the way to it; with the names of `with_objects` also what it compares."""
     more, seen, waiting = {}, set(), [(function, function.name)]
     while waiting:
         one, way = waiting.pop()
@@ -314,7 +377,9 @@ def reached(function: Function, all_of: dict, taken: dict) -> dict:
         seen.add((one.file, one.owner, one.name))
         if POINTER.search(one.body) and "with" not in one.head:
             more["a function it was given"] = way
-        for before, name in calls(one):
+        if names and (line := compared(one, names)):
+            more[f"what may be compared by .NET: {line}"] = way
+        for before, name in {*calls(one), *(((), name) for name in passed(one) if any(other.name == name and not other.owner for file in (one.file, taken[one.file].get(name)) for other in all_of.get(file, [])))}:
             if name in ("for_call", "callbacks"):
                 more[name] = way
                 continue
@@ -338,6 +403,11 @@ def reached(function: Function, all_of: dict, taken: dict) -> dict:
                 more["::".join((*before, name)).replace(".::", ".")] = way
             waiting += [(other, f"{way} > {other.name}") for other in found if f"{other.file}::{name}" not in LOOKED_AT]
     return more
+
+
+@functools.lru_cache(None)
+def names_of_binding() -> dict:
+    return with_objects({path.stem: path.read_text(encoding="utf-8") for path in NATIVE.glob("*.rs")}, *binding())
 
 
 def unread(all_of: dict) -> list:
@@ -377,7 +447,9 @@ def leaves(why: str = "") -> list:
 def wrong() -> list:
     """What is wrong with the leaves of the binding."""
     all_of, taken = binding()
-    errors = [f"{name} is no leaf: {way} calls {what}" for name, function in sorted(own().items()) for what, way in sorted(reached(function, all_of, taken).items())]
+    errors = [f"{name} is no leaf: {way} calls {what}" for name, function in sorted(own().items()) for what, way in sorted(reached(function, all_of, taken, names_of_binding()).items())]
+    known = {f"{file}::{one.name}" for file, of_file in all_of.items() for one in of_file} | {"::".join(one) for crate in CRATES for one in members(crate)}
+    errors += [f"{name} has a reason to compare, and is not there" for name in sorted(COMPARES_OTHERS.keys() - known)]
     abi = {one.name: one for path in sorted((ROOT / "src/FerroUI.CApi").glob("*.rs")) for one in functions(path.read_text(encoding="utf-8"), path.stem)}
     for name in json.loads(BRIDGE.read_text(encoding="utf-8"))["leaves"]:
         function = abi.get(f"ferro_{name}")
@@ -395,7 +467,7 @@ def main() -> int:
         name = sys.argv[-1]
         leaves(name)
         if name in own():
-            print(own()[name].body, *(f"{way} calls {what}" for what, way in reached(own()[name], *binding()).items()), sep="\n")
+            print(own()[name].body, *(f"{way} calls {what}" for what, way in reached(own()[name], *binding(), names_of_binding()).items()), sep="\n")
         return 0
     text = json.dumps({"about": "The functions .NET calls as leaves: written by scripts/dotnet_leaves.py from the sources of FerroUI.", "leaves": leaves()}, indent=1) + "\n"
     if "--write" in sys.argv and (not FILE.exists() or FILE.read_text(encoding="utf-8") != text):

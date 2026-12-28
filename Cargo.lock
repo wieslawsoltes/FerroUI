@@ -625,6 +625,7 @@ dependencies = [
  "ferroui-dawn",
  "ferroui-dialogs",
  "ferroui-edit",
+ "ferroui-gaming-input",
  "ferroui-harfbuzz",
  "ferroui-hot-reload",
  "ferroui-livecharts",
@@ -1904,6 +1905,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-audio"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-controls",
+ "serde",
+]
+
+[[package]]
+name = "ferroui-audio-windows"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-audio",
+ "serde",
+]
+
+[[package]]
 name = "ferroui-automation"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -2101,6 +2119,7 @@ dependencies = [
  "ferroui-markup-xaml-loader",
  "ferroui-native",
  "ferroui-platform-integration",
+ "ferroui-quartz",
  "ferroui-skia",
  "ferroui-themes-fluent",
  "ferroui-x11",
@@ -3222,6 +3241,68 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-gaming-bevy"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-gaming-input",
+ "serde",
+]
+
+[[package]]
+name = "ferroui-gaming-console"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-controls",
+ "serde",
+]
+
+[[package]]
+name = "ferroui-gaming-handheld"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-gaming-console",
+ "serde",
+]
+
+[[package]]
+name = "ferroui-gaming-input"
+version = "0.7.0-preview.1"
+dependencies = [
+ "bitflags 2.13.2",
+ "ferroui-base",
+ "ferroui-controls",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "ferroui-gaming-partner-spi"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-gaming-console",
+ "ferroui-gaming-input",
+ "serde",
+]
+
+[[package]]
+name = "ferroui-gaming-steam"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-gaming-console",
+ "ferroui-gaming-input",
+ "serde",
+]
+
+[[package]]
+name = "ferroui-gaming-xbox"
+version = "0.7.0-preview.1"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "ferroui-geometry"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -3256,6 +3337,7 @@ dependencies = [
  "ferroui-controls",
  "ferroui-geometry",
  "ferroui-graphics-contracts",
+ "ferroui-metal",
  "ferroui-platform-core",
  "ferroui-platform-integration",
  "ferroui-rendering-contracts",
@@ -4029,6 +4111,7 @@ dependencies = [
  "ferroui-mcp",
  "ferroui-media",
  "ferroui-media-controls",
+ "ferroui-metal",
  "ferroui-microcom",
  "ferroui-native",
  "ferroui-platform-core",
@@ -4704,6 +4787,15 @@ dependencies = [
 [[package]]
 name = "ferroui-textmate-grammars"
 version = "0.7.0-preview.1"
+
+[[package]]
+name = "ferroui-themes-console"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-gaming-console",
+ "serde",
+]
 
 [[package]]
 name = "ferroui-themes-fluent"
@@ -7838,7 +7930,7 @@ dependencies = [
 
 [[package]]
 name = "progpu-native-sys"
-version = "0.1.0-preview.73"
+version = "0.1.0-preview.74"
 dependencies = [
  "cc",
  "sha2 0.10.9",

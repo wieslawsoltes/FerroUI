@@ -35,6 +35,9 @@ namespace Avalonia
         /// <summary>The measure of the element is no longer valid.</summary>
         internal virtual void ElementMeasureInvalidated() { }
 
+        /// <summary>Another element is above the element than the one its object has from there.</summary>
+        internal virtual void ElementMoved() { }
+
         /// <summary>Builds the control template <c>template</c> for the object, registers its names in <c>scope</c>, and returns the element of its root (0 for none). Null for <c>template</c>: what it built last is removed. A scope of 0: a part of the object that is not of its template, as an adorner.</summary>
         internal virtual ulong ElementBuildTemplate(object? template, long scope) { return default; }
 
@@ -136,6 +139,9 @@ namespace Avalonia
             else FerroNative.Check(status);
         }
 
+        /// <summary>The value of an object went to those below it that inherit it, which hear it now, one after another (<c>Heirs</c> in <c>heirs.rs</c>).</summary>
+        internal void ElementValueInherited(int property, nint heirs) => AvaloniaProperty.OfNumber(property).ValueInherited(this, (Heirs*)heirs);
+
         /// <summary>What .NET coerces a value of a property to: whether it replaced the value.</summary>
         internal bool ElementCoerce(int property, nint value) => AvaloniaProperty.OfNumber(property).Coerce(this, value);
 
@@ -148,7 +154,7 @@ namespace Avalonia
         /// <summary>Asks a model of .NET something, or changes it, by the numbers of <c>managed_selection</c>.</summary>
         internal virtual int ElementSelectionCall(int what, int first, int last) { return default; }
 
-        /// <summary>The same for a tree: the .NET objects of the controls that have the items, and two numbers for each item, that of its control and its index.</summary>
+        /// <summary>The same for a tree: the .NET objects of the controls that have the items, and two numbers for each item, that of its control and its index. With -1 - n removed, the n that follow are those that stay, and all others are not selected any more.</summary>
         internal virtual void ElementTreeSelectionChanged(FerroRoom<nint> owners, FerroRoom<int> places, int added, int removed) { }
 
         /// <summary>A pseudo class of an element whose classes are watched.</summary>
@@ -173,15 +179,15 @@ namespace Avalonia
     /// <summary>The functions FerroUI calls for an object of .NET: the data is the weak handle it got with the object.</summary>
     internal static unsafe class ElementReceivers
     {
-#pragma warning disable CA2255 // FerroUI gets them before the first object
-        /// <summary>FerroUI is asked for the type of a class before that class has an object, where a property gets its place in a static constructor: it has to be known by then whether the class is one of this package.</summary>
-        [ModuleInitializer]
-        internal static void Give()
+        /// <summary>Before the first object of .NET, and before anything else here that has FerroUI begin: FerroUI gets the functions with its thread, of which the dispatcher hears then.</summary>
+        static ElementReceivers()
         {
-            FerroClasses.IsOwn = OwnAssemblies.Contains;
             Elements = &Fill;
+            FerroNative.WhenStarted(Threading.Dispatcher.UseFerro);
         }
-#pragma warning restore CA2255
+
+        /// <summary>FerroUI has the functions of the class from now on.</summary>
+        internal static void Start() { }
 
         private static void Fill(FerroManagedCallbacks* calls)
         {
@@ -190,6 +196,7 @@ namespace Avalonia
             calls->Render = &OnRender;
             calls->BoundsChanged = &OnBoundsChanged;
             calls->MeasureInvalidated = &OnMeasureInvalidated;
+            calls->Moved = &OnMoved;
             calls->BuildTemplate = &OnBuildTemplate;
             calls->TemplateApplied = &OnTemplateApplied;
             calls->RegisterPresenter = &OnRegisterPresenter;
@@ -218,6 +225,7 @@ namespace Avalonia
             calls->Tree = &OnTree;
             calls->ChildrenChanged = &OnChildrenChanged;
             calls->ValueChanged = &OnValueChanged;
+            calls->ValueInherited = &OnValueInherited;
             calls->Coerce = &OnCoerce;
             calls->SelectionChanged = &OnSelectionChanged;
             calls->ByEvent = &OnByEvent;
@@ -273,6 +281,13 @@ namespace Avalonia
         private static void OnMeasureInvalidated(void* data)
         {
             try { Of(data)?.ElementMeasureInvalidated(); }
+            catch (Exception e) { Failed(e); }
+        }
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void OnMoved(void* data)
+        {
+            try { Of(data)?.ElementMoved(); }
             catch (Exception e) { Failed(e); }
         }
 
@@ -485,6 +500,13 @@ namespace Avalonia
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void OnValueInherited(void* data, int property, void* heirs)
+        {
+            try { Of(data)?.ElementValueInherited(property, (nint)heirs); }
+            catch (Exception e) { Failed(e); }
+        }
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static byte OnCoerce(void* data, int property, void* value)
         {
             try { return Of(data)?.ElementCoerce(property, (nint)value) == true ? (byte)1 : (byte)0; }
@@ -515,7 +537,7 @@ namespace Avalonia
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void OnTreeSelectionChanged(void* data, void* owners, int controls, int* places, int added, int removed)
         {
-            try { Of(data)?.ElementTreeSelectionChanged(new FerroRoom<nint>(owners, Math.Max(controls, 0)), new FerroRoom<int>(places, Math.Max((added + removed) * 2, 0)), added, removed); }
+            try { Of(data)?.ElementTreeSelectionChanged(new FerroRoom<nint>(owners, Math.Max(controls, 0)), new FerroRoom<int>(places, Math.Max((added + (removed < 0 ? -1 - removed : removed)) * 2, 0)), added, removed); }
             catch (Exception e) { Failed(e); }
         }
 

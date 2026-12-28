@@ -189,6 +189,9 @@ ferroui_base::ferro_thread_local! {
     static FACTORIES: RefCell<Vec<(Weak<Compositor>, u8, Rc<CompositionEffectFactory>)>> = const { RefCell::new(Vec::new()) };
     /// The number of connected Reveal brushes.
     static CONNECTED_BRUSHES: Cell<usize> = const { Cell::new(0) };
+    /// What gives a new window the lights, while brushes are connected. The first of them sets it, so that a program without a Reveal brush is linked
+    /// without the lights, although each of its windows asks here (docs/binary-size.md, section 4.43).
+    static ATTACH_LIGHTS: Cell<Option<fn(&Visual)>> = const { Cell::new(None) };
     /// The windows the Reveal lights are attached to while brushes are
     /// connected.
     static TOP_LEVELS: RefCell<Vec<WeakRef<TopLevel>>> = const { RefCell::new(Vec::new()) };
@@ -232,8 +235,8 @@ pub(crate) fn on_top_level_created(top_level: &TopLevel) {
         }
         top_levels.push(top_level.to_ref().downgrade());
     });
-    if CONNECTED_BRUSHES.with(Cell::get) > 0 {
-        attach_lights_to_element(top_level);
+    if let Some(attach) = ATTACH_LIGHTS.with(Cell::get) {
+        attach(top_level);
     }
     track_window_activation(top_level);
     super::track_focus(top_level);
@@ -304,6 +307,7 @@ fn on_reveal_brush_connected() {
     if count != 1 {
         return;
     }
+    ATTACH_LIGHTS.with(|attach| attach.set(Some(attach_lights_to_element)));
     let top_levels: Vec<Ref<TopLevel>> =
         TOP_LEVELS.with(|top_levels| top_levels.borrow().iter().filter_map(WeakRef::upgrade).collect());
     for top_level in top_levels {
@@ -321,6 +325,7 @@ fn on_reveal_brush_disconnected() {
     if count != 0 {
         return;
     }
+    ATTACH_LIGHTS.with(|attach| attach.set(None));
     let attached = ATTACHED_LIGHTS.with(|attached| std::mem::take(&mut *attached.borrow_mut()));
     for (element, lights) in attached {
         if let Some(element) = element.upgrade() {

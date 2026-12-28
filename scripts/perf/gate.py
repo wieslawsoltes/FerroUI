@@ -189,15 +189,15 @@ TDG_PACKAGE = "ferroui-treedatagrid-benchmarks"
 # gauntlet follows the comparison's benchmark and is synced with it): the scenes of the frame
 # benchmarks, timed headless and in a desktop window, and the micro-benchmarks of the framework's
 # tree mechanics (category `trees` of `tests/FerroUI.Benchmarks`), of element construction, of
-# text blocks measured and arranged at two widths, of text blocks whose text changes and of the
-# bidirectional algorithm at two lengths of each shape of text.
+# text blocks measured and arranged at two widths, of text blocks whose text changes, of the
+# bidirectional algorithm at two lengths of each shape of text and of the queue of the dispatcher.
 FRAMES_PACKAGE = "ferroui-frame-benchmarks"
 FRAMES_CRATE = Path("tests/FerroUI.FrameBenchmarks")
 FRAMES_BINARY = "frame-benchmarks"
 FRAMEWORK_PACKAGE = "ferroui-benchmarks"
 FRAMEWORK_CRATE = Path("tests/FerroUI.Benchmarks")
 FRAMEWORK_FILTER = (
-    "trees::,layout_subsystem::,styling_subsystem::,property_subsystem::,declarative::,"
+    "trees::,layout_subsystem::,styling_subsystem::,property_subsystem::,declarative::,threading::,"
     "animations::KeyframeAnimationBenchmark,"
     "layout::ElementConstructionBenchmark,"
     "text::TextBlockConstraintBenchmark,text::TextBlockChangingTextBenchmark,"
@@ -207,7 +207,7 @@ FRAMEWORK_FILTER = (
 )
 # The categories of the framework benchmarks a base has to have to be measured with its own copy
 # of them; a base without one of them is measured with the candidate's.
-FRAMEWORK_CATEGORIES = ("trees", "layout_subsystem", "styling_subsystem", "property_subsystem")
+FRAMEWORK_CATEGORIES = ("trees", "layout_subsystem", "styling_subsystem", "property_subsystem", "threading")
 # The scenes the window suite opens, and how long each runs.
 WINDOW_SCENES = ["text", "list", "transforms", "wall", "lines"]
 # The scenes of the PDF control's GPU page textures (#1757), run only when `--window-scenes` names

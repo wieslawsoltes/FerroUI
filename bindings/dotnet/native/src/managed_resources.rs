@@ -11,7 +11,7 @@ use crate::managed_styles::are_equal;
 use crate::slots::{kind_of, kind_of_value, take, write_value};
 use crate::store::{number_of as number_of_property, own_beside, taking};
 use ferroui_base::controls::{
-    element_answers_changed, element_answers_version, resource_answers_version, Classes, IDeferredContent, IResourceHost, IResourceNode, IResourceProvider, IThemeVariantProvider, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceProvider, ResourceProviderImpl,
+    element_answers_changed, element_answers_version, note_shared_answer, resource_answers_version, Classes, IDeferredContent, IResourceHost, IResourceNode, IResourceProvider, IThemeVariantProvider, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceProvider, ResourceProviderImpl,
     ResourceValue, ResourcesChangedEventArgs,
 };
 use ferroui_base::data::core::{ValueType, ValueTypes};
@@ -86,6 +86,8 @@ pub struct ResourceCalls {
     pub told: unsafe extern "C" fn(ObjectData, i32, i32),
     /// Tells an owner that is no object of FerroUI that its resources changed.
     pub owner_told: unsafe extern "C" fn(*const Form, i32),
+    /// Gives each object of a list a place, with the holder of the list: how many there are, and none of them where there is no room for all.
+    pub each: unsafe extern "C" fn(*const Form, *mut Form, i32) -> i32,
 }
 
 const RESOURCES: i32 = 1;
@@ -287,6 +289,9 @@ pub extern "C" fn ferro_avalonia_resource_answers() -> *const ResourceAnswers {
 /// Writes where .NET finds what an element answered.
 fn share(object: *const FerroObject, question: u64, answer: u64) {
     let Some(shared) = SHARED_ANSWERS.with(|answers| answers.get().copied()) else { return };
+    if let Some(element) = unsafe { object.as_ref() } {
+        note_shared_answer(element);
+    }
     let object = object as usize as u64;
     // SAFETY: both live as long as the program, the place is in the room, and only this thread uses them.
     unsafe { shared.answers.add(crate::shared::resources::place_of(object, question) as usize).write(ResourceAnswer { version: shared.version.read(), object, question, answer }) };
@@ -361,13 +366,23 @@ fn forget_answers() {
     element_answers_changed();
 }
 
+/// Whether two keys are one, without .NET: an object is only itself.
+fn is_one_key(one: &ResourceKey, other: &ResourceKey) -> bool {
+    match (one, other) {
+        (ResourceKey::Object(one), ResourceKey::Object(other)) => Rc::ptr_eq(one, other),
+        (one, other) => one == other,
+    }
+}
+
 /// Notes what a host answered, unless a resource changed since `before`.
 fn note(place: i32, key: &ResourceKey, before: Option<u64>, answer: Answer) {
+    // While .NET was asked, the place may have got another key. To compare two objects runs what the application has written for that, which may look for a
+    // resource itself: the list is free meanwhile, and what changed by it is seen below.
+    let Some(there) = key_at(place).filter(|there| there == key) else { return };
     let Some(version) = version().filter(|version| before == Some(*version)) else { return };
     let before = KEYS.with(|keys| {
         let mut keys = keys.borrow_mut();
-        // While .NET was asked, the place may have got another key.
-        let known = keys.get_mut(place as usize).and_then(Option::as_mut).filter(|known| known.key == *key)?;
+        let known = keys.get_mut(place as usize).and_then(Option::as_mut).filter(|known| is_one_key(&known.key, &there))?;
         let before = (known.version != version || known.answers.len() == ANSWERS).then(|| std::mem::take(&mut known.answers));
         if before.is_some() && std::mem::take(&mut known.is_shared) {
             element_answers_changed();
@@ -417,8 +432,8 @@ impl AnyValue for ManagedResource {
     }
 
     fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
-        if let Some(asked) = other.downcast_ref::<Asked>() {
-            *asked.0.borrow_mut() = self.object.clone();
+        if let Some(asked) = other.downcast_ref::<Asked>().filter(|asked| !asked.for_list) {
+            asked.object.replace(self.object.clone());
             return true;
         }
         managed_object(other).is_some_and(|other| other == self.object)
@@ -443,9 +458,13 @@ fn keep_used(theme: &Ref<ControlTheme>, object: ManagedObject) {
     drop(before);
 }
 
-/// Asks a value for its object of .NET, by being compared with it: every value says no, and a [`ManagedResource`] gives it.
+/// Asks a value for its object of .NET, or for the list it is in, by being compared with it: every value says no, and a [`ManagedResource`] and a
+/// [`ManagedEntry`] give it.
 #[derive(Default)]
-struct Asked(RefCell<ManagedObject>);
+struct Asked {
+    object: RefCell<ManagedObject>,
+    for_list: bool,
+}
 
 impl PartialEq for Asked {
     fn eq(&self, _: &Self) -> bool {
@@ -453,13 +472,64 @@ impl PartialEq for Asked {
     }
 }
 
+impl Asked {
+    fn of(value: &dyn AnyValue, for_list: bool) -> Option<ManagedObject> {
+        let asked = Self { for_list, ..Self::default() };
+        value.value_eq(&asked).then(|| asked.object.take())
+    }
+}
+
 /// The object of .NET a value is.
 pub(crate) fn managed_object(value: &dyn AnyValue) -> Option<ManagedObject> {
-    let asked = Asked::default();
-    if value.value_eq(&asked) {
-        return Some(asked.0.take());
+    Asked::of(value, false).or_else(|| value.downcast_ref::<ManagedObject>().cloned())
+}
+
+/// An object in a list of .NET. It is that object for FerroUI, and knows the list, which .NET gets back for all of them ([`write()`]).
+struct ManagedEntry {
+    object: ManagedObject,
+    list: ManagedObject,
+}
+
+impl AnyValue for ManagedEntry {
+    fn any_value_held(&self) -> Option<&dyn Any> {
+        Some(&self.object)
     }
-    value.downcast_ref::<ManagedObject>().cloned()
+
+    fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
+        if let Some(asked) = other.downcast_ref::<Asked>() {
+            asked.object.replace(if asked.for_list { self.list.clone() } else { self.object.clone() });
+            return true;
+        }
+        managed_object(other).is_some_and(|other| other == self.object)
+    }
+
+    fn any_value_type_name(&self) -> &'static str {
+        "ManagedEntry"
+    }
+}
+
+/// Reads a list into as much room as it needs: `read` answers how many there are, and gives them where there is room for all. A list may have more of them each
+/// time it is read.
+fn read_all(mut read: impl FnMut(&mut [Form]) -> usize) -> Vec<Form> {
+    let mut forms = vec![Form::default(); 4];
+    loop {
+        let count = read(&mut forms);
+        if count <= forms.len() {
+            forms.truncate(count);
+            return forms;
+        }
+        forms.resize(count.max(forms.len() * 2), Form::default());
+    }
+}
+
+/// A list of .NET as the values in it, where FerroUI has such a list.
+pub(crate) fn entries_of(list: ManagedObject) -> BoxedValue {
+    let forms = for_call(CALLS.with(Cell::get)).map_or_else(Vec::new, |calls| {
+        // SAFETY: .NET gave the function, and there is room for as many as it is told.
+        read_all(|forms| unsafe { (calls.each)(&list.form(), forms.as_mut_ptr(), forms.len() as i32) } as usize)
+    });
+    let entries = forms.into_iter().filter(|form| form.number != 0);
+    Rc::new(Some(entries.map(|form| Rc::new(ManagedEntry { object: ManagedObject::new(form), list: list.clone() }) as BoxedValue).collect::<Vec<_>>()))
 }
 
 impl ValueForm {
@@ -549,6 +619,11 @@ pub(crate) fn write(value: &ResourceValue, out: &mut ValueForm) -> bool {
         (out.what, out.value, out.second) = (6, u64::from(solid.0.to_uint32()), solid.1.to_bits());
         return true;
     }
+    let entries = value.downcast_ref::<Vec<BoxedValue>>().or_else(|| value.downcast_ref::<Option<Vec<BoxedValue>>>()?.as_ref());
+    if let Some(list) = entries.and_then(|entries| Asked::of(&**entries.first()?, true)) {
+        (out.what, out.object) = (2, list.form());
+        return true;
+    }
     false
 }
 
@@ -573,17 +648,55 @@ fn variant_at(number: i32) -> Option<ThemeVariant> {
     VARIANTS.with(|variants| variants.borrow().get(at).cloned())
 }
 
-fn number_of(variant: Option<&ThemeVariant>) -> i32 {
-    let Some(variant) = variant else { return 0 };
+/// Whether two variants find the same resources ([`ThemeVariant::finds_the_same`]), without .NET: not known where both have an object as their key, as
+/// .NET says whether two of its objects are equal.
+fn are_the_same(one: &ThemeVariant, other: &ThemeVariant) -> Option<bool> {
+    let is_one_key = match (one.key(), other.key()) {
+        (ResourceKey::Object(_), ResourceKey::Object(_)) => return None,
+        (ResourceKey::Object(_), _) | (_, ResourceKey::Object(_)) => false,
+        (one, other) => one == other,
+    };
+    match (one.inherit_variant(), other.inherit_variant()) {
+        _ if !is_one_key => Some(false),
+        (Some(one), Some(other)) => are_the_same(&one, &other),
+        (one, other) => Some(one.is_none() && other.is_none()),
+    }
+}
+
+/// The number a variant has already, as far as that is known without .NET. An element has the very variant that got a number, as a rule, so that one is
+/// looked for first, by its address.
+fn number_known(variant: &ThemeVariant) -> Option<i32> {
     VARIANTS.with(|variants| {
-        let known = variants.borrow().iter().position(|known| known == variant);
-        known.unwrap_or_else(|| {
-            let mut variants = variants.borrow_mut();
-            variants.push(variant.clone());
-            variants.len() - 1
-        }) as i32
-            + 1
+        let variants = variants.borrow();
+        if let Some(at) = variants.iter().position(|known| std::ptr::eq(known.key(), variant.key())) {
+            return Some(at as i32 + 1);
+        }
+        for (at, known) in variants.iter().enumerate() {
+            match are_the_same(known, variant) {
+                Some(false) => {}
+                answer => return answer.map(|_| at as i32 + 1),
+            }
+        }
+        None
     })
+}
+
+/// The number of a variant, a new one where no other finds the same. .NET may be asked for that.
+pub(crate) fn number_of(variant: Option<&ThemeVariant>) -> i32 {
+    let Some(variant) = variant else { return 0 };
+    if let Some(number) = number_known(variant) {
+        return number;
+    }
+    // One after the other, and the list is free meanwhile: what .NET runs to compare two objects may make a variant.
+    let mut number = 1;
+    while let Some(known) = variant_at(number) {
+        if known.finds_the_same(variant) {
+            return number;
+        }
+        number += 1;
+    }
+    VARIANTS.with(|variants| variants.borrow_mut().push(variant.clone()));
+    number
 }
 
 /// The number of the variant of the theme with the number of a key, made from the one with the number `inherited` (0 for none) when it is
@@ -610,7 +723,8 @@ pub unsafe extern "C" fn ferro_avalonia_variant_key(number: i32, key: *mut KeyFo
     number_of(variant.inherit_variant().as_ref())
 }
 
-/// The variant an element or the application has now, 0 for none. It calls nothing of .NET. UI thread only.
+/// The variant an element or the application has now, 0 for none, and -1 where [`ferro_avalonia_variant_find`] has to look. It calls nothing of .NET.
+/// UI thread only.
 ///
 /// # Safety
 /// `object` is the address of an object.
@@ -620,10 +734,28 @@ pub unsafe extern "C" fn ferro_avalonia_variant_of(object: *const FerroObject) -
     // SAFETY: the caller's.
     let object = unsafe { &*object };
     let own = application_of(object);
-    let number = own.as_ref().map_or(object, |application| (**application).upcast()).with_value(ThemeVariant::actual_theme_variant_property(), |variant| number_of(variant.as_ref()));
+    let known = own.as_ref().map_or(object, |application| (**application).upcast()).with_value(ThemeVariant::actual_theme_variant_property(), |variant| variant.as_ref().map_or(Some(0), number_known));
+    let Some(number) = known else { return UNKNOWN };
     if own.is_none() {
         share(object, THEIR_VARIANT, number as u64 + 1);
     }
+    number
+}
+
+/// The same where the variant has no number yet, or .NET has to say whether it is equal to one that has. The leaf knows it from then on, where it is a new
+/// one. UI thread only.
+///
+/// # Safety
+/// `object` is the address of an object.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_variant_find(object: *const FerroObject) -> i32 {
+    // SAFETY: the caller's.
+    let object = unsafe { &*object };
+    let mut number = 0;
+    call(|| {
+        let own = application_of(object);
+        number = number_of(own.as_ref().map_or(object, |application| (**application).upcast()).get_value(ThemeVariant::actual_theme_variant_property()).as_ref());
+    });
     number
 }
 
@@ -1244,7 +1376,7 @@ pub unsafe extern "C" fn ferro_avalonia_resource_known(object: *const FerroObjec
             }
             known
         };
-        // SAFETY: the caller's.
+        // SAFETY: the caller's. Nothing is known for a variant whose number is not.
         let variant = if variant != 0 { variant } else { unsafe { ferro_avalonia_variant_of(object) } };
         let Some(element) = object.downcast_ref::<StyledElement>() else {
             return if variant == 0 || !is_own(object) { UNKNOWN } else { give(APPLICATION, variant) };
@@ -1531,6 +1663,145 @@ pub(crate) fn forget(address: usize) {
 pub(crate) mod tests {
     use super::*;
     use ferroui_controls::Border;
+
+    /// Checks that variants with one key keep what each inherits from, whichever came first: a resource that is in neither is looked for there.
+    #[test]
+    fn a_variant_keeps_what_it_inherits_from() {
+        let named = |parent: Option<ThemeVariant>| ThemeVariant::new("Contrast", parent);
+        let (light, dark) = (named(Some(ThemeVariant::light())), named(Some(ThemeVariant::dark())));
+        let all = [light.clone(), dark.clone(), named(None), named(Some(dark.clone())), named(Some(light.clone()))];
+        let numbers = all.each_ref().map(|variant| number_of(Some(variant)));
+        assert!((1..numbers.len()).all(|at| !numbers[..at].contains(&numbers[at])), "{numbers:?}");
+        let parent = |number: i32| {
+            let mut key = std::mem::MaybeUninit::uninit();
+            // SAFETY: there is a place for the key.
+            unsafe { ferro_avalonia_variant_key(number, key.as_mut_ptr()) }
+        };
+        assert_eq!(numbers.map(parent), [2, 3, 0, numbers[1], numbers[0]]);
+        // The same one again has the number it had, and those of FerroUI have theirs.
+        assert_eq!(number_of(Some(&named(Some(ThemeVariant::dark())))), numbers[1]);
+        assert_eq!([ThemeVariant::default(), ThemeVariant::light(), ThemeVariant::dark()].map(|variant| number_of(Some(&variant))), [1, 2, 3]);
+    }
+
+    /// A list arrives whole: an empty one, one that has the room it is read into first, one that needs more, and one that has more each time it is read.
+    #[test]
+    fn a_list_of_net_arrives_whole() {
+        for (count, more, reads) in [(0, 0, 1), (1, 0, 1), (4, 0, 1), (5, 0, 2), (100, 0, 2), (3, 1, 1), (4, 1, 1), (5, 1, 2), (8, 1, 3), (100, 1, 3)] {
+            let (mut now, mut asked) = (count, 0);
+            let forms = read_all(|room| {
+                asked += 1;
+                if now <= room.len() {
+                    room.iter_mut().zip(1..=now as u64).for_each(|(form, number)| form.number = number);
+                }
+                now += more;
+                now - more
+            });
+            assert_eq!(forms.iter().map(|form| form.number).collect::<Vec<_>>(), (1..=(count + more * (asked - 1)) as u64).collect::<Vec<_>>(), "{count}, and {more} more each time");
+            assert!(asked <= reads, "{count} are read {asked} times");
+        }
+    }
+
+    /// A variant whose key is an object of .NET, a new one with this value. All of them have one hash, so that .NET is asked for two of them.
+    fn with_object(value: u64, inherited: ThemeVariant) -> ThemeVariant {
+        ferroui_base::ferro_thread_local! { static MADE: Cell<u64> = const { Cell::new(0) }; }
+        MADE.set(MADE.get() + 1);
+        let object = ManagedObject::new(Form { number: MADE.get() << crate::managed_object::PLACE_BITS, serial: value });
+        ThemeVariant::new(ResourceKey::object(ManagedKey { object, hash: 7 }), Some(inherited))
+    }
+
+    /// Checks that .NET compares the keys that are its objects, that it may make a variant meanwhile, and that a leaf, which may not ask it ([`for_call`] ends a leaf
+    /// that does), knows the variants that have numbers and no others.
+    #[test]
+    fn variants_with_objects_are_compared_by_net_and_by_no_leaf() {
+        ferroui_base::ferro_thread_local! { static ASKED: Cell<i32> = const { Cell::new(0) }; }
+        unsafe extern "C" fn known(_: *const FerroObject) {}
+        unsafe extern "C" fn go(_: *const Form, _: *mut crate::managed_binding::Followed) {}
+        unsafe extern "C" fn equal(one: *const Form, other: *const Form, _: ObjectData, _: i32) -> bool {
+            ASKED.set(ASKED.get() + 1);
+            number_of(Some(&ThemeVariant::new("Meanwhile", None)));
+            // SAFETY: both live through the call.
+            unsafe { (*one).serial == (*other).serial }
+        }
+        // SAFETY: the functions live as long as the program.
+        unsafe { crate::managed_styles::ferro_avalonia_kept_calls(&crate::managed_styles::KeptCalls { known, go, equal, same: crate::managed_styles::same }) };
+        let in_a_leaf = |variant: &ThemeVariant| {
+            let _leaf = leaf();
+            number_known(variant)
+        };
+        let variants = [with_object(1, ThemeVariant::light()), with_object(1, ThemeVariant::dark()), with_object(2, ThemeVariant::dark())];
+        assert_eq!(variants.each_ref().map(in_a_leaf), [None; 3]);
+        let numbers = variants.each_ref().map(|variant| number_of(Some(variant)));
+        let asked = ASKED.get();
+        assert!(asked > 0 && numbers[0] != numbers[1] && numbers[1] != numbers[2] && numbers[2] != numbers[0], "{asked} times, {numbers:?}");
+        assert_eq!(variants.each_ref().map(in_a_leaf), numbers.map(Some));
+        // Another object that is equal, which .NET says, and another text, which it does not have to.
+        let (again, text) = (with_object(1, ThemeVariant::dark()), ThemeVariant::new("Meanwhile", None));
+        assert_eq!(in_a_leaf(&again), None);
+        assert!(in_a_leaf(&text).is_some_and(|number| !numbers.contains(&number) && number == number_of(Some(&text))));
+        assert_eq!(ASKED.get(), asked);
+        assert_eq!(number_of(Some(&again)), numbers[1]);
+        assert!(ASKED.get() > asked);
+    }
+
+    /// Checks that what an application compares two of its objects with may look for a resource itself, and that an answer is noted for no other key that came to the
+    /// place meanwhile.
+    #[test]
+    fn a_comparison_of_net_may_look_for_a_resource() {
+        ferroui_base::ferro_thread_local! { static WAS_FREE: Cell<Option<bool>> = const { Cell::new(None) }; }
+        ferroui_base::ferro_thread_local! { static GIVES_ANOTHER: Cell<bool> = const { Cell::new(false) }; }
+        unsafe extern "C" fn known(_: *const FerroObject) {}
+        unsafe extern "C" fn go(_: *const Form, _: *mut crate::managed_binding::Followed) {}
+        unsafe extern "C" fn equal(_: *const Form, _: *const Form, _: ObjectData, _: i32) -> bool {
+            WAS_FREE.set(Some(KEYS.with(|keys| keys.try_borrow_mut().is_ok())));
+            if GIVES_ANOTHER.get() {
+                name(5, "Meanwhile");
+            }
+            true
+        }
+        // SAFETY: the functions live as long as the program.
+        unsafe { crate::managed_styles::ferro_avalonia_kept_calls(&crate::managed_styles::KeptCalls { known, go, equal, same: crate::managed_styles::same }) };
+        let object = |number: u64| ManagedObject::new(Form { number: number << crate::managed_object::PLACE_BITS, serial: number });
+        let key = |number: u64| ResourceKey::object(ManagedKey { object: object(number), hash: 7 });
+        let put = |key: ResourceKey| {
+            name(5, "Before");
+            KEYS.with(|keys| keys.borrow_mut()[5].as_mut().unwrap().key = key);
+        };
+        let noted = |key: &ResourceKey| {
+            note(5, key, version(), Answer { host: 0, variant: 0, found: Found::Nothing, is_kept: false });
+            KEYS.with(|keys| keys.borrow()[5].as_ref().unwrap().answers.len())
+        };
+        assert!(version().is_some());
+        let first = key(1);
+        put(first.clone());
+        assert_eq!((noted(&first), WAS_FREE.take()), (1, None), "the object itself is not compared");
+        assert_eq!((noted(&key(2)), WAS_FREE.take()), (2, Some(true)));
+        GIVES_ANOTHER.set(true);
+        assert_eq!((noted(&key(3)), WAS_FREE.take()), (0, Some(true)));
+        assert_eq!(noted(&ResourceKey::from("Meanwhile")), 1);
+        assert_eq!(noted(&first), 1);
+    }
+
+    /// Needs the UI thread: called by `tests::on_the_ui_thread` of the crate. The leaves say that they do not know a variant, and know it once a function that is none was asked.
+    pub(crate) fn a_leaf_does_not_look_for_a_variant() {
+        let element = Border::new();
+        element.resources().add_value("Size", 1.0);
+        let (object, key): (&FerroObject, _) = ((*element).upcast(), name(3, "Size"));
+        // SAFETY: the element lives through the calls.
+        let (of, find) = (|| unsafe { ferro_avalonia_variant_of(object) }, || unsafe { ferro_avalonia_variant_find(object) });
+        let mut numbers = Vec::new();
+        for (value, parent, is_resource) in [(11, ThemeVariant::light(), false), (12, ThemeVariant::dark(), true), (13, ThemeVariant::light(), true)] {
+            object.set_value(ThemeVariant::requested_theme_variant_property(), Some(with_object(value, parent)));
+            assert_eq!(of(), UNKNOWN);
+            if is_resource {
+                assert_eq!(ask(object, key), (UNKNOWN, FOUND, 1.0_f64.to_bits()));
+            } else {
+                assert_eq!(find(), of());
+            }
+            assert_eq!((ask(object, key).1, ask(object, key).0), (FOUND, FOUND));
+            numbers.push(of());
+        }
+        assert!(numbers[0] > 3 && numbers[0] < numbers[1] && numbers[1] < numbers[2], "{numbers:?}");
+    }
 
     /// Gives a text a number, as .NET does.
     pub(crate) fn name(place: i32, text: &str) -> i32 {

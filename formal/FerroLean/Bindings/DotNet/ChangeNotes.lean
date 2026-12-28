@@ -39,7 +39,7 @@ def pay (s : Notes) (o : Nat) (e : Effects) : Notes := { s with owed := put s.ow
 
 inductive Step where
   | attach (o r : Nat)
-  /-- `Note`: the record comes into the list with its first effect. -/
+  /-- `Note`: the record comes into the list with its first effect, behind those that are in it. -/
   | note (r k : Nat)
   /-- One of those that were left. -/
   | takeLeft
@@ -55,7 +55,7 @@ def step (leaves : Bool) (s : Notes) : Step → Notes
     | none => s
     | some o =>
       let s := { s with owed := put s.owed o (k :: s.owed o), written := put s.written o (k :: s.written o) }
-      if k ∈ s.dirty r then s else { s with list := if s.dirty r = [] then r :: s.list else s.list, dirty := put s.dirty r (k :: s.dirty r) }
+      if k ∈ s.dirty r then s else { s with list := if s.dirty r = [] then s.list ++ [r] else s.list, dirty := put s.dirty r (k :: s.dirty r) }
   | .takeLeft => match s.left with
     | [] => s
     | (o, e) :: rest => pay { s with left := rest } o e
@@ -144,7 +144,7 @@ theorem step_is_kept (s : Notes) (h : Kept s) (a : Step) : Kept (step true s a) 
             · simp only [z, ite_false]; exact h.listed q z
           · have := h.listed q (by simpa [put, c] using hq)
             simp only; split
-            · exact List.mem_cons_of_mem _ this
+            · exact List.mem_append_left _ this
             · exact this
         · have c : q ≠ r := by rintro rfl; simp only at hq; rw [held] at hq; cases hq
           simpa [put, c] using h.free q hq
@@ -265,5 +265,19 @@ theorem every_record_with_effects_is_listed (steps : List Step) : Kept (run true
   induction steps with
   | nil => exact fun _ h => h
   | cons a rest ih => exact fun s h => ih _ (step_is_kept s h a)
+
+/-- What is written later is given later: a write changes nothing before the end of the list, so what waits is given in the order in which it was written first.
+    The layout measures in that order what is not valid any more, as the original does. -/
+theorem what_was_written_first_is_given_first (s : Notes) (r k : Nat) : s.list <+: (step true s (.note r k)).list := by
+  simp only [step]
+  cases s.holder r with
+  | none => exact List.prefix_rfl
+  | some o =>
+    simp only
+    split
+    · exact List.prefix_rfl
+    · split
+      · exact List.prefix_append _ _
+      · exact List.prefix_rfl
 
 end FerroLean.Bindings.DotNet.ChangeNotes

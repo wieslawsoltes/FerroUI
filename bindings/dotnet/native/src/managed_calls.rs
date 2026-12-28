@@ -82,6 +82,8 @@ pub struct ManagedCallbacks {
     pub bounds_changed: unsafe extern "C" fn(*mut c_void, before: *const f64, after: *const f64),
     /// The measure of the element is no longer valid.
     pub measure_invalidated: unsafe extern "C" fn(*mut c_void),
+    /// Another element is above the element than the one its object has from there.
+    pub moved: unsafe extern "C" fn(*mut c_void),
     /// Builds the control template `template` for the object, registers its names in `scope`, and returns
     /// the element of its root (0 for none). Null for `template`: what it built last is removed. A scope of
     /// 0: a part of the object that is not of its template, as an adorner.
@@ -157,6 +159,9 @@ pub struct ManagedCallbacks {
     /// (2), which values begins with; the new one is 32 bytes after it, for a direct property where they say
     /// so (32).
     pub value_changed: unsafe extern "C" fn(*mut c_void, property: i32, priority: i32, flags: i32, values: *const c_void),
+    /// The value of an object went to those below it that inherit it, which hear it now, one after another
+    /// (`Heirs` in `heirs.rs`).
+    pub value_inherited: unsafe extern "C" fn(*mut c_void, property: i32, heirs: *const c_void),
     /// What .NET coerces a value of a property to: whether it replaced the value.
     pub coerce: unsafe extern "C" fn(*mut c_void, property: i32, value: *const c_void) -> bool,
     /// Something happened to a selection (`managed_selection`): the first and the last index of each range
@@ -167,7 +172,8 @@ pub struct ManagedCallbacks {
     /// Asks a model of .NET something, or changes it, by the numbers of `managed_selection`.
     pub selection_call: unsafe extern "C" fn(*mut c_void, what: i32, first: i32, last: i32) -> i32,
     /// The same for a tree: the .NET objects of the controls that have the items, and two numbers for each
-    /// item, that of its control and its index.
+    /// item, that of its control and its index. With -1 - n removed, the n that follow are those that stay,
+    /// and all others are not selected any more.
     pub tree_selection_changed: unsafe extern "C" fn(*mut c_void, owners: *const c_void, controls: i32, places: *const i32, added: i32, removed: i32),
     /// A pseudo class of an element whose classes are watched.
     pub class_changed: unsafe extern "C" fn(*mut c_void, name: *const u8, length: i32, has: bool),
@@ -203,6 +209,7 @@ impl ManagedCallbacks {
         unsafe extern "C" fn render(_: *mut c_void, _: i64) {}
         unsafe extern "C" fn bounds_changed(_: *mut c_void, _: *const f64, _: *const f64) {}
         unsafe extern "C" fn measure_invalidated(_: *mut c_void) {}
+        unsafe extern "C" fn moved(_: *mut c_void) {}
         unsafe extern "C" fn build_template(_: *mut c_void, _: *mut c_void, _: i64) -> FerroHandle {
             0
         }
@@ -261,6 +268,7 @@ impl ManagedCallbacks {
         unsafe extern "C" fn tree(_: *mut c_void, _: i32, _: *const c_void, _: *const c_void, _: *const c_void) {}
         unsafe extern "C" fn children_changed(_: *mut c_void, _: i32, _: i32, _: i32, _: i32) {}
         unsafe extern "C" fn value_changed(_: *mut c_void, _: i32, _: i32, _: i32, _: *const c_void) {}
+        unsafe extern "C" fn value_inherited(_: *mut c_void, _: i32, _: *const c_void) {}
         unsafe extern "C" fn coerce(_: *mut c_void, _: i32, _: *const c_void) -> bool {
             false
         }
@@ -293,6 +301,7 @@ impl ManagedCallbacks {
             render,
             bounds_changed,
             measure_invalidated,
+            moved,
             build_template,
             template_applied,
             register_presenter,
@@ -321,6 +330,7 @@ impl ManagedCallbacks {
             tree,
             children_changed,
             value_changed,
+            value_inherited,
             coerce,
             selection_changed,
             by_event,
@@ -336,3 +346,8 @@ impl ManagedCallbacks {
         }
     }
 }
+
+/// A number for what both sides know of each other's memory and calls, without `shared.rs`.
+pub const LAYOUT: u64 = 464258600065150255;
+/// The version of the packages this is of, for the message where the other side is of another one.
+pub const VERSION: &std::ffi::CStr = c"12.2.1-ferroui.1";

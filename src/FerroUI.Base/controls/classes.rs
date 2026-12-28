@@ -1,10 +1,10 @@
 use crate::collections::{CollectionChangedHandler, FerroList};
 #[cfg(feature = "language-binding")]
 use crate::language_binding::ClassesChange;
-use crate::styling::engine::{self, Mask};
+use crate::styling::engine::{self, AskedClasses, Mask};
 use crate::utilities::{HandlerList, OptionCell};
 use crate::{StyledElement, WeakRef};
-use std::cell::{Cell, Ref, RefCell};
+use std::cell::{Cell, OnceCell, Ref, RefCell};
 use std::rc::Rc;
 
 /// Exposes an interface for setting pseudoclasses on a [`Classes`] collection.
@@ -32,9 +32,7 @@ pub struct Classes(Rc<ClassesData>);
 struct ClassesData {
     items: FerroList<String>,
     listeners: HandlerList<dyn IClassesChangedListener>,
-    /// The classes that selectors name, as bits, with the epoch of the bits (0 for none made) and whether a class is
-    /// there twice.
-    mask: Cell<(Mask, u32, bool)>,
+    bits: Cell<Bits>,
     /// The numbers of the classes whose number is too high for a bit.
     high: RefCell<Vec<u32>>,
     /// The element whose styles ask for its classes, and the classes they ask for.
@@ -42,7 +40,56 @@ struct ClassesData {
     asked: Cell<Mask>,
     /// What tells a host language each class that comes or goes by itself, as every pseudoclass does.
     #[cfg(feature = "language-binding")]
-    told: std::cell::OnceCell<Rc<dyn Fn(&str, bool)>>,
+    told: OnceCell<Rc<dyn Fn(&str, bool)>>,
+}
+
+/// What is known of the classes for the selectors.
+#[derive(Clone, Copy, Default)]
+struct Bits {
+    /// The classes that selectors name and that have a bit, and the epoch of the bits, 0 for none made.
+    mask: Mask,
+    epoch: u32,
+    /// Whether a class is there twice.
+    is_twice: bool,
+    /// Classes came or went that nobody asked for: what is known is right for those with one of `marks`, and says nothing of the others.
+    is_partial: bool,
+    /// The [marks](engine::text_mark) of the classes that the styles of the element ask for.
+    marks: u64,
+}
+
+crate::ferro_thread_local! {
+    /// The texts of a few classes that went, for those that come next: a pointer that moves and a focus that goes on take their classes from one
+    /// element and give them to another.
+    static TEXTS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+}
+
+/// As many classes come and go together at most, most of the time.
+const KEPT_TEXTS: usize = 8;
+/// A longer text is not kept.
+const KEPT_LENGTH: usize = 32;
+
+/// The text of a class that comes.
+fn text_of(name: &str) -> String {
+    let Some(mut text) = TEXTS.with(|texts| texts.borrow_mut().pop()) else {
+        // One that is made is made in its length: an empty text that a name is added to grows, which is twice the work and a larger block.
+        return name.to_string();
+    };
+    text.push_str(name);
+    text
+}
+
+/// Keeps the text of a class that went.
+fn keep_text(mut text: String) {
+    if text.capacity() > KEPT_LENGTH {
+        return;
+    }
+    TEXTS.with(|texts| {
+        let mut texts = texts.borrow_mut();
+        if texts.len() < KEPT_TEXTS {
+            text.clear();
+            texts.push(text);
+        }
+    });
 }
 
 /// Internal interface for listening to changes in [`Classes`] in a more
@@ -57,18 +104,18 @@ pub(crate) trait IClassesChangedListener {
 /// only on other classes can not change by it.
 pub(crate) struct ClassChange<'a> {
     name: Option<&'a str>,
-    /// The bit of the class ([`engine::bit`]), 0 where it has none, where the classes know it.
-    bit: Option<Mask>,
+    /// The number of the class ([`engine::class_number`]), looked up for the first who asks.
+    class: OnceCell<Option<u32>>,
 }
 
 impl<'a> ClassChange<'a> {
     /// Any classes changed, in any number.
     pub(crate) fn any() -> Self {
-        Self { name: None, bit: None }
+        Self { name: None, class: OnceCell::new() }
     }
 
-    fn one(name: &'a str, bit: Option<Mask>) -> Self {
-        Self { name: Some(name), bit }
+    fn one(name: &'a str) -> Self {
+        Self { name: Some(name), class: OnceCell::new() }
     }
 
     /// The class that changed, `None` where any did.
@@ -76,10 +123,9 @@ impl<'a> ClassChange<'a> {
         self.name
     }
 
-    /// The bit of the class that changed, 0 where it has none: known where the rules of the element ask for classes,
-    /// which look it up for their mask; `None` where it is not known, or any class changed.
-    pub(crate) fn bit(&self) -> Option<Mask> {
-        self.bit
+    /// The number of the class that changed, `None` within for one that no selector names; `None` where any did.
+    pub(crate) fn class(&self) -> Option<Option<u32>> {
+        self.name.map(|name| *self.class.get_or_init(|| engine::class_number(name)))
     }
 }
 
@@ -177,7 +223,7 @@ impl Classes {
     pub fn add(&self, name: &str) {
         crate::unless_refused!(Self::panic_if_pseudoclass(name, "added"), return);
         if !self.contains(name) {
-            self.0.items.add(name.to_string());
+            self.0.items.add(text_of(name));
             self.notify_of(name, true);
         }
     }
@@ -243,7 +289,7 @@ impl Classes {
     fn take(&self, name: &str) -> bool {
         let index = self.0.items.snapshot().iter().position(|c| c == name);
         if let Some(index) = index {
-            self.0.items.remove_at(index);
+            keep_text(self.0.items.take_at(index));
             self.notify_of(name, false);
         }
         index.is_some()
@@ -269,7 +315,7 @@ impl Classes {
     #[cfg(feature = "language-binding")]
     #[doc(hidden)]
     pub fn add_given(&self, name: &str) {
-        self.0.items.add(name.to_string());
+        self.0.items.add(text_of(name));
         self.notify_here_of(name, true);
     }
 
@@ -279,6 +325,7 @@ impl Classes {
     pub fn take_given(&self, index: usize) {
         let name = self.0.items.take_at(index);
         self.notify_here_of(&name, false);
+        keep_text(name);
     }
 
     /// Removes style classes from the collection.
@@ -363,10 +410,21 @@ impl Classes {
 
     /// The classes that selectors name, as bits, and whether only the list tells: a class is in it twice.
     pub(crate) fn mask(&self) -> (Mask, bool) {
-        let (mask, epoch, is_exact) = self.0.mask.get();
-        if epoch == engine::names_epoch() {
-            return (mask, is_exact);
+        self.mask_for(u64::MAX)
+    }
+
+    /// [`mask`](Self::mask) for one who asks for classes with these [marks](engine::text_mark) alone: it may say nothing of others.
+    #[inline]
+    pub(crate) fn mask_for(&self, marks: u64) -> (Mask, bool) {
+        let known = self.0.bits.get();
+        if known.epoch == engine::names_epoch() && (!known.is_partial || marks & !known.marks == 0) {
+            return (known.mask, known.is_twice);
         }
+        self.look_at_classes()
+    }
+
+    #[inline(never)]
+    fn look_at_classes(&self) -> (Mask, bool) {
         let items = self.snapshot();
         let mut high = self.0.high.borrow_mut();
         high.clear();
@@ -378,19 +436,25 @@ impl Classes {
             }
         }
         let is_exact = items.iter().enumerate().any(|(index, name)| items[..index].contains(name));
-        self.0.mask.set((mask, engine::names_epoch(), is_exact));
+        self.0.bits.set(Bits { mask, epoch: engine::names_epoch(), is_twice: is_exact, is_partial: false, marks: self.0.bits.get().marks });
         (mask, is_exact)
     }
 
-    /// The classes that selectors name and that are not in the mask, as they were when it was asked for.
+    /// The classes that selectors name and that are not in the mask, as they were when it was asked for, and for whom.
     pub(crate) fn high(&self) -> Ref<'_, Vec<u32>> {
         self.0.high.borrow()
     }
 
-    /// Has the changes of `asked` (all classes, when it is all bits) restyle the element.
-    pub(crate) fn set_styled(&self, element: &StyledElement, asked: Mask) {
-        self.0.asked.set(asked);
-        if asked != 0 && !self.0.styled.is_some() {
+    /// Has the changes of `asked` restyle the element.
+    pub(crate) fn set_styled(&self, element: &StyledElement, asked: AskedClasses) {
+        self.0.asked.set(asked.bits);
+        let known = self.0.bits.get();
+        if known.marks != asked.marks {
+            // One that nobody asked for as it came or went may be asked for now.
+            let is_unseen = known.is_partial && asked.marks & !known.marks != 0;
+            self.0.bits.set(Bits { marks: asked.marks, ..if is_unseen { Bits::default() } else { known } });
+        }
+        if !asked.is_none() && !self.0.styled.is_some() {
             self.0.styled.set(Some(element.to_ref().downgrade()));
         }
     }
@@ -408,33 +472,57 @@ impl Classes {
 
     /// [`notify_of`](Self::notify_of) for those that are not the host language.
     fn notify_here_of(&self, name: &str, is_there: bool) {
-        let (mask, epoch, is_twice) = self.0.mask.get();
+        let known = self.0.bits.get();
+        let Bits { mask, epoch, is_twice, .. } = known;
         let asked = self.0.asked.get();
-        if asked == 0 && epoch == 0 {
-            // No style asks for a class and no bits were made: there are none to forget, and nothing is written.
-            return self.notify_listeners(&ClassChange::one(name, None));
-        }
-        if asked == 0 || epoch != engine::names_epoch() || is_twice {
-            return self.notify_changed_with(&ClassChange::one(name, None));
-        }
-        let class = engine::class_number(name);
-        let bit = class.map_or(0, engine::bit);
-        let change = ClassChange::one(name, Some(bit));
-        if class.is_some() {
-            if bit == 0 {
-                return self.notify_changed_with(&change);
+        if self.0.listeners.is_empty() {
+            if asked == 0 {
+                // Nobody asks: bits that were made are of no use any more, and without them nothing is written.
+                if epoch != 0 {
+                    self.0.bits.set(Bits::default());
+                }
+                return;
             }
-            self.0.mask.set((if is_there { mask | bit } else { mask & !bit }, epoch, false));
-            if bit & asked != 0 {
-                self.notify_styles();
+            // The styles do not ask for it: it is not looked for, and nothing is known of it from now on.
+            if !is_twice && engine::text_mark(name) & known.marks == 0 {
+                if !known.is_partial {
+                    self.0.bits.set(Bits { is_partial: true, ..known });
+                }
+                return;
+            }
+        }
+        let change = ClassChange::one(name);
+        if epoch != engine::names_epoch() || is_twice {
+            if asked == 0 && epoch == 0 {
+                return self.notify_listeners(&change);
+            }
+            return self.notify_changed_with(&change);
+        }
+        if let Some(class) = change.class().flatten() {
+            let bit = engine::bit(class);
+            if bit != 0 {
+                self.0.bits.set(Bits { mask: if is_there { mask | bit } else { mask & !bit }, ..known });
+            } else {
+                // They are in the order of the list, where one that comes is the last.
+                let mut high = self.0.high.borrow_mut();
+                if is_there {
+                    high.push(class);
+                } else if let Some(at) = high.iter().position(|known| *known == class) {
+                    high.remove(at);
+                }
+            }
+            // All bits say that a rule asks for a class without one.
+            if bit & asked != 0 || bit == 0 && asked == Mask::MAX {
+                self.notify_styles(Some(class));
             }
         }
         self.notify_listeners(&change);
     }
 
-    fn notify_styles(&self) {
+    /// `class`: the number of the only class that changed.
+    fn notify_styles(&self, class: Option<u32>) {
         if let Some(element) = self.0.styled.upgrade() {
-            element.values().style_classes_changed(&element, self);
+            element.values().style_classes_changed(&element, self, class);
         }
     }
 
@@ -443,12 +531,14 @@ impl Classes {
     }
 
     fn notify_changed_with(&self, change: &ClassChange<'_>) {
-        let (before, epoch, was_exact) = self.0.mask.replace((0, 0, false));
+        let known = self.0.bits.get();
+        let Bits { mask: before, epoch, is_twice: was_exact, .. } = known;
+        self.0.bits.set(Bits { marks: known.marks, ..Bits::default() });
         let asked = self.0.asked.get();
         if asked != 0 {
             let (now, is_exact) = self.mask();
             if was_exact || is_exact || asked == Mask::MAX || epoch != engine::names_epoch() || (before ^ now) & asked != 0 {
-                self.notify_styles();
+                self.notify_styles(None);
             }
         }
         self.notify_listeners(change);
@@ -474,7 +564,7 @@ impl Classes {
 impl IPseudoClasses for Classes {
     fn add_pseudo(&self, name: &str) {
         if !Classes::contains(self, name) {
-            self.0.items.add(name.to_string());
+            self.0.items.add(text_of(name));
             self.notify_of(name, true);
         }
     }
@@ -544,6 +634,29 @@ mod tests {
         target.add_pseudo(":baz");
         target.replace(&["qux"]);
         assert_eq!(*target.snapshot(), vec![":baz".to_string(), "qux".to_string()]);
+    }
+
+    #[test]
+    fn the_text_of_a_class_that_went_is_used_for_one_that_comes() {
+        let (one, other) = (Classes::new(), Classes::new());
+        one.add_pseudo(":the-first-class");
+        let text = one.snapshot()[0].as_ptr();
+        assert!(one.remove_pseudo(":the-first-class"));
+        other.add_pseudo(":another");
+        assert_eq!(*other.snapshot(), vec![":another".to_string()]);
+        assert_eq!(other.snapshot()[0].as_ptr(), text, "a class that comes makes no text of its own");
+
+        // Nothing that is long is kept, and no more than a few.
+        other.remove_pseudo(":another");
+        one.add_pseudo(&format!(":{}", "long".repeat(KEPT_LENGTH)));
+        one.remove_pseudo(&format!(":{}", "long".repeat(KEPT_LENGTH)));
+        let names: Vec<String> = (0..2 * KEPT_TEXTS).map(|index| format!(":{index}")).collect();
+        names.iter().for_each(|name| one.add_pseudo(name));
+        names.iter().for_each(|name| assert!(one.remove_pseudo(name)));
+        TEXTS.with(|texts| {
+            assert_eq!(texts.borrow().len(), KEPT_TEXTS);
+            assert!(texts.borrow().iter().all(|text| text.is_empty() && text.capacity() <= KEPT_LENGTH));
+        });
     }
 
     #[cfg(feature = "language-binding")]

@@ -86,3 +86,5 @@
 85	method ferroui_headless::HeadlessWindowImpl::drag_drop
 86	method ferroui_headless::HeadlessWindowImpl::set_render_scaling
 87	method ferroui_headless::HeadlessFrame::dpi
+88	function ferroui_headless::last_frame_number
+89	method ferroui_headless::HeadlessWindowImpl::frame_number

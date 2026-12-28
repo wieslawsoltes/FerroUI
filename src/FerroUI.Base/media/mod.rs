@@ -1,6 +1,6 @@
 //! Colors, brushes, geometry, text and drawing.
 
-pub use ferroui_graphics_contracts::color::{Color, Colors, HslColor, HsvColor};
+pub use ferroui_graphics_contracts::color::{Color, Colors, HslColor, HsvColor, ScRgbColor};
 pub mod fonts {
     pub use ferroui_rendering_contracts::media::fonts::IFontCollection;
     pub use ferroui_rendering_contracts::media::fonts::*;
@@ -191,6 +191,7 @@ mod image_brush;
 mod image_drawing;
 mod material_policy;
 mod tile_brush;
+pub(crate) mod used;
 mod visual_brush;
 mod xaml_composition_brush_base;
 pub(crate) mod xaml_light;

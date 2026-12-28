@@ -39,6 +39,9 @@ pub mod type_names;
 pub mod utilities;
 
 pub use any_value::{value_equals, AnyValue, BoxedValue, PropertyValue};
+#[cfg(any(test, feature = "testing"))]
+#[doc(hidden)]
+pub use any_value::{Parts, PLACES_ASKED};
 pub use ferro_locator::{
     FerroLocator, FrequentService, IFerroDependencyResolver, LocatorExtensions, RegistrationHelper, ServiceHandle,
 };
@@ -78,7 +81,8 @@ mod styled_value_impls {
         SignedDuration, Uri, UriKind, UriRef,
     };
 
-    ferroui_system::styled_value!(SignedDuration);
+    // SAFETY: a clone copies plain numbers and two are compared by their numbers.
+    ferroui_system::styled_value!(unsafe stated_with_comparison SignedDuration);
     ferroui_system::styled_value!(shared CultureInfo, DateTime, DateTimeOffset, Decimal, Uri, UriRef);
     ferroui_system::styled_value!(flags NumberStyles);
     ferroui_system::__styled_enum!(DateTimeKind { Unspecified, Utc, Local });

@@ -105,8 +105,11 @@ const moduleScript = ["control-catalog-browser.js", "control_catalog_browser.js"
 const progpu = !vello && !skiaRequested
     && moduleScript !== undefined
     && /(?:__ferrouiProGpuBridge|progpuSubmitPacket)/.test(fs.readFileSync(moduleScript, "utf8"));
+const progpuWebGl2Fallback = progpu && /&(?:backend|progpuBackend)=webgl2?(&|$)/i.test(always);
 const DEFAULT_MODE = progpu ? "WebGPU" : "WebGL2";
-const RENDER_MODES = progpu ? [["WebGPU", "webgpu"]] : [["WebGL2", "webgl2"], ["Software2D", "2d"]];
+const RENDER_MODES = progpu
+    ? [["WebGPU", progpuWebGl2Fallback ? "webgl2" : "webgpu"]]
+    : [["WebGL2", "webgl2"], ["Software2D", "2d"]];
 
 // A site built with threads has the script that isolates its page.
 const threaded = fs.existsSync(path.join(site, "ferroui-threads.js"));
@@ -264,7 +267,8 @@ for (const [mode, expectedContext] of RENDER_MODES) {
             // tells the kind without creating a context.
             kind = await page.evaluate(`(c => c.getContext("webgpu") ? "webgpu" : c.getContext("webgl2") ? "webgl2" : c.getContext("webgl") ? "webgl" : c.getContext("2d") ? "2d" : "unknown")(document.querySelector("#out canvas"))`);
         }
-        assert(kind === expectedContext, `the canvas has a ${kind} context`);
+        const expectedTargetKind = (page.onRenderThread && progpuWebGl2Fallback) ? "webgpu" : expectedContext;
+        assert(kind === expectedTargetKind, `the canvas has a ${kind} context`);
         if (screenshotFile && mode === DEFAULT_MODE) {
             await page.screenshot(screenshotFile, { x: 0, y: 0, ...FIRST_SIZE });
             console.log(`      screenshot written to ${path.relative(root, screenshotFile)}`);
@@ -915,7 +919,7 @@ if (threaded) {
         assert(rendering.on_render_thread === "false" && rendering.render_thread === "0", `a render thread was started: ${JSON.stringify(rendering)}`);
         assert(Number(rendering.frames) > 0 && rendering.other_thread === "false" && rendering.ticks === "0",
             `the frames were not drawn by the thread of the page: ${JSON.stringify(rendering)}`);
-        const expectedKind = progpu ? "webgpu" : "webgl2";
+        const expectedKind = (progpu && !progpuWebGl2Fallback) ? "webgpu" : "webgl2";
         const kind = await page.evaluate(`(c => c.getContext(${JSON.stringify(expectedKind)}) ? ${JSON.stringify(expectedKind)} : "other")(document.querySelector("#out canvas"))`);
         assert(kind === expectedKind, "the page did not keep its canvas");
         await navigate(page, "Basic Input");

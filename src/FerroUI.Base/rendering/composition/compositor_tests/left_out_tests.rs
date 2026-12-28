@@ -399,3 +399,141 @@ fn what_is_left_out_below_something_left_out_is_listed_once() {
     assert!(beside.has_composition_item(), "it is at 55 of the viewport");
     assert_eq!(0, listed());
 }
+
+/// A panel of `rows` rows, each a visual without a composition visual, which draws, and one with a composition visual over a part of it.
+fn mixed_rows(rows: usize) -> (Ref<TestBorder>, Vec<[Ref<TestBorder>; 2]>) {
+    let panel = panel(0.0, 0.0, 200.0, rows as f64 * 10.0);
+    let rows = (0..rows).map(|index| {
+        let y = index as f64 * 10.0;
+        let row = [TestBorder::filled(0.0, y, 90.0, 9.0), TestBorder::layer(50.0, y, 90.0, 9.0)];
+        row.iter().for_each(|part| panel.add(part));
+        row
+    });
+    let rows = rows.collect();
+    (panel, rows)
+}
+
+/// The items between child visuals that nothing is drawn of are looked through once, however many child visuals there are.
+#[test]
+fn the_items_between_child_visuals_that_are_left_are_one_range() {
+    for count in [40, 90] {
+        let s = CompositorCanvas::new();
+        let (panel, rows) = mixed_rows(count);
+        s.canvas.add(&panel);
+        s.run_jobs();
+        let log = s.render_interface.log().clone();
+        for (at, part, drawn_now) in [(count / 2, 1, ["Red", "Blue"]), (count / 2, 0, ["Green", "Blue"]), (count - 1, 0, ["Green", "Red"])] {
+            let brush = if part == 1 { Brushes::blue() } else { Brushes::green() };
+            rows[at][part].set_background(Some(brush));
+            super::super::server::take_item_ranges_drawn();
+            log.clear();
+            s.run_jobs();
+            // Before the child visual of the row and after it, each with those next to it, and after the last one.
+            let ranges = super::super::server::take_item_ranges_drawn();
+            assert!((1..=5).contains(&ranges), "{count} rows, row {at}: {ranges} ranges");
+            assert_eq!(drawn_now.to_vec(), rectangles(&log), "{count} rows, row {at}");
+        }
+    }
+}
+
+/// Whatever changes, moves, comes and goes among many items and child visuals that lie over each other: each frame draws what it draws where every
+/// child visual is visited, in the same order.
+#[test]
+fn items_between_child_visuals_that_are_left_are_drawn_as_where_none_is_left() {
+    let frames = |without_tables: bool| {
+        super::super::server::set_without_children_tables(without_tables);
+        let s = CompositorCanvas::new();
+        let log = s.render_interface.log().clone();
+        let holder = TestBorder::layer(20.0, 10.0, 900.0, 800.0);
+        holder.set_clip_to_bounds(true);
+        s.canvas.add(&holder);
+        let mut random = Xorshift(0x2545_F491_4F6C_DD1D);
+        let part = |random: &mut Xorshift| {
+            let bounds = random.rect();
+            let part = TestBorder::filled(bounds.x, bounds.y, bounds.width, bounds.height);
+            part.layer.set(random.next(3) != 0);
+            // Some of the items clip what is below them.
+            part.set_clip_to_bounds(random.next(4) == 0);
+            if random.next(4) == 0 {
+                part.add(&TestBorder::filled(3.0, 3.0, 40.0, 40.0));
+            }
+            part
+        };
+        let mut parts: Vec<_> = (0..150).map(|_| part(&mut random)).collect();
+        parts.iter().for_each(|part| holder.add(part));
+        s.run_jobs();
+        let brushes = [Brushes::red(), Brushes::blue(), Brushes::green(), Brushes::yellow()];
+        let mut frames = Vec::new();
+        super::super::server::take_item_ranges_drawn();
+        for _ in 0..200 {
+            log.clear();
+            for _ in 0..1 + random.next(3) {
+                let at = random.next(parts.len());
+                match random.next(6) {
+                    0 | 1 => parts[at].set_bounds(random.rect()),
+                    2 | 3 => parts[at].set_background(Some(brushes[random.next(brushes.len())].clone())),
+                    4 => {
+                        let one = part(&mut random);
+                        holder.add(&one);
+                        parts.push(one);
+                    }
+                    _ => holder.remove(&parts.remove(at)),
+                }
+            }
+            s.run_jobs();
+            // What is drawn, and where: how often the canvas is told a place is not of interest.
+            let mut place = String::new();
+            let mut drawn = Vec::new();
+            for entry in log.take() {
+                if entry.starts_with("SetTransform ") {
+                    place = entry;
+                } else if entry.starts_with("Pop") {
+                    drawn.push(entry);
+                } else {
+                    drawn.push(format!("{entry} {place}"));
+                }
+            }
+            frames.push(drawn);
+        }
+        super::super::server::set_without_children_tables(false);
+        (frames, super::super::server::take_item_ranges_drawn())
+    };
+    let ((now, ranges), (all, all_ranges)) = (frames(false), frames(true));
+    for (frame, (now, all)) in now.iter().zip(&all).enumerate() {
+        assert_eq!(all, now, "frame {frame}");
+    }
+    assert!(ranges * 2 < all_ranges, "{ranges} ranges, and {all_ranges} where every child visual is visited");
+}
+
+/// A tick in which nothing changed walks no tree, and one that brings a change or a move walks it once.
+#[test]
+fn a_tick_that_changed_nothing_walks_no_tree() {
+    use super::super::server::take_update_walks;
+    let s = CompositorCanvas::new();
+    let (panel, rows) = mixed_rows(5);
+    s.canvas.add(&panel);
+    s.run_jobs();
+    s.run_jobs();
+    take_update_walks();
+    for _ in 0..10 {
+        s.run_jobs();
+    }
+    assert_eq!(0, take_update_walks());
+    let log = s.render_interface.log().clone();
+    let changes: [(&str, &dyn Fn()); 5] = [
+        ("a drawing", &|| rows[1][0].set_background(Some(Brushes::blue()))),
+        ("the drawing of a child visual", &|| rows[1][1].set_background(Some(Brushes::green()))),
+        ("a place", &|| rows[2][1].set_bounds(Rect::new(60.0, 20.0, 90.0, 9.0))),
+        ("an opacity", &|| rows[3][1].set_opacity(0.5)),
+        ("one less", &|| panel.remove(&rows[4][0])),
+    ];
+    for (name, change) in changes {
+        log.clear();
+        change();
+        s.run_jobs();
+        assert_eq!(1, take_update_walks(), "{name}");
+        assert!(!log.take().is_empty(), "{name} is drawn");
+        s.run_jobs();
+        assert_eq!(0, take_update_walks(), "after {name}");
+    }
+}

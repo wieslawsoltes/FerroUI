@@ -1,0 +1,103 @@
+// Cranpose Still Wall screen in Blood (`samples/GauntletBenchmark/wall.rs`):
+// 1280x820 window, top bar (56) + clock line (24) + Canvas of `columns * rows` TileViews
+// (58,696 tiles at tier 20 = 352,176 controls!) + moving TranslateTransform cursor outline.
+// Supports both Direct C ABI handle mode and Shared-Memory Atomic Signal (`FerroSignalTable`) mode.
+
+namespace cranpose_bench
+
+pub struct WallScreen {
+    pub root: u64
+    pub clock: u64
+    pub cursor_shift: u64
+    pub columns: i32
+    pub tiles: i32
+    pub tile_w: f64
+    pub tile_h: f64
+    pub use_signals: bool
+    pub slot_clock: ferroui.SharedSlot
+    pub slot_x: ferroui.SharedSlot
+    pub slot_y: ferroui.SharedSlot
+}
+
+pub fn WallScreen.build(sw: Swatches, tier_index: i32, use_signals: bool) -> WallScreen needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    let (tw, th) = wall_tier(tier_index)
+    let (columns, rows) = wall_grid(tw, th, WALL_WIDTH, WALL_HEIGHT)
+    let tiles = columns * rows
+
+    let clock = make_text(WALL_CLOCK_TEXT, sw.white, false)?
+    set_thickness(clock, ferroui.props.MARGIN, 8.0, 0.0, 8.0, 0.0)?
+    ferroui.abi.check(ferroui.abi.set_i64(clock, ferroui.props.VERTICAL_ALIGNMENT, ferroui.VerticalAlignment.Center.to_i64()))?
+    ferroui.abi.check(ferroui.abi.set_i64(clock, ferroui.props.GRID_ROW, 1i64))?
+
+    let wall = ferroui.abi.create(ferroui.types.CANVAS)
+    ferroui.abi.check(ferroui.abi.set_bool(wall, ferroui.props.CLIP_TO_BOUNDS, true))?
+    ferroui.abi.check(ferroui.abi.set_i64(wall, ferroui.props.GRID_ROW, 2i64))?
+
+    let pad = th * 0.06
+    for index in 0i32..tiles {
+        let bg = sw.palette[(index.to_u64()) % 8u64]
+        let t = make_tile(sw, tw, th, th, pad, bg, index, false)?
+        let (ox, oy) = wall_origin(index, columns, tw, th)
+        ferroui.abi.check(ferroui.abi.set_f64(t.border, ferroui.props.CANVAS_LEFT, ox))?
+        ferroui.abi.check(ferroui.abi.set_f64(t.border, ferroui.props.CANVAS_TOP, oy))?
+        ferroui.abi.check(ferroui.abi.add_child(wall, t.border))?
+        let _ = ferroui.abi.release(t.border)
+    }
+
+    let cursor_shift = ferroui.abi.create(ferroui.types.TRANSLATE_TRANSFORM)
+    let cursor = ferroui.abi.create(ferroui.types.BORDER)
+    ferroui.abi.check(ferroui.abi.set_f64(cursor, ferroui.props.WIDTH, tw))?
+    ferroui.abi.check(ferroui.abi.set_f64(cursor, ferroui.props.HEIGHT, th))?
+    set_corner_radius(cursor, WALL_CORNER)?
+    ferroui.abi.check(ferroui.abi.set_handle(cursor, ferroui.props.BORDER_BRUSH, sw.white))?
+    set_uniform_thickness(cursor, ferroui.props.BORDER_THICKNESS, WALL_CURSOR_WIDTH)?
+    ferroui.abi.check(ferroui.abi.set_handle(cursor, ferroui.props.RENDER_TRANSFORM, cursor_shift))?
+    ferroui.abi.check(ferroui.abi.add_child(wall, cursor))?
+    let _ = ferroui.abi.release(cursor)
+
+    let root = ferroui.abi.create(ferroui.types.GRID)
+    ferroui.abi.check(ferroui.abi.set_handle(root, ferroui.props.BACKGROUND, sw.wall_bg))?
+    ferroui.abi.check(ferroui.abi.set_str(root, sw.prop_row_defs, "56,24,*"))?
+
+    let top = make_top_bar(sw, "Still wall")?
+    ferroui.abi.check(ferroui.abi.add_child(root, top))?
+    ferroui.abi.check(ferroui.abi.add_child(root, clock))?
+    ferroui.abi.check(ferroui.abi.add_child(root, wall))?
+    let _ = ferroui.abi.release(top)
+    let _ = ferroui.abi.release(wall)
+
+    let slot_clock = ferroui.SharedSlot { slot: -1i64, kind: ferroui.SIGNAL_KIND_STR }
+    let slot_x = ferroui.SharedSlot { slot: -1i64, kind: ferroui.SIGNAL_KIND_F64 }
+    let slot_y = ferroui.SharedSlot { slot: -1i64, kind: ferroui.SIGNAL_KIND_F64 }
+    if use_signals {
+        ferroui.init_signals(64i64)?
+        slot_clock = ferroui.SharedSlot.new_str(wall_clock(0i32))?
+        slot_x = ferroui.SharedSlot.new_f64(0.0)?
+        slot_y = ferroui.SharedSlot.new_f64(0.0)?
+        let _ = slot_clock.bind_to(clock, ferroui.props.TEXT)?
+        let _ = slot_x.bind_to(cursor_shift, ferroui.props.X)?
+        let _ = slot_y.bind_to(cursor_shift, ferroui.props.Y)?
+    }
+
+    let screen = WallScreen {
+        root, clock, cursor_shift, columns, tiles, tile_w: tw, tile_h: th,
+        use_signals, slot_clock, slot_x, slot_y,
+    }
+    screen.on_frame(0i32)?
+    screen
+}
+
+pub fn WallScreen.on_frame(scr: WallScreen, frame: i32) needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    let clk = wall_clock(frame)
+    let (cx, cy) = wall_origin(wall_cursor(frame, scr.tiles), scr.columns, scr.tile_w, scr.tile_h)
+    if scr.use_signals {
+        scr.slot_clock.set_str(clk)?
+        scr.slot_x.set_f64(cx)?
+        scr.slot_y.set_f64(cy)?
+        let _ = ferroui.apply_signals()
+    } else {
+        ferroui.abi.check(ferroui.abi.set_str(scr.clock, ferroui.props.TEXT, clk))?
+        ferroui.abi.check(ferroui.abi.set_f64(scr.cursor_shift, ferroui.props.X, cx))?
+        ferroui.abi.check(ferroui.abi.set_f64(scr.cursor_shift, ferroui.props.Y, cy))?
+    }
+}

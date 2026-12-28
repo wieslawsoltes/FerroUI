@@ -7,6 +7,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
+using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -18,6 +19,9 @@ using Avalonia.Media.Imaging;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
+using Avalonia.Themes.Fluent;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace FerroUI.Avalonia.Tests;
 
@@ -69,6 +73,57 @@ internal static partial class Program
         var glyphs = new GlyphRun(look, 20, "Hi".AsMemory(), "Hi".Select(letter => look.CharacterToGlyphMap[letter]).ToArray(), new Point(1, 2));
         var drawing = new GlyphRunDrawing { GlyphRun = glyphs, Foreground = Brushes.Black };
         Assert(drawing.GetBounds().Width > 10 && OfFerro(drawing, GlyphRunDrawing.GlyphRunProperty) is GlyphRun { FontRenderingEmSize: 20 }, $"FerroUI has the glyphs of a drawing: {drawing.GetBounds()}");
+    }
+
+    /// <summary>The dialog of the package has its content from the document that is in the assembly, and can be shown.</summary>
+    private static void TestAboutDialog()
+    {
+        Application.Current!.Styles.Add(new FluentTheme());
+        var dialog = new global::Avalonia.Dialogs.AboutAvaloniaDialog();
+        Assert(dialog.Content is Grid && dialog.Title == "About Avalonia", $"The dialog has {dialog.Content ?? "nothing"} and is called {dialog.Title ?? "nothing"}");
+        dialog.Show();
+        var texts = dialog.GetVisualDescendants().OfType<TextBlock>().Where(static one => one.Bounds.Width > 0).ToArray();
+        dialog.Close();
+        Assert(texts.Length > 3, $"The dialog shows {texts.Length} texts");
+    }
+
+    /// <summary>An element of a template that hears only the event has its first data context told too, which FerroUI gives what shows the template.</summary>
+    private static void TestDataOfATemplate()
+    {
+        List<object?> heard = [];
+        var made = new Border();
+        made.DataContextChanged += (_, _) => heard.Add(made.DataContext);
+        var control = new ContentControl { ContentTemplate = new FuncDataTemplate<object>((_, _) => made, true) };
+        var window = new Window { Content = control };
+        window.Show();
+        foreach (string? one in new[] { "1", "2", null })
+        {
+            control.Content = one;
+            Dispatcher.UIThread.RunJobs();
+        }
+        window.Close();
+        Assert(heard is ["1", "2", null], $"The element of the template hears {string.Join(", ", heard.Select(static one => one ?? "none"))}");
+    }
+
+    /// <summary>An element that gives itself the brush it has from above already keeps it when another one comes from above, and FerroUI draws with it: as a current value, and as its own one
+    /// beside many others. So does one whose handler gives another value while it is told (<see cref="GivenMeanwhile"/>).</summary>
+    private static void TestSameAsAbove()
+    {
+        foreach (bool isCurrent in new[] { true, false })
+        {
+            var text = new TextBlock();
+            if (!isCurrent) (text.Width, text.Height, text.MinWidth, text.MinHeight, text.MaxWidth, text.MaxHeight, text.Opacity, text.FontSize) = (50, 50, 10, 10, 90, 90, 0.5, 20);
+            var above = new Border { Child = text };
+            TextElement.SetForeground(above, Brushes.Red);
+            if (isCurrent) text.SetCurrentValue(TextBlock.ForegroundProperty, Brushes.Red);
+            else text.Foreground = Brushes.Red;
+            TextElement.SetForeground(above, Brushes.Blue);
+            string? drawn = OfFerro(text, TextBlock.ForegroundProperty)?.ToString();
+            Assert(ReferenceEquals(text.Foreground, Brushes.Red) && drawn == Brushes.Red.ToString(), $"The text has {text.Foreground} and is drawn with {drawn}, as a current value: {isCurrent}");
+        }
+
+        string said = GivenMeanwhile.Say(OfFerro);
+        Assert(said == GivenMeanwhile.Expected, $"The elements say {said}");
     }
 
     /// <summary>What finds glyphs for an application, which FerroUI does itself.</summary>

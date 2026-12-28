@@ -9,11 +9,11 @@ use crate::skia_sharp_extensions::{
 };
 use ferroui_rendering_contracts::media::imaging::{BitmapEncoderOptions, BitmapInterpolationMode};
 use ferroui_rendering_contracts::platform::{
-    AlphaFormat, IBitmapImpl, ILockedFramebuffer, IReadableBitmapImpl, IWriteableBitmapImpl, PixelFormat,
+    AlphaFormat, Held, HeldPixels, IBitmapImpl, ILockedFramebuffer, IReadableBitmapImpl, IWriteableBitmapImpl, PixelFormat,
 };
 use ferroui_rendering_contracts::{PixelSize, Vector};
 use skia_safe::canvas::SrcRectConstraint;
-use skia_safe::{images, Bitmap, Canvas, Color, Data, Image, ImageInfo, Paint, Rect, SamplingOptions};
+use skia_safe::{images, Bitmap, Canvas, Color, ColorType, Data, Image, ImageInfo, Paint, Rect, SamplingOptions};
 use std::any::Any;
 use std::cell::RefCell;
 use std::io::{self, Read, Write};
@@ -24,13 +24,16 @@ use std::sync::{Arc, Mutex, Weak};
 /// Skia based writeable bitmap.
 ///
 /// The UI thread writes the pixels and the render thread draws them: the
-/// pixels and the image drawn from them are under one lock.
+/// pixels and the image drawn from them are under one lock. With a language
+/// binding a thread has the pixels for as long as it writes them, and the
+/// others wait ([`HeldPixels`]).
 pub struct WriteableBitmapImpl {
     weak_self: Weak<WriteableBitmapImpl>,
     pixels: Mutex<Pixels>,
     dpi: Vector,
     pixel_size: PixelSize,
     version: AtomicI32,
+    held: HeldPixels,
 }
 
 struct Pixels {
@@ -56,6 +59,7 @@ impl WriteableBitmapImpl {
             dpi,
             pixel_size,
             version: AtomicI32::new(1),
+            held: HeldPixels::default(),
         })
     }
 
@@ -97,9 +101,49 @@ impl WriteableBitmapImpl {
         if !bitmap.try_alloc_pixels_info(&nfo, None) {
             panic!("Unable to allocate a {}x{} bitmap", size.width, size.height);
         }
-        bitmap.erase_color(Color::TRANSPARENT);
+        // Skia gives them as zeros, which is transparent. Only the byte of a format that has no alpha is another one.
+        if color_type == ColorType::RGB888x {
+            bitmap.erase_color(Color::TRANSPARENT);
+        }
 
         Self::from_bitmap(bitmap, size, dpi)
+    }
+
+    /// Has the pixels until the result is dropped. What was drawn from them goes where a language binding has written them since.
+    #[inline]
+    fn enter(&self) -> Held {
+        let held = self.held.enter();
+        if self.held.were_written() {
+            self.pixels_changed();
+        }
+        held
+    }
+
+    /// What was drawn from the pixels goes: they are other ones now.
+    #[inline]
+    fn pixels_changed(&self) {
+        let (retired_raster, retired_gpu) = {
+            let mut pixels = self.pixels.lock().unwrap();
+            if let Some(bitmap) = pixels.bitmap.as_ref() {
+                bitmap.notify_pixels_changed();
+            }
+            let raster = pixels.image.take().map(|image| image.unique_id());
+            let old_gpu = if pixels.version_token.is_some() {
+                let old_id = pixels.cache_id;
+                pixels.cache_id = next_managed_image_id();
+                pixels.version_token = Some(Arc::new(()));
+                Some(old_id)
+            } else {
+                None
+            };
+            (raster, old_gpu)
+        };
+        if let Some(id) = retired_raster {
+            crate::gpu::retire_image_id(id);
+        }
+        if let Some(id) = retired_gpu {
+            crate::gpu::retire_image_id(id);
+        }
     }
 
     fn with_bitmap<R>(&self, f: impl FnOnce(&Bitmap) -> R) -> R {
@@ -117,6 +161,7 @@ impl WriteableBitmapImpl {
     /// Gets a snapshot of the bitmap: an image holding a copy of the current
     /// pixels.
     pub fn get_snapshot(&self) -> Image {
+        let _held = self.held.enter();
         self.with_bitmap(Self::snapshot_of)
     }
 }
@@ -131,7 +176,7 @@ impl IBitmapImpl for WriteableBitmapImpl {
     }
 
     fn version(&self) -> i32 {
-        self.version.load(Ordering::SeqCst)
+        self.version.load(Ordering::SeqCst).wrapping_add(self.held.version())
     }
 
     fn save(&self, stream: &mut dyn Write, options: &BitmapEncoderOptions) -> io::Result<()> {
@@ -180,6 +225,7 @@ impl IDrawableBitmapImpl for WriteableBitmapImpl {
         sampling_options: SamplingOptions,
         paint: &Paint,
     ) {
+        let _held = self.enter();
         let mipmapped = needs_mipmaps(&sampling_options);
         if gr_context.is_some() {
             let Some((cache_id, token)) = ({
@@ -240,82 +286,78 @@ impl IReadableBitmapImpl for WriteableBitmapImpl {
 
     fn lock(&self) -> Rc<dyn ILockedFramebuffer> {
         let parent = self.weak_self.upgrade().expect("WriteableBitmapImpl is alive while it is used");
-        Rc::new(BitmapFramebuffer { parent: RefCell::new(Some(parent)) })
+        let held = self.held.enter();
+        let bitmap = self.pixels.lock().unwrap().bitmap.as_ref().map(|bitmap| Bitmap::clone(bitmap));
+        Rc::new(BitmapFramebuffer { bitmap, parent: RefCell::new(Some((parent, held))) })
     }
+
+    ferroui_rendering_contracts::pixels_stay!(held);
 }
 
 impl IWriteableBitmapImpl for WriteableBitmapImpl {}
 
 /// Framebuffer for a bitmap.
 struct BitmapFramebuffer {
-    parent: RefCell<Option<Arc<WriteableBitmapImpl>>>,
+    /// The bitmap as it was locked, with a share of its pixels: neither they nor what they are change while it is locked, so nobody has to wait for it.
+    bitmap: Option<Bitmap>,
+    parent: RefCell<Option<(Arc<WriteableBitmapImpl>, Held)>>,
 }
 
 impl BitmapFramebuffer {
-    fn with_bitmap<R>(&self, f: impl FnOnce(&WriteableBitmapImpl, &Bitmap) -> R) -> R {
+    fn with_parent<R>(&self, f: impl FnOnce(&WriteableBitmapImpl) -> R) -> R {
         let parent = self.parent.borrow();
-        let parent = parent.as_ref().expect("the framebuffer has been unlocked");
-        parent.with_bitmap(|bitmap| f(parent, bitmap))
+        let (parent, _) = parent.as_ref().expect("the framebuffer has been unlocked");
+        f(parent)
+    }
+
+    fn bitmap(&self) -> &Bitmap {
+        self.with_parent(|_| ());
+        self.bitmap.as_ref().expect("WriteableBitmapImpl has been disposed")
     }
 }
 
 impl ILockedFramebuffer for BitmapFramebuffer {
     fn address(&self) -> *mut u8 {
-        self.with_bitmap(|_, bitmap| bitmap.pixmap().addr() as *mut u8)
+        self.bitmap().pixmap().addr() as *mut u8
     }
 
     fn with_data(&self, access: &mut dyn FnMut(&mut [u8])) {
-        self.with_bitmap(|_, bitmap| match bitmap.peek_pixels().as_mut().and_then(|pixmap| pixmap.bytes_mut()) {
-            Some(bytes) => access(bytes),
-            None => access(&mut []),
+        let bitmap = self.bitmap();
+        self.with_parent(|parent| {
+            // The pictures of the bitmap are drawn before or after this.
+            let _pixels = parent.pixels.lock().unwrap();
+            match bitmap.peek_pixels().as_mut().and_then(|pixmap| pixmap.bytes_mut()) {
+                Some(bytes) => access(bytes),
+                None => access(&mut []),
+            }
         });
     }
 
     fn size(&self) -> PixelSize {
-        self.with_bitmap(|_, bitmap| PixelSize::new(bitmap.width(), bitmap.height()))
+        PixelSize::new(self.bitmap().width(), self.bitmap().height())
     }
 
     fn row_bytes(&self) -> i32 {
-        self.with_bitmap(|_, bitmap| bitmap.row_bytes() as i32)
+        self.bitmap().row_bytes() as i32
     }
 
     fn dpi(&self) -> Vector {
-        self.with_bitmap(|parent, _| parent.dpi)
+        self.with_parent(|parent| parent.dpi)
     }
 
     fn format(&self) -> PixelFormat {
-        self.with_bitmap(|_, bitmap| to_pixel_format(bitmap.color_type()))
+        to_pixel_format(self.bitmap().color_type())
     }
 
     fn alpha_format(&self) -> AlphaFormat {
-        self.with_bitmap(|_, bitmap| to_alpha_format(bitmap.alpha_type()))
+        to_alpha_format(self.bitmap().alpha_type())
     }
 
     fn dispose(&self) {
-        if let Some(parent) = self.parent.borrow_mut().take() {
-            let (retired_raster, retired_gpu) = {
-                let mut pixels = parent.pixels.lock().unwrap();
-                if let Some(bitmap) = pixels.bitmap.as_ref() {
-                    bitmap.notify_pixels_changed();
-                }
-                parent.version.fetch_add(1, Ordering::SeqCst);
-                let raster = pixels.image.take().map(|image| image.unique_id());
-                let old_gpu = if pixels.version_token.is_some() {
-                    let old_id = pixels.cache_id;
-                    pixels.cache_id = next_managed_image_id();
-                    pixels.version_token = Some(Arc::new(()));
-                    Some(old_id)
-                } else {
-                    None
-                };
-                (raster, old_gpu)
-            };
-            if let Some(id) = retired_raster {
-                crate::gpu::retire_image_id(id);
-            }
-            if let Some(id) = retired_gpu {
-                crate::gpu::retire_image_id(id);
-            }
+        if let Some((parent, _held)) = self.parent.borrow_mut().take() {
+            parent.pixels_changed();
+            // A reader that sees the new number finds the new pixels.
+            parent.version.fetch_add(1, Ordering::SeqCst);
         }
     }
 }
@@ -323,5 +365,41 @@ impl ILockedFramebuffer for BitmapFramebuffer {
 impl Drop for BitmapFramebuffer {
     fn drop(&mut self) {
         self.dispose();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The bitmap may go before who has locked it is done.
+    #[test]
+    fn locked_pixels_stay_until_they_are_given_back() {
+        let made = WriteableBitmapImpl::new(PixelSize::new(4, 2), SkiaPlatform::default_dpi(), PixelFormat::BGRA8888, AlphaFormat::Premul);
+        let lock = made.lock();
+        let address = lock.address();
+        lock.with_data(&mut |bytes| bytes.fill(7));
+        made.dispose();
+        drop(made);
+        assert_eq!((lock.address(), lock.size(), lock.row_bytes()), (address, PixelSize::new(4, 2), 16));
+        lock.with_data(&mut |bytes| assert_eq!(bytes, [7; 32]));
+        lock.dispose();
+    }
+
+    /// The pixels are cleared once, by the allocation, and are what a clearing of them gives.
+    #[test]
+    fn new_pixels_are_transparent_in_every_format() {
+        for format in [PixelFormat::RGB565, PixelFormat::BGRA8888, PixelFormat::RGBA8888, PixelFormat::RGB32] {
+            for alpha_format in [AlphaFormat::Premul, AlphaFormat::Unpremul, AlphaFormat::Opaque] {
+                let made = WriteableBitmapImpl::new(PixelSize::new(33, 7), SkiaPlatform::default_dpi(), format, alpha_format);
+                let bytes = |bitmap: &Bitmap| bitmap.pixmap().bytes().expect("the bitmap has pixels").to_vec();
+                let (new, cleared) = made.with_bitmap(|bitmap| {
+                    let new = bytes(bitmap);
+                    bitmap.erase_color(Color::TRANSPARENT);
+                    (new, bytes(bitmap))
+                });
+                assert!(new == cleared, "{format} with {alpha_format:?}");
+            }
+        }
     }
 }

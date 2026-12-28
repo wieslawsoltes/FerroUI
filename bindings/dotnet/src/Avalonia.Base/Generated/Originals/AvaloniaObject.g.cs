@@ -309,9 +309,10 @@ namespace Avalonia
             }
         }
 
-        internal void RaisePropertyChanged<T>(AvaloniaProperty<T> property, Optional<T> oldValue, BindingValue<T> newValue, BindingPriority priority, bool isEffectiveValue)
+        internal void RaisePropertyChanged<T>(AvaloniaProperty<T> property, Optional<T> oldValue, BindingValue<T> newValue, BindingPriority priority, bool isEffectiveValue, AvaloniaPropertyChangedEventArgs<T>? told = null)
         {
-            var e = new AvaloniaPropertyChangedEventArgs<T>(this, property, oldValue, newValue, priority, isEffectiveValue);
+            told?.SetSender(this);
+            var e = told ?? new AvaloniaPropertyChangedEventArgs<T>(this, property, oldValue, newValue, priority, isEffectiveValue);
             OnPropertyChangedCore(e);
             if (isEffectiveValue)
             {

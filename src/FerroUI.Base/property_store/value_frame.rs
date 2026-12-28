@@ -37,7 +37,8 @@ impl Entries {
     fn find(&self, property: &FerroProperty) -> Option<&Rc<dyn IValueEntry>> {
         let (first, second) = self.parts();
         let id = property.id();
-        first.iter().chain(second).find(|entry| entry.property().id() == id)
+        let is_it = |entry: &&Rc<dyn IValueEntry>| entry.property().id() == id;
+        first.iter().find(is_it).or_else(|| second.iter().find(is_it))
     }
 
     fn own(&self) -> &[Rc<dyn IValueEntry>] {
@@ -85,6 +86,8 @@ pub(crate) struct ValueFrameBase {
     is_shared: Cell<bool>,
     /// The frame came after the styles of its object, which wins among frames of one rank.
     is_after_styles: Cell<bool>,
+    /// Nothing in the frame gives a value now: it counts as absent.
+    is_idle: Cell<bool>,
     priority: BindingPriority,
     frame_priority: FramePriority,
 }
@@ -96,6 +99,7 @@ impl ValueFrameBase {
             owner: OptionCell::new(),
             is_shared: Cell::new(false),
             is_after_styles: Cell::new(false),
+            is_idle: Cell::new(false),
             priority,
             frame_priority: FramePriority::new(priority, type_),
         }
@@ -121,6 +125,24 @@ impl ValueFrameBase {
     #[inline]
     pub fn set_after_styles(&self, value: bool) {
         self.is_after_styles.set(value);
+    }
+
+    #[inline]
+    pub fn is_idle(&self) -> bool {
+        self.is_idle.get()
+    }
+
+    #[inline]
+    pub fn set_idle(&self, value: bool) {
+        self.is_idle.set(value);
+    }
+
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn reset_for_reuse(&self) {
+        self.owner.set(None);
+        self.is_after_styles.set(false);
+        self.is_idle.set(false);
     }
 
     /// Marks the frame as shared between several stores: it no longer has a
@@ -165,6 +187,13 @@ impl ValueFrameBase {
 
     pub fn contains(&self, property: &FerroProperty) -> bool {
         self.entries.borrow().find(property).is_some()
+    }
+
+    /// The property of the entry at `index`, if there is one.
+    pub fn property_at(&self, index: usize) -> Option<&'static FerroProperty> {
+        let entries = self.entries.borrow();
+        let (first, second) = entries.parts();
+        first.get(index).or_else(|| second.get(index - first.len())).map(|entry| entry.property())
     }
 
     pub fn get_entry(&self, index: usize) -> Rc<dyn IValueEntry> {
@@ -253,6 +282,11 @@ pub(crate) trait ValueFrame: Any {
     /// since it was last read.
     fn get_is_active(&self) -> (bool, bool);
 
+    /// Whether an entry of the frame may give the property a value now, whether the frame is active or not.
+    fn has_say_in(&self, property: &FerroProperty) -> bool {
+        self.base().contains(property)
+    }
+
     /// Releases the frame's entries.
     fn dispose(&self) {
         self.base().unsubscribe_all();
@@ -264,6 +298,11 @@ pub(crate) trait ValueFrame: Any {
 impl dyn ValueFrame {
     pub fn is_active(&self) -> bool {
         self.get_is_active().0
+    }
+
+    /// Whether a style of the element has the frame, not a value that something gives at a priority.
+    pub fn is_of_style(&self) -> bool {
+        self.base().priority() > BindingPriority::Animation && !self.as_any().is::<super::ImmediateValueFrame>()
     }
 
     /// Looks up the entry for `property`. Returns the entry if present and the

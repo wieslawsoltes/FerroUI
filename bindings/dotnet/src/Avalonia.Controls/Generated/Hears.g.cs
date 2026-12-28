@@ -17,6 +17,7 @@ namespace Avalonia.Controls
     partial class PageNavigationHost { internal override bool ReactsTo(string property) => property is "Content" or "Page" || base.ReactsTo(property); }
     partial class PipsPager { internal override bool ReactsTo(string property) => property is "SelectedPageIndex" || base.ReactsTo(property); }
     partial class TimePicker { internal override bool ReactsTo(string property) => property is "SelectedTime" || base.ReactsTo(property); }
+    partial class TopLevel { internal override bool ReactsTo(string property) => property is "TransparencyLevelHint" || base.ReactsTo(property); }
     partial class TreeView { internal override bool ReactsTo(string property) => property is "SelectedItem" or "SelectedItems" || base.ReactsTo(property); }
 }
 

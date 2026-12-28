@@ -6,9 +6,11 @@ use std::rc::Rc;
 /// it: the host to ask first when the theme variant changes, where no nearer host has theme dictionaries, and whether
 /// the resource is the same for every theme variant there. A change of the resources forgets it.
 #[derive(Clone, Default)]
-pub struct ResourceFound {
+pub struct ResourceFound<'a> {
     pub host: Option<crate::controls::WeakResourceHost>,
     pub theme_invariant: bool,
+    /// The theme variant of the element, where who asks for a resource knows it: that of several resources of one element is read once.
+    pub theme: Option<&'a crate::styling::ThemeVariant>,
 }
 
 /// The base of bindings: a description from which binding expressions are

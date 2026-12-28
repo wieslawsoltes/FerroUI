@@ -62,6 +62,7 @@ ferro_impl_classes!(
 
 ferroui_base::ferro_overrides! { impl FerroObjectImpl for ButtonSpinner {
     // What the handler below compares with. A name added to the handler is added here.
+    inherited_reactions: ferroui_base::InheritedReactions::NONE;
     binding_reactions: |property| matches!(property.name(), "ButtonSpinnerLocation").into();
 
     fn constructed(this: &Self) {

@@ -396,10 +396,13 @@ mod headless_session;
 #[cfg(feature = "headless")]
 pub use headless::{
     headless_compositor, initialize_headless_platform, is_headless_window, key_event as headless_key_event,
-    last_frame as headless_last_frame, release_headless_compositor, FerroHeadlessPlatformExtensions,
-    FerroTestApplicationAttribute, FerroTestAssembly, FerroTestIsolationAttribute, FerroTestIsolationLevel,
-    HeadlessUnitTestSession, HeadlessUnitTestTask, HeadlessWindowExtensions, SharedHeadlessOptionsExt,
+    last_frame as headless_last_frame, last_frame_number as headless_last_frame_number, release_headless_compositor,
+    FerroHeadlessPlatformExtensions, FerroTestApplicationAttribute, FerroTestAssembly, FerroTestIsolationAttribute,
+    FerroTestIsolationLevel, HeadlessUnitTestSession, HeadlessUnitTestTask, HeadlessWindowExtensions,
+    SharedHeadlessOptionsExt,
 };
+#[cfg(all(target_os = "macos", feature = "headless-metal"))]
+pub use headless::{initialize_headless_metal, FerroHeadlessMetalExtensions, MetalFramePresentation};
 #[cfg(feature = "headless-vulkan")]
 pub use headless::{initialize_headless_vulkan, FerroHeadlessVulkanExtensions};
 #[cfg(feature = "headless")]

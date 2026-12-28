@@ -369,6 +369,7 @@ ferroui_base::ferro_properties! { impl ListViewBase {
 
 ferroui_base::ferro_overrides! { impl FerroObjectImpl for ListViewBase {
     // What the handler below compares with. A name added to the handler is added here.
+    inherited_reactions: ferroui_base::InheritedReactions::NONE;
     binding_reactions: |property| matches!(property.name(), "SelectionMode" | "IsMultiSelectCheckBoxEnabled").into();
 
     fn constructed(this: &Self) {

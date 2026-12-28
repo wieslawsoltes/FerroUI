@@ -11,7 +11,7 @@ that does not exist or does not work today: neither is a promise. Sizes are in M
 | You ship | Set | Native library | Published folder | Start until the first window was shown and closed |
 |---|---|---|---:|---:|
 | [A desktop application](#11-a-desktop-application) | `PublishReadyToRun`, a runtime identifier | full | not measured yet | 91.2 ms (official packages: 168.1 ms) |
-| [A small download](#12-a-small-download) | `PublishTrimmed`, one runtime identifier, one flavor | `Vello` or `Quartz` | not measured yet | not measured yet |
+| [A small download, or a fast first start](#12-a-small-download) | `PublishAot` with the archive of the library | in the program | 22.4 to 27.1 MB (official packages: 24.3 to 25.7 MB) | another measurement: [there](#trimming-the-native-side) |
 | [The fastest start](#13-the-fastest-start) | `PublishReadyToRun` | any | not measured yet | 91.2 ms (155.8 ms without) |
 | [A server without a screen](#14-a-server-without-a-screen) | the package `Headless` and its flavor | `Headless` | not measured yet | not measured yet |
 | [iOS, Android, browser](#15-ios-android-and-the-browser) | the package of the platform | full, or the flavor of the platform | not measured yet | not measured yet |
@@ -71,7 +71,55 @@ An application that uses SkiaSharp as well gets a second native library with Ski
 
 #### Trimming the native side
 
-**State:** written, and no application with all of it has been linked. Its sizes are **not measured yet**.
+`PublishAot` has two forms: with the native library in the program, and with the library as the package has it beside the program. Which one an application needs:
+
+| What counts | Form |
+|---|---|
+| The size of the download, or the first start after an installation or an update | in the program |
+| Repeated starts alone | either one: the difference is within what the machine does |
+| Classes that are not named in the code, as in documents that are loaded while the program runs ([1.6](#16-documents-axaml)) | beside it: in the program are the classes the application names |
+| Several programs in one folder that share the library | beside it |
+| A replaced or a separately signed native library | beside it |
+
+Three applications of `bindings/dotnet/samples`, published by `scripts/dotnet_published.py` (macOS arm64, 25 December 2026): `HelloWorld`, a text and a button;
+`Contacts`, as most applications are, with a menu, a list with a template, fields, pictures, a dialog and bindings; and `EveryControl`, one of each control.
+
+**Size**, all files of the folder without symbols, each stripped, the official packages without their parts for the other processor:
+
+| Application | Library in the program | Library beside it | Official packages | In the program, against official | Beside it, against official |
+|---|---:|---:|---:|---:|---:|
+| `HelloWorld` | 22,376,432 | 38,479,776 | 24,260,272 | 0.92x | 1.59x |
+| `Contacts` | 24,691,104 | 39,947,440 | 24,424,816 | 1.01x | 1.64x |
+| `EveryControl` | 27,055,056 | 38,825,856 | 25,679,248 | 1.05x | 1.51x |
+
+**First start:** from the start of the process to the first frame of the open window, of a copy the system has not checked yet, as after an installation, though its files are in
+memory. The middle of five, and the shortest and longest:
+
+| Application | Library in the program | Library beside it | Official packages | In the program, against official | Beside it, against official |
+|---|---:|---:|---:|---:|---:|
+| `HelloWorld` | 494 ms (469 to 594) | 737 ms (685 to 887) | 1,064 ms (997 to 1,433) | 0.46x | 0.69x |
+| `Contacts` | 531 ms (468 to 610) | 829 ms (718 to 1,143) | 1,063 ms (1,060 to 1,776) | 0.50x | 0.78x |
+| `EveryControl` | 567 ms (531 to 603) | 791 ms (730 to 1,077) | 1,139 ms (1,056 to 1,622) | 0.50x | 0.69x |
+
+**Repeated start** of one folder, the middle of fifteen turns in which another form begins each time, and the instructions of the process until that frame:
+
+| Application | Library in the program | Library beside it | Official packages | Instructions, in millions: in the program, beside it, official |
+|---|---:|---:|---:|---:|
+| `HelloWorld` | 183 ms (164 to 214) | 210 ms (159 to 252) | 223 ms (184 to 255) | 912, 935, 846 |
+| `Contacts` | 208 ms (167 to 238) | 223 ms (175 to 268) | 242 ms (202 to 291) | 1,035, 1,053, 974 |
+| `EveryControl` | 241 ms (192 to 289) | 253 ms (188 to 299) | 291 ms (246 to 342) | 1,150, 1,158, 1,273 |
+
+The machine did other work too.
+
+- **First start:** the form with the library in the program needs 28 to 36 % less time than the one with the library beside it, and its slowest start was faster than the fastest
+  of the other. The process itself does 4 to 8 % more in a first start than in a repeated one, in every form; the rest of the time goes by
+  outside it, probably in the check of the files by the system.
+- **Repeated start:** the times alone do not decide between the two. The one with the library in the program was ahead in 10, 10 and 8 of the fifteen turns, with 1 to 2 % fewer
+  instructions and 8 to 11 % fewer page faults.
+- **Against the official packages** both forms show the frame earlier. With the library in the program `HelloWorld` and `Contacts` need 8 and 6 % more instructions until then, and
+  `EveryControl` 10 % fewer.
+
+`--starts 15` of the script measures the times again.
 
 ```xml
 <PublishAot>true</PublishAot>
@@ -87,12 +135,16 @@ An application that uses SkiaSharp as well gets a second native library with Ski
 The archive is `static/<rid>/libferroui_avalonia.a` in the native package of the platform, on Windows `ferroui_avalonia.lib`. Nothing else is set: the build finds
 it, the C# then calls the functions themselves, and the linker drops those nothing calls. How it works is in [binary-size.md](binary-size.md), section 4.43.
 
+- **A recording ([2.6](#26-a-recording-of-what-runs)) makes this form larger**, not smaller: `HelloWorld` had 22,803,296 bytes with one and 22,245,184 without, from the same
+  source. The linker has left out what does not run already, and what is left is made faster and larger. Do not use one for the size of a linked application.
 - **The packages have no archive unless they are packed with it:** `--include-static` of `scripts/native_build.py`, `FERRO_INCLUDE_STATIC_LIB=1` for
   `scripts/pack_dotnet_packages.sh`, `include_static` in the workflow of the packages.
 - `FerroUIStaticLibrary` names an archive in another place, as one of your own build.
 - `TypeMapEntryAssembly` belongs to these packages here: the compiler begins there to look for the classes in use. The build warns when it is set to
   something else.
 - A document without a compiled form cannot be loaded in such a program ([1.6](#16-documents-axaml)).
+- The packages name the frameworks and libraries of the system the archive needs, and have the linker keep one copy of equal functions and leave out the table
+  of function starts. Without that table a tool that looks at the program without its symbols guesses where a function begins; the symbols beside it have it.
 
 To see what keeps something in the managed part, let the compiler write what it kept and why. The files are in the folder `native` under `obj`:
 
@@ -115,10 +167,9 @@ saves is **not measured yet**. The published assemblies then belong to each othe
 replaces a single one of them in a published folder. `PublishReadyToRunComposite` makes one file of all of them and gives no more in the same
 measurement; without `SelfContained` the SDK ignores it.
 
-`PublishAot` compiles the whole application ahead of time, without assemblies beside it. The comparison application of
-[performance-review.md](performance-review.md) is published this way and runs. One fault is open: an override of `OnPropertyChanged` is
-not found there, and a class with a second member of that name throws ([boundary map](dotnet-boundary-map.md)). An application that
-overrides it stays with `PublishReadyToRun` until that is fixed.
+`PublishAot` compiles the whole application ahead of time, without assemblies beside it. The comparison application of [performance-review.md](performance-review.md) is
+published this way and runs. An override of `OnPropertyChanged` is found there, too: the sample `Contacts` has one. How fast three applications start in each of its forms is in
+[Trimming the native side](#trimming-the-native-side).
 
 What the comparison application ships with `PublishAot`, `osx-arm64`, 20 December 2026, all files of the folder:
 
@@ -131,6 +182,10 @@ What the comparison application ships with `PublishAot`, `osx-arm64`, 20 Decembe
 | **All** | **77.64 MB** | **38.33 MB** |
 
 `FerroUIPruneStandaloneSkiaNative` leaves the second Skia out.
+
+What leaves out the controls no line uses is the form with the library in the program, with the sizes of three applications:
+[Trimming the native side](#trimming-the-native-side). With `PublishTrimmed` and a .NET of its own `HelloWorld` has 50,253,273 bytes (a library that is 0.2 MB smaller), and
+31,307,079 with the official packages.
 
 ### 1.4 A server without a screen
 
@@ -200,13 +255,16 @@ six things a plain `cargo build` does not:
 - the linker `scripts/dotnet_linker.py`: only the functions the C# imports by name are exported, 294 with those of the tests, so that the linker drops
   what nothing reaches. The others the C# calls are in a table of addresses. On Windows rustc starts it through
   `scripts/dotnet_linker.bat`; no library has been built there with it yet.
-- the version of macOS: the same script links the library for macOS 12.0, the lowest version the packages have a framework for
-  (`net11.0-macos12.0`; the runtime of .NET 11 itself needs 14.0), where a program in Rust is for 11.0. From 12.0 on the linker writes
+- the version of macOS: the same script links the library for macOS 13.3, where a program in Rust is for 11.0. The C++ parts, Skia first of all, call one function
+  the system has since 13.3 when they are built with a newer Xcode (`std::__libcpp_verbose_abort`); everything else the library calls is older, by the headers of
+  the system: `libcompression` for the packed shaders is there from macOS 10.11 and iOS 9.0. The run time of .NET 11 needs 14.0, so no application is kept from a
+  system by it. (`net11.0-macos12.0` in the packages names the SDK an application is built with, not where it runs.) From 12.0 on the linker writes
   chained fixups in place of the older relocations, which are smaller. The pointers in the constants are changed while the library is loaded with
   either form: the system does it page by page only for the images a program starts with, and .NET loads the library later. What shortens the
   load is fewer pages with pointers in them: the profile `dist` has half as many of them as `fast-release` (3.2 and 5.9 MB). The effect on the
   start is **not measured yet**. Do not set `MACOSX_DEPLOYMENT_TARGET` for this:
-  it applies to every crate and has Skia built again.
+  it applies to every crate and has Skia built again. The C and C++ parts are compiled for the system of the machine that builds, as no lowest version is set
+  for them; no check of the version in them asks for more than macOS 13, so none is decided wrongly where .NET 11 runs.
 - the frameworks of macOS: the library names only those it calls (`-dead_strip_dylibs`, the same script), as each is loaded with it.
 - the flags that strip the library without breaking its layout.
 - `--crate-type cdylib` as an option of Cargo. In a build of your own put it before the `--`: after it, Cargo goes by the manifest, which names
@@ -224,11 +282,12 @@ six things a plain `cargo build` does not:
 | `dist-unwind` | `dist` for a host that catches panics | fat, 1 unit | unwinds | stripped |
 | `browser-unwind` | the browser: the link of a module for .NET needs exceptions | thin, 1 unit | unwinds | kept |
 
-The library, macOS arm64. All of them were built **without the link-time optimization of their profile**, which Cargo had left out
-([binary-size.md](binary-size.md), section 3.8); the build has it since, and that size is **not measured yet**:
+The library, macOS arm64. Those of December 19 to 22 were built **without the link-time optimization of their profile**, which Cargo had left out
+([binary-size.md](binary-size.md), section 3.8):
 
 | Profile | Features | Library | State |
 |---|---|---:|---|
+| `dist` | `standard` | 32.10 MB | 25 December 2026, with link-time optimization, signed as the packages are |
 | `dist` | `standard` | 36.22 MB | 22 December 2026, evening |
 | `fast-release` | `full` | 93.04 MB | 22 December 2026 |
 | `dist-unwind` | `full` | 72.11 MB | 22 December 2026, the same source |
@@ -286,11 +345,44 @@ A flavor is a set of features of the crate `ferroui-avalonia-native`; `bindings/
 | Flavor | Renderers | Library | Package |
 |---|---|---:|---:|
 | `full` | Skia, Vello | 92.66 MB | 31 MB |
-| `standard` | Skia; every control, the themes Fluent and Simple | not measured on Linux; 36.22 MB on macOS arm64 with `dist` | not measured yet |
+| `standard` | Skia; every control, the themes Fluent and Simple | not measured on Linux; 32.31 MB on macOS arm64 with `dist` | not measured yet |
 | `vello` | Vello | 64.05 MB | 22 MB |
 | `headless` | Vello on the processor, no window system | 55.56 MB | 19 MB |
 
 `quartz` (macOS, iOS), `direct2d` (Windows) and `progpu` have no measurement yet, nor has any flavor on Windows.
+
+#### What a smaller library costs
+
+macOS arm64, `dist`, 25 December 2026, from one source, stripped, with the signature of the linker; as the packages sign it a library is about 0.17 MB smaller.
+"Recorded" is with a recording of what runs ([2.6](#26-a-recording-of-what-runs)) and with one body for similar functions. No package is built with any of
+these: **`standard` as it ships is 32,270,328 bytes, and 32,100,848 as the packages sign it.**
+
+| Features | Recorded | Less than the row above | What an application loses |
+|---|---:|---:|---|
+| `standard-macos` | 28,836,168 | 3,434,160 (against what ships) | nothing; what never ran in the recording is slower |
+| `compact-macos`: `standard` without `own-markup` and `all-types` | 25,715,208 | 3,120,960 | `FerroNative.CreateByName`, `Create` and `BatchCreate` for the 188 classes that have no class in .NET (`NavigationView`, `TabView`, `RichTextBlock`, `NumberBox`, `ContentDialog`, the storyboards, the visual states); `FerroNative.LoadMarkup` and `FerroCrates.LoadNativeMarkup` answer "not supported"; `RegisteredTypeCount` is smaller. Only `FerroUI.DotNet.Crates` calls these, so an application that references it needs `standard`. The API of the official packages is complete |
+| `compact-macos` without `skiasharp` | 25,285,448 | 429,760 | `ISkiaSharpApiLeaseFeature` is absent: no canvas of the renderer for an application, or a control of a package, that draws with SkiaSharp. What such code draws into bitmaps of its own needs the native library of SkiaSharp beside this one (7.49 MB for arm64 in version 4.156.0). The writer of PDF is a part of these functions |
+
+Without a recording, with one body for similar functions, `standard-macos` is 31,263,096 bytes and `compact-macos` 27,035,832. Speed is measured for `standard` alone.
+
+`skiasharp` is a feature of its own since this table: every set that had `skia` has both, so nothing changes for who names a set. **Who lists features one by one with
+`skia` and draws with SkiaSharp adds `skiasharp`.** For a set of your own: `--no-default-features --features <list>`, with the list of `compact-macos` in
+`bindings/dotnet/native/Cargo.toml` as the start. `scripts/dotnet_size_gate.py` checks that `compact` stays without what it leaves out.
+
+What else is in the recorded `standard` library and could go, so that nobody has to count it again. The first group takes something away, the second needs other tools, and
+of the third the bytes are all there are, not what a change would give:
+
+| What | Bytes | Why it is there |
+|---|---:|---|
+| Tables for unwinding | 336,844 | An exception of the system that passes through functions of FerroUI ends the program without them. They stay |
+| The places of panics: file, line and column, 12,285 of them | 294,840 | The text of a crash names the place. To leave them out takes an option of the nightly compiler |
+| Code of the standard library that writes a backtrace | 60,152 | Part of the standard library as it is delivered; to leave it out takes one of one's own |
+| Functions equal to another that the linker keeps, 7,460 | 252,572 | The compiler marked their address as one that counts |
+| The font of the about dialog | 170,012 | The dialog has its own. It is not compressed |
+| The growth of hash tables, 229 copies | 121,236 | One for each type of entry |
+| Sorts, 64 copies | 86,804 | Those of the frames and of the style engine; the others share one |
+
+Of the 962,140 bytes of exported functions, 3,080 are not called by a package: the library calls them itself.
 
 ### 2.4 Symbols for crash reports
 
@@ -314,6 +406,40 @@ An archive (`--include-static`, iOS, the browser) is checked for the sources of 
 them. It also has the objects of C++, which the build scripts compile and the wrapper does not reach. One text there names a folder, a header of Skia.
 
 **State:** the wrapper and the check have tests; no library is built with them yet.
+
+### 2.6 A recording of what runs
+
+The compiler does not know which functions run often. With a recording it does: what ran is made for speed, and what never ran is made small.
+
+```bash
+python3 scripts/dotnet_profile.py record --folder <folder>    # prints the wrapper of rustc for a library that counts (RUSTC_WORKSPACE_WRAPPER)
+python3 scripts/dotnet_profile.py run --folder <folder> --library <that library>
+python3 scripts/dotnet_profile.py merge --folder <folder> --rare 100
+python3 scripts/native_build.py build --rid host --crate dotnet --flavor standard --recording <folder> --out stage
+```
+
+`standard`, macOS arm64, `dist`, from the same source:
+
+| | Without: what the packages have | With a recording |
+|---|---:|---:|
+| The library, as the packages sign it | 32.10 MB | 28.67 MB, calculated from 28.84 MB with the signature of the linker |
+| Instructions of the 120 operations of the .NET benchmarks, geometric mean | 1 | 0.907 |
+| Operations that need over 0.5 % more, less | | 2 (3.4 % and 1.0 %), 92 |
+| The start of the application of the benchmarks until two windows were shown | 110 ms | 110 ms |
+
+**State:** no package is built this way, and nothing changes without the option. What it asks for:
+
+- **Every release makes its own.** A function that changed since the recording was made is built as if there were none. A release builds the library twice
+  and runs the programs in between.
+- **A machine with a screen**, as the programs open windows and draw with the GPU.
+- **What the programs do not run is slower**, by a third in a small library made for this ([binary-size.md](binary-size.md), section 4.42). `run` therefore shows every
+  control with each theme. What only one kind of application does (a large document, right-to-left text, a method of input for Chinese) is not in it yet.
+- **`llvm-profdata` that knows the format of the compiler.** The numbers above are of rustc 1.90 (LLVM 20), for which the one of LLVM 22 serves. A program built with
+  rustc 1.100.1 (LLVM 23) writes a newer format, which those of LLVM 22 and of Apple's tools (21) refuse. CI builds the packages with the newest stable compiler, so a
+  release needs the one that belongs to it: the component `llvm-tools`, as `perf.yml` installs it. `merge` looks there first and says so when no tool fits.
+- The names of crash reports: similar functions share a body on macOS, which has the name of one of them with `.Tgm` behind it.
+
+Not checked: a recording for Linux and Windows, and whether one made on macOS serves them.
 
 ## 3. How to check it
 

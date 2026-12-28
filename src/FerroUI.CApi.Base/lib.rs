@@ -26,6 +26,7 @@ pub use memory::{ferro_framebuffer_buffer, ferro_slice_release, FerroSlice};
 
 // Opaque generational handles for non-class structs, shared pointers and trait objects (#2099).
 pub mod opaque;
+mod opaque_values;
 pub use opaque::{ferro_opaque_release, ferro_opaque_retain};
 
 // Backward-compatible C ABI shims for methods that became generic or extension-trait methods

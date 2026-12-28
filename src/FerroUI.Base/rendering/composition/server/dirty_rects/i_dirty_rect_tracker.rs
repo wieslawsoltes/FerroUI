@@ -1,5 +1,6 @@
 use crate::platform::{IDrawingContextImpl, LtrbPixelRect, LtrbRect};
 use crate::{PixelRect, PixelRegion};
+use ferroui_system::collections::SharedSort;
 use smallvec::SmallVec;
 use std::cell::Cell;
 use std::hash::{BuildHasher, Hasher};
@@ -223,8 +224,8 @@ fn covered_area(rects: &[LtrbRect]) -> f64 {
     }
     let mut xs: SmallVec<[f64; 32]> = rects.iter().flat_map(|rect| [rect.left, rect.right]).collect();
     let mut ys: SmallVec<[f64; 32]> = rects.iter().flat_map(|rect| [rect.top, rect.bottom]).collect();
-    xs.sort_by(f64::total_cmp);
-    ys.sort_by(f64::total_cmp);
+    xs.sort_shared_by(f64::total_cmp);
+    ys.sort_shared_by(f64::total_cmp);
     let mut covered = 0.0;
     for x in xs.windows(2).filter(|x| x[0] < x[1]) {
         for y in ys.windows(2).filter(|y| y[0] < y[1]) {
@@ -270,7 +271,7 @@ pub(super) fn separate_pixel_region_rects(region: &PixelRegion, max_rects: usize
         }
     }
     out.extend(px.into_iter().map(pixel_rect_to_ltrb_rect_unscaled));
-    out.sort_by(|left, right| area(*right).total_cmp(&area(*left)));
+    out.sort_shared_by(|left, right| area(*right).total_cmp(&area(*left)));
 }
 
 /// What a frame draws for one dirty rectangle: the surface, when the
@@ -383,7 +384,7 @@ fn separate_if_few(rects: &mut Vec<LtrbRect>) -> bool {
     if rects.len() <= 1 {
         return true;
     }
-    rects.sort_by(|left, right| area(*right).total_cmp(&area(*left)));
+    rects.sort_shared_by(|left, right| area(*right).total_cmp(&area(*left)));
     let mut apart: SmallVec<[LtrbRect; 16]> = SmallVec::new();
     let mut pieces: SmallVec<[LtrbRect; 8]> = SmallVec::new();
     let mut outside: SmallVec<[LtrbRect; 8]> = SmallVec::new();

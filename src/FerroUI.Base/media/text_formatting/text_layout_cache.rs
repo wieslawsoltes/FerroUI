@@ -69,6 +69,12 @@ crate::ferro_thread_local! {
     static IDLE: Cell<(u32, u32)> = const { Cell::new((0, IDLE_CAPACITY as u32 + LEFT_INTERVAL)) };
 }
 
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// How many kept layouts were compared with a request.
+    pub(crate) static COMPARISONS: Cell<usize> = const { Cell::new(0) };
+}
+
 /// A holder of a shared layout lets it go ([`TextLayout::dispose`]). A counter of the thread
 /// and nothing else, until enough layouts may be idle to look for layouts to let go.
 #[inline]
@@ -144,6 +150,7 @@ impl PlainTextLayoutRequest<'_> {
         let run_properties = self.paragraph_properties.default_text_run_properties();
         run_properties.font_rendering_em_size().to_bits().hash(&mut hasher);
         self.max_width.to_bits().hash(&mut hasher);
+        hash_brush(run_properties.foreground_brush(), &mut hasher);
         // SplitMix64 finalizer ensures high-bit entropy for `seen_before` (`hash >> 48`).
         let mut h = hasher.finish();
         h ^= h >> 30;
@@ -231,6 +238,8 @@ impl Key {
     }
 
     fn matches(&self, request: &PlainTextLayoutRequest<'_>, paragraph: &ParagraphKey) -> bool {
+        #[cfg(test)]
+        COMPARISONS.set(COMPARISONS.get() + 1);
         self.max_width == request.max_width.to_bits()
             && self.max_height == request.max_height.to_bits()
             && self.max_lines == request.max_lines
@@ -277,6 +286,18 @@ fn same_brush(a: Option<&Rc<dyn IBrush>>, b: Option<&Rc<dyn IBrush>>) -> bool {
                     && a.equals(&**b))
         }
         _ => false,
+    }
+}
+
+/// Adds to a hash what [`same_brush`] compares: the colour of a solid brush that cannot change, and the object of every other. Two
+/// brushes that are the same there have the same hash, and texts that differ in the brush only are told apart by it.
+pub(super) fn hash_brush(brush: Option<&Rc<dyn IBrush>>, hasher: &mut impl Hasher) {
+    match brush {
+        None => 0_usize.hash(hasher),
+        Some(brush) => match brush.as_solid_color_brush() {
+            Some(solid) if brush.as_immutable_brush().is_some() => solid.color().to_uint32().hash(hasher),
+            _ => (brush.reference_id() as usize).hash(hasher),
+        },
     }
 }
 

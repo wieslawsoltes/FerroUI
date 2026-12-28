@@ -106,6 +106,20 @@ fn a_layout_manager_of_a_root_in_a_window_hears_what_is_below_that_root() {
     root.visual_children().remove(&late.clone().upcast());
     assert_eq!(notes.told(), [('-', 0), ('w', address(&late))]);
 
+    // A layout manager of a program hears of each element that leaves the logical tree, and is asked for each.
+    top.logical_children().add(root.clone().upcast());
+    root.logical_children().add(late.clone().upcast());
+    let below_late = Layoutable::new();
+    late.logical_children().add(below_late.clone().upcast());
+    late.visual_children().add(below_late.clone().upcast());
+    root.visual_children().add(late.clone().upcast());
+    [&late, &below_late].iter().for_each(|element| element.measure(crate::Size::new(5.0, 5.0)));
+    notes.told();
+    root.logical_children().remove(&late.clone().upcast());
+    assert_eq!(notes.told(), [('m', address(&late)), ('m', address(&below_late))]);
+    root.visual_children().remove(&late.clone().upcast());
+    notes.told();
+
     // Again the one of the window: it hears what became invalid meanwhile.
     lay_out_with(&root, None);
     assert_eq!(notes.told(), [('-', 0)]);

@@ -735,6 +735,80 @@ fn setter_of_a_resource_has_an_expression_while_it_gives_the_value() {
     assert!(expression().is_none());
 }
 
+/// A resource that is a number of its own for each theme variant and place. It notes whether it was told the theme variant.
+#[cfg(not(feature = "language-binding"))]
+struct Themed(f64, Rc<std::cell::RefCell<Vec<(f64, bool)>>>);
+
+#[cfg(not(feature = "language-binding"))]
+impl crate::data::BindingBase for Themed {
+    fn create_instance(
+        &self,
+        _target: &crate::FerroObject,
+        _target_property: Option<&'static FerroProperty>,
+        _anchor: Option<&Ref<crate::FerroObject>>,
+    ) -> Rc<dyn crate::data::BindingExpressionBase> {
+        unreachable!("the element looks it up itself")
+    }
+
+    fn is_resource_reference(&self) -> bool {
+        true
+    }
+
+    fn resolve_resource(
+        &self,
+        target: &StyledElement,
+        _property: &'static FerroProperty,
+        found: &mut crate::data::ResourceFound,
+    ) -> Option<Option<BoxedValue>> {
+        let theme = target.actual_theme_variant();
+        self.1.borrow_mut().push((self.0, found.theme.is_some()));
+        assert!(found.theme.is_none_or(|known| Some(known) == theme.as_ref()));
+        let of_theme = if theme == Some(crate::styling::ThemeVariant::dark()) { 100.0 } else { 0.0 };
+        let of_place = if target.is_attached_to_logical_tree() { 10.0 } else { 0.0 };
+        Some(Some(Rc::new(self.0 + of_theme + of_place)))
+    }
+}
+
+/// Each resource of an element is looked up once for a change, for a theme variant that is read once for all of them. Where a handler of one value changes
+/// the theme variant, the others are looked up for the one that is there then.
+#[cfg(not(feature = "language-binding"))]
+#[test]
+fn the_resources_of_an_element_are_looked_up_for_its_theme_variant_of_the_moment() {
+    use crate::layout::Layoutable;
+    use crate::styling::ThemeVariant;
+    let looked = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let properties = [Layoutable::min_width_property(), Layoutable::min_height_property(), Layoutable::max_width_property()];
+    let setters: Vec<_> = (1..).zip(properties).map(|(at, property)| {
+        Setter::new_binding_base(property.as_property(), Rc::new(Themed(f64::from(at), looked.clone())))
+    }).collect();
+    let root = TestRoot::new();
+    root.styles().add(Style::with_setters(Selectors::of_type::<Class1>(), setters));
+    let control = Class1::new();
+    set_child(&root, &control);
+    control.apply_styling();
+    let variant = ThemeVariant::actual_theme_variant_property();
+    let values = || properties.map(|property| control.get_value(property));
+    assert_eq!(values(), [11.0, 12.0, 13.0]);
+    looked.take();
+
+    root.set_value(variant, Some(ThemeVariant::dark()));
+    assert_eq!((values(), looked.take()), ([111.0, 112.0, 113.0], vec![(1.0, true), (2.0, true), (3.0, true)]));
+
+    // The first of them that changes has the theme variant go back.
+    let goes_back = control.downgrade();
+    let back = control.property_changed_for(properties[0].as_property().id(), move |_| {
+        let control = goes_back.upgrade().expect("held by the test");
+        if control.actual_theme_variant() == Some(ThemeVariant::light()) {
+            control.set_value(ThemeVariant::actual_theme_variant_property(), Some(ThemeVariant::dark()));
+        }
+    });
+    root.set_value(variant, Some(ThemeVariant::light()));
+    assert_eq!((control.actual_theme_variant(), values()), (Some(ThemeVariant::dark()), [111.0, 112.0, 113.0]));
+    drop(back);
+    control.clear_value(variant);
+    assert_eq!(values(), [11.0, 12.0, 13.0]);
+}
+
 #[test]
 fn setter_binding_entry_is_a_small_record() {
     // The entry is what a style attach creates for every setter with a

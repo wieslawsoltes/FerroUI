@@ -4,6 +4,7 @@ use crate::{
     ferro_class, ferro_impl_classes, ferro_properties, ferro_property, instantiate, FerroObjectImpl, Ref,
     StyledProperty, StyledPropertyOptions, Thickness,
 };
+use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 #[repr(C)]
@@ -47,6 +48,9 @@ ferro_properties! { impl CompactTestObject {
             "CompactInheritedP",
             StyledPropertyOptions::new(10).inherits(true),
         )
+    });
+    ferro_property!(pub fn handle_property() -> StyledProperty<Option<Rc<i32>>> {
+        FerroProperty::register::<CompactTestObject, _>("CompactHandle", None)
     });
 } }
 
@@ -166,4 +170,38 @@ fn zero_capture_routed_event_handler_dispatches_cleanly() {
     );
     target.raise_event(&args);
     assert_eq!(CALLS.load(Ordering::Relaxed), 1);
+}
+
+#[test]
+fn a_handle_that_is_read_where_it_is_stays_in_its_slot() {
+    let object = CompactTestObject::new();
+    let property = CompactTestObject::handle_property();
+    let read = |object: &CompactTestObject| object.with_value(property, |value| value.as_deref().copied());
+    let is_in_slot = || object.values().has_inline_slot(property.as_property()) && !object.values().has_rare_ext();
+    let (first, second) = (Rc::new(1), Rc::new(2));
+    object.set_value(property, Some(first.clone()));
+    for _ in 0..3 {
+        assert_eq!(read(&object), Some(1));
+        assert!(is_in_slot());
+    }
+    // What reads it gives its handle back: the slot has one, and `first` is the other one.
+    assert_eq!(Rc::strong_count(&first), 2);
+
+    // Who reads it may write it and read it again, and has the value that was there until it is done.
+    let (before, now) = object.with_value(property, |value| {
+        object.set_value(property, Some(second.clone()));
+        (value.as_deref().copied(), read(&object))
+    });
+    assert_eq!((before, now), (Some(1), Some(2)));
+    assert_eq!((Rc::strong_count(&first), Rc::strong_count(&second)), (1, 2));
+    assert!(is_in_slot());
+
+    // More readers, one in the other, than a slot can be lent to.
+    fn sum(object: &CompactTestObject, left: i32) -> i32 {
+        let above = |value: &Option<Rc<i32>>| value.as_deref().map_or(0, |value| *value);
+        object.with_value(CompactTestObject::handle_property(), |value| above(value) + if left == 0 { 0 } else { sum(object, left - 1) })
+    }
+    assert_eq!(sum(&object, 11), 24);
+    object.clear_value(property);
+    assert_eq!((read(&object), Rc::strong_count(&second)), (None, 1));
 }

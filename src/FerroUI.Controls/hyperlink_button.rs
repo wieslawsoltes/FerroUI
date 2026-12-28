@@ -62,6 +62,7 @@ impl ButtonImpl for HyperlinkButton {
 
 ferroui_base::ferro_overrides! { impl FerroObjectImpl for HyperlinkButton {
     // What the handler below compares with. A name added to the handler is added here.
+    inherited_reactions: ferroui_base::InheritedReactions::NONE;
     binding_reactions: |property| matches!(property.name(), "IsVisited").into();
 
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {

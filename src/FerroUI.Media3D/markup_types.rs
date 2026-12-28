@@ -289,6 +289,7 @@ const CLASSES: &[&TypeInfo] = types![
     crate::MaterialGroup,
     crate::Visual3D,
     crate::ModelVisual3D,
+    crate::Viewport2DVisual3D,
     crate::Viewport3DVisual,
     crate::UIElement3D,
     crate::ModelUIElement3D,

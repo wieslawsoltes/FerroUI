@@ -10,6 +10,7 @@ use super::IValueEntry;
 use crate::controls::{ResourcesChangedEventArgs, WeakResourceHost};
 use crate::data::core::ValueTypes;
 use crate::data::{BindingBase, BindingPriority, ResourceFound};
+use crate::styling::ThemeVariant;
 use crate::utilities::OptionCell;
 use crate::{BoxedValue, FerroProperty, StyledElement, UnsetValueType};
 use std::any::Any;
@@ -26,10 +27,20 @@ pub(crate) struct ResourceEntry {
     host: OptionCell<WeakResourceHost>,
     /// The number of the last change of resources when the value was looked up.
     looked_up_at: Cell<i32>,
+    /// When it began to give the element its value, as a number that grows; 0 while it gives none. The expression of the original begins to listen then. With
+    /// a language binding the setters go by when their entries were made, as elements that share what they find do (`styling::engine::found::History`).
+    #[cfg(not(feature = "language-binding"))]
+    began: Cell<u32>,
     priority: BindingPriority,
     is_theme_invariant: Cell<bool>,
     /// The resource is not there: the expression of the original publishes the unset value.
     is_unset: Cell<Option<bool>>,
+}
+
+#[cfg(not(feature = "language-binding"))]
+crate::ferro_thread_local! {
+    /// The number of the last setter that began to give a value.
+    static BEGAN: Cell<u32> = const { Cell::new(0) };
 }
 
 // An element without a language binding has one for each setter of its theme that names a resource (docs/porting/desktop-performance.md, section 9.119).
@@ -53,6 +64,8 @@ impl ResourceEntry {
             value: OptionCell::new(),
             host: OptionCell::new(),
             looked_up_at: Cell::new(looked_up_at),
+            #[cfg(not(feature = "language-binding"))]
+            began: Cell::new(0),
             priority,
             is_theme_invariant: Cell::new(false),
             is_unset: Cell::new(None),
@@ -93,6 +106,12 @@ impl ResourceEntry {
         self.is_theme_invariant.get() && self.host.is_some()
     }
 
+    /// Where it is among the setters of the element that give it values, by when they began to.
+    #[cfg(not(feature = "language-binding"))]
+    pub(crate) fn began(&self) -> u32 {
+        self.began.get()
+    }
+
     /// The number of the last change of resources when the value was looked up.
     pub(crate) fn looked_up_at(&self) -> i32 {
         self.looked_up_at.get()
@@ -102,33 +121,36 @@ impl ResourceEntry {
     /// element where the value is another one. As the expression of the original: a change of the resources forgets
     /// where the resource was found, and a resource that is the same for every theme variant there is not looked up for
     /// another one. The expression of a setter runs while it gives its property the value, and not from when another value
-    /// took its place, one of a weaker setter too: then nothing is told, and the next look finds what is there now.
-    pub(crate) fn look_up(self: &Rc<Self>, element: &StyledElement, resources: bool) {
-        let mut found = ResourceFound::default();
+    /// took its place, one of a weaker setter too: then nothing is told, and the next look finds what is there now. `theme`: the theme variant of the
+    /// element. Returns whether something was told, whose handlers may have changed anything.
+    pub(crate) fn look_up(self: &Rc<Self>, element: &StyledElement, resources: bool, theme: Option<&ThemeVariant>) -> bool {
+        let mut found = ResourceFound { theme, ..ResourceFound::default() };
         if !resources {
             if self.stays_found() {
-                return;
+                return false;
             }
-            found = ResourceFound { host: self.host.get(), theme_invariant: self.is_theme_invariant.get() };
+            (found.host, found.theme_invariant) = (self.host.get(), self.is_theme_invariant.get());
         }
         self.looked_up_at.set(ResourcesChangedEventArgs::last_sequence_number());
         let value = (*self.binding).resolve_resource(element, self.property, &mut found);
         self.set_found(found);
-        let Some(value) = value else { return };
-        let is_value = |value: Option<&BoxedValue>| ValueTypes::identity_equals(value, self.value.get().as_ref());
+        let Some(value) = value else { return false };
+        let is_value = |value: Option<&BoxedValue>| self.value.with(|known| ValueTypes::identity_equals(value, known));
         let is_same = match (value.as_ref().is_some_and(|value| value.is::<UnsetValueType>()), self.is_unset.get()) {
             (true, None) => is_value(Some(&self.property.routes().route_get_default_value(element.get_type()))),
             (true, Some(was_unset)) => was_unset,
             (false, was_unset) => was_unset != Some(true) && is_value(value.as_ref()),
         };
         if is_same {
-            return;
+            return false;
         }
         self.set_value(element, value);
         let entry: Rc<dyn IValueEntry> = self.clone();
-        if element.values().is_giving(&entry) {
+        let is_told = element.values().is_giving(&entry);
+        if is_told {
             element.values().on_entry_changed(element, self.property, &entry, self.priority, true, false);
         }
+        is_told
     }
 }
 
@@ -137,7 +159,15 @@ impl IValueEntry for ResourceEntry {
         self.property
     }
 
+    /// It is asked where it is about to give the value.
     fn has_value(&self) -> bool {
+        #[cfg(not(feature = "language-binding"))]
+        if self.began.get() == 0 {
+            self.began.set(BEGAN.with(|began| {
+                began.set(began.get().wrapping_add(1).max(1));
+                began.get()
+            }));
+        }
         true
     }
 
@@ -150,5 +180,8 @@ impl IValueEntry for ResourceEntry {
         self.value.get()
     }
 
-    fn unsubscribe(&self) {}
+    fn unsubscribe(&self) {
+        #[cfg(not(feature = "language-binding"))]
+        self.began.set(0);
+    }
 }

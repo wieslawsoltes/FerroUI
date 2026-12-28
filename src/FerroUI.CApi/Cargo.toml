@@ -37,7 +37,7 @@ type-tables = ["ferroui-base/full-reflection", "ferroui-desktop?/image-fetcher",
 # The areas of the ABI beyond the core (docs/c-abi.md, section 17; #2081): each a feature, all of
 # them on by default. A library built by use (`--no-default-features --features desktop`) names
 # the areas it needs, so that a C program that does not use an area links nothing of it.
-areas = ["operations", "services", "collections", "theming", "system", "diagnostics", "values", "api-table", "lifetimes", "assets", "host-frames", "compiled-markup", "images", "drawing", "input", "accessibility", "animations", "transitions", "composition-animations", "app-name", "native-menus"]
+areas = ["operations", "services", "collections", "theming", "system", "diagnostics", "values", "api-table", "lifetimes", "assets", "host-frames", "compiled-markup", "images", "drawing", "input", "engine-host", "accessibility", "animations", "transitions", "composition-animations", "app-name", "native-menus"]
 # `ferro_app_set_name`: the name of the application (section 5).
 app-name = []
 # The items of a native menu as children of a `NativeMenu` in `ferro_add_child` and `ferro_remove_child`
@@ -67,6 +67,9 @@ drawing = []
 # The data of input events for handlers and controls written in another language, routes and
 # the handled flag, pointer capture, focus moves and text input from an input method (section 34).
 input = []
+# Windowless split-thread game engine host API (#1731 Epics E4.1 & E4.2): external DX12/Vulkan/
+# Metal/wgpu/offscreen views, atomic frame tokens, and consumed-bitmask input injection.
+engine-host = ["input"]
 # The automation peers of controls written in another language: names, roles, patterns, change
 # notifications and announcements for screen readers (section 35).
 accessibility = []
@@ -117,7 +120,38 @@ android = ["desktop", "dep:ferroui-android", "dep:ferroui-platform-integration",
 # (docs/c-abi.md, section 17.1); not one of `areas`, whose builds have no renderer. Its frames are bitmaps
 # shared as buffers (the area `images`, section 32) and its input has the codes of the area `input`
 # (section 34); it brings both.
-headless = ["desktop", "images", "input", "dep:ferroui-headless", "dep:ferroui-skia", "dep:ferroui-platform-integration", "ferroui-platform-integration/headless", "ferroui-platform-integration/headless-harfbuzz", "ferroui-skia/outline-text", "dep:ferroui-fonts-inter"]
+headless-core = [
+    "images",
+    "input",
+    "theme-units",
+    "dep:ferroui-headless",
+    "dep:ferroui-platform-integration",
+    "ferroui-platform-integration/headless",
+    "ferroui-platform-integration/headless-harfbuzz",
+    "dep:ferroui-fonts-inter",
+]
+headless = [
+    "desktop",
+    "headless-core",
+    "dep:ferroui-skia",
+    "ferroui-platform-integration/skia",
+    "ferroui-skia/outline-text",
+]
+# Opt-in macOS Quartz (CoreGraphics + CoreText) headless backend without Skia.
+headless-quartz = [
+    "headless-core",
+    "dep:ferroui-quartz",
+    "ferroui-platform-integration/quartz",
+]
+# Opt-in macOS Quartz-Metal GPU headless backend (Apple Silicon / macOS Metal without Skia, #2529).
+headless-quartz-metal = [
+    "headless-core",
+    "ferroui-headless/metal",
+    "ferroui-platform-integration/headless-metal",
+    "dep:ferroui-quartz",
+    "ferroui-quartz/metal",
+    "ferroui-platform-integration/quartz",
+]
 # `ferro_window_capture_png` for a shown window on the platform of the operating system (#2257,
 # docs/c-abi.md, section 37.11): the frame read back from the renderer that drew it, on the GPU of a
 # GPU backend (`CompositionTarget::capture_frame`, the feature `frame-capture` of `ferroui-base`). In
@@ -193,7 +227,7 @@ ferroui-diagnostics = { workspace = true, optional = true }
 # embedded Inter family, and `ferro_window_capture_png` (docs/c-abi.md, section 37).
 ferroui-headless = { workspace = true, optional = true }
 ferroui-skia = { path = "../Skia/FerroUI.Skia", version = "=0.7.0-preview.1", optional = true, default-features = false, features = ["opengl", "metal", "vulkan-interop"] }
-ferroui-platform-integration = { workspace = true, optional = true, features = ["skia"] }
+ferroui-platform-integration = { workspace = true, optional = true }
 ferroui-fonts-inter = { workspace = true, optional = true }
 ferroui-themes-fluent = { workspace = true, optional = true }
 # The units of the Fluent theme the class entries name (`api_types.rs`), and the parts table the
@@ -205,6 +239,7 @@ ferroui-markup-xaml-loader = { workspace = true, optional = true, features = ["l
 # The platform options of the host-driven mode, and the views placed in windows of a host.
 [target.'cfg(target_os = "macos")'.dependencies]
 ferroui-native = { workspace = true, optional = true }
+ferroui-quartz = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 ferroui-x11 = { workspace = true, optional = true }

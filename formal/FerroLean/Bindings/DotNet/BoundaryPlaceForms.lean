@@ -15,6 +15,7 @@ import FerroLean.Bindings.DotNet.Givers
 import FerroLean.Bindings.DotNet.Islands
 import FerroLean.Bindings.DotNet.JobsByPriority
 import FerroLean.Bindings.DotNet.JoinedTurns
+import FerroLean.Bindings.DotNet.TurnsSeen
 import FerroLean.Bindings.DotNet.KnownObjects
 import FerroLean.Bindings.DotNet.KnownPlaces
 import FerroLean.Bindings.DotNet.ListsFollowed
@@ -23,6 +24,7 @@ import FerroLean.Bindings.DotNet.MenuHandlers
 import FerroLean.Bindings.DotNet.ObjectPlaceResults
 import FerroLean.Bindings.DotNet.OneTreeLaws
 import FerroLean.Bindings.DotNet.OperationLaws
+import FerroLean.Bindings.DotNet.OwnersByTurn
 import FerroLean.Bindings.DotNet.PathTexts
 import FerroLean.Bindings.DotNet.PeerTables
 import FerroLean.Bindings.DotNet.PicturesOfCards
@@ -52,6 +54,7 @@ import FerroLean.Src.FerroUIBase.StyleHandlerEquality
 import FerroLean.Src.FerroUIBase.StyleSets
 import FerroLean.Src.FerroUIBase.StyleSharing
 import FerroLean.Src.FerroUIBase.StyleSharingDeviation
+import FerroLean.Src.FerroUIPlatformCore.WaitingWords
 import FerroLean.Src.FerroUIOpenGL.EglSwitch
 import FerroLean.Src.FerroUIOpenGL.ImportedObjects
 

@@ -141,6 +141,9 @@ class Text:
         while True:
             if self.has("("):
                 value = ("call", value, self.values(")"))
+            elif self.has("["):
+                value = ("at", value, self.value())
+                self.take("]")
             elif self.has("."):
                 name, of = self.take(), ""
                 if self.has("::"):
@@ -186,6 +189,13 @@ class Text:
                 return self.words[at - 1] not in (";", "}", "{")
             at += 1
 
+    def asked(self) -> tuple:
+        self.take("if")
+        asked, yes, no = self.value(plain=True), self.block(), None
+        if self.has("else"):
+            no = [self.asked()] if self.next() == "if" else self.block()
+        return "if", asked, yes, no
+
     def block(self) -> list:
         self.take("{")
         steps = []
@@ -209,15 +219,11 @@ class Text:
                 self.take()
                 steps.append(("while", self.value(plain=True), self.block()))
             elif word == "if" and not self.is_choice():
-                self.take()
-                asked, yes, no = self.value(plain=True), self.block(), None
-                if self.has("else"):
-                    no = self.block()
-                steps.append(("if", asked, yes, no))
+                steps.append(self.asked())
             else:
                 value = self.value()
-                if self.has("="):
-                    value = ("set", value, self.value())
+                if self.next() in ("=", "+=", "-="):
+                    value = ("set", self.take(), value, self.value())
                 if self.has(";"):
                     steps.append(("do", value))
                 else:
@@ -230,8 +236,11 @@ class Text:
 class Writer:
     """Writes the functions of one text."""
 
-    def __init__(self, bridge, source: str, elsewhere: set):
+    def __init__(self, bridge, source: str, elsewhere: set, structs: str):
         self.bridge, self.text, self.elsewhere = bridge, Text(source), elsewhere
+        # What a struct .NET reads itself answers with one of its fields, and what one of its methods asks another one for.
+        self.methods = set(re.findall(r"\bpub fn (\w+)\(&self, ", source))
+        self.getters = set(re.findall(r"\bpub fn (\w+)\(&self\) -> \w+ \{\s+self\.\1\s+\}", structs))
         self.properties = set(re.findall(r"\bpub (?:unsafe )?fn (\w+)\((?:&self)?\) ->", source))
         self.functions = {name: returned for name, taken, returned in re.findall(r'pub (?:unsafe )?extern "C" fn (ferro_\w+)\(([^)]*)\)(?: -> ([^{;]+?))? \{', "\n".join(bridge.rust_sources())) for returned in [returned if not taken.strip() else ""]}
 
@@ -345,8 +354,8 @@ class Writer:
         """The type of C#: the address of an object is a number, and a struct is taken by a reference that is only read."""
         if rust == "*FerroObject":
             return "nint"
-        if rust == "&[u16]":
-            return "ReadOnlySpan<char>"
+        if rust.startswith("&["):
+            return f"ReadOnlySpan<{'char' if rust == '&[u16]' else self.kind(rust[2:-1])}>"
         if rust[0] == "*":
             return self.kind(rust[1:]) + "*"
         if rust[0] == "&":
@@ -470,8 +479,8 @@ class Writer:
     def say_choice(self, asked: tuple, yes: tuple, no: tuple) -> tuple:
         return f"{self.within(asked, CHOICE + 1)} ? {self.within(yes, CHOICE)} : {self.within(no, CHOICE)}", CHOICE
 
-    def say_set(self, to: tuple, value: tuple) -> tuple:
-        return f"{self.said(to)[0]} = {self.said(value)[0]}", 0
+    def say_set(self, sign: str, to: tuple, value: tuple) -> tuple:
+        return f"{self.said(to)[0]} {sign} {self.said(value)[0]}", 0
 
     def say_two(self, sign: str, left: tuple, right: tuple) -> tuple:
         tight = TIGHT[sign]
@@ -494,12 +503,17 @@ class Writer:
     def say_as(self, value: tuple, kind: str) -> tuple:
         if value[0] == "field" and value[1] == ("name", [getattr(self, "layout", ("", ""))[1]]) and kind == "usize":
             return self.place(value[2], True), WHOLE
-        return f"({SIZES[kind]}){self.within(value, UNARY)}", UNARY
+        # The length of a span is this number.
+        return self.said(value) if kind == "i32" and value[0] == "method" and value[2] == "len" else (f"({self.kind(kind)}){self.within(value, UNARY)}", UNARY)
 
     def place(self, field: str, is_place: bool) -> str:
         """A part of where the objects have theirs, which is a constant to the compiler of .NET once it is known."""
         self.fields = self.fields or {}
         return self.fields.setdefault((field, is_place), "s_" + self.bridge.camel(field))
+
+    def say_at(self, value: tuple, place: tuple) -> tuple:
+        """A place is counted in the size of an address in Rust, and is a plain number in C#."""
+        return f"{self.within(value, WHOLE)}[{self.said(place[1] if place[0] == 'as' and place[2] == 'usize' else place)[0]}]", WHOLE
 
     def say_field(self, value: tuple, name: str) -> tuple:
         if value == ("name", ["self"]):
@@ -515,7 +529,7 @@ class Writer:
         out = []
         for value in values:
             kind = self.known.get(value[1][0], "") if value[0] == "name" and len(value[1]) == 1 else ""
-            out.append(("in " if kind.startswith("&") and kind != "&[u16]" else "(void*)" if to_import and kind == "*FerroObject" else "") + self.said(value)[0])
+            out.append(("in " if kind.startswith("&") and not kind.startswith("&[") else "(void*)" if to_import and kind == "*FerroObject" else "") + self.said(value)[0])
         return ", ".join(out)
 
     def say_call(self, what: tuple, values: list) -> tuple:
@@ -531,8 +545,12 @@ class Writer:
                 self.addresses[called] = (field, self.bridge.imported(address[1]) + "*")
                 return (field if self.held else f"Once.{field}"), WHOLE
             return f"FerroImports.{called}({self.given(values, True)})", WHOLE
+        if name == "ticks":
+            return "Environment.TickCount64", WHOLE
         if name == "check":
             return f"FerroNative.Check({self.given(values)})", WHOLE
+        if path[0] == "gc":
+            return f"GC.{pascal}({self.given(values)})", WHOLE
         if name in ("null", "null_mut"):
             return "null", WHOLE
         if name == "from" and path[0] in SIZES:
@@ -559,11 +577,13 @@ class Writer:
             return f"Volatile.Read(ref {self.said(value)[0]})", WHOLE
         if name == "store":
             return f"Volatile.Write(ref {self.said(value)[0]}, {self.said(values[0])[0]})", WHOLE
+        if name == "swap":
+            return f"Interlocked.Exchange(ref {self.said(value)[0]}, {self.said(values[0])[0]})", WHOLE
         if name == "fetch_or":
             return f"Interlocked.Or(ref {self.said(value)[0]}, {self.said(values[0])[0]})", WHOLE
-        if name == "is_ok" and value[0] == "method" and value[2] == "compare_exchange":
+        if name in ("is_ok", "is_err") and value[0] == "method" and value[2] == "compare_exchange":
             _, there, _, _, (seen, other, *_) = value
-            return f"Interlocked.CompareExchange(ref {self.said(there)[0]}, {self.said(other)[0]}, {self.said(seen)[0]}) == {self.within(seen, EQUAL + 1)}", EQUAL
+            return f"Interlocked.CompareExchange(ref {self.said(there)[0]}, {self.said(other)[0]}, {self.said(seen)[0]}) {'==' if name == 'is_ok' else '!='} {self.within(seen, EQUAL + 1)}", EQUAL
         if name == "set":
             return f"{self.said(value)[0]} = {self.said(values[0])[0]}", 0
         if name == "write":
@@ -573,12 +593,14 @@ class Writer:
         if name == "is_null":
             return f"{said(EQUAL)} == null", EQUAL
         if name == "cast":
-            return f"({self.kind(of)}*){said(UNARY)}", UNARY
+            return f"({'nint' if of == 'FerroObject' else self.kind(of) + '*'}){said(UNARY)}", UNARY
         if name == "byte_add":
             is_object = value[0] == "name" and self.known.get(value[1][0]) == "*FerroObject"
             return f"{said(SUM) if is_object else '(byte*)' + said(UNARY)} + {self.within(values[0], SUM)}", SUM
         if name in ("add", "wrapping_add"):
             return f"{said(SUM)} + {self.within(values[0], SUM + 1)}", SUM
+        if name == "wrapping_sub":
+            return f"{said(SUM)} - {self.within(values[0], SUM + 1)}", SUM
         if name == "wrapping_mul":
             return f"{said(TIGHT['*'])} * {self.within(values[0], UNARY)}", TIGHT["*"]
         if name == "max":
@@ -587,10 +609,14 @@ class Writer:
             return f"BitOperations.LeadingZeroCount({self.said(value)[0]})", WHOLE
         if name == "len":
             return f"{said(WHOLE)}.Length", WHOLE
+        if name in self.getters and not values:
+            return f"{said(WHOLE)}.{self.bridge.pascal(name)}", WHOLE
+        if value == ("name", ["self"]) and name in self.methods:
+            return f"{self.bridge.pascal(name)}({', '.join(self.said(one)[0] for one in values)})", WHOLE
         return self.text.fail(f"{name} is a method the bridge does not know")
 
 
-def csharp(bridge, source: str, elsewhere: set) -> str:
-    """The functions of a text in C#. `elsewhere` are the classes that are written from something else."""
+def csharp(bridge, source: str, elsewhere: set, structs: str) -> str:
+    """The functions of a text in C#. `elsewhere` are the classes that are written from something else, and `structs` the sources of those of FerroUI .NET has."""
     return "\n".join([*bridge.GENERATED, "using System;", "using System.Numerics;", "using System.Runtime.CompilerServices;", "using System.Runtime.Intrinsics;", "using System.Threading;", "",
-                      "namespace FerroUI.Avalonia.Interop;", *Writer(bridge, source, elsewhere).written(), ""])
+                      "namespace FerroUI.Avalonia.Interop;", *Writer(bridge, source, elsewhere, structs).written(), ""])

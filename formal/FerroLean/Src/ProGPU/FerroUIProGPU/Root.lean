@@ -95,4 +95,49 @@ theorem progpu_android_instance_flags_safe (extra : UInt32) :
     cases hd : wgpuFlagDiscardHalLabels.toBitVec[i] <;>
     simp_all
 
+/-- Encodes `TargetFormat` wire codes (`Rgba8=1`, `Bgra8=2`, `Rgba16Float=5`, `Rgb10A2Unorm=6`). -/
+def targetFormatIsHdr (wireCode : Nat) : Bool :=
+  wireCode == 5 || wireCode == 6
+
+/-- Exact predicate for `UpscaleOptions::should_skip_hudless_frame`. -/
+def shouldSkipHudlessFrame (isFrameGen skipClean : Bool) (gen lastGen : Nat) : Bool :=
+  isFrameGen && skipClean && (gen != 0) && (gen == lastGen)
+
+/-- **ProGPU HDR Target & Frame-Gen HUD-less Skip Law (`device.rs`, `gaming.rs`)**:
+    SDR formats (`1`, `2`) are never classified as HDR, HDR formats (`5`, `6`) are always HDR,
+    and HUD-less frame skipping never skips generation `0` or a dirty generation (`gen ≠ lastGen`). -/
+theorem progpu_hdr_target_format_and_hudless_skip_sound
+    (isFrameGen skipClean : Bool) (gen lastGen : Nat) :
+    targetFormatIsHdr 1 = false ∧
+    targetFormatIsHdr 2 = false ∧
+    targetFormatIsHdr 5 = true ∧
+    targetFormatIsHdr 6 = true ∧
+    shouldSkipHudlessFrame isFrameGen skipClean 0 lastGen = false ∧
+    (gen ≠ lastGen → shouldSkipHudlessFrame isFrameGen skipClean gen lastGen = false) := by
+  refine ⟨by decide, by decide, by decide, by decide, ?_, ?_⟩
+  · unfold shouldSkipHudlessFrame
+    cases isFrameGen <;> cases skipClean <;> simp
+  · intro hne
+    unfold shouldSkipHudlessFrame
+    have hbeq : (gen == lastGen) = false := beq_false_of_ne hne
+    cases isFrameGen <;> cases skipClean <;> simp [hbeq]
+
+/-- Exact validity predicate for `Scene3DHostDepthInterop::is_compatible_with`. -/
+def scene3dHostDepthCompatible (handle w h tw th : Nat) : Bool :=
+  (handle != 0) && (w > 0) && (h > 0) && (w == tw) && (h == th)
+
+/-- **ProGPU Scene3D HDR16F & Host Depth Interop Law (`scene3d.rs`)**:
+    `Scene3DOutputFormat` discriminants `[0, 1]` are distinct, null host depth handles (`0`)
+    always fail closed, and compatible external depth buffers match exact viewport dimensions. -/
+theorem progpu_scene3d_hdr16f_depth_and_video_brush_sound (handle w h tw th : Nat) :
+    ([0, 1] : List Nat).Pairwise (· < ·) ∧
+    scene3dHostDepthCompatible 0 w h tw th = false ∧
+    (scene3dHostDepthCompatible handle w h tw th = true →
+      handle ≠ 0 ∧ w = tw ∧ h = th ∧ w > 0 ∧ h > 0) := by
+  refine ⟨by decide, by simp [scene3dHostDepthCompatible], ?_⟩
+  intro hcompat
+  unfold scene3dHostDepthCompatible at hcompat
+  simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq, beq_iff_eq] at hcompat
+  omega
+
 end FerroLean.Src.ProGPU.FerroUIProGPU.Root

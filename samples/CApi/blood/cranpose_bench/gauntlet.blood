@@ -1,0 +1,777 @@
+// Cranpose Gauntlet screen in Blood (`samples/GauntletBenchmark/gauntlet.rs`):
+// - Top bar (56 dp)
+// - Dynamic-width `content` Grid oscillating 92%..100% (`width_fraction(frame)`) every frame
+//   - Row 0: `WrapPanel` of `tier.tickers` animated `TickerTile`s (`400` at tier 16) with price,
+//     signed change, color swap, and custom `BloodCranposeBar` control
+//   - Row 1: Clipped scrolling list of recycled `CardRow`s (each `tier.columns` `CardView`s with
+//     `WriteableBitmap` avatar, title, author/tag subtitle, wrapped body, custom `Bar` + percent,
+//     48-point `StreamGeometry` `Sparkline`, 3 tag chips, 3 footer stat counters, tilting `HOT`
+//     badge) and `ClusterRow`s (`tier.depth` nested rounded borders), scrolling `3.0` dp/frame
+// - `tier.layers` (`6` at tier 16) translucent `StackedLayer`s with `layer_rows x 8` colored cells
+//   and counter-tilting nested panels driven by `TranslateTransform` + `RotateTransform`.
+// Supports both Direct C ABI handle mode and Shared-Memory Atomic Signals mode (transforms + width).
+
+namespace cranpose_bench
+
+const GAUNTLET_SCROLL_PER_FRAME: f64 = 3.0
+
+pub struct TickerTileHandles {
+    pub quote: Ticker
+    pub price: u64
+    pub change: u64
+    pub bar_obj: u64
+    pub bar_box: u64
+    pub was_up: bool
+}
+
+pub struct CardViewHandles {
+    pub avatar: u64
+    pub title: u64
+    pub subtitle: u64
+    pub body: u64
+    pub progress_obj: u64
+    pub progress_box: u64
+    pub percent: u64
+    pub spark_obj: u64
+    pub spark_box: u64
+    pub chip0_b: u64
+    pub chip0_t: u64
+    pub chip1_b: u64
+    pub chip1_t: u64
+    pub chip2_b: u64
+    pub chip2_t: u64
+    pub stat0: u64
+    pub stat1: u64
+    pub stat2: u64
+    pub badge: u64
+    pub badge_tilt: u64
+    pub badge_visible: bool
+    pub card: i32
+}
+
+pub struct CardRowHandles {
+    pub root: u64
+    pub cards: Vec<CardViewHandles>
+}
+
+pub struct ClusterChip {
+    pub border: u64
+    pub text: u64
+    pub remaining: i32
+    pub chip_idx: i32
+}
+
+pub struct ClusterRowHandles {
+    pub root: u64
+    pub chips: Vec<ClusterChip>
+}
+
+pub struct StackedLayerHandles {
+    pub layer: i32
+    pub tilt: u64
+    pub shift: u64
+    pub nested_tilt: u64
+    pub slot_tilt: ferroui.SharedSlot
+    pub slot_x: ferroui.SharedSlot
+    pub slot_y: ferroui.SharedSlot
+    pub slot_nested: ferroui.SharedSlot
+}
+
+pub struct GauntletScreen {
+    pub root: u64
+    pub content: u64
+    pub list_shift: u64
+    pub scale: f64
+    pub columns: u64
+    pub tier: GauntletTier
+    pub classes: CustomClasses
+    pub tickers: Vec<TickerTileHandles>
+    pub card_rows: Vec<CardRowHandles>
+    pub cluster_rows: Vec<ClusterRowHandles>
+    pub layers: Vec<StackedLayerHandles>
+    pub posts: Vec<Post>
+    pub avatars: Vec<u64>
+    pub spark_fills: Vec<i64>
+    pub spark_pens: Vec<i64>
+    pub use_signals: bool
+    pub slot_content_w: ferroui.SharedSlot
+    pub slot_scroll_y: ferroui.SharedSlot
+    pub last_first_row: i32
+}
+
+priv fn make_columns_def(count: u64, gap: f64) -> str {
+    let buf = std.bytes.Bytes.with_capacity(count * 8u64)
+    let gap_s = "$gap"
+    let gap_b: [u8] = gap_s
+    for i in 0u64..count {
+        if i > 0u64 {
+            buf.push_byte(44u8)
+            buf.push_bytes(gap_b)
+            buf.push_byte(44u8)
+        }
+        buf.push_byte(42u8)
+    }
+    std.text.from_utf8_lossy(buf.view_of())
+}
+
+priv fn build_ticker_tile(
+    sw: Swatches,
+    cls: CustomClasses,
+    s: f64,
+    move quote: Ticker,
+    idx: u64,
+) -> (u64, TickerTileHandles) needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    let symbol = make_text(10.0 * s, sw.ink, true)?
+    ferroui.abi.check(ferroui.abi.set_str(symbol, ferroui.props.TEXT, quote.symbol))?
+    ferroui.abi.check(ferroui.abi.set_i64(symbol, ferroui.props.VERTICAL_ALIGNMENT, ferroui.VerticalAlignment.Center.to_i64()))?
+
+    let price = make_text(10.0 * s, sw.body, false)?
+    ferroui.abi.check(ferroui.abi.set_i64(price, ferroui.props.VERTICAL_ALIGNMENT, ferroui.VerticalAlignment.Center.to_i64()))?
+
+    let change = make_text(10.0 * s, sw.up, false)?
+    ferroui.abi.check(ferroui.abi.set_i64(change, ferroui.props.VERTICAL_ALIGNMENT, ferroui.VerticalAlignment.Center.to_i64()))?
+
+    let bar_obj = ferroui.abi.create(cls.bar_cls)
+    ferroui.abi.check(ferroui.abi.set_f64(bar_obj, ferroui.props.WIDTH, 20.0 * s))?
+    ferroui.abi.check(ferroui.abi.set_f64(bar_obj, ferroui.props.HEIGHT, 4.0 * s))?
+    ferroui.abi.check(ferroui.abi.set_i64(bar_obj, ferroui.props.VERTICAL_ALIGNMENT, ferroui.VerticalAlignment.Center.to_i64()))?
+    let bar_box = std.hot.box_new<BarInstance>(BarInstance {
+        kind: 0i32,
+        radius: 2.0 * s,
+        track_brush: sw.draw_hairline,
+        fill_brush: sw.draw_palette[idx % 8u64],
+        base_cents: quote.base_cents,
+        swing_cents: quote.swing_cents,
+        step: quote.step,
+        phase: quote.phase,
+        card: 0i32,
+        frame: 0i32,
+    })
+    ferroui.abi.check(ferroui.abi.object_set_data(bar_obj, bar_box, .None))?
+
+    let row = ferroui.abi.create(ferroui.types.STACK_PANEL)
+    ferroui.abi.check(ferroui.abi.set_i64(row, ferroui.props.ORIENTATION, ferroui.Orientation.Horizontal.to_i64()))?
+    ferroui.abi.check(ferroui.abi.set_f64(row, ferroui.props.SPACING, 4.0 * s))?
+    ferroui.abi.check(ferroui.abi.add_child(row, symbol))?
+    ferroui.abi.check(ferroui.abi.add_child(row, price))?
+    ferroui.abi.check(ferroui.abi.add_child(row, change))?
+    ferroui.abi.check(ferroui.abi.add_child(row, bar_obj))?
+
+    let border = ferroui.abi.create(ferroui.types.BORDER)
+    ferroui.abi.check(ferroui.abi.set_handle(border, ferroui.props.BACKGROUND, sw.white))?
+    set_corner_radius(border, 6.0 * s)?
+    set_thickness(border, ferroui.props.PADDING, 6.0 * s, 3.0 * s, 6.0 * s, 3.0 * s)?
+    ferroui.abi.check(ferroui.abi.add_child(border, row))?
+
+    let _ = ferroui.abi.release(symbol)
+    let _ = ferroui.abi.release(row)
+    let h = TickerTileHandles { quote, price, change, bar_obj, bar_box, was_up: true }
+    (border, h)
+}
+
+priv fn build_card_view(
+    sw: Swatches,
+    cls: CustomClasses,
+    s: f64,
+    spark_fills: Vec<i64>,
+    spark_pens: Vec<i64>,
+) -> (u64, CardViewHandles) needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    // Avatar clipped circle
+    let avatar = ferroui.abi.create(ferroui.types.IMAGE)
+    ferroui.abi.check(ferroui.abi.set_f64(avatar, ferroui.props.WIDTH, 32.0 * s))?
+    ferroui.abi.check(ferroui.abi.set_f64(avatar, ferroui.props.HEIGHT, 32.0 * s))?
+    ferroui.abi.check(ferroui.abi.set_i64(avatar, ferroui.props.STRETCH, ferroui.Stretch.UniformToFill.to_i64()))?
+    let avatar_clip = ferroui.abi.create(ferroui.types.BORDER)
+    set_corner_radius(avatar_clip, 16.0 * s)?
+    ferroui.abi.check(ferroui.abi.set_bool(avatar_clip, ferroui.props.CLIP_TO_BOUNDS, true))?
+    ferroui.abi.check(ferroui.abi.set_i64(avatar_clip, ferroui.props.VERTICAL_ALIGNMENT, ferroui.VerticalAlignment.Center.to_i64()))?
+    set_thickness(avatar_clip, ferroui.props.MARGIN, 0.0, 0.0, 8.0 * s, 0.0)?
+    ferroui.abi.check(ferroui.abi.add_child(avatar_clip, avatar))?
+
+    let title = make_paragraph(sw, 13.0 * s, sw.ink, 2i64, true)?
+    let subtitle = make_text(11.0 * s, sw.muted, false)?
+    ferroui.abi.check(ferroui.abi.set_i64(subtitle, ferroui.props.MAX_LINES, 1i64))?
+    ferroui.abi.check(ferroui.abi.set_str(subtitle, sw.prop_text_trimming, "CharacterEllipsis"))?
+    let header_text = ferroui.abi.create(ferroui.types.STACK_PANEL)
+    ferroui.abi.check(ferroui.abi.set_i64(header_text, ferroui.props.VERTICAL_ALIGNMENT, ferroui.VerticalAlignment.Center.to_i64()))?
+    ferroui.abi.check(ferroui.abi.add_child(header_text, title))?
+    ferroui.abi.check(ferroui.abi.add_child(header_text, subtitle))?
+    ferroui.abi.check(ferroui.abi.set_i64(header_text, ferroui.props.GRID_COLUMN, 1i64))?
+
+    let header = ferroui.abi.create(ferroui.types.GRID)
+    ferroui.abi.check(ferroui.abi.set_str(header, sw.prop_col_defs, "Auto,*"))?
+    ferroui.abi.check(ferroui.abi.add_child(header, avatar_clip))?
+    ferroui.abi.check(ferroui.abi.add_child(header, header_text))?
+    let _ = ferroui.abi.release(avatar_clip)
+    let _ = ferroui.abi.release(header_text)
+
+    let body = make_paragraph(sw, 12.0 * s, sw.body, 4i64, false)?
+
+    // Progress bar + percent
+    let progress_obj = ferroui.abi.create(cls.bar_cls)
+    ferroui.abi.check(ferroui.abi.set_f64(progress_obj, ferroui.props.HEIGHT, 6.0 * s))?
+    ferroui.abi.check(ferroui.abi.set_i64(progress_obj, ferroui.props.VERTICAL_ALIGNMENT, ferroui.VerticalAlignment.Center.to_i64()))?
+    let progress_box = std.hot.box_new<BarInstance>(BarInstance {
+        kind: 1i32,
+        radius: 3.0 * s,
+        track_brush: sw.draw_hairline,
+        fill_brush: sw.draw_palette[0u64],
+        base_cents: 0i32, swing_cents: 1i32, step: 0i32, phase: 0i32,
+        card: 0i32, frame: 0i32,
+    })
+    ferroui.abi.check(ferroui.abi.object_set_data(progress_obj, progress_box, .None))?
+    let percent = make_text(10.0 * s, sw.muted, false)?
+    ferroui.abi.check(ferroui.abi.set_i64(percent, ferroui.props.VERTICAL_ALIGNMENT, ferroui.VerticalAlignment.Center.to_i64()))?
+    set_thickness(percent, ferroui.props.MARGIN, 6.0 * s, 0.0, 0.0, 0.0)?
+    ferroui.abi.check(ferroui.abi.set_i64(percent, ferroui.props.GRID_COLUMN, 1i64))?
+    let progress_row = ferroui.abi.create(ferroui.types.GRID)
+    ferroui.abi.check(ferroui.abi.set_str(progress_row, sw.prop_col_defs, "*,Auto"))?
+    ferroui.abi.check(ferroui.abi.add_child(progress_row, progress_obj))?
+    ferroui.abi.check(ferroui.abi.add_child(progress_row, percent))?
+
+    // Sparkline custom control
+    let spark_obj = ferroui.abi.create(cls.spark_cls)
+    ferroui.abi.check(ferroui.abi.set_f64(spark_obj, ferroui.props.HEIGHT, 36.0 * s))?
+    let spark_box = std.hot.box_new<SparkInstance>(SparkInstance {
+        stroke_width: 1.5 * s,
+        card: 0i32,
+        frame: 0i32,
+        fill_brush: spark_fills[0u64],
+        line_pen: spark_pens[0u64],
+    })
+    ferroui.abi.check(ferroui.abi.object_set_data(spark_obj, spark_box, .None))?
+
+    // 3 tag chips in WrapPanel
+    let chip_flow = ferroui.abi.create(ferroui.types.WRAP_PANEL)
+    ferroui.abi.check(ferroui.abi.set_f64(chip_flow, ferroui.props.ITEM_SPACING, 4.0 * s))?
+    ferroui.abi.check(ferroui.abi.set_f64(chip_flow, ferroui.props.LINE_SPACING, 4.0 * s))?
+    let chip0_t = make_text(10.0 * s, sw.ink, false)?
+    let chip0_b = ferroui.abi.create(ferroui.types.BORDER)
+    set_corner_radius(chip0_b, 10.0 * s)?
+    set_thickness(chip0_b, ferroui.props.PADDING, 8.0 * s, 3.0 * s, 8.0 * s, 3.0 * s)?
+    ferroui.abi.check(ferroui.abi.add_child(chip0_b, chip0_t))?
+    ferroui.abi.check(ferroui.abi.add_child(chip_flow, chip0_b))?
+
+    let chip1_t = make_text(10.0 * s, sw.ink, false)?
+    let chip1_b = ferroui.abi.create(ferroui.types.BORDER)
+    set_corner_radius(chip1_b, 10.0 * s)?
+    set_thickness(chip1_b, ferroui.props.PADDING, 8.0 * s, 3.0 * s, 8.0 * s, 3.0 * s)?
+    ferroui.abi.check(ferroui.abi.add_child(chip1_b, chip1_t))?
+    ferroui.abi.check(ferroui.abi.add_child(chip_flow, chip1_b))?
+
+    let chip2_t = make_text(10.0 * s, sw.ink, false)?
+    let chip2_b = ferroui.abi.create(ferroui.types.BORDER)
+    set_corner_radius(chip2_b, 10.0 * s)?
+    set_thickness(chip2_b, ferroui.props.PADDING, 8.0 * s, 3.0 * s, 8.0 * s, 3.0 * s)?
+    ferroui.abi.check(ferroui.abi.add_child(chip2_b, chip2_t))?
+    ferroui.abi.check(ferroui.abi.add_child(chip_flow, chip2_b))?
+
+    // Footer: 3 stat counters + 2 dividers
+    let footer = ferroui.abi.create(ferroui.types.GRID)
+    ferroui.abi.check(ferroui.abi.set_str(footer, sw.prop_col_defs, "*,1,*,1,*"))?
+    let stat0 = make_text(12.0 * s, sw.ink, true)?
+    let stat1 = make_text(12.0 * s, sw.ink, true)?
+    let stat2 = make_text(12.0 * s, sw.ink, true)?
+    for idx in 0i32..3i32 {
+        if idx > 0i32 {
+            let div = ferroui.abi.create(ferroui.types.BORDER)
+            ferroui.abi.check(ferroui.abi.set_handle(div, ferroui.props.BACKGROUND, sw.hairline))?
+            ferroui.abi.check(ferroui.abi.set_i64(div, ferroui.props.GRID_COLUMN, (idx * 2i32 - 1i32).to_i64()))?
+            ferroui.abi.check(ferroui.abi.add_child(footer, div))?
+            let _ = ferroui.abi.release(div)
+        }
+        let st_h = if idx == 0i32 { stat0 } else if idx == 1i32 { stat1 } else { stat2 }
+        let lbl_s = if idx == 0i32 { "likes" } else if idx == 1i32 { "replies" } else { "shares" }
+        ferroui.abi.check(ferroui.abi.set_i64(st_h, ferroui.props.HORIZONTAL_ALIGNMENT, ferroui.HorizontalAlignment.Center.to_i64()))?
+        let fl = make_text(9.0 * s, sw.muted, false)?
+        ferroui.abi.check(ferroui.abi.set_str(fl, ferroui.props.TEXT, lbl_s))?
+        ferroui.abi.check(ferroui.abi.set_i64(fl, ferroui.props.HORIZONTAL_ALIGNMENT, ferroui.HorizontalAlignment.Center.to_i64()))?
+        let ctr = ferroui.abi.create(ferroui.types.STACK_PANEL)
+        ferroui.abi.check(ferroui.abi.add_child(ctr, st_h))?
+        ferroui.abi.check(ferroui.abi.add_child(ctr, fl))?
+        ferroui.abi.check(ferroui.abi.set_i64(ctr, ferroui.props.GRID_COLUMN, (idx * 2i32).to_i64()))?
+        ferroui.abi.check(ferroui.abi.add_child(footer, ctr))?
+        let _ = ferroui.abi.release(fl)
+        let _ = ferroui.abi.release(ctr)
+    }
+
+    let column = ferroui.abi.create(ferroui.types.STACK_PANEL)
+    ferroui.abi.check(ferroui.abi.set_f64(column, ferroui.props.SPACING, 6.0 * s))?
+    ferroui.abi.check(ferroui.abi.add_child(column, header))?
+    ferroui.abi.check(ferroui.abi.add_child(column, body))?
+    ferroui.abi.check(ferroui.abi.add_child(column, progress_row))?
+    ferroui.abi.check(ferroui.abi.add_child(column, spark_obj))?
+    ferroui.abi.check(ferroui.abi.add_child(column, chip_flow))?
+    ferroui.abi.check(ferroui.abi.add_child(column, footer))?
+    let _ = ferroui.abi.release(header)
+    let _ = ferroui.abi.release(progress_row)
+    let _ = ferroui.abi.release(chip_flow)
+    let _ = ferroui.abi.release(footer)
+
+    let frame_box = ferroui.abi.create(ferroui.types.BORDER)
+    ferroui.abi.check(ferroui.abi.set_handle(frame_box, ferroui.props.BACKGROUND, sw.white))?
+    ferroui.abi.check(ferroui.abi.set_handle(frame_box, ferroui.props.BORDER_BRUSH, sw.hairline))?
+    set_uniform_thickness(frame_box, ferroui.props.BORDER_THICKNESS, 1.0)?
+    set_corner_radius(frame_box, 12.0 * s)?
+    let pad_inner = if 10.0 * s - 1.0 > 0.0 { 10.0 * s - 1.0 } else { 0.0 }
+    set_uniform_thickness(frame_box, ferroui.props.PADDING, pad_inner)?
+    let blur = 3.0 * s
+    ferroui.abi.check(ferroui.abi.set_str(frame_box, ferroui.props.BOX_SHADOW, "0 $s $blur 0 #3D000000"))?
+    ferroui.abi.check(ferroui.abi.add_child(frame_box, column))?
+    let _ = ferroui.abi.release(column)
+
+    let hot = make_text(9.0 * s, sw.white, true)?
+    ferroui.abi.check(ferroui.abi.set_str(hot, ferroui.props.TEXT, "HOT"))?
+    let badge = ferroui.abi.create(ferroui.types.BORDER)
+    ferroui.abi.check(ferroui.abi.set_handle(badge, ferroui.props.BACKGROUND, sw.palette[0u64]))?
+    set_corner_radius(badge, 8.0 * s)?
+    set_thickness(badge, ferroui.props.PADDING, 6.0 * s, 2.0 * s, 6.0 * s, 2.0 * s)?
+    ferroui.abi.check(ferroui.abi.set_i64(badge, ferroui.props.HORIZONTAL_ALIGNMENT, ferroui.HorizontalAlignment.Right.to_i64()))?
+    ferroui.abi.check(ferroui.abi.set_i64(badge, ferroui.props.VERTICAL_ALIGNMENT, ferroui.VerticalAlignment.Top.to_i64()))?
+    set_uniform_thickness(badge, ferroui.props.MARGIN, 6.0 * s)?
+    ferroui.abi.check(ferroui.abi.set_f64(badge, ferroui.props.OPACITY, 0.9))?
+    let badge_tilt = ferroui.abi.create(ferroui.types.ROTATE_TRANSFORM)
+    ferroui.abi.check(ferroui.abi.set_handle(badge, ferroui.props.RENDER_TRANSFORM, badge_tilt))?
+    ferroui.abi.check(ferroui.abi.add_child(badge, hot))?
+    let _ = ferroui.abi.release(hot)
+
+    let card_panel = ferroui.abi.create(ferroui.types.PANEL)
+    ferroui.abi.check(ferroui.abi.set_i64(card_panel, ferroui.props.VERTICAL_ALIGNMENT, ferroui.VerticalAlignment.Top.to_i64()))?
+    ferroui.abi.check(ferroui.abi.add_child(card_panel, frame_box))?
+    ferroui.abi.check(ferroui.abi.add_child(card_panel, badge))?
+    let _ = ferroui.abi.release(frame_box)
+
+    let handles = CardViewHandles {
+        avatar, title, subtitle, body, progress_obj, progress_box, percent, spark_obj, spark_box,
+        chip0_b, chip0_t, chip1_b, chip1_t, chip2_b, chip2_t, stat0, stat1, stat2,
+        badge, badge_tilt, badge_visible: true, card: 0i32,
+    }
+    (card_panel, handles)
+}
+
+priv fn bind_card(
+    sw: Swatches,
+    mut cv: CardViewHandles,
+    post: Post,
+    avatar_bmp: u64,
+    card: i32,
+    spark_fills: Vec<i64>,
+    spark_pens: Vec<i64>,
+) needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    cv.card = card
+    ferroui.abi.check(ferroui.abi.set_handle(cv.avatar, ferroui.props.SOURCE, avatar_bmp))?
+    ferroui.abi.check(ferroui.abi.set_str(cv.title, ferroui.props.TEXT, post.title))?
+    ferroui.abi.check(ferroui.abi.set_str(cv.subtitle, ferroui.props.TEXT, "by ${post.author} . ${post.tag0}"))?
+    ferroui.abi.check(ferroui.abi.set_str(cv.body, ferroui.props.TEXT, post.body))?
+
+    let pb = std.hot.box_take<BarInstance>(cv.progress_box)
+    pb.card = card
+    pb.fill_brush = sw.draw_palette[card.to_u64() % 8u64]
+    std.hot.box_put<BarInstance>(cv.progress_box, pb)
+
+    let sb = std.hot.box_take<SparkInstance>(cv.spark_box)
+    sb.card = card
+    sb.fill_brush = spark_fills[post.color % 8u64]
+    sb.line_pen = spark_pens[post.color % 8u64]
+    std.hot.box_put<SparkInstance>(cv.spark_box, sb)
+
+    ferroui.abi.check(ferroui.abi.set_handle(cv.chip0_b, ferroui.props.BACKGROUND, sw.chip_bg[post.tag0_color]))?
+    ferroui.abi.check(ferroui.abi.set_str(cv.chip0_t, ferroui.props.TEXT, post.tag0))?
+    ferroui.abi.check(ferroui.abi.set_handle(cv.chip0_t, ferroui.props.FOREGROUND, sw.gradient_end[post.tag0_color]))?
+    ferroui.abi.check(ferroui.abi.set_handle(cv.chip1_b, ferroui.props.BACKGROUND, sw.chip_bg[post.tag1_color]))?
+    ferroui.abi.check(ferroui.abi.set_str(cv.chip1_t, ferroui.props.TEXT, post.tag1))?
+    ferroui.abi.check(ferroui.abi.set_handle(cv.chip1_t, ferroui.props.FOREGROUND, sw.gradient_end[post.tag1_color]))?
+    ferroui.abi.check(ferroui.abi.set_handle(cv.chip2_b, ferroui.props.BACKGROUND, sw.chip_bg[post.tag2_color]))?
+    ferroui.abi.check(ferroui.abi.set_str(cv.chip2_t, ferroui.props.TEXT, post.tag2))?
+    ferroui.abi.check(ferroui.abi.set_handle(cv.chip2_t, ferroui.props.FOREGROUND, sw.gradient_end[post.tag2_color]))?
+
+    ferroui.abi.check(ferroui.abi.set_str(cv.stat0, ferroui.props.TEXT, post.stat0))?
+    ferroui.abi.check(ferroui.abi.set_str(cv.stat1, ferroui.props.TEXT, post.stat1))?
+    ferroui.abi.check(ferroui.abi.set_str(cv.stat2, ferroui.props.TEXT, post.stat2))?
+
+    let vis = card % 5i32 == 0i32
+    cv.badge_visible = vis
+    ferroui.abi.check(ferroui.abi.set_bool(cv.badge, ferroui.props.IS_VISIBLE, vis))?
+}
+
+priv fn build_card_row(
+    sw: Swatches,
+    cls: CustomClasses,
+    s: f64,
+    columns: u64,
+    spark_fills: Vec<i64>,
+    spark_pens: Vec<i64>,
+) -> CardRowHandles needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    let grid = ferroui.abi.create(ferroui.types.GRID)
+    set_thickness(grid, ferroui.props.MARGIN, 8.0 * s, 0.0, 8.0 * s, 8.0 * s)?
+    ferroui.abi.check(ferroui.abi.set_str(grid, sw.prop_col_defs, make_columns_def(columns, 8.0 * s)))?
+    let cards: Vec<CardViewHandles> = []
+    for c in 0u64..columns {
+        let (panel, handles) = build_card_view(sw, cls, s, spark_fills, spark_pens)?
+        ferroui.abi.check(ferroui.abi.set_i64(panel, ferroui.props.GRID_COLUMN, (c * 2u64).to_i64()))?
+        ferroui.abi.check(ferroui.abi.add_child(grid, panel))?
+        let _ = ferroui.abi.release(panel)
+        cards.push(handles)
+    }
+    CardRowHandles { root: grid, cards }
+}
+
+priv fn build_cluster_row(sw: Swatches, s: f64, depth: i32) -> ClusterRowHandles needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    let chips: Vec<ClusterChip> = []
+    let inner: u64 = 0u64
+    let cols_def = make_columns_def(3u64, 2.0 * s)
+    let rem = 0i32
+    while rem <= depth {
+        let row = ferroui.abi.create(ferroui.types.GRID)
+        ferroui.abi.check(ferroui.abi.set_str(row, sw.prop_col_defs, cols_def))?
+        for c in 0i32..3i32 {
+            let txt = make_text(9.0 * s, sw.white, false)?
+            ferroui.abi.check(ferroui.abi.set_i64(txt, ferroui.props.TEXT_WRAPPING, ferroui.TextWrapping.Wrap.to_i64()))?
+            let b = ferroui.abi.create(ferroui.types.BORDER)
+            set_corner_radius(b, 2.0 * s)?
+            ferroui.abi.check(ferroui.abi.set_i64(b, ferroui.props.VERTICAL_ALIGNMENT, ferroui.VerticalAlignment.Top.to_i64()))?
+            ferroui.abi.check(ferroui.abi.set_i64(b, ferroui.props.GRID_COLUMN, (c * 2i32).to_i64()))?
+            ferroui.abi.check(ferroui.abi.add_child(b, txt))?
+            ferroui.abi.check(ferroui.abi.add_child(row, b))?
+            chips.push(ClusterChip { border: b, text: txt, remaining: rem, chip_idx: c })
+        }
+        let stack = ferroui.abi.create(ferroui.types.STACK_PANEL)
+        ferroui.abi.check(ferroui.abi.set_f64(stack, ferroui.props.SPACING, s))?
+        ferroui.abi.check(ferroui.abi.add_child(stack, row))?
+        let _ = ferroui.abi.release(row)
+        if inner != 0u64 {
+            ferroui.abi.check(ferroui.abi.add_child(stack, inner))?
+            let _ = ferroui.abi.release(inner)
+        }
+        let view = ferroui.abi.create(ferroui.types.BORDER)
+        ferroui.abi.check(ferroui.abi.set_handle(view, ferroui.props.BACKGROUND, sw.level_bg[(rem % 2i32).to_u64()]))?
+        set_corner_radius(view, 4.0 * s)?
+        set_thickness(view, ferroui.props.PADDING, 3.0 * s, s, s, s)?
+        ferroui.abi.check(ferroui.abi.add_child(view, stack))?
+        let _ = ferroui.abi.release(stack)
+        inner = view
+        rem += 1i32
+    }
+    set_thickness(inner, ferroui.props.MARGIN, 8.0 * s, 0.0, 8.0 * s, 8.0 * s)?
+    ClusterRowHandles { root: inner, chips }
+}
+
+priv fn bind_cluster_row(sw: Swatches, cr: ClusterRowHandles, cluster: i32) needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    for ch in cr.chips {
+        ferroui.abi.check(ferroui.abi.set_str(ch.text, ferroui.props.TEXT, "C$cluster.L${ch.remaining}.${ch.chip_idx}"))?
+        let cidx = ((ch.remaining + ch.chip_idx + cluster) % 8i32).to_u64()
+        ferroui.abi.check(ferroui.abi.set_handle(ch.border, ferroui.props.BACKGROUND, sw.palette[cidx]))?
+    }
+}
+
+priv fn build_stacked_layer(
+    sw: Swatches,
+    layer: i32,
+    rows: i32,
+    use_signals: bool,
+) -> (u64, StackedLayerHandles) needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    let title = make_text(13.0, sw.white, true)?
+    ferroui.abi.check(ferroui.abi.set_str(title, ferroui.props.TEXT, "Stacked layer ${layer + 1i32}"))?
+
+    let cells = ferroui.abi.create(ferroui.types.STACK_PANEL)
+    ferroui.abi.check(ferroui.abi.set_f64(cells, ferroui.props.SPACING, 3.0))?
+    for r in 0i32..rows {
+        let line = ferroui.abi.create(ferroui.types.STACK_PANEL)
+        ferroui.abi.check(ferroui.abi.set_i64(line, ferroui.props.ORIENTATION, ferroui.Orientation.Horizontal.to_i64()))?
+        ferroui.abi.check(ferroui.abi.set_f64(line, ferroui.props.SPACING, 3.0))?
+        for c in 0i32..LAYER_COLUMNS {
+            let cell = r * LAYER_COLUMNS + c
+            let lbl = make_text(9.0, sw.white, false)?
+            ferroui.abi.check(ferroui.abi.set_str(lbl, ferroui.props.TEXT, "${cell + 1i32}"))?
+            ferroui.abi.check(ferroui.abi.set_i64(lbl, ferroui.props.HORIZONTAL_ALIGNMENT, ferroui.HorizontalAlignment.Center.to_i64()))?
+            ferroui.abi.check(ferroui.abi.set_i64(lbl, ferroui.props.VERTICAL_ALIGNMENT, ferroui.VerticalAlignment.Center.to_i64()))?
+            let box_c = ferroui.abi.create(ferroui.types.BORDER)
+            ferroui.abi.check(ferroui.abi.set_handle(box_c, ferroui.props.BACKGROUND, sw.palette[layer_cell_color(layer, cell)]))?
+            set_corner_radius(box_c, 4.0)?
+            ferroui.abi.check(ferroui.abi.set_f64(box_c, ferroui.props.WIDTH, 22.0))?
+            ferroui.abi.check(ferroui.abi.set_f64(box_c, ferroui.props.HEIGHT, 22.0))?
+            ferroui.abi.check(ferroui.abi.add_child(box_c, lbl))?
+            ferroui.abi.check(ferroui.abi.add_child(line, box_c))?
+            let _ = ferroui.abi.release(lbl)
+            let _ = ferroui.abi.release(box_c)
+        }
+        ferroui.abi.check(ferroui.abi.add_child(cells, line))?
+        let _ = ferroui.abi.release(line)
+    }
+
+    let heading = make_text(11.0, sw.ink, true)?
+    ferroui.abi.check(ferroui.abi.set_str(heading, ferroui.props.TEXT, "Nested in layer ${layer + 1i32}"))?
+    let nbody = make_text(11.0, sw.body, false)?
+    ferroui.abi.check(ferroui.abi.set_str(nbody, ferroui.props.TEXT, "Tilts against its panel"))?
+    let nlines = ferroui.abi.create(ferroui.types.STACK_PANEL)
+    ferroui.abi.check(ferroui.abi.set_f64(nlines, ferroui.props.SPACING, 2.0))?
+    ferroui.abi.check(ferroui.abi.add_child(nlines, heading))?
+    ferroui.abi.check(ferroui.abi.add_child(nlines, nbody))?
+    let nested = ferroui.abi.create(ferroui.types.BORDER)
+    ferroui.abi.check(ferroui.abi.set_handle(nested, ferroui.props.BACKGROUND, sw.nested_bg))?
+    set_corner_radius(nested, 8.0)?
+    set_uniform_thickness(nested, ferroui.props.PADDING, 8.0)?
+    let nested_tilt = ferroui.abi.create(ferroui.types.ROTATE_TRANSFORM)
+    ferroui.abi.check(ferroui.abi.set_handle(nested, ferroui.props.RENDER_TRANSFORM, nested_tilt))?
+    ferroui.abi.check(ferroui.abi.add_child(nested, nlines))?
+    let _ = ferroui.abi.release(heading)
+    let _ = ferroui.abi.release(nbody)
+    let _ = ferroui.abi.release(nlines)
+
+    let column = ferroui.abi.create(ferroui.types.STACK_PANEL)
+    ferroui.abi.check(ferroui.abi.set_f64(column, ferroui.props.SPACING, 8.0))?
+    ferroui.abi.check(ferroui.abi.add_child(column, title))?
+    ferroui.abi.check(ferroui.abi.add_child(column, cells))?
+    ferroui.abi.check(ferroui.abi.add_child(column, nested))?
+    let _ = ferroui.abi.release(title)
+    let _ = ferroui.abi.release(cells)
+    let _ = ferroui.abi.release(nested)
+
+    // Inner panel rotates around center; outer wrapper translates by (x, y) — identical to
+    // TransformGroup([RotateTransform, TranslateTransform]) with zero per-frame string parsing.
+    let tilt = ferroui.abi.create(ferroui.types.ROTATE_TRANSFORM)
+    let inner = ferroui.abi.create(ferroui.types.BORDER)
+    ferroui.abi.check(ferroui.abi.set_f64(inner, ferroui.props.WIDTH, 220.0))?
+    ferroui.abi.check(ferroui.abi.set_handle(inner, ferroui.props.BACKGROUND, sw.layer_bg))?
+    set_corner_radius(inner, 12.0)?
+    set_uniform_thickness(inner, ferroui.props.PADDING, 10.0)?
+    ferroui.abi.check(ferroui.abi.set_handle(inner, ferroui.props.RENDER_TRANSFORM, tilt))?
+    ferroui.abi.check(ferroui.abi.add_child(inner, column))?
+    let _ = ferroui.abi.release(column)
+
+    let shift = ferroui.abi.create(ferroui.types.TRANSLATE_TRANSFORM)
+    let outer = ferroui.abi.create(ferroui.types.BORDER)
+    ferroui.abi.check(ferroui.abi.set_i64(outer, ferroui.props.HORIZONTAL_ALIGNMENT, ferroui.HorizontalAlignment.Left.to_i64()))?
+    ferroui.abi.check(ferroui.abi.set_i64(outer, ferroui.props.VERTICAL_ALIGNMENT, ferroui.VerticalAlignment.Top.to_i64()))?
+    ferroui.abi.check(ferroui.abi.set_handle(outer, ferroui.props.RENDER_TRANSFORM, shift))?
+    ferroui.abi.check(ferroui.abi.add_child(outer, inner))?
+    let _ = ferroui.abi.release(inner)
+
+    let slot_tilt = ferroui.SharedSlot { slot: -1i64, kind: ferroui.SIGNAL_KIND_F64 }
+    let slot_x = ferroui.SharedSlot { slot: -1i64, kind: ferroui.SIGNAL_KIND_F64 }
+    let slot_y = ferroui.SharedSlot { slot: -1i64, kind: ferroui.SIGNAL_KIND_F64 }
+    let slot_nested = ferroui.SharedSlot { slot: -1i64, kind: ferroui.SIGNAL_KIND_F64 }
+    if use_signals {
+        slot_tilt = ferroui.SharedSlot.new_f64(0.0)?
+        slot_x = ferroui.SharedSlot.new_f64(0.0)?
+        slot_y = ferroui.SharedSlot.new_f64(0.0)?
+        slot_nested = ferroui.SharedSlot.new_f64(0.0)?
+        let _ = slot_tilt.bind_to(tilt, ferroui.props.ANGLE)?
+        let _ = slot_x.bind_to(shift, ferroui.props.X)?
+        let _ = slot_y.bind_to(shift, ferroui.props.Y)?
+        let _ = slot_nested.bind_to(nested_tilt, ferroui.props.ANGLE)?
+    }
+
+    (outer, StackedLayerHandles { layer, tilt, shift, nested_tilt, slot_tilt, slot_x, slot_y, slot_nested })
+}
+
+pub fn GauntletScreen.build(
+    sw: Swatches,
+    cls: CustomClasses,
+    tier_index: i32,
+    scale_dpi: f64,
+    use_signals: bool,
+) -> GauntletScreen needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    if use_signals {
+        ferroui.init_signals(256i64)?
+    }
+    let tier = gauntlet_tier(tier_index)
+    let s = tier.scale
+    let posts = make_posts()
+    let avatars = make_avatar_bitmaps()?
+    let (spark_fills, spark_pens) = make_spark_brushes(1.5 * s)
+
+    // Row 0 of content: WrapPanel of animated TickerTiles
+    let ticker_panel = ferroui.abi.create(ferroui.types.WRAP_PANEL)
+    ferroui.abi.check(ferroui.abi.set_f64(ticker_panel, ferroui.props.ITEM_SPACING, 4.0 * s))?
+    ferroui.abi.check(ferroui.abi.set_f64(ticker_panel, ferroui.props.LINE_SPACING, 4.0 * s))?
+    set_uniform_thickness(ticker_panel, ferroui.props.MARGIN, 8.0 * s)?
+    let raw_tickers = make_tickers(tier.tickers)
+    let tickers: Vec<TickerTileHandles> = []
+    let t_idx = 0u64
+    for q in move raw_tickers {
+        let (b, h) = build_ticker_tile(sw, cls, s, move q, t_idx)?
+        ferroui.abi.check(ferroui.abi.add_child(ticker_panel, b))?
+        let _ = ferroui.abi.release(b)
+        tickers.push(move h)
+        t_idx += 1u64
+    }
+
+    // Row 1 of content: Clipped scrolling viewport holding visible recycled CardRows + ClusterRows
+    // interleaved every 5 card rows — sized to fill 100% of the 764 dp viewport across all tiers.
+    let sets = if s <= 0.16 { 3u64 } else if s <= 0.45 { 2u64 } else { 1u64 }
+    let list_stack = ferroui.abi.create(ferroui.types.STACK_PANEL)
+    let list_shift = ferroui.abi.create(ferroui.types.TRANSLATE_TRANSFORM)
+    ferroui.abi.check(ferroui.abi.set_handle(list_stack, ferroui.props.RENDER_TRANSFORM, list_shift))?
+    let card_rows: Vec<CardRowHandles> = []
+    let cluster_rows: Vec<ClusterRowHandles> = []
+    for _ in 0u64..sets {
+        for _ in 0u64..5u64 {
+            let cr = build_card_row(sw, cls, s, tier.columns, spark_fills, spark_pens)?
+            ferroui.abi.check(ferroui.abi.add_child(list_stack, cr.root))?
+            card_rows.push(move cr)
+        }
+        let cl = build_cluster_row(sw, s, tier.depth)?
+        ferroui.abi.check(ferroui.abi.add_child(list_stack, cl.root))?
+        cluster_rows.push(move cl)
+    }
+
+    let viewport = ferroui.abi.create(ferroui.types.BORDER)
+    ferroui.abi.check(ferroui.abi.set_bool(viewport, ferroui.props.CLIP_TO_BOUNDS, true))?
+    ferroui.abi.check(ferroui.abi.add_child(viewport, list_stack))?
+    let _ = ferroui.abi.release(list_stack)
+
+    // Place viewport + all StackedLayers inside clipped `area` under oscillating-width `content`,
+    // matching Rust `GauntletView` (`content > area > [scroller, StackedLayer*]`) 1:1.
+    let area = ferroui.abi.create(ferroui.types.GRID)
+    ferroui.abi.check(ferroui.abi.set_bool(area, ferroui.props.CLIP_TO_BOUNDS, true))?
+    ferroui.abi.check(ferroui.abi.set_i64(area, ferroui.props.GRID_ROW, 1i64))?
+    ferroui.abi.check(ferroui.abi.add_child(area, viewport))?
+    let _ = ferroui.abi.release(viewport)
+    let layers: Vec<StackedLayerHandles> = []
+    for l in 0i32..tier.layers {
+        let (lobj, lh) = build_stacked_layer(sw, l, tier.layer_rows, use_signals)?
+        ferroui.abi.check(ferroui.abi.add_child(area, lobj))?
+        let _ = ferroui.abi.release(lobj)
+        layers.push(lh)
+    }
+
+    let content = ferroui.abi.create(ferroui.types.GRID)
+    ferroui.abi.check(ferroui.abi.set_str(content, sw.prop_row_defs, "Auto,*"))?
+    ferroui.abi.check(ferroui.abi.set_i64(content, ferroui.props.HORIZONTAL_ALIGNMENT, ferroui.HorizontalAlignment.Left.to_i64()))?
+    ferroui.abi.check(ferroui.abi.set_i64(content, ferroui.props.GRID_ROW, 1i64))?
+    ferroui.abi.check(ferroui.abi.add_child(content, ticker_panel))?
+    ferroui.abi.check(ferroui.abi.add_child(content, area))?
+    let _ = ferroui.abi.release(ticker_panel)
+    let _ = ferroui.abi.release(area)
+
+    let root = ferroui.abi.create(ferroui.types.GRID)
+    ferroui.abi.check(ferroui.abi.set_handle(root, ferroui.props.BACKGROUND, sw.surface))?
+    ferroui.abi.check(ferroui.abi.set_str(root, sw.prop_row_defs, "56,*"))?
+    let top = make_top_bar(sw, "Gauntlet")?
+    ferroui.abi.check(ferroui.abi.add_child(root, top))?
+    ferroui.abi.check(ferroui.abi.add_child(root, content))?
+    let _ = ferroui.abi.release(top)
+
+    let slot_content_w = ferroui.SharedSlot { slot: -1i64, kind: ferroui.SIGNAL_KIND_F64 }
+    let slot_scroll_y = ferroui.SharedSlot { slot: -1i64, kind: ferroui.SIGNAL_KIND_F64 }
+    if use_signals {
+        slot_content_w = ferroui.SharedSlot.new_f64(WIN_WIDTH)?
+        slot_scroll_y = ferroui.SharedSlot.new_f64(0.0)?
+        let _ = slot_content_w.bind_to(content, ferroui.props.WIDTH)?
+        let _ = slot_scroll_y.bind_to(list_shift, ferroui.props.Y)?
+    }
+
+    let screen = GauntletScreen {
+        root, content, list_shift, scale: scale_dpi, columns: tier.columns, tier,
+        classes: cls, tickers, card_rows, cluster_rows, layers, posts, avatars,
+        spark_fills, spark_pens, use_signals, slot_content_w, slot_scroll_y, last_first_row: -1i32,
+    }
+    screen.on_frame(sw, 0i32)?
+    screen
+}
+
+pub fn GauntletScreen.on_frame(mut scr: GauntletScreen, sw: Swatches, frame: i32) needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    // 1. Oscillating content width (triggers full layout measure+arrange every frame, matching Rust)
+    let raw_w = WIN_WIDTH * scr.scale * width_fraction(frame)
+    let w = std.f64.floor(raw_w + 0.5) / scr.scale
+    // 2. Smooth list scroll + row rebinding when crossing row boundaries (~180*s dp/row)
+    let row_pitch = 180.0 * scr.tier.scale
+    let scroll_y = frame.to_f64() * GAUNTLET_SCROLL_PER_FRAME
+    let first_row = (scroll_y / row_pitch).to_i32()
+    let sub_y = 0.0 - (scroll_y - first_row.to_f64() * row_pitch)
+
+    if scr.use_signals {
+        scr.slot_content_w.set_f64(w)?
+        scr.slot_scroll_y.set_f64(sub_y)?
+    } else {
+        ferroui.abi.check(ferroui.abi.set_f64(scr.content, ferroui.props.WIDTH, w))?
+        ferroui.abi.check(ferroui.abi.set_f64(scr.list_shift, ferroui.props.Y, sub_y))?
+    }
+
+    // 3. Rebind CardRows & ClusterRow when scroll crosses a row boundary
+    if first_row != scr.last_first_row {
+        scr.last_first_row = first_row
+        let n_rows = scr.card_rows.len()
+        for r in 0u64..n_rows {
+            let row_idx = first_row + r.to_i32()
+            let first_card = row_idx.to_u64() * scr.columns
+            let n_cols = scr.card_rows[r].cards.len()
+            for c in 0u64..n_cols {
+                let card = (first_card + c).to_i32()
+                let post = scr.posts[card.to_u64() % POST_COUNT]
+                let bmp = scr.avatars[card.to_u64() % AVATAR_COUNT]
+                bind_card(sw, mut scr.card_rows[r].cards[c], post, bmp, card, scr.spark_fills, scr.spark_pens)?
+            }
+        }
+        let n_cl = scr.cluster_rows.len()
+        for ci in 0u64..n_cl {
+            bind_cluster_row(sw, scr.cluster_rows[ci], first_row / CARD_ROWS_PER_CLUSTER + ci.to_i32())?
+        }
+    }
+
+    // 4. Update all `tier.tickers` animated TickerTiles (400 at tier 16)
+    let n_t = scr.tickers.len()
+    for i in 0u64..n_t {
+        let q = scr.tickers[i].quote
+        let cents = ticker_cents(q.base_cents, q.swing_cents, q.step, q.phase, frame)
+        ferroui.abi.check(ferroui.abi.set_str(scr.tickers[i].price, ferroui.props.TEXT, cents_text(cents)))?
+        ferroui.abi.check(ferroui.abi.set_str(scr.tickers[i].change, ferroui.props.TEXT, change_text(q.base_cents, cents)))?
+        let is_up = cents >= q.base_cents
+        if is_up != scr.tickers[i].was_up {
+            scr.tickers[i].was_up = is_up
+            ferroui.abi.check(ferroui.abi.set_handle(scr.tickers[i].change, ferroui.props.FOREGROUND, if is_up { sw.up } else { sw.down }))?
+        }
+        let bb = std.hot.box_take<BarInstance>(scr.tickers[i].bar_box)
+        bb.frame = frame
+        std.hot.box_put<BarInstance>(scr.tickers[i].bar_box, bb)
+        ferroui.abi.check(ferroui.abi.set_i64(scr.tickers[i].bar_obj, scr.classes.bar_frame_prop, frame.to_i64()))?
+    }
+
+    // 5. Update every visible CardView (percent text, progress bar, 48-pt sparkline, tilting HOT badge)
+    let n_cr = scr.card_rows.len()
+    for r in 0u64..n_cr {
+        let n_c = scr.card_rows[r].cards.len()
+        for c in 0u64..n_c {
+            let card = scr.card_rows[r].cards[c].card
+            let pct = progress_permille(card, frame) / 10i32
+            ferroui.abi.check(ferroui.abi.set_str(scr.card_rows[r].cards[c].percent, ferroui.props.TEXT, "$pct%"))?
+
+            let pb = std.hot.box_take<BarInstance>(scr.card_rows[r].cards[c].progress_box)
+            pb.frame = frame
+            std.hot.box_put<BarInstance>(scr.card_rows[r].cards[c].progress_box, pb)
+            ferroui.abi.check(ferroui.abi.set_i64(scr.card_rows[r].cards[c].progress_obj, scr.classes.bar_frame_prop, frame.to_i64()))?
+
+            let sb = std.hot.box_take<SparkInstance>(scr.card_rows[r].cards[c].spark_box)
+            sb.frame = frame
+            std.hot.box_put<SparkInstance>(scr.card_rows[r].cards[c].spark_box, sb)
+            ferroui.abi.check(ferroui.abi.set_i64(scr.card_rows[r].cards[c].spark_obj, scr.classes.spark_frame_prop, frame.to_i64()))?
+
+            if scr.card_rows[r].cards[c].badge_visible {
+                ferroui.abi.check(ferroui.abi.set_f64(scr.card_rows[r].cards[c].badge_tilt, ferroui.props.ANGLE, badge_degrees(card, frame)))?
+            }
+        }
+    }
+
+    // 6. Update all `tier.layers` StackedLayers (6 at tier 16)
+    for l in scr.layers {
+        let deg = layer_degrees(l.layer, frame)
+        let lx = layer_x(l.layer, frame)
+        let ly = layer_y(l.layer, frame)
+        if scr.use_signals {
+            l.slot_tilt.set_f64(deg)?
+            l.slot_x.set_f64(lx)?
+            l.slot_y.set_f64(ly)?
+            l.slot_nested.set_f64(0.0 - deg)?
+        } else {
+            ferroui.abi.check(ferroui.abi.set_f64(l.tilt, ferroui.props.ANGLE, deg))?
+            ferroui.abi.check(ferroui.abi.set_f64(l.shift, ferroui.props.X, lx))?
+            ferroui.abi.check(ferroui.abi.set_f64(l.shift, ferroui.props.Y, ly))?
+            ferroui.abi.check(ferroui.abi.set_f64(l.nested_tilt, ferroui.props.ANGLE, 0.0 - deg))?
+        }
+    }
+
+    if scr.use_signals {
+        let _ = ferroui.apply_signals()
+    }
+}

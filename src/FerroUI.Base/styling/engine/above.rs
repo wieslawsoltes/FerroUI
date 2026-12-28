@@ -19,7 +19,7 @@ use std::rc::{Rc, Weak};
 pub(crate) struct AboveTest {
     own: SmallVec<[Selector; 1]>,
     /// The parts of the compound above, each with its classes.
-    above: SmallVec<[(Selector, Rc<ClassMatch>); 2]>,
+    above: SmallVec<[(Selector, Option<Rc<ClassMatch>>); 2]>,
     is_child: bool,
 }
 
@@ -36,7 +36,7 @@ impl AboveTest {
             if node.is_combinator() {
                 break node;
             }
-            if !part(node)?.classes().is_empty() {
+            if part(node)?.class_match().is_some() {
                 return None;
             }
             own.push(node.clone());
@@ -49,7 +49,7 @@ impl AboveTest {
         } else {
             return None;
         };
-        let mut above: SmallVec<[(Selector, Rc<ClassMatch>); 2]> = SmallVec::new();
+        let mut above: SmallVec<[(Selector, Option<Rc<ClassMatch>>); 2]> = SmallVec::new();
         let mut node = combinator.0.move_previous_or_parent()?;
         loop {
             above.push((node.clone(), part(node)?.class_match()));
@@ -58,7 +58,7 @@ impl AboveTest {
                 None => break,
             }
         }
-        if own.is_empty() || above.iter().all(|(_, classes)| classes.names().is_empty()) {
+        if own.is_empty() || above.iter().all(|(_, classes)| classes.is_none()) {
             return None;
         }
         Some(Rc::new(Self { own, above, is_child }))
@@ -71,13 +71,13 @@ impl AboveTest {
 
     /// Whether the test of an element above asks for the class `name`.
     fn names_class(&self, name: &str) -> bool {
-        self.above.iter().any(|(_, wanted)| wanted.names_class(name))
+        self.above.iter().filter_map(|(_, wanted)| wanted.as_ref()).any(|wanted| wanted.names_class(name))
     }
 
     /// Whether an element above matches with the classes it has.
     fn matches(&self, element: &StyledElement) -> bool {
         let classes = element.classes();
-        self.above.iter().all(|(_, wanted)| wanted.names().is_empty() || wanted.is_matched_by(&classes))
+        self.above.iter().filter_map(|(_, wanted)| wanted.as_ref()).all(|wanted| wanted.is_matched_by(&classes))
     }
 
     /// Whether the selector can match `element` at all: its own part does, and an element above can.
@@ -177,6 +177,7 @@ impl StyleActivator for AboveActivator {
 /// The classes of an element above, listened to once for all the activators below it.
 struct Listening {
     this: Weak<Listening>,
+    at: usize,
     element: WeakRef<StyledElement>,
     token: Cell<Option<NonZeroU64>>,
     /// The activators in the order they began to listen; one that stopped leaves an empty place until the list is made
@@ -227,14 +228,14 @@ impl Listening {
             if let Some(token) = self.token.take() {
                 element.classes().remove_listener(token.get());
             }
-            let at = address(&element);
-            LISTENING.with(|all| {
-                let mut all = all.borrow_mut();
-                if all.get(&at).is_some_and(|known| std::ptr::eq(&**known, self)) {
-                    all.remove(&at);
-                }
-            });
         }
+        let at = self.at;
+        let _ = LISTENING.try_with(|all| {
+            let mut all = all.borrow_mut();
+            if all.get(&at).is_some_and(|known| std::ptr::eq(&**known, self)) {
+                all.remove(&at);
+            }
+        });
     }
 }
 
@@ -284,6 +285,7 @@ fn listen(element: &StyledElement, activator: Weak<AboveActivator>) -> (Rc<Liste
         known.unwrap_or_else(|| {
             let listening = Rc::new_cyclic(|this| Listening {
                 this: this.clone(),
+                at,
                 element: element.to_ref().downgrade(),
                 token: Cell::new(None),
                 below: RefCell::new(Vec::new()),

@@ -201,7 +201,7 @@ public enum FerroTree
     Calendar = 10,
 }
 
-/// <summary>The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, the columns of a table, and the pages .NET gives a page with several.</summary>
+/// <summary>The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, the columns of a table, the pages .NET gives a page with several, and the items FerroUI put into a control or a menu itself, as a theme does.</summary>
 public enum FerroBelow
 {
     Logical = 0,
@@ -219,6 +219,7 @@ public enum FerroBelow
     Modal = 12,
     TableColumns = 13,
     Given = 14,
+    OwnItems = 15,
 }
 
 /// <summary>What is read of a selection, and done to it (<c>managed_selection.rs</c>).</summary>
@@ -400,6 +401,9 @@ public enum FerroRun
     Timer = 3,
     /// <summary>What the platform of .NET was asked for with <c>FERRO_ASK_READY</c>.</summary>
     Ready = 4,
+    /// <summary>Nothing more: the dispatcher has ended, and its timers with it, those of FerroUI too where
+    /// it is that of the UI thread.</summary>
+    End = 5,
 }
 
 /// <summary>What the platform says of itself (<c>FERRO_PLATFORM_*</c>).</summary>
@@ -502,6 +506,7 @@ unsafe partial class FerroNative
             FerroStatus.Io => new System.IO.IOException(message),
             FerroStatus.AccessDenied => new UnauthorizedAccessException(message),
             FerroStatus.BadHandle => new ObjectDisposedException(null, message),
+            FerroStatus.Error => new Exception(message),
             _ => new FerroInteropException(status, message),
         };
 }
@@ -862,6 +867,16 @@ unsafe partial class FerroCulture
     }
 }
 
+unsafe partial class FerroCulture
+{
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnFormats()
+    {
+        try { Send(); }
+        catch (Exception e) { FerroElementBridge.Failed(e); }
+    }
+}
+
 unsafe partial class FerroJobs
 {
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -1124,4 +1139,12 @@ public static class FerroThemes
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_theme_material();
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_theme_macos();
     }
+}
+
+unsafe partial class FerroBound
+{
+    /// <summary>A number for what both sides know of each other's memory and calls.</summary>
+    public const ulong Layout = 2124552919524270618UL;
+    /// <summary>The version of the packages this is of, for the message where the other side is of another one.</summary>
+    public const string Version = "12.2.1-ferroui.1";
 }

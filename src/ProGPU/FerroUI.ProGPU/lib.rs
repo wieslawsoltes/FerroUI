@@ -22,6 +22,7 @@ mod effects;
 mod external_objects;
 mod font;
 mod font_manager;
+mod gaming;
 mod geometry;
 #[cfg(any(target_os = "linux", target_os = "android", windows))]
 mod gl_external_objects;
@@ -54,6 +55,11 @@ pub use device::{ExternalImage, ProGpuDevice, ProGpuDeviceError, ProGpuEngine, T
 pub use direct_ot_shaper::{DirectOpenTypeTextShaper, DirectOtStats};
 pub use drawing_context::ProGpuDrawingContext;
 pub use font_manager::ProGpuFontManager;
+pub use gaming::{
+    ColorVisionMode, ColorVisionOptions, FrameAllocStats, FsrUpscaleMode, HdrColorSpace,
+    HdrCompositeMode, HdrOptions, MemoryBudgetOptions, UpscaleOptions, VideoColorMatrix,
+    VideoPixelFormat, VideoSurfaceDesc, VideoTransferFunction,
+};
 pub use glyph_run::{ProGpuGlyphRun, RunGlyph};
 pub use layer::ProGpuLayer;
 pub use metal_libraries::register_metal_libraries;
@@ -64,7 +70,10 @@ pub use region::ProGpuRegion;
 pub use targets::IBrowserWebGpuPlatformSurface;
 pub use geometry::{path_data_of, PathBuilder, PathData, ProGpuGeometry, ProGpuStreamGeometryBuilder, ProGpuTransformedGeometry};
 pub use scene::{SceneBuildError, SceneBuilder};
-pub use scene3d::scenes_drawn_on_gpu as scene3d_scenes_drawn_on_gpu;
+pub use scene3d::{
+    scenes_drawn_on_gpu as scene3d_scenes_drawn_on_gpu, Scene3DHdrConfig, Scene3DHostDepthInterop,
+    Scene3DOutputFormat, Scene3DVideoBrushBinding,
+};
 pub use shared_frame::ProGpuSharedFrameBitmap;
 pub use text_shaper::{ProGpuShaperTypeface, ProGpuTextShaper};
 pub use typeface::ProGpuTypeface;

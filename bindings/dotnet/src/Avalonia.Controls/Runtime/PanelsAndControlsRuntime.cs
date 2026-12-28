@@ -1,4 +1,3 @@
-#nullable enable
 namespace Avalonia.Controls
 {
     public partial class LayoutTransformControl

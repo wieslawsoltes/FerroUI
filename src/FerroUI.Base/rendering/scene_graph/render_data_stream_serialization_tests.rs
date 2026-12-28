@@ -63,6 +63,21 @@ fn round_trip_preserves_resource_references() {
     }
 }
 
+/// Not from upstream: how many resources come is sent before them.
+#[test]
+fn what_is_received_has_room_for_what_was_sent() {
+    for count in 0..12 {
+        let mut source = RenderDataStream::new();
+        for at in 0..count {
+            let brush: Rc<dyn IBrush> = Rc::new(ImmutableSolidColorBrush::new(crate::media::Color::from_rgb(1, 1, at)));
+            source.draw_rectangle(b(&brush), None, None, rrect(0.0, 0.0, 10.0, 10.0), &BoxShadows::default());
+        }
+        let result = round_trip(&source);
+        let resources = result.resources_table();
+        assert_eq!((count as usize, (count as usize).max(2)), (resources.count(), resources.room()));
+    }
+}
+
 #[test]
 fn round_trip_of_empty_stream_produces_empty_stream() {
     let source = RenderDataStream::new();

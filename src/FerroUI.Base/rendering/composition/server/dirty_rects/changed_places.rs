@@ -28,6 +28,7 @@ use crate::media::immutable::ImmutableSolidColorBrush;
 use crate::media::Color;
 use crate::platform::{IDrawingContextImpl, IPlatformRenderInterface, IPlatformRenderInterfaceRegion, LtrbRect};
 use crate::{PixelRect, Thickness};
+use ferroui_system::collections::SharedSort;
 use smallvec::SmallVec;
 use std::cell::{Cell, RefCell};
 use std::ops::Range;
@@ -525,7 +526,7 @@ impl IDirtyRectTracker for ChangedPlaces {
         rects.extend(self.rects.borrow().iter().filter(|rect| !rect.is_zero_size()));
         if rects.len() <= SEPARATE_RECTS {
             let area = |rect: &LtrbRect| rect.width() * rect.height();
-            rects.sort_by(|one, other| area(other).total_cmp(&area(one)));
+            rects.sort_shared_by(|one, other| area(other).total_cmp(&area(one)));
         }
     }
 }

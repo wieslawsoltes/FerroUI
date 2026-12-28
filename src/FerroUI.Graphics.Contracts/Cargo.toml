@@ -28,5 +28,8 @@ ferroui-system = { workspace = true, features = ["locale", "url"] }
 [target.'cfg(not(target_os = "emscripten"))'.dependencies]
 bitflags = { workspace = true, features = ["std"] }
 
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(ferro_tls_table)"] }
+
 [package.metadata.release]
 group = "rendering"

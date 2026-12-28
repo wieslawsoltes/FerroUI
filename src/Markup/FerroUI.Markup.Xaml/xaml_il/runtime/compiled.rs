@@ -10,13 +10,15 @@
 //! loader fails.
 
 use std::any::{Any, TypeId};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::fmt::Display;
 use std::hash::{BuildHasherDefault, Hasher};
 use std::rc::Rc;
 
-use ferroui_base::controls::{INameScope, NameScope, NameScopeRef, NameScopeValueError};
+use ferroui_base::controls::{
+    IDeferredContent, INameScope, NameScope, NameScopeRef, NameScopeValueError, ResourceDictionary, ResourceKey, ResourceValue,
+};
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::metadata::{
     from_markup_value, into_markup_value, service, IServiceProvider, MarkupAssembly, MarkupInvokeError, MarkupValue,
@@ -36,14 +38,18 @@ use ferroui_base::metadata::typed_path::{TypedPathGetter, TypedPathProbe, TypedP
 use ferroui_base::AnyValue;
 use ferroui_base::styling::{Setter, SetterBase, StyleBase};
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, ObjectType, Ref, StyledElement, TypeInfo, UnsetValueType, Visual};
+use ferroui_controls::templates::{ContentOnDemand, ContentOwner, IContentOnDemand};
 
 use super::{
     DeferredContent, DeferredContentBuilder, FerroXamlIlXmlNamespaceInfo, FrameworkContextServices,
-    IFerroXamlIlXmlNamespaceInfoProvider, IStaticServiceProvider, IXamlIlContextServices, XamlIlContext,
+    IFerroXamlIlXmlNamespaceInfoProvider, IStaticServiceProvider, IXamlIlContextServices, Surroundings, XamlIlContext,
     XamlIlContextDefinition, XamlIlRuntimeHelpers, XmlNamespaceTypes, XmlNamespaces,
 };
-use crate::converters::ITypeDescriptorContext;
+use super::xaml_il_runtime_helpers::DeferredParentServiceProvider;
+use crate::converters::{ColorToBrushConverter, ITypeDescriptorContext};
 use crate::markup_extensions::compiled_bindings::PropertyInfoAccessorFactory;
+use crate::markup_extensions::StaticResourceExtension;
+use crate::object_casts::{resource_key_of, TargetProperty};
 use crate::{ServiceProviderExtensions, XamlLoadError};
 
 // The row tables of theme resources (#568, `theme_resources.rs`): the rows and the builders of
@@ -472,15 +478,22 @@ pub fn add_dynamic_resource_setter_with_parent(
     property: &'static FerroProperty,
     key: &str,
 ) {
-    use crate::markup_extensions::DynamicResourceExtension;
     let setter = new_setter_with_parent(context, property);
+    add_setter_value_with_parent(context, style, &setter, to_object(dynamic_resource(context, key)));
+}
+
+/// `{DynamicResource key}` as the value of a setter, which is on the parent stack of `context`.
+pub(super) fn dynamic_resource(context: &Rc<XamlIlContext>, key: &str) -> Rc<crate::markup_extensions::DynamicResourceExtension> {
+    use crate::markup_extensions::DynamicResourceExtension;
     let extension = DynamicResourceExtension::__markup_new_1(string_object(key));
     // A setter gives its value to an element, where the expression looks the resource up from the element for its theme
     // variant: what `ProvideValue` takes from the place (an anchor, a theme variant) is for other targets, so it is not
     // asked for. A development build with hot reload records the extension there, and asks.
     #[cfg(all(feature = "hot-reload", debug_assertions))]
     let extension = provide_value(context, setter_value_property(), &extension, DynamicResourceExtension::__markup_ProvideValue_0);
-    add_setter_value_with_parent(context, style, &setter, to_object(extension));
+    #[cfg(not(all(feature = "hot-reload", debug_assertions)))]
+    let _ = context;
+    extension
 }
 
 /// `{DynamicResource key}` as the value of the registered property `property` of `target`:
@@ -503,14 +516,11 @@ pub fn bind_dynamic_resource(
     // The extension the statements create provides itself, a binding by its type: the cast of
     // the binding setter cannot fail, and nothing keeps the extension after its expression is
     // made. The expression is made from the place the extension would have read
-    // (`bind_dynamic_resource_at`), with the target property set and cleared around it as
-    // around `ProvideValue`.
+    // (`bind_dynamic_resource_at`), which is not the target property.
     #[cfg(not(all(feature = "hot-reload", debug_assertions)))]
     {
         let _ = (line, position);
-        let service_provider = target_service_provider(context, property_value(property));
-        crate::markup_extensions::bind_dynamic_resource_at(&service_provider, target, property, key);
-        clear_target_property(context);
+        crate::markup_extensions::bind_dynamic_resource_at(context, target, property, key);
         Ok(())
     }
     #[cfg(all(feature = "hot-reload", debug_assertions))]
@@ -583,26 +593,18 @@ pub fn bind_template_binding_from(
 }
 
 /// The build of deferred content that is `{StaticResource key}` alone (a resource of a
-/// dictionary that names another resource): the context of the build ([`deferred_context`]
-/// of `document`), the extension created (`StaticResourceExtension::__markup_new_0`) with its
-/// `ResourceKey` set to `key`, then `ProvideValue` with the context as its service provider; a
-/// failure is the error of an invoked member at `line`, `position` ([`invoked`]). The calls the
-/// statements of a generated build function make, in the same order.
+/// dictionary that names another resource): what `ProvideValue` of the extension gives with
+/// `service_provider`, which is all its place says, as the build adds no parent and no target; a
+/// failure is the error of an invoked member at `line`, `position` ([`invoked`]).
 #[inline(never)]
 pub fn static_resource_content(
     service_provider: &Rc<dyn IServiceProvider>,
-    document: &DocumentInfo,
+    _document: &DocumentInfo,
     key: &str,
     line: i32,
     position: i32,
 ) -> Result<MarkupValue, XamlLoadError> {
-    use crate::markup_extensions::StaticResourceExtension;
-    let context = deferred_context(service_provider, document);
-    let extension = StaticResourceExtension::__markup_new_0();
-    StaticResourceExtension::__markup_set_ResourceKey(&extension, string_object(key));
-    let provided =
-        invoked(StaticResourceExtension::__markup_ProvideValue_0(&extension, self::service_provider(&context)), line, position)?;
-    Ok(to_value(provided))
+    super::theme_resources::Place::Provider(service_provider).resource(key, line, position)
 }
 
 /// The value of `{StaticResource key}` for the registered property `property` (#568): what the
@@ -610,8 +612,9 @@ pub fn static_resource_content(
 /// (`StaticResourceExtension::__markup_new_1`), call `ProvideValue` with the property as the
 /// provide-value target property ([`provide_value_invoked`], a failure the error of an invoked
 /// member at `line`, `position`) and hold the provided value as the value of a node
-/// ([`to_value`]). The same calls, in the same order; the caller assigns the value with the
-/// setter it chooses.
+/// ([`to_value`]). The caller assigns the value with the setter it chooses.
+///
+/// The parents are asked as they are, without a box for each ([`StaticResourceExtension::provide_at`]).
 #[inline(never)]
 pub fn static_resource_value(
     context: &Rc<XamlIlContext>,
@@ -620,26 +623,28 @@ pub fn static_resource_value(
     line: i32,
     position: i32,
 ) -> Result<MarkupValue, XamlLoadError> {
-    use crate::markup_extensions::StaticResourceExtension;
-    let extension = StaticResourceExtension::__markup_new_1(string_object(key));
-    let provided = provide_value_invoked(
-        context,
-        property_value(property),
-        &extension,
-        StaticResourceExtension::__markup_ProvideValue_0,
-        line,
-        position,
-    )?;
-    Ok(to_value(provided))
+    static_resource(context, TargetProperty::Ferro(property), key, line, position)
+}
+
+/// [`static_resource_value`] for a target property of any kind.
+#[inline(never)]
+pub(super) fn static_resource(
+    context: &Rc<XamlIlContext>,
+    property: TargetProperty,
+    key: &str,
+    line: i32,
+    position: i32,
+) -> Result<MarkupValue, XamlLoadError> {
+    let provided = StaticResourceExtension::provide_at(Surroundings::Context(context), ResourceKey::from(key), Some(property));
+    Ok(to_value(invoked(provided, line, position)?))
 }
 
 /// A deferred resource added to a resource dictionary under a text key: the deferred content
 /// of `build` ([`defer`]), then `ResourceDictionary.AddDeferred(key, content)`; a failure of
-/// either is the load error at `line`, `position`. The calls the statements of generated code
-/// make, in the same order.
+/// either is the load error at `line`, `position`.
 #[inline(never)]
 pub fn add_deferred_resource(
-    dictionary: &Ref<ferroui_base::controls::ResourceDictionary>,
+    dictionary: &Ref<ResourceDictionary>,
     key: &str,
     result_type: ValueType,
     context: &Rc<XamlIlContext>,
@@ -647,9 +652,24 @@ pub fn add_deferred_resource(
     line: i32,
     position: i32,
 ) -> Result<(), XamlLoadError> {
-    use ferroui_base::controls::{IDeferredContent, ResourceDictionary};
     let deferred = defer(result_type, context, build, line, position)?;
-    invoked(ResourceDictionary::__markup_AddDeferred_1(dictionary, string_object(key), deferred as Rc<dyn IDeferredContent>), line, position)
+    dictionary.add_deferred(new_key(dictionary, key, line, position)?, deferred);
+    Ok(())
+}
+
+/// The key `key` of a resource that is added to `dictionary` next. A dictionary that has it already is the error of the
+/// `Add` of a resource dictionary, which is invoked at `line`, `position`.
+pub(super) fn new_key(
+    dictionary: &Ref<ResourceDictionary>,
+    key: &str,
+    line: i32,
+    position: i32,
+) -> Result<ResourceKey, XamlLoadError> {
+    let key = ResourceKey::from(key);
+    match dictionary.contains_key(&key) {
+        true => Err(invocation_error(&format_args!("An item with the same key has already been added. Key: {key}"), line, position)),
+        false => Ok(key),
+    }
 }
 
 /// `target.SetValue(property, FerroProperty.UnsetValue, BindingPriority.LocalValue)`:
@@ -778,6 +798,12 @@ pub fn clr_property_info(
 /// application with a theme (#612).
 #[inline(never)]
 pub fn setter_value_property() -> MarkupValue {
+    Some(setter_value_target().into_value())
+}
+
+/// [`setter_value_property`] as the target property.
+#[inline(never)]
+pub(super) fn setter_value_target() -> TargetProperty {
     ferroui_base::ferro_thread_local! {
         static INFO: Rc<dyn IPropertyInfo> = new_clr_property_info(
             "FerroUI.Styling.Setter".to_string(),
@@ -788,7 +814,7 @@ pub fn setter_value_property() -> MarkupValue {
             false,
         );
     }
-    boxed(INFO.with(Rc::clone))
+    TargetProperty::Info(INFO.with(Rc::clone))
 }
 
 /// The target property of a markup extension nested in a binding, made from the declared member
@@ -1646,12 +1672,22 @@ fn create_context_at(
     framework_context(parent, base_uri.map(Rc::new), Rc::new(FrameworkContextServices), namespace_providers(namespaces))
 }
 
+#[cfg(test)]
+ferroui_base::ferro_thread_local! {
+    /// How many contexts were created, for tests.
+    pub(super) static CONTEXTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    /// How many texts were made objects, for tests.
+    pub(super) static TEXTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 fn framework_context(
     parent: Option<Rc<dyn IServiceProvider>>,
     base_uri: Option<Rc<url::Url>>,
     services: Rc<dyn IXamlIlContextServices>,
     providers: Rc<[Rc<dyn IStaticServiceProvider>]>,
 ) -> Rc<XamlIlContext> {
+    #[cfg(test)]
+    CONTEXTS.with(|count| count.set(count.get() + 1));
     let context = XamlIlContext::with_shared_base_uri(FRAMEWORK_CONTEXT, services, parent, providers, base_uri);
     context.initialize_name_scope_field();
     context.set_framework_service_provider();
@@ -1769,6 +1805,136 @@ pub fn defer(
     position: i32,
 ) -> Result<Rc<DeferredContent>, XamlLoadError> {
     deferred_content(result_type, context, DeferredContentBuilder::try_new(build), line, position)
+}
+
+/// Leaves the elements a document adds to a collection property of `owner` for the first reader of the property
+/// ([`IContentOnDemand`], docs/xaml-themes.md 2.7): `build` adds them to the object that [`content_owner`] gives it.
+///
+/// `resources` are the keys the elements name with `{StaticResource}`, one for each place that names it. They are looked up
+/// here, where the content is declared, and `build` gets the values, whatever became of the resources until then. If there is
+/// none for one of them, the content is built here and now, so that its error is the error of the document that is loaded.
+#[doc(hidden)]
+pub fn content_on_demand<T: IContentOnDemand + ObjectType>(
+    context: &Rc<XamlIlContext>,
+    owner: &Ref<T>,
+    resources: &[&'static str],
+    build: ContentBuild,
+    line: i32,
+    position: i32,
+) -> Result<(), XamlLoadError> {
+    match content_with_resources(context, resources, build, line, position)? {
+        (content, true) => ContentOnDemand::leave(&**owner, content as Rc<dyn IDeferredContent>),
+        (content, false) => {
+            let owner: Rc<dyn IServiceProvider> = Rc::new(ContentOwner(owner.clone().upcast::<FerroObject>()));
+            content.try_build_with(Some(&owner))?;
+        }
+    }
+    Ok(())
+}
+
+/// The content that `build` builds, and whether all the static resources it names are there.
+fn content_with_resources(
+    context: &Rc<XamlIlContext>,
+    resources: &[&'static str],
+    build: ContentBuild,
+    line: i32,
+    position: i32,
+) -> Result<(Rc<DeferredContent>, bool), XamlLoadError> {
+    let capture = context.deferred_capture().map_err(|error| at("InvalidOperationException", error.message(), line, position))?;
+    let nodes = capture.place();
+    let place = Surroundings::Nodes(&nodes);
+    let variant = StaticResourceExtension::dictionary_variant(place);
+    let find = |key: &&'static str| {
+        let value = StaticResourceExtension::find(place, &ResourceKey::from(*key), variant.as_ref())?;
+        Some(HeldResource { key, value, given: Cell::new(false) })
+    };
+    let found: Option<Vec<HeldResource>> = resources.iter().map(find).collect();
+    let all = found.is_some();
+    let held = HeldResources(found.unwrap_or_default());
+    let builder = DeferredContentBuilder::try_new(move |services| {
+        held.give_again();
+        DeferredParentServiceProvider::set_declared_variant(services, variant.clone());
+        build(services, &held)
+    });
+    Ok((XamlIlRuntimeHelpers::deferred_content_of(ValueType::object(), builder, capture, context), all))
+}
+
+/// The function that adds the content of an object, with the static resources the content names.
+#[doc(hidden)]
+pub type ContentBuild = fn(&Rc<dyn IServiceProvider>, &HeldResources) -> Result<MarkupValue, XamlLoadError>;
+
+/// The static resources that the content of an object names, with the values they had where it is declared.
+#[doc(hidden)]
+#[derive(Default)]
+pub struct HeldResources(Vec<HeldResource>);
+
+/// The value for one of the places that name a resource. A resource that is not shared (`x:Shared="False"`) is made anew for
+/// each of them, so each place gets a value of its own.
+struct HeldResource {
+    key: &'static str,
+    value: ResourceValue,
+    given: Cell<bool>,
+}
+
+impl HeldResources {
+    /// The content is built from its beginning, perhaps after a build that failed and whose objects are gone.
+    fn give_again(&self) {
+        self.0.iter().for_each(|held| held.given.set(false));
+    }
+
+    /// What `{StaticResource key}` gives an object of the content that `context` builds: the resource of an object of the content
+    /// around it, or else the one of the declaration. `None` if the declaration had none.
+    fn get(&self, context: &Rc<XamlIlContext>, key: &str) -> Option<ResourceValue> {
+        let held = self.0.iter().find(|held| held.key == key && !held.given.replace(true))?;
+        Some(context.resource_of_own_parents(key).unwrap_or_else(|| held.value.clone()))
+    }
+}
+
+/// [`static_resource_value`] in the content of an object ([`content_on_demand`]).
+#[doc(hidden)]
+#[inline(never)]
+pub fn held_resource_value(
+    context: &Rc<XamlIlContext>,
+    resources: &HeldResources,
+    property: &'static FerroProperty,
+    key: &str,
+    line: i32,
+    position: i32,
+) -> Result<MarkupValue, XamlLoadError> {
+    match resources.get(context, key) {
+        Some(value) => Ok(to_value(ColorToBrushConverter::convert_to(value, Some(ferroui_base::type_names::value_type_of(property))))),
+        None => static_resource_value(context, property, key, line, position),
+    }
+}
+
+/// `{StaticResource}` for the target property `target` in the content of an object ([`content_on_demand`]).
+#[doc(hidden)]
+pub fn held_resource(
+    context: &Rc<XamlIlContext>,
+    resources: &HeldResources,
+    target: MarkupValue,
+    extension: &Rc<StaticResourceExtension>,
+    line: i32,
+    position: i32,
+) -> Result<Option<BoxedValue>, XamlLoadError> {
+    let key = extension.resource_key().as_ref().map(resource_key_of);
+    match key.as_ref().and_then(ResourceKey::as_str).and_then(|key| resources.get(context, key)) {
+        Some(value) => {
+            let property = TargetProperty::of(target.as_ref());
+            let (target_type, _) = StaticResourceExtension::look_at_target(Surroundings::Context(context).target().as_ref(), property.as_ref());
+            Ok(ColorToBrushConverter::convert_to(value, target_type))
+        }
+        None => provide_value_invoked(context, target, extension, StaticResourceExtension::__markup_ProvideValue_0, line, position),
+    }
+}
+
+/// The object whose content is built with `service_provider` ([`content_on_demand`]).
+#[doc(hidden)]
+pub fn content_owner<T: ObjectType>(service_provider: &Rc<dyn IServiceProvider>) -> Ref<T> {
+    service_provider
+        .get_service_of::<ContentOwner>()
+        .and_then(|owner| owner.0.cast::<T>())
+        .expect("content that waits is built for the object it was left with")
 }
 
 /// The context of `Populate` of a root object of `document`:
@@ -1895,11 +2061,20 @@ pub fn bind_compiled_binding(
     let is_named = path.element(0).is_some_and(|first| first.kind() == CompiledBindingPathElementKind::ElementName);
     let binding = CompiledBinding::new(path);
     if !is_named && !target.is::<Visual>() {
-        let anchor = service_provider(context).get_default_anchor();
-        binding.set_default_anchor(anchor.map(|anchor| anchor.downgrade()));
+        binding.set_default_anchor(context.default_anchor().map(|anchor| anchor.downgrade()));
     }
     let _ = target.bind_binding(property, &*binding);
     Ok(())
+}
+
+/// What a `{CompiledBinding}` provides in `context` that generated code described in `binding`: the extension class derives
+/// from the class of the binding and provides a copy of itself with the anchor of the place. Nobody else has this one, so it
+/// is not copied.
+#[doc(hidden)]
+#[inline(never)]
+pub fn provided_binding(context: &Rc<XamlIlContext>, binding: &Rc<CompiledBinding>) -> Rc<CompiledBinding> {
+    binding.set_default_anchor(context.default_anchor().map(|anchor| anchor.downgrade()));
+    binding.clone()
 }
 
 /// `element.Name = name`, the setter of the direct property of a styled element.
@@ -2011,6 +2186,8 @@ fn boxed_object(boxed: BoxedValue) -> MarkupValue {
 /// string is not repeated at each call site.
 #[inline(never)]
 pub fn string_object(value: &str) -> MarkupValue {
+    #[cfg(test)]
+    TEXTS.with(|count| count.set(count.get() + 1));
     to_object(String::from(value))
 }
 
@@ -2054,6 +2231,8 @@ pub fn to_value<T: PartialEq + 'static>(value: T) -> MarkupValue {
 
 /// The untyped (canonical) form of a value held in a typed box: null or the
 /// contents of a nullable, the object itself for a reference type.
+// One body: `to_value` of each type has the box alone.
+#[inline(never)]
 pub fn to_untyped(value: BoxedValue) -> MarkupValue {
     ValueTypes::untyped_contents(&value).map(normalize_object)
 }
@@ -2240,20 +2419,37 @@ impl DelegateArguments<'_> {
     pub fn next<T: Clone + 'static>(&mut self) -> Result<T, MarkupInvokeError> {
         let index = self.next;
         self.next += 1;
-        let value = self.arguments.get(index).cloned().flatten();
-        let value = match (&value, ValueType::of::<T>().is_object()) {
-            (Some(boxed), true) => untyped_object_form(boxed).map(Some).unwrap_or(value),
-            _ => value,
-        };
-        from_markup_value::<T>(&value).ok_or_else(|| MarkupInvokeError::Argument {
+        let given = self.arguments.get(index).unwrap_or(&None);
+        let expected = ferroui_base::type_names::type_name::<T>;
+        if !ValueType::of::<T>().is_object() {
+            return declared_value::<T>(given).ok_or_else(|| Self::error(index, expected(), given));
+        }
+        let value = given.as_ref().map(|boxed| untyped_object_form(boxed).unwrap_or_else(|| boxed.clone()));
+        from_markup_value::<T>(&value).ok_or_else(|| Self::error(index, expected(), &value))
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn error(index: usize, expected: &'static str, value: &MarkupValue) -> MarkupInvokeError {
+        MarkupInvokeError::Argument {
             // The instance is the first argument of the member.
             index: index + 1,
-            expected: ferroui_base::type_names::type_name::<T>(),
-            actual: match &value {
+            expected,
+            actual: match value {
                 Some(value) => value.type_name().to_string(),
                 None => "null".to_string(),
             },
-        })
+        }
+    }
+}
+
+/// `value` as the type `T` that a method declares: read where it is when it is a `T`, as what a control or the framework
+/// passes nearly always is, else as [`from_markup_value`] converts it.
+#[inline]
+fn declared_value<T: Clone + 'static>(value: &MarkupValue) -> Option<T> {
+    match value.as_ref().and_then(|boxed| boxed.downcast_ref::<T>()) {
+        Some(exact) => Some(exact.clone()),
+        None => from_markup_value(value),
     }
 }
 
@@ -2287,13 +2483,16 @@ pub fn method_delegate<This: Clone + 'static>(
     let instance = context.root_object_field().as_ref().map(ferroui_base::data::core::WeakValue::new);
     ferroui_base::metadata::MarkupDelegate::new(move |arguments| {
         let instance = match &instance {
-            Some(instance) => Some(normalize_object(instance.upgrade()?)),
+            Some(instance) => Some(instance.upgrade()?),
             None => None,
         };
         if arguments.len() != parameters {
             return None;
         }
-        let this = from_markup_value::<This>(&instance)?;
+        let this = match instance.as_ref().and_then(|boxed| boxed.downcast_ref::<This>()) {
+            Some(this) => this.clone(),
+            None => from_markup_value::<This>(&instance.map(normalize_object))?,
+        };
         handler_result(method(&this, &mut DelegateArguments { arguments, next: 0 }))
     })
 }

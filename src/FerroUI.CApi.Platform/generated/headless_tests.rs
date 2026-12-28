@@ -48,6 +48,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_headless_window_impl_is_popup(0, std::ptr::null_mut()) } < 0, "ferro_headless_window_impl_is_popup");
     assert!(unsafe { ferro_headless_window_impl_z_order(0, std::ptr::null_mut()) } < 0, "ferro_headless_window_impl_z_order");
     assert!(unsafe { ferro_headless_window_impl_last_frame(0, std::ptr::null_mut()) } < 0, "ferro_headless_window_impl_last_frame");
+    assert!(unsafe { ferro_headless_window_impl_frame_number(0, std::ptr::null_mut()) } < 0, "ferro_headless_window_impl_frame_number");
     assert!(unsafe { ferro_headless_window_impl_key_press(0, 0, 0, 0, false, std::ptr::null(), 0) } < 0, "ferro_headless_window_impl_key_press");
     assert!(unsafe { ferro_headless_window_impl_key_release(0, 0, 0, 0, false, std::ptr::null(), 0) } < 0, "ferro_headless_window_impl_key_release");
     assert!(unsafe { ferro_headless_window_impl_key_event(0, false, 0, 0, 0, false, std::ptr::null(), 0, 0) } < 0, "ferro_headless_window_impl_key_event");

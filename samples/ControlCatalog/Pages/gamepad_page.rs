@@ -552,6 +552,7 @@ pub(crate) fn page() -> Ref<ContentPage> {
     slider.set_minimum(0.0);
     slider.set_maximum(100.0);
     slider.set_range_value(50.0);
+    XYFocus::set_is_focus_engagement_enabled(&slider, true);
 
     let number = NumberBox::new();
     number.set_name(Some("GamepadNumberBox".to_owned()));
@@ -564,7 +565,7 @@ pub(crate) fn page() -> Ref<ContentPage> {
 
     controls_wrap.children().add(check);
     controls_wrap.children().add(toggle);
-    controls_wrap.children().add(labeled_control("Slider:", &slider.upcast()));
+    controls_wrap.children().add(labeled_control("Slider (Engage A/B):", &slider.upcast()));
     controls_wrap.children().add(labeled_control("NumberBox:", &number.upcast()));
     controls_wrap.children().add(labeled_control("Rating:", &rating.upcast()));
 
@@ -576,6 +577,124 @@ pub(crate) fn page() -> Ref<ContentPage> {
         Some("Open the overflow (...) with A/Enter, verify Left/Right stay inside the popup, and press B/Escape to close with :focus-visible restored."),
         &overflow_section.upcast(),
     ));
+
+    // -------------------------------------------------------------------------
+    // 5. Dynamic <InputGlyph>, 4-Channel Impulse Triggers & Virtual Cursor (E5)
+    // -------------------------------------------------------------------------
+    {
+        use ferroui_gaming_input::{
+            ActiveInputDeviceTracker, ControllerGlyphFamily, DeadzoneConfig, GamepadDeviceInfo,
+            HapticMotorCommand, HapticTimeoutScheduler, InputActionMap, InputGlyphControl,
+            MockGamepadBackend, PlayerSlot, UiAction, VirtualGamepadCursor,
+        };
+        use std::cell::RefCell;
+
+        let gaming_stack = StackPanel::new();
+        gaming_stack.set_spacing(10.0);
+
+        let action_map = Rc::new(InputActionMap::default_console_and_pc());
+        let tracker = ActiveInputDeviceTracker::new(ControllerGlyphFamily::Xbox);
+
+        let glyph_row = WrapPanel::new();
+        glyph_row.set_item_spacing(10.0);
+        glyph_row.set_line_spacing(8.0);
+        let confirm_glyph = InputGlyphControl::new(UiAction::UiConfirm, &tracker, action_map.clone());
+        let cancel_glyph = InputGlyphControl::new(UiAction::UiCancel, &tracker, action_map.clone());
+        let secondary_glyph = InputGlyphControl::new(UiAction::UiSecondary, &tracker, action_map.clone());
+        let tab_prev_glyph = InputGlyphControl::new(UiAction::UiTabPrev, &tracker, action_map.clone());
+        let tab_next_glyph = InputGlyphControl::new(UiAction::UiTabNext, &tracker, action_map.clone());
+
+        glyph_row.children().add(labeled_control("Confirm:", &confirm_glyph.visual().upcast()));
+        glyph_row.children().add(labeled_control("Cancel:", &cancel_glyph.visual().upcast()));
+        glyph_row.children().add(labeled_control("Secondary:", &secondary_glyph.visual().upcast()));
+        glyph_row.children().add(labeled_control("Prev Tab:", &tab_prev_glyph.visual().upcast()));
+        glyph_row.children().add(labeled_control("Next Tab:", &tab_next_glyph.visual().upcast()));
+
+        let family_picker = combo_box(
+            &["Xbox Series", "PlayStation DualSense", "Nintendo Switch", "Steam Deck", "Keyboard + Mouse"],
+            0,
+        );
+        family_picker.set_name(Some("InputGlyphFamilyPicker".to_owned()));
+        {
+            let tracker = tracker.clone();
+            let log = log.clone();
+            family_picker.selection_changed(move |sender, _| {
+                let idx = sender.downcast_ref::<ComboBox>().map_or(0, |c| c.selected_index());
+                let family = match idx {
+                    1 => ControllerGlyphFamily::PlayStation,
+                    2 => ControllerGlyphFamily::NintendoSwitch,
+                    3 => ControllerGlyphFamily::SteamDeck,
+                    4 => ControllerGlyphFamily::KeyboardMouse,
+                    _ => ControllerGlyphFamily::Xbox,
+                };
+                tracker.notify_input_from(family);
+                log.push(format!("[InputGlyph] Active device family -> {family:?}"));
+            });
+        }
+
+        let mock_backend = Rc::new(RefCell::new(MockGamepadBackend::default()));
+        mock_backend.borrow_mut().connect(
+            GamepadDeviceInfo::from_usb_ids(1, 0x045E, 0x0B12, "Xbox Wireless Controller"),
+            PlayerSlot::new(0, 1, 1),
+        );
+        let haptic_sched = Rc::new(RefCell::new(HapticTimeoutScheduler::default()));
+        let impulse_btn = action_button("Test 4-Ch Impulse Triggers");
+        impulse_btn.set_name(Some("GamepadImpulseTriggerTestBtn".to_owned()));
+        {
+            let mock_backend = mock_backend.clone();
+            let haptic_sched = haptic_sched.clone();
+            let log = log.clone();
+            impulse_btn.click(move |_, _| {
+                let cmd = HapticMotorCommand {
+                    low_frequency: 0.45,
+                    high_frequency: 0.30,
+                    left_trigger_impulse: 0.75,
+                    right_trigger_impulse: 0.85,
+                    duration_ms: 90,
+                };
+                let ok = haptic_sched.borrow_mut().trigger(&mut *mock_backend.borrow_mut(), 1, cmd, 0);
+                let stick = DeadzoneConfig::default().shape_stick(0.62, -0.35);
+                log.push(format!(
+                    "[Haptics] 4-Ch Impulse pulse dispatched={ok} (LT=0.75, RT=0.85, 90ms) | Stick=({:.2}, {:.2})",
+                    stick.x, stick.y
+                ));
+            });
+        }
+
+        let virtual_cursor = Rc::new(RefCell::new(VirtualGamepadCursor::new(1920.0, 1080.0)));
+        let vcursor_toggle = ToggleSwitch::new();
+        vcursor_toggle.set_name(Some("VirtualGamepadCursorToggle".to_owned()));
+        vcursor_toggle.set_on_content(Some(boxed_text("Virtual Cursor On")));
+        vcursor_toggle.set_off_content(Some(boxed_text("Virtual Cursor Off")));
+        {
+            let virtual_cursor = virtual_cursor.clone();
+            let log = log.clone();
+            vcursor_toggle.click(move |sender, _| {
+                let on = sender
+                    .downcast_ref::<ToggleSwitch>()
+                    .and_then(|t| t.is_checked())
+                    .unwrap_or(false);
+                virtual_cursor.borrow_mut().enabled = on;
+                log.push(format!("[VirtualCursor] Magnetism enabled={on}"));
+            });
+        }
+
+        let controls_bar = WrapPanel::new();
+        controls_bar.set_item_spacing(12.0);
+        controls_bar.set_line_spacing(8.0);
+        controls_bar.children().add(labeled_control("Glyph Family:", &family_picker.upcast()));
+        controls_bar.children().add(impulse_btn);
+        controls_bar.children().add(vcursor_toggle);
+
+        gaming_stack.children().add(controls_bar);
+        gaming_stack.children().add(glyph_row);
+
+        body.children().add(card(
+            "Gaming Input: Dynamic <InputGlyph>, Impulse Triggers & Virtual Cursor",
+            Some("Switch controller glyph packs in 1 frame, test 4-channel Xbox Impulse Trigger haptics, and toggle the magnetic Virtual Gamepad Cursor."),
+            &gaming_stack.upcast(),
+        ));
+    }
 
     body.children().add(log_card);
 

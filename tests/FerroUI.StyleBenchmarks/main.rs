@@ -12,12 +12,16 @@ mod harness;
 mod test_root;
 
 mod elements;
+mod events;
+mod gone;
+mod hits;
 mod scene;
 mod selectors;
 mod start;
 mod states;
 mod themes;
 mod values;
+mod window;
 
 use ferroui_base::memory;
 use ferroui_base::styling::testing::use_new_engine;
@@ -29,9 +33,13 @@ fn main() {
     }
     let run = Run::of_environment(use_new_engine);
     elements::run(&run);
+    window::run(&run);
+    events::run(&run);
     states::run(&run);
     themes::run(&run);
     values::run(&run);
     selectors::run(&run);
     start::run(&run);
+    hits::run(&run);
+    gone::run(&run);
 }

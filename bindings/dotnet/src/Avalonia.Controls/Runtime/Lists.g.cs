@@ -123,12 +123,52 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Controls
 {
+    public partial class ItemsControl
+    {
+        private ChildrenLink<object>? _itemsLink;
+        /// <summary>The items a theme gave are those of FerroUI, which hears of a change from their list.</summary>
+        private protected ItemCollection _items => _isOfFerro ? Shared() : _itemsHere;
+
+        private ItemCollection Shared()
+        {
+            if (_itemsLink is null && !_itemsHere.IsReadOnly && _itemsHere.Count == 0 && CountBelow(FerroBelow.OwnItems) > 0) _itemsHere.Share(out _itemsLink, this);
+            return _itemsHere;
+        }
+
+        internal override void ElementChildrenChanged(int which, int at, int removed, int added)
+        {
+            if (which == (int)FerroBelow.OwnItems) _itemsLink?.Told(at, removed, added);
+            base.ElementChildrenChanged(which, at, removed, added);
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class MenuFlyout
+    {
+        private ChildrenLink<object>? _itemsLink;
+        private ItemCollection? _items;
+
+        [global::Avalonia.Metadata.Content]
+        public ItemCollection Items { get { if (_items is null) { _items = new(); if (_isOfFerro) _items.Share(out _itemsLink, this); } return _items; } }
+
+        internal override void ElementChildrenChanged(int which, int at, int removed, int added)
+        {
+            if (which == (int)FerroBelow.OwnItems) _itemsLink?.Told(at, removed, added);
+            base.ElementChildrenChanged(which, at, removed, added);
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
     public partial class MultiPage
     {
         /// <summary>What PagesChanged has: FerroUI raises it while it is given the change.</summary>
         private NotifyCollectionChangedEventArgs? _pagesChange;
 
-        private void GivePages(object? sender, NotifyCollectionChangedEventArgs? e)
+        private protected void GivePages(object? sender, NotifyCollectionChangedEventArgs? e)
         {
             var (all, before) = (GetValue(PagesProperty), _pagesChange);
             _pagesChange = e;
@@ -180,12 +220,22 @@ namespace Avalonia.Controls
     {
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
+            // The one it had is there again, which FerroUI knows.
+            if (change.Property == PagesProperty && ReferenceEquals(change.NewValue, GivenItems)) return;
             try { base.OnOwnPropertyChanged(change); }
-            catch when (change.Property == PagesProperty && change.NewValue != null)
+            catch when (change.Property == PagesProperty)
             {
-                SetCurrentValue(PagesProperty, change.OldValue);
+                if (change.NewValue is INotifyCollectionChanged refused) refused.CollectionChanged -= GivePages;
+                SetCurrentValue(PagesProperty, GivenItems);
                 throw;
             }
+        }
+
+        internal override System.Collections.IEnumerable? GivenItems => field ??= Newest();
+
+        private IEnumerable<Page> Newest()
+        {
+            foreach (var one in Enumerable.Reverse(NavigationStack)) yield return one;
         }
 
         public IReadOnlyList<Page> NavigationStack => Below<Page>(FerroBelow.Pages);
@@ -295,6 +345,21 @@ namespace Avalonia.Controls
     {
         public virtual IReadOnlyList<Primitives.Popup> OpenedPopups => Below<Primitives.Popup>(FerroBelow.Popups);
 
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class ItemCollection
+    {
+        /// <summary>The items are those FerroUI has for an object it made, whoever changes them.</summary>
+        internal void Share(out ChildrenLink<object> link, AvaloniaObject owner)
+        {
+            var all = CreateDefaultCollection();
+            link = new(owner, FerroBelow.OwnItems, all!);
+            link.Follow();
+            SetSource(all);
+        }
     }
 }
 

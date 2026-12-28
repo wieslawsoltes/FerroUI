@@ -46,6 +46,7 @@ mod style_instance;
 mod style_queries;
 mod style_query;
 mod style_query_comparison_operator;
+mod style_table;
 mod styles;
 #[cfg(feature = "language-binding")]
 pub(crate) mod surroundings;
@@ -90,6 +91,7 @@ pub use selector_candidates::StyleCandidates;
 pub(crate) use selector::SelectorNode;
 pub use selector_match::{SelectorMatch, SelectorMatchResult};
 pub use selectors::Selectors;
+pub(crate) use setter::setters_changed;
 pub use setter::{Setter, SetterValue};
 pub use setter_base::{SetterBase, SetterInstance};
 pub use target_property_path::TargetPropertyPath;
@@ -103,6 +105,8 @@ pub use style_queries::StyleQueries;
 pub use style_query::StyleQuery;
 pub(crate) use style_query::StyleQueryNode;
 pub use style_query_comparison_operator::StyleQueryComparisonOperator;
+#[doc(hidden)]
+pub use style_table::{PropertyFn, SelectorStep, StyleData, StyleRow, StyleTable};
 pub use styles::{styles_as_style, Styles};
 pub(crate) use template_selector::TemplateSelector;
 pub use theme_variant::{ThemeVariant, ThemeVariantParseError};
@@ -117,7 +121,7 @@ pub mod testing;
 
 #[cfg(test)]
 #[path = "bench_tests.rs"]
-mod bench;
+pub(crate) mod bench;
 
 #[cfg(test)]
 mod selector_tests;

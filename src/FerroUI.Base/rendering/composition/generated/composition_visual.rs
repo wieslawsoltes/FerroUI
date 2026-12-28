@@ -2,7 +2,7 @@
 
 //! `CompositionVisual`.
 //!
-//! Properties added by the FerroUI overlay (scripts/composition-schema-winui.xml): `CompositionClip`, `RotationAxis`, `RelativeOffsetAdjustment`, `RelativeSizeAdjustment`, `IsHitTestVisible`, `IsPixelSnappingEnabled`, `BorderMode`, `BackfaceVisibility`, `CompositeMode`, `ParentForTransform`.
+//! Properties added by the FerroUI overlay (scripts/composition-schema-winui.xml): `CompositionClip`, `RotationAxis`, `RelativeOffsetAdjustment`, `RelativeSizeAdjustment`, `IsHitTestVisible`, `IsPixelSnappingEnabled`, `BorderMode`, `BackfaceVisibility`, `CompositeMode`, `ParentForTransform`, `AdornedPlace`.
 //!
 //! Schema attributes: abstract.
 
@@ -18,6 +18,7 @@ use crate::media::RenderOptions;
 use crate::media::TextOptions;
 use crate::numerics::Quaternion;
 use crate::platform::IGeometryImpl;
+use crate::rendering::composition::AdornedPlace;
 use crate::rendering::composition::CompositionBackfaceVisibility;
 use crate::rendering::composition::CompositionBorderMode;
 use crate::rendering::composition::CompositionCompositeMode;
@@ -107,6 +108,7 @@ bitflags! {
         const BACKFACE_VISIBILITY = 140737488355328;
         const COMPOSITE_MODE = 281474976710656;
         const PARENT_FOR_TRANSFORM = 562949953421312;
+        const ADORNED_PLACE = 1125899906842624;
     }
 }
 
@@ -268,6 +270,10 @@ pub trait CompositionVisualHooks: ICompositionObjectHost {
     fn validate_parent_for_transform_change(&self, _old_value: &Option<Rc<dyn ICompositionObject>>, _new_value: &Option<Rc<dyn ICompositionObject>>) {}
     fn on_parent_for_transform_changed(&self) {}
     fn on_parent_for_transform_changing(&self) {}
+
+    fn validate_adorned_place_change(&self, _old_value: AdornedPlace, _new_value: AdornedPlace) {}
+    fn on_adorned_place_changed(&self) {}
+    fn on_adorned_place_changing(&self) {}
 }
 
 /// The UI-thread properties of `CompositionVisual`.
@@ -336,6 +342,12 @@ impl CompositionVisualProps {
     /// `Root` (internal).
     pub fn root(&self) -> Option<Rc<dyn ICompositionObject>> {
         self.root.get()
+    }
+
+    /// Whether `Root` is set, without a clone of it.
+    #[inline]
+    pub(crate) fn has_root(&self) -> bool {
+        self.root.is_some()
     }
 
     /// Sets `Root` (internal).
@@ -1040,6 +1052,12 @@ impl CompositionVisualProps {
         self.rare_effect()
     }
 
+    /// Whether `Effect` is set, without a clone of it.
+    #[inline]
+    pub(crate) fn has_effect(&self) -> bool {
+        self.rare.get().is_some_and(|rare| rare.effect.is_some())
+    }
+
     /// Sets `Effect` (internal).
     pub fn set_effect(&self, host: &dyn CompositionVisualHooks, value: Option<Arc<dyn IImmutableEffect>>) {
         let mut changed = false;
@@ -1523,6 +1541,33 @@ impl CompositionVisualProps {
         }
     }
 
+    /// `AdornedPlace` (internal, FerroUI overlay).
+    #[doc(hidden)]
+    pub fn adorned_place(&self) -> AdornedPlace {
+        self.rare_adorned_place()
+    }
+
+    /// Sets `AdornedPlace` (internal, FerroUI overlay).
+    #[doc(hidden)]
+    pub fn set_adorned_place(&self, host: &dyn CompositionVisualHooks, value: AdornedPlace) {
+        let mut changed = false;
+        let old_value = self.rare_adorned_place();
+        if old_value.differs(&value) {
+            CompositionVisualHooks::validate_adorned_place_change(host, old_value, value);
+            CompositionVisualHooks::on_adorned_place_changing(host);
+            changed = true;
+            // Update the backing value
+            self.store_rare_adorned_place(value);
+            // Register object for serialization in the next batch
+            self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::ADORNED_PLACE);
+            host.register_for_serialization();
+        }
+        self.store_rare_adorned_place(value);
+        if changed {
+            CompositionVisualHooks::on_adorned_place_changed(host);
+        }
+    }
+
     /// Connects an animation with the named property. Returns `false` when
     /// neither this class nor its generated bases have an animated property
     /// of that name: the caller continues with its hand-written base.
@@ -1714,6 +1759,9 @@ impl CompositionVisualProps {
         if changed.contains(CompositionVisualChangedFields::PARENT_FOR_TRANSFORM) {
             writer.write_server_object(self.rare_parent_for_transform().map(|o| o.server()));
         }
+        if changed.contains(CompositionVisualChangedFields::ADORNED_PLACE) {
+            writer.write(self.rare_adorned_place());
+        }
         self.changed_fields_of_composition_visual.set(CompositionVisualChangedFields::empty());
     }
 }
@@ -1745,6 +1793,7 @@ struct CompositionVisualRareProps {
     backface_visibility: Cell<CompositionBackfaceVisibility>,
     composite_mode: Cell<CompositionCompositeMode>,
     parent_for_transform: OptionCell<Rc<dyn ICompositionObject>>,
+    adorned_place: Cell<AdornedPlace>,
 }
 
 impl CompositionVisualRareProps {
@@ -1774,6 +1823,7 @@ impl CompositionVisualRareProps {
             backface_visibility: Cell::new(Default::default()),
             composite_mode: Cell::new(Default::default()),
             parent_for_transform: OptionCell::new(),
+            adorned_place: Cell::new(Default::default()),
         }
     }
 }
@@ -2285,6 +2335,27 @@ impl CompositionVisualProps {
             }
         }
     }
+
+    #[inline]
+    fn rare_adorned_place(&self) -> AdornedPlace {
+        match self.rare.get() {
+            Some(rare) => rare.adorned_place.get(),
+            None => Default::default(),
+        }
+    }
+
+    #[inline]
+    fn store_rare_adorned_place(&self, value: AdornedPlace) {
+        match self.rare.get() {
+            Some(rare) => rare.adorned_place.set(value),
+            None => {
+                let initial: AdornedPlace = Default::default();
+                if value.differs(&initial) {
+                    self.rare_block().adorned_place.set(value);
+                }
+            }
+        }
+    }
 }
 
 /// The partial methods of `ServerCompositionVisual`: implemented by the class that embeds
@@ -2352,6 +2423,9 @@ pub trait ServerCompositionVisualHooks: IServerAnimatedPropertyHost {
 
     fn on_parent_for_transform_changed(&self) {}
     fn on_parent_for_transform_changing(&self) {}
+
+    fn on_adorned_place_changed(&self) {}
+    fn on_adorned_place_changing(&self) {}
 }
 
 /// The server-side properties of `ServerCompositionVisual`.
@@ -2435,6 +2509,19 @@ impl ServerCompositionVisualProps {
         self.root.get()
     }
 
+    /// Whether `Root` is set, without a clone of it.
+    #[inline]
+    pub(crate) fn has_root(&self) -> bool {
+        self.root.is_some()
+    }
+
+    /// Calls `read` with `Root`, without a clone of it. `read` must not read or write
+    /// the property.
+    #[inline]
+    pub(crate) fn with_root<R>(&self, read: impl FnOnce(Option<&Rc<dyn IServerObject>>) -> R) -> R {
+        self.root.with(read)
+    }
+
     pub fn set_root(&self, host: &dyn ServerCompositionVisualHooks, value: Option<Rc<dyn IServerObject>>) {
         let old_value = self.root.get();
         let mut changed = false;
@@ -2464,6 +2551,19 @@ impl ServerCompositionVisualProps {
     /// `Parent`.
     pub fn parent(&self) -> Option<Rc<dyn IServerObject>> {
         self.parent.get()
+    }
+
+    /// Whether `Parent` is set, without a clone of it.
+    #[inline]
+    pub(crate) fn has_parent(&self) -> bool {
+        self.parent.is_some()
+    }
+
+    /// Calls `read` with `Parent`, without a clone of it. `read` must not read or write
+    /// the property.
+    #[inline]
+    pub(crate) fn with_parent<R>(&self, read: impl FnOnce(Option<&Rc<dyn IServerObject>>) -> R) -> R {
+        self.parent.with(read)
     }
 
     pub fn set_parent(&self, host: &dyn ServerCompositionVisualHooks, value: Option<Rc<dyn IServerObject>>) {
@@ -2525,6 +2625,22 @@ impl ServerCompositionVisualProps {
     /// `Clip`.
     pub fn clip(&self) -> Option<Arc<dyn IGeometryImpl>> {
         self.rare_clip()
+    }
+
+    /// Whether `Clip` is set, without a clone of it.
+    #[inline]
+    pub(crate) fn has_clip(&self) -> bool {
+        self.rare.get().is_some_and(|rare| rare.clip.is_some())
+    }
+
+    /// Calls `read` with `Clip`, without a clone of it. `read` must not read or write
+    /// the property.
+    #[inline]
+    pub(crate) fn with_clip<R>(&self, read: impl FnOnce(Option<&Arc<dyn IGeometryImpl>>) -> R) -> R {
+        match self.rare.get() {
+            Some(rare) => rare.clip.with(read),
+            None => read(None),
+        }
     }
 
     pub fn set_clip(&self, host: &dyn ServerCompositionVisualHooks, value: Option<Arc<dyn IGeometryImpl>>) {
@@ -2708,6 +2824,12 @@ impl ServerCompositionVisualProps {
         self.rare_adorned_visual()
     }
 
+    /// Whether `AdornedVisual` is set, without a clone of it.
+    #[inline]
+    pub(crate) fn has_adorned_visual(&self) -> bool {
+        self.rare.get().is_some_and(|rare| rare.adorned_visual.is_some())
+    }
+
     pub fn set_adorned_visual(&self, host: &dyn ServerCompositionVisualHooks, value: Option<Rc<dyn IServerObject>>) {
         let old_value = self.rare_adorned_visual();
         let mut changed = false;
@@ -2770,6 +2892,12 @@ impl ServerCompositionVisualProps {
         self.rare_opacity_mask_brush()
     }
 
+    /// Whether `OpacityMaskBrush` is set, without a clone of it.
+    #[inline]
+    pub(crate) fn has_opacity_mask_brush(&self) -> bool {
+        self.rare.get().is_some_and(|rare| rare.opacity_mask_brush.is_some())
+    }
+
     pub fn set_opacity_mask_brush(&self, host: &dyn ServerCompositionVisualHooks, value: Option<ServerResourceRef<dyn IBrush>>) {
         let old_value = self.rare_opacity_mask_brush();
         let mut changed = false;
@@ -2801,6 +2929,22 @@ impl ServerCompositionVisualProps {
         self.rare_effect()
     }
 
+    /// Whether `Effect` is set, without a clone of it.
+    #[inline]
+    pub(crate) fn has_effect(&self) -> bool {
+        self.rare.get().is_some_and(|rare| rare.effect.is_some())
+    }
+
+    /// Calls `read` with `Effect`, without a clone of it. `read` must not read or write
+    /// the property.
+    #[inline]
+    pub(crate) fn with_effect<R>(&self, read: impl FnOnce(Option<&Arc<dyn IImmutableEffect>>) -> R) -> R {
+        match self.rare.get() {
+            Some(rare) => rare.effect.with(read),
+            None => read(None),
+        }
+    }
+
     pub fn set_effect(&self, host: &dyn ServerCompositionVisualHooks, value: Option<Arc<dyn IImmutableEffect>>) {
         let old_value = self.rare_effect();
         let mut changed = false;
@@ -2830,6 +2974,12 @@ impl ServerCompositionVisualProps {
     /// `BackdropEffect`.
     pub fn backdrop_effect(&self) -> Option<Arc<dyn IImmutableEffect>> {
         self.rare_backdrop_effect()
+    }
+
+    /// Whether `BackdropEffect` is set, without a clone of it.
+    #[inline]
+    pub(crate) fn has_backdrop_effect(&self) -> bool {
+        self.rare.get().is_some_and(|rare| rare.backdrop_effect.is_some())
     }
 
     pub fn set_backdrop_effect(&self, host: &dyn ServerCompositionVisualHooks, value: Option<Arc<dyn IImmutableEffect>>) {
@@ -3016,6 +3166,22 @@ impl ServerCompositionVisualProps {
     /// `CompositionClip`.
     pub fn composition_clip(&self) -> Option<Rc<dyn IServerObject>> {
         self.rare_composition_clip()
+    }
+
+    /// Whether `CompositionClip` is set, without a clone of it.
+    #[inline]
+    pub(crate) fn has_composition_clip(&self) -> bool {
+        self.rare.get().is_some_and(|rare| rare.composition_clip.is_some())
+    }
+
+    /// Calls `read` with `CompositionClip`, without a clone of it. `read` must not read or write
+    /// the property.
+    #[inline]
+    pub(crate) fn with_composition_clip<R>(&self, read: impl FnOnce(Option<&Rc<dyn IServerObject>>) -> R) -> R {
+        match self.rare.get() {
+            Some(rare) => rare.composition_clip.with(read),
+            None => read(None),
+        }
     }
 
     pub fn set_composition_clip(&self, host: &dyn ServerCompositionVisualHooks, value: Option<Rc<dyn IServerObject>>) {
@@ -3249,6 +3415,12 @@ impl ServerCompositionVisualProps {
         self.rare_parent_for_transform()
     }
 
+    /// Whether `ParentForTransform` is set, without a clone of it.
+    #[inline]
+    pub(crate) fn has_parent_for_transform(&self) -> bool {
+        self.rare.get().is_some_and(|rare| rare.parent_for_transform.is_some())
+    }
+
     pub fn set_parent_for_transform(&self, host: &dyn ServerCompositionVisualHooks, value: Option<Rc<dyn IServerObject>>) {
         let old_value = self.rare_parent_for_transform();
         let mut changed = false;
@@ -3267,6 +3439,40 @@ impl ServerCompositionVisualProps {
         );
         if changed {
             ServerCompositionVisualHooks::on_parent_for_transform_changed(host);
+        }
+    }
+
+    /// The composition property of `AdornedPlace`.
+    #[doc(hidden)]
+    pub const fn id_of_adorned_place_property() -> &'static CompositionPropertyOf<AdornedPlace> {
+        server_property!(ServerCompositionVisualProps.rare_adorned_place()/store_rare_adorned_place(): AdornedPlace, "AdornedPlace" of "ServerCompositionVisual")
+    }
+
+    /// `AdornedPlace`.
+    #[doc(hidden)]
+    pub fn adorned_place(&self) -> AdornedPlace {
+        self.rare_adorned_place()
+    }
+
+    #[doc(hidden)]
+    pub fn set_adorned_place(&self, host: &dyn ServerCompositionVisualHooks, value: AdornedPlace) {
+        let old_value = self.rare_adorned_place();
+        let mut changed = false;
+        if old_value.differs(&value) {
+            ServerCompositionVisualHooks::on_adorned_place_changing(host);
+            changed = true;
+        }
+        host.set_value(
+            Self::id_of_adorned_place_property().base(),
+            ServerValueChange {
+                equal: old_value.default_equals(&value),
+                old_resource: None,
+                new_resource: None,
+                assign: &mut || self.store_rare_adorned_place(value),
+            },
+        );
+        if changed {
+            ServerCompositionVisualHooks::on_adorned_place_changed(host);
         }
     }
 
@@ -3481,6 +3687,10 @@ impl ServerCompositionVisualProps {
             let value = read_server_object(reader, compositor.as_ref());
             self.set_parent_for_transform(host, value);
         }
+        if changed.contains(CompositionVisualChangedFields::ADORNED_PLACE) {
+            let value = reader.read::<AdornedPlace>();
+            self.set_adorned_place(host, value);
+        }
         // The first changes of the object: the defaults it was made with changed too.
         let changed = if self.defaults_reported.replace(true) { changed } else { changed | Self::DEFAULT_FIELDS };
         ServerCompositionVisualHooks::on_fields_deserialized(host, changed);
@@ -3539,6 +3749,7 @@ struct ServerCompositionVisualRareProps {
     backface_visibility: Cell<CompositionBackfaceVisibility>,
     composite_mode: Cell<CompositionCompositeMode>,
     parent_for_transform: OptionCell<Rc<dyn IServerObject>>,
+    adorned_place: Cell<AdornedPlace>,
 }
 
 impl ServerCompositionVisualRareProps {
@@ -3568,6 +3779,7 @@ impl ServerCompositionVisualRareProps {
             backface_visibility: Cell::new(Default::default()),
             composite_mode: Cell::new(Default::default()),
             parent_for_transform: OptionCell::new(),
+            adorned_place: Cell::new(Default::default()),
         }
     }
 }
@@ -4075,6 +4287,27 @@ impl ServerCompositionVisualProps {
             None => {
                 if value.is_some() {
                     self.rare_block().parent_for_transform.set(value);
+                }
+            }
+        }
+    }
+
+    #[inline]
+    fn rare_adorned_place(&self) -> AdornedPlace {
+        match self.rare.get() {
+            Some(rare) => rare.adorned_place.get(),
+            None => Default::default(),
+        }
+    }
+
+    #[inline]
+    fn store_rare_adorned_place(&self, value: AdornedPlace) {
+        match self.rare.get() {
+            Some(rare) => rare.adorned_place.set(value),
+            None => {
+                let initial: AdornedPlace = Default::default();
+                if value.differs(&initial) {
+                    self.rare_block().adorned_place.set(value);
                 }
             }
         }

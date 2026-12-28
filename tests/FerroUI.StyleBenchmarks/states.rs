@@ -2,11 +2,11 @@
 //! input manager and the controls set them; the input itself is not measured.
 
 use crate::harness::{Case, Run};
-use crate::scene::{element, page, panel_of, style, Scene, Theme};
+use crate::scene::{element, page, panel_of, style, Scene, Theme, KINDS};
 use ferroui_base::reactive::{IObserver, LightweightSubject};
 use ferroui_base::styling::{Selectors, Setter};
 use ferroui_base::{to_binding, BoxedValue, Ref, StyledElement, Visual};
-use ferroui_controls::{Border, ComboBox, Control, ItemsSource, ListBox, StackPanel, TextBlock};
+use ferroui_controls::{Border, Canvas, ComboBox, Control, ItemsSource, ListBox, StackPanel, TextBlock};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -132,6 +132,21 @@ fn class(change: impl Fn(&Ref<Border>, bool) + 'static, on: bool) -> Case {
         },
         move || borders.iter().for_each(|border| change(border, on)),
     )
+}
+
+/// A class that a button has from the input and that its theme does not ask for, though that of another control does. One of each kind was shown, after a
+/// style for each of `names` classes: with many the engine has no bits left for those of the theme.
+fn class_for_others(theme: Theme, names: usize) -> Case {
+    let scene = Scene::new(theme);
+    for index in 0..names {
+        scene.root.styles().add(&style(Selectors::of_type::<Canvas>().class(&format!("n{index}")), three()));
+    }
+    scene.panel.children().add(&Canvas::new());
+    scene.panel.children().add(&panel_of(&KINDS.map(element)));
+    let buttons = all("Button", 500);
+    scene.panel.children().add(&panel_of(&buttons));
+    scene.lay_out();
+    turn(scene, Rc::new(buttons.into_iter().map(Ref::upcast).collect()), &[":focus"], true)
 }
 
 fn class_by_binding() -> Case {
@@ -307,6 +322,11 @@ pub fn run(run: &Run) {
     run.case("class: nobody asks for", || {
         class(|border, on| if on { border.classes().add("other") } else { _ = border.classes().remove("other") }, true)
     });
+    for theme in [Theme::Fluent, Theme::WinUI] {
+        for names in [0, 200] {
+            run.case(&format!("class: the theme of others asks for, {}, {names} more names", theme.name()), || class_for_others(theme, names));
+        }
+    }
     run.case("class: by a binding", class_by_binding);
     run.case("class: only the parts ask for", || {
         let (scene, all) = fluent("CheckBox", 100);

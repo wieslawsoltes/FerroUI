@@ -6,8 +6,9 @@
 //! The UI thread takes them back when it makes objects or runs jobs the next time ([`if_waiting`]), and with a job of its own at the latest.
 //!
 //! After a collection there may be tens of thousands. The UI thread takes them back in parts: [`SOME`] at a time where it is asked for something
-//! else, so that no frame waits for all of them, and the rest when it needs their memory for new objects ([`for_making`]) or has nothing else
-//! to do. The last ones come first: their memory was used last.
+//! else, so that no frame waits for all of them, and the rest when it has nothing else to do, or when it needs their memory for new objects
+//! ([`for_making`]): then as few at a time as are near the processor at once, so that the new ones are made in memory that is, and those that go
+//! next are brought near meanwhile. The last ones come first: their memory was used last.
 //!
 //! .NET never gives a weak handle back to its runtime, which promises nothing for one that was freed. So a number FerroUI still has stands
 //! for nothing, or for another object, whose serials are other ones (`managed_object`). It saves making a handle for each element, too.
@@ -53,6 +54,8 @@ ferroui_base::ferro_thread_local! {
     /// Those the UI thread has begun to take back.
     static REST: RefCell<Vec<Released>> = const { RefCell::new(Vec::new()) };
     static HAS_REST: Cell<bool> = const { Cell::new(false) };
+    /// The memory of the next ones is fetched already.
+    static IS_FETCHED: Cell<bool> = const { Cell::new(false) };
     /// A job that goes on with the rest waits for its turn.
     static GOES_ON: Cell<bool> = const { Cell::new(false) };
 }
@@ -122,12 +125,12 @@ pub(crate) fn if_waiting() {
     }
 }
 
-/// Before an object is made in a block of `size` bytes: what has just come, and some of the rest where no block of this size waits (`pool.rs`), so that
-/// the next ones are made where others were.
+/// Before an object is made in a block of `size` bytes: a few go where some have just come, or no block of this size waits (`pool.rs`), so that it is made
+/// where another one was.
 #[inline]
 pub(crate) fn for_making(size: usize) {
     if is_waiting() || HAS_REST.with(Cell::get) && !crate::pool::has(size) {
-        take_back(SOME);
+        take_back(RELEASED_AT_ONCE);
     }
 }
 
@@ -141,10 +144,9 @@ fn settle() {
 #[cold]
 fn take_back(most: usize) {
     let mut left = most;
-    let mut is_fetched = false;
     while left > 0 {
         if is_waiting() {
-            is_fetched = false;
+            IS_FETCHED.with(|is| is.set(false));
             settle();
             let new = {
                 let mut released = RELEASED.lock().unwrap_or_else(PoisonError::into_inner);
@@ -164,7 +166,7 @@ fn take_back(most: usize) {
             let count = rest.len() - from;
             some[..count].copy_from_slice(&rest[from..]);
             rest.truncate(from);
-            let after = from.min(left - count).min(next.len());
+            let after = from.min(next.len());
             next[..after].copy_from_slice(&rest[from - after..]);
             if from == 0 {
                 *rest = Vec::new();
@@ -175,12 +177,11 @@ fn take_back(most: usize) {
         if count == 0 {
             break;
         }
-        if !is_fetched {
+        if !IS_FETCHED.with(|is| is.replace(true)) {
             fetch(&some[..count]);
         }
         left -= count;
         give_back(&some[..count], &next[..after]);
-        is_fetched = true;
     }
     if HAS_REST.with(Cell::get) && !GOES_ON.with(|goes_on| goes_on.replace(true)) {
         let go_on = || {
@@ -250,7 +251,8 @@ pub(crate) fn release(handles: &[FerroHandle], peers: &[*mut c_void]) -> usize {
     released
 }
 
-/// Nobody in FerroUI knows an object of .NET by this weak handle any more. UI thread only.
+/// The next object of .NET gets this weak handle. UI thread only.
+#[cfg(test)]
 pub(crate) fn reuse(weak: *mut c_void) {
     // At the end of the thread no object comes any more.
     let _ = UNUSED.try_with(|unused| unused.borrow_mut().push(weak));
@@ -298,6 +300,23 @@ pub(crate) mod tests {
         ferro_avalonia_release_now();
         assert!(!is_waiting() && record_of(&next.object).is_none());
         assert_eq!(ferro_avalonia_unused_weak() as usize, next.data, "another object gets the weak handle");
+        // Of many only a few go when an object is made, and as many again when no memory of its size waits any more.
+        let alive = crate::records::alive();
+        let many: Vec<Released> = (0..4 * RELEASED_AT_ONCE).map(|_| make(class)).map(|one| Released { handle: one.handle, peer: one.data as isize, ..Released::NONE }).collect();
+        std::thread::spawn(move || put_down(&many)).join().unwrap();
+        let mut waiting = 4 * RELEASED_AT_ONCE;
+        let made: Vec<Element> = (0..2 * RELEASED_AT_ONCE)
+            .map(|place| {
+                let one = make(class);
+                let left = crate::records::alive() - alive - place - 1;
+                assert!([0, RELEASED_AT_ONCE].contains(&(waiting - left)) && (place > 0 || left < waiting), "{waiting} waited, and {left} are left");
+                waiting = left;
+                one
+            })
+            .collect();
+        ferro_avalonia_release_now();
+        assert_eq!(crate::records::alive(), alive + made.len());
+        made.iter().for_each(Element::release);
     }
 
     /// Objects that are made and released together have what each would have alone: a handle, a record, a weak handle nobody else has. Called by the

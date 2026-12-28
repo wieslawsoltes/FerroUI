@@ -9,14 +9,17 @@ use ferroui_base::input::{
     DragDropEffects, IDataTransfer, IKeyboardDevice, Key, KeyDeviceType, KeyboardDevice, MouseButton, MouseDevice,
     PhysicalKey, RawInputModifiers,
 };
+use ferroui_base::media::MediaContext;
 use ferroui_base::media::imaging::WriteableBitmap;
 use ferroui_base::platform::{AlphaFormat, IPlatformGraphics};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::rendering::composition::Compositor;
 use ferroui_base::threading::{Dispatcher, DispatcherFrame, DispatcherPriority};
-use ferroui_base::{FerroLocator, Point, Ref, Vector};
+use ferroui_base::{FerroLocator, LocatorExtensions, Point, Ref, Vector};
 use ferroui_controls::{AppBuilder, TopLevel};
-use ferroui_headless::{register_headless_extra_feature_provider, register_headless_force_tick_hook};
+use ferroui_headless::{
+    register_headless_extra_feature_provider, register_headless_force_tick_hook, register_headless_post_tick_hook,
+};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -28,6 +31,8 @@ pub use ferroui_headless::{
     HeadlessPlatform, HeadlessPlatformRenderInterface, HeadlessWindowImpl, HeadlessWindowingPlatform,
     IHeadlessTouchPointer, SharedHeadlessOptions,
 };
+#[cfg(all(target_os = "macos", feature = "headless-metal"))]
+pub use ferroui_headless::{MetalFramePresentation, OffscreenMetalGraphics, OffscreenMetalSurface};
 pub use headless_session::{
     FerroTestApplicationAttribute, FerroTestAssembly, FerroTestIsolationAttribute, FerroTestIsolationLevel,
     HeadlessUnitTestSession, HeadlessUnitTestTask,
@@ -75,6 +80,13 @@ fn ensure_headless_hooks_registered() {
             batch.rendered().on_completed(move || continuation_frame.set_continue(false));
             Dispatcher::current_dispatcher().push_frame(&frame);
         })));
+        register_headless_post_tick_hook(Some(Rc::new(|| {
+            // The animations go on with a frame that is played, also where nothing was to be drawn in the one before
+            // (not from upstream, DEVIATIONS.md).
+            if let Some(context) = FerroLocator::current().get_service::<MediaContext>() {
+                context.frame_was_played();
+            }
+        })));
     });
 }
 
@@ -107,6 +119,17 @@ pub fn initialize_headless_platform(options: &SharedHeadlessOptions) {
     release_headless_compositor();
     let _ = FerroHeadlessPlatform::initialize_standalone(options);
     finish_headless_integration(options, None);
+}
+
+/// Initializes the headless platform with optional offscreen Metal graphics on macOS (#2529).
+#[cfg(all(target_os = "macos", feature = "headless-metal"))]
+pub fn initialize_headless_metal(
+    options: &SharedHeadlessOptions,
+    presentation: ferroui_metal::offscreen::OffscreenFramePresentation,
+) {
+    release_headless_compositor();
+    let (_, graphics) = FerroHeadlessPlatform::initialize_standalone_metal(options, presentation);
+    finish_headless_integration(options, graphics);
 }
 
 /// Initializes the headless platform with optional offscreen Vulkan graphics (#2412).
@@ -149,6 +172,48 @@ impl SharedHeadlessOptionsExt for SharedHeadlessOptions {
         let builder = builder
             .use_standard_runtime_platform_subsystem()
             .use_windowing_subsystem(move || initialize_headless_platform(&self), "Headless");
+        #[cfg(feature = "headless-harfbuzz")]
+        let builder = builder.use_harfbuzz();
+        builder
+    }
+}
+
+/// Optional offscreen Metal GPU extension for [`AppBuilder`] on macOS (feature `headless-metal`, #2529).
+#[cfg(all(target_os = "macos", feature = "headless-metal"))]
+pub trait FerroHeadlessMetalExtensions {
+    /// Uses the headless platform with Metal offscreen rendering and `Kept` frame readback.
+    fn use_headless_metal(&self, opts: FerroHeadlessPlatformOptions) -> AppBuilder;
+
+    /// Uses the headless platform with Metal offscreen rendering and an explicit presentation mode.
+    fn use_headless_metal_with_presentation(
+        &self,
+        opts: FerroHeadlessPlatformOptions,
+        presentation: ferroui_metal::offscreen::OffscreenFramePresentation,
+    ) -> AppBuilder;
+}
+
+#[cfg(all(target_os = "macos", feature = "headless-metal"))]
+impl FerroHeadlessMetalExtensions for AppBuilder {
+    fn use_headless_metal(&self, opts: FerroHeadlessPlatformOptions) -> AppBuilder {
+        self.use_headless_metal_with_presentation(
+            opts,
+            ferroui_metal::offscreen::OffscreenFramePresentation::Kept,
+        )
+    }
+
+    fn use_headless_metal_with_presentation(
+        &self,
+        opts: FerroHeadlessPlatformOptions,
+        presentation: ferroui_metal::offscreen::OffscreenFramePresentation,
+    ) -> AppBuilder {
+        if opts.use_headless_drawing {
+            drop(self.use_rendering_subsystem(HeadlessPlatformRenderInterface::initialize, "Headless"));
+        }
+        let options = SharedHeadlessOptions::new(opts);
+        let builder = self.use_standard_runtime_platform_subsystem().use_windowing_subsystem(
+            move || initialize_headless_metal(&options, presentation),
+            "HeadlessMetal",
+        );
         #[cfg(feature = "headless-harfbuzz")]
         let builder = builder.use_harfbuzz();
         builder
@@ -426,7 +491,18 @@ pub fn last_frame(top_level: &TopLevel) -> Option<HeadlessFrame> {
     with_impl(top_level, |w| w.last_frame())
 }
 
-/// Simulates a key of `device` going down (`down`) or up on the headless window/toplevel.
+/// Number of frames rendered by `top_level`'s active surface (works even when GPU readback is disabled).
+pub fn last_frame_number(top_level: &TopLevel) -> u64 {
+    if !has_headless_impl(top_level) || HeadlessPlatformRenderInterface::is_current() {
+        return 0;
+    }
+    with_impl(top_level, |w| w.frame_number())
+}
+
+/// Simulates a key of `device` going down (`down`) or up on the headless window/toplevel (not
+/// from upstream, #2042): the buttons of a gamepad and of a remote arrive as keys of their device,
+/// which directional (XY) focus navigation tells from the keyboard. Runs the jobs and renders
+/// before and after, as the extensions do.
 pub fn key_event(
     top_level: &TopLevel,
     down: bool,

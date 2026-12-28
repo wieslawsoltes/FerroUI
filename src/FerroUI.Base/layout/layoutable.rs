@@ -4,15 +4,16 @@ use super::window_layout_arena::{
 };
 use super::{EffectiveViewportChangedEventArgs, ILayoutManager, LayoutHelper, MinMax};
 use crate::reactive::{Disposable, Subscription};
+use crate::styled_element::Leaving;
 use crate::styling::{Container, ContainerSizing};
-use crate::utilities::{AbsentCell, HandlerList, MathUtilities, OptionCell};
+use crate::utilities::{AbsentCell, HandlerList, MathUtilities, OptionCell, RareCell};
 use crate::{
     ferro_class, ferro_property, instantiate, DirectProperty, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
     FerroPropertyChangedEventArgs, ObjectType, Point, PropertyChangeHandler, Rect, Ref, Size, StyledElementImpl,
     StyledElementImplExt, StyledProperty, StyledPropertyOptions, Thickness, Upcast, Visual, VisualImpl, VisualImplExt,
     VisualTreeAttachmentEventArgs,
 };
-use std::cell::{Cell, OnceCell};
+use std::cell::Cell;
 use std::rc::Rc;
 
 /// Defines how a control aligns itself horizontally in its parent control.
@@ -64,13 +65,16 @@ pub struct Layoutable {
     previous_arrange: AbsentCell<Rect>,
     // Not upstream (section 9.107): the events few elements have a handler for and the
     // subscription their handlers need, made with the first handler.
-    rare: OnceCell<Box<LayoutableEvents>>,
+    rare: RareCell<LayoutableEvents>,
     /// Packed 1-byte bitfield (`FLAG_MEASURE_VALID`, `FLAG_ARRANGE_VALID`,
     /// `FLAG_SUBTREE_MEASURE_INVALID`, `FLAG_MEASURING`, `FLAG_ARRANGE_MOVED_ONLY`,
     /// `FLAG_ATTACHING`), saving 5 bytes over six individual `Cell<bool>` fields.
     layout_flags: Cell<u8>,
     /// Where the element is in the two queues of a layout, three bytes each, in room the alignment leaves free ([`Layoutable::queue_place`]).
     queue_places: [Cell<[u8; 3]>; 2],
+    /// Whether [`previous_arrange`](Self::previous_arrange) is `Some` and its size equals [`desired_size`](Self::desired_size).
+    /// Stored in the trailing padding byte after `queue_places` so panels such as `Canvas` can check it without loading 40 bytes.
+    arrange_matches_desired: Cell<bool>,
 }
 
 /// Where what the layout knows of an element is in it, for a language binding that reads it in place: sizes and rectangles of doubles, the
@@ -112,6 +116,12 @@ struct LayoutableEvents {
     effective_viewport_changed: HandlerList<dyn Fn(&EffectiveViewportChangedEventArgs)>,
     layout_updated: HandlerList<dyn Fn()>,
     layout_updated_subscription: OptionCell<(Rc<dyn ILayoutManager>, u64)>,
+}
+
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// The elements that went to the layout manager themselves.
+    pub(crate) static WENT_ALONE: Cell<u32> = const { Cell::new(0) };
 }
 
 /// What an element asks the layout manager for.
@@ -181,39 +191,8 @@ crate::ferro_overrides! { impl FerroObjectImpl for Layoutable {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
 
-        const HANDLER: PropertyChangeHandler = PropertyChangeHandler::Layoutable;
-        if !change.reaches(HANDLER) {
-            return;
-        }
-
-        if change.is_for(HANDLER, Visual::is_visible_property().as_property()) {
-            this.set_desired_size(Size::default());
-
-            // All changes to visibility cause the parent element to be notified.
-            if let Some(parent) = this.visual_parent() {
-                if let Some(parent) = parent.downcast_ref::<Layoutable>() {
-                    parent.child_desired_size_changed(this);
-                }
-            }
-
-            if change.get_new_value::<bool>() {
-                // We only invalidate ourselves when visibility is changed to true.
-                this.invalidate_measure();
-
-                // If any descendant had its measure/arrange invalidated while
-                // we were hidden, they will need to be registered with the
-                // layout manager now that they are again effectively visible.
-                if let Some(layout_root) = this.get_layout_root() {
-                    let manager = layout_root.layout_manager();
-                    if let Some(children) = this.visual_children_snapshot() {
-                        for child in children.iter() {
-                            if let Some(child) = child.downcast_ref::<Layoutable>() {
-                                child.ancestor_became_visible(&*manager);
-                            }
-                        }
-                    }
-                }
-            }
+        if change.reaches(PropertyChangeHandler::Layoutable) {
+            this.layout_property_changed(change);
         }
     }
 } }
@@ -650,6 +629,41 @@ impl Layoutable {
         None
     }
 
+    /// What the class does when one of the properties it named has changed ([`on_property_changed`](crate::FerroObjectImpl::on_property_changed)).
+    #[inline(never)]
+    fn layout_property_changed(&self, change: &FerroPropertyChangedEventArgs<'_>) {
+        const HANDLER: PropertyChangeHandler = PropertyChangeHandler::Layoutable;
+        if change.is_for(HANDLER, Visual::is_visible_property().as_property()) {
+            self.set_desired_size(Size::default());
+
+            // All changes to visibility cause the parent element to be notified.
+            if let Some(parent) = self.visual_parent() {
+                if let Some(parent) = parent.downcast_ref::<Layoutable>() {
+                    parent.child_desired_size_changed(self);
+                }
+            }
+
+            if change.get_new_value::<bool>() {
+                // We only invalidate ourselves when visibility is changed to true.
+                self.invalidate_measure();
+
+                // If any descendant had its measure/arrange invalidated while
+                // we were hidden, they will need to be registered with the
+                // layout manager now that they are again effectively visible.
+                if let Some(layout_root) = self.get_layout_root() {
+                    let manager = layout_root.layout_manager();
+                    if let Some(children) = self.visual_children_snapshot() {
+                        for child in children.iter() {
+                            if let Some(child) = child.downcast_ref::<Layoutable>() {
+                                child.ancestor_became_visible(&*manager);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     fn static_constructor() {
         PropertyChangeHandler::Layoutable.reacts_to(&[Visual::is_visible_property().as_property()]);
         // The first value of the WinUI rounding option anywhere turns on its reads.
@@ -701,9 +715,10 @@ impl Layoutable {
         previous_measure: AbsentCell::new(),
         measure_hold: AbsentCell::new(),
         previous_arrange: AbsentCell::new(),
-        rare: OnceCell::new(),
+        rare: RareCell::new(),
         layout_flags: Cell::new(0),
         queue_places: Default::default(),
+        arrange_matches_desired: Cell::new(false),
     });
 
     pub fn new() -> Ref<Self> {
@@ -978,6 +993,7 @@ impl Layoutable {
         if self.desired_size.get() == value {
             return;
         }
+        self.arrange_matches_desired.set(self.previous_arrange.get().is_some_and(|place| place.size() == value));
         self.set_and_raise_cell(Self::desired_size_property(), &self.desired_size, value);
     }
 
@@ -1029,6 +1045,13 @@ impl Layoutable {
     #[inline(always)]
     pub fn is_arrange_valid(&self) -> bool {
         self.has_flag(FLAG_ARRANGE_VALID)
+    }
+
+    /// Whether the control's arrangement is valid and at its current [`desired_size`](Self::desired_size).
+    #[doc(hidden)]
+    #[inline(always)]
+    pub fn is_arranged_at_desired_size(&self) -> bool {
+        self.is_arrange_valid() && self.arrange_matches_desired.get()
     }
 
     /// The private setter of `IsMeasureValid`, which nothing of the
@@ -1122,6 +1145,7 @@ impl Layoutable {
     #[inline]
     pub fn set_previous_arrange_for_scroll(&self, rect: Rect) {
         self.previous_arrange.set(Some(rect));
+        self.arrange_matches_desired.set(rect.size() == self.desired_size.get());
     }
 
     // --- layout -----------------------------------------------------------
@@ -1257,6 +1281,7 @@ impl Layoutable {
             self.arrange_core(rect);
         }
         self.previous_arrange.set(Some(rect));
+        self.arrange_matches_desired.set(rect.size() == self.desired_size.get());
     }
 
     /// Clears `subtree_measure_invalid` of this element and of the ancestors that have it: one
@@ -1292,19 +1317,32 @@ impl Layoutable {
     }
 
     /// Has the layout manager of the tree the element is in measure or arrange it, and the renderer draw it again.
+    #[inline]
     fn ask_for_layout(&self, asked: Option<Asked>) {
-        let Some(source) = self.presentation_source() else { return };
-        if let Some((manager, renderer)) = source.layout_and_renderer() {
-            // The element is in the tree of this manager.
-            crate::threading::Dispatcher::verify_ui_access();
-            match asked {
-                Some(Asked::Measure) => manager.queue_measure(self),
-                Some(Asked::Arrange) => manager.queue_arrange(self),
-                None => manager.ways_changed(),
-            }
-            renderer.add_dirty_for_layout(self);
-            return;
+        if !(matches!(asked, Some(Asked::Measure)) && Leaving::queue(self)) {
+            self.ask_layout_manager(asked);
         }
+    }
+
+    fn ask_layout_manager(&self, asked: Option<Asked>) {
+        #[cfg(test)]
+        WENT_ALONE.with(|asked| asked.set(asked.get() + 1));
+        let Some(source) = self.presentation_source() else { return };
+        let Some((manager, renderer)) = source.layout_and_renderer() else { return self.ask_layout_root(&*source, asked) };
+        // The element is in the tree of this manager.
+        crate::threading::Dispatcher::verify_ui_access();
+        match asked {
+            Some(Asked::Measure) => manager.queue_measure(self),
+            Some(Asked::Arrange) => manager.queue_arrange(self),
+            None => manager.ways_changed(),
+        }
+        renderer.add_dirty_for_layout(self);
+    }
+
+    /// The same of a presentation source that does not lend its layout manager.
+    #[cold]
+    #[inline(never)]
+    fn ask_layout_root(&self, source: &dyn crate::rendering::IPresentationSource, asked: Option<Asked>) {
         match asked {
             Some(Asked::Measure) => source.layout_root().layout_manager().invalidate_measure(self),
             Some(Asked::Arrange) => source.layout_root().layout_manager().invalidate_arrange(self),

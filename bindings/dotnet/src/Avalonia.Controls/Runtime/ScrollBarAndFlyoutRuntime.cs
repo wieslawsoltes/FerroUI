@@ -1,4 +1,3 @@
-#nullable enable
 namespace Avalonia.Controls.Primitives
 {
     public abstract partial class FlyoutBase

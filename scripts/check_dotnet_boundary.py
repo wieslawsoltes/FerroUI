@@ -176,7 +176,7 @@ def report(unlisted, gone):
 
 
 def number_of(names):
-    """The number the generator has for the names of functions in their order (`Hash` in `AbiBinder.cs`)."""
+    """The number the generator has for the names of functions in their order (`Hash` in `AbiBinder.cs`), and for other texts in a row."""
     number = 14695981039346656037
     for letter in ';'.join(names).encode(): number = (number ^ letter) * 1099511628211 % (1 << 64)
     return number
@@ -196,7 +196,7 @@ def misplaced(bound, assemblies):
         places = re.findall(r'^ +internal static int (\w+)\([^\n]*?s_table\[(\d+)\]', text, re.M)
         calls += len(places)
         if len(places) != text.count('s_table['): wrong.append(f'{assembly}: {text.count("s_table[") - len(places)} calls are not in the form this reads')
-        if f'const ulong Fingerprint = {said.get("ORDER", 0) ^ said.get("TAKES", 0)}UL;' not in text: wrong.append(f'{assembly}: its Fingerprint is not the one of bound.rs')
+        if f'const ulong Fingerprint = {said.get("ORDER", 0) ^ said.get("TAKES", 0)}UL ^ FerroBound.Layout;' not in text: wrong.append(f'{assembly}: its Fingerprint is not the one of bound.rs')
         at = lambda place: order[place] if place < len(order) else 'nothing'
         if others := [(name, int(place)) for name, place in places if at(int(place)) != name]:
             name, place = others[0]

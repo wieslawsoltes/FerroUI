@@ -38,6 +38,7 @@ namespace FerroUI.Avalonia.Crates
         public void SetString(string propertyName, string? value)
         {
             if (Handle == 0 || FerroNative.ResolvePropertyId(propertyName) is not (> 0 and var number)) return;
+            FerroChanges.TakeIfPending();
             fixed (char* __value = value ?? "") FerroNative.Api->SetStr16(Handle, number, __value, value?.Length ?? 0);
         }
 
@@ -51,6 +52,7 @@ namespace FerroUI.Avalonia.Crates
         public string GetString(string propertyName)
         {
             if (Handle == 0 || FerroNative.ResolvePropertyId(propertyName) is not (> 0 and var number)) return string.Empty;
+            FerroChanges.TakeIfPending();
             byte* room = stackalloc byte[256];
             var text = new FerroBound.List<byte>(room, 256);
             int status;
@@ -91,6 +93,7 @@ namespace FerroUI.Avalonia.Crates
         public static FerroCrateObjectHandle CreateNativeObject(string? typeName)
         {
             if (!FerroNative.IsAvailable) return default;
+            global::Avalonia.ElementReceivers.Start();
             FerroNative.EnsureUiInitialized();
             long __length = 0;
             fixed (byte* __typeName = typeName is null ? default : FerroBound.Utf8(typeName, stackalloc byte[256], out __length)) return new FerroCrateObjectHandle(FerroNative.Api->CreateByName(__typeName, __length), typeName!);
@@ -105,6 +108,7 @@ namespace FerroUI.Avalonia.Crates
         public static FerroCrateObjectHandle LoadNativeMarkup(string? xaml)
         {
             if (!FerroNative.IsAvailable) return default;
+            global::Avalonia.ElementReceivers.Start();
             FerroNative.EnsureUiInitialized();
             long __length = 0;
             fixed (byte* __xaml = xaml is null ? default : FerroBound.Utf8(xaml, stackalloc byte[256], out __length)) return new FerroCrateObjectHandle(FerroNative.Api->MarkupLoad(__xaml, __length), "MarkupRoot");
@@ -117,6 +121,7 @@ namespace FerroUI.Avalonia.Crates
         public static ulong[] BatchCreate(ReadOnlySpan<long> typeIds)
         {
             if (!FerroNative.IsAvailable) return [];
+            global::Avalonia.ElementReceivers.Start();
             FerroNative.EnsureUiInitialized();
             FerroChanges.TakeIfPending();
             var made = new ulong[typeIds.Length];

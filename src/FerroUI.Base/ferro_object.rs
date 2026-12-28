@@ -1,10 +1,11 @@
 use crate::data::{BindingBase, BindingError, BindingExpressionBase, BindingPriority, BindingValue, BindingValueType};
 use crate::direct_property;
+use crate::ferro_property::value_equals;
 use crate::property_store::{BindingSource, DirectBindingObserver, Followed, LocalValueBindingObserver, TemplateShape, ValueStore};
 use crate::reactive::{Disposable, IDisposable, IObservable};
 use crate::threading::Dispatcher;
 use crate::type_system::{__forwards_to_parent, cast_this, parent_vtable};
-use crate::utilities::{HandlerList, OptionCell};
+use crate::utilities::{HandlerList, OptionCell, RareCell};
 use crate::styled_property::StoredProperty;
 use crate::{
     AnyValue, BoxedValue, DirectPropertyBase, FerroProperty, FerroPropertyChangedEventArgs,
@@ -278,14 +279,21 @@ impl PropertyChangedListeners {
         }
     }
 
+    /// Whether somebody may hear a property, asked with each change: `false` for an object without a listener, and for nearly all properties that the
+    /// listeners of the object do not hear.
+    #[inline(always)]
+    fn may_hear(&self, property_id: u32) -> bool {
+        // SAFETY: as in `hears_property`.
+        unsafe { &*self.state.as_ptr() }.as_ref().is_some_and(|state| (state.heard >> (property_id & 63)) & 1 != 0)
+    }
+
     /// Those who hear a property now, and the place of the first of them.
     #[inline]
     fn snapshot_for(&self, property_id: u32) -> Option<(Rc<PropertyChangedListenerState>, usize)> {
-        self.with(|state| {
-            let state = state.as_ref()?;
-            let first = state.first_that_hears(property_id)?;
-            Some((state.clone(), first))
-        })
+        // SAFETY: as in `hears_property`; what is given is another reference to the list, not a borrow of it.
+        let state = unsafe { &*self.state.as_ptr() }.as_ref()?;
+        let first = state.first_that_hears(property_id)?;
+        Some((state.clone(), first))
     }
 }
 
@@ -344,7 +352,7 @@ pub struct FerroObject {
     ///
     /// Made with the first child (FerroUI deviation, section 9.107): the leaves of a tree, a
     /// large part of its elements, never have one, and the list in the object was 40 bytes.
-    inheritance_children: OnceCell<Box<InheritanceChildren>>,
+    inheritance_children: RareCell<InheritanceChildren>,
     property_changed: PropertyChangedListeners,
     /// The dispatcher of the thread that owns this object; resolved the first
     /// time it is asked for, so that constructing an object costs nothing.
@@ -390,12 +398,24 @@ impl Upcast<FerroObject> for FerroObject {
     }
 }
 
+// Named functions so subclasses across crates inherit the exact same function pointers
+// in `FerroObjectVTable` (rather than distinct closure instantiations per crate).
+fn base_on_property_changed_core(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
+    <FerroObject as FerroObjectImpl>::on_property_changed_core(this, change);
+}
+
+fn base_on_property_changed(_this: &FerroObject, _change: &FerroPropertyChangedEventArgs<'_>) {}
+
 // SAFETY: the root class has no base; its table is the root table.
 unsafe impl ObjectType for FerroObject {
     type Parent = FerroObject;
     type VTable = FerroObjectVTable;
 
-    const CLASS_VTABLE: FerroObjectVTable = <FerroObject as Subclassable<FerroObject>>::VTABLE;
+    const CLASS_VTABLE: FerroObjectVTable = FerroObjectVTable {
+        on_property_changed_core: base_on_property_changed_core,
+        on_property_changed: base_on_property_changed,
+        ..<FerroObject as Subclassable<FerroObject>>::VTABLE
+    };
 
     const IDENTITY: &'static TypeIdentity = &FERRO_OBJECT_IDENTITY;
     const KIND: u16 = crate::type_kinds::FERRO_OBJECT;
@@ -580,7 +600,7 @@ impl FerroObject {
             vtable: Cell::new(None),
             values: ValueStore::new(),
             inheritance_parent: OptionCell::new(),
-            inheritance_children: OnceCell::new(),
+            inheritance_children: RareCell::new(),
             property_changed: PropertyChangedListeners::new(),
             dispatcher: OnceCell::new(),
         }
@@ -708,6 +728,16 @@ impl FerroObject {
         self.vtable.set(Some(&*(vtable as *const FerroObjectVTable)));
     }
 
+    /// Replaces the virtual table of an already-instantiated object without touching `self.this`.
+    ///
+    /// # Safety
+    /// `vtable` must point to the `'static` virtual table of the most-derived class of the object.
+    #[doc(hidden)]
+    #[inline]
+    pub unsafe fn set_vtable(&self, vtable: *const ()) {
+        self.vtable.set(Some(&*(vtable as *const FerroObjectVTable)));
+    }
+
     #[inline]
     fn vt(&self) -> &'static FerroObjectVTable {
         ferroui_system::expected!(self.vtable.get(), "object is not instantiated")
@@ -828,6 +858,15 @@ impl FerroObject {
     /// from.
     pub fn set_inheritance_parent(&self, value: impl Into<Nullable<FerroObject>>) {
         let value = value.into().0;
+        #[cfg(not(feature = "language-binding"))]
+        if let Some(parent) = value.as_ref().and_then(|value| value.downcast_ref::<crate::StyledElement>()) {
+            parent.passes_values_to_others();
+        }
+        self.inherit_from(value);
+    }
+
+    /// [`set_inheritance_parent`](Self::set_inheritance_parent) for an element that gets its logical parent.
+    pub(crate) fn inherit_from(&self, value: Option<Ref<FerroObject>>) {
         let value = value.as_ref();
         let old = self.inheritance_parent();
         let same = match (&old, value) {
@@ -844,8 +883,9 @@ impl FerroObject {
         self.inheritance_parent.set(value.map(Ref::downgrade));
         #[cfg(feature = "language-binding")]
         crate::controls::element_answers_changed();
-        // One that had no parent has nothing it knows of those above it; a tree is made of such ones.
-        if old.is_some() || cfg!(feature = "language-binding") {
+        // One that had no parent has nothing it knows of those above it; a tree is made of such ones. What is below it knows that there was nobody, where it is
+        // the root of a tree.
+        if old.is_some() || cfg!(feature = "language-binding") || self.had_inheritance_children() {
             if let Some(element) = self.downcast_ref::<crate::StyledElement>() {
                 element.styling_parent_changed();
             }
@@ -859,7 +899,15 @@ impl FerroObject {
             }
             children.push_back(self.to_weak());
         }
+        #[cfg(feature = "language-binding")]
+        let _moves = crate::language_binding::Moves::of(self, &old);
         self.values.set_inheritance_parent(self, value);
+    }
+
+    /// Whether an object inherits from this one or did.
+    #[inline]
+    pub(crate) fn had_inheritance_children(&self) -> bool {
+        self.inheritance_children.get().is_some()
     }
 
     /// Whether an object inherits from this one, or did when it was dropped.
@@ -1094,7 +1142,8 @@ impl FerroObject {
     /// Sets a property value with local value priority.
     #[inline]
     pub fn set_value<T: crate::StyledValue>(&self, property: &'static StyledProperty<T>, value: T) {
-        let (property, value) = (property.stored(), value.into_storage());
+        let property = property.stored();
+        let Some(value) = value.into_storage_unless(|value| self.values.write_in_place(self, property, value, true)) else { return };
         match value_marker(&value) {
             Some(ValueMarker::Unset) => self.values.clear_value(self, property.as_property()),
             Some(ValueMarker::DoNothing) => {}
@@ -1102,6 +1151,17 @@ impl FerroObject {
                 self.values.set_stored_value(self, property, value, BindingPriority::LocalValue);
             }
         }
+    }
+
+    /// Sets a local `Option<String>` styled property without allocating a `String` when
+    /// the effective value is already an uncoerced local value equal to `value`.
+    #[inline]
+    pub fn set_local_option_str(
+        &self,
+        property: &'static StyledProperty<Option<String>>,
+        value: Option<&str>,
+    ) {
+        self.values.set_local_option_str(self, property, value);
     }
 
     /// Sets a property value with the given priority. For priorities other
@@ -1472,11 +1532,11 @@ impl FerroObject {
         field: &RefCell<T>,
         value: T,
     ) -> bool {
-        if *field.borrow() == value {
+        if value_equals(&*field.borrow(), &value) {
             return false;
         }
         let old = field.replace(value.clone());
-        self.raise_property_changed(property, Some(&old), &value, BindingPriority::LocalValue, true);
+        self.raise_direct_value_changed(property, &old, &value);
         true
     }
 
@@ -1489,11 +1549,11 @@ impl FerroObject {
         value: T,
     ) -> bool {
         let old = field.get();
-        if old == value {
+        if value_equals(&old, &value) {
             return false;
         }
         field.set(value);
-        self.raise_property_changed(property, Some(&old), &value, BindingPriority::LocalValue, true);
+        self.raise_direct_value_changed(property, &old, &value);
         true
     }
 
@@ -1788,6 +1848,28 @@ impl FerroObject {
         self.property_changed.len()
     }
 
+    /// Whether nobody observes an effective-value change of `property` on this object:
+    /// the class uses the base no-op `on_property_changed_core`/`on_property_changed`,
+    /// the property has no observers or selector tests, no instance listener hears `property`,
+    /// and no language-binding hook needs to run.
+    #[inline]
+    pub(crate) fn is_change_unheard(&self, property: &'static FerroProperty) -> bool {
+        let vt = self.vt();
+        if !std::ptr::fn_addr_eq(vt.on_property_changed_core, base_on_property_changed_core as fn(&FerroObject, &FerroPropertyChangedEventArgs<'_>))
+            || !std::ptr::fn_addr_eq(vt.on_property_changed, base_on_property_changed as fn(&FerroObject, &FerroPropertyChangedEventArgs<'_>))
+            || property.is_tested()
+            || property.changed().has_observers()
+            || self.property_changed.may_hear(property.id())
+        {
+            return false;
+        }
+        #[cfg(feature = "language-binding")]
+        if self.record_number() != 0 || crate::language_binding::is_there() {
+            return false;
+        }
+        true
+    }
+
     /// Raises a property changed notification.
     pub fn raise_property_changed<T: PropertyValue>(
         &self,
@@ -1802,6 +1884,9 @@ impl FerroObject {
 
     /// [`raise_property_changed`](Self::raise_property_changed) with values
     /// that are already untyped (compiled once, not per value type).
+    ///
+    /// One function for all who set a styled value, not a part of each of them (docs/porting/desktop-performance.md, section 9.186).
+    #[inline(never)]
     pub(crate) fn raise_property_changed_values(
         &self,
         property: &'static FerroProperty,
@@ -1832,9 +1917,13 @@ impl FerroObject {
     /// object (FerroUI deviation, desktop-performance.md section 9.101).
     #[inline(always)]
     pub(crate) fn hears_inherited(&self, property: &'static FerroProperty) -> bool {
-        property.changed().hears_inherited(self, property) || self.property_changed.hears_property(property.id())
+        let is_heard = property.changed().hears_inherited(self, property) || self.property_changed.hears_property(property.id());
+        #[cfg(feature = "language-binding")]
+        let is_heard = is_heard || crate::language_binding::hears_beside_class(self, property);
+        is_heard
     }
 
+    #[inline(never)]
     pub(crate) fn raise_inherited_property_changed(
         &self,
         property: &'static FerroProperty,
@@ -1848,7 +1937,28 @@ impl FerroObject {
         self.notify_property_changed(&e);
     }
 
+    /// Tells a change to all who hear it: the classes of the object, the handlers of the property, and those who listen to the object. Whether there is
+    /// anybody is asked here, and a call is made for those who hear alone: most changes are heard by nobody.
+    #[inline(always)]
     fn notify_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
+        if e.property().is_tested() {
+            self.tell_tested_change(e);
+        } else {
+            self.tell_change(e);
+        }
+    }
+
+    /// A selector asks what the property is: those who hear of the change later than others are not up to date before it is told
+    /// ([`is_tested_property_told`]).
+    #[cold]
+    #[inline(never)]
+    fn tell_tested_change(&self, e: &FerroPropertyChangedEventArgs<'_>) {
+        let _told = TestedTold::begin();
+        self.tell_change(e);
+    }
+
+    #[inline(always)]
+    fn tell_change(&self, e: &FerroPropertyChangedEventArgs<'_>) {
         #[cfg(feature = "language-binding")]
         if e.is_effective_value_change() && crate::language_binding::settle(self, e) {
             return;
@@ -1870,8 +1980,15 @@ impl FerroObject {
     }
 
     /// Tells a change to those who listen to the object.
-    #[inline]
+    #[inline(always)]
     pub(crate) fn tell_listeners(&self, e: &FerroPropertyChangedEventArgs<'_>) {
+        if self.property_changed.may_hear(e.property().id()) {
+            self.tell_those_who_hear(e);
+        }
+    }
+
+    #[inline(never)]
+    fn tell_those_who_hear(&self, e: &FerroPropertyChangedEventArgs<'_>) {
         let id = e.property().id();
         if let Some((snapshot, first)) = self.property_changed.snapshot_for(id) {
             crate::perf_count!(PropertyChangesWithObjectListeners);
@@ -1886,7 +2003,13 @@ impl FerroObject {
         old_value: &T,
         new_value: &T,
     ) {
-        self.raise_property_changed(property, Some(old_value), new_value, BindingPriority::LocalValue, true);
+        self.raise_direct_value_changed(property, old_value, new_value);
+    }
+
+    /// The same for every value type. A direct value is always the one that holds, and it is a local one: who sets it does not say so each time.
+    #[inline(never)]
+    fn raise_direct_value_changed(&self, property: &'static FerroProperty, old_value: &dyn Any, new_value: &dyn Any) {
+        self.notify_property_changed(&FerroPropertyChangedEventArgs::new(self, property, Some(old_value), new_value, BindingPriority::LocalValue, true));
     }
 
     pub(crate) fn validate_priority(priority: BindingPriority) {
@@ -1894,6 +2017,33 @@ impl FerroObject {
             crate::refuse!(Argument, return, "Invalid priority {priority:?}");
         }
     }
+}
+
+crate::ferro_thread_local! {
+    /// How many changes of properties that selectors ask about are being told, one within the other.
+    static TESTED_TOLD: Cell<u32> = const { Cell::new(0) };
+}
+
+/// Such a change, while it is told.
+struct TestedTold;
+
+impl TestedTold {
+    fn begin() -> Self {
+        TESTED_TOLD.with(|told| told.set(told.get() + 1));
+        Self
+    }
+}
+
+impl Drop for TestedTold {
+    fn drop(&mut self) {
+        TESTED_TOLD.with(|told| told.set(told.get() - 1));
+    }
+}
+
+/// Whether a change of a property that a selector asks about is being told now: its value is the new one, and who listens may not know yet.
+#[inline]
+pub(crate) fn is_tested_property_told() -> bool {
+    TESTED_TOLD.with(Cell::get) != 0
 }
 
 impl fmt::Debug for FerroObject {

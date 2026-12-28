@@ -84,14 +84,23 @@ impl LayoutableImpl for Canvas {
             this.has_right_or_bottom.set(false);
         }
         let mut moved = this.moved.take();
-        moved.sort_unstable();
-        for child in this.children().snapshot().iter() {
-            if all
-                || !child.is_arrange_valid()
-                || child.previous_arrange().is_none_or(|place| place.size() != child.desired_size())
-                || moved.binary_search(&address_of(child)).is_ok()
-            {
+        let children = this.children().snapshot();
+        if all {
+            for child in children.iter() {
                 this.arrange_child(child, final_size);
+            }
+        } else if moved.is_empty() {
+            for child in children.iter() {
+                if !child.is_arranged_at_desired_size() {
+                    this.arrange_child(child, final_size);
+                }
+            }
+        } else {
+            moved.sort_unstable();
+            for child in children.iter() {
+                if !child.is_arranged_at_desired_size() || moved.binary_search(&address_of(child)).is_ok() {
+                    this.arrange_child(child, final_size);
+                }
             }
         }
 

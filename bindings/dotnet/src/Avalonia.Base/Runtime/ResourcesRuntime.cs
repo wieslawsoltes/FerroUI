@@ -16,9 +16,9 @@ namespace Avalonia.Controls
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static ulong Answered(nint element, ulong question) => FerroResources.Answered(t_answers != null ? t_answers : (t_answers = FerroImports.ResourceAnswers()), element, question);
 
-        /// <summary>The variant an element has, which is a question like that for a resource.</summary>
+        /// <summary>The variant an element has, which is a question like that for a resource: below 0 FerroUI has to compare it with others, for which it may ask .NET.</summary>
         internal static ThemeVariant VariantOf(AvaloniaObject element)
-            => ThemeVariant.Of(Answered(element.NativeAddress, 1UL << 62) is not 0 and var known ? (int)known - 1 : FerroImports.VariantOf((void*)element.NativeAddress)) ?? ThemeVariant.Default;
+            => ThemeVariant.Of((Answered(element.NativeAddress, 1UL << 62) is not 0 and var known ? (int)known - 1 : FerroImports.VariantOf((void*)element.NativeAddress)) is >= 0 and var number ? number : FerroCalls.VariantFind((void*)element.NativeAddress)) ?? ThemeVariant.Default;
 
         /// <summary>The number of a key, by which FerroUI knows it until another key comes to its place: for the next call, that is, so it is the last argument
         /// to be found. What .NET wrote before goes first, as it may run code that asks for other keys.</summary>
@@ -73,8 +73,7 @@ namespace Avalonia.Controls
                 (form->What, form->Length) = (3, kept->Whole);
                 return true;
             }
-            form->Kind = PlainValues.Write(value, &form->Value);
-            form->What = form->Kind != 0 ? 1 : 2;
+            form->What = (form->Kind = PlainValues.Write(value, &form->Value)) != 0 ? 1 : 2;
             return true;
         }
 
@@ -99,7 +98,7 @@ namespace Avalonia.Controls
             7 => FerroElementBridge.ObjectOf((void*)form->Value),
             8 => (FerroElementBridge.ObjectOf((void*)form->Value) as AvaloniaObject)?.ItemAt((int)form->Second),
             11 => new ReadOnlySpan<Color>((void*)form->Value, (int)form->Length).ToArray(),
-            12 => form->Kind switch { 1 => new Input.Cursor(form->Value), 2 => new BoxShadows(form->Value), 3 => new FontVariationSettings(form->Value), 5 => new FontFamily(form->Value), _ => new GlyphRun(form->Value) },
+            12 => form->Kind switch { 1 => new Input.Cursor(form->Value), 2 => new BoxShadows(form->Value), 3 => new FontVariationSettings(form->Value), 5 => new FontFamily(form->Value), 7 => new Input.KeyGesture((Input.Key)form->Value, (Input.KeyModifiers)form->Second), 8 => ThemeVariant.Of((int)form->Value), _ => new GlyphRun(form->Value) },
             13 => (FerroElementBridge.ObjectOf((void*)form->Value) as AvaloniaObject)?.GivenItems,
             _ => null,
         };
@@ -243,6 +242,15 @@ namespace Avalonia.Controls
             return made is not null;
         }
 
+        /// <summary>Gives each object of a list a place, with the one that holds the list: how many there are, and none of them where there is no room for all.</summary>
+        private static int Each(FerroObjectForm* list, FerroObjectForm* to, int room)
+        {
+            if (FerroHeld.HolderOf(in *list) is not AvaloniaObject holder || ObjectAt(list) is not IEnumerable<object> all) return 0;
+            object[] each = [.. all];
+            for (int i = 0; each.Length <= room && i < each.Length; i++) to[i] = holder.KeepValue(each[i]);
+            return each.Length;
+        }
+
         private static int Adapt(int property, ValueForm* form) => Adapt(null, property, form);
 
         /// <summary>Makes a value of FerroUI one of a property: a resource, or what a class of FerroUI gave the property beside it of <paramref name="owner"/>, which keeps it then.</summary>
@@ -325,15 +333,7 @@ namespace Avalonia.Controls
         public bool TryGetValue(object key, out object? value) => NativeResources.Find(this, NativeResources.Itself, key, null, out value);
 
         /// <summary>What the dictionary has itself, as it is now.</summary>
-        private Dictionary<object, object?> _inner
-        {
-            get
-            {
-                Dictionary<object, object?> all = [];
-                foreach (var key in Keys) all.Add(key, this[key]);
-                return all;
-            }
-        }
+        private Dictionary<object, object?> _inner => new(Array.ConvertAll((object[])Keys, key => KeyValuePair.Create(key, this[key])));
         bool ICollection<KeyValuePair<object, object>>.Contains(KeyValuePair<object, object> item) => TryGetValue(item.Key, out var value) && Equals(value, item.Value);
         bool ICollection<KeyValuePair<object, object>>.Remove(KeyValuePair<object, object> item) => ((ICollection<KeyValuePair<object, object>>)this).Contains(item) && Remove(item.Key);
     }

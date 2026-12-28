@@ -1,0 +1,28 @@
+{
+  "../../../../../third_party/Avalonia/tests/Avalonia.LeakTests/DataContextTests.cs": [
+    "DataContextTests.Window_DataContext_Disposed_After_Window_Close_With_Lifetime()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.LeakTests/TransitionTests.cs": [
+    "TransitionTests.Transition_On_StyledProperty_Is_Freed()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Themes.UnitTests/ControlThemeTests.cs": [
+    "ControlThemeTests.Should_Define_All_Requested_Template_Parts()",
+    "ControlThemeTests.Should_Define_ControlTheme_For_BuiltIn_Templated_Controls()",
+    "ControlThemeTests.Should_Define_Setters_With_Valid_Dynamic_Resources()",
+    "ControlThemeTests.Should_Not_Define_Setters_With_Hardcoded_Brushes_Or_Colors()",
+    "Fluent2ControlThemeTests",
+    "using Avalonia.Themes.Fluent2"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Themes.UnitTests/DataValidationErrorsTests.cs": [
+    "Fluent2DataValidationErrorsTests",
+    "using Avalonia.Themes.Fluent2"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Themes.UnitTests/PublicApiTests.cs": [
+    "Fluent2PublicApiTests",
+    "using Avalonia.Themes.Fluent2"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Themes.UnitTests/ThemeClassTests.cs": [
+    "Fluent2ThemeClassTests",
+    "using Avalonia.Themes.Fluent2"
+  ]
+}

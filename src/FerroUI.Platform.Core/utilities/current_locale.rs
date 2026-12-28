@@ -18,6 +18,8 @@
 //! [`CultureInfo::set_current_formatting`] sets (the locale is then the locale of that
 //! culture). The two are one ambient value and always change together.
 
+#[cfg(feature = "language-binding")]
+use std::cell::Cell;
 use std::cell::RefCell;
 
 use icu_locale_core::Locale;
@@ -49,6 +51,25 @@ crate::ferro_thread_local! {
     static CURRENT: RefCell<Ambient> =
         RefCell::new(Ambient::new(Locale::UNKNOWN, CultureInfo::invariant_culture()));
     static CURRENT_UI: RefCell<Locale> = RefCell::new(Locale::UNKNOWN);
+    #[cfg(feature = "language-binding")]
+    static ASK_BEFORE_FORMATTING: Cell<Option<fn()>> = const { Cell::new(None) };
+}
+
+/// Has the current thread call `ask` before anything formats or reads with its culture ([`CultureInfo::current_formatting`]):
+/// where the program sets the culture in another language, it may be another one since that language told of it, and `ask` sets that one here then.
+/// The locale of the thread is not asked for: the layout of every text reads [`current_locale`], which stays the one that was told.
+#[cfg(feature = "language-binding")]
+#[doc(hidden)]
+pub fn ask_before_formatting(ask: Option<fn()>) {
+    ASK_BEFORE_FORMATTING.with(|slot| slot.set(ask));
+}
+
+#[cfg(feature = "language-binding")]
+#[inline]
+fn culture_is_used() {
+    if let Some(ask) = ASK_BEFORE_FORMATTING.with(Cell::get) {
+        ask();
+    }
 }
 
 /// The locale of the current thread (the identity of .NET's `CultureInfo.CurrentCulture`):
@@ -84,8 +105,11 @@ impl CultureInfo {
     /// [`set_current_formatting`](Self::set_current_formatting). Cloning it is cheap.
     pub fn current_formatting() -> CultureInfo {
         #[cfg(feature = "language-binding")]
-        if let Some(conventions) = CURRENT.with(|current| current.borrow_mut().conventions.take()) {
-            conventions();
+        {
+            culture_is_used();
+            if let Some(conventions) = CURRENT.with(|current| current.borrow_mut().conventions.take()) {
+                conventions();
+            }
         }
         CURRENT.with(|current| current.borrow().formatting.clone())
     }
@@ -183,6 +207,30 @@ mod tests {
         with("de-DE");
         set_current_locale(locale!("fr-FR"));
         assert_eq!((CultureInfo::current_formatting().name(), asked.get()), ("fr-FR", 1));
+    }
+
+    #[cfg(feature = "language-binding")]
+    #[test]
+    fn another_language_is_asked_for_the_culture_when_something_formats_and_not_for_the_locale() {
+        crate::ferro_thread_local! {
+            static ASKED: std::cell::Cell<i32> = const { std::cell::Cell::new(0) };
+        }
+        let _restore = restore();
+        CultureInfo::set_current_formatting(CultureInfo::get_culture_info("en-GB"));
+        // The culture is another one the second time.
+        ask_before_formatting(Some(|| {
+            if ASKED.replace(ASKED.get() + 1) == 1 {
+                CultureInfo::set_current_formatting(CultureInfo::get_culture_info("de-DE"));
+            }
+        }));
+        assert_eq!((current_locale(), ASKED.get()), (locale!("en-GB"), 0));
+        assert_eq!((CultureInfo::current_formatting().name(), current_locale()), ("en-GB", locale!("en-GB")));
+        assert_eq!((CultureInfo::current_formatting().name(), current_locale(), ASKED.get()), ("de-DE", locale!("de-DE"), 2));
+        // A thread asks for its own culture alone.
+        let other = std::thread::spawn(|| (CultureInfo::current_formatting().is_invariant(), ASKED.get()));
+        assert_eq!(other.join().unwrap(), (true, 0));
+        ask_before_formatting(None);
+        assert_eq!((CultureInfo::current_formatting().name(), ASKED.get()), ("de-DE", 2));
     }
 
     #[test]

@@ -4,6 +4,7 @@
 //! across built-in value types.
 
 use super::{seconds, TestClock};
+use crate::animation::animation_animator_registry::Registry;
 use crate::animation::animators::{DoubleAnimator, TransformAnimator};
 use crate::animation::{
     Animatable, Animation, Cue, FillMode, IAnimationSetter, InterpolatingAnimator, KeyFrame,
@@ -86,6 +87,39 @@ fn two_frame_animation<T: crate::StyledValue>(
     animation.children().add(kf0);
     animation.children().add(kf1);
     animation
+}
+
+/// Most programs register no animator: nothing is kept for one until then, whatever is asked or animated.
+#[test]
+fn a_thread_keeps_nothing_until_an_animator_is_registered() {
+    #[derive(Default)]
+    struct Registered<const NUMBER: usize>;
+    impl<const NUMBER: usize> InterpolatingAnimator for Registered<NUMBER> {
+        type Value = f64;
+        fn interpolate(&self, _progress: f64, _old_value: &f64, _new_value: &f64) -> f64 {
+            NUMBER as f64
+        }
+    }
+
+    std::thread::spawn(|| {
+        let property = AllTypesTarget::f64_prop();
+        let animation = two_frame_animation(property, 0.0, 10.0);
+        let target = AllTypesTarget::new();
+        let run = animation.apply(&target, Some(TestClock::new().as_clock()), Observable::return_(true), None, false);
+        assert!(Animation::can_animate_property(property.as_property()) && !animation.uses_custom_animators());
+        let before = Registry::now();
+        assert!(before.is_none() && Registry::is_now(&before));
+        run.dispose();
+
+        Animation::register_custom_animator::<Registered<1>>();
+        assert!(animation.uses_custom_animators() && !Registry::is_now(&before));
+        let first = Registry::now();
+        assert!(first.is_some() && Registry::is_now(&first));
+        Animation::register_custom_animator::<Registered<2>>();
+        assert!(!Registry::is_now(&first), "who holds what was registered before sees that it is another one now");
+    })
+    .join()
+    .unwrap();
 }
 
 #[test]

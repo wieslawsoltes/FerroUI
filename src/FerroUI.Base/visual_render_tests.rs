@@ -100,6 +100,29 @@ fn effect_affects_render() {
     assert_eq!(2, renderer.dirty.get());
 }
 
+/// The change is told at once, and the visual is drawn again and follows the new value where that is an effective one as it does in a slot.
+#[test]
+fn a_visual_is_drawn_again_wherever_the_value_is() {
+    let (visual, renderer) = attached();
+    let property = Visual::effect_property();
+    let effect = || BlurEffect::new();
+    let set = |value: &Ref<BlurEffect>| visual.set_effect(Some(value.clone().into()));
+    let (first, second) = (effect(), effect());
+    let before = crate::property_store::TOLD_WITH_WHAT_FOLLOWS.get();
+    set(&first);
+    assert_eq!(renderer.dirty.take(), 1);
+    visual.set_value_with_priority(property, Some(effect().into()), crate::data::BindingPriority::Style);
+    assert!(visual.values().get_effective_value(property.as_property()).is_some());
+    assert_eq!(renderer.dirty.take(), 0);
+    set(&second);
+    assert_eq!(renderer.dirty.take(), 1);
+    first.set_radius(7.0);
+    assert_eq!(renderer.dirty.take(), 0, "the one before is not followed");
+    second.set_radius(7.0);
+    assert_eq!(renderer.dirty.take(), 1);
+    assert_eq!(crate::property_store::TOLD_WITH_WHAT_FOLLOWS.get(), before);
+}
+
 #[test]
 fn changing_a_mutable_effect_invalidates_the_visual() {
     let (visual, renderer) = attached();

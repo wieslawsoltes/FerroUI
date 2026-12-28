@@ -7,6 +7,7 @@ use crate::chrome::WindowDecorationProperties;
 use crate::primitives::{
     TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt, TitleBarTemplateSettings,
 };
+use crate::utils::HeardProperties;
 use crate::{Button, Control, ControlImpl, IconSource, TopLevel, Window, WindowBase};
 use ferroui_base::input::{InputElementImpl, WindowDecorationsElementRole};
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventHandlerToken};
@@ -89,7 +90,7 @@ pub struct TitleBar {
     is_compact: Cell<bool>,
     compact_mode_threshold_width: Cell<f64>,
     window: RefCell<Option<WeakRef<Window>>>,
-    window_subscriptions: RefCell<Vec<Subscription>>,
+    window_subscriptions: RefCell<Option<HeardProperties>>,
     /// The elements the bar marked as taking the input (their role is reset when the list changes).
     interactable: RefCell<Vec<WeakRef<Visual>>>,
     /// The title of the window before the bar set its own (WinUI's `m_defaultAppWindowTitle`).
@@ -361,7 +362,7 @@ impl TitleBar {
             is_compact: Cell::new(false),
             compact_mode_threshold_width: Cell::new(0.0),
             window: RefCell::new(None),
-            window_subscriptions: RefCell::new(Vec::new()),
+            window_subscriptions: RefCell::new(None),
             interactable: RefCell::new(Vec::new()),
             default_window_title: RefCell::new(None),
             back_requested: HandlerList::new(),
@@ -536,20 +537,28 @@ impl TitleBar {
         };
         *self.window.borrow_mut() = Some(window.downgrade());
         let weak = self.to_ref().downgrade();
-        let subscription = window.property_changed(move |change| {
+        let is_active = WindowBase::is_active_property().as_property();
+        let handler: Rc<dyn Fn(&FerroPropertyChangedEventArgs<'_>)> = Rc::new(move |change| {
             let Some(bar) = weak.upgrade() else { return };
-            let property = change.property();
-            if property == WindowBase::is_active_property().as_property() {
+            if change.property() == is_active {
                 bar.update_states();
-            } else if property == Window::is_extended_into_window_decorations_property().as_property()
-                || property == Window::window_decoration_margin_property().as_property()
-                || property == Window::window_state_property().as_property()
-                || property == Visual::bounds_property().as_property()
-            {
+            } else {
                 bar.update_padding();
             }
-        }).detach();
-        self.window_subscriptions.borrow_mut().push(Subscription::new(subscription));
+        });
+        let mut heard = HeardProperties::default();
+        heard.hear(
+            &window,
+            &[
+                is_active,
+                Window::is_extended_into_window_decorations_property().as_property(),
+                Window::window_decoration_margin_property().as_property(),
+                Window::window_state_property().as_property(),
+                Visual::bounds_property().as_property(),
+            ],
+            &handler,
+        );
+        self.window_subscriptions.replace(Some(heard));
         self.update_padding();
         self.update_title();
         self.update_states();

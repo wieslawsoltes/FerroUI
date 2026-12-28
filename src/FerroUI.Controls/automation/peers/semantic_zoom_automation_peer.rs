@@ -28,7 +28,7 @@ ferroui_base::ferro_class_info!(SemanticZoomAutomationPeer {
 
 impl FerroObjectImpl for SemanticZoomAutomationPeer {}
 
-impl ControlAutomationPeerImpl for SemanticZoomAutomationPeer {
+ferroui_base::ferro_overrides! { impl ControlAutomationPeerImpl for SemanticZoomAutomationPeer {
     /// WinUI's `GetChildrenCore`: the peer of the active view.
     fn get_children_core(this: &Self) -> Option<Vec<Ref<AutomationPeer>>> {
         let owner = this.owner();
@@ -36,9 +36,9 @@ impl ControlAutomationPeerImpl for SemanticZoomAutomationPeer {
         let view: Ref<Control> = view?;
         Some(vec![this.get_or_create(&view)])
     }
-}
+} }
 
-impl AutomationPeerImpl for SemanticZoomAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for SemanticZoomAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::Group
     }
@@ -46,7 +46,7 @@ impl AutomationPeerImpl for SemanticZoomAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "SemanticZoom".to_owned()
     }
-}
+} }
 
 impl IToggleProvider for ProviderAdapter<SemanticZoomAutomationPeer> {
     fn peer(&self) -> Ref<AutomationPeer> {

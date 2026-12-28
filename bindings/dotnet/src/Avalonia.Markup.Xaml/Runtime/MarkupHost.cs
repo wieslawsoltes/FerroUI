@@ -1,4 +1,3 @@
-#nullable enable
 using System.Collections.Concurrent;
 using System.Reflection.Metadata;
 using System.Runtime.ExceptionServices;
@@ -19,7 +18,7 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
 
         static partial void Started()
         {
-            Media.Fonts.FontAssets.Start();
+            Platform.NativeAssets.Start(); Media.Fonts.FontAssets.Start(); Controls.InputArgumentsOfControls.Give();
             AppDomain.CurrentDomain.AssemblyLoad += static (_, e) => Add(e.LoadedAssembly);
             foreach (var loaded in AppDomain.CurrentDomain.GetAssemblies()) Add(loaded);
         }

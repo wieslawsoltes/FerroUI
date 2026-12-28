@@ -173,13 +173,14 @@ namespace Avalonia
 
 namespace Avalonia
 {
-    public partial class Visual
+    public unsafe partial class Visual
     {
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
             | (IsOfApplication((System.Action<DrawingContext>)Render) ? FerroHooks.Render : 0)
             | (HearsInApplication ? FerroHooks.Bounds : 0)
             | (IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnAttachedToVisualTree) || IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnDetachedFromVisualTree) || IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnAttachedToVisualTreeCore) || IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnDetachedFromVisualTreeCore) ? FerroHooks.Trees : 0)
             | (IsOfApplication((System.Action<Visual, Visual>)OnVisualParentChanged) || IsOfApplication((System.Action)InvalidateMirrorTransform) ? FerroHooks.Places : 0)
+            | (IsOfApplication((System.Action)InvalidateMirrorTransform) ? FerroHooks.Mirror : 0)
             | (this is Input.IFocusScope or Input.ICustomKeyboardNavigation or Rendering.ICustomHitTest && !OwnAssemblies.Contains(GetType()) ? FerroHooks.Interfaces : 0)
             | (IsOfApplication(nameof(BypassFlowDirectionPolicies)) ? FerroHooks.Mirror : 0);
 
@@ -233,7 +234,7 @@ namespace Avalonia
             {
                 case 2: OnAttachedToVisualTreeCore(new(At(other) as Visual, SourceOf(At(one) as Visual ?? this))); break;
                 case 3: OnDetachedFromVisualTreeCore(new(At(other) as Visual, SourceOf(At(one) as Visual ?? this))); break;
-                case 6: InvalidateMirrorTransform(); OnVisualParentChanged((At(one) as Visual)!, (At(other) as Visual)!); break;
+                case 6: if (NativeRecord != 0 && (((FerroRecord*)NativeRecord)->Hooks & (uint)FerroHooks.Mirror) != 0) InvalidateMirrorTransform(); OnVisualParentChanged((At(one) as Visual)!, (At(other) as Visual)!); break;
                 default: base.ElementTree(what, one, other, source); break;
             }
         }

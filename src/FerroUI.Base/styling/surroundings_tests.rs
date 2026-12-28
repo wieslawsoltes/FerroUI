@@ -75,6 +75,63 @@ fn change(styles: &Styles, what: usize) {
 /// walk finds.
 #[test]
 fn what_is_shared_is_what_a_walk_finds() {
+    compare_with_walks(60, || {});
+}
+
+/// As above where the numbers of the records reach the last one an element can keep, and pass it.
+#[test]
+fn what_is_shared_is_found_past_the_last_number() {
+    let past = Cell::new(0);
+    let nobody = Rc::new(Surroundings::below(&StyleHostRef::Element(Class1::new().upcast()), Kind { is_root: false, has_styles: false, has_resources: false }, &get(of_nobody())));
+    compare_with_walks(20, || {
+        TABLE.with(|table| {
+            let mut records = table.records.borrow_mut();
+            past.set(past.get() + records.len().saturating_sub(NUMBER as usize + 1));
+            let room = (NUMBER as usize - 3).saturating_sub(records.len());
+            records.extend(std::iter::repeat_n(nobody.clone(), room));
+            table.limit.set(usize::MAX);
+        });
+    });
+    assert!(past.get() > 1000, "records no element can keep the number of: {}", past.get());
+}
+
+/// As above where the count of the moves reaches the last one the word of an element has room for, and passes it. A place that moves or goes counts one for
+/// everybody only where somebody has a number through it. Past the last one nobody has a number, and only the hosts that change count on, which are few:
+/// hence so many rounds.
+#[test]
+fn what_is_shared_is_found_past_the_last_move() {
+    let last = (1_u64 << (u64::BITS - COUNT_AT)) - 1;
+    MOVES.set(last - 100);
+    let element = Class1::new();
+    compare_with_walks(120, || {
+        element.surroundings();
+        assert_eq!(element.place_number().is_some(), MOVES.get() <= last);
+    });
+    assert!(MOVES.get() > last + 100, "moves: {}", MOVES.get());
+}
+
+/// Hosts that stay fill the table up to its limit: then all are looked for anew.
+#[test]
+fn a_full_table_is_emptied() {
+    let root = TestRoot::new();
+    let mut most = 0;
+    let made: Vec<(Ref<Class1>, Ref<Class2>)> = (0..MOST + 500)
+        .map(|_| {
+            let (host, below) = (Class1::new(), Class2::new());
+            drop(host.resources());
+            set_child(&host, &below);
+            set_child(&root, &host);
+            assert_eq!(shared(&below), walk(&below).0);
+            most = most.max(count());
+            (host, below)
+        })
+        .collect();
+    assert!((MOST..MOST + 8).contains(&most) && count() < MOST, "at most {most} records, {} at the end", count());
+    assert!(made.iter().all(|(host, below)| shared(host) == walk(host).0 && shared(below) == walk(below).0));
+}
+
+/// Changes trees, styles and resources at random, and has some of the elements compared with a walk after each step. `before` runs before each.
+fn compare_with_walks(rounds: usize, before: impl Fn()) {
     let mut seed = 0x2545_f491_4f6c_dd1d_u64;
     let mut next = |below: usize| {
         seed ^= seed << 13;
@@ -85,13 +142,14 @@ fn what_is_shared_is_what_a_walk_finds() {
     let types: [&'static TypeInfo; 2] = [Class1::TYPE, Class2::TYPE];
     let make = |at: usize| -> Ref<Layoutable> { if at % 2 == 0 { Class1::new().upcast() } else { Class2::new().upcast() } };
     let (mut hosts, mut themes, mut shared_places) = (0, 0, 0);
-    for _ in 0..60 {
+    for _ in 0..rounds {
         let global = global_styles();
         // The records that were asked for, also those from before a move, and the hosts with resources for the first who had each.
         let mut places: Vec<(Weak<Surroundings>, Vec<usize>)> = Vec::new();
         let mut all: Vec<Ref<Layoutable>> = vec![AppRoot::new(&global).upcast(), AppRoot::new(&global).upcast(), TestRoot::new().upcast()];
         all.extend((3..18).map(make));
         for _ in 0..200 {
+            before();
             let at = next(all.len());
             match next(12) {
                 0..5 if at > 2 => {
@@ -149,7 +207,8 @@ fn what_is_shared_is_what_a_walk_finds() {
             }
         }
     }
-    assert!(hosts > 1000 && themes > 1000 && shared_places > 1000, "hosts above the elements: {hosts}, themes: {themes}, places: {shared_places}");
+    let least = 1000 * rounds / 60;
+    assert!(hosts > least && themes > least && shared_places > least, "hosts above the elements: {hosts}, themes: {themes}, places: {shared_places}");
 }
 
 /// The elements beside each other have one record, and one that goes and comes again leaves the records of the others alone.
@@ -175,4 +234,33 @@ fn a_record_is_made_once_for_a_host() {
         assert!(children[0].place_number().is_some(), "the others keep theirs");
     }
     assert!(super::count() <= count + 1);
+}
+
+/// The marks a binding reads are where it looks for them, and stay whatever becomes of the record beside them.
+#[test]
+fn the_marks_for_a_binding_stay_beside_the_record() {
+    let place = Place::new();
+    // SAFETY: the word has the byte.
+    let marks = unsafe { &*std::ptr::from_ref(&place).cast::<Cell<u8>>().add(Place::MARKS) };
+    let both = TreePlaces::ABOVE_KNOWN | TreePlaces::ROOT;
+    place.mark_root();
+    marks.set(marks.get() | TreePlaces::ABOVE_KNOWN);
+    for is_empty in [true, false, true] {
+        place.set_empty_unlisted(is_empty);
+        assert!(place.is_empty_unlisted() == is_empty && marks.get() & both == both);
+    }
+    for (number, inherits) in [(0x7fff, true), (0, false), (1, true)] {
+        assert!(place.number().is_none(), "nothing was kept since everybody moved");
+        place.keep(Number(number));
+        place.asked(inherits);
+        assert_eq!((place.number().map(|kept| kept.0), marks.get() & both), (Some(number), both));
+        place.keep(Number(0x8000));
+        assert_eq!(place.number().map(|kept| kept.0), Some(number), "there is no room for that one");
+        assert!(place.forget() == if inherits { Asked::Below } else { Asked::Apart });
+        assert!(place.number().is_none() && !place.hears_resources() && marks.get() & both == both);
+        place.keep(Number(number));
+        all_moved();
+    }
+    assert!(place.take_above_known() && !place.take_above_known());
+    assert!(marks.get() & both == TreePlaces::ROOT && place.is_empty_unlisted());
 }

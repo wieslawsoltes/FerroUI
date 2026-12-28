@@ -3,7 +3,7 @@ use crate::templates::{DataTemplates, IDataTemplateHost};
 use crate::IGlobalDataTemplates;
 use ferroui_base::animation::IGlobalClock;
 use ferroui_base::controls::{
-    IResourceHost, IResourceNode, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceValue,
+    resource_answers_version, IResourceHost, IResourceNode, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceValue,
     ResourcesChangedEventArgs,
 };
 use ferroui_base::input::raw::IDragDropDevice;
@@ -601,13 +601,17 @@ impl ApplicationHost {
                     .type_lookups
                     .borrow()
                     .get(&id)
-                    .and_then(|results| results.iter().find(|(variant, _)| variant.as_ref() == theme).map(|(_, found)| found.clone()));
+                    .and_then(|results| results.iter().find(|(variant, _)| ThemeVariant::both_find_the_same(variant.as_ref(), theme)).map(|(_, found)| found.clone()));
                 if let Some(found) = known {
                     return found;
                 }
                 // Not borrowed while looking: a lookup may load a style include, which notifies.
+                let before = resource_answers_version();
                 let found = self.find_resource(key, theme);
-                self.type_lookups.borrow_mut().entry(id).or_default().push((theme.cloned(), found.clone()));
+                // Nor kept where the next question may have another answer: the resource is being built, or made for each question.
+                if resource_answers_version() == before {
+                    self.type_lookups.borrow_mut().entry(id).or_default().push((theme.cloned(), found.clone()));
+                }
                 found
             }
             ResourceKey::String(_) => self.try_get_string_with_variance(key, theme).map(|(value, _)| value),
@@ -625,19 +629,22 @@ impl ApplicationHost {
         }
         let name = key.as_str()?;
         let known = self.string_lookups.borrow().get(name).and_then(|entry| {
-            entry.raw.iter().find(|(variant, _)| variant.as_ref() == theme).map(|(_, found)| found.clone())
+            entry.raw.iter().find(|(variant, _)| ThemeVariant::both_find_the_same(variant.as_ref(), theme)).map(|(_, found)| found.clone())
         });
         if let Some(found) = known {
             return found;
         }
         // Not borrowed while looking: resolving a deferred resource may notify or touch resources.
+        let before = resource_answers_version();
         let found = self.find_resource_with_variance(key, theme);
-        self.string_lookups
-            .borrow_mut()
-            .entry(name.to_owned())
-            .or_default()
-            .raw
-            .push((theme.cloned(), found.clone()));
+        if resource_answers_version() == before {
+            self.string_lookups
+                .borrow_mut()
+                .entry(name.to_owned())
+                .or_default()
+                .raw
+                .push((theme.cloned(), found.clone()));
+        }
         found
     }
 
@@ -659,22 +666,25 @@ impl ApplicationHost {
             entry
                 .cast
                 .iter()
-                .find(|(variant, tid, _, _)| *tid == target_id && variant.as_ref() == theme)
+                .find(|(variant, tid, _, _)| *tid == target_id && ThemeVariant::both_find_the_same(variant.as_ref(), theme))
                 .map(|(_, _, val, inv)| (val.clone(), *inv))
         });
         if let Some(hit) = known {
             return Some(hit);
         }
 
+        let before = resource_answers_version();
         let (raw_value, inv) = self.try_get_string_with_variance(key, theme)?;
         let value = convert_color_to_brush(raw_value);
         let converted = ferroui_base::controls::convert_for_target(value, target_type);
-        self.string_lookups
-            .borrow_mut()
-            .entry(name.to_owned())
-            .or_default()
-            .cast
-            .push((theme.cloned(), target_id, converted.clone(), inv));
+        if resource_answers_version() == before {
+            self.string_lookups
+                .borrow_mut()
+                .entry(name.to_owned())
+                .or_default()
+                .cast
+                .push((theme.cloned(), target_id, converted.clone(), inv));
+        }
         Some((converted, inv))
     }
 

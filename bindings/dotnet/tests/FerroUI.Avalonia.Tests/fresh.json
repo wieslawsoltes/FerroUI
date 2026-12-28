@@ -1,0 +1,3615 @@
+{
+  "Avalonia.Animation.Animatable": {
+    "Transitions": "null"
+  },
+  "Avalonia.Animation.Animation": {
+    "Children": "KeyFrames 0",
+    "Delay": "00:00:00",
+    "DelayBetweenIterations": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "FillMode": "None",
+    "IterationCount": "1",
+    "PlaybackBehavior": "Auto",
+    "PlaybackDirection": "Normal",
+    "SpeedRatio": "1"
+  },
+  "Avalonia.Animation.BoolTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "Avalonia.Animation.BoxShadowsTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "Avalonia.Animation.BrushTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "Avalonia.Animation.ColorTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "Avalonia.Animation.CompositePageTransition": {
+    "PageTransitions": "List`1 0"
+  },
+  "Avalonia.Animation.CornerRadiusTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "Avalonia.Animation.CrossFade": {
+    "Duration": "00:00:00",
+    "FadeInEasing": "LinearEasing",
+    "FadeOutEasing": "LinearEasing",
+    "FillMode": "Forward"
+  },
+  "Avalonia.Animation.CueTypeConverter": {},
+  "Avalonia.Animation.DoubleTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "Avalonia.Animation.Easings.BackEaseIn": {},
+  "Avalonia.Animation.Easings.BackEaseInOut": {},
+  "Avalonia.Animation.Easings.BackEaseOut": {},
+  "Avalonia.Animation.Easings.BounceEaseIn": {},
+  "Avalonia.Animation.Easings.BounceEaseInOut": {},
+  "Avalonia.Animation.Easings.BounceEaseOut": {},
+  "Avalonia.Animation.Easings.CircularEaseIn": {},
+  "Avalonia.Animation.Easings.CircularEaseInOut": {},
+  "Avalonia.Animation.Easings.CircularEaseOut": {},
+  "Avalonia.Animation.Easings.CubicEaseIn": {},
+  "Avalonia.Animation.Easings.CubicEaseInOut": {},
+  "Avalonia.Animation.Easings.CubicEaseOut": {},
+  "Avalonia.Animation.Easings.EasingTypeConverter": {},
+  "Avalonia.Animation.Easings.ElasticEaseIn": {},
+  "Avalonia.Animation.Easings.ElasticEaseInOut": {},
+  "Avalonia.Animation.Easings.ElasticEaseOut": {},
+  "Avalonia.Animation.Easings.ExponentialEaseIn": {},
+  "Avalonia.Animation.Easings.ExponentialEaseInOut": {},
+  "Avalonia.Animation.Easings.ExponentialEaseOut": {},
+  "Avalonia.Animation.Easings.LinearEasing": {},
+  "Avalonia.Animation.Easings.QuadraticEaseIn": {},
+  "Avalonia.Animation.Easings.QuadraticEaseInOut": {},
+  "Avalonia.Animation.Easings.QuadraticEaseOut": {},
+  "Avalonia.Animation.Easings.QuarticEaseIn": {},
+  "Avalonia.Animation.Easings.QuarticEaseInOut": {},
+  "Avalonia.Animation.Easings.QuarticEaseOut": {},
+  "Avalonia.Animation.Easings.QuinticEaseIn": {},
+  "Avalonia.Animation.Easings.QuinticEaseInOut": {},
+  "Avalonia.Animation.Easings.QuinticEaseOut": {},
+  "Avalonia.Animation.Easings.SineEaseIn": {},
+  "Avalonia.Animation.Easings.SineEaseInOut": {},
+  "Avalonia.Animation.Easings.SineEaseOut": {},
+  "Avalonia.Animation.Easings.SplineEasing": {
+    "X1": "0",
+    "X2": "1",
+    "Y1": "0",
+    "Y2": "1"
+  },
+  "Avalonia.Animation.Easings.SpringEasing": {
+    "Damping": "0",
+    "InitialVelocity": "0",
+    "Mass": "0",
+    "Stiffness": "0"
+  },
+  "Avalonia.Animation.EffectTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "Avalonia.Animation.FloatTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "Avalonia.Animation.FontVariationSettingsTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "Avalonia.Animation.IntegerTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "Avalonia.Animation.IterationCountTypeConverter": {},
+  "Avalonia.Animation.KeyFrame": {
+    "Cue": "Cue { CueValue = 0 }",
+    "KeySpline": "null",
+    "KeyTime": "00:00:00",
+    "Setters": "AvaloniaList`1 0"
+  },
+  "Avalonia.Animation.KeyFrames": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Remove",
+    "Validate": "null"
+  },
+  "Avalonia.Animation.KeySpline": {
+    "ControlPointX1": "0",
+    "ControlPointX2": "1",
+    "ControlPointY1": "0",
+    "ControlPointY2": "1"
+  },
+  "Avalonia.Animation.KeySplineTypeConverter": {},
+  "Avalonia.Animation.PageSlide": {
+    "Duration": "00:00:00",
+    "FillMode": "Forward",
+    "Orientation": "Horizontal",
+    "SlideInEasing": "LinearEasing",
+    "SlideOutEasing": "LinearEasing"
+  },
+  "Avalonia.Animation.PointTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "Avalonia.Animation.RelativePointTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "Avalonia.Animation.Rotate3DTransition": {
+    "Depth": "null"
+  },
+  "Avalonia.Animation.SizeTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "Avalonia.Animation.ThicknessTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "Avalonia.Animation.TransformOperationsTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "Avalonia.Animation.Transitions": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Remove",
+    "Validate": "Action`1"
+  },
+  "Avalonia.Animation.VectorTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "Avalonia.Application": {
+    "ActualThemeVariant": "null",
+    "ApplicationLifetime": "null",
+    "DataContext": "null",
+    "DataTemplates": "DataTemplates 0",
+    "Name": "\"Avalonia Application\"",
+    "PlatformSettings": "DefaultPlatformSettings",
+    "RequestedThemeVariant": "ThemeVariant",
+    "Resources": "ResourceDictionary 0",
+    "Styles": "Styles 0"
+  },
+  "Avalonia.Automation.ElementNotEnabledException": {
+    "Data": "ListDictionaryInternal 0",
+    "HResult": "-2146233088",
+    "HelpLink": "null",
+    "InnerException": "null",
+    "Message": "\"Element not enabled.\"",
+    "Source": "null",
+    "StackTrace": "null",
+    "TargetSite": "null"
+  },
+  "Avalonia.Automation.Peers.AutoCompleteBoxAutomationPeer": {
+    "ExpandCollapseState": "Collapsed",
+    "IsReadOnly": "False",
+    "Owner": "AutoCompleteBox",
+    "ShowsMenu": "True",
+    "Value": "\"\""
+  },
+  "Avalonia.Automation.Peers.ButtonAutomationPeer": {
+    "Owner": "Button"
+  },
+  "Avalonia.Automation.Peers.CalendarAutomationPeer": {
+    "CanSelectMultiple": "False",
+    "IsReadOnly": "True",
+    "IsSelectionRequired": "False",
+    "Owner": "Calendar",
+    "Value": "\"\""
+  },
+  "Avalonia.Automation.Peers.CalendarDatePickerAutomationPeer": {
+    "ExpandCollapseState": "Collapsed",
+    "IsReadOnly": "False",
+    "Owner": "CalendarDatePicker",
+    "ShowsMenu": "True",
+    "Value": "null"
+  },
+  "Avalonia.Automation.Peers.CalendarDayButtonAutomationPeer": {
+    "IsSelected": "False",
+    "Owner": "CalendarDayButton",
+    "SelectionContainer": "null"
+  },
+  "Avalonia.Automation.Peers.CarouselPageAutomationPeer": {
+    "Owner": "CarouselPage"
+  },
+  "Avalonia.Automation.Peers.ColorSpectrumAutomationPeer": {
+    "IsReadOnly": "False",
+    "Owner": "ColorSpectrum",
+    "Value": "\"White\""
+  },
+  "Avalonia.Automation.Peers.ComboBoxAutomationPeer": {
+    "CanSelectMultiple": "False",
+    "ExpandCollapseState": "Collapsed",
+    "IsSelectionRequired": "False",
+    "Owner": "ComboBox",
+    "ShowsMenu": "True"
+  },
+  "Avalonia.Automation.Peers.ContentPageAutomationPeer": {
+    "Owner": "ContentPage"
+  },
+  "Avalonia.Automation.Peers.ControlAutomationPeer": {
+    "Owner": "Control"
+  },
+  "Avalonia.Automation.Peers.DatePickerAutomationPeer": {
+    "IsReadOnly": "False",
+    "Owner": "DatePicker",
+    "Value": "null"
+  },
+  "Avalonia.Automation.Peers.DrawerPageAutomationPeer": {
+    "ExpandCollapseState": "Collapsed",
+    "Owner": "DrawerPage",
+    "ShowsMenu": "False"
+  },
+  "Avalonia.Automation.Peers.ItemsControlAutomationPeer": {
+    "HorizontalScrollPercent": "-1",
+    "HorizontalViewSize": "0",
+    "HorizontallyScrollable": "False",
+    "Owner": "ItemsControl",
+    "VerticalScrollPercent": "-1",
+    "VerticalViewSize": "0",
+    "VerticallyScrollable": "False"
+  },
+  "Avalonia.Automation.Peers.ListBoxAutomationPeer": {
+    "CanSelectMultiple": "False",
+    "IsSelectionRequired": "False",
+    "Owner": "ListBox"
+  },
+  "Avalonia.Automation.Peers.ListItemAutomationPeer": {
+    "IsSelected": "False",
+    "Owner": "ContentControl",
+    "SelectionContainer": "null"
+  },
+  "Avalonia.Automation.Peers.MenuItemAutomationPeer": {
+    "ExpandCollapseState": "LeafNode",
+    "Owner": "MenuItem",
+    "ShowsMenu": "False"
+  },
+  "Avalonia.Automation.Peers.NativeMenuBarAutomationPeer": {
+    "Owner": "NativeMenuBar"
+  },
+  "Avalonia.Automation.Peers.NavigationPageAutomationPeer": {
+    "Owner": "NavigationPage"
+  },
+  "Avalonia.Automation.Peers.NoneAutomationPeer": {},
+  "Avalonia.Automation.Peers.NumericUpDownAutomationPeer": {
+    "IsReadOnly": "False",
+    "LargeChange": "1",
+    "Maximum": "7.922816251426434E+28",
+    "Minimum": "-7.922816251426434E+28",
+    "Owner": "NumericUpDown",
+    "SmallChange": "1",
+    "Value": "0"
+  },
+  "Avalonia.Automation.Peers.PipsPagerAutomationPeer": {
+    "CanSelectMultiple": "False",
+    "IsSelectionRequired": "True",
+    "Owner": "PipsPager"
+  },
+  "Avalonia.Automation.Peers.PopupAutomationPeer": {
+    "Owner": "Popup"
+  },
+  "Avalonia.Automation.Peers.ScrollBarAutomationPeer": {
+    "IsReadOnly": "False",
+    "LargeChange": "10",
+    "Maximum": "100",
+    "Minimum": "0",
+    "Owner": "ScrollBar",
+    "SmallChange": "1",
+    "Value": "0"
+  },
+  "Avalonia.Automation.Peers.ScrollViewerAutomationPeer": {
+    "HorizontalScrollPercent": "-1",
+    "HorizontalViewSize": "100",
+    "HorizontallyScrollable": "False",
+    "Owner": "ScrollViewer",
+    "VerticalScrollPercent": "-1",
+    "VerticalViewSize": "100",
+    "VerticallyScrollable": "False"
+  },
+  "Avalonia.Automation.Peers.SplitButtonAutomationPeer": {
+    "ExpandCollapseState": "Collapsed",
+    "Owner": "SplitButton",
+    "ShowsMenu": "True"
+  },
+  "Avalonia.Automation.Peers.TabbedPageAutomationPeer": {
+    "Owner": "TabbedPage"
+  },
+  "Avalonia.Automation.Peers.TableViewRowAutomationPeer": {
+    "Owner": "TableViewRow"
+  },
+  "Avalonia.Automation.Peers.TextBlockAutomationPeer": {
+    "Owner": "TextBlock"
+  },
+  "Avalonia.Automation.Peers.TextBoxAutomationPeer": {
+    "IsReadOnly": "False",
+    "Owner": "TextBox",
+    "Value": "null"
+  },
+  "Avalonia.Automation.Peers.TimePickerAutomationPeer": {
+    "IsReadOnly": "False",
+    "Owner": "TimePicker",
+    "Value": "null"
+  },
+  "Avalonia.Automation.Peers.ToggleButtonAutomationPeer": {
+    "Owner": "ToggleButton"
+  },
+  "Avalonia.Automation.Peers.ToggleSplitButtonAutomationPeer": {
+    "Owner": "ToggleSplitButton"
+  },
+  "Avalonia.Automation.Peers.ToolTipAutomationPeer": {
+    "Owner": "ToolTip"
+  },
+  "Avalonia.Automation.Peers.TreeViewAutomationPeer": {
+    "CanSelectMultiple": "False",
+    "IsSelectionRequired": "False",
+    "Owner": "TreeView"
+  },
+  "Avalonia.Automation.Peers.TreeViewItemAutomationPeer": {
+    "ExpandCollapseState": "LeafNode",
+    "IsSelected": "False",
+    "Owner": "TreeViewItem",
+    "SelectionContainer": "null",
+    "ShowsMenu": "False"
+  },
+  "Avalonia.Automation.Peers.WindowAutomationPeer": {
+    "Owner": "Window",
+    "PlatformImpl": "Object"
+  },
+  "Avalonia.AvaloniaInternalException": {
+    "Data": "ListDictionaryInternal 0",
+    "HResult": "-2146233088",
+    "HelpLink": "null",
+    "InnerException": "null",
+    "Message": "\"a\"",
+    "Source": "null",
+    "StackTrace": "null",
+    "TargetSite": "null"
+  },
+  "Avalonia.AvaloniaLocator": {},
+  "Avalonia.AvaloniaObject": {
+    "Dispatcher": "Dispatcher"
+  },
+  "Avalonia.AvaloniaPropertyRegistry": {},
+  "Avalonia.Controls.ApplicationLifetimes.ActivatedEventArgs": {
+    "Kind": "0"
+  },
+  "Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime": {
+    "Args": "null",
+    "MainWindow": "null",
+    "ShutdownMode": "OnLastWindowClose",
+    "Windows": "AvaloniaList`1 0"
+  },
+  "Avalonia.Controls.ApplicationLifetimes.ControlledApplicationLifetimeExitEventArgs": {
+    "ApplicationExitCode": "1"
+  },
+  "Avalonia.Controls.ApplicationLifetimes.ShutdownRequestedEventArgs": {
+    "Cancel": "False"
+  },
+  "Avalonia.Controls.AutoCompleteBox": {
+    "AsyncPopulator": "null",
+    "CaretIndex": "0",
+    "ClearSelectionOnLostFocus": "True",
+    "FilterMode": "StartsWith",
+    "Focusable": "True",
+    "InnerLeftContent": "null",
+    "InnerRightContent": "null",
+    "IsDropDownOpen": "False",
+    "IsTabStop": "False",
+    "IsTextCompletionEnabled": "False",
+    "ItemFilter": "null",
+    "ItemSelector": "null",
+    "ItemTemplate": "null",
+    "ItemsSource": "null",
+    "MaxDropDownHeight": "Infinity",
+    "MaxLength": "0",
+    "MinimumPopulateDelay": "00:00:00",
+    "MinimumPrefixLength": "1",
+    "PlaceholderForeground": "null",
+    "PlaceholderText": "null",
+    "SearchText": "\"\"",
+    "SelectedItem": "null",
+    "Text": "\"\"",
+    "TextFilter": "AutoCompleteFilterPredicate`1",
+    "TextSelector": "null",
+    "UseFloatingPlaceholder": "False",
+    "ValueMemberBinding": "null",
+    "Watermark": "null",
+    "WatermarkForeground": "null"
+  },
+  "Avalonia.Controls.Automation.Peers.EmbeddableControlRootAutomationPeer": {
+    "new": "!PlatformNotSupportedException"
+  },
+  "Avalonia.Controls.Automation.Peers.ExpanderAutomationPeer": {
+    "ExpandCollapseState": "!InvalidCastException",
+    "ShowsMenu": "False"
+  },
+  "Avalonia.Controls.Automation.Peers.ImageAutomationPeer": {},
+  "Avalonia.Controls.Automation.Peers.LabelAutomationPeer": {
+    "Owner": "Label"
+  },
+  "Avalonia.Controls.Automation.Peers.RadioButtonAutomationPeer": {
+    "IsSelected": "False",
+    "Owner": "RadioButton",
+    "SelectionContainer": "null"
+  },
+  "Avalonia.Controls.Automation.Peers.SliderAutomationPeer": {
+    "IsReadOnly": "False",
+    "LargeChange": "10",
+    "Maximum": "100",
+    "Minimum": "0",
+    "Owner": "Slider",
+    "SmallChange": "1",
+    "Value": "0"
+  },
+  "Avalonia.Controls.Automation.Peers.ThumbAutomationPeer": {
+    "Owner": "Thumb"
+  },
+  "Avalonia.Controls.Automation.Peers.UserControlAutomationPeer": {
+    "Owner": "UserControl"
+  },
+  "Avalonia.Controls.Border": {
+    "Background": "null",
+    "BackgroundSizing": "CenterBorder",
+    "BorderBrush": "null",
+    "BorderThickness": "0,0,0,0",
+    "BoxShadow": "none",
+    "ClipToBoundsRadius": "0,0,0,0",
+    "CornerRadius": "0,0,0,0"
+  },
+  "Avalonia.Controls.Button": {
+    "ClickMode": "Release",
+    "Command": "null",
+    "CommandParameter": "null",
+    "Flyout": "null",
+    "Focusable": "True",
+    "HotKey": "null",
+    "IsCancel": "False",
+    "IsDefault": "False",
+    "IsPressed": "False"
+  },
+  "Avalonia.Controls.ButtonSpinner": {
+    "AllowSpin": "True",
+    "ButtonSpinnerLocation": "Right",
+    "Classes": "Classes 2",
+    "ShowButtonSpinner": "True",
+    "ValidSpinDirection": "Increase, Decrease"
+  },
+  "Avalonia.Controls.Calendar": {
+    "AllowTapRangeSelection": "True",
+    "BlackoutDates": "CalendarBlackoutDatesCollection 0",
+    "DisplayDate": "now",
+    "DisplayDateEnd": "null",
+    "DisplayDateStart": "null",
+    "DisplayMode": "Month",
+    "FirstDayOfWeek": "Sunday",
+    "HeaderBackground": "null",
+    "IsTodayHighlighted": "True",
+    "IsWeekNumberVisible": "False",
+    "SelectedDate": "null",
+    "SelectedDates": "SelectedDatesCollection 0",
+    "SelectionMode": "SingleDate",
+    "WeekNumberRule": "FirstDay"
+  },
+  "Avalonia.Controls.CalendarDatePicker": {
+    "BlackoutDates": "null",
+    "CustomDateFormatString": "\"d\"",
+    "DisplayDate": "now",
+    "DisplayDateEnd": "null",
+    "DisplayDateStart": "null",
+    "FirstDayOfWeek": "Sunday",
+    "Focusable": "True",
+    "HorizontalContentAlignment": "Stretch",
+    "IsDropDownOpen": "False",
+    "IsTabStop": "False",
+    "IsTodayHighlighted": "False",
+    "IsWeekNumberVisible": "False",
+    "PlaceholderForeground": "null",
+    "PlaceholderText": "null",
+    "SelectedDate": "null",
+    "SelectedDateFormat": "Short",
+    "Text": "null",
+    "TextConverter": "null",
+    "UseFloatingPlaceholder": "False",
+    "UseFloatingWatermark": "False",
+    "VerticalContentAlignment": "Stretch",
+    "Watermark": "null",
+    "WatermarkForeground": "null",
+    "WeekNumberRule": "FirstDay"
+  },
+  "Avalonia.Controls.CalendarDateRange": {
+    "End": "01/01/0001 00:00:00 +00:00",
+    "Start": "01/01/0001 00:00:00 +00:00"
+  },
+  "Avalonia.Controls.CalendarModeChangedEventArgs": {
+    "NewMode": "Month",
+    "OldMode": "Month"
+  },
+  "Avalonia.Controls.Canvas": {},
+  "Avalonia.Controls.Carousel": {
+    "IsSwipeEnabled": "False",
+    "IsSwiping": "False",
+    "PageTransition": "null",
+    "ViewportFraction": "1"
+  },
+  "Avalonia.Controls.CarouselPage": {
+    "CurrentPage": "null",
+    "Focusable": "True",
+    "Header": "null",
+    "HeaderTemplate": "null",
+    "Icon": "null",
+    "IconTemplate": "null",
+    "IsGestureEnabled": "True",
+    "IsInNavigationPage": "False",
+    "IsKeyboardNavigationEnabled": "True",
+    "ItemsPanel": "FuncTemplate`1",
+    "ItemsSource": "null",
+    "Navigation": "null",
+    "PageTemplate": "Object",
+    "PageTransition": "null",
+    "Pages": "AvaloniaList`1 0",
+    "SafeAreaPadding": "0,0,0,0",
+    "SelectedIndex": "-1",
+    "SelectedPage": "null"
+  },
+  "Avalonia.Controls.CheckBox": {},
+  "Avalonia.Controls.Chrome.WindowDrawnDecorations": {
+    "Content": "null",
+    "DefaultFrameThickness": "0,0,0,0",
+    "DefaultShadowThickness": "0,0,0,0",
+    "DefaultTitleBarHeight": "0",
+    "FrameThickness": "0,0,0,0",
+    "HasBorder": "False",
+    "HasShadow": "False",
+    "HasTitleBar": "False",
+    "ShadowThickness": "0,0,0,0",
+    "Template": "null",
+    "Title": "null",
+    "TitleBarDecorations": "All",
+    "TitleBarHeight": "0"
+  },
+  "Avalonia.Controls.Chrome.WindowDrawnDecorationsContent": {
+    "FullscreenPopover": "null",
+    "Overlay": "null",
+    "Underlay": "null"
+  },
+  "Avalonia.Controls.Classes": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Reset",
+    "Validate": "null"
+  },
+  "Avalonia.Controls.ColorChangedEventArgs": {
+    "NewColor": "#00000000",
+    "OldColor": "#00000000"
+  },
+  "Avalonia.Controls.ColorPicker": {
+    "Content": "null",
+    "ContentTemplate": "null",
+    "HorizontalContentAlignment": "Stretch",
+    "VerticalContentAlignment": "Stretch"
+  },
+  "Avalonia.Controls.ColorView": {
+    "Color": "White",
+    "ColorModel": "Rgba",
+    "ColorSpectrumComponents": "HueSaturation",
+    "ColorSpectrumShape": "Box",
+    "HexInputAlphaPosition": "Leading",
+    "HsvColor": "hsva(0, 0, 1, 1)",
+    "IsAccentColorsVisible": "True",
+    "IsAlphaEnabled": "True",
+    "IsAlphaVisible": "True",
+    "IsColorComponentsVisible": "True",
+    "IsColorModelVisible": "True",
+    "IsColorPaletteVisible": "True",
+    "IsColorPreviewVisible": "True",
+    "IsColorSpectrumSliderVisible": "True",
+    "IsColorSpectrumVisible": "True",
+    "IsComponentSliderVisible": "True",
+    "IsComponentTextInputVisible": "True",
+    "IsHexInputVisible": "True",
+    "MaxHue": "359",
+    "MaxSaturation": "100",
+    "MaxValue": "100",
+    "MinHue": "0",
+    "MinSaturation": "0",
+    "MinValue": "0",
+    "Palette": "null",
+    "PaletteColors": "null",
+    "PaletteColumnCount": "4",
+    "SelectedIndex": "0"
+  },
+  "Avalonia.Controls.ColumnDefinition": {
+    "ActualWidth": "0",
+    "MaxWidth": "Infinity",
+    "MinWidth": "0",
+    "SharedSizeGroup": "null",
+    "Width": "1*"
+  },
+  "Avalonia.Controls.ColumnDefinitions": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Remove",
+    "Validate": "null"
+  },
+  "Avalonia.Controls.ComboBox": {
+    "Focusable": "True",
+    "HorizontalContentAlignment": "Stretch",
+    "IsDropDownOpen": "False",
+    "IsEditable": "False",
+    "IsTextSearchEnabled": "True",
+    "MaxDropDownHeight": "200",
+    "PlaceholderForeground": "null",
+    "PlaceholderText": "null",
+    "SelectionBoxItem": "null",
+    "SelectionBoxItemTemplate": "null",
+    "Text": "\"\"",
+    "VerticalContentAlignment": "Stretch"
+  },
+  "Avalonia.Controls.ComboBoxItem": {},
+  "Avalonia.Controls.CommandBar": {
+    "Content": "null",
+    "DefaultLabelPosition": "Bottom",
+    "HasSecondaryCommands": "False",
+    "IsDynamicOverflowEnabled": "False",
+    "IsOpen": "False",
+    "IsOverflowButtonVisible": "False",
+    "IsSticky": "False",
+    "ItemWidthBottom": "70",
+    "ItemWidthCollapsed": "42",
+    "ItemWidthRight": "102",
+    "OverflowButtonVisibility": "Auto",
+    "OverflowItems": "ReadOnlyObservableCollection`1 0",
+    "PrimaryCommands": "ObservableCollection`1 0",
+    "SecondaryCommands": "ObservableCollection`1 0",
+    "VisiblePrimaryCommands": "ReadOnlyObservableCollection`1 0"
+  },
+  "Avalonia.Controls.CommandBarButton": {
+    "DynamicOverflowOrder": "0",
+    "Icon": "null",
+    "IsCompact": "False",
+    "IsInOverflow": "False",
+    "Label": "null",
+    "LabelPosition": "Bottom"
+  },
+  "Avalonia.Controls.CommandBarSeparator": {
+    "IsCompact": "False",
+    "IsInOverflow": "False"
+  },
+  "Avalonia.Controls.CommandBarToggleButton": {
+    "DynamicOverflowOrder": "0",
+    "Icon": "null",
+    "IsCompact": "False",
+    "IsInOverflow": "False",
+    "Label": "null",
+    "LabelPosition": "Bottom"
+  },
+  "Avalonia.Controls.ContainerClearingEventArgs": {
+    "Container": "Control"
+  },
+  "Avalonia.Controls.ContainerIndexChangedEventArgs": {
+    "Container": "Control",
+    "NewIndex": "1",
+    "OldIndex": "1"
+  },
+  "Avalonia.Controls.ContainerPreparedEventArgs": {
+    "Container": "Control",
+    "Index": "1"
+  },
+  "Avalonia.Controls.ContentControl": {
+    "Classes": "Classes 1",
+    "Content": "null",
+    "ContentTemplate": "null",
+    "HorizontalContentAlignment": "Stretch",
+    "Presenter": "null",
+    "Template": "FuncControlTemplate",
+    "VerticalContentAlignment": "Stretch"
+  },
+  "Avalonia.Controls.ContentPage": {
+    "AutomaticallyApplySafeAreaPadding": "True",
+    "BottomCommandBar": "null",
+    "Content": "null",
+    "ContentTemplate": "null",
+    "CurrentPage": "null",
+    "Header": "null",
+    "HeaderTemplate": "null",
+    "HorizontalContentAlignment": "Stretch",
+    "Icon": "null",
+    "IconTemplate": "null",
+    "IsInNavigationPage": "False",
+    "Navigation": "null",
+    "SafeAreaPadding": "0,0,0,0",
+    "TopCommandBar": "null",
+    "VerticalContentAlignment": "Stretch"
+  },
+  "Avalonia.Controls.ContextMenu": {
+    "CustomPopupPlacementCallback": "null",
+    "HorizontalOffset": "0",
+    "IsOpen": "False",
+    "Placement": "Pointer",
+    "PlacementAnchor": "None",
+    "PlacementConstraintAdjustment": "All",
+    "PlacementGravity": "None",
+    "PlacementRect": "null",
+    "PlacementTarget": "null",
+    "VerticalOffset": "0",
+    "WindowManagerAddShadowHint": "False"
+  },
+  "Avalonia.Controls.Control": {
+    "ContextFlyout": "null",
+    "ContextMenu": "null",
+    "DataTemplates": "DataTemplates 0",
+    "FocusAdorner": "null",
+    "IsLoaded": "False",
+    "Tag": "null"
+  },
+  "Avalonia.Controls.Controls": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Remove",
+    "Validate": "Action`1"
+  },
+  "Avalonia.Controls.Converters.BorderGapMaskConverter": {},
+  "Avalonia.Controls.Converters.ColorToDisplayNameConverter": {},
+  "Avalonia.Controls.Converters.ColorToHexConverter": {
+    "AlphaPosition": "Leading",
+    "IsAlphaVisible": "True"
+  },
+  "Avalonia.Controls.Converters.CornerRadiusFilterConverter": {
+    "Filter": "None",
+    "Scale": "1"
+  },
+  "Avalonia.Controls.Converters.CornerRadiusToDoubleConverter": {
+    "Corner": "None"
+  },
+  "Avalonia.Controls.Converters.DoNothingForNullConverter": {},
+  "Avalonia.Controls.Converters.EnumToBoolConverter": {},
+  "Avalonia.Controls.Converters.MarginMultiplierConverter": {
+    "Bottom": "False",
+    "Indent": "0",
+    "Left": "False",
+    "Right": "False",
+    "Top": "False"
+  },
+  "Avalonia.Controls.Converters.MenuScrollingVisibilityConverter": {},
+  "Avalonia.Controls.Converters.PlatformKeyGestureConverter": {},
+  "Avalonia.Controls.Converters.StringFormatConverter": {},
+  "Avalonia.Controls.Converters.ToBrushConverter": {},
+  "Avalonia.Controls.Converters.ToColorConverter": {},
+  "Avalonia.Controls.Converters.TreeViewItemIndentConverter": {},
+  "Avalonia.Controls.DataValidationErrors": {
+    "ErrorTemplate": "null",
+    "Owner": "null"
+  },
+  "Avalonia.Controls.DatePicker": {
+    "Classes": "Classes 1",
+    "DayFormat": "\"%d\"",
+    "DayVisible": "True",
+    "MaxYear": "100 years from now",
+    "MinYear": "-100 years from now",
+    "MonthFormat": "\"MMMM\"",
+    "MonthVisible": "True",
+    "SelectedDate": "null",
+    "VerticalContentAlignment": "Stretch",
+    "YearFormat": "\"yyyy\"",
+    "YearVisible": "True"
+  },
+  "Avalonia.Controls.DatePickerPresenter": {
+    "Date": "now",
+    "DayFormat": "\"%d\"",
+    "DayVisible": "True",
+    "MaxYear": "100 years from now",
+    "MinYear": "-100 years from now",
+    "MonthFormat": "\"MMMM\"",
+    "MonthVisible": "True",
+    "YearFormat": "\"yyyy\"",
+    "YearVisible": "True"
+  },
+  "Avalonia.Controls.DatePickerSelectedValueChangedEventArgs": {
+    "NewDate": "null",
+    "OldDate": "null"
+  },
+  "Avalonia.Controls.Decorator": {
+    "Child": "null",
+    "Padding": "0,0,0,0"
+  },
+  "Avalonia.Controls.DockPanel": {
+    "HorizontalSpacing": "0",
+    "LastChildFill": "True",
+    "VerticalSpacing": "0"
+  },
+  "Avalonia.Controls.Documents.Bold": {
+    "FontWeight": "Bold"
+  },
+  "Avalonia.Controls.Documents.InlineCollection": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Remove",
+    "Text": "null",
+    "Validate": "null"
+  },
+  "Avalonia.Controls.Documents.InlineUIContainer": {
+    "Background": "null",
+    "BaselineAlignment": "Baseline",
+    "Child": "null",
+    "FontFamily": "FontFamily",
+    "FontFeatures": "null",
+    "FontSize": "12",
+    "FontStretch": "Normal",
+    "FontStyle": "Normal",
+    "FontVariations": "null",
+    "FontWeight": "Normal",
+    "Foreground": "ImmutableSolidColorBrush",
+    "LetterSpacing": "0",
+    "TextDecorations": "null"
+  },
+  "Avalonia.Controls.Documents.Italic": {
+    "FontStyle": "Italic"
+  },
+  "Avalonia.Controls.Documents.LineBreak": {
+    "Background": "null",
+    "BaselineAlignment": "Baseline",
+    "FontFamily": "FontFamily",
+    "FontFeatures": "null",
+    "FontSize": "12",
+    "FontStretch": "Normal",
+    "FontStyle": "Normal",
+    "FontVariations": "null",
+    "FontWeight": "Normal",
+    "Foreground": "ImmutableSolidColorBrush",
+    "LetterSpacing": "0",
+    "TextDecorations": "null"
+  },
+  "Avalonia.Controls.Documents.Run": {
+    "Background": "null",
+    "BaselineAlignment": "Baseline",
+    "FontFamily": "FontFamily",
+    "FontFeatures": "null",
+    "FontSize": "12",
+    "FontStretch": "Normal",
+    "FontStyle": "Normal",
+    "FontVariations": "null",
+    "FontWeight": "Normal",
+    "Foreground": "ImmutableSolidColorBrush",
+    "LetterSpacing": "0",
+    "Text": "null",
+    "TextDecorations": "null"
+  },
+  "Avalonia.Controls.Documents.Span": {
+    "Background": "null",
+    "BaselineAlignment": "Baseline",
+    "FontFamily": "FontFamily",
+    "FontFeatures": "null",
+    "FontSize": "12",
+    "FontStretch": "Normal",
+    "FontStyle": "Normal",
+    "FontVariations": "null",
+    "FontWeight": "Normal",
+    "Foreground": "ImmutableSolidColorBrush",
+    "Inlines": "InlineCollection 0",
+    "LetterSpacing": "0",
+    "TextDecorations": "null"
+  },
+  "Avalonia.Controls.Documents.Underline": {
+    "TextDecorations": "TextDecorationCollection 1"
+  },
+  "Avalonia.Controls.DrawerClosingEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "Avalonia.Controls.DrawerPage": {
+    "BackdropBrush": "null",
+    "CompactDrawerLength": "48",
+    "Content": "null",
+    "ContentTemplate": "Object",
+    "CurrentPage": "null",
+    "DisplayMode": "Overlay",
+    "Drawer": "null",
+    "DrawerBackground": "null",
+    "DrawerBehavior": "Auto",
+    "DrawerBreakpointLength": "0",
+    "DrawerFooter": "null",
+    "DrawerFooterBackground": "null",
+    "DrawerFooterForeground": "null",
+    "DrawerFooterTemplate": "null",
+    "DrawerHeader": "null",
+    "DrawerHeaderBackground": "null",
+    "DrawerHeaderForeground": "null",
+    "DrawerHeaderTemplate": "null",
+    "DrawerIcon": "null",
+    "DrawerIconTemplate": "null",
+    "DrawerLayoutBehavior": "Overlay",
+    "DrawerLength": "320",
+    "DrawerPlacement": "Left",
+    "DrawerTemplate": "null",
+    "GestureRecognizers": "GestureRecognizerCollection 1",
+    "Header": "null",
+    "HeaderTemplate": "null",
+    "HorizontalContentAlignment": "Stretch",
+    "Icon": "null",
+    "IconTemplate": "null",
+    "IsGestureEnabled": "True",
+    "IsInNavigationPage": "False",
+    "IsOpen": "False",
+    "Navigation": "null",
+    "SafeAreaPadding": "0,0,0,0",
+    "VerticalContentAlignment": "Stretch"
+  },
+  "Avalonia.Controls.DropDownButton": {},
+  "Avalonia.Controls.Embedding.EmbeddableControlRoot": {
+    "new": "!PlatformNotSupportedException"
+  },
+  "Avalonia.Controls.Expander": {
+    "Classes": "Classes 2",
+    "ContentTransition": "null",
+    "ExpandDirection": "Down",
+    "IsExpanded": "False"
+  },
+  "Avalonia.Controls.ExperimentalAcrylicBorder": {
+    "CornerRadius": "0,0,0,0",
+    "Material": "null"
+  },
+  "Avalonia.Controls.FlatColorPalette": {
+    "ColorCount": "20",
+    "ShadeCount": "10"
+  },
+  "Avalonia.Controls.FlatHalfColorPalette": {
+    "ColorCount": "10",
+    "ShadeCount": "5"
+  },
+  "Avalonia.Controls.FlexPanel": {
+    "AlignContent": "Stretch",
+    "AlignItems": "Stretch",
+    "ColumnSpacing": "0",
+    "Direction": "Row",
+    "JustifyContent": "FlexStart",
+    "RowSpacing": "0",
+    "Wrap": "NoWrap"
+  },
+  "Avalonia.Controls.FluentColorPalette": {
+    "ColorCount": "6",
+    "ShadeCount": "8"
+  },
+  "Avalonia.Controls.Flyout": {
+    "Content": "null",
+    "ContentTemplate": "null",
+    "CustomPopupPlacementCallback": "null",
+    "FlyoutPresenterClasses": "Classes 0",
+    "FlyoutPresenterTheme": "null",
+    "HorizontalOffset": "0",
+    "IsOpen": "False",
+    "OverlayDismissEventPassThrough": "False",
+    "OverlayInputPassThroughElement": "null",
+    "Placement": "Bottom",
+    "PlacementAnchor": "None",
+    "PlacementConstraintAdjustment": "All",
+    "PlacementGravity": "None",
+    "Popup": "Popup",
+    "ShowMode": "Standard",
+    "Target": "null",
+    "VerticalOffset": "0"
+  },
+  "Avalonia.Controls.FlyoutPresenter": {},
+  "Avalonia.Controls.Grid": {
+    "ColumnDefinitions": "ColumnDefinitions 0",
+    "ColumnSpacing": "0",
+    "RowDefinitions": "RowDefinitions 0",
+    "RowSpacing": "0",
+    "ShowGridLines": "False"
+  },
+  "Avalonia.Controls.GridSplitter": {
+    "DragIncrement": "1",
+    "KeyboardIncrement": "10",
+    "PreviewContent": "null",
+    "ResizeBehavior": "BasedOnAlignment",
+    "ResizeDirection": "Auto",
+    "ShowsPreview": "False"
+  },
+  "Avalonia.Controls.GroupBox": {},
+  "Avalonia.Controls.HotKeyManager": {},
+  "Avalonia.Controls.HyperlinkButton": {
+    "IsVisited": "False",
+    "NavigateUri": "null"
+  },
+  "Avalonia.Controls.Image": {
+    "BlendMode": "Unspecified",
+    "Source": "null",
+    "Stretch": "Uniform",
+    "StretchDirection": "Both"
+  },
+  "Avalonia.Controls.InputPaneAwareDecorator": {
+    "Behavior": "None"
+  },
+  "Avalonia.Controls.ItemsControl": {
+    "Classes": "Classes 1",
+    "DisplayMemberBinding": "null",
+    "ItemContainerGenerator": "ItemContainerGenerator",
+    "ItemContainerTheme": "null",
+    "ItemCount": "0",
+    "ItemTemplate": "null",
+    "Items": "ItemCollection 0",
+    "ItemsPanel": "FuncTemplate`1",
+    "ItemsPanelRoot": "null",
+    "ItemsSource": "null",
+    "ItemsView": "ItemCollection 0",
+    "Presenter": "null"
+  },
+  "Avalonia.Controls.Label": {
+    "IsTabStop": "False",
+    "Target": "null"
+  },
+  "Avalonia.Controls.LayoutTransformControl": {
+    "ClipToBounds": "True",
+    "LayoutTransform": "null",
+    "TransformRoot": "null",
+    "UseRenderTransform": "False"
+  },
+  "Avalonia.Controls.ListBox": {
+    "Scroll": "null",
+    "SelectedItems": "AvaloniaList`1 0",
+    "Selection": "SelectionModel`1",
+    "SelectionMode": "Single"
+  },
+  "Avalonia.Controls.ListBoxItem": {
+    "Focusable": "True",
+    "IsSelected": "False"
+  },
+  "Avalonia.Controls.MacOSProperties": {},
+  "Avalonia.Controls.MaskedTextBox": {
+    "AsciiOnly": "False",
+    "Culture": "CultureInfo",
+    "HidePromptOnLeave": "False",
+    "Mask": "\"\"",
+    "MaskCompleted": "null",
+    "MaskFull": "null",
+    "MaskProvider": "null",
+    "PromptChar": "_",
+    "ResetOnPrompt": "True",
+    "ResetOnSpace": "True"
+  },
+  "Avalonia.Controls.MaterialColorPalette": {
+    "ColorCount": "19",
+    "ShadeCount": "10"
+  },
+  "Avalonia.Controls.MaterialHalfColorPalette": {
+    "ColorCount": "10",
+    "ShadeCount": "5"
+  },
+  "Avalonia.Controls.Menu": {
+    "IsOpen": "False"
+  },
+  "Avalonia.Controls.MenuFlyout": {
+    "CustomPopupPlacementCallback": "null",
+    "FlyoutPresenterClasses": "Classes 0",
+    "FlyoutPresenterTheme": "null",
+    "HorizontalOffset": "0",
+    "IsOpen": "False",
+    "ItemContainerTheme": "null",
+    "ItemTemplate": "null",
+    "Items": "ItemCollection 0",
+    "ItemsSource": "null",
+    "OverlayDismissEventPassThrough": "False",
+    "OverlayInputPassThroughElement": "null",
+    "Placement": "Bottom",
+    "PlacementAnchor": "None",
+    "PlacementConstraintAdjustment": "All",
+    "PlacementGravity": "None",
+    "Popup": "Popup",
+    "ShowMode": "Standard",
+    "Target": "null",
+    "VerticalOffset": "0"
+  },
+  "Avalonia.Controls.MenuFlyoutPresenter": {
+    "IsOpen": "False"
+  },
+  "Avalonia.Controls.MenuItem": {
+    "Command": "null",
+    "CommandParameter": "null",
+    "Focusable": "True",
+    "GroupName": "null",
+    "HasSubMenu": "False",
+    "HotKey": "null",
+    "Icon": "null",
+    "InputGesture": "null",
+    "IsChecked": "False",
+    "IsSelected": "False",
+    "IsSubMenuOpen": "False",
+    "IsTopLevel": "False",
+    "StaysOpenOnClick": "False",
+    "ToggleType": "None"
+  },
+  "Avalonia.Controls.Metadata.TemplatePartAttribute": {
+    "IsRequired": "False",
+    "Name": "\"\"",
+    "Type": "TypeInfo",
+    "TypeId": "TypeInfo"
+  },
+  "Avalonia.Controls.NameScope": {
+    "IsCompleted": "False"
+  },
+  "Avalonia.Controls.NameScopeLocator": {},
+  "Avalonia.Controls.NativeControlHost": {},
+  "Avalonia.Controls.NativeMenu": {
+    "Items": "AvaloniaList`1 0",
+    "Parent": "null"
+  },
+  "Avalonia.Controls.NativeMenuBar": {
+    "Template": "FuncControlTemplate"
+  },
+  "Avalonia.Controls.NativeMenuItem": {
+    "Command": "null",
+    "CommandParameter": "null",
+    "Gesture": "null",
+    "HasClickHandlers": "False",
+    "Header": "null",
+    "Icon": "null",
+    "IsChecked": "False",
+    "IsEnabled": "True",
+    "IsVisible": "True",
+    "Menu": "null",
+    "Parent": "null",
+    "ToggleType": "None",
+    "ToolTip": "null"
+  },
+  "Avalonia.Controls.NativeMenuItemSeparator": {
+    "Header": "\"-\""
+  },
+  "Avalonia.Controls.NavigationPage": {
+    "BarHeight": "48",
+    "CanGoBack": "False",
+    "Content": "null",
+    "CurrentPage": "null",
+    "EffectiveBarHeight": "48",
+    "GestureRecognizers": "GestureRecognizerCollection 1",
+    "HasShadow": "False",
+    "Header": "null",
+    "HeaderTemplate": "null",
+    "Icon": "null",
+    "IconTemplate": "null",
+    "IsBackButtonEffectivelyVisible": "False",
+    "IsBackButtonVisible": "True",
+    "IsGestureEnabled": "True",
+    "IsInNavigationPage": "False",
+    "IsNavigating": "False",
+    "ItemsSource": "null",
+    "ModalStack": "ReadOnlyCollection`1 0",
+    "ModalTransition": "null",
+    "Navigation": "null",
+    "NavigationStack": "ReadOnlyCollection`1 0",
+    "PageTemplate": "Object",
+    "PageTransition": "null",
+    "Pages": "Stack`1 0",
+    "SafeAreaPadding": "0,0,0,0",
+    "StackDepth": "0"
+  },
+  "Avalonia.Controls.Notifications.Notification": {
+    "Expiration": "00:00:05",
+    "Message": "null",
+    "OnClick": "null",
+    "OnClose": "null",
+    "Title": "null",
+    "Type": "Information"
+  },
+  "Avalonia.Controls.Notifications.NotificationCard": {
+    "Classes": "Classes 2",
+    "IsClosed": "False",
+    "IsClosing": "False",
+    "NotificationType": "Information"
+  },
+  "Avalonia.Controls.Notifications.WindowNotificationManager": {
+    "Classes": "Classes 1",
+    "MaxItems": "5",
+    "Position": "TopRight"
+  },
+  "Avalonia.Controls.NumericUpDown": {
+    "AllowSpin": "True",
+    "ButtonSpinnerLocation": "Right",
+    "ClipValueToMinMax": "False",
+    "Focusable": "True",
+    "FormatString": "\"\"",
+    "HorizontalContentAlignment": "Stretch",
+    "Increment": "1",
+    "InnerLeftContent": "null",
+    "InnerRightContent": "null",
+    "IsReadOnly": "False",
+    "IsTabStop": "False",
+    "Maximum": "79228162514264337593543950335",
+    "Minimum": "-79228162514264337593543950335",
+    "NumberFormat": "NumberFormatInfo",
+    "ParsingNumberStyle": "Any",
+    "PlaceholderForeground": "null",
+    "PlaceholderText": "null",
+    "ShowButtonSpinner": "True",
+    "Text": "null",
+    "TextAlignment": "Start",
+    "TextConverter": "null",
+    "Value": "null",
+    "VerticalContentAlignment": "Stretch",
+    "Watermark": "null",
+    "WatermarkForeground": "null"
+  },
+  "Avalonia.Controls.NumericUpDownValueChangedEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "Avalonia.Controls.PageNavigationHost": {
+    "ContentTemplate": "Object",
+    "Page": "null"
+  },
+  "Avalonia.Controls.PageSelectionChangedEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "Avalonia.Controls.Panel": {
+    "Background": "null",
+    "Children": "Controls 0",
+    "IsItemsHost": "False"
+  },
+  "Avalonia.Controls.PastingFromClipboardEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "Avalonia.Controls.PathIcon": {
+    "Data": "null"
+  },
+  "Avalonia.Controls.PipsPager": {
+    "Classes": "Classes 1",
+    "IsNextButtonVisible": "True",
+    "IsPreviousButtonVisible": "True",
+    "MaxVisiblePips": "5",
+    "NextButtonTheme": "null",
+    "NumberOfPages": "0",
+    "Orientation": "Horizontal",
+    "PreviousButtonTheme": "null",
+    "SelectedPageIndex": "0",
+    "TemplateSettings": "PipsPagerTemplateSettings"
+  },
+  "Avalonia.Controls.PipsPagerSelectedIndexChangedEventArgs": {
+    "NewIndex": "1",
+    "OldIndex": "1",
+    "RoutedEvent": "RoutedEvent`1"
+  },
+  "Avalonia.Controls.PixelPointEventArgs": {
+    "Point": "0, 0"
+  },
+  "Avalonia.Controls.Platform.DefaultMenuInteractionHandler": {},
+  "Avalonia.Controls.Platform.InputPaneStateEventArgs": {
+    "AnimationDuration": "00:00:00",
+    "Easing": "null",
+    "EndRect": "0, 0, 0, 0",
+    "NewState": "Closed",
+    "StartRect": "null"
+  },
+  "Avalonia.Controls.Platform.MountedVolumeInfo": {
+    "VolumeLabel": "null",
+    "VolumePath": "null",
+    "VolumeSizeBytes": "0"
+  },
+  "Avalonia.Controls.Platform.SafeAreaChangedArgs": {
+    "SafeAreaPadding": "0,0,0,0"
+  },
+  "Avalonia.Controls.PlatformFeedback": {},
+  "Avalonia.Controls.PopulatingEventArgs": {
+    "Cancel": "False",
+    "Parameter": "\"a\""
+  },
+  "Avalonia.Controls.Presenters.ContentPresenter": {
+    "Background": "null",
+    "BackgroundSizing": "CenterBorder",
+    "BorderBrush": "null",
+    "BorderThickness": "0,0,0,0",
+    "BoxShadow": "none",
+    "Child": "null",
+    "Classes": "Classes 1",
+    "Content": "null",
+    "ContentTemplate": "null",
+    "CornerRadius": "0,0,0,0",
+    "FontFamily": "FontFamily",
+    "FontSize": "12",
+    "FontStretch": "Normal",
+    "FontStyle": "Normal",
+    "FontVariations": "null",
+    "FontWeight": "Normal",
+    "Foreground": "ImmutableSolidColorBrush",
+    "HorizontalContentAlignment": "Stretch",
+    "LetterSpacing": "0",
+    "LineHeight": "NaN",
+    "MaxLines": "0",
+    "Padding": "0,0,0,0",
+    "RecognizesAccessKey": "False",
+    "TextAlignment": "Start",
+    "TextTrimming": "TextTrimming",
+    "TextWrapping": "NoWrap",
+    "VerticalContentAlignment": "Stretch"
+  },
+  "Avalonia.Controls.Presenters.ItemsPresenter": {
+    "ItemsPanel": "FuncTemplate`1",
+    "Panel": "null"
+  },
+  "Avalonia.Controls.Presenters.ScrollContentPresenter": {
+    "CanHorizontallyScroll": "False",
+    "CanVerticallyScroll": "False",
+    "ClipToBounds": "True",
+    "Extent": "0, 0",
+    "HorizontalSnapPointsAlignment": "Near",
+    "HorizontalSnapPointsType": "None",
+    "IsScrollChainingEnabled": "True",
+    "Offset": "0, 0",
+    "VerticalSnapPointsAlignment": "Near",
+    "VerticalSnapPointsType": "None",
+    "Viewport": "0, 0"
+  },
+  "Avalonia.Controls.Presenters.TableViewCellsPresenter": {},
+  "Avalonia.Controls.Presenters.TableViewColumnHeadersPresenter": {},
+  "Avalonia.Controls.Presenters.TextPresenter": {
+    "Background": "null",
+    "CaretBlinkInterval": "00:00:00.5000000",
+    "CaretBrush": "null",
+    "CaretIndex": "0",
+    "CursorRectangle": "0, 0, 0, 13.078125",
+    "FontFamily": "FontFamily",
+    "FontFeatures": "null",
+    "FontSize": "12",
+    "FontStretch": "Normal",
+    "FontStyle": "Normal",
+    "FontVariations": "null",
+    "FontWeight": "Normal",
+    "Foreground": "ImmutableSolidColorBrush",
+    "LetterSpacing": "0",
+    "LineHeight": "NaN",
+    "PasswordChar": "\u0000",
+    "PreeditText": "null",
+    "PreeditTextCursorPosition": "null",
+    "RevealPassword": "False",
+    "SelectionBrush": "null",
+    "SelectionEnd": "0",
+    "SelectionForegroundBrush": "null",
+    "SelectionStart": "0",
+    "ShowSelectionHighlight": "True",
+    "Text": "\"\"",
+    "TextAlignment": "Start",
+    "TextLayout": "TextLayout",
+    "TextWrapping": "NoWrap"
+  },
+  "Avalonia.Controls.Primitives.AccessText": {
+    "AccessKey": "null",
+    "ShowAccessKey": "False"
+  },
+  "Avalonia.Controls.Primitives.CalendarBlackoutDatesCollection": {
+    "Count": "0"
+  },
+  "Avalonia.Controls.Primitives.CalendarButton": {
+    "Classes": "Classes 0",
+    "Content": "\"Jan\""
+  },
+  "Avalonia.Controls.Primitives.CalendarDayButton": {
+    "Classes": "Classes 0",
+    "Content": "\"1\""
+  },
+  "Avalonia.Controls.Primitives.CalendarItem": {
+    "DayTitleTemplate": "null",
+    "HeaderBackground": "null"
+  },
+  "Avalonia.Controls.Primitives.ColorPreviewer": {
+    "HsvColor": "hsva(0, 0, 1, 0)",
+    "IsAccentColorsVisible": "True"
+  },
+  "Avalonia.Controls.Primitives.ColorSlider": {
+    "Color": "White",
+    "ColorComponent": "Component1",
+    "ColorModel": "Rgba",
+    "HsvColor": "hsva(0, 0, 1, 1)",
+    "IsAlphaVisible": "False",
+    "IsPerceptive": "True",
+    "IsRoundingEnabled": "False"
+  },
+  "Avalonia.Controls.Primitives.ColorSpectrum": {
+    "Color": "White",
+    "Components": "HueSaturation",
+    "Focusable": "True",
+    "HsvColor": "hsva(0, 0, 1, 1)",
+    "MaxHue": "359",
+    "MaxSaturation": "100",
+    "MaxValue": "100",
+    "MinHue": "0",
+    "MinSaturation": "0",
+    "MinValue": "0",
+    "Shape": "Box",
+    "ThirdComponent": "Component3"
+  },
+  "Avalonia.Controls.Primitives.Converters.AccentColorConverter": {},
+  "Avalonia.Controls.Primitives.Converters.ContrastBrushConverter": {
+    "AlphaThreshold": "128"
+  },
+  "Avalonia.Controls.Primitives.DateTimePickerPanel": {
+    "Background": "ImmutableSolidColorBrush",
+    "CanHorizontallyScroll": "False",
+    "CanVerticallyScroll": "True",
+    "Extent": "0, 0",
+    "Focusable": "True",
+    "Increment": "1",
+    "IsLogicalScrollEnabled": "True",
+    "ItemFormat": "\"yyyy\"",
+    "ItemHeight": "40",
+    "MaximumValue": "2",
+    "MinimumValue": "1",
+    "Offset": "0, 0",
+    "PageScrollSize": "0, 160",
+    "PanelType": "Year",
+    "ScrollSize": "0, 40",
+    "SelectedValue": "1",
+    "ShouldLoop": "False",
+    "Viewport": "0, 0"
+  },
+  "Avalonia.Controls.Primitives.HeaderedContentControl": {
+    "Header": "null",
+    "HeaderPresenter": "null",
+    "HeaderTemplate": "null"
+  },
+  "Avalonia.Controls.Primitives.HeaderedItemsControl": {
+    "Header": "null",
+    "HeaderPresenter": "null",
+    "HeaderTemplate": "null"
+  },
+  "Avalonia.Controls.Primitives.HeaderedSelectingItemsControl": {
+    "Header": "null",
+    "HeaderPresenter": "null",
+    "HeaderTemplate": "null"
+  },
+  "Avalonia.Controls.Primitives.Popup": {
+    "Child": "null",
+    "CustomPopupPlacementCallback": "null",
+    "DependencyResolver": "null",
+    "HorizontalOffset": "0",
+    "InheritsTransform": "False",
+    "IsLightDismissEnabled": "False",
+    "IsOpen": "False",
+    "IsPointerOverPopup": "False",
+    "IsUsingOverlayLayer": "False",
+    "OpenedPopups": "Popup[] 0",
+    "OverlayDismissEventPassThrough": "False",
+    "OverlayInputPassThroughElement": "null",
+    "Placement": "Bottom",
+    "PlacementAnchor": "None",
+    "PlacementConstraintAdjustment": "All",
+    "PlacementGravity": "None",
+    "PlacementRect": "null",
+    "PlacementTarget": "null",
+    "ShouldUseOverlayLayer": "False",
+    "TakesFocusFromNativeControl": "True",
+    "Topmost": "False",
+    "VerticalOffset": "0",
+    "WindowManagerAddShadowHint": "False"
+  },
+  "Avalonia.Controls.Primitives.PopupPositioning.ManagedPopupPositionerScreenInfo": {
+    "Bounds": "0, 0, 0, 0",
+    "WorkingArea": "0, 0, 0, 0"
+  },
+  "Avalonia.Controls.Primitives.RangeBaseValueChangedEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "Avalonia.Controls.Primitives.ScrollBar": {
+    "AllowAutoHide": "True",
+    "Classes": "Classes 1",
+    "HideDelay": "00:00:02",
+    "IsExpanded": "False",
+    "LargeChange": "10",
+    "Maximum": "100",
+    "Minimum": "0",
+    "Orientation": "Vertical",
+    "ShowDelay": "00:00:00.5000000",
+    "SmallChange": "1",
+    "Value": "0",
+    "ViewportSize": "NaN",
+    "Visibility": "Visible"
+  },
+  "Avalonia.Controls.Primitives.ScrollEventArgs": {
+    "NewValue": "1",
+    "ScrollEventType": "SmallDecrement"
+  },
+  "Avalonia.Controls.Primitives.SelectedDatesCollection": {
+    "Count": "0"
+  },
+  "Avalonia.Controls.Primitives.SelectingItemsControl": {
+    "AutoScrollToSelectedItem": "True",
+    "IsTextSearchEnabled": "False",
+    "SelectedIndex": "-1",
+    "SelectedItem": "null",
+    "SelectedValue": "null",
+    "SelectedValueBinding": "null",
+    "WrapSelection": "False"
+  },
+  "Avalonia.Controls.Primitives.TabStrip": {},
+  "Avalonia.Controls.Primitives.TabStripItem": {
+    "Icon": "null",
+    "IconTemplate": "null"
+  },
+  "Avalonia.Controls.Primitives.TemplatedControl": {
+    "Background": "null",
+    "BackgroundSizing": "CenterBorder",
+    "BorderBrush": "null",
+    "BorderThickness": "0,0,0,0",
+    "ClipToBounds": "True",
+    "CornerRadius": "0,0,0,0",
+    "FontFamily": "FontFamily",
+    "FontFeatures": "null",
+    "FontSize": "12",
+    "FontStretch": "Normal",
+    "FontStyle": "Normal",
+    "FontVariations": "null",
+    "FontWeight": "Normal",
+    "Foreground": "ImmutableSolidColorBrush",
+    "LetterSpacing": "0",
+    "Padding": "0,0,0,0",
+    "Template": "null"
+  },
+  "Avalonia.Controls.Primitives.TextSelectionHandle": {},
+  "Avalonia.Controls.Primitives.TextSelectorLayer": {
+    "AvailableSize": "0, 0"
+  },
+  "Avalonia.Controls.Primitives.Thumb": {},
+  "Avalonia.Controls.Primitives.ToggleButton": {
+    "Classes": "Classes 2",
+    "IsChecked": "False",
+    "IsThreeState": "False"
+  },
+  "Avalonia.Controls.Primitives.Track": {
+    "Classes": "Classes 1",
+    "DecreaseButton": "null",
+    "DeferThumbDrag": "False",
+    "IgnoreThumbDrag": "False",
+    "IncreaseButton": "null",
+    "IsDirectionReversed": "False",
+    "Maximum": "100",
+    "Minimum": "0",
+    "Orientation": "Vertical",
+    "Thumb": "null",
+    "Value": "0",
+    "ViewportSize": "NaN"
+  },
+  "Avalonia.Controls.Primitives.UniformGrid": {
+    "ColumnSpacing": "0",
+    "Columns": "0",
+    "FirstColumn": "0",
+    "RowSpacing": "0",
+    "Rows": "0"
+  },
+  "Avalonia.Controls.Primitives.VisualLayerManager": {
+    "EnableAdornerLayer": "True",
+    "EnableOverlayLayer": "False",
+    "EnableTextSelectorLayer": "False"
+  },
+  "Avalonia.Controls.ProgressBar": {
+    "Classes": "Classes 1",
+    "IsIndeterminate": "False",
+    "LargeChange": "10",
+    "Maximum": "100",
+    "Minimum": "0",
+    "Orientation": "Horizontal",
+    "Percentage": "0",
+    "ProgressTextFormat": "\"{1:0}%\"",
+    "ShowProgressText": "False",
+    "SmallChange": "1",
+    "TemplateSettings": "ProgressBarTemplateSettings",
+    "Value": "0"
+  },
+  "Avalonia.Controls.ProgressBar+ProgressBarTemplateSettings": {
+    "Container2AnimationEndPosition": "0",
+    "Container2AnimationStartPosition": "0",
+    "Container2Width": "0",
+    "ContainerAnimationEndPosition": "0",
+    "ContainerAnimationStartPosition": "0",
+    "ContainerWidth": "0",
+    "IndeterminateEndingOffset": "0",
+    "IndeterminateStartingOffset": "0"
+  },
+  "Avalonia.Controls.RadioButton": {
+    "GroupName": "null"
+  },
+  "Avalonia.Controls.RefreshContainer": {
+    "IsMouseEnabled": "False",
+    "PullDirection": "TopToBottom",
+    "Visualizer": "null"
+  },
+  "Avalonia.Controls.RefreshRequestedEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "Avalonia.Controls.RefreshVisualizer": {
+    "Orientation": "Auto"
+  },
+  "Avalonia.Controls.RelativePanel": {
+    "ClipToBounds": "True"
+  },
+  "Avalonia.Controls.RepeatButton": {
+    "Delay": "300",
+    "Interval": "100"
+  },
+  "Avalonia.Controls.RequestBringIntoViewEventArgs": {
+    "TargetObject": "null",
+    "TargetRect": "0, 0, 0, 0"
+  },
+  "Avalonia.Controls.ResolveByNameAttribute": {
+    "TypeId": "TypeInfo"
+  },
+  "Avalonia.Controls.ResourceDictionary": {
+    "Count": "0",
+    "HasResources": "False",
+    "Keys": "Object[] 0",
+    "MergedDictionaries": "AvaloniaList`1 0",
+    "Owner": "null",
+    "ThemeDictionaries": "AvaloniaDictionary`2 0",
+    "Values": "Object[] 0"
+  },
+  "Avalonia.Controls.ReversibleStackPanel": {
+    "ReverseOrder": "False"
+  },
+  "Avalonia.Controls.RowDefinition": {
+    "ActualHeight": "0",
+    "Height": "1*",
+    "MaxHeight": "Infinity",
+    "MinHeight": "0",
+    "SharedSizeGroup": "null"
+  },
+  "Avalonia.Controls.RowDefinitions": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Remove",
+    "Validate": "null"
+  },
+  "Avalonia.Controls.ScrollChangedEventArgs": {
+    "ExtentDelta": "0, 0",
+    "OffsetDelta": "0, 0",
+    "RoutedEvent": "RoutedEvent`1",
+    "ViewportDelta": "0, 0"
+  },
+  "Avalonia.Controls.ScrollViewer": {
+    "AllowAutoHide": "True",
+    "BringIntoViewOnFocusChange": "True",
+    "CurrentAnchor": "null",
+    "Extent": "0, 0",
+    "HorizontalScrollBarVisibility": "Disabled",
+    "HorizontalSnapPointsAlignment": "Near",
+    "HorizontalSnapPointsType": "None",
+    "IsDeferredScrollingEnabled": "False",
+    "IsExpanded": "False",
+    "IsScrollChainingEnabled": "True",
+    "IsScrollInertiaEnabled": "True",
+    "LargeChange": "0, 0",
+    "Offset": "0, 0",
+    "ScrollBarMaximum": "0, 0",
+    "SmallChange": "16, 16",
+    "VerticalScrollBarVisibility": "Auto",
+    "VerticalSnapPointsAlignment": "Near",
+    "VerticalSnapPointsType": "None",
+    "Viewport": "0, 0"
+  },
+  "Avalonia.Controls.SelectableTextBlock": {
+    "CanCopy": "False",
+    "Focusable": "True",
+    "SelectedText": "\"\"",
+    "SelectionBrush": "null",
+    "SelectionEnd": "0",
+    "SelectionForegroundBrush": "null",
+    "SelectionStart": "0"
+  },
+  "Avalonia.Controls.Selection.SelectionModelIndexesChangedEventArgs": {
+    "Delta": "1",
+    "StartIndex": "1"
+  },
+  "Avalonia.Controls.SelectionChangedEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "Avalonia.Controls.Separator": {},
+  "Avalonia.Controls.Shapes.Arc": {
+    "DefiningGeometry": "StreamGeometry",
+    "Fill": "null",
+    "RenderedGeometry": "StreamGeometry",
+    "StartAngle": "0",
+    "Stretch": "None",
+    "Stroke": "null",
+    "StrokeDashArray": "null",
+    "StrokeDashOffset": "0",
+    "StrokeJoin": "Miter",
+    "StrokeLineCap": "Flat",
+    "StrokeMiterLimit": "10",
+    "StrokeThickness": "1",
+    "SweepAngle": "0"
+  },
+  "Avalonia.Controls.Shapes.Ellipse": {
+    "DefiningGeometry": "EllipseGeometry",
+    "Fill": "null",
+    "RenderedGeometry": "EllipseGeometry",
+    "Stretch": "None",
+    "Stroke": "null",
+    "StrokeDashArray": "null",
+    "StrokeDashOffset": "0",
+    "StrokeJoin": "Miter",
+    "StrokeLineCap": "Flat",
+    "StrokeMiterLimit": "10",
+    "StrokeThickness": "0"
+  },
+  "Avalonia.Controls.Shapes.Line": {
+    "DefiningGeometry": "LineGeometry",
+    "EndPoint": "0, 0",
+    "Fill": "null",
+    "RenderedGeometry": "LineGeometry",
+    "StartPoint": "0, 0",
+    "Stretch": "None",
+    "Stroke": "null",
+    "StrokeDashArray": "null",
+    "StrokeDashOffset": "0",
+    "StrokeJoin": "Miter",
+    "StrokeLineCap": "Flat",
+    "StrokeMiterLimit": "10",
+    "StrokeThickness": "1"
+  },
+  "Avalonia.Controls.Shapes.Path": {
+    "Data": "null",
+    "DefiningGeometry": "null",
+    "Fill": "null",
+    "RenderedGeometry": "null",
+    "Stretch": "None",
+    "Stroke": "null",
+    "StrokeDashArray": "null",
+    "StrokeDashOffset": "0",
+    "StrokeJoin": "Miter",
+    "StrokeLineCap": "Flat",
+    "StrokeMiterLimit": "10",
+    "StrokeThickness": "0"
+  },
+  "Avalonia.Controls.Shapes.Polygon": {
+    "DefiningGeometry": "PolylineGeometry",
+    "Fill": "null",
+    "FillRule": "EvenOdd",
+    "Points": "Points 0",
+    "RenderedGeometry": "PolylineGeometry",
+    "Stretch": "None",
+    "Stroke": "null",
+    "StrokeDashArray": "null",
+    "StrokeDashOffset": "0",
+    "StrokeJoin": "Miter",
+    "StrokeLineCap": "Flat",
+    "StrokeMiterLimit": "10",
+    "StrokeThickness": "0"
+  },
+  "Avalonia.Controls.Shapes.Polyline": {
+    "DefiningGeometry": "PolylineGeometry",
+    "Fill": "null",
+    "FillRule": "EvenOdd",
+    "Points": "Points 0",
+    "RenderedGeometry": "PolylineGeometry",
+    "Stretch": "None",
+    "Stroke": "null",
+    "StrokeDashArray": "null",
+    "StrokeDashOffset": "0",
+    "StrokeJoin": "Miter",
+    "StrokeLineCap": "Flat",
+    "StrokeMiterLimit": "10",
+    "StrokeThickness": "1"
+  },
+  "Avalonia.Controls.Shapes.Rectangle": {
+    "DefiningGeometry": "RectangleGeometry",
+    "Fill": "null",
+    "RadiusX": "0",
+    "RadiusY": "0",
+    "RenderedGeometry": "RectangleGeometry",
+    "Stretch": "None",
+    "Stroke": "null",
+    "StrokeDashArray": "null",
+    "StrokeDashOffset": "0",
+    "StrokeJoin": "Miter",
+    "StrokeLineCap": "Flat",
+    "StrokeMiterLimit": "10",
+    "StrokeThickness": "0"
+  },
+  "Avalonia.Controls.Shapes.Sector": {
+    "DefiningGeometry": "StreamGeometry",
+    "Fill": "null",
+    "RenderedGeometry": "StreamGeometry",
+    "StartAngle": "0",
+    "Stretch": "None",
+    "Stroke": "null",
+    "StrokeDashArray": "null",
+    "StrokeDashOffset": "0",
+    "StrokeJoin": "Miter",
+    "StrokeLineCap": "Flat",
+    "StrokeMiterLimit": "10",
+    "StrokeThickness": "1",
+    "SweepAngle": "0"
+  },
+  "Avalonia.Controls.SixteenColorPalette": {
+    "ColorCount": "8",
+    "ShadeCount": "2"
+  },
+  "Avalonia.Controls.SizeChangedEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "Avalonia.Controls.Slider": {
+    "Classes": "Classes 1",
+    "Focusable": "True",
+    "IsDirectionReversed": "False",
+    "IsSnapToTickEnabled": "False",
+    "LargeChange": "10",
+    "Maximum": "100",
+    "Minimum": "0",
+    "Orientation": "Horizontal",
+    "SmallChange": "1",
+    "TickFrequency": "0",
+    "TickPlacement": "None",
+    "Ticks": "null",
+    "Value": "0"
+  },
+  "Avalonia.Controls.SpinEventArgs": {
+    "Direction": "Increase",
+    "UsingMouseWheel": "False"
+  },
+  "Avalonia.Controls.SplitButton": {
+    "Command": "null",
+    "CommandParameter": "null",
+    "Flyout": "null",
+    "HotKey": "null"
+  },
+  "Avalonia.Controls.SplitView": {
+    "CompactPaneLength": "48",
+    "DisplayMode": "Overlay",
+    "IsPaneOpen": "False",
+    "OpenPaneLength": "320",
+    "Pane": "null",
+    "PaneBackground": "null",
+    "PanePlacement": "Left",
+    "PaneTemplate": "null",
+    "TemplateSettings": "SplitViewTemplateSettings",
+    "UseLightDismissOverlayMode": "False"
+  },
+  "Avalonia.Controls.StackPanel": {
+    "AreHorizontalSnapPointsRegular": "False",
+    "AreVerticalSnapPointsRegular": "False",
+    "Orientation": "Vertical",
+    "Spacing": "0"
+  },
+  "Avalonia.Controls.TabControl": {
+    "ContentTemplate": "null",
+    "HorizontalContentAlignment": "Stretch",
+    "IndicatorTemplate": "null",
+    "PageTransition": "null",
+    "SelectedContent": "null",
+    "SelectedContentTemplate": "null",
+    "TabStripPlacement": "Top",
+    "VerticalContentAlignment": "Stretch"
+  },
+  "Avalonia.Controls.TabItem": {
+    "Focusable": "True",
+    "Icon": "null",
+    "IconTemplate": "null",
+    "IndicatorTemplate": "null",
+    "IsSelected": "False",
+    "TabStripPlacement": "null"
+  },
+  "Avalonia.Controls.TabbedPage": {
+    "CurrentPage": "null",
+    "Focusable": "True",
+    "GestureRecognizers": "GestureRecognizerCollection 1",
+    "Header": "null",
+    "HeaderTemplate": "null",
+    "Icon": "null",
+    "IconTemplate": "null",
+    "IndicatorTemplate": "null",
+    "IsGestureEnabled": "False",
+    "IsInNavigationPage": "False",
+    "IsKeyboardNavigationEnabled": "True",
+    "ItemsSource": "null",
+    "Navigation": "null",
+    "PageTemplate": "Object",
+    "PageTransition": "null",
+    "Pages": "AvaloniaList`1 0",
+    "SafeAreaPadding": "0,0,0,0",
+    "SelectedIndex": "-1",
+    "SelectedPage": "null",
+    "TabPlacement": "Auto"
+  },
+  "Avalonia.Controls.TableView": {
+    "CanUserResizeColumns": "True",
+    "Columns": "AvaloniaList`1 0"
+  },
+  "Avalonia.Controls.TableViewCell": {
+    "Column": "null"
+  },
+  "Avalonia.Controls.TableViewColumn": {
+    "ActualWidth": "NaN",
+    "Binding": "null",
+    "CanUserEffectivelyResize": "False",
+    "CanUserResize": "null",
+    "CellTemplate": "null",
+    "CellTheme": "null",
+    "Header": "null",
+    "HeaderTemplate": "null",
+    "HeaderTheme": "null",
+    "HorizontalContentAlignment": "Left",
+    "IsVisible": "True",
+    "MaxWidth": "Infinity",
+    "MinWidth": "0",
+    "TableView": "null",
+    "Width": "1*"
+  },
+  "Avalonia.Controls.TableViewColumnHeader": {
+    "Column": "null"
+  },
+  "Avalonia.Controls.TableViewRow": {},
+  "Avalonia.Controls.Templates.DataTemplates": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Remove",
+    "Validate": "Action`1"
+  },
+  "Avalonia.Controls.TextBlock": {
+    "Background": "null",
+    "BaselineOffset": "0",
+    "ClipToBounds": "True",
+    "FontFamily": "FontFamily",
+    "FontFeatures": "null",
+    "FontSize": "12",
+    "FontStretch": "Normal",
+    "FontStyle": "Normal",
+    "FontVariations": "null",
+    "FontWeight": "Normal",
+    "Foreground": "ImmutableSolidColorBrush",
+    "Inlines": "InlineCollection 0",
+    "LetterSpacing": "0",
+    "LineHeight": "NaN",
+    "LineSpacing": "0",
+    "MaxLines": "0",
+    "Padding": "0,0,0,0",
+    "Text": "null",
+    "TextAlignment": "Start",
+    "TextDecorations": "null",
+    "TextLayout": "TextLayout",
+    "TextTrimming": "TextTrimming",
+    "TextWrapping": "NoWrap"
+  },
+  "Avalonia.Controls.TextBox": {
+    "AcceptsReturn": "False",
+    "AcceptsTab": "False",
+    "CanCopy": "False",
+    "CanCut": "False",
+    "CanPaste": "True",
+    "CanRedo": "False",
+    "CanUndo": "False",
+    "CaretBlinkInterval": "00:00:00.5000000",
+    "CaretBrush": "null",
+    "CaretIndex": "0",
+    "Classes": "Classes 1",
+    "ClearSelectionOnLostFocus": "True",
+    "Focusable": "True",
+    "HorizontalContentAlignment": "Stretch",
+    "InnerLeftContent": "null",
+    "InnerRightContent": "null",
+    "IsInactiveSelectionHighlightEnabled": "True",
+    "IsReadOnly": "False",
+    "IsUndoEnabled": "True",
+    "LineHeight": "NaN",
+    "MaxLength": "0",
+    "MaxLines": "0",
+    "MinLines": "0",
+    "NewLine": "\"\n\"",
+    "PasswordChar": "\u0000",
+    "PlaceholderForeground": "null",
+    "PlaceholderText": "null",
+    "RevealPassword": "False",
+    "SelectedText": "\"\"",
+    "SelectionBrush": "null",
+    "SelectionEnd": "0",
+    "SelectionForegroundBrush": "null",
+    "SelectionStart": "0",
+    "Text": "null",
+    "TextAlignment": "Start",
+    "TextWrapping": "NoWrap",
+    "UndoLimit": "10",
+    "UseFloatingPlaceholder": "False",
+    "UseFloatingWatermark": "False",
+    "VerticalContentAlignment": "Stretch",
+    "Watermark": "null",
+    "WatermarkForeground": "null"
+  },
+  "Avalonia.Controls.TextChangedEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "Avalonia.Controls.TextChangingEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "Avalonia.Controls.ThemeVariantScope": {
+    "RequestedThemeVariant": "ThemeVariant"
+  },
+  "Avalonia.Controls.TickBar": {
+    "Fill": "null",
+    "IsDirectionReversed": "False",
+    "Maximum": "0",
+    "Minimum": "0",
+    "Orientation": "Horizontal",
+    "Placement": "Left",
+    "ReservedSpace": "0, 0, 0, 0",
+    "TickFrequency": "0",
+    "Ticks": "null"
+  },
+  "Avalonia.Controls.TimePicker": {
+    "Classes": "Classes 1",
+    "ClockIdentifier": "\"12HourClock\"",
+    "MinuteIncrement": "1",
+    "SecondIncrement": "1",
+    "SelectedTime": "null",
+    "UseSeconds": "False",
+    "VerticalContentAlignment": "Stretch"
+  },
+  "Avalonia.Controls.TimePickerPresenter": {
+    "ClockIdentifier": "\"12HourClock\"",
+    "MinuteIncrement": "1",
+    "SecondIncrement": "1",
+    "Time": "now",
+    "UseSeconds": "False"
+  },
+  "Avalonia.Controls.TimePickerSelectedValueChangedEventArgs": {
+    "NewTime": "null",
+    "OldTime": "null"
+  },
+  "Avalonia.Controls.ToggleSplitButton": {
+    "IsChecked": "False"
+  },
+  "Avalonia.Controls.ToggleSwitch": {
+    "KnobTransitions": "null",
+    "OffContent": "\"Off\"",
+    "OffContentPresenter": "null",
+    "OffContentTemplate": "null",
+    "OnContent": "\"On\"",
+    "OnContentPresenter": "null",
+    "OnContentTemplate": "null"
+  },
+  "Avalonia.Controls.ToolTip": {},
+  "Avalonia.Controls.TransitionCompletedEventArgs": {
+    "From": "\"a\"",
+    "HasRunToCompletion": "False",
+    "RoutedEvent": "RoutedEvent`1",
+    "To": "\"a\""
+  },
+  "Avalonia.Controls.TransitioningContentControl": {
+    "IsTransitionReversed": "False",
+    "PageTransition": "Object"
+  },
+  "Avalonia.Controls.TrayIcon": {
+    "Command": "null",
+    "CommandParameter": "null",
+    "Icon": "null",
+    "IsVisible": "True",
+    "Menu": "null",
+    "NativeMenuExporter": "null",
+    "ToolTipText": "null"
+  },
+  "Avalonia.Controls.TrayIcons": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Remove",
+    "Validate": "null"
+  },
+  "Avalonia.Controls.TreeView": {
+    "AutoScrollToSelectedItem": "True",
+    "SelectedItem": "null",
+    "SelectedItems": "AvaloniaList`1 0",
+    "SelectionMode": "Single"
+  },
+  "Avalonia.Controls.TreeViewItem": {
+    "Focusable": "True",
+    "IsExpanded": "False",
+    "IsSelected": "False",
+    "Level": "0"
+  },
+  "Avalonia.Controls.UserControl": {},
+  "Avalonia.Controls.Utils.SelectingItemsControlSelectionAdapter": {
+    "ItemsSource": "null",
+    "SelectedItem": "null",
+    "SelectorControl": "null"
+  },
+  "Avalonia.Controls.Viewbox": {
+    "Child": "null",
+    "ClipToBounds": "True",
+    "Stretch": "Uniform",
+    "StretchDirection": "Both"
+  },
+  "Avalonia.Controls.VirtualizingCarouselPanel": {
+    "ItemContainerGenerator": "null"
+  },
+  "Avalonia.Controls.VirtualizingStackPanel": {
+    "AreHorizontalSnapPointsRegular": "False",
+    "AreVerticalSnapPointsRegular": "False",
+    "CacheLength": "0",
+    "FirstRealizedIndex": "-1",
+    "ItemContainerGenerator": "null",
+    "LastRealizedIndex": "-1",
+    "Orientation": "Vertical"
+  },
+  "Avalonia.Controls.Window": {
+    "ActualThemeVariant": "ThemeVariant",
+    "ActualTransparencyLevel": "Transparent",
+    "Background": "ImmutableSolidColorBrush",
+    "CanMaximize": "True",
+    "CanMinimize": "True",
+    "CanResize": "True",
+    "ClientSize": "1024, 768",
+    "Clipboard": "Object",
+    "ClosingBehavior": "OwnerAndChildWindows",
+    "DesktopScaling": "1",
+    "ExtendClientAreaTitleBarHeightHint": "-1",
+    "ExtendClientAreaToDecorationsHint": "False",
+    "FocusManager": "FocusManager",
+    "FrameSize": "null",
+    "Icon": "null",
+    "InputPane": "null",
+    "InsetsManager": "null",
+    "IsActive": "False",
+    "IsDialog": "False",
+    "IsEffectivelyVisible": "False",
+    "IsExtendedIntoWindowDecorations": "False",
+    "IsInitialized": "True",
+    "IsVisible": "False",
+    "Launcher": "Object",
+    "OffScreenMargin": "0,0,0,0",
+    "OpenedPopups": "Popup[] 0",
+    "OwnedWindows": "Window[] 0",
+    "Owner": "null",
+    "PlatformImpl": "Object",
+    "Position": "0, 0",
+    "RenderScaling": "1",
+    "RendererDiagnostics": "RendererDiagnostics",
+    "RequestedThemeVariant": "ThemeVariant",
+    "Screens": "Screens",
+    "ShowActivated": "True",
+    "ShowInTaskbar": "True",
+    "SizeToContent": "Manual",
+    "StorageProvider": "Object",
+    "SystemDecorations": "Full",
+    "Title": "\"Window\"",
+    "Topmost": "False",
+    "TransparencyBackgroundFallback": "ImmutableSolidColorBrush",
+    "TransparencyLevelHint": "WindowTransparencyLevel[] 0",
+    "WindowDecorationMargin": "0,0,0,0",
+    "WindowDecorations": "Full",
+    "WindowDecorationsTheme": "null",
+    "WindowStartupLocation": "Manual",
+    "WindowState": "Normal"
+  },
+  "Avalonia.Controls.WindowIcon": {},
+  "Avalonia.Controls.WrapPanel": {
+    "ItemHeight": "NaN",
+    "ItemSpacing": "0",
+    "ItemWidth": "NaN",
+    "ItemsAlignment": "Start",
+    "LineSpacing": "0",
+    "Orientation": "Horizontal"
+  },
+  "Avalonia.Controls.X11Properties": {},
+  "Avalonia.Data.AssignBindingAttribute": {
+    "TypeId": "TypeInfo"
+  },
+  "Avalonia.Data.Binding": {},
+  "Avalonia.Data.BindingChainException": {
+    "Data": "ListDictionaryInternal 0",
+    "Expression": "null",
+    "ExpressionErrorPoint": "null",
+    "HResult": "-2146233088",
+    "HelpLink": "null",
+    "InnerException": "null",
+    "Message": "\"An error occurred in a binding: 'Binding error'\"",
+    "Source": "null",
+    "StackTrace": "null",
+    "TargetSite": "null"
+  },
+  "Avalonia.Data.BindingNotification": {
+    "Error": "null",
+    "ErrorType": "None",
+    "HasValue": "True",
+    "Value": "\"a\""
+  },
+  "Avalonia.Data.CompiledBinding": {
+    "Converter": "null",
+    "ConverterCulture": "null",
+    "ConverterParameter": "null",
+    "Delay": "0",
+    "FallbackValue": "UnsetValueType",
+    "Mode": "Default",
+    "Path": "null",
+    "Priority": "LocalValue",
+    "Source": "UnsetValueType",
+    "StringFormat": "null",
+    "TargetNullValue": "UnsetValueType",
+    "UpdateSourceTrigger": "Default"
+  },
+  "Avalonia.Data.CompiledBindingPath": {},
+  "Avalonia.Data.CompiledBindingPathBuilder": {},
+  "Avalonia.Data.Converters.DefaultValueConverter": {},
+  "Avalonia.Data.Core.ExpressionParseException": {
+    "Column": "1",
+    "Data": "ListDictionaryInternal 0",
+    "HResult": "-2146233088",
+    "HelpLink": "null",
+    "InnerException": "null",
+    "Message": "\"a\"",
+    "Source": "null",
+    "StackTrace": "null",
+    "TargetSite": "null"
+  },
+  "Avalonia.Data.Core.Plugins.DataAnnotationsValidationPlugin": {},
+  "Avalonia.Data.CultureInfoIetfLanguageTagConverter": {},
+  "Avalonia.Data.DataValidationException": {
+    "Data": "ListDictionaryInternal 0",
+    "ErrorData": "\"a\"",
+    "HResult": "-2146233088",
+    "HelpLink": "null",
+    "InnerException": "null",
+    "Message": "\"a\"",
+    "Source": "null",
+    "StackTrace": "null",
+    "TargetSite": "null"
+  },
+  "Avalonia.Data.IndexerDescriptor": {
+    "Description": "\".\"",
+    "Mode": "Default",
+    "Priority": "LocalValue",
+    "Property": "null",
+    "Source": "null",
+    "SourceObservable": "null"
+  },
+  "Avalonia.Data.MultiBinding": {
+    "Bindings": "List`1 0",
+    "Converter": "null",
+    "ConverterCulture": "null",
+    "ConverterParameter": "null",
+    "FallbackValue": "UnsetValueType",
+    "Mode": "OneWay",
+    "Priority": "LocalValue",
+    "RelativeSource": "null",
+    "StringFormat": "null",
+    "TargetNullValue": "UnsetValueType"
+  },
+  "Avalonia.Data.ReflectionBinding": {
+    "Converter": "null",
+    "ConverterCulture": "null",
+    "ConverterParameter": "null",
+    "Delay": "0",
+    "ElementName": "null",
+    "FallbackValue": "UnsetValueType",
+    "Mode": "Default",
+    "Path": "\"\"",
+    "Priority": "LocalValue",
+    "RelativeSource": "null",
+    "Source": "UnsetValueType",
+    "StringFormat": "null",
+    "TargetNullValue": "UnsetValueType",
+    "TypeResolver": "null",
+    "UpdateSourceTrigger": "Default"
+  },
+  "Avalonia.Data.RelativeSource": {
+    "AncestorLevel": "1",
+    "AncestorType": "null",
+    "Mode": "FindAncestor",
+    "Tree": "Visual"
+  },
+  "Avalonia.Data.TemplateBinding": {
+    "Converter": "null",
+    "ConverterCulture": "null",
+    "ConverterParameter": "null",
+    "Mode": "Default",
+    "Property": "null"
+  },
+  "Avalonia.Dialogs.AboutAvaloniaDialog": {
+    "Classes": "Classes 0",
+    "Content": "Grid",
+    "DataContext": "AboutAvaloniaDialog",
+    "MaxHeight": "475",
+    "MaxWidth": "430",
+    "MinHeight": "475",
+    "MinWidth": "430",
+    "Styles": "Styles 1",
+    "Title": "\"About Avalonia\""
+  },
+  "Avalonia.Dialogs.Internal.AvaloniaDialogsInternalViewModelBase": {},
+  "Avalonia.Dialogs.Internal.ChildFitter": {},
+  "Avalonia.Dialogs.Internal.FileSizeStringConverter": {},
+  "Avalonia.Dialogs.Internal.ManagedFileChooserFilterViewModel": {
+    "Name": "\"a\""
+  },
+  "Avalonia.Dialogs.Internal.ManagedFileChooserItemViewModel": {
+    "DisplayName": "null",
+    "IconKey": "\"Icon_File\"",
+    "ItemType": "File",
+    "Modified": "01/01/0001 00:00:00 +00:00",
+    "Path": "null",
+    "Size": "0",
+    "Type": "null"
+  },
+  "Avalonia.Dialogs.Internal.ManagedFileChooserNavigationItem": {
+    "DisplayName": "null",
+    "ItemType": "File",
+    "Path": "null"
+  },
+  "Avalonia.Dialogs.Internal.ManagedFileChooserViewModel": {
+    "FileName": "null",
+    "Filters": "AvaloniaList`1 0",
+    "Items": "AvaloniaList`1 0",
+    "Location": "null",
+    "QuickLinks": "AvaloniaList`1 20",
+    "QuickLinksSelectedIndex": "-1",
+    "SelectedFilter": "null",
+    "SelectedItems": "AvaloniaList`1 0",
+    "SelectingFolder": "False",
+    "SelectionMode": "Single",
+    "ShowFilters": "False",
+    "ShowHiddenFiles": "False",
+    "Title": "null"
+  },
+  "Avalonia.Dialogs.Internal.ResourceSelectorConverter": {},
+  "Avalonia.Dialogs.ManagedFileChooser": {},
+  "Avalonia.Dialogs.ManagedFileChooserOverwritePrompt": {
+    "FileName": "\"\""
+  },
+  "Avalonia.Dialogs.ManagedFileDialogOptions": {
+    "AllowDirectorySelection": "False",
+    "ContentRootFactory": "null",
+    "CustomVolumeInfoProvider": "null"
+  },
+  "Avalonia.GeneratedAttachedPropertyAttribute": {
+    "AddOwnerFrom": "null",
+    "CoerceMethodName": "null",
+    "DefaultBindingMode": "Default",
+    "DefaultValue": "null",
+    "Inherits": "False",
+    "TypeId": "TypeInfo",
+    "ValidateMethodName": "null"
+  },
+  "Avalonia.GeneratedDirectPropertyAttribute": {
+    "AddOwnerFrom": "null",
+    "DefaultBindingMode": "Default",
+    "EnableDataValidation": "False",
+    "TypeId": "TypeInfo",
+    "UnsetValue": "null"
+  },
+  "Avalonia.GeneratedStyledPropertyAttribute": {
+    "AddOwnerFrom": "null",
+    "CoerceMethodName": "null",
+    "DefaultBindingMode": "Default",
+    "DefaultValue": "null",
+    "EnableDataValidation": "False",
+    "Inherits": "False",
+    "TypeId": "TypeInfo",
+    "ValidateMethodName": "null"
+  },
+  "Avalonia.Input.ContextRequestedEventArgs": {
+    "RoutedEvent": "RoutedEvent`1"
+  },
+  "Avalonia.Input.Cursor": {},
+  "Avalonia.Input.DataObject": {},
+  "Avalonia.Input.DataTransfer": {
+    "Formats": "DataFormat[] 0",
+    "Items": "List`1 0"
+  },
+  "Avalonia.Input.DataTransferItem": {
+    "Formats": "DataFormat[] 0"
+  },
+  "Avalonia.Input.DragDropDevice": {},
+  "Avalonia.Input.FindNextElementOptions": {
+    "ExclusionRect": "0, 0, 0, 0",
+    "FocusHintRectangle": "null",
+    "FocusedElement": "null",
+    "IgnoreOcclusivity": "False",
+    "NavigationStrategyOverride": "null",
+    "SearchRoot": "null"
+  },
+  "Avalonia.Input.FocusChangedEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "Avalonia.Input.FocusChangingEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "Avalonia.Input.FocusManager": {
+    "ContentRoot": "null"
+  },
+  "Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer": {
+    "CanHorizontallyScroll": "False",
+    "CanVerticallyScroll": "False",
+    "Extent": "null",
+    "IsScrollInertiaEnabled": "False",
+    "Offset": "null",
+    "ScrollStartDistance": "5",
+    "Viewport": "null"
+  },
+  "Avalonia.Input.GestureRecognizers.SwipeGestureRecognizer": {
+    "CanHorizontallySwipe": "False",
+    "CanVerticallySwipe": "False",
+    "IsEnabled": "True",
+    "IsMouseEnabled": "False",
+    "Threshold": "0"
+  },
+  "Avalonia.Input.InputElement": {
+    "Cursor": "null",
+    "Focusable": "False",
+    "GestureRecognizers": "GestureRecognizerCollection 0",
+    "IsEffectivelyEnabled": "True",
+    "IsEnabled": "True",
+    "IsFocused": "False",
+    "IsHitTestVisible": "True",
+    "IsKeyboardFocusWithin": "False",
+    "IsPointerOver": "False",
+    "IsTabStop": "True",
+    "KeyBindings": "List`1 0",
+    "TabIndex": "2147483647"
+  },
+  "Avalonia.Input.KeyBinding": {
+    "Command": "null",
+    "CommandParameter": "null",
+    "Gesture": "null"
+  },
+  "Avalonia.Input.KeyEventArgs": {
+    "AlternateKeyText": "null",
+    "ConsumedModifiers": "null",
+    "Key": "None",
+    "KeyDeviceType": "Keyboard",
+    "KeyModifiers": "None",
+    "KeySymbol": "null",
+    "KeyText": "null",
+    "PhysicalKey": "None",
+    "PlatformKeyInfo": "null"
+  },
+  "Avalonia.Input.KeyGesture": {
+    "Key": "None",
+    "KeyModifiers": "None"
+  },
+  "Avalonia.Input.KeyboardDevice": {
+    "FocusManager": "null",
+    "FocusedElement": "null",
+    "InputManager": "Object"
+  },
+  "Avalonia.Input.MouseDevice": {},
+  "Avalonia.Input.PenDevice": {},
+  "Avalonia.Input.PinchEndedEventArgs": {
+    "RoutedEvent": "RoutedEvent`1"
+  },
+  "Avalonia.Input.PinchEventArgs": {
+    "Angle": "0",
+    "AngleDelta": "0",
+    "RoutedEvent": "RoutedEvent`1",
+    "Scale": "1",
+    "ScaleOrigin": "0, 0"
+  },
+  "Avalonia.Input.PinchGestureRecognizer": {},
+  "Avalonia.Input.Platform.KeyGestureFormatInfo": {
+    "Alt": "\"Alt\"",
+    "Ctrl": "\"Ctrl\"",
+    "Meta": "\"Cmd\"",
+    "Shift": "\"Shift\""
+  },
+  "Avalonia.Input.Platform.PlatformHotkeyConfiguration": {
+    "Back": "List`1 1",
+    "CommandModifiers": "Control",
+    "Copy": "List`1 2",
+    "Cut": "List`1 1",
+    "MoveCursorToTheEndOfDocument": "List`1 1",
+    "MoveCursorToTheEndOfDocumentWithSelection": "List`1 1",
+    "MoveCursorToTheEndOfLine": "List`1 1",
+    "MoveCursorToTheEndOfLineWithSelection": "List`1 1",
+    "MoveCursorToTheStartOfDocument": "List`1 1",
+    "MoveCursorToTheStartOfDocumentWithSelection": "List`1 1",
+    "MoveCursorToTheStartOfLine": "List`1 1",
+    "MoveCursorToTheStartOfLineWithSelection": "List`1 1",
+    "OpenContextMenu": "List`1 1",
+    "PageDown": "List`1 1",
+    "PageLeft": "List`1 1",
+    "PageRight": "List`1 1",
+    "PageUp": "List`1 1",
+    "Paste": "List`1 2",
+    "Redo": "List`1 2",
+    "SelectAll": "List`1 1",
+    "SelectionModifiers": "Shift",
+    "Undo": "List`1 1",
+    "WholeWordTextActionModifiers": "Control"
+  },
+  "Avalonia.Input.Pointer": {
+    "Captured": "null",
+    "Id": "1",
+    "IsGestureRecognitionSkipped": "False",
+    "IsPrimary": "False",
+    "Type": "Mouse"
+  },
+  "Avalonia.Input.PointerDeltaEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "Avalonia.Input.PointerEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "Avalonia.Input.PullGestureEndedEventArgs": {
+    "Id": "1",
+    "PullDirection": "TopToBottom",
+    "RoutedEvent": "RoutedEvent`1"
+  },
+  "Avalonia.Input.PullGestureEventArgs": {
+    "Delta": "0, 0",
+    "Id": "1",
+    "PullDirection": "TopToBottom",
+    "RoutedEvent": "RoutedEvent`1"
+  },
+  "Avalonia.Input.PullGestureRecognizer": {
+    "PullDirection": "TopToBottom"
+  },
+  "Avalonia.Input.Raw.RawSizeEventArgs": {
+    "Size": "0, 0"
+  },
+  "Avalonia.Input.ScrollGestureEndedEventArgs": {
+    "Id": "1",
+    "RoutedEvent": "RoutedEvent`1"
+  },
+  "Avalonia.Input.ScrollGestureEventArgs": {
+    "Delta": "0, 0",
+    "Id": "1",
+    "RoutedEvent": "RoutedEvent`1",
+    "ShouldEndScrollGesture": "False"
+  },
+  "Avalonia.Input.SwipeGestureEndedEventArgs": {
+    "Id": "1",
+    "RoutedEvent": "RoutedEvent`1",
+    "Velocity": "0, 0"
+  },
+  "Avalonia.Input.SwipeGestureEventArgs": {
+    "Delta": "0, 0",
+    "Id": "1",
+    "RoutedEvent": "RoutedEvent`1",
+    "SwipeDirection": "Right",
+    "Velocity": "0, 0"
+  },
+  "Avalonia.Input.TappedEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "Avalonia.Input.TextInput.TextInputMethodClientRequeryRequestedEventArgs": {},
+  "Avalonia.Input.TextInput.TextInputMethodClientRequestedEventArgs": {
+    "Client": "null"
+  },
+  "Avalonia.Input.TextInput.TextInputOptions": {
+    "AutoCapitalization": "False",
+    "ContentType": "Normal",
+    "IsSensitive": "False",
+    "LocaleHints": "null",
+    "Lowercase": "False",
+    "Multiline": "False",
+    "ReturnKeyType": "Default",
+    "ShowSuggestions": "null",
+    "Uppercase": "False"
+  },
+  "Avalonia.Input.TextInputEventArgs": {
+    "Text": "null"
+  },
+  "Avalonia.Input.TouchDevice": {},
+  "Avalonia.Input.VectorEventArgs": {
+    "Vector": "0, 0"
+  },
+  "Avalonia.Interactivity.CancelRoutedEventArgs": {
+    "Cancel": "False"
+  },
+  "Avalonia.Interactivity.EventRoute": {
+    "new": "!InvalidCastException"
+  },
+  "Avalonia.Interactivity.Interactive": {},
+  "Avalonia.Interactivity.RoutedEvent": {
+    "new": "!InvalidCastException"
+  },
+  "Avalonia.Interactivity.RoutedEventArgs": {
+    "Handled": "False",
+    "Route": "0",
+    "RoutedEvent": "null",
+    "Source": "null"
+  },
+  "Avalonia.Interactivity.RoutedEventRegistry": {},
+  "Avalonia.Layout.EffectiveViewportChangedEventArgs": {
+    "EffectiveViewport": "0, 0, 0, 0"
+  },
+  "Avalonia.Layout.Layoutable": {
+    "DesiredSize": "0, 0",
+    "Height": "NaN",
+    "HorizontalAlignment": "Stretch",
+    "IsArrangeValid": "False",
+    "IsMeasureValid": "False",
+    "Margin": "0,0,0,0",
+    "MaxHeight": "Infinity",
+    "MaxWidth": "Infinity",
+    "MinHeight": "0",
+    "MinWidth": "0",
+    "UseLayoutRounding": "True",
+    "VerticalAlignment": "Stretch",
+    "Width": "NaN"
+  },
+  "Avalonia.Markup.Xaml.Converters.AvaloniaPropertyTypeConverter": {},
+  "Avalonia.Markup.Xaml.Converters.AvaloniaUriTypeConverter": {},
+  "Avalonia.Markup.Xaml.Converters.BitmapTypeConverter": {},
+  "Avalonia.Markup.Xaml.Converters.ColorToBrushConverter": {},
+  "Avalonia.Markup.Xaml.Converters.FontFamilyTypeConverter": {},
+  "Avalonia.Markup.Xaml.Converters.IconTypeConverter": {},
+  "Avalonia.Markup.Xaml.Converters.PointsListTypeConverter": {},
+  "Avalonia.Markup.Xaml.Converters.TimeSpanTypeConverter": {},
+  "Avalonia.Markup.Xaml.Diagnostics.XamlSourceInfo": {
+    "LineNumber": "1",
+    "LinePosition": "1",
+    "SourceUri": "Uri"
+  },
+  "Avalonia.Markup.Xaml.MarkupExtensions.CompiledBindingExtension": {
+    "DataType": "null"
+  },
+  "Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension": {
+    "ResourceKey": "null"
+  },
+  "Avalonia.Markup.Xaml.MarkupExtensions.On": {
+    "Content": "null",
+    "Options": "List`1 0"
+  },
+  "Avalonia.Markup.Xaml.MarkupExtensions.OnFormFactorExtension": {
+    "Default": "null",
+    "Desktop": "null",
+    "Mobile": "null",
+    "TV": "null"
+  },
+  "Avalonia.Markup.Xaml.MarkupExtensions.OnPlatformExtension": {
+    "Android": "null",
+    "Browser": "null",
+    "Default": "null",
+    "Linux": "null",
+    "Windows": "null",
+    "iOS": "null",
+    "macOS": "null"
+  },
+  "Avalonia.Markup.Xaml.MarkupExtensions.ReflectionBindingExtension": {},
+  "Avalonia.Markup.Xaml.MarkupExtensions.RelativeSourceExtension": {
+    "AncestorLevel": "1",
+    "AncestorType": "null",
+    "Mode": "FindAncestor",
+    "Tree": "Visual"
+  },
+  "Avalonia.Markup.Xaml.MarkupExtensions.ResolveByNameExtension": {
+    "Name": "\"a\""
+  },
+  "Avalonia.Markup.Xaml.MarkupExtensions.StaticResourceExtension": {
+    "ResourceKey": "null"
+  },
+  "Avalonia.Markup.Xaml.RuntimeXamlDiagnostic": {
+    "Document": "null",
+    "Id": "\"a\"",
+    "LineNumber": "null",
+    "LinePosition": "null",
+    "Severity": "0",
+    "Title": "\"a\""
+  },
+  "Avalonia.Markup.Xaml.RuntimeXamlLoaderConfiguration": {
+    "CreateSourceInfo": "False",
+    "DesignMode": "False",
+    "DiagnosticHandler": "null",
+    "LocalAssembly": "null",
+    "UseCompiledBindingsByDefault": "False"
+  },
+  "Avalonia.Markup.Xaml.RuntimeXamlLoaderDocument": {
+    "BaseUri": "null",
+    "Document": "null",
+    "RootInstance": "null",
+    "ServiceProvider": "null",
+    "XamlStream": "MemoryStream"
+  },
+  "Avalonia.Markup.Xaml.Templates.ControlTemplate": {
+    "Content": "null",
+    "TargetType": "null"
+  },
+  "Avalonia.Markup.Xaml.Templates.DataTemplate": {
+    "Content": "null",
+    "DataType": "null"
+  },
+  "Avalonia.Markup.Xaml.Templates.FocusAdornerTemplate": {},
+  "Avalonia.Markup.Xaml.Templates.ItemsPanelTemplate": {
+    "Content": "null"
+  },
+  "Avalonia.Markup.Xaml.Templates.Template": {
+    "Content": "null"
+  },
+  "Avalonia.Markup.Xaml.Templates.TreeDataTemplate": {
+    "Content": "null",
+    "DataType": "null",
+    "ItemsSource": "null"
+  },
+  "Avalonia.Markup.Xaml.Templates.WindowDrawnDecorationsTemplate": {
+    "Content": "null"
+  },
+  "Avalonia.Markup.Xaml.XamlIl.Runtime.AvaloniaXamlIlXmlNamespaceInfo": {
+    "ClrAssemblyName": "\"\"",
+    "ClrNamespace": "\"\""
+  },
+  "Avalonia.Markup.Xaml.XamlLoadException": {
+    "Data": "ListDictionaryInternal 0",
+    "HResult": "-2146233088",
+    "HelpLink": "null",
+    "InnerException": "null",
+    "Message": "\"Exception of type 'Avalonia.Markup.Xaml.XamlLoadException' was thrown.\"",
+    "Source": "null",
+    "StackTrace": "null",
+    "TargetSite": "null"
+  },
+  "Avalonia.Media.ArcSegment": {
+    "IsLargeArc": "False",
+    "IsStroked": "True",
+    "Point": "0, 0",
+    "RotationAngle": "0",
+    "Size": "0, 0",
+    "SweepDirection": "Clockwise"
+  },
+  "Avalonia.Media.BezierSegment": {
+    "IsStroked": "True",
+    "Point1": "0, 0",
+    "Point2": "0, 0",
+    "Point3": "0, 0"
+  },
+  "Avalonia.Media.BitmapCache": {
+    "EnableClearType": "False",
+    "RenderAtScale": "1",
+    "SnapsToDevicePixels": "False"
+  },
+  "Avalonia.Media.BlurEffect": {
+    "Radius": "5"
+  },
+  "Avalonia.Media.BrushConverter": {},
+  "Avalonia.Media.Colors": {},
+  "Avalonia.Media.CombinedGeometry": {
+    "Bounds": "0, 0, 0, 0",
+    "ContourLength": "0",
+    "Geometry1": "null",
+    "Geometry2": "null",
+    "GeometryCombineMode": "Union",
+    "Transform": "null"
+  },
+  "Avalonia.Media.ConicGradientBrush": {
+    "Angle": "0",
+    "Center": "50%, 50%",
+    "GradientStops": "GradientStops 0",
+    "Opacity": "1",
+    "RelativeTransform": "null",
+    "SpreadMethod": "Pad",
+    "Transform": "null",
+    "TransformOrigin": "0%, 0%"
+  },
+  "Avalonia.Media.DashStyle": {
+    "Dashes": "null",
+    "Offset": "0"
+  },
+  "Avalonia.Media.DrawingBrush": {
+    "AlignmentX": "Center",
+    "AlignmentY": "Center",
+    "DestinationRect": "Avalonia.RelativeRect",
+    "Drawing": "null",
+    "Opacity": "1",
+    "RelativeTransform": "null",
+    "SourceRect": "Avalonia.RelativeRect",
+    "Stretch": "Uniform",
+    "TileMode": "None",
+    "Transform": "null",
+    "TransformOrigin": "0%, 0%"
+  },
+  "Avalonia.Media.DrawingCollection": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Remove",
+    "Validate": "null"
+  },
+  "Avalonia.Media.DrawingGroup": {
+    "Children": "DrawingCollection 0",
+    "ClipGeometry": "null",
+    "Effect": "null",
+    "Opacity": "1",
+    "OpacityMask": "null",
+    "Transform": "null"
+  },
+  "Avalonia.Media.DrawingImage": {
+    "Drawing": "null",
+    "Size": "0, 0",
+    "Viewbox": "null"
+  },
+  "Avalonia.Media.DropShadowDirectionEffect": {
+    "BlurRadius": "5",
+    "Color": "Black",
+    "Direction": "315",
+    "OffsetX": "3.535533905932737",
+    "OffsetY": "-3.5355339059327386",
+    "Opacity": "1",
+    "ShadowDepth": "5"
+  },
+  "Avalonia.Media.DropShadowEffect": {
+    "BlurRadius": "5",
+    "Color": "Black",
+    "OffsetX": "3.5355",
+    "OffsetY": "3.5355",
+    "Opacity": "1"
+  },
+  "Avalonia.Media.EffectConverter": {},
+  "Avalonia.Media.EllipseGeometry": {
+    "Bounds": "0, 0, 0, 0",
+    "Center": "0, 0",
+    "ContourLength": "0",
+    "RadiusX": "0",
+    "RadiusY": "0",
+    "Rect": "0, 0, 0, 0",
+    "Transform": "null"
+  },
+  "Avalonia.Media.ExperimentalAcrylicMaterial": {
+    "BackgroundSource": "None",
+    "FallbackColor": "#00000000",
+    "MaterialOpacity": "0.5",
+    "PlatformTransparencyCompensationLevel": "0",
+    "TintColor": "#00000000",
+    "TintOpacity": "0.8"
+  },
+  "Avalonia.Media.FontFallback": {
+    "FontFamily": "FontFamily",
+    "UnicodeRange": "UnicodeRange { }"
+  },
+  "Avalonia.Media.FontFamily": {
+    "FamilyNames": "FamilyNameCollection 1",
+    "FamilyTypefaces": "Typeface[] 0",
+    "Key": "null",
+    "Name": "\"a\""
+  },
+  "Avalonia.Media.FontFeature": {
+    "End": "-1",
+    "Start": "0",
+    "Tag": "\"\"",
+    "Value": "1"
+  },
+  "Avalonia.Media.FontFeatureCollection": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Reset",
+    "Validate": "null"
+  },
+  "Avalonia.Media.FontManagerOptions": {
+    "DefaultFamilyName": "null",
+    "FontFallbacks": "null",
+    "FontFamilyMappings": "null"
+  },
+  "Avalonia.Media.Fonts.FamilyNameCollection": {
+    "Count": "1",
+    "HasFallbacks": "False",
+    "PrimaryFamilyName": "\"a\""
+  },
+  "Avalonia.Media.GeometryCollection": {
+    "Capacity": "0",
+    "Count": "0",
+    "Parent": "null",
+    "ResetBehavior": "Remove",
+    "Validate": "null"
+  },
+  "Avalonia.Media.GeometryDrawing": {
+    "Brush": "ImmutableSolidColorBrush",
+    "Geometry": "null",
+    "Pen": "null"
+  },
+  "Avalonia.Media.GeometryGroup": {
+    "Bounds": "0, 0, 0, 0",
+    "Children": "GeometryCollection 0",
+    "ContourLength": "0",
+    "FillRule": "EvenOdd",
+    "Transform": "null"
+  },
+  "Avalonia.Media.GeometryHitTestResult": {
+    "IntersectionResult": "NotCalculated",
+    "VisualHit": "Visual"
+  },
+  "Avalonia.Media.GeometryTypeConverter": {},
+  "Avalonia.Media.GlyphDrawingOptions": {
+    "PaletteIndex": "null",
+    "PixelSize": "null"
+  },
+  "Avalonia.Media.GlyphRunDrawing": {
+    "Foreground": "null",
+    "GlyphRun": "null"
+  },
+  "Avalonia.Media.GradientStop": {
+    "Color": "#00000000",
+    "Offset": "0"
+  },
+  "Avalonia.Media.GradientStops": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Remove",
+    "Validate": "null"
+  },
+  "Avalonia.Media.ImageBrush": {
+    "AlignmentX": "Center",
+    "AlignmentY": "Center",
+    "DestinationRect": "Avalonia.RelativeRect",
+    "Opacity": "1",
+    "RelativeTransform": "null",
+    "Source": "null",
+    "SourceRect": "Avalonia.RelativeRect",
+    "Stretch": "Uniform",
+    "TileMode": "None",
+    "Transform": "null",
+    "TransformOrigin": "0%, 0%"
+  },
+  "Avalonia.Media.ImageDrawing": {
+    "ImageSource": "null",
+    "Rect": "0, 0, 0, 0"
+  },
+  "Avalonia.Media.Imaging.Bitmap": {
+    "AlphaFormat": "Premul",
+    "Dpi": "96, 96",
+    "Format": "Rgba8888",
+    "PixelSize": "1, 1",
+    "Size": "1, 1"
+  },
+  "Avalonia.Media.Imaging.CroppedBitmap": {
+    "Size": "0, 0",
+    "Source": "null",
+    "SourceRect": "0, 0, 0, 0"
+  },
+  "Avalonia.Media.Imaging.JpegBitmapEncoderOptions": {
+    "Quality": "100"
+  },
+  "Avalonia.Media.Imaging.PngBitmapEncoderOptions": {
+    "CompressionLevel": "Optimal"
+  },
+  "Avalonia.Media.Imaging.RenderTargetBitmap": {
+    "PixelSize": "0, 0",
+    "Size": "0, 0"
+  },
+  "Avalonia.Media.Imaging.WriteableBitmap": {
+    "new": "!ArgumentException"
+  },
+  "Avalonia.Media.Immutable.ImmutableConicGradientBrush": {
+    "Angle": "0",
+    "Center": "50%, 50%",
+    "GradientStops": "ImmutableGradientStop[] 0",
+    "Opacity": "1",
+    "RelativeTransform": "null",
+    "SpreadMethod": "Pad",
+    "Transform": "null",
+    "TransformOrigin": "0%, 0%"
+  },
+  "Avalonia.Media.Immutable.ImmutableGradientStop": {
+    "Color": "#00000000",
+    "Offset": "1"
+  },
+  "Avalonia.Media.Immutable.ImmutableLinearGradientBrush": {
+    "EndPoint": "100%, 100%",
+    "GradientStops": "ImmutableGradientStop[] 0",
+    "Opacity": "1",
+    "RelativeTransform": "null",
+    "SpreadMethod": "Pad",
+    "StartPoint": "0%, 0%",
+    "Transform": "null",
+    "TransformOrigin": "0%, 0%"
+  },
+  "Avalonia.Media.Immutable.ImmutablePen": {
+    "Brush": "ImmutableSolidColorBrush",
+    "DashStyle": "null",
+    "LineCap": "Flat",
+    "LineJoin": "Bevel",
+    "MiterLimit": "1",
+    "Thickness": "1"
+  },
+  "Avalonia.Media.Immutable.ImmutableRadialGradientBrush": {
+    "Center": "50%, 50%",
+    "GradientOrigin": "50%, 50%",
+    "GradientStops": "ImmutableGradientStop[] 0",
+    "Opacity": "1",
+    "RadiusX": "50%",
+    "RadiusY": "50%",
+    "RelativeTransform": "null",
+    "SpreadMethod": "Pad",
+    "Transform": "null",
+    "TransformOrigin": "0%, 0%"
+  },
+  "Avalonia.Media.Immutable.ImmutableSolidColorBrush": {
+    "Color": "#00000001",
+    "Opacity": "1",
+    "RelativeTransform": "null",
+    "Transform": "null",
+    "TransformOrigin": "0%, 0%"
+  },
+  "Avalonia.Media.Immutable.ImmutableTextDecoration": {
+    "Location": "Underline",
+    "Pen": "ImmutablePen",
+    "PenOffset": "1",
+    "PenOffsetUnit": "FontRecommended",
+    "PenThicknessUnit": "FontRecommended"
+  },
+  "Avalonia.Media.Immutable.ImmutableTransform": {
+    "Value": "{ {M11:0 M12:0 M13:0} {M21:0 M22:0 M23:0} {M31:0 M32:0 M33:0} }"
+  },
+  "Avalonia.Media.ImmutableBlurEffect": {
+    "Radius": "1"
+  },
+  "Avalonia.Media.ImmutableDropShadowDirectionEffect": {
+    "BlurRadius": "1",
+    "Color": "#00000000",
+    "Direction": "1",
+    "OffsetX": "0.9998476951563913",
+    "OffsetY": "0.01745240643728351",
+    "Opacity": "1",
+    "ShadowDepth": "1"
+  },
+  "Avalonia.Media.ImmutableDropShadowEffect": {
+    "BlurRadius": "1",
+    "Color": "#00000000",
+    "OffsetX": "1",
+    "OffsetY": "1",
+    "Opacity": "1"
+  },
+  "Avalonia.Media.LineGeometry": {
+    "Bounds": "0, 0, 0, 0",
+    "ContourLength": "0",
+    "EndPoint": "0, 0",
+    "StartPoint": "0, 0",
+    "Transform": "null"
+  },
+  "Avalonia.Media.LineSegment": {
+    "IsStroked": "True",
+    "Point": "0, 0"
+  },
+  "Avalonia.Media.LinearGradientBrush": {
+    "EndPoint": "100%, 100%",
+    "GradientStops": "GradientStops 0",
+    "Opacity": "1",
+    "RelativeTransform": "null",
+    "SpreadMethod": "Pad",
+    "StartPoint": "0%, 0%",
+    "Transform": "null",
+    "TransformOrigin": "0%, 0%"
+  },
+  "Avalonia.Media.MatrixTransform": {
+    "Matrix": "{ {M11:1 M12:0} {M21:0 M22:1} {M31:0 M32:0} }",
+    "Value": "{ {M11:1 M12:0} {M21:0 M22:1} {M31:0 M32:0} }"
+  },
+  "Avalonia.Media.PathFigure": {
+    "IsClosed": "True",
+    "IsFilled": "True",
+    "Segments": "PathSegments 0",
+    "StartPoint": "0, 0"
+  },
+  "Avalonia.Media.PathFigures": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Reset",
+    "Validate": "null"
+  },
+  "Avalonia.Media.PathGeometry": {
+    "Figures": "PathFigures 0",
+    "FillRule": "EvenOdd"
+  },
+  "Avalonia.Media.PathSegments": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Reset",
+    "Validate": "null"
+  },
+  "Avalonia.Media.Pen": {
+    "Brush": "null",
+    "DashStyle": "null",
+    "LineCap": "Flat",
+    "LineJoin": "Bevel",
+    "MiterLimit": "10",
+    "Thickness": "1"
+  },
+  "Avalonia.Media.PolyBezierSegment": {
+    "IsStroked": "True",
+    "Points": "Points 0"
+  },
+  "Avalonia.Media.PolyLineSegment": {
+    "IsStroked": "True",
+    "Points": "Points 0"
+  },
+  "Avalonia.Media.PolylineGeometry": {
+    "Bounds": "0, 0, 0, 0",
+    "ContourLength": "0",
+    "FillRule": "EvenOdd",
+    "IsFilled": "False",
+    "Points": "Points 0",
+    "Transform": "null"
+  },
+  "Avalonia.Media.QuadraticBezierSegment": {
+    "IsStroked": "True",
+    "Point1": "0, 0",
+    "Point2": "0, 0"
+  },
+  "Avalonia.Media.RadialGradientBrush": {
+    "Center": "50%, 50%",
+    "GradientOrigin": "50%, 50%",
+    "GradientStops": "GradientStops 0",
+    "Opacity": "1",
+    "RadiusX": "50%",
+    "RadiusY": "50%",
+    "RelativeTransform": "null",
+    "SpreadMethod": "Pad",
+    "Transform": "null",
+    "TransformOrigin": "0%, 0%"
+  },
+  "Avalonia.Media.RectangleGeometry": {
+    "Bounds": "0, 0, 0, 0",
+    "ContourLength": "0",
+    "RadiusX": "0",
+    "RadiusY": "0",
+    "Rect": "0, 0, 0, 0",
+    "Transform": "null"
+  },
+  "Avalonia.Media.RetainedBackdropEffectCache": {},
+  "Avalonia.Media.Rotate3DTransform": {
+    "AngleX": "0",
+    "AngleY": "0",
+    "AngleZ": "0",
+    "CenterX": "0",
+    "CenterY": "0",
+    "CenterZ": "0",
+    "Depth": "0",
+    "Value": "{ {M11:1 M12:0} {M21:0 M22:1} {M31:0 M32:0} }"
+  },
+  "Avalonia.Media.RotateTransform": {
+    "Angle": "0",
+    "CenterX": "0",
+    "CenterY": "0",
+    "Value": "{ {M11:1 M12:0} {M21:0 M22:1} {M31:0 M32:0} }"
+  },
+  "Avalonia.Media.ScaleTransform": {
+    "ScaleX": "1",
+    "ScaleY": "1",
+    "Value": "{ {M11:1 M12:0} {M21:0 M22:1} {M31:0 M32:0} }"
+  },
+  "Avalonia.Media.SkewTransform": {
+    "AngleX": "0",
+    "AngleY": "0",
+    "Value": "{ {M11:1 M12:0} {M21:0 M22:1} {M31:0 M32:0} }"
+  },
+  "Avalonia.Media.SolidColorBrush": {
+    "Color": "#00000000",
+    "Opacity": "1",
+    "RelativeTransform": "null",
+    "Transform": "null",
+    "TransformOrigin": "0%, 0%"
+  },
+  "Avalonia.Media.StreamGeometry": {
+    "Bounds": "0, 0, 0, 0",
+    "ContourLength": "0",
+    "Transform": "null"
+  },
+  "Avalonia.Media.TextDecoration": {
+    "Location": "Underline",
+    "Stroke": "null",
+    "StrokeDashArray": "null",
+    "StrokeDashOffset": "0",
+    "StrokeLineCap": "Flat",
+    "StrokeOffset": "0",
+    "StrokeOffsetUnit": "FontRecommended",
+    "StrokeThickness": "1",
+    "StrokeThicknessUnit": "FontRecommended"
+  },
+  "Avalonia.Media.TextDecorationCollection": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Reset",
+    "Validate": "null"
+  },
+  "Avalonia.Media.TextFormatting.GenericTextRunProperties": {
+    "BackgroundBrush": "null",
+    "BaselineAlignment": "Top",
+    "CultureInfo": "null",
+    "FontFeatures": "null",
+    "FontRenderingEmSize": "1",
+    "ForegroundBrush": "null",
+    "TextDecorations": "null",
+    "Typeface": "Avalonia.Media.Typeface"
+  },
+  "Avalonia.Media.TextFormatting.TextEndOfLine": {
+    "Length": "1",
+    "Properties": "null",
+    "Text": ""
+  },
+  "Avalonia.Media.TextFormatting.TextEndOfParagraph": {},
+  "Avalonia.Media.TextFormatting.TextLayout": {
+    "new": "!NullReferenceException"
+  },
+  "Avalonia.Media.TextFormatting.TextLineBreak": {
+    "FlowDirection": "LeftToRight",
+    "IsSplit": "False",
+    "TextEndOfLine": "null"
+  },
+  "Avalonia.Media.TextFormatting.TextRunCache": {},
+  "Avalonia.Media.TextLeadingPrefixTrimming": {},
+  "Avalonia.Media.TextPathSegmentTrimming": {},
+  "Avalonia.Media.TextTrailingTrimming": {},
+  "Avalonia.Media.TransformConverter": {},
+  "Avalonia.Media.TransformGroup": {
+    "Children": "Transforms 0",
+    "Value": "{ {M11:1 M12:0} {M21:0 M22:1} {M31:0 M32:0} }"
+  },
+  "Avalonia.Media.Transforms": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Reset",
+    "Validate": "null"
+  },
+  "Avalonia.Media.TranslateTransform": {
+    "Value": "{ {M11:1 M12:0} {M21:0 M22:1} {M31:0 M32:0} }",
+    "X": "0",
+    "Y": "0"
+  },
+  "Avalonia.Media.VisualBrush": {
+    "AlignmentX": "Center",
+    "AlignmentY": "Center",
+    "DestinationRect": "Avalonia.RelativeRect",
+    "Opacity": "1",
+    "RelativeTransform": "null",
+    "SourceRect": "Avalonia.RelativeRect",
+    "Stretch": "Uniform",
+    "TileMode": "None",
+    "Transform": "null",
+    "TransformOrigin": "0%, 0%",
+    "Visual": "null"
+  },
+  "Avalonia.Media.VolatileBackdropEffectCache": {},
+  "Avalonia.Metadata.AmbientAttribute": {
+    "TypeId": "TypeInfo"
+  },
+  "Avalonia.Metadata.AvaloniaListAttribute": {
+    "Separators": "null",
+    "SplitOptions": "RemoveEmptyEntries, TrimEntries",
+    "TypeId": "TypeInfo"
+  },
+  "Avalonia.Metadata.ConstructorArgumentAttribute": {
+    "Name": "\"a\"",
+    "TypeId": "TypeInfo"
+  },
+  "Avalonia.Metadata.ContentAttribute": {
+    "TypeId": "TypeInfo"
+  },
+  "Avalonia.Metadata.ControlTemplateScopeAttribute": {
+    "TypeId": "TypeInfo"
+  },
+  "Avalonia.Metadata.DataTypeAttribute": {
+    "TypeId": "TypeInfo"
+  },
+  "Avalonia.Metadata.DependsOnAttribute": {
+    "Name": "\"a\"",
+    "TypeId": "TypeInfo"
+  },
+  "Avalonia.Metadata.InheritDataTypeFromAttribute": {
+    "ScopeKind": "0",
+    "TypeId": "TypeInfo"
+  },
+  "Avalonia.Metadata.InheritDataTypeFromItemsAttribute": {
+    "AncestorItemsProperty": "\"a\"",
+    "AncestorType": "null",
+    "TypeId": "TypeInfo"
+  },
+  "Avalonia.Metadata.MarkupExtensionDefaultOptionAttribute": {
+    "TypeId": "TypeInfo"
+  },
+  "Avalonia.Metadata.MarkupExtensionOptionAttribute": {
+    "Priority": "0",
+    "TypeId": "TypeInfo",
+    "Value": "\"a\""
+  },
+  "Avalonia.Metadata.NotClientImplementableAttribute": {
+    "TypeId": "TypeInfo"
+  },
+  "Avalonia.Metadata.PrivateApiAttribute": {
+    "TypeId": "TypeInfo"
+  },
+  "Avalonia.Metadata.TemplateContentAttribute": {
+    "TemplateResultType": "null",
+    "TypeId": "TypeInfo"
+  },
+  "Avalonia.Metadata.TrimSurroundingWhitespaceAttribute": {
+    "TypeId": "TypeInfo"
+  },
+  "Avalonia.Metadata.UnstableAttribute": {
+    "Message": "null",
+    "TypeId": "TypeInfo"
+  },
+  "Avalonia.Metadata.UsableDuringInitializationAttribute": {
+    "TypeId": "TypeInfo"
+  },
+  "Avalonia.Metadata.WhitespaceSignificantCollectionAttribute": {
+    "TypeId": "TypeInfo"
+  },
+  "Avalonia.Metadata.XmlnsDefinitionAttribute": {
+    "ClrNamespace": "\"a\"",
+    "TypeId": "TypeInfo",
+    "XmlNamespace": "\"a\""
+  },
+  "Avalonia.Metadata.XmlnsPrefixAttribute": {
+    "Prefix": "\"a\"",
+    "TypeId": "TypeInfo",
+    "XmlNamespace": "\"a\""
+  },
+  "Avalonia.Platform.DefaultPlatformSettings": {
+    "HoldWaitDuration": "00:00:00.3000000",
+    "HotkeyConfiguration": "PlatformHotkeyConfiguration"
+  },
+  "Avalonia.Platform.PlatformColorValues": {
+    "AccentColor1": "#ff0078d7",
+    "AccentColor2": "#ff0078d7",
+    "AccentColor3": "#ff0078d7",
+    "ContrastPreference": "NoPreference",
+    "ThemeVariant": "Light"
+  },
+  "Avalonia.Platform.PlatformGraphicsContextLostException": {
+    "Data": "ListDictionaryInternal 0",
+    "HResult": "-2146233088",
+    "HelpLink": "null",
+    "InnerException": "null",
+    "Message": "\"Exception of type 'Avalonia.Platform.PlatformGraphicsContextLostException' was thrown.\"",
+    "Source": "null",
+    "StackTrace": "null",
+    "TargetSite": "null"
+  },
+  "Avalonia.Platform.PlatformGraphicsDeviceAdapterDescription": {
+    "Description": "null",
+    "DeviceLuid": "null",
+    "DeviceUuid": "null"
+  },
+  "Avalonia.Platform.PlatformHandle": {
+    "Handle": "0",
+    "HandleDescriptor": "\"a\""
+  },
+  "Avalonia.Platform.StandardAssetLoader": {},
+  "Avalonia.Platform.StandardRuntimePlatform": {},
+  "Avalonia.Platform.Storage.FilePickerFileType": {
+    "AppleUniformTypeIdentifiers": "null",
+    "MimeTypes": "null",
+    "Name": "\"a\"",
+    "Patterns": "null"
+  },
+  "Avalonia.Platform.Storage.FilePickerOpenOptions": {
+    "AllowMultiple": "False",
+    "FileTypeFilter": "null",
+    "SuggestedFileType": "null"
+  },
+  "Avalonia.Platform.Storage.FilePickerSaveOptions": {
+    "DefaultExtension": "null",
+    "FileTypeChoices": "null",
+    "ShowOverwritePrompt": "null",
+    "SuggestedFileType": "null"
+  },
+  "Avalonia.Platform.Storage.FolderPickerOpenOptions": {
+    "AllowMultiple": "False"
+  },
+  "Avalonia.Platform.Storage.PickerOptions": {
+    "SuggestedFileName": "null",
+    "SuggestedStartLocation": "null",
+    "Title": "null"
+  },
+  "Avalonia.Platform.Storage.StorageItemProperties": {
+    "DateCreated": "null",
+    "DateModified": "null",
+    "Size": "null"
+  },
+  "Avalonia.Points": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Reset",
+    "Validate": "null"
+  },
+  "Avalonia.RenderTargetCorruptedException": {
+    "Data": "ListDictionaryInternal 0",
+    "HResult": "-2146233088",
+    "HelpLink": "null",
+    "InnerException": "null",
+    "Message": "\"Exception of type 'Avalonia.RenderTargetCorruptedException' was thrown.\"",
+    "Source": "null",
+    "StackTrace": "null",
+    "TargetSite": "null"
+  },
+  "Avalonia.RenderTargetNotReadyException": {
+    "Data": "ListDictionaryInternal 0",
+    "HResult": "-2146233088",
+    "HelpLink": "null",
+    "InnerException": "null",
+    "Message": "\"Exception of type 'Avalonia.RenderTargetNotReadyException' was thrown.\"",
+    "Source": "null",
+    "StackTrace": "null",
+    "TargetSite": "null"
+  },
+  "Avalonia.Rendering.Composition.CompositionOptions": {
+    "DirtyRectMergeEagerness": "null",
+    "MaxDirtyRects": "null",
+    "UseRegionDirtyRectClipping": "null",
+    "UseSaveLayerRootClip": "null"
+  },
+  "Avalonia.Rendering.DefaultRenderTimer": {
+    "FramesPerSecond": "1",
+    "RunsInBackground": "True",
+    "Tick": "null"
+  },
+  "Avalonia.Rendering.RendererDiagnostics": {
+    "DebugOverlays": "None"
+  },
+  "Avalonia.Rendering.SceneInvalidatedEventArgs": {
+    "DirtyRect": "0, 0, 0, 0"
+  },
+  "Avalonia.Rendering.SleepLoopRenderTimer": {
+    "DesiredFps": "1",
+    "RunsInBackground": "True",
+    "Tick": "null"
+  },
+  "Avalonia.Rendering.UiThreadRenderTimer": {
+    "RunsInBackground": "False"
+  },
+  "Avalonia.StyledElement": {
+    "ActualThemeVariant": "null",
+    "Classes": "Classes 0",
+    "DataContext": "null",
+    "IsInitialized": "False",
+    "Name": "null",
+    "Parent": "null",
+    "Resources": "ResourceDictionary 0",
+    "StyleKey": "TypeInfo",
+    "Styles": "Styles 0",
+    "TemplatedParent": "null",
+    "Theme": "null"
+  },
+  "Avalonia.Styling.ContainerQuery": {
+    "Animations": "List`1 0",
+    "Children": "Collection`1 0",
+    "Name": "null",
+    "Owner": "null",
+    "Parent": "null",
+    "Query": "null",
+    "Resources": "ResourceDictionary 0",
+    "Setters": "List`1 0"
+  },
+  "Avalonia.Styling.ControlTheme": {
+    "Animations": "List`1 0",
+    "BasedOn": "null",
+    "Children": "Collection`1 0",
+    "Owner": "null",
+    "Parent": "null",
+    "Resources": "ResourceDictionary 0",
+    "Setters": "List`1 0",
+    "TargetType": "null"
+  },
+  "Avalonia.Styling.Setter": {
+    "Property": "null",
+    "Value": "null"
+  },
+  "Avalonia.Styling.Style": {
+    "Animations": "List`1 0",
+    "Children": "Collection`1 0",
+    "Owner": "null",
+    "Parent": "null",
+    "Resources": "ResourceDictionary 0",
+    "Selector": "null",
+    "Setters": "List`1 0"
+  },
+  "Avalonia.Styling.Styles": {
+    "Count": "0",
+    "Owner": "null",
+    "Resources": "ResourceDictionary 0"
+  },
+  "Avalonia.Styling.ThemeVariantTypeConverter": {},
+  "Avalonia.Themes.Fluent.ColorPaletteResources": {
+    "Accent": "#00000000",
+    "AltHigh": "#00000000",
+    "AltLow": "#00000000",
+    "AltMedium": "#00000000",
+    "AltMediumHigh": "#00000000",
+    "AltMediumLow": "#00000000",
+    "BaseHigh": "#00000000",
+    "BaseLow": "#00000000",
+    "BaseMedium": "#00000000",
+    "BaseMediumHigh": "#00000000",
+    "BaseMediumLow": "#00000000",
+    "ChromeAltLow": "#00000000",
+    "ChromeBlackHigh": "#00000000",
+    "ChromeBlackLow": "#00000000",
+    "ChromeBlackMedium": "#00000000",
+    "ChromeBlackMediumLow": "#00000000",
+    "ChromeDisabledHigh": "#00000000",
+    "ChromeDisabledLow": "#00000000",
+    "ChromeGray": "#00000000",
+    "ChromeHigh": "#00000000",
+    "ChromeLow": "#00000000",
+    "ChromeMedium": "#00000000",
+    "ChromeMediumLow": "#00000000",
+    "ChromeWhite": "#00000000",
+    "ErrorText": "#00000000",
+    "HasResources": "False",
+    "ListLow": "#00000000",
+    "ListMedium": "#00000000",
+    "Owner": "null",
+    "RegionColor": "#00000000"
+  },
+  "Avalonia.Themes.Fluent.FluentTheme": {
+    "DensityStyle": "Normal",
+    "Palettes": "ResourceProvider 0",
+    "Resources": "ResourceDictionary 406"
+  },
+  "Avalonia.Themes.Simple.SimpleTheme": {
+    "Resources": "ResourceDictionary 284"
+  },
+  "Avalonia.Threading.AvaloniaSynchronizationContext": {},
+  "Avalonia.Threading.DispatcherFrame": {
+    "Continue": "True",
+    "Dispatcher": "Dispatcher"
+  },
+  "Avalonia.Threading.DispatcherOptions": {
+    "InputStarvationTimeout": "00:00:01"
+  },
+  "Avalonia.Threading.DispatcherTimer": {
+    "Dispatcher": "Dispatcher",
+    "Interval": "00:00:00",
+    "IsEnabled": "False",
+    "Tag": "null"
+  },
+  "Avalonia.Utilities.AvaloniaResourcesEntry": {
+    "Open": "null",
+    "Path": "null",
+    "Size": "0",
+    "SystemPath": "null"
+  },
+  "Avalonia.Utilities.AvaloniaResourcesIndexEntry": {
+    "Offset": "0",
+    "Path": "null",
+    "Size": "0"
+  },
+  "Avalonia.Utilities.WeakEvent": {},
+  "Avalonia.Utilities.WeakEvents": {},
+  "Avalonia.Visual": {
+    "BackdropEffect": "null",
+    "BackdropEffectBoundsSource": "Layout",
+    "BackdropEffectCache": "null",
+    "Bounds": "0, 0, 0, 0",
+    "CacheMode": "null",
+    "Clip": "null",
+    "ClipToBounds": "False",
+    "Effect": "null",
+    "FlowDirection": "LeftToRight",
+    "HasMirrorTransform": "False",
+    "IsEffectivelyVisible": "True",
+    "IsVisible": "True",
+    "Opacity": "1",
+    "OpacityMask": "null",
+    "RenderTransform": "null",
+    "RenderTransformOrigin": "50%, 50%",
+    "ZIndex": "0"
+  },
+  "Avalonia.VisualTree.VisualLocator": {},
+  "Avalonia.Visuals.Platform.PathGeometryContext": {}
+}

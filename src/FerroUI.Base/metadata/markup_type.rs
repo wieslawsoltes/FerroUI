@@ -32,6 +32,8 @@ use crate::{BoxedValue, TypeInfo};
 use std::any::{Any, TypeId};
 use std::collections::HashMap;
 use std::fmt;
+use std::marker::PhantomData;
+use std::ptr::NonNull;
 use std::rc::{Rc, Weak};
 use std::sync::{OnceLock, RwLock};
 
@@ -676,30 +678,90 @@ pub fn into_markup_value<T: PartialEq + 'static>(value: T) -> MarkupValue {
 
 /// The untyped form of a boxed typed value (the part of
 /// [`into_markup_value`] that does not depend on the type of the value).
+// Cold, as `MarkupArguments::next_place` is.
+#[cold]
+#[inline(never)]
 fn untyped_markup_value(boxed: BoxedValue) -> MarkupValue {
-    ValueTypes::untyped_contents(&boxed)
+    ValueTypes::unwrapped(boxed)
 }
 
 /// Converts an untyped value to the Rust type `T` with the assignability
 /// casts of [`ValueTypes`]. `None` if the value is not assignable to `T`.
 pub fn from_markup_value<T: Clone + 'static>(value: &MarkupValue) -> Option<T> {
-    if TypeId::of::<T>() == TypeId::of::<MarkupValue>() {
-        return (value as &dyn Any).downcast_ref().cloned();
-    }
-    if let Some(boxed) = value {
-        if let Some(exact) = boxed.downcast_ref::<T>() {
-            return Some(exact.clone());
-        }
-        if TypeId::of::<T>() == TypeId::of::<BoxedValue>() {
-            return (boxed as &dyn Any).downcast_ref().cloned();
-        }
-    }
-    let coerced = coerce_markup_argument(value, ValueType::of::<T>())?;
-    coerced.downcast_ref::<T>().cloned()
+    ArgumentPlace::find(value, ValueType::of::<T>()).map(|place| MarkupArgument::<T>::at(place).to_owned_value())
 }
 
-// The exact-type path in a generated invoker only clones its typed argument.
-// Share null materialization and all registry/class conversions across invokers.
+/// Where an untyped value is as a value of the type that was asked for: in what was given, or in what that was converted to, which this keeps.
+struct ArgumentPlace<'a> {
+    at: NonNull<()>,
+    _converted: Option<BoxedValue>,
+    _given: PhantomData<&'a MarkupValue>,
+}
+
+impl<'a> ArgumentPlace<'a> {
+    /// The place of `value` as a `target`, `None` if it is not assignable to it. The one body for every type: a generated invoker has a few instructions
+    /// with its types, and no conversion of its own.
+    #[inline(never)]
+    fn find(value: &'a MarkupValue, target: ValueType) -> Option<Self> {
+        let given = |at: NonNull<()>| Some(Self { at, _converted: None, _given: PhantomData });
+        if target.id() == TypeId::of::<MarkupValue>() {
+            return given(NonNull::from(value).cast());
+        }
+        if let Some(boxed) = value {
+            if let Some(exact) = NonNull::new(boxed.place_of(target.id()).cast_mut()) {
+                return given(exact);
+            }
+            if target.id() == TypeId::of::<BoxedValue>() {
+                return given(NonNull::from(boxed).cast());
+            }
+        }
+        let converted = coerce_markup_argument(value, target)?;
+        let at = NonNull::new(converted.place_of(target.id()).cast_mut())?;
+        Some(Self { at, _converted: Some(converted), _given: PhantomData })
+    }
+
+    /// The same for argument `index` of a member that takes a `target`.
+    fn of_argument(index: usize, value: &'a MarkupValue, target: TypeOf) -> Result<Self, MarkupInvokeError> {
+        let target = target();
+        Self::find(value, target).ok_or_else(|| MarkupArguments::argument_error(index, target.name(), value))
+    }
+}
+
+/// An argument of a member as the type `T` the member takes: borrowed from the arguments, or from what one of them was converted to.
+#[doc(hidden)]
+pub struct MarkupArgument<'a, T> {
+    place: ArgumentPlace<'a>,
+    _type: PhantomData<&'a T>,
+}
+
+impl<'a, T: 'static> MarkupArgument<'a, T> {
+    /// `place` was found for the type `T`.
+    #[inline]
+    fn at(place: ArgumentPlace<'a>) -> Self {
+        Self { place, _type: PhantomData }
+    }
+
+    /// A clone of the value. What it was converted to is gone when this returns.
+    #[inline]
+    pub(super) fn to_owned_value(self) -> T
+    where
+        T: Clone,
+    {
+        T::clone(&self)
+    }
+}
+
+impl<T: 'static> std::ops::Deref for MarkupArgument<'_, T> {
+    type Target = T;
+
+    #[inline]
+    fn deref(&self) -> &T {
+        // SAFETY: the place was found for the type `T`, in a value that is borrowed or kept as long as `self`.
+        unsafe { self.place.at.cast::<T>().as_ref() }
+    }
+}
+
+// Null materialization and all registry/class conversions, for a value that is not of the type asked for.
 #[inline(never)]
 fn coerce_markup_argument(value: &MarkupValue, target: ValueType) -> MarkupValue {
     let Some(value) = value else { return ValueTypes::try_convert(None, target)? };
@@ -728,46 +790,68 @@ impl<'a> MarkupArguments<'a> {
     /// Checks the number of arguments.
     pub fn new(arguments: &'a [MarkupValue], expected: usize) -> Result<Self, MarkupInvokeError> {
         if arguments.len() != expected {
-            return Err(MarkupInvokeError::ArgumentCount { expected, actual: arguments.len() });
+            return Err(Self::count_error(expected, arguments.len()));
         }
         Ok(Self { arguments, next: 0 })
     }
 
-    /// The next argument and its place.
+    #[cold]
     #[inline(never)]
-    fn take(&mut self) -> (usize, &'a MarkupValue) {
+    fn count_error(expected: usize, actual: usize) -> MarkupInvokeError {
+        MarkupInvokeError::ArgumentCount { expected, actual }
+    }
+
+    /// The next argument as a value of the type `target`.
+    // Cold: what a declaration generates for a member runs when the member was found by its name, in a document or by reflection, never for the call of
+    // the member itself. There are 4,000 such functions, and the compiler finds each that always calls one of these to be cold, too: a library that is
+    // linked with `-hot-cold-split` has it made for size (docs/binary-size.md, section 4.44).
+    #[cold]
+    #[inline(never)]
+    fn next_place(&mut self, target: TypeOf) -> Result<ArgumentPlace<'a>, MarkupInvokeError> {
         let index = self.next;
         self.next += 1;
-        (index, &self.arguments[index])
+        ArgumentPlace::of_argument(index, &self.arguments[index], target)
     }
 
     /// The next argument, as a `T`.
     pub fn next<T: Clone + 'static>(&mut self) -> Result<T, MarkupInvokeError> {
-        let (index, value) = self.take();
-        from_markup_value::<T>(value).ok_or_else(|| Self::argument_error(index, crate::type_names::type_name::<T>(), value))
+        Ok(MarkupArgument::<T>::at(self.next_place(ValueType::of::<T>)?).to_owned_value())
     }
 
-    /// Borrows an exact shared handle, or converts it with the same casts
-    /// and diagnostics as an owned argument. The declaration-time receiver
-    /// probe limits this to carriers whose clone only shares ownership.
-    pub(super) fn shared_receiver<T: Clone + 'static>(&mut self) -> Result<std::borrow::Cow<'a, T>, MarkupInvokeError> {
-        let (index, value) = self.take();
-        if let Some(exact) = value.as_ref().and_then(|value| value.downcast_ref::<T>()) {
-            return Ok(std::borrow::Cow::Borrowed(exact));
-        }
-        // The exact-type check already failed. Do not call `from_markup_value`
-        // and repeat it: only the untyped-handle shortcut and conversion tail
-        // remain. No registry borrow is held when the accessor is invoked.
-        let converted = match value {
-            Some(boxed) if TypeId::of::<T>() == TypeId::of::<BoxedValue>() => {
-                (boxed as &dyn Any).downcast_ref::<T>().cloned()
-            }
-            _ => coerce_markup_argument(value, ValueType::of::<T>())
-                .and_then(|converted| converted.downcast_ref::<T>().cloned()),
-        };
-        converted
-            .map(std::borrow::Cow::Owned)
-            .ok_or_else(|| Self::argument_error(index, crate::type_names::type_name::<T>(), value))
+    /// The next argument, a shared handle, borrowed: the declaration-time receiver
+    /// probe limits this to carriers whose clone only shares ownership. No registry
+    /// borrow is held when the accessor is invoked.
+    #[inline]
+    pub(super) fn shared_receiver<T: 'static>(&mut self) -> Result<MarkupArgument<'a, T>, MarkupInvokeError> {
+        self.next_place(ValueType::of::<T>).map(MarkupArgument::at)
+    }
+
+    /// The receiver of a call without other arguments: [`new`](Self::new) and [`shared_receiver`](Self::shared_receiver).
+    #[inline]
+    pub(super) fn only_receiver<T: 'static>(arguments: &'a [MarkupValue]) -> Result<MarkupArgument<'a, T>, MarkupInvokeError> {
+        Self::one_place(arguments, ValueType::of::<T>).map(MarkupArgument::at)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn one_place(arguments: &'a [MarkupValue], target: TypeOf) -> Result<ArgumentPlace<'a>, MarkupInvokeError> {
+        Self::new(arguments, 1)?.next_place(target)
+    }
+
+    /// The receiver of a call with one other argument, and that argument.
+    #[inline]
+    pub(super) fn receiver_and_value<T: 'static, V: 'static>(
+        arguments: &'a [MarkupValue],
+    ) -> Result<(MarkupArgument<'a, T>, MarkupArgument<'a, V>), MarkupInvokeError> {
+        let (receiver, value) = Self::two_places(arguments, ValueType::of::<T>, ValueType::of::<V>)?;
+        Ok((MarkupArgument::at(receiver), MarkupArgument::at(value)))
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn two_places(arguments: &'a [MarkupValue], first: TypeOf, second: TypeOf) -> Result<(ArgumentPlace<'a>, ArgumentPlace<'a>), MarkupInvokeError> {
+        let mut arguments = Self::new(arguments, 2)?;
+        Ok((arguments.next_place(first)?, arguments.next_place(second)?))
     }
 
     /// The error of an argument that is not assignable to the type asked for.

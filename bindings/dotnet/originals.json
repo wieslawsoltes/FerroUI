@@ -46,6 +46,7 @@
         "private void LogPropertySet<T>(": "[MethodImpl(MethodImplOptions.AggressiveInlining)]\n        private void LogPropertySet<T>(",
         "Logger.TryGet(LogEventLevel.Verbose, LogArea.Property)?.Log(\n                this,\n                \"Set {Property}": "if (Logger.Sink is not null) LogSet(property, value, priority);\n        }\n\n        private void LogSet(AvaloniaProperty property, object? value, BindingPriority priority)\n        {\n            Logger.TryGet(LogEventLevel.Verbose, LogArea.Property)?.Log(\n                this,\n                \"Set {Property}",
         "            OnPropertyChanged(change);": "            OnOwnPropertyChanged(change);\n                OnPropertyChanged(change);",
+        "            bool isEffectiveValue)\n        {\n            var e = new": "            bool isEffectiveValue,\n            AvaloniaPropertyChangedEventArgs<T>? told = null)\n        {\n            told?.SetSender(this);\n            var e = told ?? new",
         "_propertyChanged?.Invoke(this, args);": "_rare?.Hearers.Of(args.Property.Id)?.Invoke(this, args);\n                _propertyChanged?.Invoke(this, args);",
         "_inpcChanged?.Invoke(this, inpcArgs);": "_rare?.Listeners?.Invoke(this, inpcArgs);",
         "_propertyChanged?.Invoke(this, e);…_inpcChanged?.Invoke(this, new PropertyChangedEventArgs(property.Name));\n            }\n        }": "TellHearers(property, e);\n            }\n        }\n\n        private void TellHearers(AvaloniaProperty property, AvaloniaPropertyChangedEventArgs e)\n        {\n            _rare?.Hearers.Of(property.Id)?.Invoke(this, e);\n            _propertyChanged?.Invoke(this, e);\n            _rare?.Listeners?.Invoke(this, new PropertyChangedEventArgs(property.Name));\n        }",
@@ -153,6 +154,20 @@
     },
     "Avalonia.Base/Data/Core/ExpressionNodes/PropertyAccessorNode.cs": {
       "replace": {
+        "var reference = new WeakReference<object?>(source);": "if (_kept?.Reads(source) == true)\n        {\n            _accessor = _kept;\n            _accessor.Subscribe(_onValueChanged);\n            return;\n        }\n\n        var reference = WeakObject.To(source);",
+        "protected override void Unsubscribe(object oldSource)": "/// <summary>What read the last source, which the binding may start with again: when a stronger value has hidden it.</summary>\n    private PropertyAccessorBase? _kept;\n\n    protected override void Unsubscribe(object oldSource)",
+        "_accessor = null;": "(_kept, _accessor) = (_accessor as PropertyAccessorBase, null);"
+      }
+    },
+    "Avalonia.Base/Data/Core/ExpressionNodes/Reflection/DynamicPluginPropertyAccessorNode.cs": {
+      "replace": {
+        "var reference = new WeakReference<object?>(source);": "if (_kept?.Reads(source) == true)\n        {\n            _accessor = _kept;\n            _accessor.Subscribe(_onValueChanged);\n            return;\n        }\n\n        var reference = WeakObject.To(source);",
+        "protected override void Unsubscribe(object oldSource)": "/// <summary>What read the last source, which the binding may start with again: when a stronger value has hidden it.</summary>\n    private PropertyAccessorBase? _kept;\n\n    protected override void Unsubscribe(object oldSource)",
+        "_accessor = null;": "(_kept, _accessor) = (_accessor as PropertyAccessorBase, null);"
+      }
+    },
+    "Avalonia.Base/Data/Core/ExpressionNodes/Reflection/DynamicPluginStreamNode.cs": {
+      "replace": {
         "var reference = new WeakReference<object?>(source);": "var reference = WeakObject.To(source);"
       }
     },
@@ -190,7 +205,13 @@
       "replace": {
         "private readonly PropertyInfo _property;": "private readonly PropertyInfo _property;\n            private readonly MethodInvoker? _getter;",
         "_property = property;": "_property = property;\n                _getter = SourceGetters.Of(property);",
+        "private object? GetReferenceTarget()": "internal override bool Reads(object source) => GetReferenceTarget() == source;\n\n            private object? GetReferenceTarget()",
         "_property.GetValue(o)": "(_getter is null ? _property.GetValue(o) : _getter.Invoke(o))"
+      }
+    },
+    "Avalonia.Base/Data/Core/Plugins/PropertyAccessorBase.cs": {
+      "replace": {
+        "protected void PublishValue(": "/// <summary>Whether this reads a property of an object, and may be asked again after its end.</summary>\n        internal virtual bool Reads(object source) => false;\n\n        protected void PublishValue("
       }
     },
     "Avalonia.Base/Data/Core/TypedBindingExpression.cs": {
@@ -451,16 +472,19 @@
     },
     "Avalonia.Base/Threading/DispatcherTimer.cs": {
       "without": [
-        "DispatcherTimer.Restart",
         "DispatcherTimer.Promote",
         "DispatcherTimer.DueTimeInMs"
       ],
       "replace": {
         "DueTimeInMs = _dispatcher.Now + (long)_interval.TotalMilliseconds;\n                    updateOSTimer": "updateOSTimer",
         "_dispatcher.RescheduleTimers();": "Arm();",
-        "ActiveTimersCount++;\n\n                Restart();": "ActiveTimersCount++;\n                _operation ??= new(_dispatcher, _priority, FireTick, false);\n                Arm();",
+        "ActiveTimersCount++;\n\n                Restart();": "ActiveTimersCount++;\n                Restart(true);",
+        "_operation.Abort();": "if (_operation.IsQueued) _operation.Abort();",
         "_dispatcher.RemoveTimer(this);": "Arm();",
-        "        if (_isEnabled)\n        {\n            Restart();": "        if (_isEnabled)\n        {\n            _operation ??= new(_dispatcher, _priority, FireTick, false);"
+        "private void Restart()": "private void Restart(bool begins = false)",
+        "// BeginInvoke a new operation.": "if (begins && !_dispatcher.CheckAccess()) { _dispatcher.Post(() => { lock (_instanceLock) if (_isEnabled) Restart(true); }, DispatcherPriority.Send); return; }",
+        "_operation = _dispatcher.InvokeAsync(FireTick, DispatcherPriority.Inactive);\n\n            DueTimeInMs = _dispatcher.Now + (long)_interval.TotalMilliseconds;": "_operation = new(_dispatcher, _priority, _fire ??= FireTick, false);",
+        "Promote();\n            }\n            else\n            {\n                _dispatcher.AddTimer(this);": "lock (_dispatcher.InstanceLock) _dispatcher._queue.Enqueue(_priority, _operation);\n                if (IsKnown) Arm();\n            }\n            else if (begins || !IsKnown)\n            {\n                Arm(begins);"
       }
     },
     "Avalonia.Base/Controls/ResourceNodeExtensions.cs": {
@@ -500,7 +524,7 @@
     },
     "Avalonia.Base/Styling/StyleBase.cs": {
       "only": {
-        "StyleBase": "_children _resources _setters _animations Children Setters Animations IStyle.Children Add(SetterBase) Add(IStyle) IAddChild.AddChild(object)"
+        "StyleBase": "_children _resources _setters _animations HasSettersOrAnimations Children Setters Animations IStyle.Children Add(SetterBase) Add(IStyle) IAddChild.AddChild(object)"
       },
       "replace": {
         "private StyleChildren? _children;": "private AvaloniaList<IStyle>? _children;",
@@ -712,6 +736,7 @@
         "PropertyInfoAccessorFactory"
       ],
       "replace": {
+        "protected virtual bool ListensForIndexerNames =>": "internal override bool Reads(object source) => _reference.TryGetTarget(out var o) && o == source;\n\n        protected virtual bool ListensForIndexerNames =>",
         "WeakEvents.AvaloniaPropertyChanged.Subscribe(reference, this);": "reference.AddPropertyListener(this, _property);",
         "WeakEvents.AvaloniaPropertyChanged.Unsubscribe(reference, this);": "reference.RemovePropertyListener(this);",
         "namespace Avalonia.Markup.Xaml.MarkupExtensions.CompiledBindings": "namespace Avalonia.Data.Core.Plugins"
@@ -924,11 +949,11 @@
     },
     "Avalonia.Controls/ItemsControl.cs": {
       "only": {
-        "ItemsControl": "_items Items ItemsView _itemContainerGenerator ItemContainerGenerator _childIndexChanged IChildIndexProvider.ChildIndexChanged IChildIndexProvider.GetChildIndex IChildIndexProvider.TryGetTotalCount DefaultRecycleKey ContainerFromItem ItemFromContainer ScrollIntoView(object) NeedsContainer ItemContainerPrepared ItemContainerIndexChanged GetEffectiveItemTemplate _displayMemberItemTemplate new()"
+        "ItemsControl": "_itemsHere Items ItemsView _itemContainerGenerator ItemContainerGenerator _childIndexChanged IChildIndexProvider.ChildIndexChanged IChildIndexProvider.GetChildIndex IChildIndexProvider.TryGetTotalCount DefaultRecycleKey ContainerFromItem ItemFromContainer ScrollIntoView(object) NeedsContainer ItemContainerPrepared ItemContainerIndexChanged GetEffectiveItemTemplate _displayMemberItemTemplate new()"
       },
       "replace": {
-        "private readonly ItemCollection _items": "private protected readonly ItemCollection _items",
-        "            UpdatePseudoClasses();\n            _items.": "            _items.SourceChanged += (_, _) => { _isSourceNew = true; OnItemsViewSourceChanged(); };\n            _items.",
+        "private readonly ItemCollection _items": "private readonly ItemCollection _itemsHere",
+        "            UpdatePseudoClasses();\n            _items.": "            _itemsHere.SourceChanged += (_, _) => { _isSourceNew = true; OnItemsViewSourceChanged(); };\n            _itemsHere.",
         "add => _childIndexChanged += value;": "add { RequestHooks(FerroHooks.Prepared); _childIndexChanged += value; }",
         "ContainerPrepared?.Invoke": "_containerPrepared?.Invoke",
         "ContainerIndexChanged?.Invoke": "_containerIndexChanged?.Invoke"
@@ -1089,7 +1114,7 @@
         "public static object Load(IServiceProvider? sp, Uri uri, Uri? baseUri = null)": "public static unsafe object Load(IServiceProvider? sp, Uri uri, Uri? baseUri = null)",
         "if (runtimeLoader != null)": "if (runtimeLoader != null || OwnMarkup.LoadsMarkup && assetLocator.Exists(uri, baseUri))",
         "return runtimeLoader.Load(document, configuration);": "return runtimeLoader != null ? runtimeLoader.Load(document, configuration) : OwnMarkup.LoadsMarkup ? AvaloniaRuntimeXamlLoader.Load(document, configuration) : null!;",
-        "            var compiledLoader = assetLocator": "            ulong known;\n            FerroUI.Avalonia.Interop.FerroCalls.Document(absoluteUri.ToString(), &known);\n            if (FerroObjects.Take<object>(known) is { } own)\n                return own;\n            var compiledLoader = assetLocator"
+        "            var compiledLoader = assetLocator": "            Controls.InputArgumentsOfControls.Give();\n            ulong known;\n            FerroUI.Avalonia.Interop.FerroCalls.Document(absoluteUri.ToString(), &known);\n            if (FerroObjects.Take<object>(known) is { } own)\n                return own;\n            var compiledLoader = assetLocator"
       }
     },
     "Markup/Avalonia.Markup.Xaml/Converters/AvaloniaPropertyTypeConverter.cs": {
@@ -1265,7 +1290,7 @@
     },
     "Avalonia.Dialogs/AboutAvaloniaDialog.xaml.cs": {
       "replace": {
-        "AvaloniaXamlLoader.Load(this);": "Markup.Xaml.OwnMarkup.Load(null, this);"
+        "AvaloniaXamlLoader.Load(this);": "Markup.Xaml.OwnMarkup.Load(null, this);\n            // The package comes without the file of the font its document names.\n            FontFamily = global::Avalonia.Media.FontFamily.Default;"
       }
     }
   },

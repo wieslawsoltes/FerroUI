@@ -918,6 +918,22 @@ pub mod headless {
         })
     }
 
+    /// Calls `ferroui_platform_integration::headless::last_frame_number`. UI thread only.
+    #[no_mangle]
+    pub unsafe extern "C" fn ferro_headless_last_frame_number(
+        top_level: FerroHandle,
+        out: *mut u64,
+    ) -> FerroStatus {
+        shim::run(|| {
+            let out = unsafe { shim::out(out) }?;
+            shim::ui()?;
+            let top_level = shim::object::<::ferroui_controls::TopLevel>(top_level)?;
+            let result = ::ferroui_platform_integration::headless::last_frame_number(&top_level);
+            out.set(result);
+            Ok(())
+        })
+    }
+
     /// Calls `HeadlessUnitTestSession::dispose`. Any thread.
     #[no_mangle]
     pub extern "C" fn ferro_headless_unit_test_session_dispose(this: FerroHandle) -> FerroStatus {

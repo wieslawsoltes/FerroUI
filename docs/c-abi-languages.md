@@ -59,6 +59,8 @@ signatures (`int64_t`, `uint64_t` handles, `double`, `bool`, pointer and length 
 | Python | `cffi` in API mode for anything called often; `ctypes` is fine for setup | Keep per-frame work in frames and signals, not in Python loops of calls |
 | JavaScript (browser) | The WebAssembly exports of the library | Text as UTF-16 (`ferro_set_str16`) from JS strings |
 | Osprey | The generated binding (`extern fn` of scalars, named functions) | docs/osprey.md |
+| Lean 4 | Per-area C11 shims (`dlopen` / `LoadLibraryA`) + unboxed `UInt64` handles | docs/lean4.md |
+| Blood | `extern service FerroAbi` over per-area C11 shims + `@repr(transparent)` `u64` handles | docs/blood.md |
 
 Rules every caller follows:
 
@@ -122,6 +124,8 @@ code. To work in every language and stay fast:
 | Python | `cffi` `@ffi.def_extern` (API mode) or `ctypes` callback | around 1 us |
 | JavaScript (browser) | imported function of the WebAssembly module | a few to tens of ns |
 | Osprey | named function | docs/osprey.md, section 6 |
+| Lean 4 | single C trampoline -> `lean_apply_3` | docs/lean4.md, section 3 |
+| Blood | `@c_fn` native C function pointer (`std.ffi.CFn`) | docs/blood.md, section 2 |
 
 These costs are typical for each FFI, not measurements of FerroUI; each binding's benchmark
 measures its own (docs/bindings-design.md, section 2, item 7).
@@ -149,6 +153,7 @@ process ends (docs/c-abi.md, section 14.2). Map it once and read and write it di
 | Python | the `ferro_signal_set_*` and `ferro_signal_get_*` calls (no atomics on raw memory) |
 | JavaScript | typed arrays over the module's memory and `Atomics` when the memory is shared |
 | Osprey | the `signal*` helpers of the binding (calls; Osprey 0.29 has no memory access) |
+| Lean 4, Blood | C11 `<stdatomic.h>` acquire/release loads, stores, and bitset ORs inside the mapped `FerroSignalTable` shim |
 
 The protocol, from any language:
 
@@ -407,7 +412,7 @@ root.Release();
 
 ## 11. Model format 2, zero-copy memory sharing, trimmed libraries, and benchmarks (#2105)
 
-All eight language bindings (`C++`, `C#`, `Dart`, `Go`, `Osprey`, `Python`, `Swift`, and `Zig`)
+All ten full-surface language bindings (`Blood`, `C++`, `C#`, `Dart`, `Go`, `Lean 4`, `Osprey`, `Python`, `Swift`, and `Zig`)
 consume API model format 2 (`bindings/model/ferroui-api.json` plus the generated area headers
 under `src/FerroUI.CApi.*/include/`).
 
@@ -423,6 +428,8 @@ under `src/FerroUI.CApi.*/include/`).
 | Python | `Operation` | `SliceView.view` (`memoryview`), `BufferLock.view` + `__buffer__` | `OpaqueHandle` | `has_symbol(...)`; `_LazyFn` raises `FerroError(FERRO_NOT_SUPPORTED, "... ferroui.json ...")` |
 | Swift | `FerroOperation` | `SliceView<Element>.elements` (`UnsafeBufferPointer<Element>`) | `OpaqueHandle` | `hasSymbol(...)`; `Library.require` throws `FerroError(status: ferroNotSupported, ... ferroui.json ...)` |
 | Zig | `ui.Operation` | `ui.SliceView(T).slice()` (`[]const T`) | `ui.OpaqueHandle` | `ui.hasSymbol(...)`; `ui.requireSymbol` returns `Error.NotSupported` with `lastNotSupportedMessage()` naming `ferroui.json` |
+| Lean 4 | `Generated.Operation` | `Generated.SliceView` (`ByteArray` / `FloatArray`) | `Generated.OpaqueHandle` | `Abi.hasSymbol`; lazy C11 shims return `FERRO_NOT_SUPPORTED` naming `ferroui.json` |
+| Blood | `ferroui.generated.Operation` | `ferroui.generated.SliceView`, `MemorySpan` | `ferroui.generated.OpaqueHandle` | `ferroui.abi.has_symbol(...)`; lazy C11 shims return `FERRO_NOT_SUPPORTED` naming `ferroui.json` |
 
 ### 11.2 Trimmed-library loading (`#2118`)
 
@@ -443,6 +450,8 @@ make -C samples/CApi test-trimmed-dart   CARGO_FLAGS="--no-default-features --fe
 make -C samples/CApi test-trimmed-csharp CARGO_FLAGS="--no-default-features --features type-tables"
 make -C samples/CApi test-trimmed-zig    CARGO_FLAGS="--no-default-features --features type-tables"
 make -C samples/CApi test-trimmed-go     CARGO_FLAGS="--no-default-features --features type-tables,images,animations,input"
+make -C samples/CApi test-trimmed-lean4  CARGO_FLAGS="--no-default-features --features type-tables"
+make -C samples/CApi test-trimmed-blood  CARGO_FLAGS="--no-default-features --features type-tables"
 ```
 
 ### 11.3 Measured call overhead, memory-sharing, and bulk paths (Apple M3 Pro, release)
@@ -470,3 +479,7 @@ Bulk data paths (`cargo bench --locked -p ferroui-capi --no-default-features --f
 | `list: read across 1,000,000 keys` | 1.4 | 48.7 | Indexed lookup over 1M-row list |
 | `4K frame 3840x2160 zero-copy lock+write` (`33.2 MB`) | 418,500 | 363,583 | 0.36 ms/frame (~91 GB/s, 4.6x faster than copying) |
 | `4K frame 3840x2160 copy via ferro_buffer_write` (`33.2 MB`) | 1,036,083 | 1,666,694 | Copying full-frame baseline |
+
+### 11.4 End-to-end Cranpose benchmarks across all 12 languages (#2549)
+
+For full end-to-end Cranpose benchmark results (Still Wall, Gauntlet, and Patchwork + Chat on Quartz CPU, Quartz-Metal GPU, and Shared-Memory Signals), binary/RSS footprints, and per-language binding optimizations across **C11, C++17, Zig, Swift, C#, Go, Dart, Python, LuaJIT, Lean 4, Osprey, and Blood**, see [docs/c-abi-all-languages-cranpose-benchmarks.md](c-abi-all-languages-cranpose-benchmarks.md).

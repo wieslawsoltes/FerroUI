@@ -33,8 +33,8 @@ namespace Avalonia.Input
         {
             internal IInputRoot InputRoot => window.PresentationSource;
 
-            /// <summary>The element around a window, for which .NET has the window.</summary>
-            internal TopLevel TopLevelHost => window;
+            /// <summary>The element FerroUI has around a window, which has no class in .NET.</summary>
+            internal InputElement TopLevelHost => (InputElement)AvaloniaObject.At(FerroTrees.VisualParent(window.NativeAddress))!;
 
             /// <summary>FerroUI asks the tester of a test what is at a place of the window.</summary>
             internal IHitTester HitTesterOverride

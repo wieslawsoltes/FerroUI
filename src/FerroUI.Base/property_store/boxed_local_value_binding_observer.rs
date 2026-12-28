@@ -58,7 +58,7 @@ impl BoxedLocalValueBindingObserver {
         let Some(owner) = self.state.owner.upgrade() else { return };
         let (value, error) = value.into_value_and_error();
         let value = match value {
-            Some(v) if self.property.is_valid_value(v.as_any()) => Some(v),
+            Some(v) if self.property.accepts(&v) => Some(v),
             None if kind == BindingValueType::DATA_VALIDATION_ERROR => None,
             _ => Some(boxed_binding_default(self.property, &owner, &self.default_value)),
         };

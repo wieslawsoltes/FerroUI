@@ -2,7 +2,8 @@
 
 use ferroui_capi::ferro_handle_count;
 
-/// Writes the numbers in the order of `FerroAlive` in .NET to `out`, as many as `capacity` has room for: how many there are. UI thread only.
+/// Writes the numbers in the order of `FerroAlive` in .NET to `out`, as many as `capacity` has room for: how many there are. On another
+/// thread than the UI thread only the last one says something: the values of that thread and of none.
 ///
 /// # Safety
 /// `out` has room for `capacity` numbers.

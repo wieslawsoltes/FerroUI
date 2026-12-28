@@ -17,7 +17,7 @@ use ferroui_capi::{FerroStatus, FERRO_INVALID_STATE, FERRO_OK};
 use crate::immediate_drawing::{self, FerroImmediateDrawing};
 use crate::managed::for_call;
 use crate::managed_media::guarded;
-#[cfg(feature = "skia")]
+#[cfg(feature = "skiasharp")]
 use {
     ferroui_base::media::PlatformDrawingContext,
     ferroui_base::platform::IDrawingContextImpl,
@@ -240,7 +240,9 @@ impl ManagedOperation {
 
 impl Drop for ManagedOperation {
     fn drop(&mut self) {
-        ICustomDrawOperation::dispose(self);
+        if !crate::managed::is_process_exiting() {
+            ICustomDrawOperation::dispose(self);
+        }
     }
 }
 
@@ -296,7 +298,7 @@ pub extern "C" fn ferro_avalonia_custom_draw(drawing: i64, operation: *mut c_voi
 ///
 /// # Safety
 /// `canvas` is a canvas of the Skia of this library, and `clip` has four numbers.
-#[cfg(feature = "skia")]
+#[cfg(feature = "skiasharp")]
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_canvas_render(canvas: *mut c_void, visual: FerroHandle, clip: *const f64, dpi_x: f64, dpi_y: f64) -> FerroStatus {
     use ferroui_skia::{CanvasSource, CreateInfo, DrawingContextImpl, RecordedLeases};
@@ -340,15 +342,15 @@ pub unsafe extern "C" fn ferro_avalonia_canvas_render(canvas: *mut c_void, visua
 }
 
 /// Returns the unified `FerroSkiaApiTable` pointer from the same Skia C++ build
-/// linked into `libferroui_avalonia.so` (or null if built without `skia` feature).
+/// linked into `libferroui_avalonia.so` (or null if built without the feature `skiasharp`).
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_skia_api_table() -> *const c_void {
     let _leaf = crate::managed::leaf();
-    #[cfg(feature = "skia")]
+    #[cfg(feature = "skiasharp")]
     {
         ferroui_skia_capi::ferro_skia_api_table().cast::<c_void>()
     }
-    #[cfg(not(feature = "skia"))]
+    #[cfg(not(feature = "skiasharp"))]
     {
         std::ptr::null()
     }

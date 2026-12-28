@@ -51,6 +51,9 @@ pub struct LayoutManager {
     to_measure: RefCell<LayoutQueue<Ref<Layoutable>, ElementPlaces<0>>>,
     to_arrange: RefCell<LayoutQueue<Ref<Layoutable>, ElementPlaces<1>>>,
     to_arrange_after_measure: RefCell<Vec<Ref<Layoutable>>>,
+    /// The places in `to_measure` among which are all elements the renderer has not heard of, from the first to beyond the last (see
+    /// [`queue_left`](Self::queue_left)).
+    left: Cell<(usize, usize)>,
     effective_viewport_changed_listeners: RefCell<Vec<Rc<EffectiveViewportChangedListener>>>,
     /// Not upstream: the copy of the listeners and the viewports of their ancestors that
     /// [`raise_effective_viewport_changed`](Self::raise_effective_viewport_changed) works on, kept
@@ -96,6 +99,7 @@ impl LayoutManager {
             to_measure: RefCell::new(LayoutQueue::new(|v| !v.is_measure_valid())),
             to_arrange: RefCell::new(LayoutQueue::new(|v| !v.is_arrange_valid())),
             to_arrange_after_measure: RefCell::new(Vec::new()),
+            left: Cell::new((0, 0)),
             effective_viewport_changed_listeners: RefCell::new(Vec::new()),
             effective_viewport_scratch: RefCell::new((Vec::new(), FxHashMap::default())),
             bring_into_view_requests: RefCell::new(None),
@@ -174,6 +178,39 @@ impl LayoutManager {
         }
         self.to_measure.borrow_mut().enqueue(control.to_ref());
         self.queue_layout_pass();
+    }
+
+    /// The renderer hears of those that asked to be measured while their logical parent left, and are in the tree still.
+    fn draw_those_that_stayed(&self) {
+        let (first, end) = self.left.take();
+        if end == 0 {
+            return;
+        }
+        let queue = self.to_measure.borrow().items(first, end);
+        for element in queue {
+            if let Some(source) = element.presentation_source() {
+                source.renderer().add_dirty_for_layout(&element);
+            }
+        }
+    }
+
+    /// [`queue_measure`](Self::queue_measure) for an element that leaves its logical parent together with one that was asked for just before, in the tree of
+    /// this manager, whose renderer waits for the layout. Returns whether that is done: if not, the element asks as any other one.
+    pub(crate) fn queue_left(&self, control: &Layoutable) -> bool {
+        // While a pass runs it takes elements out of the queue: this one has no place that could be looked up later.
+        if self.disposed.get() || self.running.get() {
+            return false;
+        }
+        let place = self.to_measure.borrow().count();
+        self.queue_measure(control);
+        let end = self.to_measure.borrow().count();
+        // One that is in the queue since before has another place there, or none that is known.
+        if end == place {
+            return false;
+        }
+        let (first, known) = self.left.get();
+        self.left.set((if known == 0 { place } else { first }, end));
+        true
     }
 
     /// An element of the tree of this manager is to be arranged.
@@ -658,6 +695,7 @@ impl ILayoutManager for LayoutManager {
         }
 
         if !self.running.get() {
+            self.draw_those_that_stayed();
             crate::start_time!(Layout);
             const TIMING_LOG_LEVEL: LogEventLevel = LogEventLevel::Information;
             let capture_timing =

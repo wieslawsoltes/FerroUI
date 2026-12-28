@@ -24,7 +24,7 @@ namespace Avalonia.Controls
         [System.Diagnostics.CodeAnalysis.FeatureSwitchDefinition("FerroUI.Avalonia.HasAutomationPeers")]
         private static bool HasPeers => !AppContext.TryGetSwitch("FerroUI.Avalonia.HasAutomationPeers", out bool has) || has;
 
-        static Control() => Templates.NativeContent.Start();
+        static Control() { Templates.NativeContent.Start(); InputArgumentsOfControls.Give(); }
 
         /// <summary>Builds a part of the control, as an adorner or the panel of its items. FerroUI alone has it in its tree, so the last ones are kept here: a calendar has seven titles of days.</summary>
         internal override ulong ElementBuildTemplate(object? template, long scope)

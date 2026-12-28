@@ -1,12 +1,17 @@
 //! A value that changes while it is the one that counts is written in its place: no other source of the property is looked at.
 
 use super::super::Subject;
-use crate::data::{BindingPriority, BindingValue};
-use crate::property_store::{FixedValueEntry, FrameType, ValueFrame, ValueFrameBase};
+use crate::data::core::SinkRef;
+use crate::data::{BindingExpressionBase, BindingPriority, BindingValue};
+use crate::property_store::{FixedValueEntry, FrameType, IValueEntry, ImmediateValueFrame, ValueFrame, ValueFrameBase, TOLD_WITH_WHAT_FOLLOWS};
+use crate::layout::{Layoutable, LayoutableImpl};
+use crate::reactive::IDisposable;
 use crate::styling::test_support::Class1;
+use crate::{ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, FerroObjectImplExt, StyledElementImpl, VisualImpl};
+use crate::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, Size, StyledPropertyOptions};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 /// A frame that counts how often it is looked at.
 struct Looked {
@@ -125,4 +130,177 @@ fn a_value_that_counts_changes_without_a_look_at_the_others() {
     assert_eq!(element.get_base_value(property), Some(1.0));
     animation.dispose();
     assert_eq!(element.get_value(property), 1.0);
+}
+
+/// A binding of a property that counts how often it is asked for its priority.
+struct Asked(&'static FerroProperty, BindingPriority, Cell<u32>);
+
+impl IDisposable for Asked {
+    fn dispose(&self) {}
+}
+
+impl IValueEntry for Asked {
+    fn property(&self) -> &'static FerroProperty {
+        self.0
+    }
+
+    fn has_value(&self) -> bool {
+        false
+    }
+
+    fn try_get_value(&self, _: &mut dyn Any) -> bool {
+        false
+    }
+
+    fn get_value_boxed(&self) -> Option<BoxedValue> {
+        None
+    }
+
+    fn unsubscribe(&self) {}
+}
+
+impl BindingExpressionBase for Asked {
+    fn priority(&self) -> BindingPriority {
+        self.2.set(self.2.get() + 1);
+        self.1
+    }
+
+    fn target_property(&self) -> Option<&'static FerroProperty> {
+        Some(self.0)
+    }
+
+    fn default_priority(&self) -> BindingPriority {
+        self.1
+    }
+
+    fn is_data_validation_enabled(&self) -> bool {
+        false
+    }
+
+    fn attach(&self, _: SinkRef, _: Option<Weak<ImmediateValueFrame>>, _: &FerroObject, _: &'static FerroProperty, _: BindingPriority) {}
+
+    fn start(&self, _: bool) {}
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+#[test]
+fn a_binding_is_asked_once_for_its_priority() {
+    let element = Class1::new();
+    for priority in [BindingPriority::LocalValue, BindingPriority::Style] {
+        let asked = Rc::new(Asked(Class1::double_property().as_property(), priority, Cell::new(0)));
+        let binding: Rc<dyn BindingExpressionBase> = asked.clone();
+        element.values().on_expression_changed(&element, &binding, false, false);
+        assert_eq!(asked.2.get(), 1);
+        element.values().on_expression_completed(&element, &binding);
+        assert_eq!(asked.2.get(), 2);
+    }
+}
+
+/// A change is told with what a property does before and after it, and with nothing else for one that does nothing: in a slot and in an effective value.
+#[test]
+fn only_a_property_that_announces_or_is_inherited_does_more_than_tell() {
+    crate::ferro_thread_local! {
+        static SEEN: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
+    }
+    fn announce(_: &FerroObject, begins: bool) {
+        SEEN.with_borrow_mut(|seen| seen.push(if begins { "begins" } else { "ends" }));
+    }
+    let options = || StyledPropertyOptions::new(0.0);
+    let plain = FerroProperty::register_with::<Class1, f64>("ToldAlone", options());
+    let announced = FerroProperty::register_with::<Class1, f64>("ToldAnnounced", options().notifying(announce));
+    let inherited = FerroProperty::register_with::<Class1, f64>("ToldInherited", options().inherits(true));
+    for (property, more, seen) in [(plain, 0, vec!["told"]), (announced, 1, vec!["begins", "told", "ends"]), (inherited, 1, vec!["told"])] {
+        let element = Class1::new();
+        let subscription = element.property_changed_for(property.id(), |_| SEEN.with_borrow_mut(|seen| seen.push("told")));
+        let change = |value: f64| {
+            let before = TOLD_WITH_WHAT_FOLLOWS.get();
+            SEEN.take();
+            element.set_value(property, value);
+            assert_eq!((TOLD_WITH_WHAT_FOLLOWS.get() - before, SEEN.take()), (more, seen.clone()), "{} to {value}", property.name());
+        };
+        change(1.0);
+        change(2.0);
+        // A local value over one of a style is an effective value.
+        element.set_value_with_priority(property, 5.0, BindingPriority::Style);
+        assert!(element.values().get_effective_value(property.as_property()).is_some());
+        change(3.0);
+        subscription.dispose();
+    }
+}
+
+crate::ferro_thread_local! {
+    static HEARD: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
+}
+
+fn heard(who: &'static str) {
+    HEARD.with_borrow_mut(|heard| heard.push(who));
+}
+
+/// A control whose class hears the changes of its properties.
+#[repr(C)]
+struct Hearing {
+    base: Layoutable,
+}
+
+ferro_class!(Hearing: Layoutable);
+ferro_impl_classes!(Hearing: StyledElementImpl, VisualImpl, LayoutableImpl);
+
+impl FerroObjectImpl for Hearing {
+    fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
+        Self::parent_on_property_changed(this, change);
+        if change.property().name().starts_with("Heard") {
+            heard("class");
+        }
+    }
+}
+
+/// A change of a property that announces nothing and that nobody inherits is told at once, and to all who hear it: the class of the object, the handlers of
+/// the property, its effect on the layout, and those who listen to the object, also a handler and a listener that come while it is told. For one that
+/// announces its changes the same is heard.
+#[test]
+fn a_change_told_at_once_reaches_all_who_hear_it() {
+    fn announce(_: &FerroObject, _: bool) {}
+    let plain = FerroProperty::register::<Hearing, f64>("HeardAtOnce", 0.0);
+    let announced = FerroProperty::register_with::<Hearing, f64>("HeardAnnounced", StyledPropertyOptions::new(0.0).notifying(announce));
+    for (property, more) in [(plain, 0), (announced, 1)] {
+        Layoutable::affects_measure::<Hearing>(&[property.as_property()]);
+        for is_effective in [false, true] {
+            let element = instantiate(Hearing { base: Layoutable::construct() });
+            element.set_value(property, 1.0);
+            if is_effective {
+                // A local value over one of a style is an effective value.
+                element.set_value_with_priority(property, 100.0, BindingPriority::Style);
+            }
+            assert_eq!(element.values().get_effective_value(property.as_property()).is_some(), is_effective);
+            let change = |value: f64| {
+                element.measure(Size::new(10.0, 10.0));
+                assert!(element.is_measure_valid());
+                HEARD.take();
+                let before = TOLD_WITH_WHAT_FOLLOWS.get();
+                element.set_value(property, value);
+                assert_eq!(TOLD_WITH_WHAT_FOLLOWS.get() - before, more, "{}", property.name());
+                assert_eq!((element.is_measure_valid(), element.get_value(property)), (false, value), "{}", property.name());
+                HEARD.take()
+            };
+            assert_eq!(change(2.0), ["class"]);
+            let newcomers = Rc::new(RefCell::new(None));
+            let (comes, weak) = (newcomers.clone(), element.downgrade());
+            let first = property.as_property().changed().add_class_handler::<Hearing>(move |_, _| {
+                heard("handler");
+                if comes.borrow().is_none() {
+                    let element = weak.upgrade().expect("it is told");
+                    let handler = property.as_property().changed().add_class_handler::<Hearing>(|_, _| heard("second handler"));
+                    *comes.borrow_mut() = Some((handler, element.property_changed_for(property.id(), |_| heard("listener"))));
+                }
+            });
+            // The first listener of the object is there before those who listen to it are told. The handlers are those of the beginning.
+            assert_eq!(change(3.0), ["class", "handler", "listener"], "{}, {is_effective}", property.name());
+            assert_eq!(change(4.0), ["class", "handler", "second handler", "listener"], "{}, {is_effective}", property.name());
+            drop((first, newcomers.take()));
+            assert_eq!(change(5.0), ["class"]);
+        }
+    }
 }

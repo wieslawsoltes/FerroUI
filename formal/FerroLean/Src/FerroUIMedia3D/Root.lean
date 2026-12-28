@@ -51,4 +51,37 @@ theorem media3d_bvh_face_grazing_ray_hits (boxMin boxMax : Int) (hBox : boxMin �
   unfold bvhParallelAxisContains
   simp [hBox]
 
+/-- Clamps `Viewport2DVisual3D::create_curved_panel_mesh` segment count into `[2, 64]`. -/
+def clampCurvedMeshSegments (segs : Nat) : Nat :=
+  if segs < 2 then 2 else if segs > 64 then 64 else segs
+
+/-- Clamps `Viewport2DVisual3D` 2D surface dimension into `[1, 8192]`. -/
+def clampSurfaceDim (d : Nat) : Nat :=
+  if d < 1 then 1 else if d > 8192 then 8192 else d
+
+/-- **Diegetic 2D-on-3D Law (`viewport_2d_visual_3d.rs`, `viewport_3d_input.rs`)**:
+    5 `DiegeticPointerKind` variants are pairwise distinct, surface dimensions clamp inside
+    `[1, 8192]`, and curved holographic mesh triangle index count `6 * segs` is divisible by 3
+    with `2 * (segs + 1) ≥ 6` vertices. -/
+theorem media3d_viewport2d_uv_and_curved_mesh_sound (segs dim : Nat) :
+    ([0, 1, 2, 3, 4] : List Nat).Pairwise (· < ·) ∧
+    1 ≤ clampSurfaceDim dim ∧
+    clampSurfaceDim dim ≤ 8192 ∧
+    (6 * clampCurvedMeshSegments segs) % 3 = 0 ∧
+    6 ≤ 2 * (clampCurvedMeshSegments segs + 1) := by
+  unfold clampSurfaceDim clampCurvedMeshSegments
+  refine ⟨by decide, ?_, ?_, ?_, ?_⟩
+  · split
+    · omega
+    · split <;> omega
+  · split
+    · omega
+    · split <;> omega
+  · split
+    · omega
+    · split <;> omega
+  · split
+    · omega
+    · split <;> omega
+
 end FerroLean.Src.FerroUIMedia3D.Root

@@ -376,6 +376,8 @@ impl Runtime {
 
     #[inline]
     fn node_mut(nodes: &mut [Node], id: NodeId) -> Option<&mut Node> {
+        #[cfg(test)]
+        NODES_LOOKED_FOR.set(NODES_LOOKED_FOR.get() + 1);
         nodes.get_mut(id.index as usize).filter(|node| node.is_alive() && node.generation == id.generation)
     }
 
@@ -820,29 +822,13 @@ impl Runtime {
         changed
     }
 
-    fn clear_sources(&self, id: NodeId) {
-        let mut nodes = self.nodes.borrow_mut();
-        let sources = match Self::node_mut(&mut nodes, id) {
-            Some(node) => {
-                // A node disposed while it runs also follows what it has not read again yet.
-                let kept = std::mem::take(&mut node.kept);
-                let mut sources = std::mem::take(&mut node.sources);
-                sources.extend(std::mem::take(&mut node.previous).into_iter().skip(kept));
-                sources
-            }
-            None => return,
-        };
-        for source in sources {
-            Self::leave(&mut nodes, source, id, false);
-        }
-    }
-
-    fn dispose_owned(&self, id: NodeId) {
+    /// Disposes what the node owns and runs its cleanups. Whether there is such a node.
+    fn dispose_owned(&self, id: NodeId) -> bool {
         let (owned, cleanups) = {
             let mut nodes = self.nodes.borrow_mut();
             match Self::node_mut(&mut nodes, id) {
                 Some(node) => (std::mem::take(&mut node.owned), std::mem::take(&mut node.cleanups)),
-                None => return,
+                None => return false,
             }
         };
         for cleanup in cleanups.into_iter().rev() {
@@ -851,35 +837,42 @@ impl Runtime {
         for child in owned.into_iter().rev() {
             self.dispose(child);
         }
+        true
     }
 
     fn dispose(&self, id: NodeId) {
-        if !self.is_alive(id) {
+        if !self.dispose_owned(id) {
             return;
         }
-        self.dispose_owned(id);
-        self.clear_sources(id);
-        let (subscribers, value, owner) = {
-            let mut nodes = self.nodes.borrow_mut();
-            let Some(node) = Self::node_mut(&mut nodes, id) else { return };
-            node.set_flag(NODE_ALIVE | NODE_QUEUED, false);
-            node.state = NodeState::Clean;
-            node.kind = Kind::Owner;
-            node.contexts.clear();
-            (std::mem::take(&mut node.subscribers), node.value.take(), node.owner.take())
-        };
-        {
-            let mut nodes = self.nodes.borrow_mut();
+        let dropped = {
+            // No code of a program runs from here to the end of the borrow.
+            let nodes = &mut *self.nodes.borrow_mut();
+            // A cleanup may have disposed the node.
+            let Some(node) = Self::node_mut(nodes, id) else { return };
+            // Who looks for the node from now on finds that it is not alive, and reads no more of it; its place is written as a whole when it is used again.
+            node.flags = 0;
+            let dropped = (std::mem::replace(&mut node.kind, Kind::Owner), std::mem::take(&mut node.contexts), node.value.take());
+            let owner = node.owner.take();
+            let subscribers = std::mem::take(&mut node.subscribers);
+            // A node disposed while it runs also follows what it has not read again yet.
+            let kept = std::mem::take(&mut node.kept);
+            let (sources, previous) = (std::mem::take(&mut node.sources), std::mem::take(&mut node.previous));
+            for source in sources {
+                Self::leave(nodes, source, id, false);
+            }
+            for source in previous.into_iter().skip(kept) {
+                Self::leave(nodes, source, id, false);
+            }
             // An owner that lives on forgets the node. An owner of many (a list of rows) keeps
             // the entry, which is of no node once this one is disposed, until the list would
             // grow (`own`): rows that leave one by one do not each cost the number of rows.
-            if let Some(owner) = owner.and_then(|owner| Self::node_mut(&mut nodes, owner)) {
+            if let Some(owner) = owner.and_then(|owner| Self::node_mut(nodes, owner)) {
                 if owner.owned.len() <= Self::SHORT_LIST {
                     owner.owned.retain(|owned| *owned != id);
                 }
             }
             for subscriber in subscribers {
-                if let Some(subscriber) = Self::node_mut(&mut nodes, subscriber) {
+                if let Some(subscriber) = Self::node_mut(nodes, subscriber) {
                     subscriber.sources.retain(|source| *source != id);
                     // A subscriber that is running may have the node among what it read before.
                     if let Some(index) = subscriber.previous.iter().position(|source| *source == id) {
@@ -890,9 +883,10 @@ impl Runtime {
                     }
                 }
             }
-        }
-        // The value is dropped outside the borrow: dropping it may run code.
-        drop(value);
+            dropped
+        };
+        // The closure, the contexts and the value are dropped outside the borrow: dropping them may run code.
+        drop(dropped);
         self.free.borrow_mut().push(id.index);
     }
 }
@@ -904,6 +898,12 @@ pub(crate) fn subscriber_count<T>(signal: &Signal<T>) -> usize {
         let mut nodes = runtime.nodes.borrow_mut();
         Runtime::subscribers_of(&mut nodes, signal.id).len()
     })
+}
+
+#[cfg(test)]
+ferroui_base::ferro_thread_local! {
+    /// How often a node was looked for to be changed.
+    pub(crate) static NODES_LOOKED_FOR: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 /// How many nodes of the runtime of the thread are alive: its signals, memos, effects and owners

@@ -50,6 +50,9 @@ url.workspace = true
 icu_locale_core = { workspace = true, features = ["alloc"] }
 naga = { workspace = true, features = ["wgsl-in", "glsl-out"], optional = true }
 
+[dev-dependencies]
+ferroui-platform-core = { workspace = true, features = ["memory-diagnostics"] }
+
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(ferro_tls_table)"] }
 

@@ -1,0 +1,233 @@
+// Interactive FerroUI desktop runner for all 7GUIs tasks in Blood (`ferro_app_run` + `@c_fn` dispatcher).
+
+namespace seven_guis
+
+@derive(Copy, Eq, Show)
+pub enum TaskKind {
+    Counter
+    Temperature
+    FlightBooker
+    Timer
+    Crud
+    CircleDrawer
+    Cells
+}
+
+pub struct LiveSession {
+    pub task: TaskKind
+    pub root_handle: u64
+    pub counter: CounterState
+    pub temp: TempState
+    pub flight: FlightState
+    pub timer: TimerState
+    pub crud: CrudState
+    pub circle: CircleDrawerState
+    pub sheet: SheetState
+}
+
+pub extern service RunnerCallbacks {
+    @c_symbol("sg_blood_on_start")
+    fn on_start_sym() -> std.ffi.CFn<fn(i64) -> i64>
+    @c_symbol("sg_blood_dispatch")
+    fn dispatch_sym() -> std.ffi.CFn<fn(i64, u64, i64) -> i64>
+    @c_symbol("sg_blood_timer_tick")
+    fn timer_tick_sym() -> std.ffi.CFn<fn(i64, i64) -> i64>
+}
+
+priv fn render_session(s: LiveSession) -> ferroui.VNode {
+    match s.task {
+        .Counter => counter_view(s.counter)
+        .Temperature => temperature_view(s.temp)
+        .FlightBooker => flight_booker_view(s.flight)
+        .Timer => timer_view(s.timer)
+        .Crud => crud_view(s.crud)
+        .CircleDrawer => circle_drawer_view(s.circle)
+        .Cells => cells_view(s.sheet)
+    }
+}
+
+priv fn task_window_meta(task: TaskKind) -> (str, f64, f64) {
+    match task {
+        .Counter => ("Counter - Blood", 340.0, 150.0)
+        .Temperature => ("Temperature Converter - Blood", 420.0, 130.0)
+        .FlightBooker => ("Flight Booker - Blood", 320.0, 260.0)
+        .Timer => ("Timer - Blood", 360.0, 220.0)
+        .Crud => ("CRUD - Blood", 420.0, 320.0)
+        .CircleDrawer => ("Circle Drawer - Blood", 480.0, 390.0)
+        .Cells => ("Cells - Blood", 580.0, 380.0)
+    }
+}
+
+// Store active session box ID in a dedicated 1-element C-accessible hot box?
+// Even simpler: use `ferro_app_run`'s token and subscribe/dispatch directly!
+// Since `ferro_frame_dispatcher` passes `(tag, sender, arg)`, we keep the active session
+// inside `ferro_object_set_data` on `window` or a fixed C shim? Wait: we have `ferro_object_set_data`!
+// Better yet: our runner passes `tag` to `dispatch` and uses a single thread-local `LiveSession` via `std.hot`
+// stored on the root handle? Wait: `sender` is a child control, not root.
+// So we pass `box_id` into `ferro_frame_dispatcher`? No, `ferro_frame_dispatcher` takes `FerroEventFn(tag, sender, arg)`.
+// We can encode `tag` directly and store `box_id` in `ferro_signal_set_i64(0, box_id)` in slot 0!
+// Genius: zero globals, zero unsafe, 100% Blood + FerroUI!
+
+@c_fn("sg_blood_dispatch")
+pub fn on_dispatch(tag: i64, sender: u64, _arg: i64) -> i64 needs { ferroui.FerroAbi } {
+    let box_id = ferroui.abi.signal_get_i64(0i64).to_u64()
+    if box_id == 0u64 { return 0i64 }
+    let sess = std.hot.box_take<LiveSession>(box_id)
+    if tag == TAG_COUNTER_INC {
+        sess.counter = sess.counter.increment()
+    } else if tag == TAG_TEMP_C {
+        sess.temp = sess.temp.set_celsius(ferroui.abi.frame_event_text())
+    } else if tag == TAG_TEMP_F {
+        sess.temp = sess.temp.set_fahrenheit(ferroui.abi.frame_event_text())
+    } else if tag == TAG_FLIGHT_KIND {
+        let idx = ferroui.abi.get_i64_or(sender, ferroui.props.SELECTED_INDEX, 0i64)
+        sess.flight.kind = if idx == 1i64 { .ReturnFlight } else { .OneWay }
+    } else if tag == TAG_FLIGHT_START {
+        sess.flight.start_text = ferroui.abi.frame_event_text()
+    } else if tag == TAG_FLIGHT_RETURN {
+        sess.flight.return_text = ferroui.abi.frame_event_text()
+    } else if tag == TAG_FLIGHT_BOOK {
+        if sess.flight.book() is .Some(rec) {
+            sess.flight.message = rec.summary
+        }
+    } else if tag == TAG_TIMER_DURATION {
+        let secs = ferroui.abi.get_f64_or(sender, ferroui.props.VALUE, 15.0)
+        sess.timer = sess.timer.set_duration((secs * 1000.0).to_u64())
+    } else if tag == TAG_TIMER_RESET {
+        sess.timer = sess.timer.reset()
+    } else if tag == TAG_CRUD_FILTER {
+        sess.crud.filter_prefix = ferroui.abi.frame_event_text()
+    } else if tag == TAG_CRUD_NAME {
+        sess.crud.name_input = ferroui.abi.frame_event_text()
+    } else if tag == TAG_CRUD_SURNAME {
+        sess.crud.surname_input = ferroui.abi.frame_event_text()
+    } else if tag == TAG_CRUD_CREATE {
+        sess.crud.create_entry()
+    } else if tag == TAG_CRUD_UPDATE {
+        sess.crud.update_selected()
+    } else if tag == TAG_CRUD_DELETE {
+        sess.crud.delete_selected()
+    } else if tag >= TAG_CRUD_SELECT_BASE && tag < TAG_CRUD_SELECT_BASE + 1000i64 {
+        let pid = tag - TAG_CRUD_SELECT_BASE
+        sess.crud.selected_id = .Some(pid)
+        for p in sess.crud.entries {
+            if p.id == pid {
+                sess.crud.name_input = p.name.clone()
+                sess.crud.surname_input = p.surname.clone()
+                break
+            }
+        }
+    } else if tag == TAG_CIRCLE_UNDO {
+        let _ = sess.circle.undo()
+    } else if tag == TAG_CIRCLE_REDO {
+        let _ = sess.circle.redo()
+    } else if tag == TAG_CIRCLE_CANVAS {
+        let px = ferroui.abi.event_x(sender).to_i64()
+        let py = ferroui.abi.event_y(sender).to_i64()
+        match hit_test_circles(sess.circle.history.current, px, py) {
+            .Some(hit) => {
+                sess.circle.selected_id = .Some(hit.id)
+                sess.circle.adjusting_diameter = hit.diameter
+            }
+            .None => sess.circle.add_circle(px, py, 36i64)
+        }
+    } else if tag == TAG_CIRCLE_DIAMETER {
+        let d = ferroui.abi.get_f64_or(sender, ferroui.props.VALUE, 36.0).to_i64()
+        sess.circle.adjusting_diameter = if d < 4i64 { 4i64 } else { d }
+    } else if tag == TAG_CIRCLE_COMMIT {
+        if sess.circle.selected_id is .Some(cid) {
+            sess.circle.commit_diameter(cid, sess.circle.adjusting_diameter)
+        }
+    }
+    let root = sess.root_handle
+    let vnode = render_session(sess)
+    let _ = try { ferroui.commit_vnode(root, vnode)?; 0i64 } catch { _ => 0i64 }
+    std.hot.box_put<LiveSession>(box_id, move sess)
+    0i64
+}
+
+@c_fn("sg_blood_timer_tick")
+pub fn on_timer_tick(token: i64, elapsed_us: i64) -> i64 needs { ferroui.FerroAbi } {
+    let box_id = token.to_u64()
+    if box_id == 0u64 { return 1i64 }
+    let sess = std.hot.box_take<LiveSession>(box_id)
+    let delta_ms = if elapsed_us > 0i64 { (elapsed_us / 1000i64).to_u64() } else { 50u64 }
+    sess.timer = sess.timer.tick(delta_ms)
+    let root = sess.root_handle
+    let vnode = render_session(sess)
+    let _ = try { ferroui.commit_vnode(root, vnode)?; 0i64 } catch { _ => 0i64 }
+    std.hot.box_put<LiveSession>(box_id, move sess)
+    0i64
+}
+
+@c_fn("sg_blood_on_start")
+pub fn on_start(token: i64) -> i64 needs { ferroui.FerroAbi, RunnerCallbacks } {
+    try {
+        ferroui.init_signals(16i64)?
+        let slot0 = ferroui.SharedSlot.new_i64(token)?
+        if slot0.slot != 0i64 {
+            ferroui.abi.check(ferroui.abi.signal_set_i64(0i64, token))?
+        }
+        ferroui.abi.check(ferroui.abi.frame_dispatcher(.Some(RunnerCallbacks.dispatch_sym())))?
+
+        let sess = std.hot.box_take<LiveSession>(token.to_u64())
+        let (title, w, h) = task_window_meta(sess.task)
+
+        let win = ferroui.Window.create()?
+        win.set_title(title)?
+        ferroui.set_width(win, w)?
+        ferroui.set_height(win, h)?
+
+        let host = ferroui.StackPanel.create()?
+        sess.root_handle = host.raw()
+        let vnode = render_session(sess)
+        let is_timer = sess.task == .Timer
+        std.hot.box_put<LiveSession>(token.to_u64(), move sess)
+
+        ferroui.commit_vnode(host.raw(), vnode)?
+        win.add_child(host.raw())?
+        win.show()?
+
+        if is_timer {
+            let _ = ferroui.abi.timer_start(50i64, .Some(RunnerCallbacks.timer_tick_sym()), token)
+        }
+
+        win.release()?
+        0i64
+    } catch {
+        ferroui.FerroError { .. } => -1i64
+    }
+}
+
+pub fn run_task(task: TaskKind) -> u8 needs { std.sys.Stdio, ferroui.FerroAbi, RunnerCallbacks } fails { std.sys.IoError, ferroui.FerroError } {
+    if false {
+        let _ = on_start(0i64)
+        let _ = on_dispatch(0i64, 0u64, 0i64)
+        let _ = on_timer_tick(0i64, 0i64)
+    }
+    ferroui.abi.check_library()?
+    let sess = LiveSession {
+        task
+        root_handle: 0u64
+        counter: CounterState { count: 0i64 }
+        temp: TempState {}
+        flight: FlightState {}
+        timer: TimerState.initial()
+        crud: CrudState.initial()
+        circle: CircleDrawerState.initial()
+        sheet: SheetState.example()
+    }
+    let sbox = std.hot.box_new<LiveSession>(move sess)
+    let st = ferroui.abi.app_run(0u64, .Some(RunnerCallbacks.on_start_sym()), sbox.to_i64())
+    let final_sess = std.hot.box_into_inner<LiveSession>(sbox)
+    if final_sess.root_handle != 0u64 {
+        let _ = ferroui.abi.frame_clear(final_sess.root_handle)
+        let _ = ferroui.abi.release(final_sess.root_handle)
+    }
+    if st != ferroui.STATUS_OK {
+        let msg = ferroui.abi.last_error_message()
+        std.sys.Stdio.write_out("seven_guis run failed ($st): $msg\n")?
+        return 1u8
+    }
+    0u8
+}

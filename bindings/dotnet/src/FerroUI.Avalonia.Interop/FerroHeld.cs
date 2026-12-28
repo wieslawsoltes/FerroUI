@@ -7,15 +7,15 @@ public interface IFerroHolder
 
     /// <summary>The entry of the class of the object (<see cref="FerroClass"/>), for one a program has in use only where it makes objects of it.</summary>
     Type? ClassEntry => null;
+
+    /// <summary>Lets go of what it only knows, after a collection that found it: on the thread of the finalizers.</summary>
+    void Forget() { }
 }
 
 /// <summary>What FerroUI has of an object of .NET (<c>Form</c> in <c>managed_object.rs</c>): the weak handle of the one that keeps it with the
 /// place there, and a serial that tells it from what has the place later. The number 0 is no object.</summary>
 [StructLayout(LayoutKind.Sequential)]
-public readonly partial struct FerroObjectForm(ulong number, ulong serial)
-{
-    public readonly ulong Number = number, Serial = serial;
-}
+public readonly partial struct FerroObjectForm(ulong number, ulong serial) { public readonly ulong Number = number, Serial = serial; }
 
 /// <summary>The objects of .NET somebody keeps for FerroUI. The collector sees them here: FerroUI keeps nothing of .NET alive. FerroUI counts its
 /// copies of a value and says when it has none any more; then the place is emptied.</summary>
@@ -79,10 +79,7 @@ public unsafe struct FerroHeld
         return last;
     }
 
-    public readonly void Empty(in FerroObjectForm form)
-    {
-        if (form.Place != 0 && _places is { } places && form.Place <= places.Length && places[form.Place - 1].Serial == form.Serial) places[form.Place - 1] = default;
-    }
+    public readonly void Empty(in FerroObjectForm form) { if (form.Place != 0 && _places is { } places && form.Place <= places.Length && places[form.Place - 1].Serial == form.Serial) places[form.Place - 1] = default; }
 }
 
 /// <summary>The objects FerroUI has let go of, in its memory.</summary>
@@ -94,10 +91,7 @@ public static unsafe class FerroFreed
 
     /// <summary>Empties the places of what FerroUI has no copy of any more.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void Take()
-    {
-        if (s_count == null || *s_count != 0) TakeAll();
-    }
+    public static void Take() { if (s_count == null || *s_count != 0) TakeAll(); }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void TakeAll()

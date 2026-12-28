@@ -104,6 +104,26 @@ fn transition_is_applied_when_local_value_changes() {
     assert!(target.was_applied(1.0, 0.5));
 }
 
+/// The change is told at once, and the transition hears it where the value is an effective one as it does in a slot.
+#[test]
+fn a_transition_hears_a_change_wherever_the_value_is() {
+    start();
+    let target = create_target();
+    let (control, _root) = create_control(&target);
+    let property = Visual::opacity_property();
+    let before = crate::property_store::TOLD_WITH_WHAT_FOLLOWS.get();
+    control.set_opacity(0.5);
+    assert!(control.values().get_effective_value(property.as_property()).is_none());
+    assert!(target.was_applied(1.0, 0.5));
+    control.set_value_with_priority(property, 0.2, BindingPriority::Style);
+    assert!(control.values().get_effective_value(property.as_property()).is_some());
+    target.clear();
+    control.set_opacity(0.7);
+    assert_eq!(target.call_count(), 1);
+    assert!(target.was_applied(0.5, 0.7));
+    assert_eq!(crate::property_store::TOLD_WITH_WHAT_FOLLOWS.get(), before);
+}
+
 #[test]
 fn transition_is_not_applied_when_animated_value_changes() {
     start();

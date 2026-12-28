@@ -2372,6 +2372,10 @@ FerroStatus ferro_remote_server_top_level_impl_overrides_measure(FerroHandle thi
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_remote_server_top_level_impl_overrides_desktop_scaling(FerroHandle this, FerroHandle base, double* out);
 
+// Calls `ferroui_controls::templates::IContentOnDemand::withdraw_content`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_content_on_demand_withdraw_content(FerroHandle this);
+
 // Calls `ferroui_controls::templates::IDataTemplateSelector::as_object`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_data_template_selector_as_object(FerroHandle this, FerroHandle* out);
@@ -2499,6 +2503,10 @@ FerroStatus ferro_i_inline_host_invalidate(FerroHandle this);
 // Calls `ferroui_controls::documents::IInlineHost::invalidate_layout`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_inline_host_invalidate_layout(FerroHandle this);
+
+// Calls `ferroui_controls::documents::IInlineHost::invalidate_styles`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_inline_host_invalidate_styles(FerroHandle this);
 
 // Calls `ferroui_controls::documents::IInlineHost::invalidate_render`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -9054,6 +9062,14 @@ FerroStatus ferro_shape_set_stroke_miter_limit(FerroHandle object, double value)
 // Calls `ferroui_controls::shapes::Shape::invalidate_geometry`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_shape_invalidate_geometry(FerroHandle object);
+
+// Calls `ferroui_controls::templates::ContentOnDemand::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_content_on_demand_new(FerroHandle* out);
+
+// Calls `ferroui_controls::templates::ContentOnDemand::is_waiting`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_content_on_demand_is_waiting(FerroHandle this, bool* out);
 
 // Calls `ferroui_controls::templates::TemplateSelectionError::to_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

@@ -149,4 +149,13 @@ theorem capi_base_header_compat_abi_parity :
     enumDiscriminantValid 28 28 = false := by
   decide
 
+/-- `FrameFormat` (`Rgba8=0, Bgra8=1, Nv12=2, P010=3`) and `FrameColor` (`0..=5`) generated C ABI
+    conversions accept all valid discriminants and fail closed at the upper bound. -/
+theorem capi_base_p010_and_bt2020_discriminants_valid :
+    enumDiscriminantValid 3 4 = true ∧
+    enumDiscriminantValid 4 4 = false ∧
+    enumDiscriminantValid 5 6 = true ∧
+    enumDiscriminantValid 6 6 = false := by
+  decide
+
 end FerroLean.Src.FerroUICApiBase.Root

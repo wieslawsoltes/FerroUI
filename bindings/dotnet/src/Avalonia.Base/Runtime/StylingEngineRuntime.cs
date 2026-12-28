@@ -3,7 +3,7 @@ using Avalonia.Animation;
 namespace Avalonia
 {
     /// <summary>The values FerroUI has of .NET that no object keeps, as those of selectors and keys: it gives them back when it drops them.</summary>
-    internal static partial class KeptValues
+    internal static unsafe partial class KeptValues
     {
         internal static readonly AvaloniaObject All = new();
 
@@ -12,6 +12,25 @@ namespace Avalonia
 
         /// <summary>An element FerroUI made has its object now, which keeps what a template of a style makes for it.</summary>
         private static void Known(AvaloniaObject element) { }
+
+        /// <summary>FerroUI waits for an answer until this ends, the innermost first: the source with the number of one writes its value there.</summary>
+        internal readonly ref struct Answer
+        {
+            private static Followed* s_first;
+            public Answer(Followed* answer) { answer->Above = s_first; s_first = answer; }
+            public void Dispose() => s_first = s_first->Above;
+
+            public static Followed* For(long number) { for (var answer = s_first; ; answer = answer->Above) if (answer == null || answer->Number == number) return answer; }
+        }
+
+        /// <summary>FerroUI wants the values of a source from now on, the one there is as the answer. Without one a stronger value hides them: nobody follows it until then.</summary>
+        internal static void Go(object source, Followed* answer)
+        {
+            var expression = source as BindingExpressionBase;
+            if (answer != null) using (new Answer(answer)) { if (expression != null) expression.Start(produceValue: true); else ((IObserved)source).Go(true); }
+            else if (expression != null) ((PropertyStore.IValueEntry)expression).Unsubscribe();
+            else ((IObserved)source).Go(false);
+        }
 
         private static bool IsEqual(object? one, object? other, AvaloniaObject? element, int property) => Equals(property == 0 ? one : element?.GetValue(AvaloniaProperty.OfNumber(property)), other);
     }
@@ -63,8 +82,8 @@ namespace Avalonia.Styling
                 try { form->Kind = property.WriteGiven(style, Value, &form->Value); }
                 catch (ArgumentException e) { throw new InvalidCastException($"Setter value '{Value ?? "(null)"}' is not a valid value for property '{property}'.", e); }
                 // One object for both properties, where FerroUI has another one beside it.
-                bool isTemplate = property.Place.OwnKind == 9 && Value != null;
-                if (form->Kind == FerroSlots.Object && property.NeedsSync && (form->Third = isTemplate ? (ulong)FerroElementBridge.TemplateId(Value) : Media.NativeMedia.HandleOf(Value)) is var native && (native != 0 || Value is null)) form->Fourth = isTemplate ? 2UL : 1;
+                ulong what = property.Place.OwnKind == 9 && Value != null ? 2UL : Value is Media.ISolidColorBrush and not AvaloniaObject && property.PropertyType != typeof(object) ? 3UL : 1;
+                if (form->Kind == FerroSlots.Object && property.NeedsSync && (form->Third = what switch { 2 => (ulong)FerroElementBridge.TemplateId(Value), 3 => Media.NativeMedia.Known((Media.ISolidColorBrush)Value!), _ => Media.NativeMedia.HandleOf(Value) }) is var native && (native != 0 || what == 3 || Value is null)) form->Fourth = what;
             }
 
             void Put(object value) => *(FerroObjectForm*)&form->Value = style.KeepValue(value);
@@ -79,7 +98,7 @@ namespace Avalonia.Styling
         }
     }
 
-    public abstract partial class StyleBase
+    public abstract unsafe partial class StyleBase
     {
         private bool _isGiven;
 
@@ -95,14 +114,8 @@ namespace Avalonia.Styling
 
         /// <summary>Gives FerroUI the animations. It is known once somebody asks a style for them: a program without any has nothing that runs them.</summary>
         private Action<nint>? _giveAnimations;
-
-        private AvaloniaList<IAnimation> WatchedAnimations()
-        {
-            _giveAnimations = GiveAnimations;
-            return Watched<IAnimation>();
-        }
-
-        private unsafe void GiveAnimations(nint there)
+        private AvaloniaList<IAnimation> WatchedAnimations() { _giveAnimations = GiveAnimations; return Watched<IAnimation>(); }
+        private void GiveAnimations(nint there)
         {
             NativeAnimations.Start();
             foreach (var animation in _animations!)
@@ -112,14 +125,14 @@ namespace Avalonia.Styling
             }
         }
 
-        private unsafe void AskAgain()
+        private void AskAgain()
         {
             if (!_isGiven) return;
             _isGiven = false;
             FerroImports.StyleChanged(There);
         }
 
-        internal unsafe bool Give(void* style)
+        internal bool Give(void* style)
         {
             var forms = new SetterForm[_setters?.Count ?? 0];
             fixed (SetterForm* first = forms)

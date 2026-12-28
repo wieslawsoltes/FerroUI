@@ -1,0 +1,20 @@
+{
+  "layers": [],
+  "abi": ["headless", "controls", "drawing", "images", "frames", "signals", "lifetimes"],
+  "classes": [
+    "Window",
+    "Grid",
+    "StackPanel",
+    "Border",
+    "Canvas",
+    "Panel",
+    "WrapPanel",
+    "TextBlock",
+    "Image",
+    "Button",
+    "ScrollViewer",
+    "SolidColorBrush",
+    "TranslateTransform",
+    "RotateTransform"
+  ]
+}

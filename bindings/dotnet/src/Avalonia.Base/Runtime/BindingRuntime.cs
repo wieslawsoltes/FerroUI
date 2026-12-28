@@ -135,22 +135,22 @@ namespace Avalonia.Data
     /// their elements, a control may give an element it made one, and may have a converter.</summary>
     internal static unsafe partial class NativeBindings
     {
-        private static void Follow(BindingBase binding, AvaloniaObject target, int number, long source, Followed* answer)
+        private static void Follow(BindingBase binding, AvaloniaObject target, int number, Followed* answer)
         {
             var property = AvaloniaProperty.OfNumber(number);
-            property.Follow(target, binding.CreateInstance(target, property, null), BindingPriority.Style, source, answer);
+            using (new KeptValues.Answer(answer)) property.Follow(target, binding.CreateInstance(target, property, null), BindingPriority.Style, answer);
         }
 
         /// <summary>The expression has the object of an element FerroUI made, and who has the binding keeps it.</summary>
         private static void Bind(BindingBase binding, AvaloniaObject holder, AvaloniaObject target, int property, FerroObjectForm* kept)
             => *kept = holder.KeepValue(target.Bind(AvaloniaProperty.OfNumber(property), binding));
 
-        /// <summary>A text as a number or a number as a text: what the controls convert. A value the converter refuses is no value: the control keeps what it has.</summary>
-        private static bool Convert(IValueConverter converter, bool isBack, ValueForm* value, bool toText)
+        /// <summary>A text as a number (0) or a date (2), or one of them as a text (1), for a control. A value the converter refuses is none: the control keeps what it has.</summary>
+        private static bool Convert(IValueConverter converter, bool isBack, ValueForm* value, int to)
         {
-            var (given, type) = (NativeResources.Read(value), toText ? typeof(string) : typeof(decimal?));
+            var (given, type) = (NativeResources.Read(value), to == 1 ? typeof(string) : to == 2 ? typeof(DateTime?) : typeof(decimal?));
             var answer = isBack ? converter.ConvertBack(given, type, null, CultureInfo.CurrentCulture) : converter.Convert(given, type, null, CultureInfo.CurrentCulture);
-            NativeResources.Write(null, answer is null || toText ? answer?.ToString() : System.Convert.ToDecimal(answer, CultureInfo.InvariantCulture), value);
+            NativeResources.Write(null, to == 2 ? answer as DateTime? : answer is null || to == 1 ? answer?.ToString() : System.Convert.ToDecimal(answer, CultureInfo.InvariantCulture), value);
             return true;
         }
     }

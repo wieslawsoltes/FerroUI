@@ -117,7 +117,7 @@
     {
       "path": "src/Browser/FerroUI.Browser",
       "domain": "platformOs",
-      "fileCount": 162,
+      "fileCount": 165,
       "primaryLaw": "FerroLean.Src.Browser.FerroUIBrowser.RootPart01.browser_seqlock_write_is_odd_and_commit_is_even"
     },
     {
@@ -253,6 +253,18 @@
       "primaryLaw": "FerroLean.Src.FerroUIAnimatedVisuals.Root.anim_visuals_clock_bounded"
     },
     {
+      "path": "src/FerroUI.Audio",
+      "domain": "mediaAndCamera",
+      "fileCount": 4,
+      "primaryLaw": "FerroLean.Src.FerroUIAudio.Root.audio_player_mode_and_seven_cues_sound"
+    },
+    {
+      "path": "src/FerroUI.Audio.Windows",
+      "domain": "mediaAndCamera",
+      "fileCount": 3,
+      "primaryLaw": "FerroLean.Src.FerroUIAudioWindows.Root.audio_windows_xaudio2_pool_and_latency_bounds"
+    },
+    {
       "path": "src/FerroUI.Automation",
       "domain": "designerAndDevTools",
       "fileCount": 30,
@@ -284,7 +296,7 @@
     {
       "path": "src/FerroUI.Base",
       "domain": "coreFramework",
-      "fileCount": 1335,
+      "fileCount": 1360,
       "primaryLaw": "FerroLean.Src.FerroUIBase.PropertyStorePart01.init_well_formed"
     },
     {
@@ -302,7 +314,7 @@
     {
       "path": "src/FerroUI.CApi",
       "domain": "dataReactiveDi",
-      "fileCount": 104,
+      "fileCount": 107,
       "primaryLaw": "FerroLean.Src.FerroUICApi.Root.capi_handle_nonzero_and_roundtrip"
     },
     {
@@ -314,7 +326,7 @@
     {
       "path": "src/FerroUI.CApi.Base",
       "domain": "dataReactiveDi",
-      "fileCount": 12,
+      "fileCount": 13,
       "primaryLaw": "FerroLean.Src.FerroUICApiBase.Root.capi_base_slice_token_bijection_and_double_release_rejected"
     },
     {
@@ -344,7 +356,7 @@
     {
       "path": "src/FerroUI.Controls",
       "domain": "controlsAndThemes",
-      "fileCount": 1193,
+      "fileCount": 1196,
       "primaryLaw": "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds"
     },
     {
@@ -618,6 +630,48 @@
       "primaryLaw": "FerroLean.Src.FerroUIFreeDesktop.RootPart01.freedesktop_relative_to_preserves_size"
     },
     {
+      "path": "src/FerroUI.Gaming.Bevy",
+      "domain": "coreFramework",
+      "fileCount": 3,
+      "primaryLaw": "FerroLean.Src.FerroUIGamingBevy.Root.gaming_bevy_plugin_hdr_and_schedule_sound"
+    },
+    {
+      "path": "src/FerroUI.Gaming.Console",
+      "domain": "coreFramework",
+      "fileCount": 3,
+      "primaryLaw": "FerroLean.Src.FerroUIGamingConsole.Root.gaming_console_safe_area_and_xag_bounds"
+    },
+    {
+      "path": "src/FerroUI.Gaming.Handheld",
+      "domain": "coreFramework",
+      "fileCount": 2,
+      "primaryLaw": "FerroLean.Src.FerroUIGamingHandheld.Root.gaming_handheld_profile_and_idle_governor_sound"
+    },
+    {
+      "path": "src/FerroUI.Gaming.Input",
+      "domain": "coreFramework",
+      "fileCount": 9,
+      "primaryLaw": "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_slot_glyph_haptics_cursor_sound"
+    },
+    {
+      "path": "src/FerroUI.Gaming.PartnerSpi",
+      "domain": "coreFramework",
+      "fileCount": 3,
+      "primaryLaw": "FerroLean.Src.FerroUIGamingPartnerSpi.Root.gaming_partner_spi_conformance_gate_sound"
+    },
+    {
+      "path": "src/FerroUI.Gaming.Steam",
+      "domain": "coreFramework",
+      "fileCount": 2,
+      "primaryLaw": "FerroLean.Src.FerroUIGamingSteam.Root.gaming_steam_deck_glyphs_and_osk_bounds"
+    },
+    {
+      "path": "src/FerroUI.Gaming.Xbox",
+      "domain": "coreFramework",
+      "fileCount": 3,
+      "primaryLaw": "FerroLean.Src.FerroUIGamingXbox.Root.gaming_xbox_live_toast_and_progress_bounds"
+    },
+    {
       "path": "src/FerroUI.Geometry",
       "domain": "coreFramework",
       "fileCount": 26,
@@ -626,7 +680,7 @@
     {
       "path": "src/FerroUI.Graphics.Contracts",
       "domain": "graphicsAndGpu",
-      "fileCount": 41,
+      "fileCount": 45,
       "primaryLaw": "FerroLean.Src.FerroUIGraphicsContracts.Root.graphics_contracts_exports_contract"
     },
     {
@@ -830,7 +884,7 @@
     {
       "path": "src/FerroUI.Media3D",
       "domain": "graphicsAndGpu",
-      "fileCount": 44,
+      "fileCount": 45,
       "primaryLaw": "FerroLean.Src.FerroUIMedia3D.Root.media3d_fitted_planes_positive_ordered"
     },
     {
@@ -896,7 +950,7 @@
     {
       "path": "src/FerroUI.Platform.Core",
       "domain": "platformOs",
-      "fileCount": 127,
+      "fileCount": 128,
       "primaryLaw": "FerroLean.Src.FerroUIPlatformCore.Root.platform_core_exports_contract"
     },
     {
@@ -1008,9 +1062,15 @@
       "primaryLaw": "FerroLean.Src.FerroUITextMateGrammars.Root.textmate_grammars_full_catalog_dominates_demo"
     },
     {
+      "path": "src/FerroUI.Themes.Console",
+      "domain": "controlsAndThemes",
+      "fileCount": 2,
+      "primaryLaw": "FerroLean.Src.FerroUIThemesConsole.Root.themes_console_variants_and_typography_monotone"
+    },
+    {
       "path": "src/FerroUI.Themes.Fluent",
       "domain": "controlsAndThemes",
-      "fileCount": 26,
+      "fileCount": 28,
       "primaryLaw": "FerroLean.Src.FerroUIThemesFluent.RootPart01.themes_fluent_7shade_lightness_monotone"
     },
     {
@@ -1094,7 +1154,7 @@
     {
       "path": "src/Headless/FerroUI.Headless",
       "domain": "platformOs",
-      "fileCount": 34,
+      "fileCount": 35,
       "primaryLaw": "FerroLean.Src.Headless.FerroUIHeadless.Root.headless_row_bytes_aligned_and_ge"
     },
     {
@@ -1130,7 +1190,7 @@
     {
       "path": "src/Markup/FerroUI.Markup.Xaml.Loader",
       "domain": "markupAndReload",
-      "fileCount": 164,
+      "fileCount": 165,
       "primaryLaw": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.CompilerExtensions.markup_xaml_loader_diagnostic_bands_disjoint"
     },
     {
@@ -1166,7 +1226,7 @@
     {
       "path": "src/ProGPU/FerroUI.ProGPU",
       "domain": "graphicsAndGpu",
-      "fileCount": 55,
+      "fileCount": 56,
       "primaryLaw": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_band_count_valid"
     },
     {
@@ -1178,7 +1238,7 @@
     {
       "path": "src/ProGPU/FerroUI.ProGPU.Rust",
       "domain": "graphicsAndGpu",
-      "fileCount": 46,
+      "fileCount": 47,
       "primaryLaw": "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_bitmap_row_copy_in_bounds"
     },
     {
@@ -1226,7 +1286,7 @@
     {
       "path": "src/Skia/FerroUI.Skia.Core",
       "domain": "graphicsAndGpu",
-      "fileCount": 124,
+      "fileCount": 128,
       "primaryLaw": "FerroLean.Src.Skia.FerroUISkiaCore.Root.skia_two_level_cache_bounded"
     },
     {
@@ -1238,13 +1298,13 @@
     {
       "path": "src/Skia/FerroUI.Skia.Ganesh",
       "domain": "graphicsAndGpu",
-      "fileCount": 26,
+      "fileCount": 27,
       "primaryLaw": "FerroLean.Src.Skia.FerroUISkiaGanesh.Root.ganesh_gr_context_lifecycle_close_fail_closed"
     },
     {
       "path": "src/Skia/FerroUI.Skia.Graphite",
       "domain": "graphicsAndGpu",
-      "fileCount": 38,
+      "fileCount": 43,
       "primaryLaw": "FerroLean.Src.Skia.FerroUISkiaGraphite.BandQueueConcurrency.band_queue_recv_preserves_wf"
     },
     {
@@ -1298,7 +1358,7 @@
     {
       "path": "src/Windows/FerroUI.Win32",
       "domain": "platformOs",
-      "fileCount": 174,
+      "fileCount": 177,
       "primaryLaw": "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive"
     },
     {
@@ -1339,6 +1399,7 @@
     }
   ],
   "totalUnits": 202,
-  "unitCount": 207,
-  "totalSourceFiles": 12958
+  "unitCount": 217,
+  "totalSourceFiles": 12958,
+  "totalFiles": 13073
 }

@@ -162,6 +162,7 @@ impl ControlImpl for ItemsControl {
 
 ferroui_base::ferro_overrides! { impl FerroObjectImpl for ItemsControl {
     // What the handler below compares with. A name added to the handler is added here.
+    inherited_reactions: ferroui_base::InheritedReactions::NONE;
     binding_reactions: |property| {
         matches!(
             property.name(),
@@ -1053,8 +1054,8 @@ impl ItemsControl {
     }
 
     fn update_pseudo_classes(&self) {
-        self.pseudo_classes().set(":empty", self.item_count() == 0);
-        self.pseudo_classes().set(":singleitem", self.item_count() == 1);
+        self.set_pseudo_class(":empty", self.item_count() == 0);
+        self.set_pseudo_class(":singleitem", self.item_count() == 1);
     }
 
     /// Whether an item is a visual: a control (see `Control::boxed`) or a

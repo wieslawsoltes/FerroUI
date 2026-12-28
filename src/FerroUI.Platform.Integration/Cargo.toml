@@ -58,6 +58,7 @@ ios-printing = [
 headless = ["dep:ferroui-headless", "dep:ferroui-system"]
 headless-harfbuzz = ["headless", "harfbuzz"]
 headless-vulkan = ["headless", "ferroui-headless/vulkan", "dep:ferroui-vulkan"]
+headless-metal = ["headless", "ferroui-headless/metal", "dep:ferroui-metal"]
 headless-language-binding = [
     "headless",
     "ferroui-headless/language-binding",
@@ -112,6 +113,7 @@ wasm-bindgen = { workspace = true, optional = true }
 ferroui-mcp = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
+ferroui-metal = { workspace = true, optional = true }
 ferroui-microcom = { workspace = true, optional = true }
 ferroui-native = { workspace = true, optional = true }
 

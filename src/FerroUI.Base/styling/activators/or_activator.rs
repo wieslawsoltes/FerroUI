@@ -62,6 +62,10 @@ impl StyleActivator for OrActivator {
         Some(result)
     }
 
+    fn hears_every_change(&self) -> bool {
+        self.sources.borrow().iter().all(|source| source.kept().is_some())
+    }
+
     fn initialize(&self) {
         for source in self.sources.borrow().iter() {
             source.subscribe(self.sink());

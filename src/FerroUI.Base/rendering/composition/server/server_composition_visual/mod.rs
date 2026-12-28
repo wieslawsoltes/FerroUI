@@ -14,6 +14,8 @@ mod computed_properties;
 mod dirty_inputs;
 mod moves;
 mod opacity_mask;
+#[cfg(test)]
+mod questions_tests;
 mod readback;
 #[cfg(test)]
 mod readback_tests;
@@ -25,11 +27,15 @@ mod winui_members;
 
 #[cfg(test)]
 pub(crate) use moves::move_all_visuals;
+#[cfg(test)]
+pub(crate) use update::take_update_walks;
 pub(crate) use moves::Moves;
 pub use readback::{ReadbackData, VisualReadback};
 pub use server_composition_visual_cache::{KeptSurfacePool, ServerCompositionVisualCache};
 #[cfg(test)]
-pub(crate) use server_composition_visual_cache::{keep_all_visuals, KEPT_IDLE_EVICT_FRAMES, KEPT_SETTLED_FRAMES};
+pub(crate) use server_composition_visual_cache::{
+    keep_all_visuals, with_application_drawings, KEPT_IDLE_EVICT_FRAMES, KEPT_MOVES_FOR, KEPT_SETTLED_FRAMES,
+};
 pub use walker::TreeWalkerFrame;
 
 use super::{
@@ -38,7 +44,7 @@ use super::{
     ServerCompositionVisualCollection, ServerCompositor, ServerDrawItems, ServerObject, ServerValueChange,
     ServerVisualRenderContext,
 };
-use crate::media::{IBrush, IImmutableEffect, RenderOptions, TextOptions};
+use crate::media::{EffectExtensions, IBrush, IImmutableEffect, RenderOptions, TextOptions};
 use crate::numerics::Quaternion;
 use crate::platform::{IDrawingContextImpl, IGeometryImpl, LtrbRect};
 use crate::rendering::composition::animations::IAnimationInstance;
@@ -48,9 +54,11 @@ use crate::rendering::composition::generated::{
     ServerCompositionVisualProps,
 };
 use crate::rendering::composition::transport::BatchStreamReader;
-use crate::{Matrix, Rect, Vector, Vector3D};
+use crate::rendering::composition::AdornedPlace;
+use crate::utilities::OptionCell;
+use crate::{Matrix, Rect, Thickness, Vector, Vector3D};
 use std::any::{Any, TypeId};
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 use std::time::Duration;
@@ -118,7 +126,7 @@ pub trait IServerVisualContent: 'static {
     }
 
     fn has_effect(&self, visual: &ServerCompositionVisual) -> bool {
-        visual.effect().is_some()
+        visual.has_effect()
     }
 
     /// A render resource the content depends on changed.
@@ -186,7 +194,7 @@ pub struct ServerCompositionVisual {
     props: ServerCompositionContainerVisualProps,
     content: Box<dyn IServerVisualContent>,
     children: Option<Rc<ServerCompositionVisualCollection>>,
-    cache: RefCell<Option<Rc<ServerCompositionVisualCache>>>,
+    cache: OptionCell<Rc<ServerCompositionVisualCache>>,
     disposed: Cell<bool>,
 
     // Act
@@ -278,7 +286,7 @@ impl ServerCompositionVisual {
                 props: ServerCompositionContainerVisualProps::new(),
                 content,
                 children,
-                cache: RefCell::new(None),
+                cache: OptionCell::new(),
                 disposed: Cell::new(false),
                 att_helper: act::AttHelper::default(),
                 combined_transform_dirty: Cell::new(false),
@@ -394,7 +402,7 @@ impl ServerCompositionVisual {
     }
 
     pub fn cache(&self) -> Option<Rc<ServerCompositionVisualCache>> {
-        self.cache.borrow().clone()
+        self.cache.handle()
     }
 
     /// The generated properties of the visual class.
@@ -418,6 +426,85 @@ impl ServerCompositionVisual {
 
     pub fn cache_mode(&self) -> Option<Rc<ServerCompositionBitmapCache>> {
         self.props.base().cache_mode().and_then(|o| o.into_any_rc().downcast::<ServerCompositionBitmapCache>().ok())
+    }
+
+    // --- the same, where nothing is cloned -----------------------------------
+    //
+    // The passes of a frame ask these of every visual they come to. Nearly all have none of the
+    // rarely set properties, which is one test for all that are asked one after another.
+
+    #[inline]
+    pub(crate) fn has_root(&self) -> bool {
+        self.props.base().has_root()
+    }
+
+    #[inline]
+    pub(crate) fn has_parent(&self) -> bool {
+        self.props.base().has_parent()
+    }
+
+    #[inline]
+    pub(crate) fn has_adorned_visual(&self) -> bool {
+        self.props.base().has_adorned_visual()
+    }
+
+    #[inline]
+    pub(crate) fn has_parent_for_transform(&self) -> bool {
+        self.props.base().has_parent_for_transform()
+    }
+
+    #[inline]
+    pub(crate) fn has_clip(&self) -> bool {
+        self.props.base().has_clip()
+    }
+
+    #[inline]
+    pub(crate) fn has_composition_clip(&self) -> bool {
+        self.props.base().has_composition_clip()
+    }
+
+    #[inline]
+    pub(crate) fn has_opacity_mask(&self) -> bool {
+        self.props.base().has_opacity_mask_brush()
+    }
+
+    #[inline]
+    pub(crate) fn has_effect(&self) -> bool {
+        self.props.base().has_effect()
+    }
+
+    #[inline]
+    pub(crate) fn has_backdrop_effect(&self) -> bool {
+        self.props.base().has_backdrop_effect()
+    }
+
+    #[inline]
+    pub(crate) fn has_cache(&self) -> bool {
+        self.cache.is_some()
+    }
+
+    /// What `read` makes of the target of the visual. It must not ask the visual for its target.
+    #[inline]
+    pub(crate) fn with_root<R>(&self, read: impl FnOnce(&ServerCompositionTarget) -> R) -> Option<R> {
+        self.props.base().with_root(|root| root?.as_any().downcast_ref::<ServerCompositionTarget>().map(read))
+    }
+
+    /// What `read` makes of the parent of the visual. It must not ask the visual for its parent.
+    #[inline]
+    pub(crate) fn with_parent<R>(&self, read: impl FnOnce(&ServerCompositionVisual) -> R) -> Option<R> {
+        self.props.base().with_parent(|parent| parent?.as_any().downcast_ref::<ServerCompositionVisual>().map(read))
+    }
+
+    /// How far the effect of the visual reaches beyond what it is applied to; `None` without one.
+    pub(super) fn effect_padding(&self) -> Option<Thickness> {
+        self.props
+            .base()
+            .with_effect(|effect| effect.map(|effect| EffectExtensions::get_effect_output_padding(Some(&**effect))))
+    }
+
+    /// Whether something in the target of the visual paints what is behind it.
+    pub(super) fn is_among_backdrops(&self) -> bool {
+        self.with_root(|root| root.has_backdrops()).unwrap_or(false)
     }
 
     pub fn visible(&self) -> bool {
@@ -481,6 +568,10 @@ impl ServerCompositionVisual {
         self.props.base().adorner_is_clipped()
     }
 
+    pub(super) fn adorned_place(&self) -> AdornedPlace {
+        self.props.base().adorned_place()
+    }
+
     pub fn opacity_mask_brush(&self) -> Option<Rc<dyn IBrush>> {
         self.props.base().opacity_mask_brush().map(|brush| brush.value)
     }
@@ -504,7 +595,7 @@ impl ServerCompositionVisual {
 
     /// Whether the visual draws a backdrop effect in its layout rect.
     pub(crate) fn has_layout_bounds_backdrop(&self) -> bool {
-        self.backdrop_effect().is_some()
+        self.has_backdrop_effect()
             && self.backdrop_effect_bounds_source() == crate::media::BackdropEffectBoundsSource::Layout
     }
 
@@ -600,11 +691,15 @@ impl ServerCompositionVisualHooks for ServerCompositionVisual {
         self.on_adorned_visual_changed_core();
     }
 
+    fn on_adorned_place_changed(&self) {
+        self.adorner_helper_enqueue_for_adorner_update();
+    }
+
     fn on_cache_mode_changing(&self) {
         if let (Some(cache_mode), Some(this)) = (self.cache_mode(), self.rc()) {
             cache_mode.unsubscribe(&this);
         }
-        if let Some(cache) = self.cache.borrow_mut().take() {
+        if let Some(cache) = self.cache.take() {
             cache.free_resources();
         }
     }
@@ -640,8 +735,7 @@ impl ServerCompositionVisualHooks for ServerCompositionVisual {
             }
         }
         let cache_mode = self.cache_mode();
-        *self.cache.borrow_mut() =
-            cache_mode.as_ref().map(|mode| ServerCompositionVisualCache::new(self.this.clone(), mode.clone()));
+        self.cache.set(cache_mode.as_ref().map(|mode| ServerCompositionVisualCache::new(self.this.clone(), mode.clone())));
         if let (Some(cache_mode), Some(this)) = (cache_mode, self.rc()) {
             cache_mode.subscribe(&this);
         }
@@ -752,7 +846,7 @@ impl IServerObject for ServerCompositionVisual {
                 adorned.att_helper_unsubscribe_from_act_notification(&self.adorned_visual_act_subscription_action());
             }
         }
-        if let Some(cache) = self.cache.borrow_mut().take() {
+        if let Some(cache) = self.cache.take() {
             cache.free_resources();
         }
         if let (Some(parent), Some(bounds)) = (self.parent(), self.transformed_sub_tree_bounds.get()) {
@@ -770,7 +864,7 @@ impl IServerObject for ServerCompositionVisual {
     }
 
     fn release_gpu_resources(&self, _context_reset: bool) {
-        if let Some(cache) = self.cache.borrow().as_ref() {
+        if let Some(cache) = self.cache() {
             cache.free_resources();
         }
         self.content.release_gpu_resources();

@@ -112,8 +112,5 @@ public sealed unsafe class FerroSharedRing : FerroRecords
         Add(_ring->Buffer, _ring->Capacity, _ring->WritePos, what, drawing, known, fill, stroke, numbers);
     }
 
-    protected override void Draw()
-    {
-        if (*_ring->WritePos != 0) FerroNative.Api->RingFlush();
-    }
+    protected override void Draw() { if (*_ring->WritePos != 0) FerroNative.Api->RingFlush(); }
 }

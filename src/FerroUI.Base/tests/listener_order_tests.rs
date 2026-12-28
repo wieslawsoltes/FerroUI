@@ -161,6 +161,42 @@ fn a_change_within_a_change_is_told_first_and_one_who_comes_hears_the_next_one()
 }
 
 #[test]
+fn the_first_listener_that_comes_while_the_classes_are_told_hears_the_change() {
+    // Whether anybody listens is asked when the handlers of the property were told, not when the change begins. The listener takes itself off while it is
+    // told: nobody hears the next change.
+    let styled = FerroProperty::register::<Class1, i32>("Heard late", 0);
+    let ways: [(&'static FerroProperty, &dyn Fn(&Class1, i32)); 2] = [
+        (styled, &|object, value| object.set_value(styled, value)),
+        (Class1::direct_property(), &|object, value| object.set_direct_value(Class1::direct_property(), value.to_string())),
+    ];
+    for (property, set) in ways {
+        let object = Class1::new();
+        let told: Rc<RefCell<Vec<&'static str>>> = Rc::default();
+        let (tells, token) = (told.clone(), Rc::new(std::cell::Cell::new(None)));
+        let (listens, comes) = (told.clone(), token.clone());
+        let _handler = property.changed().add_class_handler::<Class1>(move |object, _| {
+            tells.borrow_mut().push("class");
+            if comes.get().is_none() {
+                let (listens, own, weak) = (listens.clone(), comes.clone(), object.to_ref().downgrade());
+                comes.set(Some(object.add_property_changed_handler_for(
+                    property.id(),
+                    Rc::new(move |_| {
+                        listens.borrow_mut().push("listener");
+                        assert!(weak.upgrade().expect("it tells").remove_property_changed_handler(own.get().expect("it came")));
+                    }),
+                )));
+            }
+        });
+        assert_eq!(object.property_changed_subscriber_count(), 0);
+        set(&object, 1);
+        assert_eq!(told.take(), ["class", "listener"], "{}", property.name());
+        assert_eq!(object.property_changed_subscriber_count(), 0);
+        set(&object, 2);
+        assert_eq!(told.take(), ["class"], "{}", property.name());
+    }
+}
+
+#[test]
 fn a_change_that_nobody_hears_asks_no_listener() {
     use crate::ferro_object::listeners_asked;
     let properties = properties();

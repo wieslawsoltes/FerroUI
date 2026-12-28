@@ -6,9 +6,8 @@ public abstract unsafe partial class FerroJobs
     /// <summary>The lowest priority of the jobs that run.</summary>
     public const int Lowest = -5;
 
-    private readonly JobPlaces _places;
+    protected readonly JobPlaces _places;
     private readonly bool _isUiThread;
-    private long _since;
     private (FerroRun How, CancellationToken Until) _run;
 
     /// <param name="platform">0 for that of FerroUI, which has the jobs of both sides. Else it is one of .NET, that says with 2 when there is time for jobs below input.</param>
@@ -21,6 +20,9 @@ public abstract unsafe partial class FerroJobs
 
     ~FerroJobs() { if (FerroImports.JobsFree(_places.Jobs) is not 0 and var handle) GCHandle.FromIntPtr(handle).Free(); }
 
+    /// <summary>What the clock of FerroUI's platform shows, the time of the timers. The thread of the dispatcher only.</summary>
+    public long Now => FerroImports.JobsNow(_places.Jobs);
+
     /// <summary>Whether the loops of the dispatcher end before another job runs.</summary>
     protected abstract bool IsEnding { get; }
 
@@ -28,20 +30,7 @@ public abstract unsafe partial class FerroJobs
     protected abstract long Ask(FerroAsk what, long value);
 
     /// <summary>Gives a job its turn. Any thread.</summary>
-    public void Place(int priority)
-    {
-        if (!FerroTurns.Add(in _places, priority)) FerroNative.Check(FerroImports.JobsPost(_places.Jobs, priority));
-        GC.KeepAlive(this);
-    }
-
-    /// <summary>Whether another job of the priority of this turn runs at once, which is a turn less for FerroUI: its turn is the next one there, and nothing
-    /// but the last job has happened since. FerroUI looks at its timers after a millisecond at most.</summary>
-    private bool GoesOn(int priority)
-    {
-        while (FerroTurns.Following(in _places, priority) is not 0 and var seen && Ask(FerroAsk.Now, 0) == _since)
-            if (FerroTurns.Take(in _places, seen)) return true;
-        return false;
-    }
+    public void Place(int priority) { FerroTurns.Add(in _places, priority); GC.KeepAlive(this); }
 
     /// <summary>Runs the jobs of both sides down to a priority, a loop, or what the platform was asked for, until the token is canceled, and throws what a job of
     /// .NET threw. The thread of the dispatcher only.</summary>
@@ -63,13 +52,12 @@ public abstract unsafe partial class FerroJobs
     private long Answer(FerroAsk what, long value)
     {
         if (what > FerroAsk.Tick) return Ask(what, value);
-        _since = Ask(FerroAsk.Now, 0);
         while (true)
         {
             Ask(what, value);
             if (_isUiThread) FerroCulture.Send();
             if (_run.Until.IsCancellationRequested || _run.How > FerroRun.Loop && IsEnding) return 1;
-            if (what == FerroAsk.Tick || !GoesOn((int)value)) return 0;
+            if (what == FerroAsk.Tick || (value = FerroTurns.Next(in _places, (int)value)) < Lowest) return 0;
         }
     }
 }

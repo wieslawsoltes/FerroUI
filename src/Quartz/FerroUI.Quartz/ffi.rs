@@ -72,6 +72,10 @@ extern "C" {
         phase: f64,
     ) -> Ptr;
     pub fn q_surface(w: usize, h: usize) -> Ptr;
+    #[cfg(not(feature = "metal"))]
+    pub fn q_surface_wrapping(data: *mut u8, w: usize, h: usize, stride: usize, is_rgba: i32) -> Ptr;
+    #[cfg(not(feature = "metal"))]
+    pub fn q_blit_replacing(dst: Ptr, src: Ptr) -> i32;
     pub fn q_read_pixels(ctx: Ptr, out: *mut u8, len: usize);
     pub fn q_write_pixels(ctx: Ptr, data: *const u8, len: usize);
     #[cfg(feature = "metal")]
@@ -86,6 +90,32 @@ extern "C" {
     /// applied (another clip is in effect, the transform turns the axes, no Metal renderer).
     pub fn q_clip_rounded(ctx: Ptr, rect: *const f64) -> i32;
     pub fn q_fill(ctx: Ptr, path: Ptr, evenodd: i32, r: f64, g: f64, b: f64, a: f64);
+    #[cfg(not(feature = "metal"))]
+    pub fn q_fill_rect(
+        ctx: Ptr,
+        x: f64,
+        y: f64,
+        w: f64,
+        h: f64,
+        r: f64,
+        g: f64,
+        b: f64,
+        a: f64,
+    );
+    #[cfg(not(feature = "metal"))]
+    pub fn q_stroke_rect(
+        ctx: Ptr,
+        x: f64,
+        y: f64,
+        w: f64,
+        h: f64,
+        width: f64,
+        miter: f64,
+        r: f64,
+        g: f64,
+        b: f64,
+        a: f64,
+    );
     pub fn q_gradient(
         ctx: Ptr,
         colors: *const f64,
@@ -99,8 +129,18 @@ extern "C" {
         radial: i32,
     );
     pub fn q_begin_layer(ctx: Ptr, opacity: f64, blend: i32);
+    #[cfg(not(feature = "metal"))]
+    pub fn q_begin_layer_rect(
+        ctx: Ptr,
+        opacity: f64,
+        blend: i32,
+        x: f64,
+        y: f64,
+        w: f64,
+        h: f64,
+    );
     pub fn q_end_layer(ctx: Ptr);
-    #[cfg(any(not(feature = "metal"), test))]
+    #[cfg(any(not(feature = "metal"), all(test, feature = "media-test-fixtures")))]
     pub fn q_draw_image(
         ctx: Ptr,
         image: Ptr,
@@ -125,6 +165,15 @@ extern "C" {
         g: f64,
         b: f64,
         a: f64,
+    );
+    #[cfg(not(feature = "metal"))]
+    pub fn q_clip_glyphs(
+        ctx: Ptr,
+        font: Ptr,
+        size: f64,
+        glyphs: *const u16,
+        positions: *const f64,
+        n: usize,
     );
     pub fn q_decode(bytes: *const u8, n: usize) -> Ptr;
     /// Decodes at once, on any thread, for a decode size (0 is the image's own; #1908): the image
@@ -186,8 +235,6 @@ extern "C" {
         sx: f64,
         sy: f64,
     );
-    #[cfg(any(not(feature = "metal"), test))]
-    pub fn q_begin_layer_bounds(ctx: Ptr, opacity: f64, blend: i32, bounds: *const f64);
     #[cfg(any(not(feature = "metal"), test))]
     pub fn q_shadow(ctx: Ptr, x: f64, y: f64, blur: f64, r: f64, g: f64, b: f64, a: f64);
 }

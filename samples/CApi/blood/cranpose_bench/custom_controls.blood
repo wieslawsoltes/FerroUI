@@ -1,0 +1,185 @@
+// Custom Blood controls registered through FerroUI C ABI (`ferro_class_register`):
+//   1. `BloodCranposeBar`       — rounded track + filled progress/ticker bar (Gauntlet)
+//   2. `BloodCranposeSparkline` — 48-point StreamGeometry area + stroke sparkline (Gauntlet)
+//   3. `BloodCranposeCharts`    — grid of 512-point StreamGeometry line charts (Patchwork)
+//
+// Each control registers a `Frame` property with `FERRO_PROPERTY_AFFECTS_RENDER` so per-frame
+// redraws invalidate visual rendering only (zero measure/arrange overhead, matching Rust's
+// `invalidate_visual()`).
+
+namespace cranpose_bench
+
+pub extern service CranposeCallbacks {
+    @c_symbol("cranpose_blood_bar_render")
+    fn bar_render_sym() -> std.ffi.CFn<fn(u64, u64, i64) -> i32>
+    @c_symbol("cranpose_blood_spark_render")
+    fn spark_render_sym() -> std.ffi.CFn<fn(u64, u64, i64) -> i32>
+    @c_symbol("cranpose_blood_charts_render")
+    fn charts_render_sym() -> std.ffi.CFn<fn(u64, u64, i64) -> i32>
+}
+
+@derive(Copy, Eq)
+pub struct BarInstance {
+    pub kind: i32          // 0 = ticker bar, 1 = card progress bar
+    pub radius: f64
+    pub track_brush: i64
+    pub fill_brush: i64
+    pub base_cents: i32
+    pub swing_cents: i32
+    pub step: i32
+    pub phase: i32
+    pub card: i32
+    pub frame: i32
+}
+
+@derive(Copy, Eq)
+pub struct SparkInstance {
+    pub stroke_width: f64
+    pub card: i32
+    pub frame: i32
+    pub fill_brush: i64
+    pub line_pen: i64
+}
+
+pub struct ChartsInstance {
+    pub geometries: Vec<u64>
+    pub pens: Vec<i64>
+}
+
+@c_fn("cranpose_blood_bar_render")
+pub fn bar_render(data: u64, obj: u64, ctx: i64) -> i32 needs { ferroui.FerroAbi } {
+    if data == 0u64 { return 0i32 }
+    let st = std.hot.box_take<BarInstance>(data)
+    let share = if st.kind == 0i32 {
+        ticker_share(st.base_cents, st.swing_cents, st.step, st.phase, st.frame)
+    } else {
+        progress_permille(st.card, st.frame).to_f64() / 1000.0
+    }
+    let radius = st.radius
+    let track = st.track_brush
+    let fill = st.fill_brush
+    std.hot.box_put<BarInstance>(data, st)
+
+    let bw = ferroui.abi.layout_bounds_width(obj)
+    let bh = ferroui.abi.layout_bounds_height(obj)
+    if bw <= 0.0 || bh <= 0.0 { return 0i32 }
+    let s1 = ferroui.abi.draw_rect(ctx, 0.0, 0.0, bw, bh, radius, radius, track, 0i64)
+    if s1 != ferroui.STATUS_OK { return s1 }
+    let fw = bw * share
+    if fw > 0.0 {
+        return ferroui.abi.draw_rect(ctx, 0.0, 0.0, fw, bh, radius, radius, fill, 0i64)
+    }
+    0i32
+}
+
+@c_fn("cranpose_blood_spark_render")
+pub fn spark_render(data: u64, obj: u64, ctx: i64) -> i32 needs { ferroui.FerroAbi } {
+    if data == 0u64 { return 0i32 }
+    let st = std.hot.box_take<SparkInstance>(data)
+    let card = st.card
+    let frame = st.frame
+    let fill = st.fill_brush
+    let pen = st.line_pen
+    std.hot.box_put<SparkInstance>(data, st)
+
+    let w = ferroui.abi.layout_bounds_width(obj)
+    let h = ferroui.abi.layout_bounds_height(obj)
+    if w <= 0.0 || h <= 0.0 { return 0i32 }
+
+    let step = w / (SPARK_POINTS - 1i32).to_f64()
+    let area_b = ferroui.abi.path_begin(ferroui.constants.FERRO_FILL_NONZERO)
+    let stroke_b = ferroui.abi.path_begin(ferroui.constants.FERRO_FILL_NONZERO)
+    if area_b <= 0i64 || stroke_b <= 0i64 { return 0i32 }
+
+    let _ = ferroui.abi.path_figure(area_b, 0.0, h, true)
+    for idx in 0i32..SPARK_POINTS {
+        let val = 1.0 - spark_value(card, idx, frame)
+        let px = idx.to_f64() * step
+        let py = h * val
+        let _ = ferroui.abi.path_line_to(area_b, px, py)
+        if idx == 0i32 {
+            let _ = ferroui.abi.path_figure(stroke_b, px, py, false)
+        } else {
+            let _ = ferroui.abi.path_line_to(stroke_b, px, py)
+        }
+    }
+    let _ = ferroui.abi.path_line_to(area_b, w, h)
+    let _ = ferroui.abi.path_end_figure(area_b, true)
+    let _ = ferroui.abi.path_end_figure(stroke_b, false)
+
+    let area_g = ferroui.abi.path_finish(area_b)
+    let stroke_g = ferroui.abi.path_finish(stroke_b)
+    if area_g != 0u64 {
+        let _ = ferroui.abi.draw_geometry(ctx, area_g, fill, 0i64)
+        let _ = ferroui.abi.release(area_g)
+    }
+    if stroke_g != 0u64 {
+        let _ = ferroui.abi.draw_geometry(ctx, stroke_g, 0i64, pen)
+        let _ = ferroui.abi.release(stroke_g)
+    }
+    0i32
+}
+
+@c_fn("cranpose_blood_charts_render")
+pub fn charts_render(data: u64, _obj: u64, ctx: i64) -> i32 needs { ferroui.FerroAbi } {
+    if data == 0u64 { return 0i32 }
+    let st = std.hot.box_take<ChartsInstance>(data)
+    let n = st.geometries.len()
+    for i in 0u64..n {
+        let g = st.geometries[i]
+        let p = st.pens[i]
+        if g != 0u64 {
+            let _ = ferroui.abi.draw_geometry(ctx, g, 0i64, p)
+        }
+    }
+    std.hot.box_put<ChartsInstance>(data, move st)
+    0i32
+}
+
+@derive(Copy, Eq)
+pub struct CustomClasses {
+    pub bar_cls: i64
+    pub bar_frame_prop: i64
+    pub spark_cls: i64
+    pub spark_frame_prop: i64
+    pub charts_cls: i64
+}
+
+pub fn register_cranpose_classes() -> CustomClasses needs { ferroui.FerroAbi, CranposeCallbacks } fails { ferroui.FerroError } {
+    let bar_cls = ferroui.register_custom_class("BloodCranposeBar", ferroui.CONTROL_BASE_CONTROL)?
+    let bar_frame_prop = ferroui.register_custom_property(
+        bar_cls, "Frame", ferroui.constants.FERRO_SIGNAL_I64, 0.0, "",
+        ferroui.constants.FERRO_PROPERTY_AFFECTS_RENDER.to_i64()
+    )?
+    ferroui.abi.check(ferroui.abi.class_on_render(bar_cls, .Some(CranposeCallbacks.bar_render_sym())))?
+
+    let spark_cls = ferroui.register_custom_class("BloodCranposeSparkline", ferroui.CONTROL_BASE_CONTROL)?
+    let spark_frame_prop = ferroui.register_custom_property(
+        spark_cls, "Frame", ferroui.constants.FERRO_SIGNAL_I64, 0.0, "",
+        ferroui.constants.FERRO_PROPERTY_AFFECTS_RENDER.to_i64()
+    )?
+    ferroui.abi.check(ferroui.abi.class_on_render(spark_cls, .Some(CranposeCallbacks.spark_render_sym())))?
+
+    let charts_cls = ferroui.register_custom_class("BloodCranposeCharts", ferroui.CONTROL_BASE_CONTROL)?
+    ferroui.abi.check(ferroui.abi.class_on_render(charts_cls, .Some(CranposeCallbacks.charts_render_sym())))?
+
+    CustomClasses { bar_cls, bar_frame_prop, spark_cls, spark_frame_prop, charts_cls }
+}
+
+pub fn make_spark_brushes(stroke_w: f64) -> (Vec<i64>, Vec<i64>) needs { ferroui.FerroAbi } {
+    let fills: Vec<i64> = []
+    let pens: Vec<i64> = []
+    for i in 0u64..8u64 {
+        let argb = palette_argb(i)
+        let rgb = argb & 0x00FFFFFFi64
+        let s0 = ferroui.FerroGradientStop { offset: 0.0, argb: rgb | (0x40i64 << 24i64) }
+        let s1 = ferroui.FerroGradientStop { offset: 1.0, argb: rgb }
+        let stops: Vec<ferroui.FerroGradientStop> = []
+        stops.push(s0)
+        stops.push(s1)
+        let fill = ferroui.abi.draw_linear_gradient(0.0, 0.0, 0.0, 1.0, stops, ferroui.constants.FERRO_SPREAD_PAD)
+        fills.push(fill)
+        pens.push(ferroui.abi.draw_pen(argb, stroke_w))
+    }
+    (fills, pens)
+}

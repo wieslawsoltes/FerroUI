@@ -25,7 +25,7 @@ use ferroui_controls::presenters::{ItemsPresenter, ScrollContentPresenter};
 use ferroui_controls::primitives::{FlyoutBase, OverlayPopupHost, Popup, PopupFlyoutBase, RangeBase, SelectingItemsControl, Thumb};
 use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::{
-    AutoCompleteBox, CalendarDatePicker, Carousel, CarouselPage, CommandBar, ContextMenu, Control, DrawerPage, Expander, Flyout, Grid, ItemsControl, ItemsSource, MultiPage, NativeMenu, NavigationPage, NotificationCard, Page, Panel, PipsPagerTemplateSettings, ScrollViewer, Spinner, SplitView, TabControl, TabItem, TabbedPage, TableView, TextBlock, TextBox,
+    AutoCompleteBox, CalendarDatePicker, Carousel, CarouselPage, CommandBar, ContextMenu, DataValidationErrors, DrawerPage, Expander, Flyout, Grid, ItemsControl, ItemsSource, MenuFlyout, MultiPage, NativeMenu, NavigationPage, NotificationCard, Page, Panel, PipsPagerTemplateSettings, ScrollViewer, Spinner, SplitView, TabControl, TabItem, TabbedPage, TableView, TextBlock, TextBox,
     ToolTip, TopLevel, TrayIcon, TransitioningContentControl, TreeView, TreeViewItem, VirtualizingCarouselPanel, VirtualizingPanel,
 };
 use std::any::TypeId;
@@ -50,6 +50,8 @@ pub(crate) struct ClassPart {
     events: &'static [(&'static str, fn() -> RoutedEvent)],
     /// Has FerroUI tell .NET what an object of the class does.
     connect: Option<fn(&Ref<FerroObject>)>,
+    /// Tells an object of .NET what it has to know from the start.
+    tell: Option<fn(&FerroObject)>,
     /// Replaces members in a table of the class for the hooks given.
     ///
     /// # Safety
@@ -61,8 +63,6 @@ pub(crate) struct ClassPart {
     items: Option<ItemsOf>,
     /// Calls a function with the collection of an object that has its parts (`ferro_avalonia_set_parts`).
     parts: Option<PartsOf>,
-    /// The container of the selected item, for a control that shows the content of it.
-    selected: Option<fn(&FerroObject) -> Option<Ref<Control>>>,
     /// What reads a transition between pages from its text, for a class with a property for one.
     page_transition: Option<PageTransitionOf>,
     /// What an object of .NET is made as whose class derives from this one, which can not be made. Its constructor is known then.
@@ -77,7 +77,7 @@ pub(crate) struct ClassPart {
 
 impl ClassPart {
     const fn of(class: &'static TypeIdentity) -> Self {
-        Self { class, events: &[], connect: None, patch: None, lists: None, items: None, parts: None, selected: None, page_transition: None, stand_in: None, shown_text: None, views: None, object_value: None }
+        Self { class, events: &[], connect: None, tell: None, patch: None, lists: None, items: None, parts: None, page_transition: None, stand_in: None, shown_text: None, views: None, object_value: None }
     }
 }
 
@@ -85,6 +85,11 @@ static PARTS: Offered<ClassPart, COUNT> = Offered::new();
 
 /// Where a popup goes, which the classes that have one take as a function of .NET.
 const PLACEMENT: Option<(fn() -> TypeId, ValueOf)> = Some((crate::managed_popups::placement_type, crate::managed_popups::placement_by));
+
+/// The classes that have something, with it. Few have one of these, and the classes above an object are looked through for those alone.
+fn with<T: 'static>(what: fn(&'static ClassPart) -> Option<T>) -> impl Iterator<Item = (&'static TypeIdentity, T)> {
+    PARTS.iter().filter_map(move |part| Some((part.class, what(part)?)))
+}
 
 /// The event `name` of the class `owner`, by its name in .NET.
 pub(crate) fn event(owner: &str, name: &str) -> Option<RoutedEvent> {
@@ -97,9 +102,19 @@ pub(crate) fn connects(class: &TypeInfo) -> bool {
     PARTS.iter().any(|part| part.connect.is_some() && class.derives_from(part.class))
 }
 
-/// What an object needs that .NET knows from now on.
-pub(crate) fn connect(object: &Ref<FerroObject>) {
-    PARTS.iter().filter(|part| object.get_type().derives_from(part.class)).filter_map(|part| part.connect).for_each(|connect| connect(object));
+/// The parts of a class and of those above it that have something for an object itself.
+pub(crate) fn of(class: &TypeInfo) -> Vec<&'static ClassPart> {
+    PARTS.iter().filter(|part| (part.connect.is_some() || part.tell.is_some()) && class.derives_from(part.class)).collect()
+}
+
+/// Tells the object .NET made for one of FerroUI with these parts what it has to know from the start.
+pub(crate) fn tell(parts: &[&ClassPart], object: &FerroObject) {
+    parts.iter().filter_map(|part| part.tell).for_each(|tell| tell(object));
+}
+
+/// What an object with these parts needs from the first time on that .NET knows it.
+pub(crate) fn connect(parts: &[&ClassPart], object: &Ref<FerroObject>) {
+    parts.iter().filter_map(|part| part.connect).for_each(|connect| connect(object));
 }
 
 /// Replaces members in the table of an object for the hooks given.
@@ -107,7 +122,7 @@ pub(crate) fn connect(object: &Ref<FerroObject>) {
 /// # Safety
 /// `table` is a table of `object`.
 pub(crate) unsafe fn patch(table: *mut u8, object: &FerroObject, hooks: u32) {
-    for patch in PARTS.iter().filter(|part| object.get_type().derives_from(part.class)).filter_map(|part| part.patch) {
+    for (_, patch) in with(|part| part.patch).filter(|(class, _)| object.get_type().derives_from(class)) {
         // SAFETY: the object is of the class, and a table starts with that of its base.
         unsafe { patch(table, hooks) };
     }
@@ -115,12 +130,12 @@ pub(crate) unsafe fn patch(table: *mut u8, object: &FerroObject, hooks: u32) {
 
 /// Calls a function with the list of children of an object that only its class has, by its number. Not at all for an object without it.
 pub(crate) fn with_list(object: &FerroObject, which: i32, with: &mut dyn FnMut(&dyn ChildList)) {
-    PARTS.iter().filter(|part| object.get_type().derives_from(part.class)).filter_map(|part| part.lists).for_each(|lists| lists(object, which, with));
+    self::with(|part| part.lists).filter(|(class, _)| object.get_type().derives_from(class)).for_each(|(_, lists)| lists(object, which, with));
 }
 
-/// Where an object has the items of .NET; none for an items control, and for an object without items.
+/// Where an object that is no items control has the items of .NET; none for one without items.
 pub(crate) fn items(object: &FerroObject) -> Option<ItemsOf> {
-    PARTS.iter().filter(|part| object.get_type().derives_from(part.class)).find_map(|part| part.items)
+    with(|part| part.items).find(|(class, _)| object.get_type().derives_from(class)).map(|(_, items)| items)
 }
 
 /// Calls a function with the collection of parts of an object; not at all for an object without one.
@@ -128,15 +143,9 @@ pub(crate) fn with_parts(object: &Ref<FerroObject>, with: &mut dyn FnMut(&dyn Pa
     PARTS.iter().filter_map(|part| part.parts).any(|parts| parts(object, with));
 }
 
-/// The container of the selected item of a control that shows the content of it: its data context is the one of what is shown.
-pub(crate) fn selected(host: &FerroObject) -> Option<Ref<Control>> {
-    let of = PARTS.iter().filter(|part| host.get_type().derives_from(part.class)).find_map(|part| part.selected)?;
-    of(host)
-}
-
 /// The transition between pages a text says, for a property of an object: none for one of a class without such a property.
 pub(crate) fn page_transition(object: &FerroObject, text: &str) -> Option<Rc<dyn IPageTransition>> {
-    let of = PARTS.iter().filter(|part| object.get_type().derives_from(part.class)).find_map(|part| part.page_transition)?;
+    let (_, of) = with(|part| part.page_transition).find(|(class, _)| object.get_type().derives_from(class))?;
     of(text)
 }
 
@@ -205,6 +214,10 @@ class_parts! {
         connect: Some(|object| if let Some(menu) = object.downcast_ref::<ContextMenu>() { crate::managed_popups::connect_menu(object, menu); }),
         object_value: PLACEMENT,
     }
+    // The themes show the errors of a control, and give them to a box in it.
+    ferro_avalonia_class_data_validation_errors: DataValidationErrors {
+        object_value: Some((TypeId::of::<Option<Vec<BoxedValue>>>, crate::managed_resources::entries_of)),
+    }
     ferro_avalonia_class_drawer_page: DrawerPage {
         events: &[
             ("Closed", || DrawerPage::closed_event().as_routed_event()),
@@ -231,8 +244,9 @@ class_parts! {
     }
     ferro_avalonia_class_gradient_brush: GradientBrush { parts: Some(object_parts::stops_of_gradient) }
     ferro_avalonia_class_grid: Grid { lists: Some(crate::managed_trees::lists_of_grid) }
-    ferro_avalonia_class_items_control: ItemsControl { patch: Some(crate::managed::patch_items) }
+    ferro_avalonia_class_items_control: ItemsControl { patch: Some(crate::managed::patch_items), lists: Some(crate::managed_lists::lists_of_items) }
     ferro_avalonia_class_items_presenter: ItemsPresenter { views: Some(crate::managed_views::scrolls) }
+    ferro_avalonia_class_menu_flyout: MenuFlyout { lists: Some(crate::managed_lists::lists_of_menu) }
     ferro_avalonia_class_multi_page: MultiPage {
         lists: Some(crate::managed_lists::lists_of_pages),
         items: Some(MultiPage::items_source_property),
@@ -249,6 +263,7 @@ class_parts! {
     ferro_avalonia_class_path_geometry: PathGeometry { parts: Some(object_parts::figures_of_path) }
     ferro_avalonia_class_pips_pager_template_settings: PipsPagerTemplateSettings {
         connect: Some(|object| if let Some(settings) = object.downcast_ref::<PipsPagerTemplateSettings>() { crate::managed_made::connect(object, settings); }),
+        tell: Some(crate::managed_made::tell_pages),
     }
     ferro_avalonia_class_poly_bezier_segment: PolyBezierSegment { parts: Some(object_parts::points_of_curves) }
     ferro_avalonia_class_poly_line_segment: PolyLineSegment { parts: Some(object_parts::points_of_lines) }
@@ -280,11 +295,8 @@ class_parts! {
             ("PaneOpening", || SplitView::pane_opening_event().as_routed_event()),
         ],
     }
+    ferro_avalonia_class_tab_control: TabControl { page_transition: Some(transitions_of) }
     // The styles of .NET show which tab is selected.
-    ferro_avalonia_class_tab_control: TabControl {
-        selected: Some(|object| object.downcast_ref::<TabControl>().and_then(|tabs| tabs.container_from_index(tabs.selected_index()))),
-        page_transition: Some(transitions_of),
-    }
     ferro_avalonia_class_tab_item: TabItem {
         connect: Some(|object| if let Some(tab) = object.downcast_ref::<TabItem>() { tab.leave_indicator_to_theme(); }),
     }

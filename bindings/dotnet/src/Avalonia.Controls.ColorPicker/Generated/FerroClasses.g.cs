@@ -12,13 +12,13 @@ namespace FerroUI.Avalonia.Generated
 
 namespace FerroUI.Avalonia.Generated
 {
-    internal static class Avalonia_Controls_ColorPicker_Classes
+    internal static unsafe class Avalonia_Controls_ColorPicker_Classes
     {
         [global::System.Runtime.CompilerServices.ModuleInitializer]
         internal static void Add()
         {
             
-            global::FerroUI.Avalonia.Interop.FerroImports.OfferControlsColorPicker(); global::Avalonia.FerroObjects.Add(Of);
+            global::FerroUI.Avalonia.Interop.FerroImports.OfferControlsColorPicker(); global::Avalonia.FerroObjects.Add(&Of, typeof(Avalonia_Controls_ColorPicker_Classes));
         }
 
         private static readonly long[] Numbers = Known();

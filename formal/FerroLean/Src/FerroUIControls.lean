@@ -24,6 +24,7 @@ import FerroLean.Src.FerroUIControls.CommandBar
 import FerroLean.Src.FerroUIControls.CommandBarFiles
 import FerroLean.Src.FerroUIControls.CommandBarFlyout
 import FerroLean.Src.FerroUIControls.CommandBarFlyoutFiles
+import FerroLean.Src.FerroUIControls.ContentOnDemand
 import FerroLean.Src.FerroUIControls.Converters
 import FerroLean.Src.FerroUIControls.ConvertersFiles
 import FerroLean.Src.FerroUIControls.DataTransferManager

@@ -426,6 +426,35 @@ mod template_binds {
         }
     }
 
+    /// An element looks its resources up itself: its place is asked for once, however many it has.
+    #[cfg(not(all(feature = "hot-reload", debug_assertions)))]
+    #[test]
+    fn the_resources_of_the_elements_of_a_template_ask_the_services_of_the_place_once() {
+        struct Asked(std::cell::Cell<usize>);
+        impl crate::xaml_il::runtime::IStaticServiceProvider for Asked {
+            fn get_static_service(&self, _: std::any::TypeId) -> Option<Rc<dyn std::any::Any>> {
+                self.0.set(self.0.get() + 1);
+                None
+            }
+        }
+        let (border, context) = element(TestServiceProvider::new().in_control_template().sp());
+        let asked = Rc::new(Asked(Default::default()));
+        let _scope = context.push_static_provider(asked.clone());
+        let bind = |target: &Ref<Border>| {
+            direct(&context, target.upcast_ref::<FerroObject>(), Border::background_property(), "brush");
+            direct(&context, target.upcast_ref::<FerroObject>(), Border::border_brush_property(), "brush");
+        };
+        bind(&border);
+        let once = asked.0.get();
+        assert!(once <= 1, "{once}");
+        let child = Border::new();
+        context.push_parent(to_value(child.clone()));
+        bind(&child);
+        context.pop_parent();
+        assert_eq!(asked.0.get(), once);
+        assert_eq!(background_color(&border), Some(Colors::BLUE));
+    }
+
     #[test]
     fn a_dynamic_resource_of_an_object_that_is_no_element_finds_resources_from_its_nearest_parent() {
         for (name, bind) in BINDS {
@@ -735,5 +764,515 @@ mod conditional_indexer_regression {
             expression.dispose();
             assert!(!source.items.collection_changed().has_handlers());
         }
+    }
+}
+
+// --- `{StaticResource}` in a template ---------------------------------------------------------
+//
+// `static_resource_value` asks the parents of the place itself. It is compared here with the statements that ask the
+// services of the place, written out as the emitter wrote them, at every kind of place.
+
+mod static_resources {
+    use std::any::{Any, TypeId};
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use ferroui_base::controls::ResourceDictionary;
+    use ferroui_base::data::core::ValueType;
+    use ferroui_base::media::{Color, Colors, IBrush, SolidColorBrush};
+    use ferroui_base::metadata::{IServiceProvider, MarkupValue};
+    use ferroui_base::styling::{Setter, ThemeVariant};
+    use ferroui_base::{FerroProperty, Ref, UnsetValueType};
+    use ferroui_controls::{Border, ThemeVariantScope};
+
+    use super::super::compiled::{
+        create_context, deferred_content, deferred_context, invoked, property_value, provide_value_invoked, service_provider,
+        static_resource_value, string_object, to_value, DocumentInfo,
+    };
+    use super::super::xaml_il_runtime_helpers::DeferredParentServiceProvider;
+    use super::super::DeferredContentBuilder;
+    use super::NAMESPACES;
+    use crate::markup_extensions::StaticResourceExtension;
+    use crate::test_support::boxed;
+    use crate::xaml_il::runtime::{IFerroXamlIlParentStackProvider, XamlIlContext};
+    use crate::XamlLoadError;
+
+    type Look = fn(&Rc<XamlIlContext>, &'static FerroProperty, &str) -> Result<MarkupValue, XamlLoadError>;
+
+    fn direct(context: &Rc<XamlIlContext>, property: &'static FerroProperty, key: &str) -> Result<MarkupValue, XamlLoadError> {
+        static_resource_value(context, property, key, 5, 7)
+    }
+
+    /// The extension with the context as its service provider.
+    fn statements(context: &Rc<XamlIlContext>, property: &'static FerroProperty, key: &str) -> Result<MarkupValue, XamlLoadError> {
+        let extension = StaticResourceExtension::__markup_new_1(string_object(key));
+        let provide = StaticResourceExtension::__markup_ProvideValue_0;
+        provide_value_invoked(context, property_value(property), &extension, provide, 5, 7).map(to_value)
+    }
+
+    /// The services of a context, for who is not told that they are those of one.
+    struct Services(Rc<XamlIlContext>);
+
+    impl IServiceProvider for Services {
+        fn get_service(&self, service_type: TypeId) -> Option<Rc<dyn Any>> {
+            self.0.get_service(service_type)
+        }
+    }
+
+    /// The parents of a context, without its other services.
+    struct Parents(Rc<XamlIlContext>);
+
+    impl IServiceProvider for Parents {
+        fn get_service(&self, service_type: TypeId) -> Option<Rc<dyn Any>> {
+            let is_asked = service_type == TypeId::of::<Rc<dyn IFerroXamlIlParentStackProvider>>();
+            is_asked.then(|| self.0.get_service(service_type)).flatten()
+        }
+    }
+
+    /// The extension with a service provider it does not know, so that it asks for each service.
+    fn services(context: &Rc<XamlIlContext>, property: &'static FerroProperty, key: &str) -> Result<MarkupValue, XamlLoadError> {
+        context.set_target_property(property_value(property));
+        let provider: Rc<dyn IServiceProvider> = Rc::new(Services(context.clone()));
+        let provided = invoked(StaticResourceExtension::__markup_new_1(string_object(key)).provide_value(&provider), 5, 7);
+        context.set_target_property(None);
+        provided.map(to_value)
+    }
+
+    static DOCUMENT: DocumentInfo = DocumentInfo { base_uri: None, namespaces: NAMESPACES };
+
+    /// What was found, or the text of the error.
+    fn said(found: Result<MarkupValue, XamlLoadError>) -> String {
+        let value = match found {
+            Err(error) => return error.message().to_string(),
+            Ok(None) => return "nothing".into(),
+            Ok(Some(value)) => value,
+        };
+        if value.is::<UnsetValueType>() {
+            return "unset".into();
+        }
+        match (value.downcast_ref::<Color>(), value.downcast_ref::<Rc<dyn IBrush>>()) {
+            (Some(color), _) => format!("the color {color}"),
+            (_, Some(brush)) => format!("a brush of {}", brush.as_solid_color_brush().expect("a solid color brush").color()),
+            _ => format!("a {}", (*value).type_name()),
+        }
+    }
+
+    /// A dictionary with the resources of a theme.
+    fn theme() -> Ref<ResourceDictionary> {
+        let theme = ResourceDictionary::new();
+        theme.add("accent", Some(boxed(Colors::BLUE)));
+        for (variant, color) in [(ThemeVariant::light(), Colors::WHITE), (ThemeVariant::dark(), Colors::BLACK)] {
+            let of_variant = ResourceDictionary::new();
+            of_variant.add("themed", Some(boxed(color)));
+            theme.add_theme_dictionary(variant, of_variant);
+        }
+        theme
+    }
+
+    /// Runs `place` in the context of content that is declared in `declared` in a document with the root `root`.
+    fn in_template(
+        root: &Ref<ResourceDictionary>,
+        declared: &Ref<ResourceDictionary>,
+        place: impl Fn(&Rc<XamlIlContext>) -> String + 'static,
+    ) -> String {
+        let context = create_context(None, None, NAMESPACES);
+        context.push_parent(to_value(root.clone()));
+        context.push_parent(to_value(declared.clone()));
+        let said: Rc<RefCell<String>> = Rc::default();
+        let written = said.clone();
+        let builder = DeferredContentBuilder::try_new(move |services| {
+            *written.borrow_mut() = place(&deferred_context(services, &DOCUMENT));
+            Ok(None)
+        });
+        let content = deferred_content(ValueType::object(), &context, builder, 1, 1).expect("the content is declared");
+        content.try_build_with(None).expect("the content is built");
+        said.take()
+    }
+
+    #[test]
+    fn a_static_resource_of_a_template_is_the_one_its_services_find() {
+        let background = Border::background_property().as_property();
+        let radius = Border::corner_radius_property().as_property();
+        type Place = fn(&Rc<XamlIlContext>, Look, &'static FerroProperty, &'static FerroProperty) -> String;
+        let places: [(&str, &str, Place); 11] = [
+            ("the resource of the theme", "a brush of", |context, look, background, _| {
+                context.push_element(Border::new().upcast());
+                said(look(context, background, "accent"))
+            }),
+            ("for a property that is no brush", "the color", |context, look, _, radius| {
+                context.push_element(Border::new().upcast());
+                said(look(context, radius, "accent"))
+            }),
+            ("an element around it is nearer", "a brush of", |context, look, background, _| {
+                let around = Border::new();
+                around.resources().add("accent", Some(boxed(Colors::RED)));
+                context.push_element(around.upcast());
+                context.push_element(Border::new().upcast());
+                said(look(context, background, "accent"))
+            }),
+            ("of the variant of the element", "a brush of", |context, look, background, _| {
+                let scope = ThemeVariantScope::new();
+                scope.set_requested_theme_variant(Some(ThemeVariant::dark()));
+                context.push_element(scope.upcast());
+                said(look(context, background, "themed"))
+            }),
+            ("of the variant of the dictionary, for the property of the setter", "a brush of", |context, look, _, radius| {
+                let setter = Setter::new(Border::background_property(), None);
+                context.push_parent(to_value(setter));
+                said(look(context, radius, "themed"))
+            }),
+            ("without a parent", "a brush of", |context, look, background, _| said(look(context, background, "themed"))),
+            ("missing, for an object that is no control", "Static resource 'missing' not found.", |context, look, background, _| {
+                context.push_element(SolidColorBrush::new().upcast());
+                said(look(context, background, "missing"))
+            }),
+            ("missing, for a control that is made", "found later", |context, look, background, _| {
+                let border = Border::new();
+                border.begin_init();
+                context.push_element(border.clone().upcast());
+                assert_eq!(said(look(context, background, "late")), "unset");
+                border.resources().add("late", Some(boxed(Colors::RED)));
+                border.end_init();
+                // An element is initialized when it is rooted; the test stands in for that.
+                border.initialize_if_needed();
+                let found = border.background().and_then(|brush| brush.as_solid_color_brush().map(|brush| brush.color()));
+                (if found == Some(Colors::RED) { "found later" } else { "lost" }).to_string()
+            }),
+            ("in a context in the context of a template", "a brush of", |context, look, background, _| {
+                let around = Border::new();
+                around.resources().add("accent", Some(boxed(Colors::RED)));
+                context.push_element(around.upcast());
+                let inner = create_context(Some(service_provider(context)), None, NAMESPACES);
+                inner.push_element(Border::new().upcast());
+                said(look(&inner, background, "accent"))
+            }),
+            ("in a document that another service provider loads", "a brush of", |context, look, background, _| {
+                let around = Border::new();
+                around.resources().add("themed", Some(boxed(Colors::RED)));
+                context.push_element(around.upcast());
+                let inner = create_context(Some(Rc::new(Services(context.clone()))), None, NAMESPACES);
+                inner.push_parent(to_value(ResourceDictionary::new()));
+                inner.push_element(SolidColorBrush::new().upcast());
+                format!("{}, {}", said(look(&inner, background, "accent")), said(look(&inner, background, "themed")))
+            }),
+            ("where an inner service provider has the parents", "a brush of", |context, look, background, _| {
+                let around = Border::new();
+                around.resources().add("accent", Some(boxed(Colors::RED)));
+                let other = create_context(None, None, NAMESPACES);
+                other.push_element(around.upcast());
+                context.push_element(Border::new().upcast());
+                context.set_inner_service_provider(Some(Rc::new(Parents(other))));
+                said(look(context, background, "accent"))
+            }),
+        ];
+        for (name, begins, place) in places {
+            let answers = [direct as Look, statements as Look, services as Look].map(|look| {
+                let (root, dark) = (theme(), ResourceDictionary::new());
+                dark.set_key(Some(ThemeVariant::dark()));
+                in_template(&root, &dark, move |context| place(context, look, background, radius))
+            });
+            assert!(answers[0].contains(begins), "{name}: {}", answers[0]);
+            assert_eq!((&answers[0], &answers[1]), (&answers[2], &answers[2]), "{name}");
+        }
+    }
+
+    /// An element can get a dictionary after it was pushed, and after a place below it asked for a resource: an entry of the stack
+    /// keeps what the object is, not whether it has resources.
+    #[test]
+    fn a_static_resource_is_found_in_an_element_that_gets_its_dictionary_late() {
+        for look in [direct as Look, statements as Look, services as Look] {
+            let found = in_template(&theme(), &ResourceDictionary::new(), move |context| {
+                let background = Border::background_property().as_property();
+                let outer = Border::new();
+                context.push_element(outer.clone().upcast());
+                context.push_element(Border::new().upcast());
+                let before = said(look(context, background, "accent"));
+                outer.resources().add("accent", Some(boxed(Colors::RED)));
+                format!("{before}, then {}", said(look(context, background, "accent")))
+            });
+            assert_eq!(found, format!("a brush of {}, then a brush of {}", Colors::BLUE, Colors::RED));
+        }
+    }
+
+    /// A context and the content that is built answer for themselves: with themselves, and with no handle in a box of its own.
+    /// Who forwards the question to one is not taken for it.
+    #[test]
+    fn a_context_and_the_content_that_is_built_give_themselves() {
+        struct Forwards(Rc<dyn IServiceProvider>);
+
+        impl IServiceProvider for Forwards {
+            fn get_service(&self, service_type: TypeId) -> Option<Rc<dyn Any>> {
+                self.0.get_service(service_type)
+            }
+        }
+
+        fn gives_itself<T: 'static>(provider: &Rc<dyn IServiceProvider>, of: fn(&Rc<dyn IServiceProvider>) -> Option<Rc<T>>) {
+            let forwards: Rc<dyn IServiceProvider> = Rc::new(Forwards(provider.clone()));
+            for asked in [provider, &forwards] {
+                let answer = asked.get_service(TypeId::of::<T>()).expect("an answer");
+                assert!(answer.is::<T>() && std::ptr::addr_eq(Rc::as_ptr(&answer), Rc::as_ptr(provider)));
+            }
+            assert!(of(provider).is_some_and(|found| std::ptr::addr_eq(Rc::as_ptr(&found), Rc::as_ptr(provider))));
+            assert!(of(&forwards).is_none());
+        }
+
+        let context = create_context(None, None, NAMESPACES);
+        gives_itself(&service_provider(&context), XamlIlContext::of);
+        let builder = DeferredContentBuilder::try_new(|services| {
+            gives_itself(services, DeferredParentServiceProvider::of);
+            Ok(None)
+        });
+        let content = deferred_content(ValueType::object(), &context, builder, 1, 1).expect("the content is declared");
+        content.try_build_with(None).expect("the content is built");
+    }
+
+    /// An element of a template is put into a box for who asks the services of the place for its parents. The look-up does not.
+    #[cfg(not(all(feature = "hot-reload", debug_assertions)))]
+    #[test]
+    fn a_static_resource_of_a_template_puts_no_parent_into_a_box() {
+        let boxes = |look: Look| {
+            in_template(&theme(), &ResourceDictionary::new(), move |context| {
+                let background = Border::background_property().as_property();
+                for _ in 0..3 {
+                    context.push_element(Border::new().upcast());
+                    assert!(said(look(context, background, "accent")).starts_with("a brush of"));
+                }
+                context.parents_in_boxes().to_string()
+            })
+        };
+        assert_eq!([direct as Look, statements as Look, services as Look].map(boxes), ["0", "0", "3"]);
+    }
+
+    /// The same in a document that another service provider loads, as an application loads its themes and windows: only the
+    /// parents of that provider are asked for.
+    #[cfg(not(all(feature = "hot-reload", debug_assertions)))]
+    #[test]
+    fn a_static_resource_of_a_document_puts_no_parent_into_a_box() {
+        let boxes = |look: Look| {
+            in_template(&theme(), &ResourceDictionary::new(), move |outer| {
+                outer.push_element(Border::new().upcast());
+                let context = create_context(Some(Rc::new(Services(outer.clone()))), None, NAMESPACES);
+                let background = Border::background_property().as_property();
+                for _ in 0..3 {
+                    context.push_element(Border::new().upcast());
+                    assert!(said(look(&context, background, "accent")).starts_with("a brush of"));
+                }
+                format!("{} {}", context.parents_in_boxes(), outer.parents_in_boxes())
+            })
+        };
+        assert_eq!([direct as Look, statements as Look, services as Look].map(boxes), ["0 1", "0 1", "3 1"]);
+    }
+}
+
+/// Deferred content captures the parents it is declared under from the context itself. What it sees of them is compared with
+/// content that asked the services of the same place.
+mod captures {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use ferroui_base::controls::ResourceDictionary;
+    use ferroui_base::data::core::{ValueType, ValueTypes};
+    use ferroui_base::media::SolidColorBrush;
+    use ferroui_base::styling::{Setter, Styles};
+    use ferroui_base::BoxedValue;
+    use ferroui_controls::Border;
+
+    use super::super::compiled::{create_context, deferred_content, deferred_context, service_provider, to_value, DocumentInfo};
+    use super::super::{DeferredContent, DeferredContentBuilder, IFerroXamlIlParentStackProvider, XamlIlRuntimeHelpers};
+    use super::NAMESPACES;
+    use crate::xaml_il::runtime::XamlIlContext;
+
+    static DOCUMENT: DocumentInfo = DocumentInfo { base_uri: None, namespaces: NAMESPACES };
+
+    type Declare = fn(&Rc<XamlIlContext>, DeferredContentBuilder) -> Rc<DeferredContent>;
+
+    fn direct(context: &Rc<XamlIlContext>, builder: DeferredContentBuilder) -> Rc<DeferredContent> {
+        deferred_content(ValueType::object(), context, builder, 1, 1).expect("the content is declared")
+    }
+
+    fn by_services(context: &Rc<XamlIlContext>, builder: DeferredContentBuilder) -> Rc<DeferredContent> {
+        let provider = service_provider(context);
+        XamlIlRuntimeHelpers::try_deferred_transformation_factory_for(ValueType::object(), builder, &provider).expect("declared")
+    }
+
+    /// The parents that content declared in `context` sees.
+    fn seen(context: &Rc<XamlIlContext>, declare: Declare) -> Vec<BoxedValue> {
+        let seen: Rc<RefCell<Vec<BoxedValue>>> = Rc::default();
+        let write = seen.clone();
+        let content = declare(context, DeferredContentBuilder::try_new(move |services| {
+            let parents = services.get_service_of::<Rc<dyn IFerroXamlIlParentStackProvider>>().expect("the parents");
+            *write.borrow_mut() = parents.parents();
+            Ok(None)
+        }));
+        content.try_build_with(None).expect("the content is built");
+        seen.take()
+    }
+
+    /// Both ways of declaring content in `context` see the same parents, in boxes of the same types. Gives their number.
+    fn same_parents(context: &Rc<XamlIlContext>, place: &str) -> usize {
+        let (found, expected) = (seen(context, direct), seen(context, by_services));
+        let same = |(a, b): (&BoxedValue, &BoxedValue)| {
+            ValueTypes::identity_equals(Some(a), Some(b)) && a.value_type_id() == b.value_type_id()
+        };
+        assert_eq!(found.len(), expected.len(), "{place}");
+        assert!(found.iter().zip(&expected).all(same), "{place}");
+        found.len()
+    }
+
+    #[test]
+    fn deferred_content_captures_the_parents_its_services_name() {
+        crate::register_types();
+        let root = ResourceDictionary::new();
+        let context = create_context(None, None, NAMESPACES);
+        assert_eq!(same_parents(&context, "without a parent"), 0);
+        context.push_parent(to_value(root.clone()));
+        assert_eq!(same_parents(&context, "in a dictionary"), 1);
+        let (styles, border, brush) = (Styles::new(), Border::new(), SolidColorBrush::new());
+        context.push_element(styles.clone().upcast());
+        context.push_element(border.clone().upcast());
+        assert_eq!(same_parents(&context, "in an element"), 3);
+        context.push_element(brush.clone().upcast());
+        context.push_parent(to_value(Setter::new(Border::background_property(), None)));
+        assert_eq!(same_parents(&context, "in an object without resources"), 3);
+        context.pop_parent();
+        context.pop_parent();
+        context.pop_parent();
+        assert_eq!(same_parents(&context, "after the element"), 2);
+        let other = Border::new();
+        context.push_element(other.clone().upcast());
+        assert_eq!(same_parents(&context, "in another element at the same place"), 3);
+
+        // Content of content: the parents around the one that is built come first, the dead ones are gone.
+        let counts: Rc<RefCell<Vec<usize>>> = Rc::default();
+        let write = counts.clone();
+        let content = direct(&context, DeferredContentBuilder::try_new(move |services| {
+            let inner = deferred_context(services, &DOCUMENT);
+            let before = same_parents(&inner, "in content");
+            let element = Border::new();
+            inner.push_element(element.clone().upcast());
+            let below = same_parents(&inner, "in an element of content");
+            inner.pop_parent();
+            write.borrow_mut().extend([before, below]);
+            Ok(None)
+        }));
+        content.try_build_with(None).expect("the content is built");
+        context.pop_parent();
+        drop(other);
+        content.try_build_with(None).expect("the content is built without its nearest parent");
+        assert_eq!(*counts.borrow(), [3, 4, 2, 3]);
+    }
+
+    /// Content in the elements of a template puts none of them into a box, and content declared under the same nodes shares
+    /// what it captured, also when other objects were on the stack in between.
+    #[cfg(not(all(feature = "hot-reload", debug_assertions)))]
+    #[test]
+    fn deferred_content_puts_no_parent_into_a_box() {
+        crate::register_types();
+        let boxes = |declare: Declare| {
+            let context = create_context(None, None, NAMESPACES);
+            let elements = [Border::new(), Border::new()];
+            elements.iter().for_each(|element| context.push_element(element.clone().upcast()));
+            let nothing = || DeferredContentBuilder::new(|_| None);
+            let first = declare(&context, nothing());
+            let (brush, setter) = (SolidColorBrush::new(), Setter::new(Border::background_property(), None));
+            context.push_element(brush.upcast());
+            context.pop_parent();
+            context.push_parent(to_value(setter));
+            let second = declare(&context, nothing());
+            assert_eq!((first.captured_resource_node_count(), second.captured_resource_node_count()), (2, 2));
+            assert!(first.shares_its_nodes_with(&second));
+            context.parents_in_boxes()
+        };
+        // The setter is one that is given in a box.
+        assert_eq!((boxes(direct), boxes(by_services)), (1, 3));
+    }
+}
+
+/// A `{CompiledBinding}` that generated code describes in the binding itself, compared with the binding its extension provides.
+mod described_bindings {
+    use std::rc::Rc;
+
+    use ferroui_base::controls::ResourceDictionary;
+    use ferroui_base::data::{BindingMode, CompiledBinding, CompiledBindingPath};
+    use ferroui_base::media::SolidColorBrush;
+    use ferroui_base::styling::{ControlTheme, Styles};
+    use ferroui_base::{FerroObject, Ref};
+    use ferroui_controls::{Border, Button};
+
+    use super::super::compiled::{create_context, deferred_context, provided_binding, service_provider, string_object, to_value, DocumentInfo};
+    use super::super::{DeferredContentBuilder, XamlIlRuntimeHelpers};
+    use super::NAMESPACES;
+    use crate::markup_extensions::CompiledBindingExtension;
+    use crate::xaml_il::runtime::XamlIlContext;
+
+    static DOCUMENT: DocumentInfo = DocumentInfo { base_uri: None, namespaces: NAMESPACES };
+
+    fn describe(binding: &CompiledBinding, path: &CompiledBindingPath) {
+        binding.set_path(Some(path.clone()));
+        binding.set_mode(BindingMode::TwoWay);
+        binding.set_fallback_value(string_object("fallback"));
+        binding.set_converter_parameter(string_object("parameter"));
+        binding.set_string_format(Some("{0}!".into()));
+        binding.set_delay(3);
+    }
+
+    /// The anchor of the binding, the same for both ways to make it.
+    fn anchor(context: &Rc<XamlIlContext>) -> Option<Ref<FerroObject>> {
+        let path = CompiledBindingPath::new();
+        let (described, extension) = (CompiledBinding::empty(), CompiledBindingExtension::new());
+        describe(&described, &path);
+        describe(&extension, &path);
+        let binding = provided_binding(context, &described);
+        let expected = extension.provide_value(Some(&service_provider(context)));
+        assert!(Rc::ptr_eq(&binding, &described), "nothing is copied");
+        assert!(binding.path() == expected.path() && binding.mode() == expected.mode() && binding.delay() == expected.delay());
+        assert!(binding.fallback_value() == expected.fallback_value() && binding.string_format() == expected.string_format());
+        assert!(binding.converter_parameter() == expected.converter_parameter());
+        assert!(binding.source() == expected.source() && binding.target_null_value() == expected.target_null_value());
+        let anchors = [binding, expected].map(|binding| binding.default_anchor().and_then(|anchor| anchor.upgrade()));
+        match anchors {
+            [Some(anchor), Some(expected)] => assert!(anchor.ptr_eq(&expected)),
+            [anchor, expected] => assert!(anchor.is_none() && expected.is_none()),
+        }
+        described.default_anchor().and_then(|anchor| anchor.upgrade())
+    }
+
+    #[test]
+    fn a_described_binding_is_the_one_its_extension_provides() {
+        crate::register_types();
+        let is = |anchor: Option<Ref<FerroObject>>, expected: &Ref<FerroObject>| anchor.is_some_and(|anchor| anchor.ptr_eq(expected));
+        let context = create_context(None, None, NAMESPACES);
+        assert!(anchor(&context).is_none());
+        context.push_parent(to_value(ResourceDictionary::new()));
+        assert!(anchor(&context).is_none());
+
+        // The outermost style is the anchor where there is no control, and it is one the services find.
+        let styles = Styles::new();
+        context.push_element(styles.clone().upcast());
+        context.push_element(ControlTheme::new().upcast());
+        assert!(is(anchor(&context), &styles.clone().upcast()));
+
+        // The nearest control, whatever is declared in it.
+        let (outer, inner) = (Border::new(), Button::new());
+        context.push_element(outer.clone().upcast());
+        context.push_parent(to_value(inner.clone()));
+        context.push_element(SolidColorBrush::new().upcast());
+        context.push_parent(to_value(CompiledBinding::empty()));
+        assert!(is(anchor(&context), &inner.clone().upcast()));
+        (0..3).for_each(|_| context.pop_parent());
+        assert!(is(anchor(&context), &outer.clone().upcast()));
+
+        // In a template: a control of the template, or else the one the template is declared in.
+        let element: Ref<FerroObject> = outer.clone().upcast();
+        let builder = DeferredContentBuilder::try_new(move |services| {
+            let context = deferred_context(services, &DOCUMENT);
+            assert!(anchor(&context).is_some_and(|anchor| anchor.ptr_eq(&element)));
+            let own = Border::new();
+            context.push_element(own.clone().upcast());
+            assert!(anchor(&context).is_some_and(|anchor| anchor.ptr_eq(&own.upcast::<FerroObject>())));
+            Ok(None)
+        });
+        let content = XamlIlRuntimeHelpers::deferred_content_in(ferroui_base::data::core::ValueType::object(), builder, &context);
+        content.expect("the content is declared").try_build_with(None).expect("the content is built");
     }
 }

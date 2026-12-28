@@ -31,7 +31,7 @@ use std::ffi::c_char;
 use std::sync::Mutex;
 
 pub(crate) use imp::compare_window;
-#[cfg(not(target_os = "android"))]
+#[cfg(all(feature = "headless", not(target_os = "android")))]
 pub(crate) use imp::apply_headless_text_settings;
 
 /// Explicit headless text rendering settings configured through [`ferro_headless_set_text`] (#2428).
@@ -547,13 +547,15 @@ mod imp {
     use crate::{FerroHandle, FERRO_INVALID_ARGUMENT};
     use ferroui_base::input::{Key, KeyDeviceType, MouseButton, PhysicalKey, RawInputModifiers};
     use ferroui_base::media::imaging::{Bitmap, PngBitmapEncoderOptions, RenderTargetBitmap};
-    use ferroui_base::media::{BaselinePixelAlignment, Color, FontManagerOptions, TextHintingMode, TextRenderingMode};
+    #[cfg(feature = "headless")]
+    use ferroui_base::media::{BaselinePixelAlignment, TextHintingMode, TextRenderingMode};
+    use ferroui_base::media::{Color, FontManagerOptions};
     use ferroui_base::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat, PixelFormats};
     use ferroui_base::platform::{
         DefaultPlatformSettings, IPlatformSettings, PlatformColorValues, PlatformThemeVariant,
     };
     use ferroui_base::styling::ThemeVariant;
-    use ferroui_base::threading::Dispatcher;
+    use ferroui_base::threading::{Dispatcher, DispatcherPriority};
     use ferroui_base::FerroLocator;
     use ferroui_base::{FerroObject, PixelSize, Visual};
     use ferroui_base::{Point, Ref, Vector};
@@ -561,10 +563,21 @@ mod imp {
     use ferroui_controls::{AppBuilder, Application};
     use ferroui_controls::{TopLevel, Window};
     use ferroui_fonts_inter::AppBuilderExtension;
-    use ferroui_platform_integration::headless::{FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
+    #[allow(unused_imports)]
+    use ferroui_platform_integration::headless::{
+        FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions,
+    };
     use ferroui_platform_integration::headless::{HeadlessFrame, HeadlessWindowExtensions, IHeadlessTouchPointer};
+    #[cfg(feature = "headless")]
     use ferroui_platform_integration::SkiaApplicationExtensions;
+    #[cfg(feature = "headless")]
     use ferroui_skia::TextRenderingOverride;
+    #[cfg(all(
+        not(feature = "headless"),
+        any(feature = "headless-quartz", feature = "headless-quartz-metal"),
+        target_os = "macos"
+    ))]
+    use ferroui_platform_integration::QuartzApplicationExtensions;
     use std::cell::RefCell;
     use std::collections::HashMap;
     use std::rc::Rc;
@@ -575,6 +588,7 @@ mod imp {
     /// (#2428). Deterministic outlines (`contrast = 0.0`, `gamma = 1.0`, `outlines = true`) remain
     /// the default whenever neither environment variables nor [`ferro_headless_set_text`] override
     /// them.
+    #[cfg(feature = "headless")]
     pub(crate) fn resolve_headless_text_settings(
         explicit: Option<super::HeadlessTextConfig>,
         lookup: impl Fn(&str) -> Option<String>,
@@ -633,12 +647,17 @@ mod imp {
     }
 
     /// Applies the resolved headless text rendering settings to `ferroui-skia`.
+    #[cfg(feature = "headless")]
     pub(crate) fn apply_headless_text_settings() {
         let explicit = super::HEADLESS_TEXT.lock().ok().and_then(|slot| *slot);
         let (outlines, text_override) = resolve_headless_text_settings(explicit, |name| std::env::var(name).ok());
         ferroui_skia::set_text_as_outlines(outlines);
         ferroui_skia::set_text_rendering_override(text_override);
     }
+
+    #[cfg(not(feature = "headless"))]
+    #[allow(dead_code)]
+    pub(crate) fn apply_headless_text_settings() {}
 
     /// Applies updated headless text settings immediately if headless mode is already active on
     /// the UI thread.
@@ -666,12 +685,52 @@ mod imp {
         let colors = PlatformColorValues::new()
             .with_theme_variant(if dark { PlatformThemeVariant::Dark } else { PlatformThemeVariant::Light })
             .with_accent_color1(Color::from_uint32(accent as u32));
-        builder
+        #[cfg(feature = "headless")]
+        let builder = builder
             .use_skia()
             .use_headless(FerroHeadlessPlatformOptions {
                 use_headless_drawing: false,
                 ..FerroHeadlessPlatformOptions::default()
+            });
+        #[cfg(all(not(feature = "headless"), feature = "headless-quartz-metal", target_os = "macos"))]
+        let builder = {
+            use ferroui_platform_integration::headless::{FerroHeadlessMetalExtensions, MetalFramePresentation};
+            let presentation = if std::env::var("FERROUI_HEADLESS_NO_READBACK").is_ok_and(|v| v.trim() == "1") {
+                MetalFramePresentation::Drawn
+            } else {
+                MetalFramePresentation::Kept
+            };
+            builder
+                .use_headless_metal_with_presentation(
+                    FerroHeadlessPlatformOptions {
+                        use_headless_drawing: false,
+                        ..FerroHeadlessPlatformOptions::default()
+                    },
+                    presentation,
+                )
+                .use_quartz()
+        };
+        #[cfg(all(
+            not(feature = "headless"),
+            not(feature = "headless-quartz-metal"),
+            feature = "headless-quartz",
+            target_os = "macos"
+        ))]
+        let builder = builder
+            .use_headless(FerroHeadlessPlatformOptions {
+                use_headless_drawing: false,
+                ..FerroHeadlessPlatformOptions::default()
             })
+            .use_quartz();
+        #[cfg(all(
+            not(feature = "headless"),
+            not(all(any(feature = "headless-quartz", feature = "headless-quartz-metal"), target_os = "macos"))
+        ))]
+        let builder = builder.use_headless(FerroHeadlessPlatformOptions {
+            use_headless_drawing: true,
+            ..FerroHeadlessPlatformOptions::default()
+        });
+        builder
             .with_inter_font()
             .with(Rc::new(FontManagerOptions {
                 default_family_name: Some("fonts:Inter#Inter".into()),
@@ -727,6 +786,9 @@ mod imp {
         for _ in 0..4 {
             dispatcher.run_jobs(None);
             FerroHeadlessPlatform::force_render_timer_tick(1);
+            if !dispatcher.has_jobs_with_priority(DispatcherPriority::SYSTEM_IDLE) {
+                return;
+            }
         }
         dispatcher.run_jobs(None);
     }
@@ -747,7 +809,7 @@ mod imp {
         Dispatcher::ui_thread().run_jobs(None);
         top_level.update_layout();
         settle();
-        Ok(ferroui_platform_integration::headless::last_frame(&top_level).map_or(0, |frame| frame.number() as i64))
+        Ok(ferroui_platform_integration::headless::last_frame_number(&top_level) as i64)
     }
 
     pub(super) fn advance(seconds: f64) -> Result<()> {
@@ -1467,7 +1529,7 @@ pub(crate) fn check_headless() -> Result<()> {
     Ok(())
 }
 
-#[cfg(all(test, not(target_os = "android")))]
+#[cfg(all(test, feature = "headless", not(target_os = "android")))]
 mod text_config_tests {
     use super::imp::resolve_headless_text_settings;
     use super::{parse_headless_text_args, HeadlessTextConfig};

@@ -538,6 +538,17 @@ pub unsafe extern "C" fn ferro_markup_xaml_loader_ferro_dictionary_definition(bu
     })
 }
 
+/// Calls `ferroui_markup_xaml_loader::core_table::CONTENT_ON_DEMAND` (generated; see `include/ferroui_markup_xaml_loader.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_markup_xaml_loader_content_on_demand(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_markup_xaml_loader::core_table::CONTENT_ON_DEMAND;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_markup_xaml_loader::core_table::attribute_type_name` (generated; see `include/ferroui_markup_xaml_loader.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_markup_xaml_loader_attribute_type_name(name: *const c_char, name_length: i64, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {

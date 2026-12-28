@@ -243,12 +243,14 @@ pub(crate) fn on_control_got_focus(target: Option<&Visual>, e: &FocusChangedEven
     show(&target, direction);
 }
 
-/// A control lost keyboard focus: the glow around it (or around `target`,
-/// the element its focus visual adorns) goes.
-pub(crate) fn on_control_lost_focus(control: &Visual, target: Option<&Visual>) {
+/// A control lost keyboard focus: the glow around it (or around the element
+/// of its template that its focus visual adorns) goes. That element is looked
+/// for only while a glow is shown: every control above the one that lost the
+/// focus is told.
+pub(crate) fn on_control_lost_focus(control: &crate::Control) {
     let Some(element) = RevealFocus::focused_element() else { return };
     let is = |visual: &Visual| std::ptr::eq::<Visual>(&*element, visual);
-    if is(control) || target.is_some_and(is) {
+    if is(control) || control.get_template_focus_target().is_some_and(|target| is(&target)) {
         hide();
     }
 }

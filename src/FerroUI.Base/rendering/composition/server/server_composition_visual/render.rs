@@ -1,4 +1,4 @@
-use super::server_composition_visual_cache::KeptSurfacePool;
+use super::server_composition_visual_cache::{KeptPicture, KeptSurfacePool};
 use super::walker::{walk, IServerTreeVisitor, TreeWalkContext};
 use super::{OwnDrawing, ServerCompositionVisual};
 use crate::media::{EffectExtensions, RenderOptions, TextOptions};
@@ -15,6 +15,9 @@ use crate::rendering::composition::server::{
 use crate::{Matrix, PixelRegion, PixelSize, Vector};
 use smallvec::SmallVec;
 use std::rc::Rc;
+
+/// An opacity up to which nothing is drawn.
+const UNSEEN_OPACITY: f64 = 0.003;
 
 struct KeptTrackFrame {
     start_draws: u32,
@@ -81,6 +84,10 @@ pub(super) struct RenderContext<'a> {
     kept_max_size: PixelSize,
     draws_replayed: u32,
     kept_stack: Vec<KeptTrackFrame>,
+    /// The surface the visual the walk is at is drawn from.
+    kept_picture: Option<KeptPicture>,
+    /// The clip of that visual to its bounds is in the surface, and was not pushed.
+    clip_is_in_surface: bool,
     /// Render-thread front-to-back opaque occlusion culling plan (#2497).
     occlusion_plan: Option<OpaqueOcclusionPlan>,
 }
@@ -210,6 +217,8 @@ impl<'a> RenderContext<'a> {
             kept_max_size,
             draws_replayed: 0,
             kept_stack: Vec::new(),
+            kept_picture: None,
+            clip_is_in_surface: false,
             occlusion_plan,
             walk_context: TreeWalkContext::new(pools, matrix, clip),
             opacity: 1.0,
@@ -227,7 +236,8 @@ impl<'a> RenderContext<'a> {
         }
     }
 
-    fn handle_pre_graph_transform_clip_opacity(&mut self, visual: &ServerCompositionVisual) -> bool {
+    fn handle_pre_graph_transform_clip_opacity(&mut self, visual: &Rc<ServerCompositionVisual>) -> bool {
+        debug_assert!(self.kept_picture.is_none() && !self.clip_is_in_surface, "what is kept is of the visual before");
         if self.occlusion_plan.as_ref().is_some_and(|plan| plan.is_occluded(visual)) {
             return false;
         }
@@ -237,7 +247,7 @@ impl<'a> RenderContext<'a> {
         }
         let visual_opacity = visual.opacity() as f64;
         let effective_opacity = visual_opacity * self.opacity;
-        if effective_opacity <= 0.003 {
+        if effective_opacity <= UNSEEN_OPACITY {
             return false;
         }
 
@@ -311,9 +321,18 @@ impl<'a> RenderContext<'a> {
             self.walk_context.push_clip(effective_clip);
         }
 
+        // Automatic kept GPU surface for settled expensive subtrees (#821).
+        if visual.is_kept_surface_tracked() {
+            self.kept_picture = self.kept_picture_of(visual);
+        }
+
         if visual.clip_to_bounds() {
-            crate::perf_count!(RenderVisualClipsPushed);
-            visual.content.push_clip_to_bounds(visual, self.canvas);
+            if self.kept_picture.is_some() {
+                self.clip_is_in_surface = true;
+            } else {
+                crate::perf_count!(RenderVisualClipsPushed);
+                visual.content.push_clip_to_bounds(visual, self.canvas);
+            }
         }
 
         if let Some(clip) = visual.clip() {
@@ -327,6 +346,16 @@ impl<'a> RenderContext<'a> {
         }
 
         true
+    }
+
+    /// The surface `visual` is drawn from, whose transform the walk has now.
+    fn kept_picture_of(&self, visual: &Rc<ServerCompositionVisual>) -> Option<KeptPicture> {
+        if self.stop_at.is_some() || Rc::ptr_eq(visual, &self.root_visual) {
+            return None;
+        }
+        let (target, context) = (self.kept_target.as_ref()?, self.kept_render_context.as_ref()?);
+        let (transform, clip) = (self.walk_context.transform, self.walk_context.clip);
+        target.kept_surfaces().surface_of(visual, transform, clip, self.kept_scale, self.kept_max_size, context)
     }
 
     /// Draws the drawing items `range` of `holder`, in its space (section 9.42).
@@ -372,11 +401,11 @@ impl<'a> RenderContext<'a> {
     fn is_drawn_whole(&self, visual: &ServerCompositionVisual) -> bool {
         visual.opacity() != 1.0
             || visual.content.own_drawing() == OwnDrawing::Unknown
-            || visual.effect().is_some()
-            || visual.backdrop_effect().is_some()
-            || visual.opacity_mask_brush().is_some()
-            || visual.adorned_visual().is_some()
-            || visual.cache().is_some()
+            || visual.has_effect()
+            || visual.has_backdrop_effect()
+            || visual.has_opacity_mask()
+            || visual.has_adorned_visual()
+            || visual.has_cache()
             || visual.is_kept_surface_tracked()
                 && !visual.is_kept_surface_dirty()
                 && !visual.is_kept_surface_divided()
@@ -598,12 +627,10 @@ impl IServerTreeVisitor for RenderContext<'_> {
         };
         if next > from {
             self.visited_visuals += (next - from) as i32;
-            if container.has_draw_items() {
-                // The drawing items before a child that is left are drawn as before a child
-                // that is visited.
-                for index in from..next {
-                    self.before_child(container, index);
-                }
+            // The drawing items before the children that are left: nothing is drawn between them, so they are one range, however many
+            // children there are (section 9.231).
+            if let Some(items) = container.content.draw_items().filter(|_| container.has_draw_items()) {
+                self.render_draw_items(container, items, items.range_before_children(from..next));
             }
         }
         next
@@ -646,14 +673,14 @@ impl IServerTreeVisitor for RenderContext<'_> {
             }
 
             // Push adorner clip
-            if visual.adorned_visual().is_some() {
+            if visual.has_adorned_visual() {
                 self.adorner_helper_render_pre_graph_push_adorner_clip(visual);
             }
 
             // Before the visual's own content and children. Not reached for the root of a
             // bitmap cache render: its backdrop effect belongs to the outer layer, and the
             // outer render walk drew it.
-            if visual.backdrop_effect().is_some() {
+            if visual.has_backdrop_effect() {
                 self.draw_backdrop_effect(visual);
             }
 
@@ -670,33 +697,22 @@ impl IServerTreeVisitor for RenderContext<'_> {
                 return false;
             }
 
-            // Automatic kept GPU surface for settled expensive subtrees (#821).
-            if self.stop_at.is_none() && !Rc::ptr_eq(visual, &self.root_visual) {
-                if let (Some(target), Some(render_context)) = (&self.kept_target, &self.kept_render_context) {
-                    if let Some((visited, rendered)) = target.kept_surfaces().try_draw_or_promote(
-                        visual,
-                        self.canvas,
-                        self.walk_context.transform,
-                        self.kept_scale,
-                        self.kept_max_size,
-                        render_context,
-                    ) {
-                        self.visited_visuals += visited;
-                        self.rendered_visuals += rendered;
-                        self.used_cache = true;
-                        if let Some(parent) = self.kept_stack.last_mut() {
-                            parent.child_cached = true;
-                        }
-                        return false;
-                    }
+            if let Some(picture) = self.kept_picture.take() {
+                picture.draw(self.canvas, self.kept_scale);
+                self.visited_visuals += picture.counts.0;
+                self.rendered_visuals += picture.counts.1;
+                self.used_cache = true;
+                if let Some(parent) = self.kept_stack.last_mut() {
+                    parent.child_cached = true;
                 }
+                return false;
             }
         }
 
         if self.stop_at.is_none() && self.kept_target.is_some() {
             let parent_clean = self.kept_stack.last().is_some_and(|f| f.clean_ancestor);
-            let self_ineligible = visual.backdrop_effect().is_some()
-                || visual.adorned_visual().is_some()
+            let self_ineligible = visual.has_backdrop_effect()
+                || visual.has_adorned_visual()
                 || visual.content.has_update_pass_content_bounds();
             let self_clean_eligible = !Rc::ptr_eq(visual, &self.root_visual)
                 && !self_ineligible
@@ -758,7 +774,7 @@ impl IServerTreeVisitor for RenderContext<'_> {
         self.render_children
     }
 
-    fn post_subgraph(&mut self, visual: &Rc<ServerCompositionVisual>) {
+    fn post_subgraph(&mut self, visual: &Rc<ServerCompositionVisual>, _container: Option<&Rc<ServerCompositionVisual>>) {
         if self.full_skip {
             self.full_skip = false;
             return;
@@ -795,7 +811,7 @@ impl IServerTreeVisitor for RenderContext<'_> {
                 }
             }
 
-            if visual.opacity_mask_brush().is_some() && visual.sub_tree_bounds.get().is_some() {
+            if visual.has_opacity_mask() && visual.sub_tree_bounds.get().is_some() {
                 self.canvas.pop_opacity_mask();
             }
 
@@ -850,7 +866,7 @@ impl IServerTreeVisitor for RenderContext<'_> {
 
         // If we are rendering to bitmap cache, PreSubgraph skipped those for the root visual
         if !bitmap_cache_root {
-            if visual.adorned_visual().is_some() {
+            if visual.has_adorned_visual() {
                 self.adorner_helper_render_post_graph_push_adorner_clip(visual);
             }
 
@@ -858,11 +874,11 @@ impl IServerTreeVisitor for RenderContext<'_> {
                 shape.pop(self.canvas);
             }
 
-            if visual.clip().is_some() {
+            if visual.has_clip() {
                 self.canvas.pop_geometry_clip();
             }
 
-            if visual.clip_to_bounds() {
+            if visual.clip_to_bounds() && !std::mem::take(&mut self.clip_is_in_surface) {
                 self.canvas.pop_clip();
             }
 
@@ -894,6 +910,12 @@ impl IServerTreeVisitor for RenderContext<'_> {
 }
 
 impl ServerCompositionVisual {
+    /// Whether nothing of the visual and below it is drawn, whatever it is, since the visual is hidden or has next to no opacity.
+    #[inline]
+    pub(super) fn shows_nothing(&self) -> bool {
+        !self.visible() || f64::from(self.opacity()) <= UNSEEN_OPACITY
+    }
+
     /// Renders the visual and, with `render_children`, its subtree onto
     /// `canvas`. Returns the numbers of visited and rendered visuals.
     pub fn render(

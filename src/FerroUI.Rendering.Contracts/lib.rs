@@ -20,6 +20,8 @@ pub use ferroui_platform_core::{
     LocatorExtensions, RegistrationHelper, ServiceHandle,
 };
 pub use ferroui_platform_core::{count_activity, perf_count, perf_count_virtual, refuse, start_time, unless_refused};
+#[doc(hidden)]
+pub use ferroui_graphics_contracts::pixels_stay;
 pub use ferroui_system::ferro_thread_local;
 
 /// Reactive disposable handles re-exported from `ferroui-system` and `ferroui-platform-core`.

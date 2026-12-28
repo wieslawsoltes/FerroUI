@@ -47,21 +47,31 @@ internal static partial class Operations
         return new(() => { control.InvalidateVisual(); Frame(); }, Close(window));
     }
 
+    private static Case Bitmaps(int n, int size) => new(() =>
+    {
+        for (int i = 0; i < n; i++) using (var made = new WriteableBitmap(new PixelSize(size, size), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul)) s_sink += made.PixelSize.Width;
+    }, static () => { });
+
     private static void Frame()
     {
         Dispatcher.UIThread.RunJobs();
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();
     }
 
+    /// <summary>Lets the clock go on, which FerroUI reads in milliseconds: a frame at the time of the one before has nothing to move.</summary>
+    private static void Wait() { for (long at = Environment.TickCount64; Environment.TickCount64 - at < 2;) Thread.SpinWait(20); }
+
     /// <summary>A frame of a window whose borders are all in an animation that ends long after it was measured.</summary>
     private static Case Animating(int n, Action<Border, CancellationToken> start)
     {
         var borders = Borders(n);
-        var (window, _) = Show(borders);
+        // The official packages play a frame only where the one before had something to draw, or once their timer comes: the mark is drawn anew for each.
+        var mark = new Border { Background = Brushes.Red, Opacity = 0.5 };
+        var (window, _) = Show([.. borders, mark]);
         var end = new CancellationTokenSource();
         foreach (var border in borders) start(border, end.Token);
         Frame();
-        return new(Frame, () => { end.Cancel(); Close(window)(); });
+        return new(Frame, () => { end.Cancel(); Close(window)(); }) { Before = () => { Wait(); mark.Opacity = 1.5 - mark.Opacity; } };
     }
 
     private static readonly Operation[] s_media =
@@ -111,6 +121,8 @@ internal static partial class Operations
         {
             for (int i = 0; i < n; i++) using (var made = new WriteableBitmap(new PixelSize(16, 16), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul)) s_sink += made.PixelSize.Width;
         }, static () => { })),
+        new("bitmap: one of 16 x 16 with Skia, made and given back", static n => Bitmaps(n, 16)) { IsDrawn = true },
+        new("bitmap: one of 256 x 256 with Skia, made and given back", static n => Bitmaps(n, 256)) { IsDrawn = true },
         new("bitmap: its pixels, held and given back", static n =>
         {
             var bitmap = new WriteableBitmap(new PixelSize(16, 16), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
@@ -145,25 +157,25 @@ internal static partial class Operations
         })),
         new("animate: a frame of a transition", static n => Animating(n, static (border, _) =>
         {
-            border.Transitions = [new DoubleTransition { Property = Visual.OpacityProperty, Duration = TimeSpan.FromHours(1) }];
+            border.Transitions = [new DoubleTransition { Property = Visual.OpacityProperty, Duration = TimeSpan.FromMinutes(5) }];
             border.Opacity = 0;
         })),
         new("animate: a frame of an animation with key frames", static n => Animating(n, static (border, end) => new Animation
         {
-            Duration = TimeSpan.FromHours(1),
+            Duration = TimeSpan.FromMinutes(5),
             IterationCount = IterationCount.Infinite,
             Children =
             {
-                new KeyFrame { Cue = new Cue(0), Setters = { new Setter(Visual.OpacityProperty, 0d) } },
+                new KeyFrame { Cue = new Cue(0), Setters = { new Setter(Visual.OpacityProperty, 0.5d) } },
                 new KeyFrame { Cue = new Cue(1), Setters = { new Setter(Visual.OpacityProperty, 1d) } },
             },
         }.RunAsync(border, end))),
         new("animate: a transition that starts", static n =>
         {
             var borders = Borders(n);
-            foreach (var border in borders) border.Transitions = [new DoubleTransition { Property = Visual.OpacityProperty, Duration = TimeSpan.FromHours(1) }];
+            foreach (var border in borders) border.Transitions = [new DoubleTransition { Property = Visual.OpacityProperty, Duration = TimeSpan.FromMinutes(5) }];
             var (window, _) = Show(borders);
-            return new(() => { s_value++; foreach (var border in borders) border.Opacity = s_value & 1; }, Close(window));
+            return new(() => { s_value++; foreach (var border in borders) border.Opacity = s_value & 1; }, Close(window)) { Before = static () => { Wait(); Frame(); } };
         }),
     ];
 }

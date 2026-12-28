@@ -1,0 +1,470 @@
+// Deterministic Cranpose benchmark data generator ported bit-for-bit from
+// `samples/GauntletBenchmark/perf_data.rs` so Blood and Rust render identical content.
+
+namespace cranpose_bench
+
+pub const POST_COUNT: u64 = 5000u64
+pub const BAR_COUNT: i32 = 24i32
+pub const CARD_ROWS_PER_CLUSTER: i32 = 5i32
+pub const AVATAR_COUNT: u64 = 8u64
+pub const AVATAR_SIZE: i32 = 64i32
+pub const SPARK_POINTS: i32 = 48i32
+pub const LAYER_COLUMNS: i32 = 8i32
+
+pub fn palette_argb(index: u64) -> i64 {
+    let i = index % 8u64
+    if i == 0u64 { 0xFFEF4444i64 }
+    else if i == 1u64 { 0xFFF97316i64 }
+    else if i == 2u64 { 0xFFEAB308i64 }
+    else if i == 3u64 { 0xFF22C55Ei64 }
+    else if i == 4u64 { 0xFF14B8A6i64 }
+    else if i == 5u64 { 0xFF3B82F6i64 }
+    else if i == 6u64 { 0xFF8B5CF6i64 }
+    else { 0xFFEC4899i64 }
+}
+
+pub fn chip_background_argb(index: u64) -> i64 {
+    let i = index % 8u64
+    if i == 0u64 { 0xFFFEE2E2i64 }
+    else if i == 1u64 { 0xFFFFEDD5i64 }
+    else if i == 2u64 { 0xFFFEF9C3i64 }
+    else if i == 3u64 { 0xFFDCFCE7i64 }
+    else if i == 4u64 { 0xFFCCFBF1i64 }
+    else if i == 5u64 { 0xFFDBEAFEi64 }
+    else if i == 6u64 { 0xFFEDE9FEi64 }
+    else { 0xFFFCE7F3i64 }
+}
+
+pub fn palette_hex(index: u64) -> str {
+    let i = index % 8u64
+    if i == 0u64 { "#FFEF4444" }
+    else if i == 1u64 { "#FFF97316" }
+    else if i == 2u64 { "#FFEAB308" }
+    else if i == 3u64 { "#FF22C55E" }
+    else if i == 4u64 { "#FF14B8A6" }
+    else if i == 5u64 { "#FF3B82F6" }
+    else if i == 6u64 { "#FF8B5CF6" }
+    else { "#FFEC4899" }
+}
+
+pub fn chip_background_hex(index: u64) -> str {
+    let i = index % 8u64
+    if i == 0u64 { "#FFFEE2E2" }
+    else if i == 1u64 { "#FFFFEDD5" }
+    else if i == 2u64 { "#FFFEF9C3" }
+    else if i == 3u64 { "#FFDCFCE7" }
+    else if i == 4u64 { "#FFCCFBF1" }
+    else if i == 5u64 { "#FFDBEAFE" }
+    else if i == 6u64 { "#FFEDE9FE" }
+    else { "#FFFCE7F3" }
+}
+
+pub fn gradient_end_argb(index: u64) -> i64 {
+    let i = index % 8u64
+    if i == 0u64 { 0xFF7F1D1Di64 }
+    else if i == 1u64 { 0xFF7C2D12i64 }
+    else if i == 2u64 { 0xFF713F12i64 }
+    else if i == 3u64 { 0xFF14532Di64 }
+    else if i == 4u64 { 0xFF134E4Ai64 }
+    else if i == 5u64 { 0xFF1E3A8Ai64 }
+    else if i == 6u64 { 0xFF4C1D95i64 }
+    else { 0xFF831843i64 }
+}
+
+pub fn level_background_argb(index: u64) -> i64 {
+    if index % 2u64 == 0u64 { 0xFFF1F5F9i64 } else { 0xFFE2E8F0i64 }
+}
+
+priv fn word_at(i: i32) -> str {
+    if i == 0i32 { "lorem" }
+    else if i == 1i32 { "ipsum" }
+    else if i == 2i32 { "dolor" }
+    else if i == 3i32 { "sit" }
+    else if i == 4i32 { "amet" }
+    else if i == 5i32 { "consectetur" }
+    else if i == 6i32 { "adipiscing" }
+    else if i == 7i32 { "elit" }
+    else if i == 8i32 { "sed" }
+    else if i == 9i32 { "do" }
+    else if i == 10i32 { "eiusmod" }
+    else if i == 11i32 { "tempor" }
+    else if i == 12i32 { "incididunt" }
+    else if i == 13i32 { "ut" }
+    else if i == 14i32 { "labore" }
+    else if i == 15i32 { "et" }
+    else if i == 16i32 { "dolore" }
+    else if i == 17i32 { "magna" }
+    else if i == 18i32 { "aliqua" }
+    else if i == 19i32 { "enim" }
+    else if i == 20i32 { "ad" }
+    else if i == 21i32 { "minim" }
+    else if i == 22i32 { "veniam" }
+    else if i == 23i32 { "quis" }
+    else if i == 24i32 { "nostrud" }
+    else if i == 25i32 { "exercitation" }
+    else if i == 26i32 { "ullamco" }
+    else if i == 27i32 { "laboris" }
+    else if i == 28i32 { "nisi" }
+    else if i == 29i32 { "aliquip" }
+    else if i == 30i32 { "ex" }
+    else if i == 31i32 { "ea" }
+    else if i == 32i32 { "commodo" }
+    else if i == 33i32 { "consequat" }
+    else if i == 34i32 { "duis" }
+    else if i == 35i32 { "aute" }
+    else if i == 36i32 { "irure" }
+    else if i == 37i32 { "in" }
+    else if i == 38i32 { "reprehenderit" }
+    else if i == 39i32 { "voluptate" }
+    else if i == 40i32 { "velit" }
+    else if i == 41i32 { "esse" }
+    else if i == 42i32 { "cillum" }
+    else if i == 43i32 { "fugiat" }
+    else if i == 44i32 { "nulla" }
+    else { "pariatur" }
+}
+
+priv fn first_name_at(i: i32) -> str {
+    if i == 0i32 { "Ada" }
+    else if i == 1i32 { "Linus" }
+    else if i == 2i32 { "Grace" }
+    else if i == 3i32 { "Alan" }
+    else if i == 4i32 { "Barbara" }
+    else if i == 5i32 { "Dennis" }
+    else if i == 6i32 { "Ken" }
+    else if i == 7i32 { "Margaret" }
+    else if i == 8i32 { "Edsger" }
+    else if i == 9i32 { "Donald" }
+    else if i == 10i32 { "Frances" }
+    else if i == 11i32 { "John" }
+    else if i == 12i32 { "Radia" }
+    else if i == 13i32 { "Tim" }
+    else if i == 14i32 { "Guido" }
+    else { "Bjarne" }
+}
+
+priv fn last_name_at(i: i32) -> str {
+    if i == 0i32 { "Lovelace" }
+    else if i == 1i32 { "Torvalds" }
+    else if i == 2i32 { "Hopper" }
+    else if i == 3i32 { "Turing" }
+    else if i == 4i32 { "Liskov" }
+    else if i == 5i32 { "Ritchie" }
+    else if i == 6i32 { "Thompson" }
+    else if i == 7i32 { "Hamilton" }
+    else if i == 8i32 { "Dijkstra" }
+    else if i == 9i32 { "Knuth" }
+    else if i == 10i32 { "Allen" }
+    else if i == 11i32 { "McCarthy" }
+    else if i == 12i32 { "Perlman" }
+    else if i == 13i32 { "Berners" }
+    else if i == 14i32 { "Rossum" }
+    else { "Stroustrup" }
+}
+
+pub fn tag_at(i: i32) -> str {
+    if i == 0i32 { "#rust" }
+    else if i == 1i32 { "#kotlin" }
+    else if i == 2i32 { "#compose" }
+    else if i == 3i32 { "#android" }
+    else if i == 4i32 { "#gpu" }
+    else if i == 5i32 { "#layout" }
+    else if i == 6i32 { "#text" }
+    else if i == 7i32 { "#perf" }
+    else if i == 8i32 { "#wgpu" }
+    else if i == 9i32 { "#skia" }
+    else if i == 10i32 { "#ui" }
+    else { "#mobile" }
+}
+
+/// 32-bit xorshift matching `samples/GauntletBenchmark/perf_data.rs` bit for bit.
+@derive(Copy, Eq)
+pub struct Rng {
+    pub state: u32
+}
+
+pub fn Rng.new(seed: i32) -> Rng {
+    let s_u64 = seed.to_i64().to_u64() & 0xFFFFFFFFu64
+    let mul = (s_u64 * 0x9E3779B9u64) & 0xFFFFFFFFu64
+    let st = (mul ^ 0xA5A5A5A5u64).to_u32()
+    Rng { state: if st == 0u32 { 1u32 } else { st } }
+}
+
+pub fn Rng.next(mut r: Rng) -> u32 {
+    let x = r.state.to_u64()
+    x = (x ^ ((x << 13u64) & 0xFFFFFFFFu64)) & 0xFFFFFFFFu64
+    x = (x ^ (x >> 17u64)) & 0xFFFFFFFFu64
+    x = (x ^ ((x << 5u64) & 0xFFFFFFFFu64)) & 0xFFFFFFFFu64
+    r.state = x.to_u32()
+    r.state
+}
+
+pub fn Rng.below(mut r: Rng, bound: i32) -> i32 {
+    (r.next().to_u64() % bound.to_u64()).to_i32()
+}
+
+pub fn Rng.unit(mut r: Rng) -> f64 {
+    ((r.next() >> 8u32).to_f64()) / 16777216.0
+}
+
+pub struct Post {
+    pub id: i32
+    pub author: str
+    pub color: u64
+    pub title: str
+    pub body: str
+    pub tag0: str
+    pub tag0_color: u64
+    pub tag1: str
+    pub tag1_color: u64
+    pub tag2: str
+    pub tag2_color: u64
+    pub stat0: str
+    pub stat1: str
+    pub stat2: str
+    pub stat3: str
+}
+
+priv fn build_sentence(mut rng: Rng, min_w: i32, max_w: i32, trailing_dot: bool) -> str {
+    let count = min_w + rng.below(max_w - min_w + 1i32)
+    let buf = std.bytes.Bytes.with_capacity(256u64)
+    for idx in 0i32..count {
+        if idx > 0i32 { buf.push_byte(32u8) }
+        let w = word_at(rng.below(46i32))
+        let raw: [u8] = w
+        if idx == 0i32 && raw.len() > 0u64 {
+            let first = raw[0u64]
+            let up = if first >= 97u8 && first <= 122u8 { first - 32u8 } else { first }
+            buf.push_byte(up)
+            if raw.len() > 1u64 {
+                buf.push_bytes(raw[1u64..raw.len()])
+            }
+        } else {
+            buf.push_bytes(raw)
+        }
+    }
+    if trailing_dot { buf.push_byte(46u8) }
+    std.text.from_utf8_lossy(buf.view_of())
+}
+
+pub fn compact_count(value: i32) -> str {
+    if value >= 1000i32 {
+        let k = value / 1000i32
+        let tenths = (value % 1000i32) / 100i32
+        "$k.${tenths}k"
+    } else {
+        "$value"
+    }
+}
+
+pub fn make_post(index: i32) -> Post {
+    let rng = Rng.new(index + 1i32)
+    let first = first_name_at(rng.below(16i32))
+    let last = last_name_at(rng.below(16i32))
+    let _ = rng.below(59i32)
+    let _ = rng.below(1000i32)
+    let color = rng.below(8i32).to_u64()
+    let title = build_sentence(mut rng, 4i32, 8i32, false)
+    let body = build_sentence(mut rng, 22i32, 38i32, true)
+    for _ in 0i32..BAR_COUNT {
+        let _ = rng.unit()
+    }
+    let w0 = rng.below(12i32)
+    let w1 = rng.below(12i32)
+    let w2 = rng.below(12i32)
+    let s0 = compact_count(rng.below(20000i32))
+    let s1 = compact_count(rng.below(20000i32))
+    let s2 = compact_count(rng.below(20000i32))
+    let s3 = compact_count(rng.below(20000i32))
+    Post {
+        id: index,
+        author: "$first $last",
+        color,
+        title,
+        body,
+        tag0: tag_at(w0),
+        tag0_color: (w0 % 8i32).to_u64(),
+        tag1: tag_at(w1),
+        tag1_color: (w1 % 8i32).to_u64(),
+        tag2: tag_at(w2),
+        tag2_color: (w2 % 8i32).to_u64(),
+        stat0: s0,
+        stat1: s1,
+        stat2: s2,
+        stat3: s3,
+    }
+}
+
+pub fn make_posts() -> Vec<Post> {
+    let out: Vec<Post> = []
+    for i in 0u64..POST_COUNT {
+        out.push(make_post(i.to_i32()))
+    }
+    out
+}
+
+@derive(Copy, Eq)
+pub struct GauntletTier {
+    pub columns: u64
+    pub scale: f64
+    pub tickers: u64
+    pub depth: i32
+    pub layers: i32
+    pub layer_rows: i32
+}
+
+pub fn gauntlet_tier(tier_in: i32) -> GauntletTier {
+    let t = if tier_in < 1i32 { 1i32 } else if tier_in > 16i32 { 16i32 } else { tier_in }
+    if t == 1i32 { GauntletTier { columns: 1u64, scale: 1.0, tickers: 8u64, depth: 6i32, layers: 1i32, layer_rows: 2i32 } }
+    else if t == 2i32 { GauntletTier { columns: 2u64, scale: 0.85, tickers: 12u64, depth: 8i32, layers: 1i32, layer_rows: 2i32 } }
+    else if t == 3i32 { GauntletTier { columns: 2u64, scale: 0.7, tickers: 16u64, depth: 10i32, layers: 2i32, layer_rows: 3i32 } }
+    else if t == 4i32 { GauntletTier { columns: 3u64, scale: 0.6, tickers: 20u64, depth: 12i32, layers: 2i32, layer_rows: 3i32 } }
+    else if t == 5i32 { GauntletTier { columns: 3u64, scale: 0.5, tickers: 28u64, depth: 14i32, layers: 2i32, layer_rows: 4i32 } }
+    else if t == 6i32 { GauntletTier { columns: 4u64, scale: 0.45, tickers: 36u64, depth: 16i32, layers: 3i32, layer_rows: 4i32 } }
+    else if t == 7i32 { GauntletTier { columns: 4u64, scale: 0.4, tickers: 44u64, depth: 20i32, layers: 3i32, layer_rows: 5i32 } }
+    else if t == 8i32 { GauntletTier { columns: 5u64, scale: 0.35, tickers: 56u64, depth: 24i32, layers: 3i32, layer_rows: 5i32 } }
+    else if t == 9i32 { GauntletTier { columns: 6u64, scale: 0.3, tickers: 72u64, depth: 28i32, layers: 4i32, layer_rows: 6i32 } }
+    else if t == 10i32 { GauntletTier { columns: 7u64, scale: 0.27, tickers: 96u64, depth: 32i32, layers: 4i32, layer_rows: 6i32 } }
+    else if t == 11i32 { GauntletTier { columns: 8u64, scale: 0.25, tickers: 120u64, depth: 40i32, layers: 4i32, layer_rows: 7i32 } }
+    else if t == 12i32 { GauntletTier { columns: 10u64, scale: 0.2, tickers: 160u64, depth: 48i32, layers: 5i32, layer_rows: 7i32 } }
+    else if t == 13i32 { GauntletTier { columns: 12u64, scale: 0.18, tickers: 200u64, depth: 56i32, layers: 5i32, layer_rows: 8i32 } }
+    else if t == 14i32 { GauntletTier { columns: 14u64, scale: 0.16, tickers: 240u64, depth: 64i32, layers: 5i32, layer_rows: 8i32 } }
+    else if t == 15i32 { GauntletTier { columns: 16u64, scale: 0.14, tickers: 300u64, depth: 72i32, layers: 6i32, layer_rows: 9i32 } }
+    else { GauntletTier { columns: 20u64, scale: 0.12, tickers: 400u64, depth: 80i32, layers: 6i32, layer_rows: 10i32 } }
+}
+
+pub struct Ticker {
+    pub symbol: str
+    pub base_cents: i32
+    pub swing_cents: i32
+    pub step: i32
+    pub phase: i32
+}
+
+pub fn make_tickers(count: u64) -> Vec<Ticker> {
+    let rng = Rng.new(31337i32)
+    let out: Vec<Ticker> = []
+    for _ in 0u64..count {
+        let len = 3i32 + rng.below(2i32)
+        let sym_buf = std.bytes.Bytes.with_capacity(4u64)
+        for _ in 0i32..len {
+            sym_buf.push_byte((65i32 + rng.below(26i32)).to_u8())
+        }
+        let symbol = std.text.from_utf8_lossy(sym_buf.view_of())
+        let base_cents = 1000i32 + rng.below(99000i32)
+        let swing_cents = 50i32 + rng.below(950i32)
+        let step = 1i32 + rng.below(9i32)
+        let phase = rng.below(2000i32)
+        out.push(Ticker { symbol, base_cents, swing_cents, step, phase })
+    }
+    out
+}
+
+pub fn abs_i32(x: i32) -> i32 {
+    if x < 0i32 { 0i32 - x } else { x }
+}
+
+pub fn triangle(value: i32, period: i32) -> i32 {
+    let pos = ((value % period) + period) % period
+    period / 2i32 - abs_i32(pos - period / 2i32)
+}
+
+pub fn ticker_cents(base_cents: i32, swing_cents: i32, step: i32, phase: i32, frame: i32) -> i32 {
+    let wave = triangle(frame * step + phase, 2000i32)
+    base_cents + swing_cents * (wave - 500i32) / 500i32
+}
+
+priv fn two_decimals(hundredths: i32) -> str {
+    let value = abs_i32(hundredths)
+    let whole = value / 100i32
+    let frac = value % 100i32
+    if frac < 10i32 { "$whole.0$frac" } else { "$whole.$frac" }
+}
+
+pub fn cents_text(cents: i32) -> str {
+    let d = two_decimals(cents)
+    if cents < 0i32 { "-$d" } else { d }
+}
+
+pub fn change_text(base_cents: i32, cents: i32) -> str {
+    let bp = (cents - base_cents) * 10000i32 / base_cents
+    let d = two_decimals(bp)
+    if bp < 0i32 { "-$d%" } else { "+$d%" }
+}
+
+pub fn ticker_share(base_cents: i32, swing_cents: i32, step: i32, phase: i32, frame: i32) -> f64 {
+    let cents = ticker_cents(base_cents, swing_cents, step, phase, frame)
+    let raw = (cents - base_cents + swing_cents).to_f64() / (2.0 * swing_cents.to_f64())
+    if raw < 0.0 { 0.0 } else if raw > 1.0 { 1.0 } else { raw }
+}
+
+pub fn progress_permille(card: i32, frame: i32) -> i32 {
+    (frame * 3i32 + card * 37i32) % 1000i32
+}
+
+pub fn badge_degrees(card: i32, frame: i32) -> f64 {
+    triangle(frame * 2i32 + card * 30i32, 40i32).to_f64() * 0.5 - 5.0
+}
+
+pub fn layer_x(layer: i32, frame: i32) -> f64 {
+    (48i32 + 28i32 * layer + triangle(frame * 2i32 + layer * 37i32, 160i32) - 40i32).to_f64()
+}
+
+pub fn layer_y(layer: i32, frame: i32) -> f64 {
+    (48i32 + 72i32 * layer + triangle(frame + layer * 53i32, 120i32) - 30i32).to_f64()
+}
+
+pub fn layer_degrees(layer: i32, frame: i32) -> f64 {
+    triangle(frame + layer * 29i32, 48i32).to_f64() * 0.5 - 6.0
+}
+
+pub fn layer_cell_color(layer: i32, cell: i32) -> u64 {
+    ((layer * 3i32 + cell) % 8i32).to_u64()
+}
+
+pub fn width_fraction(frame: i32) -> f64 {
+    0.92 + 0.08 * triangle(frame * 3i32, 200i32).to_f64() / 100.0
+}
+
+pub fn spark_value(card: i32, point: i32, frame: i32) -> f64 {
+    let phase = (frame.to_f64() + card.to_f64() * 7.0) * 0.11
+    0.5 + 0.38 * std.f64.sin(point.to_f64() * 0.32 + phase) + 0.08 * std.f64.sin(point.to_f64() * 1.7 + card.to_f64())
+}
+
+priv fn avatar_rgb_pair(index: u64) -> (i32, i32, i32, i32, i32, i32) {
+    let i = index % 8u64
+    if i == 0u64 { (0xEFi32, 0x44i32, 0x44i32, 0x7Fi32, 0x1Di32, 0x1Di32) }
+    else if i == 1u64 { (0xF9i32, 0x73i32, 0x16i32, 0x7Ci32, 0x2Di32, 0x12i32) }
+    else if i == 2u64 { (0xEAi32, 0xB3i32, 0x08i32, 0x71i32, 0x3Fi32, 0x12i32) }
+    else if i == 3u64 { (0x22i32, 0xC5i32, 0x5Ei32, 0x14i32, 0x53i32, 0x2Di32) }
+    else if i == 4u64 { (0x14i32, 0xB8i32, 0xA6i32, 0x13i32, 0x4Ei32, 0x4Ai32) }
+    else if i == 5u64 { (0x3Bi32, 0x82i32, 0xF6i32, 0x1Ei32, 0x3Ai32, 0x8Ai32) }
+    else if i == 6u64 { (0x8Bi32, 0x5Ci32, 0xF6i32, 0x4Ci32, 0x1Di32, 0x95i32) }
+    else { (0xECi32, 0x48i32, 0x99i32, 0x83i32, 0x18i32, 0x43i32) }
+}
+
+pub fn avatar_rgba(index: u64) -> std.bytes.Bytes {
+    let (r0, g0, b0, r1, g1, b1) = avatar_rgb_pair(index)
+    let size = AVATAR_SIZE
+    let out = std.bytes.Bytes.with_capacity((size * size * 4i32).to_u64())
+    for y in 0i32..size {
+        for x in 0i32..size {
+            let dx = x - size / 2i32
+            let dy = y - size * 3i32 / 8i32
+            let raw_t = (dx * dx + dy * dy) * 255i32 / 1600i32
+            let t = if raw_t > 255i32 { 255i32 } else { raw_t }
+            let stripe = ((x + y + index.to_i32() * 3i32) / 6i32) % 2i32 == 0i32
+            let vr = (r0 * (255i32 - t) + r1 * t) / 255i32
+            let vg = (g0 * (255i32 - t) + g1 * t) / 255i32
+            let vb = (b0 * (255i32 - t) + b1 * t) / 255i32
+            let fr = if stripe { vr + (255i32 - vr) / 6i32 } else { vr }
+            let fg = if stripe { vg + (255i32 - vg) / 6i32 } else { vg }
+            let fb = if stripe { vb + (255i32 - vb) / 6i32 } else { vb }
+            out.push_byte(fr.to_u8())
+            out.push_byte(fg.to_u8())
+            out.push_byte(fb.to_u8())
+            out.push_byte(255u8)
+        }
+    }
+    out
+}

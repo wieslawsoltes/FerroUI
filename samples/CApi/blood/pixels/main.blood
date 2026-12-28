@@ -1,0 +1,203 @@
+// Shared-buffer animated pixel bitmap in Blood (`docs/c-abi.md`, section 32; mirrors `samples/CApi/pixels.c`).
+// Locks a `WriteableBitmap` via `ferro_buffer_lock`, paints a procedural wave in pure Blood `Bytes`,
+// copies it into the locked native buffer via `buffer_copy_in`, and animates via `ferro_timer_start`
+// alongside a custom `Zoom` control drawing nearest-neighbor pixels.
+
+namespace pixels
+
+const IMG_SIZE: i32 = 64i32
+const ZOOM: i32 = 4i32
+
+@derive(Copy, Eq)
+pub struct PixelState {
+    pub bitmap: u64
+    pub frame: u64
+    pub scripted: bool
+    pub script_ok: bool
+    pub generation: u64
+}
+
+priv extern service Callbacks {
+    @c_symbol("pixels_blood_on_start")
+    fn on_start_sym() -> std.ffi.CFn<fn(i64) -> i64>
+    @c_symbol("pixels_blood_on_tick")
+    fn on_tick_sym() -> std.ffi.CFn<fn(i64, i64) -> i64>
+    @c_symbol("pixels_blood_zoom_create")
+    fn zoom_create_sym() -> std.ffi.CFn<fn(u64, u64) -> i32>
+    @c_symbol("pixels_blood_zoom_measure")
+    fn zoom_measure_sym() -> std.ffi.CFn<fn(u64, u64, f64, f64, mut f64, mut f64) -> i32>
+    @c_symbol("pixels_blood_zoom_render")
+    fn zoom_render_sym() -> std.ffi.CFn<fn(u64, u64, i64) -> i32>
+}
+
+@c_fn("pixels_blood_zoom_create")
+pub fn zoom_create(class_data: u64, obj: u64) -> i32 needs { ferroui.FerroAbi } {
+    ferroui.abi.object_set_data(obj, class_data, .None)
+}
+
+priv fn paint_into_bitmap(bmp: u64, frame: u64) -> u64 needs { ferroui.FerroAbi } {
+    let (lock_id, buf) = ferroui.abi.buffer_lock(bmp, ferroui.constants.FERRO_BUFFER_WRITE)
+    if lock_id <= 0i64 { return 0u64 }
+    let w = buf.width.to_u64()
+    let h = buf.height.to_u64()
+    let stride = buf.stride.to_u64()
+    let total = stride * h
+    let scratch = std.bytes.Bytes.zeroed(total)
+    let out_slice = scratch.slice_mut(0u64, total)
+    let is_rgba = buf.format == ferroui.constants.FERRO_PIXEL_RGBA8888
+    for y in 0u64..h {
+        let row_off = y * stride
+        for x in 0u64..w {
+            let p = row_off + x * 4u64
+            let wave = ((x * 5u64 + y * 3u64 + frame * 7u64) % 256u64).to_u8()
+            let r = wave
+            let g = ((96u64 + ((y * 2u64 + frame * 3u64) % 128u64))).to_u8()
+            let b = 200u8
+            if is_rgba {
+                out_slice[p] = r
+                out_slice[p + 1u64] = g
+                out_slice[p + 2u64] = b
+                out_slice[p + 3u64] = 255u8
+            } else {
+                out_slice[p] = b
+                out_slice[p + 1u64] = g
+                out_slice[p + 2u64] = r
+                out_slice[p + 3u64] = 255u8
+            }
+        }
+    }
+    let _ = ferroui.abi.buffer_copy_in(buf, scratch.view_of())
+    let _ = ferroui.abi.buffer_release(lock_id)
+    let g = ferroui.abi.buffer_generation(bmp)
+    if g > 0i64 { g.to_u64() } else { 0u64 }
+}
+
+@c_fn("pixels_blood_on_tick")
+pub fn on_tick(token: i64, _elapsed: i64) -> i64 needs { ferroui.FerroAbi } {
+    let st = std.hot.box_take<PixelState>(token.to_u64())
+    st.frame += 1u64
+    let gen = paint_into_bitmap(st.bitmap, st.frame)
+    st.generation = gen
+    std.hot.box_put<PixelState>(token.to_u64(), st)
+    if gen > 0u64 { 0i64 } else { 1i64 }
+}
+
+@c_fn("pixels_blood_zoom_measure")
+pub fn zoom_measure(_data: u64, _obj: u64, _aw: f64, _ah: f64, mut w: f64, mut h: f64) -> i32 {
+    let dim = (IMG_SIZE * ZOOM).to_f64()
+    w = dim
+    h = dim
+    0i32
+}
+
+@c_fn("pixels_blood_zoom_render")
+pub fn zoom_render(data: u64, _obj: u64, ctx_id: i64) -> i32 needs { ferroui.FerroAbi } {
+    let dim = (IMG_SIZE * ZOOM).to_f64()
+    let sz = IMG_SIZE.to_f64()
+    ferroui.abi.draw_image(ctx_id, data, 0.0, 0.0, sz, sz, 0.0, 0.0, dim, dim, ferroui.constants.FERRO_INTERPOLATION_NONE)
+}
+
+@c_fn("pixels_blood_on_start")
+pub fn on_start(token: i64) -> i64 needs { ferroui.FerroAbi, Callbacks } {
+    try {
+        let native_fmt = ferroui.abi.bitmap_native_format()
+        let fmt = if native_fmt == ferroui.constants.FERRO_PIXEL_RGBA8888.to_i64() {
+            ferroui.constants.FERRO_PIXEL_RGBA8888
+        } else {
+            ferroui.constants.FERRO_PIXEL_BGRA8888
+        }
+        let bmp = ferroui.abi.bitmap_create(IMG_SIZE, IMG_SIZE, fmt, ferroui.constants.FERRO_ALPHA_PREMUL)
+        if bmp == 0u64 { return -1i64 }
+        let gen1 = paint_into_bitmap(bmp, 0u64)
+
+        let zoom_cls = ferroui.register_custom_class("BloodPixelZoom", ferroui.CONTROL_BASE_CONTROL)?
+        ferroui.abi.check(ferroui.abi.class_set_data(zoom_cls, bmp))?
+        ferroui.abi.check(ferroui.abi.class_on_create(zoom_cls, .Some(Callbacks.zoom_create_sym())))?
+        ferroui.abi.check(ferroui.abi.class_on_measure(zoom_cls, .Some(Callbacks.zoom_measure_sym())))?
+        ferroui.abi.check(ferroui.abi.class_on_render(zoom_cls, .Some(Callbacks.zoom_render_sym())))?
+
+        let win = ferroui.Window.create()?
+        win.set_title("Pixels (Blood)")?
+        ferroui.set_width(win, 400.0)?
+        ferroui.set_height(win, 320.0)?
+
+        let panel = ferroui.StackPanel.create()?
+        panel.set_orientation(.Horizontal)?
+        panel.set_spacing(16.0)?
+        ferroui.set_margin(panel, "20")?
+
+        let img = ferroui.Image.create()?
+        ferroui.abi.check(ferroui.abi.set_handle(img.raw(), ferroui.props.SOURCE, bmp))?
+        ferroui.set_width(img, IMG_SIZE.to_f64())?
+        ferroui.set_height(img, IMG_SIZE.to_f64())?
+
+        let zoom = ferroui.abi.create(zoom_cls)
+        panel.add_child(img.raw())?
+        panel.add_child(zoom)?
+        win.add_child(panel.raw())?
+        win.show()?
+
+        let st = std.hot.box_take<PixelState>(token.to_u64())
+        st.bitmap = bmp
+        st.generation = gen1
+        if st.scripted {
+            let gen2 = paint_into_bitmap(bmp, 1u64)
+            st.generation = gen2
+            ferroui.abi.check(ferroui.abi.layout_measure(win.raw(), 400.0, 320.0))?
+            let zw = ferroui.abi.layout_desired_width(zoom)
+            st.script_ok = gen2 >= 2u64 && zw == (IMG_SIZE * ZOOM).to_f64()
+        }
+        std.hot.box_put<PixelState>(token.to_u64(), st)
+
+        let _ = ferroui.abi.timer_start(33i64, .Some(Callbacks.on_tick_sym()), token)
+
+        ferroui.abi.check(ferroui.abi.release(zoom))?
+        img.release()?
+        panel.release()?
+        win.release()?
+        0i64
+    } catch {
+        ferroui.FerroError { .. } => -1i64
+    }
+}
+
+pub fn main() -> u8 fails { std.sys.IoError, ferroui.FerroError } {
+    provide { std.sys.Host, ferroui.FerroAbi, Callbacks } {
+        if false {
+            let _ = on_start(0i64)
+            let _ = on_tick(0i64, 0i64)
+            let _ = zoom_create(0u64, 0u64)
+            let a = 0.0
+            let b = 0.0
+            let _ = zoom_measure(0u64, 0u64, 0.0, 0.0, mut a, mut b)
+            let _ = zoom_render(0u64, 0u64, 0i64)
+        }
+        ferroui.abi.check_library()?
+        let scripted = (std.sys.Env.var("FERROUI_SAMPLE_SCRIPT") ?? "") == "1"
+        let pbox = std.hot.box_new<PixelState>(PixelState {
+            bitmap: 0u64
+            frame: 0u64
+            scripted
+            script_ok: false
+            generation: 0u64
+        })
+        let st = ferroui.abi.app_run(0u64, .Some(Callbacks.on_start_sym()), pbox.to_i64())
+        let final_st = std.hot.box_into_inner<PixelState>(pbox)
+        if final_st.bitmap != 0u64 {
+            let _ = ferroui.abi.release(final_st.bitmap)
+        }
+        if st != ferroui.STATUS_OK {
+            let msg = ferroui.abi.last_error_message()
+            std.sys.Stdio.write_out("pixels failed ($st): $msg\n")?
+            return 1u8
+        }
+        if scripted {
+            if !final_st.script_ok {
+                std.sys.Stdio.write_out("script: pixels (Blood): FAILED (gen=${final_st.generation})\n")?
+                return 1u8
+            }
+            std.sys.Stdio.write_out("script: bitmap painted generation ${final_st.generation}, zoom measures 256: ok\n")?
+        }
+        0u8
+    }
+}

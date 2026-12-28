@@ -5,21 +5,23 @@
 //! matches an element. A value is in the form of its property (`slots.rs`); an object is kept by the setter of .NET
 //! (`managed_object.rs`), and what a template builds by the setter too.
 
+use crate::backend::cached_solid_brush;
 use crate::managed::{for_call, managed_of, template_numbered};
 use crate::managed_animations::StyleAnimation;
-use crate::managed_binding::{ManagedBinding, Reference};
+use crate::managed_binding::{Followed, ManagedBinding, Reference};
 use crate::managed_content::templates_of;
 use crate::managed_object::{Form, ManagedObject, ObjectData};
-use crate::managed_resources::{add_following, provider_of, share_templates};
+use crate::managed_resources::{add_following, managed_object, provider_of, share_templates};
 use crate::slots::{kind_of, take};
 use crate::store::{number_of, own_beside};
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::styling::{IStyleInstance, ITemplate, PropertyTest, Selector, Selectors, Setter, SetterBase, SetterInstance, SetterValue, StyleBase, StyleInstance};
 use ferroui_base::animation::IAnimation;
 use ferroui_base::controls::ResourceDictionary;
+use ferroui_base::media::IBrush;
 use ferroui_base::styling::{IStyle, Style, Styles};
 use ferroui_base::metadata::from_markup_value;
-use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Ref, StyledElement, TypeInfo, Upcast};
+use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroProperty, Ref, StyledElement, TypeInfo, Upcast};
 use ferroui_controls::templates::IDataTemplate;
 use ferroui_capi::{call, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT};
 use std::cell::Cell;
@@ -33,6 +35,8 @@ pub struct StyleCalls {
     /// Gives the setters of a style with [`ferro_avalonia_style_setters`]: whether it could. If not, the style has none and asks again at
     /// the next element.
     pub setters: unsafe extern "C" fn(ObjectData, *const StyleBase) -> bool,
+    /// Whether a style has a setter or an animation, for one that is added somewhere: its setters stay unmade.
+    pub has_any: unsafe extern "C" fn(ObjectData) -> bool,
     /// Builds what the template of a setter makes for the element at an address, which keeps it, as a value of the property with a number of .NET.
     pub build: unsafe extern "C" fn(*const Form, *const FerroObject, i32, *mut c_void),
     /// Gives the element at an address the value of a setter whose property .NET keeps; the last argument says whether the style has an activator.
@@ -45,14 +49,20 @@ pub struct StyleCalls {
 pub struct KeptCalls {
     /// Has .NET make its object for the element at an address, which FerroUI made.
     pub known: unsafe extern "C" fn(*const FerroObject),
+    /// Has what a source of values was opened with ([`crate::store::ferro_avalonia_store_open`]) give them from now on, the one there is as the answer. Without
+    /// room for that it stops until then, as a stronger value hides them.
+    pub go: unsafe extern "C" fn(*const Form, *mut Followed),
     /// Whether two objects are equal; for a property .NET keeps, by its number, whether an object has a value equal to the second.
     pub equal: unsafe extern "C" fn(*const Form, *const Form, ObjectData, i32) -> bool,
+    /// Whether two are one object.
+    pub same: unsafe extern "C" fn(*const Form, *const Form) -> bool,
 }
 
 /// A setter: `what` is 0 for a value of the type of `kind` at `value`, 1 for a binding, 2 for a template, 3 for the setter itself when
 /// .NET keeps the property, and 5 for what the property follows without .NET, which
 /// [`crate::managed_binding::ferro_avalonia_follow`] made; the form of the object is there. `property` is null for 3. For an object
-/// `fourth` is 1 when `third` is the handle of what it is for FerroUI, whose property beside this one gets it too, and 2 when it is that of a template.
+/// `fourth` is 1 when `third` is the handle of what it is for FerroUI, whose property beside this one gets it too, 2 when it is that of a template, and 3 when `third` is
+/// the color of a brush that does not change: .NET reads the brush of the application again where FerroUI gives that color back.
 #[repr(C)]
 pub struct SetterForm {
     pub property: *const FerroProperty,
@@ -87,12 +97,19 @@ pub unsafe extern "C" fn ferro_avalonia_style_calls(calls: *const StyleCalls) {
 pub unsafe extern "C" fn ferro_avalonia_kept_calls(calls: *const KeptCalls) {
     // SAFETY: the caller's.
     KEPT.with(|slot| slot.set(Some(unsafe { *calls })));
+    ferroui_base::language_binding::ask_by(crate::store::ask);
+    ferroui_base::language_binding::compare_by(is_same);
 }
 
 /// Has a style of .NET ask for its setters when it needs them; called when the object is made, and when its list changed.
 pub(crate) fn connect(object: &FerroObject) {
     let Some(style) = object.downcast_ref::<StyleBase>() else { return };
-    style.set_setters_source(Rc::new(|style| {
+    let has_any = |style: &StyleBase| {
+        let calls = managed_of(style.upcast()).zip(for_call(CALLS.with(Cell::get)));
+        // SAFETY: .NET gave the function and the data; the style lives through the call.
+        calls.is_none_or(|((data, _), calls)| unsafe { (calls.has_any)(data) })
+    };
+    let add = Rc::new(|style: &StyleBase| {
         let object: &FerroObject = style.upcast();
         if let (Some((data, _)), Some(calls)) = (managed_of(object), for_call(CALLS.with(Cell::get))) {
             // SAFETY: .NET gave the function and the data; the style lives through the call.
@@ -102,7 +119,8 @@ pub(crate) fn connect(object: &FerroObject) {
                 connect(object);
             }
         }
-    }));
+    });
+    style.set_known_setters_source(add, has_any);
 }
 
 /// The setters of a style changed after it gave them. UI thread only.
@@ -146,9 +164,13 @@ pub unsafe extern "C" fn ferro_avalonia_style_setters(style: *const StyleBase, s
                 unsafe { add_following(style, property, given.value as *mut Reference) };
                 continue;
             }
-            if given.what == 0 && given.kind == 13 && given.fourth == 1 {
+            if given.what == 0 && given.kind == 13 && matches!(given.fourth, 1 | 3) {
                 if let Some(own) = own_beside(property) {
-                    let native = native_of(ferroui_base::type_names::value_type_of(own), given.third);
+                    let native = if given.fourth == 3 {
+                        own.as_styled::<Option<Rc<dyn IBrush>>>().map(|_| Rc::new(Some(cached_solid_brush(given.third as u32))) as BoxedValue)
+                    } else {
+                        native_of(ferroui_base::type_names::value_type_of(own), given.third)
+                    };
                     if let Some(native) = native {
                         // SAFETY: the form of an object lies there.
                         let form = unsafe { place.cast::<Form>().read() };
@@ -230,6 +252,14 @@ pub(crate) fn make_known(element: &FerroObject) {
     if let Some(calls) = for_call(KEPT.with(Cell::get)) {
         // SAFETY: .NET gave the function; the element lives through the call.
         unsafe { (calls.known)(std::ptr::from_ref(element)) };
+    }
+}
+
+/// Has a source of .NET give its values from now on, or stop until then ([`KeptCalls::go`]).
+pub(crate) fn go(from: &Form, answer: Option<&mut Followed>) {
+    if let Some(calls) = for_call(KEPT.with(Cell::get)) {
+        // SAFETY: .NET gave the function; the form and the answer live through the call.
+        unsafe { (calls.go)(from, answer.map_or(std::ptr::null_mut(), std::ptr::from_mut)) };
     }
 }
 
@@ -335,6 +365,21 @@ pub(crate) fn are_equal(one: &ManagedObject, other: &ManagedObject) -> bool {
     let (first, second) = (one.form(), other.form());
     // SAFETY: .NET gave the function; both forms live through the call.
     one == other || first.number != 0 && second.number != 0 && for_call(KEPT.with(Cell::get)).is_some_and(|calls| unsafe { (calls.equal)(&first, &second, std::ptr::null_mut(), 0) })
+}
+
+/// What .NET answers in the tests.
+#[cfg(test)]
+pub(crate) unsafe extern "C" fn same(one: *const Form, other: *const Form) -> bool {
+    // SAFETY: both live through the call.
+    unsafe { (*one).serial == (*other).serial }
+}
+
+/// Whether two values are one object of .NET, whoever keeps it there.
+fn is_same(one: &dyn AnyValue, other: &dyn AnyValue) -> bool {
+    let Some((one, other)) = managed_object(one).zip(managed_object(other)) else { return false };
+    let (one, other) = (one.form(), other.form());
+    // SAFETY: .NET gave the function; both forms live through the call.
+    one == other || for_call(KEPT.with(Cell::get)).is_some_and(|calls| unsafe { (calls.same)(&one, &other) })
 }
 
 /// What a selector of .NET wants a property to be. Objects are equal as .NET says, which is asked only for two that differ.

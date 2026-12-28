@@ -2870,7 +2870,7 @@ members! {
         sb::C_SkDynamicMemoryWStream_Construct(stream.as_mut_ptr());
         let written = sb::SkWStream_writePackedUInt(stream.as_mut_ptr().cast(), value as usize);
         let data = sb::C_SkDynamicMemoryWStream_detachAsData(stream.as_mut_ptr());
-        sb::SkDynamicMemoryWStream_SkDynamicMemoryWStream_destructor(stream.as_mut_ptr());
+        sb::C_SkWStream_destruct(stream.as_mut_ptr().cast());
         boxed(<sk::Data as PointerWrapper<_>>::wrap(data)).filter(|_| written)
     }
 

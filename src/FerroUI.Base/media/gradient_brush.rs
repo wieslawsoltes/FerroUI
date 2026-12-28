@@ -26,7 +26,9 @@ ferro_class! {
     }
 }
 
-impl FerroObjectImpl for GradientBrush {
+crate::ferro_overrides! { impl FerroObjectImpl for GradientBrush {
+    binding_reactions: |property| (property.name() == "GradientStops").into();
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
         this.set_gradient_stops(GradientStops::new());
@@ -70,7 +72,7 @@ impl FerroObjectImpl for GradientBrush {
 
         Self::parent_on_property_changed(this, change);
     }
-}
+} }
 
 impl BrushImpl for GradientBrush {
     fn serialize_changes(this: &Self, c: &Compositor, writer: &mut BatchStreamWriter<'_>) {
