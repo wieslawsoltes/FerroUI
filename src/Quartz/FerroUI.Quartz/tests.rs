@@ -943,3 +943,62 @@ fn cpu_bounded_transparency_layer_and_fast_rect_match_path_rendering() {
     assert!(inside[0] > 110 && inside[0] < 145 && inside[2] == 255, "inside={inside:?}");
     assert_eq!(outside, &[255, 255, 255, 255], "outside={outside:?}");
 }
+
+#[cfg(not(feature = "metal"))]
+#[test]
+fn cpu_gradient_glyph_run_uses_clip_mask_with_visible_gradient_pixels() {
+    use ferroui_base::media::immutable::{ImmutableGradientStop, ImmutableLinearGradientBrush};
+    use ferroui_base::media::GradientSpreadMethod;
+    use ferroui_base::{RelativePoint, RelativeUnit};
+
+    let shaper = fonts::TextShaper;
+    let f = face();
+    let text = ReadOnlyMemory::from_str("HHMM");
+    let shaped = shaper.shape_text(
+        &text,
+        &TextShaperOptions::with_all(f.clone(), 28., 0, None, 0., 0., None),
+    );
+    let run = GlyphRun::new(&f, 28., &shaped.glyph_infos(), Point::new(8., 34.));
+    let stops = [
+        ImmutableGradientStop::new(0.0, Colors::RED),
+        ImmutableGradientStop::new(1.0, Colors::BLUE),
+    ];
+    let gradient = ImmutableLinearGradientBrush::new(
+        &stops,
+        1.0,
+        None,
+        None,
+        GradientSpreadMethod::Pad,
+        Some(RelativePoint::new(0.0, 0.5, RelativeUnit::Relative)),
+        Some(RelativePoint::new(1.0, 0.5, RelativeUnit::Relative)),
+        None,
+    );
+
+    let bitmap = Bitmap::new(PixelSize::new(120, 48), Vector::new(96., 96.));
+    {
+        let mut ctx = bitmap.drawing(false, None);
+        ctx.clear(Colors::WHITE);
+        ctx.draw_glyph_run(Some(&gradient), &run);
+        ctx.dispose();
+    }
+    let pixels = bitmap.pixels();
+    // BGRA premul: red-dominant glyph ink on the left, blue-dominant glyph ink on the right.
+    let mut left_red = 0usize;
+    let mut right_blue = 0usize;
+    for y in 4..44 {
+        for x in 8..112 {
+            let p = &pixels[(y * 120 + x) * 4..][..4];
+            if p[0] < 240 || p[1] < 240 || p[2] < 240 {
+                if x < 40 && p[2] > p[0].saturating_add(40) {
+                    left_red += 1;
+                } else if x > 65 && p[0] > p[2].saturating_add(40) {
+                    right_blue += 1;
+                }
+            }
+        }
+    }
+    assert!(left_red > 10, "expected red-tinted gradient glyphs on left, got {left_red}");
+    assert!(right_blue > 10, "expected blue-tinted gradient glyphs on right, got {right_blue}");
+    // Top-left corner outside glyph bounds remains untouched white.
+    assert_eq!(&pixels[0..4], &[255, 255, 255, 255]);
+}

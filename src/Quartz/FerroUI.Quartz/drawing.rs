@@ -610,6 +610,12 @@ impl DrawingContext {
             ffi::q_save(c);
             ffi::q_clip(c, native.0, i32::from(rule == FillRule::EvenOdd))
         });
+        self.paint_clipped_brush(brush, bounds);
+        self.bitmap.context(|c| unsafe { ffi::q_restore(c) });
+    }
+    /// Paints a non-solid brush inside the active native clip (caller owns `q_save`/`q_restore`).
+    fn paint_clipped_brush(&mut self, brush: &dyn IBrush, bounds: Rect) {
+        let opacity = brush.opacity();
         if let Some(gradient) = brush.as_gradient_brush() {
             // The geometry clip stays in the visual's coordinates. Brush transforms
             // affect only paint coordinates, including WinUI's reflected underline.
@@ -632,7 +638,6 @@ impl DrawingContext {
             }
             let paint = paint * self.transform;
             if paint.try_invert().is_none() {
-                self.bitmap.context(|c| unsafe { ffi::q_restore(c) });
                 return;
             }
             self.bitmap.context(|c| unsafe {
@@ -778,7 +783,6 @@ impl DrawingContext {
         } else {
             unsupported("brush")
         }
-        self.bitmap.context(|c| unsafe { ffi::q_restore(c) });
     }
     fn shape(
         &mut self,
@@ -1348,7 +1352,25 @@ impl IDrawingContextImpl for DrawingContext {
                 self.options.pop();
             }
             #[cfg(not(feature = "metal"))]
-            self.fill(run.outlines(), FillRule::NonZero, brush, run.bounds);
+            if run.simulations.is_empty() {
+                if !run.ids.is_empty() && self.prepare() {
+                    self.bitmap.context(|c| unsafe {
+                        ffi::q_save(c);
+                        ffi::q_clip_glyphs(
+                            c,
+                            run.font.raw(),
+                            run.size,
+                            run.ids.as_ptr(),
+                            run.positions.as_ptr(),
+                            run.ids.len(),
+                        );
+                    });
+                    self.paint_clipped_brush(brush, run.bounds);
+                    self.bitmap.context(|c| unsafe { ffi::q_restore(c) });
+                }
+            } else {
+                self.fill(run.outlines(), FillRule::NonZero, brush, run.bounds);
+            }
         }
     }
     fn create_layer(&mut self, size: PixelSize) -> Rc<dyn IDrawingContextLayerImpl> {

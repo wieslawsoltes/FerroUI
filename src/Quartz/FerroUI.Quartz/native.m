@@ -1231,14 +1231,21 @@ void q_glyphs(void *c, void *font, double size, const uint16_t *glyphs,
               const double *positions, size_t n, double r, double g, double b,
               double a) {
   @try {
-    if (!c || !font)
+    if (!c || !font || !n)
       return;
 #ifdef QUARTZ_METAL
     qm_glyphs(c, font, size, glyphs, positions, n, r, g, b, a);
 #else
 
     CTFontRef f = CTFontCreateCopyWithAttributes(font, size, NULL, NULL);
-    CGPoint *ps = calloc(n, sizeof(CGPoint));
+    if (!f)
+      return;
+    CGPoint stack_ps[64];
+    CGPoint *ps = n <= 64 ? stack_ps : malloc(n * sizeof(CGPoint));
+    if (!ps) {
+      CFRelease(f);
+      return;
+    }
     for (size_t i = 0; i < n; i++)
       ps[i] = CGPointMake(positions[2 * i], -positions[2 * i + 1]);
     CGContextSaveGState(c);
@@ -1246,7 +1253,8 @@ void q_glyphs(void *c, void *font, double size, const uint16_t *glyphs,
     CGContextScaleCTM(c, 1, -1);
     CTFontDrawGlyphs(f, glyphs, ps, n, c);
     CGContextRestoreGState(c);
-    free(ps);
+    if (ps != stack_ps)
+      free(ps);
     CFRelease(f);
 
 #endif
@@ -1256,6 +1264,37 @@ void q_glyphs(void *c, void *font, double size, const uint16_t *glyphs,
     return;
   }
 }
+#ifndef QUARTZ_METAL
+void q_clip_glyphs(void *c, void *font, double size, const uint16_t *glyphs,
+                   const double *positions, size_t n) {
+  @try {
+    if (!c || !font || !n)
+      return;
+    CTFontRef f = CTFontCreateCopyWithAttributes(font, size, NULL, NULL);
+    if (!f)
+      return;
+    CGPoint stack_ps[64];
+    CGPoint *ps = n <= 64 ? stack_ps : malloc(n * sizeof(CGPoint));
+    if (!ps) {
+      CFRelease(f);
+      return;
+    }
+    for (size_t i = 0; i < n; i++)
+      ps[i] = CGPointMake(positions[2 * i], -positions[2 * i + 1]);
+    CGContextSetTextDrawingMode(c, kCGTextClip);
+    CGContextScaleCTM(c, 1, -1);
+    CTFontDrawGlyphs(f, glyphs, ps, n, c);
+    CGContextScaleCTM(c, 1, -1);
+    CGContextSetTextDrawingMode(c, kCGTextFill);
+    if (ps != stack_ps)
+      free(ps);
+    CFRelease(f);
+  } @catch (NSException *error) {
+    NSLog(@"Quartz native operation failed: %@", error);
+    return;
+  }
+}
+#endif
 void *q_decode(const uint8_t *bytes, size_t n) {
   @try {
     if (!bytes || !n)
