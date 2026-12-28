@@ -1,4 +1,4 @@
-use super::effective_value::cast_effective_value;
+use super::effective_value::{cast_effective_value, is_trivial_copy_storage};
 use super::{
     entry_ptr_eq, frame_ptr_eq, AnimValue, BindingSource, BoxedLocalValueBindingObserver, DirectBindingObserver,
     DirectBoxedBindingObserver, EffectiveValue, EffectiveValueDyn, FramePriority, FrameType, ImmediateValueFrame,
@@ -781,6 +781,31 @@ impl ValueStore {
         self.set_local_stored_value(owner, property.as_property(), value.into_storage());
     }
 
+    /// Sets a local `Option<String>` styled property without allocating a `String` when
+    /// the effective value is already an uncoerced local value equal to `value`.
+    pub fn set_local_option_str(
+        &self,
+        owner: &FerroObject,
+        property: &'static StyledProperty<Option<String>>,
+        value: Option<&str>,
+    ) {
+        if property.validate_value().is_none() {
+            #[cfg(all(debug_assertions, feature = "hot-reload"))]
+            self.record_local_write(property.as_property());
+            let unchanged = {
+                let values = self.effective_values.borrow();
+                Self::find(&values, property.id()).is_some_and(|index| {
+                    cast_effective_value::<Option<String>>(&*values[index].1)
+                        .is_uncoerced_local_option_str_equal(value)
+                })
+            };
+            if unchanged {
+                return;
+            }
+        }
+        let _ = self.set_value(owner, property, value.map(str::to_owned), BindingPriority::LocalValue);
+    }
+
     // Inlined into the typed set (pinned: not inlined, it was a call more for every local write
     // through the codec, property_subsystem::UntypedRoutes.set_untyped, #997).
     #[inline(always)]
@@ -805,7 +830,16 @@ impl ValueStore {
     #[inline]
     pub fn get_value<T: StyledValue>(&self, owner: &FerroObject, property: &'static StyledProperty<T>) -> T {
         // <!> Performance critical method.
-        {
+        if is_trivial_copy_storage::<T::Storage>() {
+            debug_assert!(self.effective_values.try_borrow().is_ok());
+            // SAFETY: `self.effective_values` is never mutably borrowed across user code, and
+            // reading a trivial `Copy` storage value executes zero user code.
+            let values = unsafe { &*self.effective_values.as_ptr() };
+            if let Some(index) = Self::find(values, property.id()) {
+                // SAFETY: effective value slot was created exclusively for `StyledProperty<T>`.
+                return unsafe { T::from_storage_trusted(cast_effective_value::<T::Storage>(&*values[index].1).value()) };
+            }
+        } else {
             let values = self.effective_values.borrow();
             if let Some(index) = Self::find(&values, property.id()) {
                 // SAFETY: effective value slot was created exclusively for `StyledProperty<T>`.
