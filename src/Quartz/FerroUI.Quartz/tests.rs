@@ -782,3 +782,108 @@ fn newline_and_carriage_return_never_emit_notdef_in_monospace_shaping() {
         }
     }
 }
+
+#[cfg(not(feature = "metal"))]
+#[test]
+fn zero_copy_target_wraps_rgba_and_bgra_framebuffers() {
+    use ferroui_base::media::Color;
+    use ferroui_base::platform::RetainedFramebuffer;
+    use ferroui_base::rendering::composition::CompositionTransparencyLevel;
+    for (format, expected) in [
+        (PixelFormat::RGBA8888, [255u8, 0, 0, 255]),
+        (PixelFormat::BGRA8888, [0u8, 0, 255, 255]),
+    ] {
+        let size = PixelSize::new(19, 7);
+        let fb = RetainedFramebuffer::new(size, format, AlphaFormat::Premul);
+        let fb_clone = fb.clone();
+        struct SingleTarget(Rc<RetainedFramebuffer>);
+        impl IPlatformRenderSurfaceRenderTarget for SingleTarget {}
+        impl IFramebufferRenderTarget for SingleTarget {
+            fn lock(
+                &self,
+                _: &RenderTargetSceneInfo,
+            ) -> (Rc<dyn ILockedFramebuffer>, FramebufferLockProperties) {
+                (
+                    self.0.lock(Vector::new(96., 96.), |_| {}),
+                    FramebufferLockProperties::default(),
+                )
+            }
+            fn dispose(&self) {}
+        }
+        let target = Target(Rc::new(SingleTarget(fb_clone)));
+        let scene = RenderTargetSceneInfo::new(size, 1.0, CompositionTransparencyLevel::None);
+        let (mut ctx, _) = target.create_drawing_context(&scene);
+        ctx.clear(Colors::TRANSPARENT);
+        ctx.draw_rectangle(
+            Some(&ImmutableSolidColorBrush::new(Color::from_argb(255, 255, 0, 0))),
+            None,
+            RoundedRect::from_rect(Rect::new(0., 0., 19., 7.)),
+            &Default::default(),
+        );
+        ctx.dispose();
+        let locked = fb.lock(Vector::new(96., 96.), |_| {});
+        locked.with_data(&mut |bytes| {
+            let stride = locked.row_bytes() as usize;
+            for y in 0..7 {
+                for x in 0..19 {
+                    assert_eq!(&bytes[y * stride + x * 4..][..4], &expected, "format={format:?} ({x},{y})");
+                }
+            }
+        });
+        locked.dispose();
+    }
+}
+
+#[cfg(not(feature = "metal"))]
+#[test]
+fn blit_replacing_copies_same_and_swizzled_formats_and_respects_clips() {
+    use ferroui_base::media::Color;
+    let size = PixelSize::new(19, 7);
+    let src = Bitmap::new(size, Vector::new(96., 96.));
+    {
+        let mut ctx = src.drawing(false, None);
+        ctx.clear(Colors::TRANSPARENT);
+        ctx.draw_rectangle(
+            Some(&ImmutableSolidColorBrush::new(Color::from_argb(255, 10, 80, 210))),
+            None,
+            RoundedRect::from_rect(Rect::new(0., 0., 19., 7.)),
+            &Default::default(),
+        );
+        ctx.dispose();
+    }
+
+    // Same format (BGRA -> BGRA)
+    let dst_bgra = Bitmap::new(size, Vector::new(96., 96.));
+    {
+        let mut ctx = dst_bgra.drawing(false, None);
+        assert!(src.blit_replacing(&mut ctx));
+        // Clipped or transformed context must refuse direct replace.
+        ctx.push_clip(Rect::new(0., 0., 5., 5.));
+        assert!(!src.blit_replacing(&mut ctx));
+        ctx.pop_clip();
+        ctx.set_transform(Matrix::create_translation(1., 0.));
+        assert!(!src.blit_replacing(&mut ctx));
+        ctx.set_transform(Matrix::IDENTITY);
+        ctx.dispose();
+    }
+    assert_eq!(dst_bgra.pixels(), src.pixels());
+
+    // Cross format (BGRA -> wrapped RGBA with extra row padding stride)
+    let stride = 19 * 4 + 16;
+    let mut rgba_buf = vec![0xAAu8; stride * 7];
+    let dst_rgba = unsafe {
+        Bitmap::try_wrap_pixels(rgba_buf.as_mut_ptr(), size, stride, Vector::new(96., 96.), true)
+    }
+    .expect("wrap RGBA8888 buffer");
+    {
+        let mut ctx = dst_rgba.drawing(false, None);
+        assert!(src.blit_replacing(&mut ctx));
+        ctx.dispose();
+    }
+    dst_rgba.dispose();
+    for y in 0..7 {
+        for x in 0..19 {
+            assert_eq!(&rgba_buf[y * stride + x * 4..][..4], &[10, 80, 210, 255], "pixel ({x},{y})");
+        }
+    }
+}

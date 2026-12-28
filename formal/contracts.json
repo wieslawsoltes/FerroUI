@@ -64470,6 +64470,20 @@
       "law": "FerroLean.Src.FerroUICApi.FrameCapture.capi_headless_env_enables_os_independent_text_outlines",
       "pattern": "#\\[cfg\\(all\\(not\\(feature = \"headless\"\\), feature = \"headless-quartz\", target_os = \"macos\"\\)\\)\\][\\s\\S]*?\\.use_quartz\\(\\);",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_quartz.zero_copy_surface_wrapping_contract",
+      "file": "src/Quartz/FerroUI.Quartz/lib.rs",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.lib_stride_align_idempotent",
+      "pattern": "Bitmap::try_wrap_pixels\\([\\s\\S]*?wrapped\\.dispose\\(\\);\\s*frame\\.dispose\\(\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_quartz.cpu_blit_replacing_contract",
+      "file": "src/Quartz/FerroUI.Quartz/bitmap.rs",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.bitmap_bounded_clamp_order_safe",
+      "pattern": "fn blit_replacing\\(&self, c: &mut dyn IDrawingContextImpl\\) -> bool[\\s\\S]*?ffi::q_blit_replacing\\(dst_ctx, src_ctx\\)",
+      "dotall": true
     }
   ]
 }
