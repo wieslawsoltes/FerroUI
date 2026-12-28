@@ -6,8 +6,12 @@
 #ifdef QUARTZ_METAL
 #import "metal.h"
 #endif
+#include <dispatch/dispatch.h>
 #include <stdlib.h>
 #include <string.h>
+#if defined(__ARM_NEON)
+#include <arm_neon.h>
+#endif
 
 typedef struct {
   int kind;
@@ -768,6 +772,14 @@ void *q_stroke(void *path, double width, int cap, int join, double miter,
     return NULL;
   }
 }
+static CGColorSpaceRef q_srgb(void) {
+  static CGColorSpaceRef cs = NULL;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+  });
+  return cs;
+}
 void *q_surface(size_t w, size_t h) {
   @try {
 #ifdef QUARTZ_METAL
@@ -775,11 +787,9 @@ void *q_surface(size_t w, size_t h) {
 #else
     if (!w || !h || w > 16384 || h > 16384)
       return NULL;
-    CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
-    CGContextRef ctx = CGBitmapContextCreate(NULL, w, h, 8, w * 4, cs,
+    CGContextRef ctx = CGBitmapContextCreate(NULL, w, h, 8, w * 4, q_srgb(),
                                              kCGImageAlphaPremultipliedFirst |
                                                  kCGBitmapByteOrder32Little);
-    CGColorSpaceRelease(cs);
     if (ctx) {
       CGContextTranslateCTM(ctx, 0, h);
       CGContextScaleCTM(ctx, 1, -1);
@@ -793,6 +803,107 @@ void *q_surface(size_t w, size_t h) {
     return NULL;
   }
 }
+#ifndef QUARTZ_METAL
+void *q_surface_wrapping(void *data, size_t w, size_t h, size_t stride,
+                         int is_rgba) {
+  @try {
+    if (!data || !w || !h || w > 16384 || h > 16384 || stride < w * 4)
+      return NULL;
+    CGBitmapInfo info = is_rgba
+        ? (kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big)
+        : (kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little);
+    CGContextRef ctx =
+        CGBitmapContextCreate(data, w, h, 8, stride, q_srgb(), info);
+    if (ctx) {
+      CGContextTranslateCTM(ctx, 0, h);
+      CGContextScaleCTM(ctx, 1, -1);
+    }
+    return ctx;
+  } @catch (NSException *error) {
+    NSLog(@"Quartz native operation failed: %@", error);
+    return NULL;
+  }
+}
+static inline void q_swizzle_rb_row(uint8_t *dst, const uint8_t *src,
+                                    size_t pixels) {
+  size_t i = 0;
+#if defined(__ARM_NEON)
+  static const uint8_t kMask[16] = {
+      2, 1, 0, 3, 6, 5, 4, 7, 10, 9, 8, 11, 14, 13, 12, 15,
+  };
+  uint8x16_t mask = vld1q_u8(kMask);
+  for (; i + 8 <= pixels; i += 8) {
+    uint8x16_t a = vld1q_u8(src + i * 4);
+    uint8x16_t b = vld1q_u8(src + (i + 4) * 4);
+    vst1q_u8(dst + i * 4, vqtbl1q_u8(a, mask));
+    vst1q_u8(dst + (i + 4) * 4, vqtbl1q_u8(b, mask));
+  }
+  for (; i + 4 <= pixels; i += 4) {
+    uint8x16_t v = vld1q_u8(src + i * 4);
+    vst1q_u8(dst + i * 4, vqtbl1q_u8(v, mask));
+  }
+#endif
+  for (; i < pixels; i++) {
+    const uint8_t *s = src + i * 4;
+    uint8_t *d = dst + i * 4;
+    d[0] = s[2];
+    d[1] = s[1];
+    d[2] = s[0];
+    d[3] = s[3];
+  }
+}
+int q_blit_replacing(void *dst, void *src) {
+  @try {
+    if (!dst || !src)
+      return 0;
+    size_t w = CGBitmapContextGetWidth(dst);
+    size_t h = CGBitmapContextGetHeight(dst);
+    if (!w || !h || w != CGBitmapContextGetWidth(src) ||
+        h != CGBitmapContextGetHeight(src))
+      return 0;
+    uint8_t *dstData = (uint8_t *)CGBitmapContextGetData(dst);
+    const uint8_t *srcData = (const uint8_t *)CGBitmapContextGetData(src);
+    if (!dstData || !srcData)
+      return 0;
+    size_t dstStride = CGBitmapContextGetBytesPerRow(dst);
+    size_t srcStride = CGBitmapContextGetBytesPerRow(src);
+    size_t rowBytes = w * 4;
+    if (dstStride < rowBytes || srcStride < rowBytes)
+      return 0;
+    CGBitmapInfo dstInfo = CGBitmapContextGetBitmapInfo(dst);
+    CGBitmapInfo srcInfo = CGBitmapContextGetBitmapInfo(src);
+    if (dstInfo == srcInfo) {
+      if (dstStride == rowBytes && srcStride == rowBytes) {
+        memcpy(dstData, srcData, h * rowBytes);
+      } else {
+        for (size_t y = 0; y < h; y++) {
+          memcpy(dstData + y * dstStride, srcData + y * srcStride, rowBytes);
+        }
+      }
+      return 1;
+    }
+    const CGBitmapInfo kBgra =
+        kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little;
+    const CGBitmapInfo kRgba =
+        kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big;
+    if ((dstInfo == kBgra && srcInfo == kRgba) ||
+        (dstInfo == kRgba && srcInfo == kBgra)) {
+      if (dstStride == rowBytes && srcStride == rowBytes) {
+        q_swizzle_rb_row(dstData, srcData, w * h);
+      } else {
+        for (size_t y = 0; y < h; y++) {
+          q_swizzle_rb_row(dstData + y * dstStride, srcData + y * srcStride, w);
+        }
+      }
+      return 1;
+    }
+    return 0;
+  } @catch (NSException *error) {
+    NSLog(@"Quartz native operation failed: %@", error);
+    return 0;
+  }
+}
+#endif
 void q_read_pixels(void *ctx, uint8_t *out, size_t length) {
   @try {
     if (!ctx)

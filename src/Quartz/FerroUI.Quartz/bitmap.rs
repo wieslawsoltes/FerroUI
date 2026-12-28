@@ -69,6 +69,35 @@ impl Bitmap {
         }
         Ok(Self::from_context(size, dpi, unsafe { Owned::new(raw) }))
     }
+    /// Wraps caller-owned pixel memory directly in a `CGBitmapContext` with zero allocation or copy.
+    ///
+    /// # Safety
+    /// `data` must remain valid and mutable for `size.height * stride` bytes until this `Bitmap`
+    /// is disposed (`IBitmapImpl::dispose`) or dropped.
+    #[cfg(not(feature = "metal"))]
+    pub unsafe fn try_wrap_pixels(
+        data: *mut u8,
+        size: PixelSize,
+        stride: usize,
+        dpi: Vector,
+        is_rgba: bool,
+    ) -> Option<Self> {
+        if data.is_null() || size.width <= 0 || size.height <= 0 {
+            return None;
+        }
+        let raw = ffi::q_surface_wrapping(
+            data,
+            size.width as usize,
+            size.height as usize,
+            stride,
+            i32::from(is_rgba),
+        );
+        if raw.is_null() {
+            None
+        } else {
+            Some(Self::from_context(size, dpi, Owned::new(raw)))
+        }
+    }
     pub fn context<R: Default>(&self, f: impl FnOnce(ffi::Ptr) -> R) -> R {
         let surface = self
             .surface
@@ -460,6 +489,34 @@ impl IDrawingContextLayerImpl for Bitmap {
     }
     fn can_blit(&self) -> bool {
         true
+    }
+    fn blit_replacing(&self, c: &mut dyn IDrawingContextImpl) -> bool {
+        #[cfg(not(feature = "metal"))]
+        {
+            let Some(dst) = c.as_any_mut().downcast_mut::<DrawingContext>() else {
+                return false;
+            };
+            if !dst.can_blit_replace(self.size) || Arc::ptr_eq(&self.0, &dst.bitmap().0) {
+                return false;
+            }
+            let dst_bitmap = dst.bitmap();
+            let (src_ptr, dst_ptr) = (Arc::as_ptr(&self.0) as usize, Arc::as_ptr(&dst_bitmap.0) as usize);
+            let copied = if src_ptr < dst_ptr {
+                self.context(|src_ctx| {
+                    dst_bitmap.context(|dst_ctx| unsafe { ffi::q_blit_replacing(dst_ctx, src_ctx) != 0 })
+                })
+            } else {
+                dst_bitmap.context(|dst_ctx| {
+                    self.context(|src_ctx| unsafe { ffi::q_blit_replacing(dst_ctx, src_ctx) != 0 })
+                })
+            };
+            copied
+        }
+        #[cfg(feature = "metal")]
+        {
+            let _ = c;
+            false
+        }
     }
     fn is_corrupted(&self) -> bool {
         self.surface

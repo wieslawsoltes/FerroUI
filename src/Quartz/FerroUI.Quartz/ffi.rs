@@ -72,6 +72,10 @@ extern "C" {
         phase: f64,
     ) -> Ptr;
     pub fn q_surface(w: usize, h: usize) -> Ptr;
+    #[cfg(not(feature = "metal"))]
+    pub fn q_surface_wrapping(data: *mut u8, w: usize, h: usize, stride: usize, is_rgba: i32) -> Ptr;
+    #[cfg(not(feature = "metal"))]
+    pub fn q_blit_replacing(dst: Ptr, src: Ptr) -> i32;
     pub fn q_read_pixels(ctx: Ptr, out: *mut u8, len: usize);
     pub fn q_write_pixels(ctx: Ptr, data: *const u8, len: usize);
     #[cfg(feature = "metal")]

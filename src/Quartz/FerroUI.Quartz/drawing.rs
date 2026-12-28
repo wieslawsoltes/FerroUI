@@ -398,6 +398,8 @@ pub struct DrawingContext {
     scale: Vector,
     finished: Option<Box<dyn FnOnce()>>,
     disposed: bool,
+    #[cfg(not(feature = "metal"))]
+    state_depth: usize,
     masks: Vec<(Option<SharedBrush>, Rect, Matrix)>,
     options: Vec<RenderOptions>,
     text_options: Vec<TextOptions>,
@@ -440,7 +442,25 @@ impl DrawingContext {
                 ffi::q_restore(c);
             }
         });
+        #[cfg(not(feature = "metal"))]
+        if applied {
+            self.state_depth += 1;
+        }
         applied
+    }
+
+    #[cfg(not(feature = "metal"))]
+    pub(crate) fn can_blit_replace(&self, size: PixelSize) -> bool {
+        self.bitmap.pixel_size() == size
+            && self.transform == Matrix::IDENTITY
+            && self.scale == Vector::new(1., 1.)
+            && self.state_depth == 0
+            && self.options.is_empty()
+    }
+
+    #[cfg(not(feature = "metal"))]
+    pub(crate) fn bitmap(&self) -> &Bitmap {
+        &self.bitmap
     }
 
     pub fn new(bitmap: Bitmap, scaled: bool, finished: Option<Box<dyn FnOnce()>>) -> Self {
@@ -456,6 +476,8 @@ impl DrawingContext {
             },
             finished,
             disposed: false,
+            #[cfg(not(feature = "metal"))]
+            state_depth: 0,
             masks: Vec::new(),
             options: Vec::new(),
             text_options: Vec::new(),
@@ -1272,6 +1294,10 @@ impl IDrawingContextImpl for DrawingContext {
     }
     fn pop_clip(&mut self) {
         self.bitmap.context(|c| unsafe { ffi::q_restore(c) });
+        #[cfg(not(feature = "metal"))]
+        {
+            self.state_depth = self.state_depth.saturating_sub(1);
+        }
         #[cfg(feature = "metal")]
         self.invalidate_prepared();
     }
@@ -1279,11 +1305,18 @@ impl IDrawingContextImpl for DrawingContext {
         #[cfg(feature = "metal")]
         self.begin_layer(1., 0, Some(bounds));
         #[cfg(not(feature = "metal"))]
-        self.bitmap
-            .context(|c| unsafe { ffi::q_begin_layer(c, 1., 0) });
+        {
+            self.state_depth += 1;
+            self.bitmap
+                .context(|c| unsafe { ffi::q_begin_layer(c, 1., 0) });
+        }
     }
     fn pop_layer(&mut self) {
         self.bitmap.context(|c| unsafe { ffi::q_end_layer(c) });
+        #[cfg(not(feature = "metal"))]
+        {
+            self.state_depth = self.state_depth.saturating_sub(1);
+        }
         #[cfg(feature = "metal")]
         self.invalidate_prepared();
     }
@@ -1297,8 +1330,11 @@ impl IDrawingContextImpl for DrawingContext {
             #[cfg(feature = "metal")]
             self.begin_layer(opacity, mode, Some(bounds));
             #[cfg(not(feature = "metal"))]
-            self.bitmap
-                .context(|c| unsafe { ffi::q_begin_layer(c, opacity, mode) });
+            {
+                self.state_depth += 1;
+                self.bitmap
+                    .context(|c| unsafe { ffi::q_begin_layer(c, opacity, mode) });
+            }
             true
         } else {
             false
@@ -1311,8 +1347,11 @@ impl IDrawingContextImpl for DrawingContext {
         #[cfg(feature = "metal")]
         self.begin_layer(opacity, 0, bounds);
         #[cfg(not(feature = "metal"))]
-        self.bitmap
-            .context(|c| unsafe { ffi::q_begin_layer(c, opacity, 0) });
+        {
+            self.state_depth += 1;
+            self.bitmap
+                .context(|c| unsafe { ffi::q_begin_layer(c, opacity, 0) });
+        }
     }
     fn pop_opacity(&mut self) {
         self.pop_layer()
@@ -1326,6 +1365,10 @@ impl IDrawingContextImpl for DrawingContext {
         if let Some((brush, bounds, m)) = self.masks.pop() {
             let old = self.transform;
             self.transform = m;
+            #[cfg(not(feature = "metal"))]
+            {
+                self.state_depth += 1;
+            }
             self.bitmap
                 .context(|c| unsafe { ffi::q_begin_layer(c, 1., 22) });
             #[cfg(feature = "metal")]
@@ -1352,16 +1395,28 @@ impl IDrawingContextImpl for DrawingContext {
             .expect("Quartz geometry clip requires Quartz geometry");
         let Some(fill) = &g.fill else {
             // No fill means no additional clip, regardless of the transform.
+            #[cfg(not(feature = "metal"))]
+            {
+                self.state_depth += 1;
+            }
             self.bitmap.context(|c| unsafe { ffi::q_save(c) });
             return;
         };
         if !self.prepare() {
+            #[cfg(not(feature = "metal"))]
+            {
+                self.state_depth += 1;
+            }
             let empty = geometry::native(&BezPath::new());
             self.bitmap.context(|c| unsafe {
                 ffi::q_save(c);
                 ffi::q_clip(c, empty.0, 0);
             });
             return;
+        }
+        #[cfg(not(feature = "metal"))]
+        {
+            self.state_depth += 1;
         }
         self.bitmap.context(|c| unsafe { ffi::q_save(c) });
         let path = geometry::native(fill);
