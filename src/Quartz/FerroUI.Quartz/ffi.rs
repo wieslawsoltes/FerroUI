@@ -90,6 +90,32 @@ extern "C" {
     /// applied (another clip is in effect, the transform turns the axes, no Metal renderer).
     pub fn q_clip_rounded(ctx: Ptr, rect: *const f64) -> i32;
     pub fn q_fill(ctx: Ptr, path: Ptr, evenodd: i32, r: f64, g: f64, b: f64, a: f64);
+    #[cfg(not(feature = "metal"))]
+    pub fn q_fill_rect(
+        ctx: Ptr,
+        x: f64,
+        y: f64,
+        w: f64,
+        h: f64,
+        r: f64,
+        g: f64,
+        b: f64,
+        a: f64,
+    );
+    #[cfg(not(feature = "metal"))]
+    pub fn q_stroke_rect(
+        ctx: Ptr,
+        x: f64,
+        y: f64,
+        w: f64,
+        h: f64,
+        width: f64,
+        miter: f64,
+        r: f64,
+        g: f64,
+        b: f64,
+        a: f64,
+    );
     pub fn q_gradient(
         ctx: Ptr,
         colors: *const f64,
@@ -103,6 +129,16 @@ extern "C" {
         radial: i32,
     );
     pub fn q_begin_layer(ctx: Ptr, opacity: f64, blend: i32);
+    #[cfg(not(feature = "metal"))]
+    pub fn q_begin_layer_rect(
+        ctx: Ptr,
+        opacity: f64,
+        blend: i32,
+        x: f64,
+        y: f64,
+        w: f64,
+        h: f64,
+    );
     pub fn q_end_layer(ctx: Ptr);
     pub fn q_draw_image(
         ctx: Ptr,

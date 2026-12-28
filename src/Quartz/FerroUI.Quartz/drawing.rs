@@ -542,6 +542,35 @@ impl DrawingContext {
         }
         true
     }
+    #[cfg(not(feature = "metal"))]
+    fn begin_layer_cpu(&mut self, opacity: f64, mode: i32, bounds: Option<Rect>) {
+        self.state_depth += 1;
+        if let Some(bounds) = bounds.filter(|r| {
+            r.x.is_finite()
+                && r.y.is_finite()
+                && r.width.is_finite()
+                && r.height.is_finite()
+                && r.width > 0.
+                && r.height > 0.
+        }) {
+            if self.prepare() {
+                self.bitmap.context(|c| unsafe {
+                    ffi::q_begin_layer_rect(
+                        c,
+                        opacity,
+                        mode,
+                        bounds.x,
+                        bounds.y,
+                        bounds.width,
+                        bounds.height,
+                    )
+                });
+                return;
+            }
+        }
+        self.bitmap
+            .context(|c| unsafe { ffi::q_begin_layer(c, opacity, mode) });
+    }
     #[cfg(feature = "metal")]
     fn begin_layer(&self, opacity: f64, mode: i32, bounds: Option<Rect>) {
         if let Some(bounds) = bounds.filter(|r| r.width > 0. && r.height > 0.) {
@@ -1039,6 +1068,78 @@ impl IDrawingContextImpl for DrawingContext {
         }
         #[cfg(not(feature = "metal"))]
         {
+            if !r.is_rounded() && shadows.iter().next().is_none() {
+                let mut fill_done = brush.is_none();
+                if let Some(b) = brush {
+                    if let Some(solid) = b.as_solid_color_brush() {
+                        if self.prepare() {
+                            let [red, green, blue, alpha] = color(solid.color(), b.opacity());
+                            self.bitmap.context(|c| unsafe {
+                                ffi::q_fill_rect(
+                                    c,
+                                    r.rect.x,
+                                    r.rect.y,
+                                    r.rect.width,
+                                    r.rect.height,
+                                    red,
+                                    green,
+                                    blue,
+                                    alpha,
+                                )
+                            });
+                        }
+                        fill_done = true;
+                    }
+                }
+                let mut pen_done = pen.is_none();
+                if let Some(p) = pen {
+                    let thickness = p.thickness();
+                    if thickness.is_finite()
+                        && thickness > 0.
+                        && p.dash_style().is_none()
+                        && p.line_join() == PenLineJoin::Miter
+                    {
+                        if let Some(pen_brush) = p.brush() {
+                            if let Some(solid) = pen_brush.as_solid_color_brush() {
+                                if self.prepare() {
+                                    let [red, green, blue, alpha] =
+                                        color(solid.color(), pen_brush.opacity());
+                                    self.bitmap.context(|c| unsafe {
+                                        ffi::q_stroke_rect(
+                                            c,
+                                            r.rect.x,
+                                            r.rect.y,
+                                            r.rect.width,
+                                            r.rect.height,
+                                            thickness,
+                                            p.miter_limit(),
+                                            red,
+                                            green,
+                                            blue,
+                                            alpha,
+                                        )
+                                    });
+                                }
+                                pen_done = true;
+                            }
+                        } else {
+                            pen_done = true;
+                        }
+                    }
+                }
+                if fill_done && pen_done {
+                    return;
+                }
+                let path = rounded(r);
+                self.shape(
+                    if fill_done { None } else { brush },
+                    if pen_done { None } else { pen },
+                    &path,
+                    if fill_done { None } else { Some(&path) },
+                    FillRule::NonZero,
+                );
+                return;
+            }
             let path = rounded(r);
             for shadow in shadows.iter() {
                 if shadow.is_inset {
@@ -1305,11 +1406,7 @@ impl IDrawingContextImpl for DrawingContext {
         #[cfg(feature = "metal")]
         self.begin_layer(1., 0, Some(bounds));
         #[cfg(not(feature = "metal"))]
-        {
-            self.state_depth += 1;
-            self.bitmap
-                .context(|c| unsafe { ffi::q_begin_layer(c, 1., 0) });
-        }
+        self.begin_layer_cpu(1., 0, Some(bounds));
     }
     fn pop_layer(&mut self) {
         self.bitmap.context(|c| unsafe { ffi::q_end_layer(c) });
@@ -1330,11 +1427,7 @@ impl IDrawingContextImpl for DrawingContext {
             #[cfg(feature = "metal")]
             self.begin_layer(opacity, mode, Some(bounds));
             #[cfg(not(feature = "metal"))]
-            {
-                self.state_depth += 1;
-                self.bitmap
-                    .context(|c| unsafe { ffi::q_begin_layer(c, opacity, mode) });
-            }
+            self.begin_layer_cpu(opacity, mode, Some(bounds));
             true
         } else {
             false
@@ -1347,11 +1440,7 @@ impl IDrawingContextImpl for DrawingContext {
         #[cfg(feature = "metal")]
         self.begin_layer(opacity, 0, bounds);
         #[cfg(not(feature = "metal"))]
-        {
-            self.state_depth += 1;
-            self.bitmap
-                .context(|c| unsafe { ffi::q_begin_layer(c, opacity, 0) });
-        }
+        self.begin_layer_cpu(opacity, 0, bounds);
     }
     fn pop_opacity(&mut self) {
         self.pop_layer()

@@ -64484,6 +64484,20 @@
       "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.bitmap_bounded_clamp_order_safe",
       "pattern": "fn blit_replacing\\(&self, c: &mut dyn IDrawingContextImpl\\) -> bool[\\s\\S]*?ffi::q_blit_replacing\\(dst_ctx, src_ctx\\)",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_quartz.cpu_bounded_layer_and_fast_rect_contract",
+      "file": "src/Quartz/FerroUI.Quartz/drawing.rs",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.drawing_bounded_clamp_order_safe",
+      "pattern": "fn begin_layer_cpu\\([\\s\\S]*?ffi::q_begin_layer_rect[\\s\\S]*?ffi::q_fill_rect",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_quartz.cached_srgb_colorspace_contract",
+      "file": "src/Quartz/FerroUI.Quartz/native.m",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.native_qshaping_fonts_type_contract",
+      "pattern": "static CGColorSpaceRef q_srgb\\(void\\)[\\s\\S]*?CGContextBeginTransparencyLayerWithRect",
+      "dotall": true
     }
   ]
 }

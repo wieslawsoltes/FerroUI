@@ -887,3 +887,59 @@ fn blit_replacing_copies_same_and_swizzled_formats_and_respects_clips() {
         }
     }
 }
+
+#[cfg(not(feature = "metal"))]
+#[test]
+fn cpu_bounded_transparency_layer_and_fast_rect_match_path_rendering() {
+    use ferroui_base::media::immutable::ImmutablePen;
+    use ferroui_base::media::Color;
+    let size = PixelSize::new(32, 32);
+    let fast = Bitmap::new(size, Vector::new(96., 96.));
+    let path = Bitmap::new(size, Vector::new(96., 96.));
+    let fill = ImmutableSolidColorBrush::new(Color::from_argb(255, 30, 120, 220));
+    let stroke = ImmutablePen::new(
+        Some(Rc::new(ImmutableSolidColorBrush::new(Color::from_argb(255, 220, 40, 20)))),
+        2.0,
+        None,
+        Default::default(),
+        Default::default(),
+        10.0,
+    );
+    let rect = Rect::new(4., 5., 20., 18.);
+
+    {
+        let mut ctx = fast.drawing(false, None);
+        ctx.clear(Colors::WHITE);
+        ctx.draw_rectangle(Some(&fill), Some(&stroke), RoundedRect::from_rect(rect), &Default::default());
+        ctx.dispose();
+    }
+    {
+        let mut ctx = path.drawing(false, None);
+        ctx.clear(Colors::WHITE);
+        let g = Geometry::rectangle(rect);
+        ctx.draw_geometry(Some(&fill), Some(&stroke), &*g);
+        ctx.dispose();
+    }
+    assert_eq!(fast.pixels(), path.pixels());
+
+    // Bounded transparency layer clips to the supplied rect while blending at 0.5 alpha.
+    let layered = Bitmap::new(size, Vector::new(96., 96.));
+    {
+        let mut ctx = layered.drawing(false, None);
+        ctx.clear(Colors::WHITE);
+        ctx.push_opacity(0.5, Some(Rect::new(4., 4., 12., 12.)));
+        ctx.draw_rectangle(
+            Some(&ImmutableSolidColorBrush::new(Colors::RED)),
+            None,
+            RoundedRect::from_rect(Rect::new(0., 0., 32., 32.)),
+            &Default::default(),
+        );
+        ctx.pop_opacity();
+        ctx.dispose();
+    }
+    let px = layered.pixels();
+    let inside = &px[(8 * 32 + 8) * 4..][..4];
+    let outside = &px[(24 * 32 + 24) * 4..][..4];
+    assert!(inside[0] > 110 && inside[0] < 145 && inside[2] == 255, "inside={inside:?}");
+    assert_eq!(outside, &[255, 255, 255, 255], "outside={outside:?}");
+}
