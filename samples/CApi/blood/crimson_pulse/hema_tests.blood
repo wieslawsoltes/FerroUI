@@ -1,0 +1,58 @@
+// Pure Blood unit & contract tests for Crimson Pulse (`blood test crimson_pulse`).
+
+namespace crimson_pulse
+
+test "Hemoglobin oxygenation maps arterial crimson brighter than venous maroon" {
+    let (ar, ag, ab) = hemoglobin_rgb(100.0)
+    let (vr, vg, vb) = hemoglobin_rgb(70.0)
+    assert ar > 230.0
+    assert vr < 110.0
+    assert ar > vr && ag > vg && ab > vb
+}
+
+test "Cardiac ECG P-QRS-T waveform peaks sharply at ventricular R-wave and stays bounded" {
+    let r_peak = ecg_waveform(0.33)
+    let baseline = ecg_waveform(0.85)
+    let s_trough = ecg_waveform(0.365)
+    assert r_peak > 0.85
+    assert baseline < 0.08 && baseline > -0.08
+    assert s_trough < -0.15
+}
+
+test "Blood drop injection contract increments counter and shifts ripple queue" {
+    let s0 = HemodynamicsState {}
+    let s1 = s0.inject_drop(0.25, 0.75)
+    assert s1.drops_injected == s0.drops_injected + 1i64
+    assert s1.drop1.x == 0.25 && s1.drop1.y == 0.75
+    assert s1.drop2.x == s0.drop1.x
+}
+
+test "All four GPU shader effect specs emit valid FerroUI custom-effect syntax" {
+    let s = HemodynamicsState {}
+    let r_spec = s.shader_effect_spec()
+    assert r_spec.starts_with("water-ripple(")
+
+    s.shader_mode = .ArterialFlame
+    assert s.shader_effect_spec().starts_with("burning-flame(")
+
+    s.shader_mode = .HemaSpotlight
+    assert s.shader_effect_spec().starts_with("pointer-spotlight(")
+
+    s.shader_mode = .PulseGrid
+    assert s.shader_effect_spec().starts_with("reactive-grid(")
+}
+
+test "Crimson Pulse Blood WinUI 3 views encode to balanced 8-byte aligned binary frames" {
+    let dark = HemodynamicsState {}
+    let h_dark = header_view(dark)
+    let c_dark = controls_panel_view(dark)
+    let t_dark = telemetry_strip_view(dark)
+    assert h_dark.net_balance() == 0i64 && ferroui.FrameEncoder.encode(h_dark).len() % 8u64 == 0u64
+    assert c_dark.net_balance() == 0i64 && ferroui.FrameEncoder.encode(c_dark).len() % 8u64 == 0u64
+    assert t_dark.net_balance() == 0i64 && ferroui.FrameEncoder.encode(t_dark).len() % 8u64 == 0u64
+
+    let light = HemodynamicsState { dark_mode: false, shader_mode: .ArterialFlame }
+    assert ferroui.FrameEncoder.encode(header_view(light)).len() % 8u64 == 0u64
+    assert ferroui.FrameEncoder.encode(controls_panel_view(light)).len() % 8u64 == 0u64
+    assert ferroui.FrameEncoder.encode(telemetry_strip_view(light)).len() % 8u64 == 0u64
+}

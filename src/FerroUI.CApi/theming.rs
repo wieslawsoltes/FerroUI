@@ -82,8 +82,26 @@ pub unsafe extern "C" fn ferro_theme_set_variant(
 ) -> FerroStatus {
     status(|| {
         // SAFETY: the caller passes a string as `ferro_set_str` takes it.
-        let variant = variant_of(unsafe { text(variant, length) }?)?;
+        let name = unsafe { text(variant, length) }?;
         thread::check()?;
+        if target == 0 && matches!(name, "Blood" | "BloodDark" | "BloodLight") {
+            let app = application()?;
+            #[cfg(feature = "blood-theme")]
+            {
+                let chosen = if name == "BloodLight" { ThemeVariant::light() } else { ThemeVariant::dark() };
+                ferroui_themes_blood::install_blood_theme(&app, chosen);
+                return Ok(());
+            }
+            #[cfg(not(feature = "blood-theme"))]
+            {
+                let _ = app;
+                return Err(Error::new(
+                    FERRO_NOT_SUPPORTED,
+                    "the library has no Blood theme (enable feature `blood-theme` of ferroui-capi)",
+                ));
+            }
+        }
+        let variant = variant_of(name)?;
         if target == 0 {
             application()?.set_requested_theme_variant(variant);
             return Ok(());
@@ -155,34 +173,46 @@ pub extern "C" fn ferro_theme_set_accent(argb: i64) -> FerroStatus {
     })
 }
 
-#[cfg(feature = "desktop")]
 fn set_accent(application: &Application, color: Option<Color>) -> Result<()> {
-    use ferroui_themes_fluent::{ColorPaletteResources, FluentTheme};
-    let theme = application
+    #[cfg(feature = "blood-theme")]
+    if let Some(theme) = application
         .styles()
         .snapshot()
         .iter()
-        .find_map(|style| style.as_object().and_then(|object| object.to_ref().cast::<FluentTheme>()))
-        .ok_or_else(|| Error::new(FERRO_NOT_SUPPORTED, "the application has no Fluent theme"))?;
-    let palettes = theme.palettes();
-    for variant in [ThemeVariant::light(), ThemeVariant::dark()] {
-        let palette = match palettes.try_get_value(&variant) {
-            Some(palette) => palette,
-            None => {
-                let palette = ColorPaletteResources::new();
-                palettes.add(variant, palette.clone());
-                palette
-            }
-        };
-        // The default colour is "no accent of the palette": the platform's is used.
-        palette.set_accent(color.unwrap_or_default());
+        .find_map(|style| style.as_object().and_then(|object| object.to_ref().cast::<ferroui_themes_blood::BloodTheme>()))
+    {
+        theme.set_accent_color(color);
+        return Ok(());
     }
-    Ok(())
-}
-
-#[cfg(not(feature = "desktop"))]
-fn set_accent(_application: &Application, _color: Option<Color>) -> Result<()> {
-    Err(Error::new(FERRO_NOT_SUPPORTED, "the library has no Fluent theme (the feature `desktop` of ferroui-capi)"))
+    #[cfg(feature = "desktop")]
+    {
+        use ferroui_themes_fluent::{ColorPaletteResources, FluentTheme};
+        let theme = application
+            .styles()
+            .snapshot()
+            .iter()
+            .find_map(|style| style.as_object().and_then(|object| object.to_ref().cast::<FluentTheme>()))
+            .ok_or_else(|| Error::new(FERRO_NOT_SUPPORTED, "the application has no Fluent theme"))?;
+        let palettes = theme.palettes();
+        for variant in [ThemeVariant::light(), ThemeVariant::dark()] {
+            let palette = match palettes.try_get_value(&variant) {
+                Some(palette) => palette,
+                None => {
+                    let palette = ColorPaletteResources::new();
+                    palettes.add(variant, palette.clone());
+                    palette
+                }
+            };
+            // The default colour is "no accent of the palette": the platform's is used.
+            palette.set_accent(color.unwrap_or_default());
+        }
+        Ok(())
+    }
+    #[cfg(not(feature = "desktop"))]
+    {
+        let _ = (application, color);
+        Err(Error::new(FERRO_NOT_SUPPORTED, "the library has no Fluent theme (the feature `desktop` of ferroui-capi)"))
+    }
 }
 
 // ---- resources ---------------------------------------------------------------------------------

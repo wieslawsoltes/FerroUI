@@ -1,4 +1,6 @@
-// Declarative zero-copy VNode views for all 7 tasks of the 7GUIs benchmark in Blood.
+// Declarative zero-copy VNode views for all 7 tasks of the 7GUIs benchmark in Blood,
+// styled with the standalone Blood WinUI 3 theme (`ferroui-themes-blood`) and its official
+// `blood-lang.org` WOFF2 web typography (`Anton`, `OpenMono Cond`, `OpenMono Kinky`, `IBM Plex Mono`).
 
 namespace seven_guis
 
@@ -24,25 +26,134 @@ pub const TAG_CIRCLE_CANVAS: i64 = 603i64
 pub const TAG_CIRCLE_DIAMETER: i64 = 604i64
 pub const TAG_CIRCLE_COMMIT: i64 = 605i64
 
+// Official `blood-lang.org` WOFF2 web font families served by `ferroui-themes-blood`.
+const FONT_WORDMARK: str = "fonts:WebFonts#Anton, fonts:WebFonts#OpenMono Cond"
+const FONT_HEADING: str = "fonts:WebFonts#OpenMono Cond, fonts:WebFonts#OpenMono Kinky"
+const FONT_MONO: str = "fonts:WebFonts#IBM Plex Mono, fonts:WebFonts#Open Mono"
+
+/// Shared `blood-lang.org` editorial header: crimson drop badge, red ink-stamp index pill,
+/// Anton display title, IBM Plex Mono subtitle, and hairline crimson-accented rule.
+priv fn blood_header(base_key: i64, badge: str, title: str, subtitle: str) -> ferroui.VNode {
+    ferroui.VNode.stack_panel()
+        .key(base_key)
+        .orientation(.Vertical)
+        .spacing(6.0)
+        .child(
+            ferroui.VNode.stack_panel()
+                .key(base_key + 1i64)
+                .orientation(.Horizontal)
+                .vertical_alignment(.Center)
+                .spacing(8.0)
+                .child(
+                    ferroui.VNode.border()
+                        .key(base_key + 2i64)
+                        .background("#DC1F3A")
+                        .corner_radius("6,6,6,6")
+                        .width(10.0)
+                        .height(10.0)
+                )
+                .child(
+                    ferroui.VNode.border()
+                        .key(base_key + 3i64)
+                        .background("#DC1F3A")
+                        .corner_radius("2")
+                        .padding("7,3,7,3")
+                        .vertical_alignment(.Center)
+                        .child(
+                            ferroui.VNode.text_block()
+                                .key(base_key + 4i64)
+                                .text(badge)
+                                .font_family(FONT_HEADING)
+                                .font_size(11.0)
+                                .font_weight("Bold")
+                                .letter_spacing(0.9)
+                                .foreground("#09090A")
+                        )
+                )
+                .child(
+                    ferroui.VNode.text_block()
+                        .key(base_key + 5i64)
+                        .text(title)
+                        .font_family(FONT_WORDMARK)
+                        .font_size(20.0)
+                        .letter_spacing(0.8)
+                        .foreground("#F2F2F0")
+                )
+        )
+        .child(
+            ferroui.VNode.text_block()
+                .key(base_key + 6i64)
+                .text(subtitle)
+                .font_family(FONT_MONO)
+                .font_size(11.0)
+                .foreground("#A4A39D")
+        )
+        .child(
+            ferroui.VNode.stack_panel()
+                .key(base_key + 7i64)
+                .orientation(.Horizontal)
+                .spacing(0.0)
+                .child(ferroui.VNode.border().key(base_key + 8i64).background("#DC1F3A").width(52.0).height(2.0))
+                .child(ferroui.VNode.border().key(base_key + 9i64).background("#2A2A30").width(260.0).height(1.0).vertical_alignment(.Bottom))
+        )
+}
+
 /// Task 1: Counter
 pub fn counter_view(s: CounterState) -> ferroui.VNode {
     let count_str = "${s.count}"
     ferroui.VNode.stack_panel()
         .key(1i64)
         .orientation(.Vertical)
-        .spacing(10.0)
-        .margin("16")
-        .child(ferroui.VNode.text_block().key(10i64).text("7GUIs #1 - Counter (Blood)").font_size(13.0).foreground("#4A5568"))
+        .spacing(12.0)
+        .margin("18")
+        .child(blood_header(100i64, "01 / 7GUIS", "COUNTER", "BLOOD WINUI 3 · ensures { r => r.count == s.count + 1 }"))
         .child(
-            ferroui.VNode.stack_panel()
-                .key(11i64)
-                .orientation(.Horizontal)
-                .vertical_alignment(.Center)
-                .spacing(10.0)
-                .child(ferroui.VNode.text_box().key(12i64).name("Count").text(count_str).is_read_only(true).width(110.0))
-                .child(ferroui.VNode.button().key(13i64).name("Increment").content("Count").on_click(TAG_COUNTER_INC))
+            ferroui.VNode.border()
+                .key(110i64)
+                .background("#121215")
+                .border_brush("#2A2A30")
+                .border_thickness("1")
+                .corner_radius("3")
+                .padding("14")
+                .child(
+                    ferroui.VNode.stack_panel()
+                        .key(11i64)
+                        .orientation(.Horizontal)
+                        .vertical_alignment(.Center)
+                        .spacing(12.0)
+                        .child(
+                            ferroui.VNode.text_box()
+                                .key(12i64)
+                                .name("Count")
+                                .text(count_str)
+                                .is_read_only(true)
+                                .font_family(FONT_MONO)
+                                .font_size(16.0)
+                                .width(130.0)
+                        )
+                        .child(
+                            ferroui.VNode.button()
+                                .key(13i64)
+                                .name("Increment")
+                                .content("COUNT +1")
+                                .background("#DC1F3A")
+                                .foreground("#FFFFFF")
+                                .border_brush("#E8324C")
+                                .font_family(FONT_HEADING)
+                                .letter_spacing(0.8)
+                                .padding("18,7,18,7")
+                                .on_click(TAG_COUNTER_INC)
+                        )
+                )
         )
-        .child(ferroui.VNode.text_block().key(14i64).text("Contract: r.count == s.count + 1").font_size(11.0).foreground("#2E7D32"))
+        .child(
+            ferroui.VNode.text_block()
+                .key(14i64)
+                .text("CONTRACT VERIFIED · ZERO-GC MONOTONIC STATE")
+                .font_family(FONT_MONO)
+                .font_size(10.5)
+                .foreground("#FF6E82")
+        )
 }
 
 /// Task 2: Temperature Converter
@@ -50,48 +161,113 @@ pub fn temperature_view(s: TempState) -> ferroui.VNode {
     ferroui.VNode.stack_panel()
         .key(2i64)
         .orientation(.Vertical)
-        .spacing(10.0)
-        .margin("16")
-        .child(ferroui.VNode.text_block().key(20i64).text("7GUIs #2 - Temperature Converter (Blood)").font_size(13.0).foreground("#4A5568"))
+        .spacing(12.0)
+        .margin("18")
+        .child(blood_header(200i64, "02 / 7GUIS", "TEMPERATURE CONVERTER", "EXACT BIDIRECTIONAL C <-> F · INVALID INPUT PRESERVATION"))
         .child(
-            ferroui.VNode.stack_panel()
-                .key(21i64)
-                .orientation(.Horizontal)
-                .vertical_alignment(.Center)
-                .spacing(8.0)
-                .child(ferroui.VNode.text_box().key(22i64).name("Celsius").text(s.celsius_text).width(95.0).on_text_changed(TAG_TEMP_C))
-                .child(ferroui.VNode.text_block().key(23i64).text("Celsius ="))
-                .child(ferroui.VNode.text_box().key(24i64).name("Fahrenheit").text(s.fahrenheit_text).width(95.0).on_text_changed(TAG_TEMP_F))
-                .child(ferroui.VNode.text_block().key(25i64).text("Fahrenheit"))
+            ferroui.VNode.border()
+                .key(210i64)
+                .background("#121215")
+                .border_brush("#2A2A30")
+                .border_thickness("1")
+                .corner_radius("3")
+                .padding("14")
+                .child(
+                    ferroui.VNode.stack_panel()
+                        .key(21i64)
+                        .orientation(.Horizontal)
+                        .vertical_alignment(.Center)
+                        .spacing(10.0)
+                        .child(ferroui.VNode.text_box().key(22i64).name("Celsius").text(s.celsius_text).font_family(FONT_MONO).width(96.0).on_text_changed(TAG_TEMP_C))
+                        .child(ferroui.VNode.text_block().key(23i64).text("°C").font_family(FONT_HEADING).font_size(15.0).foreground("#DC1F3A"))
+                        .child(ferroui.VNode.text_block().key(235i64).text("=").font_family(FONT_MONO).font_size(15.0).foreground("#706F6A"))
+                        .child(ferroui.VNode.text_box().key(24i64).name("Fahrenheit").text(s.fahrenheit_text).font_family(FONT_MONO).width(96.0).on_text_changed(TAG_TEMP_F))
+                        .child(ferroui.VNode.text_block().key(25i64).text("°F").font_family(FONT_HEADING).font_size(15.0).foreground("#DC1F3A"))
+                )
+        )
+        .child(
+            ferroui.VNode.text_block()
+                .key(26i64)
+                .text("BLOOD THERMAL REF · 37.0 °C = 98.6 °F · -40 °C = -40 °F")
+                .font_family(FONT_MONO)
+                .font_size(10.5)
+                .foreground("#A4A39D")
         )
 }
 
 /// Task 3: Flight Booker
 pub fn flight_booker_view(s: FlightState) -> ferroui.VNode {
     let is_ret = s.kind == .ReturnFlight
-    let start_bg = if s.start_valid() { "#FFFFFF" } else { "#FFC8C8" }
-    let ret_bg = if !is_ret || s.return_valid() { "#FFFFFF" } else { "#FFC8C8" }
+    let start_bg = if s.start_valid() { "#111114" } else { "#4B121D" }
+    let ret_bg = if !is_ret || s.return_valid() { "#111114" } else { "#4B121D" }
     let sel_idx = if is_ret { 1i64 } else { 0i64 }
     let can = s.can_book()
+    let receipt_text = if s.message.is_empty() { "Select dates and click Book to emit a verified receipt." } else { s.message }
     ferroui.VNode.stack_panel()
         .key(3i64)
         .orientation(.Vertical)
-        .spacing(8.0)
-        .margin("16")
-        .child(ferroui.VNode.text_block().key(30i64).text("7GUIs #3 - Flight Booker (Blood)").font_size(13.0).foreground("#4A5568"))
+        .spacing(10.0)
+        .margin("18")
+        .child(blood_header(300i64, "03 / 7GUIS", "FLIGHT BOOKER", "LEAP-YEAR VALIDATED · CONTRACT ret >= start"))
         .child(
-            ferroui.VNode.combo_box()
-                .key(31i64)
-                .name("FlightKind")
-                .selected_index(sel_idx)
-                .on_selection_changed(TAG_FLIGHT_KIND)
-                .child(ferroui.VNode.combo_box_item().key(311i64).content("one-way flight"))
-                .child(ferroui.VNode.combo_box_item().key(312i64).content("return flight"))
+            ferroui.VNode.border()
+                .key(310i64)
+                .background("#121215")
+                .border_brush("#2A2A30")
+                .border_thickness("1")
+                .corner_radius("3")
+                .padding("14")
+                .child(
+                    ferroui.VNode.stack_panel()
+                        .key(315i64)
+                        .orientation(.Vertical)
+                        .spacing(8.0)
+                        .child(
+                            ferroui.VNode.combo_box()
+                                .key(31i64)
+                                .name("FlightKind")
+                                .selected_index(sel_idx)
+                                .horizontal_alignment(.Stretch)
+                                .on_selection_changed(TAG_FLIGHT_KIND)
+                                .child(ferroui.VNode.combo_box_item().key(311i64).content("one-way flight"))
+                                .child(ferroui.VNode.combo_box_item().key(312i64).content("return flight"))
+                        )
+                        .child(ferroui.VNode.text_box().key(32i64).name("StartDate").text(s.start_text).background(start_bg).font_family(FONT_MONO).on_text_changed(TAG_FLIGHT_START))
+                        .child(ferroui.VNode.text_box().key(33i64).name("ReturnDate").text(s.return_text).is_enabled(is_ret).background(ret_bg).font_family(FONT_MONO).on_text_changed(TAG_FLIGHT_RETURN))
+                        .child(
+                            ferroui.VNode.button()
+                                .key(34i64)
+                                .name("Book")
+                                .content("BOOK FLIGHT")
+                                .background("#DC1F3A")
+                                .foreground("#FFFFFF")
+                                .border_brush("#E8324C")
+                                .font_family(FONT_HEADING)
+                                .letter_spacing(0.9)
+                                .horizontal_alignment(.Stretch)
+                                .is_enabled(can)
+                                .on_click(TAG_FLIGHT_BOOK)
+                        )
+                )
         )
-        .child(ferroui.VNode.text_box().key(32i64).name("StartDate").text(s.start_text).background(start_bg).on_text_changed(TAG_FLIGHT_START))
-        .child(ferroui.VNode.text_box().key(33i64).name("ReturnDate").text(s.return_text).is_enabled(is_ret).background(ret_bg).on_text_changed(TAG_FLIGHT_RETURN))
-        .child(ferroui.VNode.button().key(34i64).name("Book").content("Book").is_enabled(can).on_click(TAG_FLIGHT_BOOK))
-        .child(ferroui.VNode.text_block().key(35i64).name("Receipt").text(s.message).font_size(12.0).foreground("#2E7D32"))
+        .child(
+            ferroui.VNode.border()
+                .key(350i64)
+                .background("#191014")
+                .border_brush("#4B1A26")
+                .border_thickness("1")
+                .corner_radius("3")
+                .padding("10,7,10,7")
+                .child(
+                    ferroui.VNode.text_block()
+                        .key(35i64)
+                        .name("Receipt")
+                        .text(receipt_text)
+                        .font_family(FONT_MONO)
+                        .font_size(11.0)
+                        .foreground("#FF6E82")
+                )
+        )
 }
 
 /// Task 4: Timer
@@ -102,42 +278,84 @@ pub fn timer_view(s: TimerState) -> ferroui.VNode {
     ferroui.VNode.stack_panel()
         .key(4i64)
         .orientation(.Vertical)
-        .spacing(10.0)
-        .margin("16")
-        .child(ferroui.VNode.text_block().key(40i64).text("7GUIs #4 - Timer (BoundedTimer Contract)").font_size(13.0).foreground("#4A5568"))
+        .spacing(12.0)
+        .margin("18")
+        .child(blood_header(400i64, "04 / 7GUIS", "TIMER", "BOUNDED TIMER INVARIANT · elapsed_ms <= duration_ms"))
         .child(
-            ferroui.VNode.stack_panel()
-                .key(41i64)
-                .orientation(.Horizontal)
-                .spacing(10.0)
-                .child(ferroui.VNode.text_block().key(42i64).text("Elapsed Time:"))
-                .child(ferroui.VNode.progress_bar().key(43i64).name("ElapsedBar").minimum(0.0).maximum(100.0).value(ratio).width(180.0))
+            ferroui.VNode.border()
+                .key(410i64)
+                .background("#121215")
+                .border_brush("#2A2A30")
+                .border_thickness("1")
+                .corner_radius("3")
+                .padding("14")
+                .child(
+                    ferroui.VNode.stack_panel()
+                        .key(415i64)
+                        .orientation(.Vertical)
+                        .spacing(10.0)
+                        .child(
+                            ferroui.VNode.stack_panel()
+                                .key(41i64)
+                                .orientation(.Horizontal)
+                                .vertical_alignment(.Center)
+                                .spacing(10.0)
+                                .child(ferroui.VNode.text_block().key(42i64).text("ELAPSED").font_family(FONT_HEADING).font_size(12.0).foreground("#A4A39D").width(76.0))
+                                .child(ferroui.VNode.progress_bar().key(43i64).name("ElapsedBar").minimum(0.0).maximum(100.0).value(ratio).width(210.0).height(8.0))
+                        )
+                        .child(
+                            ferroui.VNode.text_block()
+                                .key(44i64)
+                                .name("ElapsedText")
+                                .text("${elapsed_s}s / ${dur_s}s")
+                                .font_family(FONT_MONO)
+                                .font_size(20.0)
+                                .foreground("#FF4057")
+                        )
+                        .child(
+                            ferroui.VNode.stack_panel()
+                                .key(45i64)
+                                .orientation(.Horizontal)
+                                .vertical_alignment(.Center)
+                                .spacing(10.0)
+                                .child(ferroui.VNode.text_block().key(46i64).text("DURATION").font_family(FONT_HEADING).font_size(12.0).foreground("#A4A39D").width(76.0))
+                                .child(ferroui.VNode.slider().key(47i64).name("DurationSlider").minimum(1.0).maximum(30.0).value(s.timer.duration_ms.to_f64() / 1000.0).width(210.0).on_value_changed(TAG_TIMER_DURATION))
+                        )
+                )
         )
-        .child(ferroui.VNode.text_block().key(44i64).name("ElapsedText").text("${elapsed_s}s / ${dur_s}s"))
         .child(
-            ferroui.VNode.stack_panel()
-                .key(45i64)
-                .orientation(.Horizontal)
-                .spacing(10.0)
-                .child(ferroui.VNode.text_block().key(46i64).text("Duration:"))
-                .child(ferroui.VNode.slider().key(47i64).name("DurationSlider").minimum(1.0).maximum(30.0).value(s.timer.duration_ms.to_f64() / 1000.0).width(180.0).on_value_changed(TAG_TIMER_DURATION))
+            ferroui.VNode.button()
+                .key(48i64)
+                .name("Reset")
+                .content("RESET TIMER")
+                .background("#DC1F3A")
+                .foreground("#FFFFFF")
+                .border_brush("#E8324C")
+                .font_family(FONT_HEADING)
+                .letter_spacing(0.9)
+                .padding("18,7,18,7")
+                .on_click(TAG_TIMER_RESET)
         )
-        .child(ferroui.VNode.button().key(48i64).name("Reset").content("Reset").on_click(TAG_TIMER_RESET))
 }
 
 /// Task 5: CRUD
 pub fn crud_view(s: CrudState) -> ferroui.VNode {
-    let list_node = ferroui.VNode.stack_panel().key(52i64).orientation(.Vertical).spacing(4.0)
+    let list_node = ferroui.VNode.stack_panel().key(52i64).orientation(.Vertical).spacing(4.0).margin("4")
     let items = s.filtered()
     for p in items {
         let is_sel = s.selected_id == .Some(p.id)
-        let bg = if is_sel { "#DBEAFE" } else { "#F8FAFC" }
+        let bg = if is_sel { "#3A111B" } else { "#16161B" }
+        let br = if is_sel { "#DC1F3A" } else { "#24242A" }
+        let fg = if is_sel { "#FFFFFF" } else { "#D8D7D2" }
         list_node = list_node.child(
             ferroui.VNode.button()
                 .key(5000i64 + p.id)
                 .content(p.display())
                 .background(bg)
+                .border_brush(br)
+                .foreground(fg)
                 .horizontal_alignment(.Stretch)
+                .horizontal_content_alignment(.Left)
                 .on_click(TAG_CRUD_SELECT_BASE + p.id)
         )
     }
@@ -146,31 +364,51 @@ pub fn crud_view(s: CrudState) -> ferroui.VNode {
         .key(5i64)
         .orientation(.Vertical)
         .spacing(10.0)
-        .margin("16")
-        .child(ferroui.VNode.text_block().key(50i64).text("7GUIs #5 - CRUD (Blood)").font_size(13.0).foreground("#4A5568"))
+        .margin("18")
+        .child(blood_header(500i64, "05 / 7GUIS", "CRUD DIRECTORY", "CASE-INSENSITIVE PREFIX FILTER · LIVE RECORD MUTATION"))
         .child(
             ferroui.VNode.stack_panel()
                 .key(51i64)
                 .orientation(.Horizontal)
-                .spacing(8.0)
-                .child(ferroui.VNode.text_block().key(511i64).text("Filter prefix:"))
-                .child(ferroui.VNode.text_box().key(512i64).name("Filter").text(s.filter_prefix).width(140.0).on_text_changed(TAG_CRUD_FILTER))
+                .vertical_alignment(.Center)
+                .spacing(10.0)
+                .child(ferroui.VNode.text_block().key(511i64).text("FILTER PREFIX").font_family(FONT_HEADING).font_size(12.0).foreground("#A4A39D"))
+                .child(ferroui.VNode.text_box().key(512i64).name("Filter").text(s.filter_prefix).font_family(FONT_MONO).width(160.0).on_text_changed(TAG_CRUD_FILTER))
         )
         .child(
             ferroui.VNode.stack_panel()
                 .key(53i64)
                 .orientation(.Horizontal)
-                .spacing(12.0)
-                .child(ferroui.VNode.border().key(531i64).border_brush("#CBD5E1").border_thickness("1").width(200.0).height(150.0).child(move list_node))
+                .spacing(14.0)
                 .child(
-                    ferroui.VNode.stack_panel()
-                        .key(532i64)
-                        .orientation(.Vertical)
-                        .spacing(6.0)
-                        .child(ferroui.VNode.text_block().key(533i64).text("Name:"))
-                        .child(ferroui.VNode.text_box().key(534i64).name("NameInput").text(s.name_input).width(140.0).on_text_changed(TAG_CRUD_NAME))
-                        .child(ferroui.VNode.text_block().key(535i64).text("Surname:"))
-                        .child(ferroui.VNode.text_box().key(536i64).name("SurnameInput").text(s.surname_input).width(140.0).on_text_changed(TAG_CRUD_SURNAME))
+                    ferroui.VNode.border()
+                        .key(531i64)
+                        .background("#0E0E10")
+                        .border_brush("#2A2A30")
+                        .border_thickness("1")
+                        .corner_radius("3")
+                        .width(220.0)
+                        .height(164.0)
+                        .child(move list_node)
+                )
+                .child(
+                    ferroui.VNode.border()
+                        .key(5315i64)
+                        .background("#121215")
+                        .border_brush("#2A2A30")
+                        .border_thickness("1")
+                        .corner_radius("3")
+                        .padding("12")
+                        .child(
+                            ferroui.VNode.stack_panel()
+                                .key(532i64)
+                                .orientation(.Vertical)
+                                .spacing(6.0)
+                                .child(ferroui.VNode.text_block().key(533i64).text("NAME").font_family(FONT_HEADING).font_size(11.5).foreground("#A4A39D"))
+                                .child(ferroui.VNode.text_box().key(534i64).name("NameInput").text(s.name_input).width(156.0).on_text_changed(TAG_CRUD_NAME))
+                                .child(ferroui.VNode.text_block().key(535i64).text("SURNAME").font_family(FONT_HEADING).font_size(11.5).foreground("#A4A39D"))
+                                .child(ferroui.VNode.text_box().key(536i64).name("SurnameInput").text(s.surname_input).width(156.0).on_text_changed(TAG_CRUD_SURNAME))
+                        )
                 )
         )
         .child(
@@ -178,9 +416,21 @@ pub fn crud_view(s: CrudState) -> ferroui.VNode {
                 .key(54i64)
                 .orientation(.Horizontal)
                 .spacing(8.0)
-                .child(ferroui.VNode.button().key(541i64).name("Create").content("Create").on_click(TAG_CRUD_CREATE))
-                .child(ferroui.VNode.button().key(542i64).name("Update").content("Update").is_enabled(has_sel).on_click(TAG_CRUD_UPDATE))
-                .child(ferroui.VNode.button().key(543i64).name("Delete").content("Delete").is_enabled(has_sel).on_click(TAG_CRUD_DELETE))
+                .child(
+                    ferroui.VNode.button()
+                        .key(541i64)
+                        .name("Create")
+                        .content("CREATE")
+                        .background("#DC1F3A")
+                        .foreground("#FFFFFF")
+                        .border_brush("#E8324C")
+                        .font_family(FONT_HEADING)
+                        .letter_spacing(0.8)
+                        .padding("14,6,14,6")
+                        .on_click(TAG_CRUD_CREATE)
+                )
+                .child(ferroui.VNode.button().key(542i64).name("Update").content("UPDATE").font_family(FONT_HEADING).letter_spacing(0.8).padding("14,6,14,6").is_enabled(has_sel).on_click(TAG_CRUD_UPDATE))
+                .child(ferroui.VNode.button().key(543i64).name("Delete").content("DELETE").font_family(FONT_HEADING).letter_spacing(0.8).padding("14,6,14,6").is_enabled(has_sel).on_click(TAG_CRUD_DELETE))
         )
 }
 
@@ -189,86 +439,164 @@ pub fn circle_drawer_view(s: CircleDrawerState) -> ferroui.VNode {
     let canvas = ferroui.VNode.canvas()
         .key(63i64)
         .name("Canvas")
-        .width(418.0)
-        .height(218.0)
-        .background("#F8FAFC")
+        .width(440.0)
+        .height(216.0)
+        .background("#0D0D10")
         .on_pointer_pressed(TAG_CIRCLE_CANVAS)
     for c in s.history.current {
         let is_sel = s.selected_id == .Some(c.id)
-        let fill = if is_sel { "#CBD5E1" } else { "#FFFFFF" }
+        let fill = if is_sel { "#DC1F3A" } else { "#1A1A20" }
+        let stroke = if is_sel { "#FF6E82" } else { "#7A7974" }
+        let thick = if is_sel { 2.0 } else { 1.5 }
         let half = c.diameter.to_f64() / 2.0
-        canvas = canvas.child(
-            ferroui.VNode.ellipse()
-                .key(6000i64 + c.id)
-                .width(c.diameter.to_f64())
-                .height(c.diameter.to_f64())
-                .fill(fill)
-                .stroke("#1E293B")
-                .stroke_thickness(1.5)
-                .canvas_left(c.x.to_f64() - half)
-                .canvas_top(c.y.to_f64() - half)
-        )
+        let ell = ferroui.VNode.ellipse()
+            .key(6000i64 + c.id)
+            .width(c.diameter.to_f64())
+            .height(c.diameter.to_f64())
+            .fill(fill)
+            .stroke(stroke)
+            .stroke_thickness(thick)
+            .canvas_left(c.x.to_f64() - half)
+            .canvas_top(c.y.to_f64() - half)
+        if is_sel {
+            ell = ell.effect("drop-shadow(0 0 12 #CCFF4057)")
+        }
+        canvas = canvas.child(move ell)
     }
     let status = match s.selected_id {
-        .Some(cid) => "Selected circle #$cid (diameter ${s.adjusting_diameter}px)"
-        .None => "Click canvas to add a circle, or click a circle to select it"
+        .Some(cid) => "SELECTED CIRCLE #$cid · DIAMETER ${s.adjusting_diameter}px"
+        .None => "CLICK CANVAS TO ADD A CIRCLE · CLICK A CIRCLE TO SELECT"
     }
     ferroui.VNode.stack_panel()
         .key(6i64)
         .orientation(.Vertical)
         .spacing(10.0)
-        .margin("16")
-        .child(ferroui.VNode.text_block().key(60i64).text("7GUIs #6 - Circle Drawer (Verified Undo/Redo + HitTest)").font_size(13.0).foreground("#4A5568"))
+        .margin("18")
+        .child(blood_header(600i64, "06 / 7GUIS", "CIRCLE DRAWER", "VERIFIED UNDO/REDO ALGEBRA · EXACT INTEGER HIT-TESTING"))
         .child(
             ferroui.VNode.stack_panel()
                 .key(61i64)
                 .orientation(.Horizontal)
-                .horizontal_alignment(.Center)
-                .spacing(10.0)
-                .child(ferroui.VNode.button().key(611i64).name("Undo").content("Undo").is_enabled(s.history.can_undo()).on_click(TAG_CIRCLE_UNDO))
-                .child(ferroui.VNode.button().key(612i64).name("Redo").content("Redo").is_enabled(s.history.can_redo()).on_click(TAG_CIRCLE_REDO))
+                .horizontal_alignment(.Left)
+                .spacing(8.0)
+                .child(ferroui.VNode.button().key(611i64).name("Undo").content("UNDO").font_family(FONT_HEADING).letter_spacing(0.8).padding("14,5,14,5").is_enabled(s.history.can_undo()).on_click(TAG_CIRCLE_UNDO))
+                .child(ferroui.VNode.button().key(612i64).name("Redo").content("REDO").font_family(FONT_HEADING).letter_spacing(0.8).padding("14,5,14,5").is_enabled(s.history.can_redo()).on_click(TAG_CIRCLE_REDO))
+                .child(ferroui.VNode.text_block().key(64i64).text(status).font_family(FONT_MONO).font_size(11.0).foreground("#FF6E82").vertical_alignment(.Center).margin("8,0,0,0"))
         )
-        .child(ferroui.VNode.border().key(62i64).border_brush("#94A3B8").border_thickness("1").width(420.0).height(220.0).child(move canvas))
-        .child(ferroui.VNode.text_block().key(64i64).text(status).font_size(12.0))
+        .child(
+            ferroui.VNode.border()
+                .key(62i64)
+                .background("#0D0D10")
+                .border_brush("#2A2A30")
+                .border_thickness("1")
+                .corner_radius("3")
+                .width(442.0)
+                .height(218.0)
+                .child(move canvas)
+        )
         .child(
             ferroui.VNode.stack_panel()
                 .key(65i64)
                 .orientation(.Horizontal)
-                .spacing(8.0)
-                .child(ferroui.VNode.slider().key(651i64).minimum(8.0).maximum(120.0).value(s.adjusting_diameter.to_f64()).width(220.0).on_value_changed(TAG_CIRCLE_DIAMETER))
-                .child(ferroui.VNode.button().key(652i64).content("Apply Diameter").is_enabled(s.selected_id is .Some(_)).on_click(TAG_CIRCLE_COMMIT))
+                .vertical_alignment(.Center)
+                .spacing(10.0)
+                .child(ferroui.VNode.text_block().key(650i64).text("DIAMETER").font_family(FONT_HEADING).font_size(11.5).foreground("#A4A39D"))
+                .child(ferroui.VNode.slider().key(651i64).minimum(8.0).maximum(120.0).value(s.adjusting_diameter.to_f64()).width(210.0).on_value_changed(TAG_CIRCLE_DIAMETER))
+                .child(
+                    ferroui.VNode.button()
+                        .key(652i64)
+                        .content("APPLY")
+                        .background("#DC1F3A")
+                        .foreground("#FFFFFF")
+                        .border_brush("#E8324C")
+                        .font_family(FONT_HEADING)
+                        .letter_spacing(0.8)
+                        .padding("14,6,14,6")
+                        .is_enabled(s.selected_id is .Some(_))
+                        .on_click(TAG_CIRCLE_COMMIT)
+                )
         )
 }
 
 /// Task 7: Cells
 pub fn cells_view(s: SheetState) -> ferroui.VNode {
-    let rows_panel = ferroui.VNode.stack_panel().key(72i64).orientation(.Vertical).spacing(2.0)
+    let rows_panel = ferroui.VNode.stack_panel().key(72i64).orientation(.Vertical).spacing(2.0).margin("6")
     let col_labels: Vec<str> = ["A", "B", "C", "D", "E", "F"]
     // Header row
     let hdr = ferroui.VNode.stack_panel().key(7200i64).orientation(.Horizontal).spacing(2.0)
-        .child(ferroui.VNode.text_block().key(7201i64).text("").width(28.0))
+        .child(
+            ferroui.VNode.border()
+                .key(7201i64)
+                .background("#18181D")
+                .border_brush("#2A2A30")
+                .border_thickness("1")
+                .width(32.0)
+                .height(24.0)
+                .child(ferroui.VNode.text_block().key(7202i64).text("#").font_family(FONT_HEADING).font_size(11.0).foreground("#706F6A").horizontal_alignment(.Center).vertical_alignment(.Center))
+        )
     for c in 0i64..s.cols {
         let lbl = if c.to_u64() < col_labels.len() { col_labels[c.to_u64()] } else { "?" }
-        hdr = hdr.child(ferroui.VNode.text_block().key(7210i64 + c).text(lbl).width(78.0).foreground("#475569"))
+        hdr = hdr.child(
+            ferroui.VNode.border()
+                .key(7210i64 + c)
+                .background("#18181D")
+                .border_brush("#2A2A30")
+                .border_thickness("1")
+                .width(84.0)
+                .height(24.0)
+                .child(
+                    ferroui.VNode.text_block()
+                        .key(7250i64 + c)
+                        .text(lbl)
+                        .font_family(FONT_HEADING)
+                        .font_size(12.0)
+                        .foreground("#DC1F3A")
+                        .horizontal_alignment(.Center)
+                        .vertical_alignment(.Center)
+                )
+        )
     }
     rows_panel = rows_panel.child(move hdr)
 
     let r = 0i64
     while r < s.rows {
         let row_node = ferroui.VNode.stack_panel().key(7300i64 + r).orientation(.Horizontal).spacing(2.0)
-            .child(ferroui.VNode.text_block().key(7400i64 + r).text("$r").width(28.0).foreground("#64748B"))
+            .child(
+                ferroui.VNode.border()
+                    .key(7400i64 + r)
+                    .background("#141418")
+                    .border_brush("#24242A")
+                    .border_thickness("1")
+                    .width(32.0)
+                    .height(26.0)
+                    .child(ferroui.VNode.text_block().key(7450i64 + r).text("$r").font_family(FONT_MONO).font_size(11.0).foreground("#706F6A").horizontal_alignment(.Center).vertical_alignment(.Center))
+            )
         let c = 0i64
         while c < s.cols {
             let coord = CellCoord { col: c, row: r }
             let val = s.eval_cell(coord).display()
+            let is_header_row = r == 0i64
+            let is_summary = (r == 4i64 || r == 5i64) && c == 3i64
+            let cell_bg = if is_header_row { "#1B1216" } else if is_summary { "#281017" } else { "#111114" }
+            let cell_border = if is_summary { "#DC1F3A" } else { "#24242A" }
+            let cell_fg = if is_header_row { "#F2F2F0" } else if is_summary { "#FF6E82" } else if c == 3i64 { "#F2F2F0" } else { "#D2D1CC" }
             row_node = row_node.child(
                 ferroui.VNode.border()
                     .key(7500i64 + r * 20i64 + c)
-                    .border_brush("#CBD5E1")
+                    .background(cell_bg)
+                    .border_brush(cell_border)
                     .border_thickness("1")
-                    .width(78.0)
-                    .height(24.0)
-                    .child(ferroui.VNode.text_block().key(8500i64 + r * 20i64 + c).text(val).margin("4,2"))
+                    .width(84.0)
+                    .height(26.0)
+                    .child(
+                        ferroui.VNode.text_block()
+                            .key(8500i64 + r * 20i64 + c)
+                            .text(val)
+                            .font_family(FONT_MONO)
+                            .font_size(11.5)
+                            .foreground(cell_fg)
+                            .margin("6,4,6,4")
+                    )
             )
             c += 1i64
         }
@@ -279,8 +607,16 @@ pub fn cells_view(s: SheetState) -> ferroui.VNode {
     ferroui.VNode.stack_panel()
         .key(7i64)
         .orientation(.Vertical)
-        .spacing(8.0)
-        .margin("16")
-        .child(ferroui.VNode.text_block().key(70i64).text("7GUIs #7 - Cells (Cycle-Safe Spreadsheet Engine in Blood)").font_size(13.0).foreground("#4A5568"))
-        .child(ferroui.VNode.scroll_viewer().key(71i64).width(520.0).height(290.0).child(move rows_panel))
+        .spacing(10.0)
+        .margin("18")
+        .child(blood_header(700i64, "07 / 7GUIS", "CELLS SPREADSHEET", "DEPENDENCY GRAPH · SUM/AVG FORMULAS · CYCLE-SAFE ENGINE"))
+        .child(
+            ferroui.VNode.border()
+                .key(710i64)
+                .background("#0E0E10")
+                .border_brush("#2A2A30")
+                .border_thickness("1")
+                .corner_radius("3")
+                .child(ferroui.VNode.scroll_viewer().key(71i64).width(564.0).height(252.0).child(move rows_panel))
+        )
 }

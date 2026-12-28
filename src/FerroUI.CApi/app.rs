@@ -422,6 +422,18 @@ pub(crate) fn abort_hosted() {
     });
 }
 
+/// Whether `FERROUI_THEME` requests the Blood WinUI 3 theme (`blood`, `blood-dark`, `blood-light`).
+#[cfg(feature = "blood-theme")]
+#[allow(dead_code)]
+pub(crate) fn blood_theme_requested() -> Option<ferroui_base::styling::ThemeVariant> {
+    let val = std::env::var("FERROUI_THEME").ok()?;
+    match val.trim().to_ascii_lowercase().as_str() {
+        "blood" | "blood-dark" | "blooddark" => Some(ferroui_base::styling::ThemeVariant::dark()),
+        "blood-light" | "bloodlight" => Some(ferroui_base::styling::ThemeVariant::light()),
+        _ => None,
+    }
+}
+
 /// The Fluent theme: the whole theme with the tables of types (the full mode), else the units the
 /// entries called so far need with the ambient ones (the by-use mode, docs/c-abi.md, section 16).
 #[cfg(any(feature = "desktop", feature = "headless-core"))]
@@ -467,6 +479,13 @@ fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
         |app, _| {
             #[cfg(feature = "host-frames")]
             drop(host_setup.take());
+            #[cfg(feature = "blood-theme")]
+            if let Some(variant) = blood_theme_requested() {
+                ferroui_themes_blood::install_blood_theme(app, variant);
+            } else {
+                app.styles().add(theme().as_style());
+            }
+            #[cfg(not(feature = "blood-theme"))]
             app.styles().add(theme().as_style());
             let stop = CancellationToken::new();
             APP.with(|state| *state.stop.borrow_mut() = Some(stop.clone()));

@@ -726,12 +726,20 @@ mod imp {
             use_headless_drawing: true,
             ..FerroHeadlessPlatformOptions::default()
         });
-        builder
+        let builder = builder
             .with_inter_font()
             .with(Rc::new(FontManagerOptions {
                 default_family_name: Some("fonts:Inter#Inter".into()),
                 ..FontManagerOptions::default()
-            }))
+            }));
+        #[cfg(feature = "blood-theme")]
+        let builder = if crate::app::blood_theme_requested().is_some() {
+            use ferroui_themes_blood::BloodAppBuilderExtension;
+            builder.with_blood_fonts()
+        } else {
+            builder
+        };
+        builder
             // The colours of the platform are the ones given, never the system's.
             .after_platform_services_setup(move |_| {
                 let settings = Rc::new(DefaultPlatformSettings::new());
@@ -1286,6 +1294,13 @@ mod imp {
             crate::app::abort_hosted();
             return Err(Error::new(crate::FERRO_ERROR, "the application was not set up"));
         };
+        #[cfg(feature = "blood-theme")]
+        if let Some(variant) = crate::app::blood_theme_requested() {
+            ferroui_themes_blood::install_blood_theme(&application, variant);
+        } else {
+            application.styles().add(crate::app::theme().as_style());
+        }
+        #[cfg(not(feature = "blood-theme"))]
         application.styles().add(crate::app::theme().as_style());
         Ok(())
     }

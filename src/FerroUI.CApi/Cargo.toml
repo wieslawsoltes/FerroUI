@@ -122,6 +122,10 @@ headless = ["desktop", "headless-core", "dep:ferroui-skia", "ferroui-skia/outlin
 headless-quartz = ["headless-core", "dep:ferroui-quartz"]
 # Opt-in macOS Quartz-Metal GPU headless backend (Apple Silicon / macOS Metal without Skia, #2529).
 headless-quartz-metal = ["headless-core", "ferroui-headless/metal", "dep:ferroui-quartz", "ferroui-quartz/metal"]
+# Opt-in macOS Quartz-Metal headless backend with WGSL-to-MSL runtime shader effects (`naga`).
+headless-quartz-shaders = ["headless-quartz-metal", "ferroui-quartz/runtime-shaders"]
+# Opt-in Blood programming language WinUI 3 theme (`ferroui-themes-blood`) with bundled WOFF2 web fonts.
+blood-theme = ["dep:ferroui-themes-blood"]
 # `ferro_window_capture_png` for a shown window on the platform of the operating system (#2257,
 # docs/c-abi.md, section 37.11): the frame read back from the renderer that drew it, on the GPU of a
 # GPU backend (`CompositionTarget::capture_frame`, the feature `frame-capture` of `ferroui-base`). In
@@ -197,6 +201,7 @@ ferroui-headless = { workspace = true, optional = true }
 ferroui-skia = { path = "../Skia/FerroUI.Skia", version = "=0.7.0-preview.1", optional = true, default-features = false, features = ["opengl", "metal", "vulkan-interop"] }
 ferroui-fonts-inter = { workspace = true, optional = true }
 ferroui-themes-fluent = { workspace = true, optional = true }
+ferroui-themes-blood = { workspace = true, optional = true }
 # The units of the Fluent theme the class entries name (`api_types.rs`), and the parts table the
 # theme is constructed with in the by-use mode.
 ferroui-markup-xaml = { workspace = true, optional = true }

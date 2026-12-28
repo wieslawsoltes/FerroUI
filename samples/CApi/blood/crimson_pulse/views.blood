@@ -1,0 +1,372 @@
+// Blood WinUI 3 editorial UI views for Crimson Pulse, styled directly after `https://blood-lang.org/`
+// using `ferroui-themes-blood` and its bundled WOFF2 web fonts (Anton, OpenMono Cond, OpenMono Kinky, IBM Plex Mono).
+
+namespace crimson_pulse
+
+pub const TAG_MODE_RIPPLE: i64 = 1001i64
+pub const TAG_MODE_FLAME: i64 = 1002i64
+pub const TAG_MODE_SPOTLIGHT: i64 = 1003i64
+pub const TAG_MODE_GRID: i64 = 1004i64
+pub const TAG_THEME_TOGGLE: i64 = 1010i64
+pub const TAG_INJECT_DROP: i64 = 1011i64
+pub const TAG_PULSE_SURGE: i64 = 1012i64
+pub const TAG_SLIDER_BPM: i64 = 1020i64
+pub const TAG_SLIDER_SPO2: i64 = 1021i64
+pub const TAG_SLIDER_INTENSITY: i64 = 1022i64
+pub const TAG_SLIDER_VISCOSITY: i64 = 1023i64
+pub const TAG_BLOOD_TYPE: i64 = 1030i64
+
+const FONT_WORDMARK: str = "fonts:WebFonts#Anton, fonts:WebFonts#OpenMono Cond"
+const FONT_HEADING: str = "fonts:WebFonts#OpenMono Cond, fonts:WebFonts#OpenMono Kinky"
+const FONT_MONO: str = "fonts:WebFonts#IBM Plex Mono, fonts:WebFonts#Open Mono"
+
+// Official blood-drop silhouette scaled cleanly to a 24x28 emblem box from `blood-lang.org/favicon.svg`.
+const BLOOD_DROP_SVG: str = "M 11.2 2.2 A 0.8 0.8 0 0 1 12.8 2.2 L 19.8 14.0 A 9.0 9.0 0 1 1 4.2 14.0 Z"
+
+priv fn mode_button(key: i64, label: str, tag: i64, active: bool, dark: bool) -> ferroui.VNode {
+    let bg = if active { "#DC1F3A" } else if dark { "#19191D" } else { "#FFFFFF" }
+    let fg = if active { "#FFFFFF" } else if dark { "#D2D1CC" } else { "#18181B" }
+    let br = if active { "#FF4057" } else if dark { "#2A2A30" } else { "#D2CEC4" }
+    ferroui.VNode.button()
+        .key(key)
+        .content(label)
+        .background(bg)
+        .foreground(fg)
+        .border_brush(br)
+        .font_family(FONT_HEADING)
+        .font_size(12.0)
+        .letter_spacing(0.8)
+        .padding("12,6,12,6")
+        .on_click(tag)
+}
+
+priv fn stat_tile(key: i64, label: str, value: str, accent_val: bool, dark: bool) -> ferroui.VNode {
+    let bg = if dark { "#121215" } else { "#FFFFFF" }
+    let br = if dark { "#26262C" } else { "#D4D0C7" }
+    let lbl_fg = if dark { "#8C8B85" } else { "#62605A" }
+    let val_fg = if accent_val { "#DC1F3A" } else if dark { "#F2F2F0" } else { "#0E0E10" }
+    ferroui.VNode.border()
+        .key(key)
+        .background(bg)
+        .border_brush(br)
+        .border_thickness("1")
+        .corner_radius("3")
+        .padding("10,7,10,7")
+        .width(126.0)
+        .child(
+            ferroui.VNode.stack_panel()
+                .key(key + 1i64)
+                .orientation(.Vertical)
+                .spacing(2.0)
+                .child(ferroui.VNode.text_block().key(key + 2i64).text(label).font_family(FONT_HEADING).font_size(10.5).letter_spacing(0.9).foreground(lbl_fg))
+                .child(ferroui.VNode.text_block().key(key + 3i64).text(value).font_family(FONT_MONO).font_size(16.0).font_weight("Bold").foreground(val_fg))
+        )
+}
+
+/// Top editorial masthead inspired directly by `https://blood-lang.org/`.
+pub fn header_view(s: HemodynamicsState) -> ferroui.VNode {
+    let dark = s.dark_mode
+    let ink = if dark { "#F2F2F0" } else { "#0E0E10" }
+    let muted = if dark { "#A4A39D" } else { "#52514C" }
+    let rule = if dark { "#2A2A30" } else { "#D2CEC4" }
+    let theme_btn = if dark { "LIGHT // ARCHIVAL" } else { "DARK // OBSIDIAN" }
+    let theme_bg = if dark { "#19191D" } else { "#0E0E10" }
+    let theme_fg = if dark { "#F2F2F0" } else { "#F4F3EE" }
+
+    ferroui.VNode.stack_panel()
+        .key(10i64)
+        .orientation(.Vertical)
+        .spacing(8.0)
+        .child(
+            ferroui.VNode.stack_panel()
+                .key(11i64)
+                .orientation(.Horizontal)
+                .vertical_alignment(.Center)
+                .spacing(12.0)
+                .child(
+                    ferroui.VNode.border()
+                        .key(12i64)
+                        .background("#0E0E10")
+                        .border_brush("#DC1F3A")
+                        .border_thickness("1")
+                        .corner_radius("6")
+                        .width(34.0)
+                        .height(34.0)
+                        .effect("drop-shadow(0 0 10 #B0DC1F3A)")
+                        .child(
+                            ferroui.VNode.path()
+                                .key(13i64)
+                                .attr(.Text { prop: ferroui.props.DATA, value: BLOOD_DROP_SVG })
+                                .fill("#DC1F3A")
+                                .width(22.0)
+                                .height(24.0)
+                                .horizontal_alignment(.Center)
+                                .vertical_alignment(.Center)
+                        )
+                )
+                .child(
+                    ferroui.VNode.stack_panel()
+                        .key(14i64)
+                        .orientation(.Vertical)
+                        .spacing(1.0)
+                        .child(
+                            ferroui.VNode.stack_panel()
+                                .key(15i64)
+                                .orientation(.Horizontal)
+                                .vertical_alignment(.Center)
+                                .spacing(10.0)
+                                .child(
+                                    ferroui.VNode.text_block()
+                                        .key(16i64)
+                                        .text("CRIMSON PULSE")
+                                        .font_family(FONT_WORDMARK)
+                                        .font_size(26.0)
+                                        .letter_spacing(1.2)
+                                        .foreground(ink)
+                                )
+                                .child(
+                                    ferroui.VNode.border()
+                                        .key(17i64)
+                                        .background("#DC1F3A")
+                                        .corner_radius("2")
+                                        .padding("7,3,7,3")
+                                        .vertical_alignment(.Center)
+                                        .child(
+                                            ferroui.VNode.text_block()
+                                                .key(18i64)
+                                                .text("BLOOD WINUI 3 · METAL SHADERS")
+                                                .font_family(FONT_HEADING)
+                                                .font_size(11.0)
+                                                .font_weight("Bold")
+                                                .letter_spacing(0.9)
+                                                .foreground("#09090A")
+                                        )
+                                )
+                        )
+                        .child(
+                            ferroui.VNode.text_block()
+                                .key(19i64)
+                                .text("HEMODYNAMICS LAB · ALGEBRAIC EFFECTS · REAL-TIME WGSL -> MSL GPU PIPELINE")
+                                .font_family(FONT_MONO)
+                                .font_size(10.5)
+                                .foreground(muted)
+                        )
+                )
+                .child(
+                    ferroui.VNode.button()
+                        .key(20i64)
+                        .content(theme_btn)
+                        .background(theme_bg)
+                        .foreground(theme_fg)
+                        .border_brush("#DC1F3A")
+                        .font_family(FONT_HEADING)
+                        .font_size(11.5)
+                        .letter_spacing(0.8)
+                        .padding("12,6,12,6")
+                        .margin("110,0,0,0")
+                        .on_click(TAG_THEME_TOGGLE)
+                )
+        )
+        .child(
+            ferroui.VNode.stack_panel()
+                .key(21i64)
+                .orientation(.Horizontal)
+                .spacing(0.0)
+                .child(ferroui.VNode.border().key(22i64).background("#DC1F3A").width(120.0).height(2.0))
+                .child(ferroui.VNode.border().key(23i64).background(rule).width(780.0).height(1.0).vertical_alignment(.Bottom))
+        )
+}
+
+/// Interactive shader selector strip + live hemodynamic metrics bar (below the Bloodstream & ECG).
+pub fn controls_panel_view(s: HemodynamicsState) -> ferroui.VNode {
+    let dark = s.dark_mode
+    let card_bg = if dark { "#121215" } else { "#FFFFFF" }
+    let rule = if dark { "#2A2A30" } else { "#D4D0C7" }
+    let muted = if dark { "#A4A39D" } else { "#52514C" }
+    let ink = if dark { "#F2F2F0" } else { "#0E0E10" }
+    let code_bg = if dark { "#0C0C0F" } else { "#ECEAE3" }
+    let (sys, dia) = s.blood_pressure()
+    let bpm_txt = fmt0(s.bpm)
+    let spo2_txt = fmt0(s.spo2)
+    let visc_pct = fmt0(s.viscosity * 100.0)
+    let inten_pct = fmt0(s.shader_intensity * 100.0)
+    let mode_desc = s.shader_mode.pipeline_name()
+    let bt_idx = s.blood_type.to_index()
+
+    ferroui.VNode.stack_panel()
+        .key(200i64)
+        .orientation(.Vertical)
+        .spacing(10.0)
+        .width(340.0)
+        .child(
+            // Shader Mode Card
+            ferroui.VNode.border()
+                .key(210i64)
+                .background(card_bg)
+                .border_brush(rule)
+                .border_thickness("1")
+                .corner_radius("3")
+                .padding("12")
+                .child(
+                    ferroui.VNode.stack_panel()
+                        .key(211i64)
+                        .orientation(.Vertical)
+                        .spacing(8.0)
+                        .child(ferroui.VNode.text_block().key(212i64).text("GPU SHADER PIPELINE").font_family(FONT_HEADING).font_size(12.0).letter_spacing(1.0).foreground("#DC1F3A"))
+                        .child(
+                            ferroui.VNode.stack_panel()
+                                .key(213i64)
+                                .orientation(.Horizontal)
+                                .spacing(6.0)
+                                .child(mode_button(214i64, "DROP RIPPLE", TAG_MODE_RIPPLE, s.shader_mode == .BloodRipple, dark))
+                                .child(mode_button(215i64, "PLASMA FLAME", TAG_MODE_FLAME, s.shader_mode == .ArterialFlame, dark))
+                        )
+                        .child(
+                            ferroui.VNode.stack_panel()
+                                .key(216i64)
+                                .orientation(.Horizontal)
+                                .spacing(6.0)
+                                .child(mode_button(217i64, "MICROSCOPE", TAG_MODE_SPOTLIGHT, s.shader_mode == .HemaSpotlight, dark))
+                                .child(mode_button(218i64, "PULSE GRID", TAG_MODE_GRID, s.shader_mode == .PulseGrid, dark))
+                        )
+                        .child(ferroui.VNode.text_block().key(219i64).text("ACTIVE: $mode_desc").font_family(FONT_MONO).font_size(10.5).foreground(muted))
+                )
+        )
+        .child(
+            // Hemodynamics WinUI 3 Controls Card
+            ferroui.VNode.border()
+                .key(220i64)
+                .background(card_bg)
+                .border_brush(rule)
+                .border_thickness("1")
+                .corner_radius("3")
+                .padding("12")
+                .child(
+                    ferroui.VNode.stack_panel()
+                        .key(221i64)
+                        .orientation(.Vertical)
+                        .spacing(7.0)
+                        .child(ferroui.VNode.text_block().key(222i64).text("HEMODYNAMIC CONTROLS").font_family(FONT_HEADING).font_size(12.0).letter_spacing(1.0).foreground("#DC1F3A"))
+                        .child(
+                            ferroui.VNode.stack_panel()
+                                .key(223i64)
+                                .orientation(.Horizontal)
+                                .vertical_alignment(.Center)
+                                .spacing(8.0)
+                                .child(ferroui.VNode.text_block().key(224i64).text("BLOOD TYPE").font_family(FONT_HEADING).font_size(11.0).foreground(muted).width(84.0))
+                                .child(
+                                    ferroui.VNode.combo_box()
+                                        .key(225i64)
+                                        .selected_index(bt_idx)
+                                        .width(214.0)
+                                        .on_selection_changed(TAG_BLOOD_TYPE)
+                                        .child(ferroui.VNode.combo_box_item().key(2251i64).content("O- UNIVERSAL"))
+                                        .child(ferroui.VNode.combo_box_item().key(2252i64).content("O+ DONOR"))
+                                        .child(ferroui.VNode.combo_box_item().key(2253i64).content("A+ ARTERIAL"))
+                                        .child(ferroui.VNode.combo_box_item().key(2254i64).content("B+ PLASMA"))
+                                        .child(ferroui.VNode.combo_box_item().key(2255i64).content("AB+ RECIPIENT"))
+                                )
+                        )
+                        .child(ferroui.VNode.text_block().key(226i64).text("HEART RATE: $bpm_txt BPM").font_family(FONT_MONO).font_size(11.0).foreground(ink))
+                        .child(ferroui.VNode.slider().key(227i64).minimum(48.0).maximum(180.0).value(s.bpm).width(308.0).on_value_changed(TAG_SLIDER_BPM))
+                        .child(ferroui.VNode.text_block().key(228i64).text("OXYGENATION SpO2: $spo2_txt%").font_family(FONT_MONO).font_size(11.0).foreground(ink))
+                        .child(ferroui.VNode.slider().key(229i64).minimum(70.0).maximum(100.0).value(s.spo2).width(308.0).on_value_changed(TAG_SLIDER_SPO2))
+                        .child(ferroui.VNode.text_block().key(230i64).text("SHADER INTENSITY: $inten_pct% · COAGULATION: $visc_pct%").font_family(FONT_MONO).font_size(10.5).foreground(muted))
+                        .child(ferroui.VNode.slider().key(231i64).minimum(10.0).maximum(100.0).value(s.shader_intensity * 100.0).width(308.0).on_value_changed(TAG_SLIDER_INTENSITY))
+                        .child(
+                            ferroui.VNode.stack_panel()
+                                .key(232i64)
+                                .orientation(.Horizontal)
+                                .spacing(8.0)
+                                .margin("0,4,0,0")
+                                .child(
+                                    ferroui.VNode.button()
+                                        .key(233i64)
+                                        .content("INJECT DROP")
+                                        .background("#DC1F3A")
+                                        .foreground("#FFFFFF")
+                                        .border_brush("#FF4057")
+                                        .font_family(FONT_HEADING)
+                                        .letter_spacing(0.9)
+                                        .padding("14,6,14,6")
+                                        .on_click(TAG_INJECT_DROP)
+                                )
+                                .child(
+                                    ferroui.VNode.button()
+                                        .key(234i64)
+                                        .content("PULSE SURGE")
+                                        .font_family(FONT_HEADING)
+                                        .letter_spacing(0.9)
+                                        .padding("14,6,14,6")
+                                        .on_click(TAG_PULSE_SURGE)
+                                )
+                        )
+                )
+        )
+        .child(
+            // Blood Language Algebraic Effect Inspector Card
+            ferroui.VNode.border()
+                .key(240i64)
+                .background(code_bg)
+                .border_brush(rule)
+                .border_thickness("1")
+                .corner_radius("3")
+                .padding("10,8,10,8")
+                .child(
+                    ferroui.VNode.stack_panel()
+                        .key(241i64)
+                        .orientation(.Vertical)
+                        .spacing(2.0)
+                        .child(ferroui.VNode.text_block().key(242i64).text("effect Hemodynamics {").font_family(FONT_MONO).font_size(10.5).foreground("#DC1F3A"))
+                        .child(ferroui.VNode.text_block().key(243i64).text("  op pulse(bpm: $bpm_txt, spo2: $spo2_txt%)").font_family(FONT_MONO).font_size(10.5).foreground(ink))
+                        .child(ferroui.VNode.text_block().key(244i64).text("  op pressure() -> $sys/$dia mmHg").font_family(FONT_MONO).font_size(10.5).foreground(ink))
+                        .child(ferroui.VNode.text_block().key(245i64).text("} // gen-ref 128b · 0ms GC · drops=${s.drops_injected}").font_family(FONT_MONO).font_size(10.0).foreground(muted))
+                )
+        )
+}
+
+/// Bottom telemetry strip underneath the Bloodstream & ECG scope on the left column.
+pub fn telemetry_strip_view(s: HemodynamicsState) -> ferroui.VNode {
+    let dark = s.dark_mode
+    let (sys, dia) = s.blood_pressure()
+    let bpm_txt = fmt0(s.bpm)
+    let spo2_txt = fmt0(s.spo2)
+    let bt = s.blood_type.short_code()
+    let card_bg = if dark { "#121215" } else { "#FFFFFF" }
+    let rule = if dark { "#26262C" } else { "#D4D0C7" }
+    let muted = if dark { "#8C8B85" } else { "#62605A" }
+
+    ferroui.VNode.stack_panel()
+        .key(300i64)
+        .orientation(.Vertical)
+        .spacing(8.0)
+        .child(
+            ferroui.VNode.stack_panel()
+                .key(301i64)
+                .orientation(.Horizontal)
+                .spacing(8.0)
+                .child(stat_tile(310i64, "HEART RATE", "$bpm_txt BPM", true, dark))
+                .child(stat_tile(320i64, "OXYGEN SpO2", "$spo2_txt %", false, dark))
+                .child(stat_tile(330i64, "ARTERIAL BP", "$sys/$dia", false, dark))
+                .child(stat_tile(340i64, "BLOOD GROUP", bt, false, dark))
+        )
+        .child(
+            ferroui.VNode.border()
+                .key(350i64)
+                .background(card_bg)
+                .border_brush(rule)
+                .border_thickness("1")
+                .corner_radius("3")
+                .padding("10,7,10,7")
+                .child(
+                    ferroui.VNode.stack_panel()
+                        .key(351i64)
+                        .orientation(.Horizontal)
+                        .vertical_alignment(.Center)
+                        .spacing(10.0)
+                        .child(ferroui.VNode.text_block().key(352i64).text("OXYGEN SATURATION").font_family(FONT_HEADING).font_size(11.0).foreground(muted))
+                        .child(ferroui.VNode.progress_bar().key(353i64).minimum(70.0).maximum(100.0).value(s.spo2).width(240.0).height(6.0))
+                        .child(ferroui.VNode.text_block().key(354i64).text("DROPS: ${s.drops_injected}").font_family(FONT_MONO).font_size(11.0).foreground("#DC1F3A"))
+                )
+        )
+}

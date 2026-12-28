@@ -8,6 +8,7 @@ Workspace {
         "samples/CApi/blood/knob"
         "samples/CApi/blood/headless_test"
         "samples/CApi/blood/seven_guis"
+        "samples/CApi/blood/crimson_pulse"
         "samples/CApi/blood/cranpose_bench"
     ]
 }

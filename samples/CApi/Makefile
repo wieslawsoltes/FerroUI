@@ -30,6 +30,8 @@
 #   make -C samples/CApi test-blood  # the tests of the Blood bindings (no window, no display)
 #   make -C samples/CApi test-headless-blood # the golden scene from Blood (ferro_headless_init, no display)
 #   make -C samples/CApi test-seven-guis-blood # all 7GUIs unit tests & live C ABI reconciliation in Blood
+#   make -C samples/CApi test-crimson-pulse-blood # Crimson Pulse Blood WinUI 3 shader showcase unit tests
+#   make -C samples/CApi run-crimson-pulse-blood  # launch Crimson Pulse Blood WinUI 3 shader showcase window
 #   make -C samples/CApi bench-blood # the cost of calls from Blood (blood/call_overhead)
 #   make -C samples/CApi bench-cranpose-c      # Cranpose benchmarks (wall/gauntlet/patchwork) in direct C11
 #   make -C samples/CApi bench-cranpose-cpp    # Cranpose benchmarks in C++17
@@ -85,7 +87,7 @@ WARNINGS := -Wall -Wextra -Werror
 LIBS := -L$(LIBDIR) -lferroui_capi -Wl,-rpath,$(LIBDIR) -lpthread -lm
 
 
-.PHONY: all library test-capture test-capture-window test-headless test-headless-c test-headless-cpp test-headless-python test-headless-blood run run-compiled run-gauge run-pixels run-knob run-gauge-blood run-pixels-blood run-knob-blood run-cpp run-go run-dart run-csharp run-python run-swift run-zig run-lean4 run-blood test test-cpp test-go test-dart test-csharp test-csharp-hosted test-python test-swift test-zig test-lean4 test-blood test-seven-guis-lean4 test-seven-guis-blood test-trimmed-cpp test-trimmed-python test-trimmed-swift test-trimmed-dart test-trimmed-csharp test-trimmed-zig test-trimmed-go test-trimmed-lean4 test-trimmed-blood bench bench-build bench-cpp bench-csharp bench-csharp-build bench-lean4 bench-blood bench-cranpose-c bench-cranpose-cpp bench-cranpose-zig bench-cranpose-swift bench-cranpose-csharp bench-cranpose-go bench-cranpose-dart bench-cranpose-python bench-cranpose-lua bench-cranpose-lean4 bench-cranpose-osprey bench-cranpose-blood clean
+.PHONY: all library test-capture test-capture-window test-headless test-headless-c test-headless-cpp test-headless-python test-headless-blood run run-compiled run-gauge run-pixels run-knob run-gauge-blood run-pixels-blood run-knob-blood run-crimson-pulse-blood run-cpp run-go run-dart run-csharp run-python run-swift run-zig run-lean4 run-blood test test-cpp test-go test-dart test-csharp test-csharp-hosted test-python test-swift test-zig test-lean4 test-blood test-seven-guis-lean4 test-seven-guis-blood test-crimson-pulse-blood test-trimmed-cpp test-trimmed-python test-trimmed-swift test-trimmed-dart test-trimmed-csharp test-trimmed-zig test-trimmed-go test-trimmed-lean4 test-trimmed-blood bench bench-build bench-cpp bench-csharp bench-csharp-build bench-lean4 bench-blood bench-cranpose-c bench-cranpose-cpp bench-cranpose-zig bench-cranpose-swift bench-cranpose-csharp bench-cranpose-go bench-cranpose-dart bench-cranpose-python bench-cranpose-lua bench-cranpose-lean4 bench-cranpose-osprey bench-cranpose-blood clean
 
 all: $(OUT)/hello_world $(OUT)/gauge $(OUT)/pixels $(OUT)/knob $(OUT)/abi_test $(OUT)/capture_test $(OUT)/capture_window_test $(OUT)/headless_test
 
@@ -251,6 +253,16 @@ test-seven-guis-blood: library
 	mkdir -p $(OUT)/blood
 	cd $(ROOT) && $(BLOOD) test seven_guis && $(BLOOD) build seven_guis.main -o $(OUT)/blood/seven_guis
 	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/blood/seven_guis verify_all
+
+test-crimson-pulse-blood:
+	mkdir -p $(OUT)/blood
+	cd $(ROOT) && $(BLOOD) test crimson_pulse && $(BLOOD) build crimson_pulse.main -o $(OUT)/blood/crimson_pulse
+	$(OUT)/blood/crimson_pulse verify
+
+run-crimson-pulse-blood: library
+	mkdir -p $(OUT)/blood
+	cd $(ROOT) && $(BLOOD) build crimson_pulse.main -o $(OUT)/blood/crimson_pulse
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/blood/crimson_pulse
 
 run-gauge-blood: library
 	mkdir -p $(OUT)/blood

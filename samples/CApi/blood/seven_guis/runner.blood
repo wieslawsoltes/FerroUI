@@ -1,4 +1,5 @@
-// Interactive FerroUI desktop runner for all 7GUIs tasks in Blood (`ferro_app_run` + `@c_fn` dispatcher).
+// Interactive FerroUI desktop runner AND deterministic Blood-themed headless capture runner
+// for all 7GUIs tasks in Blood (`ferro_app_run` + `ferro_headless_init` + `BloodDark` WinUI 3 theme).
 
 namespace seven_guis
 
@@ -48,25 +49,21 @@ priv fn render_session(s: LiveSession) -> ferroui.VNode {
 
 priv fn task_window_meta(task: TaskKind) -> (str, f64, f64) {
     match task {
-        .Counter => ("Counter - Blood", 340.0, 150.0)
-        .Temperature => ("Temperature Converter - Blood", 420.0, 130.0)
-        .FlightBooker => ("Flight Booker - Blood", 320.0, 260.0)
-        .Timer => ("Timer - Blood", 360.0, 220.0)
-        .Crud => ("CRUD - Blood", 420.0, 320.0)
-        .CircleDrawer => ("Circle Drawer - Blood", 480.0, 390.0)
-        .Cells => ("Cells - Blood", 580.0, 380.0)
+        .Counter => ("01 / Counter — Blood WinUI 3", 440.0, 210.0)
+        .Temperature => ("02 / Temperature Converter — Blood WinUI 3", 460.0, 210.0)
+        .FlightBooker => ("03 / Flight Booker — Blood WinUI 3", 500.0, 340.0)
+        .Timer => ("04 / Timer — Blood WinUI 3", 430.0, 305.0)
+        .Crud => ("05 / CRUD — Blood WinUI 3", 475.0, 375.0)
+        .CircleDrawer => ("06 / Circle Drawer — Blood WinUI 3", 500.0, 420.0)
+        .Cells => ("07 / Cells — Blood WinUI 3", 620.0, 380.0)
     }
 }
 
-// Store active session box ID in a dedicated 1-element C-accessible hot box?
-// Even simpler: use `ferro_app_run`'s token and subscribe/dispatch directly!
-// Since `ferro_frame_dispatcher` passes `(tag, sender, arg)`, we keep the active session
-// inside `ferro_object_set_data` on `window` or a fixed C shim? Wait: we have `ferro_object_set_data`!
-// Better yet: our runner passes `tag` to `dispatch` and uses a single thread-local `LiveSession` via `std.hot`
-// stored on the root handle? Wait: `sender` is a child control, not root.
-// So we pass `box_id` into `ferro_frame_dispatcher`? No, `ferro_frame_dispatcher` takes `FerroEventFn(tag, sender, arg)`.
-// We can encode `tag` directly and store `box_id` in `ferro_signal_set_i64(0, box_id)` in slot 0!
-// Genius: zero globals, zero unsafe, 100% Blood + FerroUI!
+priv fn activate_blood_theme() needs { ferroui.FerroAbi } {
+    // Request the standalone `ferroui-themes-blood` WinUI 3 theme + bundled WOFF2 web fonts.
+    // Falls back cleanly if the loaded C ABI library was built without `--features blood-theme`.
+    let _ = ferroui.abi.theme_set_variant(0u64, "BloodDark")
+}
 
 @c_fn("sg_blood_dispatch")
 pub fn on_dispatch(tag: i64, sender: u64, _arg: i64) -> i64 needs { ferroui.FerroAbi } {
@@ -163,6 +160,7 @@ pub fn on_timer_tick(token: i64, elapsed_us: i64) -> i64 needs { ferroui.FerroAb
 @c_fn("sg_blood_on_start")
 pub fn on_start(token: i64) -> i64 needs { ferroui.FerroAbi, RunnerCallbacks } {
     try {
+        activate_blood_theme()
         ferroui.init_signals(16i64)?
         let slot0 = ferroui.SharedSlot.new_i64(token)?
         if slot0.slot != 0i64 {
@@ -197,6 +195,83 @@ pub fn on_start(token: i64) -> i64 needs { ferroui.FerroAbi, RunnerCallbacks } {
     } catch {
         ferroui.FerroError { .. } => -1i64
     }
+}
+
+priv fn capture_one(out_path: str, title: str, w: f64, h: f64, vnode: ferroui.VNode) needs { std.sys.Stdio, ferroui.FerroAbi } fails { std.sys.IoError, ferroui.FerroError } {
+    let win = ferroui.Window.create()?
+    win.set_title(title)?
+    ferroui.set_width(win, w)?
+    ferroui.set_height(win, h)?
+
+    let host = ferroui.StackPanel.create()?
+    ferroui.commit_vnode(host.raw(), vnode)?
+    win.add_child(host.raw())?
+    win.show()?
+
+    ferroui.abi.check(ferroui.abi.headless_resize(win.raw(), w, h, 2.0))?
+    let frame = ferroui.abi.headless_render(win.raw())
+    if frame <= 0i64 {
+        let msg = ferroui.abi.last_error_message()
+        std.sys.Stdio.write_out("capture failed on $out_path: $msg\n")?
+    }
+    ferroui.abi.check(ferroui.abi.headless_png_write(win.raw(), out_path))?
+    std.sys.Stdio.write_out("captured $out_path (${w}x${h} @2x)\n")?
+
+    let _ = ferroui.abi.frame_clear(host.raw())
+    host.release()?
+    win.close()?
+    win.release()?
+}
+
+/// Renders all 7GUIs Blood samples headlessly at 2x HiDPI with the Blood WinUI 3 theme to PNGs in `out_dir`.
+pub fn capture_all(out_dir: str) -> u8 needs { std.sys.Stdio, ferroui.FerroAbi } fails { std.sys.IoError, ferroui.FerroError } {
+    ferroui.abi.check_library()?
+    ferroui.abi.check(ferroui.abi.headless_init(1i32, 0xFFDC1F3Ai64))?
+    ferroui.abi.check(ferroui.abi.theme_set_variant(0u64, "BloodDark"))?
+    ferroui.abi.check(ferroui.abi.frame_dispatcher_queued())?
+
+    // 1. Counter (interactive count = 42)
+    let c = CounterState { count: 42i64 }
+    let (t1, w1, h1) = task_window_meta(.Counter)
+    capture_one("$out_dir/7gui_01_counter.png", t1, w1, h1, counter_view(c))?
+
+    // 2. Temperature Converter (human blood temperature: 37 °C = 98.6 °F)
+    let temp = TempState {}.set_celsius("37")
+    let (t2, w2, h2) = task_window_meta(.Temperature)
+    capture_one("$out_dir/7gui_02_temperature.png", t2, w2, h2, temperature_view(temp))?
+
+    // 3. Flight Booker (booked return flight)
+    let fl = FlightState { kind: .ReturnFlight, start_text: "27.03.2026", return_text: "03.04.2026" }
+    if fl.book() is .Some(rec) { fl.message = rec.summary }
+    let (t3, w3, h3) = task_window_meta(.FlightBooker)
+    capture_one("$out_dir/7gui_03_flight_booker.png", t3, w3, h3, flight_booker_view(fl))?
+
+    // 4. Timer (active mid-progress bar: 9.6s / 15s)
+    let tm = TimerState.initial().tick(9600u64)
+    let (t4, w4, h4) = task_window_meta(.Timer)
+    capture_one("$out_dir/7gui_04_timer.png", t4, w4, h4, timer_view(tm))?
+
+    // 5. CRUD (4 records with Ada Lovelace added and selected)
+    let cr = CrudState.initial()
+    cr.name_input = "Ada"
+    cr.surname_input = "Lovelace"
+    cr.create_entry()
+    let (t5, w5, h5) = task_window_meta(.Crud)
+    capture_one("$out_dir/7gui_05_crud.png", t5, w5, h5, crud_view(cr))?
+
+    // 6. Circle Drawer (5 circles with crimson selected + glow)
+    let cd = CircleDrawerState.initial()
+    cd.add_circle(235i64, 108i64, 62i64)
+    let (t6, w6, h6) = task_window_meta(.CircleDrawer)
+    capture_one("$out_dir/7gui_06_circle_drawer.png", t6, w6, h6, circle_drawer_view(cd))?
+
+    // 7. Cells (live formula invoice sheet with sum & avg highlights)
+    let sh = SheetState.example()
+    let (t7, w7, h7) = task_window_meta(.Cells)
+    capture_one("$out_dir/7gui_07_cells.png", t7, w7, h7, cells_view(sh))?
+
+    std.sys.Stdio.write_out("7GUIs capture_all (Blood WinUI 3): ALL 7 SCREENSHOTS CAPTURED!\n")?
+    0u8
 }
 
 pub fn run_task(task: TaskKind) -> u8 needs { std.sys.Stdio, ferroui.FerroAbi, RunnerCallbacks } fails { std.sys.IoError, ferroui.FerroError } {
