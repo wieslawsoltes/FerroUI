@@ -555,7 +555,7 @@ mod imp {
         DefaultPlatformSettings, IPlatformSettings, PlatformColorValues, PlatformThemeVariant,
     };
     use ferroui_base::styling::ThemeVariant;
-    use ferroui_base::threading::Dispatcher;
+    use ferroui_base::threading::{Dispatcher, DispatcherPriority};
     use ferroui_base::FerroLocator;
     use ferroui_base::{FerroObject, PixelSize, Visual};
     use ferroui_base::{Point, Ref, Vector};
@@ -563,6 +563,7 @@ mod imp {
     use ferroui_controls::{AppBuilder, Application};
     use ferroui_controls::{TopLevel, Window};
     use ferroui_fonts_inter::AppBuilderExtension;
+    #[allow(unused_imports)]
     use ferroui_headless::{FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
     use ferroui_headless::{HeadlessFrame, HeadlessWindowExtensions, IHeadlessTouchPointer};
     #[cfg(feature = "headless")]
@@ -781,6 +782,9 @@ mod imp {
         for _ in 0..4 {
             dispatcher.run_jobs(None);
             FerroHeadlessPlatform::force_render_timer_tick(1);
+            if !dispatcher.has_jobs_with_priority(DispatcherPriority::SYSTEM_IDLE) {
+                return;
+            }
         }
         dispatcher.run_jobs(None);
     }

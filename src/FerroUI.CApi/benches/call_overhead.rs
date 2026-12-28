@@ -20,7 +20,7 @@
 //! - memo frames: 100 and 1000 text blocks as memo elements, of which the frame reuses all but
 //!   the one that changes (`ferro_frame_reuse`);
 //! - signals shared through memory (section 14): a store and an apply against the setter call
-//!   (the Rust column of these lines is the ABI call they replace), 100 stores and one apply
+//!   (the `base` column of these lines is the ABI call they replace), 100 stores and one apply
 //!   against 100 setter calls, a load of a watched value against a getter, and a value bound in
 //!   a frame of 100 elements changed by a store and an apply against the frame written again.
 //!
@@ -103,7 +103,7 @@ use ferroui_base::{
 use ferroui_capi::*;
 use ferroui_controls::{Button, TextBlock};
 use ferroui_controls::{Control, ControlImpl, StackPanel};
-use harness::{line, line_abi, measure, measure_n, report, selected, Group, ITERATIONS, SAMPLES};
+use harness::{line, line_abi, line_compare, measure, measure_n, report, selected, Group, ITERATIONS, SAMPLES};
 use std::cell::Cell;
 use std::ffi::{c_char, c_void, CStr};
 use std::hint::black_box;
@@ -452,12 +452,12 @@ fn main() {
             store(slot, size(i));
             ferro_signals_apply();
         });
-        line(Group::Signals, "signal: a store and an apply (FontSize)", setter, signal);
+        line_compare(Group::Signals, "signal: a store and an apply (FontSize)", setter, signal);
         let call = measure(|i| {
             ferro_signal_set_f64(slot, size(i));
             ferro_signals_apply();
         });
-        line(Group::Signals, "signal: ferro_signal_set_f64 and an apply", setter, call);
+        line_compare(Group::Signals, "signal: ferro_signal_set_f64 and an apply", setter, call);
         assert_eq!(ferro_signal_free(slot), FERRO_OK);
     }
     if selected(Group::Signals, "signal: 100") {
@@ -483,7 +483,7 @@ fn main() {
             }
             ferro_signals_apply();
         });
-        line(Group::Signals, "signal: 100 stores and one apply", setters, signals);
+        line_compare(Group::Signals, "signal: 100 stores and one apply", setters, signals);
         for slot in slots {
             assert_eq!(ferro_signal_free(slot), FERRO_OK);
         }
@@ -500,11 +500,11 @@ fn main() {
         let signal = measure(|_| {
             black_box(f64::from_bits(values[black_box(slot) as usize].load(Ordering::Acquire)));
         });
-        line(Group::Signals, "signal: a load of a watched value (FontSize)", getter, signal);
+        line_compare(Group::Signals, "signal: a load of a watched value (FontSize)", getter, signal);
         let call = measure(|_| {
             black_box(ferro_signal_get_f64(black_box(slot)));
         });
-        line(Group::Signals, "signal: ferro_signal_get_f64", getter, call);
+        line_compare(Group::Signals, "signal: ferro_signal_get_f64", getter, call);
         assert_eq!(ferro_signal_free(slot), FERRO_OK);
     }
     if selected(Group::Signals, "signal: a frame") {
@@ -548,7 +548,7 @@ fn main() {
             store(slot, size(i));
             ferro_signals_apply();
         });
-        line(Group::Signals, "signal: a frame of 100, one bound value changes", frames, bound);
+        line_compare(Group::Signals, "signal: a frame of 100, one bound value changes", frames, bound);
         assert_eq!(ferro_frame_clear(root), FERRO_OK);
         assert_eq!(ferro_signal_free(slot), FERRO_OK);
     }
