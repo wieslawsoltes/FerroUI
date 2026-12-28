@@ -498,6 +498,11 @@ extern fn ferro_panel_child_count(object: int) -> int
 // The child `index` of a panel, with one reference counted (release it), or `0` (recorded). UI
 // thread only.
 extern fn ferro_panel_child(object: int, index: int) -> int
+// Moves the child at `from_index` in a panel to `to_index` in place, preserving child identity
+// and visual attachment without removing or re-adding siblings. Returns
+// [`FERRO_TYPE_MISMATCH`] if `object` is not a panel, or [`FERRO_INVALID_ARGUMENT`] if either
+// index is out of range. UI thread only.
+extern fn ferro_panel_move_child(object: int, fromIndex: int, toIndex: int) -> int32
 // The part named `name` of the applied template of `object` (a foreign class on
 // `FERRO_BASE_CONTENT_CONTROL`), with one reference counted (release it), or `0` with
 // [`FERRO_NOT_FOUND`]. From the apply-template callback on. UI thread only.
@@ -966,6 +971,7 @@ fn hasSelectedSymbol(symbol) = match symbol {
     "ferro_object_set_data" => true
     "ferro_panel_child" => true
     "ferro_panel_child_count" => true
+    "ferro_panel_move_child" => true
     "ferro_post" => true
     "ferro_post_data" => true
     "ferro_property_id" => true

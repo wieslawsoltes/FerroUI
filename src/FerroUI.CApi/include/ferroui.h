@@ -2618,6 +2618,8 @@ typedef struct {
                                  int32_t kind,
                                  int32_t button,
                                  int32_t modifiers);
+    // [`ferro_panel_move_child`](crate::ferro_panel_move_child).
+    FerroStatus (*panel_move_child)(FerroHandle object, int64_t from_index, int64_t to_index);
 } FerroApi;
 
 // HDR compositing configuration passed to windowless engine views and render passes.
@@ -5418,6 +5420,12 @@ int64_t ferro_panel_child_count(FerroHandle object);
 // The child `index` of a panel, with one reference counted (release it), or `0` (recorded). UI
 // thread only.
 FerroHandle ferro_panel_child(FerroHandle object, int64_t index);
+
+// Moves the child at `from_index` in a panel to `to_index` in place, preserving child identity
+// and visual attachment without removing or re-adding siblings. Returns [`FERRO_TYPE_MISMATCH`]
+// if `object` is not a panel, or [`FERRO_INVALID_ARGUMENT`] if either index is out of range.
+// UI thread only.
+FerroStatus ferro_panel_move_child(FerroHandle object, int64_t from_index, int64_t to_index);
 
 // The part named `name` of the applied template of `object` (a foreign class on
 // `FERRO_BASE_CONTENT_CONTROL`), with one reference counted (release it), or `0` with

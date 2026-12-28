@@ -3216,6 +3216,7 @@ dependencies = [
  "ferroui-base",
  "ferroui-controls",
  "ferroui-harfbuzz",
+ "ferroui-metal",
  "ferroui-skia",
  "ferroui-system",
  "ferroui-themes-simple",

@@ -30,3 +30,5 @@
 29	method ferroui_headless::HeadlessFrame::row_bytes
 30	method ferroui_headless::HeadlessFrame::format
 31	method ferroui_headless::HeadlessFrame::number
+32	function ferroui_headless::frame_number
+33	function ferroui_headless::last_frame_number

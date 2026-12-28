@@ -2534,6 +2534,25 @@
     "doc": "The child `index` of a panel, with one reference counted (release it), or `0` (recorded). UI thread only."
    },
    {
+    "name": "ferro_panel_move_child",
+    "returns": "status",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     },
+     {
+      "name": "from_index",
+      "type": "i64"
+     },
+     {
+      "name": "to_index",
+      "type": "i64"
+     }
+    ],
+    "doc": "Moves the child at `from_index` in a panel to `to_index` in place, preserving child identity and visual attachment without removing or re-adding siblings. Returns [`FERRO_TYPE_MISMATCH`] if `object` is not a panel, or [`FERRO_INVALID_ARGUMENT`] if either index is out of range. UI thread only."
+   },
+   {
     "name": "ferro_template_part",
     "returns": "handle",
     "params": [
@@ -72245,7 +72264,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 1178874918289761761,
+ "model_fingerprint": 7480492750030075323,
  "generated_areas": [
   {
    "name": "base",
@@ -110172,6 +110191,7 @@
     "ferro_headless_window_extensions_set_render_scaling",
     "ferro_headless_is_headless_window",
     "ferro_headless_last_frame",
+    "ferro_headless_last_frame_number",
     "ferro_ferro_headless_platform_use_manual_time",
     "ferro_ferro_headless_platform_advance_time",
     "ferro_ferro_headless_platform_manual_time",

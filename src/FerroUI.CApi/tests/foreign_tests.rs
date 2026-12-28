@@ -281,6 +281,25 @@ fn every_base_makes_instances_of_its_kind() {
                 let first = ferro_panel_child(object, 0);
                 assert_eq!(first, child);
                 assert_eq!(ferro_release(first), FERRO_OK);
+                let second = create("TextBlock");
+                let third = create("TextBlock");
+                assert_eq!(ferro_add_child(object, second), FERRO_OK);
+                assert_eq!(ferro_add_child(object, third), FERRO_OK);
+                assert_eq!(ferro_panel_move_child(object, 0, 2), FERRO_OK, "{}", last_error());
+                let at0 = ferro_panel_child(object, 0);
+                let at1 = ferro_panel_child(object, 1);
+                let at2 = ferro_panel_child(object, 2);
+                assert_eq!((at0, at1, at2), (second, third, child));
+                assert_eq!(ferro_panel_move_child(object, 2, 0), FERRO_OK, "{}", last_error());
+                let back0 = ferro_panel_child(object, 0);
+                assert_eq!(back0, child);
+                assert_eq!(ferro_panel_move_child(object, 1, 1), FERRO_OK);
+                assert_eq!(ferro_panel_move_child(object, -1, 0), FERRO_INVALID_ARGUMENT);
+                assert_eq!(ferro_panel_move_child(object, 0, 3), FERRO_INVALID_ARGUMENT);
+                assert_eq!(ferro_panel_move_child(child, 0, 0), FERRO_TYPE_MISMATCH);
+                for h in [at0, at1, at2, back0, second, third] {
+                    assert_eq!(ferro_release(h), FERRO_OK);
+                }
             }
             if base == FERRO_BASE_CONTENT_CONTROL {
                 // SAFETY: a NUL-terminated literal.

@@ -867,6 +867,11 @@ public enum FerroAbi {
             guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_panel_child") }
             return fn(object, index)
         }
+        public static func panelMoveChild(_ object: UInt64, _ from_index: Int64, _ to_index: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_panel_move_child", (@convention(c) (UInt64, Int64, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_panel_move_child") }
+            return fn(object, from_index, to_index)
+        }
         public static func templatePart(_ object: UInt64, _ name: UnsafePointer<CChar>?, _ length: Int64) throws -> UInt64 {
             enum _Sym { static let fn = Library.optional("ferro_template_part", (@convention(c) (UInt64, UnsafePointer<CChar>?, Int64) -> UInt64).self) }
             guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_template_part") }

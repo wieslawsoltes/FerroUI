@@ -24,6 +24,9 @@ testing = []
 # Opt-in offscreen Vulkan GPU surface (`OffscreenVulkanGraphics` / `VK_EXT_headless_surface`, #2412).
 # Off by default so standard headless builds carry zero Vulkan dependency.
 vulkan = ["dep:ferroui-vulkan"]
+# Opt-in offscreen Metal GPU surface on macOS (`OffscreenMetalGraphics` / `OffscreenMetalSurface`, #2529).
+# Off by default so standard headless builds carry zero Metal dependency.
+metal = ["dep:ferroui-metal"]
 
 [dependencies]
 ferroui-base.workspace = true
@@ -31,6 +34,9 @@ ferroui-controls.workspace = true
 ferroui-harfbuzz = { workspace = true, optional = true }
 ferroui-system.workspace = true
 ferroui-vulkan = { workspace = true, features = ["offscreen"], optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+ferroui-metal = { workspace = true, features = ["offscreen"], optional = true }
 
 [dev-dependencies]
 ferroui-base = { workspace = true, features = ["testing"] }

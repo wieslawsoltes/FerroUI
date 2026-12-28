@@ -35,6 +35,30 @@ pub fn chip_background_argb(index: u64) -> i64 {
     else { 0xFFFCE7F3i64 }
 }
 
+pub fn palette_hex(index: u64) -> str {
+    let i = index % 8u64
+    if i == 0u64 { "#FFEF4444" }
+    else if i == 1u64 { "#FFF97316" }
+    else if i == 2u64 { "#FFEAB308" }
+    else if i == 3u64 { "#FF22C55E" }
+    else if i == 4u64 { "#FF14B8A6" }
+    else if i == 5u64 { "#FF3B82F6" }
+    else if i == 6u64 { "#FF8B5CF6" }
+    else { "#FFEC4899" }
+}
+
+pub fn chip_background_hex(index: u64) -> str {
+    let i = index % 8u64
+    if i == 0u64 { "#FFFEE2E2" }
+    else if i == 1u64 { "#FFFFEDD5" }
+    else if i == 2u64 { "#FFFEF9C3" }
+    else if i == 3u64 { "#FFDCFCE7" }
+    else if i == 4u64 { "#FFCCFBF1" }
+    else if i == 5u64 { "#FFDBEAFE" }
+    else if i == 6u64 { "#FFEDE9FE" }
+    else { "#FFFCE7F3" }
+}
+
 pub fn gradient_end_argb(index: u64) -> i64 {
     let i = index % 8u64
     if i == 0u64 { 0xFF7F1D1Di64 }

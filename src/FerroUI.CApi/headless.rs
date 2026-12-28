@@ -567,7 +567,11 @@ mod imp {
     use ferroui_headless::{HeadlessFrame, HeadlessWindowExtensions, IHeadlessTouchPointer};
     #[cfg(feature = "headless")]
     use ferroui_skia::{SkiaApplicationExtensions, TextRenderingOverride};
-    #[cfg(all(not(feature = "headless"), feature = "headless-quartz", target_os = "macos"))]
+    #[cfg(all(
+        not(feature = "headless"),
+        any(feature = "headless-quartz", feature = "headless-quartz-metal"),
+        target_os = "macos"
+    ))]
     use ferroui_quartz::QuartzApplicationExtensions;
     use std::cell::RefCell;
     use std::collections::HashMap;
@@ -683,14 +687,40 @@ mod imp {
                 use_headless_drawing: false,
                 ..FerroHeadlessPlatformOptions::default()
             });
-        #[cfg(all(not(feature = "headless"), feature = "headless-quartz", target_os = "macos"))]
+        #[cfg(all(not(feature = "headless"), feature = "headless-quartz-metal", target_os = "macos"))]
+        let builder = {
+            use ferroui_headless::{FerroHeadlessMetalExtensions, MetalFramePresentation};
+            let presentation = if std::env::var("FERROUI_HEADLESS_NO_READBACK").is_ok_and(|v| v.trim() == "1") {
+                MetalFramePresentation::Drawn
+            } else {
+                MetalFramePresentation::Kept
+            };
+            builder
+                .use_headless_metal_with_presentation(
+                    FerroHeadlessPlatformOptions {
+                        use_headless_drawing: false,
+                        ..FerroHeadlessPlatformOptions::default()
+                    },
+                    presentation,
+                )
+                .use_quartz()
+        };
+        #[cfg(all(
+            not(feature = "headless"),
+            not(feature = "headless-quartz-metal"),
+            feature = "headless-quartz",
+            target_os = "macos"
+        ))]
         let builder = builder
             .use_headless(FerroHeadlessPlatformOptions {
                 use_headless_drawing: false,
                 ..FerroHeadlessPlatformOptions::default()
             })
             .use_quartz();
-        #[cfg(all(not(feature = "headless"), not(all(feature = "headless-quartz", target_os = "macos"))))]
+        #[cfg(all(
+            not(feature = "headless"),
+            not(all(any(feature = "headless-quartz", feature = "headless-quartz-metal"), target_os = "macos"))
+        ))]
         let builder = builder.use_headless(FerroHeadlessPlatformOptions {
             use_headless_drawing: true,
             ..FerroHeadlessPlatformOptions::default()
@@ -771,7 +801,7 @@ mod imp {
         Dispatcher::ui_thread().run_jobs(None);
         top_level.update_layout();
         settle();
-        Ok(ferroui_headless::last_frame(&top_level).map_or(0, |frame| frame.number() as i64))
+        Ok(ferroui_headless::last_frame_number(&top_level) as i64)
     }
 
     pub(super) fn advance(seconds: f64) -> Result<()> {

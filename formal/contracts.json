@@ -64468,7 +64468,7 @@
       "id": "src.ferro_ui_c_api.headless_quartz_backend_selection_contract",
       "file": "src/FerroUI.CApi/headless.rs",
       "law": "FerroLean.Src.FerroUICApi.FrameCapture.capi_headless_env_enables_os_independent_text_outlines",
-      "pattern": "#\\[cfg\\(all\\(not\\(feature = \"headless\"\\), feature = \"headless-quartz\", target_os = \"macos\"\\)\\)\\][\\s\\S]*?\\.use_quartz\\(\\);",
+      "pattern": "feature = \"headless-quartz\"[\\s\\S]*?\\.use_quartz\\(\\);",
       "dotall": true
     },
     {
@@ -64539,6 +64539,48 @@
       "file": "src/FerroUI.CApi/signals.rs",
       "law": "FerroLean.Src.FerroUICApi.RootFiles.signals_stride_align_idempotent",
       "pattern": "active_words: AtomicUsize[\\s\\S]*?enum SingleSlot[\\s\\S]*?shared\\.dirty\\[\\.\\.active_words\\]",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api.panel_move_child_contract",
+      "file": "src/FerroUI.CApi/foreign.rs",
+      "law": "FerroLean.Src.FerroUICApi.RootFiles.foreign_lifecycle_close_fail_closed",
+      "pattern": "pub extern \"C\" fn ferro_panel_move_child\\([\\s\\S]*?children\\.move_item\\(from, to\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api.headless_quartz_metal_feature_contract",
+      "file": "src/FerroUI.CApi/Cargo.toml",
+      "law": "FerroLean.Api.CApiFramesSignalsControls.capi_size_gate_zero_global_roots_pay_for_use",
+      "pattern": "headless-quartz-metal = \\[\"headless-core\", \"ferroui-headless/metal\", \"dep:ferroui-quartz\", \"ferroui-quartz/metal\"\\]"
+    },
+    {
+      "id": "src.ferro_ui_headless.metal_offscreen_surface_contract",
+      "file": "src/Headless/FerroUI.Headless/ferro_headless_platform.rs",
+      "law": "FerroLean.Src.Headless.FerroUIHeadless.RootFiles.ferro_headless_platform_ferro_headless_platform_type_contract",
+      "pattern": "pub trait FerroHeadlessMetalExtensions[\\s\\S]*?FerroHeadlessPlatform::initialize_metal"
+      ,
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_headless.metal_frame_bgra_contract",
+      "file": "src/Headless/FerroUI.Headless/headless_window_surface.rs",
+      "law": "FerroLean.Src.Headless.FerroUIHeadless.Root.headless_row_bytes_aligned_and_ge",
+      "pattern": "pub\\(crate\\) fn from_bgra\\([\\s\\S]*?PixelFormats::BGRA8888",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_headless.last_frame_number_contract",
+      "file": "src/Headless/FerroUI.Headless/headless_window_extensions.rs",
+      "law": "FerroLean.Src.Headless.FerroUIHeadless.RootFiles.headless_window_extensions_lifecycle_close_fail_closed",
+      "pattern": "pub fn last_frame_number\\(top_level: &TopLevel\\) -> u64[\\s\\S]*?w\\.frame_number\\(\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.generated_headless_last_frame_number_contract",
+      "file": "src/FerroUI.CApi.Platform/generated/headless.rs",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation",
+      "pattern": "pub unsafe extern \"C\" fn ferro_headless_last_frame_number\\([\\s\\S]*?::ferroui_headless::last_frame_number\\(&top_level\\)",
       "dotall": true
     }
   ]
