@@ -229,6 +229,14 @@ pub fn last_frame(top_level: &TopLevel) -> Option<crate::HeadlessFrame> {
     with_impl(top_level, |w| w.last_frame())
 }
 
+/// Number of frames rendered by `top_level`'s active surface (works even when GPU readback is disabled).
+pub fn last_frame_number(top_level: &TopLevel) -> u64 {
+    if !has_headless_impl(top_level) || HeadlessPlatformRenderInterface::is_current() {
+        return 0;
+    }
+    with_impl(top_level, |w| w.frame_number())
+}
+
 /// Simulates a key of `device` going down (`down`) or up on the headless window/toplevel (not
 /// from upstream, #2042): the buttons of a gamepad and of a remote arrive as keys of their device,
 /// which directional (XY) focus navigation tells from the keyboard. Runs the jobs and renders

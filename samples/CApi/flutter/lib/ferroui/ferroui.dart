@@ -874,6 +874,8 @@ abstract final class FerroAbiControls {
   static int panelChildCount(int object) => _panelChildCount(object);
   static late final _panelChild = _requireLib('ferro_panel_child').lookupFunction<ffi.Uint64 Function(ffi.Uint64, ffi.Int64), int Function(int, int)>('ferro_panel_child');
   static int panelChild(int object, int index) => _panelChild(object, index);
+  static late final _panelMoveChild = _requireLib('ferro_panel_move_child').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int64, ffi.Int64), int Function(int, int, int)>('ferro_panel_move_child');
+  static int panelMoveChild(int object, int from_index, int to_index) => _panelMoveChild(object, from_index, to_index);
   static late final _templatePart = _requireLib('ferro_template_part').lookupFunction<ffi.Uint64 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64), int Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_template_part');
   static int templatePart(int object, ffi.Pointer<pkg.Utf8> name, int length) => _templatePart(object, name, length);
   static late final _drawBrush = _requireLib('ferro_draw_brush').lookupFunction<ffi.Int64 Function(ffi.Int64), int Function(int)>('ferro_draw_brush');

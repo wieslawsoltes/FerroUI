@@ -74,6 +74,8 @@ pub(crate) struct HeadlessWindowImpl {
     surface: Arc<HeadlessWindowSurface>,
     #[cfg(feature = "vulkan")]
     vulkan_surface: Option<Arc<ferroui_vulkan::offscreen::OffscreenVulkanSurface>>,
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    metal_surface: Option<Arc<ferroui_metal::offscreen::OffscreenMetalSurface>>,
     options: SharedOptions,
     popup_parent: Option<Rc<HeadlessWindowImpl>>,
     popup_positioner: RefCell<Option<Rc<dyn IPopupPositioner>>>,
@@ -158,6 +160,19 @@ impl HeadlessWindowImpl {
                 None,
             )
         });
+        #[cfg(all(target_os = "macos", feature = "metal"))]
+        let metal_surface = FerroHeadlessPlatform::metal_graphics().map(|_| {
+            let pixel_size = ferroui_base::PixelSize::new(
+                (initial_size.width * render_scaling).round().max(1.0) as i32,
+                (initial_size.height * render_scaling).round().max(1.0) as i32,
+            );
+            ferroui_metal::offscreen::OffscreenMetalSurface::new(
+                pixel_size,
+                render_scaling,
+                FerroHeadlessPlatform::metal_presentation(),
+                None,
+            )
+        });
 
         Rc::new_cyclic(|this| HeadlessWindowImpl {
             this: this.clone(),
@@ -168,6 +183,8 @@ impl HeadlessWindowImpl {
             surface: HeadlessWindowSurface::new(frame_buffer_format, initial_size, render_scaling),
             #[cfg(feature = "vulkan")]
             vulkan_surface,
+            #[cfg(all(target_os = "macos", feature = "metal"))]
+            metal_surface,
             options: options.clone(),
             popup_parent,
             popup_positioner: RefCell::new(None),
@@ -248,12 +265,27 @@ impl HeadlessWindowImpl {
         }
     }
 
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    fn sync_metal_surface_metrics(&self) {
+        if let Some(mtl_surface) = &self.metal_surface {
+            let size = self.surface.client_size();
+            let scaling = self.surface.render_scaling();
+            let pixel_size = ferroui_base::PixelSize::new(
+                (size.width * scaling).round().max(1.0) as i32,
+                (size.height * scaling).round().max(1.0) as i32,
+            );
+            mtl_surface.resize(pixel_size, scaling);
+        }
+    }
+
     fn do_resize(&self, client_size: Size, reason: WindowResizeReason) {
         // Uncomment this check and experience a weird bug in layout engine
         if self.surface.client_size() != client_size {
             self.surface.set_client_size(client_size);
             #[cfg(feature = "vulkan")]
             self.sync_vulkan_surface_metrics();
+            #[cfg(all(target_os = "macos", feature = "metal"))]
+            self.sync_metal_surface_metrics();
             if let Some(resized) = get(&self.resized) {
                 resized(client_size, reason);
             }
@@ -357,7 +389,11 @@ impl ITopLevelImpl for HeadlessWindowImpl {
     }
 
     fn surfaces(&self) -> Vec<Arc<dyn IPlatformRenderSurface>> {
-        let mut surfaces: Vec<Arc<dyn IPlatformRenderSurface>> = Vec::with_capacity(2);
+        let mut surfaces: Vec<Arc<dyn IPlatformRenderSurface>> = Vec::with_capacity(3);
+        #[cfg(all(target_os = "macos", feature = "metal"))]
+        if let Some(mtl_surface) = &self.metal_surface {
+            surfaces.push(mtl_surface.clone());
+        }
         #[cfg(feature = "vulkan")]
         if let Some(vk_surface) = &self.vulkan_surface {
             surfaces.push(vk_surface.clone());
@@ -371,10 +407,16 @@ impl ITopLevelImpl for HeadlessWindowImpl {
     // the surface and released with it.
     fn render_surfaces(&self) -> Arc<dyn Fn() -> Vec<Arc<dyn IPlatformRenderSurface>> + Send + Sync> {
         let surface = self.surface.clone();
+        #[cfg(all(target_os = "macos", feature = "metal"))]
+        let metal_surface = self.metal_surface.clone();
         #[cfg(feature = "vulkan")]
         let vulkan_surface = self.vulkan_surface.clone();
         Arc::new(move || {
-            let mut surfaces: Vec<Arc<dyn IPlatformRenderSurface>> = Vec::with_capacity(2);
+            let mut surfaces: Vec<Arc<dyn IPlatformRenderSurface>> = Vec::with_capacity(3);
+            #[cfg(all(target_os = "macos", feature = "metal"))]
+            if let Some(mtl_surface) = &metal_surface {
+                surfaces.push(mtl_surface.clone());
+            }
             #[cfg(feature = "vulkan")]
             if let Some(vk_surface) = &vulkan_surface {
                 surfaces.push(vk_surface.clone());
@@ -725,6 +767,20 @@ impl HeadlessWindowImpl {
         if let Some(frame) = self.surface.get_last_rendered_frame() {
             return Some(frame);
         }
+        #[cfg(all(target_os = "macos", feature = "metal"))]
+        if let Some(mtl_surface) = &self.metal_surface {
+            if let Some((size, pixels)) = mtl_surface.last_frame() {
+                let dpi = Vector::new(96.0 * self.surface.render_scaling(), 96.0 * self.surface.render_scaling());
+                return Some(WriteableBitmap::from_pixels(
+                    ferroui_base::platform::PixelFormats::BGRA8888,
+                    ferroui_base::platform::AlphaFormat::Premul,
+                    &pixels,
+                    size,
+                    dpi,
+                    size.width.saturating_mul(4),
+                ));
+            }
+        }
         #[cfg(feature = "vulkan")]
         if let Some(vk_surface) = &self.vulkan_surface {
             if let Some((size, pixels)) = vk_surface.last_frame() {
@@ -785,6 +841,12 @@ impl HeadlessWindowImpl {
         if let Some(frame) = self.surface.last_frame() {
             return Some(frame);
         }
+        #[cfg(all(target_os = "macos", feature = "metal"))]
+        if let Some(mtl_surface) = &self.metal_surface {
+            if let Some((size, pixels)) = mtl_surface.last_frame() {
+                return Some(crate::HeadlessFrame::from_bgra(size, pixels, u64::from(mtl_surface.frames())));
+            }
+        }
         #[cfg(feature = "vulkan")]
         if let Some(vk_surface) = &self.vulkan_surface {
             if let Some((size, pixels)) = vk_surface.last_frame() {
@@ -792,6 +854,19 @@ impl HeadlessWindowImpl {
             }
         }
         None
+    }
+
+    /// Number of frames rendered by this window's active surface (works even when GPU readback is disabled).
+    pub(crate) fn frame_number(&self) -> u64 {
+        #[cfg(all(target_os = "macos", feature = "metal"))]
+        if let Some(mtl_surface) = &self.metal_surface {
+            return u64::from(mtl_surface.frames());
+        }
+        #[cfg(feature = "vulkan")]
+        if let Some(vk_surface) = &self.vulkan_surface {
+            return u64::from(vk_surface.frames());
+        }
+        self.surface.last_frame().map_or(0, |frame| frame.number())
     }
 
     pub(crate) fn key_release(&self, key: Key, modifiers: RawInputModifiers, physical_key: PhysicalKey, key_symbol: Option<&str>) {
@@ -920,6 +995,8 @@ impl HeadlessWindowImpl {
         self.surface.set_render_scaling(scaling);
         #[cfg(feature = "vulkan")]
         self.sync_vulkan_surface_metrics();
+        #[cfg(all(target_os = "macos", feature = "metal"))]
+        self.sync_metal_surface_metrics();
         if let Some(scaling_changed) = get(&self.scaling_changed) {
             scaling_changed(scaling);
         }

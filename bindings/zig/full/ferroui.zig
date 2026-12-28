@@ -1434,6 +1434,11 @@ pub const abi = struct {
             const fn_ptr = try requireSymbolCached(*const fn (Handle, i64) callconv(.c) Handle, &S.ptr, "ferro_panel_child");
             return fn_ptr(p_object, p_index);
         }
+        pub fn panel_move_child(p_object: Handle, p_from_index: i64, p_to_index: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, i64, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64, i64) callconv(.c) Status, &S.ptr, "ferro_panel_move_child");
+            return fn_ptr(p_object, p_from_index, p_to_index);
+        }
         pub fn template_part(p_object: Handle, p_name: ?[*:0]const u8, p_length: i64) Error!Handle {
             const S = struct { var ptr: ?*const fn (Handle, ?[*:0]const u8, i64) callconv(.c) Handle = null; };
             const fn_ptr = try requireSymbolCached(*const fn (Handle, ?[*:0]const u8, i64) callconv(.c) Handle, &S.ptr, "ferro_template_part");

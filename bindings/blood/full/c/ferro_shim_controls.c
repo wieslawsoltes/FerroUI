@@ -208,6 +208,14 @@ FerroHandle ferro_blood_panel_child(FerroHandle object, int64_t index) {
     return _res;
 }
 
+FerroStatus ferro_blood_panel_move_child(FerroHandle object, int64_t from_index, int64_t to_index) {
+    ferro_clear_local_err();
+    FERRO_RESOLVE(FerroStatus, fn, (FerroHandle, int64_t, int64_t), "ferro_panel_move_child");
+    if (FERRO_UNLIKELY(!fn)) { ferro_set_not_supported("ferro_panel_move_child"); return FERRO_NOT_SUPPORTED; }
+    FerroStatus _res = fn(object, from_index, to_index);
+    return _res;
+}
+
 FerroHandle ferro_blood_template_part(FerroHandle object, const uint8_t *name, int64_t length) {
     ferro_clear_local_err();
     FERRO_RESOLVE(FerroHandle, fn, (FerroHandle, const char *, int64_t), "ferro_template_part");

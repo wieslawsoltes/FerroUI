@@ -205,6 +205,14 @@ LEAN_EXPORT lean_obj_res ferro_lean_panel_child(uint64_t object, uint64_t index)
     return ok_u64(_res);
 }
 
+LEAN_EXPORT lean_obj_res ferro_lean_panel_move_child(uint64_t object, uint64_t from_index, uint64_t to_index) {
+    ferro_clear_local_err();
+    FERRO_RESOLVE(FerroStatus, fn, (FerroHandle, int64_t, int64_t), "ferro_panel_move_child");
+    if (!fn) { ferro_set_not_supported("ferro_panel_move_child"); return ok_i32(FERRO_NOT_SUPPORTED); }
+    FerroStatus _res = fn((FerroHandle)object, (int64_t)from_index, (int64_t)to_index);
+    return ok_i32(_res);
+}
+
 LEAN_EXPORT lean_obj_res ferro_lean_template_part(uint64_t object, b_lean_obj_arg name) {
     ferro_clear_local_err();
     FERRO_RESOLVE(FerroHandle, fn, (FerroHandle, const char *, int64_t), "ferro_template_part");

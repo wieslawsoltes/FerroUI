@@ -1872,6 +1872,26 @@
       "reason": "Headless optional Vulkan surface extension (#2412) (parameter `vulkan_options`: ferroui_vulkan::offscreen::OffscreenVulkanOptions is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
     },
     {
+      "path": "ferroui_headless::FerroHeadlessPlatform::metal_graphics",
+      "kind": "static_method",
+      "reason": "Headless optional macOS Metal surface extension (#2529) (result: OffscreenMetalGraphics is an opaque struct); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_headless::FerroHeadlessMetalExtensions",
+      "kind": "trait",
+      "reason": "Headless optional macOS Metal surface extension (#2529); selected internally via ferroui-capi feature `headless-quartz-metal`, not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_headless::FerroHeadlessMetalExtensions::use_headless_metal",
+      "kind": "trait_method",
+      "reason": "Headless optional macOS Metal surface extension (#2529); selected internally via ferroui-capi feature `headless-quartz-metal`, not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_headless::FerroHeadlessMetalExtensions::use_headless_metal_with_presentation",
+      "kind": "trait_method",
+      "reason": "Headless optional macOS Metal surface extension (#2529); selected internally via ferroui-capi feature `headless-quartz-metal`, not part of the cross-platform C ABI."
+    },
+    {
       "path": "ferroui_linuxframebuffer::LinuxFramebufferVulkanExtensions",
       "kind": "trait",
       "reason": "LinuxFramebuffer DRM/KMS Vulkan output (#2408) (`start_linux_drm_vulkan`: parameter `options`: ferroui_linuxframebuffer::output::VulkanDrmOutputOptions is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."

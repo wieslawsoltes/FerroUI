@@ -51,6 +51,10 @@ FerroStatus ferro_headless_is_headless_window(FerroHandle top_level, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_headless_last_frame(FerroHandle top_level, FerroHandle* out);
 
+// Calls `ferroui_headless::last_frame_number`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_headless_last_frame_number(FerroHandle top_level, uint64_t* out);
+
 // Calls `ferroui_headless::FerroHeadlessPlatform::use_manual_time`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ferro_headless_platform_use_manual_time(void);

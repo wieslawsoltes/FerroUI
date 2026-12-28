@@ -41,6 +41,14 @@ ferroui_base::ferro_thread_local! {
     #[cfg(feature = "vulkan")]
     static VULKAN_GRAPHICS: RefCell<Option<Arc<ferroui_vulkan::offscreen::OffscreenVulkanGraphics>>> =
         const { RefCell::new(None) };
+    /// Optional offscreen Metal graphics active on this thread on macOS when initialized via
+    /// [`FerroHeadlessMetalExtensions::use_headless_metal`] (feature `metal`, #2529).
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    static METAL_GRAPHICS: RefCell<Option<Arc<ferroui_metal::offscreen::OffscreenMetalGraphics>>> =
+        const { RefCell::new(None) };
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    static METAL_PRESENTATION: std::cell::Cell<ferroui_metal::offscreen::OffscreenFramePresentation> =
+        const { std::cell::Cell::new(ferroui_metal::offscreen::OffscreenFramePresentation::Kept) };
 }
 
 /// The options of the platform as its windows hold them.
@@ -113,6 +121,10 @@ impl FerroHeadlessPlatform {
         if let Some(graphics) = VULKAN_GRAPHICS.with(|slot| slot.borrow_mut().take()) {
             graphics.dispose();
         }
+        #[cfg(all(target_os = "macos", feature = "metal"))]
+        {
+            let _ = METAL_GRAPHICS.with(|slot| slot.borrow_mut().take());
+        }
     }
 
     /// Returns the active [`OffscreenVulkanGraphics`](ferroui_vulkan::offscreen::OffscreenVulkanGraphics)
@@ -123,12 +135,47 @@ impl FerroHeadlessPlatform {
         VULKAN_GRAPHICS.with(|slot| slot.borrow().clone())
     }
 
+    /// Returns the active [`OffscreenMetalGraphics`](ferroui_metal::offscreen::OffscreenMetalGraphics)
+    /// for the current thread on macOS when initialized with [`FerroHeadlessMetalExtensions::use_headless_metal`] (#2529).
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    pub fn metal_graphics() -> Option<Arc<ferroui_metal::offscreen::OffscreenMetalGraphics>> {
+        METAL_GRAPHICS.with(|slot| slot.borrow().clone())
+    }
+
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    pub(crate) fn metal_presentation() -> ferroui_metal::offscreen::OffscreenFramePresentation {
+        METAL_PRESENTATION.with(|slot| slot.get())
+    }
+
     pub(crate) fn initialize(opts: &FerroHeadlessPlatformOptions) {
         #[cfg(feature = "vulkan")]
         if let Some(prev) = VULKAN_GRAPHICS.with(|slot| slot.borrow_mut().take()) {
             prev.dispose();
         }
+        #[cfg(all(target_os = "macos", feature = "metal"))]
+        {
+            let _ = METAL_GRAPHICS.with(|slot| slot.borrow_mut().take());
+        }
         Self::initialize_with_graphics(opts, None);
+    }
+
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    pub(crate) fn initialize_metal(
+        opts: &FerroHeadlessPlatformOptions,
+        presentation: ferroui_metal::offscreen::OffscreenFramePresentation,
+    ) {
+        #[cfg(feature = "vulkan")]
+        if let Some(prev) = VULKAN_GRAPHICS.with(|slot| slot.borrow_mut().take()) {
+            prev.dispose();
+        }
+        let _ = METAL_GRAPHICS.with(|slot| slot.borrow_mut().take());
+        METAL_PRESENTATION.with(|slot| slot.set(presentation));
+        let graphics: Option<Arc<dyn IPlatformGraphics>> =
+            ferroui_metal::offscreen::OffscreenMetalGraphics::try_new().map(|mtl| {
+                METAL_GRAPHICS.with(|slot| *slot.borrow_mut() = Some(mtl.clone()));
+                mtl as Arc<dyn IPlatformGraphics>
+            });
+        Self::initialize_with_graphics(opts, graphics);
     }
 
     #[cfg(feature = "vulkan")]
@@ -333,6 +380,51 @@ impl FerroHeadlessPlatformExtensions for AppBuilder {
         }
         let builder = self.use_standard_runtime_platform_subsystem()
             .use_windowing_subsystem(move || FerroHeadlessPlatform::initialize(&opts), "Headless");
+        #[cfg(feature = "harfbuzz")]
+        let builder = builder.use_harfbuzz();
+        builder
+    }
+}
+
+/// Optional offscreen Metal GPU extension for [`AppBuilder`] on macOS (feature `metal`, #2529).
+///
+/// Configures the headless compositor with [`OffscreenMetalGraphics`](ferroui_metal::offscreen::OffscreenMetalGraphics)
+/// and gives each headless window an [`OffscreenMetalSurface`](ferroui_metal::offscreen::OffscreenMetalSurface)
+/// before the raster fallback surface.
+#[cfg(all(target_os = "macos", feature = "metal"))]
+pub trait FerroHeadlessMetalExtensions {
+    /// Uses the headless platform with Metal offscreen rendering and `Kept` frame readback.
+    fn use_headless_metal(&self, opts: FerroHeadlessPlatformOptions) -> AppBuilder;
+
+    /// Uses the headless platform with Metal offscreen rendering and an explicit presentation mode.
+    fn use_headless_metal_with_presentation(
+        &self,
+        opts: FerroHeadlessPlatformOptions,
+        presentation: ferroui_metal::offscreen::OffscreenFramePresentation,
+    ) -> AppBuilder;
+}
+
+#[cfg(all(target_os = "macos", feature = "metal"))]
+impl FerroHeadlessMetalExtensions for AppBuilder {
+    fn use_headless_metal(&self, opts: FerroHeadlessPlatformOptions) -> AppBuilder {
+        self.use_headless_metal_with_presentation(
+            opts,
+            ferroui_metal::offscreen::OffscreenFramePresentation::Kept,
+        )
+    }
+
+    fn use_headless_metal_with_presentation(
+        &self,
+        opts: FerroHeadlessPlatformOptions,
+        presentation: ferroui_metal::offscreen::OffscreenFramePresentation,
+    ) -> AppBuilder {
+        if opts.use_headless_drawing {
+            drop(self.use_rendering_subsystem(HeadlessPlatformRenderInterface::initialize, "Headless"));
+        }
+        let builder = self.use_standard_runtime_platform_subsystem().use_windowing_subsystem(
+            move || FerroHeadlessPlatform::initialize_metal(&opts, presentation),
+            "HeadlessMetal",
+        );
         #[cfg(feature = "harfbuzz")]
         let builder = builder.use_harfbuzz();
         builder
