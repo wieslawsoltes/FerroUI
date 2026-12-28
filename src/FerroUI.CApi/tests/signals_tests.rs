@@ -193,3 +193,55 @@ fn a_bind_record_keeps_a_property_on_a_slot_between_frames() {
         assert_eq!(ferro_signal_free(slot), FERRO_OK);
     });
 }
+
+#[test]
+fn bounded_dirty_scan_handles_single_and_multi_word_slots_and_multi_binds() {
+    ui(|| {
+        let table = table();
+        // Allocate 70 slots so we span across dirty word 0 (0..64) and word 1 (64..70).
+        let mut slots = Vec::with_capacity(70);
+        for _ in 0..70 {
+            let s = ferro_signal_new(FERRO_SIGNAL_F64);
+            assert!(s >= 0, "{}", last_error());
+            slots.push(s);
+        }
+        let low = slots[0];
+        let high = slots[69];
+        let t1 = create("TextBlock");
+        let t2 = create("TextBlock");
+        let t3 = create("TextBlock");
+        store_f64(table, low, 14.0);
+        store_f64(table, high, 18.0);
+        assert!(ferro_signal_bind(low, t1, property_id("FontSize")) > 0);
+        assert!(ferro_signal_bind(low, t2, property_id("FontSize")) > 0);
+        assert!(ferro_signal_bind(high, t3, property_id("FontSize")) > 0);
+        assert_eq!(ferro_signals_apply(), 2);
+
+        // Single-slot fast path on high word with one binding.
+        store_f64(table, high, 22.0);
+        assert_eq!(ferro_signals_apply(), 1);
+        assert_eq!(get_f64(t3, "FontSize"), Ok(22.0));
+
+        // Single-slot fast path on low word with two bindings (`SingleSlot::Many`).
+        store_f64(table, low, 16.0);
+        assert_eq!(ferro_signals_apply(), 1);
+        assert_eq!(get_f64(t1, "FontSize"), Ok(16.0));
+        assert_eq!(get_f64(t2, "FontSize"), Ok(16.0));
+
+        // Multi-word dirty apply (both word 0 and word 1 dirty simultaneously).
+        store_f64(table, low, 20.0);
+        store_f64(table, high, 26.0);
+        assert_eq!(ferro_signals_apply(), 2);
+        assert_eq!(get_f64(t1, "FontSize"), Ok(20.0));
+        assert_eq!(get_f64(t2, "FontSize"), Ok(20.0));
+        assert_eq!(get_f64(t3, "FontSize"), Ok(26.0));
+        assert_eq!(ferro_signals_apply(), 0);
+
+        for s in slots {
+            assert_eq!(ferro_signal_free(s), FERRO_OK);
+        }
+        assert_eq!(ferro_release(t1), FERRO_OK);
+        assert_eq!(ferro_release(t2), FERRO_OK);
+        assert_eq!(ferro_release(t3), FERRO_OK);
+    });
+}
