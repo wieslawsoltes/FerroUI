@@ -185,7 +185,7 @@ func (o Operation) ErrorMessage() (string, error) {
 func (o Operation) Complete(status int32, message string) error {
 	var missing C.int
 	var cmsg *C.char
-	if len(message) > 0 { cmsg = C.CString(message); defer C.free(unsafe.Pointer(cmsg)) }
+	if len(message) > 0 { cmsg = (*C.char)(unsafe.Pointer(unsafe.StringData(message))) }
 	st := C.ferroui_go_call_op_complete(C.int64_t(o.id), C.int32_t(status), cmsg, C.int64_t(len(message)), &missing)
 	if missing != 0 { return notSupportedError("ferro_operation_complete") }
 	return check(st)
