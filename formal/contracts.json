@@ -55041,7 +55041,7 @@
     {
       "id": "src.ferro_ui_c_api.capi_headless_render_frame_numbers",
       "file": "src/FerroUI.CApi/headless.rs",
-      "pattern": "last_frame\\(&top_level\\)\\.map_or\\(0, \\|frame\\| frame\\.number\\(\\) as i64\\)",
+      "pattern": "ferroui_headless::last_frame_number\\(&top_level\\) as i64",
       "law": "FerroLean.Src.FerroUICApi.HeadlessBridge.capi_headless_render_frame_numbers"
     },
     {
