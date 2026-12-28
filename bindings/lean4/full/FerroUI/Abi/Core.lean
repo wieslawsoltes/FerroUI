@@ -72,6 +72,7 @@ namespace FerroUI.Abi
 @[extern "ferro_lean_register_type_entry"] opaque registerTypeEntry (entry : @& String) : IO Int64
 @[extern "ferro_lean_has_symbol"] opaque hasSymbol (name : @& String) : IO Bool
 @[extern "ferro_lean_mono_ns"] opaque monoNs : IO UInt64
+@[extern "ferro_lean_set_str_bytes"] opaque setStrBytes (object : Handle) (property : Int64) (bytes : @& ByteArray) : IO Status
 
 def lastError : IO IO.Error := do
   let code ← lastErrorCode

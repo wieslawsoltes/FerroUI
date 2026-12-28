@@ -141,6 +141,43 @@ namespace FrameEncoder
 def empty (capacity : Nat := 2048) : FrameEncoder :=
   { bytes := ByteArray.emptyWithCapacity capacity, handlers := #[] }
 
+/-- Reset length to 0 while preserving allocated `ByteArray` capacity in place (FBIP). -/
+@[inline] def reset (enc : FrameEncoder) : FrameEncoder :=
+  { bytes := Abi.frameBaReset enc.bytes, handlers := #[] }
+
+@[inline] def openElem (enc : FrameEncoder) (typeId : Int64) (key : Int64 := 0) : FrameEncoder :=
+  { enc with bytes := Abi.frameBaOpen enc.bytes typeId key }
+
+@[inline] def closeElem (enc : FrameEncoder) : FrameEncoder :=
+  { enc with bytes := Abi.frameBaClose enc.bytes }
+
+@[inline] def str (enc : FrameEncoder) (propId : Int64) (value : String) : FrameEncoder :=
+  { enc with bytes := Abi.frameBaText enc.bytes propId value }
+
+@[inline] def f64 (enc : FrameEncoder) (propId : Int64) (value : Float) : FrameEncoder :=
+  { enc with bytes := Abi.frameBaF64 enc.bytes propId value }
+
+@[inline] def i64 (enc : FrameEncoder) (propId : Int64) (value : Int64) : FrameEncoder :=
+  { enc with bytes := Abi.frameBaI64 enc.bytes propId value }
+
+@[inline] def bool (enc : FrameEncoder) (propId : Int64) (value : Bool) : FrameEncoder :=
+  { enc with bytes := Abi.frameBaBool enc.bytes propId value }
+
+@[inline] def bind (enc : FrameEncoder) (propId : Int64) (slot : Int64) : FrameEncoder :=
+  { enc with bytes := Abi.frameBaBind enc.bytes propId slot }
+
+@[inline] def keyText (enc : FrameEncoder) (key : String) : FrameEncoder :=
+  { enc with bytes := Abi.frameBaKeyText enc.bytes key }
+
+@[inline] def memo (enc : FrameEncoder) (version : Int64) (tagBase : Int64 := 0) : FrameEncoder :=
+  { enc with bytes := Abi.frameBaMemo enc.bytes version tagBase }
+
+@[inline] def reuse (enc : FrameEncoder) (key : Int64) (version : Int64) (tagBase : Int64 := 0) : FrameEncoder :=
+  { enc with bytes := Abi.frameBaReuse enc.bytes key version tagBase }
+
+@[inline] def commit (enc : FrameEncoder) (root : Handle) : IO Unit := do
+  Abi.check (← Abi.frameCommitBytes root enc.bytes)
+
 @[inline] def pushU32LE (ba : ByteArray) (v : UInt32) : ByteArray :=
   let b0 : UInt8 := (v &&& 0xFF).toUInt8
   let b1 : UInt8 := ((v >>> 8) &&& 0xFF).toUInt8
@@ -174,77 +211,41 @@ def pushZeroPad (ba : ByteArray) : Nat → ByteArray
 
 def writeAttr (enc : FrameEncoder) : VAttr → FrameEncoder
   | .text propId s =>
-    let raw := s.toUTF8
-    let padded := pad8 raw.size
-    let sizeBytes := 24 + padded
-    let ba := pushHeader enc.bytes frameOpText sizeBytes
-    let ba := pushI64LE ba propId
-    let ba := pushI64LE ba (Int64.ofNat raw.size)
-    let ba := pushZeroPad (ba.append raw) (padded - raw.size)
-    { enc with bytes := ba }
+    { enc with bytes := Abi.frameBaText enc.bytes propId s }
   | .number propId v =>
-    let ba := pushHeader enc.bytes frameOpNumber 24
-    let ba := pushI64LE ba propId
-    let ba := pushF64LE ba v
-    { enc with bytes := ba }
+    { enc with bytes := Abi.frameBaF64 enc.bytes propId v }
   | .integer propId v =>
-    let ba := pushHeader enc.bytes frameOpInteger 24
-    let ba := pushI64LE ba propId
-    let ba := pushI64LE ba v
-    { enc with bytes := ba }
+    { enc with bytes := Abi.frameBaI64 enc.bytes propId v }
   | .bool propId v =>
-    let ba := pushHeader enc.bytes frameOpBool 24
-    let ba := pushI64LE ba propId
-    let ba := pushI64LE ba (if v then 1 else 0)
-    { enc with bytes := ba }
+    { enc with bytes := Abi.frameBaBool enc.bytes propId v }
   | .on eventId valuePropId handler =>
     let tag : Int64 := Int64.ofNat (enc.handlers.size + 1)
-    let ba := pushHeader enc.bytes frameOpOn 32
-    let ba := pushI64LE ba eventId
-    let ba := pushI64LE ba tag
-    let ba := pushI64LE ba valuePropId
-    { bytes := ba, handlers := enc.handlers.push handler }
+    { bytes := Abi.frameBaOn enc.bytes eventId tag valuePropId, handlers := enc.handlers.push handler }
   | .bind propId slot =>
-    let ba := pushHeader enc.bytes frameOpBind 24
-    let ba := pushI64LE ba propId
-    let ba := pushI64LE ba slot
-    { enc with bytes := ba }
+    { enc with bytes := Abi.frameBaBind enc.bytes propId slot }
   | .keyText k =>
-    let raw := k.toUTF8
-    let padded := pad8 raw.size
-    let sizeBytes := 16 + padded
-    let ba := pushHeader enc.bytes frameOpKeyText sizeBytes
-    let ba := pushI64LE ba (Int64.ofNat raw.size)
-    let ba := pushZeroPad (ba.append raw) (padded - raw.size)
-    { enc with bytes := ba }
+    { enc with bytes := Abi.frameBaKeyText enc.bytes k }
   | .memo version tagBase =>
-    let ba := pushHeader enc.bytes frameOpMemo 24
-    let ba := pushI64LE ba version
-    let ba := pushI64LE ba tagBase
-    { enc with bytes := ba }
+    { enc with bytes := Abi.frameBaMemo enc.bytes version tagBase }
 
 partial def writeNode (enc : FrameEncoder) : VNode → FrameEncoder
   | .empty => enc
   | .fragment nodes => nodes.foldl writeNode enc
   | .reuse key version tagBase =>
-    let ba := pushHeader enc.bytes frameOpReuse 32
-    let ba := pushI64LE ba key
-    let ba := pushI64LE ba version
-    let ba := pushI64LE ba tagBase
-    { enc with bytes := ba }
+    { enc with bytes := Abi.frameBaReuse enc.bytes key version tagBase }
   | .element typeId key attrs children =>
-    let ba := pushHeader enc.bytes frameOpOpen 24
-    let ba := pushI64LE ba typeId
-    let ba := pushI64LE ba key
-    let enc := { enc with bytes := ba }
+    let enc := { enc with bytes := Abi.frameBaOpen enc.bytes typeId key }
     let enc := attrs.foldl writeAttr enc
     let enc := children.foldl writeNode enc
-    let ba := pushHeader enc.bytes frameOpClose 8
-    { enc with bytes := ba }
+    { enc with bytes := Abi.frameBaClose enc.bytes }
 
 /-- Encode a declarative `VNode` into little-endian wire bytes and its handler dispatch table. -/
 def encode (node : VNode) : FrameEncoder :=
   writeNode (empty 2048) node
+
+/-- Encode a declarative `VNode` reusing an existing `FrameEncoder` buffer (zero reallocation). -/
+def encodeInto (enc : FrameEncoder) (node : VNode) : FrameEncoder :=
+  writeNode enc.reset node
 
 end FrameEncoder
 

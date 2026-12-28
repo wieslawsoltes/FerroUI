@@ -47,5 +47,6 @@ namespace FerroUI.Abi
 @[extern "ferro_lean_draw_pop"] opaque drawPop (context : Int64) : IO Status
 
 @[extern "ferro_lean_class_set_callbacks"] opaque classSetCallbacks (classId : Int64) (onMeasure : Handle → Float → Float → IO (Float × Float)) (onArrange : Handle → Float → Float → IO (Float × Float)) (onRender : Handle → Int64 → IO Status) (onPointer : Handle → Int32 → Float → Float → Int64 → IO Status) : IO Status
+@[extern "ferro_lean_class_set_render_callback"] opaque classSetRenderCallback (classId : Int64) (onRender : USize → Handle → Int64 → IO Status) : IO Status
 
 end FerroUI.Abi

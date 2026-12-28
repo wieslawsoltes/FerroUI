@@ -619,3 +619,11 @@ LEAN_EXPORT lean_obj_res ferro_lean_mono_ns(void) {
     return ok_u64((uint64_t)ts.tv_sec * 1000000000ULL + (uint64_t)ts.tv_nsec);
 #endif
 }
+
+LEAN_EXPORT lean_obj_res ferro_lean_set_str_bytes(uint64_t object, uint64_t property, b_lean_obj_arg bytes) {
+    ferro_clear_local_err();
+    FERRO_RESOLVE(FerroStatus, fn, (FerroHandle, int64_t, const char *, int64_t), "ferro_set_str");
+    if (!fn) { ferro_set_not_supported("ferro_set_str"); return ok_i32(FERRO_NOT_SUPPORTED); }
+    FerroStatus _res = fn((FerroHandle)object, (int64_t)property, (const char *)lean_sarray_cptr(bytes), (int64_t)lean_sarray_size(bytes));
+    return ok_i32(_res);
+}

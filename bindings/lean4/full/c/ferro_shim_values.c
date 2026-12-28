@@ -45,7 +45,8 @@ static lean_obj_res ferro_box_value(const FerroValue *v) {
 
 LEAN_EXPORT lean_obj_res ferro_lean_set_values(
     b_lean_obj_arg objs, b_lean_obj_arg props, b_lean_obj_arg kinds,
-    b_lean_obj_arg ivs, b_lean_obj_arg fvs, b_lean_obj_arg hvs, b_lean_obj_arg svs
+    b_lean_obj_arg ivs, b_lean_obj_arg fvs, b_lean_obj_arg hvs, b_lean_obj_arg svs,
+    b_lean_obj_arg quads
 ) {
     ferro_clear_local_err();
     FERRO_RESOLVE(int64_t, fn, (FerroValueRecord *, int64_t), "ferro_set_values");
@@ -55,6 +56,8 @@ LEAN_EXPORT lean_obj_res ferro_lean_set_values(
     FerroValueRecord *recs = n <= 32 ? stack_r : (FerroValueRecord *)calloc(n, sizeof(FerroValueRecord));
     if (!recs) return ok_i64(FERRO_ERROR);
     const double *fp = (const double *)lean_sarray_cptr(fvs);
+    const double *qp = (const double *)lean_sarray_cptr(quads);
+    size_t qlen = lean_sarray_size(quads);
     for (size_t i = 0; i < n; i++) {
         memset(&recs[i], 0, sizeof(recs[i]));
         recs[i].object = lean_unbox_uint64(lean_array_get_core(objs, i));
@@ -63,7 +66,11 @@ LEAN_EXPORT lean_obj_res ferro_lean_set_values(
         int64_t iv = (int64_t)lean_unbox_uint64(lean_array_get_core(ivs, i));
         FerroHandle hv = lean_unbox_uint64(lean_array_get_core(hvs, i));
         lean_object *sv = lean_array_get_core(svs, i);
-        ferro_fill_value(&recs[i].value, k, iv, fp[i], hv, sv, 0.0, 0.0, 0.0, 0.0);
+        double qa = (i * 4 + 3 < qlen) ? qp[i * 4 + 0] : 0.0;
+        double qb = (i * 4 + 3 < qlen) ? qp[i * 4 + 1] : 0.0;
+        double qc = (i * 4 + 3 < qlen) ? qp[i * 4 + 2] : 0.0;
+        double qd = (i * 4 + 3 < qlen) ? qp[i * 4 + 3] : 0.0;
+        ferro_fill_value(&recs[i].value, k, iv, fp[i], hv, sv, qa, qb, qc, qd);
     }
     int64_t ok_cnt = fn(recs, (int64_t)n);
     if (recs != stack_r) free(recs);

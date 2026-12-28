@@ -103,6 +103,32 @@ def main : IO Unit := do
     let _ ← commitVNode host.raw (mk100Frame i)
   printRow "frame 100 TextBlocks (1 changes, full)" frame100Ns
 
+  -- Reusable imperative FrameEncoder (zero VNode allocations, FBIP in-place ByteArray)
+  let staticLabels := Array.ofFn (n := 100) fun idx => s!"static-{idx.val}"
+  let encRef ← IO.mkRef (FrameEncoder.empty 8192)
+  let frameEncOnlyNs ← measureNs (frameIters * 5) fun i => do
+    let mut enc := (← encRef.get).reset
+    enc := enc.openElem ClassIds.StackPanel.toInt64 1
+    let firstLabel := if i % 2 == 0 then "item-A" else "item-B"
+    for idx in [:100] do
+      let label := if idx == 0 then firstLabel else staticLabels[idx]!
+      enc := (enc.openElem ClassIds.TextBlock.toInt64 (Int64.ofNat (idx + 1))).str Props.text.id label |>.closeElem
+    enc := enc.closeElem
+    encRef.set enc
+  printRow "FrameEncoder 100 TextBlocks (encode)  " frameEncOnlyNs
+
+  let frameEncCommitNs ← measureNs frameIters fun i => do
+    let mut enc := (← encRef.get).reset
+    enc := enc.openElem ClassIds.StackPanel.toInt64 1
+    let firstLabel := if i % 2 == 0 then "item-A" else "item-B"
+    for idx in [:100] do
+      let label := if idx == 0 then firstLabel else staticLabels[idx]!
+      enc := (enc.openElem ClassIds.TextBlock.toInt64 (Int64.ofNat (idx + 1))).str Props.text.id label |>.closeElem
+    enc := enc.closeElem
+    enc.commit host.raw
+    encRef.set enc
+  printRow "FrameEncoder 100 TextBlocks (commit)  " frameEncCommitNs
+
   -- Bound signal inside 100-element frame
   let boundSlot ← SharedSlot.newFloat 14.0
   let boundChildren := Array.ofFn (n := 100) fun idx =>

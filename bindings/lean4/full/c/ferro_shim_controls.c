@@ -410,3 +410,36 @@ LEAN_EXPORT lean_obj_res ferro_lean_class_set_callbacks(
     if (fn_ptr) fn_ptr(class_id, lean_ctrl_pointer);
     return ok_i32(FERRO_OK);
 }
+
+#define FERRO_MAX_RENDER_ONLY 16
+static lean_object *g_render_only_cbs[FERRO_MAX_RENDER_ONLY];
+static int g_render_only_count = 0;
+
+static inline FerroStatus lean_render_only_dispatch(int slot, void *data, FerroHandle self, int64_t ctx) {
+    lean_object *cb = g_render_only_cbs[slot];
+    if (!cb) return FERRO_OK;
+    lean_inc(cb);
+    lean_object *res = lean_apply_4(cb, lean_box_usize((size_t)(uintptr_t)data), lean_box_uint64(self), lean_box_uint64((uint64_t)ctx), lean_box(0));
+    return ferro_consume_io_i32_result(res);
+}
+#define FERRO_DEF_RENDER_SLOT(N) static FerroStatus lean_render_only_##N(void *d, FerroHandle s, int64_t c) { return lean_render_only_dispatch(N, d, s, c); }
+FERRO_DEF_RENDER_SLOT(0) FERRO_DEF_RENDER_SLOT(1) FERRO_DEF_RENDER_SLOT(2) FERRO_DEF_RENDER_SLOT(3)
+FERRO_DEF_RENDER_SLOT(4) FERRO_DEF_RENDER_SLOT(5) FERRO_DEF_RENDER_SLOT(6) FERRO_DEF_RENDER_SLOT(7)
+FERRO_DEF_RENDER_SLOT(8) FERRO_DEF_RENDER_SLOT(9) FERRO_DEF_RENDER_SLOT(10) FERRO_DEF_RENDER_SLOT(11)
+FERRO_DEF_RENDER_SLOT(12) FERRO_DEF_RENDER_SLOT(13) FERRO_DEF_RENDER_SLOT(14) FERRO_DEF_RENDER_SLOT(15)
+static const FerroRenderFn g_render_only_tramps[FERRO_MAX_RENDER_ONLY] = {
+    lean_render_only_0, lean_render_only_1, lean_render_only_2, lean_render_only_3,
+    lean_render_only_4, lean_render_only_5, lean_render_only_6, lean_render_only_7,
+    lean_render_only_8, lean_render_only_9, lean_render_only_10, lean_render_only_11,
+    lean_render_only_12, lean_render_only_13, lean_render_only_14, lean_render_only_15
+};
+
+LEAN_EXPORT lean_obj_res ferro_lean_class_set_render_callback(uint64_t class_id_u, lean_obj_arg on_render) {
+    ferro_clear_local_err();
+    FERRO_RESOLVE(FerroStatus, fn_ren, (int64_t, FerroRenderFn), "ferro_class_on_render");
+    if (!fn_ren) { lean_dec(on_render); ferro_set_not_supported("ferro_class_on_render"); return ok_i32(FERRO_NOT_SUPPORTED); }
+    if (g_render_only_count >= FERRO_MAX_RENDER_ONLY) { lean_dec(on_render); return ok_i32(FERRO_ERROR); }
+    int slot = g_render_only_count++;
+    g_render_only_cbs[slot] = on_render;
+    return ok_i32(fn_ren((int64_t)class_id_u, g_render_only_tramps[slot]));
+}
