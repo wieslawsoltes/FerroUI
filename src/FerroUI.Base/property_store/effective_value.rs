@@ -1084,6 +1084,7 @@ impl<T: StyledValue> EffectiveValue<T> {
             if !value_changed
                 && self.state.priority.get() == priority
                 && self.state.base_priority.get() == priority
+                && is_trivial_copy_storage::<T>()
             {
                 return;
             }
