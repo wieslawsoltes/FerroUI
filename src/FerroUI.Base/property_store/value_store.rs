@@ -2031,6 +2031,51 @@ impl ValueStore {
         }
     }
 
+    /// Sets a local `Option<String>` styled property without allocating a `String` when
+    /// the effective value (inline slot or rare effective value) is already an uncoerced local
+    /// value equal to `value`.
+    pub fn set_local_option_str(
+        &self,
+        owner: &FerroObject,
+        property: &'static StyledProperty<Option<String>>,
+        value: Option<&str>,
+    ) {
+        if property.validate_value().is_none() {
+            #[cfg(all(debug_assertions, feature = "hot-reload"))]
+            self.record_local_write(property.as_property());
+            let id = property.id();
+            if (self.bloom_mask.get() & bloom_bit(id)) != 0 {
+                if let Some(idx) = self.find_inline_index(id) {
+                    // SAFETY: slot at `idx` was written exclusively for `StyledProperty<Option<String>>`.
+                    let payload = unsafe { *(&*self.inline_payloads.get()).get_unchecked(idx) };
+                    let place: *const Option<String> = if fits_inline_payload::<Option<String>>() {
+                        std::ptr::from_ref(&payload).cast()
+                    } else {
+                        soa_arena_ptr::<Option<String>>(payload)
+                    };
+                    if unsafe { (&*place).as_deref() == value } {
+                        return;
+                    }
+                }
+            }
+            if self.has_rare_values() {
+                // SAFETY: `has_rare_values()` guarantees `self.rare` is initialized.
+                let rare = unsafe { self.rare.get().unwrap_unchecked() };
+                let unchanged = {
+                    let values = rare.effective_values.borrow();
+                    Self::find(&values, id).is_some_and(|index| {
+                        cast_effective_value::<Option<String>>(&*values[index].1)
+                            .is_uncoerced_local_option_str_equal(value)
+                    })
+                };
+                if unchanged {
+                    return;
+                }
+            }
+        }
+        let _ = self.set_stored_value(owner, property.stored(), value.map(str::to_owned), BindingPriority::LocalValue);
+    }
+
     /// Whether a property gets a slot of its own without a look at what the store has: it has nothing for it, which the Bloom bit says, and a slot
     /// is free.
     #[inline(always)]

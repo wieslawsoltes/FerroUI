@@ -54,8 +54,19 @@ impl WallData {
         format!("{index:05}")
     }
 
+    pub fn value_bytes(index: i32) -> [u8; 3] {
+        let v = ((index as u32).wrapping_mul(2_654_435_761) >> 22) % 1000;
+        [
+            b'0' + ((v / 100) % 10) as u8,
+            b'0' + ((v / 10) % 10) as u8,
+            b'0' + (v % 10) as u8,
+        ]
+    }
+
+    #[allow(dead_code)]
     pub fn value(index: i32) -> String {
-        format!("{:03}", ((index as u32).wrapping_mul(2_654_435_761) >> 22) % 1000)
+        let bytes = Self::value_bytes(index);
+        String::from_utf8(bytes.to_vec()).unwrap()
     }
 
     pub fn cursor(frame: i32, tiles: i32) -> i32 {
@@ -128,17 +139,27 @@ impl TileView {
 
     /// Shows tile `index`'s label, value and dot; a text that did not change is not set again.
     pub fn bind(&self, index: i32) {
-        let swatches = Swatches::get();
-        let text = WallData::label(index);
-        if self.label.text().as_deref() != Some(text.as_str()) {
+        if (0..100_000).contains(&index) {
+            let n = index as u32;
+            let buf = [
+                b'0' + ((n / 10_000) % 10) as u8,
+                b'0' + ((n / 1_000) % 10) as u8,
+                b'0' + ((n / 100) % 10) as u8,
+                b'0' + ((n / 10) % 10) as u8,
+                b'0' + (n % 10) as u8,
+            ];
+            let s = std::str::from_utf8(&buf).unwrap();
+            self.label.set_text(Some(s));
+        } else {
+            let text = WallData::label(index);
             self.label.set_text(Some(&text));
         }
-        let text = WallData::value(index);
-        if self.value.text().as_deref() != Some(text.as_str()) {
-            self.value.set_text(Some(&text));
-        }
-        let dot = (index as usize / swatches.palette.len()) % swatches.chip_background.len();
-        self.spot.set_background(Some(swatches.chip_background[dot].clone()));
+        let vbuf = WallData::value_bytes(index);
+        self.value.set_text(Some(std::str::from_utf8(&vbuf).unwrap()));
+        Swatches::with(|swatches| {
+            let dot = (index as usize / swatches.palette.len()) % swatches.chip_background.len();
+            self.spot.set_background(Some(swatches.chip_background[dot].clone()));
+        });
     }
 }
 

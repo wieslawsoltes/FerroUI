@@ -188,9 +188,10 @@ priv fn build_card_view(
     set_thickness(avatar_clip, ferroui.props.MARGIN, 0.0, 0.0, 8.0 * s, 0.0)?
     ferroui.abi.check(ferroui.abi.add_child(avatar_clip, avatar))?
 
-    let title = make_paragraph(13.0 * s, sw.ink, 2i64, true)?
+    let title = make_paragraph(sw, 13.0 * s, sw.ink, 2i64, true)?
     let subtitle = make_text(11.0 * s, sw.muted, false)?
     ferroui.abi.check(ferroui.abi.set_i64(subtitle, ferroui.props.MAX_LINES, 1i64))?
+    ferroui.abi.check(ferroui.abi.set_str(subtitle, sw.prop_text_trimming, "CharacterEllipsis"))?
     let header_text = ferroui.abi.create(ferroui.types.STACK_PANEL)
     ferroui.abi.check(ferroui.abi.set_i64(header_text, ferroui.props.VERTICAL_ALIGNMENT, ferroui.VerticalAlignment.Center.to_i64()))?
     ferroui.abi.check(ferroui.abi.add_child(header_text, title))?
@@ -204,7 +205,7 @@ priv fn build_card_view(
     let _ = ferroui.abi.release(avatar_clip)
     let _ = ferroui.abi.release(header_text)
 
-    let body = make_paragraph(12.0 * s, sw.body, 4i64, false)?
+    let body = make_paragraph(sw, 12.0 * s, sw.body, 4i64, false)?
 
     // Progress bar + percent
     let progress_obj = ferroui.abi.create(cls.bar_cls)
@@ -597,8 +598,8 @@ pub fn GauntletScreen.build(
     }
 
     // Row 1 of content: Clipped scrolling viewport holding visible recycled CardRows + ClusterRows
-    // interleaved every 5 card rows (matching Rust's `Rows` virtualized viewport across all tiers).
-    let sets = if s <= 0.22 { 2u64 } else { 1u64 }
+    // interleaved every 5 card rows — sized to fill 100% of the 764 dp viewport across all tiers.
+    let sets = if s <= 0.16 { 3u64 } else if s <= 0.45 { 2u64 } else { 1u64 }
     let list_stack = ferroui.abi.create(ferroui.types.STACK_PANEL)
     let list_shift = ferroui.abi.create(ferroui.types.TRANSLATE_TRANSFORM)
     ferroui.abi.check(ferroui.abi.set_handle(list_stack, ferroui.props.RENDER_TRANSFORM, list_shift))?
@@ -617,38 +618,40 @@ pub fn GauntletScreen.build(
 
     let viewport = ferroui.abi.create(ferroui.types.BORDER)
     ferroui.abi.check(ferroui.abi.set_bool(viewport, ferroui.props.CLIP_TO_BOUNDS, true))?
-    ferroui.abi.check(ferroui.abi.set_i64(viewport, ferroui.props.GRID_ROW, 1i64))?
     ferroui.abi.check(ferroui.abi.add_child(viewport, list_stack))?
     let _ = ferroui.abi.release(list_stack)
+
+    // Place viewport + all StackedLayers inside clipped `area` under oscillating-width `content`,
+    // matching Rust `GauntletView` (`content > area > [scroller, StackedLayer*]`) 1:1.
+    let area = ferroui.abi.create(ferroui.types.GRID)
+    ferroui.abi.check(ferroui.abi.set_bool(area, ferroui.props.CLIP_TO_BOUNDS, true))?
+    ferroui.abi.check(ferroui.abi.set_i64(area, ferroui.props.GRID_ROW, 1i64))?
+    ferroui.abi.check(ferroui.abi.add_child(area, viewport))?
+    let _ = ferroui.abi.release(viewport)
+    let layers: Vec<StackedLayerHandles> = []
+    for l in 0i32..tier.layers {
+        let (lobj, lh) = build_stacked_layer(sw, l, tier.layer_rows, use_signals)?
+        ferroui.abi.check(ferroui.abi.add_child(area, lobj))?
+        let _ = ferroui.abi.release(lobj)
+        layers.push(lh)
+    }
 
     let content = ferroui.abi.create(ferroui.types.GRID)
     ferroui.abi.check(ferroui.abi.set_str(content, sw.prop_row_defs, "Auto,*"))?
     ferroui.abi.check(ferroui.abi.set_i64(content, ferroui.props.HORIZONTAL_ALIGNMENT, ferroui.HorizontalAlignment.Left.to_i64()))?
+    ferroui.abi.check(ferroui.abi.set_i64(content, ferroui.props.GRID_ROW, 1i64))?
     ferroui.abi.check(ferroui.abi.add_child(content, ticker_panel))?
-    ferroui.abi.check(ferroui.abi.add_child(content, viewport))?
+    ferroui.abi.check(ferroui.abi.add_child(content, area))?
     let _ = ferroui.abi.release(ticker_panel)
-    let _ = ferroui.abi.release(viewport)
-
-    // Body panel holds dynamic-width `content` + `tier.layers` translucent StackedLayers
-    let body = ferroui.abi.create(ferroui.types.PANEL)
-    ferroui.abi.check(ferroui.abi.set_i64(body, ferroui.props.GRID_ROW, 1i64))?
-    ferroui.abi.check(ferroui.abi.add_child(body, content))?
-    let layers: Vec<StackedLayerHandles> = []
-    for l in 0i32..tier.layers {
-        let (lobj, lh) = build_stacked_layer(sw, l, tier.layer_rows, use_signals)?
-        ferroui.abi.check(ferroui.abi.add_child(body, lobj))?
-        let _ = ferroui.abi.release(lobj)
-        layers.push(lh)
-    }
+    let _ = ferroui.abi.release(area)
 
     let root = ferroui.abi.create(ferroui.types.GRID)
     ferroui.abi.check(ferroui.abi.set_handle(root, ferroui.props.BACKGROUND, sw.surface))?
     ferroui.abi.check(ferroui.abi.set_str(root, sw.prop_row_defs, "56,*"))?
     let top = make_top_bar(sw, "Gauntlet")?
     ferroui.abi.check(ferroui.abi.add_child(root, top))?
-    ferroui.abi.check(ferroui.abi.add_child(root, body))?
+    ferroui.abi.check(ferroui.abi.add_child(root, content))?
     let _ = ferroui.abi.release(top)
-    let _ = ferroui.abi.release(body)
 
     let slot_content_w = ferroui.SharedSlot { slot: -1i64, kind: ferroui.SIGNAL_KIND_F64 }
     let slot_scroll_y = ferroui.SharedSlot { slot: -1i64, kind: ferroui.SIGNAL_KIND_F64 }

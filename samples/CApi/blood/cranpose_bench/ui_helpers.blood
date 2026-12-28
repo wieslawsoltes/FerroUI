@@ -166,11 +166,12 @@ pub fn make_text(size: f64, fg_brush: u64, bold: bool) -> u64 needs { ferroui.Fe
     tb
 }
 
-pub fn make_paragraph(size: f64, fg_brush: u64, max_lines: i64, bold: bool) -> u64 needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+pub fn make_paragraph(sw: Swatches, size: f64, fg_brush: u64, max_lines: i64, bold: bool) -> u64 needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
     let tb = make_text(size, fg_brush, bold)?
     ferroui.abi.check(ferroui.abi.set_f64(tb, ferroui.props.LINE_HEIGHT, size * 1.4))?
     ferroui.abi.check(ferroui.abi.set_i64(tb, ferroui.props.MAX_LINES, max_lines))?
     ferroui.abi.check(ferroui.abi.set_i64(tb, ferroui.props.TEXT_WRAPPING, ferroui.TextWrapping.Wrap.to_i64()))?
+    ferroui.abi.check(ferroui.abi.set_str(tb, sw.prop_text_trimming, "CharacterEllipsis"))?
     tb
 }
 

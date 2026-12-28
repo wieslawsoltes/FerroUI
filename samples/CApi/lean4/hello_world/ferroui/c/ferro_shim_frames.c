@@ -195,3 +195,132 @@ LEAN_EXPORT lean_obj_res ferro_lean_frame_clear(uint64_t root) {
     FerroStatus _res = fn((FerroHandle)root);
     return ok_i32(_res);
 }
+
+
+static inline lean_object *ferro_ba_reserve(lean_object *ba, size_t extra, uint8_t **out_ptr) {
+    size_t sz = lean_sarray_size(ba);
+    size_t need = sz + extra;
+    size_t cap = lean_sarray_capacity(ba);
+    lean_object *r = ba;
+    if (!lean_is_exclusive(ba) || need > cap) {
+        size_t ncap = cap > 64 ? cap : 64;
+        while (ncap < need) ncap *= 2;
+        r = lean_alloc_sarray(1, sz, ncap);
+        if (sz > 0) memcpy(lean_sarray_cptr(r), lean_sarray_cptr(ba), sz);
+        lean_dec(ba);
+    }
+    *out_ptr = lean_sarray_cptr(r) + sz;
+    lean_sarray_set_size(r, need);
+    return r;
+}
+
+static inline void ferro_wr_u32(uint8_t *p, uint32_t v) { memcpy(p, &v, 4); }
+static inline void ferro_wr_u64(uint8_t *p, uint64_t v) { memcpy(p, &v, 8); }
+static inline void ferro_wr_f64(uint8_t *p, double v) { memcpy(p, &v, 8); }
+
+LEAN_EXPORT lean_obj_res ferro_lean_frame_ba_reset(lean_obj_arg ba) {
+    if (lean_is_exclusive(ba)) {
+        lean_sarray_set_size(ba, 0);
+        return ba;
+    }
+    size_t cap = lean_sarray_capacity(ba);
+    lean_dec(ba);
+    return lean_alloc_sarray(1, 0, cap > 64 ? cap : 64);
+}
+
+LEAN_EXPORT lean_obj_res ferro_lean_frame_ba_open(lean_obj_arg ba, uint64_t type_id, uint64_t key) {
+    uint8_t *p = NULL;
+    lean_object *r = ferro_ba_reserve(ba, 24, &p);
+    ferro_wr_u32(p + 0, 1); ferro_wr_u32(p + 4, 24);
+    ferro_wr_u64(p + 8, type_id); ferro_wr_u64(p + 16, key);
+    return r;
+}
+
+LEAN_EXPORT lean_obj_res ferro_lean_frame_ba_close(lean_obj_arg ba) {
+    uint8_t *p = NULL;
+    lean_object *r = ferro_ba_reserve(ba, 8, &p);
+    ferro_wr_u32(p + 0, 2); ferro_wr_u32(p + 4, 8);
+    return r;
+}
+
+LEAN_EXPORT lean_obj_res ferro_lean_frame_ba_text(lean_obj_arg ba, uint64_t prop_id, b_lean_obj_arg s) {
+    size_t len = lean_string_size(s) - 1;
+    size_t padded = (len + 7U) & ~((size_t)7U);
+    size_t total = 24 + padded;
+    uint8_t *p = NULL;
+    lean_object *r = ferro_ba_reserve(ba, total, &p);
+    ferro_wr_u32(p + 0, 3); ferro_wr_u32(p + 4, (uint32_t)total);
+    ferro_wr_u64(p + 8, prop_id); ferro_wr_u64(p + 16, (uint64_t)len);
+    if (len > 0) memcpy(p + 24, lean_string_cstr(s), len);
+    if (padded > len) memset(p + 24 + len, 0, padded - len);
+    return r;
+}
+
+LEAN_EXPORT lean_obj_res ferro_lean_frame_ba_f64(lean_obj_arg ba, uint64_t prop_id, double value) {
+    uint8_t *p = NULL;
+    lean_object *r = ferro_ba_reserve(ba, 24, &p);
+    ferro_wr_u32(p + 0, 4); ferro_wr_u32(p + 4, 24);
+    ferro_wr_u64(p + 8, prop_id); ferro_wr_f64(p + 16, value);
+    return r;
+}
+
+LEAN_EXPORT lean_obj_res ferro_lean_frame_ba_i64(lean_obj_arg ba, uint64_t prop_id, uint64_t value) {
+    uint8_t *p = NULL;
+    lean_object *r = ferro_ba_reserve(ba, 24, &p);
+    ferro_wr_u32(p + 0, 5); ferro_wr_u32(p + 4, 24);
+    ferro_wr_u64(p + 8, prop_id); ferro_wr_u64(p + 16, value);
+    return r;
+}
+
+LEAN_EXPORT lean_obj_res ferro_lean_frame_ba_bool(lean_obj_arg ba, uint64_t prop_id, uint8_t value) {
+    uint8_t *p = NULL;
+    lean_object *r = ferro_ba_reserve(ba, 24, &p);
+    ferro_wr_u32(p + 0, 6); ferro_wr_u32(p + 4, 24);
+    ferro_wr_u64(p + 8, prop_id); ferro_wr_u64(p + 16, value ? 1ULL : 0ULL);
+    return r;
+}
+
+LEAN_EXPORT lean_obj_res ferro_lean_frame_ba_on(lean_obj_arg ba, uint64_t ev_id, uint64_t tag, uint64_t vprop) {
+    uint8_t *p = NULL;
+    lean_object *r = ferro_ba_reserve(ba, 32, &p);
+    ferro_wr_u32(p + 0, 7); ferro_wr_u32(p + 4, 32);
+    ferro_wr_u64(p + 8, ev_id); ferro_wr_u64(p + 16, tag); ferro_wr_u64(p + 24, vprop);
+    return r;
+}
+
+LEAN_EXPORT lean_obj_res ferro_lean_frame_ba_key_text(lean_obj_arg ba, b_lean_obj_arg s) {
+    size_t len = lean_string_size(s) - 1;
+    size_t padded = (len + 7U) & ~((size_t)7U);
+    size_t total = 16 + padded;
+    uint8_t *p = NULL;
+    lean_object *r = ferro_ba_reserve(ba, total, &p);
+    ferro_wr_u32(p + 0, 9); ferro_wr_u32(p + 4, (uint32_t)total);
+    ferro_wr_u64(p + 8, (uint64_t)len);
+    if (len > 0) memcpy(p + 16, lean_string_cstr(s), len);
+    if (padded > len) memset(p + 16 + len, 0, padded - len);
+    return r;
+}
+
+LEAN_EXPORT lean_obj_res ferro_lean_frame_ba_memo(lean_obj_arg ba, uint64_t version, uint64_t tag_base) {
+    uint8_t *p = NULL;
+    lean_object *r = ferro_ba_reserve(ba, 24, &p);
+    ferro_wr_u32(p + 0, 10); ferro_wr_u32(p + 4, 24);
+    ferro_wr_u64(p + 8, version); ferro_wr_u64(p + 16, tag_base);
+    return r;
+}
+
+LEAN_EXPORT lean_obj_res ferro_lean_frame_ba_reuse(lean_obj_arg ba, uint64_t key, uint64_t version, uint64_t tag_base) {
+    uint8_t *p = NULL;
+    lean_object *r = ferro_ba_reserve(ba, 32, &p);
+    ferro_wr_u32(p + 0, 11); ferro_wr_u32(p + 4, 32);
+    ferro_wr_u64(p + 8, key); ferro_wr_u64(p + 16, version); ferro_wr_u64(p + 24, tag_base);
+    return r;
+}
+
+LEAN_EXPORT lean_obj_res ferro_lean_frame_ba_bind(lean_obj_arg ba, uint64_t prop_id, uint64_t slot) {
+    uint8_t *p = NULL;
+    lean_object *r = ferro_ba_reserve(ba, 24, &p);
+    ferro_wr_u32(p + 0, 12); ferro_wr_u32(p + 4, 24);
+    ferro_wr_u64(p + 8, prop_id); ferro_wr_u64(p + 16, slot);
+    return r;
+}

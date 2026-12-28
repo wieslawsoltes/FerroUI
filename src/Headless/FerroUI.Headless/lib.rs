@@ -45,10 +45,18 @@ pub use ferro_headless_platform::FerroHeadlessVulkanExtensions;
 pub use ferroui_vulkan::offscreen::{
     OffscreenFramePresentation, OffscreenVulkanGraphics, OffscreenVulkanOptions, OffscreenVulkanSurface,
 };
+#[cfg(all(target_os = "macos", feature = "metal"))]
+pub use ferro_headless_platform::FerroHeadlessMetalExtensions;
+#[cfg(all(target_os = "macos", feature = "metal"))]
+pub use ferroui_metal::offscreen::{
+    OffscreenFramePresentation as MetalFramePresentation, OffscreenMetalGraphics, OffscreenMetalSurface,
+};
 pub use ferro_test_application_attribute::FerroTestApplicationAttribute;
 pub use headless_unit_test_isolation_attribute::{FerroTestIsolationAttribute, FerroTestIsolationLevel};
 pub use headless_unit_test_session::{FerroTestAssembly, HeadlessUnitTestSession, HeadlessUnitTestTask};
-pub use headless_window_extensions::{is_headless_window, key_event, last_frame, HeadlessWindowExtensions};
+pub use headless_window_extensions::{
+    is_headless_window, key_event, last_frame, last_frame_number, HeadlessWindowExtensions,
+};
 pub use headless_window_surface::HeadlessFrame;
 pub use i_headless_touch_pointer::IHeadlessTouchPointer;
 

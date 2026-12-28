@@ -285,6 +285,7 @@
     "ferro_operation_value",
     "ferro_panel_child",
     "ferro_panel_child_count",
+    "ferro_panel_move_child",
     "ferro_path_arc_to",
     "ferro_path_begin",
     "ferro_path_cubic_to",

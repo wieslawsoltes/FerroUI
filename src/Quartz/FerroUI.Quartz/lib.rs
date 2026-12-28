@@ -402,20 +402,55 @@ impl IRenderTarget for Target {
         RenderTargetDrawingContextProperties,
     ) {
         let (frame, props) = self.0.lock(scene);
-        let bitmap = Bitmap::new(frame.size(), frame.dpi());
-        frame.with_data(&mut |data| {
-            bitmap.write(&bitmap::convert(
-                data,
-                frame.row_bytes() as usize,
-                frame.size(),
-                frame.format(),
-                frame.alpha_format(),
-            ))
-        });
+        let format = frame.format();
+        let alpha = frame.alpha_format();
+        let size = frame.size();
+        let stride = frame.row_bytes();
+        if matches!(format, PixelFormat::BGRA8888 | PixelFormat::RGBA8888)
+            && alpha == AlphaFormat::Premul
+            && stride > 0
+        {
+            let address = frame.address();
+            // SAFETY: `frame` is moved into `done` and stays locked until `wrapped.dispose()`
+            // releases the `CGBitmapContext` before `frame.dispose()` runs.
+            if let Some(bitmap) = unsafe {
+                Bitmap::try_wrap_pixels(
+                    address,
+                    size,
+                    stride as usize,
+                    frame.dpi(),
+                    format == PixelFormat::RGBA8888,
+                )
+            } {
+                let wrapped = bitmap.clone();
+                let done = Box::new(move || {
+                    wrapped.dispose();
+                    frame.dispose();
+                });
+                return (
+                    Box::new(bitmap.drawing(false, Some(done))),
+                    RenderTargetDrawingContextProperties {
+                        previous_frame_is_retained: props.previous_frame_is_retained,
+                    },
+                );
+            }
+        }
+        let bitmap = Bitmap::new(size, frame.dpi());
+        if props.previous_frame_is_retained {
+            frame.with_data(&mut |data| {
+                bitmap.write(&bitmap::convert(
+                    data,
+                    stride as usize,
+                    size,
+                    format,
+                    alpha,
+                ))
+            });
+        }
         let output = bitmap.clone();
         let done = Box::new(move || {
             let mut bytes = output.pixels();
-            if frame.format() == PixelFormat::RGBA8888 {
+            if format == PixelFormat::RGBA8888 {
                 for p in bytes.chunks_exact_mut(4) {
                     p.swap(0, 2)
                 }

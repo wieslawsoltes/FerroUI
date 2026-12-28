@@ -314,6 +314,19 @@ pub unsafe extern "C" fn ferro_headless_last_frame(top_level: FerroHandle, out: 
     })
 }
 
+/// Calls `ferroui_headless::last_frame_number` (generated; see `include/ferroui_headless.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_headless_last_frame_number(top_level: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let top_level = shim::object::<::ferroui_controls::TopLevel>(top_level)?;
+        let result = ::ferroui_headless::last_frame_number(&top_level);
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_headless::key_event` (generated; see `include/ferroui_headless.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_headless_key_event(top_level: FerroHandle, down: bool, key: i32, modifiers: i32, physical_key: i32, has_key_symbol: bool, key_symbol: *const c_char, key_symbol_length: i64, device: i32) -> FerroStatus {

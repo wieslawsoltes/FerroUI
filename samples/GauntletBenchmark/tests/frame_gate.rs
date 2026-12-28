@@ -389,6 +389,8 @@ struct RenderLoopState {
     /// A task of the last tick asked for the next one.
     wants_next_tick: bool,
     stopped: bool,
+    /// Number of render ticks completed so far.
+    ticks_completed: u64,
     /// The time spent inside the ticks so far.
     tick_time: Duration,
     /// What the render thread did in its ticks.
@@ -459,6 +461,7 @@ impl WokenRenderLoop {
             state.late_frames += u32::from(missed > 0);
             state.ticking = false;
             state.wants_next_tick = wants_next_tick;
+            state.ticks_completed = state.ticks_completed.wrapping_add(1);
             state.tick_time += elapsed;
             state.ticks.add(counted);
             self.changed.notify_all();
@@ -473,6 +476,10 @@ impl WokenRenderLoop {
         self.state().ticks
     }
 
+    fn ticks_completed(&self) -> u64 {
+        self.state().ticks_completed
+    }
+
     /// The frames that missed a refresh so far, and the refreshes they missed.
     fn missed(&self) -> (u32, u64) {
         let state = self.state();
@@ -484,15 +491,13 @@ impl WokenRenderLoop {
         self.state().thread
     }
 
-    /// Waits until a tick ends, for `timeout` at most.
-    fn wait_for_progress(&self, timeout: Duration) {
+    /// Waits until a render tick completes beyond `seen_ticks`, for `timeout` at most.
+    fn wait_for_progress(&self, seen_ticks: u64, timeout: Duration) {
         let state = self.state();
-        if state.requested || state.ticking {
-            let _ = self.changed.wait_timeout(state, timeout);
-        } else {
-            drop(state);
-            thread::yield_now();
+        if state.ticks_completed != seen_ticks || state.stopped {
+            return;
         }
+        let _ = self.changed.wait_timeout(state, timeout);
     }
 
     /// Waits until no render tick is pending, running, or scheduled for draw-ahead completion,
@@ -807,6 +812,7 @@ impl Gate {
         let mut frame_ui = Duration::ZERO;
         let mut frame_render_start = tick_time;
         while Clock::frame() < target {
+            let seen_ticks = self.render_loop.ticks_completed();
             // A look at an empty queue is neither timed nor counted: a UI thread that is done sooner waits longer for the render thread and looks
             // more often, and would seem to cost more. A job that is posted after the look is run, and counted, in the next turn.
             if Dispatcher::ui_thread().has_jobs_with_priority(DispatcherPriority::SYSTEM_IDLE) {
@@ -844,7 +850,7 @@ impl Gate {
                 continue;
             }
             assert!(moved_at.elapsed() < FRAME_TIMEOUT, "the frame index stood at {frame} for {FRAME_TIMEOUT:?}");
-            self.render_loop.wait_for_progress(Duration::from_millis(1));
+            self.render_loop.wait_for_progress(seen_ticks, Duration::from_millis(2));
         }
         Run {
             frames: (Clock::frame() - first) as u32,

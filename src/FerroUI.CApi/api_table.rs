@@ -891,12 +891,14 @@ pub struct FerroApi {
     pub view_inject_gamepad_state: Option<unsafe extern "C" fn(view: FerroHandle, packet: *const c_void) -> i32>,
     /// [`ferro_view_inject_ray3d`](crate::ferro_view_inject_ray3d).
     pub view_inject_ray3d: Option<unsafe extern "C" fn(view: FerroHandle, uv_x: f64, uv_y: f64, kind: i32, button: i32, modifiers: i32) -> i32>,
+    /// [`ferro_panel_move_child`](crate::ferro_panel_move_child).
+    pub panel_move_child: Option<unsafe extern "C" fn(object: FerroHandle, from_index: i64, to_index: i64) -> FerroStatus>,
     // ---- end of the entries ----
 }
 
 /// The number of entries of [`FerroApi`].
 #[cfg(feature = "api-table")]
-pub(crate) const ENTRIES: i32 = 423;
+pub(crate) const ENTRIES: i32 = 424;
 
 /// Fills the entries of the calls this library has and selects.
 #[cfg(feature = "api-table")]
@@ -1606,4 +1608,5 @@ pub(crate) fn fill(table: &mut FerroApi) {
     entry!(table, view_inject_gamepad_state, ferro_view_inject_gamepad_state);
     #[cfg(feature = "engine-host")]
     entry!(table, view_inject_ray3d, ferro_view_inject_ray3d);
+    entry!(table, panel_move_child, ferro_panel_move_child);
 }

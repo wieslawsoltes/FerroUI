@@ -664,69 +664,198 @@ public struct FerroSignalTable {
     }
 }
 
+/// C-ABI compatible 40-byte `FerroValue` (`ferroui.h`).
+@frozen public struct FerroValue {
+    public var kind: Int32
+    public var reserved: Int32
+    public var w0: UInt64
+    public var w1: UInt64
+    public var w2: UInt64
+    public var w3: UInt64
+
+    @inline(__always) public init(kind: Int32 = 0, w0: UInt64 = 0, w1: UInt64 = 0, w2: UInt64 = 0, w3: UInt64 = 0) {
+        self.kind = kind; self.reserved = 0; self.w0 = w0; self.w1 = w1; self.w2 = w2; self.w3 = w3
+    }
+    @inline(__always) public static func color(_ argb: Int64) -> FerroValue {
+        FerroValue(kind: 6, w0: UInt64(bitPattern: argb))
+    }
+    @inline(__always) public static func thickness(_ l: Double, _ t: Double, _ r: Double, _ b: Double) -> FerroValue {
+        FerroValue(kind: 10, w0: l.bitPattern, w1: t.bitPattern, w2: r.bitPattern, w3: b.bitPattern)
+    }
+    @inline(__always) public static func number(_ v: Double) -> FerroValue {
+        FerroValue(kind: 3, w0: v.bitPattern)
+    }
+    @inline(__always) public static func integer(_ v: Int64) -> FerroValue {
+        FerroValue(kind: 2, w0: UInt64(bitPattern: v))
+    }
+}
+
+/// C-ABI compatible 16-byte `FerroGradientStop` (`ferroui.h`).
+@frozen public struct FerroGradientStop {
+    public var offset: Double
+    public var argb: Int64
+    @inline(__always) public init(offset: Double, argb: Int64) { self.offset = offset; self.argb = argb }
+}
+
 /// Reusable 8-byte aligned binary frame encoder (`ferro_frame_commit_bytes`).
 public final class FerroFrameEncoder {
-    private var buf: [UInt8]
+    private var ptr: UnsafeMutableRawPointer
+    private var cap: Int
+    private var len: Int = 0
 
     public init(capacity: Int = 4096) {
-        self.buf = []
-        self.buf.reserveCapacity(capacity)
+        let initial = capacity > 64 ? capacity : 64
+        self.ptr = UnsafeMutableRawPointer.allocate(byteCount: initial, alignment: 8)
+        self.cap = initial
     }
 
-    public var count: Int { buf.count }
-    public func reset() { buf.removeAll(keepingCapacity: true) }
+    deinit {
+        ptr.deallocate()
+    }
 
-    private func appendU32(_ v: UInt32) {
-        var le = v.littleEndian
-        withUnsafeBytes(of: &le) { buf.append(contentsOf: $0) }
-    }
-    private func appendU64(_ v: UInt64) {
-        var le = v.littleEndian
-        withUnsafeBytes(of: &le) { buf.append(contentsOf: $0) }
-    }
-    private func appendI64(_ v: Int64) { appendU64(UInt64(bitPattern: v)) }
+    public var count: Int { len }
+    @inline(__always) public func reset() { len = 0 }
 
-    @discardableResult public func open(typeId: Int64, key: Int64 = 0) -> Self {
-        appendU32(1); appendU32(24); appendI64(typeId); appendI64(key); return self
+    @inline(never)
+    private func grow(_ needed: Int) {
+        var next = cap * 2
+        while next < needed { next *= 2 }
+        let newPtr = UnsafeMutableRawPointer.allocate(byteCount: next, alignment: 8)
+        if len > 0 { newPtr.copyMemory(from: ptr, byteCount: len) }
+        ptr.deallocate()
+        ptr = newPtr
+        cap = next
     }
-    @discardableResult public func close() -> Self {
-        appendU32(2); appendU32(8); return self
+
+    @inline(__always)
+    private func reserve(_ extra: Int) -> UnsafeMutableRawPointer {
+        let needed = len + extra
+        if needed > cap { grow(needed) }
+        let out = ptr.advanced(by: len)
+        len = needed
+        return out
     }
-    @discardableResult public func str(property: Int64, _ value: String) -> Self {
-        let bytes = Array(value.utf8)
-        let padded = (bytes.count + 7) & ~7
-        appendU32(3); appendU32(UInt32(24 + padded)); appendI64(property); appendI64(Int64(bytes.count))
-        buf.append(contentsOf: bytes)
-        if padded > bytes.count { buf.append(contentsOf: repeatElement(0, count: padded - bytes.count)) }
+
+    @discardableResult @inline(__always) public func open(typeId: Int64, key: Int64 = 0) -> Self {
+        let p = reserve(24)
+        p.storeBytes(of: UInt32(1).littleEndian, toByteOffset: 0, as: UInt32.self)
+        p.storeBytes(of: UInt32(24).littleEndian, toByteOffset: 4, as: UInt32.self)
+        p.storeBytes(of: typeId.littleEndian, toByteOffset: 8, as: Int64.self)
+        p.storeBytes(of: key.littleEndian, toByteOffset: 16, as: Int64.self)
         return self
     }
-    @discardableResult public func f64(property: Int64, _ value: Double) -> Self {
-        appendU32(4); appendU32(24); appendI64(property); appendU64(value.bitPattern); return self
+    @discardableResult @inline(__always) public func close() -> Self {
+        let p = reserve(8)
+        p.storeBytes(of: UInt32(2).littleEndian, toByteOffset: 0, as: UInt32.self)
+        p.storeBytes(of: UInt32(8).littleEndian, toByteOffset: 4, as: UInt32.self)
+        return self
     }
-    @discardableResult public func i64(property: Int64, _ value: Int64) -> Self {
-        appendU32(5); appendU32(24); appendI64(property); appendI64(value); return self
+    @discardableResult public func str(property: Int64, _ value: String) -> Self {
+        let utf8 = value.utf8
+        let n = utf8.count
+        let padded = (n + 7) & ~7
+        let total = 24 + padded
+        let p = reserve(total)
+        p.storeBytes(of: UInt32(3).littleEndian, toByteOffset: 0, as: UInt32.self)
+        p.storeBytes(of: UInt32(total).littleEndian, toByteOffset: 4, as: UInt32.self)
+        p.storeBytes(of: property.littleEndian, toByteOffset: 8, as: Int64.self)
+        p.storeBytes(of: Int64(n).littleEndian, toByteOffset: 16, as: Int64.self)
+        if n > 0 {
+            let copied = utf8.withContiguousStorageIfAvailable { src -> Bool in
+                if let base = src.baseAddress { p.advanced(by: 24).copyMemory(from: base, byteCount: n) }
+                return true
+            } ?? false
+            if !copied {
+                var off = 24
+                for b in utf8 { p.storeBytes(of: b, toByteOffset: off, as: UInt8.self); off += 1 }
+            }
+        }
+        if padded > n { p.advanced(by: 24 + n).initializeMemory(as: UInt8.self, repeating: 0, count: padded - n) }
+        return self
     }
-    @discardableResult public func bool(property: Int64, _ value: Bool) -> Self {
-        appendU32(6); appendU32(24); appendI64(property); appendI64(value ? 1 : 0); return self
+    @discardableResult @inline(__always) public func f64(property: Int64, _ value: Double) -> Self {
+        let p = reserve(24)
+        p.storeBytes(of: UInt32(4).littleEndian, toByteOffset: 0, as: UInt32.self)
+        p.storeBytes(of: UInt32(24).littleEndian, toByteOffset: 4, as: UInt32.self)
+        p.storeBytes(of: property.littleEndian, toByteOffset: 8, as: Int64.self)
+        p.storeBytes(of: value.bitPattern.littleEndian, toByteOffset: 16, as: UInt64.self)
+        return self
     }
-    @discardableResult public func on(event: Int64, tag: Int64, valueProperty: Int64 = 0) -> Self {
-        appendU32(7); appendU32(32); appendI64(event); appendI64(tag); appendI64(valueProperty); return self
+    @discardableResult @inline(__always) public func i64(property: Int64, _ value: Int64) -> Self {
+        let p = reserve(24)
+        p.storeBytes(of: UInt32(5).littleEndian, toByteOffset: 0, as: UInt32.self)
+        p.storeBytes(of: UInt32(24).littleEndian, toByteOffset: 4, as: UInt32.self)
+        p.storeBytes(of: property.littleEndian, toByteOffset: 8, as: Int64.self)
+        p.storeBytes(of: value.littleEndian, toByteOffset: 16, as: Int64.self)
+        return self
     }
-    @discardableResult public func memo(version: Int64, tagBase: Int64 = 0) -> Self {
-        appendU32(10); appendU32(24); appendI64(version); appendI64(tagBase); return self
+    @discardableResult @inline(__always) public func bool(property: Int64, _ value: Bool) -> Self {
+        let p = reserve(24)
+        p.storeBytes(of: UInt32(6).littleEndian, toByteOffset: 0, as: UInt32.self)
+        p.storeBytes(of: UInt32(24).littleEndian, toByteOffset: 4, as: UInt32.self)
+        p.storeBytes(of: property.littleEndian, toByteOffset: 8, as: Int64.self)
+        p.storeBytes(of: Int64(value ? 1 : 0).littleEndian, toByteOffset: 16, as: Int64.self)
+        return self
     }
-    @discardableResult public func reuse(key: Int64, version: Int64, tagBase: Int64 = 0) -> Self {
-        appendU32(11); appendU32(32); appendI64(key); appendI64(version); appendI64(tagBase); return self
+    @discardableResult @inline(__always) public func on(event: Int64, tag: Int64, valueProperty: Int64 = 0) -> Self {
+        let p = reserve(32)
+        p.storeBytes(of: UInt32(7).littleEndian, toByteOffset: 0, as: UInt32.self)
+        p.storeBytes(of: UInt32(32).littleEndian, toByteOffset: 4, as: UInt32.self)
+        p.storeBytes(of: event.littleEndian, toByteOffset: 8, as: Int64.self)
+        p.storeBytes(of: tag.littleEndian, toByteOffset: 16, as: Int64.self)
+        p.storeBytes(of: valueProperty.littleEndian, toByteOffset: 24, as: Int64.self)
+        return self
     }
-    @discardableResult public func bind(property: Int64, slot: Int64) -> Self {
-        appendU32(12); appendU32(24); appendI64(property); appendI64(slot); return self
+    @discardableResult public func keyStr(_ key: String) -> Self {
+        let utf8 = key.utf8
+        let n = utf8.count
+        let padded = (n + 7) & ~7
+        let total = 16 + padded
+        let p = reserve(total)
+        p.storeBytes(of: UInt32(9).littleEndian, toByteOffset: 0, as: UInt32.self)
+        p.storeBytes(of: UInt32(total).littleEndian, toByteOffset: 4, as: UInt32.self)
+        p.storeBytes(of: Int64(n).littleEndian, toByteOffset: 8, as: Int64.self)
+        if n > 0 {
+            let copied = utf8.withContiguousStorageIfAvailable { src -> Bool in
+                if let base = src.baseAddress { p.advanced(by: 16).copyMemory(from: base, byteCount: n) }
+                return true
+            } ?? false
+            if !copied {
+                var off = 16
+                for b in utf8 { p.storeBytes(of: b, toByteOffset: off, as: UInt8.self); off += 1 }
+            }
+        }
+        if padded > n { p.advanced(by: 16 + n).initializeMemory(as: UInt8.self, repeating: 0, count: padded - n) }
+        return self
+    }
+    @discardableResult @inline(__always) public func memo(version: Int64, tagBase: Int64 = 0) -> Self {
+        let p = reserve(24)
+        p.storeBytes(of: UInt32(10).littleEndian, toByteOffset: 0, as: UInt32.self)
+        p.storeBytes(of: UInt32(24).littleEndian, toByteOffset: 4, as: UInt32.self)
+        p.storeBytes(of: version.littleEndian, toByteOffset: 8, as: Int64.self)
+        p.storeBytes(of: tagBase.littleEndian, toByteOffset: 16, as: Int64.self)
+        return self
+    }
+    @discardableResult @inline(__always) public func reuse(key: Int64, version: Int64, tagBase: Int64 = 0) -> Self {
+        let p = reserve(32)
+        p.storeBytes(of: UInt32(11).littleEndian, toByteOffset: 0, as: UInt32.self)
+        p.storeBytes(of: UInt32(32).littleEndian, toByteOffset: 4, as: UInt32.self)
+        p.storeBytes(of: key.littleEndian, toByteOffset: 8, as: Int64.self)
+        p.storeBytes(of: version.littleEndian, toByteOffset: 16, as: Int64.self)
+        p.storeBytes(of: tagBase.littleEndian, toByteOffset: 24, as: Int64.self)
+        return self
+    }
+    @discardableResult @inline(__always) public func bind(property: Int64, slot: Int64) -> Self {
+        let p = reserve(24)
+        p.storeBytes(of: UInt32(12).littleEndian, toByteOffset: 0, as: UInt32.self)
+        p.storeBytes(of: UInt32(24).littleEndian, toByteOffset: 4, as: UInt32.self)
+        p.storeBytes(of: property.littleEndian, toByteOffset: 8, as: Int64.self)
+        p.storeBytes(of: slot.littleEndian, toByteOffset: 16, as: Int64.self)
+        return self
     }
 
     public func commit<T: FerroObjectProtocol>(root: T) throws {
-        let status = buf.withUnsafeBytes { raw in
-            _SigSyms.frameCommitBytes(root.handle, raw.baseAddress, Int64(raw.count))
-        }
-        try ferroCheck(status)
+        try ferroCheck(_SigSyms.frameCommitBytes(root.handle, UnsafeRawPointer(ptr), Int64(len)))
     }
 
     public static func find<T: FerroObjectProtocol>(root: T, key: Int64) -> FerroObject? {
@@ -866,6 +995,11 @@ public enum FerroAbi {
             enum _Sym { static let fn = Library.optional("ferro_panel_child", (@convention(c) (UInt64, Int64) -> UInt64).self) }
             guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_panel_child") }
             return fn(object, index)
+        }
+        public static func panelMoveChild(_ object: UInt64, _ from_index: Int64, _ to_index: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_panel_move_child", (@convention(c) (UInt64, Int64, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_panel_move_child") }
+            return fn(object, from_index, to_index)
         }
         public static func templatePart(_ object: UInt64, _ name: UnsafePointer<CChar>?, _ length: Int64) throws -> UInt64 {
             enum _Sym { static let fn = Library.optional("ferro_template_part", (@convention(c) (UInt64, UnsafePointer<CChar>?, Int64) -> UInt64).self) }

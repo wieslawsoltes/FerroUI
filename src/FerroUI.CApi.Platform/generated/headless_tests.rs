@@ -36,6 +36,7 @@ fn generated_functions_0() {
     assert!(ferro_headless_window_extensions_set_render_scaling(0, 0.0) < 0, "ferro_headless_window_extensions_set_render_scaling");
     assert!(unsafe { ferro_headless_is_headless_window(0, std::ptr::null_mut()) } < 0, "ferro_headless_is_headless_window");
     assert!(unsafe { ferro_headless_last_frame(0, std::ptr::null_mut()) } < 0, "ferro_headless_last_frame");
+    assert!(unsafe { ferro_headless_last_frame_number(0, std::ptr::null_mut()) } < 0, "ferro_headless_last_frame_number");
     assert!(unsafe { ferro_headless_key_event(0, false, 0, 0, 0, false, std::ptr::null(), 0, 0) } < 0, "ferro_headless_key_event");
     let status: FerroStatus = ferro_ferro_headless_platform_use_manual_time();
     assert!(status <= 0, "ferro_ferro_headless_platform_use_manual_time");

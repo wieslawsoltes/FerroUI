@@ -159,6 +159,11 @@ static FerroHandle ferroui_go_abi_ferro_panel_child(FerroHandle p_0, int64_t p_1
     if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_panel_child");
     if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1);
 }
+static FerroStatus ferroui_go_abi_ferro_panel_move_child(FerroHandle p_0, int64_t p_1, int64_t p_2, int* missing) {
+    typedef FerroStatus (*fn_t)(FerroHandle, int64_t, int64_t); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_panel_move_child");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(p_0, p_1, p_2);
+}
 static FerroHandle ferroui_go_abi_ferro_template_part(FerroHandle p_0, void* p_1, int64_t p_2, int* missing) {
     typedef FerroHandle (*fn_t)(FerroHandle, void*, int64_t); static fn_t f = NULL;
     if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_template_part");
@@ -404,6 +409,13 @@ func PanelChild(object uint64, index int64) (uint64, error) {
 	res := C.ferroui_go_abi_ferro_panel_child(C.FerroHandle(object), C.int64_t(index), &missing)
 	if missing != 0 { return 0, notSupported("ferro_panel_child") }
 	return uint64(res), nil
+}
+
+func PanelMoveChild(object uint64, from_index int64, to_index int64) (int32, error) {
+	var missing C.int
+	res := C.ferroui_go_abi_ferro_panel_move_child(C.FerroHandle(object), C.int64_t(from_index), C.int64_t(to_index), &missing)
+	if missing != 0 { return 0, notSupported("ferro_panel_move_child") }
+	return int32(res), nil
 }
 
 func TemplatePart(object uint64, name unsafe.Pointer, length int64) (uint64, error) {

@@ -143,6 +143,7 @@ pub extern service FerroAbi {
     fn layout_bounds_height(object: u64) -> f64 = "ferro_blood_layout_bounds_height"
     fn panel_child_count(object: u64) -> i64 = "ferro_blood_panel_child_count"
     fn panel_child(object: u64, index: i64) -> u64 = "ferro_blood_panel_child"
+    fn panel_move_child(object: u64, from_index: i64, to_index: i64) -> i32 = "ferro_blood_panel_move_child"
     fn template_part(object: u64, @ptr name: [u8], length: i64) -> u64 = "ferro_blood_template_part"
     fn draw_brush(argb: i64) -> i64 = "ferro_blood_draw_brush"
     fn draw_pen(argb: i64, thickness: f64) -> i64 = "ferro_blood_draw_pen"

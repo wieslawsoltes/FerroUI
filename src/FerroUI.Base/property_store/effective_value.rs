@@ -698,11 +698,43 @@ pub(crate) struct EffectiveValue<T> {
     uncommon: Option<Box<UncommonFields<T>>>,
 }
 
+/// Compile-time predicate for known `Copy` (`!needs_drop`) property storage types whose reads
+/// execute zero user code and can read directly without `RefCell` borrow-counter traffic.
+#[inline(always)]
+pub(crate) fn is_trivial_copy_storage<T: 'static>() -> bool {
+    !std::mem::needs_drop::<T>()
+        && (TypeId::of::<T>() == TypeId::of::<f64>()
+            || TypeId::of::<T>() == TypeId::of::<f32>()
+            || TypeId::of::<T>() == TypeId::of::<i32>()
+            || TypeId::of::<T>() == TypeId::of::<u32>()
+            || TypeId::of::<T>() == TypeId::of::<i64>()
+            || TypeId::of::<T>() == TypeId::of::<u64>()
+            || TypeId::of::<T>() == TypeId::of::<usize>()
+            || TypeId::of::<T>() == TypeId::of::<bool>()
+            || TypeId::of::<T>() == TypeId::of::<EnumValue>()
+            || TypeId::of::<T>() == TypeId::of::<Option<EnumValue>>()
+            || TypeId::of::<T>() == TypeId::of::<crate::Thickness>()
+            || TypeId::of::<T>() == TypeId::of::<crate::CornerRadius>()
+            || TypeId::of::<T>() == TypeId::of::<crate::media::Color>()
+            || TypeId::of::<T>() == TypeId::of::<crate::media::FontWeight>()
+            || TypeId::of::<T>() == TypeId::of::<crate::Point>()
+            || TypeId::of::<T>() == TypeId::of::<crate::Size>()
+            || TypeId::of::<T>() == TypeId::of::<crate::Rect>()
+            || TypeId::of::<T>() == TypeId::of::<crate::Vector>())
+}
+
 impl<T: Clone + 'static> EffectiveValue<T> {
     /// The current value.
     #[inline]
     pub fn value(&self) -> T {
-        self.value.borrow().clone()
+        if is_trivial_copy_storage::<T>() {
+            debug_assert!(self.value.try_borrow().is_ok());
+            // SAFETY: `T` is a known `Copy` storage type (`!needs_drop`) and `self.value` is
+            // never mutably borrowed across user code (all writes use `RefCell::replace`).
+            unsafe { std::ptr::read(self.value.as_ptr()) }
+        } else {
+            self.value.borrow().clone()
+        }
     }
 
     pub fn with_value<R>(&self, read: impl FnOnce(&T) -> R) -> R {
@@ -1325,6 +1357,13 @@ impl<T: StyledValue> EffectiveValue<T> {
         if priority <= self.state.priority.get() && sets_base && self.state.base_is_value.get() {
             debug_assert!(!self.base_value.is_some(), "a value that is its own base value has no other");
             let value_changed = !value_equals(&*self.value.borrow(), &value);
+            if !value_changed
+                && self.state.priority.get() == priority
+                && self.state.base_priority.get() == priority
+                && is_trivial_copy_storage::<T>()
+            {
+                return false;
+            }
             owner.values().advance_value_generation();
             let previous = self.value.replace(value);
             self.state.priority.set(priority);
@@ -1443,6 +1482,21 @@ crate::ferro_thread_local! {
     static ANIMATED_WRITES: Cell<u32> = const { Cell::new(0) };
     /// How many first values were written as such.
     static BEGUN: Cell<u32> = const { Cell::new(0) };
+}
+
+impl EffectiveValue<Option<String>> {
+    /// Returns `true` when this effective value is an uncoerced local value equal to `value`,
+    /// allowing `Option<&str>` setters to short-circuit without allocating a `String`.
+    #[inline]
+    pub(crate) fn is_uncoerced_local_option_str_equal(&self, value: Option<&str>) -> bool {
+        self.uncommon.is_none()
+            && self.state.priority.get() == BindingPriority::LocalValue
+            && self.state.base_priority.get() == BindingPriority::LocalValue
+            && self.state.base_is_value.get()
+            && !self.state.is_overriden_current_value.get()
+            && !self.state.is_coerced_default_value.get()
+            && self.value.borrow().as_deref() == value
+    }
 }
 
 /// Downcasts an untyped effective value to its typed form, `T` the storage type of the

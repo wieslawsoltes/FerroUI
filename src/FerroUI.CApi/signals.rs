@@ -40,7 +40,7 @@ use crate::{
 };
 use ferroui_base::{FerroObject, Ref};
 use std::ffi::c_char;
-use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::OnceLock;
 
 /// A free slot.
@@ -89,6 +89,9 @@ struct Shared {
     dirty: &'static [AtomicU64],
     changed: &'static [AtomicU64],
     kinds: &'static [AtomicU32],
+    /// High-water number of 64-slot dirty words (`0..=capacity/64`) that have ever held an
+    /// allocated slot, bounding dirty scans to `dirty[..active_words]` (#2536).
+    active_words: AtomicUsize,
 }
 
 // SAFETY: the arrays are atomics that live for the process; the raw pointers of `table` point at
@@ -177,7 +180,15 @@ pub extern "C" fn ferro_signal_table(capacity: i64) -> *const FerroSignalTable {
                 changed: changed.as_mut_ptr().cast(),
                 kinds: kinds.as_ptr().cast(),
             };
-            let _ = SHARED.set(Shared { table, values, versions, dirty, changed, kinds });
+            let _ = SHARED.set(Shared {
+                table,
+                values,
+                versions,
+                dirty,
+                changed,
+                kinds,
+                active_words: AtomicUsize::new(0),
+            });
             STATE.with(|state| {
                 state.slots.resize_with(capacity, Slot::default);
                 state.free = (0..capacity as u32).rev().collect();
@@ -239,6 +250,7 @@ pub extern "C" fn ferro_signal_new(kind: i32) -> i64 {
             .ok_or_else(|| Error::new(FERRO_INVALID_STATE, "the signal table is full"))? as usize;
         shared.values[index].store(0, Ordering::Relaxed);
         shared.kinds[index].store(kind as u32, Ordering::Release);
+        shared.active_words.fetch_max(index / 64 + 1, Ordering::Release);
         Ok(index as i64)
     })
 }
@@ -571,38 +583,78 @@ pub(crate) fn unbind(id: i64) -> Result<()> {
     Ok(())
 }
 
+/// Collects targets of one dirty slot into `targets` and increments `state.applied`.
+#[inline]
+fn collect_slot_targets(shared: &Shared, state: &mut State, index: usize, targets: &mut Vec<Target>) {
+    let kind = shared.kinds[index].load(Ordering::Relaxed);
+    if kind == 0 {
+        return;
+    }
+    // Only the library writes versions, on the UI thread: a load and a store.
+    let version = shared.versions[index].load(Ordering::Relaxed);
+    shared.versions[index].store(version.wrapping_add(1), Ordering::Release);
+    let word = shared.values[index].load(Ordering::Relaxed);
+    let slot = &state.slots[index];
+    state.applied += 1;
+    for binding in &slot.binds {
+        let text = if kind as i32 == FERRO_SIGNAL_TEXT { Some(slot.text.clone()) } else { None };
+        targets.push(Target {
+            index: index as u32,
+            object: binding.object.clone(),
+            property: binding.resolved,
+            ids: (binding.handle, binding.property),
+            kind,
+            word,
+            text,
+        });
+    }
+}
+
+/// Result of inspecting a single dirty slot on the fast path.
+enum SingleSlot {
+    Empty,
+    One(Target),
+    Many(Vec<Target>),
+}
+
 /// Applies the dirty slots now (see [`ferro_signals_apply`]); the number of slots applied.
 pub(crate) fn apply() -> Result<i64> {
     let Some(shared) = SHARED.get() else {
         return Ok(0);
     };
     thread::check()?;
-    // One access of the state for the whole apply: the targets of every dirty slot are copied
-    // into a buffer kept from one apply to the next, then written with no access of the state
-    // running (a write runs handlers: a watch of another slot).
-    let mut targets = STATE.with(|state| {
-        let mut targets = std::mem::take(&mut state.targets);
-        for (word_index, word) in shared.dirty.iter().enumerate() {
-            if word.load(Ordering::Relaxed) == 0 {
-                continue;
-            }
-            let mut bits = word.swap(0, Ordering::Acquire);
-            while bits != 0 {
-                let index = word_index * 64 + bits.trailing_zeros() as usize;
-                bits &= bits - 1;
-                let kind = shared.kinds[index].load(Ordering::Relaxed);
-                if kind == 0 {
-                    continue;
-                }
-                // Only the library writes versions, on the UI thread: a load and a store.
-                let version = shared.versions[index].load(Ordering::Relaxed);
-                shared.versions[index].store(version.wrapping_add(1), Ordering::Release);
-                let word = shared.values[index].load(Ordering::Relaxed);
-                let slot = &state.slots[index];
-                state.applied += 1;
-                for binding in &slot.binds {
+    let active_words = shared.active_words.load(Ordering::Acquire);
+    if active_words == 0 {
+        return Ok(0);
+    }
+    let dirty_words = &shared.dirty[..active_words];
+    // Find the first non-zero word before taking any UI-cell borrow.
+    let Some(first_word) = dirty_words.iter().position(|word| word.load(Ordering::Relaxed) != 0) else {
+        return Ok(0);
+    };
+    let first_bits = dirty_words[first_word].swap(0, Ordering::Acquire);
+    if first_bits == 0 {
+        return Ok(0);
+    }
+    // Single-dirty-slot fast path: avoids `state.targets` vector traffic and the second `STATE.with`
+    // borrow when one slot changed, while still releasing `STATE` before calling `write_to`.
+    let single_bit = (first_bits & (first_bits - 1)) == 0;
+    if single_bit && dirty_words[first_word + 1..].iter().all(|w| w.load(Ordering::Relaxed) == 0) {
+        let index = first_word * 64 + first_bits.trailing_zeros() as usize;
+        let kind = shared.kinds[index].load(Ordering::Relaxed);
+        if kind == 0 {
+            return Ok(0);
+        }
+        let version = shared.versions[index].load(Ordering::Relaxed);
+        shared.versions[index].store(version.wrapping_add(1), Ordering::Release);
+        let word = shared.values[index].load(Ordering::Relaxed);
+        let outcome = STATE.with(|state| {
+            let slot = &state.slots[index];
+            match slot.binds.as_slice() {
+                [] => SingleSlot::Empty,
+                [binding] => {
                     let text = if kind as i32 == FERRO_SIGNAL_TEXT { Some(slot.text.clone()) } else { None };
-                    targets.push(Target {
+                    SingleSlot::One(Target {
                         index: index as u32,
                         object: binding.object.clone(),
                         property: binding.resolved,
@@ -610,12 +662,84 @@ pub(crate) fn apply() -> Result<i64> {
                         kind,
                         word,
                         text,
-                    });
+                    })
                 }
+                binds => {
+                    let mut targets = std::mem::take(&mut state.targets);
+                    for binding in binds {
+                        let text = if kind as i32 == FERRO_SIGNAL_TEXT { Some(slot.text.clone()) } else { None };
+                        targets.push(Target {
+                            index: index as u32,
+                            object: binding.object.clone(),
+                            property: binding.resolved,
+                            ids: (binding.handle, binding.property),
+                            kind,
+                            word,
+                            text,
+                        });
+                    }
+                    SingleSlot::Many(targets)
+                }
+            }
+        })?;
+        match outcome {
+            SingleSlot::Empty => return Ok(1),
+            SingleSlot::One(target) => {
+                let prev = APPLYING.swap(target.index, Ordering::Relaxed);
+                let text = target.text.as_deref().unwrap_or_default();
+                let res = write_to(&target.object, target.property, target.ids, target.kind, target.word, text);
+                APPLYING.store(prev, Ordering::Relaxed);
+                return match res {
+                    Ok(()) => Ok(1),
+                    Err(error) => {
+                        let code = error.record();
+                        Err(Error::new(code, crate::error::last_message()))
+                    }
+                };
+            }
+            SingleSlot::Many(mut targets) => {
+                let prev = APPLYING.swap(index as u32, Ordering::Relaxed);
+                let mut failure = None;
+                for target in targets.drain(..) {
+                    let text = target.text.as_deref().unwrap_or_default();
+                    if let Err(error) = write_to(&target.object, target.property, target.ids, target.kind, target.word, text) {
+                        failure.get_or_insert(error.record());
+                    }
+                }
+                APPLYING.store(prev, Ordering::Relaxed);
+                STATE.with(|state| state.targets = targets)?;
+                return match failure {
+                    Some(code) => Err(Error::new(code, crate::error::last_message())),
+                    None => Ok(1),
+                };
+            }
+        }
+    }
+    // Multi-slot path: collect every dirty slot across `first_word..active_words` in one `STATE`
+    // access, then execute all writes outside the borrow.
+    let mut targets = STATE.with(|state| {
+        let mut targets = std::mem::take(&mut state.targets);
+        let mut bits = first_bits;
+        while bits != 0 {
+            let index = first_word * 64 + bits.trailing_zeros() as usize;
+            bits &= bits - 1;
+            collect_slot_targets(shared, state, index, &mut targets);
+        }
+        for (offset, word) in dirty_words[first_word + 1..].iter().enumerate() {
+            if word.load(Ordering::Relaxed) == 0 {
+                continue;
+            }
+            let word_index = first_word + 1 + offset;
+            let mut bits = word.swap(0, Ordering::Acquire);
+            while bits != 0 {
+                let index = word_index * 64 + bits.trailing_zeros() as usize;
+                bits &= bits - 1;
+                collect_slot_targets(shared, state, index, &mut targets);
             }
         }
         targets
     })?;
+    let prev = APPLYING.load(Ordering::Relaxed);
     let mut failure = None;
     for target in targets.drain(..) {
         APPLYING.store(target.index, Ordering::Relaxed);
@@ -624,7 +748,7 @@ pub(crate) fn apply() -> Result<i64> {
             failure.get_or_insert(error.record());
         }
     }
-    APPLYING.store(u32::MAX, Ordering::Relaxed);
+    APPLYING.store(prev, Ordering::Relaxed);
     let applied = STATE.with(|state| {
         state.targets = targets;
         std::mem::take(&mut state.applied)
@@ -665,7 +789,8 @@ pub extern "C" fn ferro_signals_apply() -> i64 {
 #[inline]
 pub(crate) fn apply_pending() {
     if let Some(shared) = SHARED.get() {
-        if shared.dirty.iter().any(|word| word.load(Ordering::Relaxed) != 0) {
+        let active_words = shared.active_words.load(Ordering::Acquire);
+        if active_words > 0 && shared.dirty[..active_words].iter().any(|word| word.load(Ordering::Relaxed) != 0) {
             if let Err(error) = apply() {
                 error.record();
             }

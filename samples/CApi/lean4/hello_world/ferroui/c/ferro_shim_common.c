@@ -14,6 +14,7 @@ static bool g_lib_tried = false;
 
 static _Thread_local char g_local_err[512];
 static _Thread_local FerroStatus g_local_err_code = 0;
+bool ferro_g_has_local_err = false;
 
 static void ferro_append_cstr(char *dst, size_t cap, size_t *pos, const char *src) {
     if (!src || cap == 0) return;
@@ -25,6 +26,7 @@ static void ferro_append_cstr(char *dst, size_t cap, size_t *pos, const char *sr
 
 void ferro_set_local_err(FerroStatus code, const char *msg) {
     g_local_err_code = code;
+    ferro_g_has_local_err = true;
     size_t pos = 0;
     g_local_err[0] = '\0';
     ferro_append_cstr(g_local_err, sizeof(g_local_err), &pos, msg ? msg : "unknown error");
@@ -32,6 +34,7 @@ void ferro_set_local_err(FerroStatus code, const char *msg) {
 
 void ferro_set_not_supported(const char *sym) {
     g_local_err_code = FERRO_NOT_SUPPORTED;
+    ferro_g_has_local_err = true;
     size_t pos = 0;
     g_local_err[0] = '\0';
     ferro_append_cstr(g_local_err, sizeof(g_local_err), &pos, "symbol '");
@@ -40,9 +43,10 @@ void ferro_set_not_supported(const char *sym) {
                       "' is not exported by the loaded FerroUI library; add its area or function to ferroui.json and rebuild the library");
 }
 
-void ferro_clear_local_err(void) {
+void ferro_clear_local_err_slow(void) {
     g_local_err_code = 0;
     g_local_err[0] = '\0';
+    ferro_g_has_local_err = false;
 }
 
 const char *ferro_local_err_msg(void) {

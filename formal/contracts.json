@@ -55235,7 +55235,7 @@
     {
       "id": "src.ferro_ui_c_api.capi_headless_render_frame_numbers",
       "file": "src/FerroUI.CApi/headless.rs",
-      "pattern": "last_frame\\(&top_level\\)\\.map_or\\(0, \\|frame\\| frame\\.number\\(\\) as i64\\)",
+      "pattern": "ferroui_headless::last_frame_number\\(&top_level\\) as i64",
       "law": "FerroLean.Src.FerroUICApi.HeadlessBridge.capi_headless_render_frame_numbers"
     },
     {
@@ -66726,7 +66726,126 @@
       "id": "src.ferro_ui_c_api.headless_quartz_backend_selection_contract",
       "file": "src/FerroUI.CApi/headless.rs",
       "law": "FerroLean.Src.FerroUICApi.FrameCapture.capi_headless_env_enables_os_independent_text_outlines",
-      "pattern": "#\\[cfg\\(all\\(not\\(feature = \"headless\"\\), feature = \"headless-quartz\", target_os = \"macos\"\\)\\)\\][\\s\\S]*?\\.use_quartz\\(\\);",
+      "pattern": "feature = \"headless-quartz\"[\\s\\S]*?\\.use_quartz\\(\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_quartz.zero_copy_surface_wrapping_contract",
+      "file": "src/Quartz/FerroUI.Quartz/lib.rs",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.lib_stride_align_idempotent",
+      "pattern": "Bitmap::try_wrap_pixels\\([\\s\\S]*?wrapped\\.dispose\\(\\);\\s*frame\\.dispose\\(\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_quartz.cpu_blit_replacing_contract",
+      "file": "src/Quartz/FerroUI.Quartz/bitmap.rs",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.bitmap_bounded_clamp_order_safe",
+      "pattern": "fn blit_replacing\\(&self, c: &mut dyn IDrawingContextImpl\\) -> bool[\\s\\S]*?ffi::q_blit_replacing\\(dst_ctx, src_ctx\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_quartz.cpu_bounded_layer_and_fast_rect_contract",
+      "file": "src/Quartz/FerroUI.Quartz/drawing.rs",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.drawing_bounded_clamp_order_safe",
+      "pattern": "fn begin_layer_cpu\\([\\s\\S]*?ffi::q_begin_layer_rect[\\s\\S]*?ffi::q_fill_rect",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_quartz.cached_srgb_colorspace_contract",
+      "file": "src/Quartz/FerroUI.Quartz/native.m",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.native_qshaping_fonts_type_contract",
+      "pattern": "static CGColorSpaceRef q_srgb\\(void\\)[\\s\\S]*?CGContextBeginTransparencyLayerWithRect",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_quartz.cpu_glyph_clip_gradient_text_contract",
+      "file": "src/Quartz/FerroUI.Quartz/drawing.rs",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.drawing_bounded_clamp_order_safe",
+      "pattern": "ffi::q_clip_glyphs\\([\\s\\S]*?self\\.paint_clipped_brush\\(brush, run\\.bounds\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_quartz.native_clip_glyphs_kcgtextclip_contract",
+      "file": "src/Quartz/FerroUI.Quartz/native.m",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.native_qshaping_fonts_type_contract",
+      "pattern": "void q_clip_glyphs\\([\\s\\S]*?CGContextSetTextDrawingMode\\(c, kCGTextClip\\)[\\s\\S]*?CTFontDrawGlyphs",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.effective_value_noop_and_trivial_copy_fast_path",
+      "file": "src/FerroUI.Base/property_store/effective_value.rs",
+      "law": "FerroLean.Src.FerroUIBase.PropertyStorePart01.init_well_formed",
+      "pattern": "fn is_trivial_copy_storage<T: 'static>\\(\\) -> bool[\\s\\S]*?if !value_changed\\s*&& self\\.state\\.priority\\.get\\(\\) == priority",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.value_store_zero_alloc_local_option_str_contract",
+      "file": "src/FerroUI.Base/property_store/value_store.rs",
+      "law": "FerroLean.Performance.StylingSelectorCacheAndValueStore.value_store_remove_empty_frame_advances_generation",
+      "pattern": "pub fn set_local_option_str\\([\\s\\S]*?is_uncoerced_local_option_str_equal\\(value\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_controls.text_block_id_dispatch_and_zero_alloc_set_text",
+      "file": "src/FerroUI.Controls/text_block.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootFilesPart07.text_block_bounded_clamp_order_safe",
+      "pattern": "struct TextBlockReactionIds[\\s\\S]*?self\\.set_local_option_str\\(Self::text_property\\(\\), value\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api.signals_bounded_dirty_scan_and_single_slot_fast_path",
+      "file": "src/FerroUI.CApi/signals.rs",
+      "law": "FerroLean.Src.FerroUICApi.RootFiles.signals_stride_align_idempotent",
+      "pattern": "active_words: AtomicUsize[\\s\\S]*?enum SingleSlot[\\s\\S]*?shared\\.dirty\\[\\.\\.active_words\\]",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api.panel_move_child_contract",
+      "file": "src/FerroUI.CApi/foreign.rs",
+      "law": "FerroLean.Src.FerroUICApi.RootFiles.foreign_lifecycle_close_fail_closed",
+      "pattern": "pub extern \"C\" fn ferro_panel_move_child\\([\\s\\S]*?children\\.move_item\\(from, to\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api.headless_quartz_metal_feature_contract",
+      "file": "src/FerroUI.CApi/Cargo.toml",
+      "law": "FerroLean.Api.CApiFramesSignalsControls.capi_size_gate_zero_global_roots_pay_for_use",
+      "pattern": "headless-quartz-metal = \\[\"headless-core\", \"ferroui-headless/metal\", \"dep:ferroui-quartz\", \"ferroui-quartz/metal\"\\]"
+    },
+    {
+      "id": "src.ferro_ui_headless.metal_offscreen_surface_contract",
+      "file": "src/Headless/FerroUI.Headless/ferro_headless_platform.rs",
+      "law": "FerroLean.Src.Headless.FerroUIHeadless.RootFiles.ferro_headless_platform_ferro_headless_platform_type_contract",
+      "pattern": "pub trait FerroHeadlessMetalExtensions[\\s\\S]*?FerroHeadlessPlatform::initialize_metal"
+      ,
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_headless.metal_frame_bgra_contract",
+      "file": "src/Headless/FerroUI.Headless/headless_window_surface.rs",
+      "law": "FerroLean.Src.Headless.FerroUIHeadless.Root.headless_row_bytes_aligned_and_ge",
+      "pattern": "pub\\(crate\\) fn from_bgra\\([\\s\\S]*?PixelFormats::BGRA8888",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_headless.last_frame_number_contract",
+      "file": "src/Headless/FerroUI.Headless/headless_window_extensions.rs",
+      "law": "FerroLean.Src.Headless.FerroUIHeadless.RootFiles.headless_window_extensions_lifecycle_close_fail_closed",
+      "pattern": "pub fn last_frame_number\\(top_level: &TopLevel\\) -> u64[\\s\\S]*?w\\.frame_number\\(\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.generated_headless_last_frame_number_contract",
+      "file": "src/FerroUI.CApi.Platform/generated/headless.rs",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation",
+      "pattern": "pub unsafe extern \"C\" fn ferro_headless_last_frame_number\\([\\s\\S]*?::ferroui_headless::last_frame_number\\(&top_level\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api.headless_settle_early_exit_contract",
+      "file": "src/FerroUI.CApi/headless.rs",
+      "law": "FerroLean.Src.FerroUICApi.FrameCapture.capi_headless_env_enables_os_independent_text_outlines",
+      "pattern": "fn settle\\(\\) \\{[\\s\\S]*?!dispatcher\\.has_jobs_with_priority\\(DispatcherPriority::SYSTEM_IDLE\\)",
       "dotall": true
     }
   ]

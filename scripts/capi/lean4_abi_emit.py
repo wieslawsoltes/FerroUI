@@ -1318,7 +1318,8 @@ LEAN_EXPORT lean_obj_res ferro_lean_frame_set_dispatcher(lean_obj_arg cb) {
     if name == "ferro_set_values":
         c = """LEAN_EXPORT lean_obj_res ferro_lean_set_values(
     b_lean_obj_arg objs, b_lean_obj_arg props, b_lean_obj_arg kinds,
-    b_lean_obj_arg ivs, b_lean_obj_arg fvs, b_lean_obj_arg hvs, b_lean_obj_arg svs
+    b_lean_obj_arg ivs, b_lean_obj_arg fvs, b_lean_obj_arg hvs, b_lean_obj_arg svs,
+    b_lean_obj_arg quads
 ) {
     ferro_clear_local_err();
     FERRO_RESOLVE(int64_t, fn, (FerroValueRecord *, int64_t), "ferro_set_values");
@@ -1328,6 +1329,8 @@ LEAN_EXPORT lean_obj_res ferro_lean_frame_set_dispatcher(lean_obj_arg cb) {
     FerroValueRecord *recs = n <= 32 ? stack_r : (FerroValueRecord *)calloc(n, sizeof(FerroValueRecord));
     if (!recs) return ok_i64(FERRO_ERROR);
     const double *fp = (const double *)lean_sarray_cptr(fvs);
+    const double *qp = (const double *)lean_sarray_cptr(quads);
+    size_t qlen = lean_sarray_size(quads);
     for (size_t i = 0; i < n; i++) {
         memset(&recs[i], 0, sizeof(recs[i]));
         recs[i].object = lean_unbox_uint64(lean_array_get_core(objs, i));
@@ -1336,18 +1339,23 @@ LEAN_EXPORT lean_obj_res ferro_lean_frame_set_dispatcher(lean_obj_arg cb) {
         int64_t iv = (int64_t)lean_unbox_uint64(lean_array_get_core(ivs, i));
         FerroHandle hv = lean_unbox_uint64(lean_array_get_core(hvs, i));
         lean_object *sv = lean_array_get_core(svs, i);
-        ferro_fill_value(&recs[i].value, k, iv, fp[i], hv, sv, 0.0, 0.0, 0.0, 0.0);
+        double qa = (i * 4 + 3 < qlen) ? qp[i * 4 + 0] : 0.0;
+        double qb = (i * 4 + 3 < qlen) ? qp[i * 4 + 1] : 0.0;
+        double qc = (i * 4 + 3 < qlen) ? qp[i * 4 + 2] : 0.0;
+        double qd = (i * 4 + 3 < qlen) ? qp[i * 4 + 3] : 0.0;
+        ferro_fill_value(&recs[i].value, k, iv, fp[i], hv, sv, qa, qb, qc, qd);
     }
     int64_t ok_cnt = fn(recs, (int64_t)n);
     if (recs != stack_r) free(recs);
     return ok_i64(ok_cnt);
 }"""
         return c, [
-            '@[extern "ferro_lean_set_values"] private opaque setValuesRaw (objs : @& Array Handle) (props : @& Array Int64) (kinds : @& Array Int32) (ivs : @& Array Int64) (fvs : @& FloatArray) (hvs : @& Array Handle) (svs : @& Array String) : IO Int64',
+            '@[extern "ferro_lean_set_values"] private opaque setValuesRaw (objs : @& Array Handle) (props : @& Array Int64) (kinds : @& Array Int32) (ivs : @& Array Int64) (fvs : @& FloatArray) (hvs : @& Array Handle) (svs : @& Array String) (quads : @& FloatArray) : IO Int64',
             "def setValues (records : Array FerroValueRecord) : IO Int64 :=\n"
+            "  let quads := records.foldl (fun acc r => (((acc.push r.value.a).push r.value.b).push r.value.c).push r.value.d) (FloatArray.emptyWithCapacity (records.size * 4))\n"
             "  setValuesRaw (records.map (·.object)) (records.map (·.property)) (records.map (·.value.kind))\n"
             "    (records.map (·.value.i64Val)) (records.foldl (fun acc r => acc.push r.value.f64Val) FloatArray.empty)\n"
-            "    (records.map (·.value.handleVal)) (records.map (·.value.textVal))",
+            "    (records.map (·.value.handleVal)) (records.map (·.value.textVal)) quads",
         ]
 
     if name == "ferro_get_values":
@@ -1637,6 +1645,14 @@ LEAN_EXPORT lean_obj_res ferro_lean_mono_ns(void) {
     return ok_u64((uint64_t)ts.tv_sec * 1000000000ULL + (uint64_t)ts.tv_nsec);
 #endif
 }
+
+LEAN_EXPORT lean_obj_res ferro_lean_set_str_bytes(uint64_t object, uint64_t property, b_lean_obj_arg bytes) {
+    ferro_clear_local_err();
+    FERRO_RESOLVE(FerroStatus, fn, (FerroHandle, int64_t, const char *, int64_t), "ferro_set_str");
+    if (!fn) { ferro_set_not_supported("ferro_set_str"); return ok_i32(FERRO_NOT_SUPPORTED); }
+    FerroStatus _res = fn((FerroHandle)object, (int64_t)property, (const char *)lean_sarray_cptr(bytes), (int64_t)lean_sarray_size(bytes));
+    return ok_i32(_res);
+}
 """
 
 CONTROLS_EXTRA_C = """
@@ -1740,6 +1756,39 @@ LEAN_EXPORT lean_obj_res ferro_lean_class_set_callbacks(
     if (fn_ptr) fn_ptr(class_id, lean_ctrl_pointer);
     return ok_i32(FERRO_OK);
 }
+
+#define FERRO_MAX_RENDER_ONLY 16
+static lean_object *g_render_only_cbs[FERRO_MAX_RENDER_ONLY];
+static int g_render_only_count = 0;
+
+static inline FerroStatus lean_render_only_dispatch(int slot, void *data, FerroHandle self, int64_t ctx) {
+    lean_object *cb = g_render_only_cbs[slot];
+    if (!cb) return FERRO_OK;
+    lean_inc(cb);
+    lean_object *res = lean_apply_4(cb, lean_box_usize((size_t)(uintptr_t)data), lean_box_uint64(self), lean_box_uint64((uint64_t)ctx), lean_box(0));
+    return ferro_consume_io_i32_result(res);
+}
+#define FERRO_DEF_RENDER_SLOT(N) static FerroStatus lean_render_only_##N(void *d, FerroHandle s, int64_t c) { return lean_render_only_dispatch(N, d, s, c); }
+FERRO_DEF_RENDER_SLOT(0) FERRO_DEF_RENDER_SLOT(1) FERRO_DEF_RENDER_SLOT(2) FERRO_DEF_RENDER_SLOT(3)
+FERRO_DEF_RENDER_SLOT(4) FERRO_DEF_RENDER_SLOT(5) FERRO_DEF_RENDER_SLOT(6) FERRO_DEF_RENDER_SLOT(7)
+FERRO_DEF_RENDER_SLOT(8) FERRO_DEF_RENDER_SLOT(9) FERRO_DEF_RENDER_SLOT(10) FERRO_DEF_RENDER_SLOT(11)
+FERRO_DEF_RENDER_SLOT(12) FERRO_DEF_RENDER_SLOT(13) FERRO_DEF_RENDER_SLOT(14) FERRO_DEF_RENDER_SLOT(15)
+static const FerroRenderFn g_render_only_tramps[FERRO_MAX_RENDER_ONLY] = {
+    lean_render_only_0, lean_render_only_1, lean_render_only_2, lean_render_only_3,
+    lean_render_only_4, lean_render_only_5, lean_render_only_6, lean_render_only_7,
+    lean_render_only_8, lean_render_only_9, lean_render_only_10, lean_render_only_11,
+    lean_render_only_12, lean_render_only_13, lean_render_only_14, lean_render_only_15
+};
+
+LEAN_EXPORT lean_obj_res ferro_lean_class_set_render_callback(uint64_t class_id_u, lean_obj_arg on_render) {
+    ferro_clear_local_err();
+    FERRO_RESOLVE(FerroStatus, fn_ren, (int64_t, FerroRenderFn), "ferro_class_on_render");
+    if (!fn_ren) { lean_dec(on_render); ferro_set_not_supported("ferro_class_on_render"); return ok_i32(FERRO_NOT_SUPPORTED); }
+    if (g_render_only_count >= FERRO_MAX_RENDER_ONLY) { lean_dec(on_render); return ok_i32(FERRO_ERROR); }
+    int slot = g_render_only_count++;
+    g_render_only_cbs[slot] = on_render;
+    return ok_i32(fn_ren((int64_t)class_id_u, g_render_only_tramps[slot]));
+}
 """
 
 CONTROLS_EXTRA_LEAN = [
@@ -1749,6 +1798,153 @@ CONTROLS_EXTRA_LEAN = [
     '(onArrange : Handle → Float → Float → IO (Float × Float)) '
     '(onRender : Handle → Int64 → IO Status) '
     '(onPointer : Handle → Int32 → Float → Float → Int64 → IO Status) : IO Status',
+    '@[extern "ferro_lean_class_set_render_callback"] opaque classSetRenderCallback '
+    '(classId : Int64) (onRender : USize → Handle → Int64 → IO Status) : IO Status',
+]
+
+FRAMES_EXTRA_C = """
+static inline lean_object *ferro_ba_reserve(lean_object *ba, size_t extra, uint8_t **out_ptr) {
+    size_t sz = lean_sarray_size(ba);
+    size_t need = sz + extra;
+    size_t cap = lean_sarray_capacity(ba);
+    lean_object *r = ba;
+    if (!lean_is_exclusive(ba) || need > cap) {
+        size_t ncap = cap > 64 ? cap : 64;
+        while (ncap < need) ncap *= 2;
+        r = lean_alloc_sarray(1, sz, ncap);
+        if (sz > 0) memcpy(lean_sarray_cptr(r), lean_sarray_cptr(ba), sz);
+        lean_dec(ba);
+    }
+    *out_ptr = lean_sarray_cptr(r) + sz;
+    lean_sarray_set_size(r, need);
+    return r;
+}
+
+static inline void ferro_wr_u32(uint8_t *p, uint32_t v) { memcpy(p, &v, 4); }
+static inline void ferro_wr_u64(uint8_t *p, uint64_t v) { memcpy(p, &v, 8); }
+static inline void ferro_wr_f64(uint8_t *p, double v) { memcpy(p, &v, 8); }
+
+LEAN_EXPORT lean_obj_res ferro_lean_frame_ba_reset(lean_obj_arg ba) {
+    if (lean_is_exclusive(ba)) {
+        lean_sarray_set_size(ba, 0);
+        return ba;
+    }
+    size_t cap = lean_sarray_capacity(ba);
+    lean_dec(ba);
+    return lean_alloc_sarray(1, 0, cap > 64 ? cap : 64);
+}
+
+LEAN_EXPORT lean_obj_res ferro_lean_frame_ba_open(lean_obj_arg ba, uint64_t type_id, uint64_t key) {
+    uint8_t *p = NULL;
+    lean_object *r = ferro_ba_reserve(ba, 24, &p);
+    ferro_wr_u32(p + 0, 1); ferro_wr_u32(p + 4, 24);
+    ferro_wr_u64(p + 8, type_id); ferro_wr_u64(p + 16, key);
+    return r;
+}
+
+LEAN_EXPORT lean_obj_res ferro_lean_frame_ba_close(lean_obj_arg ba) {
+    uint8_t *p = NULL;
+    lean_object *r = ferro_ba_reserve(ba, 8, &p);
+    ferro_wr_u32(p + 0, 2); ferro_wr_u32(p + 4, 8);
+    return r;
+}
+
+LEAN_EXPORT lean_obj_res ferro_lean_frame_ba_text(lean_obj_arg ba, uint64_t prop_id, b_lean_obj_arg s) {
+    size_t len = lean_string_size(s) - 1;
+    size_t padded = (len + 7U) & ~((size_t)7U);
+    size_t total = 24 + padded;
+    uint8_t *p = NULL;
+    lean_object *r = ferro_ba_reserve(ba, total, &p);
+    ferro_wr_u32(p + 0, 3); ferro_wr_u32(p + 4, (uint32_t)total);
+    ferro_wr_u64(p + 8, prop_id); ferro_wr_u64(p + 16, (uint64_t)len);
+    if (len > 0) memcpy(p + 24, lean_string_cstr(s), len);
+    if (padded > len) memset(p + 24 + len, 0, padded - len);
+    return r;
+}
+
+LEAN_EXPORT lean_obj_res ferro_lean_frame_ba_f64(lean_obj_arg ba, uint64_t prop_id, double value) {
+    uint8_t *p = NULL;
+    lean_object *r = ferro_ba_reserve(ba, 24, &p);
+    ferro_wr_u32(p + 0, 4); ferro_wr_u32(p + 4, 24);
+    ferro_wr_u64(p + 8, prop_id); ferro_wr_f64(p + 16, value);
+    return r;
+}
+
+LEAN_EXPORT lean_obj_res ferro_lean_frame_ba_i64(lean_obj_arg ba, uint64_t prop_id, uint64_t value) {
+    uint8_t *p = NULL;
+    lean_object *r = ferro_ba_reserve(ba, 24, &p);
+    ferro_wr_u32(p + 0, 5); ferro_wr_u32(p + 4, 24);
+    ferro_wr_u64(p + 8, prop_id); ferro_wr_u64(p + 16, value);
+    return r;
+}
+
+LEAN_EXPORT lean_obj_res ferro_lean_frame_ba_bool(lean_obj_arg ba, uint64_t prop_id, uint8_t value) {
+    uint8_t *p = NULL;
+    lean_object *r = ferro_ba_reserve(ba, 24, &p);
+    ferro_wr_u32(p + 0, 6); ferro_wr_u32(p + 4, 24);
+    ferro_wr_u64(p + 8, prop_id); ferro_wr_u64(p + 16, value ? 1ULL : 0ULL);
+    return r;
+}
+
+LEAN_EXPORT lean_obj_res ferro_lean_frame_ba_on(lean_obj_arg ba, uint64_t ev_id, uint64_t tag, uint64_t vprop) {
+    uint8_t *p = NULL;
+    lean_object *r = ferro_ba_reserve(ba, 32, &p);
+    ferro_wr_u32(p + 0, 7); ferro_wr_u32(p + 4, 32);
+    ferro_wr_u64(p + 8, ev_id); ferro_wr_u64(p + 16, tag); ferro_wr_u64(p + 24, vprop);
+    return r;
+}
+
+LEAN_EXPORT lean_obj_res ferro_lean_frame_ba_key_text(lean_obj_arg ba, b_lean_obj_arg s) {
+    size_t len = lean_string_size(s) - 1;
+    size_t padded = (len + 7U) & ~((size_t)7U);
+    size_t total = 16 + padded;
+    uint8_t *p = NULL;
+    lean_object *r = ferro_ba_reserve(ba, total, &p);
+    ferro_wr_u32(p + 0, 9); ferro_wr_u32(p + 4, (uint32_t)total);
+    ferro_wr_u64(p + 8, (uint64_t)len);
+    if (len > 0) memcpy(p + 16, lean_string_cstr(s), len);
+    if (padded > len) memset(p + 16 + len, 0, padded - len);
+    return r;
+}
+
+LEAN_EXPORT lean_obj_res ferro_lean_frame_ba_memo(lean_obj_arg ba, uint64_t version, uint64_t tag_base) {
+    uint8_t *p = NULL;
+    lean_object *r = ferro_ba_reserve(ba, 24, &p);
+    ferro_wr_u32(p + 0, 10); ferro_wr_u32(p + 4, 24);
+    ferro_wr_u64(p + 8, version); ferro_wr_u64(p + 16, tag_base);
+    return r;
+}
+
+LEAN_EXPORT lean_obj_res ferro_lean_frame_ba_reuse(lean_obj_arg ba, uint64_t key, uint64_t version, uint64_t tag_base) {
+    uint8_t *p = NULL;
+    lean_object *r = ferro_ba_reserve(ba, 32, &p);
+    ferro_wr_u32(p + 0, 11); ferro_wr_u32(p + 4, 32);
+    ferro_wr_u64(p + 8, key); ferro_wr_u64(p + 16, version); ferro_wr_u64(p + 24, tag_base);
+    return r;
+}
+
+LEAN_EXPORT lean_obj_res ferro_lean_frame_ba_bind(lean_obj_arg ba, uint64_t prop_id, uint64_t slot) {
+    uint8_t *p = NULL;
+    lean_object *r = ferro_ba_reserve(ba, 24, &p);
+    ferro_wr_u32(p + 0, 12); ferro_wr_u32(p + 4, 24);
+    ferro_wr_u64(p + 8, prop_id); ferro_wr_u64(p + 16, slot);
+    return r;
+}
+"""
+
+FRAMES_EXTRA_LEAN = [
+    '@[extern "ferro_lean_frame_ba_reset"] opaque frameBaReset (ba : ByteArray) : ByteArray',
+    '@[extern "ferro_lean_frame_ba_open"] opaque frameBaOpen (ba : ByteArray) (typeId key : Int64) : ByteArray',
+    '@[extern "ferro_lean_frame_ba_close"] opaque frameBaClose (ba : ByteArray) : ByteArray',
+    '@[extern "ferro_lean_frame_ba_text"] opaque frameBaText (ba : ByteArray) (propId : Int64) (value : @& String) : ByteArray',
+    '@[extern "ferro_lean_frame_ba_f64"] opaque frameBaF64 (ba : ByteArray) (propId : Int64) (value : Float) : ByteArray',
+    '@[extern "ferro_lean_frame_ba_i64"] opaque frameBaI64 (ba : ByteArray) (propId : Int64) (value : Int64) : ByteArray',
+    '@[extern "ferro_lean_frame_ba_bool"] opaque frameBaBool (ba : ByteArray) (propId : Int64) (value : Bool) : ByteArray',
+    '@[extern "ferro_lean_frame_ba_on"] opaque frameBaOn (ba : ByteArray) (eventId tag valuePropId : Int64) : ByteArray',
+    '@[extern "ferro_lean_frame_ba_key_text"] opaque frameBaKeyText (ba : ByteArray) (key : @& String) : ByteArray',
+    '@[extern "ferro_lean_frame_ba_memo"] opaque frameBaMemo (ba : ByteArray) (version tagBase : Int64) : ByteArray',
+    '@[extern "ferro_lean_frame_ba_reuse"] opaque frameBaReuse (ba : ByteArray) (key version tagBase : Int64) : ByteArray',
+    '@[extern "ferro_lean_frame_ba_bind"] opaque frameBaBind (ba : ByteArray) (propId slot : Int64) : ByteArray',
 ]
 
 IMAGES_EXTRA_C = """
@@ -1858,6 +2054,7 @@ def emit_area_pair(
             '@[extern "ferro_lean_register_type_entry"] opaque registerTypeEntry (entry : @& String) : IO Int64',
             '@[extern "ferro_lean_has_symbol"] opaque hasSymbol (name : @& String) : IO Bool',
             '@[extern "ferro_lean_mono_ns"] opaque monoNs : IO UInt64',
+            '@[extern "ferro_lean_set_str_bytes"] opaque setStrBytes (object : Handle) (property : Int64) (bytes : @& ByteArray) : IO Status',
             "",
             "def lastError : IO IO.Error := do",
             "  let code ← lastErrorCode",
@@ -1891,6 +2088,10 @@ def emit_area_pair(
         c_blocks.append(CONTROLS_EXTRA_C)
         lean_lines.append("")
         lean_lines.extend(CONTROLS_EXTRA_LEAN)
+    elif area == "frames":
+        c_blocks.append(FRAMES_EXTRA_C)
+        lean_lines.append("")
+        lean_lines.extend(FRAMES_EXTRA_LEAN)
     elif area == "images":
         c_blocks.append(IMAGES_EXTRA_C)
         lean_lines.append("")

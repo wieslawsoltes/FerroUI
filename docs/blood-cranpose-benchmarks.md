@@ -118,7 +118,24 @@ All runs measured `240` frames after `60` warm-up frames at `2560 × 1640` physi
 | **patchwork/17** *(9 patches + Chat)* | Rust `frame_gate` (Quartz CPU, 2-thr) | — | 6.7767 | 64.9319 | **64.9366** | **15.4** | 64.12 | 81.28 | 87.22 | 93.89 | 1.30× |
 | **patchwork/17** *(9 patches + Chat)* | Rust `frame_gate` (Quartz-Metal GPU) | — | 6.5516 | 28.3576 | **28.3610** | **35.3** | 28.17 | 36.74 | 38.75 | 45.44 | 1.00× |
 
-> † On **Gauntlet**, see [Section 1](#important-architectural-context-for-fair-comparison): Blood renders a fixed viewport window (`10` `CardRow`s + `2` `ClusterRow`s) with single-string subtitles, while Rust's `VirtualizingStackPanel` materializes off-edge buffer rows plus multi-`Run` subtitles.
+> † On **Gauntlet**, see [Section 1](#important-architectural-context-for-fair-comparison): the baseline rows above reflect the pre-Epic `#2531` viewport window (`sets=1/2`). Section 4.3 reports post-Epic `#2531` measurements with 100% viewport fill (`sets=2/3`), `TextTrimming::CharacterEllipsis`, `StackedLayer`s parented inside `content > area`, 6×4 `TableBlock`, O(1) `ferro_panel_move_child`, batched `FrameEncoder` `ScrollPatch`, `settle()` early-out, and opt-in `headless-quartz-metal`.
+
+### 4.3 Post-Epic #2531 Optimized Results (Quartz CPU & Opt-In Quartz-Metal GPU)
+
+Measured on the same Apple M3 Pro (`2560 × 1640`, `60` warm-up + `240` measured frames, `--release`) after implementing Epic [#2531](https://github.com/wieslawsoltes/FerroUI/issues/2531) (`#2529`, `#2532`–`#2538`):
+
+| Scenario | Rust Quartz CPU (After) | Blood Quartz CPU (After) | Blood `mutate_ms` | Blood Quartz-Metal GPU (`NO_READBACK=1`) | Rust CPU Speedup | Blood CPU Speedup |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **wall/14** *(14,910 tiles)* | **0.414 ms (2,418.1 FPS)** | **0.593 ms (1,686.5 FPS)** | 0.0018 ms | **1.251 ms (799.2 FPS)** | **20.5×** | **14.3×** |
+| **wall/20** *(58,696 tiles)* | **0.432 ms (2,315.4 FPS)** | **0.774 ms (1,291.7 FPS)** | 0.0028 ms | **1.389 ms (719.7 FPS)** | **19.8×** | **11.3×** |
+| **gauntlet/8** *(full viewport)* | **46.32 ms (21.6 FPS)** | **41.65 ms (24.0 FPS)** | 0.1946 ms | **16.40 ms (61.0 FPS)** | **2.31×** | **1.45×** *(2× rows)* |
+| **gauntlet/16** *(full viewport)* | **98.37 ms (10.2 FPS)** | **114.75 ms (8.7 FPS)** | 1.3753 ms | **66.58 ms (15.0 FPS)** | **4.83×** | **3.33×** *(1.5× rows)* |
+| **patchwork/12** *(+6×4 table)* | **16.39 ms (61.0 FPS)** | **16.48 ms (60.7 FPS)** | 0.5844 ms | **10.68 ms (93.6 FPS)** | **1.77×** | **1.82×** |
+| **patchwork/17** *(+6×4 table)* | **43.22 ms (23.1 FPS)** | **38.75 ms (25.8 FPS)** | 1.1401 ms | **23.94 ms (41.8 FPS)** | **1.50×** | **1.70×** |
+
+And on `call_overhead` (1024 signal slots on both Rust and Blood):
+- Native Rust `read FontSize`: `2.7 ns → 1.6 ns` (**−41%**); Blood `read FontSize`: `13.2 ns → 11.1 ns` (**−16%**).
+- Signal `store + apply` (1024 slots): Rust C ABI `55.8 ns → 42.7 ns` (**−23.5%**); Blood C ABI `41.6 ns` (and `40.7 ns` for 100-block bound signal).
 
 ### 4.2 Stability & Memory Comparison
 
@@ -161,6 +178,10 @@ All runs measured `240` frames after `60` warm-up frames at `2560 × 1640` physi
    - **Batched tile creation / binary frames for `ScrollPatch`**: `ScrollPatch` allocates 53 tile controls per frame across individual C ABI calls; batching newly created rows into a single `ferro_frame_commit_bytes` call or recycling tile handles would reduce per-frame FFI calls further.
    - **GPU-backed headless / windowed C ABI**: Exposing Quartz-Metal (`ferroui-quartz` with Metal) behind the C ABI desktop/headless surface unlocks the **8–13×** GPU rendering speedup observed on Rust (`wall/20`: `898.2 FPS`, `gauntlet/16`: `28.2 FPS`, `patchwork/17`: `35.3 FPS`), where Blood's `0.01–3.83 ms` mutation cost remains well within the frame budget.
 
+> For a deep-dive root-cause investigation into every benchmark row where the C ABI or Blood outperformed native Rust (covering measurement boundaries, visual parity gaps, Quartz CPU's 100.8 MB/frame pixel-copy floor, `ValueStore`/`TextBlock` hot paths, and a prioritized optimization roadmap OPT-1 through OPT-8), see [docs/c-abi-vs-rust-performance-analysis.md](c-abi-vs-rust-performance-analysis.md).
+>
+> For the cross-language comparison across all 12 FerroUI C ABI bindings (C11, C++17, Zig, Swift, C#, Go, Dart, Python, LuaJIT, Lean 4, Osprey, and Blood), see [docs/c-abi-all-languages-cranpose-benchmarks.md](c-abi-all-languages-cranpose-benchmarks.md).
+
 ---
 
 ## 6. Reproducing These Benchmarks
@@ -169,16 +190,19 @@ All runs measured `240` frames after `60` warm-up frames at `2560 × 1640` physi
 # 1. Run Blood Cranpose deterministic data parity tests
 blood test cranpose_bench
 
-# 2. Build macOS Quartz headless C ABI dylib (zero Skia required)
+# 2. Build macOS Quartz headless C ABI dylib (CPU raster or opt-in Metal GPU; zero Skia required)
 cargo build --release -p ferroui-capi --no-default-features --features type-tables,areas,headless-quartz
+cargo build --release -p ferroui-capi --no-default-features --features type-tables,areas,headless-quartz-metal
 
-# 3. Run Blood Cranpose benchmarks via Makefile or directly
-make -C samples/CApi bench-cranpose-blood \
-  BENCH_ARGS="--bench all --warmup 60 --frames 240 --scale 2.0"
-
-# Run individual screen / Shared-Memory Signals mode / dump PNG screenshot
+# 3. Run Blood Cranpose benchmarks via Makefile or directly (set FERROUI_HEADLESS_NO_READBACK=1 for pure Metal GPU speed)
 FERROUI_LIBRARY=$PWD/target/release/libferroui_capi.dylib \
-  ./target/capi/blood/cranpose_bench --bench patchwork --tier 17 --mode signals --warmup 60 --frames 240 --png /tmp/patchwork17.png
+  PERF_SCENARIO=patchwork PERF_TIER=17 GATE_WARMUP=60 GATE_FRAMES=240 \
+  ./target/capi/blood/cranpose_bench
+
+# Run with opt-in Quartz-Metal GPU (no CPU readback) or capture a PNG (default Kept readback)
+FERROUI_LIBRARY=$PWD/target/release/libferroui_capi.dylib FERROUI_HEADLESS_NO_READBACK=1 \
+  PERF_SCENARIO=patchwork PERF_TIER=17 GATE_WARMUP=60 GATE_FRAMES=240 \
+  ./target/capi/blood/cranpose_bench
 
 # 4. Run Blood vs Rust C ABI microbenchmarks
 make -C samples/CApi bench-blood

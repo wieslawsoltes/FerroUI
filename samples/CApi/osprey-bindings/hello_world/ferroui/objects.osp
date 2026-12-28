@@ -9,7 +9,7 @@
 
 namespace ferroobjects;
 
-import ferroui::{backdropEffectBoundsSourceName, backdropEffectCacheName, backgroundSizingName, clickModeName, ferro_create, ferro_get_bool_or, ferro_get_cstr_or, ferro_get_f64_or, ferro_get_i64_or, ferro_raise, ferro_set_bool, ferro_set_f64, ferro_set_handle, ferro_set_i64, ferro_set_str, ferro_subscribe_dispatch, flowDirectionName, fontStretchName, fontStyleName, horizontalAlignmentName, orientationName, refreshVisualizerOrientationName, textAlignmentName, textLayoutRoundingPlacementName, textLineBoundsName, textWrappingName, verticalAlignmentName, windowClosingBehaviorName, windowDecorationsName, windowStartupLocationName, windowStateName}
+import ferroui::{backdropEffectBoundsSourceValue, backdropEffectCacheValue, backgroundSizingValue, clickModeValue, ferro_create, ferro_get_bool_or, ferro_get_cstr_or, ferro_get_f64_or, ferro_get_i64_or, ferro_raise, ferro_set_bool, ferro_set_f64, ferro_set_handle, ferro_set_i64, ferro_set_str, ferro_subscribe_dispatch, flowDirectionValue, fontStretchValue, fontStyleValue, horizontalAlignmentValue, orientationValue, refreshVisualizerOrientationValue, textAlignmentValue, textLayoutRoundingPlacementValue, textLineBoundsValue, textWrappingValue, verticalAlignmentValue, windowClosingBehaviorValue, windowDecorationsValue, windowStartupLocationValue, windowStateValue}
 
 // ---- constructors --------------------------------------------------------------------------
 
@@ -87,7 +87,7 @@ fn getBackground(object) = "${ferro_get_cstr_or(object: object, property: 73, fa
 // backgroundSizing(object: int, value: BackgroundSizing) -> int: sets BackgroundSizing
 // (Border, ContentPresenter, TemplatedControl). Defines the `BackgroundSizing` property.
 fn backgroundSizing(object, value) = {
-    let _ = ferro_set_str(object: object, property: 74, text: backgroundSizingName(value: value), length: -1)
+    let _ = ferro_set_i64(object: object, property: 74, value: backgroundSizingValue(value: value))
     object
 }
 // borderBrush(object: int, value: string) -> int: sets BorderBrush (Border, ContentPresenter,
@@ -149,7 +149,7 @@ fn getCanResize(object) = ferro_get_bool_or(object: object, property: 122, fallb
 // clickMode(object: int, value: ClickMode) -> int: sets ClickMode (Button). Defines the
 // `ClickMode` property.
 fn clickMode(object, value) = {
-    let _ = ferro_set_str(object: object, property: 153, text: clickModeName(value: value), length: -1)
+    let _ = ferro_set_i64(object: object, property: 153, value: clickModeValue(value: value))
     object
 }
 // getClientSize(object: int) -> string: reads ClientSize (TopLevel); the fallback of its kind
@@ -172,7 +172,7 @@ fn getClipToBounds(object) = ferro_get_bool_or(object: object, property: 157, fa
 // closingBehavior(object: int, value: WindowClosingBehavior) -> int: sets ClosingBehavior
 // (Window). Defines the `ClosingBehavior` property.
 fn closingBehavior(object, value) = {
-    let _ = ferro_set_str(object: object, property: 169, text: windowClosingBehaviorName(value: value), length: -1)
+    let _ = ferro_set_i64(object: object, property: 169, value: windowClosingBehaviorValue(value: value))
     object
 }
 // commandParameter(object: int, value: string) -> int: sets CommandParameter (Button,
@@ -333,14 +333,14 @@ fn getFontSize(object) = ferro_get_f64_or(object: object, property: 324, fallbac
 // fontStretch(object: int, value: FontStretch) -> int: sets FontStretch (ContentPresenter,
 // RichTextBlock, TemplatedControl, TextBlock). Defines the `FontStretch` property.
 fn fontStretch(object, value) = {
-    let _ = ferro_set_str(object: object, property: 325, text: fontStretchName(value: value), length: -1)
+    let _ = ferro_set_i64(object: object, property: 325, value: fontStretchValue(value: value))
     object
 }
 // fontStyle(object: int, value: FontStyle) -> int: sets FontStyle (ContentPresenter,
 // FontIconSource, RichTextBlock, TemplatedControl, TextBlock). Defines the `FontStyle`
 // property.
 fn fontStyle(object, value) = {
-    let _ = ferro_set_str(object: object, property: 326, text: fontStyleName(value: value), length: -1)
+    let _ = ferro_set_i64(object: object, property: 326, value: fontStyleValue(value: value))
     object
 }
 // fontWeight(object: int, value: string) -> int: sets FontWeight (ContentPresenter,
@@ -389,7 +389,7 @@ fn getHeight(object) = ferro_get_f64_or(object: object, property: 374, fallback:
 // horizontalAlignment(object: int, value: HorizontalAlignment) -> int: sets
 // HorizontalAlignment (Layoutable). Defines the `HorizontalAlignment` property.
 fn horizontalAlignment(object, value) = {
-    let _ = ferro_set_str(object: object, property: 378, text: horizontalAlignmentName(value: value), length: -1)
+    let _ = ferro_set_i64(object: object, property: 378, value: horizontalAlignmentValue(value: value))
     object
 }
 // horizontalContentAlignment(object: int, value: HorizontalAlignment) -> int: sets
@@ -397,7 +397,7 @@ fn horizontalAlignment(object, value) = {
 // ContentPresenter, DrawerPage, NumericUpDown, TabControl, TableViewColumn, TextBox). Defines
 // the `HorizontalContentAlignment` property.
 fn horizontalContentAlignment(object, value) = {
-    let _ = ferro_set_str(object: object, property: 381, text: horizontalAlignmentName(value: value), length: -1)
+    let _ = ferro_set_i64(object: object, property: 381, value: horizontalAlignmentValue(value: value))
     object
 }
 // hotKey(object: int, value: string) -> int: sets HotKey (Button, MenuItem, SplitButton).
@@ -620,7 +620,7 @@ fn getOpacityMask(object) = "${ferro_get_cstr_or(object: object, property: 669, 
 // VariableSizedWrapGrid, VirtualizingStackPanel, WrapPanel). Defines the `Orientation`
 // property.
 fn orientation(object, value) = {
-    let _ = ferro_set_str(object: object, property: 671, text: orientationName(value: value), length: -1)
+    let _ = ferro_set_i64(object: object, property: 671, value: orientationValue(value: value))
     object
 }
 // orientationRefreshVisualizerOrientation(object: int, value: RefreshVisualizerOrientation) ->
@@ -628,7 +628,7 @@ fn orientation(object, value) = {
 // StackPanel, TickBar, Track, VariableSizedWrapGrid, VirtualizingStackPanel, WrapPanel).
 // Defines the `Orientation` property.
 fn orientationRefreshVisualizerOrientation(object, value) = {
-    let _ = ferro_set_str(object: object, property: 671, text: refreshVisualizerOrientationName(value: value), length: -1)
+    let _ = ferro_set_i64(object: object, property: 671, value: refreshVisualizerOrientationValue(value: value))
     object
 }
 // ownerObject(object: int, value: int) -> int: sets Owner (DataValidationErrors, WindowBase)
@@ -778,7 +778,7 @@ fn getTextBlockBaselineOffset(object) = ferro_get_f64_or(object: object, propert
 // attached property: where a text block puts the height layout rounding adds to it (a FerroUI
 // addition). Inherited, so that a theme sets it once on the top-level.
 fn textBlockLayoutRoundingPlacement(object, value) = {
-    let _ = ferro_set_str(object: object, property: 947, text: textLayoutRoundingPlacementName(value: value), length: -1)
+    let _ = ferro_set_i64(object: object, property: 947, value: textLayoutRoundingPlacementValue(value: value))
     object
 }
 // textBlockLineHeight(object: int, value: float) -> int: sets TextBlock.LineHeight
@@ -811,7 +811,7 @@ fn getTextBlockMaxLines(object) = ferro_get_i64_or(object: object, property: 950
 // textBlockTextAlignment(object: int, value: TextAlignment) -> int: sets
 // TextBlock.TextAlignment (TextBlock). Defines the `TextAlignment` property.
 fn textBlockTextAlignment(object, value) = {
-    let _ = ferro_set_str(object: object, property: 951, text: textAlignmentName(value: value), length: -1)
+    let _ = ferro_set_i64(object: object, property: 951, value: textAlignmentValue(value: value))
     object
 }
 // textBlockTextLineBounds(object: int, value: TextLineBounds) -> int: sets
@@ -820,13 +820,13 @@ fn textBlockTextAlignment(object, value) = {
 // `TextBlock.TextLineBounds`, DEVIATIONS.md, Text block). Inherited, as the other attached
 // text properties, so that a content presenter sets it for the text of its content.
 fn textBlockTextLineBounds(object, value) = {
-    let _ = ferro_set_str(object: object, property: 952, text: textLineBoundsName(value: value), length: -1)
+    let _ = ferro_set_i64(object: object, property: 952, value: textLineBoundsValue(value: value))
     object
 }
 // textBlockTextWrapping(object: int, value: TextWrapping) -> int: sets TextBlock.TextWrapping
 // (TextBlock). Defines the `TextWrapping` property.
 fn textBlockTextWrapping(object, value) = {
-    let _ = ferro_set_str(object: object, property: 954, text: textWrappingName(value: value), length: -1)
+    let _ = ferro_set_i64(object: object, property: 954, value: textWrappingValue(value: value))
     object
 }
 // textDecorations(object: int, value: string) -> int: sets TextDecorations (RichEditBox,
@@ -938,7 +938,7 @@ fn getUseWinUiMeasureRounding(object) = ferro_get_bool_or(object: object, proper
 // verticalAlignment(object: int, value: VerticalAlignment) -> int: sets VerticalAlignment
 // (Layoutable). Defines the `VerticalAlignment` property.
 fn verticalAlignment(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1104, text: verticalAlignmentName(value: value), length: -1)
+    let _ = ferro_set_i64(object: object, property: 1104, value: verticalAlignmentValue(value: value))
     object
 }
 // verticalContentAlignment(object: int, value: VerticalAlignment) -> int: sets
@@ -946,13 +946,13 @@ fn verticalAlignment(object, value) = {
 // ContentPresenter, DatePicker, DrawerPage, NumericUpDown, TabControl, TextBox, TimePicker).
 // Defines the `VerticalContentAlignment` property.
 fn verticalContentAlignment(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1107, text: verticalAlignmentName(value: value), length: -1)
+    let _ = ferro_set_i64(object: object, property: 1107, value: verticalAlignmentValue(value: value))
     object
 }
 // visualFlowDirection(object: int, value: FlowDirection) -> int: sets Visual.FlowDirection
 // (Visual). Defines the `FlowDirection` attached property.
 fn visualFlowDirection(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1121, text: flowDirectionName(value: value), length: -1)
+    let _ = ferro_set_i64(object: object, property: 1121, value: flowDirectionValue(value: value))
     object
 }
 // width(object: int, value: float) -> int: sets Width (ColumnDefinition, Layoutable,
@@ -976,7 +976,7 @@ fn getWindowDecorationMargin(object) = "${ferro_get_cstr_or(object: object, prop
 // windowDecorations(object: int, value: WindowDecorations) -> int: sets WindowDecorations
 // (Window). Defines the `WindowDecorations` property.
 fn windowDecorations(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1133, text: windowDecorationsName(value: value), length: -1)
+    let _ = ferro_set_i64(object: object, property: 1133, value: windowDecorationsValue(value: value))
     object
 }
 // windowDecorationsThemeObject(object: int, value: int) -> int: sets WindowDecorationsTheme
@@ -988,13 +988,13 @@ fn windowDecorationsThemeObject(object, value) = {
 // windowStartupLocation(object: int, value: WindowStartupLocation) -> int: sets
 // WindowStartupLocation (Window). Defines the `WindowStartupLocation` property.
 fn windowStartupLocation(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1137, text: windowStartupLocationName(value: value), length: -1)
+    let _ = ferro_set_i64(object: object, property: 1137, value: windowStartupLocationValue(value: value))
     object
 }
 // windowState(object: int, value: WindowState) -> int: sets WindowState (Window). Represents
 // the currently effective window state (normal, minimized, maximized).
 fn windowState(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1138, text: windowStateName(value: value), length: -1)
+    let _ = ferro_set_i64(object: object, property: 1138, value: windowStateValue(value: value))
     object
 }
 // zIndex(object: int, value: int) -> int: sets ZIndex (Visual). Defines the `ZIndex` property.
@@ -1044,13 +1044,13 @@ fn getBackdropEffect(object) = "${ferro_get_cstr_or(object: object, property: 11
 // backdropEffectBoundsSource(object: int, value: BackdropEffectBoundsSource) -> int: sets
 // BackdropEffectBoundsSource (Visual). Defines the `BackdropEffectBoundsSource` property.
 fn backdropEffectBoundsSource(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1177, text: backdropEffectBoundsSourceName(value: value), length: -1)
+    let _ = ferro_set_i64(object: object, property: 1177, value: backdropEffectBoundsSourceValue(value: value))
     object
 }
 // backdropEffectCache(object: int, value: BackdropEffectCache) -> int: sets
 // BackdropEffectCache (Visual). Defines the `BackdropEffectCache` property.
 fn backdropEffectCache(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1178, text: backdropEffectCacheName(value: value), length: -1)
+    let _ = ferro_set_i64(object: object, property: 1178, value: backdropEffectCacheValue(value: value))
     object
 }
 // fontVariations(object: int, value: string) -> int: sets FontVariations (RichTextBlock,

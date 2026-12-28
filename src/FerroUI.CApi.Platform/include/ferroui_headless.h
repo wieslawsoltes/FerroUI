@@ -104,6 +104,10 @@ FerroStatus ferro_headless_is_headless_window(FerroHandle top_level, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_headless_last_frame(FerroHandle top_level, FerroHandle* out);
 
+// Calls `ferroui_headless::last_frame_number`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_headless_last_frame_number(FerroHandle top_level, uint64_t* out);
+
 // Calls `ferroui_headless::key_event`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_headless_key_event(FerroHandle top_level, bool down, int32_t key, int32_t modifiers, int32_t physical_key, bool has_key_symbol, const char* key_symbol, int64_t key_symbol_length, int32_t device);

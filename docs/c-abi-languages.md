@@ -479,3 +479,7 @@ Bulk data paths (`cargo bench --locked -p ferroui-capi --no-default-features --f
 | `list: read across 1,000,000 keys` | 1.4 | 48.7 | Indexed lookup over 1M-row list |
 | `4K frame 3840x2160 zero-copy lock+write` (`33.2 MB`) | 418,500 | 363,583 | 0.36 ms/frame (~91 GB/s, 4.6x faster than copying) |
 | `4K frame 3840x2160 copy via ferro_buffer_write` (`33.2 MB`) | 1,036,083 | 1,666,694 | Copying full-frame baseline |
+
+### 11.4 End-to-end Cranpose benchmarks across all 12 languages (#2549)
+
+For full end-to-end Cranpose benchmark results (Still Wall, Gauntlet, and Patchwork + Chat on Quartz CPU, Quartz-Metal GPU, and Shared-Memory Signals), binary/RSS footprints, and per-language binding optimizations across **C11, C++17, Zig, Swift, C#, Go, Dart, Python, LuaJIT, Lean 4, Osprey, and Blood**, see [docs/c-abi-all-languages-cranpose-benchmarks.md](c-abi-all-languages-cranpose-benchmarks.md).

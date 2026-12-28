@@ -120,10 +120,12 @@ android = ["desktop", "dep:ferroui-android"]
 # (docs/c-abi.md, section 17.1); not one of `areas`, whose builds have no renderer. Its frames are bitmaps
 # shared as buffers (the area `images`, section 32) and its input has the codes of the area `input`
 # (section 34); it brings both.
-headless-core = ["images", "input", "dep:ferroui-headless", "dep:ferroui-themes-fluent", "dep:ferroui-markup-xaml", "dep:ferroui-fonts-inter"]
+headless-core = ["images", "input", "theme-units", "dep:ferroui-headless", "dep:ferroui-fonts-inter"]
 headless = ["desktop", "headless-core", "dep:ferroui-skia", "ferroui-skia/outline-text"]
 # Opt-in macOS Quartz (CoreGraphics + CoreText) headless backend without Skia.
 headless-quartz = ["headless-core", "dep:ferroui-quartz"]
+# Opt-in macOS Quartz-Metal GPU headless backend (Apple Silicon / macOS Metal without Skia, #2529).
+headless-quartz-metal = ["headless-core", "ferroui-headless/metal", "dep:ferroui-quartz", "ferroui-quartz/metal"]
 # `ferro_window_capture_png` for a shown window on the platform of the operating system (#2257,
 # docs/c-abi.md, section 37.11): the frame read back from the renderer that drew it, on the GPU of a
 # GPU backend (`CompositionTarget::capture_frame`, the feature `frame-capture` of `ferroui-base`). In

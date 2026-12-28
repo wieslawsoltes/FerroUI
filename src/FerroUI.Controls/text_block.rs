@@ -122,6 +122,68 @@ impl ControlImpl for TextBlock {
 }
 ferroui_base::ferro_impl_classes!(TextBlock: StyledElementImpl);
 
+#[derive(Clone, Copy)]
+struct TextBlockReactionIds {
+    text: u32,
+    foreground: u32,
+    font_size: u32,
+    font_weight: u32,
+    font_style: u32,
+    font_family: u32,
+    font_stretch: u32,
+    font_variations: u32,
+    flow_direction: u32,
+    letter_spacing: u32,
+    font_features: u32,
+    text_decorations: u32,
+    text_wrapping: u32,
+    text_trimming: u32,
+    text_alignment: u32,
+    padding: u32,
+    line_height: u32,
+    line_spacing: u32,
+    max_lines: u32,
+    text_line_bounds: u32,
+    layout_rounding_placement: u32,
+    inlines: u32,
+}
+
+ferroui_base::ferro_thread_local! {
+    static TEXT_BLOCK_REACTION_IDS: OnceCell<TextBlockReactionIds> = const { OnceCell::new() };
+}
+
+impl TextBlockReactionIds {
+    #[inline]
+    fn current() -> Self {
+        TEXT_BLOCK_REACTION_IDS.with(|cell| {
+            *cell.get_or_init(|| Self {
+                text: TextBlock::text_property().id(),
+                foreground: TextBlock::foreground_property().id(),
+                font_size: TextBlock::font_size_property().id(),
+                font_weight: TextBlock::font_weight_property().id(),
+                font_style: TextBlock::font_style_property().id(),
+                font_family: TextBlock::font_family_property().id(),
+                font_stretch: TextBlock::font_stretch_property().id(),
+                font_variations: TextBlock::font_variations_property().id(),
+                flow_direction: Visual::flow_direction_property().id(),
+                letter_spacing: TextBlock::letter_spacing_property().id(),
+                font_features: TextBlock::font_features_property().id(),
+                text_decorations: TextBlock::text_decorations_property().id(),
+                text_wrapping: TextBlock::text_wrapping_property().id(),
+                text_trimming: TextBlock::text_trimming_property().id(),
+                text_alignment: TextBlock::text_alignment_property().id(),
+                padding: TextBlock::padding_property().id(),
+                line_height: TextBlock::line_height_property().id(),
+                line_spacing: TextBlock::line_spacing_property().id(),
+                max_lines: TextBlock::max_lines_property().id(),
+                text_line_bounds: TextBlock::text_line_bounds_property().id(),
+                layout_rounding_placement: TextBlock::layout_rounding_placement_property().id(),
+                inlines: TextBlock::inlines_property().id(),
+            })
+        })
+    }
+}
+
 ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextBlock {
     // What the handler below compares with: the typography properties and the names it
     // matches. A name added to the handler is added here.
@@ -165,71 +227,82 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextBlock {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
 
-        if change.property() == Self::font_features_property().as_property() {
-            this.refresh_font_features_subscription();
-        }
-        // WinUI's Typography attached properties shape the text (an addition,
-        // DEVIATIONS.md, Text block).
-        if Typography::is_property(change.property()) {
-            this.invalidate_text_layout();
-        }
+        let property = change.property();
+        let id = property.id();
+        let ids = TextBlockReactionIds::current();
 
-        if change.property() == Self::text_property().as_property()
-            && this.has_complex_content()
-            && !this.clear_text_internal.get()
-        {
-            if let Some(inlines) = this.inlines() {
-                inlines.clear();
-            }
-        }
-
-        // A name added here is added to `inherited_reactions` above.
-        match change.property().name() {
-            // Properties that affect shaping: invalidate the run cache + layout.
-            "FontSize" | "FontWeight" | "FontStyle" | "FontFamily" | "FontStretch" | "FontVariations"
-            | "FlowDirection" | "LetterSpacing" | "FontFeatures" | "DesignTextEnvironment" => {
-                this.invalidate_text_layout();
-            }
-            // Color-only foreground change on plain text: repaint existing layout without
-            // re-shaping or invalidating measure.
-            "Foreground" => {
-                this.invalidate_text_foreground();
-            }
-            // What the text is drawn with: the shaped runs stay, with the new style.
-            "TextDecorations" => {
-                this.invalidate_text_layout_for_style();
-            }
-            // The text: the shaped runs go, the run and paragraph properties are not made of it.
-            "Text" => {
-                this.invalidate_text_layout_for_text();
-            }
-            // Properties that do not affect shaping: preserve the run cache.
-            "TextWrapping" | "TextTrimming" | "TextAlignment" | "Padding" | "LineHeight" | "LineSpacing"
-            | "MaxLines" => {
-                this.invalidate_text_layout_keep_cache();
-            }
-            "TextLineBounds" => {
-                this.coerce_value(Visual::clip_to_bounds_property().as_property());
-                this.invalidate_text_layout_keep_cache();
-            }
-            // A FerroUI addition: where the text goes in the height layout rounding adds. It
-            // moves the text and the embedded controls, not the size.
-            "LayoutRoundingPlacement" => {
-                this.invalidate_visual();
-                this.invalidate_arrange();
-            }
-            "Inlines" => {
-                let (old_value, new_value) = change.get_old_and_new_value::<Option<InlineCollection>>();
-                this.on_inlines_changed(old_value, new_value);
-                // The collection made by a first read is empty and replaces none: the text and
-                // its layout are what they were. Invalidating here made a read of the property
-                // (an inspector listing the properties of a text block, from a render) an
-                // invalidation in the render pass.
-                if !this.is_making_inlines() {
-                    this.invalidate_text_layout();
+        // Dispatch by thread-local property ID with the hottest per-frame properties first
+        // (`Text` and `Foreground`) instead of matching 18+ `&str` names on every change.
+        if id == ids.text {
+            if this.has_complex_content() && !this.clear_text_internal.get() {
+                if let Some(inlines) = this.inlines() {
+                    inlines.clear();
                 }
             }
-            _ => {}
+            this.invalidate_text_layout_for_text();
+            return;
+        }
+        if id == ids.foreground {
+            this.invalidate_text_foreground();
+            return;
+        }
+        if id == ids.font_size
+            || id == ids.font_weight
+            || id == ids.font_style
+            || id == ids.font_family
+            || id == ids.font_stretch
+            || id == ids.font_variations
+            || id == ids.flow_direction
+            || id == ids.letter_spacing
+        {
+            this.invalidate_text_layout();
+            return;
+        }
+        if id == ids.font_features {
+            this.refresh_font_features_subscription();
+            this.invalidate_text_layout();
+            return;
+        }
+        if id == ids.text_decorations {
+            this.invalidate_text_layout_for_style();
+            return;
+        }
+        if id == ids.text_wrapping
+            || id == ids.text_trimming
+            || id == ids.text_alignment
+            || id == ids.padding
+            || id == ids.line_height
+            || id == ids.line_spacing
+            || id == ids.max_lines
+        {
+            this.invalidate_text_layout_keep_cache();
+            return;
+        }
+        if id == ids.text_line_bounds {
+            this.coerce_value(Visual::clip_to_bounds_property().as_property());
+            this.invalidate_text_layout_keep_cache();
+            return;
+        }
+        if id == ids.layout_rounding_placement {
+            this.invalidate_visual();
+            this.invalidate_arrange();
+            return;
+        }
+        if id == ids.inlines {
+            let (old_value, new_value) = change.get_old_and_new_value::<Option<InlineCollection>>();
+            this.on_inlines_changed(old_value, new_value);
+            // The collection made by a first read is empty and replaces none: the text and
+            // its layout are what they were. Invalidating here made a read of the property
+            // (an inspector listing the properties of a text block, from a render) an
+            // invalidation in the render pass.
+            if !this.is_making_inlines() {
+                this.invalidate_text_layout();
+            }
+            return;
+        }
+        // Cold attached properties: WinUI's Typography properties and preview DesignTextEnvironment.
+        if Typography::is_property(property) || property.name() == "DesignTextEnvironment" {
+            this.invalidate_text_layout();
         }
     }
 } }
@@ -1295,7 +1368,7 @@ impl TextBlock {
     }
 
     pub fn set_text(&self, value: Option<&str>) {
-        self.set_value(Self::text_property(), value.map(str::to_owned))
+        self.set_local_option_str(Self::text_property(), value)
     }
 
     /// The font family used to draw the control's text.

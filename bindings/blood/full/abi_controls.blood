@@ -105,6 +105,10 @@ pub fn panel_child(object: u64, index: i64) -> u64 needs { ferroui.FerroAbi } {
     ferroui.FerroAbi.panel_child(object, index)
 }
 
+pub fn panel_move_child(object: u64, from_index: i64, to_index: i64) -> i32 needs { ferroui.FerroAbi } {
+    ferroui.FerroAbi.panel_move_child(object, from_index, to_index)
+}
+
 pub fn template_part(object: u64, name: str) -> u64 needs { ferroui.FerroAbi } {
     ferroui.FerroAbi.template_part(object, name, name.len().to_i64())
 }

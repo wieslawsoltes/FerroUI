@@ -43,3 +43,4 @@
 42	trait_method ferroui_headless::HeadlessWindowExtensions::touch_end
 43	trait_method ferroui_headless::HeadlessWindowExtensions::drag_drop
 44	function ferroui_headless::key_event
+45	function ferroui_headless::last_frame_number
