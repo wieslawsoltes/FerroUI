@@ -118,10 +118,6 @@ pub(crate) fn ensure_platform_core_hooks() {
             rendering::composition::effects::push_custom_effect_graph_impl,
             rendering::composition::effects::pop_custom_effect_graph_impl,
         );
-        ferroui_rendering_contracts::markup_shims::register_transform_parser(|s| {
-            media::transformation::TransformOperations::parse(s)
-                .map(|operations| -> std::rc::Rc<dyn media::ITransform> { operations })
-        });
         #[cfg(any(test, feature = "full-reflection"))]
         {
             ferroui_rendering_contracts::markup_shims::register_brush_parser(media::Brush::parse);

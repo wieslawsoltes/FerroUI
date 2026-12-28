@@ -246,10 +246,31 @@ impl dyn crate::media::fonts::IFontCollection {
 impl dyn crate::media::ITransform {
     #[doc(hidden)]
     pub fn __markup_parse(text: String) -> Result<Rc<dyn crate::media::ITransform>, FormatError> {
-        match TRANSFORM_PARSER.get() {
-            Some(parse) => parse(text.as_str()),
-            None => Err(FormatError::new("ITransform parser not registered")),
+        if let Some(parse) = TRANSFORM_PARSER.get() {
+            return parse(text.as_str());
         }
+        crate::media::transformation::TransformOperations::parse(text.as_str())
+            .map(|operations| -> Rc<dyn crate::media::ITransform> { operations })
+    }
+}
+
+#[allow(non_snake_case)]
+impl crate::media::transformation::TransformOperations {
+    #[doc(hidden)]
+    pub fn __markup_parse(text: String) -> Result<Rc<Self>, FormatError> {
+        Self::parse(text.as_str())
+    }
+    #[doc(hidden)]
+    pub fn __markup_get_IsIdentity(operations: &Rc<Self>) -> bool {
+        operations.is_identity()
+    }
+    #[doc(hidden)]
+    pub fn __markup_get_Value(operations: &Rc<Self>) -> crate::Matrix {
+        operations.value()
+    }
+    #[doc(hidden)]
+    pub fn __markup_static_get_Identity() -> Rc<Self> {
+        Self::identity()
     }
 }
 

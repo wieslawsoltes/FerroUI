@@ -1,4 +1,5 @@
-use crate::{Matrix, MatrixDecomposed, Vector};
+use crate::{Matrix, Vector};
+use ferroui_geometry::MatrixDecomposed;
 
 /// Interpolation helpers shared by the transform operations.
 pub struct InterpolationUtilities;

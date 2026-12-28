@@ -16323,218 +16323,6 @@ FerroStatus ferro_render_target_bitmap_create_platform_drawing_context(FerroHand
 // ferro_last_error(). Any thread.
 FerroStatus ferro_render_target_bitmap_dispose(FerroHandle this);
 
-// Calls `ferroui_base::media::transformation::InterpolationUtilities::interpolate_scalars`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_interpolation_utilities_interpolate_scalars(double from, double to, double progress, double* out);
-
-// Calls `ferroui_base::media::transformation::InterpolationUtilities::interpolate_vectors`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_interpolation_utilities_interpolate_vectors(FerroBaseVector from, FerroBaseVector to, double progress, FerroBaseVector* out);
-
-// Calls `ferroui_base::media::transformation::InterpolationUtilities::compose_transform`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_interpolation_utilities_compose_transform(FerroBaseMatrixDecomposed decomposed, FerroBaseMatrix* out);
-
-// Calls `ferroui_base::media::transformation::InterpolationUtilities::interpolate_decomposed_transforms`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_interpolation_utilities_interpolate_decomposed_transforms(const FerroBaseMatrixDecomposed* from, const FerroBaseMatrixDecomposed* to, double progress, FerroBaseMatrixDecomposed* out);
-
-// Calls `ferroui_base::media::transformation::DataLayout::new`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_data_layout_new(double first, double second, FerroHandle* out);
-
-// Calls `ferroui_base::media::transformation::DataLayout::new`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_data_layout_new_by_value(double first, double second, FerroBaseDataLayout* out);
-
-// Calls `ferroui_base::media::transformation::DataLayout::first`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_data_layout_first(FerroHandle this, double* out);
-
-// Calls `ferroui_base::media::transformation::DataLayout::first`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_data_layout_first_by_value(const FerroBaseDataLayout* this, double* out);
-
-// Calls `ferroui_base::media::transformation::DataLayout::second`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_data_layout_second(FerroHandle this, double* out);
-
-// Calls `ferroui_base::media::transformation::DataLayout::second`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_data_layout_second_by_value(const FerroBaseDataLayout* this, double* out);
-
-// Calls `ferroui_base::media::transformation::DataLayout::skew`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_data_layout_skew(FerroHandle this, FerroBaseSkewLayout* out);
-
-// Calls `ferroui_base::media::transformation::DataLayout::skew`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_data_layout_skew_by_value(const FerroBaseDataLayout* this, FerroBaseSkewLayout* out);
-
-// Calls `ferroui_base::media::transformation::DataLayout::set_skew`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_data_layout_set_skew(FerroHandle this, double x, double y);
-
-// Calls `ferroui_base::media::transformation::DataLayout::set_skew`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_data_layout_set_skew_by_value(FerroBaseDataLayout* this, double x, double y);
-
-// Calls `ferroui_base::media::transformation::DataLayout::scale`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_data_layout_scale(FerroHandle this, FerroBaseScaleLayout* out);
-
-// Calls `ferroui_base::media::transformation::DataLayout::scale`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_data_layout_scale_by_value(const FerroBaseDataLayout* this, FerroBaseScaleLayout* out);
-
-// Calls `ferroui_base::media::transformation::DataLayout::set_scale`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_data_layout_set_scale(FerroHandle this, double x, double y);
-
-// Calls `ferroui_base::media::transformation::DataLayout::set_scale`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_data_layout_set_scale_by_value(FerroBaseDataLayout* this, double x, double y);
-
-// Calls `ferroui_base::media::transformation::DataLayout::translate`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_data_layout_translate(FerroHandle this, FerroBaseTranslateLayout* out);
-
-// Calls `ferroui_base::media::transformation::DataLayout::translate`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_data_layout_translate_by_value(const FerroBaseDataLayout* this, FerroBaseTranslateLayout* out);
-
-// Calls `ferroui_base::media::transformation::DataLayout::set_translate`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_data_layout_set_translate(FerroHandle this, double x, double y);
-
-// Calls `ferroui_base::media::transformation::DataLayout::set_translate`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_data_layout_set_translate_by_value(FerroBaseDataLayout* this, double x, double y);
-
-// Calls `ferroui_base::media::transformation::DataLayout::rotate`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_data_layout_rotate(FerroHandle this, FerroBaseRotateLayout* out);
-
-// Calls `ferroui_base::media::transformation::DataLayout::rotate`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_data_layout_rotate_by_value(const FerroBaseDataLayout* this, FerroBaseRotateLayout* out);
-
-// Calls `ferroui_base::media::transformation::DataLayout::set_rotate`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_data_layout_set_rotate(FerroHandle this, double angle);
-
-// Calls `ferroui_base::media::transformation::DataLayout::set_rotate`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_data_layout_set_rotate_by_value(FerroBaseDataLayout* this, double angle);
-
-// Calls `ferroui_base::media::transformation::TransformOperation::is_identity`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operation_is_identity(FerroHandle this, bool* out);
-
-// Calls `ferroui_base::media::transformation::TransformOperation::is_identity`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operation_is_identity_by_value(const FerroBaseTransformOperation* this, bool* out);
-
-// Calls `ferroui_base::media::transformation::TransformOperation::bake`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operation_bake(FerroHandle this);
-
-// Calls `ferroui_base::media::transformation::TransformOperation::bake`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operation_bake_by_value(FerroBaseTransformOperation* this);
-
-// Calls `ferroui_base::media::transformation::TransformOperation::identity`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operation_identity(FerroHandle* out);
-
-// Calls `ferroui_base::media::transformation::TransformOperation::identity`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operation_identity_by_value(FerroBaseTransformOperation* out);
-
-// Calls `ferroui_base::media::transformation::TransformOperation::try_interpolate`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operation_try_interpolate(FerroHandle from, FerroHandle to, double progress, FerroHandle result_, bool* out);
-
-// Calls `ferroui_base::media::transformation::TransformOperation::try_interpolate`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operation_try_interpolate_by_value(bool has_from, FerroBaseTransformOperation from, bool has_to, FerroBaseTransformOperation to, double progress, FerroBaseTransformOperation* result_, bool* out);
-
-// Calls `ferroui_base::media::transformation::TransformOperations::identity`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operations_identity(FerroHandle* out);
-
-// Calls `ferroui_base::media::transformation::TransformOperations::is_identity`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operations_is_identity(FerroHandle this, bool* out);
-
-// Calls `ferroui_base::media::transformation::TransformOperations::operations`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operations_operations(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
-
-// Calls `ferroui_base::media::transformation::TransformOperations::operations`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operations_operations_by_value(FerroHandle this, FerroBaseTransformOperation* buffer, int64_t capacity, int64_t* count);
-
-// Calls `ferroui_base::media::transformation::TransformOperations::value`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operations_value(FerroHandle this, FerroBaseMatrix* out);
-
-// Calls `ferroui_base::media::transformation::TransformOperations::parse`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operations_parse(const char* s, int64_t s_length, FerroHandle* out);
-
-// Calls `ferroui_base::media::transformation::TransformOperations::create_builder`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operations_create_builder(int64_t capacity_, FerroHandle* out);
-
-// Calls `ferroui_base::media::transformation::TransformOperations::interpolate`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operations_interpolate(FerroHandle from, FerroHandle to, double progress, FerroHandle* out);
-
-// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::new`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operations_builder_new(int64_t capacity_, FerroHandle* out);
-
-// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append_translate`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operations_builder_append_translate(FerroHandle this, double x, double y);
-
-// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append_rotate`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operations_builder_append_rotate(FerroHandle this, double angle);
-
-// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append_scale`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operations_builder_append_scale(FerroHandle this, double x, double y);
-
-// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append_skew`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operations_builder_append_skew(FerroHandle this, double x, double y);
-
-// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append_matrix`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operations_builder_append_matrix(FerroHandle this, FerroBaseMatrix matrix);
-
-// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append_identity`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operations_builder_append_identity(FerroHandle this);
-
-// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operations_builder_append(FerroHandle this, FerroHandle to_add);
-
-// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operations_builder_append_by_value(FerroHandle this, FerroBaseTransformOperation to_add);
-
-// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::build`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operations_builder_build(FerroHandle this, FerroHandle* out);
-
-// Calls `ferroui_base::media::transformation::TransformParser::parse`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_parser_parse(const char* s, int64_t s_length, FerroHandle* out);
-
 // Calls `ferroui_base::media::ArcSegment::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_arc_segment_new(FerroHandle* out);
@@ -32288,10 +32076,6 @@ FerroStatus ferro_image_cache_key_value_equals(FerroHandle this, FerroHandle oth
 // ferro_last_error(). Any thread.
 FerroStatus ferro_image_cache_key_value_hash(FerroHandle this, int32_t* out);
 
-// Calls `ferroui_base::media::transformation::TransformOperations::value_equals`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_transform_operations_value_equals(FerroHandle this, FerroHandle other, bool* out);
-
 // Calls `ferroui_base::media::GeometryCollection::value_equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_geometry_collection_value_equals(FerroHandle this, FerroHandle other, bool* out);
@@ -44679,6 +44463,218 @@ FerroStatus ferro_text_tab_stops_get(FerroHandle this, int64_t index, FerroBaseT
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_tab_stops_parse(const char* text, int64_t text_length, FerroHandle* out);
 
+// Calls `ferroui_base::media::transformation::InterpolationUtilities::interpolate_scalars`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_interpolation_utilities_interpolate_scalars(double from, double to, double progress, double* out);
+
+// Calls `ferroui_base::media::transformation::InterpolationUtilities::interpolate_vectors`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_interpolation_utilities_interpolate_vectors(FerroBaseVector from, FerroBaseVector to, double progress, FerroBaseVector* out);
+
+// Calls `ferroui_base::media::transformation::InterpolationUtilities::compose_transform`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_interpolation_utilities_compose_transform(FerroBaseMatrixDecomposed decomposed, FerroBaseMatrix* out);
+
+// Calls `ferroui_base::media::transformation::InterpolationUtilities::interpolate_decomposed_transforms`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_interpolation_utilities_interpolate_decomposed_transforms(const FerroBaseMatrixDecomposed* from, const FerroBaseMatrixDecomposed* to, double progress, FerroBaseMatrixDecomposed* out);
+
+// Calls `ferroui_base::media::transformation::DataLayout::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_layout_new(double first, double second, FerroHandle* out);
+
+// Calls `ferroui_base::media::transformation::DataLayout::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_layout_new_by_value(double first, double second, FerroBaseDataLayout* out);
+
+// Calls `ferroui_base::media::transformation::DataLayout::first`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_layout_first(FerroHandle this, double* out);
+
+// Calls `ferroui_base::media::transformation::DataLayout::first`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_layout_first_by_value(const FerroBaseDataLayout* this, double* out);
+
+// Calls `ferroui_base::media::transformation::DataLayout::second`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_layout_second(FerroHandle this, double* out);
+
+// Calls `ferroui_base::media::transformation::DataLayout::second`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_layout_second_by_value(const FerroBaseDataLayout* this, double* out);
+
+// Calls `ferroui_base::media::transformation::DataLayout::skew`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_layout_skew(FerroHandle this, FerroBaseSkewLayout* out);
+
+// Calls `ferroui_base::media::transformation::DataLayout::skew`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_layout_skew_by_value(const FerroBaseDataLayout* this, FerroBaseSkewLayout* out);
+
+// Calls `ferroui_base::media::transformation::DataLayout::set_skew`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_layout_set_skew(FerroHandle this, double x, double y);
+
+// Calls `ferroui_base::media::transformation::DataLayout::set_skew`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_layout_set_skew_by_value(FerroBaseDataLayout* this, double x, double y);
+
+// Calls `ferroui_base::media::transformation::DataLayout::scale`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_layout_scale(FerroHandle this, FerroBaseScaleLayout* out);
+
+// Calls `ferroui_base::media::transformation::DataLayout::scale`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_layout_scale_by_value(const FerroBaseDataLayout* this, FerroBaseScaleLayout* out);
+
+// Calls `ferroui_base::media::transformation::DataLayout::set_scale`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_layout_set_scale(FerroHandle this, double x, double y);
+
+// Calls `ferroui_base::media::transformation::DataLayout::set_scale`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_layout_set_scale_by_value(FerroBaseDataLayout* this, double x, double y);
+
+// Calls `ferroui_base::media::transformation::DataLayout::translate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_layout_translate(FerroHandle this, FerroBaseTranslateLayout* out);
+
+// Calls `ferroui_base::media::transformation::DataLayout::translate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_layout_translate_by_value(const FerroBaseDataLayout* this, FerroBaseTranslateLayout* out);
+
+// Calls `ferroui_base::media::transformation::DataLayout::set_translate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_layout_set_translate(FerroHandle this, double x, double y);
+
+// Calls `ferroui_base::media::transformation::DataLayout::set_translate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_layout_set_translate_by_value(FerroBaseDataLayout* this, double x, double y);
+
+// Calls `ferroui_base::media::transformation::DataLayout::rotate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_layout_rotate(FerroHandle this, FerroBaseRotateLayout* out);
+
+// Calls `ferroui_base::media::transformation::DataLayout::rotate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_layout_rotate_by_value(const FerroBaseDataLayout* this, FerroBaseRotateLayout* out);
+
+// Calls `ferroui_base::media::transformation::DataLayout::set_rotate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_layout_set_rotate(FerroHandle this, double angle);
+
+// Calls `ferroui_base::media::transformation::DataLayout::set_rotate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_layout_set_rotate_by_value(FerroBaseDataLayout* this, double angle);
+
+// Calls `ferroui_base::media::transformation::TransformOperation::is_identity`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operation_is_identity(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::media::transformation::TransformOperation::is_identity`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operation_is_identity_by_value(const FerroBaseTransformOperation* this, bool* out);
+
+// Calls `ferroui_base::media::transformation::TransformOperation::bake`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operation_bake(FerroHandle this);
+
+// Calls `ferroui_base::media::transformation::TransformOperation::bake`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operation_bake_by_value(FerroBaseTransformOperation* this);
+
+// Calls `ferroui_base::media::transformation::TransformOperation::identity`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operation_identity(FerroHandle* out);
+
+// Calls `ferroui_base::media::transformation::TransformOperation::identity`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operation_identity_by_value(FerroBaseTransformOperation* out);
+
+// Calls `ferroui_base::media::transformation::TransformOperation::try_interpolate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operation_try_interpolate(FerroHandle from, FerroHandle to, double progress, FerroHandle result_, bool* out);
+
+// Calls `ferroui_base::media::transformation::TransformOperation::try_interpolate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operation_try_interpolate_by_value(bool has_from, FerroBaseTransformOperation from, bool has_to, FerroBaseTransformOperation to, double progress, FerroBaseTransformOperation* result_, bool* out);
+
+// Calls `ferroui_base::media::transformation::TransformOperations::identity`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operations_identity(FerroHandle* out);
+
+// Calls `ferroui_base::media::transformation::TransformOperations::is_identity`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operations_is_identity(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::media::transformation::TransformOperations::operations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operations_operations(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_base::media::transformation::TransformOperations::operations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operations_operations_by_value(FerroHandle this, FerroBaseTransformOperation* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_base::media::transformation::TransformOperations::value`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operations_value(FerroHandle this, FerroBaseMatrix* out);
+
+// Calls `ferroui_base::media::transformation::TransformOperations::parse`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operations_parse(const char* s, int64_t s_length, FerroHandle* out);
+
+// Calls `ferroui_base::media::transformation::TransformOperations::create_builder`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operations_create_builder(int64_t capacity_, FerroHandle* out);
+
+// Calls `ferroui_base::media::transformation::TransformOperations::interpolate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operations_interpolate(FerroHandle from, FerroHandle to, double progress, FerroHandle* out);
+
+// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operations_builder_new(int64_t capacity_, FerroHandle* out);
+
+// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append_translate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operations_builder_append_translate(FerroHandle this, double x, double y);
+
+// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append_rotate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operations_builder_append_rotate(FerroHandle this, double angle);
+
+// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append_scale`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operations_builder_append_scale(FerroHandle this, double x, double y);
+
+// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append_skew`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operations_builder_append_skew(FerroHandle this, double x, double y);
+
+// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append_matrix`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operations_builder_append_matrix(FerroHandle this, FerroBaseMatrix matrix);
+
+// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append_identity`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operations_builder_append_identity(FerroHandle this);
+
+// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operations_builder_append(FerroHandle this, FerroHandle to_add);
+
+// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operations_builder_append_by_value(FerroHandle this, FerroBaseTransformOperation to_add);
+
+// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::build`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operations_builder_build(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::media::transformation::TransformParser::parse`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_parser_parse(const char* s, int64_t s_length, FerroHandle* out);
+
 // Calls `ferroui_base::media::BoxShadow::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_box_shadow_parse(const char* s, int64_t s_length, FerroBaseBoxShadow* out);
@@ -49172,6 +49168,10 @@ FerroStatus ferro_text_tab_stops_value_equals(FerroHandle this, FerroHandle othe
 // Calls `ferroui_base::media::text_formatting::TextTabStops::value_default`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_tab_stops_value_default(FerroHandle* out);
+
+// Calls `ferroui_base::media::transformation::TransformOperations::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transform_operations_value_equals(FerroHandle this, FerroHandle other, bool* out);
 
 // Calls `ferroui_base::media::BoxShadows::value_equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

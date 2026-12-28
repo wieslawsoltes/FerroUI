@@ -34751,11 +34751,11 @@ pub unsafe extern "C" fn ferro_transform_operations_animator_new(out: *mut Ferro
 pub unsafe extern "C" fn ferro_transform_operations_animator_interpolate(this: FerroHandle, progress: f64, old_value: FerroHandle, new_value: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let old_value = crate::opaque::get_rc_value::<::ferroui_base::media::transformation::TransformOperations>(old_value)?;
-        let new_value = crate::opaque::get_rc_value::<::ferroui_base::media::transformation::TransformOperations>(new_value)?;
+        let old_value = crate::opaque::get_rc::<::ferroui_base::media::transformation::TransformOperations>(old_value)?;
+        let new_value = crate::opaque::get_rc::<::ferroui_base::media::transformation::TransformOperations>(new_value)?;
         crate::opaque::with::<::ferroui_base::animation::animators::TransformOperationsAnimator, _>(this, |receiver| {
             let result = ::ferroui_base::animation::animators::TransformOperationsAnimator::interpolate(receiver, progress, &old_value, &new_value);
-            out.set(crate::opaque::insert_rc_value::<::ferroui_base::media::transformation::TransformOperations>(result));
+            out.set(crate::opaque::insert_rc::<::ferroui_base::media::transformation::TransformOperations>(result));
             Ok(())
         })?;
         Ok(())
@@ -50348,674 +50348,6 @@ pub extern "C" fn ferro_render_target_bitmap_dispose(this: FerroHandle) -> Ferro
             ::ferroui_base::media::imaging::RenderTargetBitmap::dispose(receiver);
             Ok(())
         })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::InterpolationUtilities::interpolate_scalars` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_interpolation_utilities_interpolate_scalars(from: f64, to: f64, progress: f64, out: *mut f64) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let result = ::ferroui_base::media::transformation::InterpolationUtilities::interpolate_scalars(from, to, progress);
-        out.set(result);
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::InterpolationUtilities::interpolate_vectors` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_interpolation_utilities_interpolate_vectors(from: crate::FerroBaseVector, to: crate::FerroBaseVector, progress: f64, out: *mut crate::FerroBaseVector) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let result = ::ferroui_base::media::transformation::InterpolationUtilities::interpolate_vectors(from.into_rust()?, to.into_rust()?, progress);
-        out.set(crate::FerroBaseVector::from_rust(&result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::InterpolationUtilities::compose_transform` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_interpolation_utilities_compose_transform(decomposed: crate::FerroBaseMatrixDecomposed, out: *mut crate::FerroBaseMatrix) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let result = ::ferroui_base::media::transformation::InterpolationUtilities::compose_transform(decomposed.into_rust()?);
-        out.set(crate::FerroBaseMatrix::from_rust(&result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::InterpolationUtilities::interpolate_decomposed_transforms` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_interpolation_utilities_interpolate_decomposed_transforms(from: *const crate::FerroBaseMatrixDecomposed, to: *const crate::FerroBaseMatrixDecomposed, progress: f64, out: *mut crate::FerroBaseMatrixDecomposed) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let from = unsafe { shim::value(from) }?.into_rust()?;
-        let to = unsafe { shim::value(to) }?.into_rust()?;
-        let result = ::ferroui_base::media::transformation::InterpolationUtilities::interpolate_decomposed_transforms(&from, &to, progress);
-        out.set(crate::FerroBaseMatrixDecomposed::from_rust(&result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::DataLayout::new` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_data_layout_new(first: f64, second: f64, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let result = ::ferroui_base::media::transformation::DataLayout::new(first, second);
-        out.set(crate::opaque::insert::<::ferroui_base::media::transformation::DataLayout>(result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::DataLayout::new` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_data_layout_new_by_value(first: f64, second: f64, out: *mut crate::FerroBaseDataLayout) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let result = ::ferroui_base::media::transformation::DataLayout::new(first, second);
-        out.set(crate::FerroBaseDataLayout::from_rust(&result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::DataLayout::first` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_data_layout_first(this: FerroHandle, out: *mut f64) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        crate::opaque::with::<::ferroui_base::media::transformation::DataLayout, _>(this, |receiver| {
-            let result = ::ferroui_base::media::transformation::DataLayout::first(receiver);
-            out.set(result);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::DataLayout::first` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_data_layout_first_by_value(this: *const crate::FerroBaseDataLayout, out: *mut f64) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let receiver = unsafe { shim::value(this) }?.into_rust()?;
-        let result = ::ferroui_base::media::transformation::DataLayout::first(&receiver);
-        out.set(result);
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::DataLayout::second` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_data_layout_second(this: FerroHandle, out: *mut f64) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        crate::opaque::with::<::ferroui_base::media::transformation::DataLayout, _>(this, |receiver| {
-            let result = ::ferroui_base::media::transformation::DataLayout::second(receiver);
-            out.set(result);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::DataLayout::second` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_data_layout_second_by_value(this: *const crate::FerroBaseDataLayout, out: *mut f64) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let receiver = unsafe { shim::value(this) }?.into_rust()?;
-        let result = ::ferroui_base::media::transformation::DataLayout::second(&receiver);
-        out.set(result);
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::DataLayout::skew` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_data_layout_skew(this: FerroHandle, out: *mut crate::FerroBaseSkewLayout) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        crate::opaque::with::<::ferroui_base::media::transformation::DataLayout, _>(this, |receiver| {
-            let result = ::ferroui_base::media::transformation::DataLayout::skew(receiver);
-            out.set(crate::FerroBaseSkewLayout::from_rust(&result));
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::DataLayout::skew` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_data_layout_skew_by_value(this: *const crate::FerroBaseDataLayout, out: *mut crate::FerroBaseSkewLayout) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let receiver = unsafe { shim::value(this) }?.into_rust()?;
-        let result = ::ferroui_base::media::transformation::DataLayout::skew(&receiver);
-        out.set(crate::FerroBaseSkewLayout::from_rust(&result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::DataLayout::set_skew` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub extern "C" fn ferro_data_layout_set_skew(this: FerroHandle, x: f64, y: f64) -> FerroStatus {
-    shim::run(|| {
-        crate::opaque::with_mut::<::ferroui_base::media::transformation::DataLayout, _>(this, |receiver| {
-            ::ferroui_base::media::transformation::DataLayout::set_skew(receiver, x, y);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::DataLayout::set_skew` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_data_layout_set_skew_by_value(this: *mut crate::FerroBaseDataLayout, x: f64, y: f64) -> FerroStatus {
-    shim::run(|| {
-        let target = unsafe { shim::out(this) }?;
-        let mut receiver = unsafe { shim::value(this.cast_const()) }?.into_rust()?;
-        ::ferroui_base::media::transformation::DataLayout::set_skew(&mut receiver, x, y);
-        target.set(crate::FerroBaseDataLayout::from_rust(&receiver));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::DataLayout::scale` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_data_layout_scale(this: FerroHandle, out: *mut crate::FerroBaseScaleLayout) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        crate::opaque::with::<::ferroui_base::media::transformation::DataLayout, _>(this, |receiver| {
-            let result = ::ferroui_base::media::transformation::DataLayout::scale(receiver);
-            out.set(crate::FerroBaseScaleLayout::from_rust(&result));
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::DataLayout::scale` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_data_layout_scale_by_value(this: *const crate::FerroBaseDataLayout, out: *mut crate::FerroBaseScaleLayout) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let receiver = unsafe { shim::value(this) }?.into_rust()?;
-        let result = ::ferroui_base::media::transformation::DataLayout::scale(&receiver);
-        out.set(crate::FerroBaseScaleLayout::from_rust(&result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::DataLayout::set_scale` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub extern "C" fn ferro_data_layout_set_scale(this: FerroHandle, x: f64, y: f64) -> FerroStatus {
-    shim::run(|| {
-        crate::opaque::with_mut::<::ferroui_base::media::transformation::DataLayout, _>(this, |receiver| {
-            ::ferroui_base::media::transformation::DataLayout::set_scale(receiver, x, y);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::DataLayout::set_scale` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_data_layout_set_scale_by_value(this: *mut crate::FerroBaseDataLayout, x: f64, y: f64) -> FerroStatus {
-    shim::run(|| {
-        let target = unsafe { shim::out(this) }?;
-        let mut receiver = unsafe { shim::value(this.cast_const()) }?.into_rust()?;
-        ::ferroui_base::media::transformation::DataLayout::set_scale(&mut receiver, x, y);
-        target.set(crate::FerroBaseDataLayout::from_rust(&receiver));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::DataLayout::translate` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_data_layout_translate(this: FerroHandle, out: *mut crate::FerroBaseTranslateLayout) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        crate::opaque::with::<::ferroui_base::media::transformation::DataLayout, _>(this, |receiver| {
-            let result = ::ferroui_base::media::transformation::DataLayout::translate(receiver);
-            out.set(crate::FerroBaseTranslateLayout::from_rust(&result));
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::DataLayout::translate` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_data_layout_translate_by_value(this: *const crate::FerroBaseDataLayout, out: *mut crate::FerroBaseTranslateLayout) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let receiver = unsafe { shim::value(this) }?.into_rust()?;
-        let result = ::ferroui_base::media::transformation::DataLayout::translate(&receiver);
-        out.set(crate::FerroBaseTranslateLayout::from_rust(&result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::DataLayout::set_translate` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub extern "C" fn ferro_data_layout_set_translate(this: FerroHandle, x: f64, y: f64) -> FerroStatus {
-    shim::run(|| {
-        crate::opaque::with_mut::<::ferroui_base::media::transformation::DataLayout, _>(this, |receiver| {
-            ::ferroui_base::media::transformation::DataLayout::set_translate(receiver, x, y);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::DataLayout::set_translate` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_data_layout_set_translate_by_value(this: *mut crate::FerroBaseDataLayout, x: f64, y: f64) -> FerroStatus {
-    shim::run(|| {
-        let target = unsafe { shim::out(this) }?;
-        let mut receiver = unsafe { shim::value(this.cast_const()) }?.into_rust()?;
-        ::ferroui_base::media::transformation::DataLayout::set_translate(&mut receiver, x, y);
-        target.set(crate::FerroBaseDataLayout::from_rust(&receiver));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::DataLayout::rotate` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_data_layout_rotate(this: FerroHandle, out: *mut crate::FerroBaseRotateLayout) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        crate::opaque::with::<::ferroui_base::media::transformation::DataLayout, _>(this, |receiver| {
-            let result = ::ferroui_base::media::transformation::DataLayout::rotate(receiver);
-            out.set(crate::FerroBaseRotateLayout::from_rust(&result));
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::DataLayout::rotate` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_data_layout_rotate_by_value(this: *const crate::FerroBaseDataLayout, out: *mut crate::FerroBaseRotateLayout) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let receiver = unsafe { shim::value(this) }?.into_rust()?;
-        let result = ::ferroui_base::media::transformation::DataLayout::rotate(&receiver);
-        out.set(crate::FerroBaseRotateLayout::from_rust(&result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::DataLayout::set_rotate` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub extern "C" fn ferro_data_layout_set_rotate(this: FerroHandle, angle: f64) -> FerroStatus {
-    shim::run(|| {
-        crate::opaque::with_mut::<::ferroui_base::media::transformation::DataLayout, _>(this, |receiver| {
-            ::ferroui_base::media::transformation::DataLayout::set_rotate(receiver, angle);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::DataLayout::set_rotate` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_data_layout_set_rotate_by_value(this: *mut crate::FerroBaseDataLayout, angle: f64) -> FerroStatus {
-    shim::run(|| {
-        let target = unsafe { shim::out(this) }?;
-        let mut receiver = unsafe { shim::value(this.cast_const()) }?.into_rust()?;
-        ::ferroui_base::media::transformation::DataLayout::set_rotate(&mut receiver, angle);
-        target.set(crate::FerroBaseDataLayout::from_rust(&receiver));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperation::is_identity` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_transform_operation_is_identity(this: FerroHandle, out: *mut bool) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        crate::opaque::with::<::ferroui_base::media::transformation::TransformOperation, _>(this, |receiver| {
-            let result = ::ferroui_base::media::transformation::TransformOperation::is_identity(receiver);
-            out.set(result);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperation::is_identity` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_transform_operation_is_identity_by_value(this: *const crate::FerroBaseTransformOperation, out: *mut bool) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let receiver = unsafe { shim::value(this) }?.into_rust()?;
-        let result = ::ferroui_base::media::transformation::TransformOperation::is_identity(&receiver);
-        out.set(result);
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperation::bake` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub extern "C" fn ferro_transform_operation_bake(this: FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        crate::opaque::with_mut::<::ferroui_base::media::transformation::TransformOperation, _>(this, |receiver| {
-            ::ferroui_base::media::transformation::TransformOperation::bake(receiver);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperation::bake` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_transform_operation_bake_by_value(this: *mut crate::FerroBaseTransformOperation) -> FerroStatus {
-    shim::run(|| {
-        let target = unsafe { shim::out(this) }?;
-        let mut receiver = unsafe { shim::value(this.cast_const()) }?.into_rust()?;
-        ::ferroui_base::media::transformation::TransformOperation::bake(&mut receiver);
-        target.set(crate::FerroBaseTransformOperation::from_rust(&receiver));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperation::identity` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_transform_operation_identity(out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let result = ::ferroui_base::media::transformation::TransformOperation::identity();
-        out.set(crate::opaque::insert::<::ferroui_base::media::transformation::TransformOperation>(result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperation::identity` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_transform_operation_identity_by_value(out: *mut crate::FerroBaseTransformOperation) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let result = ::ferroui_base::media::transformation::TransformOperation::identity();
-        out.set(crate::FerroBaseTransformOperation::from_rust(&result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperation::try_interpolate` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_transform_operation_try_interpolate(from: FerroHandle, to: FerroHandle, progress: f64, result_: FerroHandle, out: *mut bool) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let from = crate::opaque::optional_clone_value::<::ferroui_base::media::transformation::TransformOperation>(from)?;
-        let to = crate::opaque::optional_clone_value::<::ferroui_base::media::transformation::TransformOperation>(to)?;
-        crate::opaque::with_mut::<::ferroui_base::media::transformation::TransformOperation, _>(result_, |result_| {
-            let result = ::ferroui_base::media::transformation::TransformOperation::try_interpolate(from, to, progress, result_);
-            out.set(result);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperation::try_interpolate` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_transform_operation_try_interpolate_by_value(has_from: bool, from: crate::FerroBaseTransformOperation, has_to: bool, to: crate::FerroBaseTransformOperation, progress: f64, result_: *mut crate::FerroBaseTransformOperation, out: *mut bool) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let from = if has_from { Some(from.into_rust()?) } else { None };
-        let to = if has_to { Some(to.into_rust()?) } else { None };
-        let result_place = unsafe { shim::out(result_) }?;
-        let mut result_ = unsafe { shim::value(result_.cast_const()) }?.into_rust()?;
-        (|| -> shim::Outcome<()> {
-            let result = ::ferroui_base::media::transformation::TransformOperation::try_interpolate(from, to, progress, &mut result_);
-            out.set(result);
-            Ok(())
-        })()?;
-        result_place.set(crate::FerroBaseTransformOperation::from_rust(&result_));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperations::identity` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_transform_operations_identity(out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let result = ::ferroui_base::media::transformation::TransformOperations::identity();
-        out.set(crate::opaque::insert_rc_value::<::ferroui_base::media::transformation::TransformOperations>(result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperations::is_identity` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_transform_operations_is_identity(this: FerroHandle, out: *mut bool) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        crate::opaque::with::<::ferroui_base::media::transformation::TransformOperations, _>(this, |receiver| {
-            let result = ::ferroui_base::media::transformation::TransformOperations::is_identity(receiver);
-            out.set(result);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperations::operations` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_transform_operations_operations(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
-    shim::run(|| {
-        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
-        crate::opaque::with::<::ferroui_base::media::transformation::TransformOperations, _>(this, |receiver| {
-            let result = ::ferroui_base::media::transformation::TransformOperations::operations(receiver);
-            buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::media::transformation::TransformOperation>))?;
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperations::operations` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_transform_operations_operations_by_value(this: FerroHandle, buffer: *mut crate::FerroBaseTransformOperation, capacity: i64, count: *mut i64) -> FerroStatus {
-    shim::run(|| {
-        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
-        crate::opaque::with::<::ferroui_base::media::transformation::TransformOperations, _>(this, |receiver| {
-            let result = ::ferroui_base::media::transformation::TransformOperations::operations(receiver);
-            buffer.set(result.iter().map(crate::FerroBaseTransformOperation::from_rust))?;
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperations::value` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_transform_operations_value(this: FerroHandle, out: *mut crate::FerroBaseMatrix) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        crate::opaque::with::<::ferroui_base::media::transformation::TransformOperations, _>(this, |receiver| {
-            let result = ::ferroui_base::media::transformation::TransformOperations::value(receiver);
-            out.set(crate::FerroBaseMatrix::from_rust(&result));
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperations::parse` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_transform_operations_parse(s: *const c_char, s_length: i64, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let s = unsafe { shim::text(s, s_length) }?;
-        let result = match ::ferroui_base::media::transformation::TransformOperations::parse(s) {
-            Ok(result) => result,
-            Err(error) => return Err(shim::failed_display(&error)),
-        };
-        out.set(crate::opaque::insert_rc_value::<::ferroui_base::media::transformation::TransformOperations>(result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperations::create_builder` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_transform_operations_create_builder(capacity_: i64, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let result = ::ferroui_base::media::transformation::TransformOperations::create_builder(shim::index(capacity_)?);
-        out.set(crate::opaque::insert::<::ferroui_base::media::transformation::TransformOperationsBuilder>(result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperations::interpolate` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_transform_operations_interpolate(from: FerroHandle, to: FerroHandle, progress: f64, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let from = crate::opaque::get_rc_value::<::ferroui_base::media::transformation::TransformOperations>(from)?;
-        let to = crate::opaque::get_rc_value::<::ferroui_base::media::transformation::TransformOperations>(to)?;
-        let result = ::ferroui_base::media::transformation::TransformOperations::interpolate(&from, &to, progress);
-        out.set(crate::opaque::insert_rc_value::<::ferroui_base::media::transformation::TransformOperations>(result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::new` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_transform_operations_builder_new(capacity_: i64, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let result = ::ferroui_base::media::transformation::TransformOperationsBuilder::new(shim::index(capacity_)?);
-        out.set(crate::opaque::insert::<::ferroui_base::media::transformation::TransformOperationsBuilder>(result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append_translate` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub extern "C" fn ferro_transform_operations_builder_append_translate(this: FerroHandle, x: f64, y: f64) -> FerroStatus {
-    shim::run(|| {
-        crate::opaque::with_mut::<::ferroui_base::media::transformation::TransformOperationsBuilder, _>(this, |receiver| {
-            ::ferroui_base::media::transformation::TransformOperationsBuilder::append_translate(receiver, x, y);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append_rotate` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub extern "C" fn ferro_transform_operations_builder_append_rotate(this: FerroHandle, angle: f64) -> FerroStatus {
-    shim::run(|| {
-        crate::opaque::with_mut::<::ferroui_base::media::transformation::TransformOperationsBuilder, _>(this, |receiver| {
-            ::ferroui_base::media::transformation::TransformOperationsBuilder::append_rotate(receiver, angle);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append_scale` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub extern "C" fn ferro_transform_operations_builder_append_scale(this: FerroHandle, x: f64, y: f64) -> FerroStatus {
-    shim::run(|| {
-        crate::opaque::with_mut::<::ferroui_base::media::transformation::TransformOperationsBuilder, _>(this, |receiver| {
-            ::ferroui_base::media::transformation::TransformOperationsBuilder::append_scale(receiver, x, y);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append_skew` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub extern "C" fn ferro_transform_operations_builder_append_skew(this: FerroHandle, x: f64, y: f64) -> FerroStatus {
-    shim::run(|| {
-        crate::opaque::with_mut::<::ferroui_base::media::transformation::TransformOperationsBuilder, _>(this, |receiver| {
-            ::ferroui_base::media::transformation::TransformOperationsBuilder::append_skew(receiver, x, y);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append_matrix` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub extern "C" fn ferro_transform_operations_builder_append_matrix(this: FerroHandle, matrix: crate::FerroBaseMatrix) -> FerroStatus {
-    shim::run(|| {
-        crate::opaque::with_mut::<::ferroui_base::media::transformation::TransformOperationsBuilder, _>(this, |receiver| {
-            ::ferroui_base::media::transformation::TransformOperationsBuilder::append_matrix(receiver, matrix.into_rust()?);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append_identity` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub extern "C" fn ferro_transform_operations_builder_append_identity(this: FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        crate::opaque::with_mut::<::ferroui_base::media::transformation::TransformOperationsBuilder, _>(this, |receiver| {
-            ::ferroui_base::media::transformation::TransformOperationsBuilder::append_identity(receiver);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub extern "C" fn ferro_transform_operations_builder_append(this: FerroHandle, to_add: FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let to_add = crate::opaque::clone_value::<::ferroui_base::media::transformation::TransformOperation>(to_add)?;
-        crate::opaque::with_mut::<::ferroui_base::media::transformation::TransformOperationsBuilder, _>(this, |receiver| {
-            ::ferroui_base::media::transformation::TransformOperationsBuilder::append(receiver, to_add);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub extern "C" fn ferro_transform_operations_builder_append_by_value(this: FerroHandle, to_add: crate::FerroBaseTransformOperation) -> FerroStatus {
-    shim::run(|| {
-        crate::opaque::with_mut::<::ferroui_base::media::transformation::TransformOperationsBuilder, _>(this, |receiver| {
-            ::ferroui_base::media::transformation::TransformOperationsBuilder::append(receiver, to_add.into_rust()?);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::build` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_transform_operations_builder_build(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let receiver = crate::opaque::clone_value::<::ferroui_base::media::transformation::TransformOperationsBuilder>(this)?;
-        let result = ::ferroui_base::media::transformation::TransformOperationsBuilder::build(receiver);
-        out.set(crate::opaque::insert_rc_value::<::ferroui_base::media::transformation::TransformOperations>(result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::media::transformation::TransformParser::parse` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_transform_parser_parse(s: *const c_char, s_length: i64, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let s = unsafe { shim::text(s, s_length) }?;
-        let result = match ::ferroui_base::media::transformation::TransformParser::parse(s) {
-            Ok(result) => result,
-            Err(error) => return Err(shim::failed_display(&error)),
-        };
-        out.set(crate::opaque::insert_rc_value::<::ferroui_base::media::transformation::TransformOperations>(result));
         Ok(())
     })
 }
@@ -103656,23 +102988,6 @@ pub unsafe extern "C" fn ferro_image_cache_key_value_hash(this: FerroHandle, out
     })
 }
 
-/// Calls `ferroui_base::media::transformation::TransformOperations::value_equals` (generated; see `include/ferroui_base.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_transform_operations_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        crate::opaque::with::<::ferroui_base::media::transformation::TransformOperations, _>(this, |receiver| {
-            crate::opaque::with::<::ferroui_base::media::transformation::TransformOperations, _>(other, |other| {
-                let result = ::std::cmp::PartialEq::eq(receiver, other);
-                out.set(result);
-                Ok(())
-            })?;
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
 /// Calls `ferroui_base::media::GeometryCollection::value_equals` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_geometry_collection_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -139128,6 +138443,674 @@ pub unsafe extern "C" fn ferro_text_tab_stops_parse(text: *const c_char, text_le
     })
 }
 
+/// Calls `ferroui_base::media::transformation::InterpolationUtilities::interpolate_scalars` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_interpolation_utilities_interpolate_scalars(from: f64, to: f64, progress: f64, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::transformation::InterpolationUtilities::interpolate_scalars(from, to, progress);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::InterpolationUtilities::interpolate_vectors` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_interpolation_utilities_interpolate_vectors(from: crate::FerroBaseVector, to: crate::FerroBaseVector, progress: f64, out: *mut crate::FerroBaseVector) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::transformation::InterpolationUtilities::interpolate_vectors(from.into_rust()?, to.into_rust()?, progress);
+        out.set(crate::FerroBaseVector::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::InterpolationUtilities::compose_transform` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_interpolation_utilities_compose_transform(decomposed: crate::FerroBaseMatrixDecomposed, out: *mut crate::FerroBaseMatrix) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::transformation::InterpolationUtilities::compose_transform(decomposed.into_rust()?);
+        out.set(crate::FerroBaseMatrix::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::InterpolationUtilities::interpolate_decomposed_transforms` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_interpolation_utilities_interpolate_decomposed_transforms(from: *const crate::FerroBaseMatrixDecomposed, to: *const crate::FerroBaseMatrixDecomposed, progress: f64, out: *mut crate::FerroBaseMatrixDecomposed) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let from = unsafe { shim::value(from) }?.into_rust()?;
+        let to = unsafe { shim::value(to) }?.into_rust()?;
+        let result = ::ferroui_base::media::transformation::InterpolationUtilities::interpolate_decomposed_transforms(&from, &to, progress);
+        out.set(crate::FerroBaseMatrixDecomposed::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::DataLayout::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_layout_new(first: f64, second: f64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::transformation::DataLayout::new(first, second);
+        out.set(crate::opaque::insert::<::ferroui_base::media::transformation::DataLayout>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::DataLayout::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_layout_new_by_value(first: f64, second: f64, out: *mut crate::FerroBaseDataLayout) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::transformation::DataLayout::new(first, second);
+        out.set(crate::FerroBaseDataLayout::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::DataLayout::first` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_layout_first(this: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::transformation::DataLayout, _>(this, |receiver| {
+            let result = ::ferroui_base::media::transformation::DataLayout::first(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::DataLayout::first` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_layout_first_by_value(this: *const crate::FerroBaseDataLayout, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::media::transformation::DataLayout::first(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::DataLayout::second` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_layout_second(this: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::transformation::DataLayout, _>(this, |receiver| {
+            let result = ::ferroui_base::media::transformation::DataLayout::second(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::DataLayout::second` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_layout_second_by_value(this: *const crate::FerroBaseDataLayout, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::media::transformation::DataLayout::second(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::DataLayout::skew` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_layout_skew(this: FerroHandle, out: *mut crate::FerroBaseSkewLayout) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::transformation::DataLayout, _>(this, |receiver| {
+            let result = ::ferroui_base::media::transformation::DataLayout::skew(receiver);
+            out.set(crate::FerroBaseSkewLayout::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::DataLayout::skew` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_layout_skew_by_value(this: *const crate::FerroBaseDataLayout, out: *mut crate::FerroBaseSkewLayout) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::media::transformation::DataLayout::skew(&receiver);
+        out.set(crate::FerroBaseSkewLayout::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::DataLayout::set_skew` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_data_layout_set_skew(this: FerroHandle, x: f64, y: f64) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::media::transformation::DataLayout, _>(this, |receiver| {
+            ::ferroui_base::media::transformation::DataLayout::set_skew(receiver, x, y);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::DataLayout::set_skew` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_layout_set_skew_by_value(this: *mut crate::FerroBaseDataLayout, x: f64, y: f64) -> FerroStatus {
+    shim::run(|| {
+        let target = unsafe { shim::out(this) }?;
+        let mut receiver = unsafe { shim::value(this.cast_const()) }?.into_rust()?;
+        ::ferroui_base::media::transformation::DataLayout::set_skew(&mut receiver, x, y);
+        target.set(crate::FerroBaseDataLayout::from_rust(&receiver));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::DataLayout::scale` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_layout_scale(this: FerroHandle, out: *mut crate::FerroBaseScaleLayout) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::transformation::DataLayout, _>(this, |receiver| {
+            let result = ::ferroui_base::media::transformation::DataLayout::scale(receiver);
+            out.set(crate::FerroBaseScaleLayout::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::DataLayout::scale` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_layout_scale_by_value(this: *const crate::FerroBaseDataLayout, out: *mut crate::FerroBaseScaleLayout) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::media::transformation::DataLayout::scale(&receiver);
+        out.set(crate::FerroBaseScaleLayout::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::DataLayout::set_scale` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_data_layout_set_scale(this: FerroHandle, x: f64, y: f64) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::media::transformation::DataLayout, _>(this, |receiver| {
+            ::ferroui_base::media::transformation::DataLayout::set_scale(receiver, x, y);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::DataLayout::set_scale` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_layout_set_scale_by_value(this: *mut crate::FerroBaseDataLayout, x: f64, y: f64) -> FerroStatus {
+    shim::run(|| {
+        let target = unsafe { shim::out(this) }?;
+        let mut receiver = unsafe { shim::value(this.cast_const()) }?.into_rust()?;
+        ::ferroui_base::media::transformation::DataLayout::set_scale(&mut receiver, x, y);
+        target.set(crate::FerroBaseDataLayout::from_rust(&receiver));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::DataLayout::translate` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_layout_translate(this: FerroHandle, out: *mut crate::FerroBaseTranslateLayout) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::transformation::DataLayout, _>(this, |receiver| {
+            let result = ::ferroui_base::media::transformation::DataLayout::translate(receiver);
+            out.set(crate::FerroBaseTranslateLayout::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::DataLayout::translate` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_layout_translate_by_value(this: *const crate::FerroBaseDataLayout, out: *mut crate::FerroBaseTranslateLayout) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::media::transformation::DataLayout::translate(&receiver);
+        out.set(crate::FerroBaseTranslateLayout::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::DataLayout::set_translate` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_data_layout_set_translate(this: FerroHandle, x: f64, y: f64) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::media::transformation::DataLayout, _>(this, |receiver| {
+            ::ferroui_base::media::transformation::DataLayout::set_translate(receiver, x, y);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::DataLayout::set_translate` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_layout_set_translate_by_value(this: *mut crate::FerroBaseDataLayout, x: f64, y: f64) -> FerroStatus {
+    shim::run(|| {
+        let target = unsafe { shim::out(this) }?;
+        let mut receiver = unsafe { shim::value(this.cast_const()) }?.into_rust()?;
+        ::ferroui_base::media::transformation::DataLayout::set_translate(&mut receiver, x, y);
+        target.set(crate::FerroBaseDataLayout::from_rust(&receiver));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::DataLayout::rotate` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_layout_rotate(this: FerroHandle, out: *mut crate::FerroBaseRotateLayout) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::transformation::DataLayout, _>(this, |receiver| {
+            let result = ::ferroui_base::media::transformation::DataLayout::rotate(receiver);
+            out.set(crate::FerroBaseRotateLayout::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::DataLayout::rotate` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_layout_rotate_by_value(this: *const crate::FerroBaseDataLayout, out: *mut crate::FerroBaseRotateLayout) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::media::transformation::DataLayout::rotate(&receiver);
+        out.set(crate::FerroBaseRotateLayout::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::DataLayout::set_rotate` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_data_layout_set_rotate(this: FerroHandle, angle: f64) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::media::transformation::DataLayout, _>(this, |receiver| {
+            ::ferroui_base::media::transformation::DataLayout::set_rotate(receiver, angle);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::DataLayout::set_rotate` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_layout_set_rotate_by_value(this: *mut crate::FerroBaseDataLayout, angle: f64) -> FerroStatus {
+    shim::run(|| {
+        let target = unsafe { shim::out(this) }?;
+        let mut receiver = unsafe { shim::value(this.cast_const()) }?.into_rust()?;
+        ::ferroui_base::media::transformation::DataLayout::set_rotate(&mut receiver, angle);
+        target.set(crate::FerroBaseDataLayout::from_rust(&receiver));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperation::is_identity` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transform_operation_is_identity(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::transformation::TransformOperation, _>(this, |receiver| {
+            let result = ::ferroui_base::media::transformation::TransformOperation::is_identity(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperation::is_identity` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transform_operation_is_identity_by_value(this: *const crate::FerroBaseTransformOperation, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::media::transformation::TransformOperation::is_identity(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperation::bake` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_transform_operation_bake(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::media::transformation::TransformOperation, _>(this, |receiver| {
+            ::ferroui_base::media::transformation::TransformOperation::bake(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperation::bake` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transform_operation_bake_by_value(this: *mut crate::FerroBaseTransformOperation) -> FerroStatus {
+    shim::run(|| {
+        let target = unsafe { shim::out(this) }?;
+        let mut receiver = unsafe { shim::value(this.cast_const()) }?.into_rust()?;
+        ::ferroui_base::media::transformation::TransformOperation::bake(&mut receiver);
+        target.set(crate::FerroBaseTransformOperation::from_rust(&receiver));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperation::identity` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transform_operation_identity(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::transformation::TransformOperation::identity();
+        out.set(crate::opaque::insert::<::ferroui_base::media::transformation::TransformOperation>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperation::identity` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transform_operation_identity_by_value(out: *mut crate::FerroBaseTransformOperation) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::transformation::TransformOperation::identity();
+        out.set(crate::FerroBaseTransformOperation::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperation::try_interpolate` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transform_operation_try_interpolate(from: FerroHandle, to: FerroHandle, progress: f64, result_: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let from = crate::opaque::optional_clone_value::<::ferroui_base::media::transformation::TransformOperation>(from)?;
+        let to = crate::opaque::optional_clone_value::<::ferroui_base::media::transformation::TransformOperation>(to)?;
+        crate::opaque::with_mut::<::ferroui_base::media::transformation::TransformOperation, _>(result_, |result_| {
+            let result = ::ferroui_base::media::transformation::TransformOperation::try_interpolate(from, to, progress, result_);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperation::try_interpolate` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transform_operation_try_interpolate_by_value(has_from: bool, from: crate::FerroBaseTransformOperation, has_to: bool, to: crate::FerroBaseTransformOperation, progress: f64, result_: *mut crate::FerroBaseTransformOperation, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let from = if has_from { Some(from.into_rust()?) } else { None };
+        let to = if has_to { Some(to.into_rust()?) } else { None };
+        let result_place = unsafe { shim::out(result_) }?;
+        let mut result_ = unsafe { shim::value(result_.cast_const()) }?.into_rust()?;
+        (|| -> shim::Outcome<()> {
+            let result = ::ferroui_base::media::transformation::TransformOperation::try_interpolate(from, to, progress, &mut result_);
+            out.set(result);
+            Ok(())
+        })()?;
+        result_place.set(crate::FerroBaseTransformOperation::from_rust(&result_));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperations::identity` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transform_operations_identity(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::transformation::TransformOperations::identity();
+        out.set(crate::opaque::insert_rc::<::ferroui_base::media::transformation::TransformOperations>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperations::is_identity` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transform_operations_is_identity(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::transformation::TransformOperations, _>(this, |receiver| {
+            let result = ::ferroui_base::media::transformation::TransformOperations::is_identity(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperations::operations` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transform_operations_operations(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::media::transformation::TransformOperations, _>(this, |receiver| {
+            let result = ::ferroui_base::media::transformation::TransformOperations::operations(receiver);
+            buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::media::transformation::TransformOperation>))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperations::operations` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transform_operations_operations_by_value(this: FerroHandle, buffer: *mut crate::FerroBaseTransformOperation, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::media::transformation::TransformOperations, _>(this, |receiver| {
+            let result = ::ferroui_base::media::transformation::TransformOperations::operations(receiver);
+            buffer.set(result.iter().map(crate::FerroBaseTransformOperation::from_rust))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperations::value` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transform_operations_value(this: FerroHandle, out: *mut crate::FerroBaseMatrix) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::transformation::TransformOperations, _>(this, |receiver| {
+            let result = ::ferroui_base::media::transformation::TransformOperations::value(receiver);
+            out.set(crate::FerroBaseMatrix::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperations::parse` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transform_operations_parse(s: *const c_char, s_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let s = unsafe { shim::text(s, s_length) }?;
+        let result = match ::ferroui_base::media::transformation::TransformOperations::parse(s) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(crate::opaque::insert_rc::<::ferroui_base::media::transformation::TransformOperations>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperations::create_builder` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transform_operations_create_builder(capacity_: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::transformation::TransformOperations::create_builder(shim::index(capacity_)?);
+        out.set(crate::opaque::insert::<::ferroui_base::media::transformation::TransformOperationsBuilder>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperations::interpolate` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transform_operations_interpolate(from: FerroHandle, to: FerroHandle, progress: f64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let from = crate::opaque::get_rc::<::ferroui_base::media::transformation::TransformOperations>(from)?;
+        let to = crate::opaque::get_rc::<::ferroui_base::media::transformation::TransformOperations>(to)?;
+        let result = ::ferroui_base::media::transformation::TransformOperations::interpolate(&from, &to, progress);
+        out.set(crate::opaque::insert_rc::<::ferroui_base::media::transformation::TransformOperations>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transform_operations_builder_new(capacity_: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::transformation::TransformOperationsBuilder::new(shim::index(capacity_)?);
+        out.set(crate::opaque::insert::<::ferroui_base::media::transformation::TransformOperationsBuilder>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append_translate` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_transform_operations_builder_append_translate(this: FerroHandle, x: f64, y: f64) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::media::transformation::TransformOperationsBuilder, _>(this, |receiver| {
+            ::ferroui_base::media::transformation::TransformOperationsBuilder::append_translate(receiver, x, y);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append_rotate` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_transform_operations_builder_append_rotate(this: FerroHandle, angle: f64) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::media::transformation::TransformOperationsBuilder, _>(this, |receiver| {
+            ::ferroui_base::media::transformation::TransformOperationsBuilder::append_rotate(receiver, angle);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append_scale` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_transform_operations_builder_append_scale(this: FerroHandle, x: f64, y: f64) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::media::transformation::TransformOperationsBuilder, _>(this, |receiver| {
+            ::ferroui_base::media::transformation::TransformOperationsBuilder::append_scale(receiver, x, y);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append_skew` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_transform_operations_builder_append_skew(this: FerroHandle, x: f64, y: f64) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::media::transformation::TransformOperationsBuilder, _>(this, |receiver| {
+            ::ferroui_base::media::transformation::TransformOperationsBuilder::append_skew(receiver, x, y);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append_matrix` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_transform_operations_builder_append_matrix(this: FerroHandle, matrix: crate::FerroBaseMatrix) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::media::transformation::TransformOperationsBuilder, _>(this, |receiver| {
+            ::ferroui_base::media::transformation::TransformOperationsBuilder::append_matrix(receiver, matrix.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append_identity` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_transform_operations_builder_append_identity(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::media::transformation::TransformOperationsBuilder, _>(this, |receiver| {
+            ::ferroui_base::media::transformation::TransformOperationsBuilder::append_identity(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_transform_operations_builder_append(this: FerroHandle, to_add: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let to_add = crate::opaque::clone_value::<::ferroui_base::media::transformation::TransformOperation>(to_add)?;
+        crate::opaque::with_mut::<::ferroui_base::media::transformation::TransformOperationsBuilder, _>(this, |receiver| {
+            ::ferroui_base::media::transformation::TransformOperationsBuilder::append(receiver, to_add);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::append` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_transform_operations_builder_append_by_value(this: FerroHandle, to_add: crate::FerroBaseTransformOperation) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::media::transformation::TransformOperationsBuilder, _>(this, |receiver| {
+            ::ferroui_base::media::transformation::TransformOperationsBuilder::append(receiver, to_add.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperationsBuilder::build` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transform_operations_builder_build(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::media::transformation::TransformOperationsBuilder>(this)?;
+        let result = ::ferroui_base::media::transformation::TransformOperationsBuilder::build(receiver);
+        out.set(crate::opaque::insert_rc::<::ferroui_base::media::transformation::TransformOperations>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformParser::parse` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transform_parser_parse(s: *const c_char, s_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let s = unsafe { shim::text(s, s_length) }?;
+        let result = match ::ferroui_base::media::transformation::TransformParser::parse(s) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(crate::opaque::insert_rc::<::ferroui_base::media::transformation::TransformOperations>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::BoxShadow::parse` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_box_shadow_parse(s: *const c_char, s_length: i64, out: *mut crate::FerroBaseBoxShadow) -> FerroStatus {
@@ -151687,6 +151670,23 @@ pub unsafe extern "C" fn ferro_text_tab_stops_value_default(out: *mut FerroHandl
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
         out.set(crate::opaque::insert::<::ferroui_base::media::text_formatting::TextTabStops>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::transformation::TransformOperations::value_equals` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transform_operations_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::transformation::TransformOperations, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::media::transformation::TransformOperations, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
         Ok(())
     })
 }

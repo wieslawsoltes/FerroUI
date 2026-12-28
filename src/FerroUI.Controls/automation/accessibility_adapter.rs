@@ -66,8 +66,19 @@ impl IWeakAccessibilityNode for WeakAutomationPeerAccessibilityNode {
 }
 
 /// Wraps `peer` as an [`IAccessibilityNode`].
+#[inline(never)]
 pub fn accessibility_node_for_peer(peer: &Ref<AutomationPeer>) -> Rc<dyn IAccessibilityNode> {
     Rc::new(AutomationPeerAccessibilityNode(peer.clone()))
+}
+
+#[inline(never)]
+fn opt_node(peer: Option<Ref<AutomationPeer>>) -> Option<Rc<dyn IAccessibilityNode>> {
+    peer.map(|p| accessibility_node_for_peer(&p))
+}
+
+#[inline(never)]
+fn non_empty(s: String) -> Option<String> {
+    if s.is_empty() { None } else { Some(s) }
 }
 
 /// Extracts the underlying [`AutomationPeer`] from an [`IAccessibilityNode`] if it was
@@ -147,6 +158,7 @@ fn convert_property_changed(e: &AutomationPropertyChangedEventArgs) -> Accessibi
 }
 
 impl AutomationPeerAccessibilityNode {
+    #[inline(never)]
     fn owner_control(&self) -> Option<Ref<Control>> {
         self.0
             .downcast_ref::<ControlAutomationPeer>()
@@ -159,15 +171,15 @@ impl AutomationPeerAccessibilityNode {
     }
 
     #[inline(never)]
-    fn get_provider_boxed(&self, provider_type: ferroui_base::data::core::ValueType) -> Option<BoxedValue> {
+    fn get_provider_by_type_id(&self, type_id: std::any::TypeId) -> Option<BoxedValue> {
         if self.is_interop() || !self.0.is_element_available() {
             return None;
         }
-        self.0.get_provider_core(provider_type)
+        self.0.get_provider_core(ferroui_base::data::core::ValueType::new(type_id, ""))
     }
 
     fn get_provider<I: ?Sized + 'static>(&self) -> Option<Rc<I>> {
-        let provider = self.get_provider_boxed(ferroui_base::data::core::ValueType::of::<Rc<I>>())?;
+        let provider = self.get_provider_by_type_id(std::any::TypeId::of::<Rc<I>>())?;
         let provider: &dyn AnyValue = &*provider;
         provider.downcast_ref::<Rc<I>>().cloned()
     }
@@ -179,7 +191,7 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
     }
 
     fn parent(&self) -> Option<Rc<dyn IAccessibilityNode>> {
-        self.0.get_parent().map(|p| accessibility_node_for_peer(&p))
+        opt_node(self.0.get_parent())
     }
 
     fn children(&self) -> Vec<Rc<dyn IAccessibilityNode>> {
@@ -190,22 +202,22 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
     }
 
     fn automation_root(&self) -> Option<Rc<dyn IAccessibilityNode>> {
-        self.0.get_automation_root().map(|p| accessibility_node_for_peer(&p))
+        opt_node(self.0.get_automation_root())
     }
 
     fn visual_root(&self) -> Option<Rc<dyn IAccessibilityNode>> {
-        self.0.get_visual_root().map(|p| accessibility_node_for_peer(&p))
+        opt_node(self.0.get_visual_root())
     }
 
     fn labeled_by(&self) -> Option<Rc<dyn IAccessibilityNode>> {
         if self.is_interop() {
             return None;
         }
-        self.0.get_labeled_by().map(|p| accessibility_node_for_peer(&p))
+        opt_node(self.0.get_labeled_by())
     }
 
     fn events_source(&self) -> Option<Rc<dyn IAccessibilityNode>> {
-        self.0.events_source().map(|p| accessibility_node_for_peer(&p))
+        opt_node(self.0.events_source())
     }
 
     fn templated_parent(&self) -> Option<Rc<dyn IAccessibilityNode>> {
@@ -240,8 +252,7 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
         if self.is_interop() {
             return None;
         }
-        let control_peer = self.0.clone().cast::<ControlAutomationPeer>()?;
-        let owner = control_peer.try_owner()?;
+        let owner = self.owner_control()?;
         AutomationProperties::get_class_name_override(&owner)
     }
 
@@ -249,8 +260,7 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
         if self.is_interop() {
             return None;
         }
-        let s = self.0.get_name();
-        if s.is_empty() { None } else { Some(s) }
+        non_empty(self.0.get_name())
     }
 
     fn automation_id(&self) -> Option<String> {
@@ -264,16 +274,14 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
         if self.is_interop() {
             return None;
         }
-        let s = self.0.get_help_text();
-        if s.is_empty() { None } else { Some(s) }
+        non_empty(self.0.get_help_text())
     }
 
     fn placeholder_text(&self) -> Option<String> {
         if self.is_interop() {
             return None;
         }
-        let s = self.0.get_placeholder_text();
-        if s.is_empty() { None } else { Some(s) }
+        non_empty(self.0.get_placeholder_text())
     }
 
     fn full_description(&self) -> Option<String> {
@@ -362,8 +370,7 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
         if self.is_interop() {
             return None;
         }
-        if let Some(control_peer) = self.0.cast::<ControlAutomationPeer>() {
-            let owner = control_peer.try_owner()?;
+        if let Some(owner) = self.owner_control() {
             let source = owner.presentation_source()?;
             source.root_visual()?;
             if let (Some(first), Some(last)) = (
@@ -380,8 +387,7 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
         if self.is_interop() {
             return None;
         }
-        if let Some(control_peer) = self.0.cast::<ControlAutomationPeer>() {
-            let owner = control_peer.try_owner()?;
+        if let Some(owner) = self.owner_control() {
             let source = owner.presentation_source()?;
             source.root_visual()?;
             return source.point_to_client(point);
@@ -415,8 +421,11 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
     }
 
     fn try_retain_live(&self) -> Option<Rc<dyn Any>> {
-        if let Some(peer) = self.0.cast::<ControlAutomationPeer>() {
-            return peer.try_owner().map(|owner| Rc::new(owner) as Rc<dyn Any>);
+        if let Some(owner) = self.owner_control() {
+            return Some(Rc::new(owner) as Rc<dyn Any>);
+        }
+        if self.0.downcast_ref::<ControlAutomationPeer>().is_some() {
+            return None;
         }
         self.0.is_element_available().then(|| Rc::new(()) as Rc<dyn Any>)
     }
@@ -499,7 +508,7 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
         if self.is_interop() {
             return false;
         }
-        let Some(owner) = self.0.clone().cast::<ControlAutomationPeer>().and_then(|peer| peer.try_owner()) else {
+        let Some(owner) = self.owner_control() else {
             return false;
         };
         let Some(manager) = ferroui_base::input::FocusManager::get_focus_manager(&owner) else {
@@ -544,7 +553,7 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
     }
 
     fn on_detached(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        if let Some(owner) = self.0.clone().cast::<ControlAutomationPeer>().and_then(|peer| peer.try_owner()) {
+        if let Some(owner) = self.owner_control() {
             let sub = owner.detached_from_visual_tree(move |_| handler());
             Disposable::create(move || sub.dispose())
         } else {
@@ -1249,10 +1258,11 @@ impl IRootAccessibilityNode for RootAccessibilityAdapter {
     }
     fn get_focus(&self) -> Option<Rc<dyn IAccessibilityNode>> {
         let peer = self.0.peer();
-        self.0
-            .get_focus()
-            .or_else(|| owned_popup_focus(&peer).map(|(_, focus)| focus))
-            .map(|p| accessibility_node_for_peer(&p))
+        opt_node(
+            self.0
+                .get_focus()
+                .or_else(|| owned_popup_focus(&peer).map(|(_, focus)| focus)),
+        )
     }
     fn get_focus_with_root(&self) -> Option<(Rc<dyn IAccessibilityNode>, Rc<dyn IAccessibilityNode>)> {
         let peer = self.0.peer();
@@ -1264,7 +1274,7 @@ impl IRootAccessibilityNode for RootAccessibilityAdapter {
         Some((accessibility_node_for_peer(&popup_peer), accessibility_node_for_peer(&focus)))
     }
     fn get_node_from_point(&self, point: Point) -> Option<Rc<dyn IAccessibilityNode>> {
-        self.0.get_peer_from_point(point).map(|p| accessibility_node_for_peer(&p))
+        opt_node(self.0.get_peer_from_point(point))
     }
     fn on_focus_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
         self.0.focus_changed(handler)

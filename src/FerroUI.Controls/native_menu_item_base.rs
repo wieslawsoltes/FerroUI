@@ -31,6 +31,7 @@ impl NativeMenuItemBase {
     /// Creates the class data; see [`FerroObject::construct`]. For the
     /// classes of this crate that derive from this one.
     pub(crate) fn construct() -> Self {
+        crate::native_menu::register_native_menu_item_to_model();
         Self { base: FerroObject::construct(), parent: RefCell::new(None) }
     }
 

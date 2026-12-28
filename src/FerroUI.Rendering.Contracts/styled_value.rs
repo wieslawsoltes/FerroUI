@@ -77,3 +77,6 @@ __styled_enum!(TabLeader { Spaces, Dots, Dashes, Lines, ThickLines, Equals });
 
 use crate::media::TextLineBounds;
 __styled_enum!(TextLineBounds { Full, TrimToCapHeight, TrimToBaseline, Tight });
+
+use crate::media::transformation::OperationType;
+__styled_enum!(OperationType { Translate, Rotate, Scale, Skew, Matrix, Identity });

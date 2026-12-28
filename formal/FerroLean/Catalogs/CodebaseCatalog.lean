@@ -70,7 +70,7 @@ private def fcbChunk1 : List CodebaseUnit := [
 
 private def fcbChunk2 : List CodebaseUnit := [
   ⟨"src/FerroUI.Automation", .designerAndDevTools, 30, "FerroLean.Src.FerroUIAutomation.W3cWebDriverErrors.w3c_error_code_count_exact"⟩,
-  ⟨"src/FerroUI.Base", .coreFramework, 1360, "FerroLean.Src.FerroUIBase.PropertyStorePart01.init_well_formed"⟩,
+  ⟨"src/FerroUI.Base", .coreFramework, 1356, "FerroLean.Src.FerroUIBase.PropertyStorePart01.init_well_formed"⟩,
   ⟨"src/FerroUI.Build.Scan", .coreFramework, 56, "FerroLean.Src.FerroUIBuildScan.Root.build_scan_names_collide_refl_symm"⟩,
   ⟨"src/FerroUI.Build.Tasks", .coreFramework, 19, "FerroLean.Src.FerroUIBuildTasks.Root.build_tasks_deterministic_ids_distinct_mod_u32"⟩,
   ⟨"src/FerroUI.CApi", .dataReactiveDi, 107, "FerroLean.Src.FerroUICApi.Root.capi_handle_nonzero_and_roundtrip"⟩,
@@ -211,7 +211,7 @@ private def fcbChunk9 : List CodebaseUnit := [
   ⟨"src/FerroUI.ReloadProtocol", .markupAndReload, 2, "FerroLean.Src.FerroUIReloadProtocol.Root.reload_fnv1a64_last_byte_injective"⟩,
   ⟨"src/FerroUI.Remote.Protocol", .designerAndDevTools, 32, "FerroLean.Src.FerroUIRemoteProtocol.Root.remote_bson_checked_advance_safe"⟩,
   ⟨"src/FerroUI.Render", .graphicsAndGpu, 7, "FerroLean.Src.FerroUIRender.Root.render_facade_exports_contract"⟩,
-  ⟨"src/FerroUI.Rendering.Contracts", .graphicsAndGpu, 363, "FerroLean.Src.FerroUIRenderingContracts.Root.rendering_contracts_exports_contract"⟩,
+  ⟨"src/FerroUI.Rendering.Contracts", .graphicsAndGpu, 368, "FerroLean.Src.FerroUIRenderingContracts.Root.rendering_contracts_exports_contract"⟩,
   ⟨"src/FerroUI.Rendering3D", .graphicsAndGpu, 22, "FerroLean.Src.FerroUIRendering3D.RootPart01.rendering3d_clip_polygon_bound"⟩,
   ⟨"src/FerroUI.Resources.Web", .coreFramework, 7, "FerroLean.Src.FerroUIResourcesWeb.Transport.web_resources_http_scheme_policy_sound"⟩,
   ⟨"src/FerroUI.Splat", .dataReactiveDi, 62, "FerroLean.Src.FerroUISplat.RootPart01.splat_resolver_contract_norm_and_last_wins"⟩,

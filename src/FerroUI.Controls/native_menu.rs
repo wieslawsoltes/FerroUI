@@ -10,6 +10,17 @@ use ferroui_base::{
 };
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::OnceLock;
+
+static NATIVE_MENU_TO_MODEL: OnceLock<fn(&NativeMenu) -> Rc<dyn ferroui_windowing_contracts::menu::INativeMenuModel>> =
+    OnceLock::new();
+static NATIVE_MENU_ITEM_TO_MODEL: OnceLock<
+    fn(&NativeMenuItemBase) -> Rc<dyn ferroui_windowing_contracts::menu::INativeMenuItemModel>,
+> = OnceLock::new();
+
+pub(crate) fn register_native_menu_item_to_model() {
+    let _ = NATIVE_MENU_ITEM_TO_MODEL.set(|item| Rc::new(NativeMenuItemModelAdapter(item.to_ref())));
+}
 
 /// A menu that is shown by the platform: the menu of a window or of the
 /// application, the menu of a tray icon or of the dock.
@@ -82,6 +93,7 @@ impl NativeMenu {
 
     /// Creates the class data; see [`FerroObject::construct`].
     pub fn construct() -> Self {
+        let _ = NATIVE_MENU_TO_MODEL.set(|menu| Rc::new(NativeMenuModelAdapter(menu.to_ref())));
         let items = FerroList::new();
         items.set_reset_behavior(ResetBehavior::Remove);
         Self {
@@ -203,14 +215,20 @@ impl NativeMenu {
 
     /// Wraps this [`NativeMenu`] as a UI-agnostic [`ferroui_windowing_contracts::menu::INativeMenuModel`].
     pub fn to_model(&self) -> Rc<dyn ferroui_windowing_contracts::menu::INativeMenuModel> {
-        Rc::new(NativeMenuModelAdapter(self.to_ref()))
+        let adapter = NATIVE_MENU_TO_MODEL
+            .get()
+            .expect("NativeMenu::construct registers the native menu model adapter");
+        adapter(self)
     }
 }
 
 impl NativeMenuItemBase {
     /// Wraps this [`NativeMenuItemBase`] as a UI-agnostic [`ferroui_windowing_contracts::menu::INativeMenuItemModel`].
     pub fn to_model(&self) -> Rc<dyn ferroui_windowing_contracts::menu::INativeMenuItemModel> {
-        Rc::new(NativeMenuItemModelAdapter(self.to_ref()))
+        let adapter = NATIVE_MENU_ITEM_TO_MODEL
+            .get()
+            .expect("NativeMenuItemBase::construct registers the native menu item model adapter");
+        adapter(self)
     }
 }
 

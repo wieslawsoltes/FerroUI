@@ -1,8 +1,10 @@
 use super::PresentationSource;
+#[cfg(any(not(target_os = "macos"), test, feature = "testing"))]
+use ferroui_base::input::raw::RawTouchEventArgs;
 use ferroui_base::input::raw::{
     IDragDropDevice, IRawInputEventArgs, InputDeviceKind, PlatformRawInputEvent,
     PlatformRawInputEventKind, RawDragEvent, RawKeyEventArgs, RawMouseWheelEventArgs, RawPointerEventArgs,
-    RawPointerGestureEventArgs, RawTextInputEventArgs, RawTouchEventArgs,
+    RawPointerGestureEventArgs, RawTextInputEventArgs,
 };
 use ferroui_base::input::text_input::TextInputMethodCommit;
 #[cfg(any(not(target_os = "macos"), test, feature = "testing"))]
@@ -63,9 +65,17 @@ impl PresentationSource {
             .unwrap_or_else(|| DragDropDevice::instance() as Rc<dyn IDragDropDevice>)
     }
 
+    #[inline(never)]
+    fn dispatch_raw_input(&self, event: &PlatformRawInputEvent, raw: Rc<dyn IRawInputEventArgs>) {
+        raw.set_handled(event.handled());
+        self.handle_input(raw.clone());
+        event.set_handled(raw.handled());
+    }
+
     /// Adapts a UI-agnostic [`PlatformRawInputEvent`] into the corresponding UI
     /// [`IRawInputEventArgs`], dispatches it synchronously through the input pipeline,
     /// and writes back `handled` (and accepted `effects` for drag events).
+    #[inline(never)]
     pub(super) fn handle_platform_input(&self, event: &PlatformRawInputEvent) {
         let root: Rc<dyn IInputRoot> = self.rc();
         let timestamp = event.timestamp();
@@ -97,10 +107,7 @@ impl PresentationSource {
                 if k.platform_key_info.is_some() {
                     args.set_platform_key_info(k.platform_key_info);
                 }
-                args.set_handled(event.handled());
-                let raw: Rc<dyn IRawInputEventArgs> = Rc::new(args);
-                self.handle_input(raw.clone());
-                event.set_handled(raw.handled());
+                self.dispatch_raw_input(event, Rc::new(args));
             }
             PlatformRawInputEventKind::Text(t) => {
                 let device = self.resolve_input_device(event);
@@ -112,10 +119,7 @@ impl PresentationSource {
                 } else if t.from_input_method {
                     args = args.with_input_method_origin();
                 }
-                args.set_handled(event.handled());
-                let raw: Rc<dyn IRawInputEventArgs> = Rc::new(args);
-                self.handle_input(raw.clone());
-                event.set_handled(raw.handled());
+                self.dispatch_raw_input(event, Rc::new(args));
             }
             PlatformRawInputEventKind::Pointer(p) => {
                 let device = self.resolve_input_device(event);
@@ -134,10 +138,7 @@ impl PresentationSource {
                 if p.platform_cookie_data.is_some() {
                     args.set_platform_input_event_cookie(p.platform_cookie_data.clone());
                 }
-                args.set_handled(event.handled());
-                let raw: Rc<dyn IRawInputEventArgs> = Rc::new(args);
-                self.handle_input(raw.clone());
-                event.set_handled(raw.handled());
+                self.dispatch_raw_input(event, Rc::new(args));
             }
             PlatformRawInputEventKind::Wheel(w) => {
                 let device = self.resolve_input_device(event);
@@ -158,11 +159,9 @@ impl PresentationSource {
                 if w.platform_cookie_data.is_some() {
                     args.set_platform_input_event_cookie(w.platform_cookie_data.clone());
                 }
-                args.set_handled(event.handled());
-                let raw: Rc<dyn IRawInputEventArgs> = Rc::new(args);
-                self.handle_input(raw.clone());
-                event.set_handled(raw.handled());
+                self.dispatch_raw_input(event, Rc::new(args));
             }
+            #[cfg(any(not(target_os = "macos"), test, feature = "testing"))]
             PlatformRawInputEventKind::Touch(t) => {
                 let device = self.resolve_input_device(event);
                 let args = RawTouchEventArgs::with_point(
@@ -180,11 +179,10 @@ impl PresentationSource {
                 if t.platform_cookie_data.is_some() {
                     args.set_platform_input_event_cookie(t.platform_cookie_data.clone());
                 }
-                args.set_handled(event.handled());
-                let raw: Rc<dyn IRawInputEventArgs> = Rc::new(args);
-                self.handle_input(raw.clone());
-                event.set_handled(raw.handled());
+                self.dispatch_raw_input(event, Rc::new(args));
             }
+            #[cfg(all(target_os = "macos", not(any(test, feature = "testing"))))]
+            PlatformRawInputEventKind::Touch(_) => {}
             PlatformRawInputEventKind::Gesture(g) => {
                 let device = self.resolve_input_device(event);
                 let args = RawPointerGestureEventArgs::new(
@@ -196,10 +194,7 @@ impl PresentationSource {
                     g.delta,
                     g.input_modifiers,
                 );
-                args.set_handled(event.handled());
-                let raw: Rc<dyn IRawInputEventArgs> = Rc::new(args);
-                self.handle_input(raw.clone());
-                event.set_handled(raw.handled());
+                self.dispatch_raw_input(event, Rc::new(args));
             }
             PlatformRawInputEventKind::Drag(d) => {
                 let device = self.resolve_drag_drop_device(event);
@@ -212,12 +207,9 @@ impl PresentationSource {
                     d.effects.get(),
                     d.input_modifiers,
                 ));
-                drag.set_handled(event.handled());
-                let raw: Rc<dyn IRawInputEventArgs> = drag.clone();
-                self.handle_input(raw);
+                self.dispatch_raw_input(event, drag.clone());
                 d.effects.set(drag.effects());
                 d.location.set(drag.location());
-                event.set_handled(drag.handled());
             }
         }
     }

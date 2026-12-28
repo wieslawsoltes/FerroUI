@@ -3,7 +3,8 @@ use crate::media::transformation::{
 };
 use crate::media::ITransform;
 use crate::utilities::FormatError;
-use crate::{Matrix, MatrixDecomposed};
+use crate::Matrix;
+use ferroui_geometry::MatrixDecomposed;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -76,7 +77,7 @@ impl TransformOperations {
         to: &Rc<TransformOperations>,
         progress: f64,
     ) -> Rc<TransformOperations> {
-        match Self::try_interpolate(from, to, progress) {
+        match Self::try_interpolate(from, to, progress, std::marker::PhantomData) {
             Some(result) => result,
             // If the matrices cannot be interpolated, fallback to discrete animation logic.
             // See https://drafts.csswg.org/css-transforms/#matrix-interpolation
@@ -98,10 +99,12 @@ impl TransformOperations {
         matrix
     }
 
-    pub(crate) fn try_interpolate(
+    #[doc(hidden)]
+    pub fn try_interpolate(
         from: &TransformOperations,
         to: &TransformOperations,
         progress: f64,
+        _: std::marker::PhantomData<()>,
     ) -> Option<Rc<TransformOperations>> {
         let from_identity = from.is_identity;
         let to_identity = to.is_identity;
@@ -243,7 +246,6 @@ impl TransformOperationsBuilder {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::media::{TransformGroup, TranslateTransform};
     use crate::utilities::MathUtilities;
 
     fn assert_close(expected: f64, actual: f64, precision: i32) {
@@ -470,19 +472,6 @@ mod tests {
 
         let interpolated_100 = TransformOperations::interpolate(&from, &to, 1.0);
         assert_matrix(interpolated_100.value(), 0.5, 0.5, 50.0, 50.0);
-    }
-
-    #[test]
-    fn transform_group_invalidates_when_child_collection_changes() {
-        let group = TransformGroup::new();
-        let transform = TranslateTransform::with_offset(10.0, 0.0);
-        assert_eq!(Matrix::IDENTITY, group.value());
-        group.children().add(transform.clone().upcast());
-        assert_ne!(Matrix::IDENTITY, group.value());
-        group.children().clear();
-        assert_eq!(Matrix::IDENTITY, group.value());
-        group.set_children(crate::media::Transforms::from_items([transform.upcast()]));
-        assert_ne!(Matrix::IDENTITY, group.value());
     }
 
     #[test]

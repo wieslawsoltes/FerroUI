@@ -279,9 +279,9 @@ ferro_markup_enum!(
 // FerroUI.Media.Transformation
 ferro_markup_enum!(
     OperationType {
-        Translate, Rotate, Scale, Skew, Matrix, Identity,
+        Translate: 0, Rotate: 1, Scale: 2, Skew: 3, Matrix: 4, Identity: 5,
     },
-    { namespace: "FerroUI.Media.Transformation" }
+    { external_styled: true, namespace: "FerroUI.Media.Transformation" }
 );
 
 // FerroUI.Platform
