@@ -10,6 +10,8 @@ mod brush_content;
 mod video_frame;
 
 pub(crate) use brush_content::record_brush_content;
+#[doc(hidden)]
+pub use brush_content::BRUSH_CONTENT_RECORDER;
 pub use video_frame::{find_frame_provider, register_frame_provider};
 
 #[cfg(test)]

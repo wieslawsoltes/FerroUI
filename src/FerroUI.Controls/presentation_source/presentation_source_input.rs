@@ -5,8 +5,10 @@ use ferroui_base::input::raw::{
     RawPointerGestureEventArgs, RawTextInputEventArgs, RawTouchEventArgs,
 };
 use ferroui_base::input::text_input::TextInputMethodCommit;
+#[cfg(any(not(target_os = "macos"), test, feature = "testing"))]
+use ferroui_base::input::TouchDevice;
 use ferroui_base::input::{
-    DragDropDevice, IInputDevice, IInputRoot, InputElement, KeyboardDevice, MouseDevice, PenDevice, TouchDevice,
+    DragDropDevice, IInputDevice, IInputRoot, InputElement, KeyboardDevice, MouseDevice, PenDevice,
 };
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
 use ferroui_base::threading::Dispatcher;
@@ -26,8 +28,8 @@ impl PresentationSource {
             }
         }
         let key = (event.device_kind(), event.device_id());
-        if let Some(existing) = self.input_devices.borrow().get(&key).cloned() {
-            return existing;
+        if let Some((_, existing)) = self.input_devices.borrow().iter().find(|(k, _)| *k == key) {
+            return existing.clone();
         }
         let device: Rc<dyn IInputDevice> = match event.device_kind() {
             InputDeviceKind::Keyboard => KeyboardDevice::instance()
@@ -36,14 +38,17 @@ impl PresentationSource {
                 .get_service::<MouseDevice>()
                 .map(|d| d as Rc<dyn IInputDevice>)
                 .unwrap_or_else(|| MouseDevice::new()),
+            #[cfg(any(not(target_os = "macos"), test, feature = "testing"))]
             InputDeviceKind::Touch => TouchDevice::new(),
+            #[cfg(all(target_os = "macos", not(any(test, feature = "testing"))))]
+            InputDeviceKind::Touch => MouseDevice::new(),
             InputDeviceKind::Pen => PenDevice::new(false),
             InputDeviceKind::DragDrop => FerroLocator::current()
                 .get_service::<dyn IDragDropDevice>()
                 .map(|d| d as Rc<dyn IInputDevice>)
                 .unwrap_or_else(|| DragDropDevice::instance() as Rc<dyn IInputDevice>),
         };
-        self.input_devices.borrow_mut().insert(key, device.clone());
+        self.input_devices.borrow_mut().push((key, device.clone()));
         device
     }
 

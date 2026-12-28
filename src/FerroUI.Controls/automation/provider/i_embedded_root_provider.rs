@@ -23,6 +23,14 @@ pub trait IEmbeddedRootProvider {
 
     /// Raised by the automation peer when the focus changes.
     fn focus_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable>;
+
+    #[doc(hidden)]
+    fn to_accessibility_embedded_root_pattern(
+        &self,
+        provider: Rc<dyn IEmbeddedRootProvider>,
+    ) -> Rc<dyn ferroui_accessibility_contracts::IEmbeddedRootAccessibilityNode> {
+        crate::automation::accessibility_adapter::wrap_embedded_root_provider(provider)
+    }
 }
 
 impl PartialEq for dyn IEmbeddedRootProvider {

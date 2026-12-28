@@ -24,6 +24,14 @@ pub trait ISelectionProvider {
     /// Windows: `ISelectionProvider.GetSelection`.
     /// macOS: `NSAccessibilityProtocol.accessibilitySelectedChildren`.
     fn get_selection(&self) -> Vec<Ref<AutomationPeer>>;
+
+    #[doc(hidden)]
+    fn to_accessibility_selection_pattern(
+        &self,
+        provider: std::rc::Rc<dyn ISelectionProvider>,
+    ) -> std::rc::Rc<dyn ferroui_accessibility_contracts::ISelectionPattern> {
+        crate::automation::accessibility_adapter::wrap_selection_provider(provider)
+    }
 }
 
 impl PartialEq for dyn ISelectionProvider {

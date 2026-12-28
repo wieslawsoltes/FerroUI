@@ -153,8 +153,23 @@ impl AutomationPeerAccessibilityNode {
             .and_then(|peer| peer.try_owner())
     }
 
+    #[inline(never)]
     fn is_interop(&self) -> bool {
         self.0.downcast_ref::<InteropAutomationPeer>().is_some()
+    }
+
+    #[inline(never)]
+    fn get_provider_boxed(&self, provider_type: ferroui_base::data::core::ValueType) -> Option<BoxedValue> {
+        if self.is_interop() || !self.0.is_element_available() {
+            return None;
+        }
+        self.0.get_provider_core(provider_type)
+    }
+
+    fn get_provider<I: ?Sized + 'static>(&self) -> Option<Rc<I>> {
+        let provider = self.get_provider_boxed(ferroui_base::data::core::ValueType::of::<Rc<I>>())?;
+        let provider: &dyn AnyValue = &*provider;
+        provider.downcast_ref::<Rc<I>>().cloned()
     }
 }
 
@@ -538,138 +553,78 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
     }
 
     fn as_invoke(&self) -> Option<Rc<dyn IInvokePattern>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn IInvokeProvider>()
-            .map(|p| Rc::new(InvokePatternAdapter(p)) as Rc<dyn IInvokePattern>)
+        let p = self.get_provider::<dyn IInvokeProvider>()?;
+        Some(p.to_accessibility_invoke_pattern(p.clone()))
     }
 
     fn as_toggle(&self) -> Option<Rc<dyn ITogglePattern>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn IToggleProvider>()
-            .map(|p| Rc::new(TogglePatternAdapter(p)) as Rc<dyn ITogglePattern>)
+        let p = self.get_provider::<dyn IToggleProvider>()?;
+        Some(p.to_accessibility_toggle_pattern(p.clone()))
     }
 
     fn as_value(&self) -> Option<Rc<dyn IValuePattern>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn IValueProvider>()
-            .map(|p| Rc::new(ValuePatternAdapter(p)) as Rc<dyn IValuePattern>)
+        let p = self.get_provider::<dyn IValueProvider>()?;
+        Some(p.to_accessibility_value_pattern(p.clone()))
     }
 
     fn as_range_value(&self) -> Option<Rc<dyn IRangeValuePattern>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn IRangeValueProvider>()
-            .map(|p| Rc::new(RangeValuePatternAdapter(p)) as Rc<dyn IRangeValuePattern>)
+        let p = self.get_provider::<dyn IRangeValueProvider>()?;
+        Some(p.to_accessibility_range_value_pattern(p.clone()))
     }
 
     fn as_selection(&self) -> Option<Rc<dyn ISelectionPattern>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn ISelectionProvider>()
-            .map(|p| Rc::new(SelectionPatternAdapter(p)) as Rc<dyn ISelectionPattern>)
+        let p = self.get_provider::<dyn ISelectionProvider>()?;
+        Some(p.to_accessibility_selection_pattern(p.clone()))
     }
 
     fn as_selection_item(&self) -> Option<Rc<dyn ISelectionItemPattern>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn ISelectionItemProvider>()
-            .map(|p| Rc::new(SelectionItemPatternAdapter(p)) as Rc<dyn ISelectionItemPattern>)
+        let p = self.get_provider::<dyn ISelectionItemProvider>()?;
+        Some(p.to_accessibility_selection_item_pattern(p.clone()))
     }
 
     fn as_expand_collapse(&self) -> Option<Rc<dyn IExpandCollapsePattern>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn IExpandCollapseProvider>()
-            .map(|p| Rc::new(ExpandCollapsePatternAdapter(p)) as Rc<dyn IExpandCollapsePattern>)
+        let p = self.get_provider::<dyn IExpandCollapseProvider>()?;
+        Some(p.to_accessibility_expand_collapse_pattern(p.clone()))
     }
 
     fn as_scroll(&self) -> Option<Rc<dyn IScrollPattern>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn IScrollProvider>()
-            .map(|p| Rc::new(ScrollPatternAdapter(p)) as Rc<dyn IScrollPattern>)
+        let p = self.get_provider::<dyn IScrollProvider>()?;
+        Some(p.to_accessibility_scroll_pattern(p.clone()))
     }
 
     fn as_window(&self) -> Option<Rc<dyn IWindowPattern>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn IWindowProvider>()
+        self.get_provider::<dyn IWindowProvider>()
             .map(|p| Rc::new(WindowPatternAdapter(p)) as Rc<dyn IWindowPattern>)
     }
 
     fn as_text(&self) -> Option<Rc<dyn ITextPattern>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn ITextProvider>()
-            .map(|p| Rc::new(TextPatternAdapter(p)) as Rc<dyn ITextPattern>)
+        let p = self.get_provider::<dyn ITextProvider>()?;
+        Some(p.to_accessibility_text_pattern(p.clone()))
     }
 
     fn as_text2(&self) -> Option<Rc<dyn ITextPattern2>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn ITextProvider2>()
-            .map(|p| Rc::new(TextPattern2Adapter(p)) as Rc<dyn ITextPattern2>)
+        let p = self.get_provider::<dyn ITextProvider2>()?;
+        Some(p.to_accessibility_text2_pattern(p.clone()))
     }
 
     fn as_text_edit(&self) -> Option<Rc<dyn ITextEditPattern>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn ITextEditProvider>()
-            .map(|p| Rc::new(TextEditPatternAdapter(p)) as Rc<dyn ITextEditPattern>)
+        let p = self.get_provider::<dyn ITextEditProvider>()?;
+        Some(p.to_accessibility_text_edit_pattern(p.clone()))
     }
 
     fn as_text_child(&self) -> Option<Rc<dyn ITextChildPattern>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn ITextChildProvider>()
-            .map(|p| Rc::new(TextChildPatternAdapter(p)) as Rc<dyn ITextChildPattern>)
+        let p = self.get_provider::<dyn ITextChildProvider>()?;
+        Some(p.to_accessibility_text_child_pattern(p.clone()))
     }
 
     fn as_root(&self) -> Option<Rc<dyn IRootAccessibilityNode>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn IRootProvider>()
+        self.get_provider::<dyn IRootProvider>()
             .map(|p| Rc::new(RootAccessibilityAdapter(p)) as Rc<dyn IRootAccessibilityNode>)
     }
 
     fn as_embedded_root(&self) -> Option<Rc<dyn IEmbeddedRootAccessibilityNode>> {
-        if self.is_interop() {
-            return None;
-        }
-        self.0
-            .get_provider::<dyn IEmbeddedRootProvider>()
-            .map(|p| Rc::new(EmbeddedRootAccessibilityAdapter(p)) as Rc<dyn IEmbeddedRootAccessibilityNode>)
+        let p = self.get_provider::<dyn IEmbeddedRootProvider>()?;
+        Some(p.to_accessibility_embedded_root_pattern(p.clone()))
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -678,6 +633,46 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
 }
 
 // --- Pattern adapters -----------------------------------------------------------
+
+pub(crate) fn wrap_invoke_provider(p: Rc<dyn IInvokeProvider>) -> Rc<dyn IInvokePattern> {
+    Rc::new(InvokePatternAdapter(p))
+}
+pub(crate) fn wrap_toggle_provider(p: Rc<dyn IToggleProvider>) -> Rc<dyn ITogglePattern> {
+    Rc::new(TogglePatternAdapter(p))
+}
+pub(crate) fn wrap_value_provider(p: Rc<dyn IValueProvider>) -> Rc<dyn IValuePattern> {
+    Rc::new(ValuePatternAdapter(p))
+}
+pub(crate) fn wrap_range_value_provider(p: Rc<dyn IRangeValueProvider>) -> Rc<dyn IRangeValuePattern> {
+    Rc::new(RangeValuePatternAdapter(p))
+}
+pub(crate) fn wrap_selection_provider(p: Rc<dyn ISelectionProvider>) -> Rc<dyn ISelectionPattern> {
+    Rc::new(SelectionPatternAdapter(p))
+}
+pub(crate) fn wrap_selection_item_provider(p: Rc<dyn ISelectionItemProvider>) -> Rc<dyn ISelectionItemPattern> {
+    Rc::new(SelectionItemPatternAdapter(p))
+}
+pub(crate) fn wrap_expand_collapse_provider(p: Rc<dyn IExpandCollapseProvider>) -> Rc<dyn IExpandCollapsePattern> {
+    Rc::new(ExpandCollapsePatternAdapter(p))
+}
+pub(crate) fn wrap_scroll_provider(p: Rc<dyn IScrollProvider>) -> Rc<dyn IScrollPattern> {
+    Rc::new(ScrollPatternAdapter(p))
+}
+pub(crate) fn wrap_text_provider(p: Rc<dyn ITextProvider>) -> Rc<dyn ITextPattern> {
+    Rc::new(TextPatternAdapter(p))
+}
+pub(crate) fn wrap_text2_provider(p: Rc<dyn ITextProvider2>) -> Rc<dyn ITextPattern2> {
+    Rc::new(TextPattern2Adapter(p))
+}
+pub(crate) fn wrap_text_edit_provider(p: Rc<dyn ITextEditProvider>) -> Rc<dyn ITextEditPattern> {
+    Rc::new(TextEditPatternAdapter(p))
+}
+pub(crate) fn wrap_text_child_provider(p: Rc<dyn ITextChildProvider>) -> Rc<dyn ITextChildPattern> {
+    Rc::new(TextChildPatternAdapter(p))
+}
+pub(crate) fn wrap_embedded_root_provider(p: Rc<dyn IEmbeddedRootProvider>) -> Rc<dyn IEmbeddedRootAccessibilityNode> {
+    Rc::new(EmbeddedRootAccessibilityAdapter(p))
+}
 
 struct InvokePatternAdapter(Rc<dyn IInvokeProvider>);
 impl IInvokePattern for InvokePatternAdapter {
@@ -773,7 +768,7 @@ impl ISelectionItemPattern for SelectionItemPatternAdapter {
     fn selection_container(&self) -> Option<Rc<dyn ISelectionPattern>> {
         self.0
             .selection_container()
-            .map(|c| Rc::new(SelectionPatternAdapter(c)) as Rc<dyn ISelectionPattern>)
+            .map(|c| c.to_accessibility_selection_pattern(c.clone()))
     }
     fn selection_container_node(&self) -> Option<Rc<dyn IAccessibilityNode>> {
         self.0.selection_container_peer().map(|p| accessibility_node_for_peer(&p))

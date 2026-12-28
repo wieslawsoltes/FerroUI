@@ -814,6 +814,71 @@
       "reason": "`#[doc(hidden)]` internal color-only repaint hook avoiding HarfBuzz re-shaping on theme switches (#2396); Rust-only fast path."
     },
     {
+      "path": "ferroui_controls::automation::provider::IInvokeProvider::to_accessibility_invoke_pattern",
+      "kind": "trait_method",
+      "reason": "`#[doc(hidden)]` internal DCE bridge to `ferroui-accessibility-contracts::IInvokePattern` (#1775); Rust-only."
+    },
+    {
+      "path": "ferroui_controls::automation::provider::IToggleProvider::to_accessibility_toggle_pattern",
+      "kind": "trait_method",
+      "reason": "`#[doc(hidden)]` internal DCE bridge to `ferroui-accessibility-contracts::ITogglePattern` (#1775); Rust-only."
+    },
+    {
+      "path": "ferroui_controls::automation::provider::IValueProvider::to_accessibility_value_pattern",
+      "kind": "trait_method",
+      "reason": "`#[doc(hidden)]` internal DCE bridge to `ferroui-accessibility-contracts::IValuePattern` (#1775); Rust-only."
+    },
+    {
+      "path": "ferroui_controls::automation::provider::IRangeValueProvider::to_accessibility_range_value_pattern",
+      "kind": "trait_method",
+      "reason": "`#[doc(hidden)]` internal DCE bridge to `ferroui-accessibility-contracts::IRangeValuePattern` (#1775); Rust-only."
+    },
+    {
+      "path": "ferroui_controls::automation::provider::ISelectionProvider::to_accessibility_selection_pattern",
+      "kind": "trait_method",
+      "reason": "`#[doc(hidden)]` internal DCE bridge to `ferroui-accessibility-contracts::ISelectionPattern` (#1775); Rust-only."
+    },
+    {
+      "path": "ferroui_controls::automation::provider::ISelectionItemProvider::to_accessibility_selection_item_pattern",
+      "kind": "trait_method",
+      "reason": "`#[doc(hidden)]` internal DCE bridge to `ferroui-accessibility-contracts::ISelectionItemPattern` (#1775); Rust-only."
+    },
+    {
+      "path": "ferroui_controls::automation::provider::IExpandCollapseProvider::to_accessibility_expand_collapse_pattern",
+      "kind": "trait_method",
+      "reason": "`#[doc(hidden)]` internal DCE bridge to `ferroui-accessibility-contracts::IExpandCollapsePattern` (#1775); Rust-only."
+    },
+    {
+      "path": "ferroui_controls::automation::provider::IScrollProvider::to_accessibility_scroll_pattern",
+      "kind": "trait_method",
+      "reason": "`#[doc(hidden)]` internal DCE bridge to `ferroui-accessibility-contracts::IScrollPattern` (#1775); Rust-only."
+    },
+    {
+      "path": "ferroui_controls::automation::provider::ITextProvider::to_accessibility_text_pattern",
+      "kind": "trait_method",
+      "reason": "`#[doc(hidden)]` internal DCE bridge to `ferroui-accessibility-contracts::ITextPattern` (#1775); Rust-only."
+    },
+    {
+      "path": "ferroui_controls::automation::provider::ITextProvider2::to_accessibility_text2_pattern",
+      "kind": "trait_method",
+      "reason": "`#[doc(hidden)]` internal DCE bridge to `ferroui-accessibility-contracts::ITextPattern2` (#1775); Rust-only."
+    },
+    {
+      "path": "ferroui_controls::automation::provider::ITextEditProvider::to_accessibility_text_edit_pattern",
+      "kind": "trait_method",
+      "reason": "`#[doc(hidden)]` internal DCE bridge to `ferroui-accessibility-contracts::ITextEditPattern` (#1775); Rust-only."
+    },
+    {
+      "path": "ferroui_controls::automation::provider::ITextChildProvider::to_accessibility_text_child_pattern",
+      "kind": "trait_method",
+      "reason": "`#[doc(hidden)]` internal DCE bridge to `ferroui-accessibility-contracts::ITextChildPattern` (#1775); Rust-only."
+    },
+    {
+      "path": "ferroui_controls::automation::provider::IEmbeddedRootProvider::to_accessibility_embedded_root_pattern",
+      "kind": "trait_method",
+      "reason": "`#[doc(hidden)]` internal DCE bridge to `ferroui-accessibility-contracts::IEmbeddedRootAccessibilityNode` (#1775); Rust-only."
+    },
+    {
       "path": "ferroui_view::prelude::NavigationViewProps::shoulder_navigation_enabled",
       "kind": "trait_method",
       "reason": "Rust consuming `self` fluent builder helper generated for `NavigationView::shoulder_navigation_enabled_property` (#1394); C ABI callers set the property directly through the generated `NavigationView` setters and property IDs."

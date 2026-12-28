@@ -127,6 +127,10 @@ pub(crate) fn ensure_platform_core_hooks() {
             ferroui_rendering_contracts::markup_shims::register_brush_parser(media::Brush::parse);
             ferroui_rendering_contracts::markup_shims::register_effect_parser(media::effects::Effect::parse);
         }
+        #[cfg(any(test, feature = "testing", feature = "language-binding"))]
+        ferroui_rendering_contracts::rendering::scene3d::register_scene3d_brush_content_recorder(
+            rendering::scene3d::record_brush_content,
+        );
         #[cfg(feature = "language-binding")]
         {
             ferroui_platform_core::utilities::register_extra_asset_scheme_predicate(language_binding::is_asset_scheme);
