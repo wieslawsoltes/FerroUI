@@ -35,6 +35,8 @@ pub struct ChatBlockSlot {
     pub kind: i32
     pub last_turn: i32
     pub last_chars: u64
+    pub table_rows: Vec<u64>
+    pub table_shown: i32
 }
 
 pub struct PatchworkScreen {
@@ -237,7 +239,7 @@ priv fn make_chat_slot(sw: Swatches, slot_idx: i32, gif_bmps: Vec<u64>) -> ChatB
         ferroui.abi.check(ferroui.abi.set_i64(b, ferroui.props.HORIZONTAL_ALIGNMENT, ferroui.HorizontalAlignment.Right.to_i64()))?
         set_thickness(b, ferroui.props.MARGIN, 0.0, 0.0, 0.0, 8.0)?
         ferroui.abi.check(ferroui.abi.add_child(b, tb))?
-        return ChatBlockSlot { root: b, text_obj: tb, gif_obj: 0u64, kind, last_turn: -1i32, last_chars: 0u64 }
+        return ChatBlockSlot { root: b, text_obj: tb, gif_obj: 0u64, kind, last_turn: -1i32, last_chars: 0u64, table_rows: [], table_shown: 0i32 }
     }
     if kind == CHAT_KIND_HEADING || kind == CHAT_KIND_PARAGRAPH {
         let sz = if kind == CHAT_KIND_HEADING { CHAT_HEADING_TEXT } else { CHAT_TEXT }
@@ -245,7 +247,7 @@ priv fn make_chat_slot(sw: Swatches, slot_idx: i32, gif_bmps: Vec<u64>) -> ChatB
         ferroui.abi.check(ferroui.abi.set_f64(tb, ferroui.props.LINE_HEIGHT, sz * 1.4))?
         ferroui.abi.check(ferroui.abi.set_i64(tb, ferroui.props.TEXT_WRAPPING, ferroui.TextWrapping.Wrap.to_i64()))?
         set_thickness(tb, ferroui.props.MARGIN, 0.0, 0.0, 0.0, 8.0)?
-        return ChatBlockSlot { root: tb, text_obj: tb, gif_obj: 0u64, kind, last_turn: -1i32, last_chars: 999999u64 }
+        return ChatBlockSlot { root: tb, text_obj: tb, gif_obj: 0u64, kind, last_turn: -1i32, last_chars: 999999u64, table_rows: [], table_shown: 0i32 }
     }
     if kind == CHAT_KIND_CODE {
         let tb = make_text(CHAT_CODE_TEXT, sw.white, false)?
@@ -257,7 +259,7 @@ priv fn make_chat_slot(sw: Swatches, slot_idx: i32, gif_bmps: Vec<u64>) -> ChatB
         set_uniform_thickness(b, ferroui.props.PADDING, 8.0)?
         set_thickness(b, ferroui.props.MARGIN, 0.0, 0.0, 0.0, 8.0)?
         ferroui.abi.check(ferroui.abi.add_child(b, tb))?
-        return ChatBlockSlot { root: b, text_obj: tb, gif_obj: 0u64, kind, last_turn: -1i32, last_chars: 999999u64 }
+        return ChatBlockSlot { root: b, text_obj: tb, gif_obj: 0u64, kind, last_turn: -1i32, last_chars: 999999u64, table_rows: [], table_shown: 0i32 }
     }
     if kind == CHAT_KIND_GIF {
         let img = ferroui.abi.create(ferroui.types.IMAGE)
@@ -265,7 +267,7 @@ priv fn make_chat_slot(sw: Swatches, slot_idx: i32, gif_bmps: Vec<u64>) -> ChatB
         ferroui.abi.check(ferroui.abi.set_f64(img, ferroui.props.HEIGHT, CHAT_GIF_SIZE))?
         ferroui.abi.check(ferroui.abi.set_handle(img, ferroui.props.SOURCE, gif_bmps[0u64]))?
         set_thickness(img, ferroui.props.MARGIN, 0.0, 0.0, 0.0, 8.0)?
-        return ChatBlockSlot { root: img, text_obj: 0u64, gif_obj: img, kind, last_turn: -1i32, last_chars: 0u64 }
+        return ChatBlockSlot { root: img, text_obj: 0u64, gif_obj: img, kind, last_turn: -1i32, last_chars: 0u64, table_rows: [], table_shown: 0i32 }
     }
     if kind == CHAT_KIND_BUTTONS {
         let row = ferroui.abi.create(ferroui.types.STACK_PANEL)
@@ -279,14 +281,50 @@ priv fn make_chat_slot(sw: Swatches, slot_idx: i32, gif_bmps: Vec<u64>) -> ChatB
             ferroui.abi.check(ferroui.abi.add_child(row, btn))?
             let _ = ferroui.abi.release(btn)
         }
-        return ChatBlockSlot { root: row, text_obj: 0u64, gif_obj: 0u64, kind, last_turn: -1i32, last_chars: 0u64 }
+        return ChatBlockSlot { root: row, text_obj: 0u64, gif_obj: 0u64, kind, last_turn: -1i32, last_chars: 0u64, table_rows: [], table_shown: 0i32 }
     }
-    // Table block
-    let tb = make_text(CHAT_CODE_TEXT, sw.white, false)?
-    ferroui.abi.check(ferroui.abi.set_str(tb, ferroui.props.TEXT, "Pass | Before | After | Change\nCompose | 1.92 ms | 0.31 ms | -84%\nMeasure | 4.70 ms | 0.22 ms | -95%\nPlace | 1.18 ms | 0.09 ms | -92%\nDraw | 2.46 ms | 2.41 ms | -2%\nFrame | 10.26 ms | 3.03 ms | -70%"))?
-    ferroui.abi.check(ferroui.abi.set_f64(tb, ferroui.props.LINE_HEIGHT, CHAT_CODE_TEXT * 1.4))?
-    set_thickness(tb, ferroui.props.MARGIN, 0.0, 0.0, 0.0, 8.0)?
-    ChatBlockSlot { root: tb, text_obj: tb, gif_obj: 0u64, kind, last_turn: -1i32, last_chars: 0u64 }
+    // Table block: 6x4 Grid of Border rows matching Rust `TableBlock` (`chat.rs:789-831`)
+    let stack = ferroui.abi.create(ferroui.types.STACK_PANEL)
+    set_thickness(stack, ferroui.props.MARGIN, 0.0, 0.0, 0.0, 8.0)?
+    let table_rows: Vec<u64> = []
+    for r in 0i32..6i32 {
+        let line = ferroui.abi.create(ferroui.types.GRID)
+        ferroui.abi.check(ferroui.abi.set_str(line, sw.prop_col_defs, "*,*,*,*"))?
+        for c in 0i32..4i32 {
+            let txt = table_cell_text(r, c)
+            let cell = make_text(CHAT_CODE_TEXT, sw.white, r == 0i32)?
+            ferroui.abi.check(ferroui.abi.set_str(cell, ferroui.props.TEXT, txt))?
+            ferroui.abi.check(ferroui.abi.set_f64(cell, ferroui.props.LINE_HEIGHT, CHAT_CODE_TEXT * 1.4))?
+            ferroui.abi.check(ferroui.abi.set_i64(cell, ferroui.props.GRID_COLUMN, c.to_i64()))?
+            ferroui.abi.check(ferroui.abi.add_child(line, cell))?
+            let _ = ferroui.abi.release(cell)
+        }
+        let border = ferroui.abi.create(ferroui.types.BORDER)
+        if r == 0i32 || r % 2i32 == 1i32 {
+            ferroui.abi.check(ferroui.abi.set_handle(border, ferroui.props.BACKGROUND, sw.chat_panel))?
+        }
+        set_thickness(border, ferroui.props.PADDING, 6.0, 3.0, 6.0, 3.0)?
+        ferroui.abi.check(ferroui.abi.add_child(border, line))?
+        let _ = ferroui.abi.release(line)
+        table_rows.push(border)
+    }
+    ChatBlockSlot { root: stack, text_obj: 0u64, gif_obj: 0u64, kind, last_turn: -1i32, last_chars: 0u64, table_rows, table_shown: 0i32 }
+}
+
+priv fn table_cell_text(r: i32, c: i32) -> str {
+    if r == 0i32 {
+        if c == 0i32 { "Pass" } else if c == 1i32 { "Before" } else if c == 2i32 { "After" } else { "Change" }
+    } else if r == 1i32 {
+        if c == 0i32 { "Compose" } else if c == 1i32 { "1.92 ms" } else if c == 2i32 { "0.31 ms" } else { "-84%" }
+    } else if r == 2i32 {
+        if c == 0i32 { "Measure" } else if c == 1i32 { "4.70 ms" } else if c == 2i32 { "0.22 ms" } else { "-95%" }
+    } else if r == 3i32 {
+        if c == 0i32 { "Place" } else if c == 1i32 { "1.18 ms" } else if c == 2i32 { "0.09 ms" } else { "-92%" }
+    } else if r == 4i32 {
+        if c == 0i32 { "Draw" } else if c == 1i32 { "2.46 ms" } else if c == 2i32 { "2.41 ms" } else { "-2%" }
+    } else {
+        if c == 0i32 { "Frame" } else if c == 1i32 { "10.26 ms" } else if c == 2i32 { "3.03 ms" } else { "-70%" }
+    }
 }
 
 pub fn PatchworkScreen.build(
@@ -624,6 +662,17 @@ priv fn bind_chat_slot(mut slot: ChatBlockSlot, block_idx: i32, shown: i32) need
             buf.push_bytes(raw[0u64..now_chars])
         }
         ferroui.abi.check(ferroui.abi.set_str(slot.text_obj, ferroui.props.TEXT, std.text.from_utf8_lossy(buf.view_of())))?
+    } else if slot.kind == CHAT_KIND_TABLE {
+        let max_rows = slot.table_rows.len().to_i32()
+        let count = if shown < 0i32 { 0i32 } else if shown > max_rows { max_rows } else { shown }
+        while slot.table_shown > count {
+            slot.table_shown -= 1i32
+            let _ = ferroui.abi.remove_child(slot.root, slot.table_rows[slot.table_shown.to_u64()])
+        }
+        while slot.table_shown < count {
+            ferroui.abi.check(ferroui.abi.add_child(slot.root, slot.table_rows[slot.table_shown.to_u64()]))?
+            slot.table_shown += 1i32
+        }
     }
 }
 

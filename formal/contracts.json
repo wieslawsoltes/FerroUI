@@ -64582,6 +64582,13 @@
       "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation",
       "pattern": "pub unsafe extern \"C\" fn ferro_headless_last_frame_number\\([\\s\\S]*?::ferroui_headless::last_frame_number\\(&top_level\\)",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api.headless_settle_early_exit_contract",
+      "file": "src/FerroUI.CApi/headless.rs",
+      "law": "FerroLean.Src.FerroUICApi.FrameCapture.capi_headless_env_enables_os_independent_text_outlines",
+      "pattern": "fn settle\\(\\) \\{[\\s\\S]*?!dispatcher\\.has_jobs_with_priority\\(DispatcherPriority::SYSTEM_IDLE\\)",
+      "dotall": true
     }
   ]
 }

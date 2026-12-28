@@ -347,3 +347,47 @@ Ordered by expected performance gain per engineering effort, preserving FerroUI'
 | **OPT-8** | [#2538](https://github.com/wieslawsoltes/FerroUI/issues/2538) | **P2** | `cranpose_bench` & `call_overhead` | Viewport fill, `TextTrimming`, `StackedLayer` parenting, `settle()` early-out, 1024-slot & column parity | True 1:1 apples-to-apples Rust vs Blood Cranpose and microbenchmark comparisons |
 
 Tracked in Epic [#2531](https://github.com/wieslawsoltes/FerroUI/issues/2531) (Milestone `0.7.0`).
+
+---
+
+## 8. Measured Before vs After Results (Epic #2531 Implemented)
+
+All post-optimization measurements were collected on the same **Apple M3 Pro (macOS 26.6, `arm64`)** under `--release` (`2560 × 1640`, `60` warm-up + `240` measured frames for Cranpose; median of 9 samples × `100,000` ops for `call_overhead`).
+
+### 8.1 Native Rust (`samples/GauntletBenchmark`, Quartz CPU) — Before vs After (OPT-1, OPT-2, OPT-3, OPT-4, OPT-7)
+
+| Scenario | Before Wall (ms/f) | Before FPS | Before `ui_ms` | After Wall (ms/f) | After FPS | After `ui_ms` | Speedup |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **wall/14** *(14,910 tiles)* | 8.51 | 117.6 | 0.164 | **0.414** | **2,418.1** | **0.025** | **20.5×** |
+| **wall/20** *(58,696 tiles)* | 8.55 | 117.0 | 0.173 | **0.432** | **2,315.4** | **0.030** | **19.8×** |
+| **gauntlet/8** *(5c, 56t, d24, 3L)* | 107.11 | 9.3 | 2.155 | **46.32** | **21.6** | **1.90** | **2.31×** |
+| **gauntlet/16** *(20c, 400t, d80, 6L)* | 474.72 | 2.1 | 11.413 | **98.37** | **10.2** | **9.39** | **4.83×** |
+| **patchwork/12** *(9 patches + Chat)* | 29.08 | 34.4 | 2.671 | **16.39** | **61.0** | **2.42** | **1.77×** |
+| **patchwork/17** *(9 patches + Chat)* | 64.94 | 15.4 | 6.777 | **43.22** | **23.1** | **6.06** | **1.50×** |
+
+### 8.2 Blood C ABI (`samples/CApi/blood/cranpose_bench`) — Before vs After (Quartz CPU & Opt-In Quartz-Metal GPU)
+
+| Scenario | Before Blood CPU (ms/f / FPS) | After Blood CPU (ms/f / FPS) | After Blood `mutate_ms` | After Blood Metal GPU (ms/f / FPS) | CPU Speedup | Metal vs Before CPU |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **wall/14** | 8.48 ms (117.9) | **0.593 ms (1,686.5)** | **0.0018 ms** | **1.251 ms (799.2)** | **14.3×** | **6.78×** |
+| **wall/20** | 8.71 ms (114.8) | **0.774 ms (1,291.7)** | **0.0028 ms** | **1.389 ms (719.7)** | **11.3×** | **6.27×** |
+| **gauntlet/8** *(100% fill, `sets=2`)* | 60.51 ms (16.5) | **41.65 ms (24.0)** | **0.1946 ms** | **16.40 ms (61.0)** | **1.45×** *(2× rows)* | **3.69×** |
+| **gauntlet/16** *(100% fill, `sets=3`)* | 381.89 ms (2.6) | **114.75 ms (8.7)** | **1.3753 ms** | **66.58 ms (15.0)** | **3.33×** *(1.5× rows)* | **5.74×** |
+| **patchwork/12** *(+6×4 `TableBlock`)* | 29.95 ms (33.4) | **16.48 ms (60.7)** | **0.5844 ms** | **10.68 ms (93.6)** | **1.82×** | **2.80×** |
+| **patchwork/17** *(+6×4 `TableBlock`)* | 65.70 ms (15.2) | **38.75 ms (25.8)** | **1.1401 ms** | **23.94 ms (41.8)** | **1.70×** | **2.75×** |
+
+### 8.3 `call_overhead` Microbenchmarks (1024-Slot Parity, Median of 9 Samples)
+
+| Operation | Rust Native (Before → After) | Rust C ABI (Before → After) | Blood C ABI (Before → After) |
+| --- | ---: | ---: | ---: |
+| **Read `FontSize` (`f64`)** | 2.7 ns → **1.6 ns** *(−41%)* | 7.9 ns → **7.4 ns** | 13.2 ns → **11.1 ns** *(−16%)* |
+| **Write `Text` (UTF-8 + length)** | 55.8 ns → **53.0 ns** *(−5%)* | 67.5 ns → **64.1 ns** | 72.8 ns → **71.4 ns** |
+| **Signal store + `apply` (1024 slots)** | *base ABI setter: 33.3 ns* | 55.8 ns → **42.7 ns** *(−23.5%)* | 47.2 ns *(256)* → **41.6 ns** *(1024)* |
+| **Frame 100 `TextBlock`s (bound signal, 1024 slots)** | *base ABI frame: 3,123.1 ns* | 54.9 ns → **42.7 ns** *(−22.2%)* | 47.6 ns *(256)* → **40.7 ns** *(1024)* |
+| **Shared-memory signal load (atomic)** | 1.6 ns *(direct getter)* | **0.7 ns** | **1.0 ns** |
+
+### 8.4 Key Takeaways After Implementation
+1. **Zero-copy Quartz CPU broke the 8.4 ms floor**: `wall/14` and `wall/20` jumped **19.8×–20.5×** on Rust (`2,418 / 2,315 FPS`) and **11.3×–14.3×** on Blood (`1,687 / 1,292 FPS`), beating Metal GPU (`720–898 FPS`) on sparse-dirty-rect frames where CPU direct RAM writes avoid GPU command-buffer commit latency.
+2. **Bounded transparency layers + fast rects + `kCGTextClip` slashed heavy CPU rasterization**: `gauntlet/16` Rust jumped **4.83×** (`474.7 ms → 98.4 ms`) and now outperforms viewport-filled Blood (`114.8 ms`); `patchwork/12` jumped to **61.0 FPS** (Rust) / **60.7 FPS** (Blood) on CPU.
+3. **`ferro_panel_move_child` + batched `FrameEncoder` `ScrollPatch` cut `patchwork/17` Blood mutation 3.36×** (`3.83 ms → 1.14 ms`), and opt-in **`headless-quartz-metal`** (`FERROUI_HEADLESS_NO_READBACK=1`) pushed Blood to **93.6 FPS** on `patchwork/12`, **41.8 FPS** on `patchwork/17`, and **61.0 FPS** on full-viewport `gauntlet/8`.
+4. **1024-slot signal parity & bounded dirty-word scan closed the 7.3 ns signal gap**: Rust and Blood both run `store + apply` at **41.6–42.7 ns/op** at 1024 slots, and `call_overhead` now prints a dedicated `base` column for ABI-vs-ABI signal comparisons.

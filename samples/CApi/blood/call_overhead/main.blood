@@ -63,7 +63,7 @@ pub fn main() -> u8 fails { std.sys.IoError, ferroui.FerroError } {
 
         ferroui.abi.check_library()?
         ferroui.abi.check(ferroui.abi.init())?
-        ferroui.init_signals(256i64)?
+        ferroui.init_signals(1024i64)?
 
         let text = ferroui.TextBlock.create()?
         let btn = ferroui.Button.create()?
