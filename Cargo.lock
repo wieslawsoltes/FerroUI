@@ -2065,6 +2065,7 @@ dependencies = [
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",
  "ferroui-native",
+ "ferroui-quartz",
  "ferroui-skia",
  "ferroui-themes-fluent",
  "ferroui-x11",

@@ -735,7 +735,7 @@ FerroUI has ports of System.Reactive, DynamicData, Splat and ReactiveUI, one cra
 
 ### C and other languages
 
-The crate `ferroui-capi` is a C ABI for every language: integer handles, type, property and event IDs looked up once by name, scalar setters and getters, callbacks with an integer token or user data, and the UI thread rule, with a C header generated from its sources. The guide [docs/c-abi.md](docs/c-abi.md) has the rules and a hello world in C (`make -C samples/CApi run`), and [docs/c-abi-languages.md](docs/c-abi-languages.md) how to use it from your language (the fastest path for each kind of work, callbacks, the signal table, controls written in your language); bindings for C++, Go, Dart, C# and other languages are built on it (#636).
+The crate `ferroui-capi` is a C ABI for every language: integer handles, type, property and event IDs looked up once by name, scalar setters and getters, callbacks with an integer token or user data, and the UI thread rule, with a C header generated from its sources. The guide [docs/c-abi.md](docs/c-abi.md) has the rules and a hello world in C (`make -C samples/CApi run`), and [docs/c-abi-languages.md](docs/c-abi-languages.md) how to use it from your language (the fastest path for each kind of work, callbacks, the signal table, controls written in your language); bindings for C++, Go, Dart, C#, Python, Swift, Zig, Osprey, Lean 4, Lua/Luau and [Blood](docs/blood.md) are built on it (#636).
 
 ### Developer tools
 
@@ -778,7 +778,7 @@ The crate of each directory is in the table of crates above.
 |---|---|
 | `components/FerroRibbon` | The Ribbon: its libraries, the gallery for the desktop and the browser, and consumer tests |
 | `components/FerroBoard` | The FerroBoard on-screen keyboard (Apache-2.0): its libraries, samples for the desktop, the browser, iOS and Android, and tests; try Text → FerroBoard in ControlCatalog |
-| `bindings` | Generated C ABI language bindings (`cpp`, `go`, `dart`, `csharp`, `osprey`, `python`, `swift`, `zig`), the `.NET 11` packages of FerroUI.DotNet, the dual-track `.NET 11` SkiaSharp v3/v4 + Graphite shim (`bindings/skia`), and the multi-platform native packaging matrix (`bindings/native-platforms.json`) |
+| `bindings` | Generated C ABI language bindings (`blood`, `cpp`, `go`, `dart`, `csharp`, `lean4`, `lua`, `osprey`, `python`, `swift`, `zig`), the `.NET 11` packages of FerroUI.DotNet, the dual-track `.NET 11` SkiaSharp v3/v4 + Graphite shim (`bindings/skia`), and the multi-platform native packaging matrix (`bindings/native-platforms.json`) |
 | `src` | The crates of the framework, one directory per crate (`src/FerroUI.Base`, `src/FerroUI.Controls`, `src/Markup/...`, `src/Skia/...`, `src/Windows/...`, ...) |
 | `native/FerroUI.Native` | The Objective-C++ library of the macOS platform |
 | `external/XamlX` | The XAML compiler front end (`xamlx`) |
@@ -796,7 +796,7 @@ Using the framework:
 - [x:Bind](docs/porting/x-bind.md): compiled `{x:Bind}`, one core for FerroUI XAML and WinUI XAML in the run-time loader and the Rust emitter, its lifecycle, hot reload and the migration from `{Binding}` and the former WinUI adapter.
 - [Compiled XAML themes](docs/xaml-themes.md): how themes are compiled and trimmed, and the rules for writing or porting theme markup without reflection, extra size or start-up cost (compiled bindings, units, tables).
 - [The C ABI](docs/c-abi.md): `ferroui-capi` and its generated header, the rules of handles, IDs, values, errors, threads and callbacks, and a hello world in C.
-- [Using FerroUI from your language](docs/c-abi-languages.md): the fastest path for each kind of work, the FFI and the callbacks of each language, the signal table, and controls written in your language.
+- [Using FerroUI from your language](docs/c-abi-languages.md): the fastest path for each kind of work, the FFI and the callbacks of each language, the signal table, and controls written in your language; see also [FerroUI for Blood](docs/blood.md) and [FerroUI for Lean 4](docs/lean4.md).
 - FerroUI.DotNet and FerroUI.SkiaSharp: FerroUI for C# and XAML applications on `.NET 11` ([architecture](docs/dotnet-architecture.md)) and API- and binary-compatible packages for SkiaSharp v3/v4 with Graphite ([architecture](docs/skiasharp-shim-architecture.md)), [multi-platform granular native packaging](docs/dotnet-native-packaging.md), and the [validation & benchmark report](docs/dotnet-report.md).
 - [MVVM on FerroUI](docs/mvvm.md): ReactiveUI, DynamicData and System.Reactive on FerroUI, with the samples ReactiveDemo and ReactiveUIExample.
 - [Developer tools](docs/porting/tracking/diagnostics/TRACKING.md): the developer tools attached with F12, member by member.

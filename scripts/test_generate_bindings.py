@@ -45,6 +45,7 @@ SWIFT = load("generate_swift_bindings")
 ZIG = load("generate_zig_bindings")
 LEAN4 = load("generate_lean4_bindings")
 LUA = load("generate_lua_bindings")
+BLOOD = load("generate_blood_bindings")
 sys.path.insert(0, os.path.join(SCRIPTS, "capi"))
 _collect = importlib.util.spec_from_file_location("collect_manifest", os.path.join(SCRIPTS, "capi", "collect_manifest.py"))
 COLLECT = importlib.util.module_from_spec(_collect)
@@ -1444,6 +1445,125 @@ class LuaTests(unittest.TestCase):
         self.assertTrue(os.path.exists(out_lua), f"missing {out_lua}")
         with open(out_lua, encoding="utf-8") as f:
             self.assertEqual(f.read(), self.lua_text, "bindings/lua/full/ferroui.lua is stale")
+
+
+class BloodTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with open(BLOOD.MODEL, encoding="utf-8") as file:
+            cls.model = json.load(file)
+        cls.files = BLOOD.generate_package(cls.model, None)
+
+    def test_identifiers_and_keywords(self):
+        self.assertEqual(BLOOD.snake(["font", "size"]), "font_size")
+        self.assertEqual(BLOOD.safe_method("type"), "type_val")
+        self.assertEqual(BLOOD.safe_method("self"), "self_val")
+        self.assertEqual(BLOOD.safe_method("match"), "match_val")
+        self.assertEqual(BLOOD.safe_method("2d"), "p_2d")
+
+    def test_full_blood_surface_covers_all_abi_functions_and_constants(self):
+        self.assertIn("package.blood", self.files)
+        self.assertIn("abi_types.blood", self.files)
+        self.assertIn("abi_constants.blood", self.files)
+        self.assertIn("abi_service.blood", self.files)
+        self.assertIn("ids.blood", self.files)
+        self.assertIn("frame.blood", self.files)
+        self.assertIn("signals.blood", self.files)
+        self.assertIn("controls.blood", self.files)
+        self.assertIn("verified.blood", self.files)
+        self.assertIn("handles.blood", self.files)
+        self.assertIn("builders.blood", self.files)
+        self.assertIn("generated.blood", self.files)
+        self.assertIn("c/ferro_shim_common.h", self.files)
+        self.assertIn("c/ferro_shim_common.c", self.files)
+        self.assertIn("c/ferro_shim_generated.c", self.files)
+        self.assertIn(f"ABI_VERSION: i32 = {self.model['abi_version']}i32", self.files["abi_types.blood"])
+
+        # Every single ferroui.h function in the model is covered in per-area C11 shims.
+        all_c = "\n".join(text for rel, text in self.files.items() if rel.endswith(".c"))
+        for fn in self.model["abi"]["functions"]:
+            name = fn["name"]
+            if name.startswith("ferro_type_"):
+                continue
+            self.assertIn(f'"{name}"', all_c, f"missing C ABI function in Blood shims: {name}")
+
+        # Model-format-2 primitives and compile-time marker traits.
+        self.assertIn("pub struct Operation", self.files["generated.blood"])
+        self.assertIn("pub struct SliceView", self.files["generated.blood"])
+        self.assertIn("pub struct OpaqueHandle", self.files["generated.blood"])
+        self.assertIn("pub struct MemorySpan", self.files["generated.blood"])
+        self.assertIn("pub trait IsLayoutable", self.files["handles.blood"])
+        self.assertIn("pub fn set_width<T: IsLayoutable>", self.files["handles.blood"])
+        self.assertIn("pub fn set_is_visible<T: IsVisual>", self.files["handles.blood"])
+        self.assertIn("pub fn set_margin<T: IsLayoutable>", self.files["handles.blood"])
+        self.assertIn("pub fn VNode.stack_panel()", self.files["builders.blood"])
+
+    def test_selection_trims_classes_areas_and_registers_entries(self):
+        manifest = {
+            "classes": ["Window", "Button"],
+            "properties": ["Title", "Content"],
+            "events": ["Click"],
+            "abi": ["frames"],
+        }
+        sel = BLOOD.generate_package(self.model, manifest)
+        self.assertIn("pub const BUTTON: i64 =", sel["ids.blood"])
+        self.assertNotIn("pub const DATA_GRID: i64 =", sel["ids.blood"])
+        self.assertIn('ferroui.abi.register_type_entry("ferro_type_button")', sel["ids.blood"])
+        self.assertIn("c/ferro_shim_frames.c", sel)
+        self.assertNotIn("c/ferro_shim_headless.c", sel)
+        self.assertNotIn("c/ferro_shim_animations.c", sel)
+        self.assertNotIn("c/ferro_shim_drawing.c", sel)
+        self.assertNotIn("c/ferro_shim_generated.c", sel)
+
+    def test_blood_manifest_functions_filter_generated_surface(self):
+        manifest = {
+            "classes": ["Button", "Border"],
+            "functions": ["ferro_button_click_mode"],
+            "abi": ["frames"],
+        }
+        sel = BLOOD.generate_package(self.model, manifest)
+        self.assertIn("generated.blood", sel)
+        self.assertIn("c/ferro_shim_generated.c", sel)
+        self.assertIn('"ferro_button_click_mode"', sel["c/ferro_shim_generated.c"])
+        self.assertNotIn('"ferro_sharpen_effect_kernel_view"', sel["c/ferro_shim_generated.c"])
+        self.assertIn("button_click_mode", sel["generated.blood"])
+
+    def test_collect_manifest_reads_blood_sources(self):
+        with tempfile.TemporaryDirectory() as td:
+            src = os.path.join(td, "main.blood")
+            with open(src, "w", encoding="utf-8") as f:
+                f.write("""
+namespace app
+pub fn view() -> ferroui.VNode {
+    // DataGrid in a comment must be ignored
+    ferroui.VNode.stack_panel()
+        .spacing(8.0)
+        .child(ferroui.VNode.text_block().text("Hi").font_size(16.0))
+        .child(ferroui.VNode.button().content("Go").on_click(1i64))
+}
+""")
+            collected = COLLECT.collect([td])
+            self.assertIn("StackPanel", collected["classes"])
+            self.assertIn("TextBlock", collected["classes"])
+            self.assertIn("Button", collected["classes"])
+            self.assertNotIn("DataGrid", collected["classes"])
+            self.assertIn("Spacing", collected["properties"])
+            self.assertIn("FontSize", collected["properties"])
+            self.assertIn("Click", collected["events"])
+            self.assertIn("frames", collected["abi"])
+
+    def test_generated_blood_bindings_are_up_to_date(self):
+        for directory, manifest_path in BLOOD.targets():
+            manifest = None
+            if manifest_path:
+                with open(manifest_path, encoding="utf-8") as f:
+                    manifest = json.load(f)
+            expected = BLOOD.generate_package(self.model, manifest)
+            for rel, text in expected.items():
+                path = os.path.join(directory, rel)
+                self.assertTrue(os.path.exists(path), f"missing {path}")
+                with open(path, encoding="utf-8") as f:
+                    self.assertEqual(f.read(), text, f"{path} is stale: python3 scripts/generate_blood_bindings.py")
 
 
 def OSPREY_MODEL():

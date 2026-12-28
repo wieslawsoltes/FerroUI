@@ -37,7 +37,7 @@ docs/c-abi-reference.md.
    | C#, F# | `LibraryImport` with blittable signatures, `SuppressGCTransition` on leaf calls (setters, getters) |
    | Dart | `@Native` with `isLeaf: true` on leaf calls |
    | Java, Kotlin | Panama downcall handles (`Linker.nativeLinker()`), critical for leaf calls |
-   | C++, Swift, Zig, Rust | direct calls to the C functions, inlined wrappers |
+   | C++, Swift, Zig, Rust, Blood | direct calls to the C functions, inlined wrappers (or per-area C11 shims with lazy `FERRO_RESOLVE`) |
    | Go | cgo with the UI thread locked (`runtime.LockOSThread`); batching frames matters most here |
    | Python | `ctypes`/`cffi`, or a C extension for the hot paths |
    | Osprey | `extern fn` of scalars, NUL-terminated strings and named functions (#950) |
@@ -304,4 +304,4 @@ Next:
 - Object values in frames (an element as the value of a property, not only as a child), and
   typed event arguments (pointer and key events) as values of a frame event.
 - Typed handle wrappers per class where the language has value types (section 2.4).
-- The backends of C++, C#, Go, Dart, Python, Swift and Zig, each with its benchmark.
+- The backends of C++, C#, Go, Dart, Python, Swift, Zig, Lean 4, Lua/Luau and Blood (`docs/blood.md`), with benchmarks and 7GUIs samples.

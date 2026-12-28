@@ -26,6 +26,12 @@
 #   make -C samples/CApi test-swift  # the tests of the Swift bindings (no window, no display)
 #   make -C samples/CApi run-zig     # the hello world window in Zig (needs a Zig toolchain, 0.15 or later)
 #   make -C samples/CApi test-zig    # the tests of the Zig bindings (no window, no display)
+#   make -C samples/CApi run-blood   # the hello world window in Blood (needs blood v0.0.25+)
+#   make -C samples/CApi test-blood  # the tests of the Blood bindings (no window, no display)
+#   make -C samples/CApi test-headless-blood # the golden scene from Blood (ferro_headless_init, no display)
+#   make -C samples/CApi test-seven-guis-blood # all 7GUIs unit tests & live C ABI reconciliation in Blood
+#   make -C samples/CApi bench-blood # the cost of calls from Blood (blood/call_overhead)
+#   make -C samples/CApi bench-cranpose-blood # Cranpose benchmarks (gauntlet/wall/patchwork) in Blood
 #   make -C samples/CApi bench CARGO_FLAGS="--release --no-default-features --features type-tables,areas" PROFILE=release
 #                                  # the cost of the calls from C (call_overhead.c)
 #   make -C samples/CApi bench-build CARGO_FLAGS="..." PROFILE=release
@@ -59,13 +65,14 @@ SWIFT ?= swift
 SWIFTC ?= swiftc
 ZIG ?= zig
 LAKE ?= lake
+BLOOD ?= blood
 LIBRARY_FILE := $(LIBDIR)/$(if $(filter Darwin,$(shell uname -s)),libferroui_capi.dylib,libferroui_capi.so)
 GO_ENV = CGO_ENABLED=1 CGO_CFLAGS="-I$(INCLUDE)" CGO_LDFLAGS="-L$(LIBDIR) -lferroui_capi -Wl,-rpath,$(LIBDIR) -lpthread"
 WARNINGS := -Wall -Wextra -Werror
 LIBS := -L$(LIBDIR) -lferroui_capi -Wl,-rpath,$(LIBDIR) -lpthread -lm
 
 
-.PHONY: all library test-capture test-capture-window test-headless test-headless-c test-headless-cpp test-headless-python run run-compiled run-gauge run-pixels run-knob run-cpp run-go run-dart run-csharp run-python run-swift run-zig run-lean4 test test-cpp test-go test-dart test-csharp test-csharp-hosted test-python test-swift test-zig test-lean4 test-seven-guis-lean4 test-trimmed-cpp test-trimmed-python test-trimmed-swift test-trimmed-dart test-trimmed-csharp test-trimmed-zig test-trimmed-go test-trimmed-lean4 bench bench-build bench-cpp bench-csharp bench-csharp-build bench-lean4 clean
+.PHONY: all library test-capture test-capture-window test-headless test-headless-c test-headless-cpp test-headless-python test-headless-blood run run-compiled run-gauge run-pixels run-knob run-gauge-blood run-pixels-blood run-knob-blood run-cpp run-go run-dart run-csharp run-python run-swift run-zig run-lean4 run-blood test test-cpp test-go test-dart test-csharp test-csharp-hosted test-python test-swift test-zig test-lean4 test-blood test-seven-guis-lean4 test-seven-guis-blood test-trimmed-cpp test-trimmed-python test-trimmed-swift test-trimmed-dart test-trimmed-csharp test-trimmed-zig test-trimmed-go test-trimmed-lean4 test-trimmed-blood bench bench-build bench-cpp bench-csharp bench-csharp-build bench-lean4 bench-blood bench-cranpose-blood clean
 
 all: $(OUT)/hello_world $(OUT)/gauge $(OUT)/pixels $(OUT)/knob $(OUT)/abi_test $(OUT)/capture_test $(OUT)/capture_window_test $(OUT)/headless_test
 
@@ -212,6 +219,51 @@ test-seven-guis-lean4: library
 bench-lean4: library
 	cd lean4/call_overhead && $(LAKE) build && FERROUI_LIBRARY=$(LIBRARY_FILE) ./.lake/build/bin/call_overhead
 
+run-blood: library
+	mkdir -p $(OUT)/blood
+	cd blood/hello_world && $(BLOOD) build --release -o $(OUT)/blood/hello_world
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/blood/hello_world
+
+test-blood: library
+	mkdir -p $(OUT)/blood
+	cd $(ROOT) && $(BLOOD) build binding_test.main -o $(OUT)/blood/binding_test
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/blood/binding_test
+
+test-headless-blood: library
+	mkdir -p $(OUT)/blood $(OUT)/headless
+	cd $(ROOT) && $(BLOOD) build headless_test.main -o $(OUT)/blood/headless_test
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/blood/headless_test $(CURDIR)/goldens $(OUT)/headless
+
+test-seven-guis-blood: library
+	mkdir -p $(OUT)/blood
+	cd $(ROOT) && $(BLOOD) test seven_guis && $(BLOOD) build seven_guis.main -o $(OUT)/blood/seven_guis
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/blood/seven_guis verify_all
+
+run-gauge-blood: library
+	mkdir -p $(OUT)/blood
+	cd $(ROOT) && $(BLOOD) build gauge.main -o $(OUT)/blood/gauge
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/blood/gauge
+
+run-pixels-blood: library
+	mkdir -p $(OUT)/blood
+	cd $(ROOT) && $(BLOOD) build pixels.main -o $(OUT)/blood/pixels
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/blood/pixels
+
+run-knob-blood: library
+	mkdir -p $(OUT)/blood
+	cd $(ROOT) && $(BLOOD) build knob.main -o $(OUT)/blood/knob
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/blood/knob
+
+bench-blood: library
+	mkdir -p $(OUT)/blood
+	cd $(ROOT) && $(BLOOD) build call_overhead.main --release -o $(OUT)/blood/call_overhead
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/blood/call_overhead
+
+bench-cranpose-blood: library
+	mkdir -p $(OUT)/blood
+	cd $(ROOT) && $(BLOOD) test cranpose_bench && $(BLOOD) build cranpose_bench.main --release -o $(OUT)/blood/cranpose_bench
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/blood/cranpose_bench
+
 # Trimmed-library tests (#2105): verify bindings load cleanly against a core-only trimmed library
 # (without optional areas or generated area crates) and report FERRO_NOT_SUPPORTED naming
 # ferroui.json for absent symbols.
@@ -244,6 +296,11 @@ test-trimmed-go: library
 
 test-trimmed-lean4: library
 	cd lean4/binding_test && $(LAKE) build && FERROUI_TRIMMED=1 FERROUI_LIBRARY=$(LIBRARY_FILE) ./.lake/build/bin/binding_test
+
+test-trimmed-blood: library
+	mkdir -p $(OUT)/blood
+	cd $(ROOT) && $(BLOOD) build binding_test.main -o $(OUT)/blood/binding_test
+	FERROUI_TRIMMED=1 FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/blood/binding_test
 
 bench-cpp: CXXFLAGS = -std=c++17 -O2
 bench-cpp: $(OUT)/call_overhead_cpp

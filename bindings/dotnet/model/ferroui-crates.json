@@ -3,7 +3,7 @@
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 207,
   "total_public_types": 13342,
-  "total_public_functions": 76124,
+  "total_public_functions": 76125,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -1040,9 +1040,9 @@
         "values-on-any-thread"
       ],
       "rs_files": 1864,
-      "source_lines": 548035,
+      "source_lines": 548100,
       "public_type_count": 2585,
-      "public_fn_count": 5560,
+      "public_fn_count": 5561,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -1428,6 +1428,8 @@
         "engine-host",
         "error-locations",
         "headless",
+        "headless-core",
+        "headless-quartz",
         "host-frames",
         "images",
         "input",
@@ -1449,7 +1451,7 @@
         "values"
       ],
       "rs_files": 57,
-      "source_lines": 31714,
+      "source_lines": 31807,
       "public_type_count": 65,
       "public_fn_count": 984,
       "sample_types": [
@@ -2331,7 +2333,7 @@
         "text-menu"
       ],
       "rs_files": 1251,
-      "source_lines": 452751,
+      "source_lines": 452760,
       "public_type_count": 1157,
       "public_fn_count": 5004,
       "sample_types": [
@@ -10836,7 +10838,7 @@
         "url"
       ],
       "rs_files": 44,
-      "source_lines": 9535,
+      "source_lines": 9549,
       "public_type_count": 72,
       "public_fn_count": 169,
       "sample_types": [
@@ -12812,5 +12814,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "f362ffb5a0e07c59"
+  "catalog_fingerprint": "24c871187c667fdd"
 }

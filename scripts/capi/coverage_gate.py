@@ -60,6 +60,7 @@ BINDING_GENERATORS = (
     "scripts/generate_zig_bindings.py",
     "scripts/generate_lean4_bindings.py",
     "scripts/generate_lua_bindings.py",
+    "scripts/generate_blood_bindings.py",
 )
 
 

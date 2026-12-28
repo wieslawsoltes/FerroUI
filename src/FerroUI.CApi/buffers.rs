@@ -321,7 +321,7 @@ fn release(lock: i64, wrote: Option<bool>) -> Result<()> {
 /// mapped for reading is read as it is, else the object is locked for reading until `read`
 /// returns. An object locked for writing is refused ([`FERRO_INVALID_STATE`]): its memory may be
 /// written meanwhile.
-#[cfg(all(feature = "headless", not(target_os = "android")))]
+#[cfg(all(feature = "headless-core", not(target_os = "android")))]
 pub(crate) fn read<R>(object: &Ref<FerroObject>, read: impl FnOnce(&dyn ILockedFramebuffer) -> Result<R>) -> Result<R> {
     let address = handles::address(object);
     let held = LOCKS.with(|locks| {

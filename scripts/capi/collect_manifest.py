@@ -48,7 +48,8 @@ DART_SUFFIXES = {".dart"}
 CSHARP_SUFFIXES = {".cs"}
 OSPREY_SUFFIXES = {".osp"}
 LEAN4_SUFFIXES = {".lean"}
-SKIPPED_DIRECTORIES = {"ferroui", "ferroui-library", "bin", "obj", ".dart_tool", ".lake"}
+BLOOD_SUFFIXES = {".blood"}
+SKIPPED_DIRECTORIES = {"ferroui", "ferroui-library", "bin", "obj", ".dart_tool", ".lake", ".blood"}
 
 LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
 ABI_CALL = re.compile(r"\bferro_[a-z0-9_]+")
@@ -61,7 +62,7 @@ def strip_comments(text, language):
         pattern = r'"(?:[^"\\\n]|\\.)*"|--[^\n]*|/-.*?-/'
         return re.sub(pattern, lambda found: found.group(0) if found.group(0).startswith('"') else " ", text, flags=re.S)
     pattern = r'"(?:[^"\\\n]|\\.)*"|//[^\n]*'
-    if language != "osprey":
+    if language not in ("osprey", "blood"):
         pattern += r"|/\*.*?\*/"
     return re.sub(pattern, lambda found: found.group(0) if found.group(0).startswith('"') else " ", text, flags=re.S)
 
@@ -80,10 +81,12 @@ class Spellings:
         self.osprey_classes, self.osprey_properties, self.osprey_events = {}, {}, {}
         self.go_properties, self.go_attached, self.go_events = {}, {}, {}
         self.dart_properties, self.dart_attached, self.dart_events = {}, {}, {}
+        self.blood_classes, self.blood_props_const, self.blood_events_const = {}, {}, {}
         weight = weights(model)
         for cls in model["classes"]:
             if cls["creatable"]:
                 self.osprey_classes[names.cls(cls)] = cls["name"]
+            self.blood_classes[snake(cls["words"])] = cls["name"]
         for prop in model["properties"]:
             for declaration in prop["declarations"]:
                 if declaration["kind"] == "attached":
@@ -105,6 +108,7 @@ class Spellings:
                     base = cpp_safe(snake(prop["words"]))
                     self.cpp_properties.setdefault(base, set()).add(prop["name"])
                     self.cpp_properties.setdefault(base + "_object", set()).add(prop["name"])
+            self.blood_props_const[snake(prop["words"]).upper()] = prop["name"]
             base = names.prop(prop)
             spellings = {base, base + "Of", base + "Object", "get" + base[:1].upper() + base[1:]}
             for read_only in (False, True):
@@ -119,6 +123,7 @@ class Spellings:
             self.go_events["On" + "".join(word.capitalize() for word in event["words"])] = event["name"]
             self.dart_events["on" + "".join(word.capitalize() for word in event["words"])] = event["name"]
             self.osprey_events["raise" + "".join(word.capitalize() for word in event["words"])] = event["name"]
+            self.blood_events_const[words.upper()] = event["name"]
 
     @staticmethod
     def _snake_of(name):
@@ -267,6 +272,58 @@ def read_lean4(text, spellings, usage):
             usage.events.add(spellings.dart_events[member])
 
 
+def read_blood(text, spellings, usage):
+    code = LITERAL.sub('""', text)
+    if re.search(r"\b(?:SharedSlot|init_signals|apply_signals|Signal|BatchScope)\b", code):
+        usage.groups.add("signals")
+    if re.search(r"\b(?:VNode|FrameEncoder|commit_vnode|frame_dispatcher)\b", code):
+        usage.groups.add("frames")
+    if re.search(r"\b(?:register_custom_class|register_custom_property|DrawContext|class_on_|raise_event)\b", code):
+        usage.groups.add("controls")
+    if re.search(r"\b(?:markup_load|markup_find|find_named)\b", code):
+        usage.groups.add("markup")
+    if re.search(r"\b(?:headless_init|headless_render|headless_pointer|headless_accessibility)\b", code):
+        usage.groups.add("headless")
+    if re.search(r"\b(?:bitmap_create|buffer_lock)\b", code):
+        usage.groups.add("images")
+    if re.search(r"\b(?:animation_create)\b", code):
+        usage.groups.add("animations")
+    for abi_fn in re.findall(r"\bferroui\.abi\.([a-z0-9_]+)\s*\(", code):
+        c_name = f"ferro_{abi_fn}"
+        if c_name in spellings.generated:
+            usage.functions.add(c_name)
+        else:
+            group = group_of(c_name)
+            if group != "core":
+                usage.groups.add(group)
+    for word in re.findall(r"\b([A-Z][A-Za-z0-9_]*)\b", code):
+        if word in spellings.class_names:
+            usage.classes.add(word)
+    for ctor in re.findall(r"\bVNode\.([a-z][a-z0-9_]*)\s*\(", code):
+        if ctor in spellings.blood_classes:
+            usage.classes.add(spellings.blood_classes[ctor])
+    for const_name in re.findall(r"\bferroui\.props\.([A-Z0-9_]+)\b", code):
+        if const_name in spellings.blood_props_const:
+            usage.properties.add(spellings.blood_props_const[const_name])
+    for const_name in re.findall(r"\bferroui\.events\.([A-Z0-9_]+)\b", code):
+        if const_name in spellings.blood_events_const:
+            usage.events.add(spellings.blood_events_const[const_name])
+    for owner, short in re.findall(r"\b([A-Z]\w*)\.(?:set|get)_([a-z0-9_]+)\s*\(", code):
+        name = spellings.cpp_attached.get((owner, short.rstrip("_")))
+        if name:
+            usage.properties.add(name)
+    for member in re.findall(r"\.\s*([a-z_][a-z0-9_]*)\s*\(", code):
+        usage.properties.update(spellings.cpp_properties.get(member, ()))
+        if member.startswith("set_") and len(member) > 4:
+            usage.properties.update(spellings.cpp_properties.get(member[4:], ()))
+        elif member.startswith("get_") and len(member) > 4:
+            usage.properties.update(spellings.cpp_properties.get(member[4:], ()))
+        if member in spellings.cpp_events:
+            usage.events.add(spellings.cpp_events[member])
+        elif member.endswith("_queued") and member[:-7] in spellings.cpp_events:
+            usage.events.add(spellings.cpp_events[member[:-7]])
+
+
 def sources(paths):
     for path in paths:
         if os.path.isfile(path):
@@ -303,13 +360,15 @@ def collect(paths, model=None, names=None):
             language, reader = "osprey", read_osprey
         elif suffix in LEAN4_SUFFIXES:
             language, reader = "lean4", read_lean4
+        elif suffix in BLOOD_SUFFIXES:
+            language, reader = "blood", read_blood
         else:
             continue
         with open(path, encoding="utf-8", errors="replace") as file:
             reader(strip_comments(file.read(), language), spellings, usage)
         found += 1
     if not found:
-        raise SystemExit("no C, C++, Go, Dart, C#, Osprey or Lean 4 source among the paths")
+        raise SystemExit("no C, C++, Go, Dart, C#, Osprey, Lean 4 or Blood source among the paths")
     return usage.manifest()
 
 

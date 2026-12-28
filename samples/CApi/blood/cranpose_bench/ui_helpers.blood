@@ -1,0 +1,480 @@
+// Shared FerroUI C ABI styling helpers, pre-allocated brush/draw swatches, TileView builder,
+// bitmap builders (avatars + chat GIF), and Cranpose `OverTimeStats` + `GATE {...}` reporter.
+
+namespace cranpose_bench
+
+pub const WIN_WIDTH: f64 = 1280.0
+pub const WIN_HEIGHT: f64 = 820.0
+pub const ROLLING_WINDOW: u64 = 16u64
+pub const TIMELINE_BUCKETS: u64 = 24u64
+
+pub fn set_thickness(obj: u64, prop: i64, l: f64, t: f64, r: f64, b: f64) needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    ferroui.abi.check(ferroui.FerroAbi.set_value(
+        obj, prop, ferroui.constants.FERRO_VALUE_THICKNESS,
+        0i64, 0.0, 0u64, "", 0i64, l, t, r, b
+    ))?
+}
+
+pub fn set_uniform_thickness(obj: u64, prop: i64, v: f64) needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    set_thickness(obj, prop, v, v, v, v)?
+}
+
+pub fn set_corner_radius(obj: u64, r: f64) needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    let s = "$r"
+    ferroui.abi.check(ferroui.abi.set_str(obj, ferroui.props.CORNER_RADIUS, s))?
+}
+
+pub fn make_brush(argb: i64) -> u64 needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    let b = ferroui.abi.create(ferroui.types.SOLID_COLOR_BRUSH)
+    if b == 0u64 {
+        fail ferroui.FerroError { code: ferroui.STATUS_ERROR, message: ferroui.abi.last_error_message() }
+    }
+    ferroui.abi.check(ferroui.FerroAbi.set_value(
+        b, ferroui.props.COLOR, ferroui.constants.FERRO_VALUE_COLOR,
+        argb, 0.0, 0u64, "", 0i64, 0.0, 0.0, 0.0, 0.0
+    ))?
+    b
+}
+
+pub struct Swatches {
+    pub prop_row_defs: i64
+    pub prop_col_defs: i64
+    pub prop_text_trimming: i64
+
+    pub white: u64
+    pub black: u64
+    pub ink: u64
+    pub body: u64
+    pub muted: u64
+    pub hairline: u64
+    pub up: u64
+    pub down: u64
+    pub surface: u64
+    pub top_bar: u64
+    pub subtitle: u64
+    pub wall_bg: u64
+    pub layer_bg: u64
+    pub nested_bg: u64
+    pub pile_opaque: u64
+    pub chat_bg: u64
+    pub chat_user: u64
+    pub chat_panel: u64
+
+    pub palette: Vec<u64>
+    pub chip_bg: Vec<u64>
+    pub gradient_end: Vec<u64>
+    pub level_bg: Vec<u64>
+    pub pile_translucent: Vec<u64>
+
+    // Cached DrawingContext IDs for custom controls (`Bar`, `Sparkline`, `Charts`)
+    pub draw_hairline: i64
+    pub draw_palette: Vec<i64>
+    pub draw_chart_pens: Vec<i64>
+}
+
+pub fn Swatches.create() -> Swatches needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    let prop_row_defs = ferroui.abi.property_id("RowDefinitions")
+    let prop_col_defs = ferroui.abi.property_id("ColumnDefinitions")
+    let prop_text_trimming = ferroui.abi.property_id("TextTrimming")
+
+    let palette: Vec<u64> = []
+    let chip_bg: Vec<u64> = []
+    let gradient_end: Vec<u64> = []
+    let pile_translucent: Vec<u64> = []
+    let draw_palette: Vec<i64> = []
+    let draw_chart_pens: Vec<i64> = []
+    for i in 0u64..8u64 {
+        let argb = palette_argb(i)
+        palette.push(make_brush(argb)?)
+        chip_bg.push(make_brush(chip_background_argb(i))?)
+        gradient_end.push(make_brush(gradient_end_argb(i))?)
+        let trans_argb = (argb & 0x00FFFFFFi64) | (PW_PILE_ALPHA << 24i64)
+        pile_translucent.push(make_brush(trans_argb)?)
+        draw_palette.push(ferroui.abi.draw_brush(argb))
+        draw_chart_pens.push(ferroui.abi.draw_pen(argb, PW_CHART_STROKE))
+    }
+    let level_bg: Vec<u64> = []
+    level_bg.push(make_brush(level_background_argb(0u64))?)
+    level_bg.push(make_brush(level_background_argb(1u64))?)
+
+    Swatches {
+        prop_row_defs,
+        prop_col_defs,
+        prop_text_trimming,
+        white: make_brush(0xFFFFFFFFi64)?,
+        black: make_brush(0xFF000000i64)?,
+        ink: make_brush(0xFF0F172Ai64)?,
+        body: make_brush(0xFF334155i64)?,
+        muted: make_brush(0xFF64748Bi64)?,
+        hairline: make_brush(0xFFE2E8F0i64)?,
+        up: make_brush(0xFF15803Di64)?,
+        down: make_brush(0xFFB91C1Ci64)?,
+        surface: make_brush(0xFFF1F5F9i64)?,
+        top_bar: make_brush(0xFF0F172Ai64)?,
+        subtitle: make_brush(0xFF94A3B8i64)?,
+        wall_bg: make_brush(WALL_BACKGROUND_ARGB)?,
+        layer_bg: make_brush(0xC01E293Bi64)?,
+        nested_bg: make_brush(0xE6FFFFFFi64)?,
+        pile_opaque: make_brush(PW_PILE_OPAQUE_ARGB)?,
+        chat_bg: make_brush(CHAT_BG_ARGB)?,
+        chat_user: make_brush(CHAT_USER_ARGB)?,
+        chat_panel: make_brush(CHAT_PANEL_ARGB)?,
+        palette,
+        chip_bg,
+        gradient_end,
+        level_bg,
+        pile_translucent,
+        draw_hairline: ferroui.abi.draw_brush(0xFFE2E8F0i64),
+        draw_palette,
+        draw_chart_pens,
+    }
+}
+
+pub fn Swatches.release_all(sw: Swatches) needs { ferroui.FerroAbi } {
+    let _ = ferroui.abi.release(sw.white)
+    let _ = ferroui.abi.release(sw.black)
+    let _ = ferroui.abi.release(sw.ink)
+    let _ = ferroui.abi.release(sw.body)
+    let _ = ferroui.abi.release(sw.muted)
+    let _ = ferroui.abi.release(sw.hairline)
+    let _ = ferroui.abi.release(sw.up)
+    let _ = ferroui.abi.release(sw.down)
+    let _ = ferroui.abi.release(sw.surface)
+    let _ = ferroui.abi.release(sw.top_bar)
+    let _ = ferroui.abi.release(sw.subtitle)
+    let _ = ferroui.abi.release(sw.wall_bg)
+    let _ = ferroui.abi.release(sw.layer_bg)
+    let _ = ferroui.abi.release(sw.nested_bg)
+    let _ = ferroui.abi.release(sw.pile_opaque)
+    let _ = ferroui.abi.release(sw.chat_bg)
+    let _ = ferroui.abi.release(sw.chat_user)
+    let _ = ferroui.abi.release(sw.chat_panel)
+    for b in sw.palette { let _ = ferroui.abi.release(b) }
+    for b in sw.chip_bg { let _ = ferroui.abi.release(b) }
+    for b in sw.gradient_end { let _ = ferroui.abi.release(b) }
+    for b in sw.level_bg { let _ = ferroui.abi.release(b) }
+    for b in sw.pile_translucent { let _ = ferroui.abi.release(b) }
+}
+
+pub fn make_text(size: f64, fg_brush: u64, bold: bool) -> u64 needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    let tb = ferroui.abi.create(ferroui.types.TEXT_BLOCK)
+    ferroui.abi.check(ferroui.abi.set_f64(tb, ferroui.props.FONT_SIZE, size))?
+    ferroui.abi.check(ferroui.abi.set_handle(tb, ferroui.props.FOREGROUND, fg_brush))?
+    if bold {
+        ferroui.abi.check(ferroui.abi.set_str(tb, ferroui.props.FONT_WEIGHT, "Bold"))?
+    }
+    tb
+}
+
+pub fn make_paragraph(size: f64, fg_brush: u64, max_lines: i64, bold: bool) -> u64 needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    let tb = make_text(size, fg_brush, bold)?
+    ferroui.abi.check(ferroui.abi.set_f64(tb, ferroui.props.LINE_HEIGHT, size * 1.4))?
+    ferroui.abi.check(ferroui.abi.set_i64(tb, ferroui.props.MAX_LINES, max_lines))?
+    ferroui.abi.check(ferroui.abi.set_i64(tb, ferroui.props.TEXT_WRAPPING, ferroui.TextWrapping.Wrap.to_i64()))?
+    tb
+}
+
+pub fn make_top_bar(sw: Swatches, title_text: str) -> u64 needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    let title = make_text(16.0, sw.white, true)?
+    ferroui.abi.check(ferroui.abi.set_str(title, ferroui.props.TEXT, title_text))?
+    let sub = make_text(11.0, sw.subtitle, false)?
+    ferroui.abi.check(ferroui.abi.set_str(sub, ferroui.props.TEXT, "FerroUI Blood C ABI"))?
+    let col = ferroui.abi.create(ferroui.types.STACK_PANEL)
+    ferroui.abi.check(ferroui.abi.set_i64(col, ferroui.props.VERTICAL_ALIGNMENT, ferroui.VerticalAlignment.Center.to_i64()))?
+    ferroui.abi.check(ferroui.abi.add_child(col, title))?
+    ferroui.abi.check(ferroui.abi.add_child(col, sub))?
+    let bar = ferroui.abi.create(ferroui.types.BORDER)
+    ferroui.abi.check(ferroui.abi.set_f64(bar, ferroui.props.HEIGHT, 56.0))?
+    ferroui.abi.check(ferroui.abi.set_handle(bar, ferroui.props.BACKGROUND, sw.top_bar))?
+    set_thickness(bar, ferroui.props.PADDING, 16.0, 0.0, 16.0, 0.0)?
+    ferroui.abi.check(ferroui.abi.add_child(bar, col))?
+    let _ = ferroui.abi.release(title)
+    let _ = ferroui.abi.release(sub)
+    let _ = ferroui.abi.release(col)
+    bar
+}
+
+@derive(Copy, Eq)
+pub struct TileHandles {
+    pub border: u64
+    pub label: u64
+    pub value: u64
+    pub spot: u64
+}
+
+/// Builds a `TileView` matching `samples/GauntletBenchmark/wall.rs::TileView` control-for-control.
+/// When `keep_inner` is false, internal child handles are released immediately (parent owns them),
+/// keeping the C ABI handle table tiny even with 58,696 tiles.
+pub fn make_tile(sw: Swatches, w: f64, h: f64, text_h: f64, pad: f64, bg: u64, index: i32, keep_inner: bool) -> TileHandles needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    let lbl = make_text(text_h * 0.30, sw.white, true)?
+    let val = make_text(text_h * 0.26, sw.white, false)?
+    let dot = text_h * 0.22
+    let spot = ferroui.abi.create(ferroui.types.BORDER)
+    ferroui.abi.check(ferroui.abi.set_f64(spot, ferroui.props.WIDTH, dot))?
+    ferroui.abi.check(ferroui.abi.set_f64(spot, ferroui.props.HEIGHT, dot))?
+    set_corner_radius(spot, dot * 0.5)?
+    ferroui.abi.check(ferroui.abi.set_i64(spot, ferroui.props.VERTICAL_ALIGNMENT, ferroui.VerticalAlignment.Center.to_i64()))?
+
+    let line = ferroui.abi.create(ferroui.types.STACK_PANEL)
+    ferroui.abi.check(ferroui.abi.set_i64(line, ferroui.props.ORIENTATION, ferroui.Orientation.Horizontal.to_i64()))?
+    ferroui.abi.check(ferroui.abi.set_f64(line, ferroui.props.SPACING, dot * 0.5))?
+    ferroui.abi.check(ferroui.abi.add_child(line, spot))?
+    ferroui.abi.check(ferroui.abi.add_child(line, val))?
+
+    let content = ferroui.abi.create(ferroui.types.STACK_PANEL)
+    ferroui.abi.check(ferroui.abi.add_child(content, lbl))?
+    ferroui.abi.check(ferroui.abi.add_child(content, line))?
+
+    let b = ferroui.abi.create(ferroui.types.BORDER)
+    ferroui.abi.check(ferroui.abi.set_f64(b, ferroui.props.WIDTH, w))?
+    ferroui.abi.check(ferroui.abi.set_f64(b, ferroui.props.HEIGHT, h))?
+    set_corner_radius(b, WALL_CORNER)?
+    set_uniform_thickness(b, ferroui.props.PADDING, pad)?
+    ferroui.abi.check(ferroui.abi.set_bool(b, ferroui.props.CLIP_TO_BOUNDS, true))?
+    if bg != 0u64 {
+        ferroui.abi.check(ferroui.abi.set_handle(b, ferroui.props.BACKGROUND, bg))?
+    }
+    ferroui.abi.check(ferroui.abi.add_child(b, content))?
+
+    if index >= 0i32 {
+        ferroui.abi.check(ferroui.abi.set_str(lbl, ferroui.props.TEXT, wall_label(index)))?
+        ferroui.abi.check(ferroui.abi.set_str(val, ferroui.props.TEXT, wall_value(index)))?
+        let dot_idx = ((index.to_u64() / 8u64) % 8u64)
+        ferroui.abi.check(ferroui.abi.set_handle(spot, ferroui.props.BACKGROUND, sw.chip_bg[dot_idx]))?
+    }
+
+    let _ = ferroui.abi.release(line)
+    let _ = ferroui.abi.release(content)
+    if !keep_inner {
+        let _ = ferroui.abi.release(lbl)
+        let _ = ferroui.abi.release(val)
+        let _ = ferroui.abi.release(spot)
+        TileHandles { border: b, label: 0u64, value: 0u64, spot: 0u64 }
+    } else {
+        TileHandles { border: b, label: lbl, value: val, spot }
+    }
+}
+
+pub fn bind_tile(sw: Swatches, th: TileHandles, index: i32, bg: u64) needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    ferroui.abi.check(ferroui.abi.set_str(th.label, ferroui.props.TEXT, wall_label(index)))?
+    ferroui.abi.check(ferroui.abi.set_str(th.value, ferroui.props.TEXT, wall_value(index)))?
+    let dot_idx = ((index.to_u64() / 8u64) % 8u64)
+    ferroui.abi.check(ferroui.abi.set_handle(th.spot, ferroui.props.BACKGROUND, sw.chip_bg[dot_idx]))?
+    if bg != 0u64 {
+        ferroui.abi.check(ferroui.abi.set_handle(th.border, ferroui.props.BACKGROUND, bg))?
+    }
+}
+
+pub fn make_avatar_bitmaps() -> Vec<u64> needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    let out: Vec<u64> = []
+    let stride = AVATAR_SIZE * 4i32
+    for i in 0u64..AVATAR_COUNT {
+        let pixels = avatar_rgba(i)
+        let bmp = ferroui.abi.bitmap_from_pixels(
+            AVATAR_SIZE, AVATAR_SIZE,
+            ferroui.constants.FERRO_PIXEL_RGBA8888,
+            ferroui.constants.FERRO_ALPHA_OPAQUE,
+            stride,
+            pixels.view_of()
+        )
+        if bmp == 0u64 {
+            fail ferroui.FerroError { code: ferroui.STATUS_ERROR, message: ferroui.abi.last_error_message() }
+        }
+        out.push(bmp)
+    }
+    out
+}
+
+pub fn make_chat_gif_bitmaps() -> Vec<u64> needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    let out: Vec<u64> = []
+    let size = 32i32
+    let center = 16.0
+    let stride = size * 4i32
+    let tau = 6.283185307179586
+    for f in 0i32..8i32 {
+        let angle = f.to_f64() * tau / 8.0
+        let dx = std.f64.cos(angle) * 9.0
+        let dy = std.f64.sin(angle) * 9.0
+        let pixels = std.bytes.Bytes.with_capacity((size * size * 4i32).to_u64())
+        for y in 0i32..size {
+            for x in 0i32..size {
+                let px = x.to_f64() + 0.5 - center
+                let py = y.to_f64() + 0.5 - center
+                let dist = std.f64.sqrt(px * px + py * py)
+                let ddx = px - dx
+                let ddy = py - dy
+                let dot = std.f64.sqrt(ddx * ddx + ddy * ddy)
+                let ring_d = dist - 9.0
+                let ring_abs = if ring_d < 0.0 { 0.0 - ring_d } else { ring_d }
+                if dot <= 4.0 {
+                    pixels.push_byte(96u8); pixels.push_byte(165u8); pixels.push_byte(250u8); pixels.push_byte(255u8)
+                } else if ring_abs <= 2.0 {
+                    pixels.push_byte(51u8); pixels.push_byte(65u8); pixels.push_byte(85u8); pixels.push_byte(255u8)
+                } else {
+                    pixels.push_byte(15u8); pixels.push_byte(23u8); pixels.push_byte(42u8); pixels.push_byte(255u8)
+                }
+            }
+        }
+        let bmp = ferroui.abi.bitmap_from_pixels(
+            size, size,
+            ferroui.constants.FERRO_PIXEL_RGBA8888,
+            ferroui.constants.FERRO_ALPHA_OPAQUE,
+            stride,
+            pixels.view_of()
+        )
+        out.push(bmp)
+    }
+    out
+}
+
+// --- Statistics & `GATE {...}` JSON Reporting ---
+
+pub fn fmt_fixed(v: f64, decimals: i32) -> str {
+    let neg = v < 0.0
+    let av = if neg { 0.0 - v } else { v }
+    let mult = if decimals == 1i32 { 10.0 }
+        else if decimals == 2i32 { 100.0 }
+        else if decimals == 3i32 { 1000.0 }
+        else { 10000.0 }
+    let scaled = std.f64.floor(av * mult + 0.5).to_u64()
+    let m_u64 = mult.to_u64()
+    let whole = scaled / m_u64
+    let frac = scaled % m_u64
+    let frac_str = fmt_pad(frac.to_i32(), decimals)
+    if neg { "-$whole.$frac_str" } else { "$whole.$frac_str" }
+}
+
+priv fn sort_f64(mut xs: Vec<f64>) {
+    let n = xs.len()
+    for i in 0u64..n {
+        let key = xs[i]
+        let j = i
+        while j > 0u64 && xs[j - 1u64] > key {
+            xs[j] = xs[j - 1u64]
+            j -= 1u64
+        }
+        xs[j] = key
+    }
+}
+
+pub struct OverTimeStats {
+    pub mean_ms: f64
+    pub p50_ms: f64
+    pub p95_ms: f64
+    pub p99_ms: f64
+    pub max_ms: f64
+    pub worst_window_ms: f64
+    pub early_mean_ms: f64
+    pub late_mean_ms: f64
+    pub drift_ratio: f64
+    pub spike_threshold_ms: f64
+    pub spike_count: u64
+    pub spike_pct: f64
+}
+
+pub fn compute_overtime(samples: Vec<f64>) -> OverTimeStats {
+    let n = samples.len()
+    if n == 0u64 {
+        return OverTimeStats {
+            mean_ms: 0.0, p50_ms: 0.0, p95_ms: 0.0, p99_ms: 0.0, max_ms: 0.0,
+            worst_window_ms: 0.0, early_mean_ms: 0.0, late_mean_ms: 0.0,
+            drift_ratio: 1.0, spike_threshold_ms: 0.0, spike_count: 0u64, spike_pct: 0.0,
+        }
+    }
+    let sorted: Vec<f64> = []
+    let total = 0.0
+    for s in samples {
+        sorted.push(s)
+        total += s
+    }
+    sort_f64(mut sorted)
+    let mean_ms = total / n.to_f64()
+    let p50_ms = sorted[n / 2u64]
+    let i95_raw = std.f64.ceil((n - 1u64).to_f64() * 0.95).to_u64()
+    let i99_raw = std.f64.ceil((n - 1u64).to_f64() * 0.99).to_u64()
+    let p95_ms = sorted[if i95_raw >= n { n - 1u64 } else { i95_raw }]
+    let p99_ms = sorted[if i99_raw >= n { n - 1u64 } else { i99_raw }]
+    let max_ms = sorted[n - 1u64]
+
+    let win = if ROLLING_WINDOW < n { ROLLING_WINDOW } else { n }
+    let wsum = 0.0
+    for i in 0u64..win { wsum += samples[i] }
+    let worst = wsum / win.to_f64()
+    for i in win..n {
+        wsum = wsum + samples[i] - samples[i - win]
+        let m = wsum / win.to_f64()
+        if m > worst { worst = m }
+    }
+
+    let q = if n / 4u64 < 1u64 { 1u64 } else { n / 4u64 }
+    let esum = 0.0
+    let lsum = 0.0
+    for i in 0u64..q {
+        esum += samples[i]
+        lsum += samples[n - q + i]
+    }
+    let early = esum / q.to_f64()
+    let late = lsum / q.to_f64()
+    let drift = if early > 0.000001 { late / early } else { 1.0 }
+
+    let thresh = if p50_ms * 2.0 > p50_ms + 4.0 { p50_ms * 2.0 } else { p50_ms + 4.0 }
+    let spikes = 0u64
+    for s in samples {
+        if s > thresh { spikes += 1u64 }
+    }
+    let spike_pct = spikes.to_f64() * 100.0 / n.to_f64()
+
+    OverTimeStats {
+        mean_ms,
+        p50_ms,
+        p95_ms,
+        p99_ms,
+        max_ms,
+        worst_window_ms: worst,
+        early_mean_ms: early,
+        late_mean_ms: late,
+        drift_ratio: drift,
+        spike_threshold_ms: thresh,
+        spike_count: spikes,
+        spike_pct,
+    }
+}
+
+pub fn print_gate_report(
+    bench: str,
+    mode: str,
+    scale: f64,
+    warmup: i32,
+    frames: i32,
+    setup_ms: f64,
+    mutate_samples: Vec<f64>,
+    engine_samples: Vec<f64>,
+    wall_samples: Vec<f64>,
+    rendered_frames: i64,
+    live_handles: i64,
+) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let mut_stats = compute_overtime(mutate_samples)
+    let eng_stats = compute_overtime(engine_samples)
+    let wall_stats = compute_overtime(wall_samples)
+    let fps = if wall_stats.mean_ms > 0.000001 { 1000.0 / wall_stats.mean_ms } else { 0.0 }
+
+    let m_ms = fmt_fixed(mut_stats.mean_ms, 4i32)
+    let e_ms = fmt_fixed(eng_stats.mean_ms, 4i32)
+    let w_ms = fmt_fixed(wall_stats.mean_ms, 4i32)
+    let s_ms = fmt_fixed(setup_ms, 2i32)
+    let fps_s = fmt_fixed(fps, 1i32)
+    let p50_s = fmt_fixed(wall_stats.p50_ms, 4i32)
+    let p95_s = fmt_fixed(wall_stats.p95_ms, 4i32)
+    let p99_s = fmt_fixed(wall_stats.p99_ms, 4i32)
+    let max_s = fmt_fixed(wall_stats.max_ms, 4i32)
+    let ww_s = fmt_fixed(wall_stats.worst_window_ms, 4i32)
+    let dr_s = fmt_fixed(wall_stats.drift_ratio, 4i32)
+    let sp_s = fmt_fixed(wall_stats.spike_pct, 2i32)
+    let mp95_s = fmt_fixed(mut_stats.p95_ms, 4i32)
+    let ep95_s = fmt_fixed(eng_stats.p95_ms, 4i32)
+    let pw = (WIN_WIDTH * scale).to_i32()
+    let ph = (WIN_HEIGHT * scale).to_i32()
+
+    std.sys.Stdio.write_out("BLOOD_GATE {\"bench\":\"$bench\",\"mode\":\"$mode\",\"frames\":$frames,\"warmup\":$warmup,\"scale\":$scale,\"setup_ms\":$s_ms,\"mutate_ms_per_frame\":$m_ms,\"engine_ms_per_frame\":$e_ms,\"wall_ms_per_frame\":$w_ms,\"fps\":$fps_s,\"rendered\":$rendered_frames,\"live_handles\":$live_handles,\"wall_p50_ms\":$p50_s,\"wall_p95_ms\":$p95_s,\"wall_p99_ms\":$p99_s,\"wall_max_ms\":$max_s,\"mutate_p95_ms\":$mp95_s,\"engine_p95_ms\":$ep95_s,\"worst_window_ms\":$ww_s,\"drift_ratio\":$dr_s,\"spike_count\":${wall_stats.spike_count},\"spike_pct\":$sp_s}\n")?
+    std.sys.Stdio.write_out("$bench ($mode, ${pw}x${ph}): setup=${s_ms}ms | mutate=${m_ms}ms + engine=${e_ms}ms = wall=${w_ms}ms (${fps_s} fps) | p50=${p50_s}ms p95=${p95_s}ms p99=${p99_s}ms max=${max_s}ms worst16=${ww_s}ms drift=${dr_s}x spikes=${sp_s}% | handles=$live_handles\n")?
+}
