@@ -867,7 +867,9 @@ jobs:
       - name: Build the backend and its example (without ANGLE)
         run: cargo build --locked -p ferroui-win32 --no-default-features --examples
       - name: Tests of the backend
-        run: cargo test --locked -p ferroui-win32 --no-default-features --no-fail-fast
+        run: |
+          cargo test --locked -p ferroui-win32 --no-default-features --no-fail-fast
+          cargo test --locked -p ferroui-uwp --no-default-features --no-fail-fast
       - name: Smoke run of a window (software rendering)
         timeout-minutes: 5
         run: cargo run --locked -p ferroui-win32 --no-default-features --example win32_window -- --smoke

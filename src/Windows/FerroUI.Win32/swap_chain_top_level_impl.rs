@@ -9,7 +9,7 @@ use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider, IPlatformGra
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::rendering::composition::Compositor;
 use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, Point, Rect, Size};
-use ferroui_controls::platform::{IPlatformHandle, IPopupImpl, ITopLevelImpl};
+use ferroui_controls::platform::{IInputPane, IPlatformHandle, IPopupImpl, ITopLevelImpl};
 use ferroui_controls::{AcrylicPlatformCompensationLevels, WindowResizeReason, WindowTransparencyLevel};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
@@ -38,6 +38,7 @@ pub struct SwapChainTopLevelImpl {
     input_root: RefCell<Option<Rc<dyn IInputRoot>>>,
     cursor_changed: RefCell<Option<Rc<dyn Fn(Option<Rc<dyn ICursorImpl>>)>>>,
     text_input_method: RefCell<Option<Rc<dyn ITextInputMethodImpl>>>,
+    input_pane: RefCell<Option<Rc<dyn IInputPane>>>,
 }
 
 impl SwapChainTopLevelImpl {
@@ -60,6 +61,7 @@ impl SwapChainTopLevelImpl {
             input_root: RefCell::new(None),
             cursor_changed: RefCell::new(None),
             text_input_method: RefCell::new(None),
+            input_pane: RefCell::new(None),
         })
     }
 
@@ -104,6 +106,16 @@ impl SwapChainTopLevelImpl {
     pub fn set_text_input_method(&self, value: Option<Rc<dyn ITextInputMethodImpl>>) {
         *self.text_input_method.borrow_mut() = value;
     }
+
+    /// Optional on-screen keyboard / input pane implementation provided by the host
+    /// (such as `Windows.UI.ViewManagement.InputPane` in `ferroui-uwp`).
+    pub fn input_pane(&self) -> Option<Rc<dyn IInputPane>> {
+        self.input_pane.borrow().clone()
+    }
+
+    pub fn set_input_pane(&self, value: Option<Rc<dyn IInputPane>>) {
+        *self.input_pane.borrow_mut() = value;
+    }
 }
 
 impl IOptionalFeatureProvider for SwapChainTopLevelImpl {
@@ -113,6 +125,9 @@ impl IOptionalFeatureProvider for SwapChainTopLevelImpl {
         }
         if feature_type == TypeId::of::<dyn ITextInputMethodImpl>() {
             return self.text_input_method.borrow().clone().map(|method| Rc::new(method) as Rc<dyn Any>);
+        }
+        if feature_type == TypeId::of::<dyn IInputPane>() {
+            return self.input_pane.borrow().clone().map(|pane| Rc::new(pane) as Rc<dyn Any>);
         }
         None
     }
@@ -354,9 +369,15 @@ mod tests {
         top_level.dispose();
         assert_eq!(1, closed.get());
 
-        // The text input method is the one of the host, when it gave one.
+        // The text input method and input pane are the ones of the host, when it gave them.
         assert!(top_level.try_get_feature(TypeId::of::<dyn ITextInputMethodImpl>()).is_none());
         assert!(top_level.text_input_method().is_none());
+        assert!(top_level.try_get_feature(TypeId::of::<dyn IInputPane>()).is_none());
+        assert!(top_level.input_pane().is_none());
+        let pane: Rc<dyn IInputPane> = Rc::new(ferroui_controls::platform::InputPaneBase::new());
+        top_level.set_input_pane(Some(pane));
+        assert!(top_level.input_pane().is_some());
+        assert!(top_level.try_get_feature(TypeId::of::<dyn IInputPane>()).is_some());
         assert!(top_level.input_root().is_none());
     }
 }

@@ -1338,9 +1338,15 @@
       "primaryLaw": "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"
     },
     {
+      "path": "src/Windows/FerroUI.Uwp",
+      "domain": "platformOs",
+      "fileCount": 22,
+      "primaryLaw": "FerroLean.Src.Windows.FerroUIUwp.Root.uwp_pixel_size_clamped_bounds"
+    },
+    {
       "path": "src/Windows/FerroUI.Win32",
       "domain": "platformOs",
-      "fileCount": 180,
+      "fileCount": 181,
       "primaryLaw": "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive"
     },
     {

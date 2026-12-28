@@ -1,0 +1,118 @@
+name: Xbox UWP App Host & ControlCatalog MSIX
+
+on:
+  workflow_dispatch:
+    inputs:
+      debug_server:
+        description: "Include the HTTP gamepad debug server (test builds only; adds restricted capabilities)"
+        required: false
+        default: false
+        type: boolean
+      run_wack:
+        description: "Run Windows App Certification Kit (non-blocking)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  xbox-uwp-build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      CARGO_INCREMENTAL: "0"
+      # UWP / Xbox packages link the static C runtime (/MT) so they have no desktop vcruntime140
+      # dependency; ANGLE, HarfBuzz, and Skia follow suit.
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+      # Published Windows PDFium binaries link /MD; disable the download for static-CRT Xbox builds.
+      FERROUI_PDFIUM_DOWNLOAD: "0"
+      BINDGEN_EXTRA_CLANG_ARGS: -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH
+    steps:
+      - name: Checkout FerroUI
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+          components: clippy
+
+      - name: Test ferroui-win32 SwapChainGlSurface & ferroui-uwp
+        shell: pwsh
+        run: |
+          cargo test --target x86_64-pc-windows-msvc -p ferroui-win32 --features angle --lib swap_chain_gl_surface
+          cargo test --target x86_64-pc-windows-msvc -p ferroui-win32 --lib swap_chain_top_level_impl
+          cargo test --target x86_64-pc-windows-msvc -p ferroui-uwp
+
+      - name: Clippy ferroui-uwp and control-catalog-xbox
+        shell: pwsh
+        run: |
+          cargo clippy --target x86_64-pc-windows-msvc -p ferroui-uwp -p control-catalog-xbox -- -D warnings
+
+      - name: Build ControlCatalog.Xbox (xbox-test profile)
+        shell: pwsh
+        run: |
+          $args = @('build', '--target', 'x86_64-pc-windows-msvc', '--profile', 'xbox-test', '-p', 'control-catalog-xbox')
+          if ('${{ inputs.debug_server }}' -eq 'true') {
+            $args += @('--features', 'debug-server')
+          }
+          & cargo @args
+          if ($LASTEXITCODE -ne 0) { throw 'cargo build control-catalog-xbox failed' }
+
+      - name: Package and sign MSIX
+        shell: pwsh
+        run: |
+          $pkgArgs = @{
+            ExePath         = 'target\x86_64-pc-windows-msvc\xbox-test\control-catalog-xbox.exe'
+            ManifestPath    = 'samples\ControlCatalog.Xbox\AppxManifest.xml'
+            OutputDirectory = 'out\control-catalog-xbox'
+            Version         = "0.7.$($env:GITHUB_RUN_NUMBER).0"
+          }
+          if ('${{ inputs.debug_server }}' -eq 'true') {
+            $pkgArgs['DebugServer'] = $true
+          }
+          & pwsh -NoProfile -File scripts\uwp\package-uwp.ps1 @pkgArgs
+          if ($LASTEXITCODE -ne 0) { throw 'package-uwp.ps1 failed' }
+
+      - name: Import audit
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File scripts\uwp\audit-imports.ps1 `
+            -PackageDirectory out\control-catalog-xbox\stage `
+            -OutputDirectory out\control-catalog-xbox\imports
+          if ($LASTEXITCODE -ne 0) { throw 'audit-imports.ps1 failed' }
+
+      - name: Windows App Certification Kit (non-blocking)
+        if: ${{ inputs.run_wack }}
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $msix = (Get-ChildItem out\control-catalog-xbox -Filter '*.msix').FullName
+          $cer = (Get-ChildItem out\control-catalog-xbox -Filter '*.cer').FullName
+          pwsh -NoProfile -File scripts\uwp\run-wack.ps1 `
+            -PackagePath $msix `
+            -ReportDirectory out\control-catalog-xbox\wack `
+            -CertificatePath $cer `
+            -TimeoutMinutes 20
+
+      - name: Upload ControlCatalog.Xbox MSIX & Audit Reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: control-catalog-xbox-msix
+          path: |
+            out/control-catalog-xbox/*.msix
+            out/control-catalog-xbox/*.cer
+            out/control-catalog-xbox/imports/
+            out/control-catalog-xbox/wack/
+          if-no-files-found: error
+
+      - name: Upload ControlCatalog.Xbox PDB
+        uses: actions/upload-artifact@v4
+        with:
+          name: control-catalog-xbox-pdb
+          path: target/x86_64-pc-windows-msvc/xbox-test/control_catalog_xbox.pdb
+          if-no-files-found: warn

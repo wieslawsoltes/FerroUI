@@ -3,18 +3,28 @@
 //! airspace mode (#1750), with a flyout to draw over the page.
 
 use crate::markup::{content_page_class, xaml_class};
+#[cfg(feature = "webview")]
 use ferroui_base::logging::{LogEventLevel, Logger};
 use ferroui_base::{ferro_class_info, instantiate, Ref};
-use ferroui_controls::{Button, ContentPage, Grid, TextBlock};
+use ferroui_controls::ContentPage;
+#[cfg(feature = "webview")]
+use ferroui_controls::{Button, Grid, TextBlock};
+#[cfg(feature = "webview")]
 use ferroui_controls_webview::{
     CoreWebView2InitializedEventArgs, WebMessageReceivedEventArgs, WebView2, WebViewAirspaceMode,
 };
+#[cfg(feature = "webview")]
 use ferroui_media::MediaSubscription;
+#[cfg(feature = "webview")]
 use ferroui_media_controls::TexturePresenter;
+#[cfg(feature = "webview")]
 use std::cell::{Cell, RefCell};
+#[cfg(feature = "webview")]
 use std::rc::Rc;
+#[cfg(feature = "webview")]
 use std::time::Instant;
 
+#[cfg(feature = "webview")]
 const DOCUMENT: &str = "<!doctype html><html><head><title>FerroUI web view</title></head>\
 <body style=\"font-family:sans-serif\"><h3>A document given as text</h3>\
 <button id=\"send\">Send a message to the application</button><p id=\"reply\"></p><script>\
@@ -22,6 +32,7 @@ document.getElementById('send').onclick=function(){chrome.webview.postMessage('H
 chrome.webview.addEventListener('message',function(e){document.getElementById('reply').textContent=e.data;});\
 </script></body></html>";
 
+#[cfg(feature = "webview")]
 ferroui_base::ferro_thread_local! {
     static SMOKE_AIRSPACE: Cell<Option<WebViewAirspaceMode>> = const { Cell::new(None) };
     static SMOKE_LOG: Cell<bool> = const { Cell::new(false) };
@@ -29,12 +40,17 @@ ferroui_base::ferro_thread_local! {
 
 /// Configures the initial airspace mode and metric logging for smoke runs (used by Android where
 /// options arrive as Activity intent extras rather than process environment variables).
+#[cfg(feature = "webview")]
 pub fn set_webview_smoke_config(airspace: Option<&str>, log: bool) {
     let parsed = airspace.and_then(parse_airspace_mode);
     SMOKE_AIRSPACE.with(|slot| slot.set(parsed));
     SMOKE_LOG.with(|slot| slot.set(log));
 }
 
+#[cfg(not(feature = "webview"))]
+pub fn set_webview_smoke_config(_airspace: Option<&str>, _log: bool) {}
+
+#[cfg(feature = "webview")]
 fn parse_airspace_mode(mode: &str) -> Option<WebViewAirspaceMode> {
     match mode.trim().to_ascii_lowercase().as_str() {
         "gpu" | "gpusurface" | "gpu_surface" => Some(WebViewAirspaceMode::GpuSurface),
@@ -44,6 +60,7 @@ fn parse_airspace_mode(mode: &str) -> Option<WebViewAirspaceMode> {
     }
 }
 
+#[cfg(feature = "webview")]
 fn log_smoke_line(line: &str) {
     println!("{line}");
     if let Some(logger) = Logger::try_get(LogEventLevel::Warning, "WebView") {
@@ -54,6 +71,7 @@ fn log_smoke_line(line: &str) {
 #[repr(C)]
 pub struct WebViewPage {
     base: ContentPage,
+    #[cfg(feature = "webview")]
     frame_sub: RefCell<Option<MediaSubscription>>,
 }
 
@@ -63,12 +81,26 @@ xaml_class!(WebViewPage, "/Pages/WebViewPage.xaml");
 
 impl WebViewPage {
     pub fn construct() -> Self {
-        Self { base: ContentPage::construct(), frame_sub: RefCell::new(None) }
+        Self {
+            base: ContentPage::construct(),
+            #[cfg(feature = "webview")]
+            frame_sub: RefCell::new(None),
+        }
     }
 
     pub fn new() -> Ref<Self> {
         let this = instantiate(Self::construct());
         this.initialize_component();
+
+        #[cfg(feature = "webview")]
+        this.initialize_webview();
+
+        this
+    }
+
+    #[cfg(feature = "webview")]
+    fn initialize_webview(self: &Ref<Self>) {
+        let this = self;
 
         let status = this.get_control::<TextBlock>("Status");
         let view = this.get_control::<WebView2>("View");
@@ -148,10 +180,9 @@ impl WebViewPage {
             }
         }));
         view.navigate_to_string(DOCUMENT);
-
-        this
     }
 
+    #[cfg(feature = "webview")]
     fn attach_frame_metrics(
         &self,
         view: &Ref<WebView2>,

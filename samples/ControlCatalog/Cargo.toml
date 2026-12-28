@@ -19,7 +19,9 @@ autoexamples = false
 path = "lib.rs"
 
 [features]
-default = []
+default = ["webview"]
+# The native WebView2 demo is unavailable in the Xbox UWP CoreWindow host.
+webview = ["dep:ferroui-controls-webview"]
 # The assets other than the markup documents are not embedded in the binary: the build script
 # copies them as plain files, with a list of the files each page needs, for the host to fetch and
 # register (see build.rs). For the browser, where the WebAssembly module is downloaded and has a
@@ -90,7 +92,7 @@ ferroui-gaming-input = { workspace = true }
 # The colour picker library (the colour picker page and the styles of App.xaml).
 ferroui-controls-color-picker = { workspace = true }
 # The WebView2 page, on the web engine of the platform.
-ferroui-controls-webview = { workspace = true }
+ferroui-controls-webview = { workspace = true, optional = true }
 # The Key Tips page.
 ferroui-controls-keytips = { workspace = true }
 # The TreeDataGrid (the styles of App.xaml) and the pages of its demo, which the page TreeDataGrid
@@ -210,7 +212,7 @@ ferroui-markup-xaml-loader = { workspace = true, features = ["runtime"] }
 ferroui-controls = { workspace = true, features = ["rtf-codepages"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-ferroui-controls-webview = { workspace = true, features = ["wpe"] }
+ferroui-controls-webview = { workspace = true, features = ["wpe"], optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen-futures = "=0.4.79"

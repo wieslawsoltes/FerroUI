@@ -160,6 +160,7 @@ members = [
     "src/FerroUI.MicroCom",
     "src/FerroUI.Native",
     "src/Windows/FerroUI.Win32",
+    "src/Windows/FerroUI.Uwp",
     "src/FerroUI.Desktop",
     "src/FerroUI.Linux.Common",
     "src/FerroUI.X11",
@@ -338,6 +339,7 @@ members = [
     "samples/AppWithoutLifetime",
     "samples/IntegrationTestApp",
     "samples/ControlCatalog.Android",
+    "samples/ControlCatalog.Xbox",
     "samples/ControlGallery.WinUI",
     "samples/WinUIEmbedSample",
     "samples/WinUIThemeGallery",
@@ -545,6 +547,9 @@ ferroui-dawn = { version = "=0.7.0-preview.1", path = "src/FerroUI.Dawn" }
 ferroui-vulkan = { version = "=0.7.0-preview.1", path = "src/FerroUI.Vulkan" }
 ferroui-linuxframebuffer = { version = "=0.7.0-preview.1", path = "src/Linux/FerroUI.LinuxFramebuffer" }
 ferroui-winui = { version = "=0.7.0-preview.1", path = "src/Windows/FerroUI.WinUI" }
+# Without its default feature `angle`: apps enable `angle` on Windows targets while non-Windows hosts
+# and cross-checks can compile the crate without C++/libclang.
+ferroui-uwp = { version = "=0.7.0-preview.1", path = "src/Windows/FerroUI.Uwp", default-features = false }
 ferroui-fonts-inter = { version = "=0.7.0-preview.1", path = "src/FerroUI.Fonts.Inter" }
 ferroui-fonts-web-core = { version = "=0.7.0-preview.1", path = "src/FerroUI.Fonts.Web.Core" }
 ferroui-fonts-web = { version = "=0.7.0-preview.1", path = "src/FerroUI.Fonts.Web" }
@@ -775,6 +780,13 @@ panic = "unwind"
 inherits = "release"
 lto = false
 panic = "unwind"
+
+# Xbox UWP console test packages (.github/workflows/xbox-uwp.yml): `release` without link-time
+# optimisation and with line tables for PDBs while keeping `panic = "abort"` to match shipped builds.
+[profile.xbox-test]
+inherits = "release"
+lto = false
+debug = "line-tables-only"
 
 # The build that is shipped and measured (`cargo build --profile dist`, `scripts/perf-report.py
 # --profile dist`): whole-program optimisation in one code generation unit. The executables are
