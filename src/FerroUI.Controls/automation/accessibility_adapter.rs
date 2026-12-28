@@ -8,8 +8,31 @@ use super::provider::{
     ITextProvider2, ITextRangeProvider, IToggleProvider, IValueProvider, IWindowProvider, TextSpanOps,
 };
 use super::{AutomationProperties, AutomationPropertyChangedEventArgs};
-use crate::primitives::PopupRoot;
-use crate::{Control, TextBox, TopLevel};
+use crate::{Control, TopLevel};
+use std::sync::OnceLock;
+
+/// Lazy accessibility hook registered by `PopupRoot` when constructed so apps that
+/// never instantiate popups dead-code-eliminate `PopupRoot` and `Popup`.
+pub(crate) struct PopupRootAccessibilityHooks {
+    pub is_popup_root: fn(&Control) -> bool,
+    pub owned_popup_focus: fn(&Ref<AutomationPeer>) -> Option<(Ref<Control>, Ref<AutomationPeer>)>,
+}
+
+static PASSWORD_CONTROL_CHECK: OnceLock<fn(&Control) -> bool> = OnceLock::new();
+static POPUP_ROOT_HOOKS: OnceLock<PopupRootAccessibilityHooks> = OnceLock::new();
+static SCROLL_BAR_PEER_HOOK: OnceLock<fn(&Ref<AutomationPeer>, bool) -> Option<Ref<AutomationPeer>>> = OnceLock::new();
+
+pub(crate) fn register_password_control_check(check: fn(&Control) -> bool) {
+    let _ = PASSWORD_CONTROL_CHECK.set(check);
+}
+
+pub(crate) fn register_popup_root_hooks(hooks: PopupRootAccessibilityHooks) {
+    let _ = POPUP_ROOT_HOOKS.set(hooks);
+}
+
+pub(crate) fn register_scroll_bar_peer_hook(hook: fn(&Ref<AutomationPeer>, bool) -> Option<Ref<AutomationPeer>>) {
+    let _ = SCROLL_BAR_PEER_HOOK.set(hook);
+}
 use ferroui_accessibility_contracts::{
     AccessibilityBoxFuture, AccessibilityLandmark, AccessibilityLiveSetting, AccessibilityNodeId,
     AccessibilityPropertyChangedEventArgs, AccessibilityPropertyValue, AccessibilityRole, AccessibilityState,
@@ -22,7 +45,6 @@ use ferroui_accessibility_contracts::{
     TextScrollPlacement, TextSelectionSpans, TextStyleSpan, TextUnit, ToggleState, WindowInteractionState,
     WindowVisualState,
 };
-use ferroui_base::input::KeyboardDevice;
 use ferroui_base::platform::IPlatformHandle;
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::{AnyValue, BoxedValue, PixelPoint, PixelRect, Point, Rect, Ref, WeakRef};
@@ -430,13 +452,13 @@ impl IAccessibilityNode for AutomationPeerAccessibilityNode {
             s |= AccessibilityState::DIALOG;
         }
         if let Some(owner) = self.owner_control() {
-            if owner.downcast_ref::<TextBox>().is_some_and(|tb| tb.password_char() != '\0') {
+            if PASSWORD_CONTROL_CHECK.get().is_some_and(|check| check(&owner)) {
                 s |= AccessibilityState::PASSWORD;
             }
             if AutomationProperties::get_is_required_for_form(&owner) {
                 s |= AccessibilityState::REQUIRED_FOR_FORM;
             }
-            if owner.is::<PopupRoot>() {
+            if POPUP_ROOT_HOOKS.get().is_some_and(|hooks| (hooks.is_popup_root)(&owner)) {
                 s |= AccessibilityState::POPUP;
             }
             if owner.cast::<crate::WindowBase>().is_some_and(|w| w.is_active()) {
@@ -816,12 +838,12 @@ impl IScrollPattern for ScrollPatternAdapter {
         self.0.set_scroll_percent(horizontal_percent, vertical_percent)
     }
     fn horizontal_scroll_bar(&self) -> Option<Rc<dyn IAccessibilityNode>> {
-        let peer = self.0.peer().cast::<super::peers::ScrollViewerAutomationPeer>()?;
-        peer.get_horizontal_scroll_bar_peer().map(|p| accessibility_node_for_peer(&p))
+        let hook = SCROLL_BAR_PEER_HOOK.get()?;
+        hook(&self.0.peer(), true).map(|p| accessibility_node_for_peer(&p))
     }
     fn vertical_scroll_bar(&self) -> Option<Rc<dyn IAccessibilityNode>> {
-        let peer = self.0.peer().cast::<super::peers::ScrollViewerAutomationPeer>()?;
-        peer.get_vertical_scroll_bar_peer().map(|p| accessibility_node_for_peer(&p))
+        let hook = SCROLL_BAR_PEER_HOOK.get()?;
+        hook(&self.0.peer(), false).map(|p| accessibility_node_for_peer(&p))
     }
 }
 
@@ -1214,21 +1236,9 @@ impl ITextChildPattern for TextChildPatternAdapter {
     }
 }
 
-fn owned_popup_focus(peer: &Ref<AutomationPeer>) -> Option<(Ref<PopupRoot>, Ref<AutomationPeer>)> {
-    let owner = peer.cast::<ControlAutomationPeer>()?.try_owner()?.cast::<TopLevel>()?;
-    let focus = KeyboardDevice::instance()?.focused_element()?.cast::<Control>()?;
-    let focus_root = TopLevel::get_top_level(Some(&focus))?.cast::<PopupRoot>()?;
-    let mut popup = focus_root.clone();
-    loop {
-        if !popup.is_visible() {
-            return None;
-        }
-        let parent = popup.parent_top_level()?;
-        if parent.ptr_eq(&owner) {
-            return Some((focus_root, ControlAutomationPeer::create_peer_for_element(&focus)));
-        }
-        popup = parent.cast::<PopupRoot>()?;
-    }
+fn owned_popup_focus(peer: &Ref<AutomationPeer>) -> Option<(Ref<Control>, Ref<AutomationPeer>)> {
+    let hooks = POPUP_ROOT_HOOKS.get()?;
+    (hooks.owned_popup_focus)(peer)
 }
 
 struct RootAccessibilityAdapter(Rc<dyn IRootProvider>);

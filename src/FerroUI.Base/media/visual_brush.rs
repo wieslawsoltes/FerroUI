@@ -117,6 +117,9 @@ impl VisualBrush {
     }
 
     pub fn new() -> Ref<Self> {
+        ferroui_rendering_contracts::rendering::scene3d::register_scene3d_brush_content_recorder(
+            crate::rendering::scene3d::record_brush_content,
+        );
         instantiate(Self::construct())
     }
 

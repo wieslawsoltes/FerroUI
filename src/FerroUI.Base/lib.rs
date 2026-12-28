@@ -114,21 +114,19 @@ pub(crate) fn ensure_platform_core_hooks() {
             source.downcast_ref::<FerroObject>().map(|object| object.get_type().name())
         });
         type_names::install_resolver();
-        ferroui_rendering_contracts::rendering::scene3d::register_scene3d_brush_content_recorder(
-            rendering::scene3d::record_brush_content,
-        );
         ferroui_rendering_contracts::rendering::composition::effects::register_custom_effect_graph_painter(
             rendering::composition::effects::push_custom_effect_graph_impl,
             rendering::composition::effects::pop_custom_effect_graph_impl,
         );
-        ferroui_rendering_contracts::markup_shims::register_markup_parsers(
-            media::Brush::parse,
-            |s| {
-                media::transformation::TransformOperations::parse(s)
-                    .map(|operations| -> std::rc::Rc<dyn media::ITransform> { operations })
-            },
-            media::effects::Effect::parse,
-        );
+        ferroui_rendering_contracts::markup_shims::register_transform_parser(|s| {
+            media::transformation::TransformOperations::parse(s)
+                .map(|operations| -> std::rc::Rc<dyn media::ITransform> { operations })
+        });
+        #[cfg(any(test, feature = "full-reflection"))]
+        {
+            ferroui_rendering_contracts::markup_shims::register_brush_parser(media::Brush::parse);
+            ferroui_rendering_contracts::markup_shims::register_effect_parser(media::effects::Effect::parse);
+        }
         #[cfg(feature = "language-binding")]
         {
             ferroui_platform_core::utilities::register_extra_asset_scheme_predicate(language_binding::is_asset_scheme);
