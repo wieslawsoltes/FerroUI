@@ -109,4 +109,22 @@ theorem graphite_pipelined_layer_texture_module_exports_contract (off len total 
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
+/-- `src/Skia/FerroUI.Skia.Graphite/graphite/pipelined_layer.rs`: `PipelinedLayerSurface::move_pixels`
+    rejects any batch containing a move with non-empty kept region outside `[0, width] x [0, height]`
+    fail-closed without mutating queued moves, and `surface()` drains queued moves before readback. -/
+def moveAreaInside (left top right bottom width height : Int) : Bool :=
+  decide (0 ≤ left ∧ 0 ≤ top ∧ right ≤ width ∧ bottom ≤ height)
+
+def acceptMoveBatch (hasSurface : Bool) (validAreas : List Bool) (queuedCount batchLen : Nat) : Bool × Nat :=
+  if hasSurface && validAreas.all id then (true, queuedCount + batchLen) else (false, queuedCount)
+
+theorem graphite_pipelined_layer_move_pixels_bounds_fail_closed
+    (hasSurface : Bool) (validAreas : List Bool) (queuedCount batchLen : Nat)
+    (hfail : hasSurface = false ∨ validAreas.all id = false) :
+    acceptMoveBatch hasSurface validAreas queuedCount batchLen = (false, queuedCount) := by
+  unfold acceptMoveBatch
+  cases hfail with
+  | inl h => simp [h]
+  | inr h => simp [h]
+
 end FerroLean.Src.Skia.FerroUISkiaGraphite.GraphiteFiles

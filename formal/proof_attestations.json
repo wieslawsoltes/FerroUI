@@ -3207,6 +3207,7 @@
       "files": [
         "src/Headless/FerroUI.Headless/Cargo.toml",
         "src/Headless/FerroUI.Headless/ferro_headless_platform.rs",
+        "src/Headless/FerroUI.Headless/headless_bitmap_memory.rs",
         "src/Headless/FerroUI.Headless/headless_platform_render_interface.rs",
         "src/Headless/FerroUI.Headless/headless_platform_stubs.rs",
         "src/Headless/FerroUI.Headless/headless_render_timer.rs",
@@ -3731,6 +3732,7 @@
         "src/Windows/FerroUI.Win32/input/windows_input_pane.rs",
         "src/Windows/FerroUI.Win32/input/windows_keyboard_device.rs",
         "src/Windows/FerroUI.Win32/input/windows_mouse_device.rs",
+        "src/Windows/FerroUI.Win32/input/xbox_osk.rs",
         "src/Windows/FerroUI.Win32/interop/task_bar_list.rs",
         "src/Windows/FerroUI.Win32/interop/unmanaged_methods.rs",
         "src/Windows/FerroUI.Win32/interop/win32_icon.rs",

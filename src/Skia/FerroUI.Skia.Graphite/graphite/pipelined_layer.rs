@@ -95,7 +95,7 @@
 use super::graphite_gr_context::{GraphiteGrContext, SharedContext};
 use super::pipeline_gate::Gate;
 use super::AutoReleasePool;
-use ferroui_rendering_contracts::platform::MovedPixels;
+use ferroui_rendering_contracts::platform::{LtrbPixelRect, MovedPixels};
 use ferroui_rendering_contracts::PixelSize;
 use ferroui_skia_core::gpu::{ISkiaGrContext, ISkiaSurface};
 use ferroui_skia_core::{
@@ -2558,10 +2558,10 @@ impl ISkiaSurface for PipelinedLayerSurface {
         let layer = &self.0;
         match layer.frame.get() {
             Frame::DirectBegun => layer.frame.set(Frame::Direct),
-            Frame::None => layer.flush_pending(),
+            Frame::None => layer.receive_and_move(),
             Frame::Direct | Frame::Recorded => {
                 ferroui_rendering_contracts::perf_count!(SkiaPipelinedLayerReadsInFrames);
-                layer.flush_pending();
+                layer.receive_and_move();
                 layer.policy.borrow_mut().frame_needed_direct();
             }
         }
@@ -2605,6 +2605,13 @@ impl ISkiaSurface for PipelinedLayerSurface {
     /// The next frame moves them: it is known then who draws it, and what is drawn before it.
     fn move_pixels(&self, moves: &[MovedPixels]) -> bool {
         if self.0.surface.borrow().is_none() {
+            return false;
+        }
+        let (width, height) = self.0.size;
+        let is_inside = |area: &LtrbPixelRect| {
+            area.left >= 0 && area.top >= 0 && area.right <= width && area.bottom <= height
+        };
+        if !moves.iter().all(|moved| moved.kept().is_none() || is_inside(&moved.area)) {
             return false;
         }
         self.0.moves.borrow_mut().extend_from_slice(moves);
