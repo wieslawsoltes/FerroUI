@@ -147,7 +147,9 @@ impl GivenPopup for NetPopup {
 
 impl Drop for NetPopup {
     fn drop(&mut self) {
-        self.give(None);
+        if !crate::managed::is_process_exiting() {
+            self.give(None);
+        }
     }
 }
 

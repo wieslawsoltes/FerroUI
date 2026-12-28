@@ -128,7 +128,9 @@ impl ManagedClient {
 
 impl Drop for ManagedClient {
     fn drop(&mut self) {
-        self.hear(false);
+        if !crate::managed::is_process_exiting() {
+            self.hear(false);
+        }
     }
 }
 

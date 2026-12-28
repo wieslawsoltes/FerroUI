@@ -240,7 +240,9 @@ impl ManagedOperation {
 
 impl Drop for ManagedOperation {
     fn drop(&mut self) {
-        ICustomDrawOperation::dispose(self);
+        if !crate::managed::is_process_exiting() {
+            ICustomDrawOperation::dispose(self);
+        }
     }
 }
 

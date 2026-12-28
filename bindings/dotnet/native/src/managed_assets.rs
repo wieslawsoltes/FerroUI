@@ -62,6 +62,9 @@ unsafe impl Sync for NetAssembly {}
 
 impl Drop for NetAssembly {
     fn drop(&mut self) {
+        if crate::managed::is_process_exiting() {
+            return;
+        }
         if let Some(calls) = for_call(CALLS.get()) {
             // SAFETY: .NET gave the function and the handle, which nobody has any more.
             unsafe { (calls.release)(self.object) };

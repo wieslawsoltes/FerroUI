@@ -684,6 +684,9 @@ pub(crate) struct Object(pub(crate) *mut c_void);
 
 impl Drop for Object {
     fn drop(&mut self) {
+        if crate::managed::is_process_exiting() {
+            return;
+        }
         // SAFETY: a handle .NET gave away to this.
         unsafe { (calls().release)(self.0) };
     }

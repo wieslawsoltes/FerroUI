@@ -198,6 +198,24 @@ pub(crate) fn for_call<T>(functions: T) -> T {
     functions
 }
 
+/// Whether the operating system is tearing down dynamic libraries during process exit, when the .NET runtime has already destroyed its thread state.
+#[inline]
+pub(crate) fn is_process_exiting() -> bool {
+    #[cfg(windows)]
+    {
+        #[link(name = "ntdll")]
+        extern "system" {
+            fn RtlDllShutdownInProgress() -> u8;
+        }
+        // SAFETY: `RtlDllShutdownInProgress` is a thread-safe query with no preconditions.
+        unsafe { RtlDllShutdownInProgress() != 0 }
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
+
 #[inline]
 pub(crate) fn callbacks() -> Option<&'static ManagedCallbacks> {
     for_call(crate::store::tls().callbacks.get())

@@ -1,3 +1,4 @@
+#[cfg(not(target_family = "wasm"))]
 use ferroui_system::collections::SharedSort;
 use std::any::Any;
 use std::cell::RefCell;
