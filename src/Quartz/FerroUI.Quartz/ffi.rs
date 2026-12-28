@@ -165,6 +165,15 @@ extern "C" {
         b: f64,
         a: f64,
     );
+    #[cfg(not(feature = "metal"))]
+    pub fn q_clip_glyphs(
+        ctx: Ptr,
+        font: Ptr,
+        size: f64,
+        glyphs: *const u16,
+        positions: *const f64,
+        n: usize,
+    );
     pub fn q_decode(bytes: *const u8, n: usize) -> Ptr;
     /// Decodes at once, on any thread, for a decode size (0 is the image's own; #1908): the image
     /// (+1) and the size to draw it at, or NULL.

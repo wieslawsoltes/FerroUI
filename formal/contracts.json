@@ -64498,6 +64498,20 @@
       "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.native_qshaping_fonts_type_contract",
       "pattern": "static CGColorSpaceRef q_srgb\\(void\\)[\\s\\S]*?CGContextBeginTransparencyLayerWithRect",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_quartz.cpu_glyph_clip_gradient_text_contract",
+      "file": "src/Quartz/FerroUI.Quartz/drawing.rs",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.drawing_bounded_clamp_order_safe",
+      "pattern": "ffi::q_clip_glyphs\\([\\s\\S]*?self\\.paint_clipped_brush\\(brush, run\\.bounds\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_quartz.native_clip_glyphs_kcgtextclip_contract",
+      "file": "src/Quartz/FerroUI.Quartz/native.m",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.native_qshaping_fonts_type_contract",
+      "pattern": "void q_clip_glyphs\\([\\s\\S]*?CGContextSetTextDrawingMode\\(c, kCGTextClip\\)[\\s\\S]*?CTFontDrawGlyphs",
+      "dotall": true
     }
   ]
 }
