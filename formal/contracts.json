@@ -64533,6 +64533,13 @@
       "law": "FerroLean.Src.FerroUIControls.RootFilesPart07.text_block_bounded_clamp_order_safe",
       "pattern": "struct TextBlockReactionIds[\\s\\S]*?self\\.set_local_option_str\\(Self::text_property\\(\\), value\\)",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api.signals_bounded_dirty_scan_and_single_slot_fast_path",
+      "file": "src/FerroUI.CApi/signals.rs",
+      "law": "FerroLean.Src.FerroUICApi.RootFiles.signals_stride_align_idempotent",
+      "pattern": "active_words: AtomicUsize[\\s\\S]*?enum SingleSlot[\\s\\S]*?shared\\.dirty\\[\\.\\.active_words\\]",
+      "dotall": true
     }
   ]
 }
