@@ -132,7 +132,7 @@ mod imp {
     };
     use crate::interop::delegates::*;
     use crate::interop::win_rt::{factory, take_string};
-    use crate::interop::*;
+    use crate::interop::{IInputPane as WinRtInputPane, *};
     use crate::uwp_input::timestamp_ms;
     use crate::uwp_log;
     use ferroui_base::input::raw::{
@@ -142,8 +142,7 @@ mod imp {
         ITextInputMethodImpl, TextInputMethodClient, TextInputOptions, TextSelection,
     };
     use ferroui_base::input::{
-        IInputDevice, IInputRoot, IKeyboardDevice, Key, KeyDeviceType, PhysicalKey,
-        RawInputModifiers,
+        IInputDevice, IKeyboardDevice, Key, KeyDeviceType, PhysicalKey, RawInputModifiers,
     };
     use ferroui_base::reactive::{IDisposable, Subscription};
     use ferroui_base::{FerroLocator, LocatorExtensions, Rect as FerroRect};
@@ -185,7 +184,7 @@ mod imp {
     /// WinRT `Windows.UI.ViewManagement.InputPane` adapter implementing FerroUI's [`IInputPane`].
     pub struct UwpInputPane {
         base: InputPaneBase,
-        pane: RefCell<Option<ComPtr<IInputPane>>>,
+        pane: RefCell<Option<ComPtr<WinRtInputPane>>>,
         showing_token: Cell<Option<EventRegistrationToken>>,
         hiding_token: Cell<Option<EventRegistrationToken>>,
         disposed: Cell<bool>,

@@ -32,7 +32,7 @@ mod imp {
         DefaultPlatformSettings, ICursorFactory, ICursorImpl, IPlatformGraphics, IPlatformSettings,
         SharedBitmapImpl,
     };
-    use ferroui_base::reactive::{Disposable, IDisposable};
+    use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
     use ferroui_base::rendering::{IRenderLoop, IRenderTimer, RenderLoop, UiThreadRenderTimer};
     use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherPriority};
     use ferroui_base::utilities::HandlerList;
@@ -604,15 +604,15 @@ mod imp {
         fn startup(
             &self,
             handler: Rc<dyn Fn(&ControlledApplicationLifetimeStartupEventArgs)>,
-        ) -> Rc<dyn IDisposable> {
-            self.subscribe(|this| &this.startup, handler)
+        ) -> Subscription {
+            Subscription::new(self.subscribe(|this| &this.startup, handler))
         }
 
         fn exit(
             &self,
             handler: Rc<dyn Fn(&ControlledApplicationLifetimeExitEventArgs)>,
-        ) -> Rc<dyn IDisposable> {
-            self.subscribe(|this| &this.exit, handler)
+        ) -> Subscription {
+            Subscription::new(self.subscribe(|this| &this.exit, handler))
         }
 
         /// Raises the exit and ends the loop of the dispatcher; the host

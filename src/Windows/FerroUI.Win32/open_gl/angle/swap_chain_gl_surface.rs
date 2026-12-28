@@ -662,6 +662,20 @@ mod tests {
         let factory_calls = Arc::new(AtomicUsize::new(0));
         let swap_chain_callbacks = Arc::new(AtomicUsize::new(0));
 
+        struct TempHwnd(isize);
+        impl Drop for TempHwnd {
+            fn drop(&mut self) {
+                if self.0 != 0 {
+                    unsafe {
+                        windows_sys::Win32::UI::WindowsAndMessaging::DestroyWindow(
+                            self.0 as *mut std::ffi::c_void,
+                        );
+                    }
+                }
+            }
+        }
+        let temp_hwnd = Arc::new(std::sync::Mutex::new(TempHwnd(0)));
+
         let surface = SwapChainGlSurface::with_swap_chain_factory(
             {
                 let (w, h) = (width.clone(), height.clone());
@@ -677,12 +691,68 @@ mod tests {
             },
             {
                 let calls = factory_calls.clone();
+                let temp_hwnd = temp_hwnd.clone();
                 Arc::new(move |factory, device, desc| {
                     calls.fetch_add(1, Ordering::Relaxed);
-                    // Exercise custom host factory path without requiring an HWND or CoreWindow.
-                    unsafe { factory.create_swap_chain_for_composition(Some(device), desc, None) }
-                        .map_err(|error| format!("CreateSwapChainForComposition failed: {error}"))?
-                        .ok_or_else(|| "CreateSwapChainForComposition returned no swap chain".to_owned())
+                    // Prefer composition swap chain on interactive desktops; fall back to a
+                    // hidden HWND swap chain in headless Session 0 / SSH / CI environments where
+                    // DWM composition returns DXGI_ERROR_NOT_CURRENTLY_AVAILABLE (0x887A0022).
+                    if let Ok(Some(swap_chain)) =
+                        unsafe { factory.create_swap_chain_for_composition(Some(device), desc, None) }
+                    {
+                        return Ok(swap_chain);
+                    }
+                    let mut guard = temp_hwnd.lock().unwrap();
+                    if guard.0 == 0 {
+                        let class_name: Vec<u16> = "STATIC\0".encode_utf16().collect();
+                        let hwnd = unsafe {
+                            windows_sys::Win32::UI::WindowsAndMessaging::CreateWindowExW(
+                                0,
+                                class_name.as_ptr(),
+                                std::ptr::null(),
+                                windows_sys::Win32::UI::WindowsAndMessaging::WS_OVERLAPPEDWINDOW,
+                                0,
+                                0,
+                                128,
+                                64,
+                                std::ptr::null_mut(),
+                                std::ptr::null_mut(),
+                                std::ptr::null_mut(),
+                                std::ptr::null(),
+                            )
+                        } as isize;
+                        if hwnd == 0 {
+                            return Err("CreateWindowExW failed for fallback test HWND".to_owned());
+                        }
+                        guard.0 = hwnd;
+                    }
+                    let hwnd = guard.0;
+                    drop(guard);
+
+                    desc.alpha_mode = DXGI_ALPHA_MODE::DXGI_ALPHA_MODE_UNSPECIFIED;
+                    if let Ok(Some(swap_chain)) = unsafe {
+                        factory.create_swap_chain_for_hwnd(
+                            Some(device),
+                            hwnd,
+                            desc,
+                            std::ptr::null_mut(),
+                            None,
+                        )
+                    } {
+                        return Ok(swap_chain);
+                    }
+                    desc.swap_effect = DXGI_SWAP_EFFECT::DXGI_SWAP_EFFECT_DISCARD;
+                    unsafe {
+                        factory.create_swap_chain_for_hwnd(
+                            Some(device),
+                            hwnd,
+                            desc,
+                            std::ptr::null_mut(),
+                            None,
+                        )
+                    }
+                    .map_err(|error| format!("CreateSwapChainForHwnd fallback failed: {error}"))?
+                    .ok_or_else(|| "CreateSwapChainForHwnd returned no swap chain".to_owned())
                 })
             },
         );
