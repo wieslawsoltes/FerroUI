@@ -40,7 +40,7 @@ public partial class FerroBackendsAndCratesPage : UserControl
 }
 
 /// <summary>
-/// Custom Avalonia Control overriding MeasureOverride and Render(DrawingContext),
+/// Custom Control overriding MeasureOverride and Render(DrawingContext),
 /// automatically registered with FerroUI via `ferro_class_register` and rendered natively by Vello/Skia.
 /// </summary>
 public sealed class CatalogCustomCanvas : Control

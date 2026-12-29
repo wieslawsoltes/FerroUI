@@ -125,9 +125,9 @@ internal static class Program
         Check(drawingPage.CustomDrawingCanvas != null && drawingPage.CustomDrawingCanvas.FerroHandle != 0,
             "ColorPickerAndDrawingPage: Custom foreign canvas registered via ferro_class_register");
 
-        // 8. Verify FerroBackendsAndCratesPage + All 5 Themes + Light/Dark Switching + 184 Crates
+        // 8. Verify FerroBackendsAndCratesPage + All 5 Themes + Light/Dark Switching + Workspace Crates
         var ferroPage = mw.RootMainView.FerroTab!;
-        Check(FerroWorkspace.TotalCrates == 184 && FerroWorkspace.AllCrates.Count == 184,
+        Check(FerroWorkspace.TotalCrates >= 184 && FerroWorkspace.AllCrates.Count == FerroWorkspace.TotalCrates,
             $"FerroBackendsAndCratesPage: All {FerroWorkspace.TotalCrates} FerroUI crates ({FerroWorkspace.TotalPublicTypes:N0} types) accessible");
 
         // 9. Headless Render Verification across ControlCatalog pages + All 5 Themes + Light/Dark

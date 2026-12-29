@@ -699,14 +699,18 @@ public static unsafe class FerroSkiaNative
     }
 
     /// <summary>The size of the table before the functions of Dawn.</summary>
+    private static readonly uint s_v3BaseSize = ComputeV3BaseSize();
+
+    private static uint ComputeV3BaseSize()
+    {
+        FerroSkiaApiTableNative table = default;
+        return (uint)((byte*)&table.GraphiteContextMakeDawn - (byte*)&table);
+    }
+
     private static uint V3BaseSize
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        get
-        {
-            FerroSkiaApiTableNative* start = null;
-            return (uint)(nint)(&start->GraphiteContextMakeDawn);
-        }
+        get => s_v3BaseSize;
     }
 
     public static bool HasV3

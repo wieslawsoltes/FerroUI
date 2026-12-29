@@ -19,7 +19,7 @@ public sealed class RelayCommand(Action<object?> execute, Func<object?, bool>? c
 
 public sealed class CatalogViewModel : INotifyPropertyChanged
 {
-    private string _greeting = "Avalonia ControlCatalog running on FerroUI (.NET 11)";
+    private string _greeting = "FerroUI.DotNet ControlCatalog (.NET 11)";
     private string _userInput = "Type here — synced via UTF-16 C ABI";
     private int _clickCount;
     private double _sliderValue = 62.5;
@@ -40,7 +40,7 @@ public sealed class CatalogViewModel : INotifyPropertyChanged
             ClickCount = 0;
             SliderValue = 50.0;
             UserInput = "Reset complete";
-            Greeting = "Avalonia ControlCatalog running on FerroUI (.NET 11)";
+            Greeting = "FerroUI.DotNet ControlCatalog (.NET 11)";
         });
     }
 
