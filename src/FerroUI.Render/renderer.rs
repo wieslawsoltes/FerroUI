@@ -448,13 +448,18 @@ impl Renderer {
                 return existing.clone();
             }
         }
-        let gfx_ctx = self.inner.platform_graphics.as_ref().map(|g| {
+        #[allow(unused_mut)]
+        let mut gfx_ctx = self.inner.platform_graphics.as_ref().map(|g| {
             if g.uses_shared_context() {
                 g.get_shared_context()
             } else {
                 g.create_context()
             }
         });
+        #[cfg(any(feature = "vello-hybrid", feature = "vello-gpu"))]
+        if gfx_ctx.is_none() && self.inner.kind == RenderBackendKind::Vello {
+            gfx_ctx = ferroui_vello::gpu::standalone_graphics_context();
+        }
         let created = self.inner.render_interface.create_backend_context(gfx_ctx);
         *slot = Some(created.clone());
         created

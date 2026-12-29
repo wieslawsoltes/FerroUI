@@ -86,7 +86,7 @@ fn native_handle(surface: &dyn IPlatformRenderSurface) -> Option<Rc<dyn INativeP
 
 /// Minimal marker graphics context used when `VelloSurfaceGpu` owns its own DX12/Vulkan
 /// `wgpu` device without a backing ANGLE/GL/Vulkan `IPlatformGraphicsContext`.
-struct StandaloneSurfaceGraphicsContext;
+pub(crate) struct StandaloneSurfaceGraphicsContext;
 
 struct NoopDisposable;
 
