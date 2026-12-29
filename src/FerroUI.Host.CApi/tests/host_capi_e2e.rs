@@ -332,7 +332,46 @@ fn headless_event_loop_window_fhe1_ring_and_clipboard() {
     assert_eq!((api.window_set_topmost)(win_h, 1), FERRO_HOST_OK);
     assert_eq!((api.window_set_enabled)(win_h, 1), FERRO_HOST_OK);
     assert_eq!((api.window_set_ime_rect)(win_h, 10.0, 20.0, 2.0, 18.0), FERRO_HOST_OK);
+    assert_eq!((api.window_activate)(win_h), FERRO_HOST_OK);
+    assert_eq!((api.window_set_ime_active)(win_h, 1), FERRO_HOST_OK);
+    assert_eq!((api.window_set_size_constraints)(win_h, 120.0, 80.0, 800.0, 600.0), FERRO_HOST_OK);
+    assert_eq!((api.window_set_opacity)(win_h, 0.75), FERRO_HOST_OK);
+    assert_eq!(
+        (api.window_set_chrome_flags)(
+            win_h,
+            FERRO_HOST_WINDOW_FLAG_RESIZABLE | FERRO_HOST_WINDOW_FLAG_SHOW_IN_TASKBAR,
+            FERRO_HOST_WINDOW_FLAG_RESIZABLE,
+        ),
+        FERRO_HOST_OK
+    );
+    assert_eq!((api.window_set_z_order)(win_h, FERRO_HOST_ZORDER_FRONT_NO_ACTIVATE), FERRO_HOST_OK);
+    assert_eq!((api.window_begin_move_drag)(win_h), FERRO_HOST_OK);
+    let (mut sx, mut sy) = (0i32, 0i32);
+    assert_eq!(
+        unsafe { (api.window_point_to_screen)(win_h, 15.0, 25.0, &mut sx, &mut sy) },
+        FERRO_HOST_OK
+    );
+    assert_eq!((sx, sy), (15, 25));
     assert_eq!((api.window_request_redraw)(win_h), FERRO_HOST_OK);
+
+    // Also test popup/transparent/non-activating window creation flags.
+    let popup_desc = FerroHostWindowDesc {
+        struct_size: size_of::<FerroHostWindowDesc>() as u32,
+        flags: FerroHostWindowDesc::default().flags
+            | FERRO_HOST_WINDOW_FLAG_TRANSPARENT
+            | FERRO_HOST_WINDOW_FLAG_POPUP
+            | FERRO_HOST_WINDOW_FLAG_NON_ACTIVATING,
+        width: 120.0,
+        height: 80.0,
+        ..Default::default()
+    };
+    let mut popup_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.window_create)(loop_h, &popup_desc, &mut popup_h) },
+        FERRO_HOST_OK
+    );
+    assert_eq!((api.window_show)(popup_h), FERRO_HOST_OK);
+    (api.release_any)(popup_h);
 
     let mut screen_count = 0u32;
     assert_eq!(
@@ -761,6 +800,372 @@ fn retained_compositor_pixels_clip_transform_dirty_rects_hit_test_and_animations
     );
 
     // Clean up remaining handles.
+    (api.release_any)(target_h);
+    (api.release_any)(comp_h);
+    (api.release_any)(ren_h);
+}
+
+#[cfg(feature = "vello-cpu")]
+#[test]
+fn multi_thread_store_id_isolation_and_cross_thread_deferred_release() {
+    let _guard = lock_test();
+    let api = unsafe { &*ferro_host_get_api(FERRO_HOST_ABI_VERSION) };
+    assert!(api.struct_size as usize >= size_of::<FerroHostApi>());
+
+    let mut main_ren = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.renderer_create)(FERRO_HOST_REN_VELLO_CPU, ptr::null(), &mut main_ren) },
+        FERRO_HOST_OK
+    );
+    let main_bucket = (main_ren >> 24) & 0xFF;
+
+    // Offscreen renderer handles created on a worker thread carry a distinct store_id so
+    // cross-thread deferred release never aliases or leaks handles across threads.
+    let worker_handle = std::thread::spawn(move || {
+        let mut w_ren = FERRO_HOST_HANDLE_NULL;
+        assert_eq!(
+            unsafe { (api.renderer_create)(FERRO_HOST_REN_VELLO_CPU, ptr::null(), &mut w_ren) },
+            FERRO_HOST_OK
+        );
+        assert_ne!((w_ren >> 24) & 0xFF, main_bucket);
+        (api.release_any)(w_ren);
+        w_ren
+    })
+    .join()
+    .unwrap();
+    assert_ne!(worker_handle, FERRO_HOST_HANDLE_NULL);
+
+    (api.release_any)(main_ren);
+}
+
+#[cfg(feature = "vello-cpu")]
+#[test]
+fn additive_scene_opcodes_hierarchical_group_opacity_and_rotation_scale() {
+    let _guard = lock_test();
+    let api = unsafe { &*ferro_host_get_api(FERRO_HOST_ABI_VERSION) };
+
+    let mut ren_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.renderer_create)(FERRO_HOST_REN_VELLO_CPU, ptr::null(), &mut ren_h) },
+        FERRO_HOST_OK
+    );
+    let mut comp_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.compositor_create)(ren_h, ptr::null(), &mut comp_h) },
+        FERRO_HOST_OK
+    );
+    let mut target_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.target_create_offscreen)(comp_h, 256, 160, 1.0, &mut target_h) },
+        FERRO_HOST_OK
+    );
+
+    // Create a diamond clip geometry centered at (40, 40) within [10..70, 10..70].
+    let clip_verbs = [
+        FERRO_HOST_VERB_MOVE_TO,
+        FERRO_HOST_VERB_LINE_TO,
+        FERRO_HOST_VERB_LINE_TO,
+        FERRO_HOST_VERB_LINE_TO,
+        FERRO_HOST_VERB_CLOSE,
+    ];
+    let clip_coords = [40.0f32, 10.0, 70.0, 40.0, 40.0, 70.0, 10.0, 40.0];
+    let mut clip_geom = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe {
+            (api.geometry_create_path)(
+                ren_h,
+                clip_verbs.as_ptr(),
+                clip_verbs.len() as u32,
+                clip_coords.as_ptr(),
+                clip_coords.len() as u32,
+                FERRO_HOST_FILL_NON_ZERO,
+                &mut clip_geom,
+            )
+        },
+        FERRO_HOST_OK
+    );
+
+    // Create a 2x2 semi-transparent mask bitmap.
+    let mask_rgba = [255u8, 255, 255, 128].repeat(4);
+    let mut mask_bmp = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe {
+            (api.bitmap_create_rgba)(
+                ren_h,
+                2,
+                2,
+                8,
+                mask_rgba.as_ptr(),
+                mask_rgba.len() as u32,
+                &mut mask_bmp,
+            )
+        },
+        FERRO_HOST_OK
+    );
+
+    // Build ring exercising:
+    // - Visual 10: geometry-clipped solid red visual (proves OP_VISUAL_SET_CLIP_GEOMETRY + hit-test clip)
+    // - Visual 20: hierarchical opacity group (opacity 0.5) containing overlapping green (21) + blue (22)
+    //   -> In the overlap region (115, 35), group compositing must produce pure 50% blue over black (~[0,0,127,255]),
+    //      NEVER leaking green (~[0,64,127,255]) from beneath!
+    // - Visual 30: DrawList exercising OP_DRAW_RADIAL_GRADIENT_RECT, OP_DRAW_GRADIENT_GEOMETRY,
+    //   OP_DRAW_STROKE_GEOMETRY_EXT, OP_DRAW_ROUNDED_RECT_EXT, OP_PUSH_OPACITY_MASK_GRADIENT,
+    //   OP_PUSH_OPACITY_MASK_BITMAP!
+    // - Visual 40: scaled visual (sx=2, sy=3) rotated via animation to verify scale preservation.
+    let mut ring = TestSceneRing::new();
+    ring.set_clear_color(pack_rgba8(0, 0, 0, 255))
+        .create_visual(1, FERRO_HOST_VISUAL_CONTAINER)
+        .set_bounds(1, 0.0, 0.0, 256.0, 160.0)
+        .set_root(1)
+        // Visual 10: diamond geometry-clipped red square at (0..80, 0..80)
+        .create_visual(10, FERRO_HOST_VISUAL_SOLID_COLOR)
+        .set_bounds(10, 0.0, 0.0, 80.0, 80.0)
+        .set_solid_color(10, pack_rgba8(240, 10, 10, 255))
+        .set_hit_test_visible(10, true)
+        .add_child(1, 10, 0);
+    // OP_VISUAL_SET_CLIP_GEOMETRY
+    ring.begin_cmd(OP_VISUAL_SET_CLIP_GEOMETRY, 12);
+    ring.push_u32(10);
+    ring.push_u64(clip_geom);
+
+    // Visual 20: hierarchical opacity 0.5 group at (90, 10)
+    ring.create_visual(20, FERRO_HOST_VISUAL_CONTAINER)
+        .set_bounds(20, 90.0, 10.0, 60.0, 60.0)
+        .add_child(1, 20, 1);
+    ring.begin_cmd(OP_VISUAL_SET_OPACITY, 8);
+    ring.push_u32(20);
+    ring.push_f32(0.5);
+
+    ring.create_visual(21, FERRO_HOST_VISUAL_SOLID_COLOR)
+        .set_bounds(21, 0.0, 0.0, 50.0, 50.0)
+        .set_solid_color(21, pack_rgba8(0, 255, 0, 255))
+        .add_child(20, 21, 0)
+        .create_visual(22, FERRO_HOST_VISUAL_SOLID_COLOR)
+        .set_bounds(22, 10.0, 10.0, 40.0, 40.0)
+        .set_solid_color(22, pack_rgba8(0, 0, 255, 255))
+        .add_child(20, 22, 1);
+
+    // Visual 30: extended draw list opcodes at (0, 80)
+    ring.create_visual(30, FERRO_HOST_VISUAL_DRAW_LIST)
+        .set_bounds(30, 0.0, 80.0, 256.0, 80.0)
+        .add_child(1, 30, 2)
+        .begin_draw_list(30);
+
+    // OP_DRAW_RADIAL_GRADIENT_RECT at (5, 5, 40, 40)
+    ring.begin_cmd(OP_DRAW_RADIAL_GRADIENT_RECT, 56 + 16);
+    ring.push_f32(5.0);
+    ring.push_f32(5.0);
+    ring.push_f32(40.0);
+    ring.push_f32(40.0);
+    ring.push_f32(4.0);
+    ring.push_f32(4.0);
+    ring.push_f32(25.0);
+    ring.push_f32(25.0);
+    ring.push_f32(25.0);
+    ring.push_f32(25.0);
+    ring.push_f32(20.0);
+    ring.push_f32(20.0);
+    ring.push_u32(0); // pad
+    ring.push_u32(2); // 2 stops
+    ring.push_f32(0.0);
+    ring.push_u32(pack_rgba8(255, 255, 0, 255));
+    ring.push_f32(1.0);
+    ring.push_u32(pack_rgba8(255, 0, 0, 255));
+
+    // OP_DRAW_GRADIENT_GEOMETRY (linear) using clip_geom
+    ring.begin_cmd(OP_DRAW_GRADIENT_GEOMETRY, 44 + 16);
+    ring.push_u64(clip_geom);
+    ring.push_u32(0); // linear
+    ring.push_u32(0); // pad
+    ring.push_f32(10.0);
+    ring.push_f32(10.0);
+    ring.push_f32(70.0);
+    ring.push_f32(70.0);
+    ring.push_f32(0.0);
+    ring.push_f32(0.0);
+    ring.push_u32(2);
+    ring.push_f32(0.0);
+    ring.push_u32(pack_rgba8(0, 255, 255, 255));
+    ring.push_f32(1.0);
+    ring.push_u32(pack_rgba8(0, 100, 255, 255));
+
+    // OP_DRAW_STROKE_GEOMETRY_EXT with dashes
+    ring.begin_cmd(OP_DRAW_STROKE_GEOMETRY_EXT, 36 + 8);
+    ring.push_u64(clip_geom);
+    ring.push_u32(pack_rgba8(255, 255, 255, 255));
+    ring.push_f32(2.0);
+    ring.push_u32(1); // Round cap
+    ring.push_u32(2); // Round join
+    ring.push_f32(4.0);
+    ring.push_f32(0.0);
+    ring.push_u32(2); // 2 dashes
+    ring.push_f32(4.0);
+    ring.push_f32(2.0);
+
+    // OP_DRAW_ROUNDED_RECT_EXT with per-corner radii at (90, 5, 50, 40)
+    ring.begin_cmd(OP_DRAW_ROUNDED_RECT_EXT, 64);
+    ring.push_f32(90.0);
+    ring.push_f32(5.0);
+    ring.push_f32(50.0);
+    ring.push_f32(40.0);
+    ring.push_f32(2.0);
+    ring.push_f32(8.0);
+    ring.push_f32(12.0);
+    ring.push_f32(4.0);
+    ring.push_u32(pack_rgba8(200, 80, 240, 255));
+    ring.push_u32(pack_rgba8(255, 255, 255, 255));
+    ring.push_f32(2.0);
+    ring.push_u32(0);
+    ring.push_u32(0);
+    ring.push_f32(10.0);
+    ring.push_f32(0.0);
+    ring.push_u32(0);
+
+    // OP_PUSH_OPACITY_MASK_GRADIENT + rect + pop
+    ring.begin_cmd(OP_PUSH_OPACITY_MASK_GRADIENT, 40 + 16);
+    ring.push_f32(150.0);
+    ring.push_f32(5.0);
+    ring.push_f32(40.0);
+    ring.push_f32(40.0);
+    ring.push_f32(150.0);
+    ring.push_f32(5.0);
+    ring.push_f32(190.0);
+    ring.push_f32(5.0);
+    ring.push_u32(0);
+    ring.push_u32(2);
+    ring.push_f32(0.0);
+    ring.push_u32(pack_rgba8(255, 255, 255, 255));
+    ring.push_f32(1.0);
+    ring.push_u32(pack_rgba8(255, 255, 255, 0));
+    ring.draw_rect(150.0, 5.0, 40.0, 40.0, 0.0, 0.0, pack_rgba8(255, 255, 255, 255), 0, 0.0);
+    ring.begin_cmd(OP_POP, 4);
+    ring.push_u32(1);
+
+    // OP_PUSH_OPACITY_MASK_BITMAP + rect + pop
+    ring.begin_cmd(OP_PUSH_OPACITY_MASK_BITMAP, 28);
+    ring.push_u64(mask_bmp);
+    ring.push_f32(200.0);
+    ring.push_f32(5.0);
+    ring.push_f32(40.0);
+    ring.push_f32(40.0);
+    ring.push_f32(1.0);
+    ring.draw_rect(200.0, 5.0, 40.0, 40.0, 0.0, 0.0, pack_rgba8(255, 255, 255, 255), 0, 0.0);
+    ring.begin_cmd(OP_POP, 4);
+    ring.push_u32(1);
+    ring.end_draw_list();
+
+    // Visual 40: scaled visual to verify rotation animation preserves scale.
+    ring.create_visual(40, FERRO_HOST_VISUAL_SOLID_COLOR)
+        .set_bounds(40, 180.0, 20.0, 10.0, 10.0)
+        .set_transform(40, 2.0, 0.0, 0.0, 3.0, 0.0, 0.0)
+        .set_solid_color(40, pack_rgba8(255, 128, 0, 255))
+        .add_child(1, 40, 3);
+
+    let ring_bytes = ring.finish();
+    assert_eq!(
+        unsafe { (api.compositor_submit_ring)(comp_h, target_h, ring_bytes.as_ptr(), ring_bytes.len() as u32) },
+        FERRO_HOST_OK
+    );
+
+    let mut stats = FerroHostFrameStats::default();
+    assert_eq!(
+        unsafe { (api.compositor_render_frame)(comp_h, target_h, 0.0, &mut stats) },
+        FERRO_HOST_OK
+    );
+
+    let (mut w, mut h, mut stride) = (0u32, 0u32, 0u32);
+    let mut pixels = vec![0u8; 256 * 160 * 4];
+    assert_eq!(
+        unsafe {
+            (api.target_read_pixels_rgba)(
+                target_h,
+                pixels.as_mut_ptr(),
+                pixels.len() as u32,
+                &mut w,
+                &mut h,
+                &mut stride,
+            )
+        },
+        FERRO_HOST_OK
+    );
+
+    // 1) Diamond clip geometry: center (40, 40) is red; corner (12, 12) is outside diamond -> black!
+    assert!(pixel_at(&pixels, stride, 40, 40)[0] > 210);
+    assert_eq!(pixel_at(&pixels, stride, 12, 12), [0, 0, 0, 255]);
+
+    // Hit-test pruning by clip_geometry: (40, 40) hits visual 10, (12, 12) does NOT hit visual 10!
+    let mut hits = [FerroHostHitResult::default(); 8];
+    let mut hit_count = 0u32;
+    assert_eq!(
+        unsafe { (api.target_hit_test_point)(target_h, 40.0, 40.0, hits.as_mut_ptr(), 8, &mut hit_count) },
+        FERRO_HOST_OK
+    );
+    assert!(hits[..hit_count as usize].iter().any(|h| h.visual_id == 10));
+    assert_eq!(
+        unsafe { (api.target_hit_test_point)(target_h, 12.0, 12.0, hits.as_mut_ptr(), 8, &mut hit_count) },
+        FERRO_HOST_OK
+    );
+    assert!(!hits[..hit_count as usize].iter().any(|h| h.visual_id == 10));
+
+    // 2) Hierarchical group opacity: at (120, 40) inside overlap of green (21) and opaque blue (22)
+    //    inside 50% opacity parent (20): blue completely occludes green inside the group, so the final
+    //    composited pixel over black has G == 0 and B ~= 128!
+    let overlap_px = pixel_at(&pixels, stride, 120, 40);
+    assert!(overlap_px[1] < 10, "expected green occluded inside opacity group, got {overlap_px:?}");
+    assert!(overlap_px[2] > 90 && overlap_px[2] < 165, "expected ~50% blue over black, got {overlap_px:?}");
+
+    // 3) Per-corner rounded rect at (115, 105) is purple.
+    let rr_px = pixel_at(&pixels, stride, 115, 105);
+    assert!(rr_px[0] > 160 && rr_px[2] > 200, "expected purple rounded rect, got {rr_px:?}");
+
+    // 4) Rotation animation preserves scale (sx=2, sy=3) at angle=0 (still covers 20x30 around (180..200, 20..50)).
+    assert_eq!(
+        (api.animation_start_scalar)(
+            comp_h,
+            target_h,
+            40,
+            FERRO_HOST_ANIM_PROP_ROTATION_RAD,
+            0.0,
+            0.0,
+            0.5,
+            FERRO_HOST_EASING_LINEAR,
+        ),
+        FERRO_HOST_OK
+    );
+    assert_eq!(
+        unsafe { (api.compositor_render_frame)(comp_h, target_h, 0.5, &mut stats) },
+        FERRO_HOST_OK
+    );
+    assert_eq!(
+        unsafe { (api.compositor_render_frame)(comp_h, target_h, 1.0, &mut stats) },
+        FERRO_HOST_OK
+    );
+    assert_eq!(
+        unsafe {
+            (api.target_read_pixels_rgba)(
+                target_h,
+                pixels.as_mut_ptr(),
+                pixels.len() as u32,
+                &mut w,
+                &mut h,
+                &mut stride,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    // If scale (2, 3) were destroyed to (1, 1), pixel (195, 45) would be black instead of orange!
+    let rot_px = pixel_at(&pixels, stride, 195, 45);
+    assert!(rot_px[0] > 220 && rot_px[1] > 100, "expected scale preserved after rotation anim, got {rot_px:?}");
+
+    // 5) font_load_bytes error handling on empty bytes.
+    let mut bad_font = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.font_load_bytes)(ren_h, ptr::null(), 0, 0, &mut bad_font) },
+        FERRO_HOST_ERR_INVALID_ARG
+    );
+
+    (api.release_any)(mask_bmp);
+    (api.release_any)(clip_geom);
     (api.release_any)(target_h);
     (api.release_any)(comp_h);
     (api.release_any)(ren_h);

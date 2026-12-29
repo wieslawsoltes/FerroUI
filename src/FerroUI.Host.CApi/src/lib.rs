@@ -132,6 +132,17 @@ static HOST_API_TABLE: FerroHostApi = FerroHostApi {
     animation_start_scalar: ferro_host_animation_start_scalar,
     animation_start_spring: ferro_host_animation_start_spring,
     animation_stop: ferro_host_animation_stop,
+
+    window_activate: ferro_host_window_activate,
+    window_set_ime_active: ferro_host_window_set_ime_active,
+    window_set_size_constraints: ferro_host_window_set_size_constraints,
+    window_set_opacity: ferro_host_window_set_opacity,
+    window_set_chrome_flags: ferro_host_window_set_chrome_flags,
+    window_set_z_order: ferro_host_window_set_z_order,
+    window_point_to_screen: ferro_host_window_point_to_screen,
+    window_begin_move_drag: ferro_host_window_begin_move_drag,
+    font_load_bytes: ferro_host_font_load_bytes,
+    glyph_run_create_positioned: ferro_host_glyph_run_create_positioned,
 };
 
 #[no_mangle]
@@ -264,11 +275,21 @@ pub unsafe extern "C" fn ferro_host_event_loop_pump(
     ffi_guard(|| {
         clear_last_error();
         with_store_mut(|store| {
-            let el = match store.event_loop_mut(event_loop) {
-                Ok(v) => v,
-                Err(code) => return code,
+            let (status, focus_updates) = {
+                let el = match store.event_loop_mut(event_loop) {
+                    Ok(v) => v,
+                    Err(code) => return code,
+                };
+                let status = el.pump_into_ring(timeout_ms, out_ring, ring_capacity, out_bytes_written);
+                let updates = std::mem::take(&mut el.focus_updates);
+                (status, updates)
             };
-            el.pump_into_ring(timeout_ms, out_ring, ring_capacity, out_bytes_written)
+            for (win_handle, focused) in focus_updates {
+                if let Ok(w) = store.window_mut(win_handle) {
+                    w.focused = focused;
+                }
+            }
+            status
         })
     })
 }
@@ -363,7 +384,11 @@ pub extern "C" fn ferro_host_window_show(win: FerroHostHandle) -> FerroHostStatu
                 Ok(v) => v,
                 Err(code) => return code,
             };
-            w.window.show();
+            if w.non_activating {
+                w.window.show_unfocused();
+            } else {
+                w.window.show();
+            }
             w.visible = true;
             FERRO_HOST_OK
         })
@@ -454,21 +479,23 @@ pub extern "C" fn ferro_host_window_set_state(
 ) -> FerroHostStatus {
     ffi_guard(|| {
         with_store_mut(|store| {
-            let loop_handle = match store.window(win) {
+            let (loop_handle, is_headless) = match store.window(win) {
                 Ok(w) => {
                     w.window.set_window_state(map_window_state(state));
-                    w.loop_handle
+                    (w.loop_handle, w.is_headless)
                 }
                 Err(code) => return code,
             };
-            if let Ok(el) = store.event_loop_mut(loop_handle) {
-                el.push_synthetic_event(FerroHostEventRecord {
-                    kind: FERRO_HOST_EVT_WINDOW_STATE_CHANGED,
-                    flags: state,
-                    window: win,
-                    i32_0: i32::from(state == FERRO_HOST_WINDOW_STATE_MINIMIZED),
-                    ..Default::default()
-                });
+            if is_headless {
+                if let Ok(el) = store.event_loop_mut(loop_handle) {
+                    el.push_synthetic_event(FerroHostEventRecord {
+                        kind: FERRO_HOST_EVT_WINDOW_STATE_CHANGED,
+                        flags: state,
+                        window: win,
+                        i32_0: i32::from(state == FERRO_HOST_WINDOW_STATE_MINIMIZED),
+                        ..Default::default()
+                    });
+                }
             }
             FERRO_HOST_OK
         })
@@ -1011,7 +1038,7 @@ pub unsafe extern "C" fn ferro_host_target_read_pixels_rgba(
 ) -> FerroHostStatus {
     ffi_guard(|| {
         with_store_mut(|store| {
-            let t = match store.target(target) {
+            let t = match store.target_mut(target) {
                 Ok(v) => v,
                 Err(code) => return code,
             };
@@ -1029,7 +1056,7 @@ pub unsafe extern "C" fn ferro_host_target_encode_png(
 ) -> FerroHostStatus {
     ffi_guard(|| {
         with_store_mut(|store| {
-            let t = match store.target(target) {
+            let t = match store.target_mut(target) {
                 Ok(v) => v,
                 Err(code) => return code,
             };
@@ -1464,6 +1491,314 @@ pub extern "C" fn ferro_host_animation_stop(
                 Err(code) => return code,
             };
             t.stop_animation(visual_id, property_id)
+        })
+    })
+}
+
+// ============================================================================
+// 7. Additive Windowing, Chrome, Font & Positioned GlyphRun Extensions
+// ============================================================================
+
+#[no_mangle]
+pub extern "C" fn ferro_host_window_activate(win: FerroHostHandle) -> FerroHostStatus {
+    ffi_guard(|| {
+        with_store_mut(|store| {
+            let w = match store.window_mut(win) {
+                Ok(v) => v,
+                Err(code) => return code,
+            };
+            w.window.activate();
+            w.focused = true;
+            FERRO_HOST_OK
+        })
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn ferro_host_window_set_ime_active(
+    win: FerroHostHandle,
+    active: u32,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        with_store_mut(|store| {
+            let w = match store.window(win) {
+                Ok(v) => v,
+                Err(code) => return code,
+            };
+            w.window.set_ime_active(active != 0);
+            FERRO_HOST_OK
+        })
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn ferro_host_window_set_size_constraints(
+    win: FerroHostHandle,
+    min_w: f32,
+    min_h: f32,
+    max_w: f32,
+    max_h: f32,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        with_store_mut(|store| {
+            let w = match store.window(win) {
+                Ok(v) => v,
+                Err(code) => return code,
+            };
+            let min = Size::new(min_w.max(0.0) as f64, min_h.max(0.0) as f64);
+            let max = Size::new(
+                if max_w > 0.0 && max_w.is_finite() { max_w as f64 } else { f64::INFINITY },
+                if max_h > 0.0 && max_h.is_finite() { max_h as f64 } else { f64::INFINITY },
+            );
+            w.window.set_min_max_size(min, max);
+            FERRO_HOST_OK
+        })
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn ferro_host_window_set_opacity(
+    win: FerroHostHandle,
+    opacity: f32,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        if !opacity.is_finite() {
+            set_last_error("window opacity must be finite");
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+        with_store_mut(|store| {
+            let w = match store.window(win) {
+                Ok(v) => v,
+                Err(code) => return code,
+            };
+            w.window.set_opacity((opacity as f64).clamp(0.0, 1.0));
+            FERRO_HOST_OK
+        })
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn ferro_host_window_set_chrome_flags(
+    win: FerroHostHandle,
+    mask: u32,
+    values: u32,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        with_store_mut(|store| {
+            let w = match store.window_mut(win) {
+                Ok(v) => v,
+                Err(code) => return code,
+            };
+            if (mask & FERRO_HOST_WINDOW_FLAG_RESIZABLE) != 0 {
+                w.window.set_resizable((values & FERRO_HOST_WINDOW_FLAG_RESIZABLE) != 0);
+            }
+            if (mask & FERRO_HOST_WINDOW_FLAG_MINIMIZABLE) != 0 {
+                w.window.set_minimizable((values & FERRO_HOST_WINDOW_FLAG_MINIMIZABLE) != 0);
+            }
+            if (mask & FERRO_HOST_WINDOW_FLAG_MAXIMIZABLE) != 0 {
+                w.window.set_maximizable((values & FERRO_HOST_WINDOW_FLAG_MAXIMIZABLE) != 0);
+            }
+            if (mask & FERRO_HOST_WINDOW_FLAG_SHOW_IN_TASKBAR) != 0 {
+                w.window
+                    .set_show_in_taskbar((values & FERRO_HOST_WINDOW_FLAG_SHOW_IN_TASKBAR) != 0);
+            }
+            if (mask & FERRO_HOST_WINDOW_FLAG_TRANSPARENT) != 0 {
+                if (values & FERRO_HOST_WINDOW_FLAG_TRANSPARENT) != 0 {
+                    w.window.set_transparency_levels(&[
+                        ferroui_window::WindowTransparencyLevel::transparent(),
+                        ferroui_window::WindowTransparencyLevel::none(),
+                    ]);
+                } else {
+                    w.window
+                        .set_transparency_levels(&[ferroui_window::WindowTransparencyLevel::none()]);
+                }
+            }
+            if (mask & FERRO_HOST_WINDOW_FLAG_NON_ACTIVATING) != 0 {
+                w.non_activating = (values & FERRO_HOST_WINDOW_FLAG_NON_ACTIVATING) != 0;
+            }
+            FERRO_HOST_OK
+        })
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn ferro_host_window_set_z_order(
+    win: FerroHostHandle,
+    mode: u32,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        with_store_mut(|store| {
+            let w = match store.window_mut(win) {
+                Ok(v) => v,
+                Err(code) => return code,
+            };
+            match mode {
+                FERRO_HOST_ZORDER_FRONT_ACTIVATE => {
+                    w.window.show();
+                    w.window.activate();
+                    w.visible = true;
+                    w.focused = true;
+                }
+                FERRO_HOST_ZORDER_FRONT_NO_ACTIVATE => {
+                    w.window.show_unfocused();
+                    w.visible = true;
+                }
+                FERRO_HOST_ZORDER_BACK => {
+                    w.window.set_topmost(false);
+                }
+                _ => {
+                    set_last_error(format!("invalid z-order mode: {mode}"));
+                    return FERRO_HOST_ERR_INVALID_ARG;
+                }
+            }
+            FERRO_HOST_OK
+        })
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn ferro_host_window_point_to_screen(
+    win: FerroHostHandle,
+    client_x: f32,
+    client_y: f32,
+    out_screen_x: *mut i32,
+    out_screen_y: *mut i32,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        with_store_mut(|store| {
+            let w = match store.window(win) {
+                Ok(v) => v,
+                Err(code) => return code,
+            };
+            let pt = w
+                .window
+                .point_to_screen(ferroui_geometry::Point::new(client_x as f64, client_y as f64));
+            if !out_screen_x.is_null() {
+                unsafe { *out_screen_x = pt.x };
+            }
+            if !out_screen_y.is_null() {
+                unsafe { *out_screen_y = pt.y };
+            }
+            FERRO_HOST_OK
+        })
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn ferro_host_window_begin_move_drag(win: FerroHostHandle) -> FerroHostStatus {
+    ffi_guard(|| {
+        with_store_mut(|store| {
+            let w = match store.window(win) {
+                Ok(v) => v,
+                Err(code) => return code,
+            };
+            w.window.begin_move_drag_at(None);
+            FERRO_HOST_OK
+        })
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn ferro_host_font_load_bytes(
+    renderer: FerroHostHandle,
+    data: *const u8,
+    len: u32,
+    _face_index: u32,
+    out_font: *mut FerroHostHandle,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        clear_last_error();
+        if out_font.is_null() {
+            set_last_error("out_font pointer is null");
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+        let bytes = match unsafe { slice_from_raw_opt(data, len) } {
+            Ok(b) => b,
+            Err(code) => return code,
+        };
+        with_store_mut(|store| {
+            let font = {
+                let r = match store.renderer(renderer) {
+                    Ok(v) => v,
+                    Err(code) => return code,
+                };
+                match r.load_font_bytes(bytes) {
+                    Ok(f) => f,
+                    Err(code) => return code,
+                }
+            };
+            let handle = store.insert(HostObject::Font(font));
+            unsafe { *out_font = handle };
+            FERRO_HOST_OK
+        })
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn ferro_host_glyph_run_create_positioned(
+    renderer: FerroHostHandle,
+    font_handle: FerroHostHandle,
+    font_size: f32,
+    glyph_ids: *const u16,
+    advances: *const f32,
+    offsets_xy: *const f32,
+    glyph_count: u32,
+    baseline_x: f32,
+    baseline_y: f32,
+    out_glyph_run: *mut FerroHostHandle,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        clear_last_error();
+        if out_glyph_run.is_null() {
+            set_last_error("out_glyph_run pointer is null");
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+        if glyph_count > 0 && glyph_ids.is_null() {
+            set_last_error("glyph_ids pointer is null with non-zero glyph_count");
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+        let ids: &[u16] = if glyph_count == 0 {
+            &[]
+        } else {
+            unsafe { std::slice::from_raw_parts(glyph_ids, glyph_count as usize) }
+        };
+        let advs: Option<&[f32]> = if glyph_count == 0 || advances.is_null() {
+            None
+        } else {
+            Some(unsafe { std::slice::from_raw_parts(advances, glyph_count as usize) })
+        };
+        let offs: Option<&[f32]> = if glyph_count == 0 || offsets_xy.is_null() {
+            None
+        } else {
+            Some(unsafe { std::slice::from_raw_parts(offsets_xy, (glyph_count as usize) * 2) })
+        };
+        with_store_mut(|store| {
+            let run = {
+                let r = match store.renderer(renderer) {
+                    Ok(v) => v,
+                    Err(code) => return code,
+                };
+                let f = match store.font(font_handle) {
+                    Ok(v) => v,
+                    Err(code) => return code,
+                };
+                match r.create_glyph_run_positioned(
+                    f,
+                    font_size,
+                    ids,
+                    advs,
+                    offs,
+                    ferroui_geometry::Point::new(baseline_x as f64, baseline_y as f64),
+                ) {
+                    Ok(g) => g,
+                    Err(code) => return code,
+                }
+            };
+            let handle = store.insert(HostObject::GlyphRun(crate::renderer::HostGlyphRun {
+                glyph_run: run,
+            }));
+            unsafe { *out_glyph_run = handle };
+            FERRO_HOST_OK
         })
     })
 }

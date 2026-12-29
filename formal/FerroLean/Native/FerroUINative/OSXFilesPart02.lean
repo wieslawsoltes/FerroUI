@@ -205,12 +205,14 @@ theorem src_osx_noarc_module_exports_contract (off len total subOff subLen : Nat
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
-/-- `native/FerroUI.Native/src/OSX/platformthreading.mm` (L2-L27): platformthreading.mm (`PlatformThreadingInterface` + 4 more): 5 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem src_osx_platformthreading_platform_threading_interface_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
+/-- `native/FerroUI.Native/src/OSX/platformthreading.mm` (L2-L27): platformthreading.mm (`PlatformThreadingInterface` + 4 more + `frn_osx_pump_run_loop`): 5 distinct declared types satisfy PropSlot state-update & reset laws and non-negative pump timeout clamping. -/
+theorem src_osx_platformthreading_platform_threading_interface_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v timeoutMs : Nat) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [288526307, 541643628, 304274595, 498877174, 166860725] = true ∧
     ([288526307, 541643628, 304274595, 498877174, 166860725] : List Nat).length = 5 ∧
+    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 60000 timeoutMs ∧
+     FerroLean.Core.Models.FileInvariants.clampNat 0 60000 timeoutMs ≤ 60000) ∧
     (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
     s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
+  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
 end FerroLean.Native.FerroUINative.OSXFilesPart02
