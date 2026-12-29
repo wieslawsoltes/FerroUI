@@ -31,19 +31,19 @@ ui-profiling = []
 # Labelled memory counters (`diagnostics::MemoryDiagnostics`, #1909): live bitmaps, caches, and
 # backend GPU usage. Off by default so applications without DevTools link none of the counter
 # storage or backend reporters; enabled by `ferroui-diagnostics` and `ferroui-devtools`.
-memory-diagnostics = ["ferroui-platform-core/memory-diagnostics", "ferroui-rendering-contracts/memory-diagnostics"]
+memory-diagnostics = ["ferroui-platform-core/memory-diagnostics", "ferroui-rendering-contracts/memory-diagnostics", "ferroui-compositor/memory-diagnostics"]
 # What a binding of another language needs to write property values into the memory of the objects itself
 # (`language_binding`): what the changes of a property have an effect on. Off by default, so that an application
 # without such a binding keeps nothing for it; the library of that binding turns it on.
-language-binding = ["values-on-any-thread", "ferroui-platform-core/language-binding", "ferroui-graphics-contracts/language-binding", "ferroui-rendering-contracts/language-binding", "ferroui-windowing-contracts/language-binding"]
+language-binding = ["values-on-any-thread", "ferroui-platform-core/language-binding", "ferroui-graphics-contracts/language-binding", "ferroui-rendering-contracts/language-binding", "ferroui-windowing-contracts/language-binding", "ferroui-compositor/language-binding"]
 # Values that do not change and share a list with their copies (a font family, box shadows, the settings of a font) count their
 # holders atomically, so that each thread can have them (`utilities::ValueRc`). The C ABI turns it on, whose values belong to no
 # thread. Off by default: an application in Rust has them on the thread of its elements, where a plain count is enough.
-values-on-any-thread = ["ferroui-platform-core/values-on-any-thread", "ferroui-rendering-contracts/values-on-any-thread"]
+values-on-any-thread = ["ferroui-platform-core/values-on-any-thread", "ferroui-rendering-contracts/values-on-any-thread", "ferroui-compositor/values-on-any-thread"]
 # Messages name a type as the original does (`System.String`, the full name of a class) and the names Rust has for the types of
 # values are not kept (`type_names`). Off by default: an application in Rust reads the names it wrote. The library of a binding
 # whose applications know the names of the original only turns it on.
-original-names = ["ferroui-platform-core/original-names", "ferroui-rendering-contracts/original-names"]
+original-names = ["ferroui-platform-core/original-names", "ferroui-rendering-contracts/original-names", "ferroui-compositor/original-names"]
 # The JSON of Chromium's custom clipboard format map, which exchanges application formats with a
 # browser. Off by default: an application that does not enable it neither publishes nor reads the
 # map and links no JSON library. Enabled by `ferroui-edit`.
@@ -58,12 +58,12 @@ trackpad-scroll = ["ferroui-windowing-contracts/trackpad-scroll"]
 hot-reload = []
 # Exposes the render test doubles in `rendering::testing` to other crates, and tasks of jobs of the
 # render thread that a test completes (`ServerJobTask::pending_for_tests`).
-testing = ["ferroui-platform-core/testing", "ferroui-rendering-contracts/testing", "ferroui-windowing-contracts/testing"]
+testing = ["ferroui-platform-core/testing", "ferroui-rendering-contracts/testing", "ferroui-windowing-contracts/testing", "ferroui-compositor/testing"]
 # The capture of the frame a composition target shows (`CompositionTarget::capture_frame`, #2257): the
 # pixels of the frame read back from the renderer that drew them, for a test of a window on screen
 # (the C ABI's `ferro_window_capture_png`). Off by default, so an application that does not capture
 # links none of it.
-frame-capture = ["ferroui-rendering-contracts/frame-capture"]
+frame-capture = ["ferroui-rendering-contracts/frame-capture", "ferroui-compositor/frame-capture"]
 # Looking types up by name (docs/binary-size.md, sections 4.6 and 4.34, #566, #1489): states
 # that the build finds types by name (`TypeInfo::find`, `TypeInfo::find_by_name`,
 # `MarkupType::registered_types`). It is bounded reflection, the default: a type is found once the
@@ -118,7 +118,7 @@ named-members = []
 # to, virtual calls by member, styles evaluated and matched, resource lookups, bindings and text
 # layouts created. For measuring only: without the feature the counting sites are no code and
 # no type has a field for them.
-perf-counters = ["ferroui-platform-core/perf-counters", "ferroui-rendering-contracts/perf-counters"]
+perf-counters = ["ferroui-platform-core/perf-counters", "ferroui-rendering-contracts/perf-counters", "ferroui-compositor/perf-counters"]
 # A word beside the pointer of every weak reference to an object (`WeakRef`) that marks it as
 # one (`type_system::WEAK_REFERENCE_TAG`), for a reader of the memory of the process: the
 # allocation trace of the tests of the ControlCatalog finds the blocks that point at an object
@@ -137,6 +137,7 @@ ferroui-graphics-contracts.workspace = true
 ferroui-rendering-contracts.workspace = true
 ferroui-accessibility-contracts.workspace = true
 ferroui-windowing-contracts.workspace = true
+ferroui-compositor.workspace = true
 ferroui-markup-syntax.workspace = true
 # The hasher of identity-keyed maps on hot paths (the layout queues).
 rustc-hash = { workspace = true }
@@ -170,9 +171,10 @@ percent-encoding = "2"
 serde_json = { workspace = true, optional = true }
 
 [dev-dependencies]
-ferroui-platform-core = { workspace = true, features = ["testing"] }
-ferroui-rendering-contracts = { workspace = true, features = ["testing"] }
+ferroui-platform-core = { workspace = true, features = ["testing", "test-probes"] }
+ferroui-rendering-contracts = { workspace = true, features = ["testing", "test-probes"] }
 ferroui-windowing-contracts = { workspace = true, features = ["testing"] }
+ferroui-compositor = { workspace = true, features = ["testing", "test-probes", "frame-capture"] }
 
 [build-dependencies]
 # The source scanner and the export of the type model: the standard library and `syn`, nothing of the

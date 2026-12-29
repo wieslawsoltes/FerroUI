@@ -211,6 +211,7 @@ pub fn initialize_macos_platform(options: Option<FerroNativePlatformOptions>) ->
         locator.bind::<dyn IKeyboardDevice>().to_constant(keyboard);
     }
 
+    ferroui_base::ensure_platform_core_hooks();
     let compositor = Compositor::new(platform.platform_graphics(), true);
     if FirstFramePipelines::current() == FirstFramePipelines::Prewarm {
         compositor.prepare_render_interface();

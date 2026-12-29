@@ -388,6 +388,7 @@ impl AppBuilder {
     /// tests.
     #[doc(hidden)]
     pub fn setup_unsafe(&self) {
+        ferroui_base::ensure_platform_core_hooks();
         ferroui_base::start_time!(Setup);
         let lifetime = self.inner.lifetime.borrow().clone();
         let setup_lifetime = lifetime.as_ref().filter(|lifetime| lifetime.as_setup_application_lifetime().is_some());

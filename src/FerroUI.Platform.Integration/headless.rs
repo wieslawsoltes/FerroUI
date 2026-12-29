@@ -109,6 +109,7 @@ fn finish_headless_integration(
     let keyboard_device: Rc<dyn IKeyboardDevice> = KeyboardDevice::new();
     locator.bind::<dyn IKeyboardDevice>().to_constant(keyboard_device);
 
+    ferroui_base::ensure_platform_core_hooks();
     let compositor = Compositor::new(graphics, false);
     COMPOSITOR.with(|slot| *slot.borrow_mut() = Some(compositor));
 }

@@ -25,6 +25,8 @@ pub mod error;
 pub mod event;
 pub mod event_loop;
 pub mod extras;
+pub mod popup;
+pub mod raw_handles;
 pub mod window;
 
 pub use backend::{BackendKind, EventLoopOptions};
@@ -39,7 +41,9 @@ pub use extras::{
     AcrylicKind, BackdropMicaKind, BackdropSupport, Clipboard, Cursor, DragAndDrop, FileDialog, Haptics, NativeHandle,
     NativeMenu, NativeMenuItem, SafeAreaInsets, Screens, SystemBackdrop, TrayIcon,
 };
-pub use window::{Window, WindowBuilder};
+pub use popup::{Popup, PopupBuilder};
+pub use raw_handles::{RawDisplayKind, RawHandlesInfo, RawWindowKind};
+pub use window::{IntoWindowDecorations, Window, WindowBuilder};
 
 // Layer 0–2 contracts & standard handle traits re-exported for ergonomic standalone use.
 pub use ferroui_accessibility_contracts::{self as accessibility, IAccessibilityNode};
@@ -47,9 +51,10 @@ pub use ferroui_geometry::{self as geometry, PixelPoint, PixelRect, PixelSize, P
 pub use ferroui_graphics_contracts as graphics;
 pub use ferroui_platform_core as core;
 pub use ferroui_windowing_contracts as contracts;
+pub use ferroui_windowing_contracts::input::text_input::{ITextInputMethodImpl, TextInputOptionsData};
 pub use ferroui_windowing_contracts::input::{
     DragDropEffects, InputDeviceId, InputDeviceKind, Key, KeyDeviceType, KeyGesture, KeyModifiers, PhysicalKey,
-    PlatformRawInputEvent, RawInputModifiers, StandardCursorType, WindowId,
+    PlatformRawInputEvent, RawInputModifiers, StandardCursorType, WindowDragTrigger, WindowId,
 };
 pub use ferroui_windowing_contracts::menu::MenuItemToggleType;
 pub use ferroui_windowing_contracts::platform::{
@@ -57,6 +62,9 @@ pub use ferroui_windowing_contracts::platform::{
     IScreenImpl, ITopLevelImpl, IWindowBaseImpl, IWindowIconImpl, IWindowImpl, IWindowingPlatform, PlatformHandle,
     PlatformRawHandle, PlatformThemeVariant, Screen, WindowCloseReason, WindowDecorations, WindowEdge,
     WindowResizeReason, WindowState, WindowTransparencyLevel,
+};
+pub use ferroui_windowing_contracts::popup_positioning::{
+    IPopupPositioner, PopupAnchor, PopupGravity, PopupPositionerConstraintAdjustment, PopupPositionerParameters,
 };
 pub use ferroui_windowing_contracts::storage::{
     FilePickerFileType, FilePickerOpenOptions, FilePickerSaveOptions, FolderPickerOpenOptions, WellKnownFolder,

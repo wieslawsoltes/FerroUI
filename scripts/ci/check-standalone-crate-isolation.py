@@ -58,6 +58,7 @@ LAYER_0_3_STANDALONE_CRATES: tuple[str, ...] = (
     "ferroui-harfbuzz",
     "ferroui-progpu",
     "ferroui-progpu-rust",
+    "ferroui-compositor",
     # Layer 3 (OS Windowing & Platform Backends + Facades)
     "ferroui-linux-common",
     "ferroui-freedesktop",
@@ -73,6 +74,7 @@ LAYER_0_3_STANDALONE_CRATES: tuple[str, ...] = (
     "ferroui-headless-vnc",
     "ferroui-window",
     "ferroui-render",
+    "ferroui-host-capi",
 )
 
 WINDOWING_ONLY_CRATES: frozenset[str] = frozenset(
@@ -229,6 +231,22 @@ def main() -> int:
             if "ferroui-x11" in reachable:
                 chain = " -> ".join(reachable["ferroui-x11"])
                 failures.append(f"[X11 leak] {crate} reaches `ferroui-x11` via: {chain}")
+
+    # 5b. ferroui-compositor must stay free of renderer and OS windowing backends.
+    if "ferroui-compositor" in packages:
+        reachable = transitive_workspace_deps("ferroui-compositor", packages, include_optional=True)
+        for renderer in sorted(RENDERER_BACKEND_CRATES):
+            if renderer in reachable:
+                chain = " -> ".join(reachable[renderer])
+                failures.append(
+                    f"[renderer leak] ferroui-compositor reaches renderer `{renderer}` via: {chain}"
+                )
+        for win in sorted(WINDOWING_ONLY_CRATES):
+            if win in reachable:
+                chain = " -> ".join(reachable[win])
+                failures.append(
+                    f"[windowing leak] ferroui-compositor reaches windowing crate `{win}` via: {chain}"
+                )
 
     # 6. Verify standalone samples isolation.
     for sample in STANDALONE_SAMPLES:

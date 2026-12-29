@@ -286,6 +286,7 @@ mod imp {
             });
         }
 
+        ferroui_base::ensure_platform_core_hooks();
         let compositor = Compositor::new(AndroidPlatform::graphics(), false);
         if FirstFramePipelines::current() == FirstFramePipelines::Prewarm {
             compositor.prepare_render_interface();

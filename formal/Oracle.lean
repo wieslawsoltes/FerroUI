@@ -489,7 +489,7 @@ private def handleLine (line : String) : String :=
     toString (FerroLean.Performance.LayoutManagerAndRoundingPerf.roundUpGrid
       (v.toNat?.getD 0) (q.toNat?.getD 1))
   | ["cache_dim_fixed", tenths] =>
-    toString (FerroLean.Performance.LayoutManagerAndRoundingPerf.cachePixelDimFixed
+    toString (FerroLean.Performance.RenderingDirtyRectsAndCullingPerf.cachePixelDimFixed
       (tenths.toNat?.getD 0))
   | ["stack_extent", spacing, csv] =>
     toString (FerroLean.Performance.GridWrapAndVirtualizationPerf.stackExtent

@@ -2,9 +2,12 @@
 //! `Screens`, `Clipboard`, `DragAndDrop`, `FileDialog`, `TrayIcon`, `NativeMenu`,
 //! `Cursor`, `SystemBackdrop`, `SafeAreaInsets`, and `Haptics`.
 
-use ferroui_geometry::{PixelPoint, PixelRect, Thickness};
-use ferroui_graphics_contracts::Color;
-use ferroui_platform_core::IDisposable;
+use crate::error::{Result as WindowResult, WindowError};
+use ferroui_geometry::{PixelPoint, PixelRect, PixelSize, Thickness, Vector};
+use ferroui_graphics_contracts::platform::imaging::BitmapEncoderOptions;
+use ferroui_graphics_contracts::platform::{IBitmapImpl, ILockedFramebuffer, IReadableBitmapImpl, SharedBitmapImpl};
+use ferroui_graphics_contracts::{AlphaFormat, Color, PixelFormat};
+use ferroui_platform_core::{FerroLocator, IDisposable, LocatorExtensions};
 use ferroui_windowing_contracts::input::platform::{ClipboardError, ClipboardExtensions, IClipboard, IPlatformDragSource};
 use ferroui_windowing_contracts::input::{
     DragDropEffects, IDataTransfer, KeyGesture, LocalBoxFuture, StandardCursorType, WindowDragTrigger,
@@ -17,6 +20,7 @@ use ferroui_windowing_contracts::platform::{
     FeedbackAction, FeedbackType, ICursorFactory, ICursorImpl, IInsetsManager, IPlatformFeedback, IPlatformHandle,
     IScreenImpl, ITopLevelImpl, ITrayIconImpl, IWindowBaseImpl, IWindowIconImpl, SafeAreaChangedArgs, Screen,
 };
+use ferroui_windowing_contracts::rendering::media::imaging::Bitmap;
 use ferroui_windowing_contracts::storage::{
     FilePickerOpenOptions, FilePickerSaveOptions, FolderPickerOpenOptions, IStorageFile, IStorageFolder,
     IStorageProvider, OpenFilePickerResult, SaveFilePickerResult, WellKnownFolder,
@@ -24,7 +28,11 @@ use ferroui_windowing_contracts::storage::{
 use ferroui_windowing_contracts::system_backdrops::{
     DesktopAcrylicKind, MicaKind, PlatformSystemBackdrop, PlatformSystemBackdropKind,
 };
+use std::any::Any;
+use std::cell::RefCell;
+use std::io::Write;
 use std::rc::Rc;
+use std::sync::Arc;
 
 /// Ergonomic handle to system screen/monitor enumeration.
 #[derive(Clone)]
@@ -365,10 +373,235 @@ impl Cursor {
         Self { inner: factory.get_cursor(kind) }
     }
 
+    /// Creates a custom OS cursor from tightly-packed straight RGBA8888 pixel data
+    /// (`rgba.len() >= width * height * 4`) using the active platform's [`ICursorFactory`].
+    pub fn from_rgba(
+        rgba: &[u8],
+        width: u32,
+        height: u32,
+        hotspot_x: i32,
+        hotspot_y: i32,
+    ) -> WindowResult<Self> {
+        let factory = FerroLocator::current()
+            .get_service::<dyn ICursorFactory>()
+            .ok_or(WindowError::Unsupported("cursor factory is unavailable for the active backend"))?;
+        Self::from_rgba_with_factory(&*factory, rgba, width, height, hotspot_x, hotspot_y)
+    }
+
+    /// Creates a custom OS cursor from straight RGBA8888 pixel data using an explicit [`ICursorFactory`].
+    pub fn from_rgba_with_factory(
+        factory: &dyn ICursorFactory,
+        rgba: &[u8],
+        width: u32,
+        height: u32,
+        hotspot_x: i32,
+        hotspot_y: i32,
+    ) -> WindowResult<Self> {
+        if width == 0 || height == 0 {
+            return Err(WindowError::InvalidArgument(
+                "cursor width and height must both be greater than zero".to_string(),
+            ));
+        }
+        let width_i32 = i32::try_from(width)
+            .map_err(|_| WindowError::InvalidArgument(format!("cursor width {width} exceeds i32::MAX")))?;
+        let height_i32 = i32::try_from(height)
+            .map_err(|_| WindowError::InvalidArgument(format!("cursor height {height} exceeds i32::MAX")))?;
+        let row_bytes_usize = (width as usize)
+            .checked_mul(4)
+            .ok_or_else(|| WindowError::InvalidArgument("cursor row size overflow".to_string()))?;
+        let row_bytes = i32::try_from(row_bytes_usize)
+            .map_err(|_| WindowError::InvalidArgument("cursor stride exceeds i32::MAX".to_string()))?;
+        let expected_len = row_bytes_usize
+            .checked_mul(height as usize)
+            .ok_or_else(|| WindowError::InvalidArgument("cursor pixel buffer size overflow".to_string()))?;
+        if rgba.len() < expected_len {
+            return Err(WindowError::InvalidArgument(format!(
+                "cursor RGBA buffer too small: expected at least {expected_len} bytes, got {}",
+                rgba.len()
+            )));
+        }
+
+        let bitmap_impl: Arc<SharedBitmapImpl> = Arc::new(InMemoryRgbaBitmap {
+            pixels: rgba[..expected_len].to_vec(),
+            size: PixelSize::new(width_i32, height_i32),
+            row_bytes,
+        });
+        let bitmap = Bitmap::from_impl(bitmap_impl);
+        let hot_spot = PixelPoint::new(hotspot_x, hotspot_y);
+        let cursor = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            factory.create_cursor(&bitmap, hot_spot)
+        }))
+        .map_err(|_| WindowError::Unsupported("custom RGBA cursors are not supported by this backend"))?;
+        Ok(Self { inner: cursor })
+    }
+
     /// Underlying [`ICursorImpl`] contract.
     pub fn raw(&self) -> &Rc<dyn ICursorImpl> {
         &self.inner
     }
+}
+
+struct InMemoryRgbaBitmap {
+    pixels: Vec<u8>,
+    size: PixelSize,
+    row_bytes: i32,
+}
+
+struct InMemoryRgbaFramebuffer {
+    pixels: RefCell<Vec<u8>>,
+    size: PixelSize,
+    row_bytes: i32,
+}
+
+impl ILockedFramebuffer for InMemoryRgbaFramebuffer {
+    fn address(&self) -> *mut u8 {
+        self.pixels.borrow_mut().as_mut_ptr()
+    }
+
+    fn with_data(&self, access: &mut dyn FnMut(&mut [u8])) {
+        let mut data = self.pixels.borrow_mut();
+        access(&mut data);
+    }
+
+    fn size(&self) -> PixelSize {
+        self.size
+    }
+
+    fn row_bytes(&self) -> i32 {
+        self.row_bytes
+    }
+
+    fn dpi(&self) -> Vector {
+        Vector::new(96.0, 96.0)
+    }
+
+    fn format(&self) -> PixelFormat {
+        PixelFormat::RGBA8888
+    }
+
+    fn alpha_format(&self) -> AlphaFormat {
+        AlphaFormat::Unpremul
+    }
+
+    fn dispose(&self) {}
+}
+
+impl IBitmapImpl for InMemoryRgbaBitmap {
+    fn dpi(&self) -> Vector {
+        Vector::new(96.0, 96.0)
+    }
+
+    fn pixel_size(&self) -> PixelSize {
+        self.size
+    }
+
+    fn version(&self) -> i32 {
+        1
+    }
+
+    fn save(&self, stream: &mut dyn Write, options: &BitmapEncoderOptions) -> std::io::Result<()> {
+        match options {
+            BitmapEncoderOptions::Png(_) => {
+                encode_uncompressed_png_rgba(stream, self.size.width as u32, self.size.height as u32, &self.pixels)
+            }
+            BitmapEncoderOptions::Jpeg(_) => Err(std::io::Error::new(
+                std::io::ErrorKind::Unsupported,
+                "JPEG encoding is not supported for in-memory cursor bitmaps",
+            )),
+        }
+    }
+
+    fn dispose(&self) {}
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn as_readable_bitmap(&self) -> Option<&dyn IReadableBitmapImpl> {
+        Some(self)
+    }
+}
+
+impl IReadableBitmapImpl for InMemoryRgbaBitmap {
+    fn format(&self) -> Option<PixelFormat> {
+        Some(PixelFormat::RGBA8888)
+    }
+
+    fn alpha_format(&self) -> Option<AlphaFormat> {
+        Some(AlphaFormat::Unpremul)
+    }
+
+    fn lock(&self) -> Rc<dyn ILockedFramebuffer> {
+        Rc::new(InMemoryRgbaFramebuffer {
+            pixels: RefCell::new(self.pixels.clone()),
+            size: self.size,
+            row_bytes: self.row_bytes,
+        })
+    }
+}
+
+fn encode_uncompressed_png_rgba(out: &mut dyn Write, width: u32, height: u32, rgba: &[u8]) -> std::io::Result<()> {
+    fn crc32(tag: &[u8; 4], data: &[u8]) -> u32 {
+        let mut crc = 0xFFFF_FFFFu32;
+        for &byte in tag.iter().chain(data.iter()) {
+            crc ^= u32::from(byte);
+            for _ in 0..8 {
+                let mask = (crc & 1).wrapping_neg();
+                crc = (crc >> 1) ^ (0xEDB8_8320 & mask);
+            }
+        }
+        !crc
+    }
+
+    fn write_chunk(out: &mut dyn Write, tag: &[u8; 4], data: &[u8]) -> std::io::Result<()> {
+        out.write_all(&(data.len() as u32).to_be_bytes())?;
+        out.write_all(tag)?;
+        out.write_all(data)?;
+        out.write_all(&crc32(tag, data).to_be_bytes())
+    }
+
+    // PNG file signature.
+    out.write_all(b"\x89PNG\r\n\x1a\n")?;
+
+    // IHDR: 8-bit truecolor with alpha (color type 6).
+    let mut ihdr = [0u8; 13];
+    ihdr[0..4].copy_from_slice(&width.to_be_bytes());
+    ihdr[4..8].copy_from_slice(&height.to_be_bytes());
+    ihdr[8] = 8;
+    ihdr[9] = 6;
+    write_chunk(out, b"IHDR", &ihdr)?;
+
+    // Build filtered scanlines (filter type 0 = None per row).
+    let row_len = (width as usize) * 4;
+    let mut raw = Vec::with_capacity((row_len + 1) * (height as usize));
+    for y in 0..(height as usize) {
+        raw.push(0u8);
+        raw.extend_from_slice(&rgba[y * row_len..(y + 1) * row_len]);
+    }
+
+    // Wrap raw scanlines in a valid zlib stream using uncompressed DEFLATE blocks.
+    let mut zlib = Vec::with_capacity(raw.len() + 16);
+    zlib.extend_from_slice(&[0x78, 0x01]);
+    let mut offset = 0usize;
+    while offset < raw.len() {
+        let chunk_len = (raw.len() - offset).min(65535);
+        let is_final = offset + chunk_len == raw.len();
+        zlib.push(if is_final { 0x01 } else { 0x00 });
+        let len_u16 = chunk_len as u16;
+        zlib.extend_from_slice(&len_u16.to_le_bytes());
+        zlib.extend_from_slice(&(!len_u16).to_le_bytes());
+        zlib.extend_from_slice(&raw[offset..offset + chunk_len]);
+        offset += chunk_len;
+    }
+    let mut s1 = 1u32;
+    let mut s2 = 0u32;
+    for &b in &raw {
+        s1 = (s1 + u32::from(b)) % 65521;
+        s2 = (s2 + s1) % 65521;
+    }
+    zlib.extend_from_slice(&((s2 << 16) | s1).to_be_bytes());
+    write_chunk(out, b"IDAT", &zlib)?;
+    write_chunk(out, b"IEND", &[])
 }
 
 /// Ergonomic specification for OS translucent window backdrops (Mica, Acrylic, Vibrancy).

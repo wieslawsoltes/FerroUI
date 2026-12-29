@@ -18,6 +18,7 @@ import FerroLean.Src.FerroUICApiControls
 import FerroLean.Src.FerroUICApiControlsExtra
 import FerroLean.Src.FerroUICApiFrameworks
 import FerroLean.Src.FerroUICApiPlatform
+import FerroLean.Src.FerroUICompositor
 import FerroLean.Src.FerroUIControls
 import FerroLean.Src.FerroUIControlsCharts
 import FerroLean.Src.FerroUIControlsColorPicker
@@ -64,8 +65,6 @@ import FerroLean.Src.FerroUIFontsInter
 import FerroLean.Src.FerroUIFontsWeb
 import FerroLean.Src.FerroUIFontsWebCore
 import FerroLean.Src.FerroUIFreeDesktop
-import FerroLean.Src.FerroUIGeometry
-import FerroLean.Src.FerroUIGraphicsContracts
 import FerroLean.Src.FerroUIGamingBevy
 import FerroLean.Src.FerroUIGamingConsole
 import FerroLean.Src.FerroUIGamingHandheld
@@ -73,6 +72,9 @@ import FerroLean.Src.FerroUIGamingInput
 import FerroLean.Src.FerroUIGamingPartnerSpi
 import FerroLean.Src.FerroUIGamingSteam
 import FerroLean.Src.FerroUIGamingXbox
+import FerroLean.Src.FerroUIGeometry
+import FerroLean.Src.FerroUIGraphicsContracts
+import FerroLean.Src.FerroUIHostCApi
 import FerroLean.Src.FerroUIHotPatch
 import FerroLean.Src.FerroUIHotReload
 import FerroLean.Src.FerroUIIdentMacros

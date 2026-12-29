@@ -106,7 +106,11 @@ mod element_ref;
 mod visual;
 mod visual_tree_attachment_event_args;
 
-pub(crate) fn ensure_platform_core_hooks() {
+/// Registers `ferroui-base` hooks into lower standalone crates (`ferroui-platform-core`,
+/// `ferroui-rendering-contracts`, `ferroui-compositor`), including the `MediaContext`
+/// default compositor scheduler. Idempotent and safe to call before `Compositor::new`.
+#[doc(hidden)]
+pub fn ensure_platform_core_hooks() {
     use std::sync::Once;
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
@@ -114,10 +118,11 @@ pub(crate) fn ensure_platform_core_hooks() {
             source.downcast_ref::<FerroObject>().map(|object| object.get_type().name())
         });
         type_names::install_resolver();
-        ferroui_rendering_contracts::rendering::composition::effects::register_custom_effect_graph_painter(
-            rendering::composition::effects::push_custom_effect_graph_impl,
-            rendering::composition::effects::pop_custom_effect_graph_impl,
-        );
+        ferroui_compositor::ensure_compositor_hooks();
+        ferroui_compositor::register_opaque_owner_hooks(&rendering::composition::OPAQUE_OWNER_HOOKS);
+        ferroui_compositor::register_mutable_resource_hooks(&media::MUTABLE_RESOURCE_HOOKS);
+        ferroui_compositor::register_default_compositor_scheduler(|| media::MediaContext::instance().scheduler());
+        ferroui_compositor::easings::register_spline_easing_parse_hooks(&animation::easings::SPLINE_EASING_PARSE_HOOKS);
         #[cfg(any(test, feature = "full-reflection"))]
         {
             ferroui_rendering_contracts::markup_shims::register_brush_parser(media::Brush::parse);

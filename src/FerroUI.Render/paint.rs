@@ -1,15 +1,504 @@
-//! Ergonomic [`Paint`], [`TextStyle`], and [`PathBuilder`] drawing primitives.
+//! Ergonomic [`Paint`], [`BrushSpec`], [`LinearGradient`], [`RadialGradient`],
+//! [`ConicGradient`], [`ImageBrush`], [`StrokeStyle`], [`TextStyle`], and
+//! [`PathBuilder`] drawing primitives.
 
-use ferroui_geometry::{Point, Size};
+use crate::bitmap::Bitmap;
+use ferroui_geometry::{Matrix, Point, RelativePoint, RelativeRect, RelativeScalar, RelativeUnit, Size};
 use ferroui_graphics_contracts::Color;
-use ferroui_rendering_contracts::media::immutable::{ImmutableDashStyle, ImmutablePen, ImmutableSolidColorBrush};
+use ferroui_rendering_contracts::media::immutable::{
+    ImmutableConicGradientBrush, ImmutableDashStyle, ImmutableGradientStop, ImmutableImageBrush,
+    ImmutableLinearGradientBrush, ImmutablePen, ImmutableRadialGradientBrush, ImmutableSolidColorBrush,
+    ImmutableTransform,
+};
 use ferroui_rendering_contracts::media::{
-    BoxShadows, FillRule, FontStretch, FontStyle, FontWeight, IBrush, IImmutableBrush, IPen, PenLineCap, PenLineJoin,
-    SweepDirection,
+    AlignmentX, AlignmentY, BoxShadows, FillRule, FontStretch, FontStyle, FontWeight, GradientSpreadMethod, IBrush,
+    IImmutableBrush, IPen, PenLineCap, PenLineJoin, Stretch, SweepDirection, TileMode,
 };
 use ferroui_rendering_contracts::{IGeometryImpl, IStreamGeometryBuilder};
 use std::rc::Rc;
 use std::sync::Arc;
+
+/// Immutable pen alias for stroke hit-testing and widening on [`Geometry`](crate::Geometry).
+pub type Pen = ImmutablePen;
+
+/// Color stop along a gradient brush (`offset` in `0.0..=1.0`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GradientStop {
+    pub offset: f64,
+    pub color: Color,
+}
+
+impl GradientStop {
+    /// Creates a new gradient color stop at `offset` (`0.0..=1.0`).
+    #[inline]
+    pub const fn new(offset: f64, color: Color) -> Self {
+        Self { offset, color }
+    }
+}
+
+impl From<GradientStop> for ImmutableGradientStop {
+    #[inline]
+    fn from(stop: GradientStop) -> Self {
+        ImmutableGradientStop::new(stop.offset, stop.color)
+    }
+}
+
+/// Linear gradient specification mapping to [`ImmutableLinearGradientBrush`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct LinearGradient {
+    pub start: RelativePoint,
+    pub end: RelativePoint,
+    pub stops: Vec<GradientStop>,
+    pub spread: GradientSpreadMethod,
+    pub opacity: f64,
+    pub transform: Option<Matrix>,
+}
+
+impl LinearGradient {
+    /// Creates a linear gradient between `start` and `end` in relative or absolute coordinates.
+    pub fn new(start: RelativePoint, end: RelativePoint, stops: impl Into<Vec<GradientStop>>) -> Self {
+        Self {
+            start,
+            end,
+            stops: stops.into(),
+            spread: GradientSpreadMethod::Pad,
+            opacity: 1.0,
+            transform: None,
+        }
+    }
+
+    /// Creates a linear gradient between two absolute DIP points.
+    pub fn from_points(start: Point, end: Point, stops: impl Into<Vec<GradientStop>>) -> Self {
+        Self::new(
+            RelativePoint::from_point(start, RelativeUnit::Absolute),
+            RelativePoint::from_point(end, RelativeUnit::Absolute),
+            stops,
+        )
+    }
+
+    /// Creates a two-stop horizontal linear gradient from left (`0%`) to right (`100%`).
+    pub fn horizontal(start_color: Color, end_color: Color) -> Self {
+        Self::new(
+            RelativePoint::new(0.0, 0.5, RelativeUnit::Relative),
+            RelativePoint::new(1.0, 0.5, RelativeUnit::Relative),
+            vec![GradientStop::new(0.0, start_color), GradientStop::new(1.0, end_color)],
+        )
+    }
+
+    /// Creates a two-stop vertical linear gradient from top (`0%`) to bottom (`100%`).
+    pub fn vertical(start_color: Color, end_color: Color) -> Self {
+        Self::new(
+            RelativePoint::new(0.5, 0.0, RelativeUnit::Relative),
+            RelativePoint::new(0.5, 1.0, RelativeUnit::Relative),
+            vec![GradientStop::new(0.0, start_color), GradientStop::new(1.0, end_color)],
+        )
+    }
+
+    pub fn with_spread(mut self, spread: GradientSpreadMethod) -> Self {
+        self.spread = spread;
+        self
+    }
+
+    pub fn with_opacity(mut self, opacity: f64) -> Self {
+        self.opacity = opacity.clamp(0.0, 1.0);
+        self
+    }
+
+    pub fn with_transform(mut self, transform: Matrix) -> Self {
+        self.transform = Some(transform);
+        self
+    }
+
+    /// Converts this gradient into a Layer 2 [`ImmutableLinearGradientBrush`].
+    pub fn to_immutable(&self) -> ImmutableLinearGradientBrush {
+        let stops: Vec<ImmutableGradientStop> = self.stops.iter().copied().map(Into::into).collect();
+        let transform = self.transform.map(|m| Rc::new(ImmutableTransform::new(m)));
+        ImmutableLinearGradientBrush::new(
+            &stops,
+            self.opacity,
+            transform,
+            None,
+            self.spread,
+            Some(self.start),
+            Some(self.end),
+            None,
+        )
+    }
+}
+
+/// Radial gradient specification mapping to [`ImmutableRadialGradientBrush`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct RadialGradient {
+    pub center: RelativePoint,
+    pub origin: RelativePoint,
+    pub radius_x: RelativeScalar,
+    pub radius_y: RelativeScalar,
+    pub stops: Vec<GradientStop>,
+    pub spread: GradientSpreadMethod,
+    pub opacity: f64,
+    pub transform: Option<Matrix>,
+}
+
+impl RadialGradient {
+    /// Creates a radial gradient centered at `center` with explicit `radius_x` and `radius_y`.
+    pub fn new(
+        center: RelativePoint,
+        radius_x: RelativeScalar,
+        radius_y: RelativeScalar,
+        stops: impl Into<Vec<GradientStop>>,
+    ) -> Self {
+        Self {
+            center,
+            origin: center,
+            radius_x,
+            radius_y,
+            stops: stops.into(),
+            spread: GradientSpreadMethod::Pad,
+            opacity: 1.0,
+            transform: None,
+        }
+    }
+
+    /// Creates a circular radial gradient using absolute DIP `center` and `radius`.
+    pub fn from_circle(center: Point, radius: f64, stops: impl Into<Vec<GradientStop>>) -> Self {
+        let r = RelativeScalar::new(radius, RelativeUnit::Absolute);
+        Self::new(RelativePoint::from_point(center, RelativeUnit::Absolute), r, r, stops)
+    }
+
+    pub fn with_origin(mut self, origin: RelativePoint) -> Self {
+        self.origin = origin;
+        self
+    }
+
+    pub fn with_spread(mut self, spread: GradientSpreadMethod) -> Self {
+        self.spread = spread;
+        self
+    }
+
+    pub fn with_opacity(mut self, opacity: f64) -> Self {
+        self.opacity = opacity.clamp(0.0, 1.0);
+        self
+    }
+
+    pub fn with_transform(mut self, transform: Matrix) -> Self {
+        self.transform = Some(transform);
+        self
+    }
+
+    /// Converts this gradient into a Layer 2 [`ImmutableRadialGradientBrush`].
+    pub fn to_immutable(&self) -> ImmutableRadialGradientBrush {
+        let stops: Vec<ImmutableGradientStop> = self.stops.iter().copied().map(Into::into).collect();
+        let transform = self.transform.map(|m| Rc::new(ImmutableTransform::new(m)));
+        ImmutableRadialGradientBrush::new(
+            &stops,
+            self.opacity,
+            transform,
+            None,
+            self.spread,
+            Some(self.center),
+            Some(self.origin),
+            Some(self.radius_x),
+            Some(self.radius_y),
+            None,
+        )
+    }
+}
+
+/// Conic (sweep) gradient specification mapping to [`ImmutableConicGradientBrush`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct ConicGradient {
+    pub center: RelativePoint,
+    /// Starting sweep angle in degrees.
+    pub angle: f64,
+    pub stops: Vec<GradientStop>,
+    pub spread: GradientSpreadMethod,
+    pub opacity: f64,
+    pub transform: Option<Matrix>,
+}
+
+impl ConicGradient {
+    /// Creates a conic gradient sweeping clockwise around `center` starting at `angle` degrees.
+    pub fn new(center: RelativePoint, angle: f64, stops: impl Into<Vec<GradientStop>>) -> Self {
+        Self {
+            center,
+            angle,
+            stops: stops.into(),
+            spread: GradientSpreadMethod::Pad,
+            opacity: 1.0,
+            transform: None,
+        }
+    }
+
+    /// Creates a conic gradient centered at an absolute DIP `center` point.
+    pub fn from_point(center: Point, angle: f64, stops: impl Into<Vec<GradientStop>>) -> Self {
+        Self::new(RelativePoint::from_point(center, RelativeUnit::Absolute), angle, stops)
+    }
+
+    pub fn with_spread(mut self, spread: GradientSpreadMethod) -> Self {
+        self.spread = spread;
+        self
+    }
+
+    pub fn with_opacity(mut self, opacity: f64) -> Self {
+        self.opacity = opacity.clamp(0.0, 1.0);
+        self
+    }
+
+    pub fn with_transform(mut self, transform: Matrix) -> Self {
+        self.transform = Some(transform);
+        self
+    }
+
+    /// Converts this gradient into a Layer 2 [`ImmutableConicGradientBrush`].
+    pub fn to_immutable(&self) -> ImmutableConicGradientBrush {
+        let stops: Vec<ImmutableGradientStop> = self.stops.iter().copied().map(Into::into).collect();
+        let transform = self.transform.map(|m| Rc::new(ImmutableTransform::new(m)));
+        ImmutableConicGradientBrush::new(
+            &stops,
+            self.opacity,
+            transform,
+            None,
+            self.spread,
+            Some(self.center),
+            self.angle,
+            None,
+        )
+    }
+}
+
+/// Image pattern brush specification mapping to [`ImmutableImageBrush`].
+#[derive(Clone, Debug)]
+pub struct ImageBrush {
+    pub bitmap: Bitmap,
+    pub stretch: Stretch,
+    pub tile_mode: TileMode,
+    pub alignment_x: AlignmentX,
+    pub alignment_y: AlignmentY,
+    pub source_rect: Option<RelativeRect>,
+    pub destination_rect: Option<RelativeRect>,
+    pub opacity: f64,
+    pub transform: Option<Matrix>,
+}
+
+impl ImageBrush {
+    /// Creates an image brush centered and uniformly stretched with no tiling.
+    pub fn new(bitmap: Bitmap) -> Self {
+        Self {
+            bitmap,
+            stretch: Stretch::Uniform,
+            tile_mode: TileMode::None,
+            alignment_x: AlignmentX::Center,
+            alignment_y: AlignmentY::Center,
+            source_rect: None,
+            destination_rect: None,
+            opacity: 1.0,
+            transform: None,
+        }
+    }
+
+    pub fn with_stretch(mut self, stretch: Stretch) -> Self {
+        self.stretch = stretch;
+        self
+    }
+
+    pub fn with_tile_mode(mut self, tile_mode: TileMode) -> Self {
+        self.tile_mode = tile_mode;
+        self
+    }
+
+    pub fn with_alignment(mut self, x: AlignmentX, y: AlignmentY) -> Self {
+        self.alignment_x = x;
+        self.alignment_y = y;
+        self
+    }
+
+    pub fn with_source_rect(mut self, rect: RelativeRect) -> Self {
+        self.source_rect = Some(rect);
+        self
+    }
+
+    pub fn with_destination_rect(mut self, rect: RelativeRect) -> Self {
+        self.destination_rect = Some(rect);
+        self
+    }
+
+    pub fn with_opacity(mut self, opacity: f64) -> Self {
+        self.opacity = opacity.clamp(0.0, 1.0);
+        self
+    }
+
+    pub fn with_transform(mut self, transform: Matrix) -> Self {
+        self.transform = Some(transform);
+        self
+    }
+
+    /// Converts this specification into a Layer 2 [`ImmutableImageBrush`].
+    pub fn to_immutable(&self) -> ImmutableImageBrush {
+        let transform = self.transform.map(|m| Rc::new(ImmutableTransform::new(m)));
+        ImmutableImageBrush::new(
+            Some(Rc::new(self.bitmap.to_contract_bitmap())),
+            self.alignment_x,
+            self.alignment_y,
+            self.destination_rect,
+            self.opacity,
+            transform,
+            RelativePoint::default(),
+            self.source_rect,
+            self.stretch,
+            self.tile_mode,
+            None,
+        )
+    }
+}
+
+/// High-level brush specification covering solid colors, linear/radial/conic gradients, and images.
+#[derive(Clone, Debug)]
+pub enum BrushSpec {
+    Solid(Color),
+    LinearGradient(LinearGradient),
+    RadialGradient(RadialGradient),
+    ConicGradient(ConicGradient),
+    Image(ImageBrush),
+}
+
+impl BrushSpec {
+    #[inline]
+    pub const fn solid(color: Color) -> Self {
+        Self::Solid(color)
+    }
+
+    #[inline]
+    pub const fn linear_gradient(gradient: LinearGradient) -> Self {
+        Self::LinearGradient(gradient)
+    }
+
+    #[inline]
+    pub const fn radial_gradient(gradient: RadialGradient) -> Self {
+        Self::RadialGradient(gradient)
+    }
+
+    #[inline]
+    pub const fn conic_gradient(gradient: ConicGradient) -> Self {
+        Self::ConicGradient(gradient)
+    }
+
+    #[inline]
+    pub const fn image(brush: ImageBrush) -> Self {
+        Self::Image(brush)
+    }
+
+    /// Materializes this specification as a Layer 2 immutable brush ([`IImmutableBrush`]).
+    pub fn to_immutable_brush(&self) -> Rc<dyn IImmutableBrush> {
+        match self {
+            Self::Solid(color) => Rc::new(ImmutableSolidColorBrush::new(*color)),
+            Self::LinearGradient(g) => Rc::new(g.to_immutable()),
+            Self::RadialGradient(g) => Rc::new(g.to_immutable()),
+            Self::ConicGradient(g) => Rc::new(g.to_immutable()),
+            Self::Image(img) => Rc::new(img.to_immutable()),
+        }
+    }
+
+    /// Materializes this specification as a Layer 2 [`IBrush`].
+    pub fn to_brush(&self) -> Rc<dyn IBrush> {
+        self.to_immutable_brush() as Rc<dyn IBrush>
+    }
+}
+
+impl From<Color> for BrushSpec {
+    fn from(color: Color) -> Self {
+        Self::Solid(color)
+    }
+}
+
+impl From<LinearGradient> for BrushSpec {
+    fn from(gradient: LinearGradient) -> Self {
+        Self::LinearGradient(gradient)
+    }
+}
+
+impl From<RadialGradient> for BrushSpec {
+    fn from(gradient: RadialGradient) -> Self {
+        Self::RadialGradient(gradient)
+    }
+}
+
+impl From<ConicGradient> for BrushSpec {
+    fn from(gradient: ConicGradient) -> Self {
+        Self::ConicGradient(gradient)
+    }
+}
+
+impl From<ImageBrush> for BrushSpec {
+    fn from(brush: ImageBrush) -> Self {
+        Self::Image(brush)
+    }
+}
+
+/// Complete stroke styling parameters mapping cleanly to [`ImmutablePen`] and [`ImmutableDashStyle`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct StrokeStyle {
+    pub width: f64,
+    pub line_cap: PenLineCap,
+    pub line_join: PenLineJoin,
+    pub miter_limit: f64,
+    pub dashes: Option<Vec<f64>>,
+    pub dash_offset: f64,
+}
+
+impl Default for StrokeStyle {
+    fn default() -> Self {
+        Self {
+            width: 1.0,
+            line_cap: PenLineCap::Flat,
+            line_join: PenLineJoin::Miter,
+            miter_limit: 10.0,
+            dashes: None,
+            dash_offset: 0.0,
+        }
+    }
+}
+
+impl StrokeStyle {
+    /// Creates a new `StrokeStyle` with logical stroke `width` and default caps/joins.
+    pub fn new(width: f64) -> Self {
+        Self { width, ..Self::default() }
+    }
+
+    pub fn with_line_cap(mut self, cap: PenLineCap) -> Self {
+        self.line_cap = cap;
+        self
+    }
+
+    pub fn with_line_join(mut self, join: PenLineJoin) -> Self {
+        self.line_join = join;
+        self
+    }
+
+    pub fn with_miter_limit(mut self, limit: f64) -> Self {
+        self.miter_limit = limit;
+        self
+    }
+
+    pub fn with_dashes(mut self, dashes: impl Into<Vec<f64>>, offset: f64) -> Self {
+        self.dashes = Some(dashes.into());
+        self.dash_offset = offset;
+        self
+    }
+
+    /// Converts this stroke style + optional immutable brush into an [`ImmutablePen`].
+    pub fn to_pen(&self, brush: Option<Rc<dyn IImmutableBrush>>) -> ImmutablePen {
+        let dash_style = self
+            .dashes
+            .as_deref()
+            .map(|d| Rc::new(ImmutableDashStyle::new(Some(d), self.dash_offset)));
+        ImmutablePen::new(brush, self.width, dash_style, self.line_cap, self.line_join, self.miter_limit)
+    }
+
+    /// Converts this stroke style with a solid `color` into an [`ImmutablePen`].
+    pub fn to_solid_pen(&self, color: Color) -> ImmutablePen {
+        self.to_pen(Some(Rc::new(ImmutableSolidColorBrush::new(color))))
+    }
+}
 
 /// Fill, stroke, and shadow styling applied by [`Canvas`](crate::Canvas) draw calls.
 #[derive(Clone, Default)]
@@ -54,6 +543,31 @@ impl Paint {
         Self::fill(Color::from_argb(a, r, g, b))
     }
 
+    /// Creates a fill paint from a [`BrushSpec`] (solid, linear/radial/conic gradient, or image).
+    pub fn from_brush_spec(spec: impl Into<BrushSpec>) -> Self {
+        Self::new().with_fill_spec(spec)
+    }
+
+    /// Creates a linear-gradient fill paint.
+    pub fn linear_gradient(gradient: LinearGradient) -> Self {
+        Self::from_brush_spec(BrushSpec::LinearGradient(gradient))
+    }
+
+    /// Creates a radial-gradient fill paint.
+    pub fn radial_gradient(gradient: RadialGradient) -> Self {
+        Self::from_brush_spec(BrushSpec::RadialGradient(gradient))
+    }
+
+    /// Creates a conic-gradient fill paint.
+    pub fn conic_gradient(gradient: ConicGradient) -> Self {
+        Self::from_brush_spec(BrushSpec::ConicGradient(gradient))
+    }
+
+    /// Creates an image-brush fill paint.
+    pub fn image(brush: ImageBrush) -> Self {
+        Self::from_brush_spec(BrushSpec::Image(brush))
+    }
+
     /// Creates a fill paint from any [`IBrush`] (solid, linear/radial/conic gradient, image).
     pub fn brush(brush: Rc<dyn IBrush>) -> Self {
         let mut p = Self::new();
@@ -71,9 +585,36 @@ impl Paint {
         Self::stroke(Color::from_rgb(r, g, b), width)
     }
 
+    /// Creates a stroke paint from any [`BrushSpec`] and [`StrokeStyle`].
+    pub fn stroke_with_style(brush: impl Into<BrushSpec>, style: StrokeStyle) -> Self {
+        let width = style.width;
+        Self::new().with_stroke_spec(brush, width).with_stroke_style(style)
+    }
+
     pub fn with_fill(mut self, color: Color) -> Self {
         self.fill = Some(Rc::new(ImmutableSolidColorBrush::new(color)));
         self
+    }
+
+    pub fn with_fill_spec(mut self, spec: impl Into<BrushSpec>) -> Self {
+        self.fill = Some(spec.into().to_brush());
+        self
+    }
+
+    pub fn with_linear_gradient(self, gradient: LinearGradient) -> Self {
+        self.with_fill_spec(BrushSpec::LinearGradient(gradient))
+    }
+
+    pub fn with_radial_gradient(self, gradient: RadialGradient) -> Self {
+        self.with_fill_spec(BrushSpec::RadialGradient(gradient))
+    }
+
+    pub fn with_conic_gradient(self, gradient: ConicGradient) -> Self {
+        self.with_fill_spec(BrushSpec::ConicGradient(gradient))
+    }
+
+    pub fn with_image_brush(self, brush: ImageBrush) -> Self {
+        self.with_fill_spec(BrushSpec::Image(brush))
     }
 
     pub fn with_fill_brush(mut self, brush: Rc<dyn IBrush>) -> Self {
@@ -87,9 +628,28 @@ impl Paint {
         self
     }
 
+    pub fn with_stroke_spec(mut self, spec: impl Into<BrushSpec>, width: f64) -> Self {
+        self.stroke_brush = Some(spec.into().to_immutable_brush());
+        self.stroke_width = width;
+        self
+    }
+
     pub fn with_stroke_brush(mut self, brush: Rc<dyn IImmutableBrush>, width: f64) -> Self {
         self.stroke_brush = Some(brush);
         self.stroke_width = width;
+        self
+    }
+
+    /// Applies width, line cap, line join, miter limit, and dash array/offset from `style`.
+    pub fn with_stroke_style(mut self, style: StrokeStyle) -> Self {
+        self.stroke_width = style.width;
+        self.line_cap = style.line_cap;
+        self.line_join = style.line_join;
+        self.miter_limit = style.miter_limit;
+        self.dashes = style
+            .dashes
+            .as_deref()
+            .map(|d| Rc::new(ImmutableDashStyle::new(Some(d), style.dash_offset)));
         self
     }
 
@@ -116,6 +676,11 @@ impl Paint {
     pub fn with_box_shadows(mut self, shadows: BoxShadows) -> Self {
         self.box_shadows = shadows;
         self
+    }
+
+    /// Materializes this paint's stroke settings into a Layer 2 [`ImmutablePen`], if a stroke brush is set.
+    pub fn to_pen(&self) -> Option<ImmutablePen> {
+        self.build_pen()
     }
 
     pub(crate) fn fill_brush(&self) -> Option<&dyn IBrush> {

@@ -34,6 +34,8 @@ perf-counters = ["ferroui-platform-core/perf-counters"]
 memory-diagnostics = ["ferroui-platform-core/memory-diagnostics"]
 # Frame capture hook on IDrawingContextImpl.
 frame-capture = []
+# Internal unit-test-only hot-path probes (never enabled by `testing` or benchmarks).
+test-probes = []
 # Build-time WGSL-to-GLSL ES 3.0 shader effect translator (`shader_effects`).
 shader-effects = ["dep:naga"]
 

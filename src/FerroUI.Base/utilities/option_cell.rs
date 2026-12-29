@@ -1,27 +1,11 @@
+#[cfg(test)]
+pub(crate) use ferroui_platform_core::utilities::READ_BY_TAKING;
+pub use ferroui_platform_core::utilities::{OptionCell, WeakOptionCellValue};
+pub use ferroui_platform_core::utilities::{CountedHandle, RareCell};
+
 use crate::rendering::composition::CompositionDrawListVisual;
 use crate::type_system::{ObjectType, Ref, WeakRef};
-use std::cell::{Cell, OnceCell};
-use std::fmt;
-use std::mem::ManuallyDrop;
-use std::ops::{Deref, DerefMut};
-use std::rc::{Rc, Weak};
-use std::sync::Arc;
 
-/// A handle to something counted: a clone of it raises a count of what it points to.
-///
-/// The list below is the whole of it. A type a program names is never in it, so what
-/// [`OptionCell::get`] does for a clone that reads its own cell holds for every such type.
-///
-/// # Safety
-/// The clone runs no code but that, so it reaches no [`OptionCell`].
-pub(crate) unsafe trait CountedHandle: Clone {}
-
-// SAFETY: the clone of each is the one of the standard library, which raises a count.
-unsafe impl<T: ?Sized> CountedHandle for Rc<T> {}
-// SAFETY: as above.
-unsafe impl<T: ?Sized> CountedHandle for Weak<T> {}
-// SAFETY: as above.
-unsafe impl<T: ?Sized> CountedHandle for Arc<T> {}
 // SAFETY: an `Rc` and markers without a size or a value of their own.
 unsafe impl<T: ObjectType> CountedHandle for Ref<T> {}
 // SAFETY: a `Weak` and markers.
@@ -29,215 +13,28 @@ unsafe impl<T: ObjectType> CountedHandle for WeakRef<T> {}
 // SAFETY: an `Rc`.
 unsafe impl CountedHandle for CompositionDrawListVisual {}
 
-/// A field that holds an optional handle (an `Rc`, an `Arc`, or a value made
-/// of them) and is read by cloning it.
-///
-/// It is what `RefCell<Option<T>>` is used for when every read clones the value
-/// and every write replaces it, without the borrow flag: the cell is as large
-/// as `Option<T>`, eight bytes less than the `RefCell`, which is what an object
-/// with several such fields (a composition visual has eight) is smaller by for
-/// each of them.
-///
-/// A read takes the value out, clones it and puts it back, so the clone of `T`
-/// must not read the cell it is in. A clone that increments reference counts
-/// does not. A write puts the new value in before the old one is dropped, so
-/// what the old value does when it is dropped can read the cell and sees the
-/// new value.
-pub struct OptionCell<T> {
-    /// Dropped by the cell, where it holds one: most of these fields hold nothing when their
-    /// object goes, and are not worth a call each.
-    value: ManuallyDrop<Cell<Option<T>>>,
-}
+impl<T: ObjectType> WeakOptionCellValue for WeakRef<T> {
+    type Strong = Ref<T>;
 
-impl<T> Drop for OptionCell<T> {
-    #[inline(always)]
-    fn drop(&mut self) {
-        if std::mem::needs_drop::<T>() && self.is_some() {
-            Self::let_go(self.value.take());
-        }
+    #[inline]
+    fn upgrade_in_place(&self) -> Option<Ref<T>> {
+        self.upgrade()
     }
 }
 
-impl<T> OptionCell<T> {
-    #[inline(never)]
-    fn let_go(value: Option<T>) {
-        drop(value);
-    }
-
-    /// A cell that holds nothing.
-    #[inline]
-    pub const fn new() -> Self {
-        Self { value: ManuallyDrop::new(Cell::new(None)) }
-    }
-
-    /// Replaces the value. The old value is dropped after the cell holds the
-    /// new one.
-    #[inline]
-    pub fn set(&self, value: Option<T>) {
-        drop(self.value.replace(value));
-    }
-
-    /// Replaces the value and returns the one the cell held.
-    #[inline]
-    pub fn replace(&self, value: Option<T>) -> Option<T> {
-        self.value.replace(value)
-    }
-
-    /// Takes the value out: the cell holds nothing afterwards.
-    #[inline]
-    pub fn take(&self) -> Option<T> {
-        self.value.take()
-    }
-
-    /// Calls `read` with the value, without cloning it. `read` must not read the cell.
-    #[inline]
-    pub fn with<R>(&self, read: impl FnOnce(Option<&T>) -> R) -> R {
-        let value = self.value.take();
-        let result = read(value.as_ref());
-        self.value.set(value);
-        result
-    }
-
-    /// The value where it is, without taking it out.
-    ///
-    /// # Safety
-    /// Nothing writes the cell while the reference is used.
-    #[inline(always)]
-    pub(crate) unsafe fn peek(&self) -> Option<&T> {
-        // SAFETY: the cell is not `Sync`, and the caller keeps writes away.
-        unsafe { (*self.value.as_ptr()).as_ref() }
-    }
-
-    /// Whether the cell holds a value, without cloning it.
-    #[inline]
-    pub fn is_some(&self) -> bool {
-        // SAFETY: the cell is not `Sync`, and nothing runs between taking the pointer and the end
-        // of the read, so nothing writes to the cell while the value is looked at.
-        unsafe { (*self.value.as_ptr()).is_some() }
-    }
-}
-
-impl<T: ObjectType> OptionCell<WeakRef<T>> {
-    /// The object the handle of the cell points to, if the cell holds one and the object is
-    /// alive: what `with` and an upgrade give, without taking the handle out and putting it back.
-    /// The parents of an element are read this way in every walk up a tree.
-    #[inline]
-    pub fn upgrade(&self) -> Option<Ref<T>> {
-        // SAFETY: as in `is_some`. The upgrade of a weak handle reads and writes the counts of
-        // the allocation it points to and runs no code of the object, so it cannot reach the
-        // cell while the handle is looked at.
-        unsafe { (*self.value.as_ptr()).as_ref() }.and_then(WeakRef::upgrade)
-    }
-
+/// Extension trait adding zero-refcount `with_live` access to [`OptionCell<WeakRef<T>>`].
+pub(crate) trait OptionCellWeakExt<T: ObjectType> {
     /// Borrows the live object referenced by the cell without incrementing its strong count.
     ///
     /// # Safety
     /// `f` must be a leaf operation that neither writes this cell nor drops the referenced object.
+    unsafe fn with_live<R>(&self, f: impl FnOnce(&T) -> R) -> Option<R>;
+}
+
+impl<T: ObjectType> OptionCellWeakExt<T> for OptionCell<WeakRef<T>> {
     #[inline(always)]
-    pub(crate) unsafe fn with_live<R>(&self, f: impl FnOnce(&T) -> R) -> Option<R> {
-        unsafe { (*self.value.as_ptr()).as_ref() }.and_then(|weak| unsafe { weak.with_live(f) })
-    }
-}
-
-impl<T> OptionCell<T> {
-    /// What [`get`](Self::get) gives, of a handle: it is cloned where it is, not taken out and
-    /// put back. This is the read for a cell every element is asked for in a layout pass.
-    #[inline]
-    pub(crate) fn handle(&self) -> Option<T>
-    where
-        T: CountedHandle,
-    {
-        // SAFETY: the clone of a counted handle reaches no cell, so nothing writes this one while
-        // the handle is read.
-        unsafe { self.peek() }.cloned()
-    }
-}
-
-#[cfg(test)]
-crate::ferro_thread_local! {
-    /// How often a read took the value out of its cell and put it back.
-    pub(crate) static READ_BY_TAKING: Cell<u32> = const { Cell::new(0) };
-}
-
-impl<T: Clone> OptionCell<T> {
-    /// A clone of the value.
-    #[inline]
-    pub fn get(&self) -> Option<T> {
-        #[cfg(test)]
-        READ_BY_TAKING.with(|reads| reads.set(reads.get() + 1));
-        let value = self.value.take();
-        let result = value.clone();
-        self.value.set(value);
-        result
-    }
-}
-
-impl<T> Default for OptionCell<T> {
-    #[inline]
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl<T: Clone + fmt::Debug> fmt::Debug for OptionCell<T> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.get().fmt(f)
-    }
-}
-
-/// What few objects of a type have, in memory of its own that is made when it is asked for: a
-/// `OnceCell<Box<T>>`, and used as one.
-///
-/// An element has about ten of them, all empty in most elements. That one is empty is seen where
-/// its object goes, without a call: the compiler makes a function of what a `OnceCell` of a box
-/// does when it goes, and calls it for each.
-///
-/// Public for the controls of the framework; not part of the documented API.
-#[doc(hidden)]
-pub struct RareCell<T>(ManuallyDrop<OnceCell<Box<T>>>);
-
-impl<T> RareCell<T> {
-    /// A cell that holds nothing.
-    #[inline]
-    pub const fn new() -> Self {
-        Self(ManuallyDrop::new(OnceCell::new()))
-    }
-
-    #[inline(never)]
-    fn let_go(value: Option<Box<T>>) {
-        drop(value);
-    }
-}
-
-impl<T> Default for RareCell<T> {
-    #[inline]
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl<T> Deref for RareCell<T> {
-    type Target = OnceCell<Box<T>>;
-
-    #[inline(always)]
-    fn deref(&self) -> &Self::Target {
-        &self.0
-    }
-}
-
-impl<T> DerefMut for RareCell<T> {
-    #[inline(always)]
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.0
-    }
-}
-
-impl<T> Drop for RareCell<T> {
-    #[inline(always)]
-    fn drop(&mut self) {
-        if self.0.get().is_some() {
-            Self::let_go(self.0.take());
-        }
+    unsafe fn with_live<R>(&self, f: impl FnOnce(&T) -> R) -> Option<R> {
+        unsafe { self.peek() }.and_then(|weak| unsafe { weak.with_live(f) })
     }
 }
 

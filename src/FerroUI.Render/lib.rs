@@ -8,21 +8,30 @@
 //! [`ferroui-window`](ferroui_window) integration (`feature = "window"`) and full
 //! escape hatches to [`ferroui_rendering_contracts`] & [`ferroui_graphics_contracts`].
 
+pub mod bitmap;
 pub mod canvas;
 pub mod error;
+pub mod geom;
 pub mod paint;
 pub mod renderer;
 pub mod target;
+pub mod text;
 
-pub use canvas::Canvas;
+pub use bitmap::Bitmap;
+pub use canvas::{AsBitmapImpl, AsGeometryImpl, AsGlyphRunImpl, Canvas};
 pub use error::{RenderError, Result};
-pub use paint::{Paint, PathBuilder, TextStyle};
+pub use geom::Geometry;
+pub use paint::{
+    BrushSpec, ConicGradient, GradientStop, ImageBrush, LinearGradient, Paint, PathBuilder, Pen, RadialGradient,
+    StrokeStyle, TextStyle,
+};
 pub use renderer::{RenderBackendKind, Renderer};
 pub use target::{Frame, OffscreenTarget, PixelBuffer, Surface};
+pub use text::{measure_and_shape, ShapedRun, TextLayoutMetrics};
 
 pub use ferroui_geometry::{
-    self as geometry, CornerRadius, Matrix, PixelPoint, PixelRect, PixelSize, Point, Rect, RoundedRect, Size,
-    Thickness, Vector,
+    self as geometry, CornerRadius, Matrix, PixelPoint, PixelRect, PixelSize, Point, Rect, RelativePoint, RelativeRect,
+    RelativeScalar, RelativeUnit, RoundedRect, Size, Thickness, Vector,
 };
 pub use ferroui_graphics_contracts::{
     self as graphics, platform::IPlatformGraphics, AlphaFormat, Color, Colors, PixelFormat,
@@ -30,9 +39,17 @@ pub use ferroui_graphics_contracts::{
 pub use ferroui_platform_core as core;
 pub use ferroui_rendering_contracts::{
     self as contracts,
-    media::{FillRule, FontStretch, FontStyle, FontWeight, GlyphTypeface, PenLineCap, PenLineJoin, SweepDirection},
+    media::{
+        imaging::BitmapBlendingMode,
+        immutable::ImmutablePen,
+        AlignmentX, AlignmentY, FillRule, FontStretch, FontStyle, FontWeight, GeometryCombineMode, GlyphTypeface,
+        GradientSpreadMethod, IBrush, IImmutableBrush, IPen, PenLineCap, PenLineJoin, Stretch, SweepDirection,
+        TileMode,
+    },
     IBitmapImpl, IDrawingContextImpl, IFontManagerImpl, IGeometryImpl, IGlyphRunImpl, IPlatformRenderInterface,
-    IPlatformRenderInterfaceContext, IRenderTarget, IRenderTargetBitmapImpl, ITextShaperImpl,
+    IPlatformRenderInterfaceContext, IRenderTarget, IRenderTargetBitmapImpl, ITextShaperImpl, PaddedBool32,
+    SharedBitmapImpl, UiGlyphRunHeader, UiGlyphRunItem, UiPrimitiveBatch, UiQuad, UiShadow, UiSpriteHeader,
+    UiSpriteItem, UI_PRIMITIVE_HAS_CLIP, UI_QUAD_HAS_BORDER, UI_QUAD_HAS_CLIP, UI_QUAD_HAS_FILL, UI_QUAD_IS_ROUNDED,
 };
 
 #[cfg(feature = "harfbuzz")]

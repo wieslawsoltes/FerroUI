@@ -2416,6 +2416,7 @@ impl ValueStore {
         }
         // One place after the other: a value that is found goes to who asks at once, and the last place is the last call.
         if is_cloned_in_place::<S>() {
+            use crate::utilities::OptionCellWeakExt;
             // SAFETY: nothing of the holder is needed once code of others may run.
             if let Some(Some(value)) = unsafe { self.inheritance_ancestor.with_live(|holder| holder.values().read_own::<S>(prop.id())) } {
                 return Some(value);

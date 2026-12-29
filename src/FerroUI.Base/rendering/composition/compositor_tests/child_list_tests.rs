@@ -2,7 +2,7 @@
 //! (docs/porting/desktop-performance.md, section 9.227). What is seen, what is drawn again for it and what the render thread knows is the same as where the
 //! list is cleared and each child is put in again, which sends all of them and what is below them.
 
-use super::super::compositor::WRITTEN_FOR_TESTS;
+use super::super::WRITTEN_FOR_TESTS;
 use super::super::server::ServerObjectId;
 use super::*;
 use crate::media::Color;

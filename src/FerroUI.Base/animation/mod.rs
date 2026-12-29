@@ -39,8 +39,6 @@ mod page_slide;
 mod page_transition_item;
 mod play_state;
 mod playback_behavior;
-mod playback_direction;
-mod spring;
 mod transition;
 mod transition_base;
 mod transition_instance;
@@ -48,7 +46,6 @@ mod transition_observable_base;
 mod transition_row;
 mod transitions;
 mod transitions_collection;
-mod utils;
 
 pub use animatable::Animatable;
 pub use animation::Animation;
@@ -90,8 +87,8 @@ pub use page_slide::{PageSlide, SlideAxis};
 pub use page_transition_item::PageTransitionItem;
 pub use play_state::PlayState;
 pub use playback_behavior::PlaybackBehavior;
-pub use playback_direction::PlaybackDirection;
-pub use spring::Spring;
+pub use ferroui_platform_core::animation::PlaybackDirection;
+pub use ferroui_compositor::easings::Spring;
 pub use ferroui_platform_core::utilities::{NegativeDurationError, SignedDuration};
 pub use transition::{apply_transition, Transition};
 #[doc(hidden)]

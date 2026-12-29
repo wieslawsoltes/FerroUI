@@ -35,9 +35,9 @@ ferro_markup_enum!(PlayState { Run, Pause, Stop }, { namespace: "FerroUI.Animati
 ferro_markup_enum!(PlaybackBehavior { Auto, Always, OnlyIfVisible }, { namespace: "FerroUI.Animation" });
 ferro_markup_enum!(
     PlaybackDirection {
-        Normal, Reverse, Alternate, AlternateReverse,
+        Normal: 0, Reverse: 1, Alternate: 2, AlternateReverse: 3,
     },
-    { namespace: "FerroUI.Animation" }
+    { external_styled: true, namespace: "FerroUI.Animation" }
 );
 ferro_markup_enum!(SlideAxis { Horizontal, Vertical }, { namespace: "FerroUI.Animation" });
 
@@ -186,8 +186,8 @@ ferro_markup_enum!(
 ferro_markup_enum!(AcrylicBackgroundSource { None: 0, Digger: 1 }, { external_styled: true, namespace: "FerroUI.Media" });
 ferro_markup_enum!(AlignmentX { Left: 0, Center: 1, Right: 2 }, { external_styled: true, namespace: "FerroUI.Media" });
 ferro_markup_enum!(AlignmentY { Top: 0, Center: 1, Bottom: 2 }, { external_styled: true, namespace: "FerroUI.Media" });
-ferro_markup_enum!(BackdropEffectBoundsSource { Layout, Subtree }, { namespace: "FerroUI.Media" });
-ferro_markup_enum!(BackdropEffectCache { Default, Retained, Volatile }, { namespace: "FerroUI.Media" });
+ferro_markup_enum!(BackdropEffectBoundsSource { Layout: 0, Subtree: 1 }, { external_styled: true, namespace: "FerroUI.Media" });
+ferro_markup_enum!(BackdropEffectCache { Default: 0, Retained: 1, Volatile: 2 }, { external_styled: true, namespace: "FerroUI.Media" });
 ferro_markup_enum!(
     BackgroundSizing {
         InnerBorderEdge: 0, OuterBorderEdge: 1, CenterBorder: 2,
@@ -293,12 +293,12 @@ ferro_markup_enum!(WellKnownFolder { Desktop: 0, Documents: 1, Downloads: 2, Mus
 
 // FerroUI.Rendering
 ferro_markup_enum!(flags RendererDebugOverlays {
-    None = RendererDebugOverlays::NONE,
-    Fps = RendererDebugOverlays::FPS,
-    DirtyRects = RendererDebugOverlays::DIRTY_RECTS,
-    LayoutTimeGraph = RendererDebugOverlays::LAYOUT_TIME_GRAPH,
-    RenderTimeGraph = RendererDebugOverlays::RENDER_TIME_GRAPH,
-}, { namespace: "FerroUI.Rendering" });
+    None = RendererDebugOverlays::NONE => 0,
+    Fps = RendererDebugOverlays::FPS => 1,
+    DirtyRects = RendererDebugOverlays::DIRTY_RECTS => 2,
+    LayoutTimeGraph = RendererDebugOverlays::LAYOUT_TIME_GRAPH => 4,
+    RenderTimeGraph = RendererDebugOverlays::RENDER_TIME_GRAPH => 8,
+}, { external_styled: true, namespace: "FerroUI.Rendering" });
 
 // FerroUI.Styling
 ferro_markup_enum!(ContainerSizing { Normal, Width, Height, WidthAndHeight }, { namespace: "FerroUI.Styling" });

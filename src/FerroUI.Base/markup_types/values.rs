@@ -565,6 +565,7 @@ ferro_markup_enum!(FillBehavior { HoldEnd, Stop }, { namespace: "FerroUI.Animati
 // FerroUI.Animation.Easings
 
 ferro_markup_type!(class Easing {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Easing, Option<Easing>],
     parse: Easing::parse,

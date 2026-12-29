@@ -1,0 +1,2198 @@
+//! Retained visual-tree compositor engine backed by `ferroui-rendering-contracts`
+//! (`PixelRegion`, `BoundsOrderIndex`, `UiPrimitiveBatch`, `IDrawingContextImpl`) and
+//! `ferroui-render` (`Renderer`, `OffscreenTarget`, `Surface`).
+
+use crate::abi::*;
+use crate::renderer::{map_font_style, map_font_weight, HostRenderer};
+use crate::store::set_last_error;
+use crate::windowing::HostWindow;
+use ferroui_geometry::{
+    LtrbRect, Matrix, PixelRect, PixelSize, Point, Rect, RelativePoint, RelativeUnit, RoundedRect, Vector,
+};
+use ferroui_graphics_contracts::{Color, PixelFormat};
+use ferroui_render::{OffscreenTarget, Renderer, Surface};
+use ferroui_rendering_contracts::media::effects::{ImmutableBlurEffect, ImmutableDropShadowEffect};
+use ferroui_rendering_contracts::media::imaging::BitmapBlendingMode;
+use ferroui_rendering_contracts::media::immutable::{
+    ImmutableGradientStop, ImmutableLinearGradientBrush, ImmutablePen, ImmutableSolidColorBrush,
+};
+use ferroui_rendering_contracts::media::{
+    BoxShadow, BoxShadows, FontStretch, GradientSpreadMethod, IBrush, IPen, PenLineCap, PenLineJoin,
+};
+use ferroui_rendering_contracts::{
+    BoundsOrderIndex, IDrawingContextImpl, IGeometryImpl, IGlyphRunImpl, PixelRegion, SharedBitmapImpl,
+    UiPrimitiveBatch, UiQuad,
+};
+use rustc_hash::{FxHashMap, FxHashSet};
+use smallvec::SmallVec;
+use std::rc::Rc;
+use std::sync::Arc;
+use std::time::Instant;
+
+// ============================================================================
+// Compositor Configuration
+// ============================================================================
+
+#[derive(Clone)]
+pub struct HostCompositor {
+    #[allow(dead_code)]
+    pub renderer_handle: FerroHostHandle,
+    pub renderer: Renderer,
+    pub enable_dirty_rects: bool,
+    pub enable_occlusion: bool,
+    pub force_full_redraw: bool,
+    pub max_dirty_rects: usize,
+}
+
+impl HostCompositor {
+    pub fn new(
+        renderer_handle: FerroHostHandle,
+        renderer: Renderer,
+        cfg: Option<&FerroHostCompositorConfig>,
+    ) -> Self {
+        ferroui_compositor::ensure_compositor_hooks();
+        let flags = cfg.map(|c| c.flags).unwrap_or(0);
+        let max_dirty = cfg.map(|c| c.max_dirty_rects as usize).unwrap_or(0);
+        Self {
+            renderer_handle,
+            renderer,
+            enable_dirty_rects: (flags & FERRO_HOST_COMPOSITOR_FLAG_DISABLE_DIRTY_RECTS) == 0,
+            enable_occlusion: (flags & FERRO_HOST_COMPOSITOR_FLAG_DISABLE_OCCLUSION) == 0,
+            force_full_redraw: (flags & FERRO_HOST_COMPOSITOR_FLAG_FORCE_FULL_REDRAW) != 0,
+            max_dirty_rects: if max_dirty == 0 { 64 } else { max_dirty },
+        }
+    }
+}
+
+// ============================================================================
+// Retained Draw Commands & Visual Tree Nodes
+// ============================================================================
+
+#[derive(Clone)]
+pub enum DrawCmd {
+    Clear {
+        color: Color,
+    },
+    Rect {
+        rect: Rect,
+        rx: f32,
+        ry: f32,
+        fill: Option<Color>,
+        stroke: Option<(Color, f32)>,
+    },
+    Ellipse {
+        cx: f32,
+        cy: f32,
+        rx: f32,
+        ry: f32,
+        fill: Option<Color>,
+        stroke: Option<(Color, f32)>,
+    },
+    Line {
+        p1: Point,
+        p2: Point,
+        stroke: Color,
+        width: f32,
+        cap: PenLineCap,
+    },
+    Geometry {
+        geometry: Arc<dyn IGeometryImpl>,
+        fill: Option<Color>,
+        stroke: Option<(Color, f32)>,
+    },
+    Bitmap {
+        bitmap: Arc<SharedBitmapImpl>,
+        src: Rect,
+        dst: Rect,
+        opacity: f32,
+    },
+    TextUtf8 {
+        x: f32,
+        y: f32,
+        #[allow(dead_code)]
+        max_w: f32,
+        font_size: f32,
+        color: Color,
+        weight: u32,
+        slant: u32,
+        family: Option<String>,
+        text: String,
+    },
+    GlyphRun {
+        glyph_run: Arc<dyn IGlyphRunImpl>,
+        x: f32,
+        y: f32,
+        color: Color,
+    },
+    LinearGradientRect {
+        rect: Rect,
+        rx: f32,
+        ry: f32,
+        x0: f32,
+        y0: f32,
+        x1: f32,
+        y1: f32,
+        stops: Vec<ImmutableGradientStop>,
+    },
+    UiQuads {
+        quads: Vec<UiQuad>,
+    },
+    PushClipRect {
+        rect: Rect,
+        rx: f32,
+        ry: f32,
+    },
+    PushClipGeometry {
+        geometry: Arc<dyn IGeometryImpl>,
+    },
+    PushTransform {
+        matrix: Matrix,
+    },
+    PushOpacity {
+        opacity: f32,
+    },
+    PushBlendMode {
+        mode: BitmapBlendingMode,
+    },
+    Pop {
+        count: u32,
+    },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VisualKind {
+    Container,
+    DrawList,
+    SolidColor,
+    Layer,
+}
+
+impl VisualKind {
+    pub fn from_u32(v: u32) -> Self {
+        match v {
+            FERRO_HOST_VISUAL_DRAW_LIST => Self::DrawList,
+            FERRO_HOST_VISUAL_SOLID_COLOR => Self::SolidColor,
+            FERRO_HOST_VISUAL_LAYER => Self::Layer,
+            _ => Self::Container,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct VisualDropShadow {
+    pub dx: f32,
+    pub dy: f32,
+    pub blur: f32,
+    pub color: Color,
+}
+
+pub struct VisualNode {
+    pub id: u32,
+    pub kind: VisualKind,
+    pub parent: Option<u32>,
+    /// `(child_id, z_index)` stably ordered by `z_index`.
+    pub children: Vec<(u32, i32)>,
+    pub bounds: Rect,
+    pub transform: Matrix,
+    pub opacity: f32,
+    pub visible: bool,
+    pub hit_test_visible: bool,
+    pub user_tag: u64,
+    pub clip_rect: Option<(Rect, f32, f32)>,
+    pub solid_color: Color,
+    pub blur_radius: f32,
+    pub drop_shadow: Option<VisualDropShadow>,
+    pub draw_list: Vec<DrawCmd>,
+    /// Physical pixel bounds covered on the previous rendered frame.
+    pub last_world_bounds: Option<PixelRect>,
+    /// Cached world transform computed on the last traversal.
+    pub cached_world_transform: Matrix,
+    pub content_dirty: bool,
+}
+
+impl VisualNode {
+    pub fn new(id: u32, kind: VisualKind) -> Self {
+        Self {
+            id,
+            kind,
+            parent: None,
+            children: Vec::new(),
+            bounds: Rect::new(0.0, 0.0, 0.0, 0.0),
+            transform: Matrix::IDENTITY,
+            opacity: 1.0,
+            visible: true,
+            hit_test_visible: true,
+            user_tag: 0,
+            clip_rect: None,
+            solid_color: Color::from_argb(0, 0, 0, 0),
+            blur_radius: 0.0,
+            drop_shadow: None,
+            draw_list: Vec::new(),
+            last_world_bounds: None,
+            cached_world_transform: Matrix::IDENTITY,
+            content_dirty: true,
+        }
+    }
+
+    #[inline]
+    fn local_to_parent_matrix(&self) -> Matrix {
+        let t = Matrix::create_translation(self.bounds.x, self.bounds.y);
+        if self.transform.is_identity() {
+            t
+        } else {
+            self.transform * t
+        }
+    }
+
+    fn local_content_bounds(&self) -> Rect {
+        let mut r = Rect::new(0.0, 0.0, self.bounds.width.max(0.0), self.bounds.height.max(0.0));
+        if let Some((clip, _, _)) = self.clip_rect {
+            if r.width <= 0.0 || r.height <= 0.0 {
+                r = clip;
+            } else {
+                r = r.intersect(clip);
+            }
+        }
+        if self.blur_radius > 0.0 {
+            let pad = (self.blur_radius as f64) * 3.0;
+            r = r.inflate(pad);
+        }
+        if let Some(sh) = self.drop_shadow {
+            let bs = BoxShadow {
+                offset_x: sh.dx as f64,
+                offset_y: sh.dy as f64,
+                blur: sh.blur as f64,
+                spread: 0.0,
+                color: sh.color,
+                is_inset: false,
+            };
+            r = r.union(bs.transform_bounds(r));
+        }
+        r
+    }
+}
+
+// ============================================================================
+// Declarative Animations (Scalar + Analytical Spring)
+// ============================================================================
+
+#[derive(Clone, Debug)]
+enum AnimKind {
+    Scalar {
+        from: f32,
+        to: f32,
+        duration_sec: f64,
+        easing: u32,
+    },
+    Spring {
+        from: f32,
+        to: f32,
+        initial_velocity: f32,
+        stiffness: f32,
+        damping: f32,
+        mass: f32,
+    },
+}
+
+#[derive(Clone, Debug)]
+struct ActiveAnimation {
+    visual_id: u32,
+    property_id: u32,
+    start_time: Option<f64>,
+    kind: AnimKind,
+}
+
+impl ActiveAnimation {
+    /// Evaluates `(value, finished)` at `timestamp_sec`.
+    fn evaluate(&mut self, timestamp_sec: f64) -> (f32, bool) {
+        let start = *self.start_time.get_or_insert(timestamp_sec);
+        let elapsed = (timestamp_sec - start).max(0.0);
+
+        match self.kind {
+            AnimKind::Scalar { from, to, duration_sec, easing } => {
+                if duration_sec <= 0.0 || elapsed >= duration_sec {
+                    return (to, true);
+                }
+                let t = (elapsed / duration_sec).clamp(0.0, 1.0);
+                let e = eval_easing(easing, t);
+                let val = from as f64 + (to as f64 - from as f64) * e;
+                (val as f32, false)
+            }
+            AnimKind::Spring {
+                from,
+                to,
+                initial_velocity,
+                stiffness,
+                damping,
+                mass,
+            } => {
+                let m = (mass as f64).max(1e-4);
+                let k = (stiffness as f64).max(1e-4);
+                let c = (damping as f64).max(0.0);
+                let x0 = (from - to) as f64;
+                let v0 = initial_velocity as f64;
+
+                let omega0 = (k / m).sqrt();
+                let zeta = c / (2.0 * (k * m).sqrt());
+                let t = elapsed;
+
+                let (disp, vel) = if zeta < 1.0 - 1e-6 {
+                    // Underdamped
+                    let omega_d = omega0 * (1.0 - zeta * zeta).sqrt();
+                    let decay = (-zeta * omega0 * t).exp();
+                    let a = x0;
+                    let b = (v0 + zeta * omega0 * x0) / omega_d;
+                    let cos_t = (omega_d * t).cos();
+                    let sin_t = (omega_d * t).sin();
+                    let x = decay * (a * cos_t + b * sin_t);
+                    let v = decay
+                        * ((-zeta * omega0 * a + omega_d * b) * cos_t
+                            + (-zeta * omega0 * b - omega_d * a) * sin_t);
+                    (x, v)
+                } else if (zeta - 1.0).abs() <= 1e-6 {
+                    // Critically damped
+                    let decay = (-omega0 * t).exp();
+                    let a = x0;
+                    let b = v0 + omega0 * x0;
+                    let x = decay * (a + b * t);
+                    let v = decay * (b - omega0 * (a + b * t));
+                    (x, v)
+                } else {
+                    // Overdamped
+                    let s = (zeta * zeta - 1.0).sqrt();
+                    let r1 = -omega0 * (zeta - s);
+                    let r2 = -omega0 * (zeta + s);
+                    let c1 = (v0 - r2 * x0) / (r1 - r2);
+                    let c2 = x0 - c1;
+                    let e1 = (r1 * t).exp();
+                    let e2 = (r2 * t).exp();
+                    let x = c1 * e1 + c2 * e2;
+                    let v = c1 * r1 * e1 + c2 * r2 * e2;
+                    (x, v)
+                };
+
+                let settled = (disp.abs() < 1e-3 && vel.abs() < 1e-2) || t > 30.0;
+                if settled {
+                    (to, true)
+                } else {
+                    ((to as f64 + disp) as f32, false)
+                }
+            }
+        }
+    }
+}
+
+fn eval_easing(kind: u32, t: f64) -> f64 {
+    match kind {
+        FERRO_HOST_EASING_EASE_IN_QUAD => t * t,
+        FERRO_HOST_EASING_EASE_OUT_QUAD => 1.0 - (1.0 - t) * (1.0 - t),
+        FERRO_HOST_EASING_EASE_IN_OUT_QUAD => {
+            if t < 0.5 {
+                2.0 * t * t
+            } else {
+                1.0 - (-2.0 * t + 2.0).powi(2) / 2.0
+            }
+        }
+        FERRO_HOST_EASING_EASE_IN_CUBIC => t * t * t,
+        FERRO_HOST_EASING_EASE_OUT_CUBIC => 1.0 - (1.0 - t).powi(3),
+        FERRO_HOST_EASING_EASE_IN_OUT_CUBIC => {
+            if t < 0.5 {
+                4.0 * t * t * t
+            } else {
+                1.0 - (-2.0 * t + 2.0).powi(3) / 2.0
+            }
+        }
+        FERRO_HOST_EASING_EASE_OUT_EXPO => {
+            if t >= 1.0 {
+                1.0
+            } else {
+                1.0 - 2.0f64.powf(-10.0 * t)
+            }
+        }
+        _ => t,
+    }
+}
+
+// ============================================================================
+// Render Target Backing (Window Surface or Offscreen Bitmap)
+// ============================================================================
+
+enum TargetBacking {
+    Offscreen(OffscreenTarget),
+    Window {
+        surface: Surface,
+        /// Headless/fallback readback bitmap when the window runs headless or has no direct readback.
+        shadow_offscreen: Option<OffscreenTarget>,
+    },
+}
+
+pub struct HostTarget {
+    #[allow(dead_code)]
+    pub compositor_handle: FerroHostHandle,
+    pub renderer: Renderer,
+    backing: TargetBacking,
+    pub physical_width: u32,
+    pub physical_height: u32,
+    pub scale: f32,
+    pub clear_color: Color,
+    pub root_visual: Option<u32>,
+    pub visuals: FxHashMap<u32, VisualNode>,
+    /// Immediate draw commands submitted outside `OP_VISUAL_BEGIN_DRAW_LIST`.
+    pub immediate_draws: Vec<DrawCmd>,
+    /// Currently open visual draw list recording during `'FHS1'` submission.
+    pub recording_visual: Option<u32>,
+    /// Banded Y-X dirty damage region in physical pixels.
+    pub dirty_region: PixelRegion,
+    pub full_dirty: bool,
+    pub has_rendered_once: bool,
+    animations: Vec<ActiveAnimation>,
+    /// Reusable R-tree spatial draw-order index for `UiQuad` batches.
+    bounds_order: BoundsOrderIndex,
+    /// Last render statistics (also updated by `OP_COMMIT_AND_RENDER`).
+    pub last_stats: FerroHostFrameStats,
+}
+
+impl HostTarget {
+    pub fn create_offscreen(
+        compositor_handle: FerroHostHandle,
+        renderer: Renderer,
+        width: u32,
+        height: u32,
+        scale: f32,
+    ) -> Result<Self, FerroHostStatus> {
+        if width == 0 || height == 0 {
+            set_last_error("offscreen target width and height must be > 0");
+            return Err(FERRO_HOST_ERR_INVALID_ARG);
+        }
+        let s = if scale > 0.0 && scale.is_finite() { scale } else { 1.0 };
+        let dpi = Vector::new(96.0 * (s as f64), 96.0 * (s as f64));
+        let offscreen =
+            renderer.create_offscreen_with_dpi(PixelSize::new(width as i32, height as i32), dpi);
+        Ok(Self::new_common(
+            compositor_handle,
+            renderer,
+            TargetBacking::Offscreen(offscreen),
+            width,
+            height,
+            s,
+        ))
+    }
+
+    pub fn create_for_window(
+        compositor_handle: FerroHostHandle,
+        renderer: Renderer,
+        host_window: &HostWindow,
+    ) -> Result<Self, FerroHostStatus> {
+        let phys = host_window.window.physical_size();
+        let w = phys.width.max(1) as u32;
+        let h = phys.height.max(1) as u32;
+        let scale = host_window.window.scale_factor().max(0.25) as f32;
+        let surfaces = host_window.window.render_surfaces();
+
+        if surfaces.is_empty() || host_window.is_headless {
+            // Headless windows always expose deterministic offscreen pixel readback;
+            // if a headless surface exists too we mirror to it when presenting.
+            let dpi = Vector::new(96.0 * (scale as f64), 96.0 * (scale as f64));
+            let offscreen =
+                renderer.create_offscreen_with_dpi(PixelSize::new(w as i32, h as i32), dpi);
+            if !surfaces.is_empty() {
+                let surface = renderer.create_surface(&surfaces, phys, scale as f64);
+                return Ok(Self::new_common(
+                    compositor_handle,
+                    renderer,
+                    TargetBacking::Window {
+                        surface,
+                        shadow_offscreen: Some(offscreen),
+                    },
+                    w,
+                    h,
+                    scale,
+                ));
+            }
+            return Ok(Self::new_common(
+                compositor_handle,
+                renderer,
+                TargetBacking::Offscreen(offscreen),
+                w,
+                h,
+                scale,
+            ));
+        }
+
+        let surface = renderer.create_surface(&surfaces, phys, scale as f64);
+        Ok(Self::new_common(
+            compositor_handle,
+            renderer,
+            TargetBacking::Window {
+                surface,
+                shadow_offscreen: None,
+            },
+            w,
+            h,
+            scale,
+        ))
+    }
+
+    fn new_common(
+        compositor_handle: FerroHostHandle,
+        renderer: Renderer,
+        backing: TargetBacking,
+        physical_width: u32,
+        physical_height: u32,
+        scale: f32,
+    ) -> Self {
+        Self {
+            compositor_handle,
+            renderer,
+            backing,
+            physical_width,
+            physical_height,
+            scale,
+            clear_color: Color::from_argb(255, 0, 0, 0),
+            root_visual: None,
+            visuals: FxHashMap::default(),
+            immediate_draws: Vec::new(),
+            recording_visual: None,
+            dirty_region: PixelRegion::from_rect(PixelRect::new(
+                0,
+                0,
+                physical_width as i32,
+                physical_height as i32,
+            )),
+            full_dirty: true,
+            has_rendered_once: false,
+            animations: Vec::new(),
+            bounds_order: BoundsOrderIndex::new(),
+            last_stats: FerroHostFrameStats::default(),
+        }
+    }
+
+    pub fn resize(&mut self, width: u32, height: u32, scale: f32) -> FerroHostStatus {
+        if width == 0 || height == 0 {
+            set_last_error("target resize width and height must be > 0");
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+        let s = if scale > 0.0 && scale.is_finite() { scale } else { self.scale };
+        let px_size = PixelSize::new(width as i32, height as i32);
+        let dpi = Vector::new(96.0 * (s as f64), 96.0 * (s as f64));
+        match &mut self.backing {
+            TargetBacking::Offscreen(target) => {
+                *target = self.renderer.create_offscreen_with_dpi(px_size, dpi);
+            }
+            TargetBacking::Window { surface, shadow_offscreen } => {
+                surface.resize(px_size, s as f64);
+                if let Some(off) = shadow_offscreen.as_mut() {
+                    *off = self.renderer.create_offscreen_with_dpi(px_size, dpi);
+                }
+            }
+        }
+        self.physical_width = width;
+        self.physical_height = height;
+        self.scale = s;
+        self.mark_full_dirty();
+        FERRO_HOST_OK
+    }
+
+    #[inline]
+    pub fn viewport_pixel_rect(&self) -> PixelRect {
+        PixelRect::new(0, 0, self.physical_width as i32, self.physical_height as i32)
+    }
+
+    #[inline]
+    pub fn mark_full_dirty(&mut self) {
+        self.full_dirty = true;
+        self.dirty_region.set_rect(self.viewport_pixel_rect());
+    }
+
+    fn compute_world_transform_of(&self, visual_id: u32) -> Matrix {
+        let mut chain: SmallVec<[u32; 16]> = SmallVec::new();
+        let mut cur = Some(visual_id);
+        let mut guard = 0usize;
+        while let Some(id) = cur {
+            if guard > 1024 {
+                break;
+            }
+            guard += 1;
+            chain.push(id);
+            cur = self.visuals.get(&id).and_then(|v| v.parent);
+        }
+        let mut world = Matrix::IDENTITY;
+        for &id in chain.iter().rev() {
+            if let Some(v) = self.visuals.get(&id) {
+                world = v.local_to_parent_matrix() * world;
+            }
+        }
+        world
+    }
+
+    fn visual_current_pixel_bounds(&self, visual_id: u32) -> Option<PixelRect> {
+        let v = self.visuals.get(&visual_id)?;
+        let local = v.local_content_bounds();
+        if local.width <= 0.0 || local.height <= 0.0 {
+            return None;
+        }
+        let world = self.compute_world_transform_of(visual_id);
+        transform_rect_to_pixel_rect(local, world, self.scale as f64)
+    }
+
+    /// Marks `visual_id` (and optionally its entire subtree) dirty in `PixelRegion`,
+    /// covering BOTH its previously rendered world bounds and its new world bounds.
+    pub fn mark_visual_dirty(&mut self, visual_id: u32, include_subtree: bool) {
+        let mut stack: SmallVec<[u32; 16]> = SmallVec::new();
+        let mut visited: FxHashSet<u32> = FxHashSet::default();
+        stack.push(visual_id);
+
+        while let Some(id) = stack.pop() {
+            if !visited.insert(id) {
+                continue;
+            }
+            let old_bounds = self.visuals.get(&id).and_then(|v| v.last_world_bounds);
+            let new_bounds = self.visual_current_pixel_bounds(id);
+            if let Some(ob) = old_bounds {
+                self.dirty_region.add_rect(ob);
+            }
+            if let Some(nb) = new_bounds {
+                self.dirty_region.add_rect(nb);
+            }
+            if let Some(v) = self.visuals.get_mut(&id) {
+                v.content_dirty = true;
+                if include_subtree {
+                    for &(child_id, _) in &v.children {
+                        stack.push(child_id);
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- Scene Tree Mutation Operations (called by `'FHS1'` decoder) ----
+
+    pub fn visual_create(&mut self, visual_id: u32, kind: u32) {
+        if visual_id == 0 {
+            return;
+        }
+        if self.visuals.contains_key(&visual_id) {
+            self.visual_destroy(visual_id);
+        }
+        let node = VisualNode::new(visual_id, VisualKind::from_u32(kind));
+        self.visuals.insert(visual_id, node);
+    }
+
+    pub fn visual_destroy(&mut self, visual_id: u32) {
+        self.mark_visual_dirty(visual_id, true);
+        if self.root_visual == Some(visual_id) {
+            self.root_visual = None;
+            self.mark_full_dirty();
+        }
+        if self.recording_visual == Some(visual_id) {
+            self.recording_visual = None;
+        }
+        if let Some(node) = self.visuals.remove(&visual_id) {
+            if let Some(parent_id) = node.parent {
+                if let Some(parent) = self.visuals.get_mut(&parent_id) {
+                    parent.children.retain(|&(cid, _)| cid != visual_id);
+                }
+            }
+            for (child_id, _) in node.children {
+                if let Some(child) = self.visuals.get_mut(&child_id) {
+                    if child.parent == Some(visual_id) {
+                        child.parent = None;
+                    }
+                }
+            }
+        }
+        self.animations.retain(|a| a.visual_id != visual_id);
+    }
+
+    pub fn set_root(&mut self, visual_id: u32) {
+        self.root_visual = if visual_id == 0 { None } else { Some(visual_id) };
+        self.mark_full_dirty();
+    }
+
+    pub fn visual_clear_children(&mut self, parent_id: u32) {
+        self.mark_visual_dirty(parent_id, true);
+        let removed: Vec<u32> = if let Some(parent) = self.visuals.get_mut(&parent_id) {
+            parent.children.drain(..).map(|(cid, _)| cid).collect()
+        } else {
+            return;
+        };
+        for cid in removed {
+            if let Some(child) = self.visuals.get_mut(&cid) {
+                if child.parent == Some(parent_id) {
+                    child.parent = None;
+                }
+            }
+        }
+    }
+
+    pub fn visual_add_child(&mut self, parent_id: u32, child_id: u32, z_index: i32) {
+        if parent_id == 0 || child_id == 0 || parent_id == child_id {
+            return;
+        }
+        if !self.visuals.contains_key(&parent_id) || !self.visuals.contains_key(&child_id) {
+            return;
+        }
+        // Detach child from any prior parent first.
+        let prev_parent = self.visuals.get(&child_id).and_then(|c| c.parent);
+        if let Some(old_pid) = prev_parent {
+            if let Some(old_parent) = self.visuals.get_mut(&old_pid) {
+                old_parent.children.retain(|&(id, _)| id != child_id);
+            }
+        }
+        if let Some(child) = self.visuals.get_mut(&child_id) {
+            child.parent = Some(parent_id);
+        }
+        if let Some(parent) = self.visuals.get_mut(&parent_id) {
+            parent.children.retain(|&(id, _)| id != child_id);
+            parent.children.push((child_id, z_index));
+            // Stable sort preserves insertion order for identical z-indices.
+            parent.children.sort_by_key(|&(_, z)| z);
+        }
+        self.mark_visual_dirty(child_id, true);
+    }
+
+    pub fn visual_remove_child(&mut self, parent_id: u32, child_id: u32) {
+        self.mark_visual_dirty(child_id, true);
+        if let Some(parent) = self.visuals.get_mut(&parent_id) {
+            parent.children.retain(|&(id, _)| id != child_id);
+        }
+        if let Some(child) = self.visuals.get_mut(&child_id) {
+            if child.parent == Some(parent_id) {
+                child.parent = None;
+            }
+        }
+    }
+
+    pub fn visual_set_bounds(&mut self, visual_id: u32, x: f32, y: f32, w: f32, h: f32) {
+        self.mark_visual_dirty(visual_id, true);
+        if let Some(v) = self.visuals.get_mut(&visual_id) {
+            v.bounds = Rect::new(x as f64, y as f64, w as f64, h as f64);
+        }
+        self.mark_visual_dirty(visual_id, true);
+    }
+
+    pub fn visual_set_transform(
+        &mut self,
+        visual_id: u32,
+        m11: f32,
+        m12: f32,
+        m21: f32,
+        m22: f32,
+        m31: f32,
+        m32: f32,
+    ) {
+        self.mark_visual_dirty(visual_id, true);
+        if let Some(v) = self.visuals.get_mut(&visual_id) {
+            v.transform = Matrix::new(
+                m11 as f64, m12 as f64, m21 as f64, m22 as f64, m31 as f64, m32 as f64,
+            );
+        }
+        self.mark_visual_dirty(visual_id, true);
+    }
+
+    pub fn visual_set_opacity(&mut self, visual_id: u32, opacity: f32) {
+        let clamped = opacity.clamp(0.0, 1.0);
+        if let Some(v) = self.visuals.get_mut(&visual_id) {
+            if (v.opacity - clamped).abs() <= f32::EPSILON {
+                return;
+            }
+            v.opacity = clamped;
+        }
+        self.mark_visual_dirty(visual_id, true);
+    }
+
+    pub fn visual_set_visible(&mut self, visual_id: u32, visible: bool) {
+        if let Some(v) = self.visuals.get_mut(&visual_id) {
+            if v.visible == visible {
+                return;
+            }
+            v.visible = visible;
+        }
+        self.mark_visual_dirty(visual_id, true);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn visual_set_clip_rect(
+        &mut self,
+        visual_id: u32,
+        has_clip: bool,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        rx: f32,
+        ry: f32,
+    ) {
+        self.mark_visual_dirty(visual_id, true);
+        if let Some(v) = self.visuals.get_mut(&visual_id) {
+            v.clip_rect = if has_clip {
+                Some((
+                    Rect::new(x as f64, y as f64, w.max(0.0) as f64, h.max(0.0) as f64),
+                    rx.max(0.0),
+                    ry.max(0.0),
+                ))
+            } else {
+                None
+            };
+        }
+        self.mark_visual_dirty(visual_id, true);
+    }
+
+    pub fn visual_set_solid_color(&mut self, visual_id: u32, rgba8: u32) {
+        let color = unpack_rgba8(rgba8);
+        if let Some(v) = self.visuals.get_mut(&visual_id) {
+            v.solid_color = color;
+        }
+        self.mark_visual_dirty(visual_id, false);
+    }
+
+    pub fn visual_begin_draw_list(&mut self, visual_id: u32) {
+        self.mark_visual_dirty(visual_id, false);
+        if let Some(v) = self.visuals.get_mut(&visual_id) {
+            v.draw_list.clear();
+            self.recording_visual = Some(visual_id);
+        } else {
+            self.recording_visual = None;
+        }
+    }
+
+    pub fn visual_end_draw_list(&mut self) {
+        if let Some(vid) = self.recording_visual.take() {
+            self.mark_visual_dirty(vid, false);
+        }
+    }
+
+    pub fn visual_set_tag(&mut self, visual_id: u32, user_tag: u64) {
+        if let Some(v) = self.visuals.get_mut(&visual_id) {
+            v.user_tag = user_tag;
+        }
+    }
+
+    pub fn visual_set_hit_test_visible(&mut self, visual_id: u32, visible: bool) {
+        if let Some(v) = self.visuals.get_mut(&visual_id) {
+            v.hit_test_visible = visible;
+        }
+    }
+
+    pub fn visual_set_blur_effect(&mut self, visual_id: u32, radius: f32) {
+        self.mark_visual_dirty(visual_id, true);
+        if let Some(v) = self.visuals.get_mut(&visual_id) {
+            v.blur_radius = if radius.is_finite() && radius > 0.0 { radius } else { 0.0 };
+        }
+        self.mark_visual_dirty(visual_id, true);
+    }
+
+    pub fn visual_set_drop_shadow(
+        &mut self,
+        visual_id: u32,
+        dx: f32,
+        dy: f32,
+        blur: f32,
+        rgba8: u32,
+    ) {
+        self.mark_visual_dirty(visual_id, true);
+        if let Some(v) = self.visuals.get_mut(&visual_id) {
+            v.drop_shadow = if rgba8 == 0 {
+                None
+            } else {
+                Some(VisualDropShadow {
+                    dx,
+                    dy,
+                    blur: blur.max(0.0),
+                    color: unpack_rgba8(rgba8),
+                })
+            };
+        }
+        self.mark_visual_dirty(visual_id, true);
+    }
+
+    pub fn set_clear_color(&mut self, rgba8: u32) {
+        let color = unpack_rgba8(rgba8);
+        if self.clear_color != color {
+            self.clear_color = color;
+            self.mark_full_dirty();
+        }
+    }
+
+    pub fn push_draw_cmd(&mut self, cmd: DrawCmd) {
+        if let Some(vid) = self.recording_visual {
+            if let Some(v) = self.visuals.get_mut(&vid) {
+                v.draw_list.push(cmd);
+            }
+        } else {
+            self.immediate_draws.push(cmd);
+            self.mark_full_dirty();
+        }
+    }
+
+    // ---- Animations ----
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn start_scalar_animation(
+        &mut self,
+        visual_id: u32,
+        property_id: u32,
+        from: f32,
+        to: f32,
+        duration_sec: f64,
+        easing_kind: u32,
+    ) -> FerroHostStatus {
+        if !self.visuals.contains_key(&visual_id) || property_id == FERRO_HOST_ANIM_PROP_ALL {
+            set_last_error("invalid visual_id or animation property_id");
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+        self.animations
+            .retain(|a| !(a.visual_id == visual_id && a.property_id == property_id));
+        self.animations.push(ActiveAnimation {
+            visual_id,
+            property_id,
+            start_time: None,
+            kind: AnimKind::Scalar {
+                from,
+                to,
+                duration_sec: duration_sec.max(0.0),
+                easing: easing_kind,
+            },
+        });
+        FERRO_HOST_OK
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn start_spring_animation(
+        &mut self,
+        visual_id: u32,
+        property_id: u32,
+        from: f32,
+        to: f32,
+        initial_velocity: f32,
+        stiffness: f32,
+        damping: f32,
+        mass: f32,
+    ) -> FerroHostStatus {
+        if !self.visuals.contains_key(&visual_id) || property_id == FERRO_HOST_ANIM_PROP_ALL {
+            set_last_error("invalid visual_id or animation property_id");
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+        self.animations
+            .retain(|a| !(a.visual_id == visual_id && a.property_id == property_id));
+        self.animations.push(ActiveAnimation {
+            visual_id,
+            property_id,
+            start_time: None,
+            kind: AnimKind::Spring {
+                from,
+                to,
+                initial_velocity,
+                stiffness,
+                damping,
+                mass,
+            },
+        });
+        FERRO_HOST_OK
+    }
+
+    pub fn stop_animation(&mut self, visual_id: u32, property_id: u32) -> FerroHostStatus {
+        if property_id == FERRO_HOST_ANIM_PROP_ALL {
+            self.animations.retain(|a| a.visual_id != visual_id);
+        } else {
+            self.animations
+                .retain(|a| !(a.visual_id == visual_id && a.property_id == property_id));
+        }
+        FERRO_HOST_OK
+    }
+
+    fn tick_animations(&mut self, timestamp_sec: f64) -> u32 {
+        if self.animations.is_empty() {
+            return 0;
+        }
+        let mut updates: SmallVec<[(u32, u32, f32); 16]> = SmallVec::new();
+        let mut i = 0;
+        while i < self.animations.len() {
+            let (val, finished) = self.animations[i].evaluate(timestamp_sec);
+            let vid = self.animations[i].visual_id;
+            let prop = self.animations[i].property_id;
+            updates.push((vid, prop, val));
+            if finished {
+                self.animations.swap_remove(i);
+            } else {
+                i += 1;
+            }
+        }
+        for (vid, prop, val) in updates {
+            self.apply_animated_property(vid, prop, val);
+        }
+        self.animations.len() as u32
+    }
+
+    fn apply_animated_property(&mut self, visual_id: u32, property_id: u32, value: f32) {
+        self.mark_visual_dirty(visual_id, true);
+        if let Some(v) = self.visuals.get_mut(&visual_id) {
+            match property_id {
+                FERRO_HOST_ANIM_PROP_X => v.bounds.x = value as f64,
+                FERRO_HOST_ANIM_PROP_Y => v.bounds.y = value as f64,
+                FERRO_HOST_ANIM_PROP_WIDTH => v.bounds.width = (value as f64).max(0.0),
+                FERRO_HOST_ANIM_PROP_HEIGHT => v.bounds.height = (value as f64).max(0.0),
+                FERRO_HOST_ANIM_PROP_OPACITY => v.opacity = value.clamp(0.0, 1.0),
+                FERRO_HOST_ANIM_PROP_TRANSLATE_X => v.transform.m31 = value as f64,
+                FERRO_HOST_ANIM_PROP_TRANSLATE_Y => v.transform.m32 = value as f64,
+                FERRO_HOST_ANIM_PROP_SCALE_X => v.transform.m11 = value as f64,
+                FERRO_HOST_ANIM_PROP_SCALE_Y => v.transform.m22 = value as f64,
+                FERRO_HOST_ANIM_PROP_ROTATION_RAD => {
+                    let tx = v.transform.m31;
+                    let ty = v.transform.m32;
+                    let mut rot = Matrix::create_rotation(value as f64);
+                    rot.m31 = tx;
+                    rot.m32 = ty;
+                    v.transform = rot;
+                }
+                _ => {}
+            }
+        }
+        self.mark_visual_dirty(visual_id, true);
+    }
+
+    // ---- Rendering Pipeline (Dirty Rects + Occlusion Culling + IDrawingContextImpl) ----
+
+    pub fn render_frame(
+        &mut self,
+        compositor: &HostCompositor,
+        timestamp_sec: f64,
+    ) -> Result<FerroHostFrameStats, FerroHostStatus> {
+        let start_instant = Instant::now();
+
+        let active_animations = self.tick_animations(timestamp_sec);
+        let viewport = self.viewport_pixel_rect();
+        let scale = self.scale as f64;
+
+        // Gather reachable visual list in back-to-front painter's order, computing world transforms,
+        // clip intersection, visibility culling, and updating `last_world_bounds`.
+        let mut render_items: Vec<PreparedVisual> = Vec::new();
+        let mut culled_count = 0u32;
+        let mut visited: FxHashSet<u32> = FxHashSet::default();
+
+        if let Some(root_id) = self.root_visual {
+            let empty_clips: SmallVec<[AncestorClip; 4]> = SmallVec::new();
+            self.collect_visuals(
+                root_id,
+                Matrix::IDENTITY,
+                None,
+                &empty_clips,
+                1.0,
+                scale,
+                &viewport,
+                &mut visited,
+                &mut render_items,
+                &mut culled_count,
+            );
+        }
+
+        // Front-to-back opaque occlusion pass using Y-X banded `PixelRegion`.
+        if compositor.enable_occlusion && !render_items.is_empty() {
+            let mut occluded = PixelRegion::new();
+            for item in render_items.iter_mut().rev() {
+                if let Some(wb) = item.world_pixel_bounds {
+                    if !occluded.is_empty() && occluded.contains_rect(wb) {
+                        item.occluded = true;
+                        culled_count += 1;
+                        continue;
+                    }
+                }
+                if let Some(opaque_rect) = item.opaque_occluder_rect {
+                    occluded.add_rect(opaque_rect);
+                }
+            }
+        }
+
+        // Clip dirty region to viewport and decide full vs incremental dirty-rect pass.
+        self.dirty_region.intersect_rect(viewport);
+        if self.dirty_region.rect_count() > compositor.max_dirty_rects {
+            let collapsed = self.dirty_region.bounds_pixel_rect();
+            self.dirty_region.set_rect(collapsed);
+        }
+
+        let target_retains = matches!(
+            self.backing,
+            TargetBacking::Offscreen(_)
+                | TargetBacking::Window { shadow_offscreen: Some(_), .. }
+        );
+
+        let need_full = !self.has_rendered_once
+            || self.full_dirty
+            || compositor.force_full_redraw
+            || !compositor.enable_dirty_rects
+            || !target_retains
+            || !self.immediate_draws.is_empty()
+            || self.dirty_region.contains_rect(viewport);
+
+        // Fast skip when nothing changed on a retained target.
+        if !need_full && self.dirty_region.is_empty() {
+            let stats = FerroHostFrameStats {
+                dirty_rect_count: 0,
+                visuals_rendered: 0,
+                visuals_culled: culled_count + (render_items.len() as u32),
+                draw_ops_executed: 0,
+                frame_time_us: start_instant.elapsed().as_micros().min(u64::MAX as u128) as u64,
+                active_animations,
+                full_redraw: 0,
+            };
+            self.last_stats = stats;
+            return Ok(stats);
+        }
+
+        let dirty_rects: SmallVec<[PixelRect; 16]> = if need_full {
+            let mut v = SmallVec::new();
+            v.push(viewport);
+            v
+        } else {
+            self.dirty_region.rects().collect()
+        };
+
+        let mut visuals_rendered = 0u32;
+        let mut draw_ops_executed = 0u32;
+        let mut dirty_culled = 0u32;
+
+        // Render into active target backing(s).
+        let clear_color = self.clear_color;
+        let renderer_clone = self.renderer.clone();
+        let immediate_draws = std::mem::take(&mut self.immediate_draws);
+        let logical_w = self.physical_width as f64 / scale;
+        let logical_h = self.physical_height as f64 / scale;
+
+        let mut render_pass = |ctx: &mut dyn IDrawingContextImpl,
+                               visuals: &FxHashMap<u32, VisualNode>,
+                               bounds_order: &mut BoundsOrderIndex,
+                               is_full: bool,
+                               count_stats: bool| {
+            if is_full {
+                ctx.clear(clear_color);
+                for item in &render_items {
+                    if item.occluded {
+                        continue;
+                    }
+                    if let Some(node) = visuals.get(&item.visual_id) {
+                        let ops = render_visual_node(
+                            ctx,
+                            &renderer_clone,
+                            node,
+                            item,
+                            bounds_order,
+                        );
+                        if count_stats {
+                            visuals_rendered += 1;
+                            draw_ops_executed += ops;
+                        }
+                    }
+                }
+            } else {
+                let mut rendered_ids: FxHashSet<u32> = FxHashSet::default();
+                for &dr in &dirty_rects {
+                    let logical_dr = Rect::new(
+                        dr.x as f64 / scale,
+                        dr.y as f64 / scale,
+                        dr.width as f64 / scale,
+                        dr.height as f64 / scale,
+                    );
+                    ctx.set_transform(Matrix::IDENTITY);
+                    ctx.push_clip(logical_dr);
+                    ctx.draw_color(clear_color, BitmapBlendingMode::Source);
+
+                    for item in &render_items {
+                        if item.occluded {
+                            continue;
+                        }
+                        let intersects_dirty = item
+                            .world_pixel_bounds
+                            .map(|wb| pixel_rects_intersect(wb, dr))
+                            .unwrap_or(true);
+                        if !intersects_dirty {
+                            continue;
+                        }
+                        if let Some(node) = visuals.get(&item.visual_id) {
+                            let ops = render_visual_node(
+                                ctx,
+                                &renderer_clone,
+                                node,
+                                item,
+                                bounds_order,
+                            );
+                            if count_stats {
+                                rendered_ids.insert(item.visual_id);
+                                draw_ops_executed += ops;
+                            }
+                        }
+                    }
+                    ctx.pop_clip();
+                }
+                if count_stats {
+                    visuals_rendered = rendered_ids.len() as u32;
+                    for item in &render_items {
+                        if !item.occluded && !rendered_ids.contains(&item.visual_id) {
+                            dirty_culled += 1;
+                        }
+                    }
+                }
+            }
+
+            // Replay any immediate-mode overlay commands submitted outside visual draw lists.
+            if !immediate_draws.is_empty() {
+                ctx.set_transform(Matrix::IDENTITY);
+                let ops = replay_draw_list(
+                    ctx,
+                    &renderer_clone,
+                    &immediate_draws,
+                    Rect::new(0.0, 0.0, logical_w, logical_h),
+                    bounds_order,
+                );
+                if count_stats {
+                    draw_ops_executed += ops;
+                }
+            }
+        };
+
+        match &self.backing {
+            TargetBacking::Offscreen(offscreen) => {
+                let mut ctx = offscreen.raw_bitmap().create_drawing_context();
+                render_pass(&mut *ctx, &self.visuals, &mut self.bounds_order, need_full, true);
+                ctx.dispose();
+            }
+            TargetBacking::Window { surface, shadow_offscreen } => {
+                let mut frame = surface.begin_frame().map_err(|err| {
+                    set_last_error(format!("begin_frame failed: {err}"));
+                    FERRO_HOST_ERR_BACKEND_ERROR
+                })?;
+                let effective_full = need_full || !frame.properties().previous_frame_is_retained;
+                render_pass(
+                    frame.raw_context(),
+                    &self.visuals,
+                    &mut self.bounds_order,
+                    effective_full,
+                    shadow_offscreen.is_none(),
+                );
+                frame.present();
+
+                if let Some(offscreen) = shadow_offscreen.as_ref() {
+                    let mut ctx = offscreen.raw_bitmap().create_drawing_context();
+                    render_pass(&mut *ctx, &self.visuals, &mut self.bounds_order, need_full, true);
+                    ctx.dispose();
+                }
+            }
+        }
+
+        // Reset dirty flags after successful render.
+        self.has_rendered_once = true;
+        self.full_dirty = false;
+        self.dirty_region.clear();
+        for node in self.visuals.values_mut() {
+            node.content_dirty = false;
+        }
+
+        let stats = FerroHostFrameStats {
+            dirty_rect_count: dirty_rects.len() as u32,
+            visuals_rendered,
+            visuals_culled: culled_count + dirty_culled,
+            draw_ops_executed,
+            frame_time_us: start_instant.elapsed().as_micros().min(u64::MAX as u128) as u64,
+            active_animations,
+            full_redraw: u32::from(need_full),
+        };
+        self.last_stats = stats;
+        Ok(stats)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn collect_visuals(
+        &mut self,
+        visual_id: u32,
+        parent_world: Matrix,
+        parent_clip_world: Option<PixelRect>,
+        ancestor_clips: &[AncestorClip],
+        parent_opacity: f32,
+        scale: f64,
+        viewport: &PixelRect,
+        visited: &mut FxHashSet<u32>,
+        out: &mut Vec<PreparedVisual>,
+        culled_count: &mut u32,
+    ) {
+        if !visited.insert(visual_id) {
+            return;
+        }
+
+        let (
+            visible,
+            local_opacity,
+            local_to_parent,
+            local_content,
+            clip_rect,
+            kind,
+            solid_color,
+            blur_radius,
+            has_shadow,
+            children,
+        ) = {
+            let Some(v) = self.visuals.get(&visual_id) else {
+                return;
+            };
+            (
+                v.visible,
+                v.opacity,
+                v.local_to_parent_matrix(),
+                v.local_content_bounds(),
+                v.clip_rect,
+                v.kind,
+                v.solid_color,
+                v.blur_radius,
+                v.drop_shadow.is_some(),
+                v.children.clone(),
+            )
+        };
+
+        let effective_opacity = parent_opacity * local_opacity;
+        if !visible || effective_opacity <= 0.0 {
+            *culled_count += 1 + count_descendants(&self.visuals, &children, visited);
+            return;
+        }
+
+        let world_transform = local_to_parent * parent_world;
+        let world_px = if local_content.width > 0.0 && local_content.height > 0.0 {
+            transform_rect_to_pixel_rect(local_content, world_transform, scale)
+        } else {
+            None
+        };
+
+        // Compute clipped world pixel rect for culling & dirty tracking.
+        let own_clip_world = clip_rect.and_then(|(cr, _, _)| {
+            transform_rect_to_pixel_rect(cr, world_transform, scale)
+        });
+        let combined_clip_world = match (parent_clip_world, own_clip_world) {
+            (Some(a), Some(b)) => intersect_pixel_rects(a, b),
+            (Some(a), None) => Some(a),
+            (None, Some(b)) => Some(b),
+            (None, None) => None,
+        };
+
+        if let Some(v) = self.visuals.get_mut(&visual_id) {
+            v.cached_world_transform = world_transform;
+            v.last_world_bounds = match (world_px, parent_clip_world) {
+                (Some(wb), Some(pc)) => intersect_pixel_rects(wb, pc),
+                (Some(wb), None) => Some(wb),
+                (None, _) => None,
+            };
+        }
+
+        // If this visual has a clip that yields an empty region against the viewport, cull entire subtree.
+        if let Some(cw) = combined_clip_world {
+            if !pixel_rects_intersect(cw, *viewport) {
+                *culled_count += 1 + count_descendants(&self.visuals, &children, visited);
+                return;
+            }
+        } else if clip_rect.is_some() && parent_clip_world.is_some() {
+            // Non-overlapping clip intersection -> empty.
+            *culled_count += 1 + count_descendants(&self.visuals, &children, visited);
+            return;
+        }
+
+        let effective_bounds_px = match (world_px, parent_clip_world) {
+            (Some(wb), Some(pc)) => intersect_pixel_rects(wb, pc),
+            (Some(wb), None) => Some(wb),
+            (None, _) => None,
+        };
+
+        // Self-cull if this node has finite bounds completely outside viewport/parent clip
+        // (children may still be visible unless clipped by own_clip_world!).
+        let self_visible = match effective_bounds_px {
+            Some(wb) => pixel_rects_intersect(wb, *viewport),
+            None => kind == VisualKind::DrawList, // DrawList with unset bounds still draws.
+        };
+
+        // Determine if this node is a guaranteed opaque axis-aligned occluder.
+        let opaque_occluder_rect = if self_visible
+            && kind == VisualKind::SolidColor
+            && solid_color.a == 255
+            && effective_opacity >= 0.999
+            && blur_radius <= 0.0
+            && !has_shadow
+            && is_axis_aligned_positive_scale(world_transform)
+            && clip_rect.is_none_or(|(_, rx, ry)| rx <= 0.0 && ry <= 0.0)
+            && ancestor_clips
+                .iter()
+                .all(|ac| ac.rx <= 0.0 && ac.ry <= 0.0 && is_axis_aligned_positive_scale(ac.world_transform))
+        {
+            effective_bounds_px.and_then(|wb| intersect_pixel_rects(wb, *viewport))
+        } else {
+            None
+        };
+
+        if self_visible {
+            let mut clips_for_self: SmallVec<[AncestorClip; 4]> = SmallVec::new();
+            clips_for_self.extend_from_slice(ancestor_clips);
+            out.push(PreparedVisual {
+                visual_id,
+                world_transform,
+                effective_opacity,
+                ancestor_clips: clips_for_self,
+                world_pixel_bounds: effective_bounds_px,
+                opaque_occluder_rect,
+                occluded: false,
+            });
+        } else if kind != VisualKind::Container {
+            *culled_count += 1;
+        }
+
+        let mut child_clips: SmallVec<[AncestorClip; 4]> = SmallVec::new();
+        child_clips.extend_from_slice(ancestor_clips);
+        if let Some((cr, rx, ry)) = clip_rect {
+            child_clips.push(AncestorClip {
+                world_transform,
+                local_rect: cr,
+                rx,
+                ry,
+            });
+        }
+
+        for (child_id, _) in children {
+            self.collect_visuals(
+                child_id,
+                world_transform,
+                combined_clip_world,
+                &child_clips,
+                effective_opacity,
+                scale,
+                viewport,
+                visited,
+                out,
+                culled_count,
+            );
+        }
+    }
+
+    // ---- Exact Front-to-Back Native Hit-Testing ----
+
+    pub fn hit_test_point(
+        &self,
+        x: f32,
+        y: f32,
+        out_hits: *mut FerroHostHitResult,
+        cap: u32,
+        out_count: *mut u32,
+    ) -> FerroHostStatus {
+        let mut hits: SmallVec<[FerroHostHitResult; 16]> = SmallVec::new();
+        let mut visited: FxHashSet<u32> = FxHashSet::default();
+        if let Some(root_id) = self.root_visual {
+            self.hit_test_recursive(
+                root_id,
+                Point::new(x as f64, y as f64),
+                Matrix::IDENTITY,
+                1.0,
+                &mut visited,
+                &mut hits,
+            );
+        }
+        let total = hits.len().min(u32::MAX as usize) as u32;
+        if !out_count.is_null() {
+            // SAFETY: Caller supplies writable `out_count`.
+            unsafe { *out_count = total };
+        }
+        if !out_hits.is_null() && cap > 0 {
+            let n = hits.len().min(cap as usize);
+            for (i, hit) in hits.iter().take(n).enumerate() {
+                // SAFETY: `i < cap` and caller guarantees `out_hits` has `cap` elements.
+                unsafe { out_hits.add(i).write(*hit) };
+            }
+        }
+        FERRO_HOST_OK
+    }
+
+    fn hit_test_recursive(
+        &self,
+        visual_id: u32,
+        world_pt: Point,
+        parent_world: Matrix,
+        parent_opacity: f32,
+        visited: &mut FxHashSet<u32>,
+        out: &mut SmallVec<[FerroHostHitResult; 16]>,
+    ) {
+        if !visited.insert(visual_id) {
+            return;
+        }
+        let Some(v) = self.visuals.get(&visual_id) else {
+            return;
+        };
+        let eff_opacity = parent_opacity * v.opacity;
+        if !v.visible || eff_opacity <= 0.0 {
+            return;
+        }
+
+        let world = v.local_to_parent_matrix() * parent_world;
+        let Some(inv) = world.try_invert() else {
+            return;
+        };
+        let local_pt = inv.transform(world_pt);
+
+        // Clip test prunes both this visual AND its entire subtree.
+        if let Some((clip, rx, ry)) = v.clip_rect {
+            if !point_in_rounded_rect(local_pt, clip, rx as f64, ry as f64) {
+                return;
+            }
+        }
+
+        // Front-to-back: visit children in REVERSE painter's order (highest z_index first).
+        for &(child_id, _) in v.children.iter().rev() {
+            self.hit_test_recursive(child_id, world_pt, world, eff_opacity, visited, out);
+        }
+
+        // Test this visual's local bounds `[0, bounds.width] x [0, bounds.height]`.
+        if v.hit_test_visible
+            && v.bounds.width > 0.0
+            && v.bounds.height > 0.0
+            && local_pt.x >= 0.0
+            && local_pt.x <= v.bounds.width
+            && local_pt.y >= 0.0
+            && local_pt.y <= v.bounds.height
+        {
+            out.push(FerroHostHitResult {
+                visual_id: v.id,
+                _pad: 0,
+                user_tag: v.user_tag,
+                local_x: local_pt.x as f32,
+                local_y: local_pt.y as f32,
+            });
+        }
+    }
+
+    // ---- Pixel Readback & PNG Export ----
+
+    fn readable_offscreen(&self) -> Option<&OffscreenTarget> {
+        match &self.backing {
+            TargetBacking::Offscreen(off) => Some(off),
+            TargetBacking::Window { shadow_offscreen, .. } => shadow_offscreen.as_ref(),
+        }
+    }
+
+    pub fn read_pixels_rgba(
+        &self,
+        out_rgba: *mut u8,
+        capacity: u32,
+        out_w: *mut u32,
+        out_h: *mut u32,
+        out_stride: *mut u32,
+    ) -> FerroHostStatus {
+        let Some(offscreen) = self.readable_offscreen() else {
+            set_last_error("pixel readback is only supported on offscreen and headless targets");
+            return FERRO_HOST_ERR_UNSUPPORTED;
+        };
+        let buf = offscreen.read_pixels();
+        let tight_stride = buf.width.saturating_mul(4);
+        let needed = (tight_stride as usize).saturating_mul(buf.height as usize);
+
+        if !out_w.is_null() {
+            unsafe { *out_w = buf.width };
+        }
+        if !out_h.is_null() {
+            unsafe { *out_h = buf.height };
+        }
+        if !out_stride.is_null() {
+            unsafe { *out_stride = tight_stride };
+        }
+        if out_rgba.is_null() || (capacity as usize) < needed {
+            return FERRO_HOST_ERR_BUFFER_TOO_SMALL;
+        }
+
+        let dst = unsafe { std::slice::from_raw_parts_mut(out_rgba, needed) };
+        let is_bgra = buf.format == PixelFormat::BGRA8888;
+        for row in 0..(buf.height as usize) {
+            let src_start = row * buf.stride;
+            let src_end = src_start + (tight_stride as usize);
+            let dst_start = row * (tight_stride as usize);
+            let dst_end = dst_start + (tight_stride as usize);
+            if src_end > buf.pixels.len() {
+                break;
+            }
+            let src_row = &buf.pixels[src_start..src_end];
+            let dst_row = &mut dst[dst_start..dst_end];
+            if is_bgra {
+                for (s, d) in src_row.chunks_exact(4).zip(dst_row.chunks_exact_mut(4)) {
+                    d[0] = s[2];
+                    d[1] = s[1];
+                    d[2] = s[0];
+                    d[3] = s[3];
+                }
+            } else {
+                dst_row.copy_from_slice(src_row);
+            }
+        }
+        FERRO_HOST_OK
+    }
+
+    pub fn encode_png(
+        &self,
+        out_png: *mut u8,
+        capacity: u32,
+        out_len: *mut u32,
+    ) -> FerroHostStatus {
+        let Some(offscreen) = self.readable_offscreen() else {
+            set_last_error("PNG encoding is only supported on offscreen and headless targets");
+            return FERRO_HOST_ERR_UNSUPPORTED;
+        };
+        let bytes = match offscreen.encode_png() {
+            Ok(b) => b,
+            Err(err) => {
+                set_last_error(format!("PNG encode failed: {err}"));
+                return FERRO_HOST_ERR_BACKEND_ERROR;
+            }
+        };
+        if !out_len.is_null() {
+            unsafe { *out_len = bytes.len().min(u32::MAX as usize) as u32 };
+        }
+        if out_png.is_null() || (capacity as usize) < bytes.len() {
+            return FERRO_HOST_ERR_BUFFER_TOO_SMALL;
+        }
+        unsafe {
+            std::ptr::copy_nonoverlapping(bytes.as_ptr(), out_png, bytes.len());
+        }
+        FERRO_HOST_OK
+    }
+}
+
+// ============================================================================
+// Frame Preparation & Drawing Replay Helpers
+// ============================================================================
+
+#[derive(Clone, Copy)]
+struct AncestorClip {
+    world_transform: Matrix,
+    local_rect: Rect,
+    rx: f32,
+    ry: f32,
+}
+
+struct PreparedVisual {
+    visual_id: u32,
+    world_transform: Matrix,
+    effective_opacity: f32,
+    ancestor_clips: SmallVec<[AncestorClip; 4]>,
+    world_pixel_bounds: Option<PixelRect>,
+    opaque_occluder_rect: Option<PixelRect>,
+    occluded: bool,
+}
+
+fn count_descendants(
+    visuals: &FxHashMap<u32, VisualNode>,
+    children: &[(u32, i32)],
+    visited: &mut FxHashSet<u32>,
+) -> u32 {
+    let mut total = 0u32;
+    let mut stack: SmallVec<[u32; 16]> = children.iter().map(|&(id, _)| id).collect();
+    while let Some(id) = stack.pop() {
+        if !visited.insert(id) {
+            continue;
+        }
+        total += 1;
+        if let Some(v) = visuals.get(&id) {
+            for &(cid, _) in &v.children {
+                stack.push(cid);
+            }
+        }
+    }
+    total
+}
+
+fn render_visual_node(
+    ctx: &mut dyn IDrawingContextImpl,
+    renderer: &Renderer,
+    node: &VisualNode,
+    prepared: &PreparedVisual,
+    bounds_order: &mut BoundsOrderIndex,
+) -> u32 {
+    let mut ops = 0u32;
+    let local_rect = Rect::new(0.0, 0.0, node.bounds.width.max(0.0), node.bounds.height.max(0.0));
+
+    // Apply all ancestor clips in their respective local coordinate spaces (handles rotated & rounded clips).
+    for ac in &prepared.ancestor_clips {
+        ctx.set_transform(ac.world_transform);
+        if ac.rx > 0.0 || ac.ry > 0.0 {
+            ctx.push_clip_rounded(make_rounded_rect(ac.local_rect, ac.rx, ac.ry));
+        } else {
+            ctx.push_clip(ac.local_rect);
+        }
+    }
+
+    ctx.set_transform(prepared.world_transform);
+
+    let pushed_clip = if let Some((clip, rx, ry)) = node.clip_rect {
+        if rx > 0.0 || ry > 0.0 {
+            let r = Vector::new(rx as f64, ry as f64);
+            ctx.push_clip_rounded(RoundedRect::new(clip, r, r, r, r));
+        } else {
+            ctx.push_clip(clip);
+        }
+        true
+    } else {
+        false
+    };
+
+    let pushed_layer = if node.kind == VisualKind::Layer && local_rect.width > 0.0 && local_rect.height > 0.0 {
+        ctx.push_layer(local_rect);
+        true
+    } else {
+        false
+    };
+
+    let pushed_opacity = if prepared.effective_opacity < 0.9999 {
+        let opacity_bounds = (local_rect.width > 0.0 && local_rect.height > 0.0).then_some(local_rect);
+        ctx.push_opacity(prepared.effective_opacity as f64, opacity_bounds);
+        true
+    } else {
+        false
+    };
+
+    let mut pushed_effects = 0u32;
+    if node.blur_radius > 0.0 {
+        if let Some(eff_ctx) = ctx.as_drawing_context_impl_with_effects() {
+            let blur = ImmutableBlurEffect::new(node.blur_radius as f64);
+            let eff_clip = (local_rect.width > 0.0 && local_rect.height > 0.0).then_some(local_rect);
+            eff_ctx.push_effect(eff_clip, &blur);
+            pushed_effects += 1;
+        }
+    }
+    let mut drop_shadow_for_box: Option<BoxShadows> = None;
+    if let Some(sh) = node.drop_shadow {
+        if let Some(eff_ctx) = ctx.as_drawing_context_impl_with_effects() {
+            let drop = ImmutableDropShadowEffect::new(
+                sh.dx as f64,
+                sh.dy as f64,
+                sh.blur as f64,
+                sh.color,
+                sh.color.a as f64 / 255.0,
+            );
+            let eff_clip = (local_rect.width > 0.0 && local_rect.height > 0.0).then_some(local_rect);
+            eff_ctx.push_effect(eff_clip, &drop);
+            pushed_effects += 1;
+        } else {
+            drop_shadow_for_box = Some(BoxShadows::new(BoxShadow {
+                offset_x: sh.dx as f64,
+                offset_y: sh.dy as f64,
+                blur: sh.blur as f64,
+                spread: 0.0,
+                color: sh.color,
+                is_inset: false,
+            }));
+        }
+    }
+
+    // Render solid color background if `SolidColor` kind (or non-transparent solid_color set).
+    if node.solid_color.a > 0 && local_rect.width > 0.0 && local_rect.height > 0.0 {
+        let brush = ImmutableSolidColorBrush::new(node.solid_color);
+        let shadows = drop_shadow_for_box.unwrap_or_default();
+        ctx.draw_rectangle(Some(&brush), None, RoundedRect::from_rect(local_rect), &shadows);
+        ops += 1;
+    }
+
+    // Replay retained draw list if non-empty.
+    if !node.draw_list.is_empty() {
+        ops += replay_draw_list(ctx, renderer, &node.draw_list, local_rect, bounds_order);
+    }
+
+    // Unwind visual-level state stack in strict reverse order.
+    for _ in 0..pushed_effects {
+        if let Some(eff_ctx) = ctx.as_drawing_context_impl_with_effects() {
+            eff_ctx.pop_effect();
+        }
+    }
+    if pushed_opacity {
+        ctx.pop_opacity();
+    }
+    if pushed_layer {
+        ctx.pop_layer();
+    }
+    if pushed_clip {
+        ctx.pop_clip();
+    }
+    for _ in 0..prepared.ancestor_clips.len() {
+        ctx.pop_clip();
+    }
+
+    ops
+}
+
+enum DrawStateEntry {
+    ClipRect,
+    ClipGeometry,
+    Transform(Matrix),
+    Opacity,
+    CompositingLayer,
+    BlendLayer,
+    Noop,
+}
+
+fn replay_draw_list(
+    ctx: &mut dyn IDrawingContextImpl,
+    renderer: &Renderer,
+    cmds: &[DrawCmd],
+    fallback_bounds: Rect,
+    bounds_order: &mut BoundsOrderIndex,
+) -> u32 {
+    let mut ops = 0u32;
+    let mut stack: SmallVec<[DrawStateEntry; 16]> = SmallVec::new();
+    let empty_shadows = BoxShadows::default();
+
+    for cmd in cmds {
+        match cmd {
+            DrawCmd::Clear { color } => {
+                ctx.clear(*color);
+                ops += 1;
+            }
+            DrawCmd::Rect { rect, rx, ry, fill, stroke } => {
+                let fill_brush = fill.map(ImmutableSolidColorBrush::new);
+                let pen = stroke.map(|(c, w)| make_pen(c, w, PenLineCap::Flat));
+                let rrect = make_rounded_rect(*rect, *rx, *ry);
+                ctx.draw_rectangle(
+                    fill_brush.as_ref().map(|b| b as &dyn IBrush),
+                    pen.as_ref().map(|p| p as &dyn IPen),
+                    rrect,
+                    &empty_shadows,
+                );
+                ops += 1;
+            }
+            DrawCmd::Ellipse { cx, cy, rx, ry, fill, stroke } => {
+                let fill_brush = fill.map(ImmutableSolidColorBrush::new);
+                let pen = stroke.map(|(c, w)| make_pen(c, w, PenLineCap::Flat));
+                let bounds = Rect::new(
+                    (*cx - *rx) as f64,
+                    (*cy - *ry) as f64,
+                    (*rx * 2.0) as f64,
+                    (*ry * 2.0) as f64,
+                );
+                ctx.draw_ellipse(
+                    fill_brush.as_ref().map(|b| b as &dyn IBrush),
+                    pen.as_ref().map(|p| p as &dyn IPen),
+                    bounds,
+                );
+                ops += 1;
+            }
+            DrawCmd::Line { p1, p2, stroke, width, cap } => {
+                let pen = make_pen(*stroke, *width, *cap);
+                ctx.draw_line(Some(&pen), *p1, *p2);
+                ops += 1;
+            }
+            DrawCmd::Geometry { geometry, fill, stroke } => {
+                let fill_brush = fill.map(ImmutableSolidColorBrush::new);
+                let pen = stroke.map(|(c, w)| make_pen(c, w, PenLineCap::Flat));
+                ctx.draw_geometry(
+                    fill_brush.as_ref().map(|b| b as &dyn IBrush),
+                    pen.as_ref().map(|p| p as &dyn IPen),
+                    &**geometry,
+                );
+                ops += 1;
+            }
+            DrawCmd::Bitmap { bitmap, src, dst, opacity } => {
+                ctx.draw_bitmap(&**bitmap, (*opacity).clamp(0.0, 1.0) as f64, *src, *dst);
+                ops += 1;
+            }
+            DrawCmd::TextUtf8 { x, y, max_w: _, font_size, color, weight, slant, family, text } => {
+                let host_helper = HostRenderer {
+                    renderer: renderer.clone(),
+                    active_backend: FERRO_HOST_REN_AUTO,
+                };
+                if let Ok(run) = host_helper.create_glyph_run_utf8(
+                    family.as_deref(),
+                    *font_size,
+                    *weight,
+                    *slant,
+                    text,
+                    Point::new(*x as f64, *y as f64),
+                ) {
+                    let brush = ImmutableSolidColorBrush::new(*color);
+                    ctx.draw_glyph_run(Some(&brush), &*run);
+                    ops += 1;
+                }
+            }
+            DrawCmd::GlyphRun { glyph_run, x, y, color } => {
+                let saved = ctx.transform();
+                if *x != 0.0 || *y != 0.0 {
+                    ctx.set_transform(Matrix::create_translation(*x as f64, *y as f64) * saved);
+                }
+                let brush = ImmutableSolidColorBrush::new(*color);
+                ctx.draw_glyph_run(Some(&brush), &**glyph_run);
+                if *x != 0.0 || *y != 0.0 {
+                    ctx.set_transform(saved);
+                }
+                ops += 1;
+            }
+            DrawCmd::LinearGradientRect { rect, rx, ry, x0, y0, x1, y1, stops } => {
+                let brush = ImmutableLinearGradientBrush::new(
+                    stops,
+                    1.0,
+                    None,
+                    None,
+                    GradientSpreadMethod::Pad,
+                    Some(RelativePoint::new(*x0 as f64, *y0 as f64, RelativeUnit::Absolute)),
+                    Some(RelativePoint::new(*x1 as f64, *y1 as f64, RelativeUnit::Absolute)),
+                    None,
+                );
+                let rrect = make_rounded_rect(*rect, *rx, *ry);
+                ctx.draw_rectangle(Some(&brush), None, rrect, &empty_shadows);
+                ops += 1;
+            }
+            DrawCmd::UiQuads { quads } => {
+                if !quads.is_empty() {
+                    let current = ctx.transform();
+                    bounds_order.clear();
+                    let mut prepared: Vec<UiQuad> = Vec::with_capacity(quads.len());
+                    for q in quads {
+                        let mut copy = *q;
+                        let q_mat = if copy.transform == [0.0; 6] {
+                            current
+                        } else {
+                            copy.matrix() * current
+                        };
+                        copy.transform = [
+                            q_mat.m11 as f32,
+                            q_mat.m12 as f32,
+                            q_mat.m21 as f32,
+                            q_mat.m22 as f32,
+                            q_mat.m31 as f32,
+                            q_mat.m32 as f32,
+                        ];
+                        if copy.draw_order == 0 {
+                            let l = copy.bounds[0] as f64;
+                            let t = copy.bounds[1] as f64;
+                            let r = (copy.bounds[0] + copy.bounds[2]) as f64;
+                            let b = (copy.bounds[1] + copy.bounds[3]) as f64;
+                            copy.draw_order = bounds_order.insert(LtrbRect::new(l, t, r, b));
+                        }
+                        prepared.push(copy);
+                    }
+                    let batch = [UiPrimitiveBatch::Quads(&prepared)];
+                    ctx.draw_primitive_batches(&batch);
+                    ops += prepared.len() as u32;
+                }
+            }
+            DrawCmd::PushClipRect { rect, rx, ry } => {
+                if *rx > 0.0 || *ry > 0.0 {
+                    ctx.push_clip_rounded(make_rounded_rect(*rect, *rx, *ry));
+                } else {
+                    ctx.push_clip(*rect);
+                }
+                stack.push(DrawStateEntry::ClipRect);
+            }
+            DrawCmd::PushClipGeometry { geometry } => {
+                ctx.push_geometry_clip(&**geometry);
+                stack.push(DrawStateEntry::ClipGeometry);
+            }
+            DrawCmd::PushTransform { matrix } => {
+                let saved = ctx.transform();
+                ctx.set_transform(*matrix * saved);
+                stack.push(DrawStateEntry::Transform(saved));
+            }
+            DrawCmd::PushOpacity { opacity } => {
+                let b = (fallback_bounds.width > 0.0 && fallback_bounds.height > 0.0)
+                    .then_some(fallback_bounds);
+                ctx.push_opacity((*opacity).clamp(0.0, 1.0) as f64, b);
+                stack.push(DrawStateEntry::Opacity);
+            }
+            DrawCmd::PushBlendMode { mode } => {
+                let layer_bounds = if fallback_bounds.width > 0.0 && fallback_bounds.height > 0.0 {
+                    fallback_bounds
+                } else {
+                    Rect::new(0.0, 0.0, 4096.0, 4096.0)
+                };
+                if ctx.try_push_compositing_layer(*mode, 1.0, layer_bounds) {
+                    stack.push(DrawStateEntry::CompositingLayer);
+                } else if let Some(le) = ctx.as_drawing_context_impl_with_layer_effects() {
+                    le.push_blend_layer(layer_bounds, *mode);
+                    stack.push(DrawStateEntry::BlendLayer);
+                } else {
+                    stack.push(DrawStateEntry::Noop);
+                }
+            }
+            DrawCmd::Pop { count } => {
+                for _ in 0..*count {
+                    if let Some(entry) = stack.pop() {
+                        pop_draw_state(ctx, entry);
+                    }
+                }
+            }
+        }
+    }
+
+    // Automatically unwind any unpopped states so a visual can never corrupt sibling visuals.
+    while let Some(entry) = stack.pop() {
+        pop_draw_state(ctx, entry);
+    }
+
+    ops
+}
+
+fn pop_draw_state(ctx: &mut dyn IDrawingContextImpl, entry: DrawStateEntry) {
+    match entry {
+        DrawStateEntry::ClipRect => ctx.pop_clip(),
+        DrawStateEntry::ClipGeometry => ctx.pop_geometry_clip(),
+        DrawStateEntry::Transform(saved) => ctx.set_transform(saved),
+        DrawStateEntry::Opacity => ctx.pop_opacity(),
+        DrawStateEntry::CompositingLayer => ctx.pop_compositing_layer(),
+        DrawStateEntry::BlendLayer => {
+            if let Some(le) = ctx.as_drawing_context_impl_with_layer_effects() {
+                le.pop_blend_layer();
+            }
+        }
+        DrawStateEntry::Noop => {}
+    }
+}
+
+fn make_pen(color: Color, width: f32, cap: PenLineCap) -> ImmutablePen {
+    ImmutablePen::new(
+        Some(Rc::new(ImmutableSolidColorBrush::new(color))),
+        (width as f64).max(0.0),
+        None,
+        cap,
+        PenLineJoin::Miter,
+        10.0,
+    )
+}
+
+fn make_rounded_rect(rect: Rect, rx: f32, ry: f32) -> RoundedRect {
+    if rx > 0.0 || ry > 0.0 {
+        let r = Vector::new(rx.max(0.0) as f64, ry.max(0.0) as f64);
+        RoundedRect::new(rect, r, r, r, r)
+    } else {
+        RoundedRect::from_rect(rect)
+    }
+}
+
+fn transform_rect_to_pixel_rect(rect: Rect, matrix: Matrix, scale: f64) -> Option<PixelRect> {
+    if !rect.x.is_finite()
+        || !rect.y.is_finite()
+        || !rect.width.is_finite()
+        || !rect.height.is_finite()
+        || rect.width <= 0.0
+        || rect.height <= 0.0
+    {
+        return None;
+    }
+    let pts = [
+        matrix.transform(Point::new(rect.x, rect.y)),
+        matrix.transform(Point::new(rect.right(), rect.y)),
+        matrix.transform(Point::new(rect.right(), rect.bottom())),
+        matrix.transform(Point::new(rect.x, rect.bottom())),
+    ];
+    let mut min_x = f64::INFINITY;
+    let mut min_y = f64::INFINITY;
+    let mut max_x = f64::NEG_INFINITY;
+    let mut max_y = f64::NEG_INFINITY;
+    for p in pts {
+        if !p.x.is_finite() || !p.y.is_finite() {
+            return None;
+        }
+        min_x = min_x.min(p.x * scale);
+        min_y = min_y.min(p.y * scale);
+        max_x = max_x.max(p.x * scale);
+        max_y = max_y.max(p.y * scale);
+    }
+    let l = min_x.floor().clamp(-1_000_000.0, 1_000_000.0) as i32;
+    let t = min_y.floor().clamp(-1_000_000.0, 1_000_000.0) as i32;
+    let r = max_x.ceil().clamp(-1_000_000.0, 1_000_000.0) as i32;
+    let b = max_y.ceil().clamp(-1_000_000.0, 1_000_000.0) as i32;
+    if r <= l || b <= t {
+        return None;
+    }
+    Some(PixelRect::new(l, t, r - l, b - t))
+}
+
+#[inline]
+fn pixel_rects_intersect(a: PixelRect, b: PixelRect) -> bool {
+    a.width > 0
+        && a.height > 0
+        && b.width > 0
+        && b.height > 0
+        && a.x < b.x.saturating_add(b.width)
+        && b.x < a.x.saturating_add(a.width)
+        && a.y < b.y.saturating_add(b.height)
+        && b.y < a.y.saturating_add(a.height)
+}
+
+#[inline]
+fn intersect_pixel_rects(a: PixelRect, b: PixelRect) -> Option<PixelRect> {
+    let l = a.x.max(b.x);
+    let t = a.y.max(b.y);
+    let r = a.x.saturating_add(a.width).min(b.x.saturating_add(b.width));
+    let bot = a.y.saturating_add(a.height).min(b.y.saturating_add(b.height));
+    if r > l && bot > t {
+        Some(PixelRect::new(l, t, r - l, bot - t))
+    } else {
+        None
+    }
+}
+
+#[inline]
+fn is_axis_aligned_positive_scale(m: Matrix) -> bool {
+    !m.contains_perspective()
+        && m.m12.abs() < 1e-6
+        && m.m21.abs() < 1e-6
+        && m.m11 > 0.0
+        && m.m22 > 0.0
+}
+
+fn point_in_rounded_rect(pt: Point, rect: Rect, rx: f64, ry: f64) -> bool {
+    if pt.x < rect.x || pt.x > rect.right() || pt.y < rect.y || pt.y > rect.bottom() {
+        return false;
+    }
+    if rx <= 0.0 || ry <= 0.0 {
+        return true;
+    }
+    let rx = rx.min(rect.width * 0.5);
+    let ry = ry.min(rect.height * 0.5);
+    let dx = if pt.x < rect.x + rx {
+        (rect.x + rx) - pt.x
+    } else if pt.x > rect.right() - rx {
+        pt.x - (rect.right() - rx)
+    } else {
+        0.0
+    };
+    let dy = if pt.y < rect.y + ry {
+        (rect.y + ry) - pt.y
+    } else if pt.y > rect.bottom() - ry {
+        pt.y - (rect.bottom() - ry)
+    } else {
+        0.0
+    };
+    if dx == 0.0 || dy == 0.0 {
+        return true;
+    }
+    (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) <= 1.0
+}
+
+pub fn map_blend_mode(code: u32) -> BitmapBlendingMode {
+    match code {
+        1 => BitmapBlendingMode::SourceOver,
+        2 => BitmapBlendingMode::Source,
+        3 => BitmapBlendingMode::Destination,
+        4 => BitmapBlendingMode::DestinationOver,
+        5 => BitmapBlendingMode::SourceIn,
+        6 => BitmapBlendingMode::DestinationIn,
+        7 => BitmapBlendingMode::SourceOut,
+        8 => BitmapBlendingMode::DestinationOut,
+        9 => BitmapBlendingMode::SourceAtop,
+        10 => BitmapBlendingMode::DestinationAtop,
+        11 => BitmapBlendingMode::Xor,
+        12 => BitmapBlendingMode::Plus,
+        13 => BitmapBlendingMode::Screen,
+        14 => BitmapBlendingMode::Overlay,
+        15 => BitmapBlendingMode::Darken,
+        16 => BitmapBlendingMode::Lighten,
+        17 => BitmapBlendingMode::ColorDodge,
+        18 => BitmapBlendingMode::ColorBurn,
+        19 => BitmapBlendingMode::HardLight,
+        20 => BitmapBlendingMode::SoftLight,
+        21 => BitmapBlendingMode::Difference,
+        22 => BitmapBlendingMode::Exclusion,
+        23 => BitmapBlendingMode::Multiply,
+        24 => BitmapBlendingMode::Hue,
+        25 => BitmapBlendingMode::Saturation,
+        26 => BitmapBlendingMode::Color,
+        27 => BitmapBlendingMode::Luminosity,
+        _ => BitmapBlendingMode::SourceOver,
+    }
+}
+
+#[allow(unused_imports)]
+use {map_font_style as _, map_font_weight as _, FontStretch as _};

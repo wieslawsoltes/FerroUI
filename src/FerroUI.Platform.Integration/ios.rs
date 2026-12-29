@@ -456,6 +456,7 @@ mod uikit {
         // The synchronous commits (`paint`, after a layout of the view) render on this thread,
         // the main thread, so that the frame of a new size is presented with the transaction that
         // gives the layer that size (`MetalRenderTarget::begin_rendering`), as on macOS.
+        ferroui_base::ensure_platform_core_hooks();
         let compositor = Compositor::new(Some(graphics), true);
         if FirstFramePipelines::current() == FirstFramePipelines::Prewarm {
             compositor.prepare_render_interface();

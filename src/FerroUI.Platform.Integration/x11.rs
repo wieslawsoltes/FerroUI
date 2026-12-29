@@ -58,6 +58,7 @@ pub fn initialize_x11_platform(options: Option<X11PlatformOptions>) -> Rc<FerroX
         locator.bind::<dyn IKeyboardDevice>().to_constant(keyboard);
     }
 
+    ferroui_base::ensure_platform_core_hooks();
     let compositor = Compositor::new(platform.platform_graphics(), false);
     if FirstFramePipelines::current() == FirstFramePipelines::Prewarm {
         compositor.prepare_render_interface();

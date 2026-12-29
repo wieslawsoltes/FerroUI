@@ -72,3 +72,67 @@ pub trait IGeometryImpl: Send + Sync + 'static {
         None
     }
 }
+
+/// Geometry abstraction used by hit-testing, custom draw operations, and
+/// composition paths so lower layers do not depend on the UI-layer `Geometry`.
+pub trait IHitTestGeometry {
+    /// Returns the underlying platform geometry implementation, if any.
+    fn hit_test_geometry_impl(&self) -> Option<Arc<dyn IGeometryImpl>>;
+
+    /// Returns the bounding rectangle of the geometry.
+    fn hit_test_geometry_bounds(&self) -> Rect {
+        self.hit_test_geometry_impl().map_or(Rect::default(), |geometry| geometry.bounds())
+    }
+
+    /// Optional type-erased view of the concrete geometry wrapper, allowing
+    /// upper layers (such as `ferroui-base`) to recover a `Ref<Geometry>`
+    /// without re-wrapping.
+    fn as_any_geometry(&self) -> Option<&dyn std::any::Any> {
+        None
+    }
+}
+
+impl IHitTestGeometry for dyn IGeometryImpl {
+    fn hit_test_geometry_impl(&self) -> Option<Arc<dyn IGeometryImpl>> {
+        None
+    }
+
+    fn hit_test_geometry_bounds(&self) -> Rect {
+        self.bounds()
+    }
+}
+
+impl IHitTestGeometry for Arc<dyn IGeometryImpl> {
+    fn hit_test_geometry_impl(&self) -> Option<Arc<dyn IGeometryImpl>> {
+        Some(self.clone())
+    }
+
+    fn hit_test_geometry_bounds(&self) -> Rect {
+        self.bounds()
+    }
+}
+
+impl IHitTestGeometry for Option<Arc<dyn IGeometryImpl>> {
+    fn hit_test_geometry_impl(&self) -> Option<Arc<dyn IGeometryImpl>> {
+        self.clone()
+    }
+
+    fn hit_test_geometry_bounds(&self) -> Rect {
+        self.as_ref().map_or(Rect::default(), |geometry| geometry.bounds())
+    }
+}
+
+impl<T: IHitTestGeometry + ?Sized> IHitTestGeometry for &T {
+    fn hit_test_geometry_impl(&self) -> Option<Arc<dyn IGeometryImpl>> {
+        (**self).hit_test_geometry_impl()
+    }
+
+    fn hit_test_geometry_bounds(&self) -> Rect {
+        (**self).hit_test_geometry_bounds()
+    }
+
+    fn as_any_geometry(&self) -> Option<&dyn std::any::Any> {
+        (**self).as_any_geometry()
+    }
+}
+

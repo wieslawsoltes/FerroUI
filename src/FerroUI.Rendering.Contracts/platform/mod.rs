@@ -75,7 +75,7 @@ pub use i_drawing_context_with_acrylic_like_support::IDrawingContextWithAcrylicL
 pub use i_font_fallback_mapper::IFontFallbackMapper;
 pub use i_font_manager_impl::IFontManagerImpl;
 pub use i_geometry_context::IGeometryContext;
-pub use i_geometry_impl::IGeometryImpl;
+pub use i_geometry_impl::{IGeometryImpl, IHitTestGeometry};
 pub use i_glyph_run_impl::IGlyphRunImpl;
 pub use i_platform_render_interface::{
     register_memory_trim_handler, render_interface_supports_dawn, render_interface_supports_open_gl,

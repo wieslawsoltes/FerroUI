@@ -22,6 +22,8 @@ pub enum WindowError {
     Unsupported(&'static str),
     /// The target [`EventLoop`](crate::EventLoop) has already closed.
     EventLoopClosed,
+    /// Caller passed an invalid argument (e.g. mismatched RGBA cursor buffer size).
+    InvalidArgument(String),
     /// Underlying I/O error.
     Io(std::io::Error),
 }
@@ -35,6 +37,7 @@ impl fmt::Display for WindowError {
             Self::HandleUnavailable(err) => write!(f, "raw window/display handle unavailable: {err}"),
             Self::Unsupported(feature) => write!(f, "unsupported windowing operation: {feature}"),
             Self::EventLoopClosed => write!(f, "event loop is closed"),
+            Self::InvalidArgument(msg) => write!(f, "invalid argument: {msg}"),
             Self::Io(err) => write!(f, "I/O error: {err}"),
         }
     }

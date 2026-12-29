@@ -124,7 +124,7 @@ private def textChunk0 : List FerroTextUnit := [
   ⟨"src/Browser/FerroUI.Browser/text_input", .platformIme, 5, "FerroLean.Src.FerroUIWayland.Root.scalar_utf8_utf16_bounds"⟩,
   ⟨"src/FerroUI.Base/input/text_input", .coreFormatting, 10, "FerroLean.Src.Windows.FerroUIWinUI.Root.core_text_range_always_ordered"⟩,
   ⟨"src/FerroUI.Base/media/text_formatting", .coreFormatting, 66, "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart06.media_text_formatting_shaped_buffer_module_contract"⟩,
-  ⟨"src/FerroUI.Base/media/text_types", .coreFormatting, 24, "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart01.media_character_hit_module_contract"⟩,
+  ⟨"src/FerroUI.Base/media/text_types", .coreFormatting, 23, "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart01.media_character_hit_module_contract"⟩,
   ⟨"src/FerroUI.Controls/documents", .controlsDocuments, 45, "FerroLean.Src.FerroUIControls.Documents.doc_total_length_append_para"⟩,
   ⟨"src/FerroUI.Controls/presenters/text_presenter", .controlsText, 5, "FerroLean.Src.FerroUIControls.Presenters.line_content_end_reachable"⟩,
   ⟨"src/FerroUI.Controls/rich_text", .controlsRichText, 58, "FerroLean.Src.FerroUIControls.Documents.doc_map_position_monotone"⟩,

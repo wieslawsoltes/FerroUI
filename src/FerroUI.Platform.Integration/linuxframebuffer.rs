@@ -41,6 +41,7 @@ pub fn initialize_linux_framebuffer(
                 let keyboard_device: Rc<dyn IKeyboardDevice> = KeyboardDevice::new();
                 locator.bind::<dyn IKeyboardDevice>().to_constant(keyboard_device);
                 let graphics = platform.output_backend().as_platform_graphics();
+                ferroui_base::ensure_platform_core_hooks();
                 let compositor = Compositor::new(graphics, false);
                 locator.bind_to_self(compositor);
             },

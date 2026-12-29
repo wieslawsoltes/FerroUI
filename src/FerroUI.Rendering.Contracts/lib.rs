@@ -48,11 +48,12 @@ pub use platform::{
     IBitmapImpl, IDrawingContextImpl, IDrawingContextImplWithEffects, IDrawingContextImplWithFragments,
     IDrawingContextImplWithLayerEffects, IDrawingContextImplWithScene3D, IDrawingContextLayerImpl,
     IDrawingContextLayerWithRenderContextAffinityImpl, IDrawingContextWithAcrylicLikeSupport, IDrawingFragment,
-    IFontFallbackMapper, IFontManagerImpl, IGeometryContext, IGeometryImpl, IGlyphRunImpl, IPlatformRenderInterface,
-    IPlatformRenderInterfaceContext, IPlatformRenderInterfaceRegion, IReadableBitmapImpl, IRenderTarget,
-    IRenderTargetBitmapImpl, IStreamGeometryBuilder, ITextShaperImpl, ITransformedGeometryImpl, IWriteableBitmapImpl,
-    MemoryTrimLevel, PlatformPixelRegion, PlatformRenderTargetState, RenderTargetDrawingContextProperties,
-    RenderTargetError, RenderTargetProperties, RenderTargetSceneInfo, SharedBitmapImpl,
+    IFontFallbackMapper, IFontManagerImpl, IGeometryContext, IGeometryImpl, IGlyphRunImpl, IHitTestGeometry,
+    IPlatformRenderInterface, IPlatformRenderInterfaceContext, IPlatformRenderInterfaceRegion, IReadableBitmapImpl,
+    IRenderTarget, IRenderTargetBitmapImpl, IStreamGeometryBuilder, ITextShaperImpl, ITransformedGeometryImpl,
+    IWriteableBitmapImpl, MemoryTrimLevel, PlatformPixelRegion, PlatformRenderTargetState,
+    RenderTargetDrawingContextProperties, RenderTargetError, RenderTargetProperties, RenderTargetSceneInfo,
+    SharedBitmapImpl,
 };
 pub use rendering::composition::drawing::{RenderOpArena, RenderOpArenaStats, RenderSlice};
 pub use rendering::composition::server::{

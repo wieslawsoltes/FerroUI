@@ -2002,6 +2002,7 @@ dependencies = [
  "bitflags 2.13.2",
  "ferroui-accessibility-contracts",
  "ferroui-build-scan",
+ "ferroui-compositor",
  "ferroui-geometry",
  "ferroui-graphics-contracts",
  "ferroui-ident-macros",
@@ -2385,6 +2386,21 @@ dependencies = [
  "ferroui-xaml-interactions-custom",
  "ferroui-xaml-interactions-responsive",
  "ferroui-xaml-interactivity",
+]
+
+[[package]]
+name = "ferroui-compositor"
+version = "0.7.0-preview.1"
+dependencies = [
+ "bitflags 2.13.2",
+ "ferroui-geometry",
+ "ferroui-graphics-contracts",
+ "ferroui-platform-core",
+ "ferroui-rendering-contracts",
+ "ferroui-system",
+ "ferroui-windowing-contracts",
+ "rustc-hash 2.1.3",
+ "smallvec",
 ]
 
 [[package]]
@@ -3368,6 +3384,27 @@ dependencies = [
  "getrandom 0.4.3",
  "jpeg-encoder",
  "png",
+]
+
+[[package]]
+name = "ferroui-host-capi"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-compositor",
+ "ferroui-geometry",
+ "ferroui-graphics-contracts",
+ "ferroui-platform-core",
+ "ferroui-progpu",
+ "ferroui-progpu-rust",
+ "ferroui-render",
+ "ferroui-rendering-contracts",
+ "ferroui-system",
+ "ferroui-window",
+ "ferroui-windowing-contracts",
+ "futures-executor",
+ "raw-window-handle",
+ "rustc-hash 2.1.3",
+ "smallvec",
 ]
 
 [[package]]

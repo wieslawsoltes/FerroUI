@@ -32,4 +32,23 @@ theorem target_module_contract (off len total subOff subLen : Nat)
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2
 
+
+/-- `src/FerroUI.Render/bitmap.rs`: bitmap.rs: slice containment invariant for exported module contracts. -/
+theorem bitmap_module_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2
+
+/-- `src/FerroUI.Render/geom.rs`: geom.rs: slice containment invariant for exported module contracts. -/
+theorem geom_module_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2
+
+/-- `src/FerroUI.Render/text.rs`: text.rs: slice containment invariant for exported module contracts. -/
+theorem text_module_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2
+
 end FerroLean.Src.FerroUIRender.ModuleFiles

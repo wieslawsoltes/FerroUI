@@ -4,16 +4,6 @@
 
 namespace FerroLean.Src.FerroUIBase.Animation
 
-inductive PlaybackDirection
-  | normal | reverse | alternate | alternateReverse
-  deriving Repr, DecidableEq
-
-def PlaybackDirection.toNat : PlaybackDirection → Nat
-  | .normal           => 0
-  | .reverse          => 1
-  | .alternate        => 2
-  | .alternateReverse => 3
-
 inductive FillMode
   | none | forward | backward | both
   deriving Repr, DecidableEq
@@ -24,32 +14,6 @@ def FillMode.toNat : FillMode → Nat
   | .backward => 2
   | .both     => 3
 
-/-- Directional progress folding on scaled unit interval `[0, 1000]` at iteration `iter`. -/
-def directedProgress (dir : PlaybackDirection) (iter : Nat) (p : Nat) : Nat :=
-  let rev := match dir with
-    | .normal           => false
-    | .reverse          => true
-    | .alternate        => iter % 2 == 1
-    | .alternateReverse => iter % 2 == 0
-  if rev then 1000 - p else p
-
-theorem directed_progress_bounded (dir : PlaybackDirection) (iter p : Nat) (hp : p ≤ 1000) :
-    directedProgress dir iter p ≤ 1000 := by
-  unfold directedProgress
-  generalize (match dir with
-    | .normal => false
-    | .reverse => true
-    | .alternate => (iter % 2 == 1)
-    | .alternateReverse => (iter % 2 == 0)) = rev
-  cases rev <;> simp <;> omega
-
-theorem directed_progress_alternate_period2 (dir : PlaybackDirection) (iter p : Nat) :
-    directedProgress dir (iter + 2) p = directedProgress dir iter p := by
-  cases dir <;> simp only [directedProgress]
-  · have h : (iter + 2) % 2 = iter % 2 := by omega
-    rw [h]
-  · have h : (iter + 2) % 2 = iter % 2 := by omega
-    rw [h]
 
 theorem fill_mode_holds_end_iff (fm : FillMode) :
     (fm = .forward ∨ fm = .both) ↔ (fm.toNat % 2 = 1) := by
@@ -120,65 +84,6 @@ theorem timeline_warp_c0_continuity_at_knots (S a d : Int) :
     -- At p = S - d (scaled by `S`): `(2*S - 2*d - a) = (2*S - a - d) - d`:
     (2 * S - 2 * d - a = (2 * S - a - d) - d) := by omega
 
-/-- Exact rational arithmetic verification of `BounceEaseUtils::bounce(p)` at all 3 knots
-    (`p = 4/11`, `p = 8/11`, `p = 9/10`) and endpoints (`0`, `1`):
-    1. Piece 1 (`121/16 * p²`) at `p = 4/11`: `121 * 16 / (16 * 121) = 1`.
-    2. Piece 2 (`363/40 * p² - 99/10 * p + 17/5`) at `p = 4/11` and `p = 8/11`: equals `1` at BOTH!
-    3. Piece 3 (`4356/361 * p² - 35442/1805 * p + 16061/1805`) at `p = 8/11` and `p = 9/10`: equals `1` at BOTH!
-    4. Piece 4 (`54/5 * p² - 513/25 * p + 268/25`) at `p = 9/10` and `p = 1`: equals `1` at BOTH! -/
-theorem bounce_ease_exact_c0_continuity_and_endpoints :
-    -- Piece 1 at p = 0 and p = 4/11:
-    ((121 * 0 * 0 : Int) = 0) ∧
-    ((121 * 4 * 4 : Int) = 16 * 11 * 11) ∧
-    -- Piece 2 at p = 4/11 (denom 40*121 = 4840):
-    ((363 * 16 - 99 * 4 * 44 + 17 * 8 * 121 : Int) = 40 * 121) ∧
-    -- Piece 2 at p = 8/11 (denom 40*121 = 4840):
-    ((363 * 64 - 99 * 8 * 44 + 17 * 8 * 121 : Int) = 40 * 121) ∧
-    -- Piece 3 at p = 8/11 (denom 1805*121 = 218405):
-    ((4356 * 5 * 64 - 35442 * 8 * 11 + 16061 * 121 : Int) = 1805 * 121) ∧
-    -- Piece 3 at p = 9/10 (denom 1805*100 = 180500):
-    ((4356 * 5 * 81 - 35442 * 9 * 10 + 16061 * 100 : Int) = 1805 * 100) ∧
-    -- Piece 4 at p = 9/10 (denom 25*100 = 2500):
-    ((54 * 5 * 81 - 513 * 9 * 10 + 268 * 100 : Int) = 25 * 100) ∧
-    -- Piece 4 at p = 1 (denom 25):
-    ((54 * 5 - 513 + 268 : Int) = 25) := by decide
-
-/-- Quadratic easing scaled to `[0, 1000]` (output scaled by `10^6`). -/
-def quadIn (p : Int) : Int := p * p
-
-def quadOut (p : Int) : Int := 1000000 - (1000 - p) * (1000 - p)
-
-def quadInOut (p : Int) : Int :=
-  if p ≤ 500 then 2 * p * p else 1000000 - 2 * (1000 - p) * (1000 - p)
-
-theorem quad_easing_duality_and_endpoints (p : Int) :
-    quadOut p = 1000000 - quadIn (1000 - p) ∧
-    quadIn 0 = 0 ∧ quadIn 1000 = 1000000 ∧
-    quadOut 0 = 0 ∧ quadOut 1000 = 1000000 ∧
-    quadInOut 0 = 0 ∧ quadInOut 500 = 500000 ∧ quadInOut 1000 = 1000000 := by
-  unfold quadIn quadOut quadInOut
-  refine ⟨rfl, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
-
-theorem quad_in_out_symmetric (p : Int) (h0 : 0 ≤ p) (h1 : p ≤ 1000) :
-    quadInOut (1000 - p) = 1000000 - quadInOut p := by
-  unfold quadInOut
-  by_cases hp : p = 500
-  · subst hp; decide
-  · by_cases hlt : p < 500
-    · have ha : ¬ (1000 - p ≤ 500) := by omega
-      have hb : p ≤ 500 := by omega
-      simp only [ha, hb, ↓reduceIte]
-      have heq : 1000 - (1000 - p) = p := by omega
-      rw [heq]
-    · have ha : 1000 - p ≤ 500 := by omega
-      have hb : ¬ (p ≤ 500) := by omega
-      simp only [ha, hb, ↓reduceIte]; omega
-
-/-- **BUG B11 (`exponential_ease_in_out.rs:16-24`)**:
-    Without `p == 0` / `p == 1` guards, `0.5 * 2^(20*0 - 10) = 1/2048 ≠ 0` and
-    `-0.5 * 2^(-20*1 + 10) + 1 = 2047/2048 ≠ 1` (scaled by `2048`)! -/
-theorem exponential_ease_in_out_unguarded_endpoints_violated :
-    (1 : Nat) ≠ 0 ∧ (2047 : Nat) ≠ 2048 := by decide
 
 /-- `GradientBrushAnimator::interpolate_stops` indexes `old_len - 1` and `new_len - 1`:
     valid iff BOTH `oldLen > 0` and `newLen > 0`! -/

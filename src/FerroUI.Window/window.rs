@@ -1,28 +1,35 @@
 //! Ergonomic `WindowBuilder` and `Window` implementing `raw-window-handle` 0.6.
 
 use crate::error::{Result, WindowError};
-use crate::event::{translate_raw_input, WindowEvent};
+use crate::event::{translate_raw_input, ImeEvent, WindowEvent};
 use crate::extras::{
     Clipboard, Cursor, DragAndDrop, FileDialog, Haptics, NativeMenu, SafeAreaInsets, Screens, SystemBackdrop,
 };
+use crate::popup::{Popup, PopupBuilder};
+use crate::raw_handles::RawHandlesInfo;
 use ferroui_accessibility_contracts::IAccessibilityNode;
 use ferroui_geometry::{PixelPoint, PixelSize, Point, Rect, Size};
 use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
 use ferroui_platform_core::{FerroLocator, IPlatformHandle, LocatorExtensions};
 use ferroui_windowing_contracts::input::platform::{IClipboard, IPlatformDragSource};
-use ferroui_windowing_contracts::input::{PlatformRawInputEvent, WindowId};
+use ferroui_windowing_contracts::input::text_input::{
+    ITextInputMethodClient, ITextInputMethodImpl, TextInputMethodClientEvents, TextInputOptionsData, TextSelection,
+};
+use ferroui_windowing_contracts::input::{
+    PlatformRawInputEvent, PlatformRawInputEventKind, RawPointerEventType, WindowDragTrigger, WindowId,
+};
 use ferroui_windowing_contracts::menu::ITopLevelNativeMenuExporter;
 use ferroui_windowing_contracts::platform::{
-    IInsetsManager, IPlatformFeedback, IScreenImpl, IWindowIconImpl, IWindowImpl, IWindowingPlatform,
-    PlatformThemeVariant, WindowCloseReason, WindowDecorations, WindowResizeReason, WindowState,
-    WindowTransparencyLevel,
+    IInsetsManager, IPlatformFeedback, IScreenImpl, ITopLevelImpl, IWindowBaseImpl, IWindowIconImpl, IWindowImpl,
+    IWindowingPlatform, PlatformThemeVariant, WindowCloseReason, WindowDecorations, WindowEdge, WindowResizeReason,
+    WindowState, WindowTransparencyLevel,
 };
 use ferroui_windowing_contracts::storage::IStorageProvider;
 use ferroui_windowing_contracts::system_backdrops::SystemBackdropSupport;
 use raw_window_handle::{
     DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, RawDisplayHandle, RawWindowHandle, WindowHandle,
 };
-use std::any::TypeId;
+use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::rc::Rc;
@@ -31,6 +38,154 @@ use std::sync::Arc;
 /// Shared queue receiving translated [`WindowEvent`] values from all windows owned by an event loop.
 pub(crate) type WindowEventQueue = Rc<RefCell<VecDeque<(WindowId, WindowEvent)>>>;
 
+/// Conversion trait accepted by [`Window::set_decorations`] and [`WindowBuilder::with_decorations`],
+/// allowing callers to pass either a full [`WindowDecorations`] enum value or a simple `bool`
+/// (`true` -> [`WindowDecorations::Full`], `false` -> [`WindowDecorations::None`]).
+pub trait IntoWindowDecorations {
+    fn into_window_decorations(self) -> WindowDecorations;
+}
+
+impl IntoWindowDecorations for WindowDecorations {
+    #[inline]
+    fn into_window_decorations(self) -> WindowDecorations {
+        self
+    }
+}
+
+impl IntoWindowDecorations for bool {
+    #[inline]
+    fn into_window_decorations(self) -> WindowDecorations {
+        if self {
+            WindowDecorations::Full
+        } else {
+            WindowDecorations::None
+        }
+    }
+}
+
+/// Translates a low-level [`PlatformRawInputEvent`] and enqueues it onto `queue`,
+/// synthesizing [`WindowEvent::PointerEntered`] / [`WindowEvent::PointerLeft`] transitions.
+pub(crate) fn dispatch_raw_input(
+    queue: &WindowEventQueue,
+    window_id: WindowId,
+    pointer_inside: &Cell<bool>,
+    raw: &PlatformRawInputEvent,
+) {
+    let mut emit_left: Option<WindowEvent> = None;
+    if let PlatformRawInputEventKind::Pointer(p) = raw.kind() {
+        match p.event_type {
+            RawPointerEventType::Move => {
+                if !pointer_inside.replace(true) {
+                    queue.borrow_mut().push_back((
+                        window_id,
+                        WindowEvent::PointerEntered {
+                            position: p.point.position,
+                            pointer_id: p.raw_pointer_id,
+                            device_id: raw.device_id(),
+                            device_kind: raw.device_kind(),
+                            timestamp: raw.timestamp(),
+                        },
+                    ));
+                }
+            }
+            RawPointerEventType::LeaveWindow | RawPointerEventType::CancelCapture => {
+                pointer_inside.set(false);
+                emit_left = Some(WindowEvent::PointerLeft {
+                    position: p.point.position,
+                    pointer_id: p.raw_pointer_id,
+                    device_id: raw.device_id(),
+                    device_kind: raw.device_kind(),
+                    timestamp: raw.timestamp(),
+                });
+            }
+            _ => {}
+        }
+    }
+
+    if let Some(ev) = translate_raw_input(raw) {
+        queue.borrow_mut().push_back((window_id, ev));
+        raw.set_handled(true);
+    }
+    if let Some(left_ev) = emit_left {
+        queue.borrow_mut().push_back((window_id, left_ev));
+    }
+}
+
+/// Standalone [`ITextInputMethodClient`] bridging platform IME preedit updates into [`WindowEvent::Ime`].
+struct WindowImeClient {
+    events: TextInputMethodClientEvents,
+    window_id: WindowId,
+    queue: WindowEventQueue,
+    wake_redraw: Rc<dyn Fn()>,
+    cursor_rect: Rc<Cell<Rect>>,
+    selection: Cell<TextSelection>,
+}
+
+impl WindowImeClient {
+    fn new(
+        window_id: WindowId,
+        queue: WindowEventQueue,
+        wake_redraw: Rc<dyn Fn()>,
+        cursor_rect: Rc<Cell<Rect>>,
+    ) -> Self {
+        Self {
+            events: TextInputMethodClientEvents::new(),
+            window_id,
+            queue,
+            wake_redraw,
+            cursor_rect,
+            selection: Cell::new(TextSelection::default()),
+        }
+    }
+}
+
+impl ITextInputMethodClient for WindowImeClient {
+    fn events(&self) -> &TextInputMethodClientEvents {
+        &self.events
+    }
+
+    fn supports_preedit(&self) -> bool {
+        true
+    }
+
+    fn supports_surrounding_text(&self) -> bool {
+        false
+    }
+
+    fn surrounding_text(&self) -> String {
+        String::new()
+    }
+
+    fn cursor_rectangle(&self) -> Rect {
+        self.cursor_rect.get()
+    }
+
+    fn selection(&self) -> TextSelection {
+        self.selection.get()
+    }
+
+    fn set_selection(&self, value: TextSelection) {
+        self.selection.set(value);
+    }
+
+    fn set_preedit_text(&self, preedit_text: Option<&str>) {
+        self.set_preedit_text_with_cursor(preedit_text, None);
+    }
+
+    fn set_preedit_text_with_cursor(&self, preedit_text: Option<&str>, cursor_pos: Option<i32>) {
+        let text = preedit_text.unwrap_or_default().to_string();
+        let cursor = cursor_pos.and_then(|c| usize::try_from(c).ok()).map(|c| (c, c));
+        self.queue
+            .borrow_mut()
+            .push_back((self.window_id, WindowEvent::Ime(ImeEvent::Preedit { text, cursor })));
+        (self.wake_redraw)();
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
 /// Builder for configuring a standalone native [`Window`].
 pub struct WindowBuilder {
     title: Option<String>,
@@ -38,6 +193,9 @@ pub struct WindowBuilder {
     min_inner_size: Option<Size>,
     max_inner_size: Option<Size>,
     position: Option<PixelPoint>,
+    parent: Option<Rc<dyn IWindowImpl>>,
+    enabled: bool,
+    opacity: f64,
     resizable: bool,
     minimizable: bool,
     maximizable: bool,
@@ -70,6 +228,9 @@ impl WindowBuilder {
             min_inner_size: None,
             max_inner_size: None,
             position: None,
+            parent: None,
+            enabled: true,
+            opacity: 1.0,
             resizable: true,
             minimizable: true,
             maximizable: true,
@@ -113,6 +274,24 @@ impl WindowBuilder {
         self
     }
 
+    /// Sets the owner/parent window for owned child or modal dialog windows.
+    pub fn with_parent(mut self, parent: &Window) -> Self {
+        self.parent = Some(Rc::clone(&parent.inner));
+        self
+    }
+
+    /// Controls whether the window accepts user input initially (default `true`).
+    pub fn with_enabled(mut self, enabled: bool) -> Self {
+        self.enabled = enabled;
+        self
+    }
+
+    /// Sets the initial window opacity in `0.0..=1.0` (default `1.0`).
+    pub fn with_opacity(mut self, opacity: f64) -> Self {
+        self.opacity = opacity.clamp(0.0, 1.0);
+        self
+    }
+
     pub fn with_resizable(mut self, resizable: bool) -> Self {
         self.resizable = resizable;
         self
@@ -128,8 +307,8 @@ impl WindowBuilder {
         self
     }
 
-    pub fn with_decorations(mut self, decorations: WindowDecorations) -> Self {
-        self.decorations = decorations;
+    pub fn with_decorations(mut self, decorations: impl IntoWindowDecorations) -> Self {
+        self.decorations = decorations.into_window_decorations();
         self
     }
 
@@ -204,6 +383,7 @@ impl WindowBuilder {
         let title_cell = Rc::new(RefCell::new(self.title.clone()));
         let allow_close = Rc::new(Cell::new(false));
         let occluded = Rc::new(Cell::new(false));
+        let pointer_inside = Rc::new(Cell::new(false));
 
         // Wire platform callbacks into the unified WindowEvent queue.
         {
@@ -278,17 +458,16 @@ impl WindowBuilder {
         }
         {
             let queue = queue.clone();
+            let pointer_inside = pointer_inside.clone();
             inner.set_input(Some(Rc::new(move |raw: Rc<PlatformRawInputEvent>| {
-                if let Some(ev) = translate_raw_input(&raw) {
-                    queue.borrow_mut().push_back((window_id, ev));
-                    raw.set_handled(true);
-                }
+                dispatch_raw_input(&queue, window_id, &pointer_inside, &raw);
             })));
         }
         {
             let queue = queue.clone();
             let occluded = occluded.clone();
             inner.set_window_state_changed(Some(Rc::new(move |state| {
+                queue.borrow_mut().push_back((window_id, WindowEvent::WindowStateChanged(state)));
                 let is_occluded = matches!(state, WindowState::Minimized);
                 if occluded.replace(is_occluded) != is_occluded {
                     queue.borrow_mut().push_back((window_id, WindowEvent::Occluded(is_occluded)));
@@ -300,6 +479,12 @@ impl WindowBuilder {
         if let Some(title) = self.title.as_deref() {
             inner.set_title(Some(title));
         }
+        if let Some(parent) = self.parent {
+            inner.set_parent(Some(parent));
+        }
+        if !self.enabled {
+            inner.set_enabled(false);
+        }
         inner.can_resize(self.resizable);
         inner.set_can_minimize(self.minimizable);
         inner.set_can_maximize(self.maximizable);
@@ -307,14 +492,17 @@ impl WindowBuilder {
         inner.show_taskbar_icon(self.show_in_taskbar);
         inner.set_topmost(self.topmost);
 
+        let min_size = self.min_inner_size.unwrap_or(Size::new(0.0, 0.0));
+        let max_size = self.max_inner_size.unwrap_or(Size::new(f64::INFINITY, f64::INFINITY));
         if self.min_inner_size.is_some() || self.max_inner_size.is_some() {
-            inner.set_min_max_size(
-                self.min_inner_size.unwrap_or(Size::new(0.0, 0.0)),
-                self.max_inner_size.unwrap_or(Size::new(f64::INFINITY, f64::INFINITY)),
-            );
+            inner.set_min_max_size(min_size, max_size);
         }
+        let mut auto_opacity_transparency = false;
         if !self.transparency_levels.is_empty() {
             inner.set_transparency_level_hint(&self.transparency_levels);
+        } else if self.opacity < 1.0 {
+            inner.set_transparency_level_hint(&[WindowTransparencyLevel::transparent(), WindowTransparencyLevel::none()]);
+            auto_opacity_transparency = true;
         }
         if let Some(backdrop) = self.system_backdrop.as_ref() {
             inner.set_system_backdrop(Some(backdrop.as_raw()));
@@ -359,6 +547,16 @@ impl WindowBuilder {
             queue,
             wake_redraw,
             accessibility_root,
+            min_size: Cell::new(min_size),
+            max_size: Cell::new(max_size),
+            enabled: Cell::new(self.enabled),
+            topmost: Cell::new(self.topmost),
+            decorations: Cell::new(self.decorations),
+            opacity: Cell::new(self.opacity),
+            auto_opacity_transparency: Cell::new(auto_opacity_transparency),
+            ime_active: Cell::new(false),
+            ime_cursor_rect: Rc::new(Cell::new(Rect::default())),
+            ime_client: RefCell::new(None),
             disposed: Cell::new(false),
         })
     }
@@ -373,10 +571,28 @@ pub struct Window {
     queue: WindowEventQueue,
     wake_redraw: Rc<dyn Fn()>,
     accessibility_root: RefCell<Option<Rc<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>>>,
+    min_size: Cell<Size>,
+    max_size: Cell<Size>,
+    enabled: Cell<bool>,
+    topmost: Cell<bool>,
+    decorations: Cell<WindowDecorations>,
+    opacity: Cell<f64>,
+    auto_opacity_transparency: Cell<bool>,
+    ime_active: Cell<bool>,
+    ime_cursor_rect: Rc<Cell<Rect>>,
+    ime_client: RefCell<Option<Rc<WindowImeClient>>>,
     disposed: Cell<bool>,
 }
 
 impl Window {
+    pub(crate) fn event_queue(&self) -> &WindowEventQueue {
+        &self.queue
+    }
+
+    pub(crate) fn wake_redraw(&self) -> &Rc<dyn Fn()> {
+        &self.wake_redraw
+    }
+
     /// Stable identifier for matching [`WindowEvent`] deliveries in [`WindowAppHandler`](crate::WindowAppHandler).
     pub fn id(&self) -> WindowId {
         self.window_id
@@ -397,6 +613,11 @@ impl Window {
     /// Client area size in logical device-independent pixels (DIPs).
     pub fn inner_size(&self) -> Size {
         self.inner.client_size()
+    }
+
+    /// Total window frame size excluding shadows, if reported by the platform.
+    pub fn frame_size(&self) -> Option<Size> {
+        self.inner.frame_size()
     }
 
     /// Client area size in physical device pixels (`inner_size * scale_factor`).
@@ -436,7 +657,49 @@ impl Window {
 
     /// Configures minimum and maximum inner sizes in logical DIPs.
     pub fn set_min_max_size(&self, min_size: Size, max_size: Size) {
+        self.min_size.set(min_size);
+        self.max_size.set(max_size);
         self.inner.set_min_max_size(min_size, max_size);
+    }
+
+    /// Configures the minimum inner size in logical DIPs (`None` clears the lower bound).
+    pub fn set_min_size(&self, min_size: impl Into<Option<Size>>) {
+        let min = min_size.into().unwrap_or(Size::new(0.0, 0.0));
+        self.min_size.set(min);
+        self.inner.set_min_max_size(min, self.max_size.get());
+    }
+
+    /// Configures the maximum inner size in logical DIPs (`None` clears the upper bound).
+    pub fn set_max_size(&self, max_size: impl Into<Option<Size>>) {
+        let max = max_size.into().unwrap_or(Size::new(f64::INFINITY, f64::INFINITY));
+        self.max_size.set(max);
+        self.inner.set_min_max_size(self.min_size.get(), max);
+    }
+
+    /// Returns the last configured minimum inner size in logical DIPs.
+    pub fn min_size(&self) -> Size {
+        self.min_size.get()
+    }
+
+    /// Returns the last configured maximum inner size in logical DIPs.
+    pub fn max_size(&self) -> Size {
+        self.max_size.get()
+    }
+
+    /// Sets or clears the owner/parent window for modal dialogs and owned tool windows.
+    pub fn set_parent(&self, parent: Option<&Window>) {
+        self.inner.set_parent(parent.map(|p| Rc::clone(&p.inner)));
+    }
+
+    /// Enables or disables user input for this window (e.g. disabling an owner while a modal dialog is open).
+    pub fn set_enabled(&self, enabled: bool) {
+        self.enabled.set(enabled);
+        self.inner.set_enabled(enabled);
+    }
+
+    /// Returns whether this window is currently enabled for user input.
+    pub fn is_enabled(&self) -> bool {
+        self.enabled.get()
     }
 
     pub fn window_state(&self) -> WindowState {
@@ -455,6 +718,11 @@ impl Window {
         self.inner.show(false, false);
     }
 
+    /// Shows the window with explicit activation and dialog-presentation flags.
+    pub fn show_with_options(&self, activate: bool, is_dialog: bool) {
+        self.inner.show(activate, is_dialog);
+    }
+
     pub fn hide(&self) {
         self.inner.hide();
     }
@@ -464,15 +732,105 @@ impl Window {
     }
 
     pub fn set_topmost(&self, topmost: bool) {
+        self.topmost.set(topmost);
         self.inner.set_topmost(topmost);
     }
 
-    pub fn set_decorations(&self, decorations: WindowDecorations) {
+    /// Returns whether this window is configured as always-on-top.
+    pub fn is_topmost(&self) -> bool {
+        self.topmost.get()
+    }
+
+    /// Configures native window decorations. Accepts either a [`WindowDecorations`] variant
+    /// or a `bool` (`true` -> [`WindowDecorations::Full`], `false` -> [`WindowDecorations::None`]).
+    pub fn set_decorations(&self, decorations: impl IntoWindowDecorations) {
+        let value = decorations.into_window_decorations();
+        self.decorations.set(value);
+        self.inner.set_window_decorations(value);
+    }
+
+    /// Explicitly configures native window decorations using [`WindowDecorations`].
+    pub fn set_window_decorations(&self, decorations: WindowDecorations) {
+        self.decorations.set(decorations);
         self.inner.set_window_decorations(decorations);
+    }
+
+    /// Returns the last configured [`WindowDecorations`] mode.
+    pub fn decorations(&self) -> WindowDecorations {
+        self.decorations.get()
+    }
+
+    /// Sets the window opacity in `0.0..=1.0`, automatically requesting transparent presentation
+    /// when `opacity < 1.0` so compositors can blend translucent windows cleanly.
+    pub fn set_opacity(&self, opacity: f64) {
+        let clamped = opacity.clamp(0.0, 1.0);
+        self.opacity.set(clamped);
+        if clamped < 1.0 {
+            if self.inner.transparency_level() == WindowTransparencyLevel::none() {
+                self.inner.set_transparency_level_hint(&[
+                    WindowTransparencyLevel::transparent(),
+                    WindowTransparencyLevel::none(),
+                ]);
+                self.auto_opacity_transparency.set(true);
+            }
+        } else if self.auto_opacity_transparency.replace(false) {
+            self.inner.set_transparency_level_hint(&[WindowTransparencyLevel::none()]);
+        }
+    }
+
+    /// Returns the configured window opacity in `0.0..=1.0`.
+    pub fn opacity(&self) -> f64 {
+        self.opacity.get()
     }
 
     pub fn set_resizable(&self, resizable: bool) {
         self.inner.can_resize(resizable);
+    }
+
+    pub fn set_minimizable(&self, minimizable: bool) {
+        self.inner.set_can_minimize(minimizable);
+    }
+
+    pub fn set_maximizable(&self, maximizable: bool) {
+        self.inner.set_can_maximize(maximizable);
+    }
+
+    pub fn set_show_in_taskbar(&self, show: bool) {
+        self.inner.show_taskbar_icon(show);
+    }
+
+    /// Begins an interactive OS window move drag from the triggering pointer press.
+    pub fn begin_move_drag(&self, trigger: &WindowDragTrigger) {
+        self.inner.begin_move_drag(trigger);
+    }
+
+    /// Convenience helper starting an interactive move drag with a synthesized [`WindowDragTrigger`].
+    pub fn begin_move_drag_at(&self, position: Option<Point>) {
+        let trigger = WindowDragTrigger { pointer_position: position, ..WindowDragTrigger::default() };
+        self.inner.begin_move_drag(&trigger);
+    }
+
+    /// Begins an interactive OS window resize drag along `edge` from the triggering pointer press.
+    pub fn begin_resize_drag(&self, edge: WindowEdge, trigger: &WindowDragTrigger) {
+        self.inner.begin_resize_drag(edge, trigger);
+    }
+
+    /// Convenience helper starting an interactive resize drag along `edge` with a synthesized [`WindowDragTrigger`].
+    pub fn begin_resize_drag_at(&self, edge: WindowEdge, position: Option<Point>) {
+        let trigger = WindowDragTrigger { pointer_position: position, ..WindowDragTrigger::default() };
+        self.inner.begin_resize_drag(edge, &trigger);
+    }
+
+    /// Creates a native OS popup owned by this window with default [`PopupBuilder`] settings.
+    ///
+    /// Returns `Err(WindowError::Unsupported)` when the active backend does not support native popups.
+    pub fn create_popup(&self) -> Result<Popup> {
+        PopupBuilder::new().build(self)
+    }
+
+    /// Creates a native OS popup owned by this window using an explicit [`PopupBuilder`].
+    pub fn create_popup_with(&self, builder: PopupBuilder) -> Result<Popup> {
+        builder.build(self)
     }
 
     pub fn set_cursor(&self, cursor: Option<&Cursor>) {
@@ -484,6 +842,7 @@ impl Window {
     }
 
     pub fn set_transparency_levels(&self, levels: &[WindowTransparencyLevel]) {
+        self.auto_opacity_transparency.set(false);
         self.inner.set_transparency_level_hint(levels);
     }
 
@@ -518,9 +877,80 @@ impl Window {
     }
 
     /// Enqueues an explicit [`WindowEvent::Ime`] event on this window.
-    pub fn push_ime_event(&self, event: crate::event::ImeEvent) {
+    pub fn push_ime_event(&self, event: ImeEvent) {
         self.queue.borrow_mut().push_back((self.window_id, WindowEvent::Ime(event)));
         (self.wake_redraw)();
+    }
+
+    /// Returns the platform [`ITextInputMethodImpl`] (IME) feature for this window, if exposed.
+    pub fn text_input_method(&self) -> Option<Rc<dyn ITextInputMethodImpl>> {
+        self.try_get_feature::<dyn ITextInputMethodImpl>()
+    }
+
+    /// Updates the active IME caret/cursor rectangle (in window client DIPs) and notifies
+    /// the platform [`ITextInputMethodImpl`] when present.
+    pub fn set_ime_cursor_rect(&self, rect: Rect) {
+        self.ime_cursor_rect.set(rect);
+        if let Some(client) = self.ime_client.borrow().as_ref() {
+            client.events().raise_cursor_rectangle_changed();
+        }
+        if let Some(ime) = self.text_input_method() {
+            ime.set_cursor_rect(rect);
+        }
+    }
+
+    /// Returns the last configured IME cursor rectangle in window client DIPs.
+    pub fn ime_cursor_rect(&self) -> Rect {
+        self.ime_cursor_rect.get()
+    }
+
+    /// Activates or deactivates platform IME composition on this window, wiring an internal
+    /// [`ITextInputMethodClient`] to the window's [`ITextInputMethodImpl`] when available.
+    pub fn set_ime_active(&self, active: bool) {
+        let was_active = self.ime_active.replace(active);
+        if active {
+            let client = {
+                let mut slot = self.ime_client.borrow_mut();
+                slot.get_or_insert_with(|| {
+                    Rc::new(WindowImeClient::new(
+                        self.window_id,
+                        self.queue.clone(),
+                        self.wake_redraw.clone(),
+                        self.ime_cursor_rect.clone(),
+                    ))
+                })
+                .clone()
+            };
+            if let Some(ime) = self.text_input_method() {
+                let client_trait: Rc<dyn ITextInputMethodClient> = client;
+                ime.set_client(Some(client_trait));
+                ime.set_options(&TextInputOptionsData::default());
+                ime.set_cursor_rect(self.ime_cursor_rect.get());
+            }
+            if !was_active {
+                self.push_ime_event(ImeEvent::Enabled);
+            }
+        } else {
+            if let Some(ime) = self.text_input_method() {
+                ime.reset();
+                ime.set_client(None);
+            }
+            if was_active {
+                self.push_ime_event(ImeEvent::Disabled);
+            }
+        }
+    }
+
+    /// Returns whether IME composition is currently marked active on this window.
+    pub fn is_ime_active(&self) -> bool {
+        self.ime_active.get()
+    }
+
+    /// Configures platform IME input options (content type, multiline, return key, locale hints).
+    pub fn set_ime_options(&self, options: &TextInputOptionsData) {
+        if let Some(ime) = self.text_input_method() {
+            ime.set_options(options);
+        }
     }
 
     /// Sets or clears the root [`IAccessibilityNode`] exposed to OS accessibility trees.
@@ -534,9 +964,17 @@ impl Window {
         self.inner.accessibility_root().or_else(|| self.accessibility_root.borrow().clone())
     }
 
-    /// Native platform render surfaces associated with this window (for `ferroui-render` or custom GPU pipelines).
+    /// Native platform render surfaces associated with this window (for `ferroui-render`,
+    /// `ferroui-compositor`, or custom GPU pipelines).
     pub fn render_surfaces(&self) -> Vec<Arc<dyn IPlatformRenderSurface>> {
         self.inner.surfaces()
+    }
+
+    /// Thread-safe provider returning this window's render surfaces for render-thread composition.
+    pub fn render_surfaces_provider(
+        &self,
+    ) -> Arc<dyn Fn() -> Vec<Arc<dyn IPlatformRenderSurface>> + Send + Sync> {
+        self.inner.render_surfaces()
     }
 
     /// Native platform handle (`HWND`, `XID`, `wl_surface`, `NSView`, `UIView`, `ANativeWindow`, `Canvas`).
@@ -558,6 +996,19 @@ impl Window {
         handle
             .raw_display_handle()
             .ok_or(WindowError::HandleUnavailable(HandleError::Unavailable))
+    }
+
+    /// Extracts platform-neutral numeric window and display handle info (`RawHandlesInfo`)
+    /// from `HasWindowHandle` / `HasDisplayHandle` (`raw-window-handle` 0.6) for external GPU /
+    /// `ProGPU` swapchains and C ABI hosts.
+    ///
+    /// On headless backends (no native OS window surface), returns `Ok(RawHandlesInfo::headless())`.
+    /// Returns `Err(WindowError::HandleUnavailable)` once the window has been closed.
+    pub fn raw_handles_info(&self) -> Result<RawHandlesInfo> {
+        if self.disposed.get() {
+            return Err(WindowError::HandleUnavailable(HandleError::Unavailable));
+        }
+        Ok(RawHandlesInfo::from_has_handles(self))
     }
 
     /// Queries an optional platform-specific feature exposed on this window.
@@ -615,6 +1066,17 @@ impl Window {
         }
     }
 
+    /// Upcast accessor returning the window as an [`ITopLevelImpl`] so `ferroui-compositor`
+    /// and `ferroui-host-capi` can attach a `CompositionTarget` directly to this window.
+    pub fn top_level_impl(&self) -> Rc<dyn ITopLevelImpl> {
+        Rc::clone(&self.inner) as Rc<dyn ITopLevelImpl>
+    }
+
+    /// Upcast accessor returning the window as an [`IWindowBaseImpl`].
+    pub fn window_base_impl(&self) -> Rc<dyn IWindowBaseImpl> {
+        Rc::clone(&self.inner) as Rc<dyn IWindowBaseImpl>
+    }
+
     /// Escape hatch exposing the underlying [`IWindowImpl`] trait object.
     pub fn raw_impl(&self) -> &Rc<dyn IWindowImpl> {
         &self.inner
@@ -623,6 +1085,12 @@ impl Window {
     /// Closes and disposes the underlying native window immediately.
     pub fn close(&self) {
         if !self.disposed.replace(true) {
+            if self.ime_active.replace(false) {
+                if let Some(ime) = self.text_input_method() {
+                    ime.reset();
+                    ime.set_client(None);
+                }
+            }
             self.allow_close.set(true);
             self.inner.dispose();
         }

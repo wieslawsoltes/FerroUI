@@ -9,9 +9,11 @@
 //! instead of being produced by layout.
 
 use super::hit_testing::{CompositionHitTestAabbTree, PointCompositionHitTester};
-use super::item_scopes::{ScopedItem, NO_SCOPE};
 use super::server::{ServerCompositionTarget, ServerCompositionVisual};
-use super::{CompositingRenderer, Compositor, ElementComposition, ICompositionTargetDebugEvents};
+use super::{
+    CompositingRenderer, CompositionDrawItemVisualExt, Compositor, ElementComposition, ICompositionTargetDebugEvents,
+    ScopedItem, NO_SCOPE,
+};
 use crate::layout::ILayoutRoot;
 use crate::media::{
     Brushes, Colors, DrawingBrush, DrawingContext, Geometry, GeometryDrawing, IBrush, MediaContext, RectangleGeometry,
@@ -949,7 +951,7 @@ fn hit_test_uses_the_child_index_for_many_children() {
     // The canvas draws nothing, and has a composition visual for its many children (section 9.129).
     let canvas_visual = own_visual(&borders[0]).parent().expect("the composition visual of the canvas");
     assert!(Rc::ptr_eq(&canvas_visual, &own_visual(&s.canvas)));
-    let tree = canvas_visual.hit_test_children.borrow();
+    let tree = canvas_visual.hit_test_children().borrow();
     let tree = tree.as_ref().expect("the children are indexed");
     tree.validate();
     assert_eq!(4, tree.bucket_count());
@@ -4090,7 +4092,7 @@ fn an_adorner_follows_a_visual_that_has_no_composition_visual() {
     let above = own_visual(&adorner);
     let place = || {
         let server = s.compositor.server().get::<ServerCompositionVisual>(above.server()).expect("the adorner is shown");
-        let transform = server.own_transform.get().expect("it follows the control");
+        let transform = server.own_transform().expect("it follows the control");
         (transform.m11, transform.m31, transform.m32)
     };
     assert_eq!((1.0, 130.0, 150.0), place());
@@ -4159,7 +4161,7 @@ fn an_adorner_is_placed_and_drawn_again_by_all_that_changes_where_it_is_seen() {
     let place = || {
         s.run_jobs();
         let server = s.compositor.server().get::<ServerCompositionVisual>(above.server()).expect("the adorner is shown");
-        let transform = server.own_transform.get().expect("it follows a visual");
+        let transform = server.own_transform().expect("it follows a visual");
         (transform.m11, transform.m31, transform.m32)
     };
     assert_eq!((1.0, 110.0, 110.0), place());
@@ -5123,10 +5125,10 @@ fn child_visuals_that_stay_are_not_sent_again_when_another_one_goes_to_another_p
         }
         // With forty there is an index for the hit tests by now, which follows the order.
         s.assert_hit_test_first(55.0, 65.0, None, layers.last());
-        super::compositor::WRITTEN_FOR_TESTS.take();
+        super::WRITTEN_FOR_TESTS.take();
         s.canvas.visual_children().move_item(0, count - 1);
         s.run_jobs();
-        let written = super::compositor::WRITTEN_FOR_TESTS.take().len();
+        let written = super::WRITTEN_FOR_TESTS.take().len();
         let shown = own_visual(&s.root).children().items();
         let expected = layers[1..].iter().chain(&layers[..1]).map(|layer| layer.own_composition_visual().expect("a layer has one"));
         assert_eq!(count, shown.len());
@@ -5273,7 +5275,7 @@ fn items_among_many_child_visuals_are_hit_in_the_order_of_the_visuals() {
     assert_eq!(visuals(&[&first, &between, &top]), item_elements(&s.root));
     assert_eq!(41, root_visual.children().count());
     s.assert_hit_test(10.0, 10.0, None, &[&top, &over, &between, &layers[0], &first]);
-    assert!(root_visual.hit_test_children.borrow().is_some(), "the children are indexed");
+    assert!(root_visual.hit_test_children().borrow().is_some(), "the children are indexed");
     s.assert_hit_test_first(10.0, 10.0, None, Some(&top));
     s.assert_hit_test(10.0, 110.0, None, &[&layers[20]]);
     s.assert_hit_test_first(10.0, 110.0, None, Some(&layers[20]));
@@ -6111,7 +6113,7 @@ fn composition_work_of_a_row_of_items_taken_out_of_the_tree_and_put_back() {
 /// What the composition visual of `holder` shows, on both threads, is what is under it now: as many items and child visuals as a walk of the
 /// tree finds, in its order, with the clips around them.
 fn assert_shows_what_is_below(s: &CompositorCanvas, holder: &Visual) {
-    use super::item_scopes::ScopedItem;
+    use super::ScopedItem;
     use super::CompositionEntry;
 
     let shown = own_visual(holder);
@@ -7244,7 +7246,7 @@ fn hit_test_frames(count: usize, frames: usize, changes: usize, hears: bool) -> 
     // The holder draws nothing and has no composition visual: the children are children of the
     // composition visual of the root (section 9.41).
     let holder = own_visual(&children[0]).parent().expect("the composition visual of the root");
-    let walks = holder.hit_test_children.borrow().as_ref().expect("the children are indexed").bucket_walks;
+    let walks = holder.hit_test_children().borrow().as_ref().expect("the children are indexed").bucket_walks;
     super::hit_testing::HEARS_WRITTEN.set(true);
     (found, walks)
 }
@@ -7311,7 +7313,7 @@ fn a_child_that_changes_among_many_does_not_have_the_index_read_the_other_childr
     }
     s.run_jobs();
     let holder = own_visual(&children[0]).parent().expect("the composition visual of the root");
-    let walks = || holder.hit_test_children.borrow().as_ref().map_or(0, |tree| tree.bucket_walks);
+    let walks = || holder.hit_test_children().borrow().as_ref().map_or(0, |tree| tree.bucket_walks);
 
     // The first hit test makes the index of what every child says: no bucket is read after that.
     s.assert_hit_test(5.0, 5.0, None, &[&children[0]]);
@@ -7369,7 +7371,7 @@ fn a_reader_that_sleeps_through_many_frames_misses_no_readback() {
     s.run_jobs();
     s.assert_hit_test(145.0, 5.0, None, &[&children[7]]);
     let holder = own_visual(&children[0]).parent().expect("the composition visual of the root");
-    let walks = || holder.hit_test_children.borrow().as_ref().map_or(0, |tree| tree.bucket_walks);
+    let walks = || holder.hit_test_children().borrow().as_ref().map_or(0, |tree| tree.bucket_walks);
     let (heard, read_once) = (s.compositor.server().readback().last_completed_write(), walks());
 
     // One child moves, and others do in 600 frames after it, in which nobody asks what is where.
@@ -7675,7 +7677,7 @@ fn reentrant_hit_test_first_on_indexed_container_does_not_panic() {
 
     // Ensure the container exceeds `HIT_TEST_AABB_TREE_THRESHOLD` so the AABB tree is used.
     let holder = own_visual(&borders[0]).parent().expect("the composition visual of the root");
-    assert!(holder.children().count() >= super::container_visual::HIT_TEST_AABB_TREE_THRESHOLD);
+    assert!(holder.children().count() >= super::HIT_TEST_AABB_TREE_THRESHOLD);
 
     // Over the pass-through child: the overlay delegates to a re-entrant `hit_test_first`,
     // declines the hit, and the outer `hit_test_first` resolves to `borders[0]`.

@@ -1,3 +1,4 @@
+import FerroLean.Src.FerroUIRenderingContracts.BackdropEffectCache
 import FerroLean.Src.FerroUIRenderingContracts.BackspaceStart
 import FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart01
 import FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart02
@@ -7,6 +8,7 @@ import FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart05
 import FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart06
 import FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart07
 import FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart08
+import FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart09
 import FerroLean.Src.FerroUIRenderingContracts.PixelRegionAndArena
 import FerroLean.Src.FerroUIRenderingContracts.RecordingBlocks
 import FerroLean.Src.FerroUIRenderingContracts.Root

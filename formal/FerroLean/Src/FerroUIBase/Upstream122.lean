@@ -16,18 +16,5 @@ theorem font_variation_settings_transition_contract (raw : Nat) :
   ⟨FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega),
     FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
 
-theorem backdrop_effect_cache_contract (raw : Nat) :
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 4 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 4 raw ≤ 4) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 4 (FerroLean.Core.Models.FileInvariants.clampNat 0 4 raw) =
-    FerroLean.Core.Models.FileInvariants.clampNat 0 4 raw :=
-  ⟨FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega),
-    FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
-theorem partial_presentation_dirty_rect_history_contract (raw : Nat) :
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 6 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 6 raw ≤ 6) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 6 (FerroLean.Core.Models.FileInvariants.clampNat 0 6 raw) =
-    FerroLean.Core.Models.FileInvariants.clampNat 0 6 raw :=
-  ⟨FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega),
-    FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
 
 end FerroLean.Src.FerroUIBase.Upstream122
