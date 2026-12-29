@@ -59,6 +59,26 @@ pub fn attach_platform_graphics(renderer: Renderer) -> Renderer {
     renderer
 }
 
+/// Publishes the active renderer's `IPlatformRenderInterface`, `IFontManagerImpl`, and optional
+/// `ITextShaperImpl` into `FerroLocator` so platform window targets and backends (e.g. Metal,
+/// Quartz, ProGPU, Direct2D, HarfBuzz) resolve them seamlessly.
+fn publish_renderer_services(renderer: &Renderer) {
+    use ferroui_rendering_contracts::platform::{
+        IFontManagerImpl, IPlatformRenderInterface, ITextShaperImpl,
+    };
+    let mut locator = FerroLocator::current_mutable();
+    locator
+        .bind::<dyn IPlatformRenderInterface>()
+        .to_constant(Rc::clone(renderer.render_interface()))
+        .bind::<dyn IFontManagerImpl>()
+        .to_constant(Rc::clone(renderer.font_manager()));
+    if let Some(shaper) = renderer.text_shaper() {
+        locator
+            .bind::<dyn ITextShaperImpl>()
+            .to_constant(Rc::clone(shaper));
+    }
+}
+
 impl HostRenderer {
     pub fn create(
         requested_backend: u32,
@@ -66,7 +86,7 @@ impl HostRenderer {
     ) -> Result<Self, FerroHostStatus> {
         let _max_gpu_cache = cfg.map(|c| c.max_gpu_cache_bytes).unwrap_or(0);
 
-        match requested_backend {
+        let created = match requested_backend {
             FERRO_HOST_REN_AUTO => Self::create_auto(_max_gpu_cache),
             FERRO_HOST_REN_VELLO_CPU => Self::create_vello_cpu(),
             FERRO_HOST_REN_VELLO_HYBRID => Self::create_vello_hybrid(_max_gpu_cache),
@@ -81,7 +101,9 @@ impl HostRenderer {
                 set_last_error(format!("unknown render backend id: {requested_backend}"));
                 Err(FERRO_HOST_ERR_INVALID_ARG)
             }
-        }
+        }?;
+        publish_renderer_services(&created.renderer);
+        Ok(created)
     }
 
     fn create_auto(max_gpu_cache: u64) -> Result<Self, FerroHostStatus> {
