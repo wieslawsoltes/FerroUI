@@ -74,6 +74,7 @@ impl Inner {
                 }
                 match recording.render(engine, texture.view(), tw, th, true) {
                     Ok(()) => {
+                        self.failed.set(false);
                         texture.changed();
                         if let Some((dst_tex, dst_view, cw, ch, needs_clear)) = deferred_resize_copy {
                             if needs_clear {
@@ -310,7 +311,10 @@ impl IDrawingContextLayerImpl for ProGpuLayer {
                     if let (Some(gpu), Some(texture)) = (&inner.gpu, &inner.texture) {
                         if let Some(engine) = gpu.offscreen() {
                             match recording.render(engine, texture.view(), texture.width(), texture.height(), true) {
-                                Ok(()) => texture.changed(),
+                                Ok(()) => {
+                                    inner.failed.set(false);
+                                    texture.changed();
+                                }
                                 Err(error) => {
                                     inner.failed.set(true);
                                     notes::failure(&format!("a layer was not drawn: {error}"));

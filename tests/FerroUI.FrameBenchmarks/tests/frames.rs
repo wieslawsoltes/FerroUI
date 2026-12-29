@@ -1428,6 +1428,7 @@ scenes! {
     pile => "pile",
     grow => "grow",
     theme_switch => "theme_switch",
+    composition_splitter => "composition_splitter",
 }
 
 macro_rules! starts {
@@ -1465,7 +1466,7 @@ starts_again! {
 fn every_scene_has_a_test() {
     let tested = [
         "text", "paragraph", "list", "transforms", "width", "wall", "wall+clock", "wall+pointer", "moves", "lines",
-        "items", "recolor", "cards", "reorder", "deep", "rows", "pile", "grow", "theme_switch",
+        "items", "recolor", "cards", "reorder", "deep", "rows", "pile", "grow", "theme_switch", "composition_splitter",
     ];
     for scene in SCENES {
         assert!(tested.contains(&scene.name), "the scene {} has no test", scene.name);

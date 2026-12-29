@@ -140,4 +140,37 @@ theorem progpu_scene3d_hdr16f_depth_and_video_brush_sound (handle w h tw th : Na
   simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq, beq_iff_eq] at hcompat
   omega
 
+/-- Guard predicate matching `ProGpuDrawingContext::can_use_fast_rrect4`. -/
+def canUseFastRRect4 (layerDepth analyticCount : Nat) (inFragment hasTexturedMask : Bool) : Bool :=
+  (layerDepth == 0) && !inFragment && !hasTexturedMask && (analyticCount < 4)
+
+/-- Shared `PATH_BATCH` upload count across `sliceCount` intersecting region slices (`fill_path`). -/
+def sharedPathBatchUploads (sliceCount : Nat) : Nat :=
+  if sliceCount = 0 then 0 else 1
+
+/-- **ProGPU Analytic Rounded Border, Fast RRect4 Guard & Shared Path Batch Law (`geometry.rs`, `drawing_context.rs`, `scene.rs`, `layer.rs`)**:
+    Concentric rounded border outer/inner radii `(rMid + halfT, rMid - halfT)` preserve exact width `2 * halfT`,
+    `canUseFastRRect4` fails closed inside layers/fragments/textured masks or with ≥ 4 analytic clips,
+    and multi-rect region slicing uploads at most 1 `PATH_BATCH` resource for any `sliceCount ≥ 1`. -/
+theorem progpu_analytic_border_and_shared_path_batch_sound
+    (rMid halfT layerDepth analyticCount sliceCount : Nat)
+    (inFragment hasTexturedMask : Bool)
+    (hr : halfT ≤ rMid) :
+    (rMid + halfT) - (rMid - halfT) = 2 * halfT ∧
+    canUseFastRRect4 (layerDepth + 1) analyticCount inFragment hasTexturedMask = false ∧
+    canUseFastRRect4 layerDepth analyticCount true hasTexturedMask = false ∧
+    canUseFastRRect4 layerDepth analyticCount inFragment true = false ∧
+    canUseFastRRect4 layerDepth (analyticCount + 4) inFragment hasTexturedMask = false ∧
+    sharedPathBatchUploads (sliceCount + 1) = 1 ∧
+    sharedPathBatchUploads sliceCount ≤ sliceCount := by
+  refine ⟨by omega, ?_, ?_, ?_, ?_, by simp [sharedPathBatchUploads], ?_⟩
+  · simp [canUseFastRRect4]
+  · simp [canUseFastRRect4]
+  · simp [canUseFastRRect4]
+  · unfold canUseFastRRect4
+    have hlt : ¬ (analyticCount + 4 < 4) := by omega
+    simp [hlt]
+  · unfold sharedPathBatchUploads
+    split <;> omega
+
 end FerroLean.Src.ProGPU.FerroUIProGPU.Root

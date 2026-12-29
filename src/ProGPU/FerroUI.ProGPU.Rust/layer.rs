@@ -140,7 +140,10 @@ impl IDrawingContextLayerImpl for ProGpuLayer {
                 if let (Some(gpu), Some(texture)) = (&inner.gpu, &inner.texture) {
                     if let Some(engine) = gpu.offscreen() {
                         match recording.render(engine, texture.view(), Some(texture.raw()), texture.width(), texture.height(), true) {
-                            Ok(()) => texture.changed(),
+                            Ok(()) => {
+                                inner.failed.set(false);
+                                texture.changed();
+                            }
                             Err(error) => {
                                 inner.failed.set(true);
                                 notes::failure(&format!("a layer was not drawn: {error}"));

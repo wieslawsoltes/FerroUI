@@ -498,6 +498,67 @@ check("text typed into a text box becomes its text", async (page) => {
     assert(page.errors.length === 0, `errors were logged:\n${page.errors.join("\n")}`);
 });
 
+check("dragging the Composition overview splitter redraws cleanly without renderer errors", async (page) => {
+    await visit(page, { section: "Composition", name: "Composition overview" }, LARGER_SIZE.height);
+    const resizeMe = await page.element(
+        "the Composition overview Resize me label is shown",
+        (e) => e.text === "Resize me" && e.x >= DRAWER_EDGE,
+    );
+    const startY = Math.round(resizeMe.y + 120);
+    let grabbed = false;
+    for (let probeX = Math.round(resizeMe.x - 50); probeX <= Math.round(resizeMe.x - 10) && !grabbed; probeX += 5) {
+        await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: probeX, y: startY });
+        await page.send("Input.dispatchMouseEvent", { type: "mousePressed", x: probeX, y: startY, button: "left", buttons: 1, clickCount: 1 });
+        await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: probeX - 120, y: startY, button: "left", buttons: 1 });
+        await sleep(60);
+        const moved = (await page.state()).elements.find((e) => e.text === "Resize me" && e.x >= DRAWER_EDGE);
+        if (moved && Math.abs(moved.x - resizeMe.x) >= 10) {
+            grabbed = true;
+            for (const targetX of [DRAWER_EDGE + 160, DRAWER_EDGE + 320, Math.round(resizeMe.x - 80), DRAWER_EDGE + 220]) {
+                await page.send("Input.dispatchMouseEvent", {
+                    type: "mouseMoved",
+                    x: targetX,
+                    y: startY,
+                    button: "left",
+                    buttons: 1,
+                });
+                await sleep(30);
+            }
+            await page.send("Input.dispatchMouseEvent", {
+                type: "mouseReleased",
+                x: DRAWER_EDGE + 220,
+                y: startY,
+                button: "left",
+                buttons: 0,
+                clickCount: 1,
+            });
+        } else {
+            await page.send("Input.dispatchMouseEvent", {
+                type: "mouseReleased",
+                x: probeX - 120,
+                y: startY,
+                button: "left",
+                buttons: 0,
+                clickCount: 1,
+            });
+        }
+    }
+    assert(grabbed, `could not grab Composition overview GridSplitter near Resize me at x=${resizeMe.x}`);
+    await page.drawn();
+    await sleep(250);
+    const picture = await page.screenshot(undefined, { x: 0, y: 0, ...LARGER_SIZE });
+    const colours = distinctColours(picture, {
+        x: DRAWER_EDGE + 10,
+        y: TITLE_BAR_HEIGHT + 10,
+        width: LARGER_SIZE.width - DRAWER_EDGE - 20,
+        height: LARGER_SIZE.height - TITLE_BAR_HEIGHT - 20,
+    });
+    assert(colours >= 16, `Composition overview content area looks blank after dragging splitter (${colours} colours)`);
+    assert(page.errors.length === 0, `errors were logged while dragging splitter:\n${page.errors.join("\n")}`);
+    assert(!page.log.some((line) => line.includes("a layer was not drawn") || line.includes("status 3")),
+        `renderer error logged while dragging splitter:\n${page.log.slice(-12).join("\n")}`);
+}, { size: LARGER_SIZE });
+
 // --- a phone ---------------------------------------------------------------------------------------
 
 /**
