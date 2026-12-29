@@ -205,6 +205,7 @@ impl ActiveBackend {
     fn initialize_wayland() -> Result<Self> {
         #[cfg(all(feature = "wayland", target_os = "linux"))]
         {
+            #[allow(unused_mut)]
             let mut opts = ferroui_wayland::WaylandPlatformOptions::default();
             #[cfg(feature = "wayland-vulkan")]
             {
@@ -228,6 +229,7 @@ impl ActiveBackend {
     fn initialize_x11() -> Result<Self> {
         #[cfg(all(feature = "x11", target_os = "linux"))]
         {
+            #[allow(unused_mut)]
             let mut opts = ferroui_x11::X11PlatformOptions::default();
             #[cfg(feature = "x11-vulkan")]
             {
@@ -267,6 +269,7 @@ impl ActiveBackend {
     fn initialize_win32() -> Result<Self> {
         #[cfg(all(feature = "win32", windows))]
         {
+            #[allow(unused_mut)]
             let mut opts = ferroui_win32::Win32PlatformOptions::default();
             #[cfg(all(feature = "win32-vulkan", not(feature = "win32-native-d3d11")))]
             {
