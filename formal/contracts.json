@@ -66271,6 +66271,55 @@
       "law": "FerroLean.Src.FerroUICApi.FrameCapture.capi_headless_env_enables_os_independent_text_outlines",
       "pattern": "fn settle\\(\\) \\{[\\s\\S]*?!dispatcher\\.has_jobs_with_priority\\(DispatcherPriority::SYSTEM_IDLE\\)",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_win32.swap_chain_gl_surface_factory_contract",
+      "file": "src/Windows/FerroUI.Win32/open_gl/angle/swap_chain_gl_surface.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.Root.win32_swapchain_sync_and_clamp_sound",
+      "pattern": "pub fn with_swap_chain_factory\\([\\s\\S]*?CreateSwapChainFunc",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_uwp.input_pane_feature_provider_contract",
+      "file": "src/Windows/FerroUI.Uwp/uwp_text_input.rs",
+      "law": "FerroLean.Src.Windows.FerroUIUwp.Root.uwp_core_text_range_ordered",
+      "pattern": "struct UwpInputPaneFeatureProvider[\\s\\S]*?TypeId::of::<dyn IInputPane>\\(\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_uwp.core_window_pixel_size_clamped_contract",
+      "file": "src/Windows/FerroUI.Uwp/core_window_surface.rs",
+      "law": "FerroLean.Src.Windows.FerroUIUwp.Root.uwp_pixel_size_clamped_bounds",
+      "pattern": "pub\\(crate\\) fn pixel_size\\([\\s\\S]*?16384\\.0",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_uwp.suggested_gpu_cache_bytes_contract",
+      "file": "src/Windows/FerroUI.Uwp/app_data.rs",
+      "law": "FerroLean.Src.Windows.FerroUIUwp.Root.uwp_suggested_gpu_cache_bounds",
+      "pattern": "pub fn suggested_gpu_cache_bytes\\([\\s\\S]*?bytes / 16",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_uwp.dispatcher_relative_due_time_contract",
+      "file": "src/Windows/FerroUI.Uwp/uwp_dispatcher_impl.rs",
+      "law": "FerroLean.Src.Windows.FerroUIUwp.Root.uwp_relative_due_time_nonpositive",
+      "pattern": "pub\\(crate\\) fn relative_due_time\\([\\s\\S]*?saturating_mul\\(10_000\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_uwp.gamepad_key_partition_contract",
+      "file": "src/Windows/FerroUI.Uwp/uwp_input.rs",
+      "law": "FerroLean.Src.Windows.FerroUIUwp.Root.uwp_gamepad_vk_partition",
+      "pattern": "pub fn resolve_key_event\\([\\s\\S]*?KeyAction::Shutdown[\\s\\S]*?KeyAction::DropRepeat",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_uwp.core_text_range_ordered_contract",
+      "file": "src/Windows/FerroUI.Uwp/uwp_text_input.rs",
+      "law": "FerroLean.Src.Windows.FerroUIUwp.Root.uwp_core_text_range_ordered",
+      "pattern": "pub fn normalize_core_text_range\\([\\s\\S]*?\\(s\\.min\\(e\\), s\\.max\\(e\\)\\)",
+      "dotall": true
     }
   ]
 }

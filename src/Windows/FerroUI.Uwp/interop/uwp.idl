@@ -1,0 +1,1326 @@
+// The COM interfaces of the Windows Runtime the UWP host uses, for the MicroCom generator
+// (src/tools/MicroCom.CodeGenerator), as the WinUI integration declares its own in
+// `src/Windows/FerroUI.WinUI/interop/winui.idl`. Every interface below is the one of the
+// metadata of the Windows SDK (`Windows.Foundation.UniversalApiContract.winmd` and
+// `Windows.Foundation.FoundationContract.winmd`), with its identifier and its methods in the
+// order of the vtable, written by hand from that metadata:
+//
+// * Windows.ApplicationModel.Core: the application, its view and the view source;
+// * Windows.ApplicationModel: the suspension and its deferral;
+// * Windows.UI.Core: the window, its dispatcher and its events, the back navigation;
+// * Windows.UI.ViewManagement: the layout scaling, the bounds of the view, and InputPane (OSK);
+// * Windows.UI.Text.Core: CoreTextServicesManager / CoreTextEditContext for WinRT text input & OSK;
+// * Windows.Graphics.Display: the scale of the display;
+// * Windows.System: the memory the application uses;
+// * Windows.Storage: the folders of the application data;
+// * Windows.Gaming.Input and Windows.UI.Input.Preview.Injection: the test server’s gamepad.
+//
+// The conventions are those of `winui.idl`: a property is a `[propget]` and a `[propput]`
+// method, an event the two methods `add_` and `remove_`; a runtime class is passed as its
+// default interface, a class or an interface the file does not declare as `IInspectable*` or
+// `void*`, an enumeration the file does not declare as its underlying type. A method the host
+// does not call keeps its slot with such placeholder types. A parameterized interface or
+// delegate is declared for each instance the host uses, under a name of its own, with the
+// identifier the Windows Runtime derives from its signature (the comment above it; a test of
+// the crate derives it again).
+@rust-types-from super
+@rust-map HSTRING isize
+@rust-map GUID Guid
+@rust-map boolean u8
+@rust-map BYTE u8
+@rust-map INT32 i32
+@rust-map UINT32 u32
+@rust-map INT64 i64
+@rust-map UINT64 u64
+@rust-map FLOAT f32
+@rust-map DOUBLE f64
+
+enum TrustLevel
+{
+    BaseTrust,
+    PartialTrust,
+    FullTrust
+}
+
+[uuid(AF86E2E0-B12D-4c6a-9C5A-D7AA65101E90)]
+interface IInspectable : IUnknown
+{
+    // Keep both output pointers explicit so the implementation can validate them.
+    HRESULT GetIids([out] UINT32* iidCount, GUID** iids);
+    HRESULT GetRuntimeClassName([out] HSTRING* className);
+    HRESULT GetTrustLevel([out] TrustLevel* trustLevel);
+}
+
+// objidl.h: an object that may be called on any thread without marshaling. The objects the
+// host hands to the system answer to it: the view source and the view (which the application
+// calls on the thread of the view), and the delegates (the work a thread of the pool posts to
+// the dispatcher, the handlers of the events).
+[uuid(94ea2b94-e9cc-49e0-c0ff-ee64ca8f5b90)]
+interface IAgileObject : IUnknown
+{
+}
+
+// Enumerations
+
+// Windows.UI.Core.CoreProcessEventsOption (int32)
+enum CoreProcessEventsOption
+{
+    ProcessOneAndAllPending = 0,
+    ProcessOneIfPresent = 1,
+    ProcessUntilQuit = 2,
+    ProcessAllIfPresent = 3,
+}
+// Windows.UI.Core.CoreAcceleratorKeyEventType (int32)
+enum CoreAcceleratorKeyEventType
+{
+    KeyDown = 0,
+    KeyUp = 1,
+    Character = 2,
+    DeadCharacter = 3,
+    SystemKeyDown = 4,
+    SystemKeyUp = 5,
+    SystemCharacter = 6,
+    SystemDeadCharacter = 7,
+    UnicodeCharacter = 8,
+}
+
+// Windows.UI.Core.CoreDispatcherPriority (int32)
+enum CoreDispatcherPriority
+{
+    Idle = -2,
+    Low = -1,
+    Normal = 0,
+    High = 1,
+}
+// Windows.UI.Core.CoreWindowActivationState (int32)
+enum CoreWindowActivationState
+{
+    CodeActivated = 0,
+    Deactivated = 1,
+    PointerActivated = 2,
+}
+// Windows.UI.ViewManagement.ApplicationViewBoundsMode (int32)
+enum ApplicationViewBoundsMode
+{
+    UseVisible = 0,
+    UseCoreWindow = 1,
+}
+// Windows.System.VirtualKey (int32)
+enum VirtualKey
+{
+    None = 0,
+    LeftButton = 1,
+    RightButton = 2,
+    Cancel = 3,
+    MiddleButton = 4,
+    XButton1 = 5,
+    XButton2 = 6,
+    Back = 8,
+    Tab = 9,
+    Clear = 12,
+    Enter = 13,
+    Shift = 16,
+    Control = 17,
+    Menu = 18,
+    Pause = 19,
+    CapitalLock = 20,
+    Kana = 21,
+    Hangul = 21,
+    Junja = 23,
+    Final = 24,
+    Hanja = 25,
+    Kanji = 25,
+    Escape = 27,
+    Convert = 28,
+    NonConvert = 29,
+    Accept = 30,
+    ModeChange = 31,
+    Space = 32,
+    PageUp = 33,
+    PageDown = 34,
+    End = 35,
+    Home = 36,
+    Left = 37,
+    Up = 38,
+    Right = 39,
+    Down = 40,
+    Select = 41,
+    Print = 42,
+    Execute = 43,
+    Snapshot = 44,
+    Insert = 45,
+    Delete = 46,
+    Help = 47,
+    Number0 = 48,
+    Number1 = 49,
+    Number2 = 50,
+    Number3 = 51,
+    Number4 = 52,
+    Number5 = 53,
+    Number6 = 54,
+    Number7 = 55,
+    Number8 = 56,
+    Number9 = 57,
+    A = 65,
+    B = 66,
+    C = 67,
+    D = 68,
+    E = 69,
+    F = 70,
+    G = 71,
+    H = 72,
+    I = 73,
+    J = 74,
+    K = 75,
+    L = 76,
+    M = 77,
+    N = 78,
+    O = 79,
+    P = 80,
+    Q = 81,
+    R = 82,
+    S = 83,
+    T = 84,
+    U = 85,
+    V = 86,
+    W = 87,
+    X = 88,
+    Y = 89,
+    Z = 90,
+    LeftWindows = 91,
+    RightWindows = 92,
+    Application = 93,
+    Sleep = 95,
+    NumberPad0 = 96,
+    NumberPad1 = 97,
+    NumberPad2 = 98,
+    NumberPad3 = 99,
+    NumberPad4 = 100,
+    NumberPad5 = 101,
+    NumberPad6 = 102,
+    NumberPad7 = 103,
+    NumberPad8 = 104,
+    NumberPad9 = 105,
+    Multiply = 106,
+    Add = 107,
+    Separator = 108,
+    Subtract = 109,
+    Decimal = 110,
+    Divide = 111,
+    F1 = 112,
+    F2 = 113,
+    F3 = 114,
+    F4 = 115,
+    F5 = 116,
+    F6 = 117,
+    F7 = 118,
+    F8 = 119,
+    F9 = 120,
+    F10 = 121,
+    F11 = 122,
+    F12 = 123,
+    F13 = 124,
+    F14 = 125,
+    F15 = 126,
+    F16 = 127,
+    F17 = 128,
+    F18 = 129,
+    F19 = 130,
+    F20 = 131,
+    F21 = 132,
+    F22 = 133,
+    F23 = 134,
+    F24 = 135,
+    NavigationView = 136,
+    NavigationMenu = 137,
+    NavigationUp = 138,
+    NavigationDown = 139,
+    NavigationLeft = 140,
+    NavigationRight = 141,
+    NavigationAccept = 142,
+    NavigationCancel = 143,
+    NumberKeyLock = 144,
+    Scroll = 145,
+    LeftShift = 160,
+    RightShift = 161,
+    LeftControl = 162,
+    RightControl = 163,
+    LeftMenu = 164,
+    RightMenu = 165,
+    GoBack = 166,
+    GoForward = 167,
+    Refresh = 168,
+    Stop = 169,
+    Search = 170,
+    Favorites = 171,
+    GoHome = 172,
+    GamepadA = 195,
+    GamepadB = 196,
+    GamepadX = 197,
+    GamepadY = 198,
+    GamepadRightShoulder = 199,
+    GamepadLeftShoulder = 200,
+    GamepadLeftTrigger = 201,
+    GamepadRightTrigger = 202,
+    GamepadDPadUp = 203,
+    GamepadDPadDown = 204,
+    GamepadDPadLeft = 205,
+    GamepadDPadRight = 206,
+    GamepadMenu = 207,
+    GamepadView = 208,
+    GamepadLeftThumbstickButton = 209,
+    GamepadRightThumbstickButton = 210,
+    GamepadLeftThumbstickUp = 211,
+    GamepadLeftThumbstickDown = 212,
+    GamepadLeftThumbstickRight = 213,
+    GamepadLeftThumbstickLeft = 214,
+    GamepadRightThumbstickUp = 215,
+    GamepadRightThumbstickDown = 216,
+    GamepadRightThumbstickRight = 217,
+    GamepadRightThumbstickLeft = 218,
+}
+
+
+// Structures of the keys
+
+// Windows.UI.Core.CorePhysicalKeyStatus
+struct CorePhysicalKeyStatus
+{
+    UINT32 RepeatCount;
+    UINT32 ScanCode;
+    boolean IsExtendedKey;
+    boolean IsMenuKeyDown;
+    boolean WasKeyDown;
+    boolean IsKeyReleased;
+}
+
+// Structures
+
+// Windows.Foundation.EventRegistrationToken
+struct EventRegistrationToken
+{
+    INT64 Value;
+}
+// Windows.Foundation.Rect
+struct Rect
+{
+    FLOAT X;
+    FLOAT Y;
+    FLOAT Width;
+    FLOAT Height;
+}
+// Windows.Foundation.Size
+struct Size
+{
+    FLOAT Width;
+    FLOAT Height;
+}
+// Windows.Foundation.Point
+struct Point
+{
+    FLOAT X;
+    FLOAT Y;
+}
+// Windows.Foundation.DateTime
+struct DateTime
+{
+    INT64 UniversalTime;
+}
+// Windows.ApplicationModel.Core
+
+// Windows.ApplicationModel.Core.ICoreApplication (the static members of CoreApplication)
+[uuid(0AACF7A4-5E1D-49DF-8034-FB6A68BC5ED1)]
+interface ICoreApplication : IInspectable
+{
+    [propget] HRESULT Id([out, retval] HSTRING* result);
+    HRESULT add_Suspending(EventHandlerSuspendingEventArgs* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_Suspending(EventRegistrationToken token);
+    HRESULT add_Resuming(EventHandlerObject* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_Resuming(EventRegistrationToken token);
+    [propget] HRESULT Properties([out, retval] IInspectable** result);
+    HRESULT GetCurrentView([out, retval] ICoreApplicationView** result);
+    HRESULT Run(IFrameworkViewSource* viewSource);
+    HRESULT RunWithActivationFactories(IInspectable* activationFactoryCallback);
+}
+
+// Windows.ApplicationModel.Core.ICoreApplicationExit (the static members of CoreApplication)
+[uuid(CF86461D-261E-4B72-9ACD-44ED2ACE6A29)]
+interface ICoreApplicationExit : IInspectable
+{
+    HRESULT Exit();
+    HRESULT add_Exiting(EventHandlerObject* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_Exiting(EventRegistrationToken token);
+}
+
+// Windows.ApplicationModel.Core.IFrameworkViewSource
+[uuid(CD770614-65C4-426C-9494-34FC43554862)]
+interface IFrameworkViewSource : IInspectable
+{
+    HRESULT CreateView([out, retval] IFrameworkView** result);
+}
+
+// Windows.ApplicationModel.Core.IFrameworkView
+[uuid(FAAB5CD0-8924-45AC-AD0F-A08FAE5D0324)]
+interface IFrameworkView : IInspectable
+{
+    HRESULT Initialize(ICoreApplicationView* applicationView);
+    HRESULT SetWindow(ICoreWindow* window);
+    HRESULT Load(HSTRING entryPoint);
+    HRESULT Run();
+    HRESULT Uninitialize();
+}
+
+// Windows.ApplicationModel.Core.ICoreApplicationView
+[uuid(638BB2DB-451D-4661-B099-414F34FFB9F1)]
+interface ICoreApplicationView : IInspectable
+{
+    [propget] HRESULT CoreWindow([out, retval] ICoreWindow** result);
+    HRESULT add_Activated(TypedEventHandlerCoreApplicationViewActivatedEventArgs* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_Activated(EventRegistrationToken token);
+    [propget] HRESULT IsMain([out, retval] boolean* result);
+    [propget] HRESULT IsHosted([out, retval] boolean* result);
+}
+
+// Windows.ApplicationModel
+
+// Windows.ApplicationModel.ISuspendingEventArgs
+[uuid(96061C05-2DBA-4D08-B0BD-2B30A131C6AA)]
+interface ISuspendingEventArgs : IInspectable
+{
+    [propget] HRESULT SuspendingOperation([out, retval] ISuspendingOperation** result);
+}
+
+// Windows.ApplicationModel.ISuspendingOperation
+[uuid(9DA4CA41-20E1-4E9B-9F65-A9F435340C3A)]
+interface ISuspendingOperation : IInspectable
+{
+    HRESULT GetDeferral([out, retval] ISuspendingDeferral** result);
+    [propget] HRESULT Deadline([out, retval] DateTime* result);
+}
+
+// Windows.ApplicationModel.ISuspendingDeferral
+[uuid(59140509-8BC9-4EB4-B636-DABDC4F46F66)]
+interface ISuspendingDeferral : IInspectable
+{
+    HRESULT Complete();
+}
+
+// Windows.UI.Core
+
+// Windows.UI.Core.ICoreWindow
+[uuid(79B9D5F2-879E-4B89-B798-79E47598030C)]
+interface ICoreWindow : IInspectable
+{
+    [propget] HRESULT AutomationHostProvider([out, retval] IInspectable** result);
+    [propget] HRESULT Bounds([out, retval] Rect* result);
+    [propget] HRESULT CustomProperties([out, retval] IInspectable** result);
+    [propget] HRESULT Dispatcher([out, retval] ICoreDispatcher** result);
+    [propget] HRESULT FlowDirection([out, retval] INT32* result);
+    [propput] HRESULT FlowDirection(INT32 value);
+    [propget] HRESULT IsInputEnabled([out, retval] boolean* result);
+    [propput] HRESULT IsInputEnabled(boolean value);
+    [propget] HRESULT PointerCursor([out, retval] IInspectable** result);
+    [propput] HRESULT PointerCursor(IInspectable* value);
+    [propget] HRESULT PointerPosition([out, retval] Point* result);
+    [propget] HRESULT Visible([out, retval] boolean* result);
+    HRESULT Activate();
+    HRESULT Close();
+    HRESULT GetAsyncKeyState(VirtualKey virtualKey, [out, retval] INT32* result);
+    HRESULT GetKeyState(VirtualKey virtualKey, [out, retval] INT32* result);
+    HRESULT ReleasePointerCapture();
+    HRESULT SetPointerCapture();
+    HRESULT add_Activated(TypedEventHandlerCoreWindowWindowActivatedEventArgs* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_Activated(EventRegistrationToken cookie);
+    HRESULT add_AutomationProviderRequested(void* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_AutomationProviderRequested(EventRegistrationToken cookie);
+    HRESULT add_CharacterReceived(TypedEventHandlerCoreWindowCharacterReceivedEventArgs* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_CharacterReceived(EventRegistrationToken cookie);
+    HRESULT add_Closed(TypedEventHandlerCoreWindowCoreWindowEventArgs* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_Closed(EventRegistrationToken cookie);
+    HRESULT add_InputEnabled(void* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_InputEnabled(EventRegistrationToken cookie);
+    HRESULT add_KeyDown(TypedEventHandlerCoreWindowKeyEventArgs* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_KeyDown(EventRegistrationToken cookie);
+    HRESULT add_KeyUp(TypedEventHandlerCoreWindowKeyEventArgs* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_KeyUp(EventRegistrationToken cookie);
+    HRESULT add_PointerCaptureLost(void* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_PointerCaptureLost(EventRegistrationToken cookie);
+    HRESULT add_PointerEntered(void* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_PointerEntered(EventRegistrationToken cookie);
+    HRESULT add_PointerExited(void* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_PointerExited(EventRegistrationToken cookie);
+    HRESULT add_PointerMoved(void* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_PointerMoved(EventRegistrationToken cookie);
+    HRESULT add_PointerPressed(void* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_PointerPressed(EventRegistrationToken cookie);
+    HRESULT add_PointerReleased(void* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_PointerReleased(EventRegistrationToken cookie);
+    HRESULT add_TouchHitTesting(void* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_TouchHitTesting(EventRegistrationToken cookie);
+    HRESULT add_PointerWheelChanged(void* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_PointerWheelChanged(EventRegistrationToken cookie);
+    HRESULT add_SizeChanged(TypedEventHandlerCoreWindowWindowSizeChangedEventArgs* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_SizeChanged(EventRegistrationToken cookie);
+    HRESULT add_VisibilityChanged(TypedEventHandlerCoreWindowVisibilityChangedEventArgs* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_VisibilityChanged(EventRegistrationToken cookie);
+}
+
+// Windows.UI.Core.ICoreDispatcher
+[uuid(60DB2FA8-B705-4FDE-A7D6-EBBB1891D39E)]
+interface ICoreDispatcher : IInspectable
+{
+    [propget] HRESULT HasThreadAccess([out, retval] boolean* result);
+    HRESULT ProcessEvents(CoreProcessEventsOption options);
+    HRESULT RunAsync(CoreDispatcherPriority priority, DispatchedHandler* agileCallback, [out, retval] IInspectable** result);
+    HRESULT RunIdleAsync(void* agileCallback, [out, retval] IInspectable** result);
+}
+
+// Windows.UI.Core.ICoreAcceleratorKeys (an interface of CoreDispatcher)
+[uuid(9FFDF7F5-B8C9-4EF0-B7D2-1DE626561FC8)]
+interface ICoreAcceleratorKeys : IInspectable
+{
+    HRESULT add_AcceleratorKeyActivated(TypedEventHandlerCoreDispatcherAcceleratorKeyEventArgs* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_AcceleratorKeyActivated(EventRegistrationToken cookie);
+}
+
+// Windows.UI.Core.DispatchedHandler
+[uuid(D1F276C4-98D8-4636-BF49-EB79507548E9)]
+interface DispatchedHandler : IUnknown
+{
+    HRESULT Invoke();
+}
+
+// Windows.UI.Core.IKeyEventArgs
+[uuid(5FF5E930-2544-4A17-BD78-1F2FDEBB106B)]
+interface IKeyEventArgs : IInspectable
+{
+    [propget] HRESULT VirtualKey([out, retval] VirtualKey* result);
+    [propget] HRESULT KeyStatus([out, retval] CorePhysicalKeyStatus* result);
+}
+
+// Windows.UI.Core.IAcceleratorKeyEventArgs
+[uuid(FF1C4C4A-9287-470B-836E-9086E3126ADE)]
+interface IAcceleratorKeyEventArgs : IInspectable
+{
+    [propget] HRESULT EventType([out, retval] CoreAcceleratorKeyEventType* result);
+    [propget] HRESULT VirtualKey([out, retval] VirtualKey* result);
+    [propget] HRESULT KeyStatus([out, retval] CorePhysicalKeyStatus* result);
+}
+
+// Windows.UI.Core.ICoreWindowEventArgs
+[uuid(272B1EF3-C633-4DA5-A26C-C6D0F56B29DA)]
+interface ICoreWindowEventArgs : IInspectable
+{
+    [propget] HRESULT Handled([out, retval] boolean* result);
+    [propput] HRESULT Handled(boolean value);
+}
+
+// Windows.UI.Core.IWindowSizeChangedEventArgs
+[uuid(5A200EC7-0426-47DC-B86C-6F475915E451)]
+interface IWindowSizeChangedEventArgs : IInspectable
+{
+    [propget] HRESULT Size([out, retval] Size* result);
+}
+
+// Windows.UI.Core.IWindowActivatedEventArgs
+[uuid(179D65E7-4658-4CB6-AA13-41D094EA255E)]
+interface IWindowActivatedEventArgs : IInspectable
+{
+    [propget] HRESULT WindowActivationState([out, retval] CoreWindowActivationState* result);
+}
+
+// Windows.UI.Core.IVisibilityChangedEventArgs
+[uuid(BF9918EA-D801-4564-A495-B1E84F8AD085)]
+interface IVisibilityChangedEventArgs : IInspectable
+{
+    [propget] HRESULT Visible([out, retval] boolean* result);
+}
+
+// Windows.UI.Core.ISystemNavigationManagerStatics
+[uuid(DC52B5CE-BEE0-4305-8C54-68228ED683B5)]
+interface ISystemNavigationManagerStatics : IInspectable
+{
+    HRESULT GetForCurrentView([out, retval] ISystemNavigationManager** result);
+}
+
+// Windows.UI.Core.ISystemNavigationManager
+[uuid(93023118-CF50-42A6-9706-69107FA122E1)]
+interface ISystemNavigationManager : IInspectable
+{
+    HRESULT add_BackRequested(EventHandlerBackRequestedEventArgs* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_BackRequested(EventRegistrationToken token);
+}
+
+// Windows.UI.Core.IBackRequestedEventArgs
+[uuid(D603D28A-E411-4A4E-BA41-6A327A8675BC)]
+interface IBackRequestedEventArgs : IInspectable
+{
+    [propget] HRESULT Handled([out, retval] boolean* result);
+    [propput] HRESULT Handled(boolean value);
+}
+
+// Windows.UI.ViewManagement
+
+// Windows.UI.ViewManagement.IApplicationViewScalingStatics
+[uuid(B08FECF0-B946-45C8-A5E3-71F5AA78F861)]
+interface IApplicationViewScalingStatics : IInspectable
+{
+    [propget] HRESULT DisableLayoutScaling([out, retval] boolean* result);
+    HRESULT TrySetDisableLayoutScaling(boolean disableLayoutScaling, [out, retval] boolean* result);
+}
+
+// Windows.UI.ViewManagement.IApplicationViewStatics2
+[uuid(AF338AE5-CF64-423C-85E5-F3E72448FB23)]
+interface IApplicationViewStatics2 : IInspectable
+{
+    HRESULT GetForCurrentView([out, retval] IInspectable** result);
+    [propget] HRESULT TerminateAppOnFinalViewClose([out, retval] boolean* result);
+    [propput] HRESULT TerminateAppOnFinalViewClose(boolean value);
+}
+
+// Windows.UI.ViewManagement.IApplicationView2
+[uuid(E876B196-A545-40DC-B594-450CBA68CC00)]
+interface IApplicationView2 : IInspectable
+{
+    [propget] HRESULT SuppressSystemOverlays([out, retval] boolean* result);
+    [propput] HRESULT SuppressSystemOverlays(boolean value);
+    [propget] HRESULT VisibleBounds([out, retval] Rect* result);
+    HRESULT add_VisibleBoundsChanged(void* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_VisibleBoundsChanged(EventRegistrationToken token);
+    HRESULT SetDesiredBoundsMode(ApplicationViewBoundsMode boundsMode, [out, retval] boolean* result);
+    [propget] HRESULT DesiredBoundsMode([out, retval] ApplicationViewBoundsMode* result);
+}
+
+// Windows.Graphics.Display
+
+// Windows.Graphics.Display.IDisplayInformationStatics
+[uuid(C6A02A6C-D452-44DC-BA07-96F3C6ADF9D1)]
+interface IDisplayInformationStatics : IInspectable
+{
+    HRESULT GetForCurrentView([out, retval] IDisplayInformation** result);
+    [propget] HRESULT AutoRotationPreferences([out, retval] UINT32* result);
+    [propput] HRESULT AutoRotationPreferences(UINT32 value);
+    HRESULT add_DisplayContentsInvalidated(void* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_DisplayContentsInvalidated(EventRegistrationToken token);
+}
+
+// Windows.Graphics.Display.IDisplayInformation
+[uuid(BED112AE-ADC3-4DC9-AE65-851F4D7D4799)]
+interface IDisplayInformation : IInspectable
+{
+    [propget] HRESULT CurrentOrientation([out, retval] UINT32* result);
+    [propget] HRESULT NativeOrientation([out, retval] UINT32* result);
+    HRESULT add_OrientationChanged(void* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_OrientationChanged(EventRegistrationToken token);
+    [propget] HRESULT ResolutionScale([out, retval] INT32* result);
+    [propget] HRESULT LogicalDpi([out, retval] FLOAT* result);
+    [propget] HRESULT RawDpiX([out, retval] FLOAT* result);
+    [propget] HRESULT RawDpiY([out, retval] FLOAT* result);
+    HRESULT add_DpiChanged(TypedEventHandlerDisplayInformationObject* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_DpiChanged(EventRegistrationToken token);
+    [propget] HRESULT StereoEnabled([out, retval] boolean* result);
+    HRESULT add_StereoEnabledChanged(void* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_StereoEnabledChanged(EventRegistrationToken token);
+    HRESULT GetColorProfileAsync([out, retval] IInspectable** result);
+    HRESULT add_ColorProfileChanged(void* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_ColorProfileChanged(EventRegistrationToken token);
+}
+
+// Windows.Graphics.Display.IDisplayInformation2
+[uuid(4DCD0021-FAD1-4B8E-8EDF-775887B8BF19)]
+interface IDisplayInformation2 : IInspectable
+{
+    [propget] HRESULT RawPixelsPerViewPixel([out, retval] DOUBLE* result);
+}
+
+// Windows.System
+
+// Windows.System.IMemoryManagerStatics
+[uuid(5C6C279C-D7CA-4779-9188-4057219CE64C)]
+interface IMemoryManagerStatics : IInspectable
+{
+    [propget] HRESULT AppMemoryUsage([out, retval] UINT64* result);
+    [propget] HRESULT AppMemoryUsageLimit([out, retval] UINT64* result);
+    [propget] HRESULT AppMemoryUsageLevel([out, retval] INT32* result);
+    HRESULT add_AppMemoryUsageIncreased(void* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_AppMemoryUsageIncreased(EventRegistrationToken token);
+    HRESULT add_AppMemoryUsageDecreased(void* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_AppMemoryUsageDecreased(EventRegistrationToken token);
+    HRESULT add_AppMemoryUsageLimitChanging(void* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_AppMemoryUsageLimitChanging(EventRegistrationToken token);
+}
+
+// Windows.Storage
+
+// Windows.Storage.IApplicationDataStatics
+[uuid(5612147B-E843-45E3-94D8-06169E3C8E17)]
+interface IApplicationDataStatics : IInspectable
+{
+    [propget] HRESULT Current([out, retval] IApplicationData** result);
+}
+
+// Windows.Storage.IApplicationData
+[uuid(C3DA6FB7-B744-4B45-B0B8-223A0938D0DC)]
+interface IApplicationData : IInspectable
+{
+    [propget] HRESULT Version([out, retval] UINT32* result);
+    HRESULT SetVersionAsync(UINT32 desiredVersion, void* handler, [out, retval] IInspectable** result);
+    HRESULT ClearAllAsync([out, retval] IInspectable** result);
+    HRESULT ClearAsync(INT32 locality, [out, retval] IInspectable** result);
+    [propget] HRESULT LocalSettings([out, retval] IInspectable** result);
+    [propget] HRESULT RoamingSettings([out, retval] IInspectable** result);
+    [propget] HRESULT LocalFolder([out, retval] IInspectable** result);
+    [propget] HRESULT RoamingFolder([out, retval] IInspectable** result);
+    [propget] HRESULT TemporaryFolder([out, retval] IInspectable** result);
+    HRESULT add_DataChanged(void* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_DataChanged(EventRegistrationToken token);
+    HRESULT SignalDataChanged();
+    [propget] HRESULT RoamingStorageQuota([out, retval] UINT64* result);
+}
+
+// Windows.Storage.IApplicationData2
+[uuid(9E65CD69-0BA3-4E32-BE29-B02DE6607638)]
+interface IApplicationData2 : IInspectable
+{
+    [propget] HRESULT LocalCacheFolder([out, retval] IInspectable** result);
+}
+
+// Windows.Storage.IStorageItem
+[uuid(4207A996-CA2F-42F7-BDE8-8B10457A7F30)]
+interface IStorageItem : IInspectable
+{
+    HRESULT RenameAsyncOverloadDefaultOptions(HSTRING desiredName, [out, retval] IInspectable** result);
+    HRESULT RenameAsync(HSTRING desiredName, INT32 option, [out, retval] IInspectable** result);
+    HRESULT DeleteAsyncOverloadDefaultOptions([out, retval] IInspectable** result);
+    HRESULT DeleteAsync(INT32 option, [out, retval] IInspectable** result);
+    HRESULT GetBasicPropertiesAsync([out, retval] IInspectable** result);
+    [propget] HRESULT Name([out, retval] HSTRING* result);
+    [propget] HRESULT Path([out, retval] HSTRING* result);
+    [propget] HRESULT Attributes([out, retval] UINT32* result);
+    [propget] HRESULT DateCreated([out, retval] DateTime* result);
+    HRESULT IsOfType(UINT32 type, [out, retval] boolean* result);
+}
+
+// Parameterized interfaces and delegates
+
+// Windows.Foundation.TypedEventHandler`2<Windows.UI.Core.CoreWindow,Windows.UI.Core.KeyEventArgs>: pinterface({9de1c534-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.UI.Core.CoreWindow;{79b9d5f2-879e-4b89-b798-79e47598030c});rc(Windows.UI.Core.KeyEventArgs;{5ff5e930-2544-4a17-bd78-1f2fdebb106b}))
+[uuid(A3EC0774-55AC-5D61-8232-B35C5D35C93C)]
+interface TypedEventHandlerCoreWindowKeyEventArgs : IUnknown
+{
+    HRESULT Invoke(ICoreWindow* sender, IKeyEventArgs* args);
+}
+
+// Windows.Foundation.TypedEventHandler`2<Windows.UI.Core.CoreDispatcher,Windows.UI.Core.AcceleratorKeyEventArgs>: pinterface({9de1c534-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.UI.Core.CoreDispatcher;{60db2fa8-b705-4fde-a7d6-ebbb1891d39e});rc(Windows.UI.Core.AcceleratorKeyEventArgs;{ff1c4c4a-9287-470b-836e-9086e3126ade}))
+[uuid(136DFF0D-F7E8-5153-B31C-86390C701880)]
+interface TypedEventHandlerCoreDispatcherAcceleratorKeyEventArgs : IUnknown
+{
+    HRESULT Invoke(ICoreDispatcher* sender, IAcceleratorKeyEventArgs* args);
+}
+
+// Windows.Foundation.TypedEventHandler`2<Windows.UI.Core.CoreWindow,Windows.UI.Core.WindowSizeChangedEventArgs>: pinterface({9de1c534-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.UI.Core.CoreWindow;{79b9d5f2-879e-4b89-b798-79e47598030c});rc(Windows.UI.Core.WindowSizeChangedEventArgs;{5a200ec7-0426-47dc-b86c-6f475915e451}))
+[uuid(318DBB67-4089-5690-9040-1D454FB2F686)]
+interface TypedEventHandlerCoreWindowWindowSizeChangedEventArgs : IUnknown
+{
+    HRESULT Invoke(ICoreWindow* sender, IWindowSizeChangedEventArgs* args);
+}
+
+// Windows.Foundation.TypedEventHandler`2<Windows.UI.Core.CoreWindow,Windows.UI.Core.VisibilityChangedEventArgs>: pinterface({9de1c534-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.UI.Core.CoreWindow;{79b9d5f2-879e-4b89-b798-79e47598030c});rc(Windows.UI.Core.VisibilityChangedEventArgs;{bf9918ea-d801-4564-a495-b1e84f8ad085}))
+[uuid(14B7F692-5583-52A1-AA42-FC1843C0F748)]
+interface TypedEventHandlerCoreWindowVisibilityChangedEventArgs : IUnknown
+{
+    HRESULT Invoke(ICoreWindow* sender, IVisibilityChangedEventArgs* args);
+}
+
+// Windows.Foundation.TypedEventHandler`2<Windows.UI.Core.CoreWindow,Windows.UI.Core.WindowActivatedEventArgs>: pinterface({9de1c534-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.UI.Core.CoreWindow;{79b9d5f2-879e-4b89-b798-79e47598030c});rc(Windows.UI.Core.WindowActivatedEventArgs;{179d65e7-4658-4cb6-aa13-41d094ea255e}))
+[uuid(26A73B35-A7F9-52DB-88D6-15726DEB2523)]
+interface TypedEventHandlerCoreWindowWindowActivatedEventArgs : IUnknown
+{
+    HRESULT Invoke(ICoreWindow* sender, IWindowActivatedEventArgs* args);
+}
+
+// Windows.Foundation.TypedEventHandler`2<Windows.UI.Core.CoreWindow,Windows.UI.Core.CoreWindowEventArgs>: pinterface({9de1c534-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.UI.Core.CoreWindow;{79b9d5f2-879e-4b89-b798-79e47598030c});rc(Windows.UI.Core.CoreWindowEventArgs;{272b1ef3-c633-4da5-a26c-c6d0f56b29da}))
+[uuid(D08E4F66-3457-57F2-BA0C-CB347133BD15)]
+interface TypedEventHandlerCoreWindowCoreWindowEventArgs : IUnknown
+{
+    HRESULT Invoke(ICoreWindow* sender, ICoreWindowEventArgs* args);
+}
+
+// Windows.Foundation.TypedEventHandler`2<Windows.ApplicationModel.Core.CoreApplicationView,Windows.ApplicationModel.Activation.IActivatedEventArgs>: pinterface({9de1c534-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.ApplicationModel.Core.CoreApplicationView;{638bb2db-451d-4661-b099-414f34ffb9f1});{cf651713-cd08-4fd8-b697-a281b6544e2e})
+[uuid(CF193A96-EB13-5E3B-8BDF-87B6EFAE8339)]
+interface TypedEventHandlerCoreApplicationViewActivatedEventArgs : IUnknown
+{
+    HRESULT Invoke(ICoreApplicationView* sender, IInspectable* args);
+}
+
+// Windows.Foundation.EventHandler`1<Windows.ApplicationModel.SuspendingEventArgs>: pinterface({9de1c535-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.ApplicationModel.SuspendingEventArgs;{96061c05-2dba-4d08-b0bd-2b30a131c6aa}))
+[uuid(338579BF-1A35-5CC4-A622-A6F384FD892C)]
+interface EventHandlerSuspendingEventArgs : IUnknown
+{
+    HRESULT Invoke(IInspectable* sender, ISuspendingEventArgs* args);
+}
+
+// Windows.Foundation.EventHandler`1<Object>: pinterface({9de1c535-6ae1-11e0-84e1-18a905bcc53f};cinterface(IInspectable))
+[uuid(C50898F6-C536-5F47-8583-8B2C2438A13B)]
+interface EventHandlerObject : IUnknown
+{
+    HRESULT Invoke(IInspectable* sender, IInspectable* args);
+}
+
+// Windows.Foundation.EventHandler`1<Windows.UI.Core.BackRequestedEventArgs>: pinterface({9de1c535-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.UI.Core.BackRequestedEventArgs;{d603d28a-e411-4a4e-ba41-6a327a8675bc}))
+[uuid(CA821060-002B-526D-8122-982630D7CDBE)]
+interface EventHandlerBackRequestedEventArgs : IUnknown
+{
+    HRESULT Invoke(IInspectable* sender, IBackRequestedEventArgs* args);
+}
+
+// Windows.Foundation.TypedEventHandler`2<Windows.Graphics.Display.DisplayInformation,Object>: pinterface({9de1c534-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.Graphics.Display.DisplayInformation;{bed112ae-adc3-4dc9-ae65-851f4d7d4799});cinterface(IInspectable))
+[uuid(86C4F619-67B6-51C7-B30D-D8CF13625327)]
+interface TypedEventHandlerDisplayInformationObject : IUnknown
+{
+    HRESULT Invoke(IDisplayInformation* sender, IInspectable* args);
+}
+
+// Windows.Graphics.Display.Core interfaces, with WinRT collection and async
+// signatures specialized to HdmiDisplayMode and Boolean.
+@rust-map UINT16 u16
+
+[uuid(0c06d5ad-1b90-4f51-9981-ef5a1c0ddf66)]
+interface IHdmiDisplayMode : IInspectable
+{
+    [propget] HRESULT ResolutionWidthInRawPixels([out, retval] UINT32* value);
+    [propget] HRESULT ResolutionHeightInRawPixels([out, retval] UINT32* value);
+    [propget] HRESULT RefreshRate([out, retval] DOUBLE* value);
+    [propget] HRESULT StereoEnabled([out, retval] boolean* value);
+    [propget] HRESULT BitsPerPixel([out, retval] UINT16* value);
+    HRESULT IsEqual(IHdmiDisplayMode* mode, [out, retval] boolean* value);
+    [propget] HRESULT ColorSpace([out, retval] INT32* value);
+    [propget] HRESULT PixelEncoding([out, retval] INT32* value);
+    [propget] HRESULT IsSdrLuminanceSupported([out, retval] boolean* value);
+    [propget] HRESULT IsSmpte2084Supported([out, retval] boolean* value);
+    [propget] HRESULT Is2086MetadataSupported([out, retval] boolean* value);
+}
+
+[uuid(7d0e7c64-df0e-539a-ab5f-3c260026c5ce)]
+interface IVectorViewHdmiDisplayMode : IInspectable
+{
+    HRESULT GetAt(UINT32 index, [out, retval] IHdmiDisplayMode** value);
+    [propget] HRESULT Size([out, retval] UINT32* value);
+}
+
+[uuid(00000036-0000-0000-c000-000000000046)]
+interface IAsyncInfo : IInspectable
+{
+    [propget] HRESULT Id([out, retval] UINT32* id);
+    [propget] HRESULT Status([out, retval] INT32* status);
+    [propget] HRESULT ErrorCode([out, retval] INT32* error);
+    HRESULT Cancel();
+    HRESULT Close();
+}
+
+[uuid(5a648006-843a-4da9-865b-9d26e5dfad7b)]
+interface IAsyncAction : IInspectable
+{
+    [propput] HRESULT Completed(void* handler);
+    [propget] HRESULT Completed([out, retval] IUnknown** handler);
+    HRESULT GetResults();
+}
+
+[uuid(cdb5efb3-5788-509d-9be1-71ccb8a3362a)]
+interface IAsyncOperationBoolean : IInspectable
+{
+    [propput] HRESULT Completed(void* handler);
+    [propget] HRESULT Completed([out, retval] IUnknown** handler);
+    HRESULT GetResults([out, retval] boolean* value);
+}
+
+[uuid(130b3c0a-f565-476e-abd5-ea05aee74c69)]
+interface IHdmiDisplayInformation : IInspectable
+{
+    HRESULT GetSupportedDisplayModes([out, retval] IVectorViewHdmiDisplayMode** modes);
+    HRESULT GetCurrentDisplayMode([out, retval] IHdmiDisplayMode** mode);
+    HRESULT SetDefaultDisplayModeAsync([out, retval] IAsyncAction** action);
+    HRESULT RequestSetCurrentDisplayModeAsync(IHdmiDisplayMode* mode, [out, retval] IAsyncOperationBoolean** operation);
+    HRESULT RequestSetCurrentDisplayModeWithHdrAsync(IHdmiDisplayMode* mode, INT32 hdrOption, [out, retval] IAsyncOperationBoolean** operation);
+}
+
+[uuid(6ce6b260-f42a-4a15-914c-7b8e2a5a65df)]
+interface IHdmiDisplayInformationStatics : IInspectable
+{
+    HRESULT GetForCurrentView([out, retval] IHdmiDisplayInformation** information);
+}
+
+// Windows.Gaming.Input.GamepadReading, shared by polling and input injection.
+struct GamepadReading
+{
+    UINT64 Timestamp;
+    UINT32 Buttons;
+    DOUBLE LeftTrigger;
+    DOUBLE RightTrigger;
+    DOUBLE LeftThumbstickX;
+    DOUBLE LeftThumbstickY;
+    DOUBLE RightThumbstickX;
+    DOUBLE RightThumbstickY;
+}
+
+struct GamepadVibration
+{
+    DOUBLE LeftMotor;
+    DOUBLE RightMotor;
+    DOUBLE LeftTrigger;
+    DOUBLE RightTrigger;
+}
+
+[uuid(bc7bb43c-0a69-3903-9e9d-a50f86a45de5)]
+interface IGamepad : IInspectable
+{
+    [propget] HRESULT Vibration([out, retval] GamepadVibration* value);
+    [propput] HRESULT Vibration(GamepadVibration value);
+    HRESULT GetCurrentReading([out, retval] GamepadReading* value);
+}
+
+// Windows.Foundation.Collections.IVectorView<Gamepad>. Only the leading slots are used.
+[uuid(eb97bb69-09c9-5a99-86b2-3e36085284d4)]
+interface IVectorViewGamepad : IInspectable
+{
+    HRESULT GetAt(UINT32 index, [out, retval] IGamepad** value);
+    [propget] HRESULT Size([out, retval] UINT32* value);
+}
+
+// Windows.Foundation.EventHandler<Gamepad>.
+[uuid(8a7639ee-624a-501a-bb53-562d1ec11b52)]
+interface EventHandlerGamepad : IUnknown
+{
+    HRESULT Invoke(IInspectable* sender, IGamepad* args);
+}
+
+[uuid(8bbce529-d49c-39e9-9560-e47dde96b7c8)]
+interface IGamepadStatics : IInspectable
+{
+    HRESULT add_GamepadAdded(EventHandlerGamepad* handler, [out, retval] EventRegistrationToken* token);
+    HRESULT remove_GamepadAdded(EventRegistrationToken token);
+    HRESULT add_GamepadRemoved(EventHandlerGamepad* handler, [out, retval] EventRegistrationToken* token);
+    HRESULT remove_GamepadRemoved(EventRegistrationToken token);
+    [propget] HRESULT Gamepads([out, retval] IVectorViewGamepad** value);
+}
+
+// The returned IInspectable is passed to InjectGamepadInput as the default interface.
+[uuid(59596876-6c39-4ec4-8b2a-29ef7de18aca)]
+interface IInjectedInputGamepadInfoFactory : IInspectable
+{
+    HRESULT CreateInstanceFromGamepadReading(GamepadReading reading, [out, retval] IInspectable** instance);
+}
+
+[uuid(deae6943-7402-4141-a5c6-0c01aa57b16a)]
+interface IInputInjectorStatics : IInspectable
+{
+    HRESULT TryCreate([out, retval] IInspectable** injector);
+}
+
+[uuid(8e7a905d-1453-43a7-9bcb-06d6d7b305f7)]
+interface IInputInjector2 : IInspectable
+{
+    HRESULT InitializeGamepadInjection();
+    HRESULT InjectGamepadInput(IInspectable* input);
+    HRESULT UninitializeGamepadInjection();
+}
+
+// Windows.UI.Core.ICharacterReceivedEventArgs
+[uuid(C584659F-99B2-4BCC-BD33-04E63F42902E)]
+interface ICharacterReceivedEventArgs : IInspectable
+{
+    [propget] HRESULT KeyCode([out, retval] UINT32* result);
+    [propget] HRESULT KeyStatus([out, retval] CorePhysicalKeyStatus* result);
+}
+
+// Windows.Foundation.TypedEventHandler`2<Windows.UI.Core.CoreWindow,Windows.UI.Core.CharacterReceivedEventArgs>: pinterface({9de1c534-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.UI.Core.CoreWindow;{79b9d5f2-879e-4b89-b798-79e47598030c});rc(Windows.UI.Core.CharacterReceivedEventArgs;{c584659f-99b2-4bcc-bd33-04e63f42902e}))
+[uuid(73F846A8-0AF6-5872-8FB8-AE2F56D8553E)]
+interface TypedEventHandlerCoreWindowCharacterReceivedEventArgs : IUnknown
+{
+    HRESULT Invoke(ICoreWindow* sender, ICharacterReceivedEventArgs* args);
+}
+
+// Windows.UI.ViewManagement.IInputPaneVisibilityEventArgs
+[uuid(D243E016-D907-4FCC-BB8D-F77BAA5028F1)]
+interface IInputPaneVisibilityEventArgs : IInspectable
+{
+    [propget] HRESULT OccludedRect([out, retval] Rect* result);
+    [propput] HRESULT EnsuredFocusedElementInView(boolean value);
+    [propget] HRESULT EnsuredFocusedElementInView([out, retval] boolean* result);
+}
+
+// Windows.Foundation.TypedEventHandler`2<Windows.UI.ViewManagement.InputPane,Windows.UI.ViewManagement.InputPaneVisibilityEventArgs>: pinterface({9de1c534-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.UI.ViewManagement.InputPane;{640ada70-06f3-4c87-a678-9829c9127c28});rc(Windows.UI.ViewManagement.InputPaneVisibilityEventArgs;{d243e016-d907-4fcc-bb8d-f77baa5028f1}))
+[uuid(B813D684-D953-5A8A-9B30-78B79FB9147B)]
+interface TypedEventHandlerInputPaneVisibilityEventArgs : IUnknown
+{
+    HRESULT Invoke(IInputPane* sender, IInputPaneVisibilityEventArgs* args);
+}
+
+// Windows.UI.ViewManagement.IInputPaneStatics
+[uuid(95F4AF3A-EF47-424A-9741-FD2815EBA2BD)]
+interface IInputPaneStatics : IInspectable
+{
+    HRESULT GetForCurrentView([out, retval] IInputPane** result);
+}
+
+// Windows.UI.ViewManagement.IInputPane
+[uuid(640ADA70-06F3-4C87-A678-9829C9127C28)]
+interface IInputPane : IInspectable
+{
+    HRESULT add_Showing(TypedEventHandlerInputPaneVisibilityEventArgs* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_Showing(EventRegistrationToken cookie);
+    HRESULT add_Hiding(TypedEventHandlerInputPaneVisibilityEventArgs* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_Hiding(EventRegistrationToken cookie);
+    [propget] HRESULT OccludedRect([out, retval] Rect* result);
+}
+
+// Windows.UI.ViewManagement.IInputPane2
+[uuid(8A6B3F26-7090-4793-944C-C3F2CDE26276)]
+interface IInputPane2 : IInspectable
+{
+    HRESULT TryShow([out, retval] boolean* result);
+    HRESULT TryHide([out, retval] boolean* result);
+}
+
+// Windows.UI.Text.Core.CoreTextInputScope (int32)
+enum CoreTextInputScope
+{
+    Default = 0,
+    Url = 1,
+    FilePath = 2,
+    FileName = 3,
+    EmailUserName = 4,
+    EmailAddress = 5,
+    UserName = 6,
+    PersonalFullName = 7,
+    PersonalNamePrefix = 8,
+    PersonalGivenName = 9,
+    PersonalMiddleName = 10,
+    PersonalSurname = 11,
+    PersonalNameSuffix = 12,
+    Address = 13,
+    AddressPostalCode = 14,
+    AddressStreet = 15,
+    AddressStateOrProvince = 16,
+    AddressCity = 17,
+    AddressCountryName = 18,
+    AddressCountryShortName = 19,
+    CurrencyAmountAndSymbol = 20,
+    CurrencyAmount = 21,
+    Date = 22,
+    DateMonth = 23,
+    DateDay = 24,
+    DateYear = 25,
+    DateMonthName = 26,
+    DateDayName = 27,
+    Digits = 28,
+    Number = 29,
+    SingleCharacter = 30,
+    Password = 31,
+    TelephoneNumber = 32,
+    TelephoneCountryCode = 33,
+    TelephoneAreaCode = 34,
+    TelephoneLocalNumber = 35,
+    Time = 36,
+    TimeHour = 37,
+    TimeMinuteOrSecond = 38,
+    NumberFullWidth = 39,
+    AlphanumericHalfWidth = 40,
+    AlphanumericFullWidth = 41,
+    CurrencyChinese = 42,
+    Bopomofo = 43,
+    Hiragana = 44,
+    KatakanaHalfWidth = 45,
+    KatakanaFullWidth = 46,
+    Hanja = 47,
+    HangulHalfWidth = 48,
+    HangulFullWidth = 49,
+    Search = 50,
+    Formula = 51,
+    SearchIncremental = 52,
+    ChineseHalfWidth = 53,
+    ChineseFullWidth = 54,
+    NativeScript = 55,
+    Text = 57,
+    Chat = 58,
+    NameOrPhoneNumber = 59,
+    EmailUserNameOrAddress = 60,
+    Private = 61,
+    Maps = 62,
+    PasswordNumeric = 63,
+    PinNumeric = 64,
+    PinAlphanumeric = 65,
+    FormulaNumber = 67,
+    ChatWithoutEmoji = 68,
+}
+
+// Windows.UI.Text.Core.CoreTextInputPaneDisplayPolicy (int32)
+enum CoreTextInputPaneDisplayPolicy
+{
+    Automatic = 0,
+    Manual = 1,
+}
+
+// Windows.UI.Text.Core.CoreTextTextUpdatingResult (int32)
+enum CoreTextTextUpdatingResult
+{
+    Succeeded = 0,
+    Failed = 1,
+}
+
+// Windows.UI.Text.Core.CoreTextSelectionUpdatingResult (int32)
+enum CoreTextSelectionUpdatingResult
+{
+    Succeeded = 0,
+    Failed = 1,
+}
+
+// Windows.UI.Text.Core.CoreTextFormatUpdatingResult (int32)
+enum CoreTextFormatUpdatingResult
+{
+    Succeeded = 0,
+    Failed = 1,
+}
+
+// Windows.UI.Text.Core.CoreTextRange
+struct CoreTextRange
+{
+    INT32 StartCaretPosition;
+    INT32 EndCaretPosition;
+}
+
+// Windows.UI.Text.Core.ICoreTextServicesManagerStatics
+[uuid(1520A388-E2CF-4D65-AEB9-B32D86FE39B9)]
+interface ICoreTextServicesManagerStatics : IInspectable
+{
+    HRESULT GetForCurrentView([out, retval] ICoreTextServicesManager** result);
+}
+
+// Windows.UI.Text.Core.ICoreTextServicesManager
+[uuid(C2507D83-6E0A-4A8A-BDF8-1948874854BA)]
+interface ICoreTextServicesManager : IInspectable
+{
+    [propget] HRESULT InputLanguage([out, retval] IInspectable** result);
+    HRESULT add_InputLanguageChanged(void* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_InputLanguageChanged(EventRegistrationToken cookie);
+    HRESULT CreateEditContext([out, retval] ICoreTextEditContext** result);
+}
+
+// Windows.UI.Text.Core.ICoreTextEditContext
+[uuid(BF6608AF-4041-47C3-B263-A918EB5EAEF2)]
+interface ICoreTextEditContext : IInspectable
+{
+    [propget] HRESULT Name([out, retval] HSTRING* result);
+    [propput] HRESULT Name(HSTRING value);
+    [propget] HRESULT InputScope([out, retval] CoreTextInputScope* result);
+    [propput] HRESULT InputScope(CoreTextInputScope value);
+    [propget] HRESULT IsReadOnly([out, retval] boolean* result);
+    [propput] HRESULT IsReadOnly(boolean value);
+    [propget] HRESULT InputPaneDisplayPolicy([out, retval] CoreTextInputPaneDisplayPolicy* result);
+    [propput] HRESULT InputPaneDisplayPolicy(CoreTextInputPaneDisplayPolicy value);
+    HRESULT add_TextRequested(TypedEventHandlerCoreTextTextRequested* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_TextRequested(EventRegistrationToken cookie);
+    HRESULT add_SelectionRequested(TypedEventHandlerCoreTextSelectionRequested* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_SelectionRequested(EventRegistrationToken cookie);
+    HRESULT add_LayoutRequested(TypedEventHandlerCoreTextLayoutRequested* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_LayoutRequested(EventRegistrationToken cookie);
+    HRESULT add_TextUpdating(TypedEventHandlerCoreTextTextUpdating* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_TextUpdating(EventRegistrationToken cookie);
+    HRESULT add_SelectionUpdating(TypedEventHandlerCoreTextSelectionUpdating* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_SelectionUpdating(EventRegistrationToken cookie);
+    HRESULT add_FormatUpdating(TypedEventHandlerCoreTextFormatUpdating* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_FormatUpdating(EventRegistrationToken cookie);
+    HRESULT add_CompositionStarted(TypedEventHandlerCoreTextCompositionStarted* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_CompositionStarted(EventRegistrationToken cookie);
+    HRESULT add_CompositionCompleted(TypedEventHandlerCoreTextCompositionCompleted* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_CompositionCompleted(EventRegistrationToken cookie);
+    HRESULT add_FocusRemoved(TypedEventHandlerCoreTextFocusRemoved* handler, [out, retval] EventRegistrationToken* result);
+    HRESULT remove_FocusRemoved(EventRegistrationToken cookie);
+    HRESULT NotifyFocusEnter();
+    HRESULT NotifyFocusLeave();
+    HRESULT NotifyTextChanged(CoreTextRange modifiedRange, INT32 newLength, CoreTextRange newSelection);
+    HRESULT NotifySelectionChanged(CoreTextRange selection);
+    HRESULT NotifyLayoutChanged();
+}
+
+// Windows.UI.Text.Core.ICoreTextTextRequestedEventArgs
+[uuid(F096A2D0-41C6-4C02-8B1A-D953B00CABB3)]
+interface ICoreTextTextRequestedEventArgs : IInspectable
+{
+    [propget] HRESULT Request([out, retval] ICoreTextTextRequest** result);
+}
+
+// Windows.UI.Text.Core.ICoreTextTextRequest
+[uuid(50D950A9-F51E-4CC1-8CA1-E6346D1A61BE)]
+interface ICoreTextTextRequest : IInspectable
+{
+    [propget] HRESULT Range([out, retval] CoreTextRange* result);
+    [propget] HRESULT Text([out, retval] HSTRING* result);
+    [propput] HRESULT Text(HSTRING value);
+    [propget] HRESULT IsCanceled([out, retval] boolean* result);
+    HRESULT GetDeferral([out, retval] IInspectable** result);
+}
+
+// Windows.UI.Text.Core.ICoreTextSelectionRequestedEventArgs
+[uuid(13C6682B-F614-421A-8F4B-9EC8A5A37FCD)]
+interface ICoreTextSelectionRequestedEventArgs : IInspectable
+{
+    [propget] HRESULT Request([out, retval] ICoreTextSelectionRequest** result);
+}
+
+// Windows.UI.Text.Core.ICoreTextSelectionRequest
+[uuid(F0A70403-208B-4301-883C-74CA7485FD8D)]
+interface ICoreTextSelectionRequest : IInspectable
+{
+    [propget] HRESULT Selection([out, retval] CoreTextRange* result);
+    [propput] HRESULT Selection(CoreTextRange value);
+    [propget] HRESULT IsCanceled([out, retval] boolean* result);
+    HRESULT GetDeferral([out, retval] IInspectable** result);
+}
+
+// Windows.UI.Text.Core.ICoreTextLayoutRequestedEventArgs
+[uuid(B1DC6AE0-9A7B-4E9E-A566-4A6B5F8AD676)]
+interface ICoreTextLayoutRequestedEventArgs : IInspectable
+{
+    [propget] HRESULT Request([out, retval] ICoreTextLayoutRequest** result);
+}
+
+// Windows.UI.Text.Core.ICoreTextLayoutRequest
+[uuid(2555A8CC-51FD-4F03-98BF-AC78174D68E0)]
+interface ICoreTextLayoutRequest : IInspectable
+{
+    [propget] HRESULT Range([out, retval] CoreTextRange* result);
+    [propget] HRESULT LayoutBounds([out, retval] ICoreTextLayoutBounds** result);
+    [propget] HRESULT IsCanceled([out, retval] boolean* result);
+    HRESULT GetDeferral([out, retval] IInspectable** result);
+}
+
+// Windows.UI.Text.Core.ICoreTextLayoutBounds
+[uuid(E972C974-4436-4917-80D0-A525E4CA6780)]
+interface ICoreTextLayoutBounds : IInspectable
+{
+    [propget] HRESULT TextBounds([out, retval] Rect* result);
+    [propput] HRESULT TextBounds(Rect value);
+    [propget] HRESULT ControlBounds([out, retval] Rect* result);
+    [propput] HRESULT ControlBounds(Rect value);
+}
+
+// Windows.UI.Text.Core.ICoreTextTextUpdatingEventArgs
+[uuid(EEA7918D-CC2B-4F03-8FF6-02FD217DB450)]
+interface ICoreTextTextUpdatingEventArgs : IInspectable
+{
+    [propget] HRESULT Range([out, retval] CoreTextRange* result);
+    [propget] HRESULT Text([out, retval] HSTRING* result);
+    [propget] HRESULT NewSelection([out, retval] CoreTextRange* result);
+    [propget] HRESULT InputLanguage([out, retval] IInspectable** result);
+    [propget] HRESULT Result([out, retval] CoreTextTextUpdatingResult* result);
+    [propput] HRESULT Result(CoreTextTextUpdatingResult value);
+    [propget] HRESULT IsCanceled([out, retval] boolean* result);
+    HRESULT GetDeferral([out, retval] IInspectable** result);
+}
+
+// Windows.UI.Text.Core.ICoreTextSelectionUpdatingEventArgs
+[uuid(D445839F-FE7F-4BD5-8A26-0922C1B3E639)]
+interface ICoreTextSelectionUpdatingEventArgs : IInspectable
+{
+    [propget] HRESULT Selection([out, retval] CoreTextRange* result);
+    [propget] HRESULT Result([out, retval] CoreTextSelectionUpdatingResult* result);
+    [propput] HRESULT Result(CoreTextSelectionUpdatingResult value);
+    [propget] HRESULT IsCanceled([out, retval] boolean* result);
+    HRESULT GetDeferral([out, retval] IInspectable** result);
+}
+
+// Windows.UI.Text.Core.ICoreTextFormatUpdatingEventArgs
+[uuid(7310BD33-B4A8-43B1-B37B-0724D4ACA7AB)]
+interface ICoreTextFormatUpdatingEventArgs : IInspectable
+{
+    [propget] HRESULT Range([out, retval] CoreTextRange* result);
+    [propget] HRESULT TextColor([out, retval] void** result);
+    [propget] HRESULT BackgroundColor([out, retval] void** result);
+    [propget] HRESULT UnderlineColor([out, retval] void** result);
+    [propget] HRESULT UnderlineType([out, retval] void** result);
+    [propget] HRESULT Reason([out, retval] INT32* result);
+    [propget] HRESULT Result([out, retval] CoreTextFormatUpdatingResult* result);
+    [propput] HRESULT Result(CoreTextFormatUpdatingResult value);
+    [propget] HRESULT IsCanceled([out, retval] boolean* result);
+    HRESULT GetDeferral([out, retval] IInspectable** result);
+}
+
+// Windows.UI.Text.Core.ICoreTextCompositionStartedEventArgs
+[uuid(276B16A9-64E7-4AB0-BC4B-A02D73835BFB)]
+interface ICoreTextCompositionStartedEventArgs : IInspectable
+{
+    [propget] HRESULT IsCanceled([out, retval] boolean* result);
+    HRESULT GetDeferral([out, retval] IInspectable** result);
+}
+
+// Windows.UI.Text.Core.ICoreTextCompositionCompletedEventArgs
+[uuid(1F34EBB6-B79F-4121-A5E7-FDA9B8616E30)]
+interface ICoreTextCompositionCompletedEventArgs : IInspectable
+{
+    [propget] HRESULT IsCanceled([out, retval] boolean* result);
+    [propget] HRESULT CompositionSegments([out, retval] void** result);
+    HRESULT GetDeferral([out, retval] IInspectable** result);
+}
+
+// Windows.Foundation.TypedEventHandler`2<Windows.UI.Text.Core.CoreTextEditContext,Windows.UI.Text.Core.CoreTextTextRequestedEventArgs>: pinterface({9de1c534-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.UI.Text.Core.CoreTextEditContext;{bf6608af-4041-47c3-b263-a918eb5eaef2});rc(Windows.UI.Text.Core.CoreTextTextRequestedEventArgs;{f096a2d0-41c6-4c02-8b1a-d953b00cabb3}))
+[uuid(C7E08176-4134-50B7-BC73-729E9F9AD22A)]
+interface TypedEventHandlerCoreTextTextRequested : IUnknown
+{
+    HRESULT Invoke(ICoreTextEditContext* sender, ICoreTextTextRequestedEventArgs* args);
+}
+
+// Windows.Foundation.TypedEventHandler`2<Windows.UI.Text.Core.CoreTextEditContext,Windows.UI.Text.Core.CoreTextSelectionRequestedEventArgs>: pinterface({9de1c534-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.UI.Text.Core.CoreTextEditContext;{bf6608af-4041-47c3-b263-a918eb5eaef2});rc(Windows.UI.Text.Core.CoreTextSelectionRequestedEventArgs;{13c6682b-f614-421a-8f4b-9ec8a5a37fcd}))
+[uuid(882E51E1-F4A3-57E5-9392-6A8C38579181)]
+interface TypedEventHandlerCoreTextSelectionRequested : IUnknown
+{
+    HRESULT Invoke(ICoreTextEditContext* sender, ICoreTextSelectionRequestedEventArgs* args);
+}
+
+// Windows.Foundation.TypedEventHandler`2<Windows.UI.Text.Core.CoreTextEditContext,Windows.UI.Text.Core.CoreTextLayoutRequestedEventArgs>: pinterface({9de1c534-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.UI.Text.Core.CoreTextEditContext;{bf6608af-4041-47c3-b263-a918eb5eaef2});rc(Windows.UI.Text.Core.CoreTextLayoutRequestedEventArgs;{b1dc6ae0-9a7b-4e9e-a566-4a6b5f8ad676}))
+[uuid(1A5F5596-561C-57F6-A4FF-CB85013C6544)]
+interface TypedEventHandlerCoreTextLayoutRequested : IUnknown
+{
+    HRESULT Invoke(ICoreTextEditContext* sender, ICoreTextLayoutRequestedEventArgs* args);
+}
+
+// Windows.Foundation.TypedEventHandler`2<Windows.UI.Text.Core.CoreTextEditContext,Windows.UI.Text.Core.CoreTextTextUpdatingEventArgs>: pinterface({9de1c534-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.UI.Text.Core.CoreTextEditContext;{bf6608af-4041-47c3-b263-a918eb5eaef2});rc(Windows.UI.Text.Core.CoreTextTextUpdatingEventArgs;{eea7918d-cc2b-4f03-8ff6-02fd217db450}))
+[uuid(FD896A84-DF7C-50D5-9167-58F616BDDB6E)]
+interface TypedEventHandlerCoreTextTextUpdating : IUnknown
+{
+    HRESULT Invoke(ICoreTextEditContext* sender, ICoreTextTextUpdatingEventArgs* args);
+}
+
+// Windows.Foundation.TypedEventHandler`2<Windows.UI.Text.Core.CoreTextEditContext,Windows.UI.Text.Core.CoreTextSelectionUpdatingEventArgs>: pinterface({9de1c534-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.UI.Text.Core.CoreTextEditContext;{bf6608af-4041-47c3-b263-a918eb5eaef2});rc(Windows.UI.Text.Core.CoreTextSelectionUpdatingEventArgs;{d445839f-fe7f-4bd5-8a26-0922c1b3e639}))
+[uuid(6B140A40-D461-555A-B6EB-5DBB8E2101E5)]
+interface TypedEventHandlerCoreTextSelectionUpdating : IUnknown
+{
+    HRESULT Invoke(ICoreTextEditContext* sender, ICoreTextSelectionUpdatingEventArgs* args);
+}
+
+// Windows.Foundation.TypedEventHandler`2<Windows.UI.Text.Core.CoreTextEditContext,Windows.UI.Text.Core.CoreTextFormatUpdatingEventArgs>: pinterface({9de1c534-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.UI.Text.Core.CoreTextEditContext;{bf6608af-4041-47c3-b263-a918eb5eaef2});rc(Windows.UI.Text.Core.CoreTextFormatUpdatingEventArgs;{7310bd33-b4a8-43b1-b37b-0724d4aca7ab}))
+[uuid(3E4EF599-4CC2-5248-BF2D-13F17613B0A6)]
+interface TypedEventHandlerCoreTextFormatUpdating : IUnknown
+{
+    HRESULT Invoke(ICoreTextEditContext* sender, ICoreTextFormatUpdatingEventArgs* args);
+}
+
+// Windows.Foundation.TypedEventHandler`2<Windows.UI.Text.Core.CoreTextEditContext,Windows.UI.Text.Core.CoreTextCompositionStartedEventArgs>: pinterface({9de1c534-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.UI.Text.Core.CoreTextEditContext;{bf6608af-4041-47c3-b263-a918eb5eaef2});rc(Windows.UI.Text.Core.CoreTextCompositionStartedEventArgs;{276b16a9-64e7-4ab0-bc4b-a02d73835bfb}))
+[uuid(E671D625-5B59-57E6-A92E-40009507853A)]
+interface TypedEventHandlerCoreTextCompositionStarted : IUnknown
+{
+    HRESULT Invoke(ICoreTextEditContext* sender, ICoreTextCompositionStartedEventArgs* args);
+}
+
+// Windows.Foundation.TypedEventHandler`2<Windows.UI.Text.Core.CoreTextEditContext,Windows.UI.Text.Core.CoreTextCompositionCompletedEventArgs>: pinterface({9de1c534-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.UI.Text.Core.CoreTextEditContext;{bf6608af-4041-47c3-b263-a918eb5eaef2});rc(Windows.UI.Text.Core.CoreTextCompositionCompletedEventArgs;{1f34ebb6-b79f-4121-a5e7-fda9b8616e30}))
+[uuid(A2D7059E-68ED-5260-8D8E-1DCF3D25D663)]
+interface TypedEventHandlerCoreTextCompositionCompleted : IUnknown
+{
+    HRESULT Invoke(ICoreTextEditContext* sender, ICoreTextCompositionCompletedEventArgs* args);
+}
+
+// Windows.Foundation.TypedEventHandler`2<Windows.UI.Text.Core.CoreTextEditContext,object>: pinterface({9de1c534-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.UI.Text.Core.CoreTextEditContext;{bf6608af-4041-47c3-b263-a918eb5eaef2});cinterface(IInspectable))
+[uuid(EF53B467-C472-5B59-A827-38ADC3A9D326)]
+interface TypedEventHandlerCoreTextFocusRemoved : IUnknown
+{
+    HRESULT Invoke(ICoreTextEditContext* sender, IInspectable* args);
+}

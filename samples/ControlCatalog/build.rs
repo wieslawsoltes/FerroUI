@@ -303,6 +303,13 @@ fn main() {
 
     let mut assets = Vec::new();
     collect(&root, &root, &mut assets);
+    if env::var_os("CARGO_FEATURE_WEBVIEW").is_none() {
+        let (_, source) = assets
+            .iter_mut()
+            .find(|(path, _)| path == "/Pages/WebViewPage.xaml")
+            .expect("the WebView2 page is a catalog asset");
+        *source = root.join("build/WebViewPage.Xbox.xaml");
+    }
     assets.sort();
     // The dictionary of the themes of the original names their types: without the feature
     // `classic-themes` the crate does not depend on them, and the document is neither compiled

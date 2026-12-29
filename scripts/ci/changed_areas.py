@@ -149,7 +149,7 @@ TARGETS = {
             root("hello-world", dev=False, features=("direct2d",)),
             root("ferroui-integration-tests-win32"),
             root("control-catalog-desktop", dev=False),
-            root("ferroui-winui"),
+            root("ferroui-winui"), root("ferroui-uwp"),
             root("control-gallery-winui", dev=False), root("winui-embed-sample", dev=False),
             # The long steps of the Windows sources (their own rule in the job, which runs them
             # when the Windows sources change) build these too.
