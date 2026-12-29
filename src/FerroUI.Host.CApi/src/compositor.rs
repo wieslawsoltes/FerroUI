@@ -687,6 +687,7 @@ pub struct HostTarget {
     pub immediate_draws: Vec<DrawCmd>,
     /// Currently open visual draw list recording during `'FHS1'` submission.
     pub recording_visual: Option<u32>,
+    recording_visual_was_non_empty: bool,
     /// Banded Y-X dirty damage region in physical pixels.
     pub dirty_region: PixelRegion,
     pub dirty_mutation_count: u32,
@@ -694,11 +695,16 @@ pub struct HostTarget {
     pub has_rendered_once: bool,
     /// True once a live window surface reports `previous_frame_is_retained == true`.
     pub last_frame_retained: bool,
+    /// True when `scratch_render_steps` matches the current scene topology and layout.
+    render_steps_valid: bool,
+    cached_culled_count: u32,
+    cached_total_draw_visuals: u32,
     animations: Vec<ActiveAnimation>,
     /// Reusable R-tree spatial draw-order index for `UiQuad` batches.
     bounds_order: BoundsOrderIndex,
     /// Reusable scratch buffers avoiding per-frame heap churn across render passes.
     scratch_render_steps: Vec<PreparedStep>,
+    scratch_step_index: FxHashMap<u32, usize>,
     scratch_visited: FxHashSet<u32>,
     scratch_occluded: PixelRegion,
     scratch_rendered_ids: FxHashSet<u32>,
@@ -871,6 +877,7 @@ impl HostTarget {
             visuals: FxHashMap::default(),
             immediate_draws: Vec::new(),
             recording_visual: None,
+            recording_visual_was_non_empty: false,
             dirty_region: PixelRegion::from_rect(PixelRect::new(
                 0,
                 0,
@@ -881,9 +888,13 @@ impl HostTarget {
             full_dirty: true,
             has_rendered_once: false,
             last_frame_retained: false,
+            render_steps_valid: false,
+            cached_culled_count: 0,
+            cached_total_draw_visuals: 0,
             animations: Vec::new(),
             bounds_order: BoundsOrderIndex::new(),
             scratch_render_steps: Vec::with_capacity(256),
+            scratch_step_index: FxHashMap::default(),
             scratch_visited: FxHashSet::default(),
             scratch_occluded: PixelRegion::new(),
             scratch_rendered_ids: FxHashSet::default(),
@@ -931,6 +942,7 @@ impl HostTarget {
         self.physical_height = height;
         self.scale = s;
         self.last_frame_retained = false;
+        self.render_steps_valid = false;
         self.mark_full_dirty();
         FERRO_HOST_OK
     }
@@ -985,7 +997,9 @@ impl HostTarget {
         match &self.backing {
             TargetBacking::Offscreen(_) => true,
             TargetBacking::Window { shadow_offscreen: Some(_), .. } => true,
-            TargetBacking::Window { shadow_offscreen: None, .. } => self.last_frame_retained,
+            TargetBacking::Window { shadow_offscreen: None, retained_layer, .. } => {
+                self.last_frame_retained || retained_layer.is_some()
+            }
         }
     }
 
@@ -1071,9 +1085,11 @@ impl HostTarget {
         }
         let node = VisualNode::new(visual_id, VisualKind::from_u32(kind));
         self.visuals.insert(visual_id, node);
+        self.render_steps_valid = false;
     }
 
     pub fn visual_destroy(&mut self, visual_id: u32) {
+        self.render_steps_valid = false;
         self.mark_visual_dirty(visual_id, true);
         if self.root_visual == Some(visual_id) {
             self.root_visual = None;
@@ -1101,10 +1117,12 @@ impl HostTarget {
 
     pub fn set_root(&mut self, visual_id: u32) {
         self.root_visual = if visual_id == 0 { None } else { Some(visual_id) };
+        self.render_steps_valid = false;
         self.mark_full_dirty();
     }
 
     pub fn visual_clear_children(&mut self, parent_id: u32) {
+        self.render_steps_valid = false;
         self.mark_visual_dirty(parent_id, true);
         let removed: Vec<u32> = if let Some(parent) = self.visuals.get_mut(&parent_id) {
             parent.children.drain(..).map(|(cid, _)| cid).collect()
@@ -1148,10 +1166,12 @@ impl HostTarget {
                 parent.children.sort_by_key(|&(_, z)| z);
             }
         }
+        self.render_steps_valid = false;
         self.mark_visual_dirty(child_id, true);
     }
 
     pub fn visual_remove_child(&mut self, parent_id: u32, child_id: u32) {
+        self.render_steps_valid = false;
         self.mark_visual_dirty(child_id, true);
         if let Some(parent) = self.visuals.get_mut(&parent_id) {
             parent.children.retain(|entry| entry.0 != child_id);
@@ -1168,6 +1188,7 @@ impl HostTarget {
         if self.visuals.get(&visual_id).is_some_and(|v| v.bounds == new_bounds) {
             return;
         }
+        self.render_steps_valid = false;
         self.mark_visual_dirty(visual_id, true);
         if let Some(v) = self.visuals.get_mut(&visual_id) {
             v.bounds = new_bounds;
@@ -1200,6 +1221,67 @@ impl HostTarget {
         if !self.full_dirty {
             self.mark_visual_dirty(visual_id, true);
         }
+        // O(1) in-place update for simple leaf visuals (e.g. moving cursor/caret overlays) so
+        // 48k-visual retained scenes skip full tree recollection on transform-only frames.
+        if self.render_steps_valid {
+            let mut updated_in_place = false;
+            let leaf_ok = self.visuals.get(&visual_id).is_some_and(|v| {
+                v.children.is_empty()
+                    && v.clip_rect.is_none()
+                    && v.clip_geometry.is_none()
+                    && v.blur_radius <= 0.0
+                    && v.drop_shadow.is_none()
+                    && v.kind != VisualKind::Layer
+            });
+            if leaf_ok {
+                if let Some(&step_idx) = self.scratch_step_index.get(&visual_id) {
+                    let world = self.compute_world_transform_of(visual_id);
+                    let local = self
+                        .visuals
+                        .get(&visual_id)
+                        .map(|v| v.local_content_bounds())
+                        .unwrap_or_else(|| Rect::new(0.0, 0.0, 0.0, 0.0));
+                    let viewport = self.viewport_pixel_rect();
+                    let world_px = if local.width > 0.0 && local.height > 0.0 {
+                        transform_rect_to_pixel_rect(local, world, self.scale as f64)
+                    } else {
+                        None
+                    };
+                    if let Some(PreparedStep::DrawVisual(item)) = self.scratch_render_steps.get_mut(step_idx) {
+                        if !item.occluded && item.opaque_occluder_rect.is_none() {
+                            let effective_wb = match (world_px, item.parent_clip_world) {
+                                (Some(wb), Some(pc)) => intersect_pixel_rects(wb, pc),
+                                (Some(wb), None) => Some(wb),
+                                (None, _) => None,
+                            };
+                            let in_scope = match (effective_wb, item.parent_clip_world) {
+                                (Some(wb), Some(pc)) => {
+                                    pixel_rects_intersect(wb, viewport)
+                                        && wb.x >= pc.x
+                                        && wb.y >= pc.y
+                                        && wb.x + wb.width <= pc.x + pc.width
+                                        && wb.y + wb.height <= pc.y + pc.height
+                                }
+                                (Some(wb), None) => !item.has_enclosing_scope && pixel_rects_intersect(wb, viewport),
+                                _ => false,
+                            };
+                            if in_scope {
+                                item.world_transform = world;
+                                item.world_pixel_bounds = effective_wb;
+                                if let Some(v) = self.visuals.get_mut(&visual_id) {
+                                    v.cached_world_transform = world;
+                                    v.last_world_bounds = effective_wb;
+                                }
+                                updated_in_place = true;
+                            }
+                        }
+                    }
+                }
+            }
+            if !updated_in_place {
+                self.render_steps_valid = false;
+            }
+        }
     }
 
     pub fn visual_set_opacity(&mut self, visual_id: u32, opacity: f32) {
@@ -1210,6 +1292,7 @@ impl HostTarget {
             }
             v.opacity = clamped;
         }
+        self.render_steps_valid = false;
         self.mark_visual_dirty(visual_id, true);
     }
 
@@ -1220,6 +1303,7 @@ impl HostTarget {
             }
             v.visible = visible;
         }
+        self.render_steps_valid = false;
         self.mark_visual_dirty(visual_id, true);
     }
 
@@ -1247,6 +1331,7 @@ impl HostTarget {
         if self.visuals.get(&visual_id).is_some_and(|v| v.clip_rect == new_clip) {
             return;
         }
+        self.render_steps_valid = false;
         self.mark_visual_dirty(visual_id, true);
         if let Some(v) = self.visuals.get_mut(&visual_id) {
             v.clip_rect = new_clip;
@@ -1268,6 +1353,7 @@ impl HostTarget {
                 _ => {}
             }
         }
+        self.render_steps_valid = false;
         self.mark_visual_dirty(visual_id, true);
         if let Some(v) = self.visuals.get_mut(&visual_id) {
             v.clip_geometry = geometry;
@@ -1279,11 +1365,16 @@ impl HostTarget {
 
     pub fn visual_set_solid_color(&mut self, visual_id: u32, rgba8: u32) {
         let color = unpack_rgba8(rgba8);
+        let mut opacity_changed = false;
         if let Some(v) = self.visuals.get_mut(&visual_id) {
             if v.solid_color == color {
                 return;
             }
+            opacity_changed = (v.solid_color.a == 255) != (color.a == 255);
             v.solid_color = color;
+        }
+        if opacity_changed {
+            self.render_steps_valid = false;
         }
         self.mark_visual_dirty(visual_id, false);
     }
@@ -1291,15 +1382,21 @@ impl HostTarget {
     pub fn visual_begin_draw_list(&mut self, visual_id: u32) {
         self.mark_visual_dirty(visual_id, false);
         if let Some(v) = self.visuals.get_mut(&visual_id) {
+            self.recording_visual_was_non_empty = !v.draw_list.is_empty();
             v.draw_list.clear();
             self.recording_visual = Some(visual_id);
         } else {
             self.recording_visual = None;
+            self.recording_visual_was_non_empty = false;
         }
     }
 
     pub fn visual_end_draw_list(&mut self) {
         if let Some(vid) = self.recording_visual.take() {
+            let is_non_empty = self.visuals.get(&vid).is_some_and(|v| !v.draw_list.is_empty());
+            if is_non_empty != self.recording_visual_was_non_empty {
+                self.render_steps_valid = false;
+            }
             self.mark_visual_dirty(vid, false);
         }
     }
@@ -1321,6 +1418,7 @@ impl HostTarget {
         if self.visuals.get(&visual_id).is_some_and(|v| (v.blur_radius - clamped).abs() <= f32::EPSILON) {
             return;
         }
+        self.render_steps_valid = false;
         self.mark_visual_dirty(visual_id, true);
         if let Some(v) = self.visuals.get_mut(&visual_id) {
             v.blur_radius = clamped;
@@ -1358,6 +1456,7 @@ impl HostTarget {
                 return;
             }
         }
+        self.render_steps_valid = false;
         self.mark_visual_dirty(visual_id, true);
         if let Some(v) = self.visuals.get_mut(&visual_id) {
             v.drop_shadow = new_shadow;
@@ -1518,6 +1617,7 @@ impl HostTarget {
                 _ => {}
             }
         }
+        self.render_steps_valid = false;
         self.mark_visual_dirty(visual_id, true);
     }
 
@@ -1534,64 +1634,84 @@ impl HostTarget {
         let viewport = self.viewport_pixel_rect();
         let scale = self.scale as f64;
 
-        // Gather reachable visual list in back-to-front painter's order using reusable scratch
-        // buffers, zero per-visual `children.clone()`, and scoped `PushClip`/`PopClip` brackets.
+        // Reuse cached painter's-order `render_steps` when scene topology and layout
+        // are unchanged (or updated in-place for leaf transform moves).
         let mut render_steps = std::mem::take(&mut self.scratch_render_steps);
-        render_steps.clear();
-        let mut visited = std::mem::take(&mut self.scratch_visited);
-        visited.clear();
-        let mut bounds_updates = std::mem::take(&mut self.scratch_bounds_updates);
-        bounds_updates.clear();
-        let mut culled_count = 0u32;
+        let mut culled_count;
+        let total_draw_visuals;
+        if self.render_steps_valid && active_animations == 0 {
+            culled_count = self.cached_culled_count;
+            total_draw_visuals = self.cached_total_draw_visuals;
+        } else {
+            render_steps.clear();
+            let mut visited = std::mem::take(&mut self.scratch_visited);
+            visited.clear();
+            let mut bounds_updates = std::mem::take(&mut self.scratch_bounds_updates);
+            bounds_updates.clear();
+            culled_count = 0u32;
 
-        if let Some(root_id) = self.root_visual {
-            let _ = collect_visuals_imm(
-                &self.visuals,
-                root_id,
-                Matrix::IDENTITY,
-                None,
-                true,
-                1.0,
-                0,
-                scale,
-                &viewport,
-                &mut visited,
-                &mut render_steps,
-                &mut bounds_updates,
-                &mut culled_count,
-            );
-        }
-        for &(vid, world_t, last_wb) in &bounds_updates {
-            if let Some(v) = self.visuals.get_mut(&vid) {
-                v.cached_world_transform = world_t;
-                v.last_world_bounds = last_wb;
+            if let Some(root_id) = self.root_visual {
+                let _ = collect_visuals_imm(
+                    &self.visuals,
+                    root_id,
+                    Matrix::IDENTITY,
+                    None,
+                    true,
+                    1.0,
+                    0,
+                    scale,
+                    &viewport,
+                    &mut visited,
+                    &mut render_steps,
+                    &mut bounds_updates,
+                    &mut culled_count,
+                );
             }
-        }
-        self.scratch_visited = visited;
-        self.scratch_bounds_updates = bounds_updates;
+            for &(vid, world_t, last_wb) in &bounds_updates {
+                if let Some(v) = self.visuals.get_mut(&vid) {
+                    v.cached_world_transform = world_t;
+                    v.last_world_bounds = last_wb;
+                }
+            }
+            self.scratch_visited = visited;
+            self.scratch_bounds_updates = bounds_updates;
 
-        // Front-to-back opaque occlusion pass using reusable Y-X banded `PixelRegion`.
-        // Nodes inside isolated compositor groups are never marked as global occluders.
-        // Cap region complexity and skip tiny tiles (< 64x64 px) so dense tile grids (e.g.
-        // 16k+ non-overlapping tiles) do not incur O(N^2) band-splitting overhead.
-        if compositor.enable_occlusion && !render_steps.is_empty() {
-            self.scratch_occluded.clear();
-            for step in render_steps.iter_mut().rev() {
-                if let PreparedStep::DrawVisual(item) = step {
-                    if let Some(wb) = item.world_pixel_bounds {
-                        if !self.scratch_occluded.is_empty() && self.scratch_occluded.contains_rect(wb) {
-                            item.occluded = true;
-                            culled_count += 1;
-                            continue;
+            // Front-to-back opaque occlusion pass using reusable Y-X banded `PixelRegion`.
+            // Nodes inside isolated compositor groups are never marked as global occluders.
+            if compositor.enable_occlusion && !render_steps.is_empty() {
+                self.scratch_occluded.clear();
+                for step in render_steps.iter_mut().rev() {
+                    if let PreparedStep::DrawVisual(item) = step {
+                        if let Some(wb) = item.world_pixel_bounds {
+                            if !self.scratch_occluded.is_empty() && self.scratch_occluded.contains_rect(wb) {
+                                item.occluded = true;
+                                culled_count += 1;
+                                continue;
+                            }
                         }
-                    }
-                    if let Some(opaque_rect) = item.opaque_occluder_rect {
-                        if self.scratch_occluded.rect_count() < 64 {
-                            self.scratch_occluded.add_rect(opaque_rect);
+                        if let Some(opaque_rect) = item.opaque_occluder_rect {
+                            if self.scratch_occluded.rect_count() < 64 {
+                                self.scratch_occluded.add_rect(opaque_rect);
+                            }
                         }
                     }
                 }
             }
+
+            let mut step_index = std::mem::take(&mut self.scratch_step_index);
+            step_index.clear();
+            let mut draw_count = 0u32;
+            for (idx, step) in render_steps.iter().enumerate() {
+                if let PreparedStep::DrawVisual(item) = step {
+                    step_index.insert(item.visual_id, idx);
+                    draw_count += 1;
+                }
+            }
+            self.scratch_step_index = step_index;
+            self.cached_culled_count = culled_count;
+            self.cached_total_draw_visuals = draw_count;
+            total_draw_visuals = draw_count;
+            self.render_steps_valid = true;
         }
 
         // Clip dirty region to viewport and decide full vs incremental dirty-rect pass.
@@ -1645,11 +1765,6 @@ impl HostTarget {
             || !self.immediate_draws.is_empty()
             || dirty_area_exceeds_threshold
             || self.dirty_region.contains_rect(viewport);
-
-        let total_draw_visuals = render_steps
-            .iter()
-            .filter(|s| matches!(s, PreparedStep::DrawVisual(_)))
-            .count() as u32;
 
         // Fast skip when nothing changed on a retained target.
         if !need_full && self.dirty_region.is_empty() {
@@ -2463,10 +2578,12 @@ struct PreparedVisual {
     world_transform: Matrix,
     effective_opacity: f32,
     world_pixel_bounds: Option<PixelRect>,
+    parent_clip_world: Option<PixelRect>,
     opaque_occluder_rect: Option<PixelRect>,
     occluded: bool,
     handled_by_enclosing_group: bool,
     clip_handled_by_scope: bool,
+    has_enclosing_scope: bool,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -2573,10 +2690,12 @@ fn collect_visuals_imm(
                 world_transform,
                 effective_opacity: 1.0,
                 world_pixel_bounds: effective_bounds_px,
+                parent_clip_world,
                 opaque_occluder_rect: None,
                 occluded: false,
                 handled_by_enclosing_group: true,
                 clip_handled_by_scope: true,
+                has_enclosing_scope: true,
             }));
         } else if has_draw_content {
             *culled_count += 1;
@@ -2678,10 +2797,12 @@ fn collect_visuals_imm(
             world_transform,
             effective_opacity,
             world_pixel_bounds: effective_bounds_px,
+            parent_clip_world,
             opaque_occluder_rect,
             occluded: false,
             handled_by_enclosing_group: false,
             clip_handled_by_scope: use_clip_scope,
+            has_enclosing_scope: group_depth > 0 || parent_clip_world.is_some() || use_clip_scope,
         }));
     } else if has_draw_content {
         *culled_count += 1;
