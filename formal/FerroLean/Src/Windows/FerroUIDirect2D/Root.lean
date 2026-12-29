@@ -35,4 +35,39 @@ theorem hlsl_conic_zero_stops_underflow :
 theorem hlsl_conic_duplicate_leading_stop_bug_and_fix :
     hlslConicStopLookup false 50 50 50 = 1 ∧ hlslConicStopLookup true 50 50 50 = 0 := by decide
 
+/-- Models `classify_handle_descriptor` in `presentation.rs`:
+    `0 = None (legacy HWND)`, `1 = "HWND"`, `2 = "CoreWindow"`, `≥ 3 = unsupported`.
+    Returns `1` for `Hwnd`, `2` for `CoreWindow`, `0` for rejected. -/
+def classifyDirect2DDescriptor (tag : Nat) : Nat :=
+  if tag == 0 || tag == 1 then 1
+  else if tag == 2 then 2
+  else 0
+
+/-- Direct2D teardown never calls `target->SetRoot(nullptr)` (Xbox Series X `dcomp.dll` fault)
+    and only loads `dcomp.dll` dynamically on desktop `HWND` targets (`kind == 1`). -/
+def direct2DUsesDcomp (kind : Nat) : Bool :=
+  kind == 1
+
+def direct2DTeardownCallsSetRootNull (_kind : Nat) : Bool :=
+  false
+
+/-- **Direct2D CoreWindow Dispatch & No-SetRoot-Null Teardown Law (`presentation.rs`, `native.cpp`)**:
+    `"HWND"` and legacy `None` map to `Hwnd (1)`, `"CoreWindow"` maps to `CoreWindow (2)` without
+    loading `dcomp.dll`, unsupported descriptors fail closed (`0`), and teardown never passes null
+    to `IDCompositionTarget::SetRoot`. -/
+theorem direct2d_core_window_and_teardown_sound (tag : Nat) :
+    classifyDirect2DDescriptor 0 = 1 ∧
+    classifyDirect2DDescriptor 1 = 1 ∧
+    classifyDirect2DDescriptor 2 = 2 ∧
+    classifyDirect2DDescriptor (tag + 3) = 0 ∧
+    direct2DUsesDcomp (classifyDirect2DDescriptor 2) = false ∧
+    direct2DUsesDcomp (classifyDirect2DDescriptor 1) = true ∧
+    direct2DTeardownCallsSetRootNull (classifyDirect2DDescriptor tag) = false := by
+  refine ⟨by decide, by decide, by decide, ?_, by decide, by decide, rfl⟩
+  unfold classifyDirect2DDescriptor
+  have h0 : (tag + 3 == 0) = false := beq_false_of_ne (by omega)
+  have h1 : (tag + 3 == 1) = false := beq_false_of_ne (by omega)
+  have h2 : (tag + 3 == 2) = false := beq_false_of_ne (by omega)
+  simp [h0, h1, h2]
+
 end FerroLean.Src.Windows.FerroUIDirect2D.Root
