@@ -277,6 +277,7 @@ pub fn on_start(token: i64) -> i64 needs { ferroui.FerroAbi, Callbacks } {
         ferroui.abi.check(ferroui.abi.frame_dispatcher(.Some(Callbacks.dispatch_sym())))?
 
         let (win, sess) = build_window_scene(HemodynamicsState {})?
+        let _ = std.hot.box_take<AppSession>(token.to_u64())
         std.hot.box_put<AppSession>(token.to_u64(), move sess)
         win.show()?
 
