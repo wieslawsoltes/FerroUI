@@ -66,7 +66,7 @@ fn publish_renderer_services(renderer: &Renderer) {
     use ferroui_rendering_contracts::platform::{
         IFontManagerImpl, IPlatformRenderInterface, ITextShaperImpl,
     };
-    let mut locator = FerroLocator::current_mutable();
+    let locator = FerroLocator::current_mutable();
     locator
         .bind::<dyn IPlatformRenderInterface>()
         .to_constant(Rc::clone(renderer.render_interface()))

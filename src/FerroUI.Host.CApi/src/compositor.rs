@@ -258,7 +258,7 @@ pub struct VisualNode {
     pub kind: VisualKind,
     pub parent: Option<u32>,
     /// `(child_id, z_index)` stably ordered by `z_index`.
-    pub children: Vec<(u32, i32)>,
+    pub children: SmallVec<[(u32, i32); 4]>,
     pub bounds: Rect,
     pub transform: Matrix,
     pub opacity: f32,
@@ -284,7 +284,7 @@ impl VisualNode {
             id,
             kind,
             parent: None,
-            children: Vec::new(),
+            children: SmallVec::new(),
             bounds: Rect::new(0.0, 0.0, 0.0, 0.0),
             transform: Matrix::IDENTITY,
             opacity: 1.0,
@@ -512,6 +512,7 @@ pub struct HostTarget {
     pub recording_visual: Option<u32>,
     /// Banded Y-X dirty damage region in physical pixels.
     pub dirty_region: PixelRegion,
+    pub dirty_mutation_count: u32,
     pub full_dirty: bool,
     pub has_rendered_once: bool,
     /// True once a live window surface reports `previous_frame_is_retained == true`.
@@ -633,6 +634,7 @@ impl HostTarget {
                 physical_width as i32,
                 physical_height as i32,
             )),
+            dirty_mutation_count: 0,
             full_dirty: true,
             has_rendered_once: false,
             last_frame_retained: false,
@@ -711,31 +713,84 @@ impl HostTarget {
         transform_rect_to_pixel_rect(local, world, self.scale as f64)
     }
 
+    #[inline]
+    fn dirty_tracking_active(&self) -> bool {
+        if self.full_dirty || !self.has_rendered_once {
+            return false;
+        }
+        match &self.backing {
+            TargetBacking::Offscreen(_) => true,
+            TargetBacking::Window { shadow_offscreen: Some(_), .. } => true,
+            TargetBacking::Window { shadow_offscreen: None, .. } => self.last_frame_retained,
+        }
+    }
+
+    #[inline]
+    fn record_dirty_rect(&mut self, rect: PixelRect) {
+        self.dirty_mutation_count = self.dirty_mutation_count.saturating_add(1);
+        if self.dirty_mutation_count > 32 {
+            self.mark_full_dirty();
+            return;
+        }
+        self.dirty_region.add_rect(rect);
+        // Bound banded region complexity during bulk scene-ring mutations so add_rect stays O(1).
+        if self.dirty_region.rect_count() > 24 {
+            self.mark_full_dirty();
+        }
+    }
+
     /// Marks `visual_id` (and optionally its entire subtree) dirty in `PixelRegion`,
     /// covering BOTH its previously rendered world bounds and its new world bounds.
     pub fn mark_visual_dirty(&mut self, visual_id: u32, include_subtree: bool) {
+        if !self.dirty_tracking_active() {
+            if let Some(v) = self.visuals.get_mut(&visual_id) {
+                v.content_dirty = true;
+            }
+            return;
+        }
+
+        if !include_subtree {
+            let old_bounds = self.visuals.get(&visual_id).and_then(|v| v.last_world_bounds);
+            let new_bounds = self.visual_current_pixel_bounds(visual_id);
+            if let Some(ob) = old_bounds {
+                self.record_dirty_rect(ob);
+            }
+            if !self.full_dirty {
+                if let Some(nb) = new_bounds {
+                    self.record_dirty_rect(nb);
+                }
+            }
+            if let Some(v) = self.visuals.get_mut(&visual_id) {
+                v.content_dirty = true;
+            }
+            return;
+        }
+
         let mut stack: SmallVec<[u32; 16]> = SmallVec::new();
         let mut visited: FxHashSet<u32> = FxHashSet::default();
         stack.push(visual_id);
 
         while let Some(id) = stack.pop() {
+            if self.full_dirty {
+                break;
+            }
             if !visited.insert(id) {
                 continue;
             }
             let old_bounds = self.visuals.get(&id).and_then(|v| v.last_world_bounds);
             let new_bounds = self.visual_current_pixel_bounds(id);
             if let Some(ob) = old_bounds {
-                self.dirty_region.add_rect(ob);
+                self.record_dirty_rect(ob);
             }
-            if let Some(nb) = new_bounds {
-                self.dirty_region.add_rect(nb);
+            if !self.full_dirty {
+                if let Some(nb) = new_bounds {
+                    self.record_dirty_rect(nb);
+                }
             }
             if let Some(v) = self.visuals.get_mut(&id) {
                 v.content_dirty = true;
-                if include_subtree {
-                    for &(child_id, _) in &v.children {
-                        stack.push(child_id);
-                    }
+                for &(child_id, _) in &v.children {
+                    stack.push(child_id);
                 }
             }
         }
@@ -766,7 +821,7 @@ impl HostTarget {
         if let Some(node) = self.visuals.remove(&visual_id) {
             if let Some(parent_id) = node.parent {
                 if let Some(parent) = self.visuals.get_mut(&parent_id) {
-                    parent.children.retain(|&(cid, _)| cid != visual_id);
+                    parent.children.retain(|entry| entry.0 != visual_id);
                 }
             }
             for (child_id, _) in node.children {
@@ -812,17 +867,22 @@ impl HostTarget {
         let prev_parent = self.visuals.get(&child_id).and_then(|c| c.parent);
         if let Some(old_pid) = prev_parent {
             if let Some(old_parent) = self.visuals.get_mut(&old_pid) {
-                old_parent.children.retain(|&(id, _)| id != child_id);
+                old_parent.children.retain(|entry| entry.0 != child_id);
             }
         }
         if let Some(child) = self.visuals.get_mut(&child_id) {
             child.parent = Some(parent_id);
         }
         if let Some(parent) = self.visuals.get_mut(&parent_id) {
-            parent.children.retain(|&(id, _)| id != child_id);
+            let needs_sort = parent
+                .children
+                .last()
+                .is_some_and(|&(_, last_z)| last_z > z_index);
             parent.children.push((child_id, z_index));
-            // Stable sort preserves insertion order for identical z-indices.
-            parent.children.sort_by_key(|&(_, z)| z);
+            if needs_sort {
+                // Stable sort preserves insertion order for identical z-indices.
+                parent.children.sort_by_key(|&(_, z)| z);
+            }
         }
         self.mark_visual_dirty(child_id, true);
     }
@@ -830,7 +890,7 @@ impl HostTarget {
     pub fn visual_remove_child(&mut self, parent_id: u32, child_id: u32) {
         self.mark_visual_dirty(child_id, true);
         if let Some(parent) = self.visuals.get_mut(&parent_id) {
-            parent.children.retain(|&(id, _)| id != child_id);
+            parent.children.retain(|entry| entry.0 != child_id);
         }
         if let Some(child) = self.visuals.get_mut(&child_id) {
             if child.parent == Some(parent_id) {
@@ -1163,9 +1223,10 @@ impl HostTarget {
 
         // Gather reachable visual list in back-to-front painter's order, computing world transforms,
         // clip intersection, hierarchical group scopes, visibility culling, and updating `last_world_bounds`.
-        let mut render_steps: Vec<PreparedStep> = Vec::new();
+        let mut render_steps: Vec<PreparedStep> = Vec::with_capacity(self.visuals.len() / 2);
         let mut culled_count = 0u32;
-        let mut visited: FxHashSet<u32> = FxHashSet::default();
+        let mut visited: FxHashSet<u32> =
+            FxHashSet::with_capacity_and_hasher(self.visuals.len(), Default::default());
 
         if let Some(root_id) = self.root_visual {
             let empty_clips: SmallVec<[AncestorClip; 4]> = SmallVec::new();
@@ -1217,12 +1278,29 @@ impl HostTarget {
             TargetBacking::Window { shadow_offscreen: None, .. } => self.last_frame_retained,
         };
 
+        let dirty_area_exceeds_threshold = if !self.full_dirty && !self.dirty_region.is_empty() {
+            let vp_area = (viewport.width as i64).max(0) * (viewport.height as i64).max(0);
+            if vp_area > 0 {
+                let dirty_area: i64 = self
+                    .dirty_region
+                    .rects()
+                    .map(|r| (r.width as i64).max(0) * (r.height as i64).max(0))
+                    .sum();
+                dirty_area * 100 >= vp_area * 65
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+
         let need_full = !self.has_rendered_once
             || self.full_dirty
             || compositor.force_full_redraw
             || !compositor.enable_dirty_rects
             || !target_retains
             || !self.immediate_draws.is_empty()
+            || dirty_area_exceeds_threshold
             || self.dirty_region.contains_rect(viewport);
 
         let total_draw_visuals = render_steps
@@ -1433,6 +1511,7 @@ impl HostTarget {
         // Reset dirty flags after successful render.
         self.has_rendered_once = true;
         self.full_dirty = false;
+        self.dirty_mutation_count = 0;
         self.dirty_region.clear();
         for node in self.visuals.values_mut() {
             node.content_dirty = false;
@@ -1478,6 +1557,7 @@ impl HostTarget {
             clip_rect,
             clip_geometry,
             kind,
+            has_draw_content,
             solid_color,
             blur_radius,
             drop_shadow,
@@ -1494,6 +1574,10 @@ impl HostTarget {
                 v.clip_rect,
                 v.clip_geometry.clone(),
                 v.kind,
+                match v.kind {
+                    VisualKind::DrawList => !v.draw_list.is_empty(),
+                    VisualKind::SolidColor | VisualKind::Container | VisualKind::Layer => true,
+                },
                 v.solid_color,
                 v.blur_radius,
                 v.drop_shadow,
@@ -1581,10 +1665,11 @@ impl HostTarget {
                 pop_index: group_push_idx,
             }));
 
-            let self_visible = match effective_bounds_px {
-                Some(wb) => pixel_rects_intersect(wb, *viewport),
-                None => kind == VisualKind::DrawList,
-            };
+            let self_visible = has_draw_content
+                && match effective_bounds_px {
+                    Some(wb) => pixel_rects_intersect(wb, *viewport),
+                    None => kind == VisualKind::DrawList,
+                };
             if self_visible {
                 out.push(PreparedStep::DrawVisual(PreparedVisual {
                     visual_id,
@@ -1596,7 +1681,7 @@ impl HostTarget {
                     occluded: false,
                     handled_by_enclosing_group: true,
                 }));
-            } else if kind != VisualKind::Container && kind != VisualKind::Layer {
+            } else if has_draw_content {
                 *culled_count += 1;
             }
 
@@ -1650,10 +1735,11 @@ impl HostTarget {
 
         // Self-cull if this node has finite bounds completely outside viewport/parent clip
         // (children may still be visible unless clipped by own_clip_world!).
-        let self_visible = match effective_bounds_px {
-            Some(wb) => pixel_rects_intersect(wb, *viewport),
-            None => kind == VisualKind::DrawList, // DrawList with unset bounds still draws.
-        };
+        let self_visible = has_draw_content
+            && match effective_bounds_px {
+                Some(wb) => pixel_rects_intersect(wb, *viewport),
+                None => kind == VisualKind::DrawList, // DrawList with unset bounds still draws.
+            };
 
         // Determine if this node is a guaranteed opaque axis-aligned occluder.
         let opaque_occluder_rect = if group_depth == 0
@@ -1691,8 +1777,33 @@ impl HostTarget {
                 occluded: false,
                 handled_by_enclosing_group: false,
             }));
-        } else if kind != VisualKind::Container {
+        } else if has_draw_content {
             *culled_count += 1;
+        }
+
+        if children.is_empty() {
+            return subtree_px;
+        }
+
+        if clip_rect.is_none() && clip_geometry.is_none() {
+            for (child_id, _) in children {
+                if let Some(child_px) = self.collect_visuals(
+                    child_id,
+                    world_transform,
+                    combined_clip_world,
+                    ancestor_clips,
+                    effective_opacity,
+                    group_depth,
+                    scale,
+                    viewport,
+                    visited,
+                    out,
+                    culled_count,
+                ) {
+                    subtree_px = union_opt_pixel_rects(subtree_px, Some(child_px));
+                }
+            }
+            return subtree_px;
         }
 
         let mut child_clips: SmallVec<[AncestorClip; 4]> = SmallVec::new();
