@@ -1,5 +1,6 @@
 //! Ported from the upstream `MarkupExtensions/DynamicResourceExtensionTests`.
 
+use ferroui_base::media::MediaObjectExt;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 

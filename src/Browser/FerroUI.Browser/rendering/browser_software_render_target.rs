@@ -2,13 +2,13 @@ use super::web_render_target::{present, update_size};
 use super::{BrowserSharedRenderLoop, BrowserSurfaceShared, RenderStatistics};
 use crate::interop::canvas_helper::RENDER_TARGET_KIND_SOFTWARE;
 use crate::interop::{thread_proxy, JsObject};
-use ferroui_base::platform::surfaces::{
+use ferroui_geometry::{PixelSize, Vector};
+use ferroui_graphics_contracts::platform::surfaces::{
     FramebufferLockProperties, IFramebufferRenderTarget, IPlatformRenderSurfaceRenderTarget,
 };
-use ferroui_base::platform::{
+use ferroui_graphics_contracts::platform::{
     AlphaFormat, ILockedFramebuffer, PixelFormats, RenderTargetSceneInfo, RetainedFramebuffer,
 };
-use ferroui_base::{PixelSize, Vector};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;

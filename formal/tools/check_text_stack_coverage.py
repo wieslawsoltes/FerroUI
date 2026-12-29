@@ -46,8 +46,8 @@ def discover_live_units(repo_root: pathlib.Path) -> dict[str, tuple[str, int]]:
     """Return mapping `unit_id -> (implementation, live_file_count)` across all FerroUI text stacks."""
     entries: list[tuple[str, str, int]] = [
         ("coreFormatting", "src/FerroUI.Base/media/text_formatting", _cnt_rs_flat(repo_root, "src/FerroUI.Base/media/text_formatting")),
-        ("coreFormatting", "src/FerroUI.Base/media/text_formatting/unicode", _cnt_rs(repo_root, "src/FerroUI.Base/media/text_formatting/unicode")),
-        ("coreFormatting", "src/FerroUI.Base/media/fonts", _cnt_rs(repo_root, "src/FerroUI.Base/media/fonts")),
+        ("coreFormatting", "src/FerroUI.Rendering.Contracts/media/text_formatting/unicode", _cnt_rs(repo_root, "src/FerroUI.Rendering.Contracts/media/text_formatting/unicode")),
+        ("coreFormatting", "src/FerroUI.Rendering.Contracts/media/fonts", _cnt_rs(repo_root, "src/FerroUI.Rendering.Contracts/media/fonts")),
         ("coreFormatting", "src/FerroUI.Base/media/text_types", _cnt_rs_flat(repo_root, "src/FerroUI.Base/media", lambda f: any(k in f.name for k in ("glyph", "font", "text", "typeface", "character_hit", "unicode")))),
         ("coreFormatting", "src/FerroUI.Base/input/text_input", _cnt_rs(repo_root, "src/FerroUI.Base/input/text_input")),
         ("backendHarfBuzz", "src/HarfBuzz/FerroUI.HarfBuzz", _cnt_rs(repo_root, "src/HarfBuzz/FerroUI.HarfBuzz")),

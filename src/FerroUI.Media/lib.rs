@@ -4,7 +4,7 @@
 mod event;
 mod renderer;
 pub use event::{MediaEvent, MediaSubscription};
-pub use ferroui_base::rendering::composition::frames;
+pub use ferroui_graphics_contracts::frames;
 pub use renderer::*;
 use std::{future::Future, pin::Pin};
 pub type MediaFuture<T> = Pin<Box<dyn Future<Output = Result<T, MediaError>>>>;

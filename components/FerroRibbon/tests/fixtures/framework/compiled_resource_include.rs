@@ -5,7 +5,7 @@ use ferroui_base::{
     utilities::UriRef,
 };
 use ferroui_controls::{AppBuilder, Application};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

@@ -227,8 +227,12 @@ fn cursor_should_follow_captured_element() {
     let input = ITopLevelImpl::input(&*window_impl).expect("the input callback is set");
     let captured_element: Ref<InputElement> = captured.clone().upcast();
 
+    let send = |args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs>| {
+        ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, ITopLevelImpl::window_id(&*window_impl), &args);
+    };
+
     // Press inside the first border: the pointer becomes captured and the cursor is its own.
-    input(Rc::new(RawPointerEventArgs::new(
+    send(Rc::new(RawPointerEventArgs::new(
         mouse.clone(),
         1,
         root.clone(),
@@ -246,7 +250,7 @@ fn cursor_should_follow_captured_element() {
     // the pointer-over element of the source changes (it becomes none), but the displayed
     // cursor must keep coming from the captured element rather than following the new
     // pointer-over element.
-    input(Rc::new(RawPointerEventArgs::new(
+    send(Rc::new(RawPointerEventArgs::new(
         mouse.clone(),
         2,
         root.clone(),
@@ -272,7 +276,7 @@ fn cursor_should_follow_captured_element() {
     let input_root: &dyn IInputRoot = &*root;
     input_root.set_pointer_over_element(Some(other2.clone().upcast()));
 
-    input(Rc::new(RawPointerEventArgs::new(
+    send(Rc::new(RawPointerEventArgs::new(
         mouse,
         2,
         root.clone(),

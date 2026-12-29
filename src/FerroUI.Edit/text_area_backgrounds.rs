@@ -8,7 +8,7 @@ use crate::{
 use ferroui_base::collections::FerroList;
 use ferroui_base::media::immutable::ImmutablePen;
 use ferroui_base::media::text_formatting::{TextLayoutOptions, TextLineImpl};
-use ferroui_base::media::{Brush, Geometry, IPen, Pen};
+use ferroui_base::media::{Brush, Geometry, IPen, MediaObjectExt, Pen};
 use ferroui_base::reactive::Subscription;
 use ferroui_base::{
     FerroProperty, FerroPropertyChangedEventArgs, Matrix, StyledProperty, StyledPropertyOptions,

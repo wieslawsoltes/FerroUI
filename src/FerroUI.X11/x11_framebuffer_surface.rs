@@ -3,12 +3,12 @@
 //! the server with `XPutImage`.
 
 use crate::xlib::{self, XDisplay, XID};
-use ferroui_base::platform::surfaces::{
+use ferroui_graphics_contracts::platform::surfaces::{
     FramebufferLockProperties, FuncFramebufferRenderTarget, IFramebufferPlatformSurface, IFramebufferRenderTarget,
     IPlatformRenderSurface,
 };
-use ferroui_base::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat, RenderTargetSceneInfo, RetainedFramebuffer};
-use ferroui_base::{PixelSize, Vector};
+use ferroui_graphics_contracts::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat, RenderTargetSceneInfo, RetainedFramebuffer};
+use ferroui_geometry::{PixelSize, Vector};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;

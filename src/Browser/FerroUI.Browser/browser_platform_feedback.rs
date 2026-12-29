@@ -10,7 +10,7 @@
 //! after the user has interacted with the page (sticky activation), which these moments follow.
 
 use crate::interop::feedback_helper;
-use ferroui_controls::platform::{FeedbackAction, FeedbackType, IPlatformFeedback};
+use ferroui_windowing_contracts::platform::{FeedbackAction, FeedbackType, IPlatformFeedback};
 
 /// The vibration of a feedback, in milliseconds of vibration and pause, or `None` for a feedback
 /// the browser leaves silent: anything but a haptic (or automatic) feedback of a long press, a

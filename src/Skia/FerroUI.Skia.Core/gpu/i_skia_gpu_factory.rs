@@ -1,5 +1,5 @@
 use super::ISkiaGpu;
-use ferroui_base::platform::IPlatformGraphicsContext;
+use ferroui_rendering_contracts::platform::IPlatformGraphicsContext;
 use std::rc::Rc;
 use std::sync::{Arc, PoisonError, RwLock};
 

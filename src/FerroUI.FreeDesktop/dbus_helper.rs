@@ -1,6 +1,6 @@
 //! The connection to the session bus (the port of `DBusHelper.cs`).
 
-use ferroui_base::logging::{LogEventLevel, Logger};
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
 use std::sync::{Mutex, PoisonError};
 use zbus::Connection;
 

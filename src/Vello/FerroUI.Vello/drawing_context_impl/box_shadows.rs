@@ -21,8 +21,8 @@ use crate::scene::{
 };
 use crate::vello_extensions::{rect_path, rounded_rect_path, to_kurbo_rect, with_flattened_rounded_rect};
 use crate::vello_options::VelloRenderingMode;
-use ferroui_base::media::{BoxShadow, BoxShadows};
-use ferroui_base::{Matrix, Rect, RoundedRect, Vector};
+use ferroui_rendering_contracts::media::{BoxShadow, BoxShadows};
+use ferroui_rendering_contracts::{Matrix, Rect, RoundedRect, Vector};
 use kurbo::{Affine, BezPath, Shape};
 use peniko::color::{AlphaColor, Srgb};
 use peniko::{BlendMode, Extend, Fill, ImageQuality};
@@ -216,7 +216,7 @@ impl DrawingContextImpl {
         let shadow_bounds = sorted(
             rect.rect
                 .inflate(reach)
-                .translate(ferroui_base::Vector::new(shadow.offset_x, shadow.offset_y)),
+                .translate(ferroui_rendering_contracts::Vector::new(shadow.offset_x, shadow.offset_y)),
         );
         let outer_local = shadow_bounds.union(rect.rect.inflate(2.0));
         let outer_pts = [
@@ -849,7 +849,7 @@ struct ShadowPictures {
     uses: u64,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static SHADOW_PICTURES: std::cell::RefCell<Option<ShadowPictures>> = const { std::cell::RefCell::new(None) };
 }
 

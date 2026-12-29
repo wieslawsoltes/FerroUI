@@ -1,5 +1,5 @@
 use super::i_popup_host::subscribe_template_applied;
-use super::popup_positioning::PopupPositionRequest;
+use super::popup_positioning::{PopupPositionRequest, PopupPositionerRequestExt};
 use super::{IPopupHost, Popup, TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl};
 use crate::platform::{IPopupImpl, IWindowBaseImpl};
 use crate::presenters::ContentPresenter;
@@ -232,6 +232,30 @@ impl PopupRoot {
         platform_impl: Rc<dyn IPopupImpl>,
         dependency_resolver: Option<Rc<dyn IFerroDependencyResolver>>,
     ) -> Ref<Self> {
+        crate::automation::accessibility_adapter::register_popup_root_hooks(
+            crate::automation::accessibility_adapter::PopupRootAccessibilityHooks {
+                is_popup_root: |control| control.is::<PopupRoot>(),
+                owned_popup_focus: |peer| {
+                    use crate::automation::peers::ControlAutomationPeer;
+                    use ferroui_base::input::KeyboardDevice;
+                    let owner = peer.cast::<ControlAutomationPeer>()?.try_owner()?.cast::<TopLevel>()?;
+                    let focus = KeyboardDevice::instance()?.focused_element()?.cast::<Control>()?;
+                    let focus_root = TopLevel::get_top_level(Some(&focus))?.cast::<PopupRoot>()?;
+                    let mut popup = focus_root.clone();
+                    loop {
+                        if !popup.is_visible() {
+                            return None;
+                        }
+                        let parent = popup.parent_top_level()?;
+                        if parent.ptr_eq(&owner) {
+                            let focus_root_ctrl: Ref<Control> = focus_root.upcast();
+                            return Some((focus_root_ctrl, ControlAutomationPeer::create_peer_for_element(&focus)));
+                        }
+                        popup = parent.cast::<PopupRoot>()?;
+                    }
+                },
+            },
+        );
         let window_base_impl: Rc<dyn IWindowBaseImpl> = platform_impl.clone();
         instantiate!(Self {
             base: WindowBase::construct_with_resolver(window_base_impl, dependency_resolver),

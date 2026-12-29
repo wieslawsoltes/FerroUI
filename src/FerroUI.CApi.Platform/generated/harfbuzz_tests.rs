@@ -17,7 +17,6 @@ fn zeroed<T: Copy>() -> T {
 
 #[test]
 fn generated_functions_0() {
-    assert!(unsafe { ferro_harf_buzz_application_extensions_use_harfbuzz(0, std::ptr::null_mut()) } < 0, "ferro_harf_buzz_application_extensions_use_harfbuzz");
     assert!(unsafe { ferro_harf_buzz_platform_create_standalone(std::ptr::null_mut()) } < 0, "ferro_harf_buzz_platform_create_standalone");
     let status: FerroStatus = ferro_harf_buzz_platform_initialize();
     assert!(status <= 0, "ferro_harf_buzz_platform_initialize");

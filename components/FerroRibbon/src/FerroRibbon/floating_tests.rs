@@ -635,7 +635,7 @@ fn native_floating_pointer_coordinates_bridge_popup_presentation_to_window() {
     }
     // Use a separate native-popup headless session. The ordinary library
     // assembly defaults to overlays, whose presentation source is the window.
-    use ferroui_headless::{
+    use ferroui_platform_integration::headless::{
         FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions,
         FerroTestApplicationAttribute, FerroTestAssembly, HeadlessUnitTestSession,
     };

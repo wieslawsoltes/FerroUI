@@ -250,6 +250,21 @@ macro_rules! ferro_markup_type {
             }
         }
     };
+    (@external_value explicit $type_:ty, $this:ty; $($body:tt)*) => {
+        $crate::data::core::ValueType::of::<$this>
+    };
+    (@external_value $form:ident $type_:ty, $this:ty; handles: [$first:ty $(, $more:ty)* $(,)?] $($rest:tt)*) => {
+        $crate::data::core::ValueType::of::<$first>
+    };
+    (@external_value $form:ident $type_:ty, $this:ty; $next:tt $($rest:tt)*) => {
+        $crate::ferro_markup_type!(@external_value $form $type_, $this; $($rest)*)
+    };
+    (@external_value implied_dyn $type_:ty, $this:ty;) => {
+        $crate::data::core::ValueType::of::<::std::rc::Rc<$type_>>
+    };
+    (@external_value $form:ident $type_:ty, $this:ty;) => {
+        $crate::data::core::ValueType::of::<$this>
+    };
     (@build_external $kind:ident $type_:ty, $name:expr, $this:ty, $form:ident, { $($body:tt)* }) => {
         impl $crate::metadata::MarkupTyped for $type_ {
             const MARKUP: &'static $crate::metadata::MarkupType = {
@@ -264,7 +279,9 @@ macro_rules! ferro_markup_type {
                     markup.value_types = $crate::__ferro_value_types!($type_);
                     $crate::__ferro_compiler_metadata!(
                         $crate::ferro_markup_type!(@this $kind $form markup, $this);
-                        markup.value = ::std::option::Option::Some($crate::data::core::ValueType::of::<$this>);
+                        markup.value = ::std::option::Option::Some(
+                            $crate::ferro_markup_type!(@external_value $form $type_, $this; $($body)*)
+                        );
                         markup.owner_rust_name = ::std::option::Option::Some(|| ::std::any::type_name::<$type_>());
                     );
                     $crate::ferro_markup_type!(@items $kind $form markup, $this; $($body)*);
@@ -282,7 +299,7 @@ macro_rules! ferro_markup_type {
     // Finds the `this:` or `external_fns: true` part, wherever it is written; the declared type is
     // the default.
     (@scan $kind:ident $type_:ty, $name:expr, $default:ident, [$($seen:tt)*] external_fns: true, $($rest:tt)*) => {
-        $crate::ferro_markup_type!(@build_external $kind $type_, $name, $type_, $default, { $($seen)* $($rest)* });
+        $crate::ferro_markup_type!(@scan_external $kind $type_, $name, $default, [$($seen)*] $($rest)*);
     };
     (@scan $kind:ident $type_:ty, $name:expr, $default:ident, [$($seen:tt)*] this: $this:ty, $($rest:tt)*) => {
         $crate::ferro_markup_type!(@build $kind $type_, $name, $this, explicit, { $($seen)* $($rest)* });
@@ -295,6 +312,18 @@ macro_rules! ferro_markup_type {
     };
     (@scan $kind:ident $type_:ty, $name:expr, $default:ident, [$($seen:tt)*]) => {
         $crate::ferro_markup_type!(@build $kind $type_, $name, $type_, $default, { $($seen)* });
+    };
+    (@scan_external $kind:ident $type_:ty, $name:expr, $default:ident, [$($seen:tt)*] this: $this:ty, $($rest:tt)*) => {
+        $crate::ferro_markup_type!(@build_external $kind $type_, $name, $this, explicit, { $($seen)* $($rest)* });
+    };
+    (@scan_external $kind:ident $type_:ty, $name:expr, $default:ident, [$($seen:tt)*] this: $this:ty) => {
+        $crate::ferro_markup_type!(@build_external $kind $type_, $name, $this, explicit, { $($seen)* });
+    };
+    (@scan_external $kind:ident $type_:ty, $name:expr, $default:ident, [$($seen:tt)*] $next:tt $($rest:tt)*) => {
+        $crate::ferro_markup_type!(@scan_external $kind $type_, $name, $default, [$($seen)* $next] $($rest)*);
+    };
+    (@scan_external $kind:ident $type_:ty, $name:expr, $default:ident, [$($seen:tt)*]) => {
+        $crate::ferro_markup_type!(@build_external $kind $type_, $name, $type_, $default, { $($seen)* });
     };
     (@impl $kind:ident $type_:ty, $name:expr, $default:ident, { $($body:tt)* }) => {
         $crate::ferro_markup_type!(@scan $kind $type_, $name, $default, [] $($body)*);
@@ -409,10 +438,39 @@ macro_rules! ferro_markup_enum {
             }
         }
     };
+    (flags $type_:ident { $($member:ident = $value:expr => $disc:literal),* $(,)? }, { external_styled: true, $($body:tt)* }) => {
+        $(const _: () = assert!($value.bits() as i64 == $disc);)*
+        $crate::ferro_markup_enum!(@flags_markup $type_ { $($member = $value),* }, { $($body)* });
+    };
+    (flags $type_:ident { $($member:ident = $value:expr),* $(,)? }, { external_styled: true, $($body:tt)* }) => {
+        $crate::ferro_markup_enum!(@flags_markup $type_ { $($member = $value),* }, { $($body)* });
+    };
     (flags $type_:ident { $($member:ident = $value:expr),* $(,)? } $(, { $($body:tt)* })?) => {
         // A set of flags is kept as its number: a value may hold bits no member names.
         $crate::styled_value!(flags $type_);
-
+        $crate::ferro_markup_enum!(@flags_markup $type_ { $($member = $value),* } $(, { $($body)* })?);
+        $crate::__ferro_markup_functions!(impl $type_ {
+            /// The typed function of a value of the flags from its integer value
+            /// (see `MarkupEmit`): the members whose bits are all set, combined. The
+            /// emitter of Rust source writes it for a value made of members only.
+            #[doc(hidden)]
+            #[allow(clippy::all)]
+            pub fn __markup_flags(value: i64) -> Self {
+                #[allow(unused_mut)]
+                let mut result = $type_::empty();
+                $(
+                    {
+                        let bits = $value.bits() as i64;
+                        if value & bits == bits {
+                            result = result | $value;
+                        }
+                    }
+                )*
+                result
+            }
+        });
+    };
+    (@flags_markup $type_:ident { $($member:ident = $value:expr),* $(,)? } $(, { $($body:tt)* })?) => {
         impl $crate::metadata::MarkupTyped for $type_ {
             const MARKUP: &'static $crate::metadata::MarkupType = {
                 static MARKUP: $crate::metadata::MarkupType = {
@@ -471,27 +529,6 @@ macro_rules! ferro_markup_enum {
                 <Self as $crate::metadata::MarkupTyped>::MARKUP
             }
         }
-
-        $crate::__ferro_markup_functions!(impl $type_ {
-            /// The typed function of a value of the flags from its integer value
-            /// (see `MarkupEmit`): the members whose bits are all set, combined. The
-            /// emitter of Rust source writes it for a value made of members only.
-            #[doc(hidden)]
-            #[allow(clippy::all)]
-            pub fn __markup_flags(value: i64) -> Self {
-                #[allow(unused_mut)]
-                let mut result = $type_::empty();
-                $(
-                    {
-                        let bits = $value.bits() as i64;
-                        if value & bits == bits {
-                            result = result | $value;
-                        }
-                    }
-                )*
-                result
-            }
-        });
     };
 }
 

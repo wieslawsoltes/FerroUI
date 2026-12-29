@@ -6,7 +6,7 @@ use ferroui_base::styling::IStyle;
 use ferroui_base::{
     ferro_property, AttachedProperty, BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, Ref, StyledElement, Visual,
 };
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -40,7 +40,6 @@ fn style_key(target: &Rc<dyn IStyle>) -> usize {
 }
 
 ferroui_base::ferro_thread_local! {
-    static IS_DESIGN_MODE: Cell<bool> = const { Cell::new(false) };
     static PREVIEW_WITH: RefCell<HashMap<usize, (Target, Option<PreviewTemplate>)>> = RefCell::new(HashMap::new());
     static TEMPLATE_DATA_CONTEXT: RefCell<HashMap<usize, (Rc<dyn IDataTemplate>, Option<BoxedValue>)>> =
         RefCell::new(HashMap::new());
@@ -83,14 +82,14 @@ impl Design {
     /// This property is set by the previewer when it hosts the application;
     /// it is false in a running application.
     pub fn is_design_mode() -> bool {
-        IS_DESIGN_MODE.get()
+        ferroui_base::platform::is_design_mode()
     }
 
     /// Sets whether the application is running in design mode. For design
     /// hosts.
     #[doc(hidden)]
     pub fn set_is_design_mode(value: bool) {
-        IS_DESIGN_MODE.set(value)
+        ferroui_base::platform::set_is_design_mode(value)
     }
 
     ferro_property!(for Design;

@@ -1,5 +1,5 @@
 use super::node_info::NodeInfo;
-use ferroui_controls::automation::{AutomationError, ElementNotEnabledError};
+use ferroui_accessibility_contracts::{AutomationError, ElementNotEnabledError};
 
 /// The arguments of an action of a node: what the access helper reads of
 /// the bundle of the system.

@@ -1,5 +1,5 @@
 //! The macOS windowing platform: creates the native factory, registers the
-//! platform services and creates the top-levels.
+//! standalone platform services and creates the top-levels.
 
 use crate::clipboard_impl::ClipboardImpl;
 use crate::cursor::CursorFactory;
@@ -7,9 +7,9 @@ use crate::dispatcher_impl::DispatcherImpl;
 use crate::embeddable_top_level_impl::EmbeddableTopLevelImpl;
 use crate::extensions::as_com_bool;
 use crate::ferro_native_application_platform::FerroNativeApplicationPlatform;
-use crate::ferro_native_menu_exporter::FerroNativeMenuExporter;
 use crate::ferro_native_drag_source::{free_data_transfer_handle, FerroNativeDragSource};
 use crate::ferro_native_gl_platform_graphics::FerroNativeGlPlatformGraphics;
+use crate::ferro_native_menu_exporter::FerroNativeMenuExporter;
 use crate::ferro_native_platform_extensions::{
     FerroNativePlatformOptions, FerroNativeRenderingMode, MacOSPlatformOptions,
 };
@@ -30,35 +30,26 @@ use crate::screen_impl::ScreenImpl;
 use crate::storage_provider_api::StorageProviderApi;
 use crate::tray_icon_impl::TrayIconImpl;
 use crate::window_impl::WindowImpl;
-use ferroui_base::input::platform::{
+use ferroui_graphics_contracts::IPlatformGraphics;
+use ferroui_microcom::ComPtr;
+use ferroui_platform_core::rendering::{IRenderLoop, RenderLoop, ThreadProxyRenderTimer};
+use ferroui_platform_core::threading::Dispatcher;
+use ferroui_platform_core::{application_name, FerroLocator, LocatorExtensions};
+#[cfg(feature = "image-fetcher")]
+use ferroui_rendering_contracts::media::imaging::{set_platform_image_fetcher, IImageFetcher};
+use ferroui_rendering_contracts::platform::render_interface_supports_open_gl;
+use ferroui_windowing_contracts::input::platform::{
     Clipboard, IClipboard, IClipboardImpl, IPlatformDragSource, KeyGestureFormatInfo, PlatformHotkeyConfiguration,
 };
-use ferroui_base::input::{IKeyboardDevice, KeyboardDevice};
-#[cfg(feature = "image-fetcher")]
-use ferroui_base::media::imaging::{set_platform_image_fetcher, IImageFetcher};
-use ferroui_base::platform::{
-    render_interface_supports_open_gl, ICursorFactory, IPlatformGraphics, IPlatformSettings,
+use ferroui_windowing_contracts::platform::{
+    IActivatableLifetime, ICursorFactory, IMountedVolumeInfoProvider, INativeApplicationCommands, IPlatformIconLoader,
+    IPlatformLifetimeEventsImpl, IPlatformSettings, IScreenImpl, IStorageProviderFactory, ITopLevelImpl, ITrayIconImpl,
+    IWindowImpl, IWindowingPlatform,
 };
-use ferroui_base::rendering::composition::Compositor;
-use ferroui_base::rendering::{IRenderLoop, RenderLoop, ThreadProxyRenderTimer};
-use ferroui_base::threading::Dispatcher;
-use ferroui_base::{FerroLocator, LocatorExtensions};
-use ferroui_controls::application_lifetimes::IActivatableLifetime;
-use ferroui_controls::Application;
-use ferroui_controls::platform::{
-    IMountedVolumeInfoProvider, INativeApplicationCommands, IPlatformIconLoader, IPlatformLifetimeEventsImpl,
-    IScreenImpl, IStorageProviderFactory, ITopLevelImpl, ITrayIconImpl, IWindowImpl, IWindowingPlatform,
-};
-use ferroui_microcom::ComPtr;
 use std::cell::{Cell, RefCell};
 use std::ffi::{c_char, c_int, c_void, CString};
 use std::rc::Rc;
 use std::sync::Arc;
-
-ferroui_base::ferro_thread_local! {
-    static KEYBOARD_DEVICE: Rc<KeyboardDevice> = KeyboardDevice::new();
-    static COMPOSITOR: RefCell<Option<Rc<Compositor>>> = const { RefCell::new(None) };
-}
 
 extern "C" {
     fn dlopen(filename: *const c_char, flag: c_int) -> *mut c_void;
@@ -80,11 +71,15 @@ impl IFrnGCHandleDeallocatorCallbackImpl for GCHandleDeallocator {
     }
 }
 
+/// Standalone alias for [`FerroNativePlatform`].
+pub type MacOSPlatform = FerroNativePlatform;
+
 /// The macOS windowing platform.
 pub struct FerroNativePlatform {
     factory: RefCell<Option<ComPtr<IFerroNativeFactory>>>,
     options: RefCell<Option<FerroNativePlatformOptions>>,
     platform_graphics: RefCell<Option<Arc<dyn IPlatformGraphics>>>,
+    render_loop: RefCell<Option<Arc<dyn IRenderLoop>>>,
     is_disposed: Cell<bool>,
     /// The exporters of the application menu and of the dock menu.
     application_menu_exporter: RefCell<Option<Rc<FerroNativeMenuExporter>>>,
@@ -92,20 +87,12 @@ pub struct FerroNativePlatform {
 }
 
 impl FerroNativePlatform {
-    /// The keyboard device of the platform.
-    pub fn keyboard_device() -> Rc<KeyboardDevice> {
-        KEYBOARD_DEVICE.with(Rc::clone)
+    /// Creates and initializes a standalone macOS platform with the supplied options.
+    pub fn new(options: FerroNativePlatformOptions) -> Rc<FerroNativePlatform> {
+        Self::initialize_standalone(options)
     }
 
-    /// The compositor of the platform.
-    ///
-    /// # Panics
-    /// Panics when the platform is not initialized on this thread.
-    pub fn compositor() -> Rc<Compositor> {
-        COMPOSITOR.with(|compositor| compositor.borrow().clone()).expect("the platform is initialized")
-    }
-
-    /// Initializes the platform over an existing native factory.
+    /// Initializes the standalone platform over an existing native factory.
     pub fn initialize_with_factory(
         factory: ComPtr<IFerroNativeFactory>,
         options: FerroNativePlatformOptions,
@@ -116,6 +103,7 @@ impl FerroNativePlatform {
             factory: RefCell::new(Some(factory)),
             options: RefCell::new(None),
             platform_graphics: RefCell::new(None),
+            render_loop: RefCell::new(None),
             is_disposed: Cell::new(false),
             application_menu_exporter: RefCell::new(None),
             application_dock_menu_exporter: RefCell::new(None),
@@ -126,16 +114,10 @@ impl FerroNativePlatform {
         result
     }
 
-    /// Initializes the platform: creates the native factory (from the
-    /// library named by the options, or the one linked into the
-    /// application) and registers the platform services in the service
-    /// locator. Must be called on the main thread.
-    ///
-    /// # Panics
-    /// Panics when the native library named by the options cannot be
-    /// loaded or has no factory export, and when the factory cannot be
-    /// created.
-    pub fn initialize(options: FerroNativePlatformOptions) -> Rc<FerroNativePlatform> {
+    /// Initializes the standalone platform: creates the native factory (from the
+    /// library named by the options, or the one linked into the application)
+    /// and registers standalone windowing services. Must be called on the main thread.
+    pub fn initialize_standalone(options: FerroNativePlatformOptions) -> Rc<FerroNativePlatform> {
         let factory = match &options.ferro_native_library_path {
             Some(path) => {
                 let path = CString::new(path.as_str()).expect("the library path has no NUL");
@@ -160,8 +142,33 @@ impl FerroNativePlatform {
         Self::initialize_with_factory(factory.expect("the native factory"), options)
     }
 
+    /// Initializes the standalone macOS platform.
+    pub fn initialize(options: FerroNativePlatformOptions) -> Rc<FerroNativePlatform> {
+        Self::initialize_standalone(options)
+    }
+
+    /// The initialized platform graphics backend, if GPU rendering was initialized.
+    pub fn platform_graphics(&self) -> Option<Arc<dyn IPlatformGraphics>> {
+        self.platform_graphics.borrow().clone()
+    }
+
+    /// The initialized render loop.
+    pub fn render_loop(&self) -> Option<Arc<dyn IRenderLoop>> {
+        self.render_loop.borrow().clone()
+    }
+
+    /// Returns the application menu exporter, if initialized.
+    pub fn application_menu_exporter(&self) -> Option<Rc<FerroNativeMenuExporter>> {
+        self.application_menu_exporter.borrow().clone()
+    }
+
+    /// Returns the dock menu exporter, if initialized.
+    pub fn dock_menu_exporter(&self) -> Option<Rc<FerroNativeMenuExporter>> {
+        self.application_dock_menu_exporter.borrow().clone()
+    }
+
     #[track_caller]
-    fn factory(&self) -> ComPtr<IFerroNativeFactory> {
+    pub fn factory(&self) -> ComPtr<IFerroNativeFactory> {
         match self.factory.borrow().clone() {
             Some(factory) => factory,
             None => panic!("Cannot access a disposed object: the native factory"),
@@ -171,42 +178,38 @@ impl FerroNativePlatform {
     /// Exports the application menu: the menu attached to the application
     /// or, without one, a default menu; the standard items (Services, Hide,
     /// Quit, ...) are appended unless the options disable them.
-    pub fn setup_application_menu_exporter(&self) {
+    pub fn setup_application_menu_exporter(&self) -> Rc<FerroNativeMenuExporter> {
         let exporter = FerroNativeMenuExporter::for_application(&self.factory());
-        *self.application_menu_exporter.borrow_mut() = Some(exporter);
+        *self.application_menu_exporter.borrow_mut() = Some(exporter.clone());
+        exporter
     }
 
-    /// Exports the dock menu attached to the application, now and whenever
-    /// it changes.
-    pub fn setup_application_dock_menu_exporter(&self) {
+    /// Exports the dock menu attached to the application.
+    pub fn setup_application_dock_menu_exporter(&self) -> Rc<FerroNativeMenuExporter> {
         let exporter = FerroNativeMenuExporter::for_dock(&self.factory());
-        *self.application_dock_menu_exporter.borrow_mut() = Some(exporter);
+        *self.application_dock_menu_exporter.borrow_mut() = Some(exporter.clone());
+        exporter
     }
 
     /// Sets the application title shown by the system (menu bar, dock) to
-    /// the name of the current application, unless it is empty or white
-    /// space.
-    ///
-    /// # Panics
-    /// Panics when there is no current application.
+    /// the registered application name (`ferroui_platform_core::application_name()`),
+    /// unless it is empty or whitespace.
     pub fn setup_application_name(&self) {
-        let application = Application::current().expect("the current application");
-        self.setup_application_name_with(application.name().as_deref());
+        self.setup_application_name_with(application_name().as_deref());
     }
 
     /// [`setup_application_name`](Self::setup_application_name) for a host
-    /// without an application object.
+    /// with an explicit name.
     pub fn setup_application_name_with(&self, name: Option<&str>) {
         Self::show_application_name(&self.factory(), name);
     }
 
-    /// Shows the name the current application has now, for a host that gives
-    /// it one after the platform was set up. Does nothing without a platform
-    /// or an application.
+    /// Shows the currently registered application name, for a host that gives
+    /// it one after the platform was set up.
     pub fn update_application_name() {
         let factory = FerroLocator::current().get_service::<ComPtr<IFerroNativeFactory>>();
-        if let Some((factory, application)) = factory.zip(Application::current()) {
-            Self::show_application_name(&factory, application.name().as_deref());
+        if let Some((factory, name)) = factory.zip(application_name()) {
+            Self::show_application_name(&factory, Some(&name));
         }
     }
 
@@ -222,6 +225,7 @@ impl FerroNativePlatform {
         *self.options.borrow_mut() = Some(options.clone());
         let factory = self.factory();
         let locator = FerroLocator::current_mutable();
+        locator.bind_to_self(self.clone());
 
         let application_platform = FerroNativeApplicationPlatform::new(Rc::downgrade(self));
 
@@ -256,7 +260,6 @@ impl FerroNativePlatform {
             let factory = factory.clone();
             ScreenImpl::new(move |events| factory.create_screens(Some(events)).check())
         };
-        let keyboard_device: Rc<dyn IKeyboardDevice> = Self::keyboard_device();
         let platform_settings: Rc<dyn IPlatformSettings> =
             NativePlatformSettings::new(factory.create_platform_settings().check().expect("the native settings"));
         let windowing_platform: Rc<dyn IWindowingPlatform> = self.clone();
@@ -264,6 +267,7 @@ impl FerroNativePlatform {
             factory.create_platform_render_timer().check().expect("the native render timer"),
         ));
         let render_loop: Arc<dyn IRenderLoop> = RenderLoop::from_timer(ThreadProxyRenderTimer::new(render_timer));
+        *self.render_loop.borrow_mut() = Some(render_loop.clone());
         let lifetime_events: Rc<dyn IPlatformLifetimeEventsImpl> = application_platform;
         let application_commands: Rc<dyn INativeApplicationCommands> = Rc::new(MacOSNativeMenuCommands::new(
             factory.create_application_commands().check().expect("the native application commands"),
@@ -278,8 +282,6 @@ impl FerroNativePlatform {
             .to_constant(screens)
             .bind::<dyn IPlatformIconLoader>()
             .to_singleton::<IconLoader>(|loader| loader)
-            .bind::<dyn IKeyboardDevice>()
-            .to_constant(keyboard_device)
             .bind::<dyn IPlatformSettings>()
             .to_constant(platform_settings)
             .bind::<dyn IWindowingPlatform>()
@@ -359,7 +361,7 @@ impl FerroNativePlatform {
                 FerroNativeRenderingMode::Dawn => {
                     #[cfg(feature = "dawn")]
                     {
-                        if ferroui_base::platform::render_interface_supports_dawn() {
+                        if ferroui_rendering_contracts::platform::render_interface_supports_dawn() {
                             if let Some(dawn) = crate::dawn::MacOSDawnSupport::try_initialize(None, None, None) {
                                 *self.platform_graphics.borrow_mut() = Some(dawn);
                                 break;
@@ -386,26 +388,6 @@ impl FerroNativePlatform {
             // contract.
             locator.bind::<Arc<dyn IPlatformGraphics>>().to_constant(Rc::new(platform_graphics.clone()));
         }
-
-        // The render loop of this platform runs on the thread of the render
-        // timer, so the compositor renders there; this thread renders at the
-        // synchronous points, as the reference does on this platform.
-        let compositor = Compositor::new(platform_graphics, true);
-        // The graphics context is made now and not by the first frame, so that a backend with
-        // records of pipelines makes them while the application builds its first screen
-        // (desktop-performance.md, section 9.83).
-        use ferroui_base::rendering::FirstFramePipelines;
-        // Where a thread has been at that since the first call into the library, this one does not
-        // wait for it here, but with the first window.
-        #[cfg(feature = "language-binding")]
-        let is_made_ahead = crate::metal::ahead::goes_on();
-        #[cfg(not(feature = "language-binding"))]
-        let is_made_ahead = false;
-        if FirstFramePipelines::current() == FirstFramePipelines::Prewarm && !is_made_ahead {
-            compositor.prepare_render_interface();
-        }
-        COMPOSITOR.with(|slot| *slot.borrow_mut() = Some(compositor.clone()));
-        locator.bind_to_self(compositor);
     }
 
     /// Releases the native factory. A host calls this before the process
@@ -451,33 +433,38 @@ impl IWindowingPlatform for FerroNativePlatform {
             *z_order = window
                 .as_any()
                 .downcast_ref::<WindowImpl>()
-                .and_then(WindowImpl::z_order)
-                .map_or(0, |z_order| z_order as i64);
+                .and_then(|window| window.z_order())
+                .map_or(0, |z| z as i64);
         }
     }
 }
 
-/// Whether the modes asked for OpenGL, which the render backend of the build cannot draw with,
-/// and left nothing else: not a GPU mode that worked, and not software rendering, which the
-/// application did not ask for (#567).
 fn open_gl_was_the_only_way(modes: &[FerroNativeRenderingMode], open_gl_skipped: bool, has_graphics: bool) -> bool {
-    open_gl_skipped && !has_graphics && !modes.contains(&FerroNativeRenderingMode::Software)
+    open_gl_skipped
+        && !has_graphics
+        && !modes.contains(&FerroNativeRenderingMode::Software)
+        && !modes.contains(&FerroNativeRenderingMode::Metal)
+        && !modes.contains(&FerroNativeRenderingMode::Dawn)
 }
 
 #[cfg(test)]
-mod rendering_mode_tests {
-    // Not from upstream.
+mod tests {
     use super::*;
-    use FerroNativeRenderingMode::{Metal, OpenGl, Software};
 
     #[test]
-    fn opengl_without_a_backend_for_it_is_an_error_only_when_nothing_else_applies() {
-        assert!(open_gl_was_the_only_way(&[OpenGl], true, false));
-        assert!(open_gl_was_the_only_way(&[OpenGl, Metal], true, false));
-        // The next mode applied, or the application accepts software rendering.
-        assert!(!open_gl_was_the_only_way(&[OpenGl, Metal], true, true));
-        assert!(!open_gl_was_the_only_way(&[OpenGl, Software], true, false));
-        // The backend has OpenGL: a mode that failed is not this error.
-        assert!(!open_gl_was_the_only_way(&[OpenGl], false, false));
+    fn skipping_open_gl_fails_only_when_it_was_the_only_way() {
+        assert!(open_gl_was_the_only_way(&[FerroNativeRenderingMode::OpenGl], true, false));
+        assert!(!open_gl_was_the_only_way(
+            &[FerroNativeRenderingMode::OpenGl, FerroNativeRenderingMode::Software],
+            true,
+            false
+        ));
+        assert!(!open_gl_was_the_only_way(
+            &[FerroNativeRenderingMode::OpenGl, FerroNativeRenderingMode::Metal],
+            true,
+            false
+        ));
+        assert!(!open_gl_was_the_only_way(&[FerroNativeRenderingMode::OpenGl], false, false));
+        assert!(!open_gl_was_the_only_way(&[FerroNativeRenderingMode::OpenGl], true, true));
     }
 }

@@ -1,7 +1,7 @@
-use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
-use ferroui_base::platform::IPlatformRenderInterface;
-use ferroui_base::{FerroLocator, LocatorExtensions};
-use ferroui_controls::platform::{IPlatformIconLoader, IWindowIconImpl};
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
+use ferroui_rendering_contracts::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
+use ferroui_rendering_contracts::platform::{IPlatformRenderInterface, SharedBitmapImpl};
+use ferroui_windowing_contracts::platform::{IPlatformIconLoader, IWindowIconImpl};
 use std::io;
 use std::rc::Rc;
 
@@ -13,7 +13,7 @@ use std::rc::Rc;
 pub struct IconLoader;
 
 struct IconStub {
-    bitmap: std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>,
+    bitmap: std::sync::Arc<SharedBitmapImpl>,
 }
 
 impl IWindowIconImpl for IconStub {
@@ -38,7 +38,7 @@ impl IPlatformIconLoader for IconLoader {
     /// # Panics
     /// Panics when the bitmap cannot be encoded or decoded again, where the
     /// reference implementation throws.
-    fn load_icon_from_bitmap(&self, bitmap: std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>) -> Rc<dyn IWindowIconImpl> {
+    fn load_icon_from_bitmap(&self, bitmap: std::sync::Arc<SharedBitmapImpl>) -> Rc<dyn IWindowIconImpl> {
         let mut ms = Vec::new();
         if let Err(error) = bitmap.save(&mut ms, &BitmapEncoderOptions::Png(PngBitmapEncoderOptions::DEFAULT)) {
             panic!("Unable to save the icon bitmap: {error}");

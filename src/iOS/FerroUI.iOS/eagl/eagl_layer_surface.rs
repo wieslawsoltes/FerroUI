@@ -4,10 +4,11 @@
 use super::{EaglPlatformGraphics, GlContext, SizeSynchronizedLayerFbo};
 use crate::display_link_timer::DisplayLinkTimer;
 use crate::metal::SurfaceShared;
-use ferroui_base::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
-use ferroui_base::platform::{PlatformRenderTargetState, RenderTargetSceneInfo};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::PixelSize;
+use ferroui_graphics_contracts::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
+use ferroui_graphics_contracts::platform::PlatformRenderTargetState;
+use ferroui_rendering_contracts::platform::RenderTargetSceneInfo;
+use ferroui_platform_core::IDisposable;
+use ferroui_geometry::PixelSize;
 use ferroui_opengl::surfaces::{IGlPlatformSurface, IGlPlatformSurfaceRenderTarget, IGlPlatformSurfaceRenderingSession};
 use ferroui_opengl::IGlContext;
 use objc2::rc::Retained;

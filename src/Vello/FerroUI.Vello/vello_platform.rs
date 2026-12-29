@@ -1,8 +1,8 @@
 use crate::platform_render_interface::PlatformRenderInterface;
 use crate::vello_options::VelloOptions;
 use crate::font_manager_impl::FontManagerImpl;
-use ferroui_base::platform::{IFontManagerImpl, IPlatformRenderInterface};
-use ferroui_base::{FerroLocator, Vector};
+use ferroui_rendering_contracts::platform::{IFontManagerImpl, IPlatformRenderInterface};
+use ferroui_rendering_contracts::{FerroLocator, Vector};
 use std::rc::Rc;
 
 /// The options of the backend, for every thread.

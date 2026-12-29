@@ -128,7 +128,7 @@ mod tests {
 
     fn font() -> Vec<u8> {
         let path =
-            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../FerroUI.Base/test_assets/fonts/Inter-Regular.ttf");
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../FerroUI.Rendering.Contracts/test_assets/fonts/Inter-Regular.ttf");
         sanitize(&std::fs::read(path).unwrap(), &SanitizeOptions::default()).unwrap()
     }
 

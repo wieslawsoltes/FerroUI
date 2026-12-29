@@ -8,8 +8,8 @@
 use crate::frn_string::to_c_string;
 use crate::helpers::to_frn_rect;
 use crate::interop::*;
-use ferroui_base::platform::{ITextMenuImpl, TextMenuCommand, TextMenuCommands, TextMenuRequest};
-use ferroui_base::Rect;
+use ferroui_windowing_contracts::platform::{ITextMenuImpl, TextMenuCommand, TextMenuCommands, TextMenuRequest};
+use ferroui_geometry::Rect;
 use ferroui_microcom::ComPtr;
 use std::cell::{Cell, RefCell};
 use std::ffi::CStr;
@@ -222,7 +222,7 @@ impl IFrnTextMenuEventsImpl for TextMenuEvents {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::platform::TextMenuKind;
+    use ferroui_windowing_contracts::platform::TextMenuKind;
 
     type Log = Rc<RefCell<Vec<String>>>;
 

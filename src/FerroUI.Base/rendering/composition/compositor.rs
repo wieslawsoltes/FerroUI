@@ -153,9 +153,7 @@ impl IRenderLoopTask for ServerCompositorLoopTask {
     }
 }
 
-/// The clock of a compositor whose server runs on the render thread: read
-/// by both threads.
-pub type SharedCompositorClock = Arc<dyn Fn() -> Duration + Send + Sync>;
+pub use ferroui_platform_core::rendering::SharedCompositorClock;
 
 #[inline(never)]
 fn create_server(
@@ -374,6 +372,7 @@ impl Compositor {
     /// rendering on the UI thread with a background loop too (each tick is
     /// marshalled to it): a way back while the mode is young.
     pub fn new(gpu: Option<Arc<dyn IPlatformGraphics>>, use_ui_thread_for_synchronous_commits: bool) -> Rc<Compositor> {
+        ferroui_rendering_contracts::platform::register_memory_trim_handler(Self::request_memory_trim);
         let render_loop = FerroLocator::current().get_required_service::<Arc<dyn IRenderLoop>>();
         let scheduler: Rc<dyn ICompositorScheduler> = crate::media::MediaContext::instance().scheduler();
         let render_thread_disabled = std::env::var("FERROUI_RENDER_THREAD").is_ok_and(|value| value == "0");

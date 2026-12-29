@@ -112,7 +112,7 @@ mod tests {
     }
 
     fn inter() -> Vec<u8> {
-        font("FerroUI.Base/test_assets/fonts/Inter-Regular.ttf")
+        font("FerroUI.Rendering.Contracts/test_assets/fonts/Inter-Regular.ttf")
     }
 
     /// Decodes a whole stream, writing at most `chunk` bytes at a time.
@@ -306,12 +306,12 @@ mod tests {
         };
         let options = SanitizeOptions::default();
         for path in [
-            "FerroUI.Base/test_assets/fonts/Inter-Regular.ttf",
-            "FerroUI.Base/test_assets/fonts/InterVariable.ttf",
+            "FerroUI.Rendering.Contracts/test_assets/fonts/Inter-Regular.ttf",
+            "FerroUI.Rendering.Contracts/test_assets/fonts/InterVariable.ttf",
             "FerroUI.Themes.Material/Assets/Roboto-Regular.ttf",
             "../samples/ControlCatalog/Assets/Fonts/SourceSansPro-Regular.ttf",
             "../samples/ControlCatalog/Assets/FallbackFonts/NotoSansArabic-Catalog.ttf",
-            "FerroUI.Base/test_assets/fonts/WenQuanYiMicroHei-Subset.ttf",
+            "FerroUI.Rendering.Contracts/test_assets/fonts/WenQuanYiMicroHei-Subset.ttf",
         ] {
             let data = font(path);
             let file = encode_woff2(&data, ALL, &compress);

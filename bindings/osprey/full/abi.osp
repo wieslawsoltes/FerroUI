@@ -4317,7 +4317,7 @@ extern fn osprey_ffi_null() -> Ptr
 
 // ---- enumerations ----------------------------------------------------------------------------
 
-// Declares how a control should included in different views of the automation tree.
+// Determines how an element is exposed in the UI Automation tree.
 type AccessibilityView = AccessibilityViewDefault | AccessibilityViewRaw | AccessibilityViewControl | AccessibilityViewContent
 // accessibilityViewValue(value: AccessibilityView) -> int: the integer value of a member, passed directly to `ferro_set_i64` / `ferro_frame_i64`.
 fn accessibilityViewValue(value) = match value {
@@ -4393,7 +4393,7 @@ fn autoCompleteFilterModeValue(value) = match value {
     AutoCompleteFilterModeCustom => 13
 }
 
-// The control type an automation peer reports for its element.
+// The control type / role an accessibility node reports for its element.
 type AutomationControlType = AutomationControlTypeNone | AutomationControlTypeButton | AutomationControlTypeCalendar | AutomationControlTypeCheckBox | AutomationControlTypeComboBox | AutomationControlTypeComboBoxItem | AutomationControlTypeEdit | AutomationControlTypeHyperlink | AutomationControlTypeImage | AutomationControlTypeListItem | AutomationControlTypeList | AutomationControlTypeMenu | AutomationControlTypeMenuBar | AutomationControlTypeMenuItem | AutomationControlTypeProgressBar | AutomationControlTypeRadioButton | AutomationControlTypeScrollBar | AutomationControlTypeSlider | AutomationControlTypeSpinner | AutomationControlTypeStatusBar | AutomationControlTypeTab | AutomationControlTypeTabItem | AutomationControlTypeText | AutomationControlTypeToolBar | AutomationControlTypeToolTip | AutomationControlTypeTree | AutomationControlTypeTreeItem | AutomationControlTypeCustom | AutomationControlTypeGroup | AutomationControlTypeThumb | AutomationControlTypeDataGrid | AutomationControlTypeDataItem | AutomationControlTypeDocument | AutomationControlTypeSplitButton | AutomationControlTypeWindow | AutomationControlTypePane | AutomationControlTypeHeader | AutomationControlTypeHeaderItem | AutomationControlTypeTable | AutomationControlTypeTitleBar | AutomationControlTypeSeparator | AutomationControlTypeExpander | AutomationControlTypeScrollViewer
 // automationControlTypeValue(value: AutomationControlType) -> int: the integer value of a member, passed directly to `ferro_set_i64` / `ferro_frame_i64`.
 fn automationControlTypeValue(value) = match value {
@@ -4442,7 +4442,7 @@ fn automationControlTypeValue(value) = match value {
     AutomationControlTypeScrollViewer => 42
 }
 
-// The landmark type an automation peer reports for its element.
+// The landmark type an accessibility node reports for its element.
 type AutomationLandmarkType = AutomationLandmarkTypeBanner | AutomationLandmarkTypeComplementary | AutomationLandmarkTypeContentInfo | AutomationLandmarkTypeRegion | AutomationLandmarkTypeForm | AutomationLandmarkTypeMain | AutomationLandmarkTypeNavigation | AutomationLandmarkTypeSearch | AutomationLandmarkTypeCustom
 // automationLandmarkTypeValue(value: AutomationLandmarkType) -> int: the integer value of a member, passed directly to `ferro_set_i64` / `ferro_frame_i64`.
 fn automationLandmarkTypeValue(value) = match value {
@@ -4457,7 +4457,7 @@ fn automationLandmarkTypeValue(value) = match value {
     AutomationLandmarkTypeCustom => 8
 }
 
-// Describes the notification characteristics of a particular live region
+// Describes the notification characteristics of a particular live region.
 type AutomationLiveSetting = AutomationLiveSettingOff | AutomationLiveSettingPolite | AutomationLiveSettingAssertive
 // automationLiveSettingValue(value: AutomationLiveSetting) -> int: the integer value of a member, passed directly to `ferro_set_i64` / `ferro_frame_i64`.
 fn automationLiveSettingValue(value) = match value {
@@ -4629,7 +4629,7 @@ fn containerSizingValue(value) = match value {
     ContainerSizingWidthAndHeight => 3
 }
 
-// The button of a dialog that Enter invokes (WinUI's `ContentDialogButton`).
+// Identifies a button on a content/platform alert dialog.
 type ContentDialogButton = ContentDialogButtonNone | ContentDialogButtonPrimary | ContentDialogButtonSecondary | ContentDialogButtonClose
 // contentDialogButtonValue(value: ContentDialogButton) -> int: the integer value of a member, passed directly to `ferro_set_i64` / `ferro_frame_i64`.
 fn contentDialogButtonValue(value) = match value {
@@ -5064,7 +5064,7 @@ fn inputScopeNameValueValue(value) = match value {
     InputScopeNameValueChatWithoutEmoji => 68
 }
 
-// This enum offers different ways of evaluating the IsOffscreen AutomationProperty
+// Controls how an accessibility element determines whether it is offscreen.
 type IsOffscreenBehavior = IsOffscreenBehaviorDefault | IsOffscreenBehaviorOnscreen | IsOffscreenBehaviorOffscreen | IsOffscreenBehaviorFromClip
 // isOffscreenBehaviorValue(value: IsOffscreenBehavior) -> int: the integer value of a member, passed directly to `ferro_set_i64` / `ferro_frame_i64`.
 fn isOffscreenBehaviorValue(value) = match value {
@@ -5422,7 +5422,7 @@ fn markerTypeValue(value) = match value {
     MarkerTypeDevanagariNumeric => 23
 }
 
-// Defines how a menu item or a native menu item reacts to clicks.
+// Defines how a menu item can be toggled.
 type MenuItemToggleType = MenuItemToggleTypeNone | MenuItemToggleTypeCheckBox | MenuItemToggleTypeRadio
 // menuItemToggleTypeValue(value: MenuItemToggleType) -> int: the integer value of a member, passed directly to `ferro_set_i64` / `ferro_frame_i64`.
 fn menuItemToggleTypeValue(value) = match value {

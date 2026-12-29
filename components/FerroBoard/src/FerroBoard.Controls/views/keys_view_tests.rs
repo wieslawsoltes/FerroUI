@@ -440,7 +440,7 @@ fn raw_scaled_input_preserves_native_editor_focus_and_multitouch_rollover() {
         use crate::input::TextBoxInputTarget;
         use ferroui_base::{input::RawInputModifiers, media::ScaleTransform};
         use ferroui_controls::{StackPanel, TextBox};
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         let f = Fixture::new();
         let text = TextBox::new();
         text.set_height(40.0);
@@ -613,7 +613,7 @@ fn keyboard_touch_stays_out_of_ancestor_scroll_recognition() {
             media::ScaleTransform,
         };
         use ferroui_controls::{Border, StackPanel};
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         let f = Fixture::new();
         f.view.set_width(1000.0);
         f.view.set_height(240.0);

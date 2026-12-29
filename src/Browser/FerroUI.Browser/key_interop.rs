@@ -1,7 +1,7 @@
 //! Maps the `code` and `key` values of the keyboard events of the page to
 //! the keys of the framework.
 
-use ferroui_base::input::{Key, PhysicalKey};
+use ferroui_windowing_contracts::input::{Key, PhysicalKey};
 use std::collections::HashMap;
 use std::sync::OnceLock;
 

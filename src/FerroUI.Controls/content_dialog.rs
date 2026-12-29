@@ -81,33 +81,7 @@ pub(crate) fn button_state(primary: bool, secondary: bool, close: bool) -> &'sta
     }
 }
 
-/// The button of a dialog that Enter invokes (WinUI's `ContentDialogButton`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-#[repr(i32)]
-pub enum ContentDialogButton {
-    /// No button is the default.
-    #[default]
-    None = 0,
-    /// The primary button.
-    Primary = 1,
-    /// The secondary button.
-    Secondary = 2,
-    /// The close button.
-    Close = 3,
-}
-
-/// How a dialog was closed (WinUI's `ContentDialogResult`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-#[repr(i32)]
-pub enum ContentDialogResult {
-    /// Closed by the close button, Escape or [`ContentDialog::hide`].
-    #[default]
-    None = 0,
-    /// Closed by the primary button.
-    Primary = 1,
-    /// Closed by the secondary button.
-    Secondary = 2,
-}
+pub use ferroui_windowing_contracts::platform::{ContentDialogButton, ContentDialogResult};
 
 /// Why a dialog could not be shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

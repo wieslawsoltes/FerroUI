@@ -1,7 +1,6 @@
 //! The dialogs for files that FerroUI draws itself, for .NET (Avalonia.Dialogs): FerroUI.Dialogs shows them for whoever asks a window for its
 //! storage. What an application can have of its own there is what a dialog is in, and where the volumes come from.
 
-use ferroui_base::collections::FerroList;
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::FerroLocator;
 use ferroui_capi::shim;
@@ -16,11 +15,11 @@ use std::rc::Rc;
 /// Makes what a dialog is in: a window, or another control with content.
 type Root = unsafe extern "C" fn(owner: *mut c_void) -> FerroHandle;
 
-/// The volumes .NET knows, and the lists of the dialogs that show them.
+/// The volumes .NET knows, and the listeners of the dialogs that show them.
 #[derive(Default)]
 struct Volumes {
     mounted: RefCell<Vec<MountedVolumeInfo>>,
-    shown: RefCell<Vec<FerroList<MountedVolumeInfo>>>,
+    shown: RefCell<Vec<Rc<dyn Fn(Vec<MountedVolumeInfo>)>>>,
 }
 
 thread_local! {
@@ -30,11 +29,11 @@ thread_local! {
 struct ManagedVolumes(Rc<Volumes>);
 
 impl IMountedVolumeInfoProvider for ManagedVolumes {
-    fn listen(&self, mounted_drives: FerroList<MountedVolumeInfo>) -> Rc<dyn IDisposable> {
-        mounted_drives.add_range(self.0.mounted.borrow().iter().cloned());
-        self.0.shown.borrow_mut().push(mounted_drives.clone());
+    fn listen(&self, on_changed: Rc<dyn Fn(Vec<MountedVolumeInfo>)>) -> Rc<dyn IDisposable> {
+        on_changed(self.0.mounted.borrow().clone());
+        self.0.shown.borrow_mut().push(on_changed.clone());
         let volumes = self.0.clone();
-        Disposable::create(move || volumes.shown.borrow_mut().retain(|shown| shown != &mounted_drives))
+        Disposable::create(move || volumes.shown.borrow_mut().retain(|shown| !Rc::ptr_eq(shown, &on_changed)))
     }
 }
 
@@ -87,8 +86,7 @@ pub unsafe extern "C" fn ferro_avalonia_mounted_volumes(volumes: *const c_char, 
             volumes.mounted.replace(mounted.clone());
             // A dialog hears of its list, and may close by it.
             for shown in volumes.shown.borrow().clone() {
-                shown.clear();
-                shown.add_range(mounted.iter().cloned());
+                shown(mounted.clone());
             }
         });
         Ok(())

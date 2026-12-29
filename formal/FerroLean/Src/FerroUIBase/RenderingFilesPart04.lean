@@ -61,27 +61,6 @@ theorem rendering_composition_effects_custom_effect_painting_color_premul8_bound
     FerroLean.Core.Models.FileInvariants.premul8 c a ≤ a ∧ FerroLean.Core.Models.FileInvariants.premul8 c a ≤ c ∧ FerroLean.Core.Models.FileInvariants.premul8 c a ≤ 255 :=
   FerroLean.Core.Models.FileInvariants.premul8_bounds hc ha
 
-/-- `src/FerroUI.Base/rendering/composition/effects/effect_graph.rs` (L62-L72): effect_graph.rs (`EffectMatrix`): 5 enum discriminants are pairwise distinct and clamping raw tags into [0, 4] is bounded & idempotent. -/
-theorem rendering_composition_effects_effect_graph_effect_matrix_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3, 4] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 4 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 4 raw ≤ 4) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 4 (FerroLean.Core.Models.FileInvariants.clampNat 0 4 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 4 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
-/-- `src/FerroUI.Base/rendering/composition/effects/effect_prewarm.rs` (L22-L29): effect_prewarm.rs (`PrewarmItem`): 2 enum discriminants are pairwise distinct and clamping raw tags into [0, 1] is bounded & idempotent. -/
-theorem rendering_composition_effects_effect_prewarm_prewarm_item_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ≤ 1) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 1 (FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
-/-- `src/FerroUI.Base/rendering/composition/effects/graphics_effects.rs` (L42-L49): graphics_effects.rs (`EffectBorderMode`): 2 enum discriminants are pairwise distinct and clamping raw tags into [0, 1] is bounded & idempotent. -/
-theorem rendering_composition_effects_graphics_effects_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ≤ 1) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 1 (FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
 /-- `src/FerroUI.Base/rendering/composition/effects/mod.rs` (L14-L34): mod.rs: 14 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing. -/
 theorem rendering_composition_effects_mod_module_exports_contract (off len total subOff subLen : Nat)
     (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
@@ -185,27 +164,5 @@ theorem rendering_composition_frame_observation_discriminants_valid (raw : Nat) 
     (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ≤ 2) ∧
     FerroLean.Core.Models.FileInvariants.clampNat 0 2 (FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
-/-- `src/FerroUI.Base/rendering/composition/frames/lifetime.rs` (L216-L224): lifetime.rs (`GpuCompletionStatus`): 3 enum discriminants are pairwise distinct and clamping raw tags into [0, 2] is bounded & idempotent. -/
-theorem rendering_composition_frames_lifetime_gpu_completion_status_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ≤ 2) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 2 (FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
-/-- `src/FerroUI.Base/rendering/composition/frames/metadata.rs` (L10-L18): metadata.rs (`DeviceIdentity`): 3 enum discriminants are pairwise distinct and clamping raw tags into [0, 2] is bounded & idempotent. -/
-theorem rendering_composition_frames_metadata_device_identity_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ≤ 2) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 2 (FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
-/-- `src/FerroUI.Base/rendering/composition/frames/mod.rs` (L3-L10): mod.rs: 7 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing. -/
-theorem rendering_composition_frames_mod_module_exports_contract (off len total subOff subLen : Nat)
-    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [793565980, 600944628, 595793595, 264557559, 453177865, 888471793, 586479561] = true ∧
-    ([793565980, 600944628, 595793595, 264557559, 453177865, 888471793, 586479561] : List Nat).length = 7 ∧
-    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
 end FerroLean.Src.FerroUIBase.RenderingFilesPart04

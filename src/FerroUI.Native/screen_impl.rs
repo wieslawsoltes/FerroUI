@@ -4,7 +4,7 @@ use crate::frn_string::frn_string_to_string;
 use crate::helpers::*;
 use crate::interop::*;
 use crate::top_level_impl::top_level_of;
-use ferroui_controls::platform::{
+use ferroui_windowing_contracts::platform::{
     ITopLevelImpl, PlatformHandle, PlatformScreen, Screen, ScreenOrientation, ScreensBase, ScreensBaseImpl,
     ScreensBaseImplExt,
 };

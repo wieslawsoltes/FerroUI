@@ -13,10 +13,9 @@ mod imp {
     use crate::interop::composable::{compose, Composed, ComposedBase};
     use crate::interop::win_rt::{client_origin_on_screen, factory, flag, get_window_from_window_id, new_string};
     use crate::interop::*;
+    use ferroui_accessibility_contracts::{IAccessibilityNode, IEmbeddedRootAccessibilityNode};
     use ferroui_base::reactive::Subscription;
-    use ferroui_base::{Point as FerroPoint, Rect as FerroRect, Ref};
-    use ferroui_controls::automation::peers::{AutomationPeer as FerroPeer, ControlAutomationPeer as FerroControlPeer};
-    use ferroui_controls::automation::provider::IEmbeddedRootProvider;
+    use ferroui_base::{Point as FerroPoint, Rect as FerroRect};
     use ferroui_microcom::{ComPtr, HResult};
     use std::cell::{Cell, RefCell};
     use std::ffi::c_void;
@@ -30,8 +29,8 @@ mod imp {
         // The reference holds the panel; the panel's element holds this
         // peer, so the panel is held weakly (docs/porting/winui.md).
         panel: Weak<FerroSwapChainPanel>,
-        embedded_root: RefCell<Option<Rc<dyn IEmbeddedRootProvider>>>,
-        embedded_root_peer: RefCell<Option<Ref<FerroPeer>>>,
+        embedded_root: RefCell<Option<Rc<dyn IEmbeddedRootAccessibilityNode>>>,
+        embedded_root_node: RefCell<Option<Rc<dyn IAccessibilityNode>>>,
         /// The subscription to `FocusChanged` of the embedded root.
         focus_changed: RefCell<Option<Subscription>>,
     }
@@ -56,7 +55,7 @@ mod imp {
                 outer: Cell::new(std::ptr::null_mut()),
                 panel: Rc::downgrade(&panel),
                 embedded_root: RefCell::new(None),
-                embedded_root_peer: RefCell::new(None),
+                embedded_root_node: RefCell::new(None),
                 focus_changed: RefCell::new(None),
             });
             let peer_factory = factory::<IFrameworkElementAutomationPeerFactory>(
@@ -100,9 +99,9 @@ mod imp {
                 .get_children_core()?
                 .unwrap_or_else(|| AutomationPeerVector::new(Vec::new()));
 
-            if let Some(root_peer) = self.try_get_embedded_root_peer() {
+            if let Some(root_node) = self.try_get_embedded_root_node() {
                 super::super::trace("panel peer: the proxy of the embedded root");
-                let proxy = FerroToXamlPeerProxy::get_or_create(&root_peer, &self.this.upgrade().ok_or(HResult::POINTER)?)?;
+                let proxy = FerroToXamlPeerProxy::get_or_create(&root_node, &self.this.upgrade().ok_or(HResult::POINTER)?)?;
                 super::super::trace("panel peer: SetParent of the proxy");
                 proxy.set_parent(Some(self.this_peer()))?;
                 super::super::trace("panel peer: Append of the proxy");
@@ -128,7 +127,7 @@ mod imp {
         fn get_element_from_point_core(&self, point: Point) -> Result<Option<ComPtr<IInspectable>>, HResult> {
             self.ensure_subscribed();
             let hit = self.embedded_root.borrow().as_ref().and_then(|embedded_root| {
-                embedded_root.get_peer_from_point(FerroPoint::new(f64::from(point.x), f64::from(point.y)))
+                embedded_root.get_node_from_point(FerroPoint::new(f64::from(point.x), f64::from(point.y)))
             });
             match hit {
                 None => self.base.base::<IAutomationPeerOverrides>()?.get_element_from_point_core(point),
@@ -172,27 +171,26 @@ mod imp {
             Ok((x, y, w, h))
         }
 
-        fn try_get_embedded_root_peer(&self) -> Option<Ref<FerroPeer>> {
+        fn try_get_embedded_root_node(&self) -> Option<Rc<dyn IAccessibilityNode>> {
             self.ensure_subscribed();
-            self.embedded_root_peer.borrow().clone()
+            self.embedded_root_node.borrow().clone()
         }
 
         fn ensure_subscribed(&self) {
-            if self.embedded_root_peer.borrow().is_some() {
+            if self.embedded_root_node.borrow().is_some() {
                 return;
             }
 
-            let Some(root) = self.panel.upgrade().and_then(|panel| panel.get_embedded_root_for_automation()) else {
+            let Some(embedded_root_node) = self.panel.upgrade().and_then(|panel| panel.accessibility_root_node()) else {
                 return;
             };
 
-            let embedded_root_peer = FerroControlPeer::create_peer_for_element(&root);
-            let embedded_root = embedded_root_peer.get_provider::<dyn IEmbeddedRootProvider>();
-            *self.embedded_root_peer.borrow_mut() = Some(embedded_root_peer);
+            let embedded_root = embedded_root_node.as_embedded_root();
+            *self.embedded_root_node.borrow_mut() = Some(embedded_root_node);
 
             if let Some(embedded_root) = &embedded_root {
                 let this = self.this.clone();
-                *self.focus_changed.borrow_mut() = Some(Subscription::new(embedded_root.focus_changed(Rc::new(move || {
+                *self.focus_changed.borrow_mut() = Some(Subscription::new(embedded_root.on_focus_changed(Rc::new(move || {
                     if let Some(this) = this.upgrade() {
                         this.on_embedded_focus_changed();
                     }

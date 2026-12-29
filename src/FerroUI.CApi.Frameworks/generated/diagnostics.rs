@@ -5776,7 +5776,7 @@ pub unsafe extern "C" fn ferro_dev_tools_options_gesture(this: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_diagnostics::diagnostics::DevToolsOptions, _>(this, |receiver| {
             let result = ::ferroui_diagnostics::diagnostics::DevToolsOptions::gesture(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::input::KeyGesture>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::input::KeyGesture>(result));
             Ok(())
         })?;
         Ok(())
@@ -6151,7 +6151,7 @@ pub unsafe extern "C" fn ferro_hot_key_configuration_value_frames_freeze(this: F
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration, _>(this, |receiver| {
             let result = ::ferroui_diagnostics::diagnostics::HotKeyConfiguration::value_frames_freeze(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::input::KeyGesture>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::input::KeyGesture>(result));
             Ok(())
         })?;
         Ok(())
@@ -6204,7 +6204,7 @@ pub unsafe extern "C" fn ferro_hot_key_configuration_value_frames_unfreeze(this:
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration, _>(this, |receiver| {
             let result = ::ferroui_diagnostics::diagnostics::HotKeyConfiguration::value_frames_unfreeze(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::input::KeyGesture>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::input::KeyGesture>(result));
             Ok(())
         })?;
         Ok(())
@@ -6257,7 +6257,7 @@ pub unsafe extern "C" fn ferro_hot_key_configuration_inspect_hovered_control(thi
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration, _>(this, |receiver| {
             let result = ::ferroui_diagnostics::diagnostics::HotKeyConfiguration::inspect_hovered_control(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::input::KeyGesture>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::input::KeyGesture>(result));
             Ok(())
         })?;
         Ok(())
@@ -6310,7 +6310,7 @@ pub unsafe extern "C" fn ferro_hot_key_configuration_toggle_popup_freeze(this: F
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration, _>(this, |receiver| {
             let result = ::ferroui_diagnostics::diagnostics::HotKeyConfiguration::toggle_popup_freeze(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::input::KeyGesture>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::input::KeyGesture>(result));
             Ok(())
         })?;
         Ok(())
@@ -6363,7 +6363,7 @@ pub unsafe extern "C" fn ferro_hot_key_configuration_screenshot_selected_control
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_diagnostics::diagnostics::HotKeyConfiguration, _>(this, |receiver| {
             let result = ::ferroui_diagnostics::diagnostics::HotKeyConfiguration::screenshot_selected_control(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::input::KeyGesture>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::input::KeyGesture>(result));
             Ok(())
         })?;
         Ok(())

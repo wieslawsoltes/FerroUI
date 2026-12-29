@@ -11,10 +11,13 @@
 use crate::x11_info::X11Info;
 use crate::x11_window::SurfacePlatformHandle;
 use crate::xlib::{XDisplay, XID};
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{IOptionalFeatureProvider, IPlatformGraphics, IPlatformGraphicsContext};
-use ferroui_base::{FerroLocator, LocatorExtensions, PixelSize};
-use ferroui_controls::platform::{INativePlatformHandleSurface, IPlatformHandle};
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_graphics_contracts::platform::{IPlatformGraphics, IPlatformGraphicsContext};
+use ferroui_platform_core::platform::IOptionalFeatureProvider;
+use ferroui_geometry::PixelSize;
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
+use ferroui_platform_core::platform::IPlatformHandle;
+use ferroui_windowing_contracts::platform::INativePlatformHandleSurface;
 use ferroui_dawn::{
     DawnBackendType, DawnCompositeAlphaMode, DawnError, DawnOffscreenTexture, DawnOptions, DawnPlatformGraphics,
     DawnPlatformSpecificOptions, DawnStatus, DawnSurfaceAcquireError, DawnSurfaceConfiguration, DawnTextureFormat,
@@ -638,7 +641,7 @@ fn sanitize_scaling(scaling: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::reactive::Disposable;
+    use ferroui_platform_core::Disposable;
     use ferroui_dawn::{DawnAdapterInfo, DawnPresentMode, IDawnDevice};
 
     struct StubLinuxDevice {
@@ -674,7 +677,7 @@ mod tests {
         fn is_lost(&self) -> bool {
             self.lost.load(Ordering::Acquire)
         }
-        fn lock(&self) -> Rc<dyn ferroui_base::reactive::IDisposable> {
+        fn lock(&self) -> Rc<dyn ferroui_platform_core::IDisposable> {
             Disposable::empty()
         }
         fn dispose(&self) {

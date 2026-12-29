@@ -1,52 +1,50 @@
 //! The X11 windowing platform (the port of `X11Platform.cs`): opens the
 //! connections, registers the platform services and creates the windows.
 
-use crate::x11_platform_lifetime_events::X11PlatformLifetimeEvents;
-use ferroui_controls::platform::IPlatformLifetimeEventsImpl;
 use crate::dispatching::{GlibDispatcherImpl, IX11PlatformDispatcher, X11PlatformThreading};
 use crate::glx::GlxPlatformGraphics;
-use crate::vulkan::VulkanSupport;
 use crate::raw_event_grouping::ManualRawEventGrouperDispatchQueue;
 use crate::screens::X11Screens;
 use crate::selections::clipboard::X11ClipboardImpl;
+use crate::selections::drag_drop::X11DragSource;
+use crate::vulkan::VulkanSupport;
 use crate::x11_active_window_tracker::X11ActiveWindowTracker;
 use crate::x11_at_spi_accessibility::X11AtSpiAccessibility;
-use ferroui_freedesktop::at_spi::AtSpiServer;
-use crate::selections::drag_drop::X11DragSource;
 use crate::x11_cursor_factory::X11CursorFactory;
-use ferroui_base::input::platform::IPlatformDragSource;
 use crate::x11_egl_helper::X11EglPlatformGraphics;
 use crate::x11_globals::X11Globals;
-use crate::x11_icon_loader::X11IconLoader;
+use crate::x11_icon_loader::{X11IconData, X11IconLoader};
 use crate::x11_info::X11Info;
+use crate::x11_platform_lifetime_events::X11PlatformLifetimeEvents;
 use crate::x11_window::X11Window;
 use crate::x11_window_info::X11WindowInfo;
+use crate::x_embed_tray_icon_impl::XEmbedTrayIconImpl;
 use crate::x_error::XError;
 use crate::x_resources::XResources;
 use crate::xi2_manager::XI2Manager;
 use crate::xlib::{self, XDisplay, XID};
-use ferroui_base::input::platform::{
-    Clipboard, IClipboard, IClipboardImpl, IPlatformClipboardManagerImpl, KeyGestureFormatInfo,
+use ferroui_freedesktop::at_spi::AtSpiServer;
+use ferroui_freedesktop::dbus_ime::X11DBusImeHelper;
+use ferroui_freedesktop::{DBusPlatformSettings, DBusTrayIconImpl, LinuxMountedVolumeInfoProvider};
+use ferroui_graphics_contracts::platform::IPlatformGraphics;
+use ferroui_opengl::{GlProfileType, GlVersion};
+use ferroui_platform_core::rendering::{IRenderLoop, IRenderTimer, RenderLoop, SleepLoopRenderTimer, UiThreadRenderTimer};
+use ferroui_platform_core::threading::Dispatcher;
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
+use ferroui_rendering_contracts::platform::{
+    render_interface_supports_dawn, render_interface_supports_open_gl, render_interface_supports_vulkan,
+};
+use ferroui_vulkan::{VulkanOptions, VulkanPlatformGraphics};
+use ferroui_windowing_contracts::input::platform::{
+    Clipboard, IClipboard, IClipboardImpl, IPlatformClipboardManagerImpl, IPlatformDragSource, KeyGestureFormatInfo,
     PlatformClipboardManager, PlatformHotkeyConfiguration,
 };
-use ferroui_base::input::{IKeyboardDevice, KeyModifiers, KeyboardDevice};
-use ferroui_base::platform::{ICursorFactory, IPlatformGraphics, IPlatformSettings};
-use ferroui_base::rendering::composition::Compositor;
-use ferroui_base::rendering::{IRenderLoop, IRenderTimer, RenderLoop, SleepLoopRenderTimer, UiThreadRenderTimer};
-use ferroui_base::threading::Dispatcher;
-use ferroui_vulkan::{VulkanOptions, VulkanPlatformGraphics};
-use ferroui_base::{FerroLocator, LocatorExtensions};
-use ferroui_controls::platform::IMountedVolumeInfoProvider;
-use ferroui_freedesktop::dbus_ime::X11DBusImeHelper;
-use crate::x11_icon_loader::X11IconData;
-use crate::x_embed_tray_icon_impl::XEmbedTrayIconImpl;
-use ferroui_controls::platform::IWindowIconImpl;
-use ferroui_freedesktop::{DBusPlatformSettings, DBusTrayIconImpl, LinuxMountedVolumeInfoProvider};
-use ferroui_controls::platform::{
-    IPlatformIconLoader, IScreenImpl, ITopLevelImpl, ITrayIconImpl, IWindowImpl, IWindowingPlatform,
+use ferroui_windowing_contracts::input::KeyModifiers;
+use ferroui_windowing_contracts::platform::{
+    ICursorFactory, IPlatformIconLoader, IPlatformLifetimeEventsImpl, IPlatformSettings, IScreenImpl, ITopLevelImpl,
+    ITrayIconImpl, IWindowIconImpl, IWindowImpl, IWindowingPlatform,
 };
-use ferroui_controls::AppBuilder;
-use ferroui_opengl::{GlProfileType, GlVersion};
+use ferroui_windowing_contracts::storage::{IMountedVolumeInfoProvider, IStorageProviderFactory};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
@@ -61,12 +59,10 @@ pub const USE_SESSION_MANAGEMENT_VARIABLE: &str = "FERROUI_X11_USE_SESSION_MANAG
 /// The X11 windowing platform.
 pub struct FerroX11Platform {
     this: Weak<FerroX11Platform>,
-    keyboard_device: OnceCell<Rc<KeyboardDevice>>,
     windows: RefCell<HashMap<XID, X11WindowInfo>>,
     xi2: RefCell<Option<Rc<XI2Manager>>>,
     info: OnceCell<Rc<X11Info>>,
     x11_screens: OnceCell<Rc<X11Screens>>,
-    compositor: OnceCell<Rc<Compositor>>,
     accessibility: OnceCell<Rc<X11AtSpiAccessibility>>,
     options: OnceCell<Rc<X11PlatformOptions>>,
     orphaned_window: Cell<XID>,
@@ -77,6 +73,7 @@ pub struct FerroX11Platform {
     dispatcher_impl: OnceCell<Rc<dyn IX11PlatformDispatcher>>,
     deferred_display: Cell<Option<XDisplay>>,
     display: Cell<Option<XDisplay>>,
+    platform_graphics: OnceCell<Option<Arc<dyn IPlatformGraphics>>>,
     glx_graphics: OnceCell<Arc<GlxPlatformGraphics>>,
     egl_graphics: OnceCell<Arc<X11EglPlatformGraphics>>,
     vulkan_graphics: OnceCell<Arc<VulkanPlatformGraphics>>,
@@ -95,12 +92,10 @@ impl FerroX11Platform {
     pub fn new() -> Rc<Self> {
         Rc::new_cyclic(|this| Self {
             this: this.clone(),
-            keyboard_device: OnceCell::new(),
             windows: RefCell::new(HashMap::new()),
             xi2: RefCell::new(None),
             info: OnceCell::new(),
             x11_screens: OnceCell::new(),
-            compositor: OnceCell::new(),
             accessibility: OnceCell::new(),
             options: OnceCell::new(),
             orphaned_window: Cell::new(0),
@@ -111,6 +106,7 @@ impl FerroX11Platform {
             dispatcher_impl: OnceCell::new(),
             deferred_display: Cell::new(None),
             display: Cell::new(None),
+            platform_graphics: OnceCell::new(),
             glx_graphics: OnceCell::new(),
             egl_graphics: OnceCell::new(),
             vulkan_graphics: OnceCell::new(),
@@ -120,9 +116,12 @@ impl FerroX11Platform {
         })
     }
 
-    /// The keyboard device of the platform, created when first asked for.
-    pub fn keyboard_device(&self) -> Rc<KeyboardDevice> {
-        self.keyboard_device.get_or_init(KeyboardDevice::new).clone()
+    /// Creates and initializes a standalone X11 platform instance directly with `options`,
+    /// without requiring `AppBuilder` or `ferroui-controls`.
+    pub fn initialize_standalone(options: X11PlatformOptions) -> Rc<Self> {
+        let platform = Self::new();
+        platform.initialize(options);
+        platform
     }
 
     /// The handler of the events of a window of the connection
@@ -155,10 +154,6 @@ impl FerroX11Platform {
 
     pub fn x11_screens(&self) -> &Rc<X11Screens> {
         initialized(&self.x11_screens)
-    }
-
-    pub fn compositor(&self) -> &Rc<Compositor> {
-        initialized(&self.compositor)
     }
 
     pub fn screens(&self) -> Rc<dyn IScreenImpl> {
@@ -216,8 +211,6 @@ impl FerroX11Platform {
         self.display.set(Some(value));
     }
 
-    /// The platform graphics of GLX, when they are the ones the platform
-    /// registered (`glfeature as GlxPlatformGraphics` of the reference).
     /// The cursor factory of the platform, as its own type (the cast of
     /// the registered service in the reference): the drag source takes
     /// the cursors of a drag from it.
@@ -225,6 +218,13 @@ impl FerroX11Platform {
         self.cursor_factory.get().cloned()
     }
 
+    /// The selected platform graphics backend (GLX, EGL, Vulkan, or Dawn), or `None` for software rendering.
+    pub fn platform_graphics(&self) -> Option<Arc<dyn IPlatformGraphics>> {
+        self.platform_graphics.get().cloned().flatten()
+    }
+
+    /// The platform graphics of GLX, when they are the ones the platform
+    /// registered (`glfeature as GlxPlatformGraphics` of the reference).
     pub fn glx_graphics(&self) -> Option<Arc<GlxPlatformGraphics>> {
         self.glx_graphics.get().cloned()
     }
@@ -278,15 +278,15 @@ impl FerroX11Platform {
         }
 
         if let Err(message) = xlib::try_libraries() {
-            ferroui_base::refuse!(State, return, "{message}");
+            ferroui_platform_core::refuse!(State, return, "{message}");
         }
         xlib::x_init_threads();
         let Some(display) = xlib::x_open_display() else {
-            ferroui_base::refuse!(State, return, "XOpenDisplay failed")
+            ferroui_platform_core::refuse!(State, return, "XOpenDisplay failed")
         };
         self.set_display(display);
         let Some(deferred_display) = xlib::x_open_display() else {
-            ferroui_base::refuse!(State, return, "XOpenDisplay failed")
+            ferroui_platform_core::refuse!(State, return, "XOpenDisplay failed")
         };
         self.set_deferred_display(deferred_display);
 
@@ -336,7 +336,6 @@ impl FerroX11Platform {
         Dispatcher::initialize_ui_thread_dispatcher(dispatcher_impl);
 
         let render_loop: Arc<dyn IRenderLoop> = RenderLoop::from_timer(timer);
-        let weak = self.this.clone();
         let x11_cursor_factory = Rc::new(X11CursorFactory::new(display));
         let _ = self.cursor_factory.set(x11_cursor_factory.clone());
         let cursor_factory: Rc<dyn ICursorFactory> = x11_cursor_factory;
@@ -344,10 +343,6 @@ impl FerroX11Platform {
         let clipboard_impl: Rc<dyn IClipboardImpl> = clipboard_impl;
         let clipboard: Rc<dyn IClipboard> = clipboard;
         let clipboard_manager: Rc<dyn IPlatformClipboardManagerImpl> = clipboard_manager;
-        // Stage 2 of docs/porting/x11-platform.md: the settings of the
-        // desktop portal (`DBusPlatformSettings`, the colour scheme and
-        // the accent colour) are a service of the FreeDesktop crate; until
-        // it is built the defaults of the framework answer.
         let platform_settings: Rc<dyn IPlatformSettings> = DBusPlatformSettings::new();
         let mounted_volumes: Rc<dyn IMountedVolumeInfoProvider> = Rc::new(LinuxMountedVolumeInfoProvider::new());
         let icon_loader: Rc<dyn IPlatformIconLoader> = Rc::new(X11IconLoader);
@@ -358,8 +353,6 @@ impl FerroX11Platform {
             .to_constant(Rc::new(render_loop))
             .bind_to_self(Rc::new(PlatformHotkeyConfiguration::new(KeyModifiers::CONTROL)))
             .bind_to_self(Rc::new(KeyGestureFormatInfo::new(Some(HashMap::new()), "Super", "Ctrl", "Alt", "Shift")))
-            .bind::<dyn IKeyboardDevice>()
-            .to_func(move || weak.upgrade().map(|platform| platform.keyboard_device() as Rc<dyn IKeyboardDevice>))
             .bind::<dyn ICursorFactory>()
             .to_constant(cursor_factory)
             .bind::<dyn IClipboardImpl>()
@@ -397,9 +390,9 @@ impl FerroX11Platform {
             *self.xi2.borrow_mut() = XI2Manager::try_create(self);
         }
 
-        let supports_open_gl = ferroui_base::platform::render_interface_supports_open_gl();
-        let supports_vulkan = ferroui_base::platform::render_interface_supports_vulkan();
-        let supports_dawn = ferroui_base::platform::render_interface_supports_dawn();
+        let supports_open_gl = render_interface_supports_open_gl();
+        let supports_vulkan = render_interface_supports_vulkan();
+        let supports_dawn = render_interface_supports_dawn();
         let graphics = if !supports_open_gl && !supports_vulkan && !supports_dawn {
             None
         } else {
@@ -448,20 +441,12 @@ impl FerroX11Platform {
                     X11RenderingMode::Software => None,
                 }
             };
-            ferroui_base::unless_refused!(Self::initialize_graphics(&options, &mut create), return)
+            ferroui_platform_core::unless_refused!(Self::initialize_graphics(&options, &mut create), return)
         };
         if let Some(graphics) = &graphics {
             locator.bind::<Arc<dyn IPlatformGraphics>>().to_constant(Rc::new(graphics.clone()));
         }
-
-        let compositor = Compositor::new(graphics, false);
-        if ferroui_base::rendering::FirstFramePipelines::current()
-            == ferroui_base::rendering::FirstFramePipelines::Prewarm
-        {
-            compositor.prepare_render_interface();
-        }
-        let _ = self.compositor.set(compositor.clone());
-        locator.bind_to_self(compositor);
+        let _ = self.platform_graphics.set(graphics);
 
         let accessibility = X11AtSpiAccessibility::new();
         accessibility.initialize();
@@ -549,7 +534,7 @@ impl FerroX11Platform {
         try_create: &mut dyn FnMut(X11RenderingMode) -> Option<Arc<dyn IPlatformGraphics>>,
     ) -> Option<Arc<dyn IPlatformGraphics>> {
         if opts.rendering_mode.is_empty() {
-            ferroui_base::refuse!(State, return None, "X11PlatformOptions.RenderingMode must not be empty or null");
+            ferroui_platform_core::refuse!(State, return None, "X11PlatformOptions.RenderingMode must not be empty or null");
         }
 
         for rendering_mode in &opts.rendering_mode {
@@ -563,7 +548,7 @@ impl FerroX11Platform {
         }
 
         let modes: Vec<String> = opts.rendering_mode.iter().map(|mode| format!("{mode:?}")).collect();
-        ferroui_base::refuse!(
+        ferroui_platform_core::refuse!(
             State,
             None,
             "X11PlatformOptions.RenderingMode has a value of \"{}\", but no options were applied.",
@@ -753,6 +738,11 @@ pub struct X11PlatformOptions {
     /// The default value is true.
     pub use_d_bus_file_picker: bool,
 
+    /// Optional fallback storage provider factory invoked when neither the D-Bus portal
+    /// nor GTK file dialogs are available (wired to `ManagedStorageFallbackFactory` by
+    /// `ferroui-platform-integration`).
+    pub fallback_storage_provider_factory: Option<Rc<dyn IStorageProviderFactory>>,
+
     /// Determines whether to use IME.
     /// IME would be enabled by default if the current user input language is one of the following: Mandarin,
     /// Japanese, Vietnamese or Korean.
@@ -848,6 +838,7 @@ impl X11PlatformOptions {
             overlay_popups: false,
             use_d_bus_menu: true,
             use_d_bus_file_picker: true,
+            fallback_storage_provider_factory: None,
             enable_ime: Some(true),
             enable_input_focus_proxy: false,
             enable_session_management: std::env::var(USE_SESSION_MANAGEMENT_VARIABLE).ok().as_deref() != Some("0"),
@@ -900,28 +891,6 @@ impl X11PlatformOptions {
 impl Default for X11PlatformOptions {
     fn default() -> Self {
         Self::new()
-    }
-}
-
-/// Selects the X11 platform for an application.
-pub trait FerroX11PlatformExtensions {
-    /// Uses the X11 windowing platform, with the [`X11PlatformOptions`]
-    /// registered with the builder or the default ones.
-    fn use_x11(&self) -> AppBuilder;
-}
-
-impl FerroX11PlatformExtensions for AppBuilder {
-    fn use_x11(&self) -> AppBuilder {
-        self.use_standard_runtime_platform_subsystem().use_windowing_subsystem(
-            || {
-                let options = FerroLocator::current()
-                    .get_service::<X11PlatformOptions>()
-                    .map(|options| (*options).clone())
-                    .unwrap_or_default();
-                FerroX11Platform::new().initialize(options);
-            },
-            "X11",
-        )
     }
 }
 
@@ -1022,11 +991,11 @@ mod tests {
             false
         }
 
-        fn create_context(&self) -> Rc<dyn ferroui_base::platform::IPlatformGraphicsContext> {
+        fn create_context(&self) -> Rc<dyn ferroui_graphics_contracts::platform::IPlatformGraphicsContext> {
             unreachable!()
         }
 
-        fn get_shared_context(&self) -> Rc<dyn ferroui_base::platform::IPlatformGraphicsContext> {
+        fn get_shared_context(&self) -> Rc<dyn ferroui_graphics_contracts::platform::IPlatformGraphicsContext> {
             unreachable!()
         }
     }

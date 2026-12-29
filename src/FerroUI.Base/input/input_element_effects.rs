@@ -16,6 +16,7 @@
 //! the tunnel route and the class handlers of the element, and after the handlers of its
 //! descendants on the bubble route.
 
+use crate::media::MediaObjectExt;
 use super::{
     InputElement, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs,
     PointerWheelEventArgs,

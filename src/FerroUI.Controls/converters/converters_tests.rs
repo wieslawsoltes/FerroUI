@@ -1,6 +1,7 @@
 //! Upstream has no dedicated tests for the converters, apart from the menu
 //! scrolling case in the scroll viewer tests; these cover the port.
 
+use ferroui_base::media::MediaObjectExt;
 use super::*;
 use crate::primitives::ScrollBarVisibility;
 use ferroui_base::data::converters::{IMultiValueConverter, IValueConverter};

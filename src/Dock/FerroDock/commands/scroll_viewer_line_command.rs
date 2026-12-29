@@ -91,7 +91,7 @@ mod tests {
     use ferroui_controls::{
         primitives::ScrollBarVisibility, AppBuilder, Application, Border, Control, Window,
     };
-    use ferroui_headless::{
+    use ferroui_platform_integration::headless::{
         FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions,
         FerroTestApplicationAttribute, FerroTestAssembly, HeadlessUnitTestSession,
     };

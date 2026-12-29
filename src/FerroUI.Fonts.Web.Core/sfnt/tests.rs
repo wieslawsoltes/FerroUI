@@ -3,10 +3,10 @@ use std::path::PathBuf;
 
 /// Fonts of this repository, by path from `src`.
 const FONTS: [&str; 12] = [
-    "FerroUI.Base/test_assets/fonts/Inter-Regular.ttf",
-    "FerroUI.Base/test_assets/fonts/InterVariable.ttf",
-    "FerroUI.Base/test_assets/fonts/AdobeBlank2VF.ttf",
-    "FerroUI.Base/test_assets/fonts/WenQuanYiMicroHei-Subset.ttf",
+    "FerroUI.Rendering.Contracts/test_assets/fonts/Inter-Regular.ttf",
+    "FerroUI.Rendering.Contracts/test_assets/fonts/InterVariable.ttf",
+    "FerroUI.Rendering.Contracts/test_assets/fonts/AdobeBlank2VF.ttf",
+    "FerroUI.Rendering.Contracts/test_assets/fonts/WenQuanYiMicroHei-Subset.ttf",
     "FerroUI.Fonts.Inter/Assets/Inter-Bold.ttf",
     "FerroUI.Themes.Material/Assets/Roboto-Regular.ttf",
     "FerroUI.Dialogs/Assets/Roboto-Light.ttf",
@@ -132,7 +132,7 @@ fn a_table_outside_the_list_is_dropped() {
 
 #[test]
 fn missing_and_broken_required_tables_are_refused() {
-    let missing = font("FerroUI.Base/test_assets/fonts/WenQuanYiMicroHei-NoHead.ttf");
+    let missing = font("FerroUI.Rendering.Contracts/test_assets/fonts/WenQuanYiMicroHei-NoHead.ttf");
     assert_eq!(sanitize(&missing, &SanitizeOptions::default()).err(), Some(FontDecodeError::MissingTable(*b"head")));
     let data = font(FONTS[0]);
     let bad_magic = with_table_patched(&data, b"head", |head| head[12] ^= 0xFF);
@@ -346,8 +346,8 @@ mod contents {
     use super::super::deep::{has_color_cycle, has_versioned_fields, TableCheck, TableContext, Verdict};
     use super::*;
 
-    const INTER: &str = "FerroUI.Base/test_assets/fonts/Inter-Regular.ttf";
-    const VARIABLE: &str = "FerroUI.Base/test_assets/fonts/InterVariable.ttf";
+    const INTER: &str = "FerroUI.Rendering.Contracts/test_assets/fonts/Inter-Regular.ttf";
+    const VARIABLE: &str = "FerroUI.Rendering.Contracts/test_assets/fonts/InterVariable.ttf";
 
     fn context(data: &[u8]) -> TableContext {
         let maxp = table(data, b"maxp").unwrap();

@@ -692,5 +692,5 @@ fn the_colour_picker_is_read_with_its_macros() {
         .expect("the list of palette colours `ferro_markup_list!` declares is not a type of the model");
     assert_eq!(list.full_name(), "FerroUI.Collections.FerroList`1");
     let arguments: Vec<&str> = list.generic.iter().flat_map(|generic| generic.arguments.iter()).map(|argument| argument.text.as_str()).collect();
-    assert_eq!(arguments, ["::ferroui_base::media::color::Color"]);
+    assert_eq!(arguments, ["::ferroui_graphics_contracts::color::Color"]);
 }

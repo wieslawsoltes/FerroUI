@@ -4,7 +4,7 @@
 use crate::event::Event;
 use crate::x11_platform::FerroX11Platform;
 use crate::xlib::{self, XID};
-use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
+use ferroui_platform_core::threading::{DispatcherPriority, DispatcherTimer};
 use std::cell::Cell;
 use std::rc::{Rc, Weak};
 use std::time::Duration;

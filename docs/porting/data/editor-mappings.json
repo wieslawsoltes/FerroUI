@@ -2057,7 +2057,7 @@
           ]
         },
         {
-          "path": "src/FerroUI.Base/input/platform/platform_hotkey_configuration.rs",
+          "path": "src/FerroUI.Windowing.Contracts/input/platform/platform_hotkey_configuration.rs",
           "symbols": [
             "PlatformHotkeyConfiguration::apple"
           ]
@@ -6303,7 +6303,7 @@
       "status": "adapted",
       "targets": [
         {
-          "path": "src/FerroUI.Base/ferro_locator.rs",
+          "path": "src/FerroUI.Platform.Core/ferro_locator.rs",
           "symbols": ["FerroLocator", "FerroLocator::unbind", "LocatorExtensions"],
           "aliases": [
             {

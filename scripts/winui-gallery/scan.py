@@ -512,8 +512,172 @@ def rust_namespace(crate: str, relative: Path, mappings: list[tuple[str, str]]) 
     return max(choices, key=lambda x: len(x[0]))[1] if choices else None
 
 
+CONTRACT_CRATES = (
+    "src/FerroUI.Geometry",
+    "src/FerroUI.Platform.Core",
+    "src/FerroUI.Graphics.Contracts",
+    "src/FerroUI.Rendering.Contracts",
+    "src/FerroUI.Windowing.Contracts",
+    "src/FerroUI.Accessibility.Contracts",
+)
+
+
+def _expand_use_tree(prefix: str, rest: str):
+    rest = rest.strip()
+    if rest.startswith("{") and rest.endswith("}"):
+        inner = rest[1:-1]
+        depth = 0
+        current = []
+        items = []
+        for ch in inner:
+            if ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+            if ch == "," and depth == 0:
+                items.append("".join(current).strip())
+                current = []
+            else:
+                current.append(ch)
+        if current:
+            items.append("".join(current).strip())
+        for item in items:
+            if item:
+                yield from _expand_use_tree(prefix, item)
+    elif "::{" in rest:
+        head, tail = rest.split("::{", 1)
+        new_prefix = f"{prefix}::{head}" if prefix else head
+        yield from _expand_use_tree(new_prefix, "{" + tail)
+    else:
+        yield f"{prefix}::{rest}" if prefix else rest
+
+
+def _top_level_pub_uses(clean: str):
+    """Yield `(target_path, alias_or_none)` for top-level `pub use` items (brace depth 0)."""
+    depth = 0
+    i = 0
+    n = len(clean)
+    while i < n:
+        ch = clean[i]
+        if ch == "{":
+            depth += 1
+            i += 1
+            continue
+        if ch == "}":
+            depth = max(0, depth - 1)
+            i += 1
+            continue
+        if depth == 0 and clean.startswith("pub", i) and (i == 0 or not (clean[i - 1].isalnum() or clean[i - 1] == "_")):
+            match = re.match(r"pub\s+use\s+", clean[i:])
+            if match:
+                start = i + match.end()
+                j = start
+                brace_depth = 0
+                while j < n:
+                    if clean[j] == "{":
+                        brace_depth += 1
+                    elif clean[j] == "}":
+                        brace_depth = max(0, brace_depth - 1)
+                    elif clean[j] == ";" and brace_depth == 0:
+                        break
+                    j += 1
+                expr = re.sub(r"\s+", " ", clean[start:j]).strip()
+                i = j + 1
+                if expr.startswith(("crate::", "self::", "super::")):
+                    continue
+                for item in _expand_use_tree("", expr):
+                    if " as " in item:
+                        original, alias = [part.strip() for part in item.split(" as ", 1)]
+                        if alias != "_":
+                            yield original, alias
+                    else:
+                        yield item, None
+                continue
+        i += 1
+
+
+def _index_contract_crates(repo: Path) -> tuple[dict, dict]:
+    """Index defined types in Layer 0-1 contract crates whose types are re-exported by framework crates."""
+    by_crate_mod: dict[str, dict[str, dict[str, dict]]] = defaultdict(lambda: defaultdict(dict))
+    by_crate_name: dict[str, dict[str, dict]] = defaultdict(dict)
+    crate_dirs = [(repo / rel) for rel in CONTRACT_CRATES if (repo / rel / "Cargo.toml").is_file()]
+    crate_names: list[tuple[Path, str]] = []
+    for crate_dir in crate_dirs:
+        toml = tomllib.loads((crate_dir / "Cargo.toml").read_text())
+        crate = toml.get("lib", {}).get("name", toml["package"]["name"].replace("-", "_"))
+        crate_names.append((crate_dir, crate))
+        for path in sorted(crate_dir.rglob("*.rs")):
+            relative = path.relative_to(crate_dir)
+            if "tests" in relative.parts or path.name.endswith("_tests.rs") or path.name.startswith("compiled_"):
+                continue
+            source = path.read_text()
+            scanned = scan_rust(str(path), source)
+            clean = blank_comments_and_literals(source)
+            bases = dict(re.findall(r"\bferro_class!\s*[({]\s*(\w+)\s*:\s*([\w:]+)", clean))
+            components = list(relative.with_suffix("").parts)
+            if components and components[-1] in ("lib", "mod"):
+                components.pop()
+            mod_path = "::".join([crate, *components])
+            parent_mod = "::".join([crate, *components[:-1]]) if components else crate
+            for name, item in scanned.types.items():
+                if not item.defined:
+                    continue
+                members = (
+                    set(item.fns - item.private_fns)
+                    | set(item.variants)
+                    | set(item.consts)
+                    | {k for k, public in item.fields.items() if public}
+                )
+                record = {
+                    "name": name,
+                    "base": bases.get(name),
+                    "source": {"path": path.relative_to(repo).as_posix(), "line": item.line or 1},
+                    "members": members,
+                }
+                for key_mod in (mod_path, parent_mod, crate):
+                    if name in by_crate_mod[crate][key_mod]:
+                        by_crate_mod[crate][key_mod][name]["members"] |= members
+                    else:
+                        by_crate_mod[crate][key_mod][name] = {**record, "members": set(members)}
+                if name in by_crate_name[crate]:
+                    by_crate_name[crate][name]["members"] |= members
+                else:
+                    by_crate_name[crate][name] = {**record, "members": set(members)}
+    # Propagate transitive Layer 0 -> Layer 1 contract crate re-exports.
+    for _ in range(2):
+        for crate_dir, crate in crate_names:
+            for path in sorted(crate_dir.rglob("*.rs")):
+                relative = path.relative_to(crate_dir)
+                if "tests" in relative.parts or path.name.endswith("_tests.rs") or path.name.startswith("compiled_"):
+                    continue
+                clean = blank_comments_and_literals(path.read_text())
+                components = list(relative.with_suffix("").parts)
+                if components and components[-1] in ("lib", "mod"):
+                    components.pop()
+                mod_path = "::".join([crate, *components])
+                for target, alias in _top_level_pub_uses(clean):
+                    segments = target.split("::")
+                    source_crate = segments[0]
+                    if source_crate not in by_crate_name:
+                        continue
+                    if segments[-1] == "*":
+                        source_mod = "::".join(segments[:-1])
+                        for name, record in by_crate_mod[source_crate].get(source_mod, {}).items():
+                            by_crate_mod[crate][mod_path].setdefault(name, record)
+                            by_crate_name[crate].setdefault(name, record)
+                    else:
+                        original = segments[-1]
+                        exported = alias or original
+                        record = by_crate_name[source_crate].get(original)
+                        if record:
+                            by_crate_mod[crate][mod_path].setdefault(exported, record)
+                            by_crate_name[crate].setdefault(exported, record)
+    return by_crate_mod, by_crate_name
+
+
 def collect_rust(repo: Path) -> dict:
     result = {}
+    ext_by_crate_mod, ext_by_crate_name = _index_contract_crates(repo)
     # Per-crate namespace tables are the source of identity, not global short-name
     # matching. Unregistered helpers may be recorded but are not public candidates.
     for manifest in sorted((repo / "src").rglob("Cargo.toml")):
@@ -540,8 +704,37 @@ def collect_rust(repo: Path) -> dict:
             scanned = scan_rust(str(path), source)
             clean = blank_comments_and_literals(source)
             bases = dict(re.findall(r"\bferro_class!\s*[({]\s*(\w+)\s*:\s*([\w:]+)", clean))
+            local_reexported = set()
+            for target, alias in _top_level_pub_uses(clean):
+                segments = target.split("::")
+                source_crate = segments[0]
+                if source_crate not in ext_by_crate_name:
+                    continue
+                exported_items = []
+                if segments[-1] == "*":
+                    source_mod = "::".join(segments[:-1])
+                    exported_items = list(ext_by_crate_mod[source_crate].get(source_mod, {}).items())
+                else:
+                    original = segments[-1]
+                    exported = alias or original
+                    record = ext_by_crate_name[source_crate].get(original)
+                    if record:
+                        exported_items = [(exported, record)]
+                for name, record in exported_items:
+                    identity = namespace + "." + name
+                    local_reexported.add(name)
+                    current = result.setdefault(identity, {"id": identity, "namespace": namespace, "name": name,
+                                                           "base": None, "sources": [], "members": set(),
+                                                           "registered": False})
+                    current["registered"] |= bool(re.search(r"\b" + re.escape(name) + r"\s*(?:::|,)", registry))
+                    if record["source"] not in current["sources"]:
+                        current["sources"].append(record["source"])
+                    current["base"] = record["base"] or current["base"]
+                    current["members"].update(record["members"])
             for name, item in scanned.types.items():
                 if not item.defined:
+                    if name in local_reexported:
+                        result[namespace + "." + name]["members"].update(item.fns - item.private_fns)
                     continue
                 identity = namespace + "." + name
                 current = result.setdefault(identity, {"id": identity, "namespace": namespace, "name": name,

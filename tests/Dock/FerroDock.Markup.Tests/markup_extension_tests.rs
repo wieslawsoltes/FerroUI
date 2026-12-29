@@ -70,7 +70,7 @@ pub(super) fn provider(
     Rc::new(Provider { context, scope })
 }
 pub(super) fn run(test: impl FnOnce() + Send + 'static) {
-    ferroui_headless::HeadlessUnitTestSession::get_or_start_for_assembly(Some(
+    ferroui_platform_integration::headless::HeadlessUnitTestSession::get_or_start_for_assembly(Some(
         &crate::tests::ASSEMBLY,
     ))
     .dispatch(

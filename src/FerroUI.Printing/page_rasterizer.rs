@@ -164,9 +164,14 @@ impl PageRasterizer {
     /// The rasterizer drawing on the graphics device the compositor of `top_level` renders with,
     /// when it has one.
     pub fn for_top_level(mut self, top_level: &TopLevel) -> Self {
-        if let Some(graphics) =
-            top_level.platform_impl().and_then(|platform| platform.compositor()).and_then(|compositor| compositor.platform_graphics())
-        {
+        use ferroui_base::platform::IOptionalFeatureProvider;
+        use ferroui_base::rendering::composition::Compositor;
+        let compositor = top_level
+            .platform_impl()
+            .and_then(|platform| (&*platform as &dyn IOptionalFeatureProvider).try_get::<Compositor>())
+            .or_else(|| FerroLocator::current().get_service::<Compositor>())
+            .or_else(Compositor::try_get_default_compositor);
+        if let Some(graphics) = compositor.and_then(|compositor| compositor.platform_graphics()) {
             self.graphics = Some(graphics);
         }
         self

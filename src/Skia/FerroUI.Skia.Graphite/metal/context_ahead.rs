@@ -6,7 +6,7 @@
 
 use super::AutoReleasePool;
 use crate::graphite::pipeline_gate::GatedContext;
-use ferroui_base::utilities::{MadeAhead, Promise};
+use ferroui_rendering_contracts::utilities::{MadeAhead, Promise};
 use std::ffi::c_void;
 
 /// A context, with the device and the queue it was made for.

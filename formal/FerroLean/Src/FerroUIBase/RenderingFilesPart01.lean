@@ -6,14 +6,6 @@ import FerroLean.Core.Models.FileInvariants
 
 namespace FerroLean.Src.FerroUIBase.RenderingFilesPart01
 
-/-- `src/FerroUI.Base/rendering/auto_reset_event.rs` (L9-L34): auto_reset_event.rs (`AutoResetEvent` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem rendering_auto_reset_event_auto_reset_event_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [894393276] = true ∧
-    ([894393276] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
 /-- `src/FerroUI.Base/rendering/composition/alpha_mask.rs` (L122-L137): alpha_mask.rs: bounded arithmetic / clamping preserves [lo, hi] containment, idempotence, and order monotonicity for all lo <= hi. -/
 theorem rendering_composition_alpha_mask_bounded_clamp_order_safe (lo hi x y : Int) (h : lo ≤ hi) (hxy : x ≤ y) :
     (lo ≤ FerroLean.Core.Models.FileInvariants.clampInt lo hi x ∧ FerroLean.Core.Models.FileInvariants.clampInt lo hi x ≤ hi) ∧

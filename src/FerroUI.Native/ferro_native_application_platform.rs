@@ -3,15 +3,15 @@ use crate::interop::*;
 use crate::frn_string::frn_string_array_to_vec;
 use crate::mac_os_activatable_lifetime::MacOSActivatableLifetime;
 use crate::storage_provider_api::StorageProviderApi;
-use ferroui_base::platform::storage::file_io::StorageProviderHelpers;
-use ferroui_base::platform::storage::IStorageItem;
-use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::utilities::HandlerList;
-use ferroui_base::{FerroLocator, LocatorExtensions};
-use ferroui_controls::application_lifetimes::{
+use ferroui_windowing_contracts::storage::file_io::StorageProviderHelpers;
+use ferroui_windowing_contracts::storage::IStorageItem;
+use ferroui_platform_core::{Disposable, IDisposable};
+use ferroui_platform_core::utilities::HandlerList;
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
+use ferroui_windowing_contracts::platform::{
     ActivationKind, FileActivatedEventArgs, ProtocolActivatedEventArgs, ShutdownRequestedEventArgs,
 };
-use ferroui_controls::platform::IPlatformLifetimeEventsImpl;
+use ferroui_windowing_contracts::platform::IPlatformLifetimeEventsImpl;
 use std::rc::{Rc, Weak};
 
 /// Receives the application events of the native side and exposes them as
@@ -96,11 +96,11 @@ fn install_memory_pressure_observer() {
         // SAFETY: `context` is the live global dispatch source created below.
         let flags = unsafe { dispatch_source_get_data(context) };
         let level = if (flags & DISPATCH_MEMORYPRESSURE_CRITICAL) != 0 {
-            ferroui_base::platform::MemoryTrimLevel::Critical
+            ferroui_rendering_contracts::platform::MemoryTrimLevel::Critical
         } else {
-            ferroui_base::platform::MemoryTrimLevel::Background
+            ferroui_rendering_contracts::platform::MemoryTrimLevel::Background
         };
-        ferroui_base::rendering::composition::Compositor::request_memory_trim(level);
+        ferroui_rendering_contracts::platform::request_memory_trim(level);
     }
 
     static INSTALLED: Once = Once::new();
@@ -209,8 +209,8 @@ impl IFrnApplicationEventsImpl for FerroNativeApplicationPlatform {
 
     fn on_hide(&self) {
         crate::callback_base::guard((), || {
-            ferroui_base::rendering::composition::Compositor::request_memory_trim(
-                ferroui_base::platform::MemoryTrimLevel::Background,
+            ferroui_rendering_contracts::platform::request_memory_trim(
+                ferroui_rendering_contracts::platform::MemoryTrimLevel::Background,
             );
         })
     }

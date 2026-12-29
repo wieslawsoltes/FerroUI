@@ -35,6 +35,7 @@ ferroui-themes-fluent.workspace = true
 ferroui-reactive.workspace = true
 ferroui-reactiveui.workspace = true
 ferroui-headless = { workspace = true, features = ["testing"] }
+ferroui-platform-integration = { workspace = true, features = ["headless", "headless-harfbuzz"] }
 # The URI context of the markup extension tests holds the URL of a document (C5 of #423).
 url.workspace = true
 

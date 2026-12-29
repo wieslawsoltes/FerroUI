@@ -400,7 +400,7 @@
       "Avalonia.Controls.Primitives"
     ],
     "OpenGlControlBase": [
-      "ferroui_opengl::controls",
+      "ferroui_controls_opengl::controls",
       "Avalonia.OpenGL.Controls",
       "opengl",
       "Avalonia.OpenGL",
@@ -3857,7 +3857,7 @@
       "FerroSlice"
     ],
     "bindings/dotnet/native/src/managed_released.rs": [],
-    "src/FerroUI.Base/platform/held_pixels.rs": [
+    "src/FerroUI.Graphics.Contracts/platform/held_pixels.rs": [
       "PixelPlace"
     ],
     "src/FerroUI.Base/language_binding.rs": [

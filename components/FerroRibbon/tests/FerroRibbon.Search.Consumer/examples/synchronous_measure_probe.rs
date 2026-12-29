@@ -2,7 +2,7 @@
 //! No FerroRibbon control or helper participates in this native nested layout.
 use ferroui_base::Size;
 use ferroui_controls::{AppBuilder, Application, Border};
-use ferroui_headless::{FerroHeadlessPlatformExtensions, HeadlessUnitTestSession};
+use ferroui_platform_integration::headless::{FerroHeadlessPlatformExtensions, HeadlessUnitTestSession};
 fn main() {
     HeadlessUnitTestSession::start_new(|| {
         AppBuilder::configure::<Application>().use_headless(Default::default())

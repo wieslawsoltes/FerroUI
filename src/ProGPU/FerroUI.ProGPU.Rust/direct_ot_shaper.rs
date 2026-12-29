@@ -8,11 +8,11 @@
 
 use crate::font::FontFace;
 use crate::text_shaper::{ProGpuShaperTypeface, ProGpuTextShaper};
-use ferroui_base::media::text_formatting::{GlyphInfo, ShapedBuffer, TextShaperOptions};
-use ferroui_base::media::{GlyphTypeface, ITextShaperTypeface};
-use ferroui_base::platform::ITextShaperImpl;
-use ferroui_base::utilities::ReadOnlyMemory;
-use ferroui_base::Vector;
+use ferroui_rendering_contracts::media::text_formatting::{GlyphInfo, ShapedBuffer, TextShaperOptions};
+use ferroui_rendering_contracts::media::{GlyphTypeface, ITextShaperTypeface};
+use ferroui_rendering_contracts::platform::ITextShaperImpl;
+use ferroui_rendering_contracts::utilities::ReadOnlyMemory;
+use ferroui_rendering_contracts::Vector;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -1555,7 +1555,7 @@ fn direct_cache_hash(
     (h ^ (h >> 32)) | 1
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static DIRECT_BUFFERS: RefCell<DirectBuffers> = RefCell::new(DirectBuffers::default());
 }
 

@@ -1,10 +1,10 @@
 //! 3D scene GPU execution on Ganesh OpenGL/GLES/WebGL2 (`#608`, `#2423`).
 
 use crate::GaneshGrContext;
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::platform::SharedBitmapImpl;
-use ferroui_base::rendering::scene3d::Scene3DSnapshot;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_rendering_contracts::platform::SharedBitmapImpl;
+use ferroui_rendering_contracts::rendering::scene3d::Scene3DSnapshot;
+use ferroui_rendering_contracts::PixelSize;
 use ferroui_opengl::gl_consts::{GL_RGBA8, GL_TEXTURE_2D};
 use ferroui_opengl::scene3d::{
     counters, Scene3DGlDeviceTextures, Scene3DGlError, Scene3DGlExecutor, Scene3DGlTarget,
@@ -53,7 +53,7 @@ struct ContextScenes {
     clock: u64,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static CONTEXTS: RefCell<Vec<ContextScenes>> = const { RefCell::new(Vec::new()) };
 }
 

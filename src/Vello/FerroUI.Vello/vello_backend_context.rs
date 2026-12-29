@@ -1,13 +1,13 @@
 use crate::framebuffer_render_target::FramebufferRenderTarget;
 use crate::surface_render_target::{SurfaceRenderTarget, SurfaceRenderTargetCreateInfo};
 use crate::vello_options::VelloRenderingMode;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::{
     IDrawingContextLayerImpl, IExternalObjectsHandleWrapRenderInterfaceContextFeature,
     IExternalObjectsRenderInterfaceContextFeature, IOptionalFeatureProvider, IPlatformRenderInterfaceContext, IRenderTarget,
     MemoryTrimLevel,
 };
-use ferroui_base::{PixelSize, Vector};
+use ferroui_rendering_contracts::{PixelSize, Vector};
 use std::any::{Any, TypeId};
 use std::rc::Rc;
 

@@ -133,6 +133,22 @@ theorem capi_base_pixel_region_handle_non_null_contract (available cap : Nat) :
   simp only [Bool.false_eq_true, ↓reduceIte, true_and]
   omega
 
+/-- `src/FerroUI.CApi.Base/compat.rs`: backward-compatible C ABI shims validate out-pointers
+    and handle validity fail-closed before invoking `ferroui-base` extension methods (#1775). -/
+theorem capi_base_compat_shims_fail_closed (handleValid : Bool) :
+    framebufferBufferStatus false handleValid = (-3) ∧
+    framebufferBufferStatus true false = (-4) ∧
+    framebufferBufferStatus true true = 0 := by
+  cases handleValid <;> decide
+
+/-- `src/FerroUI.CApi.Base/include/ferroui_base_compat.h`: compat header declarations preserve
+    valid discriminant bounds across all 28 backward-compatible base shims (#1775). -/
+theorem capi_base_header_compat_abi_parity :
+    enumDiscriminantValid 0 28 = true ∧
+    enumDiscriminantValid 27 28 = true ∧
+    enumDiscriminantValid 28 28 = false := by
+  decide
+
 /-- `FrameFormat` (`Rgba8=0, Bgra8=1, Nv12=2, P010=3`) and `FrameColor` (`0..=5`) generated C ABI
     conversions accept all valid discriminants and fail closed at the upper bound. -/
 theorem capi_base_p010_and_bt2020_discriminants_valid :

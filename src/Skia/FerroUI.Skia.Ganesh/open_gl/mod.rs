@@ -12,7 +12,7 @@ pub(crate) mod scene3d;
 mod tests;
 
 pub use fbo_skia_surface::FboSkiaSurface;
-pub use ferroui_skia_core::gpu::IGlSkiaSpecificOptionsFeature;
+pub use ferroui_opengl::features::IGlSkiaSpecificOptionsFeature;
 pub use gl_render_target::GlRenderTarget;
 pub use gl_skia_external_objects_feature::{
     GlSkiaExternalObjectsFeature, GlSkiaImportedImage, GlSkiaImportedSemaphore,

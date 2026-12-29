@@ -1,14 +1,14 @@
 use crate::ensure_default_factories_registered;
-use ferroui_base::media::imaging::BitmapInterpolationMode;
-use ferroui_base::media::{FillRule, GeometryCombineMode, GlyphRun, GlyphTypeface};
-use ferroui_base::media::text_formatting::GlyphInfo;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode;
+use ferroui_rendering_contracts::media::{FillRule, GeometryCombineMode, GlyphRun, GlyphTypeface};
+use ferroui_rendering_contracts::media::text_formatting::GlyphInfo;
+use ferroui_rendering_contracts::platform::{
     AlphaFormat, IBitmapImpl, IGeometryImpl, IGlyphRunImpl, IPlatformGraphicsContext,
     IPlatformRenderInterface, IPlatformRenderInterfaceContext, IPlatformRenderInterfaceRegion,
     IRenderTargetBitmapImpl, IStreamGeometryBuilder, IWriteableBitmapImpl, PixelFormat,
     SharedBitmapImpl,
 };
-use ferroui_base::{PixelSize, Point, Rect, Vector};
+use ferroui_rendering_contracts::{PixelSize, Point, Rect, Vector};
 use std::io::{self, Read};
 use std::ops::Deref;
 use std::rc::Rc;
@@ -32,6 +32,12 @@ impl PlatformRenderInterface {
                 use_stencil_buffers,
             ),
         }
+    }
+
+    /// Creates a standalone Skia render interface directly from [`crate::SkiaOptions`]
+    /// without touching [`ferroui_rendering_contracts::FerroLocator`].
+    pub fn from_options(options: crate::SkiaOptions) -> Self {
+        Self::new(options.max_gpu_resource_size_bytes, options.use_stencil_buffers)
     }
 
     /// Whether this Skia render interface has Graphite Dawn (WebGPU) support registered (`#2416`).

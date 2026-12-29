@@ -49,6 +49,7 @@ ferroui-dawn = { workspace = true, features = ["offscreen"], optional = true }
 ferroui-progpu = { workspace = true, optional = true }
 # The pure-Rust ProGPU render backend running in parallel with C++ `progpu`.
 ferroui-progpu-rust = { workspace = true, optional = true }
+ferroui-progpu-integration = { workspace = true, optional = true }
 # The scenes of the PDF control (the feature `pdf`).
 ferroui-controls-pdf = { workspace = true, optional = true, features = ["testing"] }
 
@@ -86,9 +87,9 @@ counters = ["ferroui-base/perf-counters"]
 # The ProGPU render backend beside the backend of the build: `FERROUI_RENDERER=progpu` then draws
 # the frames test and the window program with it (`scripts/perf/gate.py --backend progpu`). It
 # builds the native engine of the backend, which needs CMake and a C++ toolchain.
-progpu = ["dep:ferroui-progpu"]
+progpu = ["dep:ferroui-progpu", "dep:ferroui-progpu-integration", "ferroui-progpu-integration/progpu"]
 # Pure-Rust ProGPU backend beside C++ `progpu`: `FERROUI_RENDERER=progpu-rust`.
-progpu-rust = ["dep:ferroui-progpu-rust"]
+progpu-rust = ["dep:ferroui-progpu-rust", "dep:ferroui-progpu-integration", "ferroui-progpu-integration/progpu-rust"]
 # The scenes of the PDF control's GPU page textures (`pdf_scenes.rs`): `pdf-scroll`, `pdf-zoom` and
 # their `-vector` twins, for `scripts/perf/gate.py --only window --window-scenes pdf-...`. They
 # need a linked PDFium (`FERROUI_PDFIUM_DIR`, docs/pdf.md section 6).

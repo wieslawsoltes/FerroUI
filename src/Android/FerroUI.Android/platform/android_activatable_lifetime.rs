@@ -1,6 +1,6 @@
 use crate::i_ferro_activity::IFerroActivity;
-use ferroui_base::reactive::{IDisposable, Subscription};
-use ferroui_controls::application_lifetimes::{
+use ferroui_platform_core::{IDisposable, Subscription};
+use ferroui_windowing_contracts::platform::{
     ActivatableLifetimeBase, ActivatedEventArgs, ActivationKind, IActivatableLifetime,
 };
 use std::cell::RefCell;
@@ -107,9 +107,9 @@ impl IActivatableLifetime for AndroidActivatableLifetime {
 mod tests {
     // Not from the reference, which has no tests of the lifetime.
     use super::*;
-    use ferroui_base::reactive::Disposable;
-    use ferroui_base::utilities::HandlerList;
-    use ferroui_base::BoxedValue;
+    use ferroui_platform_core::Disposable;
+    use ferroui_platform_core::utilities::HandlerList;
+    use ferroui_platform_core::BoxedValue;
     use std::cell::Cell;
 
     #[derive(Default)]
@@ -152,7 +152,7 @@ mod tests {
             &self,
             _handler: Rc<dyn Fn(&crate::i_android_navigation_service::AndroidBackRequestedEventArgs)>,
         ) -> Rc<dyn IDisposable> {
-            ferroui_base::reactive::Disposable::create(|| {})
+            ferroui_platform_core::Disposable::create(|| {})
         }
     }
 
@@ -201,7 +201,7 @@ mod tests {
 
     #[test]
     fn the_main_activity_activates_and_deactivates_but_not_for_an_intent() {
-        let _scope = ferroui_base::threading::Dispatcher::unit_test_scope();
+        let _scope = ferroui_platform_core::threading::Dispatcher::unit_test_scope();
         let lifetime = AndroidActivatableLifetime::new();
         let (activated, deactivated) = counted(&lifetime);
         let activity = Rc::new(Activity::default());
@@ -217,7 +217,7 @@ mod tests {
 
     #[test]
     fn the_intent_activity_activates_only_for_an_intent() {
-        let _scope = ferroui_base::threading::Dispatcher::unit_test_scope();
+        let _scope = ferroui_platform_core::threading::Dispatcher::unit_test_scope();
         let lifetime = AndroidActivatableLifetime::new();
         let (activated, _) = counted(&lifetime);
         let activity = Rc::new(Activity::default());
@@ -231,7 +231,7 @@ mod tests {
 
     #[test]
     fn an_activity_that_is_replaced_is_no_longer_listened_to() {
-        let _scope = ferroui_base::threading::Dispatcher::unit_test_scope();
+        let _scope = ferroui_platform_core::threading::Dispatcher::unit_test_scope();
         let lifetime = AndroidActivatableLifetime::new();
         let (activated, deactivated) = counted(&lifetime);
         let activity = Rc::new(Activity::default());
@@ -248,7 +248,7 @@ mod tests {
 
     #[test]
     fn entering_the_background_moves_the_task_of_the_main_activity_back() {
-        let _scope = ferroui_base::threading::Dispatcher::unit_test_scope();
+        let _scope = ferroui_platform_core::threading::Dispatcher::unit_test_scope();
         let lifetime = AndroidActivatableLifetime::new();
         assert!(!lifetime.try_enter_background());
 

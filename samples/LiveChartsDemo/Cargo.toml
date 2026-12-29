@@ -33,7 +33,7 @@ required-features = ["render"]
 [features]
 default = []
 desktop = ["dep:ferroui-desktop"]
-render = ["dep:ferroui-headless", "dep:ferroui-vello"]
+render = ["dep:ferroui-headless", "dep:ferroui-vello", "dep:ferroui-platform-integration", "ferroui-platform-integration/vello", "ferroui-platform-integration/headless", "ferroui-platform-integration/headless-harfbuzz"]
 
 [dependencies]
 ferroui-base = { workspace = true, features = ["markup-functions"] }
@@ -46,6 +46,7 @@ ferroui-fonts-inter.workspace = true
 ferroui-desktop = { workspace = true, optional = true }
 ferroui-headless = { workspace = true, optional = true }
 ferroui-vello = { workspace = true, optional = true }
+ferroui-platform-integration = { workspace = true, optional = true }
 
 [build-dependencies]
 ferroui-build.workspace = true

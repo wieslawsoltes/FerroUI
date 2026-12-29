@@ -3,8 +3,7 @@
 use super::automation_node::{automation_error_code, AutomationNode, ELEMENT_NOT_ENABLED};
 use super::interop::IValueProviderImpl;
 use super::marshalling::string_to_bstr;
-use ferroui_controls::automation::provider::IValueProvider;
-use ferroui_controls::automation::{AutomationError, ElementNotEnabledError};
+use ferroui_accessibility_contracts::{AutomationError, ElementNotEnabledError, IValuePattern};
 use ferroui_microcom::{HResult, COR_E_INVALIDOPERATION};
 use std::rc::Rc;
 
@@ -26,7 +25,7 @@ impl IValueProviderImpl for AutomationNode {
                 Some(String::from_utf16_lossy(std::slice::from_raw_parts(value, length)))
             }
         };
-        self.invoke_sync_provider(move |x: &Rc<dyn IValueProvider>| {
+        self.invoke_sync_provider(move |x: &Rc<dyn IValuePattern>| {
             // An element that is not enabled has the result code of the
             // system, a refusal of the automation error its code (a calendar
             // is `NotSupported`); any other failure of the provider (a value
@@ -46,11 +45,11 @@ impl IValueProviderImpl for AutomationNode {
     /// The value as a string of the system, which the caller frees; null
     /// for no value.
     fn get_value(&self) -> Result<*mut u16, HResult> {
-        let value = self.invoke_sync_provider(|x: &Rc<dyn IValueProvider>| Ok(x.value()))?;
+        let value = self.invoke_sync_provider(|x: &Rc<dyn IValuePattern>| Ok(x.value()))?;
         Ok(value.map_or(std::ptr::null_mut(), |value| string_to_bstr(&value)))
     }
 
     fn get_is_read_only(&self) -> Result<i32, HResult> {
-        self.invoke_sync_provider(|x: &Rc<dyn IValueProvider>| Ok(i32::from(x.is_read_only())))
+        self.invoke_sync_provider(|x: &Rc<dyn IValuePattern>| Ok(i32::from(x.is_read_only())))
     }
 }

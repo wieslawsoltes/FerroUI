@@ -1,7 +1,7 @@
 use crate::helpers::drawing_context_helper::try_create_dashes;
 use crate::vello_extensions::{to_cap, to_join, PATH_TOLERANCE};
-use ferroui_base::media::IPen;
-use ferroui_base::utilities::MathUtilities;
+use ferroui_rendering_contracts::media::IPen;
+use ferroui_rendering_contracts::utilities::MathUtilities;
 use kurbo::{BezPath, Stroke, StrokeOpts};
 
 /// The stroke style of a pen: its thickness, caps, join, miter limit and

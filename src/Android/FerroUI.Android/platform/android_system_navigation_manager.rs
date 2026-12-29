@@ -8,18 +8,18 @@
 use crate::i_android_navigation_service::{
     AndroidBackEvent, AndroidBackGesturePhase, AndroidBackRequestedEventArgs, IActivityNavigationService,
 };
-use ferroui_base::interactivity::RoutedEventArgs;
-use ferroui_base::platform::{
-    BackGestureEdge, BackGestureEventArgs, BackGestureHandler, BackGestureTransition, ISystemNavigationManagerImpl,
+use ferroui_windowing_contracts::platform::{
+    BackGestureEdge, BackGestureTransition, ISystemNavigationManagerImpl, PlatformBackGestureEvent,
+    PlatformBackGestureHandler, PlatformBackRequestedEvent,
 };
-use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
-use ferroui_base::utilities::HandlerList;
-use ferroui_base::Point;
+use ferroui_platform_core::{Disposable, IDisposable, Subscription};
+use ferroui_platform_core::utilities::HandlerList;
+use ferroui_geometry::Point;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-type BackRequestedHandlers = Rc<HandlerList<dyn Fn(&Rc<RoutedEventArgs>)>>;
-type GestureHandlers = Rc<HandlerList<dyn Fn(&Rc<BackGestureEventArgs>)>>;
+type BackRequestedHandlers = Rc<HandlerList<dyn Fn(&Rc<PlatformBackRequestedEvent>)>>;
+type GestureHandlers = Rc<HandlerList<dyn Fn(&Rc<PlatformBackGestureEvent>)>>;
 
 /// The handlers of the back gesture, and its last sample.
 #[derive(Default)]
@@ -54,7 +54,7 @@ impl BackGesture {
 /// The arguments of the framework for a sample of the predictive back gesture: the touch is
 /// already in device-independent pixels of the window; a back button (no touch) is at the origin
 /// with no edge.
-pub(crate) fn back_gesture_event_args(event: &AndroidBackEvent) -> BackGestureEventArgs {
+pub(crate) fn back_gesture_event_args(event: &AndroidBackEvent) -> PlatformBackGestureEvent {
     let has_touch = event.touch_x.is_finite() && event.touch_y.is_finite();
     let position = if has_touch {
         Point::new(f64::from(event.touch_x), f64::from(event.touch_y))
@@ -66,10 +66,10 @@ pub(crate) fn back_gesture_event_args(event: &AndroidBackEvent) -> BackGestureEv
         AndroidBackEvent::EDGE_RIGHT if has_touch => BackGestureEdge::Right,
         _ => BackGestureEdge::None,
     };
-    BackGestureEventArgs::new(f64::from(event.progress), position, edge)
+    PlatformBackGestureEvent::new(f64::from(event.progress), position, edge)
 }
 
-fn subscribe(handlers: &GestureHandlers, handler: BackGestureHandler) -> Rc<dyn IDisposable> {
+fn subscribe(handlers: &GestureHandlers, handler: PlatformBackGestureHandler) -> Rc<dyn IDisposable> {
     let token = handlers.add(handler);
     let handlers = handlers.clone();
     Disposable::create(move || {
@@ -112,18 +112,18 @@ impl AndroidSystemNavigationManagerImpl {
     }
 
     fn on_back_requested(back_requested: &BackRequestedHandlers, e: &AndroidBackRequestedEventArgs) {
-        let routed_event_args = Rc::new(RoutedEventArgs::new());
+        let event = Rc::new(PlatformBackRequestedEvent::new());
 
         for (_, handler) in back_requested.snapshot().iter() {
-            handler(&routed_event_args);
+            handler(&event);
         }
 
-        e.set_handled(routed_event_args.handled());
+        e.set_handled(event.handled());
     }
 }
 
 impl ISystemNavigationManagerImpl for AndroidSystemNavigationManagerImpl {
-    fn back_requested(&self, handler: Rc<dyn Fn(&Rc<RoutedEventArgs>)>) -> Rc<dyn IDisposable> {
+    fn back_requested(&self, handler: Rc<dyn Fn(&Rc<PlatformBackRequestedEvent>)>) -> Rc<dyn IDisposable> {
         let token = self.back_requested.add(handler);
         let back_requested = self.back_requested.clone();
         Disposable::create(move || {
@@ -131,15 +131,15 @@ impl ISystemNavigationManagerImpl for AndroidSystemNavigationManagerImpl {
         })
     }
 
-    fn back_gesture_started(&self, handler: BackGestureHandler) -> Rc<dyn IDisposable> {
+    fn back_gesture_started(&self, handler: PlatformBackGestureHandler) -> Rc<dyn IDisposable> {
         subscribe(&self.gesture.started, handler)
     }
 
-    fn back_gesture_progressed(&self, handler: BackGestureHandler) -> Rc<dyn IDisposable> {
+    fn back_gesture_progressed(&self, handler: PlatformBackGestureHandler) -> Rc<dyn IDisposable> {
         subscribe(&self.gesture.progressed, handler)
     }
 
-    fn back_gesture_cancelled(&self, handler: BackGestureHandler) -> Rc<dyn IDisposable> {
+    fn back_gesture_cancelled(&self, handler: PlatformBackGestureHandler) -> Rc<dyn IDisposable> {
         subscribe(&self.gesture.cancelled, handler)
     }
 
@@ -246,9 +246,9 @@ mod tests {
     }
 
     /// Records the samples a handler of the framework receives.
-    fn record(samples: &Rc<RefCell<Vec<(f64, Point, BackGestureEdge)>>>) -> BackGestureHandler {
+    fn record(samples: &Rc<RefCell<Vec<(f64, Point, BackGestureEdge)>>>) -> PlatformBackGestureHandler {
         let samples = samples.clone();
-        Rc::new(move |e: &Rc<BackGestureEventArgs>| samples.borrow_mut().push((e.progress(), e.position(), e.edge())))
+        Rc::new(move |e: &Rc<PlatformBackGestureEvent>| samples.borrow_mut().push((e.progress(), e.position(), e.edge())))
     }
 
     #[test]
@@ -262,7 +262,7 @@ mod tests {
         let (seen, handle) = (Rc::new(Cell::new(0)), Rc::new(Cell::new(true)));
         let subscription = manager.back_requested(Rc::new({
             let (seen, handle) = (seen.clone(), handle.clone());
-            move |e: &Rc<RoutedEventArgs>| {
+            move |e: &Rc<PlatformBackRequestedEvent>| {
                 seen.set(seen.get() + 1);
                 e.set_handled(handle.get());
             }
@@ -284,7 +284,7 @@ mod tests {
         let seen = Rc::new(Cell::new(0));
         let _subscription = manager.back_requested(Rc::new({
             let seen = seen.clone();
-            move |_: &Rc<RoutedEventArgs>| seen.set(seen.get() + 1)
+            move |_: &Rc<PlatformBackRequestedEvent>| seen.set(seen.get() + 1)
         }));
         manager.dispose();
         manager.dispose();
@@ -293,7 +293,7 @@ mod tests {
         assert!(service.handlers.is_empty());
 
         let without = AndroidSystemNavigationManagerImpl::new(None);
-        let _subscription = without.back_requested(Rc::new(|_: &Rc<RoutedEventArgs>| {}));
+        let _subscription = without.back_requested(Rc::new(|_: &Rc<PlatformBackRequestedEvent>| {}));
         without.dispose();
     }
 

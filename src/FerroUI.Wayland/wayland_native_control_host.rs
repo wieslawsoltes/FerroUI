@@ -9,9 +9,9 @@
 //! engine that needs a native parent (an embedded web view) does not take this parent and fails
 //! as before, without a host.
 
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::{Rect, Size};
-use ferroui_controls::platform::{
+use ferroui_platform_core::IDisposable;
+use ferroui_geometry::{Rect, Size};
+use ferroui_windowing_contracts::platform::{
     INativeControlHostControlTopLevelAttachment, INativeControlHostDestroyableControlHandle, INativeControlHostImpl,
     IPlatformHandle,
 };

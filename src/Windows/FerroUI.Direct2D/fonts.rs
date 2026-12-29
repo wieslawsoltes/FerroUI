@@ -1,12 +1,12 @@
 use crate::ffi::{self, Owned};
-use ferroui_base::media::{
+use ferroui_rendering_contracts::media::{
     fonts::OpenTypeTag,
     text_formatting::{GlyphInfo, ShapedBuffer, TextShaperOptions},
     *,
 };
-use ferroui_base::platform::{IFontManagerImpl, ITextShaperImpl};
-use ferroui_base::utilities::{Locale, ReadOnlyMemory};
-use ferroui_base::Vector;
+use ferroui_rendering_contracts::platform::{IFontManagerImpl, ITextShaperImpl};
+use ferroui_rendering_contracts::utilities::{Locale, ReadOnlyMemory};
+use ferroui_rendering_contracts::Vector;
 use std::{
     any::Any,
     cell::RefCell,
@@ -564,7 +564,7 @@ impl IFontManagerImpl for FontManager {
         self.create_variable_typeface_from_stream(stream, simulations, &[])
     }
 
-    fn try_get_family_typefaces(&self, name: &str) -> Option<Vec<ferroui_base::media::Typeface>> {
+    fn try_get_family_typefaces(&self, name: &str) -> Option<Vec<ferroui_rendering_contracts::media::Typeface>> {
         let family = CString::new(name).ok()?;
         let bytes = unsafe { Owned::new(ffi::d2_font_family_faces(family.as_ptr())).bytes() };
         let faces: Vec<_> = String::from_utf8_lossy(&bytes)
@@ -572,7 +572,7 @@ impl IFontManagerImpl for FontManager {
             .filter_map(|line| {
                 let values: Vec<i32> = line.split(',').filter_map(|v| v.parse().ok()).collect();
                 (values.len() == 3).then(|| {
-                    ferroui_base::media::Typeface::from_name_with_style(
+                    ferroui_rendering_contracts::media::Typeface::from_name_with_style(
                         name,
                         match values[1] {
                             1 => FontStyle::Italic,
@@ -603,7 +603,7 @@ struct ShapeAnalysisEntry {
     analysis: Option<Rc<Owned>>,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static SHAPE_ANALYSES: RefCell<VecDeque<ShapeAnalysisEntry>> = const { RefCell::new(VecDeque::new()) };
 }
 

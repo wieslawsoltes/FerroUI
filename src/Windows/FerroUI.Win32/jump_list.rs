@@ -17,7 +17,7 @@
 //! (`interop/task_bar_list.rs`): the slots are the methods of the interfaces in the order of the
 //! shell's headers.
 
-use ferroui_base::platform::jump_list::{JumpList, JumpListGroup, JumpListItem, JumpListItemKind};
+use ferroui_windowing_contracts::platform::jump_list::{JumpList, JumpListGroup, JumpListItem, JumpListItemKind};
 
 /// The slots of the methods the service calls, after the three of `IUnknown`.
 pub(crate) mod slots {
@@ -87,7 +87,7 @@ mod imp {
     use super::*;
     use crate::interop::unmanaged_methods::co_create_instance;
     use crate::win32_platform::Win32Platform;
-    use ferroui_base::platform::jump_list::{IJumpListImpl, JumpListError, JumpListSystemGroupKind};
+    use ferroui_windowing_contracts::platform::jump_list::{IJumpListImpl, JumpListError, JumpListSystemGroupKind};
     use ferroui_microcom::Guid;
     use std::cell::OnceCell;
     use std::ffi::c_void;
@@ -314,7 +314,7 @@ mod imp {
 
         /// Registers the jump list of the shell as the jump list service of the application.
         pub fn register() {
-            ferroui_base::platform::jump_list::register_jump_list_impl(std::rc::Rc::new(Self::new()));
+            ferroui_windowing_contracts::platform::jump_list::register_jump_list_impl(std::rc::Rc::new(Self::new()));
         }
 
         fn write(list: &JumpList, destinations: &Com) -> Result<(), JumpListError> {
@@ -409,7 +409,7 @@ mod imp {
     #[cfg(test)]
     mod tests {
         use super::*;
-        use ferroui_base::platform::jump_list::JumpListItem;
+        use ferroui_windowing_contracts::platform::jump_list::JumpListItem;
 
         /// Against the system: the shell takes a list of tasks, a group and a separator for the
         /// test executable, and an empty one that clears it again.

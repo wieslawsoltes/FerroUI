@@ -9,9 +9,6 @@
 //! function pointers resolved by name. That is the one place of this crate
 //! with `unsafe` code; see [`GlInterface`] for the contract.
 
-pub mod composition;
-#[cfg(feature = "controls")]
-pub mod controls;
 pub mod egl;
 pub mod features;
 pub mod gl_consts;
@@ -28,10 +25,6 @@ mod i_gl_context_external_objects_feature;
 mod i_open_gl_texture_sharing_render_interface_context_feature;
 mod i_platform_graphics_open_gl_context_factory;
 mod open_gl_exception;
-#[cfg(feature = "controls")]
-mod register_types;
-#[cfg(feature = "controls")]
-mod rust_paths;
 #[cfg(feature = "scene3d")]
 pub mod scene3d;
 mod shared_frame_texture;
@@ -53,10 +46,6 @@ pub use i_open_gl_texture_sharing_render_interface_context_feature::{
 };
 pub use i_platform_graphics_open_gl_context_factory::IPlatformGraphicsOpenGlContextFactory;
 pub use open_gl_exception::OpenGlError;
-#[cfg(feature = "controls")]
-pub use register_types::{register_types, ASSEMBLY};
 
-#[cfg(all(test, feature = "controls"))]
-mod default_xml_namespace_tests;
 #[cfg(test)]
 mod testing;

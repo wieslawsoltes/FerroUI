@@ -3,8 +3,8 @@ use super::*;
 use crate::test_scenes::{
     diffuse, emissive, model, orthographic, quad, reversed_quad, snapshot, white_ambient, SIZE,
 };
-use ferroui_base::media::Color;
-use ferroui_base::rendering::scene3d::Scene3DSnapshot;
+use ferroui_rendering_contracts::media::Color;
+use ferroui_rendering_contracts::rendering::scene3d::Scene3DSnapshot;
 
 const RED: Color = Color::from_argb(255, 255, 0, 0);
 const BLUE: Color = Color::from_argb(255, 0, 0, 255);
@@ -145,9 +145,9 @@ fn a_back_face_draws_the_back_material_and_is_culled_without_one() {
     let with_back = model(reversed_quad(1, -0.9, -0.5, -0.1, 0.5, 0.0), vec![diffuse(RED)], vec![diffuse(BLUE)]);
     let without_back = model(reversed_quad(2, 0.1, -0.5, 0.9, 0.5, 0.0), vec![diffuse(RED)], vec![]);
     let front_only = model(quad(3, -0.5, 0.6, 0.5, 0.9, 0.0), vec![diffuse(GREEN)], vec![diffuse(RED)]);
-    let lights = vec![ferroui_base::rendering::scene3d::Scene3DLight::Directional {
+    let lights = vec![ferroui_rendering_contracts::rendering::scene3d::Scene3DLight::Directional {
         color: WHITE,
-        direction: ferroui_base::numerics::Vector3::new(0.0, 0.0, -1.0),
+        direction: ferroui_rendering_contracts::numerics::Vector3::new(0.0, 0.0, -1.0),
     }];
     let image = draw(&snapshot(orthographic(), vec![with_back, without_back, front_only], lights), ALIASED);
     // The back face's normal (-z) is turned toward the camera, and lit by the light from it.
@@ -229,8 +229,8 @@ fn a_large_image_is_drawn_in_tiles_without_seams() {
 // Step D6: the brushes of the layers.
 
 /// Red to blue from the left of the box of the texture coordinates to its right.
-fn horizontal_gradient(stops: usize) -> ferroui_base::media::immutable::ImmutableLinearGradientBrush {
-    use ferroui_base::media::immutable::{ImmutableGradientStop, ImmutableLinearGradientBrush};
+fn horizontal_gradient(stops: usize) -> ferroui_rendering_contracts::media::immutable::ImmutableLinearGradientBrush {
+    use ferroui_rendering_contracts::media::immutable::{ImmutableGradientStop, ImmutableLinearGradientBrush};
     let stops: Vec<ImmutableGradientStop> = (0..stops)
         .map(|index| {
             let f = index as f64 / (stops - 1) as f64;
@@ -243,9 +243,9 @@ fn horizontal_gradient(stops: usize) -> ferroui_base::media::immutable::Immutabl
         1.0,
         None,
         None,
-        ferroui_base::media::GradientSpreadMethod::Pad,
-        Some(ferroui_base::RelativePoint::TOP_LEFT),
-        Some(ferroui_base::RelativePoint::new(1.0, 0.0, ferroui_base::RelativeUnit::Relative)),
+        ferroui_rendering_contracts::media::GradientSpreadMethod::Pad,
+        Some(ferroui_rendering_contracts::RelativePoint::TOP_LEFT),
+        Some(ferroui_rendering_contracts::RelativePoint::new(1.0, 0.0, ferroui_rendering_contracts::RelativeUnit::Relative)),
         None,
     )
 }
@@ -266,7 +266,7 @@ fn assert_gradient_column(image: &Scene3DImage, x: u32, y: u32, alpha: u8) {
 #[test]
 fn a_diffuse_layer_paints_its_gradient_over_the_texture_coordinates() {
     use crate::test_scenes::brush_layer;
-    use ferroui_base::rendering::scene3d::Scene3DMaterialKind;
+    use ferroui_rendering_contracts::rendering::scene3d::Scene3DMaterialKind;
     for stops in [2, 12] {
         let brush = horizontal_gradient(stops);
         let layers = vec![brush_layer(Scene3DMaterialKind::Diffuse, &brush)];
@@ -284,9 +284,9 @@ fn a_diffuse_layer_paints_its_gradient_over_the_texture_coordinates() {
 #[test]
 fn the_specular_and_emissive_layers_of_a_group_add_their_brushes() {
     use crate::test_scenes::{brush_layer, image_brush, PixelBitmap};
-    use ferroui_base::media::{Stretch, TileMode};
-    use ferroui_base::rendering::scene3d::{Scene3DLight, Scene3DMaterialKind};
-    use ferroui_base::RelativeRect;
+    use ferroui_rendering_contracts::media::{Stretch, TileMode};
+    use ferroui_rendering_contracts::rendering::scene3d::{Scene3DLight, Scene3DMaterialKind};
+    use ferroui_rendering_contracts::RelativeRect;
     let black = Color::from_argb(255, 0, 0, 0);
     // Left: a black diffuse layer and the gradient as the brush of a specular layer, lit head on
     // (the highlight is the light's colour everywhere: N, L and H along +z).
@@ -305,7 +305,7 @@ fn the_specular_and_emissive_layers_of_a_group_add_their_brushes() {
         vec![diffuse(black), brush_layer(Scene3DMaterialKind::Emissive, &image)],
         vec![],
     );
-    let direction = ferroui_base::numerics::Vector3::new(0.0, 0.0, -1.0);
+    let direction = ferroui_rendering_contracts::numerics::Vector3::new(0.0, 0.0, -1.0);
     let light = Scene3DLight::Directional { color: WHITE, direction };
     let scene = snapshot(orthographic(), vec![specular, emissive_model], vec![light]);
     let image = draw(&scene, CpuRenderOptions::default());
@@ -320,9 +320,9 @@ fn the_specular_and_emissive_layers_of_a_group_add_their_brushes() {
 #[test]
 fn the_texels_of_a_brush_are_read_once_while_the_rasterizer_keeps_them() {
     use crate::test_scenes::{brush_layer, image_brush, PixelBitmap};
-    use ferroui_base::media::{Stretch, TileMode};
-    use ferroui_base::rendering::scene3d::Scene3DMaterialKind;
-    use ferroui_base::RelativeRect;
+    use ferroui_rendering_contracts::media::{Stretch, TileMode};
+    use ferroui_rendering_contracts::rendering::scene3d::Scene3DMaterialKind;
+    use ferroui_rendering_contracts::RelativeRect;
     let bitmap = PixelBitmap::rgba(1, 1, vec![255, 0, 0, 255]);
     let brush = image_brush(&bitmap, Stretch::Fill, TileMode::None, RelativeRect::FILL, RelativeRect::FILL);
     let gradient = horizontal_gradient(12);
@@ -418,6 +418,6 @@ fn the_rasterizer_the_output_cache_and_the_brushes_keep_their_auto_traits() {
     fn auto_traits<T: Send + Sync + UnwindSafe + RefUnwindSafe>() {}
     auto_traits::<CpuRasterizer>();
     auto_traits::<crate::output_cache::Scene3DOutputCache<u8>>();
-    auto_traits::<ferroui_base::media::SharedBrush>();
+    auto_traits::<ferroui_rendering_contracts::media::SharedBrush>();
     auto_traits::<Scene3DSnapshot>();
 }

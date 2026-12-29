@@ -10,7 +10,7 @@
 //! older versions is not used: FerroUI adds no AndroidX dependency), so `is_supported` is `false`
 //! there and `CredentialManager` answers `NotSupported`.
 
-use ferroui_base::platform::{CredentialError, PasskeyAssertion, PasskeyRegistration};
+use ferroui_windowing_contracts::platform::{CredentialError, PasskeyAssertion, PasskeyRegistration};
 
 /// The first API level with `android.credentials.CredentialManager`.
 pub(crate) const MIN_SDK: i32 = 34;
@@ -104,8 +104,8 @@ mod imp {
     use crate::interop::java::{call_static_boolean, call_static_object, call_void, JavaClass, JavaObject, JavaValue};
     use crate::interop::java_callback::JavaCallback;
     use crate::interop::natives::sdk_int;
-    use ferroui_base::input::LocalBoxFuture;
-    use ferroui_base::platform::{
+    use ferroui_windowing_contracts::input::LocalBoxFuture;
+    use ferroui_windowing_contracts::platform::{
         CredentialError, ICredentialImpl, PasskeyAssertion, PasskeyCreationOptions, PasskeyRegistration,
         PasskeyRequestOptions,
     };

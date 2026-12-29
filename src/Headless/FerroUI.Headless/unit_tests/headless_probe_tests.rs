@@ -6,7 +6,8 @@
 //! are here, where both are at hand, and not in the crate of the controls.
 
 use super::headless_unit_test_application::HeadlessUnitTestApplication;
-use crate::{FerroHeadlessPlatformOptions, HeadlessWindowExtensions};
+use ferroui_headless::FerroHeadlessPlatformOptions;
+use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use ferroui_base::input::platform::{IClipboard, KeyGestureFormatInfo, PlatformHotkeyConfiguration};
 use ferroui_base::input::{IKeyboardDevice, MouseButton, RawInputModifiers};
 use ferroui_base::platform::{ICursorFactory, IPlatformSettings};

@@ -5,21 +5,23 @@
 //! `ReadOnlyMemory<char>` is a slice of a string (`MemoryMarshal.TryGetString`),
 //! which has no counterpart, and nothing in the project uses it.
 
-use ferroui_base::input::platform::{
-    ClipboardError, IClipboardChangeImpl, IClipboardImpl, IOwnedClipboardImpl, OwnClipboardChanges,
-};
-use ferroui_base::input::{DataFormat, IAsyncDataTransfer, IAsyncDataTransferItem, LocalBoxFuture, StandardCursorType};
-use ferroui_base::media::fonts::OpenTypeTag;
-use ferroui_base::media::imaging::Bitmap;
-use ferroui_base::media::{
+use ferroui_geometry::{PixelPoint, PixelRect};
+use ferroui_platform_core::utilities::{Locale, ReadOnlyMemory};
+use ferroui_platform_core::{IDisposable, PlatformHandle, Subscription};
+use ferroui_rendering_contracts::media::fonts::OpenTypeTag;
+use ferroui_rendering_contracts::media::imaging::Bitmap;
+use ferroui_rendering_contracts::media::{
     FontSimulations, FontStretch, FontStyle, FontWeight, GlyphTypeface, IFontMemory, IPlatformTypeface, Typeface,
 };
-use ferroui_base::platform::{ICursorFactory, ICursorImpl, IFontManagerImpl};
-use ferroui_base::reactive::{IDisposable, Subscription};
-use ferroui_base::utilities::{Locale, ReadOnlyMemory};
-use ferroui_base::{PixelPoint, PixelRect};
-use ferroui_controls::platform::{
-    IPlatformIconLoader, IWindowIconImpl, PlatformHandle, PlatformScreen, ScreensBase, ScreensBaseImpl,
+use ferroui_rendering_contracts::platform::{IFontManagerImpl, SharedBitmapImpl};
+use ferroui_windowing_contracts::input::platform::{
+    ClipboardError, IClipboardChangeImpl, IClipboardImpl, IOwnedClipboardImpl, OwnClipboardChanges,
+};
+use ferroui_windowing_contracts::input::{
+    DataFormat, IAsyncDataTransfer, IAsyncDataTransferItem, LocalBoxFuture, StandardCursorType,
+};
+use ferroui_windowing_contracts::platform::{
+    ICursorFactory, ICursorImpl, IPlatformIconLoader, IWindowIconImpl, PlatformScreen, ScreensBase, ScreensBaseImpl,
 };
 use std::any::Any;
 use std::cell::{Cell, RefCell};
@@ -33,7 +35,7 @@ const BARE_MINIMUM_FONT: &[u8] = include_bytes!("BareMinimum.ttf");
 /// The clipboard of the headless platform: it keeps the data placed on it, and reports the changes
 /// it makes (there is no other application).
 #[derive(Default)]
-pub(crate) struct HeadlessClipboardImplStub {
+pub struct HeadlessClipboardImplStub {
     data: RefCell<Option<Rc<dyn IAsyncDataTransfer>>>,
     own_changes: OwnClipboardChanges,
 }
@@ -106,7 +108,7 @@ impl IAsyncDataTransfer for NonDisposingDataTransfer {
 
 /// A cursor factory whose cursors do nothing.
 #[derive(Default)]
-pub(crate) struct HeadlessCursorFactoryStub;
+pub struct HeadlessCursorFactoryStub;
 
 struct CursorStub;
 
@@ -353,16 +355,16 @@ impl IPlatformTypeface for HeadlessPlatformTypeface {
 
 /// A font manager with one installed family, which every family name
 /// resolves to: the embedded `BareMinimum.ttf`.
-pub(crate) struct HeadlessFontManagerStub {
+pub struct HeadlessFontManagerStub {
     default_family_name: String,
 }
 
 impl HeadlessFontManagerStub {
-    pub(crate) fn new() -> Self {
+    pub fn new() -> Self {
         Self::with_default_family_name("Default")
     }
 
-    pub(crate) fn with_default_family_name(default_family_name: &str) -> Self {
+    pub fn with_default_family_name(default_family_name: &str) -> Self {
         Self { default_family_name: default_family_name.to_owned() }
     }
 }
@@ -493,7 +495,7 @@ impl IFontManagerImpl for HeadlessFontManagerWithMultipleSystemFontsStub {
 
 /// An icon loader whose icons save nothing.
 #[derive(Default)]
-pub(crate) struct HeadlessIconLoaderStub;
+pub struct HeadlessIconLoaderStub;
 
 struct IconStub;
 
@@ -512,18 +514,18 @@ impl IPlatformIconLoader for HeadlessIconLoaderStub {
         Ok(Rc::new(IconStub))
     }
 
-    fn load_icon_from_bitmap(&self, _bitmap: std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>) -> Rc<dyn IWindowIconImpl> {
+    fn load_icon_from_bitmap(&self, _bitmap: std::sync::Arc<SharedBitmapImpl>) -> Rc<dyn IWindowIconImpl> {
         Rc::new(IconStub)
     }
 }
 
 /// The screens of the headless platform: one primary 1920x1280 screen.
-pub(crate) struct HeadlessScreensStub {
+pub struct HeadlessScreensStub {
     base: ScreensBase<i32, PlatformScreen>,
 }
 
 impl HeadlessScreensStub {
-    pub(crate) fn new() -> Rc<HeadlessScreensStub> {
+    pub fn new() -> Rc<HeadlessScreensStub> {
         Rc::new(HeadlessScreensStub { base: ScreensBase::new() })
     }
 }

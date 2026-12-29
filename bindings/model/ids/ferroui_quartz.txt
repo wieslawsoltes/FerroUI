@@ -7,3 +7,7 @@
 6	struct ferroui_quartz::QuartzTextShaper
 7	constructor ferroui_quartz::QuartzRenderInterface::new
 8	static_method ferroui_quartz::QuartzRenderInterface::create_standalone
+9	struct ferroui_quartz::QuartzPlatform
+10	static_method ferroui_quartz::QuartzPlatform::subsystem_name
+11	static_method ferroui_quartz::QuartzPlatform::initialize
+12	static_method ferroui_quartz::QuartzPlatform::initialize_text_shaping

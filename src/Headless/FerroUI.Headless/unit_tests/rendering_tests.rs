@@ -3,8 +3,9 @@
 
 use super::oneshot;
 use super::test_application::ferro_fact;
-use crate::{FerroHeadlessPlatform, HeadlessWindowExtensions};
+use ferroui_headless::FerroHeadlessPlatform;
 use ferroui_base::animation::{DoubleTransition, ITransition, Transitions};
+use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use ferroui_base::input::InputElement;
 use ferroui_base::layout::{HorizontalAlignment, VerticalAlignment};
 use ferroui_base::media::{

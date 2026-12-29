@@ -5,9 +5,7 @@
 //! itself. The reference takes a `Keycode` of the binding of the system; here the key code is the number
 //! `KeyEvent.getKeyCode()` returns, which the Java view passes as it is.
 
-use ferroui_base::input::{IKeyboardDevice, Key, KeyboardDevice};
-use ferroui_base::{FerroLocator, LocatorExtensions};
-use std::rc::Rc;
+use ferroui_windowing_contracts::input::Key;
 
 /// `KeyEvent.KEYCODE_*`: the key codes the table below knows.
 pub(crate) mod keycode {
@@ -127,21 +125,10 @@ pub(crate) mod keycode {
     pub const HELP: i32 = 259;
 }
 
-/// The keyboard device of the Android platform.
+/// The keyboard key-code mapper of the Android platform.
 pub struct AndroidKeyboardDevice;
 
 impl AndroidKeyboardDevice {
-    /// The keyboard device that is registered with the locator, if there is one.
-    pub fn instance() -> Option<Rc<dyn IKeyboardDevice>> {
-        FerroLocator::current().get_service::<dyn IKeyboardDevice>()
-    }
-
-    /// A keyboard device: the one of the framework, to which the reference adds nothing.
-    #[allow(clippy::new_ret_no_self)]
-    pub fn new() -> Rc<dyn IKeyboardDevice> {
-        KeyboardDevice::new()
-    }
-
     /// The key of the framework for a key code of the system (`KeyEvent.KEYCODE_*`), [`Key::None`] for a key
     /// code the table does not have.
     pub fn convert_key(key: i32) -> Key {

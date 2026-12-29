@@ -20,8 +20,8 @@ pub use uikit::IosCredentials;
 mod uikit {
     use crate::ferro_view::FerroView;
     use crate::webauthn_json::{self, AssertionRequest, CreationRequest};
-    use ferroui_base::input::LocalBoxFuture;
-    use ferroui_base::platform::{
+    use ferroui_windowing_contracts::input::LocalBoxFuture;
+    use ferroui_windowing_contracts::platform::{
         CredentialError, ICredentialImpl, PasskeyAssertion, PasskeyCreationOptions, PasskeyRegistration,
         PasskeyRequestOptions,
     };

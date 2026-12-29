@@ -5,7 +5,7 @@
 use crate::interop::unmanaged_methods::{create_window_ex, WindowStyles};
 use crate::offscreen_parent_window::OffscreenParentWindow;
 use crate::window_impl::{WindowImpl, WindowKind, WindowProperties};
-use ferroui_controls::{WindowDecorations, WindowState};
+use ferroui_windowing_contracts::platform::{WindowDecorations, WindowState};
 use std::rc::Rc;
 
 /// An embeddable window of the Windows backend.

@@ -368,7 +368,7 @@ pub trait IVelloSceneSink {
     }
 
     /// Returns the 16×16 active-tile dirty bitmask derived from the retained
-    /// [`ferroui_base::PixelRegion`] clear bands, if this frame is a retained
+    /// [`ferroui_rendering_contracts::PixelRegion`] clear bands, if this frame is a retained
     /// partial update (#2496).
     fn active_tile_mask(&self) -> Option<crate::active_tile_region::VelloActiveTileMask> {
         None

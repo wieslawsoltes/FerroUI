@@ -8,7 +8,7 @@
 use crate::server::persistent::w_surface::WlSurfaceData;
 use crate::server::wayland_worker::WaylandWorkerState;
 use crate::ferro_wayland_exception::FerroWaylandError;
-use ferroui_base::input::StandardCursorType;
+use ferroui_windowing_contracts::input::StandardCursorType;
 use std::collections::HashMap;
 use wayland_client::protocol::wl_compositor::WlCompositor;
 use wayland_client::protocol::wl_shm::WlShm;

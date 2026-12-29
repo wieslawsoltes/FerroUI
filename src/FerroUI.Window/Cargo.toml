@@ -1,6 +1,6 @@
 [package]
 name = "ferroui-window"
-description = "Cross-platform OS windowing facade for FerroUI with unified raw-window-handle 0.6 support"
+description = "Cross-platform OS windowing facade for FerroUI with winit/SDL3-class ergonomics, unified raw-window-handle 0.6 support, and zero UI framework dependencies"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -15,30 +15,62 @@ categories.workspace = true
 path = "lib.rs"
 
 [features]
-default = []
-# Enable the X11 windowing backend on Linux.
-x11 = ["dep:ferroui-x11"]
-# Enable the Wayland windowing backend on Linux (zero X11 dependency).
-wayland = ["dep:ferroui-wayland"]
-# Enable the macOS native windowing backend on Apple platforms.
+default = ["native", "raw-window-handle"]
+# Auto-selects the native OS windowing backend for the target platform.
+native = ["wayland", "x11", "macos", "win32", "ios", "android", "browser"]
+# Enable the macOS AppKit windowing backend on macOS.
 macos = ["dep:ferroui-native"]
 # Enable the Win32 windowing backend on Windows.
 win32 = ["dep:ferroui-win32"]
+# Enable the Wayland windowing backend on Linux (zero X11 dependency).
+wayland = ["dep:ferroui-wayland"]
+# Enable the X11 windowing backend on Linux.
+x11 = ["dep:ferroui-x11"]
+# Enable the Linux DRM/KMS & fbdev framebuffer backend on Linux.
+linuxframebuffer = ["dep:ferroui-linuxframebuffer"]
+# Enable the iOS UIKit windowing backend on iOS.
+ios = ["dep:ferroui-ios"]
+# Enable the Android windowing backend on Android.
+android = ["dep:ferroui-android"]
+# Enable the Web/DOM windowing backend on wasm32.
+browser = ["dep:ferroui-browser"]
+# Enable the deterministic headless windowing backend on any OS.
+headless = ["dep:ferroui-headless"]
+# Enable headless VNC (RFB) streaming over the headless backend.
+vnc = ["headless", "dep:ferroui-headless-vnc"]
+# Explicit raw-window-handle 0.6 feature flag (enabled by default; raw-window-handle
+# traits are always implemented on `Window`).
+raw-window-handle = []
 
 [dependencies]
+ferroui-geometry.workspace = true
 ferroui-platform-core.workspace = true
+ferroui-graphics-contracts.workspace = true
+ferroui-accessibility-contracts.workspace = true
 ferroui-windowing-contracts.workspace = true
 raw-window-handle.workspace = true
+ferroui-headless = { workspace = true, optional = true }
+ferroui-headless-vnc = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 ferroui-x11 = { workspace = true, optional = true }
 ferroui-wayland = { workspace = true, optional = true }
+ferroui-linuxframebuffer = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 ferroui-native = { workspace = true, optional = true }
 
 [target.'cfg(windows)'.dependencies]
 ferroui-win32 = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+ferroui-ios = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+ferroui-android = { workspace = true, optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+ferroui-browser = { workspace = true, optional = true }
 
 [package.metadata.release]
 group = "platforms"

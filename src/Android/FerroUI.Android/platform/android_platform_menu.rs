@@ -6,12 +6,12 @@
 //! of the items (API 26). And the keyboard shortcuts helper of the system (Meta+/): the activity
 //! lists the hot keys of the top level (`keyboard_shortcuts`). Created on first use.
 
-use ferroui_base::input::{Key, KeyGesture, KeyModifiers};
-use ferroui_base::platform::{
+use ferroui_geometry::Rect;
+use ferroui_windowing_contracts::input::{Key, KeyGesture, KeyModifiers};
+use ferroui_windowing_contracts::platform::{
     IPlatformMenuIcon, IPlatformMenuImpl, PlatformMenuEntry, PlatformMenuImage, PlatformMenuRequest,
     PlatformMenuToggleType,
 };
-use ferroui_base::Rect;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
@@ -322,7 +322,7 @@ impl IPlatformMenuImpl for AndroidPlatformMenu {
 
 /// A keyboard shortcut for the shortcuts helper of the system.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct KeyboardShortcut {
+pub struct KeyboardShortcut {
     pub label: String,
     pub key_code: i32,
     pub meta_state: i32,
@@ -330,71 +330,16 @@ pub(crate) struct KeyboardShortcut {
 
 impl KeyboardShortcut {
     /// The shortcut of `gesture` with `label`; `None` for a key Android has no code for here.
-    pub(crate) fn new(label: String, gesture: KeyGesture) -> Option<Self> {
+    pub fn new(label: String, gesture: KeyGesture) -> Option<Self> {
         let key_code = android_key_code(gesture.key())?;
         Some(Self { label, key_code, meta_state: meta_state(gesture.key_modifiers()) })
     }
 
     /// The line `FerroActivity.onProvideKeyboardShortcuts` reads: the key code, the meta state and
     /// the label, separated by tabs.
-    pub(crate) fn encode(&self) -> String {
+    pub fn encode(&self) -> String {
         format!("{}\t{}\t{}", self.key_code, self.meta_state, self.label.replace(['\t', '\n'], " "))
     }
-}
-
-/// The label of a shortcut of an element: its automation name, else the text of its header or its
-/// content, without the access key marker.
-fn shortcut_label(element: &ferroui_base::Ref<ferroui_base::StyledElement>) -> Option<String> {
-    use ferroui_controls::automation::AutomationProperties;
-    use ferroui_controls::primitives::AccessText;
-    use ferroui_controls::{ContentControl, MenuItem};
-
-    if let Some(name) = AutomationProperties::get_name(element).filter(|name| !name.trim().is_empty()) {
-        return Some(name);
-    }
-    let text = if let Some(item) = element.cast::<MenuItem>() {
-        item.header().and_then(|header| header.downcast_ref::<String>().cloned())
-    } else if let Some(control) = element.cast::<ContentControl>() {
-        control.content().and_then(|content| content.downcast_ref::<String>().cloned())
-    } else {
-        None
-    };
-    AccessText::remove_access_key_marker(text.as_deref()).filter(|text| !text.trim().is_empty())
-}
-
-/// The keyboard shortcuts of a top level for the shortcuts helper: the hot keys of its enabled
-/// elements (`HotKey` of buttons, menu items and any element) and the input gestures of its menu
-/// items, each gesture once, in the order of the logical tree. An element without a label is left
-/// out.
-pub(crate) fn keyboard_shortcuts(top_level: &ferroui_controls::TopLevel) -> Vec<KeyboardShortcut> {
-    use ferroui_base::input::InputElement;
-    use ferroui_controls::{HotKeyManager, MenuItem};
-
-    let mut shortcuts: Vec<KeyboardShortcut> = Vec::new();
-    let mut seen: Vec<KeyGesture> = Vec::new();
-    for element in top_level.get_logical_descendants() {
-        let Some(input) = element.cast::<InputElement>() else { continue };
-        if !input.is_effectively_enabled() {
-            continue;
-        }
-        let menu_item = element.cast::<MenuItem>();
-        // Items of a closed menu are not shown, but their accelerators work.
-        if menu_item.is_none() && !input.is_effectively_visible() {
-            continue;
-        }
-        let gesture = HotKeyManager::get_hot_key(&element)
-            .or_else(|| menu_item.as_ref().and_then(|item| item.input_gesture()));
-        let Some(gesture) = gesture else { continue };
-        if seen.contains(&gesture) {
-            continue;
-        }
-        let Some(label) = shortcut_label(&element) else { continue };
-        if let Some(shortcut) = KeyboardShortcut::new(label, gesture) {
-            seen.push(gesture);
-            shortcuts.push(shortcut);
-        }
-    }
-    shortcuts
 }
 
 #[cfg(target_os = "android")]
@@ -407,8 +352,8 @@ mod imp {
         call_int, call_static_object, call_void, new_byte_array, JavaClass, JavaObject, JavaValue,
     };
     use crate::interop::java_callback::JavaCallback;
-    use ferroui_base::platform::PlatformMenuImage;
-    use ferroui_base::Rect;
+    use ferroui_geometry::Rect;
+    use ferroui_windowing_contracts::platform::PlatformMenuImage;
     use std::cell::RefCell;
 
     const FERRO_MENU: &str = "org/ferroui/android/FerroMenu";
@@ -531,8 +476,8 @@ mod imp {
 mod tests {
     // Not from the reference, which has no menus of the platform.
     use super::*;
-    use ferroui_base::platform::{PlatformMenuItem, PlatformMenuKind};
-    use ferroui_base::{PixelSize, Size};
+    use ferroui_geometry::{PixelSize, Size};
+    use ferroui_windowing_contracts::platform::{PlatformMenuItem, PlatformMenuKind};
 
     #[derive(Default)]
     struct HostState {

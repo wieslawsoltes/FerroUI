@@ -3,11 +3,12 @@ use crate::helpers::pixel_format_helper::{self, to_image, to_premul_rgba};
 use crate::i_drawable_bitmap_impl::IDrawableBitmapImpl;
 use crate::immutable_bitmap::{decode_bitmap, decode_bitmap_to_size};
 use crate::vello_platform::VelloPlatform;
-use ferroui_base::media::imaging::{BitmapEncoderOptions, BitmapInterpolationMode};
-use ferroui_base::platform::{
-    AlphaFormat, Held, HeldPixels, IBitmapImpl, ILockedFramebuffer, IReadableBitmapImpl, IWriteableBitmapImpl, LentPixels, PixelFormat,
+use ferroui_rendering_contracts::media::imaging::{BitmapEncoderOptions, BitmapInterpolationMode};
+use ferroui_rendering_contracts::platform::{
+    AlphaFormat, Held, HeldPixels, IBitmapImpl, ILockedFramebuffer, IReadableBitmapImpl, IWriteableBitmapImpl,
+    LentPixels, PixelFormat,
 };
-use ferroui_base::{PixelSize, Vector};
+use ferroui_rendering_contracts::{PixelSize, Vector};
 use peniko::ImageData;
 use std::any::Any;
 use std::cell::RefCell;
@@ -209,7 +210,7 @@ impl IReadableBitmapImpl for WriteableBitmapImpl {
         Rc::new(BitmapFramebuffer { parent: RefCell::new(Some((parent, held))), lent: LentPixels::default() })
     }
 
-    ferroui_base::pixels_stay!(held);
+    ferroui_rendering_contracts::pixels_stay!(held);
 }
 
 impl IWriteableBitmapImpl for WriteableBitmapImpl {}

@@ -1,7 +1,7 @@
 //! The parameters of the positioner of a popup as the worker takes them (the
 //! port of `XdgPopupPositionerParams.cs`).
 
-use ferroui_base::{Point, Rect, Size, Thickness};
+use ferroui_geometry::{Point, Rect, Size, Thickness};
 use wayland_protocols::xdg::shell::client::xdg_positioner::{Anchor, ConstraintAdjustment, Gravity};
 
 /// Flat, immutable description of an xdg_positioner request. Built UI-side

@@ -120,13 +120,11 @@ theorem strictly_sorted_append (xs ys : List String)
       exact hbridge a b (by rw [List.getLast?_cons, ha]; rfl) hb
 
 private def textChunk0 : List FerroTextUnit := [
-  ⟨"src/Android/FerroUI.Android/platform/input/text", .platformIme, 5, "FerroLean.Src.FerroUIBase.MediaPart03.utf16_surrogate_bijection"⟩,
-  ⟨"src/Browser/FerroUI.Browser/text_input", .platformIme, 6, "FerroLean.Src.FerroUIWayland.Root.scalar_utf8_utf16_bounds"⟩,
-  ⟨"src/FerroUI.Base/input/text_input", .coreFormatting, 15, "FerroLean.Src.Windows.FerroUIWinUI.Root.core_text_range_always_ordered"⟩,
-  ⟨"src/FerroUI.Base/media/fonts", .coreFormatting, 83, "FerroLean.Src.FerroUIBase.MediaPart03.pick_nearest_optimal"⟩,
-  ⟨"src/FerroUI.Base/media/text_formatting", .coreFormatting, 77, "FerroLean.Src.FerroUIBase.MediaPart02.with_bidi_level_preserves_order"⟩,
-  ⟨"src/FerroUI.Base/media/text_formatting/unicode", .coreFormatting, 54, "FerroLean.Src.FerroUIBase.MediaPart03.bidi_x9_removes_boundary_neutral"⟩,
-  ⟨"src/FerroUI.Base/media/text_types", .coreFormatting, 69, "FerroLean.Src.FerroUIBase.MediaPart03.character_hit_boundary_equiv"⟩,
+  ⟨"src/Android/FerroUI.Android/platform/input/text", .platformIme, 5, "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart06.media_text_formatting_unicode_codepoint_module_contract"⟩,
+  ⟨"src/Browser/FerroUI.Browser/text_input", .platformIme, 5, "FerroLean.Src.FerroUIWayland.Root.scalar_utf8_utf16_bounds"⟩,
+  ⟨"src/FerroUI.Base/input/text_input", .coreFormatting, 10, "FerroLean.Src.Windows.FerroUIWinUI.Root.core_text_range_always_ordered"⟩,
+  ⟨"src/FerroUI.Base/media/text_formatting", .coreFormatting, 66, "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart06.media_text_formatting_shaped_buffer_module_contract"⟩,
+  ⟨"src/FerroUI.Base/media/text_types", .coreFormatting, 24, "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart01.media_character_hit_module_contract"⟩,
   ⟨"src/FerroUI.Controls/documents", .controlsDocuments, 45, "FerroLean.Src.FerroUIControls.Documents.doc_total_length_append_para"⟩,
   ⟨"src/FerroUI.Controls/presenters/text_presenter", .controlsText, 5, "FerroLean.Src.FerroUIControls.Presenters.line_content_end_reachable"⟩,
   ⟨"src/FerroUI.Controls/rich_text", .controlsRichText, 58, "FerroLean.Src.FerroUIControls.Documents.doc_map_position_monotone"⟩,
@@ -141,7 +139,7 @@ private def textChunk1 : List FerroTextUnit := [
   ⟨"src/FerroUI.Edit.Core/highlighting", .editCore, 19, "FerroLean.Src.FerroUIEditCore.Document.anchor_tree_lazy_shift_preserves_order"⟩,
   ⟨"src/FerroUI.Edit.Core/utils/rope.rs", .editCore, 1, "FerroLean.Src.FerroUIEditCore.Utils.rope_metrics_combine_assoc"⟩,
   ⟨"src/FerroUI.Edit/text_view", .editView, 46, "FerroLean.Src.FerroUIEditCore.Document.offset_change_entry_monotone"⟩,
-  ⟨"src/FerroUI.Fonts.Inter", .webFonts, 5, "FerroLean.Src.FerroUIBase.MediaPart03.pick_nearest_optimal"⟩,
+  ⟨"src/FerroUI.Fonts.Inter", .webFonts, 5, "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart02.media_fonts_font_collection_base_module_contract"⟩,
   ⟨"src/FerroUI.Fonts.Web", .webFonts, 20, "FerroLean.Src.FerroUIFontsWebCore.Root.font_face_set_clear_retains_css_loading"⟩,
   ⟨"src/FerroUI.Fonts.Web.Core", .webFonts, 8, "FerroLean.Src.FerroUIFontsWebCore.Root.css_negative_oblique_preserves_italic"⟩,
   ⟨"src/FerroUI.Fonts.Web.Core/css", .webFonts, 8, "FerroLean.Src.FerroUIFontsWebCore.Root.unicode_wildcard_valid_bounds"⟩,
@@ -153,30 +151,32 @@ private def textChunk2 : List FerroTextUnit := [
   ⟨"src/FerroUI.Fonts.Web.Core/woff", .webFonts, 2, "FerroLean.Src.FerroUIFontsWebCore.Root.sfnt_checksum_adjustment_exact"⟩,
   ⟨"src/FerroUI.Fonts.Web.Core/woff2", .webFonts, 4, "FerroLean.Src.FerroUIFontsWebCore.Root.woff2_sanitize_face_index_zero"⟩,
   ⟨"src/FerroUI.FreeDesktop/dbus_ime", .platformIme, 14, "FerroLean.Src.FerroUIWayland.Root.scalar_utf8_utf16_bounds"⟩,
-  ⟨"src/FerroUI.Media3D/text.rs", .specializedText, 1, "FerroLean.Src.FerroUIBase.MediaPart03.char_offset_end_of_string_total"⟩,
+  ⟨"src/FerroUI.Media3D/text.rs", .specializedText, 1, "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart07.media_text_formatting_unicode_utf16_utils_module_contract"⟩,
   ⟨"src/FerroUI.Native/text_input", .platformIme, 3, "FerroLean.Src.Windows.FerroUIWinUI.Root.core_text_range_always_ordered"⟩,
+  ⟨"src/FerroUI.Rendering.Contracts/media/fonts", .coreFormatting, 83, "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart02.media_fonts_font_collection_base_module_contract"⟩,
+  ⟨"src/FerroUI.Rendering.Contracts/media/text_formatting/unicode", .coreFormatting, 54, "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart06.media_text_formatting_unicode_bidi_algorithm_module_contract"⟩,
   ⟨"src/FerroUI.Svg/text_layout.rs", .specializedText, 1, "FerroLean.Src.FerroUISvg.Root.svg_end_anchor_preserves_first_dx"⟩,
   ⟨"src/FerroUI.TextMate", .textMate, 26, "FerroLean.Src.FerroUIWayland.Root.scalar_utf8_utf16_bounds"⟩,
   ⟨"src/FerroUI.Wayland/text_input", .platformIme, 5, "FerroLean.Src.FerroUIWayland.Root.scalar_utf8_utf16_bounds"⟩,
   ⟨"src/FerroUI.X11/xim", .platformIme, 4, "FerroLean.Src.Windows.FerroUIWinUI.Root.core_text_range_always_ordered"⟩,
   ⟨"src/HarfBuzz/FerroUI.HarfBuzz", .backendHarfBuzz, 11, "FerroLean.Src.HarfBuzz.FerroUIHarfBuzz.Root.plain_ascii_rejects_kerx_and_trak"⟩,
-  ⟨"src/Headless/FerroUI.Headless/text_stubs", .backendHeadless, 2, "FerroLean.Src.FerroUIBase.MediaPart02.zero_glyph_split_conserves_len"⟩,
+  ⟨"src/Headless/FerroUI.Headless/text_stubs", .backendHeadless, 2, "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart06.media_text_formatting_shaped_buffer_module_contract"⟩,
   ⟨"src/Pretext/FerroUI.Pretext", .pretext, 20, "FerroLean.Src.Pretext.FerroUIPretext.Root.pretext_slice_preserves_first_x_offset"⟩
 ]
 
 private def textChunk3 : List FerroTextUnit := [
   ⟨"src/Pretext/FerroUI.Pretext.Contracts", .pretext, 4, "FerroLean.Src.Skia.FerroUISkiaCore.Root.glyph_run_offset_preserves_width"⟩,
   ⟨"src/Pretext/FerroUI.Pretext.Layout", .pretext, 7, "FerroLean.Src.FerroUIBase.MediaPart02.caret_rect_width_nonneg"⟩,
-  ⟨"src/Pretext/FerroUI.Pretext.Media", .pretext, 5, "FerroLean.Src.FerroUIBase.MediaPart03.bidi_l2_reverse_involutive"⟩,
+  ⟨"src/Pretext/FerroUI.Pretext.Media", .pretext, 5, "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart06.media_text_formatting_unicode_bidi_algorithm_module_contract"⟩,
   ⟨"src/ProGPU/FerroUI.ProGPU.Rust/text", .backendProGpuRust, 12, "FerroLean.Src.HarfBuzz.FerroUIHarfBuzz.Root.plain_ascii_rejects_kerx_and_trak"⟩,
   ⟨"src/ProGPU/FerroUI.ProGPU/text", .backendProGpu, 13, "FerroLean.Src.HarfBuzz.FerroUIHarfBuzz.Root.plain_ascii_rejects_kerx_and_trak"⟩,
   ⟨"src/Quartz/FerroUI.Quartz/fonts.rs", .backendQuartz, 1, "FerroLean.Src.Skia.FerroUISkiaCore.Root.glyph_run_offset_preserves_width"⟩,
-  ⟨"src/Skia/FerroUI.Skia.Core/text", .backendSkia, 42, "FerroLean.Src.Skia.FerroUISkiaCore.Root.glyph_run_offset_preserves_width"⟩,
+  ⟨"src/Skia/FerroUI.Skia.Core/text", .backendSkia, 41, "FerroLean.Src.Skia.FerroUISkiaCore.Root.glyph_run_offset_preserves_width"⟩,
   ⟨"src/Vello/FerroUI.Vello/text", .backendVello, 34, "FerroLean.Src.Skia.FerroUISkiaCore.Root.glyph_run_offset_preserves_width"⟩,
   ⟨"src/Windows/FerroUI.Direct2D/fonts.rs", .backendDirect2D, 1, "FerroLean.Src.Skia.FerroUISkiaCore.Root.glyph_run_offset_preserves_width"⟩,
   ⟨"src/Windows/FerroUI.Win32/text_input", .platformIme, 8, "FerroLean.Src.Windows.FerroUIWinUI.Root.core_text_range_always_ordered"⟩,
   ⟨"src/Windows/FerroUI.WinUI/core_text", .platformIme, 9, "FerroLean.Src.Windows.FerroUIWinUI.Root.core_text_range_always_ordered"⟩,
-  ⟨"src/iOS/FerroUI.iOS/text_input_responder.rs", .platformIme, 1, "FerroLean.Src.FerroUIBase.MediaPart03.utf16_surrogate_bijection"⟩
+  ⟨"src/iOS/FerroUI.iOS/text_input_responder.rs", .platformIme, 1, "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart06.media_text_formatting_unicode_codepoint_module_contract"⟩
 ]
 
 def allFerroTextUnits : List FerroTextUnit := textChunk0 ++ textChunk1 ++ textChunk2 ++ textChunk3

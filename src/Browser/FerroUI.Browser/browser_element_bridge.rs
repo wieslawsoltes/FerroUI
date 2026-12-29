@@ -37,19 +37,32 @@
 //! of it exists until a feature asks for the bridge of a view: nothing runs
 //! at start-up, and an input event costs two writes of a `Cell`.
 
-use crate::browser_top_level_impl::BrowserTopLevelImpl;
 use crate::interop::{element_bridge_helper, JsObject};
-use ferroui_base::reactive::Subscription;
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_base::{Rect, Size, Visual, WeakRef};
-use ferroui_controls::automation::peers::ControlAutomationPeer;
-use ferroui_controls::{Control, TopLevel};
+use ferroui_geometry::{Rect, Size};
+use ferroui_platform_core::Subscription;
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::{Rc, Weak};
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     /// The input event the framework is dispatching, while it does.
     static GESTURE: Cell<Option<UserGesture>> = const { Cell::new(None) };
+}
+
+/// Host abstraction for [`BrowserElementBridge::acquire_host`], decoupling the
+/// bridge from UI framework `Control` types.
+pub trait IBrowserElementHost: 'static {
+    /// The rectangle of the element in its visual root (view DIPs) and the size
+    /// of that root; `None` while detached from the view.
+    fn rect(&self) -> Option<(Rect, Size)>;
+    /// Whether the element is effectively visible in the view.
+    fn is_effectively_visible(&self) -> bool;
+    /// Accessible name (`aria-label`) of the element.
+    fn accessible_name(&self) -> String;
+    /// Subscribes to layout updates of the element.
+    fn on_layout_updated(&self, handler: Rc<dyn Fn()>) -> Subscription;
+    /// Subscribes to visual-tree detachment of the element.
+    fn on_detached(&self, handler: Rc<dyn Fn()>) -> Subscription;
 }
 
 /// An input event of the page that the framework is dispatching.
@@ -335,15 +348,6 @@ fn snap_out(start: f64, end: f64, per_pixel: f64) -> (f64, f64) {
     ((start * per_pixel + EPSILON).floor() / per_pixel, (end * per_pixel - EPSILON).ceil() / per_pixel)
 }
 
-/// The rectangle of `control` in its visual root (its view), render
-/// transforms included, and the size of that root; `None` while the control
-/// is not in a visual tree.
-pub(crate) fn control_rect(control: &Control) -> Option<(Rect, Size)> {
-    let root = control.visual_root()?;
-    let transform = control.transform_to_visual(&root)?;
-    Some((Rect::from_size(control.bounds().size()).transform_to_aabb(transform), root.bounds().size()))
-}
-
 /// What the page answers to `ElementBridge.run`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum RunStatus {
@@ -515,9 +519,9 @@ struct Slot {
     /// again does not act on the new holder's element.
     generation: u32,
     held: bool,
-    control: Option<WeakRef<Control>>,
+    host: Option<Rc<dyn IBrowserElementHost>>,
     /// The rectangle of the view the element lies over, and the size of the view, for an element
-    /// held without a control ([`BrowserElementBridge::acquire_at`]).
+    /// held without a host ([`BrowserElementBridge::acquire_at`]).
     anchor: Option<(Rect, Size)>,
     request: Option<PendingRequest>,
     subscriptions: Vec<Subscription>,
@@ -554,20 +558,6 @@ impl BrowserElementBridge {
         })
     }
 
-    /// The bridge of the browser view `visual` is shown in, created on first
-    /// use; `None` outside the browser and once the view is disposed.
-    pub fn for_visual(visual: &Visual) -> Option<Rc<Self>> {
-        let top_level = TopLevel::get_top_level(Some(visual))?;
-        let platform_impl = top_level.platform_impl()?;
-        if let Some(browser_top_level) = platform_impl.as_any().downcast_ref::<BrowserTopLevelImpl>() {
-            return browser_top_level.element_bridge();
-        }
-        platform_impl
-            .as_any()
-            .downcast_ref::<crate::BrowserWindowImpl>()?
-            .element_bridge()
-    }
-
     /// The id of the top-level of the view.
     pub fn top_level_id(&self) -> i32 {
         self.top_level_id
@@ -587,27 +577,30 @@ impl BrowserElementBridge {
     }
 
     /// Takes an element of the pool, or a new one, makes it after `options`
-    /// and places it over `control` for as long as the returned lease lives
-    /// and the control stays in the visual tree. `None` once the view is
-    /// disposed.
-    pub fn acquire(&self, control: &Control, options: &BrowserElementOptions) -> Option<BrowserElement> {
-        let (element, id, generation) = self.take_slot(Some(control), None, options)?;
-        self.update_name(id, control);
+    /// and places it over `host` for as long as the returned lease lives
+    /// and the host stays attached. `None` once the view is disposed.
+    pub fn acquire_host(
+        &self,
+        host: Rc<dyn IBrowserElementHost>,
+        options: &BrowserElementOptions,
+    ) -> Option<BrowserElement> {
+        let (element, id, generation) = self.take_slot(Some(host.clone()), None, options)?;
+        self.update_name(id, &*host);
 
         let weak = self.this.clone();
-        let layout = control.layout_updated(move || {
+        let layout = host.on_layout_updated(Rc::new(move || {
             if let Some(bridge) = weak.upgrade() {
                 if bridge.is_current(id, generation) {
                     bridge.place(id);
                 }
             }
-        });
+        }));
         let weak = self.this.clone();
-        let detached = control.detached_from_visual_tree(move |_| {
+        let detached = host.on_detached(Rc::new(move || {
             if let Some(bridge) = weak.upgrade() {
                 bridge.release(id, generation);
             }
-        });
+        }));
         if let Some(slot) = self.slots.borrow_mut().get_mut(Self::slot_index(id)) {
             slot.subscriptions = vec![layout, detached];
         }
@@ -615,9 +608,9 @@ impl BrowserElementBridge {
         Some(element)
     }
 
-    /// Takes an element as [`acquire`](Self::acquire) does, placed over `rect` of the view
+    /// Takes an element as [`acquire_host`](Self::acquire_host) does, placed over `rect` of the view
     /// (device-independent pixels of the top level, in a view of size `view`) instead of over a
-    /// control: for a feature that knows only where its control is, as a picker of the platform
+    /// host: for a feature that knows only where its control is, as a picker of the platform
     /// does (`IPlatformPickerImpl`). The element stays where it is put until
     /// [`BrowserElement::move_to`] and has no accessible name but the `aria-label` of `options`.
     /// `None` once the view is disposed.
@@ -627,10 +620,10 @@ impl BrowserElementBridge {
         Some(element)
     }
 
-    /// Takes a slot for a control or an anchor and makes its element after `options`.
+    /// Takes a slot for a host or an anchor and makes its element after `options`.
     fn take_slot(
         &self,
-        control: Option<&Control>,
+        host: Option<Rc<dyn IBrowserElementHost>>,
         anchor: Option<(Rect, Size)>,
         options: &BrowserElementOptions,
     ) -> Option<(BrowserElement, u32, u32)> {
@@ -649,7 +642,7 @@ impl BrowserElementBridge {
                         tag,
                         generation: 0,
                         held: false,
-                        control: None,
+                        host: None,
                         anchor: None,
                         request: None,
                         subscriptions: Vec::new(),
@@ -662,7 +655,7 @@ impl BrowserElementBridge {
             let slot = &mut slots[index];
             slot.generation = slot.generation.wrapping_add(1);
             slot.held = true;
-            slot.control = control.map(|control| control.to_ref().downgrade());
+            slot.host = host;
             slot.anchor = anchor;
             (index as u32 + 1, created, slot.generation)
         };
@@ -696,25 +689,25 @@ impl BrowserElementBridge {
         self.slots.borrow().get(Self::slot_index(id)).is_some_and(|slot| slot.held && slot.generation == generation)
     }
 
-    fn update_name(&self, id: u32, control: &Control) {
-        let name = ControlAutomationPeer::create_peer_for_element(control).get_name();
+    fn update_name(&self, id: u32, host: &dyn IBrowserElementHost) {
+        let name = host.accessible_name();
         self.page.set_attribute(id, "aria-label", (!name.is_empty()).then_some(name.as_str()));
     }
 
-    fn control_of(&self, id: u32) -> Option<ferroui_base::Ref<Control>> {
-        self.slots.borrow().get(Self::slot_index(id))?.control.as_ref()?.upgrade()
+    fn host_of(&self, id: u32) -> Option<Rc<dyn IBrowserElementHost>> {
+        self.slots.borrow().get(Self::slot_index(id))?.host.clone()
     }
 
-    /// Places element `id` over its control (or its anchor), or hides it
-    /// while the control is not in the view.
+    /// Places element `id` over its host (or its anchor), or hides it
+    /// while the host is not in the view.
     fn place(&self, id: u32) {
         let anchor = self.slots.borrow().get(Self::slot_index(id)).and_then(|slot| slot.anchor);
         let target = match anchor {
             Some(anchor) => Some(anchor),
             None => self
-                .control_of(id)
-                .filter(|control| control.is_effectively_visible())
-                .and_then(|control| control_rect(&control)),
+                .host_of(id)
+                .filter(|host| host.is_effectively_visible())
+                .and_then(|host| host.rect()),
         };
         let bounds = target.and_then(|(rect, view)| self.page.measure()?.place(rect, view));
         let changed = {
@@ -805,10 +798,10 @@ impl BrowserElementBridge {
         action: BrowserElementAction,
         handler: Handler,
     ) -> Result<BrowserElementRequestState, BrowserElementError> {
-        let (tag, control) = {
+        let (tag, host) = {
             let slots = self.slots.borrow();
             let slot = slots.get(Self::slot_index(id)).ok_or(BrowserElementError::Released)?;
-            (slot.tag, slot.control.as_ref().and_then(WeakRef::upgrade))
+            (slot.tag, slot.host.clone())
         };
         if action == BrowserElementAction::ShowPicker && tag == "button" {
             return Err(BrowserElementError::NotSupported);
@@ -821,8 +814,8 @@ impl BrowserElementBridge {
         if let Some(slot) = self.slots.borrow_mut().get_mut(Self::slot_index(id)) {
             slot.request = Some(PendingRequest { id: request, action, handler });
         }
-        if let Some(control) = &control {
-            self.update_name(id, control);
+        if let Some(host) = &host {
+            self.update_name(id, &**host);
         }
         self.place(id);
         self.page.set_request(id, request, action.code());
@@ -921,7 +914,7 @@ impl BrowserElementBridge {
             let mut slots = self.slots.borrow_mut();
             let slot = &mut slots[Self::slot_index(id)];
             slot.held = false;
-            slot.control = None;
+            slot.host = None;
             slot.anchor = None;
             slot.bounds = None;
             slot.active = false;
@@ -964,7 +957,7 @@ fn deliver(handler: &Handler, event: BrowserElementEvent) {
     Dispatcher::ui_thread().post_local(move || handler(event), DispatcherPriority::INPUT);
 }
 
-/// An element of the bridge held for a control; released when dropped.
+/// An element of the bridge held for a host; released when dropped.
 pub struct BrowserElement {
     bridge: Rc<BrowserElementBridge>,
     id: u32,
@@ -977,8 +970,8 @@ impl BrowserElement {
         self.id
     }
 
-    /// Whether the lease still holds its element: `false` once the control
-    /// was detached from the visual tree or the view disposed.
+    /// Whether the lease still holds its element: `false` once the host
+    /// was detached or the view disposed.
     pub fn is_held(&self) -> bool {
         self.bridge.is_current(self.id, self.generation)
     }
@@ -997,8 +990,8 @@ impl BrowserElement {
         }
     }
 
-    /// Moves an element held without a control ([`BrowserElementBridge::acquire_at`]) over
-    /// `rect` of a view of size `view`; nothing for an element over a control.
+    /// Moves an element held without a host ([`BrowserElementBridge::acquire_at`]) over
+    /// `rect` of a view of size `view`; nothing for an element over a host.
     pub fn move_to(&self, rect: Rect, view: Size) {
         if !self.is_held() {
             return;
@@ -1015,8 +1008,8 @@ impl BrowserElement {
         }
     }
 
-    /// Places the element over its control again now. The bridge does it
-    /// after every layout pass; a render transform that moves the control
+    /// Places the element over its host again now. The bridge does it
+    /// after every layout pass; a render transform that moves the host
     /// without a layout pass needs this.
     pub fn update_placement(&self) {
         if self.is_held() {
@@ -1058,5 +1051,23 @@ impl Drop for BrowserElement {
 }
 
 #[cfg(test)]
-#[path = "browser_element_bridge_tests.rs"]
-mod tests;
+mod tests {
+    use super::*;
+
+    #[test]
+    fn view_box_places_and_clips_control_rects() {
+        let view_box = BrowserViewBox::from_values(&[10.0, 20.0, 1.0, 1.0, 2.0, 3.0, 1.0, 1.0, 2.0]).unwrap();
+        let placed = view_box.place(Rect::new(5.0, 6.0, 40.0, 20.0), Size::new(200.0, 100.0)).unwrap();
+        assert_eq!(Rect::new(17.0, 29.0, 40.0, 20.0), placed);
+        assert!(view_box.place(Rect::new(300.0, 0.0, 10.0, 10.0), Size::new(200.0, 100.0)).is_none());
+    }
+
+    #[test]
+    fn user_gesture_tracks_html_activation_rules() {
+        assert!(UserGesture::new(UserGestureKind::PointerDown, "mouse", None).activates);
+        assert!(!UserGesture::new(UserGestureKind::PointerDown, "touch", None).activates);
+        assert!(UserGesture::new(UserGestureKind::PointerUp, "touch", None).activates);
+        assert!(UserGesture::new(UserGestureKind::KeyDown, "", Some("Enter")).activates);
+        assert!(!UserGesture::new(UserGestureKind::KeyDown, "", Some("Escape")).activates);
+    }
+}

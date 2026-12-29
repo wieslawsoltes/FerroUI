@@ -8,7 +8,7 @@ use ferroui_capi::shim::{self, Outcome};
 use ferroui_capi::{FerroHandle, FerroStatus, FERRO_NOT_SUPPORTED};
 use ferroui_capi_base::{opaque, FerroBasePixelFormat};
 use ferroui_controls::TopLevel;
-use ferroui_headless::{FerroHeadlessPlatform, FerroHeadlessPlatformOptions, HeadlessWindowExtensions, IHeadlessTouchPointer, SharedHeadlessOptions};
+use ferroui_platform_integration::headless::{FerroHeadlessPlatform, FerroHeadlessPlatformOptions, HeadlessWindowExtensions, IHeadlessTouchPointer, SharedHeadlessOptions};
 
 /// The options behind a handle.
 pub(crate) fn options(this: FerroHandle) -> Outcome<SharedHeadlessOptions> {

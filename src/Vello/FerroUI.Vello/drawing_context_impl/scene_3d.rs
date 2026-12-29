@@ -23,16 +23,16 @@ use crate::helpers::pixel_format_helper::to_image;
 use crate::scene::{VelloSceneBrush, VelloSceneImage, VelloScenePaint};
 use crate::vello_extensions::to_kurbo_rect;
 use crate::vello_options::VelloRenderingMode;
-use ferroui_base::media::EdgeMode;
-use ferroui_base::platform::IDrawingContextImplWithScene3D;
-use ferroui_base::rendering::scene3d::Scene3DFrame;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::media::EdgeMode;
+use ferroui_rendering_contracts::platform::IDrawingContextImplWithScene3D;
+use ferroui_rendering_contracts::rendering::scene3d::Scene3DFrame;
+use ferroui_rendering_contracts::PixelSize;
 use ferroui_render3d::{report_scene_drawn_on_cpu, scene_pixel_size, CpuRenderOptions, Scene3DOutputCache};
 use kurbo::Affine;
 use peniko::{BlendMode, Extend, ImageData, ImageQuality};
 use std::cell::RefCell;
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     /// The images of the scenes drawn recently on this thread.
     static OUTPUTS: RefCell<Scene3DOutputCache<ImageData>> = RefCell::new(Scene3DOutputCache::new());
 }

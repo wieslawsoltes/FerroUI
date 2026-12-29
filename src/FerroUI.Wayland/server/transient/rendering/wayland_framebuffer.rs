@@ -9,14 +9,14 @@ use super::i_wayland_framebuffer_surface::{
 use crate::server::interop::unsafe_native_methods::{memfd_of_length, MemoryMapping};
 use crate::server::transient::wayland_globals::WaylandGlobals;
 use crate::server::wayland_worker::{with_worker_thread, WaylandWorkerState, WaylandWorkerThread};
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::platform::surfaces::{
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
+use ferroui_graphics_contracts::platform::surfaces::{
     FramebufferLockProperties, IFramebufferPlatformSurface, IFramebufferRenderTarget, IPlatformRenderSurface,
     IPlatformRenderSurfaceRenderTarget,
 };
-use ferroui_base::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat, PlatformRenderTargetState, RenderTargetSceneInfo};
-use ferroui_base::utilities::ThreadBound;
-use ferroui_base::{PixelSize, Vector};
+use ferroui_graphics_contracts::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat, PlatformRenderTargetState, RenderTargetSceneInfo};
+use ferroui_platform_core::utilities::ThreadBound;
+use ferroui_geometry::{PixelSize, Vector};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::os::fd::{AsFd, BorrowedFd, OwnedFd};

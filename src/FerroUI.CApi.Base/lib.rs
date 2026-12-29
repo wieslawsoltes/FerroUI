@@ -29,6 +29,11 @@ pub mod opaque;
 mod opaque_values;
 pub use opaque::{ferro_opaque_release, ferro_opaque_retain};
 
+// Backward-compatible C ABI shims for methods that became generic or extension-trait methods
+// when Layer 0-1 contract crates were extracted out of `ferroui-base` (#1775).
+mod compat;
+pub use compat::*;
+
 // Area-gated PixelRegion C ABI shim (#2495): compiled only with feature `region` (`area-region`).
 #[cfg(feature = "region")]
 pub mod region;

@@ -8,11 +8,11 @@
 //! [`PixelRegion`] so clicks outside painted FerroUI widgets fall straight
 //! through `NSView::hitTest:` to the underlying native view.
 
-use ferroui_base::platform::IDrawingContextImpl;
-use ferroui_base::rendering::composition::{
+use ferroui_rendering_contracts::platform::IDrawingContextImpl;
+use ferroui_rendering_contracts::rendering::composition::{
     INativeOverlaySurface, INativeOverlaySurfaceProvider, OverlayTilePlan,
 };
-use ferroui_base::{PixelPoint, PixelRect, PixelRegion, Rect};
+use ferroui_rendering_contracts::{PixelPoint, PixelRect, PixelRegion, Rect};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -294,7 +294,7 @@ impl INativeOverlaySurfaceProvider for MacOverlaySurfaceProvider {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::rendering::composition::{
+    use ferroui_rendering_contracts::rendering::composition::{
         NativeHostSliceEntry, OverlaySlicePlanner, OverlayVisualCandidate,
     };
 

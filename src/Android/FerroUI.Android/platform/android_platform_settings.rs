@@ -8,19 +8,35 @@
 //! with the numbers (`PlatformHelper`), so that what is made of them is a
 //! function of values.
 
-use ferroui_base::input::platform::PlatformHotkeyConfiguration;
-use ferroui_base::input::{OverscrollEffect, PlatformScrolling, PointerType, ScrollPhysicsKind};
-use ferroui_base::media::Color;
-use ferroui_base::platform::{
+use ferroui_geometry::Size;
+use ferroui_graphics_contracts::Color;
+use ferroui_platform_core::IDisposable;
+use ferroui_windowing_contracts::input::platform::PlatformHotkeyConfiguration;
+use ferroui_windowing_contracts::input::PointerType;
+use ferroui_windowing_contracts::platform::{
     ColorContrastPreference, DefaultPlatformSettings, IPlatformAccessibilitySettings, IPlatformSettings,
     PlatformAccessibilityValues, PlatformColorValues, PlatformContrast, PlatformThemeVariant,
 };
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::Size;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
+
+/// The edge overscroll effect for Android scrolling views.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum AndroidOverscrollEffect {
+    None,
+    Glow,
+    Stretch,
+}
+
+/// Standalone scrolling metadata exposed by [`AndroidPlatformSettings::scrolling_info`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AndroidScrollingInfo {
+    pub has_context: bool,
+    pub overscroll_effect: AndroidOverscrollEffect,
+    pub fling_velocity_range: Option<(f64, f64)>,
+}
 
 /// The accent colours a context has, as ARGB numbers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -121,7 +137,7 @@ pub(crate) trait ISettingsContext {
     fn api_level(&self) -> i32;
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     static INSTANCE: RefCell<Option<Rc<AndroidPlatformSettings>>> = const { RefCell::new(None) };
 }
 
@@ -283,7 +299,7 @@ impl AndroidPlatformSettings {
 
     #[cfg(target_os = "android")]
     fn schedule_update(self: &Rc<Self>) {
-        use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
+        use ferroui_platform_core::threading::{DispatcherPriority, DispatcherTimer};
 
         // The context might still have the old values at this point because they haven't been processed yet.
         // Postpone the update 100ms arbitrarily. Not an ideal solution, but sufficient.
@@ -311,17 +327,18 @@ impl AndroidPlatformSettings {
         }
     }
 
-    /// The scrolling of the device (#1841), which the backend registers with the service locator
-    /// for `ScrollViewer`'s `Platform` ([`PlatformScrolling`]): the fling of `OverScroller`, the
-    /// stretch from API 31 (Android 12) and the glow before, and the scaled fling velocities of the
-    /// view configuration divided by the density. Without a context (no system to match) the
-    /// standard physics and no edge effect.
-    pub(crate) fn scrolling(&self) -> PlatformScrolling {
+    /// The scrolling metadata of the device (#1841): the stretch from API 31 (Android 12) and the
+    /// glow before, and the scaled fling velocities of the view configuration divided by the density.
+    pub fn scrolling_info(&self) -> AndroidScrollingInfo {
         if self.context.is_none() {
-            return PlatformScrolling::STANDARD;
+            return AndroidScrollingInfo {
+                has_context: false,
+                overscroll_effect: AndroidOverscrollEffect::None,
+                fling_velocity_range: None,
+            };
         }
-        PlatformScrolling {
-            physics: ScrollPhysicsKind::Android,
+        AndroidScrollingInfo {
+            has_context: true,
             overscroll_effect: overscroll_effect_of(Some(self.api_level)),
             fling_velocity_range: self.fling_velocity_range.get(),
         }
@@ -437,11 +454,11 @@ impl IPlatformAccessibilitySettings for AndroidPlatformSettings {
 
 /// The edge effect of the scrolling views of the system on the API level `api_level`; `None` is
 /// a process without a context, which shows none.
-pub(crate) fn overscroll_effect_of(api_level: Option<i32>) -> OverscrollEffect {
+pub(crate) fn overscroll_effect_of(api_level: Option<i32>) -> AndroidOverscrollEffect {
     match api_level {
-        Some(level) if level >= API_STRETCH_OVERSCROLL => OverscrollEffect::Stretch,
-        Some(_) => OverscrollEffect::Glow,
-        None => OverscrollEffect::None,
+        Some(level) if level >= API_STRETCH_OVERSCROLL => AndroidOverscrollEffect::Stretch,
+        Some(_) => AndroidOverscrollEffect::Glow,
+        None => AndroidOverscrollEffect::None,
     }
 }
 
@@ -860,43 +877,45 @@ mod tests {
     #[test]
     fn scrolling_has_the_physics_of_the_system_and_its_edge_effect() {
         let f = fixture();
-        let scrolling = f.settings.scrolling();
-        assert_eq!(scrolling.physics, ScrollPhysicsKind::Android);
-        assert_eq!(scrolling.overscroll_effect, OverscrollEffect::Stretch);
-        assert_eq!(
-            (scrolling.physics, scrolling.overscroll_effect),
-            (PlatformScrolling::ANDROID.physics, PlatformScrolling::ANDROID.overscroll_effect),
-            "the row of the target table for Android 12 and later"
-        );
+        let scrolling = f.settings.scrolling_info();
+        assert!(scrolling.has_context);
+        assert_eq!(scrolling.overscroll_effect, AndroidOverscrollEffect::Stretch);
 
         let settings = AndroidPlatformSettings::new(None);
-        assert_eq!(settings.scrolling(), PlatformScrolling::STANDARD);
+        assert_eq!(
+            settings.scrolling_info(),
+            AndroidScrollingInfo {
+                has_context: false,
+                overscroll_effect: AndroidOverscrollEffect::None,
+                fling_velocity_range: None,
+            }
+        );
     }
 
     #[test]
     fn the_stretch_replaces_the_glow_on_api_31() {
-        assert_eq!(overscroll_effect_of(Some(26)), OverscrollEffect::Glow);
-        assert_eq!(overscroll_effect_of(Some(30)), OverscrollEffect::Glow);
-        assert_eq!(overscroll_effect_of(Some(31)), OverscrollEffect::Stretch);
-        assert_eq!(overscroll_effect_of(Some(36)), OverscrollEffect::Stretch);
-        assert_eq!(overscroll_effect_of(None), OverscrollEffect::None);
+        assert_eq!(overscroll_effect_of(Some(26)), AndroidOverscrollEffect::Glow);
+        assert_eq!(overscroll_effect_of(Some(30)), AndroidOverscrollEffect::Glow);
+        assert_eq!(overscroll_effect_of(Some(31)), AndroidOverscrollEffect::Stretch);
+        assert_eq!(overscroll_effect_of(Some(36)), AndroidOverscrollEffect::Stretch);
+        assert_eq!(overscroll_effect_of(None), AndroidOverscrollEffect::None);
     }
 
     #[test]
     fn the_fling_velocities_are_in_device_independent_pixels() {
         let f = fixture();
         // 50 and 8000 dp per second at a density of 2.625, as the view configuration scales them.
-        let (minimum, maximum) = f.settings.scrolling().fling_velocity_range.expect("a view configuration");
+        let (minimum, maximum) = f.settings.scrolling_info().fling_velocity_range.expect("a view configuration");
         assert!((minimum - 131.0 / 2.625).abs() < 1e-9, "{minimum}");
         assert!((maximum - 8000.0).abs() < 1e-9, "{maximum}");
 
         // A range whose maximum is below its minimum is no range.
         f.input.set(InputConfig { fling_velocities: Some((900, 100)), ..f.input.get() });
         AndroidPlatformSettings::on_receive();
-        assert_eq!(f.settings.scrolling().fling_velocity_range, None);
+        assert_eq!(f.settings.scrolling_info().fling_velocity_range, None);
         f.input.set(InputConfig { fling_velocities: Some((100, 16000)), density: 2.0, ..f.input.get() });
         AndroidPlatformSettings::on_receive();
-        assert_eq!(f.settings.scrolling().fling_velocity_range, Some((50.0, 8000.0)));
+        assert_eq!(f.settings.scrolling_info().fling_velocity_range, Some((50.0, 8000.0)));
     }
 
     #[test]

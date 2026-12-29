@@ -1,9 +1,5 @@
 use ferroui_base::input::platform::{ClipboardError, IClipboard};
-use ferroui_base::input::raw::IRawInputEventArgs;
-use ferroui_base::input::{
-    IAsyncDataTransfer, IInputRoot, IMouseDevice, LocalBoxFuture, MouseDevice, PointerPressedEventArgs,
-    StandardCursorType,
-};
+use ferroui_base::input::{IAsyncDataTransfer, IMouseDevice, LocalBoxFuture, MouseDevice, StandardCursorType};
 use ferroui_base::media::imaging::Bitmap;
 use ferroui_base::media::MediaContext;
 use ferroui_base::platform::storage::{IStorageProvider, NoopStorageProvider};
@@ -61,7 +57,7 @@ pub(crate) struct WindowStub {
     this: Weak<WindowStub>,
     deactivated: Callback<dyn Fn()>,
     activated: Callback<dyn Fn()>,
-    input: Callback<dyn Fn(Rc<dyn IRawInputEventArgs>)>,
+    input: Callback<dyn Fn(Rc<ferroui_base::input::raw::PlatformRawInputEvent>)>,
     paint: Callback<dyn Fn(Rect)>,
     resized: Callback<dyn Fn(Size, WindowResizeReason)>,
     scaling_changed: Callback<dyn Fn(f64)>,
@@ -174,6 +170,9 @@ impl WindowStub {
 
 impl IOptionalFeatureProvider for WindowStub {
     fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
+        if feature_type == TypeId::of::<Compositor>() {
+            return Some(Rc::new(self.compositor.clone()));
+        }
         try_get_stub_feature(feature_type)
     }
 }
@@ -203,15 +202,11 @@ impl ITopLevelImpl for WindowStub {
         Vec::new()
     }
 
-    fn compositor(&self) -> Option<Rc<Compositor>> {
-        Some(self.compositor.clone())
-    }
-
-    fn input(&self) -> Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>> {
+    fn input(&self) -> Option<Rc<dyn Fn(Rc<ferroui_base::input::raw::PlatformRawInputEvent>)>> {
         get(&self.input)
     }
 
-    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>>) {
+    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<ferroui_base::input::raw::PlatformRawInputEvent>)>>) {
         *self.input.borrow_mut() = value;
     }
 
@@ -246,8 +241,6 @@ impl ITopLevelImpl for WindowStub {
     fn set_transparency_level_changed(&self, value: Option<Rc<dyn Fn(WindowTransparencyLevel)>>) {
         *self.transparency_level_changed.borrow_mut() = value;
     }
-
-    fn set_input_root(&self, _input_root: Rc<dyn IInputRoot>) {}
 
     fn point_to_client(&self, point: PixelPoint) -> Point {
         point.to_point(1.0)
@@ -443,9 +436,9 @@ impl IWindowImpl for WindowStub {
         Thickness::default()
     }
 
-    fn begin_move_drag(&self, _e: &PointerPressedEventArgs) {}
+    fn begin_move_drag(&self, _e: &ferroui_base::input::WindowDragTrigger) {}
 
-    fn begin_resize_drag(&self, _edge: WindowEdge, _e: &PointerPressedEventArgs) {}
+    fn begin_resize_drag(&self, _edge: WindowEdge, _e: &ferroui_base::input::WindowDragTrigger) {}
 
     fn resize(&self, _client_size: Size, _reason: WindowResizeReason) {}
 

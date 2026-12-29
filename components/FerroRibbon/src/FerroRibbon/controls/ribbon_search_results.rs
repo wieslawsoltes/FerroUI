@@ -326,12 +326,12 @@ mod tests {
     use super::*;
     use ferroribbon_core::search::{RibbonSearchEntryOptions, RibbonSearchResult};
     use ferroui_base::{interactivity::RoutedEventArgs, threading::CancellationToken};
-    use ferroui_headless::FerroHeadlessPlatformExtensions;
+    use ferroui_platform_integration::headless::FerroHeadlessPlatformExtensions;
     mod source {
         include!("results_fixture.rs");
     }
     fn run(f: impl FnOnce() + Send + 'static) {
-        ferroui_headless::HeadlessUnitTestSession::start_new(|| {
+        ferroui_platform_integration::headless::HeadlessUnitTestSession::start_new(|| {
             ferroui_controls::AppBuilder::configure::<ferroui_controls::Application>()
                 .use_headless(Default::default())
         })

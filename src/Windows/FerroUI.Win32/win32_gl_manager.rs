@@ -5,8 +5,8 @@ use crate::angle_options::AngleOptions;
 use crate::open_gl::angle::{AnglePlatformGraphics, AngleWin32PlatformGraphicsFactory, D3D11AngleWin32PlatformGraphics};
 use crate::open_gl::WglPlatformOpenGlInterface;
 use crate::win32_platform_options::{Win32CompositionMode, Win32PlatformOptions, Win32RenderingMode};
-use ferroui_base::platform::IPlatformGraphics;
-use ferroui_base::{FerroLocator, LocatorExtensions};
+use ferroui_graphics_contracts::platform::IPlatformGraphics;
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
 use ferroui_opengl::IPlatformGraphicsOpenGlContextFactory;
 use ferroui_vulkan::VulkanPlatformGraphics;
 use std::cell::Cell;
@@ -54,7 +54,7 @@ impl std::fmt::Debug for Win32PlatformGraphics {
     }
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     static KIND: Cell<Option<Win32PlatformGraphicsKind>> = const { Cell::new(None) };
 }
 
@@ -74,9 +74,9 @@ impl Win32GlManager {
         // avoids attaching an unused WinUI/DirectComposition visual tree to the HWND.
         // Each rendering mode is gated on its own capability so pure Graphite-Vulkan or Dawn
         // builds initialize without OpenGL (#2403, #2417).
-        let supports_open_gl = ferroui_base::platform::render_interface_supports_open_gl();
-        let supports_vulkan = ferroui_base::platform::render_interface_supports_vulkan();
-        let supports_dawn = ferroui_base::platform::render_interface_supports_dawn();
+        let supports_open_gl = ferroui_rendering_contracts::platform::render_interface_supports_open_gl();
+        let supports_vulkan = ferroui_rendering_contracts::platform::render_interface_supports_vulkan();
+        let supports_dawn = ferroui_rendering_contracts::platform::render_interface_supports_dawn();
         if !supports_open_gl
             && !supports_vulkan
             && !supports_dawn
@@ -187,7 +187,7 @@ impl Win32GlManager {
     /// and says why.
     #[cfg(all(windows, not(feature = "vulkan")))]
     fn try_create_vulkan() -> Option<Arc<VulkanPlatformGraphics>> {
-        use ferroui_base::logging::{LogEventLevel, Logger};
+        use ferroui_platform_core::logging::{LogEventLevel, Logger};
 
         if let Some(logger) = Logger::try_get(LogEventLevel::Warning, "Vulkan") {
             logger.log(
@@ -205,7 +205,7 @@ impl Win32GlManager {
 
     #[cfg(feature = "dawn")]
     fn try_create_dawn(opts: &Win32PlatformOptions) -> Option<Arc<crate::dawn::Win32DawnPlatformGraphics>> {
-        if !ferroui_base::platform::render_interface_supports_dawn() {
+        if !ferroui_rendering_contracts::platform::render_interface_supports_dawn() {
             return None;
         }
         crate::dawn::Win32DawnSupport::try_initialize(opts, None, None)
@@ -213,7 +213,7 @@ impl Win32GlManager {
 
     #[cfg(not(feature = "dawn"))]
     fn try_create_dawn(_opts: &Win32PlatformOptions) -> Option<()> {
-        use ferroui_base::logging::{LogEventLevel, Logger};
+        use ferroui_platform_core::logging::{LogEventLevel, Logger};
 
         if let Some(logger) = Logger::try_get(LogEventLevel::Warning, "Dawn") {
             logger.log(
@@ -794,8 +794,8 @@ mod tests {
     #[test]
     fn dawn_is_selected_first_when_available() {
         use ferroui_dawn::{DawnBackendType, DawnError, DawnOptions, DawnPlatformGraphics, DawnPlatformSpecificOptions, IDawnDevice, IDawnDeviceFactory};
-        use ferroui_base::platform::IOptionalFeatureProvider;
-        use ferroui_base::reactive::{Disposable, IDisposable};
+        use ferroui_platform_core::IOptionalFeatureProvider;
+        use ferroui_platform_core::{Disposable, IDisposable};
         use std::any::{Any, TypeId};
         use std::ffi::c_void;
 

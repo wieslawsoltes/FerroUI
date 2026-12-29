@@ -6,7 +6,7 @@ use ferroui_base::language_binding::set_stand_ins;
 use ferroui_base::media::{FontManager, Geometry, RectangleGeometry};
 use ferroui_base::platform::{ICursorFactory, IPlatformRenderInterface};
 use ferroui_base::{refusal, FerroLocator, LocatorExtensions, Rect, Ref};
-use ferroui_headless::stand_in;
+use ferroui_platform_integration::headless::stand_in;
 use std::any::TypeId;
 use std::rc::Rc;
 

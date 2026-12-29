@@ -5,9 +5,9 @@
 
 use crate::bitmap::Bitmap;
 use crate::ffi;
-use ferroui_base::media::imaging::BitmapInterpolationMode;
-use ferroui_base::platform::{IBitmapDecoder, SharedBitmapImpl};
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode;
+use ferroui_rendering_contracts::platform::{IBitmapDecoder, SharedBitmapImpl};
+use ferroui_rendering_contracts::PixelSize;
 use std::io;
 use std::sync::Arc;
 
@@ -129,7 +129,7 @@ impl IBitmapDecoder for WicBitmapDecoder {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::platform::IBitmapImpl;
+    use ferroui_rendering_contracts::platform::IBitmapImpl;
 
     #[test]
     fn target_sizes() {
@@ -162,10 +162,10 @@ mod tests {
 
     /// A PNG of `size` opaque white pixels, encoded by the backend.
     fn png(size: PixelSize) -> Vec<u8> {
-        let bitmap = Bitmap::new(size, ferroui_base::Vector::new(96., 96.));
+        let bitmap = Bitmap::new(size, ferroui_rendering_contracts::Vector::new(96., 96.));
         bitmap.write(&vec![255u8; size.width as usize * size.height as usize * 4]);
         let mut png = Vec::new();
-        bitmap.save(&mut png, &ferroui_base::media::imaging::PngBitmapEncoderOptions::default().into()).unwrap();
+        bitmap.save(&mut png, &ferroui_rendering_contracts::media::imaging::PngBitmapEncoderOptions::default().into()).unwrap();
         png
     }
 

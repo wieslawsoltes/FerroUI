@@ -1,6 +1,6 @@
 //! Port of `Input/KeyboardLayoutTable.cs` (upstream 12.2.0, `8dae868308` and `5ef345810e`).
 
-use ferroui_base::input::RawInputModifiers;
+use ferroui_windowing_contracts::input::RawInputModifiers;
 
 use super::key_interop::KeyInterop;
 
@@ -108,7 +108,7 @@ mod native {
     const VK_LCONTROL: usize = 0xA2;
     const VK_LMENU: usize = 0xA4;
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         /// The tables by layout; `None` for a layout that could not be read.
         static TABLES: std::cell::RefCell<HashMap<isize, Option<Rc<KeyboardLayoutTable>>>> =
             std::cell::RefCell::new(HashMap::new());

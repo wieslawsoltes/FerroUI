@@ -1,7 +1,7 @@
 //! The Metal platform graphics: the default device of the system.
 
 use super::MetalDevice;
-use ferroui_base::platform::{IPlatformGraphics, IPlatformGraphicsContext};
+use ferroui_graphics_contracts::platform::{IPlatformGraphics, IPlatformGraphicsContext};
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2_metal::{MTLCreateSystemDefaultDevice, MTLDevice};

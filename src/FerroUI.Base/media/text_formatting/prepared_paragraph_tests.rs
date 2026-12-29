@@ -1,6 +1,7 @@
 //! Prepared paragraphs and the ink of a line measured when it is asked for (steps 3 and 6 of
 //! docs/porting/text-layout-performance.md).
 
+use crate::media::FontManagerCacheExt;
 use std::rc::Rc;
 use std::sync::Arc;
 

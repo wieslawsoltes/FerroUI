@@ -30,3 +30,4 @@ ferroui-themes-fluent.workspace = true
 ferroui-win32 = { workspace = true, features = ["angle"] }
 ferroui-skia.workspace = true
 ferroui-harfbuzz.workspace = true
+ferroui-platform-integration = { workspace = true, features = ["harfbuzz", "skia", "win32"] }

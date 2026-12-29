@@ -125,8 +125,6 @@ impl<T: ObjectType> StyledValue for Ref<T> {
 // The value types of this crate that are their own storage type: those many properties have, and those .NET reads in memory.
 // SAFETY: a clone copies numbers and adds one to the count of what is shared. Two are compared by their numbers and texts, or by what they share.
 styled_value!(unsafe stated_with_comparison
-    crate::media::Color, crate::media::BoxShadow, crate::media::FontWeight, crate::media::HslColor, crate::media::HsvColor,
-    crate::animation::SignedDuration, crate::numerics::Quaternion, crate::media::BoxShadows, crate::media::FontFamily,
     crate::animation::Transitions, crate::controls::NameScopeRef,
 );
 // SAFETY: a clone adds one to the count of the key. The key, by which two are compared, may be of a type of a program.
@@ -134,10 +132,8 @@ styled_value!(unsafe stated crate::styling::ThemeVariant);
 
 // Those few properties have.
 styled_value!(shared
-    crate::input::KeyGesture, crate::media::FontVariationSettings, crate::media::text_formatting::TextTabStops,
-    crate::animation::RepeatBehavior, crate::animation::TimelineDuration, crate::utilities::CultureInfo,
-    crate::utilities::DateTime, crate::utilities::DateTimeOffset, crate::utilities::Decimal, crate::utilities::Uri,
-    crate::utilities::UriRef, crate::interactivity::RoutedEvent, crate::data::core::ValueType,
+    crate::animation::RepeatBehavior, crate::animation::TimelineDuration,
+    crate::interactivity::RoutedEvent, crate::data::core::ValueType,
 );
 
 styled_value!(shared impl<T> for crate::collections::FerroList<T>);

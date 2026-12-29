@@ -1,5 +1,5 @@
-use ferroui_base::reactive::IDisposable;
-use ferroui_controls::application_lifetimes::{
+use ferroui_platform_core::IDisposable;
+use ferroui_windowing_contracts::platform::{
     ActivatableLifetimeBase, ActivatedEventArgs, ActivationKind, IActivatableLifetime,
 };
 use std::cell::{Cell, RefCell};
@@ -112,8 +112,8 @@ impl BrowserActivatableLifetime {
             self.base.on_activated_kind(ActivationKind::Background);
         } else {
             self.base.on_deactivated_kind(ActivationKind::Background);
-            ferroui_base::rendering::composition::Compositor::request_memory_trim(
-                ferroui_base::platform::MemoryTrimLevel::Background,
+            ferroui_rendering_contracts::platform::request_memory_trim(
+                ferroui_rendering_contracts::MemoryTrimLevel::Background,
             );
         }
     }
@@ -140,11 +140,10 @@ impl IActivatableLifetime for BrowserActivatableLifetime {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_controls::testing::{TestServices, UnitTestApplication};
 
     #[test]
     fn multi_window_visibility_stays_active_until_all_windows_hide() {
-        let _app = UnitTestApplication::start(TestServices::new());
+        let _scope = crate::test_ui_scope();
         let lifetime = BrowserActivatableLifetime::new();
         let events = Rc::new(RefCell::new(Vec::<&'static str>::new()));
 
@@ -182,7 +181,7 @@ mod tests {
 
     #[test]
     fn single_view_main_page_stays_foreground_when_secondary_popup_minimizes() {
-        let _app = UnitTestApplication::start(TestServices::new());
+        let _scope = crate::test_ui_scope();
         let lifetime = BrowserActivatableLifetime::new();
         let events = Rc::new(RefCell::new(Vec::<&'static str>::new()));
 

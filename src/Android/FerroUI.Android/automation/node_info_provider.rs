@@ -3,49 +3,42 @@
 
 use super::i_node_info_provider::NodeActionError;
 use crate::explore_by_touch_helper::IVirtualViewOwner;
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::Ref;
-use ferroui_controls::automation::peers::AutomationPeer;
-use ferroui_controls::automation::AutomationPropertyChangedEventArgs;
-use std::marker::PhantomData;
+use ferroui_accessibility_contracts::{AccessibilityPropertyChangedEventArgs, IAccessibilityNode};
+use ferroui_platform_core::IDisposable;
 use std::rc::{Rc, Weak};
 
-/// What the node info provider of a provider contract `T` of a peer
-/// shares: the helper that owns the virtual view, the peer and the number
-/// of the virtual view.
-///
-/// The reference is an abstract class the providers derive from; here a
-/// provider holds this value and implements the contract of a node info
-/// provider itself.
+/// What the node info provider of a pattern `T` of a node shares: the helper that
+/// owns the virtual view, the node, the pattern accessor, and the virtual view ID.
 pub(crate) struct NodeInfoProvider<T: ?Sized + 'static> {
     owner: Weak<dyn IVirtualViewOwner>,
-    peer: Ref<AutomationPeer>,
+    node: Rc<dyn IAccessibilityNode>,
     virtual_view_id: i32,
-    /// The handler on the property changes of the peer.
+    /// The handler on the property changes of the node.
     subscription: Rc<dyn IDisposable>,
-    provider: PhantomData<fn() -> Rc<T>>,
+    get_pattern: fn(&dyn IAccessibilityNode) -> Option<Rc<T>>,
 }
 
-/// What a provider does when a property of its peer changed: the override
+/// What a provider does when a property of its node changed: the override
 /// of `PeerPropertyChanged` of the reference.
-pub(crate) type PeerPropertyChanged = fn(&dyn IVirtualViewOwner, i32, &AutomationPropertyChangedEventArgs);
+pub(crate) type PeerPropertyChanged = fn(&dyn IVirtualViewOwner, i32, &AccessibilityPropertyChangedEventArgs);
 
 impl<T: ?Sized + 'static> NodeInfoProvider<T> {
     /// `peer_property_changed` is `None` for a provider that does not
-    /// follow the properties of its peer.
+    /// follow the properties of its node.
     pub(crate) fn new(
         owner: Weak<dyn IVirtualViewOwner>,
-        peer: Ref<AutomationPeer>,
+        node: Rc<dyn IAccessibilityNode>,
         virtual_view_id: i32,
+        get_pattern: fn(&dyn IAccessibilityNode) -> Option<Rc<T>>,
         peer_property_changed: Option<PeerPropertyChanged>,
     ) -> Self {
         let handler_owner = owner.clone();
-        let subscription = peer.property_changed(move |e| {
+        let subscription = node.on_property_changed(Rc::new(move |e| {
             if let (Some(peer_property_changed), Some(owner)) = (peer_property_changed, handler_owner.upgrade()) {
                 peer_property_changed(&*owner, virtual_view_id, e);
             }
-        }).detach();
-        Self { owner, peer, virtual_view_id, subscription, provider: PhantomData }
+        }));
+        Self { owner, node, virtual_view_id, subscription, get_pattern }
     }
 
     pub(crate) fn virtual_view_id(&self) -> i32 {
@@ -64,11 +57,11 @@ impl<T: ?Sized + 'static> NodeInfoProvider<T> {
         }
     }
 
-    /// The provider of the contract of the peer.
+    /// The pattern implementation of the node.
     pub(crate) fn get_provider(&self) -> Result<Rc<T>, NodeActionError> {
-        self.peer.get_provider::<T>().ok_or_else(|| {
+        (self.get_pattern)(self.node.as_ref()).ok_or_else(|| {
             NodeActionError::InvalidOperation(format!(
-                "Peer instance does not implement {}.",
+                "Accessibility node does not implement {}.",
                 std::any::type_name::<T>()
             ))
         })
@@ -77,8 +70,6 @@ impl<T: ?Sized + 'static> NodeInfoProvider<T> {
 
 impl<T: ?Sized + 'static> Drop for NodeInfoProvider<T> {
     fn drop(&mut self) {
-        // The reference never removes the handler; a peer outlives the
-        // providers of its node here, so the handler goes with them.
         self.subscription.dispose();
     }
 }

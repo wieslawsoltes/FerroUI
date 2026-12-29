@@ -1,7 +1,7 @@
 //! The key tables of the Wayland platform and the resolution of a key over a keymap (the port of
 //! `XkbKeyTransform.cs`).
 
-use ferroui_base::input::{Key, PhysicalKey};
+use ferroui_windowing_contracts::input::{Key, PhysicalKey};
 
 /// What the key resolution needs of a keymap (`XkbCommonKeymap`): the tests give it a table.
 pub trait IXkbKeymap {

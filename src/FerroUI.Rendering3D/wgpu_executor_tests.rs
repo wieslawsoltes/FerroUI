@@ -1,7 +1,7 @@
 use super::*;
 use crate::test_scenes::{diffuse, emissive, model, orthographic, quad, snapshot, white_ambient};
-use ferroui_base::media::Color;
-use ferroui_base::numerics::{Matrix4x4, Vector3};
+use ferroui_rendering_contracts::media::Color;
+use ferroui_rendering_contracts::numerics::{Matrix4x4, Vector3};
 use std::collections::HashSet;
 
 #[test]
@@ -193,8 +193,8 @@ fn the_brush_stride_follows_the_alignment_of_the_device() {
 }
 
 /// A gradient of `stops` stops from red to `last` across the box of the texture coordinates.
-fn gradient(stops: usize, last: Color) -> ferroui_base::media::immutable::ImmutableLinearGradientBrush {
-    use ferroui_base::media::immutable::{ImmutableGradientStop, ImmutableLinearGradientBrush};
+fn gradient(stops: usize, last: Color) -> ferroui_rendering_contracts::media::immutable::ImmutableLinearGradientBrush {
+    use ferroui_rendering_contracts::media::immutable::{ImmutableGradientStop, ImmutableLinearGradientBrush};
     let stops: Vec<ImmutableGradientStop> = (0..stops)
         .map(|index| {
             let color = if index + 1 == stops { last } else { Color::from_argb(255, 255, 0, 0) };
@@ -212,9 +212,9 @@ fn brush_scene(
     last: Color,
 ) -> std::sync::Arc<Scene3DSnapshot> {
     use crate::test_scenes::{brush_layer, image_brush};
-    use ferroui_base::media::{Stretch, TileMode};
-    use ferroui_base::rendering::scene3d::Scene3DMaterialKind;
-    use ferroui_base::RelativeRect;
+    use ferroui_rendering_contracts::media::{Stretch, TileMode};
+    use ferroui_rendering_contracts::rendering::scene3d::Scene3DMaterialKind;
+    use ferroui_rendering_contracts::RelativeRect;
     let image = image_brush(bitmap, Stretch::Fill, TileMode::None, RelativeRect::FILL, RelativeRect::FILL);
     let models = vec![
         model(quad(7_101, -1.0, -1.0, -0.4, 1.0, 0.0), vec![brush_layer(Scene3DMaterialKind::Diffuse, &image)], vec![]),
@@ -301,13 +301,13 @@ fn a_change_of_a_brush_writes_only_the_uniforms_of_its_draw() {
 /// A bitmap without pixels to read: a frame that exists as a texture of the device.
 struct DeviceBitmap;
 
-impl ferroui_base::platform::IBitmapImpl for DeviceBitmap {
-    fn dpi(&self) -> ferroui_base::Vector {
-        ferroui_base::Vector::new(96.0, 96.0)
+impl ferroui_rendering_contracts::platform::IBitmapImpl for DeviceBitmap {
+    fn dpi(&self) -> ferroui_rendering_contracts::Vector {
+        ferroui_rendering_contracts::Vector::new(96.0, 96.0)
     }
 
-    fn pixel_size(&self) -> ferroui_base::PixelSize {
-        ferroui_base::PixelSize::new(2, 2)
+    fn pixel_size(&self) -> ferroui_rendering_contracts::PixelSize {
+        ferroui_rendering_contracts::PixelSize::new(2, 2)
     }
 
     fn version(&self) -> i32 {
@@ -317,7 +317,7 @@ impl ferroui_base::platform::IBitmapImpl for DeviceBitmap {
     fn save(
         &self,
         _: &mut dyn std::io::Write,
-        _: &ferroui_base::media::imaging::BitmapEncoderOptions,
+        _: &ferroui_rendering_contracts::media::imaging::BitmapEncoderOptions,
     ) -> std::io::Result<()> {
         Err(std::io::Error::from(std::io::ErrorKind::Unsupported))
     }
@@ -367,9 +367,9 @@ fn device_textures(device: &wgpu::Device, format: wgpu::TextureFormat) -> TestDe
 /// A quad over the viewport with an image brush of `bitmap`.
 fn device_bitmap_scene(bitmap: &std::sync::Arc<SharedBitmapImpl>) -> std::sync::Arc<Scene3DSnapshot> {
     use crate::test_scenes::{brush_layer, image_brush_of};
-    use ferroui_base::media::{Stretch, TileMode};
-    use ferroui_base::rendering::scene3d::Scene3DMaterialKind;
-    use ferroui_base::RelativeRect;
+    use ferroui_rendering_contracts::media::{Stretch, TileMode};
+    use ferroui_rendering_contracts::rendering::scene3d::Scene3DMaterialKind;
+    use ferroui_rendering_contracts::RelativeRect;
     let brush = image_brush_of(bitmap.clone(), Stretch::Fill, TileMode::None, RelativeRect::FILL, RelativeRect::FILL);
     let layers = vec![brush_layer(Scene3DMaterialKind::Diffuse, &brush)];
     snapshot(orthographic(), vec![model(quad(7_201, -1.0, -1.0, 1.0, 1.0, 0.0), layers, vec![])], vec![white_ambient()])

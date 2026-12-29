@@ -120,8 +120,8 @@ fn captions_do_not_activate_inputs_and_native_pointer_handlers_work() {
             input::{MouseButton, RawInputModifiers},
             metadata::into_markup_value,
         };
-        use ferroui_headless::HeadlessWindowExtensions;
         use ferroui_markup_xaml::xaml_il::runtime::XamlIlRuntimeHelpers;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         let services = || Some(XamlIlRuntimeHelpers::create_root_service_provider_v3(None));
         let toggle_root =
             crate::compiled_settings_views::build_views_settings_fieldtoggle_xaml(services())

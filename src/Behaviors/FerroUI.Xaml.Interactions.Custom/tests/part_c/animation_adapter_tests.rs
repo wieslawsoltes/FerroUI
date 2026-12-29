@@ -8,6 +8,7 @@
 //! The document of the run-time loader test names the types without prefixes, as the namespaces
 //! of the crates are mapped into the default XML namespace of the framework.
 
+use ferroui_base::media::MediaObjectExt;
 use super::support::{add_behavior, as_bool, boxed, run_jobs, start_app, window_with, CompositionApp};
 use crate::{
     AnimateOnAttachedBehavior, AnimationBuilderRef, AnimationCompletedTrigger, BeginAnimationAction, FadeInBehavior,

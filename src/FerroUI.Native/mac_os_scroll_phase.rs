@@ -5,8 +5,8 @@
 //! fingers lift are two gestures, each with its own identifier; the scroll viewer scrolls by the
 //! deltas of their events, adds no inertia of its own and rubber-bands past its edges.
 
-use ferroui_base::input::{PointerWheelGesture, PointerWheelPhase, ScrollGestureEventArgs};
-use ferroui_base::Vector;
+use ferroui_geometry::Vector;
+use ferroui_windowing_contracts::input::{next_scroll_gesture_id, PointerWheelGesture, PointerWheelPhase};
 use std::cell::Cell;
 
 /// The bits of `NSEventPhase`.
@@ -42,7 +42,7 @@ pub(crate) struct TrackpadScroll {
 impl TrackpadScroll {
     /// The gestures of a top level, with the identifiers of the scroll gestures.
     pub(crate) fn new() -> Self {
-        Self::with_ids(ScrollGestureEventArgs::get_next_free_id)
+        Self::with_ids(next_scroll_gesture_id)
     }
 
     fn with_ids(next_id: fn() -> i32) -> Self {

@@ -2482,7 +2482,7 @@ namespace FerroUI.Bindings
         Collapsed = 2,
     }
 
-    /// <summary>The button of a dialog that Enter invokes (WinUI's `ContentDialogButton`).</summary>
+    /// <summary>Identifies a button on a content/platform alert dialog.</summary>
     public enum ContentDialogButton : long
     {
         None = 0,
@@ -3105,7 +3105,7 @@ namespace FerroUI.Bindings
         DevanagariNumeric = 23,
     }
 
-    /// <summary>Defines how a menu item or a native menu item reacts to clicks.</summary>
+    /// <summary>Defines how a menu item can be toggled.</summary>
     public enum MenuItemToggleType : long
     {
         None = 0,
@@ -6105,10 +6105,10 @@ namespace FerroUI.Bindings
         public static T BaselineAlignment<T>(this T self, global::FerroUI.Bindings.BaselineAlignment value) where T : struct, IInline { Native.SetI64(self.Handle, 81, (long)value); return self; }
     }
 
-    /// <summary>Span element used for grouping other `Inline` elements.</summary>
+    /// <summary>An element and the number of character positions it covers.</summary>
     public interface ISpan : IInline { }
 
-    /// <summary>Span element used for grouping other `Inline` elements.</summary>
+    /// <summary>An element and the number of character positions it covers.</summary>
     public readonly struct Span : ISpan
     {
         public const long TypeId = 399;

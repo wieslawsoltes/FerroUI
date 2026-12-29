@@ -1,4 +1,4 @@
-import FerroLean.Src.FerroUIBase.MadeAhead
+import FerroLean.Src.FerroUIPlatformCore.MadeAhead
 
 /-!
   # FerroLean.Src.Skia.FerroUISkia.StartAhead
@@ -8,7 +8,7 @@ import FerroLean.Src.FerroUIBase.MadeAhead
 -/
 
 namespace FerroLean.Src.Skia.FerroUISkia.StartAhead
-open FerroLean.Src.FerroUIBase.MadeAhead
+open FerroLean.Src.FerroUIPlatformCore.MadeAhead
 
 /-- When the first window asks: before the promise, or after it, while the context is made or when it is there. -/
 inductive Asks where

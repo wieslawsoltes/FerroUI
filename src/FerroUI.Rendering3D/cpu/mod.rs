@@ -46,9 +46,9 @@ use crate::brush::{
 use crate::lighting::shade_color;
 use crate::uniforms::{transform_point, DrawUniforms, Face, FrameUniforms, LayerKind};
 use clip::{clip_triangle, ClipVertex, Clipped, ATTRIBUTES};
-use ferroui_base::media::IBrush;
-use ferroui_base::rendering::scene3d::{Scene3DBrushContent, Scene3DMaterialLayer, Scene3DSnapshot};
-use ferroui_base::{PixelSize, Rect};
+use ferroui_rendering_contracts::media::IBrush;
+use ferroui_rendering_contracts::rendering::scene3d::{Scene3DBrushContent, Scene3DMaterialLayer, Scene3DSnapshot};
+use ferroui_rendering_contracts::{PixelSize, Rect};
 use std::cell::Cell;
 use std::ops::Range;
 use std::sync::Arc;
@@ -70,7 +70,7 @@ const SUBPIXEL_HALF: i64 = SUBPIXEL_ONE / 2;
 /// The renders a brush texture is kept for without being drawn.
 const TEXTURE_LIFETIME: u64 = 240;
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     /// The scenes rasterized on this thread.
     static RASTERIZED: Cell<u64> = const { Cell::new(0) };
     /// The brush textures read on this thread.
@@ -511,7 +511,7 @@ impl CpuRasterizer {
 fn add_passes(
     passes: &mut Vec<Pass>,
     textures: &mut TexelCache,
-    model: &ferroui_base::rendering::scene3d::Scene3DModel,
+    model: &ferroui_rendering_contracts::rendering::scene3d::Scene3DModel,
     layers: &[Scene3DMaterialLayer],
     face: Face,
     triangles: Range<usize>,

@@ -1,6 +1,6 @@
 use crate::interop::navigation_helper;
-use ferroui_base::input::LocalBoxFuture;
-use ferroui_base::platform::storage::{ILauncher, IStorageItem};
+use ferroui_windowing_contracts::input::LocalBoxFuture;
+use ferroui_windowing_contracts::storage::{ILauncher, IStorageItem};
 use std::rc::Rc;
 use url::Url;
 

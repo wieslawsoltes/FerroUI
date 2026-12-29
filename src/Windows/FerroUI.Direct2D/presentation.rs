@@ -2,7 +2,7 @@ use crate::{
     bitmap::Bitmap,
     ffi::{self, Owned},
 };
-use ferroui_base::{
+use ferroui_rendering_contracts::{
     platform::{surfaces::IPlatformRenderSurface, *},
     PixelSize, RenderTargetCorruptedError, RenderTargetNotReadyError, Vector,
 };
@@ -232,7 +232,7 @@ impl IRenderTarget for Target {
 #[cfg(test)]
 mod tests {
     use super::scene_fits_window;
-    use ferroui_base::PixelSize;
+    use ferroui_rendering_contracts::PixelSize;
 
     #[test]
     fn scene_fits_window_allows_rounding_and_rejects_stale_resize_sizes() {

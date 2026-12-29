@@ -1,7 +1,8 @@
+use crate::automation::IAccessibilityNode;
 use crate::platform::{IPlatformHandle, IPopupImpl, ITopLevelImpl, PlatformThemeVariant};
 use crate::{AcrylicPlatformCompensationLevels, WindowResizeReason, WindowTransparencyLevel};
-use ferroui_base::input::raw::IRawInputEventArgs;
-use ferroui_base::input::{IInputRoot, IMouseDevice};
+use ferroui_base::input::raw::{PlatformRawInputEvent, WindowId};
+use ferroui_base::input::{IInputRoot, IMouseDevice, WindowDecorationsElementRole};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider};
 use ferroui_base::reactive::IDisposable;
@@ -60,13 +61,16 @@ pub trait OffscreenTopLevelImplOverrides {
 ///
 /// This API is unstable.
 pub struct OffscreenTopLevelImplBase {
+    window_id: WindowId,
     overrides: Rc<dyn OffscreenTopLevelImplOverrides>,
     scaling: Cell<f64>,
     client_size: Cell<Size>,
     input_root: RefCell<Option<Rc<dyn IInputRoot>>>,
     is_disposed: Cell<bool>,
     compositor: Rc<Compositor>,
-    input: RefCell<Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>>>,
+    input: RefCell<Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>>>,
+    chrome_hit_test: RefCell<Option<Rc<dyn Fn(Point) -> Option<WindowDecorationsElementRole>>>>,
+    accessibility_root: RefCell<Option<Rc<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>>>,
     paint: RefCell<Option<Rc<dyn Fn(Rect)>>>,
     resized: RefCell<Option<Rc<dyn Fn(Size, WindowResizeReason)>>>,
     scaling_changed: RefCell<Option<Rc<dyn Fn(f64)>>>,
@@ -80,6 +84,7 @@ impl OffscreenTopLevelImplBase {
     /// with a compositor of its own.
     pub fn new(overrides: Rc<dyn OffscreenTopLevelImplOverrides>) -> Rc<Self> {
         Rc::new(Self {
+            window_id: WindowId::next(),
             overrides,
             scaling: Cell::new(1.0),
             client_size: Cell::new(Size::default()),
@@ -87,6 +92,8 @@ impl OffscreenTopLevelImplBase {
             is_disposed: Cell::new(false),
             compositor: Compositor::new(None, false),
             input: RefCell::new(None),
+            chrome_hit_test: RefCell::new(None),
+            accessibility_root: RefCell::new(None),
             paint: RefCell::new(None),
             resized: RefCell::new(None),
             scaling_changed: RefCell::new(None),
@@ -103,7 +110,10 @@ impl OffscreenTopLevelImplBase {
 
     /// The input root the top-level set.
     pub fn input_root(&self) -> Option<Rc<dyn IInputRoot>> {
-        self.input_root.borrow().clone()
+        self.input_root
+            .borrow()
+            .clone()
+            .or_else(|| crate::TopLevel::from_platform_impl(self).map(|tl| tl.input_root()))
     }
 
     /// Whether the implementation has been disposed.
@@ -168,11 +178,18 @@ impl IDisposable for OffscreenTopLevelImplBase {
 
 impl IOptionalFeatureProvider for OffscreenTopLevelImplBase {
     fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
+        if feature_type == TypeId::of::<Compositor>() {
+            return Some(Rc::new(self.compositor.clone()));
+        }
         self.overrides.try_get_feature(feature_type)
     }
 }
 
 impl ITopLevelImpl for OffscreenTopLevelImplBase {
+    fn window_id(&self) -> WindowId {
+        self.window_id
+    }
+
     fn desktop_scaling(&self) -> f64 {
         self.overrides.desktop_scaling(self)
     }
@@ -193,16 +210,28 @@ impl ITopLevelImpl for OffscreenTopLevelImplBase {
         self.overrides.surfaces()
     }
 
-    fn compositor(&self) -> Option<Rc<Compositor>> {
-        Some(self.compositor.clone())
-    }
-
-    fn input(&self) -> Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>> {
+    fn input(&self) -> Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>> {
         self.input.borrow().clone()
     }
 
-    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>>) {
+    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>>) {
         *self.input.borrow_mut() = value;
+    }
+
+    fn chrome_hit_test(&self) -> Option<Rc<dyn Fn(Point) -> Option<WindowDecorationsElementRole>>> {
+        self.chrome_hit_test.borrow().clone()
+    }
+
+    fn set_chrome_hit_test(&self, value: Option<Rc<dyn Fn(Point) -> Option<WindowDecorationsElementRole>>>) {
+        *self.chrome_hit_test.borrow_mut() = value;
+    }
+
+    fn accessibility_root(&self) -> Option<Rc<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>> {
+        self.accessibility_root.borrow().clone()
+    }
+
+    fn set_accessibility_root(&self, value: Option<Rc<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>>) {
+        *self.accessibility_root.borrow_mut() = value;
     }
 
     fn paint(&self) -> Option<Rc<dyn Fn(Rect)>> {
@@ -235,10 +264,6 @@ impl ITopLevelImpl for OffscreenTopLevelImplBase {
 
     fn set_transparency_level_changed(&self, value: Option<Rc<dyn Fn(WindowTransparencyLevel)>>) {
         *self.transparency_level_changed.borrow_mut() = value;
-    }
-
-    fn set_input_root(&self, input_root: Rc<dyn IInputRoot>) {
-        *self.input_root.borrow_mut() = Some(input_root);
     }
 
     fn point_to_client(&self, point: PixelPoint) -> Point {

@@ -7,8 +7,8 @@
 //! red channel in the high bits of a little-endian word) and RGB32 (red,
 //! green, blue and a byte that is not used), which are opaque.
 
-use ferroui_base::platform::{AlphaFormat, PixelFormat};
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::platform::{AlphaFormat, PixelFormat};
+use ferroui_rendering_contracts::PixelSize;
 use peniko::{Blob, ImageAlphaType, ImageData, ImageFormat};
 use std::sync::Arc;
 
@@ -479,6 +479,6 @@ mod tests {
         assert!(is_supported(PixelFormat::RGB565) && is_supported(PixelFormat::BGRA8888) && is_supported(PixelFormat::RGBA8888));
         assert!(!is_supported(PixelFormat::RGB32));
         assert_eq!(Some(4), try_bytes_per_pixel(PixelFormat::RGB32));
-        assert_eq!(None, try_bytes_per_pixel(ferroui_base::platform::PixelFormats::GRAY8));
+        assert_eq!(None, try_bytes_per_pixel(ferroui_rendering_contracts::platform::PixelFormats::GRAY8));
     }
 }

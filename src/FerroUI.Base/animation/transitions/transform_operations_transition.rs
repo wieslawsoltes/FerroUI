@@ -29,7 +29,7 @@ fn between(progress: f64, from: &TransformValue, to: &TransformValue) -> Transfo
         value.as_ref()?.as_any().downcast_ref()
     }
     let (Some(old), Some(new)) = (list(from), list(to)) else { return to.clone() };
-    match TransformOperations::try_interpolate(old, new, progress) {
+    match TransformOperations::try_interpolate(old, new, progress, std::marker::PhantomData) {
         Some(value) => Some(value),
         None if progress < 0.5 => from.clone(),
         None => to.clone(),

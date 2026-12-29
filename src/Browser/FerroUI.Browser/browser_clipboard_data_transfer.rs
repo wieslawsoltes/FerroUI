@@ -1,7 +1,7 @@
 use crate::browser_clipboard_data_transfer_item::BrowserClipboardDataTransferItem;
 use crate::browser_data_transfer_helper::IReadableDataItems;
-use ferroui_base::input::platform::{ClipboardError, PlatformAsyncDataTransfer, PlatformAsyncDataTransferImpl};
-use ferroui_base::input::{DataFormat, IAsyncDataTransferItem};
+use ferroui_windowing_contracts::input::platform::{ClipboardError, PlatformAsyncDataTransfer, PlatformAsyncDataTransferImpl};
+use ferroui_windowing_contracts::input::{DataFormat, IAsyncDataTransferItem};
 use std::cell::RefCell;
 use std::rc::Rc;
 

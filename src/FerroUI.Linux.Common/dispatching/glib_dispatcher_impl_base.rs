@@ -70,12 +70,12 @@
 //! log/swallow those.
 
 use crate::interop::glib::{panic_message, GMainLoop, Glib, G_PRIORITY_DEFAULT};
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::threading::{
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
+use ferroui_platform_core::threading::{
     CancellationToken, DispatcherImplEvent, IControlledDispatcherImpl, IDispatcherImpl,
     IDispatcherImplWithExplicitBackgroundProcessing, IDispatcherImplWithPendingInput, IDispatcherSignal,
 };
-use ferroui_base::utilities::ThreadBound;
+use ferroui_platform_core::utilities::ThreadBound;
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};

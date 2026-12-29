@@ -12,11 +12,11 @@ use ferroui_base::threading::{Dispatcher, DispatcherFrame, DispatcherPriority, D
 use ferroui_base::{Point, Ref};
 use ferroui_controls::primitives::{RangeBase, ToggleButton};
 use ferroui_controls::{AppBuilder, Application, Button, Control, Slider, Window};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions,
     HeadlessWindowExtensions,
 };
-use ferroui_skia::SkiaApplicationExtensions;
+use ferroui_platform_integration::SkiaApplicationExtensions;
 use ferroui_view::prelude::*;
 use flux_relay::levels::{LEVEL_COUNT, REFERENCE_SOLUTIONS};
 use flux_relay::model::{Gravity, Phase};

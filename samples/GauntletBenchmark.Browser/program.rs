@@ -19,7 +19,10 @@ use ferroui_browser::interop::canvas_helper::{
     RENDER_TARGET_KIND_SOFTWARE, RENDER_TARGET_KIND_WEB_GL, RENDER_TARGET_KIND_WEB_GPU,
 };
 use ferroui_browser::rendering::{BrowserSharedRenderLoop, RenderStatistics};
-use ferroui_browser::{BrowserAppBuilder, BrowserPlatformOptions, BrowserRenderer, BrowserRenderingMode};
+use ferroui_browser::{BrowserPlatformOptions, BrowserRenderer, BrowserRenderingMode};
+use ferroui_platform_integration::browser::{
+    default_browser_platform_options, default_browser_renderer, BrowserAppBuilder, BrowserRendererExt,
+};
 use ferroui_controls::AppBuilder;
 use gauntlet_benchmark::{App, DeviceRoboto, Launch};
 use std::rc::Rc;
@@ -35,8 +38,8 @@ pub fn run_main(href: &str) {
 
     #[cfg(feature = "progpu")]
     {
-        use ferroui_progpu::ProGpuApplicationExtensions;
-        ferroui_browser::register_progpu_renderer(|b| b.use_progpu());
+        use ferroui_progpu_integration::ProGpuApplicationExtensions;
+        ferroui_platform_integration::browser::register_progpu_renderer(|b| b.use_progpu());
     }
 
     let options = parse_browser_options(href);
@@ -114,7 +117,7 @@ pub fn gauntlet_rendering() -> String {
     };
     let renderer = FerroLocator::current()
         .get_service::<BrowserPlatformOptions>()
-        .map_or_else(BrowserRenderer::default, |options| options.renderer)
+        .map_or_else(default_browser_renderer, |options| options.renderer)
         .name();
     format!(
         "kind={kind};frames={};size={}x{};renderer={renderer};renderThread={}",
@@ -126,7 +129,7 @@ pub fn gauntlet_rendering() -> String {
 }
 
 fn parse_browser_options(href: &str) -> BrowserPlatformOptions {
-    let mut options = BrowserPlatformOptions::default();
+    let mut options = default_browser_platform_options();
     let Some(query) = query_of(href) else {
         return options;
     };
@@ -217,7 +220,7 @@ mod tests {
 
     #[test]
     fn webgpu_rendering_mode_infers_progpu_when_renderer_is_omitted() {
-        let default_renderer = BrowserRenderer::default();
+        let default_renderer = default_browser_renderer();
         let expected_progpu = if BrowserRenderer::ProGpu.is_available() { BrowserRenderer::ProGpu } else { default_renderer };
         let expected_skia = if BrowserRenderer::Skia.is_available() { BrowserRenderer::Skia } else { default_renderer };
 

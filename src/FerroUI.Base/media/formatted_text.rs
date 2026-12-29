@@ -1,3 +1,4 @@
+use crate::media::GlyphRunGeometryExt;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 

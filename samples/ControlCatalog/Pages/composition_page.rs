@@ -2,6 +2,7 @@
 //! `Pages/CompositionPage.xaml`, its custom visual handler and
 //! `CompositionPageColorItem`.
 
+use ferroui_base::media::{BrushCompositionExt, GradientStopCompositionExt};
 use crate::markup::xaml_class;
 use ferroui_base::animation::PlaybackDirection;
 use ferroui_base::input::InputElementImpl;

@@ -83,3 +83,12 @@
 82	method ferroui_android::platform::AndroidOverlaySurfaceProvider::should_intercept_touch
 83	method ferroui_android::automation::NodeActionError::to_string
 84	method ferroui_android::AndroidRenderingMode::to_string
+85	struct ferroui_android::KeyboardShortcut
+86	enum ferroui_android::AndroidOverscrollEffect
+87	struct ferroui_android::AndroidScrollingInfo
+88	struct ferroui_android::FerroAccessHelper
+89	constructor ferroui_android::KeyboardShortcut::new
+90	method ferroui_android::KeyboardShortcut::encode
+91	method ferroui_android::platform::AndroidPlatformSettings::scrolling_info
+92	method ferroui_android::FerroAccessHelper::set_root_node
+93	method ferroui_android::FerroAccessHelper::get_or_create_node_info_providers_from_node

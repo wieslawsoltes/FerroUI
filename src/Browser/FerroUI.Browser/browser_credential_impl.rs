@@ -16,11 +16,10 @@
 //! view; a modal call aborts it first (the browser takes one request at a time), and so do a new
 //! conditional request, the drop of its future and the disposal of the view.
 
-#[cfg(feature = "autofill")]
-use crate::browser_top_level_impl::BrowserTopLevelImpl;
+use crate::browser_top_level_impl::notify_conditional_mediation_changed;
 use crate::interop::completion_helper::PromiseError;
-use ferroui_base::input::LocalBoxFuture;
-use ferroui_base::platform::{
+use ferroui_windowing_contracts::input::LocalBoxFuture;
+use ferroui_windowing_contracts::platform::{
     CredentialError, ICredentialImpl, PasskeyAssertion, PasskeyCreationOptions, PasskeyRegistration, PasskeyRequestOptions,
 };
 use std::cell::Cell;
@@ -52,20 +51,8 @@ impl IConditionalMediationPage for ViewConditionalMediationPage {
         }
     }
 
-    /// The form mirror is the `autofill` feature; without it nothing lists passkeys.
     fn waiting_changed(&self, waiting: bool) {
-        #[cfg(feature = "autofill")]
-        {
-            let autofill = BrowserTopLevelImpl::try_get_top_level(self.top_level_id)
-                .and_then(|top_level| top_level.created_autofill());
-            if let Some(autofill) = autofill {
-                autofill.set_conditional_mediation(waiting);
-            }
-        }
-        #[cfg(not(feature = "autofill"))]
-        {
-            let _ = (waiting, self.top_level_id);
-        }
+        notify_conditional_mediation_changed(self.top_level_id, waiting);
     }
 }
 

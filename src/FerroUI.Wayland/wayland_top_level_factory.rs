@@ -3,28 +3,24 @@
 
 use crate::server::wayland_worker_client::WaylandWorkerClient;
 use crate::window_impl::WindowImpl;
-use ferroui_base::input::KeyboardDevice;
-use ferroui_base::reactive::IDisposable;
-use ferroui_controls::platform::{ITopLevelImpl, ITrayIconImpl, IWindowIconImpl, IWindowImpl, IWindowingPlatform};
 use ferroui_freedesktop::DBusTrayIconImpl;
 use ferroui_linux_common::x11_icon_loader::X11IconData;
+use ferroui_platform_core::IDisposable;
+use ferroui_windowing_contracts::platform::{ITopLevelImpl, ITrayIconImpl, IWindowIconImpl, IWindowImpl, IWindowingPlatform};
 use std::rc::Rc;
 
 pub struct WaylandTopLevelFactory {
     client: Rc<WaylandWorkerClient>,
-    keyboard: Rc<KeyboardDevice>,
 }
 
 impl WaylandTopLevelFactory {
-    /// The factory of a worker. `keyboard` is the keyboard device the platform registered,
-    /// which the windows raise their key events with (the reference asks the locator for it
-    /// and casts).
-    pub fn new(client: Rc<WaylandWorkerClient>, keyboard: Rc<KeyboardDevice>) -> Self {
-        Self { client, keyboard }
+    /// Creates a top-level window factory backed by `client`.
+    pub fn new(client: Rc<WaylandWorkerClient>) -> Self {
+        Self { client }
     }
 
     pub(crate) fn create_layer_window(&self, role: crate::layer_shell::LayerRole) -> Result<Rc<WindowImpl>, String> {
-        WindowImpl::try_new(self.client.clone(), self.keyboard.clone(), Some(role))
+        WindowImpl::try_new(self.client.clone(), Some(role))
     }
 
     pub fn client(&self) -> &Rc<WaylandWorkerClient> {
@@ -33,7 +29,7 @@ impl WaylandTopLevelFactory {
 }
 
 /// The data of an icon as the tray icon sends it: the items of `_NET_WM_ICON` (width, height,
-/// pixels), which the icon loader of the X11 project, shared by both backends, produces.
+/// pixels), which the icon loader of `ferroui-linux-common`, shared by both backends, produces.
 fn icon_converter(icon: Option<&Rc<dyn IWindowIconImpl>>) -> Vec<u32> {
     let Some(icon_data) = icon.and_then(|icon| X11IconData::from_icon_impl(icon).ok()) else {
         return Vec::new();
@@ -43,7 +39,7 @@ fn icon_converter(icon: Option<&Rc<dyn IWindowIconImpl>>) -> Vec<u32> {
 
 impl IWindowingPlatform for WaylandTopLevelFactory {
     fn create_window(&self) -> Rc<dyn IWindowImpl> {
-        WindowImpl::new(self.client.clone(), self.keyboard.clone())
+        WindowImpl::new(self.client.clone())
     }
 
     /// # Panics

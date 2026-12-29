@@ -5,18 +5,19 @@
 //! While queueing, it groups Move and TouchUpdate events so that the
 //! intermediate points of a move can be provided.
 
-use ferroui_base::input::raw::{
-    IRawInputEventArgs, RawPointerEventArgs, RawPointerEventType, RawPointerPoint, RawTouchEventArgs,
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+use ferroui_windowing_contracts::input::raw::{
+    PlatformRawInputEvent, PlatformRawInputEventKind, PlatformRawPointerEvent, PlatformRawTouchEvent,
+    RawPointerEventType, RawPointerPoint,
 };
-use ferroui_base::input::IntermediatePoints;
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+use ferroui_windowing_contracts::input::{IntermediatePoints, RawInputModifiers};
 use std::cell::{Cell, LazyCell, RefCell};
 use std::collections::{HashMap, VecDeque};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
-/// A raw input event.
-pub type RawEvent = Rc<dyn IRawInputEventArgs>;
+/// A standalone raw input event.
+pub type RawEvent = Rc<PlatformRawInputEvent>;
 /// What handles a queued event.
 pub type RawEventHandler = Rc<dyn Fn(RawEvent)>;
 
@@ -116,19 +117,20 @@ impl IRawEventGrouperDispatchQueue for AutomaticRawEventGrouperDispatchQueue {
     }
 }
 
-type MergedPoints = Rc<RefCell<Vec<RawPointerPoint>>>;
+struct MergedMoveState {
+    intermediate: Vec<RawPointerPoint>,
+    latest_point: RawPointerPoint,
+    latest_timestamp: u64,
+    latest_modifiers: RawInputModifiers,
+}
 
 struct GrouperState {
     event_callback: RawEventHandler,
     last_touch_points: RefCell<HashMap<i64, RawEvent>>,
     last_event: RefCell<Option<RawEvent>>,
-    // The points that were merged into a queued event, by the address of
-    // the event (which the queue keeps alive until it is dispatched). The
-    // reference appends to the pooled list behind the lazy value of the
-    // event; the lazy value of the port cannot be appended to, so the
-    // list lives here and the lazy value reads it when it is first asked
-    // for.
-    merged_points: RefCell<HashMap<usize, MergedPoints>>,
+    /// Coalesced move history and latest state keyed by the address of the
+    /// originally queued [`PlatformRawInputEvent`].
+    merged: RefCell<HashMap<usize, MergedMoveState>>,
     disposed: Cell<bool>,
 }
 
@@ -143,16 +145,27 @@ fn same_event(a: &RawEvent, b: &RawEvent) -> bool {
     std::ptr::addr_eq(Rc::as_ptr(a), Rc::as_ptr(b))
 }
 
-fn as_pointer_event(args: &RawEvent) -> Option<&RawPointerEventArgs> {
-    args.downcast_ref::<RawPointerEventArgs>()
+fn event_key(ev: &RawEvent) -> usize {
+    Rc::as_ptr(ev) as usize
 }
 
-fn as_touch_event(args: &RawEvent) -> Option<&RawTouchEventArgs> {
-    args.downcast_ref::<RawTouchEventArgs>()
+fn pointer_move_info(ev: &PlatformRawInputEvent) -> Option<(RawPointerEventType, RawPointerPoint, RawInputModifiers, Option<i64>)> {
+    match ev.kind() {
+        PlatformRawInputEventKind::Pointer(p) => Some((p.event_type, p.point, p.input_modifiers, None)),
+        PlatformRawInputEventKind::Touch(t) => Some((t.event_type, t.point, t.input_modifiers, Some(t.raw_pointer_id))),
+        _ => None,
+    }
 }
 
-fn event_key(event: &RawPointerEventArgs) -> usize {
-    event as *const RawPointerEventArgs as usize
+fn clone_point_fields(point: RawPointerPoint) -> RawPointerPoint {
+    let mut merged = RawPointerPoint::new();
+    merged.position = point.position;
+    merged.pressure = point.pressure;
+    merged.set_contact_rect(point.contact_rect());
+    merged.twist = point.twist;
+    merged.x_tilt = point.x_tilt;
+    merged.y_tilt = point.y_tilt;
+    merged
 }
 
 impl RawEventGrouper {
@@ -164,7 +177,7 @@ impl RawEventGrouper {
             event_callback: Rc::new(event_callback),
             last_touch_points: RefCell::new(HashMap::new()),
             last_event: RefCell::new(None),
-            merged_points: RefCell::new(HashMap::new()),
+            merged: RefCell::new(HashMap::new()),
             disposed: Cell::new(false),
         });
         let queue = queue.unwrap_or_else(|| AutomaticRawEventGrouperDispatchQueue::new(None));
@@ -180,26 +193,61 @@ impl RawEventGrouper {
         self.queue.add(args, self.dispatch.clone());
     }
 
+    fn materialize(ev: RawEvent, merged: Option<MergedMoveState>) -> RawEvent {
+        let Some(merged) = merged else {
+            return ev;
+        };
+        let intermediate = merged.intermediate;
+        let points: IntermediatePoints = Rc::new(LazyCell::new(Box::new(move || Some(intermediate))));
+        let new_kind = match ev.kind() {
+            PlatformRawInputEventKind::Pointer(p) => PlatformRawInputEventKind::Pointer(PlatformRawPointerEvent {
+                event_type: p.event_type,
+                point: merged.latest_point,
+                raw_pointer_id: p.raw_pointer_id,
+                input_modifiers: merged.latest_modifiers,
+                intermediate_points: Some(points),
+                platform_event_cookie: p.platform_event_cookie,
+                platform_cookie_data: p.platform_cookie_data.clone(),
+            }),
+            PlatformRawInputEventKind::Touch(t) => PlatformRawInputEventKind::Touch(PlatformRawTouchEvent {
+                event_type: t.event_type,
+                point: merged.latest_point,
+                raw_pointer_id: t.raw_pointer_id,
+                input_modifiers: merged.latest_modifiers,
+                intermediate_points: Some(points),
+                platform_event_cookie: t.platform_event_cookie,
+                platform_cookie_data: t.platform_cookie_data.clone(),
+            }),
+            _ => return ev,
+        };
+        let rebuilt = PlatformRawInputEvent::new(
+            ev.window_id(),
+            ev.device_id(),
+            ev.device_kind(),
+            merged.latest_timestamp,
+            new_kind,
+        )
+        .with_device_hint(ev.device_hint.clone());
+        rebuilt.set_handled(ev.handled());
+        Rc::new(rebuilt)
+    }
+
     fn dispatch(state: &Rc<GrouperState>, ev: RawEvent) {
+        let merged = state.merged.borrow_mut().remove(&event_key(&ev));
         if !state.disposed.get() {
             let is_last = state.last_event.borrow().as_ref().is_some_and(|last| same_event(last, &ev));
             if is_last {
                 *state.last_event.borrow_mut() = None;
             }
 
-            if let Some(touch_update) = as_touch_event(&ev) {
-                if touch_update.type_() == RawPointerEventType::TouchUpdate {
-                    state.last_touch_points.borrow_mut().remove(&touch_update.raw_pointer_id());
+            if let PlatformRawInputEventKind::Touch(touch) = ev.kind() {
+                if touch.event_type == RawPointerEventType::TouchUpdate {
+                    state.last_touch_points.borrow_mut().remove(&touch.raw_pointer_id);
                 }
             }
 
-            (state.event_callback)(ev.clone());
-        }
-
-        // The merged points of the event are released with it (the
-        // reference returns its pooled list here).
-        if let Some(pointer) = as_pointer_event(&ev) {
-            state.merged_points.borrow_mut().remove(&event_key(pointer));
+            let out = Self::materialize(ev, merged);
+            (state.event_callback)(out);
         }
     }
 
@@ -217,32 +265,38 @@ impl RawEventGrouper {
         */
         let last_event = self.state.last_event.borrow().clone();
         let merged = (|| {
-            let pointer_event = as_pointer_event(&args)?;
+            let (cur_type, cur_point, cur_mods, cur_touch_id) = pointer_move_info(&args)?;
             let last_event = last_event.as_ref()?;
-            let last_pointer_event = as_pointer_event(last_event)?;
-            let same_block = Rc::ptr_eq(last_event.device(), args.device())
-                && last_pointer_event.input_modifiers() == pointer_event.input_modifiers()
-                && last_pointer_event.type_() == pointer_event.type_()
-                && matches!(last_pointer_event.type_(), RawPointerEventType::Move | RawPointerEventType::TouchUpdate);
+            let (last_type, _, last_initial_mods, _) = pointer_move_info(last_event)?;
+            let last_mods = self
+                .state
+                .merged
+                .borrow()
+                .get(&event_key(last_event))
+                .map(|m| m.latest_modifiers)
+                .unwrap_or(last_initial_mods);
+            let same_block = last_event.device_id() == args.device_id()
+                && last_event.device_kind() == args.device_kind()
+                && last_mods == cur_mods
+                && last_type == cur_type
+                && matches!(last_type, RawPointerEventType::Move | RawPointerEventType::TouchUpdate);
             if !same_block {
                 return None;
             }
 
-            if let Some(touch_event) = as_touch_event(&args) {
-                let last_touch_event =
-                    self.state.last_touch_points.borrow().get(&touch_event.raw_pointer_id()).cloned();
+            if let Some(touch_id) = cur_touch_id {
+                let last_touch_event = self.state.last_touch_points.borrow().get(&touch_id).cloned();
                 match last_touch_event {
                     Some(last_touch_event) => {
-                        let last = as_pointer_event(&last_touch_event).expect("a touch event is a pointer event");
-                        Self::merge_events(&self.state, last, pointer_event);
+                        Self::merge_events(&self.state, &last_touch_event, cur_point, args.timestamp(), cur_mods);
                     }
                     None => {
-                        self.state.last_touch_points.borrow_mut().insert(touch_event.raw_pointer_id(), args.clone());
+                        self.state.last_touch_points.borrow_mut().insert(touch_id, args.clone());
                         self.add_to_queue(args.clone());
                     }
                 }
             } else {
-                Self::merge_events(&self.state, last_pointer_event, pointer_event);
+                Self::merge_events(&self.state, last_event, cur_point, args.timestamp(), cur_mods);
             }
 
             Some(())
@@ -252,39 +306,41 @@ impl RawEventGrouper {
         }
 
         self.state.last_touch_points.borrow_mut().clear();
-        if let Some(touch_event) = as_touch_event(&args) {
-            if touch_event.type_() == RawPointerEventType::TouchUpdate {
-                self.state.last_touch_points.borrow_mut().insert(touch_event.raw_pointer_id(), args.clone());
+        if let PlatformRawInputEventKind::Touch(touch) = args.kind() {
+            if touch.event_type == RawPointerEventType::TouchUpdate {
+                self.state.last_touch_points.borrow_mut().insert(touch.raw_pointer_id, args.clone());
             }
         }
         self.add_to_queue(args);
     }
 
-    fn merge_events(state: &GrouperState, last: &RawPointerEventArgs, current: &RawPointerEventArgs) {
-        let list = state.merged_points.borrow_mut().entry(event_key(last)).or_default().clone();
-        if last.intermediate_points().is_none() {
-            let list = list.clone();
-            let points: IntermediatePoints = Rc::new(LazyCell::new(Box::new(move || Some(list.borrow().clone()))));
-            last.set_intermediate_points(Some(points));
-        }
-        let point = last.point();
-        let mut merged = RawPointerPoint::new();
-        merged.position = last.position();
-        merged.pressure = point.pressure;
-        merged.set_contact_rect(point.contact_rect());
-        merged.twist = point.twist;
-        merged.x_tilt = point.x_tilt;
-        merged.y_tilt = point.y_tilt;
-        list.borrow_mut().push(merged);
-        last.set_position(current.position());
-        last.set_timestamp(current.timestamp());
-        last.set_input_modifiers(current.input_modifiers());
+    fn merge_events(
+        state: &GrouperState,
+        last: &RawEvent,
+        current_point: RawPointerPoint,
+        current_timestamp: u64,
+        current_modifiers: RawInputModifiers,
+    ) {
+        let Some((_, initial_point, _, _)) = pointer_move_info(last) else {
+            return;
+        };
+        let mut map = state.merged.borrow_mut();
+        let entry = map.entry(event_key(last)).or_insert_with(|| MergedMoveState {
+            intermediate: Vec::new(),
+            latest_point: initial_point,
+            latest_timestamp: last.timestamp(),
+            latest_modifiers: current_modifiers,
+        });
+        entry.intermediate.push(clone_point_fields(entry.latest_point));
+        entry.latest_point.position = current_point.position;
+        entry.latest_timestamp = current_timestamp;
+        entry.latest_modifiers = current_modifiers;
     }
 
     pub fn dispose(&self) {
         self.state.disposed.set(true);
         *self.state.last_event.borrow_mut() = None;
         self.state.last_touch_points.borrow_mut().clear();
-        self.state.merged_points.borrow_mut().clear();
+        self.state.merged.borrow_mut().clear();
     }
 }

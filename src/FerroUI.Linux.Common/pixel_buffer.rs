@@ -3,8 +3,8 @@
 //! alphaFormat, null)` over memory of its own, to have a bitmap copied
 //! into it in a format it chooses.
 
-use ferroui_base::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat};
-use ferroui_base::{PixelSize, Vector};
+use ferroui_geometry::{PixelSize, Vector};
+use ferroui_graphics_contracts::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat};
 use std::cell::RefCell;
 
 /// Premultiplied BGRA pixels at 96 DPI, in rows without padding.

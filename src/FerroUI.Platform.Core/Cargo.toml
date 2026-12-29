@@ -1,6 +1,6 @@
 [package]
 name = "ferroui-platform-core"
-description = "Core FerroUI platform primitives: geometry, native !Send executors, Dispatcher, RenderLoop, adaptive FramePacer, logging, and raw-window-handle 0.6 handles"
+description = "Core FerroUI platform primitives: Dispatcher, RenderLoop, adaptive FramePacer, logging, runtime platform, handles with raw-window-handle 0.6, and pure core utilities"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -14,11 +14,41 @@ categories.workspace = true
 [lib]
 path = "lib.rs"
 
+[features]
+default = []
+# What a binding of another language needs (refusals as exceptions, TurnHost, atomic ValueRc).
+language-binding = ["values-on-any-thread"]
+# Atomic reference counting for shared immutable values across threads (enabled by C ABI).
+values-on-any-thread = []
+# Resolve type names from registered original names instead of Rust type_name strings.
+original-names = []
+# Performance/start-time counters (`diagnostics::start_times`).
+perf-counters = []
+# Labelled memory counters (`diagnostics::memory_diagnostics`).
+memory-diagnostics = []
+# Exposes test culture data provider and test helpers to downstream crates.
+testing = []
+
 [dependencies]
-ferroui-base.workspace = true
-ferroui-geometry.workspace = true
-ferroui-system.workspace = true
+ferroui-system = { workspace = true, features = ["locale", "url"] }
+ferroui-geometry = { workspace = true, features = ["styled-value"] }
+ferroui-markup-syntax.workspace = true
 raw-window-handle.workspace = true
+bitflags.workspace = true
+rustc-hash.workspace = true
+rust_decimal.workspace = true
+time.workspace = true
+url.workspace = true
+icu_locale_core = { workspace = true, features = ["alloc"] }
+
+[target.'cfg(all(unix, not(target_os = "emscripten")))'.dependencies]
+libc.workspace = true
+
+[target.'cfg(not(target_os = "emscripten"))'.dependencies]
+bitflags = { workspace = true, features = ["std"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(ferro_tls_table)"] }
 
 [package.metadata.release]
 group = "core"

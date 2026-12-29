@@ -38,7 +38,6 @@ use ferroui_controls::chrome::{IWindowDrawnDecorationsTemplate, WindowDrawnDecor
 use ferroui_controls::generators::RecycleKey;
 use ferroui_controls::language_binding::is_reused;
 use ferroui_controls::shapes::Shape;
-use ferroui_controls::platform::PlatformManager;
 use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::primitives::{Popup, PopupFlyoutBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
@@ -918,7 +917,7 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
     let connects = needs_connection(made_as, hooks.unwrap_or(0));
     let mut ready = 0;
     let status = status_of(|| {
-        if !can_wait && !PlatformManager::can_make(made_as) {
+        if !can_wait && !ferroui_controls::platform::platform_manager_can_make(made_as) {
             return;
         }
         let mut maker = managed.and_then(|class| class.maker.get());
@@ -1035,7 +1034,7 @@ fn forget_held(address: usize) {
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_managed_callbacks(callbacks: *const ManagedCallbacks) -> FerroStatus {
     #[cfg(feature = "headless")]
-    ferroui_base::language_binding::set_stand_ins(ferroui_headless::stand_in);
+    ferroui_base::language_binding::set_stand_ins(ferroui_platform_integration::headless::stand_in);
     if callbacks.is_null() {
         return FERRO_NULL_POINTER;
     }
@@ -1261,7 +1260,7 @@ fn connect_window(window: &Ref<Window>) {
 #[cfg(feature = "headless")]
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_window_set_scaling(window: FerroHandle, scaling: f64) -> FerroStatus {
-    use ferroui_headless::HeadlessWindowExtensions;
+    use ferroui_platform_integration::headless::HeadlessWindowExtensions;
     let Some(window) = object_of(window).and_then(|object| object.cast::<TopLevel>()) else {
         return FERRO_BAD_HANDLE;
     };

@@ -1,9 +1,9 @@
 use super::*;
 use crate::math::transform4;
 use crate::test_scenes::{diffuse, layer, model, orthographic, quad, snapshot, white_ambient};
-use ferroui_base::media::immutable::ImmutableSolidColorBrush;
-use ferroui_base::media::SharedBrush;
-use ferroui_base::numerics::Vector3;
+use ferroui_rendering_contracts::media::immutable::ImmutableSolidColorBrush;
+use ferroui_rendering_contracts::media::SharedBrush;
+use ferroui_rendering_contracts::numerics::Vector3;
 use std::mem::{offset_of, size_of};
 
 /// The members of each structure with their std140 offsets: what the WGSL declares.

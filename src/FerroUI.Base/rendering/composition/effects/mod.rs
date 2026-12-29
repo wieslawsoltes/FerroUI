@@ -14,31 +14,30 @@
 
 mod composition_effect_factory;
 mod custom_effect_painting;
-mod effect_graph;
-mod effect_prewarm;
-mod graphics_effects;
 
-pub use composition_effect_factory::{
-    CompositionEffectFactory, CompositionEffectFactoryError, CompositionEffectFactoryLoadStatus,
+pub use composition_effect_factory::CompositionEffectFactory;
+pub use custom_effect_painting::{
+    custom_effect_graph_padding, pop_custom_effect_graph, push_custom_effect_graph,
 };
-pub use custom_effect_painting::{custom_effect_graph_padding, pop_custom_effect_graph, push_custom_effect_graph};
-pub(crate) use custom_effect_painting::{pop_custom_effect_graph_with, push_custom_effect_graph_with};
-pub use effect_graph::blur_amount_to_radius;
-pub use effect_prewarm::{effect_prewarm_names, register_effect_prewarm};
-#[doc(hidden)]
-pub use effect_prewarm::{
-    effect_prewarm_all_effects_since, effect_prewarm_effects_since, effect_prewarm_generation,
-    register_custom_effect_prewarm, register_idle_custom_effect_prewarm,
+pub(crate) use custom_effect_painting::{
+    pop_custom_effect_graph_impl, pop_custom_effect_graph_with, push_custom_effect_graph_impl,
+    push_custom_effect_graph_with,
 };
-pub(crate) use effect_prewarm::{effect_prewarm_since, register_effect_graph_prewarm};
-pub(crate) use effect_graph::{
-    EffectColor, EffectGraph, EffectMatrix, EffectMemberKind, EffectNode, EffectNodeKind, EffectPropertyValue,
-    EffectScalar, PixelOp,
-};
-pub use graphics_effects::{
-    AlphaMaskEffect, ArithmeticCompositeEffect, BlendEffect, BlendEffectMode, BorderEffect, CanvasComposite,
-    CanvasEdgeBehavior, ColorMatrixEffect, ColorSourceEffect, CompositeEffect, CompositionEffectSourceParameter,
+pub use ferroui_rendering_contracts::rendering::composition::effects::{
+    blur_amount_to_radius, effect_prewarm_names,
+    register_effect_prewarm, AlphaMaskEffect, ArithmeticCompositeEffect, BlendEffect, BlendEffectMode, BorderEffect,
+    CanvasComposite, CanvasEdgeBehavior, ColorMatrixEffect, ColorSourceEffect, CompositeEffect,
+    CompositionEffectFactoryError, CompositionEffectFactoryLoadStatus, CompositionEffectSourceParameter,
     ConvolveMatrixEffect, CrossFadeEffect, EffectBorderMode, EffectOptimization, GaussianBlurEffect, GraphicsEffect,
     GraphicsEffectSource, GrayscaleEffect, InvertEffect, LinearTransferEffect, LuminanceToAlphaEffect, OpacityEffect,
     SaturationEffect, SceneLightingEffect, SepiaEffect, ShadowEffect, TintEffect,
+};
+#[doc(hidden)]
+pub use ferroui_rendering_contracts::rendering::composition::effects::{
+    effect_prewarm_all_effects_since, effect_prewarm_effects_since, effect_prewarm_generation,
+    register_custom_effect_prewarm, register_idle_custom_effect_prewarm,
+};
+pub(crate) use ferroui_rendering_contracts::rendering::composition::effects::{
+    effect_prewarm_since, EffectColor, EffectGraph, EffectMatrix,
+    EffectNode, EffectNodeKind, EffectPropertyValue, EffectScalar, PixelOp,
 };

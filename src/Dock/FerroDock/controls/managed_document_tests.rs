@@ -12,7 +12,7 @@ use ferrodock_model_reactiveui::{
 };
 use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_controls::{AppBuilder, Application, Button, Window};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

@@ -2,7 +2,6 @@
 
 use crate::input::{IInputBackend, IScreenInfoProvider};
 use crate::raw_event_grouping::RawEvent;
-use ferroui_base::input::IInputRoot;
 use std::rc::Rc;
 
 #[derive(Default)]
@@ -16,6 +15,4 @@ impl NullInputBackend {
 
 impl IInputBackend for NullInputBackend {
     fn initialize(&self, _screen: Rc<dyn IScreenInfoProvider>, _on_input: Rc<dyn Fn(RawEvent)>) {}
-
-    fn set_input_root(&self, _root: Rc<dyn IInputRoot>) {}
 }

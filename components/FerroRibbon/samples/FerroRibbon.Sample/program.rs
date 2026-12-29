@@ -138,7 +138,7 @@ mod tests {
         styling::ThemeVariant,
         threading::CancellationToken,
     };
-    use ferroui_headless::{FerroHeadlessPlatformExtensions, HeadlessUnitTestSession};
+    use ferroui_platform_integration::headless::{FerroHeadlessPlatformExtensions, HeadlessUnitTestSession};
     use std::sync::Arc;
 
     fn gallery_with_test_platform_settings() -> Arc<HeadlessUnitTestSession> {

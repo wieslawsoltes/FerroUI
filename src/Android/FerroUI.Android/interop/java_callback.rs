@@ -32,7 +32,7 @@ pub struct JavaCallbackArgs {
 
 type Action = Rc<dyn Fn(JavaCallbackArgs) -> bool>;
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     static CALLBACKS: RefCell<BTreeMap<i64, Action>> = const { RefCell::new(BTreeMap::new()) };
     static NEXT_HANDLE: Cell<i64> = const { Cell::new(1) };
 }

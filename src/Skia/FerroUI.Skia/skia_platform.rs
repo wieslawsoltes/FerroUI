@@ -1,6 +1,6 @@
 use crate::ensure_default_factories_registered;
-use ferroui_base::platform::{IFontManagerImpl, IPlatformRenderInterface};
-use ferroui_base::Vector;
+use ferroui_rendering_contracts::platform::{IFontManagerImpl, IPlatformRenderInterface};
+use ferroui_rendering_contracts::Vector;
 use ferroui_skia_core::SkiaOptions;
 use std::rc::Rc;
 

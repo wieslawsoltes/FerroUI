@@ -4,7 +4,7 @@
 //! What chooses and converts is written as functions of values and tested
 //! on every host; the type that owns the handle is Windows only.
 
-use ferroui_base::PixelSize;
+use ferroui_geometry::PixelSize;
 
 /// The size of `ICONDIR` of the reference: the three numbers of the header
 /// and the first entry.
@@ -209,9 +209,9 @@ mod imp {
         create_bitmap, create_icon_from_resource_ex, create_icon_indirect, delete_object, destroy_icon, get_last_error,
         get_system_metrics, screen_bit_depth, SystemMetric,
     };
-    use ferroui_base::media::imaging::Bitmap;
-    use ferroui_base::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat};
-    use ferroui_base::{PixelPoint, Vector};
+    use ferroui_rendering_contracts::media::imaging::Bitmap;
+    use ferroui_graphics_contracts::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat};
+    use ferroui_geometry::{PixelPoint, Vector};
     use std::cell::{Cell, RefCell};
     use std::io;
     use std::sync::Arc;
@@ -220,7 +220,7 @@ mod imp {
     /// `ERROR_NOT_ENOUGH_MEMORY`.
     const ERROR_NOT_ENOUGH_MEMORY: u32 = 8;
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         static BIT_DEPTH: Cell<u32> = const { Cell::new(0) };
     }
 

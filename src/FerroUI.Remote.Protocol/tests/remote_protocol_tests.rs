@@ -616,13 +616,13 @@ fn the_key_enumerations_are_the_files_of_the_base_library() {
     let library = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     for file in ["key.rs", "physical_key.rs"] {
         let copy = library.join("input").join(file);
-        let original = library.with_file_name("FerroUI.Base").join("input").join(file);
+        let original = library.with_file_name("FerroUI.Windowing.Contracts").join("input").join(file);
         let read = |path: &std::path::Path| {
             std::fs::read_to_string(path).unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()))
         };
         assert!(
             read(&copy) == read(&original),
-            "{} differs from {}: copy the file of the base library over it",
+            "{} differs from {}: copy the file of the windowing contracts library over it",
             copy.display(),
             original.display()
         );

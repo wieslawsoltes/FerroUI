@@ -449,14 +449,6 @@ FerroStatus ferro_i_xkb_keymap_layout_count(FerroHandle this, uint32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_xkb_keymap_find_keysym_in_layout(FerroHandle this, uint32_t evdev_keycode, uint32_t layout, uint32_t* out);
 
-// Calls `ferroui_wayland::FerroWaylandPlatformExtensions::use_wayland`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_ferro_wayland_platform_extensions_use_wayland(FerroHandle this, FerroHandle* out);
-
-// Calls `ferroui_wayland::FerroWaylandPlatformExtensions::use_wayland_with_fallback`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_ferro_wayland_platform_extensions_use_wayland_with_fallback(FerroHandle this, FerroHandle* out);
-
 // Calls `ferroui_wayland::screens::WaylandOutputsSinkProxy::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_wayland_outputs_sink_proxy_new(FerroHandle target_, FerroHandle dispatcher, FerroHandle* out);
@@ -707,6 +699,18 @@ FerroStatus ferro_wayland_vulkan_surface_lifecycle_destroy_wl_surface(FerroHandl
 // ferro_last_error(). Any thread.
 FerroStatus ferro_wayland_vulkan_surface_metrics_new(FerroHandle* out);
 
+// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics::set_native_handles`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_vulkan_surface_metrics_set_native_handles(FerroHandle this, int64_t display_ptr, int64_t surface_ptr);
+
+// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics::display_ptr`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_vulkan_surface_metrics_display_ptr(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics::surface_ptr`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_vulkan_surface_metrics_surface_ptr(FerroHandle this, int64_t* out);
+
 // Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics::set_logical_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_wayland_vulkan_surface_metrics_set_logical_size(FerroHandle this, FerroBaseSize logical_size);
@@ -734,6 +738,10 @@ FerroStatus ferro_wayland_vulkan_surface_metrics_pixel_size(FerroHandle this, Fe
 // Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics::scene_info`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_wayland_vulkan_surface_metrics_scene_info(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandPlatformHandle::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_platform_handle_new(FerroHandle metrics, FerroHandle* out);
 
 // Calls `ferroui_wayland::server::transient::wayland_input_dispatcher::AxisFrame::axis`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

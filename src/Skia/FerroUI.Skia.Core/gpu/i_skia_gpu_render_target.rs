@@ -1,5 +1,5 @@
 use super::ISkiaGpuRenderSession;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     PlatformRenderTargetState, RenderTargetError, RenderTargetProperties, RenderTargetSceneInfo, SurfaceOrientation,
 };
 use skia_safe::SurfaceProps;

@@ -3,8 +3,8 @@
 
 use crate::selections::clipboard::clipboard_data_reader::ClipboardDataReader;
 use crate::selections::selection_data_reader::ISelectionDataReader;
-use ferroui_base::input::platform::{ClipboardError, PlatformAsyncDataTransfer, PlatformAsyncDataTransferImpl};
-use ferroui_base::input::{DataFormat, IAsyncDataTransferItem};
+use ferroui_windowing_contracts::input::platform::{ClipboardError, PlatformAsyncDataTransfer, PlatformAsyncDataTransferImpl};
+use ferroui_windowing_contracts::input::{DataFormat, IAsyncDataTransferItem};
 use std::rc::Rc;
 
 /// Implementation of the asynchronous data transfer for the X11 clipboard:

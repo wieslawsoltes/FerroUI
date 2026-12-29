@@ -7,11 +7,11 @@ use crate::drawing_context::ProGpuDrawingContext;
 use crate::gpu::{Gpu, GpuTexture};
 use crate::notes;
 use crate::scene::SceneBuilder;
-use ferroui_base::media::imaging::BitmapEncoderOptions;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::media::imaging::BitmapEncoderOptions;
+use ferroui_rendering_contracts::platform::{
     AlphaFormat, IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, PixelFormat, SharedBitmapImpl,
 };
-use ferroui_base::{PixelSize, Rect, Vector};
+use ferroui_rendering_contracts::{PixelSize, Rect, Vector};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::io;

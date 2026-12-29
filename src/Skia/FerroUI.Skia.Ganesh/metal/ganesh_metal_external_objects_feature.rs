@@ -1,12 +1,12 @@
 use super::ganesh_metal_gpu::SharedContext;
 use crate::GaneshGrContext;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     IExternalObjectsRenderInterfaceContextFeature, IPlatformHandle,
     IPlatformRenderInterfaceImportedImage, IPlatformRenderInterfaceImportedObject,
     IPlatformRenderInterfaceImportedSemaphore, PlatformGraphicsExternalImageFormat,
     PlatformGraphicsExternalImageProperties, SharedBitmapImpl,
 };
-use ferroui_base::rendering::composition::{
+use ferroui_rendering_contracts::rendering::composition::{
     CompositionGpuImportedImageSynchronizationCapabilities,
     ICompositionImportableSharedGpuContextImage,
 };
@@ -88,9 +88,9 @@ impl IPlatformRenderInterfaceImportedObject for ImportedImage {
 impl IPlatformRenderInterfaceImportedImage for ImportedImage {
     fn acquire_shared_bitmap(
         &self,
-        frame: ferroui_base::rendering::composition::frames::FrameLease,
-    ) -> Result<Arc<SharedBitmapImpl>, ferroui_base::rendering::composition::frames::FrameError> {
-        use ferroui_base::rendering::composition::frames::{
+        frame: ferroui_rendering_contracts::rendering::composition::frames::FrameLease,
+    ) -> Result<Arc<SharedBitmapImpl>, ferroui_rendering_contracts::rendering::composition::frames::FrameError> {
+        use ferroui_rendering_contracts::rendering::composition::frames::{
             DeviceIdentity, FrameAlpha, FrameColor, FrameError, FrameFormat,
         };
         let m = frame.metadata();
@@ -163,9 +163,9 @@ impl IPlatformRenderInterfaceImportedImage for ImportedImage {
         _acquire_index: u32,
         _release_index: u32,
     ) -> Arc<SharedBitmapImpl> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            ferroui_base::platform::refused_bitmap(),
+            ferroui_rendering_contracts::platform::refused_bitmap(),
             "Specified method is not supported."
         )
     }
@@ -175,9 +175,9 @@ impl IPlatformRenderInterfaceImportedImage for ImportedImage {
         _wait_for_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
         _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
     ) -> Arc<SharedBitmapImpl> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            ferroui_base::platform::refused_bitmap(),
+            ferroui_rendering_contracts::platform::refused_bitmap(),
             "Specified method is not supported."
         )
     }
@@ -191,9 +191,9 @@ impl IPlatformRenderInterfaceImportedImage for ImportedImage {
     ) -> Arc<SharedBitmapImpl> {
         let (Some(wait), Some(signal)) = (imported_semaphore(wait_for_semaphore), imported_semaphore(signal_semaphore))
         else {
-            ferroui_base::refuse!(
+            ferroui_rendering_contracts::refuse!(
                 Argument,
-                return ferroui_base::platform::refused_bitmap(),
+                return ferroui_rendering_contracts::platform::refused_bitmap(),
                 "The semaphore was not imported by the Ganesh Metal Skia GPU."
             )
         };
@@ -223,9 +223,9 @@ impl IPlatformRenderInterfaceImportedImage for ImportedImage {
             )
         });
         let Some(mut surface) = surface else {
-            ferroui_base::refuse!(
+            ferroui_rendering_contracts::refuse!(
                 State,
-                return ferroui_base::platform::refused_bitmap(),
+                return ferroui_rendering_contracts::platform::refused_bitmap(),
                 "Unable to create a Skia surface for the Metal texture."
             )
         };
@@ -261,9 +261,9 @@ impl IPlatformRenderInterfaceImportedImage for ImportedImage {
             )
         });
         let Some(mut surface) = surface else {
-            ferroui_base::refuse!(
+            ferroui_rendering_contracts::refuse!(
                 State,
-                return ferroui_base::platform::refused_bitmap(),
+                return ferroui_rendering_contracts::platform::refused_bitmap(),
                 "Unable to create a Skia surface for the Metal texture."
             )
         };
@@ -316,9 +316,9 @@ impl IExternalObjectsRenderInterfaceContextFeature for GaneshMetalExternalObject
         &self,
         _image: Arc<dyn ICompositionImportableSharedGpuContextImage>,
     ) -> Rc<dyn IPlatformRenderInterfaceImportedImage> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            ferroui_base::platform::refused_image(),
+            ferroui_rendering_contracts::platform::refused_image(),
             "Specified method is not supported."
         )
     }

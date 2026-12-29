@@ -38,7 +38,7 @@ mod kept {
 /// A language binding locks the pixels itself: they stay at one place from the first lock on, for one thread at a time.
 #[cfg(feature = "language-binding")]
 mod kept {
-    use ferroui_base::platform::{Held, HeldPixels};
+    use ferroui_graphics_contracts::platform::{Held, HeldPixels};
     use std::cell::RefCell;
     use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 

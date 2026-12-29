@@ -1,4 +1,4 @@
-use ferroui_base::rendering::composition::frames::GpuCompletion;
+use ferroui_rendering_contracts::rendering::composition::frames::GpuCompletion;
 use std::ffi::c_void;
 extern "C" {
     fn ferro_frame_metal_complete(

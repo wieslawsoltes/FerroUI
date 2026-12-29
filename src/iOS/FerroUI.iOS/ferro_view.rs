@@ -11,44 +11,39 @@
 use crate::automation_peer_wrapper::{
     accessibility_elements_of, index_of_element, object_of_child, AutomationPeerWrapper, ViewWrapperHost, NOT_FOUND,
 };
+use crate::clipboard::clipboard_impl::ClipboardImpl;
 use crate::display_link_timer::DisplayLinkTimer;
 use crate::eagl::{eagl_layer_class, EaglLayerSurface, SharedEaglLayer};
 use crate::input_handler::InputHandler;
-use crate::ios_back_gesture::IosSystemNavigationManager;
 use crate::insets_manager::InsetsManager;
+use crate::ios_back_gesture::IosSystemNavigationManager;
 use crate::ios_launcher::IosLauncher;
 use crate::ios_platform_feedback::IosPlatformFeedback;
 #[cfg(feature = "system-pickers")]
 use crate::ios_platform_picker::IosPlatformPicker;
 use crate::metal::{FrameCapture, MetalPlatformSurface, SurfaceShared};
 use crate::native_control_host_impl::{NativeControlHostImpl, UIViewControlHandle};
-use crate::clipboard::clipboard_impl::ClipboardImpl;
 use crate::platform::Platform;
 use crate::storage::ios_storage_provider::IosStorageProvider;
 use crate::text_input_responder::{current_ferro_responder, set_current_ferro_responder, TextInputResponder};
 use crate::ui_kit_input_pane::UIKitInputPane;
 use crate::view_controller::{IFerroViewController, StatusBarStyle};
-use ferroui_base::data::BindingPriority;
-use ferroui_base::input::platform::{Clipboard, IClipboard};
-use ferroui_base::input::raw::IRawInputEventArgs;
-use ferroui_base::input::text_input::{ITextInputMethodImpl, TextInputMethodClient, TextInputOptions};
-use ferroui_base::input::IInputRoot;
-use ferroui_base::media::FlowDirection;
-use ferroui_base::platform::storage::{ILauncher, IStorageProvider};
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::rendering::composition::Compositor;
-use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, PixelSize, Point, Rect, Ref, Size};
-use ferroui_controls::automation::peers::ControlAutomationPeer;
-use ferroui_controls::embedding::EmbeddableControlRoot;
-use ferroui_controls::platform::{
-    IInputPane, IInsetsManager, INativeControlHostImpl, IPlatformFeedback, IPlatformHandle, IPopupImpl, IScreenImpl, ITopLevelImpl, PlatformThemeVariant,
+use ferroui_accessibility_contracts::IAccessibilityNode;
+use ferroui_geometry::{PixelPoint, PixelSize, Point, Rect, Size};
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_platform_core::{FerroLocator, IDisposable, IOptionalFeatureProvider, IPlatformHandle, LocatorExtensions};
+use ferroui_windowing_contracts::input::platform::{Clipboard, IClipboard};
+use ferroui_windowing_contracts::input::text_input::{
+    ITextInputMethodClient, ITextInputMethodImpl, TextInputOptionsData,
 };
-use ferroui_controls::primitives::TemplatedControl;
-use ferroui_controls::{
-    AcrylicPlatformCompensationLevels, Control, TopLevel, WindowResizeReason, WindowTransparencyLevel,
+use ferroui_windowing_contracts::input::{Key, KeyModifiers, PlatformRawInputEvent, WindowId};
+use ferroui_windowing_contracts::menu::ITopLevelNativeMenuExporter;
+use ferroui_windowing_contracts::platform::{
+    AcrylicPlatformCompensationLevels, ICursorImpl, IInputPane, IInsetsManager, INativeControlHostImpl,
+    IPlatformFeedback, IPlatformMenuImpl, IPopupImpl, IScreenImpl, ISystemNavigationManagerImpl, ITextMenuImpl,
+    ITopLevelImpl, PlatformThemeVariant, WindowResizeReason, WindowTransparencyLevel,
 };
+use ferroui_windowing_contracts::storage::{ILauncher, IStorageProvider};
 use objc2::rc::{Retained, Weak};
 use objc2::runtime::{AnyClass, AnyObject};
 use objc2::{define_class, msg_send, sel, ClassType, DefinedClass, MainThreadMarker, MainThreadOnly, Message};
@@ -59,22 +54,45 @@ use objc2_open_gl_es::{
 };
 use objc2_quartz_core::{CADisplayLink, CAMetalLayer};
 use objc2_ui_kit::{
-    UIEvent, UIPanGestureRecognizer, UIPasteboard, UIPress, UIPressesEvent, UIResponder, UIScreen, UIScrollTypeMask, UITouch,
-    UITraitCollection, UIView, UIWindow,
+    UIEvent, UIPanGestureRecognizer, UIPasteboard, UIPress, UIPressesEvent, UIResponder, UIScreen, UIScrollTypeMask,
+    UITouch, UITraitCollection, UIView, UIWindow,
+};
+use raw_window_handle::{
+    DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, RawDisplayHandle, RawWindowHandle,
+    UiKitDisplayHandle, UiKitWindowHandle, WindowHandle,
 };
 use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell, RefCell};
+use std::ffi::c_void;
+use std::ptr::NonNull;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
 
 type Callback<T> = RefCell<Option<Rc<T>>>;
 
+/// Provider returning extra optional features (e.g., `Compositor`, `IPrintProvider`) for a [`TopLevelImpl`].
+pub type IosExtraFeatureProvider = Rc<dyn Fn(&TopLevelImpl, TypeId) -> Option<Rc<dyn Any>>>;
+
+ferroui_platform_core::ferro_thread_local! {
+    static EXTRA_FEATURE_PROVIDERS: RefCell<Vec<IosExtraFeatureProvider>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Registers an extra optional feature provider queried by [`TopLevelImpl::try_get_feature`].
+pub fn register_ios_extra_feature_provider(provider: IosExtraFeatureProvider) {
+    EXTRA_FEATURE_PROVIDERS.with(|slot| slot.borrow_mut().push(provider));
+}
+
+/// Downcasts an [`ITopLevelImpl`] trait object to the iOS [`TopLevelImpl`].
+pub fn top_level_of(platform_impl: &dyn ITopLevelImpl) -> Option<&TopLevelImpl> {
+    platform_impl.as_any().downcast_ref::<TopLevelImpl>()
+}
+
 /// What a view holds once it is created.
 struct ViewState {
     top_level_impl: Rc<TopLevelImpl>,
-    top_level: Ref<EmbeddableControlRoot>,
     input: InputHandler,
-    access_wrapper: Rc<AutomationPeerWrapper>,
+    wrapper_host: Rc<ViewWrapperHost>,
+    access_wrapper: RefCell<Option<Rc<AutomationPeerWrapper>>>,
 }
 
 /// The instance variables of the view.
@@ -82,13 +100,13 @@ struct ViewState {
 pub struct FerroViewIvars {
     state: OnceCell<ViewState>,
     controller: RefCell<Option<Rc<dyn IFerroViewController>>>,
-    input_root: RefCell<Option<Rc<dyn IInputRoot>>>,
+    is_right_to_left: Cell<bool>,
     latest_scaling: Cell<f64>,
     last_layout_painted: Cell<Option<(PixelSize, f64)>>,
     disposed_value: Cell<bool>,
-    client: RefCell<Option<Rc<dyn TextInputMethodClient>>>,
+    client: RefCell<Option<Rc<dyn ITextInputMethodClient>>>,
     cursor_rect: Cell<Rect>,
-    options: RefCell<Option<TextInputOptions>>,
+    options: RefCell<Option<TextInputOptionsData>>,
 }
 
 define_class!(
@@ -364,38 +382,53 @@ define_class!(
             let _: () = unsafe { msg_send![super(self), layoutSubviews] };
         }
 
-        // The view as an accessibility container: the four members of
-        // the container protocol, answered by the wrapper of the root
-        // automation peer.
+        // The view as an accessibility container: the members of the container protocol,
+        // answered by the wrapper of the root accessibility node when attached.
 
         #[unsafe(method(accessibilityContainerType))]
         fn accessibility_container_type(&self) -> NSInteger {
-            self.ivars().state.get().map_or(0, |state| state.access_wrapper.accessibility_container_type() as NSInteger)
+            self.ivars()
+                .state
+                .get()
+                .and_then(|state| state.access_wrapper.borrow().clone())
+                .map_or(0, |wrapper| wrapper.accessibility_container_type() as NSInteger)
         }
 
         #[unsafe(method(accessibilityElementCount))]
         fn accessibility_element_count(&self) -> NSInteger {
-            self.ivars().state.get().map_or(0, |state| state.access_wrapper.accessibility_element_count())
+            self.ivars()
+                .state
+                .get()
+                .and_then(|state| state.access_wrapper.borrow().clone())
+                .map_or(0, |wrapper| wrapper.accessibility_element_count())
         }
 
         #[unsafe(method_id(accessibilityElementAtIndex:))]
         fn get_accessibility_element_at(&self, index: NSInteger) -> Option<Retained<AnyObject>> {
-            let child =
-                self.ivars().state.get().and_then(|state| state.access_wrapper.get_accessibility_child_at(index));
+            let child = self
+                .ivars()
+                .state
+                .get()
+                .and_then(|state| state.access_wrapper.borrow().clone())
+                .and_then(|wrapper| wrapper.get_accessibility_child_at(index));
             child.and_then(|child| object_of_child(&child))
         }
 
         #[unsafe(method(indexOfAccessibilityElement:))]
         fn get_index_of_accessibility_element(&self, element: &AnyObject) -> NSInteger {
-            match self.ivars().state.get() {
-                Some(state) => index_of_element(&state.access_wrapper, element),
+            match self.ivars().state.get().and_then(|state| state.access_wrapper.borrow().clone()) {
+                Some(wrapper) => index_of_element(&wrapper, element),
                 None => NOT_FOUND,
             }
         }
 
         #[unsafe(method_id(accessibilityElements))]
         fn accessibility_elements(&self) -> Option<Retained<NSArray<AnyObject>>> {
-            self.ivars().state.get().map(|state| accessibility_elements_of(&state.access_wrapper))
+            self.ivars()
+                .state
+                .get()
+                .and_then(|state| state.access_wrapper.borrow().clone())
+                .map(|wrapper| accessibility_elements_of(&wrapper))
         }
     }
 
@@ -407,11 +440,26 @@ pub(crate) fn layout_pixel_size(width: f64, height: f64, scaling: f64) -> PixelS
     PixelSize::new((width * scaling).round() as i32, (height * scaling).round() as i32)
 }
 
+impl HasWindowHandle for FerroView {
+    fn window_handle(&self) -> Result<WindowHandle<'_>, HandleError> {
+        let ptr = NonNull::new(self as *const Self as *mut c_void).ok_or(HandleError::Unavailable)?;
+        // SAFETY: `self` is a valid `UIView` subclass alive for the lifetime of `&self`.
+        Ok(unsafe { WindowHandle::borrow_raw(RawWindowHandle::UiKit(UiKitWindowHandle::new(ptr))) })
+    }
+}
+
+impl HasDisplayHandle for FerroView {
+    fn display_handle(&self) -> Result<DisplayHandle<'_>, HandleError> {
+        // SAFETY: `UiKitDisplayHandle` is a unit marker valid for the lifetime of the UIKit app.
+        Ok(unsafe { DisplayHandle::borrow_raw(RawDisplayHandle::UiKit(UiKitDisplayHandle::new())) })
+    }
+}
+
 impl FerroView {
-    /// Creates a view with a top-level of its own, ready for content.
+    /// Creates a standalone `FerroView` backed by a Metal or EAGL layer and [`TopLevelImpl`].
     ///
     /// # Panics
-    /// Panics when the platform was not initialized (`use_ios`).
+    /// Panics when the platform was not initialized (`Platform::register_standalone` or `use_ios`).
     pub fn new(mtm: MainThreadMarker) -> Retained<Self> {
         let this = mtm.alloc::<Self>().set_ivars(FerroViewIvars::default());
         // SAFETY: `init` of the superclass, on the object that was just
@@ -419,19 +467,14 @@ impl FerroView {
         let this: Retained<Self> = unsafe { msg_send![super(this), init] };
 
         let top_level_impl = TopLevelImpl::new(&this);
-        ferroui_controls::PlatformMenu::enable();
         let input = InputHandler::new(Weak::from_retained(&this), top_level_impl.clone());
-        let platform_impl: Rc<dyn ITopLevelImpl> = top_level_impl.clone();
-        let top_level = EmbeddableControlRoot::with_impl(platform_impl);
-        top_level_impl.set_top_level(&top_level);
-        let access_wrapper =
-            AutomationPeerWrapper::new(ViewWrapperHost::new(&this), ControlAutomationPeer::create_peer_for_element(&top_level));
-        let _ =
-            this.ivars().state.set(ViewState { top_level_impl, top_level: top_level.clone(), input, access_wrapper });
-
-        top_level.prepare();
-
-        top_level.start_rendering();
+        let wrapper_host = ViewWrapperHost::new(&this);
+        let _ = this.ivars().state.set(ViewState {
+            top_level_impl,
+            input,
+            wrapper_host,
+            access_wrapper: RefCell::new(None),
+        });
 
         this.init_layer_surface(mtm);
 
@@ -439,11 +482,7 @@ impl FerroView {
         // which is not a target of the port.
         this.setMultipleTouchEnabled(true);
 
-        // SAFETY: the view responds to the selector (its class declares
-        // `ferroHandleScrollWheel:`, which takes the recognizer, the one
-        // argument of an action of a gesture recognizer); a recognizer
-        // does not retain its target, and the view, which is the target,
-        // owns the recognizer.
+        // SAFETY: the view responds to the selector (`ferroHandleScrollWheel:`).
         let scroll_gesture_recognizer = unsafe {
             UIPanGestureRecognizer::initWithTarget_action(
                 mtm.alloc(),
@@ -466,6 +505,31 @@ impl FerroView {
         }
     }
 
+    /// Returns the standalone [`TopLevelImpl`] backing this view.
+    pub fn top_level_impl(&self) -> Rc<TopLevelImpl> {
+        self.state().top_level_impl.clone()
+    }
+
+    /// Returns the standalone [`TopLevelImpl`] backing this view, once initialized.
+    pub fn try_top_level_impl(&self) -> Option<Rc<TopLevelImpl>> {
+        self.ivars().state.get().map(|state| state.top_level_impl.clone())
+    }
+
+    /// Returns the view controller attached via [`init_with_controller`](Self::init_with_controller), if any.
+    pub fn controller(&self) -> Option<Rc<dyn IFerroViewController>> {
+        self.ivars().controller.borrow().clone()
+    }
+
+    pub(crate) fn set_accessibility_root_node(&self, root: Option<Rc<dyn IAccessibilityNode>>) {
+        let Some(state) = self.ivars().state.get() else {
+            return;
+        };
+        let next = root.map(|node| AutomationPeerWrapper::new(state.wrapper_host.clone(), node));
+        if let Some(old) = state.access_wrapper.replace(next) {
+            old.dispose();
+        }
+    }
+
     // OpenGL ES and its bindings are deprecated (`eagl`).
     #[allow(deprecated)]
     fn init_layer_surface(&self, mtm: MainThreadMarker) {
@@ -479,11 +543,6 @@ impl FerroView {
         if let Some(eagl_layer) = SharedEaglLayer::new(l.clone()) {
             let no = NSNumber::new_bool(false);
             let retained_backing: &AnyObject = &no;
-            // SAFETY: the keys and the colour format are constants of EAGL,
-            // and the dictionary maps the keys of drawable properties to
-            // values of the types EAGL documents for them (a number and a
-            // string); the layer is set up on the main thread before any
-            // other thread has it.
             unsafe {
                 let color_format: &AnyObject = kEAGLColorFormatRGBA8;
                 let properties = NSDictionary::<NSString, AnyObject>::from_slices(
@@ -493,19 +552,14 @@ impl FerroView {
                 eagl_layer.drawable().setDrawableProperties(Some(&properties));
             }
             let top_level_impl = &self.state().top_level_impl;
-            // What the reference's surface finds in the platform, a static
-            // class, on the thread that renders.
             let (Some(graphics), Some(timer)) = (Platform::eagl_graphics(), Platform::timer()) else {
-                panic!("iOS backend wasn't initialized. Make sure use_ios was called.");
+                panic!("iOS backend wasn't initialized. Make sure Platform::register_standalone or use_ios was called.");
             };
             let surface: Arc<dyn IPlatformRenderSurface> =
                 EaglLayerSurface::new(Arc::new(eagl_layer), graphics, timer, top_level_impl.shared.clone());
             top_level_impl.set_surfaces(vec![surface]);
         } else if let Ok(metal_layer) = l.downcast::<CAMetalLayer>() {
-            // Default to opaque so iOS CoreAnimation can promote the CAMetalLayer to
-            // Direct-to-Display scanout (zero compositor alpha-blend pass).
             metal_layer.setOpaque(true);
-            // Disable implicit CALayer animations on geometry/drawable updates.
             let null = objc2_foundation::NSNull::null();
             let null_obj: &AnyObject = &null;
             let keys: [&NSString; 5] = [
@@ -517,8 +571,7 @@ impl FerroView {
             ];
             let values: [&AnyObject; 5] = [null_obj, null_obj, null_obj, null_obj, null_obj];
             let actions = NSDictionary::from_slices(&keys, &values);
-            // SAFETY: `setActions:` accepts an `NSDictionary<NSString*, id<CAAction>>*` where
-            // `NSNull` disables implicit animations for each named property.
+            // SAFETY: `setActions:` accepts an `NSDictionary<NSString*, id<CAAction>>*`.
             let _: () = unsafe { msg_send![&*metal_layer, setActions: &*actions] };
             let top_level_impl = &self.state().top_level_impl;
             #[cfg(feature = "dawn")]
@@ -551,13 +604,14 @@ impl FerroView {
         }
     }
 
-    /// Whether the layout of the top level is right to left: its leading
-    /// edge is the right one.
-    pub(crate) fn is_right_to_left(&self) -> bool {
-        self.ivars()
-            .state
-            .get()
-            .is_some_and(|state| state.top_level.flow_direction() == FlowDirection::RightToLeft)
+    /// Sets whether the layout of the top level is right to left.
+    pub fn set_is_right_to_left(&self, is_rtl: bool) {
+        self.ivars().is_right_to_left.set(is_rtl);
+    }
+
+    /// Whether the layout of the top level is right to left: its leading edge is the right one.
+    pub fn is_right_to_left(&self) -> bool {
+        self.ivars().is_right_to_left.get()
     }
 
     fn is_current_ferro_responder(&self) -> bool {
@@ -566,29 +620,22 @@ impl FerroView {
         })
     }
 
-    /// The text input responder that is the first responder, when it is
-    /// one of this view.
     fn driving_responder(&self) -> Option<Retained<TextInputResponder>> {
         let responder = current_ferro_responder()?.downcast::<TextInputResponder>().ok()?;
         responder.is_of_view(self).then_some(responder)
     }
 
-    /// Whether a text input responder of this view is the first
-    /// responder: whether the keyboard writes into a client of this view.
+    /// Whether a text input responder of this view is the first responder.
     pub fn is_driving_text(&self) -> bool {
         self.driving_responder().is_some()
     }
 
-    /// The responder UIKit sends the text of the keyboard to, while a
-    /// client of this view has the text input: an object that implements
-    /// `UITextInput`. An addition of the port, for an application that
-    /// tests itself.
+    /// The responder UIKit sends the text of the keyboard to, while a client of this view has text input.
     pub fn text_input_responder(&self) -> Option<Retained<UIResponder>> {
         self.driving_responder().map(Retained::into_super)
     }
 
-    /// The marked text of the text input responder of this view. An
-    /// addition of the port, for an application that tests itself.
+    /// The marked text of the text input responder of this view.
     pub fn marked_text(&self) -> Option<String> {
         self.driving_responder().and_then(|responder| responder.marked_text())
     }
@@ -598,22 +645,18 @@ impl FerroView {
         self.ivars().cursor_rect.get()
     }
 
-    /// The text content type of the focused field of a form in the autofill of the platform
-    /// (#1819), once a text box of the view took part in it.
+    /// The text content type of the focused field of a form in the autofill of the platform (#1819).
     #[cfg(feature = "autofill")]
     pub(crate) fn autofill_content_type(&self) -> Option<crate::text_input_responder::AutofillTextContentType> {
         self.ivars().state.get()?.top_level_impl.autofill.get()?.content_type()
     }
 
-    /// No autofill without the `autofill` feature.
     #[cfg(not(feature = "autofill"))]
     #[inline(always)]
     pub(crate) fn autofill_content_type(&self) -> Option<crate::text_input_responder::AutofillTextContentType> {
         None
     }
 
-    /// Ends the editing of the keyboard of this view, as `set_client(None)` does: the view takes
-    /// the first responder back from the text input responder (#1819, a committed form).
     #[cfg(feature = "autofill")]
     pub(crate) fn end_text_input(&self) {
         if self.is_driving_text() {
@@ -622,18 +665,19 @@ impl FerroView {
     }
 
     /// The text input options the text input method was given.
-    pub(crate) fn text_input_options(&self) -> Option<TextInputOptions> {
+    pub(crate) fn text_input_options(&self) -> Option<TextInputOptionsData> {
         self.ivars().options.borrow().clone()
     }
 
     /// Passes a raw input event to the top-level.
-    pub(crate) fn invoke_input(&self, args: Rc<dyn IRawInputEventArgs>) {
-        if let Some(input) = self.state().top_level_impl.input() {
-            input(args);
+    pub(crate) fn invoke_input(&self, event: PlatformRawInputEvent) {
+        let top_level_impl = &self.state().top_level_impl;
+        if let Some(input) = top_level_impl.input() {
+            input(Rc::new(event));
         }
     }
 
-    fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
+    fn set_client(&self, client: Option<Rc<dyn ITextInputMethodClient>>) {
         *self.ivars().client.borrow_mut() = client.clone();
         if client.is_none() && self.is_driving_text() {
             self.becomeFirstResponder();
@@ -648,20 +692,13 @@ impl FerroView {
         self.ivars().cursor_rect.set(rect);
     }
 
-    fn set_options(&self, options: &TextInputOptions) {
+    fn set_options(&self, options: &TextInputOptionsData) {
         *self.ivars().options.borrow_mut() = Some(options.clone());
-        // A client of the exact-edit connection gets its options (and input scopes)
-        // again while it keeps the keyboard: UIKit reads the traits of the responder
-        // anew. Upstream stores the options only, which every other client keeps
-        // (R12 of docs/porting/winui-rich-text.md, decision D5). The borrow of the
-        // options is released before UIKit asks for them.
         if let Some(responder) = self.driving_responder().filter(|responder| responder.uses_connection()) {
             responder.reloadInputViews();
         }
     }
 
-    /// Nothing to do: asking for first responder here hid the keyboard while focus moved from
-    /// one text box to another.
     fn reset(&self) {}
 
     fn handle_presses(&self, presses: &NSSet<UIPress>, evt: Option<&UIPressesEvent>) -> bool {
@@ -671,33 +708,11 @@ impl FerroView {
         }
     }
 
-    /// Sends a press of `key` with `modifiers` to the top level: the keys of
-    /// a key command, which UIKit took from the presses (#1859).
-    pub(crate) fn send_key_press(&self, key: ferroui_base::input::Key, modifiers: ferroui_base::input::KeyModifiers) {
+    /// Sends a press of `key` with `modifiers` to the top level (#1859).
+    pub(crate) fn send_key_press(&self, key: Key, modifiers: KeyModifiers) {
         if let Some(state) = self.ivars().state.get() {
             state.input.send_key_press(key, modifiers);
         }
-    }
-
-    /// The input root of the top-level.
-    ///
-    /// # Panics
-    /// Panics before the top-level set its input root.
-    pub(crate) fn input_root(&self) -> Rc<dyn IInputRoot> {
-        match self.ivars().input_root.borrow().clone() {
-            Some(input_root) => input_root,
-            None => panic!("set_input_root must have been called"),
-        }
-    }
-
-    /// The top-level of the view.
-    pub fn top_level(&self) -> Ref<TopLevel> {
-        self.state().top_level.clone().upcast()
-    }
-
-    /// The top-level of the view, once the view is created.
-    pub(crate) fn try_top_level(&self) -> Option<Ref<TopLevel>> {
-        self.ivars().state.get().map(|state| state.top_level.clone().upcast())
     }
 
     /// Gives the view the view controller that shows it.
@@ -706,69 +721,48 @@ impl FerroView {
         self.state().top_level_impl.insets_manager.init_with_controller(controller);
     }
 
-    /// The content of the view.
-    ///
-    /// # Panics
-    /// Panics when the content of the top-level is not a control.
-    pub fn content(&self) -> Option<Ref<Control>> {
-        let content = self.state().top_level.content()?;
-        match Control::from_boxed(&content) {
-            Some(control) => Some(control),
-            None => panic!("Unable to cast the content of the view to a control."),
-        }
-    }
-
-    /// Sets the content of the view.
-    pub fn set_content(&self, value: Option<Ref<Control>>) {
-        self.state().top_level.set_content(value.map(Control::boxed));
-    }
-
-    /// Releases the top-level of the view.
+    /// Releases the view's touches, accessibility wrapper, and signals `closed`.
     pub fn dispose(&self) {
         if !self.ivars().disposed_value.replace(true) {
-            self.state().input.reset_touches();
-            self.state().top_level.dispose();
+            if let Some(state) = self.ivars().state.get() {
+                state.input.reset_touches();
+                if let Some(wrapper) = state.access_wrapper.borrow_mut().take() {
+                    wrapper.dispose();
+                }
+                if let Some(closed) = state.top_level_impl.closed() {
+                    closed();
+                }
+            }
         }
     }
 
     /// The number of frames that were presented on the layer of the view.
-    /// An addition of the port, for an application that tests itself.
     pub fn frames_presented(&self) -> u64 {
         self.state().top_level_impl.shared.frames_presented()
     }
 
-    /// The number of frames that were begun on the layer of the view (a
-    /// frame that was begun and not presented was not finished by the
-    /// renderer). An addition of the port, for diagnostics.
+    /// The number of frames that were begun on the layer of the view.
     pub fn frames_begun(&self) -> u64 {
         self.state().top_level_impl.shared.frames_begun()
     }
 
-    /// The layout the next frame is drawn for: the size in pixels and the
-    /// scaling. An addition of the port, for diagnostics.
+    /// The layout the next frame is drawn for: the size in pixels and the scaling.
     pub fn pending_layout(&self) -> (PixelSize, f64) {
         self.state().top_level_impl.shared.pending_layout()
     }
 
-    /// Asks for the pixels of the next frame that is drawn; `callback` is
-    /// called with them on the thread that renders, before the frame is
-    /// presented. An addition of the port, for an application that tests
-    /// itself.
+    /// Asks for the pixels of the next frame that is drawn.
     pub fn capture_next_frame(&self, callback: impl FnOnce(FrameCapture) + Send + 'static) {
         self.state().top_level_impl.shared.request_capture(Box::new(callback));
     }
 }
 
-/// The text input method of a view. The reference's view is the text
-/// input method itself; a view of the port is an object of the
-/// Objective-C runtime, and the contract is implemented by this object,
-/// which forwards to its view.
 struct ViewTextInputMethod {
     view: Weak<FerroView>,
 }
 
 impl ITextInputMethodImpl for ViewTextInputMethod {
-    fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
+    fn set_client(&self, client: Option<Rc<dyn ITextInputMethodClient>>) {
         if let Some(view) = self.view.load() {
             view.set_client(client);
         }
@@ -780,7 +774,7 @@ impl ITextInputMethodImpl for ViewTextInputMethod {
         }
     }
 
-    fn set_options(&self, options: &TextInputOptions) {
+    fn set_options(&self, options: &TextInputOptionsData) {
         if let Some(view) = self.view.load() {
             view.set_options(options);
         }
@@ -795,6 +789,7 @@ impl ITextInputMethodImpl for ViewTextInputMethod {
 
 /// The top-level implementation of a view.
 pub struct TopLevelImpl {
+    window_id: WindowId,
     view: Weak<FerroView>,
     pub(crate) insets_manager: Rc<InsetsManager>,
     feedback: Rc<IosPlatformFeedback>,
@@ -827,14 +822,11 @@ pub struct TopLevelImpl {
     native_control_host: Rc<dyn INativeControlHostImpl>,
     overlay_surface_provider: RefCell<Option<Rc<crate::overlay_surface_provider::IosOverlaySurfaceProvider>>>,
     pub(crate) shared: Arc<SurfaceShared>,
-    top_level: RefCell<Option<ferroui_base::WeakRef<EmbeddableControlRoot>>>,
-    padding_insets: Rc<RefCell<Option<Rc<dyn IDisposable>>>>,
     surfaces: Arc<Mutex<Vec<Arc<dyn IPlatformRenderSurface>>>>,
     acrylic_compensation_levels: AcrylicPlatformCompensationLevels,
-    // The subscription of the reference lives as long as the manager.
-    _edge_to_edge_subscription: RefCell<Option<Rc<dyn IDisposable>>>,
+    accessibility_root: RefCell<Option<Rc<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>>>,
 
-    input: Callback<dyn Fn(Rc<dyn IRawInputEventArgs>)>,
+    input: Callback<dyn Fn(Rc<PlatformRawInputEvent>)>,
     paint: Callback<dyn Fn(Rect)>,
     pub(crate) resized: Callback<dyn Fn(Size, WindowResizeReason)>,
     pub(crate) scaling_changed: Callback<dyn Fn(f64)>,
@@ -846,9 +838,10 @@ pub struct TopLevelImpl {
 impl TopLevelImpl {
     fn new(view: &Retained<FerroView>) -> Rc<Self> {
         let insets_manager = InsetsManager::new();
-        let this = Rc::new(Self {
+        Rc::new(Self {
+            window_id: WindowId::next(),
             view: Weak::from_retained(view),
-            insets_manager: insets_manager.clone(),
+            insets_manager,
             feedback: Rc::new(IosPlatformFeedback::new(Weak::from_retained(view))),
             system_navigation: {
                 let system_navigation = IosSystemNavigationManager::new();
@@ -873,11 +866,9 @@ impl TopLevelImpl {
             overlay_surface_provider: RefCell::new(None),
             clipboard: Clipboard::new(Rc::new(ClipboardImpl::new(UIPasteboard::generalPasteboard()))),
             shared: SurfaceShared::new(),
-            top_level: RefCell::new(None),
-            padding_insets: Rc::new(RefCell::new(None)),
             surfaces: Arc::new(Mutex::new(Vec::new())),
             acrylic_compensation_levels: AcrylicPlatformCompensationLevels::default(),
-            _edge_to_edge_subscription: RefCell::new(None),
+            accessibility_root: RefCell::new(None),
             input: RefCell::new(None),
             paint: RefCell::new(None),
             resized: RefCell::new(None),
@@ -885,45 +876,16 @@ impl TopLevelImpl {
             transparency_level_changed: RefCell::new(None),
             closed: RefCell::new(None),
             lost_focus: RefCell::new(None),
-        });
-
-        let weak = Rc::downgrade(&this);
-        let subscription = insets_manager.display_edge_to_edge_changed(Rc::new(move |edge_to_edge| {
-            let Some(this) = weak.upgrade() else {
-                return;
-            };
-            // iOS doesn't add any paddings/margins to the application by
-            // itself. The application is fully responsible for safe area
-            // paddings. So, unlike on Android, the safe area insets are
-            // "faked" when edge to edge is disabled.
-            let old = this.padding_insets.borrow_mut().take();
-            if let Some(old) = old {
-                old.dispose();
-            }
-            let controller = this.view().and_then(|view| view.ivars().controller.borrow().clone());
-            let top_level = this.top_level.borrow().as_ref().and_then(|top_level| top_level.upgrade());
-            if let (false, Some(controller), Some(top_level)) = (edge_to_edge, controller, top_level) {
-                // A lower priority, so that it can be redefined by the
-                // user.
-                let padding_insets = top_level.set_value_with_priority(
-                    TemplatedControl::padding_property(),
-                    controller.safe_area_padding(),
-                    BindingPriority::Style,
-                );
-                *this.padding_insets.borrow_mut() = padding_insets;
-            }
-        }));
-        *this._edge_to_edge_subscription.borrow_mut() = Some(subscription);
-
-        this
-    }
-
-    fn set_top_level(&self, top_level: &Ref<EmbeddableControlRoot>) {
-        *self.top_level.borrow_mut() = Some(top_level.downgrade());
+        })
     }
 
     fn set_surfaces(&self, surfaces: Vec<Arc<dyn IPlatformRenderSurface>>) {
         *self.surfaces.lock().unwrap_or_else(PoisonError::into_inner) = surfaces;
+    }
+
+    /// Returns the safe-area insets manager of this top-level.
+    pub fn insets_manager(&self) -> Rc<InsetsManager> {
+        self.insets_manager.clone()
     }
 
     /// The view of the top-level, while it lives.
@@ -931,25 +893,33 @@ impl TopLevelImpl {
         self.view.load()
     }
 
-    /// Does nothing, as in the reference: the compositor of the platform
-    /// decides what is drawn. The contract of the port has no such member;
-    /// kept as the reference has it.
-    pub fn invalidate(&self, _rect: Rect) {
-        // No-op
-    }
+    /// Does nothing: the compositor decides what is drawn.
+    pub fn invalidate(&self, _rect: Rect) {}
 
-    /// The size of the frame of a window: none, a view has no frame. The
-    /// contract of the port has it for windows only; kept as the reference
-    /// has it.
+    /// The size of the frame of a window: none, a view has no frame.
     pub fn frame_size(&self) -> Option<Size> {
         None
     }
 }
 
-impl IDisposable for TopLevelImpl {
-    fn dispose(&self) {
-        // No-op
+impl HasWindowHandle for TopLevelImpl {
+    fn window_handle(&self) -> Result<WindowHandle<'_>, HandleError> {
+        let view = self.view().ok_or(HandleError::Unavailable)?;
+        let ptr = NonNull::new(Retained::as_ptr(&view) as *mut c_void).ok_or(HandleError::Unavailable)?;
+        // SAFETY: the `UIView` is alive and retained on the main thread; the view owns this `TopLevelImpl`.
+        Ok(unsafe { WindowHandle::borrow_raw(RawWindowHandle::UiKit(UiKitWindowHandle::new(ptr))) })
     }
+}
+
+impl HasDisplayHandle for TopLevelImpl {
+    fn display_handle(&self) -> Result<DisplayHandle<'_>, HandleError> {
+        // SAFETY: `UiKitDisplayHandle` is a unit marker valid for the lifetime of the UIKit app.
+        Ok(unsafe { DisplayHandle::borrow_raw(RawDisplayHandle::UiKit(UiKitDisplayHandle::new())) })
+    }
+}
+
+impl IDisposable for TopLevelImpl {
+    fn dispose(&self) {}
 }
 
 impl IOptionalFeatureProvider for TopLevelImpl {
@@ -974,8 +944,8 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             return Some(Rc::new(self.native_control_host.clone()));
         }
 
-        if feature_type == TypeId::of::<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider>() {
-            let provider: Rc<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider> = self
+        if feature_type == TypeId::of::<dyn ferroui_rendering_contracts::rendering::composition::INativeOverlaySurfaceProvider>() {
+            let provider: Rc<dyn ferroui_rendering_contracts::rendering::composition::INativeOverlaySurfaceProvider> = self
                 .overlay_surface_provider
                 .borrow_mut()
                 .get_or_insert_with(|| {
@@ -1007,30 +977,24 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             return Some(Rc::new(system_navigation));
         }
 
-        // The alerts of the platform with the `alerts` feature only: this arm names them, so an
-        // application built without the feature links none of it.
         #[cfg(feature = "alerts")]
-        if feature_type == TypeId::of::<dyn ferroui_controls::platform::IPlatformDialogImpl>() {
+        if feature_type == TypeId::of::<dyn ferroui_windowing_contracts::platform::IPlatformDialogImpl>() {
             let dialog = self.dialog.get_or_init(|| crate::ios_platform_dialog::IosPlatformDialog::new(self.view.clone()));
-            let dialog: Rc<dyn ferroui_controls::platform::IPlatformDialogImpl> = dialog.clone();
+            let dialog: Rc<dyn ferroui_windowing_contracts::platform::IPlatformDialogImpl> = dialog.clone();
             return Some(Rc::new(dialog));
         }
 
-        // The share sheet with the `share` feature only: this arm names the share, so an
-        // application built without the feature links none of it.
         #[cfg(feature = "share")]
-        if feature_type == TypeId::of::<dyn ferroui_base::platform::IShareImpl>() {
+        if feature_type == TypeId::of::<dyn ferroui_windowing_contracts::platform::IShareImpl>() {
             let share = self.share.get_or_init(|| crate::ios_share::IosShare::new(self.view.clone()));
-            let share: Rc<dyn ferroui_base::platform::IShareImpl> = share.clone();
+            let share: Rc<dyn ferroui_windowing_contracts::platform::IShareImpl> = share.clone();
             return Some(Rc::new(share));
         }
 
-        // The pickers with the `system-pickers` feature only: this arm names them, so an
-        // application built without the feature links none of them.
         #[cfg(feature = "system-pickers")]
-        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPlatformPickerImpl>() {
+        if feature_type == TypeId::of::<dyn ferroui_windowing_contracts::platform::IPlatformPickerImpl>() {
             let picker = self.picker.get_or_init(|| IosPlatformPicker::new(self.view.clone()));
-            let picker: Rc<dyn ferroui_base::platform::IPlatformPickerImpl> = picker.clone();
+            let picker: Rc<dyn ferroui_windowing_contracts::platform::IPlatformPickerImpl> = picker.clone();
             return Some(Rc::new(picker));
         }
 
@@ -1039,51 +1003,44 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             return Some(Rc::new(feedback));
         }
 
-        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPlatformMenuImpl>() {
-            let menu: Rc<dyn ferroui_base::platform::IPlatformMenuImpl> = self.menu.clone();
+        if feature_type == TypeId::of::<dyn IPlatformMenuImpl>() {
+            let menu: Rc<dyn IPlatformMenuImpl> = self.menu.clone();
             return Some(Rc::new(menu));
         }
 
-        if feature_type == TypeId::of::<dyn ferroui_controls::platform::ITopLevelNativeMenuExporter>() {
-            let exporter: Rc<dyn ferroui_controls::platform::ITopLevelNativeMenuExporter> =
+        if feature_type == TypeId::of::<dyn ITopLevelNativeMenuExporter>() {
+            let exporter: Rc<dyn ITopLevelNativeMenuExporter> =
                 Rc::new(crate::ios_platform_menu::IosNativeMenuExporter);
             return Some(Rc::new(exporter));
         }
 
-        if feature_type == TypeId::of::<dyn ferroui_base::platform::ITextMenuImpl>() {
-            let text_menu: Rc<dyn ferroui_base::platform::ITextMenuImpl> = self.text_menu.clone();
+        if feature_type == TypeId::of::<dyn ITextMenuImpl>() {
+            let text_menu: Rc<dyn ITextMenuImpl> = self.text_menu.clone();
             return Some(Rc::new(text_menu));
         }
 
-        // Printing (#1889, the feature `printing`): the print sheet of the system; created when the
-        // print provider of the top level is first asked for.
-        #[cfg(feature = "printing")]
-        if feature_type == TypeId::of::<dyn ferroui_printing::IPrintProvider>() {
-            let provider: Rc<dyn ferroui_printing::IPrintProvider> =
-                Rc::new(crate::ios_print_provider::IosPrintProvider::new(self.view.clone()));
-            return Some(Rc::new(provider));
-        }
-
-        // The password AutoFill with the `autofill` feature only: this arm names the autofill, so
-        // an application built without the feature links none of it.
         #[cfg(feature = "autofill")]
-        if feature_type == TypeId::of::<dyn ferroui_base::platform::IAutofillImpl>() {
+        if feature_type == TypeId::of::<dyn ferroui_windowing_contracts::platform::IAutofillImpl>() {
             let autofill = self
                 .autofill
                 .get_or_init(|| Rc::new(crate::ios_autofill::IosAutofill::new(self.view.clone())))
                 .clone();
-            let autofill: Rc<dyn ferroui_base::platform::IAutofillImpl> = autofill;
+            let autofill: Rc<dyn ferroui_windowing_contracts::platform::IAutofillImpl> = autofill;
             return Some(Rc::new(autofill));
         }
 
-        // The passkeys of AuthenticationServices (#1821), made for each request of the feature; with
-        // the `passkeys` feature only: this arm names the passkeys, so an application built
-        // without the feature links none of it.
         #[cfg(feature = "passkeys")]
-        if feature_type == TypeId::of::<dyn ferroui_base::platform::ICredentialImpl>() {
-            let credentials: Rc<dyn ferroui_base::platform::ICredentialImpl> =
+        if feature_type == TypeId::of::<dyn ferroui_windowing_contracts::platform::ICredentialImpl>() {
+            let credentials: Rc<dyn ferroui_windowing_contracts::platform::ICredentialImpl> =
                 Rc::new(crate::ios_credentials::IosCredentials::new(self.view.clone()));
             return Some(Rc::new(credentials));
+        }
+
+        let providers = EXTRA_FEATURE_PROVIDERS.with(|slot| slot.borrow().clone());
+        for provider in providers {
+            if let Some(feature) = provider(self, feature_type) {
+                return Some(feature);
+            }
         }
 
         None
@@ -1091,14 +1048,15 @@ impl IOptionalFeatureProvider for TopLevelImpl {
 }
 
 impl ITopLevelImpl for TopLevelImpl {
+    fn window_id(&self) -> WindowId {
+        self.window_id
+    }
+
     fn desktop_scaling(&self) -> f64 {
         self.render_scaling()
     }
 
     fn handle(&self) -> Option<Rc<dyn IPlatformHandle>> {
-        // The reference creates the handle with the top-level. A handle
-        // retains its view, and the view holds its top-level, so the port
-        // makes the handle when it is asked for.
         let view: Retained<UIView> = Retained::into_super(self.view()?);
         Some(Rc::new(UIViewControlHandle::new(view)))
     }
@@ -1126,18 +1084,11 @@ impl ITopLevelImpl for TopLevelImpl {
         Arc::new(move || surfaces.lock().unwrap_or_else(PoisonError::into_inner).clone())
     }
 
-    fn compositor(&self) -> Option<Rc<Compositor>> {
-        match Platform::compositor() {
-            Some(compositor) => Some(compositor),
-            None => panic!("iOS backend wasn't initialized. Make sure use_ios was called."),
-        }
-    }
-
-    fn input(&self) -> Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>> {
+    fn input(&self) -> Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>> {
         self.input.borrow().clone()
     }
 
-    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>>) {
+    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>>) {
         *self.input.borrow_mut() = value;
     }
 
@@ -1173,12 +1124,6 @@ impl ITopLevelImpl for TopLevelImpl {
         *self.transparency_level_changed.borrow_mut() = value;
     }
 
-    fn set_input_root(&self, input_root: Rc<dyn IInputRoot>) {
-        if let Some(view) = self.view() {
-            *view.ivars().input_root.borrow_mut() = Some(input_root);
-        }
-    }
-
     fn point_to_client(&self, point: PixelPoint) -> Point {
         Point::new(f64::from(point.x), f64::from(point.y))
     }
@@ -1187,9 +1132,7 @@ impl ITopLevelImpl for TopLevelImpl {
         PixelPoint::new(point.x as i32, point.y as i32)
     }
 
-    fn set_cursor(&self, _cursor: Option<Rc<dyn ICursorImpl>>) {
-        // no-op
-    }
+    fn set_cursor(&self, _cursor: Option<Rc<dyn ICursorImpl>>) {}
 
     fn closed(&self) -> Option<Rc<dyn Fn()>> {
         self.closed.borrow().clone()
@@ -1208,13 +1151,10 @@ impl ITopLevelImpl for TopLevelImpl {
     }
 
     fn create_popup(&self) -> Option<Rc<dyn IPopupImpl>> {
-        // In-window popups
         None
     }
 
-    fn set_transparency_level_hint(&self, _transparency_levels: &[WindowTransparencyLevel]) {
-        // No-op
-    }
+    fn set_transparency_level_hint(&self, _transparency_levels: &[WindowTransparencyLevel]) {}
 
     fn transparency_level(&self) -> WindowTransparencyLevel {
         WindowTransparencyLevel::none()
@@ -1225,7 +1165,6 @@ impl ITopLevelImpl for TopLevelImpl {
     }
 
     fn set_frame_theme_variant(&self, theme_variant: Option<PlatformThemeVariant>) {
-        // TODO adjust status bar depending on full screen mode.
         let controller = self.view().and_then(|view| view.ivars().controller.borrow().clone());
         if let Some(controller) = controller {
             controller.set_preferred_status_bar_style(match theme_variant {
@@ -1233,6 +1172,18 @@ impl ITopLevelImpl for TopLevelImpl {
                 Some(PlatformThemeVariant::Dark) => StatusBarStyle::LightContent,
                 None => StatusBarStyle::Default,
             });
+        }
+    }
+
+    fn accessibility_root(&self) -> Option<Rc<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>> {
+        self.accessibility_root.borrow().clone()
+    }
+
+    fn set_accessibility_root(&self, root: Option<Rc<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>>) {
+        *self.accessibility_root.borrow_mut() = root.clone();
+        if let Some(view) = self.view() {
+            let resolved = root.as_ref().and_then(|provider| provider());
+            view.set_accessibility_root_node(resolved);
         }
     }
 

@@ -303,10 +303,6 @@ FerroStatus ferro_geometry_impl_fill_path(FerroHandle this, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_vello_geometry_impl_is_fill_same_as_stroke(FerroHandle this, bool* out);
 
-// Calls `ferroui_vello::VelloApplicationExtensions::use_vello`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_vello_application_extensions_use_vello(FerroHandle this, FerroHandle* out);
-
 // The slant of the oblique simulation: the horizontal shear of a glyph in
 // a space of which y points down, as the Skia backend sets it on its font. Any thread.
 //

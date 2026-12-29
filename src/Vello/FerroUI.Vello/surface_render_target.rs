@@ -5,9 +5,9 @@ use crate::i_drawable_bitmap_impl::IDrawableBitmapImpl;
 use crate::immutable_bitmap::ImmutableBitmap;
 use crate::scene::{create_scene_sink, IVelloSceneSink, VelloSceneBrush, VelloSceneImage, VelloScenePixelRect};
 use crate::vello_options::VelloRenderingMode;
-use ferroui_base::media::imaging::BitmapEncoderOptions;
-use ferroui_base::platform::{IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, RenderTargetProperties};
-use ferroui_base::{PixelSize, Vector};
+use ferroui_rendering_contracts::media::imaging::BitmapEncoderOptions;
+use ferroui_rendering_contracts::platform::{IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, RenderTargetProperties};
+use ferroui_rendering_contracts::{PixelSize, Vector};
 use peniko::{BlendMode, Extend, ImageData, ImageQuality};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
@@ -210,7 +210,7 @@ impl IDrawingContextLayerImpl for SurfaceRenderTarget {
         false
     }
 
-    fn create_shared_snapshot(&self) -> std::sync::Arc<ferroui_base::platform::SharedBitmapImpl> {
+    fn create_shared_snapshot(&self) -> std::sync::Arc<ferroui_rendering_contracts::platform::SharedBitmapImpl> {
         let image = self.image().unwrap_or_else(|| panic!("SurfaceRenderTarget has been disposed"));
         std::sync::Arc::new(ImmutableBitmap::from_image(image))
     }

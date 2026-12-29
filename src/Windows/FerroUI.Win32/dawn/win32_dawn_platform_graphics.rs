@@ -5,9 +5,9 @@ use super::win32_dawn_surface::{
 };
 use crate::platform_constants::{PlatformConstants, Version};
 use crate::win32_platform_options::{Win32CompositionMode, Win32PlatformOptions};
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::platform::{IPlatformGraphics, IPlatformGraphicsContext};
-use ferroui_base::{FerroLocator, LocatorExtensions};
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
+use ferroui_graphics_contracts::platform::{IPlatformGraphics, IPlatformGraphicsContext};
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
 use ferroui_dawn::{
     DawnBackendType, DawnCompositeAlphaMode, DawnOptions, DawnPlatformGraphics, DawnPlatformSpecificOptions,
     IDawnDeviceFactory,
@@ -176,8 +176,8 @@ impl Win32DawnSupport {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::platform::IOptionalFeatureProvider;
-    use ferroui_base::reactive::{Disposable, IDisposable};
+    use ferroui_platform_core::IOptionalFeatureProvider;
+    use ferroui_platform_core::{Disposable, IDisposable};
     use ferroui_dawn::{DawnError, IDawnDevice};
     use std::any::{Any, TypeId};
     use std::ffi::c_void;

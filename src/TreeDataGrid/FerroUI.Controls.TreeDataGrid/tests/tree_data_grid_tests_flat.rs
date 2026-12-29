@@ -892,7 +892,8 @@ fn row_drag_payloads_and_press_modifiers_reach_the_native_drag_without_replacing
     impl IPlatformDragSource for Capture {
         fn do_drag_drop_async(
             &self,
-            _: &PointerPressedEventArgs,
+            _: Option<&dyn ferroui_controls::platform::ITopLevelImpl>,
+            _: &ferroui_base::input::WindowDragTrigger,
             data: Rc<dyn IDataTransfer>,
             effects: DragDropEffects,
         ) -> LocalBoxFuture<DragDropEffects> {

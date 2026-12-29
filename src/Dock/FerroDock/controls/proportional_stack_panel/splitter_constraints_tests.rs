@@ -85,7 +85,7 @@ fn preview_field_is_assigned_after_object_initializer_callbacks() {
         use ferroui_controls::primitives::VisualLayerManager;
         use ferroui_controls::templates::FuncControlTemplate;
         use ferroui_controls::{Border, Control, Window};
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         use std::cell::Cell;
         use std::rc::Rc;
         let (panel, _, splitter, _) = scene(Orientation::Horizontal, 600.0, 0.4, 0.6);

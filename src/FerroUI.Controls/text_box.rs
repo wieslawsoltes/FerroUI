@@ -1653,6 +1653,9 @@ impl TextBox {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     #[ferroui_base::constructor]
     pub fn construct() -> Self {
+        crate::automation::accessibility_adapter::register_password_control_check(|control| {
+            control.downcast_ref::<TextBox>().is_some_and(|tb| tb.password_char() != '\0')
+        });
         Self {
             base: TemplatedControl::construct(),
             state: Box::new(TextBoxState {

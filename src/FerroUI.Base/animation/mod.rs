@@ -41,7 +41,6 @@ mod play_state;
 mod playback_behavior;
 mod playback_direction;
 mod spring;
-mod time_span;
 mod transition;
 mod transition_base;
 mod transition_instance;
@@ -93,7 +92,7 @@ pub use play_state::PlayState;
 pub use playback_behavior::PlaybackBehavior;
 pub use playback_direction::PlaybackDirection;
 pub use spring::Spring;
-pub use time_span::{NegativeDurationError, SignedDuration};
+pub use ferroui_platform_core::utilities::{NegativeDurationError, SignedDuration};
 pub use transition::{apply_transition, Transition};
 #[doc(hidden)]
 pub use transition::transition_row;

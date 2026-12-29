@@ -109,7 +109,7 @@ impl IGradientStop for CompositionGradientStop {
         self.props.offset()
     }
 
-    fn as_composition_gradient_stop(&self) -> Option<&CompositionGradientStop> {
+    fn as_any(&self) -> Option<&dyn Any> {
         Some(self)
     }
 }

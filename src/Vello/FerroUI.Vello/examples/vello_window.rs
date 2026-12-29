@@ -268,12 +268,6 @@ mod macos {
         });
         let loop_cancellation = CancellationToken::new();
 
-        window.set_input_root(Rc::new(InputRoot {
-            root: InputElement::new(),
-            pointer_over_element: RefCell::new(None),
-            cursor_element: RefCell::new(None),
-        }));
-
         let weak = Rc::downgrade(&state);
         window.set_paint(Some(Rc::new(move |_rect| {
             if let Some(state) = weak.upgrade() {

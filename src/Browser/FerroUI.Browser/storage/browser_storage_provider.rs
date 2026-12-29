@@ -1,21 +1,21 @@
 use super::blob_readable_stream::BlobReadableStream;
 use super::writeable_stream::{settle_pending_closes, WriteableStream};
-use crate::browser_app_builder::BrowserPlatformOptions;
+use crate::browser_options::BrowserPlatformOptions;
 use crate::interop::completion_helper::PromiseError;
 use crate::interop::storage_helper::{self, StorageItemProperties};
 use crate::interop::{ferro_module, non_null, JsObject};
-use ferroui_base::input::LocalBoxFuture;
-use ferroui_base::platform::storage::file_io::{DecodeResult, StorageBookmarkHelper, StorageProviderHelpers};
-use ferroui_base::platform::storage::{
+use ferroui_windowing_contracts::input::LocalBoxFuture;
+use ferroui_windowing_contracts::storage::file_io::{DecodeResult, StorageBookmarkHelper, StorageProviderHelpers};
+use ferroui_windowing_contracts::storage::{
     FilePickerFileType, FilePickerFileTypes, FilePickerOpenOptions, FilePickerSaveOptions, FolderPickerOpenOptions,
     IStorageBookmarkFile, IStorageBookmarkFolder, IStorageBookmarkItem, IStorageFile, IStorageFolder, IStorageItem,
     IStorageProvider, OpenFilePickerResult, SaveFilePickerResult, StorageItemProperties as ItemProperties,
     StorageWriteCallback,
     WellKnownFolder,
 };
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::utilities::UriRef;
-use ferroui_base::{FerroLocator, LocatorExtensions};
+use ferroui_platform_core::IDisposable;
+use ferroui_platform_core::utilities::UriRef;
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
 use std::any::Any;
 use std::cell::RefCell;
 use std::io::{self, Read, Write};

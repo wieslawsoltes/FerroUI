@@ -143,6 +143,42 @@ impl DragDrop {
             return Box::pin(std::future::ready(DragDropEffects::NONE));
         };
 
-        drag_source.do_drag_drop_async(trigger_event, data_transfer, allowed_effects)
+        trigger_event.pointer().capture(None);
+
+        let source_visual = trigger_event.source().and_then(|source| source.cast::<crate::Visual>());
+        let presentation_source = source_visual.as_deref().and_then(crate::Visual::presentation_source);
+        let root_visual = presentation_source.as_ref().and_then(|ps| ps.root_visual());
+        let top_level = presentation_source.as_ref().and_then(|ps| ps.platform_top_level_impl());
+
+        let current_point = trigger_event.get_current_point(root_visual.as_deref());
+        let props = current_point.properties;
+        let mut input_modifiers = super::RawInputModifiers::NONE;
+        if props.is_left_button_pressed {
+            input_modifiers |= super::RawInputModifiers::LEFT_MOUSE_BUTTON;
+        }
+        if props.is_middle_button_pressed {
+            input_modifiers |= super::RawInputModifiers::MIDDLE_MOUSE_BUTTON;
+        }
+        if props.is_right_button_pressed {
+            input_modifiers |= super::RawInputModifiers::RIGHT_MOUSE_BUTTON;
+        }
+        if props.is_x_button_1_pressed {
+            input_modifiers |= super::RawInputModifiers::X_BUTTON_1_MOUSE_BUTTON;
+        }
+        if props.is_x_button_2_pressed {
+            input_modifiers |= super::RawInputModifiers::X_BUTTON_2_MOUSE_BUTTON;
+        }
+
+        let trigger = super::WindowDragTrigger {
+            pointer_position: Some(current_point.position),
+            is_primary: trigger_event.pointer().is_primary(),
+            pointer_type: trigger_event.pointer().type_(),
+            key_modifiers: trigger_event.key_modifiers(),
+            input_modifiers,
+            platform_event_cookie: None,
+            platform_cookie_data: trigger_event.platform_input_event_cookie().cloned(),
+        };
+
+        drag_source.do_drag_drop_async(top_level.as_deref(), &trigger, data_transfer, allowed_effects)
     }
 }

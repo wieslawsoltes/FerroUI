@@ -1,2 +1,4 @@
+import FerroLean.Src.FerroUIGeometry.AabbAndPixelSnapping
 import FerroLean.Src.FerroUIGeometry.GeometryFiles
+import FerroLean.Src.FerroUIGeometry.ModuleFiles
 import FerroLean.Src.FerroUIGeometry.Root

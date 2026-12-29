@@ -3,7 +3,7 @@
 
 use super::dbus::{InputContext1Proxy, InputContextProxy};
 use crate::signal_watch::watch_stream;
-use ferroui_base::reactive::IDisposable;
+use ferroui_platform_core::IDisposable;
 use std::rc::Rc;
 
 /// The members of a formatted pre-edit: the text of a part and its format.

@@ -113,7 +113,7 @@ impl NativeMenu {
             info.changing_is_exported.set(false);
         }).detach();
         Self::menu_property().changed().subscribe(|args| {
-            let new_value = args.get_new_value::<Option<Ref<NativeMenu>>>();
+            let new_value = args.get_new_value::<Option<Ref<NativeMenu>>>().map(|menu| menu.to_model());
             if let Some(tl) = args.sender().downcast_ref::<TopLevel>() {
                 if let Some(exporter) = &Self::get_info(tl).exporter {
                     exporter.set_native_menu(new_value);

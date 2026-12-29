@@ -1,5 +1,6 @@
 use crate::interop::java::JavaObject;
-use ferroui_controls::platform::{INativeControlHostDestroyableControlHandle, IPlatformHandle};
+use ferroui_platform_core::IPlatformHandle;
+use ferroui_windowing_contracts::platform::INativeControlHostDestroyableControlHandle;
 use std::any::Any;
 use std::cell::RefCell;
 

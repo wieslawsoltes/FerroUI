@@ -2,7 +2,7 @@
 
 use crate::notes;
 use crate::outline_log::{self, Entry};
-use ferroui_base::rendering::composition::frames::{GpuCompletion, GpuCompletionStatus};
+use ferroui_rendering_contracts::rendering::composition::frames::{GpuCompletion, GpuCompletionStatus};
 use progpu_native_sys::progpu::*;
 use progpu_native_sys::webgpu::*;
 use std::cell::Cell;
@@ -48,7 +48,7 @@ impl Drop for ThreadMark {
     fn drop(&mut self) {}
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     /// Whether the calling thread has its mark. It has no destructor, so it can be read at any
     /// time, also while the thread-locals of the thread are destroyed.
     static ENTERED: Cell<bool> = const { Cell::new(false) };

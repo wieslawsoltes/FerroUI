@@ -8,13 +8,13 @@ use crate::drawing_context::ProGpuDrawingContext;
 use crate::gpu::{Gpu, GpuTexture};
 use crate::notes;
 use crate::scene::SceneBuilder;
-use ferroui_base::platform::surfaces::IFramebufferRenderTarget;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::surfaces::IFramebufferRenderTarget;
+use ferroui_rendering_contracts::platform::{
     IDrawingContextImpl, IRenderTarget, PlatformRenderTargetState,
     RenderTargetDrawingContextProperties, RenderTargetError, RenderTargetProperties,
     RenderTargetSceneInfo,
 };
-use ferroui_base::{PixelSize, RenderTargetNotReadyError};
+use ferroui_rendering_contracts::{PixelSize, RenderTargetNotReadyError};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -211,7 +211,7 @@ mod metal {
     use super::*;
     use crate::device::TargetFormat;
     use crate::groups::GroupTree;
-    use ferroui_base::RenderTargetCorruptedError;
+    use ferroui_rendering_contracts::RenderTargetCorruptedError;
     use ferroui_metal::IMetalPlatformSurfaceRenderTarget;
 
     pub(crate) struct MetalRenderTarget {

@@ -1,5 +1,5 @@
 use super::{AccessibleText, TextSegment, empty, scalar_range, to_offset};
-use ferroui_base::media::text_formatting::unicode::{SentenceBreakEnumerator, WordBreakEnumerator};
+use ferroui_rendering_contracts::media::text_formatting::unicode::{SentenceBreakEnumerator, WordBreakEnumerator};
 use std::cmp::Reverse;
 use std::ops::Range;
 

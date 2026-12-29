@@ -1,9 +1,9 @@
 //! The view controller of a view: the safe area of the view and the
 //! status bar.
 
-use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::utilities::HandlerList;
-use ferroui_base::{Rect, Size, Thickness};
+use ferroui_platform_core::{Disposable, IDisposable};
+use ferroui_platform_core::utilities::HandlerList;
+use ferroui_geometry::{Rect, Size, Thickness};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -142,8 +142,8 @@ pub use uikit::DefaultFerroViewController;
 mod uikit {
     use super::{IFerroViewController, StatusBarStyle, ViewControllerState};
     use crate::extensions::{to_rect, to_size};
-    use ferroui_base::reactive::IDisposable;
-    use ferroui_base::{Rect, Size, Thickness};
+    use ferroui_platform_core::IDisposable;
+    use ferroui_geometry::{Rect, Size, Thickness};
     use objc2::rc::{Retained, Weak};
     use objc2::{define_class, msg_send, DefinedClass, MainThreadMarker, MainThreadOnly};
     use objc2_foundation::NSObjectProtocol;

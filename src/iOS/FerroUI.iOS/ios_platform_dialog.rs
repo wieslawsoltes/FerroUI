@@ -10,8 +10,8 @@
 //! it is the close button, as Apple's guidance keeps Cancel from being the
 //! default. A disabled button is a disabled action.
 
-use ferroui_controls::platform::{PlatformActionSheetRequest, PlatformAlertRequest};
-use ferroui_controls::{ContentDialogButton, ContentDialogResult};
+use ferroui_windowing_contracts::platform::{PlatformActionSheetRequest, PlatformAlertRequest};
+use ferroui_windowing_contracts::platform::{ContentDialogButton, ContentDialogResult};
 
 /// The style of an action (`UIAlertActionStyle`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -104,8 +104,8 @@ mod uikit {
     use crate::extensions::to_cg_rect;
     use crate::ferro_view::FerroView;
     use block2::RcBlock;
-    use ferroui_base::Rect;
-    use ferroui_controls::platform::{IPlatformDialogImpl, PlatformDialogCompletion, PlatformDialogOperation};
+    use ferroui_geometry::Rect;
+    use ferroui_windowing_contracts::platform::{IPlatformDialogImpl, PlatformDialogCompletion, PlatformDialogOperation};
     use objc2::rc::{Retained, Weak};
     use objc2::MainThreadMarker;
     use objc2_foundation::NSString;
@@ -262,7 +262,7 @@ mod uikit {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_controls::platform::PlatformActionSheetItem;
+    use ferroui_windowing_contracts::platform::PlatformActionSheetItem;
 
     fn request() -> PlatformAlertRequest {
         PlatformAlertRequest {
@@ -334,7 +334,7 @@ mod tests {
                 PlatformActionSheetItem { text: "Print".to_string(), is_destructive: false, is_enabled: false },
             ],
             cancel_text: Some("Cancel".to_string()),
-            anchor: ferroui_base::Rect::default(),
+            anchor: ferroui_geometry::Rect::default(),
         };
         let actions = action_sheet_actions(&request);
         let results: Vec<_> = actions.iter().map(|action| action.result).collect();

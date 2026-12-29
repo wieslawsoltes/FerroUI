@@ -22,6 +22,14 @@ pub trait ITextProvider2: ITextProvider {
         annotation: &Ref<AutomationPeer>,
     ) -> Result<Rc<dyn ITextRangeProvider>, ProviderError>;
     fn get_caret_range(&self) -> Result<TextCaretRange, ProviderError>;
+
+    #[doc(hidden)]
+    fn to_accessibility_text2_pattern(
+        &self,
+        provider: Rc<dyn ITextProvider2>,
+    ) -> Rc<dyn ferroui_accessibility_contracts::ITextPattern2> {
+        crate::automation::accessibility_adapter::wrap_text2_provider(provider)
+    }
 }
 
 impl PartialEq for dyn ITextProvider2 {

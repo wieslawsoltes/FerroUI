@@ -1,3 +1,4 @@
+use ferroui_base::media::MediaObjectExt;
 use super::*;
 use ferroui_base::controls::{
     ResourceDictionary, ResourceKey, ResourceProviderImpl, ResourceProviderImplExt, ResourceValue,
@@ -37,10 +38,10 @@ impl ResourceProviderImpl for RetemplatingResources {
     }
 }
 fn run(test: impl FnOnce() + Send + 'static) {
-    use ferroui_headless::FerroHeadlessPlatformExtensions;
-    ferroui_headless::HeadlessUnitTestSession::start_new(|| {
+    use ferroui_platform_integration::headless::FerroHeadlessPlatformExtensions;
+    ferroui_platform_integration::headless::HeadlessUnitTestSession::start_new(|| {
         ferroui_controls::AppBuilder::configure::<Application>()
-            .use_headless(ferroui_headless::FerroHeadlessPlatformOptions::default())
+            .use_headless(ferroui_platform_integration::headless::FerroHeadlessPlatformOptions::default())
     })
     .dispatch(
         move || {

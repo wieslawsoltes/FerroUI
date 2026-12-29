@@ -564,16 +564,20 @@ mod imp {
     use ferroui_controls::{TopLevel, Window};
     use ferroui_fonts_inter::AppBuilderExtension;
     #[allow(unused_imports)]
-    use ferroui_headless::{FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
-    use ferroui_headless::{HeadlessFrame, HeadlessWindowExtensions, IHeadlessTouchPointer};
+    use ferroui_platform_integration::headless::{
+        FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions,
+    };
+    use ferroui_platform_integration::headless::{HeadlessFrame, HeadlessWindowExtensions, IHeadlessTouchPointer};
     #[cfg(feature = "headless")]
-    use ferroui_skia::{SkiaApplicationExtensions, TextRenderingOverride};
+    use ferroui_platform_integration::SkiaApplicationExtensions;
+    #[cfg(feature = "headless")]
+    use ferroui_skia::TextRenderingOverride;
     #[cfg(all(
         not(feature = "headless"),
         any(feature = "headless-quartz", feature = "headless-quartz-metal"),
         target_os = "macos"
     ))]
-    use ferroui_quartz::QuartzApplicationExtensions;
+    use ferroui_platform_integration::QuartzApplicationExtensions;
     use std::cell::RefCell;
     use std::collections::HashMap;
     use std::rc::Rc;
@@ -690,7 +694,7 @@ mod imp {
             });
         #[cfg(all(not(feature = "headless"), feature = "headless-quartz-metal", target_os = "macos"))]
         let builder = {
-            use ferroui_headless::{FerroHeadlessMetalExtensions, MetalFramePresentation};
+            use ferroui_platform_integration::headless::{FerroHeadlessMetalExtensions, MetalFramePresentation};
             let presentation = if std::env::var("FERROUI_HEADLESS_NO_READBACK").is_ok_and(|v| v.trim() == "1") {
                 MetalFramePresentation::Drawn
             } else {
@@ -754,7 +758,7 @@ mod imp {
         let top_level = object.cast::<TopLevel>().ok_or_else(|| {
             Error::new(crate::FERRO_TYPE_MISMATCH, format!("a {} is not a window", object.get_type().name()))
         })?;
-        if !ferroui_headless::is_headless_window(&top_level) {
+        if !ferroui_platform_integration::headless::is_headless_window(&top_level) {
             return Err(Error::new(crate::FERRO_INVALID_STATE, "the window is closed"));
         }
         Ok(top_level)
@@ -805,7 +809,7 @@ mod imp {
         Dispatcher::ui_thread().run_jobs(None);
         top_level.update_layout();
         settle();
-        Ok(ferroui_headless::last_frame_number(&top_level) as i64)
+        Ok(ferroui_platform_integration::headless::last_frame_number(&top_level) as i64)
     }
 
     pub(super) fn advance(seconds: f64) -> Result<()> {
@@ -928,7 +932,7 @@ mod imp {
             crate::FERRO_KEY_DEVICE_REMOTE => KeyDeviceType::Remote,
             _ => return Err(Error::new(FERRO_INVALID_ARGUMENT, format!("{device} is not a key device"))),
         };
-        ferroui_headless::key_event(&top_level, down, key, modifiers, physical_key, None, device);
+        ferroui_platform_integration::headless::key_event(&top_level, down, key, modifiers, physical_key, None, device);
         Ok(())
     }
 
@@ -1002,7 +1006,7 @@ mod imp {
             if access & FERRO_BUFFER_WRITE != 0 {
                 return Err(Error::new(crate::FERRO_NOT_SUPPORTED, "the frame of a window is read only"));
             }
-            let frame = ferroui_headless::last_frame(&self.0).ok_or_else(|| {
+            let frame = ferroui_platform_integration::headless::last_frame(&self.0).ok_or_else(|| {
                 Error::new(crate::FERRO_INVALID_STATE, "the window has rendered no frame: ferro_headless_render")
             })?;
             Ok(Rc::new(FrameMemory(frame)))
@@ -1011,13 +1015,13 @@ mod imp {
         fn unlocked(&self, _written: bool) {}
 
         fn generation(&self) -> u64 {
-            ferroui_headless::last_frame(&self.0).map_or(0, |frame| frame.number())
+            ferroui_platform_integration::headless::last_frame(&self.0).map_or(0, |frame| frame.number())
         }
     }
 
     fn frames_of(object: &Ref<FerroObject>) -> Option<Rc<dyn BufferProvider>> {
         let top_level = object.cast::<TopLevel>()?;
-        if !ferroui_headless::is_headless_window(&top_level) {
+        if !ferroui_platform_integration::headless::is_headless_window(&top_level) {
             return None;
         }
         Some(Rc::new(WindowFrames(top_level)))

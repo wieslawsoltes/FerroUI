@@ -11,7 +11,7 @@
 //! the job finds the object of the UI thread by the number and computes
 //! the answer there, and the method of the exported object awaits it.
 
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
 use std::any::Any;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -23,7 +23,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::task::{Context, Poll, Waker};
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     /// The objects of this thread that exported objects stand for.
     static OBJECTS: RefCell<HashMap<u64, Rc<dyn Any>>> = RefCell::new(HashMap::new());
 }

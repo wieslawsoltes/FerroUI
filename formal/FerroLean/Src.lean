@@ -31,6 +31,7 @@ import FerroLean.Src.FerroUIControlsLiveCharts
 import FerroLean.Src.FerroUIControlsMap
 import FerroLean.Src.FerroUIControlsMarkdown
 import FerroLean.Src.FerroUIControlsMotion
+import FerroLean.Src.FerroUIControlsOpenGL
 import FerroLean.Src.FerroUIControlsPasswordBox
 import FerroLean.Src.FerroUIControlsPdf
 import FerroLean.Src.FerroUIControlsRepeater
@@ -117,6 +118,7 @@ import FerroLean.Src.FerroUIOspreyNative
 import FerroLean.Src.FerroUIPdfiumSys
 import FerroLean.Src.FerroUIPhysics
 import FerroLean.Src.FerroUIPlatformCore
+import FerroLean.Src.FerroUIPlatformIntegration
 import FerroLean.Src.FerroUIPrinting
 import FerroLean.Src.FerroUIReactive
 import FerroLean.Src.FerroUIReactiveTesting

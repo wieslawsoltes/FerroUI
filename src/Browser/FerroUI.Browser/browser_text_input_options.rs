@@ -7,10 +7,10 @@
 //! Only clients of the exact-edit connection get these hints (decision D5 of
 //! `docs/porting/winui-rich-text.md`); their input scope comes from the
 //! connection, not from `TextInputOptions` (decision D8).
-use ferroui_base::input::text_input::{
-    TextInputContentType, TextInputOptions, TextInputReturnKeyType,
+use ferroui_windowing_contracts::input::text_input::{
+    TextInputContentType, TextInputOptionsData, TextInputReturnKeyType,
 };
-use ferroui_base::input::InputScopeNameValue;
+use ferroui_windowing_contracts::input::InputScopeNameValue;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct BrowserTextInputOptions {
@@ -25,7 +25,7 @@ pub(crate) struct BrowserTextInputOptions {
 impl BrowserTextInputOptions {
     /// The hints of `options`, with `scope` the first input scope of the
     /// owner (`TextInputMethodConnection::effective_input_scope`).
-    pub(crate) fn from_options(options: &TextInputOptions, scope: Option<InputScopeNameValue>) -> Self {
+    pub(crate) fn from_options(options: &TextInputOptionsData, scope: Option<InputScopeNameValue>) -> Self {
         use InputScopeNameValue as Scope;
         let input_mode = match scope {
             Some(
@@ -122,7 +122,7 @@ mod tests {
     use super::*;
     use std::rc::Rc;
 
-    fn map(options: &TextInputOptions, scope: Option<InputScopeNameValue>) -> BrowserTextInputOptions {
+    fn map(options: &TextInputOptionsData, scope: Option<InputScopeNameValue>) -> BrowserTextInputOptions {
         BrowserTextInputOptions::from_options(options, scope)
     }
 
@@ -143,13 +143,13 @@ mod tests {
             (S::Hiragana, "text"),
             (S::ChatWithoutEmoji, "text"),
         ] {
-            assert_eq!(map(&TextInputOptions::default(), Some(name)).input_mode, mode, "{name:?}");
+            assert_eq!(map(&TextInputOptionsData::default(), Some(name)).input_mode, mode, "{name:?}");
         }
     }
 
     #[test]
     fn browser_scope_order_and_empty_fallback_preserve_legacy_content_hints() {
-        let options = TextInputOptions { content_type: TextInputContentType::Digits, ..Default::default() };
+        let options = TextInputOptionsData { content_type: TextInputContentType::Digits, ..Default::default() };
         // No scope (also an empty list of scopes): the content type decides.
         assert_eq!(map(&options, None).input_mode, "tel");
         // The first scope wins over the content type.
@@ -159,7 +159,7 @@ mod tests {
 
     #[test]
     fn browser_sensitive_input_suppresses_correction_and_capitalization_without_changing_keyboard() {
-        let mut options = TextInputOptions {
+        let mut options = TextInputOptionsData {
             show_suggestions: Some(true),
             auto_capitalization: true,
             uppercase: true,
@@ -178,7 +178,7 @@ mod tests {
     #[test]
     fn browser_return_key_and_language_hints_are_explicit_and_owned() {
         let search = Some(InputScopeNameValue::Search);
-        let mut options = TextInputOptions::default();
+        let mut options = TextInputOptionsData::default();
         assert_eq!(map(&options, search).enter_key_hint, "search");
         options.multiline = true;
         assert_eq!(map(&options, search).enter_key_hint, "enter");
@@ -192,7 +192,7 @@ mod tests {
 
     #[test]
     fn browser_capitalization_and_suggestions_use_framework_policy() {
-        let mut options = TextInputOptions::default();
+        let mut options = TextInputOptionsData::default();
         assert!(!map(&options, None).suggestions);
         options.show_suggestions = Some(true);
         options.auto_capitalization = true;

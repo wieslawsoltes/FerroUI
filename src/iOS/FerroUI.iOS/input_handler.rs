@@ -7,9 +7,10 @@
 //! The swipe gestures of a remote, which the reference handles on tvOS
 //! only, are not ported (`docs/porting/ios-platform.md`).
 
-use ferroui_base::input::raw::{RawKeyEventType, RawPointerEventType};
-use ferroui_base::input::{AppleScrollPhysics, KeyDeviceType, PhysicalKey, RawInputModifiers};
-use ferroui_base::{Point, Vector};
+use ferroui_geometry::{Point, Vector};
+use ferroui_windowing_contracts::input::{
+    KeyDeviceType, PhysicalKey, RawInputModifiers, RawKeyEventType, RawPointerEventType,
+};
 use std::time::Duration;
 
 /// The device a touch belongs to.
@@ -379,7 +380,7 @@ pub fn press_is_text_input(handled: bool, phase: isize, characters: Option<&str>
 /// The share of the velocity of inertia scrolling kept each millisecond: the
 /// normal deceleration rate of UIKit's scroll view
 /// (`UIScrollView.DecelerationRate.normal`, #1842).
-pub const DECELERATION_RATE: f64 = AppleScrollPhysics::NORMAL;
+pub const DECELERATION_RATE: f64 = 0.998;
 
 /// The frame the wheel deltas of inertia are scaled for, in milliseconds:
 /// the 60 Hz of the reference, whose velocity falls by 5 % at every frame.
@@ -475,17 +476,15 @@ pub(crate) use uikit::InputHandler;
 #[cfg(target_os = "ios")]
 mod uikit {
     use super::*;
+    use crate::display_link_timer::DisplayLinkTimer;
     use crate::extensions::to_point;
     use crate::ferro_view::{FerroView, TopLevelImpl};
-    use ferroui_base::input::raw::{
-        IRawInputEventArgs, RawKeyEventArgs, RawMouseWheelEventArgs, RawPointerPoint, RawTextInputEventArgs,
-        RawTouchEventArgs,
+    use ferroui_windowing_contracts::input::{
+        InputDeviceId, InputDeviceKind, IntermediatePoints, Key, KeyModifiers, PlatformRawInputEvent,
+        PlatformRawInputEventKind, PlatformRawKeyEvent, PlatformRawTextEvent, PlatformRawTouchEvent,
+        PlatformRawWheelEvent, RawPointerPoint,
     };
-    use ferroui_base::input::{
-        IInputDevice, IntermediatePoints, KeyboardDevice, MouseDevice, PenDevice, TouchDevice,
-    };
-    use ferroui_controls::platform::ITopLevelImpl;
-    use crate::display_link_timer::DisplayLinkTimer;
+    use ferroui_windowing_contracts::platform::ITopLevelImpl;
     use objc2::rc::{Retained, Weak};
     use objc2::{define_class, msg_send, sel, MainThreadMarker, MainThreadOnly, Message};
     use objc2_foundation::{NSObject, NSObjectProtocol, NSProcessInfo, NSRunLoop, NSRunLoopCommonModes, NSSet};
@@ -497,7 +496,7 @@ mod uikit {
     use std::collections::HashMap;
     use std::rc::Rc;
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         /// The identifier of the next touch, across the views of the
         /// application.
         static NEXT_TOUCH_POINT_ID: Cell<i64> = const { Cell::new(1) };
@@ -597,9 +596,6 @@ mod uikit {
     pub(crate) struct InputHandler {
         view: Weak<FerroView>,
         tl: Rc<TopLevelImpl>,
-        touch_device: Rc<TouchDevice>,
-        mouse_device: Rc<MouseDevice>,
-        pen_device: Rc<PenDevice>,
         /// The touches that are down and their identifiers, by the address of
         /// the touch object, which UIKit keeps for the life of a touch.
         known_touches: RefCell<HashMap<usize, (Retained<UITouch>, i64)>>,
@@ -617,9 +613,6 @@ mod uikit {
             Self {
                 view,
                 tl,
-                touch_device: TouchDevice::new(),
-                mouse_device: MouseDevice::new(),
-                pen_device: PenDevice::new(true),
                 known_touches: RefCell::new(HashMap::new()),
                 reset_count: Cell::new(0),
                 holds_touch_display_link: Cell::new(false),
@@ -628,10 +621,13 @@ mod uikit {
             }
         }
 
-        fn invoke_input(&self, args: Rc<dyn IRawInputEventArgs>) {
-            if let Some(input) = self.tl.input() {
-                input(args);
-            }
+        fn invoke_input(&self, event: PlatformRawInputEvent) -> bool {
+            let Some(input) = self.tl.input() else {
+                return false;
+            };
+            let event = Rc::new(event);
+            input(event.clone());
+            event.handled()
         }
 
         /// Handles the touches of a `touchesBegan:withEvent:` and of the
@@ -649,8 +645,6 @@ mod uikit {
                 }
 
                 let Some(kind) = device_kind(t.r#type().0) else {
-                    // Ignore indirect input, like the trackpad of a remote
-                    // controller, which is handled with gestures.
                     continue;
                 };
 
@@ -669,7 +663,7 @@ mod uikit {
                     })
                     .1;
 
-                let device = self.device(kind);
+                let (device_id, device_kind) = Self::device_info(kind);
 
                 let modifiers = convert_modifier_keys(evt.map(|evt| evt.modifierFlags().0));
                 let is_right_click = evt.is_some_and(|evt| evt.buttonMask().contains(UIEventButtonMask::Secondary));
@@ -677,8 +671,6 @@ mod uikit {
 
                 let to_pointer_point = {
                     let view = view.clone();
-                    // The pressure of every point is the one of the touch
-                    // that is handled, as in the reference.
                     let pressure = pressure(t.force(), t.maximumPossibleForce());
                     move |touch: &UITouch| {
                         let mut point = RawPointerPoint::new();
@@ -688,14 +680,11 @@ mod uikit {
                     }
                 };
 
-                let ev = RawTouchEventArgs::with_point(
-                    device,
-                    ts(evt.map(|evt| evt.timestamp())),
-                    view.input_root(),
+                let mut touch_ev = PlatformRawTouchEvent::new(
                     pointer_event_type(kind, phase, is_right_click),
                     to_pointer_point(&t),
-                    modifiers,
                     id,
+                    modifiers,
                 );
 
                 if phase == touch_phase::MOVED {
@@ -706,12 +695,10 @@ mod uikit {
                             let coalesced = this_event.coalescedTouchesForTouch(&touch);
                             let coalesced: Vec<Retained<UITouch>> =
                                 coalesced.map(|coalesced| coalesced.iter().collect()).unwrap_or_default();
-                            // Skip the last one, as it is the point that was
-                            // processed already.
                             let count = coalesced.len().saturating_sub(1);
                             Some(coalesced[..count].iter().map(|touch| to_pointer_point(touch)).collect())
                         })));
-                        ev.set_intermediate_points(Some(intermediate_points));
+                        touch_ev.intermediate_points = Some(intermediate_points);
                     }
                 }
 
@@ -720,20 +707,24 @@ mod uikit {
                     self.known_touches.borrow_mut().remove(&key);
                 }
 
-                let args: Rc<dyn IRawInputEventArgs> = Rc::new(ev);
-                if let Some(input) = self.tl.input() {
-                    input(args);
-                }
+                let ev = PlatformRawInputEvent::new(
+                    self.tl.window_id(),
+                    device_id,
+                    device_kind,
+                    ts(evt.map(|evt| evt.timestamp())),
+                    PlatformRawInputEventKind::Touch(touch_ev),
+                );
+                self.invoke_input(ev);
             }
 
             self.update_touch_display_link(&view);
         }
 
-        fn device(&self, kind: TouchDeviceKind) -> Rc<dyn IInputDevice> {
+        fn device_info(kind: TouchDeviceKind) -> (InputDeviceId, InputDeviceKind) {
             match kind {
-                TouchDeviceKind::Pen => self.pen_device.clone(),
-                TouchDeviceKind::Mouse => self.mouse_device.clone(),
-                TouchDeviceKind::Touch => self.touch_device.clone(),
+                TouchDeviceKind::Pen => (InputDeviceId::PRIMARY, InputDeviceKind::Pen),
+                TouchDeviceKind::Mouse => (InputDeviceId::PRIMARY, InputDeviceKind::Mouse),
+                TouchDeviceKind::Touch => (InputDeviceId::PRIMARY, InputDeviceKind::Touch),
             }
         }
 
@@ -741,7 +732,6 @@ mod uikit {
         /// UIKit does not report the end of those touches then.
         pub(crate) fn reset_touches(&self) {
             self.reset_count.set(self.reset_count.get() + 1);
-            // Taken out, as the handlers may remove the view again.
             let touches: Vec<_> = self.known_touches.borrow_mut().drain().map(|(_, touch)| touch).collect();
             let view = self.view.load();
             if let Some(view) = &view {
@@ -753,24 +743,25 @@ mod uikit {
                     };
                     let mut point = RawPointerPoint::new();
                     point.position = to_point(touch.locationInView(Some(view)));
-                    let ev = RawTouchEventArgs::with_point(
-                        self.device(kind),
+                    let (device_id, device_kind) = Self::device_info(kind);
+                    let ev = PlatformRawInputEvent::new(
+                        self.tl.window_id(),
+                        device_id,
+                        device_kind,
                         0,
-                        view.input_root(),
-                        event_type,
-                        point,
-                        RawInputModifiers::NONE,
-                        id,
+                        PlatformRawInputEventKind::Touch(PlatformRawTouchEvent::new(
+                            event_type,
+                            point,
+                            id,
+                            RawInputModifiers::NONE,
+                        )),
                     );
-                    self.invoke_input(Rc::new(ev));
+                    self.invoke_input(ev);
                 }
             }
             self.release_touch_display_link();
         }
 
-        /// UIKit delivers touches at the display link rate of the main thread, which stays at
-        /// 60 Hz on ProMotion displays unless a display link of the main thread asks for more.
-        /// One link for the process is kept while any view that can go faster has touches down.
         fn update_touch_display_link(&self, view: &FerroView) {
             let holds = !self.known_touches.borrow().is_empty()
                 && (self.holds_touch_display_link.get() || {
@@ -787,8 +778,6 @@ mod uikit {
             }
         }
 
-        /// Takes or gives back this view's share of the display link of touches; a link is
-        /// only created with a marker of the main thread.
         fn set_holds_touch_display_link(&self, holds: bool, mtm: Option<MainThreadMarker>) {
             if holds == self.holds_touch_display_link.get() {
                 return;
@@ -805,7 +794,6 @@ mod uikit {
                     shared.touching_views -= 1;
                     if shared.touching_views == 0 {
                         if let Some(link) = shared.link.take() {
-                            // Invalidating removes the link from all run loops.
                             link.invalidate();
                         }
                     }
@@ -815,18 +803,11 @@ mod uikit {
 
         /// Handles the presses of a `pressesBegan:withEvent:` and of the
         /// three methods that follow it; tells whether one was handled.
-        ///
-        /// # Panics
-        /// Panics when the platform has no keyboard device (`use_ios`).
         pub(crate) fn handle_presses(&self, presses: &NSSet<UIPress>, evt: Option<&UIPressesEvent>) -> bool {
             let Some(view) = self.view.load() else {
                 return false;
             };
             let mtm = view.mtm();
-            let keyboard_device: Rc<dyn IInputDevice> = match KeyboardDevice::instance() {
-                Some(keyboard_device) => keyboard_device,
-                None => panic!("The keyboard device of the platform is not registered."),
-            };
             let timestamp = ts(evt.map(|evt| evt.timestamp()));
 
             let mut handled = false;
@@ -842,66 +823,76 @@ mod uikit {
                 let phase = p.phase().0;
 
                 let key = press.physical_key.to_qwerty_key();
-                if key == ferroui_base::input::Key::None {
+                if key == Key::None {
                     continue;
                 }
 
-                let ev = Rc::new(RawKeyEventArgs::new(
-                    keyboard_device.clone(),
+                let ev = PlatformRawInputEvent::new(
+                    self.tl.window_id(),
+                    InputDeviceId::PRIMARY,
+                    InputDeviceKind::Keyboard,
                     timestamp,
-                    view.input_root(),
-                    key_event_type(phase),
-                    key,
-                    press.modifier,
-                    press.physical_key,
-                    press.characters.clone(),
-                    press.key_device_type,
-                ));
+                    PlatformRawInputEventKind::Key(PlatformRawKeyEvent {
+                        event_type: key_event_type(phase),
+                        key,
+                        modifiers: press.modifier,
+                        physical_key: press.physical_key,
+                        key_device_type: press.key_device_type,
+                        key_symbol: press.characters.clone(),
+                        key_text: None,
+                        alternate_key_text: None,
+                        consumed_modifiers: None,
+                        platform_key_info: None,
+                        platform_event_cookie: None,
+                        platform_cookie_data: None,
+                    }),
+                );
+                let key_event_handled = self.invoke_input(ev);
+                handled |= key_event_handled;
 
-                self.invoke_input(ev.clone());
-                handled |= ev.handled();
-
-                if press_is_text_input(ev.handled(), phase, press.characters.as_deref()) {
-                    let raw_text_event = Rc::new(RawTextInputEventArgs::new(
-                        keyboard_device.clone(),
+                if press_is_text_input(key_event_handled, phase, press.characters.as_deref()) {
+                    let raw_text_event = PlatformRawInputEvent::new(
+                        self.tl.window_id(),
+                        InputDeviceId::PRIMARY,
+                        InputDeviceKind::Keyboard,
                         timestamp,
-                        view.input_root(),
-                        press.characters.unwrap_or_default(),
-                    ));
-                    self.invoke_input(raw_text_event.clone());
-                    handled |= raw_text_event.handled();
+                        PlatformRawInputEventKind::Text(PlatformRawTextEvent::new(
+                            press.characters.unwrap_or_default(),
+                        )),
+                    );
+                    handled |= self.invoke_input(raw_text_event);
                 }
             }
 
             handled
         }
 
-        /// Sends a press of `key` with `modifiers`, down then up, to the
-        /// top-level: the keys of a key command, which UIKit took from the
-        /// presses (#1859). The framework handles them as the press: the
-        /// focused element first, then the key bindings of its scope.
-        pub(crate) fn send_key_press(&self, key: ferroui_base::input::Key, modifiers: ferroui_base::input::KeyModifiers) {
-            let Some(view) = self.view.load() else {
-                return;
-            };
-            let Some(keyboard_device) = KeyboardDevice::instance() else {
-                return;
-            };
-            let keyboard_device: Rc<dyn IInputDevice> = keyboard_device;
+        /// Sends a press of `key` with `modifiers`, down then up, to the top-level.
+        pub(crate) fn send_key_press(&self, key: Key, modifiers: KeyModifiers) {
             let timestamp = tick_count();
             let modifiers = RawInputModifiers::from_bits_truncate(modifiers.bits());
-            for type_ in [RawKeyEventType::KeyDown, RawKeyEventType::KeyUp] {
-                self.invoke_input(Rc::new(RawKeyEventArgs::new(
-                    keyboard_device.clone(),
+            for event_type in [RawKeyEventType::KeyDown, RawKeyEventType::KeyUp] {
+                let ev = PlatformRawInputEvent::new(
+                    self.tl.window_id(),
+                    InputDeviceId::PRIMARY,
+                    InputDeviceKind::Keyboard,
                     timestamp,
-                    view.input_root(),
-                    type_,
-                    key,
-                    modifiers,
-                    PhysicalKey::None,
-                    None,
-                    KeyDeviceType::Keyboard,
-                )));
+                    PlatformRawInputEventKind::Key(PlatformRawKeyEvent {
+                        event_type,
+                        key,
+                        modifiers,
+                        physical_key: PhysicalKey::None,
+                        key_device_type: KeyDeviceType::Keyboard,
+                        key_symbol: None,
+                        key_text: None,
+                        alternate_key_text: None,
+                        consumed_modifiers: None,
+                        platform_key_info: None,
+                        platform_event_cookie: None,
+                        platform_cookie_data: None,
+                    }),
+                );
+                self.invoke_input(ev);
             }
         }
 
@@ -913,42 +904,35 @@ mod uikit {
 
             match recognizer.state().0 {
                 gesture_recognizer_state::BEGAN => {
-                    // Scrolling started: stop any previous inertia
-                    // scrolling and cache the current scroll location.
                     self.stop_momentum_scrolling();
                     let mut momentum = self.momentum.get();
                     momentum.begin(to_point(recognizer.locationInView(Some(&view))));
                     self.momentum.set(momentum);
                 }
                 gesture_recognizer_state::CHANGED => {
-                    // While scrolling is active, the scroll events are
-                    // sent.
                     self.send_active_scroll_event(recognizer, &view);
                 }
                 gesture_recognizer_state::ENDED => {
-                    // When scrolling stops, inertia scrolling starts.
-                    // `update_inertia_scrolling` checks when the inertia
-                    // stops and calls `stop_momentum_scrolling`.
                     self.start_inertia_scrolling(recognizer, &view);
                 }
                 gesture_recognizer_state::CANCELLED | gesture_recognizer_state::FAILED => {
-                    // If the gesture is cancelled or failed, stop.
                     self.stop_momentum_scrolling();
                 }
                 _ => {}
             }
         }
 
-        fn send_wheel_event(&self, view: &FerroView, position: Point, delta: Vector) {
-            let device: Rc<dyn IInputDevice> = self.mouse_device.clone();
-            self.invoke_input(Rc::new(RawMouseWheelEventArgs::new(
-                device,
+        fn send_wheel_event(&self, _view: &FerroView, position: Point, delta: Vector) {
+            let mut point = RawPointerPoint::new();
+            point.position = position;
+            let ev = PlatformRawInputEvent::new(
+                self.tl.window_id(),
+                InputDeviceId::PRIMARY,
+                InputDeviceKind::Mouse,
                 tick_count(),
-                view.input_root(),
-                position,
-                delta,
-                RawInputModifiers::NONE,
-            )));
+                PlatformRawInputEventKind::Wheel(PlatformRawWheelEvent::new(point, delta, RawInputModifiers::NONE)),
+            );
+            self.invoke_input(ev);
         }
 
         fn send_active_scroll_event(&self, recognizer: &UIPanGestureRecognizer, view: &FerroView) {
@@ -1129,7 +1113,7 @@ mod tests {
         // Every key of the table has a key of the QWERTY layout.
         for usage in KEY_TABLE_USAGES {
             let physical_key = physical_key_of_hid_usage(*usage).unwrap();
-            assert_ne!(ferroui_base::input::Key::None, physical_key.to_qwerty_key(), "{usage:#x}");
+            assert_ne!(ferroui_windowing_contracts::input::Key::None, physical_key.to_qwerty_key(), "{usage:#x}");
         }
     }
 

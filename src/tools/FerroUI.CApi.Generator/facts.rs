@@ -19,7 +19,12 @@ use std::path::{Path, PathBuf};
 pub const FACT_CRATES: &[(&str, &str)] = &[
     ("src/FerroUI.Base", "ferroui_base"),
     ("src/FerroUI.Geometry", "ferroui_base"),
+    ("src/FerroUI.Platform.Core", "ferroui_base"),
+    ("src/FerroUI.Graphics.Contracts", "ferroui_base"),
+    ("src/FerroUI.Rendering.Contracts", "ferroui_base"),
+    ("src/FerroUI.Windowing.Contracts", "ferroui_base"),
     ("src/FerroUI.Controls", "ferroui_controls"),
+    ("src/FerroUI.Accessibility.Contracts", "ferroui_controls"),
 ];
 
 /// Public types whose simple name another public type of the crate has: the name the model gives
@@ -180,10 +185,16 @@ impl Facts {
                 && !self.enums.iter().any(|(known, _)| known == &name)
             {
                 let doc = doc_before(&lines, index);
+                let effective_krate = self
+                    .paths
+                    .iter()
+                    .find(|(known, _)| known == &name)
+                    .and_then(|(_, path)| path.split("::").next())
+                    .unwrap_or(krate);
                 self.enums.push((
                     name,
                     Json::object()
-                        .with("crate", krate)
+                        .with("crate", effective_krate)
                         .with("members", Json::Array(members))
                         .with("doc", doc),
                 ));

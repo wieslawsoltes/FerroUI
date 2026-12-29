@@ -7,7 +7,7 @@
 //! original have no counterpart.
 
 use super::test_application::{ferro_theory, TestApplication};
-use crate::FerroTestIsolationLevel;
+use ferroui_platform_integration::headless::FerroTestIsolationLevel;
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::WeakRef;
 use ferroui_controls::Application;

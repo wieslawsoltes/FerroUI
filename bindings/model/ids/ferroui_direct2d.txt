@@ -10,3 +10,7 @@
 9	struct ferroui_direct2d::DirectWriteTextShaper
 10	constructor ferroui_direct2d::Direct2DRenderInterface::new
 11	static_method ferroui_direct2d::Direct2DRenderInterface::create_standalone
+12	struct ferroui_direct2d::Direct2DPlatform
+13	function ferroui_direct2d::lease_d3d11_texture_handle
+14	static_method ferroui_direct2d::Direct2DPlatform::initialize
+15	static_method ferroui_direct2d::Direct2DPlatform::initialize_text_shaping

@@ -3,7 +3,7 @@ use crate::{
     bitmap::{lock, Bitmap},
     ffi::{self, Owned},
 };
-use ferroui_base::{
+use ferroui_rendering_contracts::{
     platform::*,
     rendering::composition::{frames::*, *},
     PixelSize, Vector,
@@ -456,7 +456,7 @@ impl IBitmapImpl for SharedFrameBitmap {
     fn save(
         &self,
         _: &mut dyn std::io::Write,
-        _: &ferroui_base::media::imaging::BitmapEncoderOptions,
+        _: &ferroui_rendering_contracts::media::imaging::BitmapEncoderOptions,
     ) -> std::io::Result<()> {
         Err(std::io::Error::other(
             "GPU frame export requires explicit counted capture",
@@ -472,51 +472,12 @@ impl IBitmapImpl for SharedFrameBitmap {
         self
     }
 }
-#[cfg(feature = "media-controls")]
-pub struct D3D11TextureImporter;
-#[cfg(feature = "media-controls")]
-impl ferroui_media_controls::TextureFrameImporter for D3D11TextureImporter {
-    fn import(
-        &self,
-        interop: &dyn ICompositionGpuInterop,
-        frame: &FrameLease,
-    ) -> Result<ferroui_media_controls::ImportedTextureFrame, ferroui_media::MediaError> {
-        use ferroui_media::{MediaError, MediaErrorKind};
-        let error = |s| MediaError::new(MediaErrorKind::Unsupported, s);
-        let m = frame.metadata();
-        if m.device != interop.device_luid().map(DeviceIdentity::Luid)
-            || m.device_generation != interop.shared_context_generation()
-        {
-            return Err(error("D3D11 frame and renderer devices differ"));
-        }
-        let texture = frame
-            .resource::<D3D11Texture>()
-            .ok_or_else(|| error("No leased D3D11 storage"))?;
-        let handle = LeasedPlatformHandle::new(
-            lock(&texture.0.native).0 as isize,
-            Some(SHARED_D3D11_TEXTURE),
-            frame.clone(),
-        );
-        let image = interop.import_image(
-            Rc::new(handle),
-            PlatformGraphicsExternalImageProperties {
-                width: m.width as i32,
-                height: m.height as i32,
-                format: if m.format == FrameFormat::Rgba8 {
-                    PlatformGraphicsExternalImageFormat::R8G8B8A8UNorm
-                } else {
-                    PlatformGraphicsExternalImageFormat::B8G8R8A8UNorm
-                },
-                top_left_origin: m.top_left_origin,
-                memory_size: m.retained_bytes,
-                ..Default::default()
-            },
-        );
-        let producer_ready = GpuCompletion::new();
-        producer_ready.complete();
-        Ok(ferroui_media_controls::ImportedTextureFrame {
-            image,
-            producer_ready,
-        })
-    }
+/// Extracts a leased D3D11 shared texture platform handle from `frame`, if backed by [`D3D11Texture`].
+pub fn lease_d3d11_texture_handle(frame: &FrameLease) -> Option<Rc<dyn IPlatformHandle>> {
+    let texture = frame.resource::<D3D11Texture>()?;
+    Some(Rc::new(LeasedPlatformHandle::new(
+        lock(&texture.0.native).0 as isize,
+        Some(SHARED_D3D11_TEXTURE),
+        frame.clone(),
+    )))
 }

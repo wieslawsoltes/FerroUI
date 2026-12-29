@@ -467,38 +467,6 @@ pub unsafe extern "C" fn ferro_ios_color_components_view(color: ::ferroui_capi_b
     })
 }
 
-/// Calls `ferroui_ios::FerroApplicationDelegate::create_app_builder` (generated; see `include/ferroui_ios.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_ferro_application_delegate_create_app_builder(this: FerroHandle, app_delegate: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        shim::ui()?;
-        let app_delegate = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_ios::IFerroAppDelegate>(app_delegate)?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_ios::FerroApplicationDelegate, _>(this, |receiver| {
-            let result = ::ferroui_ios::FerroApplicationDelegate::create_app_builder(receiver, app_delegate);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::AppBuilder>(result));
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_ios::FerroApplicationDelegate::customize_app_builder` (generated; see `include/ferroui_ios.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_ferro_application_delegate_customize_app_builder(this: FerroHandle, builder: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        shim::ui()?;
-        let builder = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls::AppBuilder>(builder)?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_ios::FerroApplicationDelegate, _>(this, |receiver| {
-            let result = ::ferroui_ios::FerroApplicationDelegate::customize_app_builder(receiver, builder);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::AppBuilder>(result));
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
 /// Calls `ferroui_ios::ferro_app_delegate::USER_ACTIVITY_TYPE_BROWSING_WEB` (generated; see `include/ferroui_ios.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ios_user_activity_type_browsing_web(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -1560,7 +1528,7 @@ pub unsafe extern "C" fn ferro_ios_keyboard_type_of(options: FerroHandle, out: *
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
-        ::ferroui_capi_base::opaque::optional_with::<::ferroui_base::input::text_input::TextInputOptions, _>(options, |options| {
+        ::ferroui_capi_base::opaque::optional_with::<::ferroui_base::input::text_input::TextInputOptionsData, _>(options, |options| {
             let result = ::ferroui_ios::text_input_responder::keyboard_type_of(options);
             out.set(result as i64);
             Ok(())
@@ -1576,7 +1544,7 @@ pub unsafe extern "C" fn ferro_ios_keyboard_type_with_scope(options: FerroHandle
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
         let scope = if has_scope { Some(::ferroui_capi_base::enums::input_scope_name_value_from(scope)?) } else { None };
-        ::ferroui_capi_base::opaque::optional_with::<::ferroui_base::input::text_input::TextInputOptions, _>(options, |options| {
+        ::ferroui_capi_base::opaque::optional_with::<::ferroui_base::input::text_input::TextInputOptionsData, _>(options, |options| {
             let result = ::ferroui_ios::text_input_responder::keyboard_type_with_scope(options, scope);
             out.set(result as i64);
             Ok(())
@@ -1604,7 +1572,7 @@ pub unsafe extern "C" fn ferro_ios_return_key_type_of(options: FerroHandle, out:
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
-        ::ferroui_capi_base::opaque::optional_with::<::ferroui_base::input::text_input::TextInputOptions, _>(options, |options| {
+        ::ferroui_capi_base::opaque::optional_with::<::ferroui_base::input::text_input::TextInputOptionsData, _>(options, |options| {
             let result = ::ferroui_ios::text_input_responder::return_key_type_of(options);
             out.set(result as i64);
             Ok(())
@@ -1619,7 +1587,7 @@ pub unsafe extern "C" fn ferro_ios_is_secure_entry(options: FerroHandle, out: *m
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
-        ::ferroui_capi_base::opaque::optional_with::<::ferroui_base::input::text_input::TextInputOptions, _>(options, |options| {
+        ::ferroui_capi_base::opaque::optional_with::<::ferroui_base::input::text_input::TextInputOptionsData, _>(options, |options| {
             let result = ::ferroui_ios::text_input_responder::is_secure_entry(options);
             out.set(result);
             Ok(())
@@ -1634,7 +1602,7 @@ pub unsafe extern "C" fn ferro_ios_suggestions_trait_of(options: FerroHandle, ou
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
-        ::ferroui_capi_base::opaque::optional_with::<::ferroui_base::input::text_input::TextInputOptions, _>(options, |options| {
+        ::ferroui_capi_base::opaque::optional_with::<::ferroui_base::input::text_input::TextInputOptionsData, _>(options, |options| {
             let result = ::ferroui_ios::text_input_responder::suggestions_trait_of(options);
             out.set(result as i64);
             Ok(())
@@ -1650,7 +1618,7 @@ pub unsafe extern "C" fn ferro_ios_suggestions_trait_with_scope(options: FerroHa
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
         let scope = if has_scope { Some(::ferroui_capi_base::enums::input_scope_name_value_from(scope)?) } else { None };
-        ::ferroui_capi_base::opaque::optional_with::<::ferroui_base::input::text_input::TextInputOptions, _>(options, |options| {
+        ::ferroui_capi_base::opaque::optional_with::<::ferroui_base::input::text_input::TextInputOptionsData, _>(options, |options| {
             let result = ::ferroui_ios::text_input_responder::suggestions_trait_with_scope(options, scope);
             out.set(result as i64);
             Ok(())
@@ -2179,52 +2147,52 @@ pub unsafe extern "C" fn ferro_accessibility_scroll_direction_from_native(value:
     })
 }
 
-/// Calls `ferroui_ios::ferro_app_delegate::AppDelegateEvents::new` (generated; see `include/ferroui_ios.h`). Any thread.
+/// Calls `ferroui_ios::AppDelegateEvents::new` (generated; see `include/ferroui_ios.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_app_delegate_events_new(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let result = ::ferroui_ios::ferro_app_delegate::AppDelegateEvents::new();
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_ios::ferro_app_delegate::AppDelegateEvents>(result));
+        let result = ::ferroui_ios::AppDelegateEvents::new();
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_ios::AppDelegateEvents>(result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_ios::ferro_app_delegate::AppDelegateEvents::on_activated` (generated; see `include/ferroui_ios.h`). Any thread.
+/// Calls `ferroui_ios::AppDelegateEvents::on_activated` (generated; see `include/ferroui_ios.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_app_delegate_events_on_activated(this: FerroHandle, args: FerroHandle) -> FerroStatus {
     shim::run(|| {
         let args = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls::application_lifetimes::ActivatedEventArgs>(args)?;
-        ::ferroui_capi_base::opaque::with::<::ferroui_ios::ferro_app_delegate::AppDelegateEvents, _>(this, |receiver| {
-            ::ferroui_ios::ferro_app_delegate::AppDelegateEvents::on_activated(receiver, args);
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::AppDelegateEvents, _>(this, |receiver| {
+            ::ferroui_ios::AppDelegateEvents::on_activated(receiver, args);
             Ok(())
         })?;
         Ok(())
     })
 }
 
-/// Calls `ferroui_ios::ferro_app_delegate::AppDelegateEvents::on_deactivated` (generated; see `include/ferroui_ios.h`). Any thread.
+/// Calls `ferroui_ios::AppDelegateEvents::on_deactivated` (generated; see `include/ferroui_ios.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_app_delegate_events_on_deactivated(this: FerroHandle, args: FerroHandle) -> FerroStatus {
     shim::run(|| {
         let args = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls::application_lifetimes::ActivatedEventArgs>(args)?;
-        ::ferroui_capi_base::opaque::with::<::ferroui_ios::ferro_app_delegate::AppDelegateEvents, _>(this, |receiver| {
-            ::ferroui_ios::ferro_app_delegate::AppDelegateEvents::on_deactivated(receiver, args);
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::AppDelegateEvents, _>(this, |receiver| {
+            ::ferroui_ios::AppDelegateEvents::on_deactivated(receiver, args);
             Ok(())
         })?;
         Ok(())
     })
 }
 
-/// Calls `ferroui_ios::ferro_app_delegate::AppDelegateEvents::continue_user_activity` (generated; see `include/ferroui_ios.h`). Any thread.
+/// Calls `ferroui_ios::AppDelegateEvents::continue_user_activity` (generated; see `include/ferroui_ios.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_app_delegate_events_continue_user_activity(this: FerroHandle, activity_type: *const c_char, activity_type_length: i64, has_web_page_url: bool, web_page_url: *const c_char, web_page_url_length: i64, out: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let activity_type = unsafe { shim::text(activity_type, activity_type_length) }?;
         let web_page_url = if has_web_page_url { Some(unsafe { shim::text(web_page_url, web_page_url_length) }?) } else { None };
-        ::ferroui_capi_base::opaque::with::<::ferroui_ios::ferro_app_delegate::AppDelegateEvents, _>(this, |receiver| {
-            let result = ::ferroui_ios::ferro_app_delegate::AppDelegateEvents::continue_user_activity(receiver, activity_type, web_page_url);
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::AppDelegateEvents, _>(this, |receiver| {
+            let result = ::ferroui_ios::AppDelegateEvents::continue_user_activity(receiver, activity_type, web_page_url);
             out.set(result);
             Ok(())
         })?;

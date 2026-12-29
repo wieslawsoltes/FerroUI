@@ -10,8 +10,8 @@
 //! are objects of one thread.
 
 use crate::win32_com::FILEOPENDIALOGOPTIONS;
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::platform::storage::{FilePickerFileType, FilePickerFileTypes};
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_windowing_contracts::storage::{FilePickerFileType, FilePickerFileTypes};
 use std::rc::Rc;
 
 /// `SIGDN_DESKTOPABSOLUTEPARSING`.
@@ -136,13 +136,13 @@ mod imp {
         sh_create_item_from_parsing_name, to_wide, ShellIds, COMDLG_FILTERSPEC, HRESULT,
     };
     use crate::win32_com::{IFileDialog, IFileOpenDialog, IShellItem};
-    use ferroui_base::input::LocalBoxFuture;
-    use ferroui_base::platform::storage::file_io::{BclStorageFile, BclStorageFolder, BclStorageProvider, FileSystemInfo};
-    use ferroui_base::platform::storage::{
+    use ferroui_windowing_contracts::input::LocalBoxFuture;
+    use ferroui_windowing_contracts::storage::file_io::{BclStorageFile, BclStorageFolder, BclStorageProvider, FileSystemInfo};
+    use ferroui_windowing_contracts::storage::{
         FilePickerOpenOptions, FilePickerSaveOptions, FolderPickerOpenOptions, IStorageFile, IStorageFolder, IStorageItem,
         OpenFilePickerResult, SaveFilePickerResult,
     };
-    use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+    use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
     use ferroui_microcom::{ComPtr, HResult};
     use std::future::Future;
     use std::io;

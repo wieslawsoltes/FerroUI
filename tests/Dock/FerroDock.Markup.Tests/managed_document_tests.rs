@@ -17,7 +17,7 @@ use ferroui_controls::{
     AppBuilder, Application, Button, ContentControl, Control, StackPanel, TextBlock, TextBox,
     Window,
 };
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

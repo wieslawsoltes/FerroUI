@@ -34,10 +34,10 @@
 //! go with their device.
 
 use super::{effect_passes, VelloDeviceTexture, VelloSharedFrameBitmap, VelloWgpuDevice};
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::platform::SharedBitmapImpl;
-use ferroui_base::rendering::scene3d::Scene3DSnapshot;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_rendering_contracts::platform::SharedBitmapImpl;
+use ferroui_rendering_contracts::rendering::scene3d::Scene3DSnapshot;
+use ferroui_rendering_contracts::PixelSize;
 use ferroui_render3d::brush::scene_texture_inputs;
 use ferroui_render3d::wgpu_executor::{
     gpu_counters, texture_counters, Scene3DDeviceTexture, Scene3DDeviceTextures, Scene3DTarget, Scene3DViewport,
@@ -89,7 +89,7 @@ struct FrameCounters {
     scenes_drawn_on_gpu: u64,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     // Kept beyond the end of the thread, as the objects of the other passes are (effect_passes.rs).
     static DEVICES: ManuallyDrop<RefCell<Vec<DeviceScenes>>> = ManuallyDrop::new(RefCell::new(Vec::new()));
     static COUNTERS: Cell<FrameCounters> = const {

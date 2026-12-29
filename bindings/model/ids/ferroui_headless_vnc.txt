@@ -452,3 +452,14 @@
 451	method ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat::value_equals
 452	method ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat::value_hash
 453	constructor ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat::value_default
+454	struct ferroui_headless_vnc::FerroVncLogger
+455	function ferroui_headless_vnc::translate_key
+456	struct ferroui_headless_vnc::HeadlessVncServerOptions
+457	struct ferroui_headless_vnc::StandaloneVncFramebufferSource
+458	struct ferroui_headless_vnc::HeadlessVncServer
+459	constructor ferroui_headless_vnc::StandaloneVncFramebufferSource::new
+460	method ferroui_headless_vnc::StandaloneVncFramebufferSource::window
+461	method ferroui_headless_vnc::StandaloneVncFramebufferSource::set_window
+462	method ferroui_headless_vnc::StandaloneVncFramebufferSource::framebuffer
+463	method ferroui_headless_vnc::HeadlessVncServer::framebuffer_name
+464	method ferroui_headless_vnc::HeadlessVncServer::stop

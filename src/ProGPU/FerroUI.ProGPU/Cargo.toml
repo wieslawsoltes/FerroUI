@@ -17,8 +17,7 @@ publish = false
 path = "lib.rs"
 
 [features]
-default = ["app-builder"]
-app-builder = ["dep:ferroui-controls"]
+default = []
 # The example that compares the text of the backend with the text of the Skia backend
 # (examples/progpu_text_quality.rs), on macOS: the only build of this crate that links Skia. The
 # tests and the other examples do not.
@@ -30,8 +29,7 @@ path = "examples/progpu_text_quality.rs"
 required-features = ["text-quality-example"]
 
 [dependencies]
-ferroui-base.workspace = true
-ferroui-controls = { workspace = true, optional = true }
+ferroui-rendering-contracts.workspace = true
 # The shader, the uniforms and the brushes of 3D scenes (no wgpu: the executor here is on the C ABI).
 ferroui-render3d.workspace = true
 progpu-native-sys.workspace = true
@@ -60,8 +58,9 @@ progpu-native-sys = { workspace = true, features = ["external-browser-js"] }
 wasm-bindgen.workspace = true
 
 [dev-dependencies]
-ferroui-base = { workspace = true, features = ["testing"] }
-ferroui-controls = { workspace = true, features = ["testing"] }
+ferroui-base = { path = "../../FerroUI.Base", features = ["testing"] }
+ferroui-controls = { path = "../../FerroUI.Controls", features = ["testing"] }
+ferroui-progpu-integration = { path = "../FerroUI.ProGPU.Integration", features = ["progpu"] }
 # The reference shaper the shaper of the engine is checked against.
 ferroui-harfbuzz.workspace = true
 
@@ -72,7 +71,8 @@ windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Security
 # The offscreen Metal surface of the tests of the window target.
 ferroui-metal = { workspace = true, features = ["offscreen"] }
 # The example of a window (examples/progpu_window.rs) runs on the macOS platform.
-ferroui-native.workspace = true
+ferroui-native = { path = "../../FerroUI.Native" }
+ferroui-platform-integration = { path = "../../FerroUI.Platform.Integration", features = ["macos"] }
 # The Metal device, queue and texture of a host, for the tests of the Metal interop.
 objc2 = "0.6.3"
 objc2-metal = { version = "0.3.2", default-features = false, features = ["std", "MTLDevice", "MTLCommandQueue", "MTLTexture", "MTLResource", "MTLPixelFormat", "MTLTypes", "MTLAllocation"] }

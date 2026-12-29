@@ -70,4 +70,9 @@ pub trait IPresentationSource {
     fn point_to_client(&self, _point: PixelPoint) -> Option<Point> {
         None
     }
+
+    /// Returns the underlying platform top-level implementation hosting this tree, if any.
+    fn platform_top_level_impl(&self) -> Option<Rc<dyn ferroui_windowing_contracts::platform::ITopLevelImpl>> {
+        None
+    }
 }

@@ -3,7 +3,7 @@
 //! and no texture that is made anew. When they may be moved is decided by the compositor, whose tests are in `FerroUI.Base`.
 
 use super::*;
-use ferroui_base::platform::{IDrawingContextLayerImpl, LtrbPixelRect, MovedPixels};
+use ferroui_rendering_contracts::platform::{IDrawingContextLayerImpl, LtrbPixelRect, MovedPixels};
 
 const MODES: [SkiaFramePipelining; 2] = [SkiaFramePipelining::Adaptive, SkiaFramePipelining::On];
 
@@ -233,4 +233,36 @@ fn moved_pixels_cost_two_passes_and_make_nothing_new() {
     assert!(with.textures.is_empty() && with.buffers.is_empty(), "{with:?}");
     assert!(with.commits <= without.commits + 1, "{with:?}");
     layers.dispose();
+}
+
+/// Moving pixels without drawing another frame applies them before a readback of the layer, and an
+/// out-of-bounds move is rejected without moving any rectangle in the batch.
+#[test]
+fn moved_pixels_apply_before_readback_and_reject_out_of_bounds() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    for mode in MODES {
+        let layers = Layers::new(&device, mode);
+        let layer = &layers.pipelined;
+        draw_frame(layer, false, draw_scene);
+        let before = bytes(layer);
+        let moves = [moved([0, 0, WIDTH, HEIGHT], (0, -20))];
+        assert!(layer.move_pixels(&moves));
+        let shown = bytes(layer);
+        let mut expected = before.clone();
+        let at = |x: i32, y: i32| ((y * WIDTH + x) * 4) as usize;
+        for (y, x) in (0..HEIGHT).flat_map(|y| (0..WIDTH).map(move |x| (y, x))) {
+            let from_y = y + 20;
+            if (0..HEIGHT).contains(&from_y) {
+                expected[at(x, y)..][..4].copy_from_slice(&before[at(x, from_y)..][..4]);
+            }
+        }
+        assert_same_bytes(&expected, &shown, &format!("move without frame, {mode:?}"));
+        let over = [moved([0, 0, 40, 30], (0, 5)), moved([40, 0, WIDTH + 10, HEIGHT], (0, 5))];
+        assert!(!layer.move_pixels(&over));
+        assert_same_bytes(&shown, &bytes(layer), &format!("out-of-bounds move rejected, {mode:?}"));
+        layers.dispose();
+    }
 }

@@ -14,7 +14,7 @@
 //! connected with. Both report the item's arguments with `JumpList::raise_item_invoked`.
 
 use crate::ferro_scene_delegate::{FerroSceneDelegate, CONNECTION_OPTIONS_OBSERVER};
-use ferroui_base::platform::jump_list::{IJumpListImpl, JumpList, JumpListError, JumpListItemKind};
+use ferroui_windowing_contracts::platform::jump_list::{IJumpListImpl, JumpList, JumpListError, JumpListItemKind};
 use objc2::rc::{Allocated, Retained};
 use objc2::runtime::{AnyClass, AnyObject, Bool, Imp, Sel};
 use objc2::{msg_send, sel, ClassType, MainThreadMarker};
@@ -84,7 +84,7 @@ impl IosJumpList {
             objc2::ffi::class_addMethod(class, selector, imp, c"v@:@@@?".as_ptr());
         }
         let _ = CONNECTION_OPTIONS_OBSERVER.set(connected_with);
-        ferroui_base::platform::jump_list::register_jump_list_impl(std::rc::Rc::new(Self::new()));
+        ferroui_windowing_contracts::platform::jump_list::register_jump_list_impl(std::rc::Rc::new(Self::new()));
     }
 }
 

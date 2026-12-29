@@ -7,7 +7,7 @@
 //! counterpart. The fifty rows of the theory are fifty dispatches of one
 //! test per test assembly, in their order.
 
-use crate::HeadlessWindowExtensions;
+use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use ferroui_base::input::{MouseButton, RawInputModifiers};
 use ferroui_base::media::FontManager;
 use ferroui_base::{BoxedValue, Point};

@@ -1,14 +1,11 @@
 //! A debuggable Android app for the VS Code Live App workflow.
 
 #[cfg(target_os = "android")]
-ferroui_android::android_application!(app::build);
+ferroui_platform_integration::android_application!(app::build);
 
 #[cfg(target_os = "android")]
 mod app {
-    use ferroui_android::live_inspector::{self, LiveAppInspector};
-    use ferroui_android::{
-        AndroidApplicationExtensions, AndroidPlatformOptions, AndroidRenderingMode,
-    };
+    use ferroui_android::{AndroidPlatformOptions, AndroidRenderingMode};
     use ferroui_base::layout::VerticalAlignment;
     use ferroui_base::media::FontWeight;
     use ferroui_base::styling::Styles;
@@ -16,6 +13,8 @@ mod app {
     use ferroui_controls::{
         AppBuilder, Application, ApplicationImpl, ApplicationImplExt, NewApplication,
     };
+    use ferroui_platform_integration::android::AndroidApplicationExtensions;
+    use ferroui_platform_integration::android_live_inspector::{self as live_inspector, LiveAppInspector};
     use ferroui_themes_simple::SimpleTheme;
     use ferroui_view::prelude::*;
     use std::cell::RefCell;
@@ -25,6 +24,7 @@ mod app {
         AppBuilder::configure::<App>()
             .with(Rc::new(AndroidPlatformOptions {
                 rendering_mode: vec![AndroidRenderingMode::Software],
+                ..AndroidPlatformOptions::default()
             }))
             .use_android()
     }

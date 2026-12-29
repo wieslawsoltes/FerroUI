@@ -3,32 +3,23 @@
 
 use crate::helpers::*;
 use crate::interop::*;
-use crate::popup_impl::PopupImpl;
-use crate::window_impl::WindowImpl;
-use crate::window_impl_base::WindowBaseParent;
-#[cfg(feature = "text-editor")]
-use ferroui_base::media::{Color, FontWeight};
-use ferroui_base::reactive::Subscription;
-#[cfg(feature = "text-editor")]
-use ferroui_base::Point;
-use ferroui_base::Ref;
-use ferroui_controls::automation::peers::{
-    AutomationPeer, ControlAutomationPeer, InteropAutomationPeer, ScrollViewerAutomationPeer,
-};
-use ferroui_controls::automation::provider::{
-    text_caret_ops, IEmbeddedRootProvider, IExpandCollapseProvider, IInvokeProvider, IRangeValueProvider,
-    IRootProvider, ISelectionItemProvider, IToggleProvider, IValueProvider, TextCaretOps,
-};
-#[cfg(feature = "text-editor")]
-use ferroui_controls::automation::provider::{ITextProvider, ITextProvider2, TextSpanOps, TextStyleSpan, TextUnit};
-use ferroui_controls::automation::{
-    AutomationElementIdentifiers, AutomationProperty, AutomationPropertyChangedEventArgs,
-    ExpandCollapsePatternIdentifiers, ExpandCollapseState,
+use crate::top_level_impl::MacOSTopLevelHandle;
+use ferroui_accessibility_contracts::{
+    AccessibilityNodeId, AccessibilityPropertyChangedEventArgs, AutomationElementIdentifiers, AutomationError,
+    AutomationProperty, ExpandCollapsePatternIdentifiers, ExpandCollapseState, IAccessibilityNode,
     RangeValuePatternIdentifiers, SelectionItemPatternIdentifiers, SelectionPatternIdentifiers,
     TogglePatternIdentifiers, ValuePatternIdentifiers,
 };
-use ferroui_controls::Control;
+#[cfg(feature = "text-editor")]
+use ferroui_accessibility_contracts::{IAccessibilityTextSpanOps, ITextPattern, TextStyleSpan, TextUnit};
+#[cfg(feature = "text-editor")]
+use ferroui_geometry::Point;
+#[cfg(feature = "text-editor")]
+use ferroui_graphics_contracts::Color;
+#[cfg(feature = "text-editor")]
+use ferroui_rendering_contracts::media::FontWeight;
 use ferroui_microcom::{ComPtr, HResult};
+use ferroui_platform_core::IDisposable;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::ffi::c_void;
@@ -82,8 +73,8 @@ fn property_map() -> [(&'static AutomationProperty, FrnAutomationProperty); 10] 
     ]
 }
 
-ferroui_base::ferro_thread_local! {
-    /// The wrapper of each wrapped peer, by the address of the peer.
+ferroui_platform_core::ferro_thread_local! {
+    /// The wrapper of each wrapped accessibility node, by its stable node ID.
     ///
     /// The reference keeps the wrapper for as long as the peer lives (a
     /// conditional weak table); here the table holds the wrapper weakly and
@@ -97,57 +88,56 @@ ferroui_base::ferro_thread_local! {
     /// released. Neither the node nor this weak table creates an ownership
     /// cycle; external accessibility references may outlive the control, which
     /// callbacks handle as an unavailable element.
-    static WRAPPERS: RefCell<HashMap<usize, Weak<FrnAutomationPeer>>> = RefCell::new(HashMap::new());
+    static WRAPPERS: RefCell<HashMap<AccessibilityNodeId, Weak<FrnAutomationPeer>>> = RefCell::new(HashMap::new());
 }
 
-fn peer_key(peer: &AutomationPeer) -> usize {
-    peer as *const AutomationPeer as usize
+fn node_key(node: &dyn IAccessibilityNode) -> AccessibilityNodeId {
+    node.node_id()
 }
 
-/// Wraps an automation peer for native code.
+/// Wraps an [`IAccessibilityNode`] for native code.
 pub(crate) struct FrnAutomationPeer {
-    inner: Ref<AutomationPeer>,
+    inner: Rc<dyn IAccessibilityNode>,
     node: RefCell<Option<ComPtr<IFrnAutomationNode>>>,
     #[cfg(feature = "text-editor")]
     has_text_spans: bool,
-    /// The handlers on the events of the peer, removed with the wrapper.
-    subscriptions: Vec<Subscription>,
+    /// The handlers on the events of the node, removed with the wrapper.
+    subscriptions: Vec<Rc<dyn IDisposable>>,
 }
 
 impl FrnAutomationPeer {
-    fn new(inner: Ref<AutomationPeer>) -> Rc<Self> {
+    fn new(inner: Rc<dyn IAccessibilityNode>) -> Rc<Self> {
         Rc::new_cyclic(|this: &Weak<Self>| {
             let mut subscriptions = Vec::new();
 
-            subscriptions.push(inner.children_changed(Self::notify_node(this.clone(), |node| node.children_changed())));
+            subscriptions.push(
+                inner.on_children_changed(Rc::new(Self::notify_node(this.clone(), |node| node.children_changed()))),
+            );
 
             let weak = this.clone();
-            subscriptions.push(inner.property_changed(move |e| {
+            subscriptions.push(inner.on_property_changed(Rc::new(move |e| {
                 if let Some(this) = weak.upgrade() {
                     this.on_peer_property_changed(e);
                 }
-            }));
+            })));
 
-            // The reference tests the class of the peer for the contract;
-            // the provider lookup of a peer answers the same question.
-            if let Some(root) = inner.get_provider::<dyn IRootProvider>() {
+            if let Some(root) = inner.as_root() {
                 let focus_changed = Self::notify_node(this.clone(), |node| node.focus_changed());
-                subscriptions.push(Subscription::new(root.focus_changed(Rc::new(focus_changed))));
+                subscriptions.push(root.on_focus_changed(Rc::new(focus_changed)));
             }
 
             // The caret moves of a text control reach VoiceOver (#430): the selection changes of
             // an editor's text provider through its span operations (the `text-editor` feature),
-            // and of any other text provider through the caret part of the text pattern, which a
-            // text control installs with its peer (`text_caret_ops`).
+            // and of any other text provider through the caret part of the text pattern.
             let selection_changed = || -> Rc<dyn Fn()> {
                 Rc::new(Self::notify_node(this.clone(), |node| {
                     node.property_changed(FrnAutomationProperty::TextProvider_Selection)
                 }))
             };
-            let caret_selection = || text_caret_ops()?.selection_changed(&inner, selection_changed());
+            let caret_selection = || inner.on_text_caret_selection_changed(selection_changed());
             #[cfg(feature = "text-editor")]
             let span_text = inner
-                .get_provider::<dyn ITextProvider>()
+                .as_text()
                 .filter(|text| text.text_span_ops().is_some_and(|ops| ops.supports_spans(text.as_ref())));
             #[cfg(feature = "text-editor")]
             let selection = match span_text.as_ref() {
@@ -157,7 +147,7 @@ impl FrnAutomationPeer {
             #[cfg(not(feature = "text-editor"))]
             let selection = caret_selection();
             if let Some(selection) = selection {
-                subscriptions.push(Subscription::new(selection));
+                subscriptions.push(selection);
             }
 
             Self {
@@ -185,11 +175,11 @@ impl FrnAutomationPeer {
         }
     }
 
-    /// The wrapper of `peer`: the same wrapper for the same peer for as long
+    /// The wrapper of `peer`: the same wrapper for the same node for as long
     /// as the wrapper is alive.
-    pub(crate) fn wrap(peer: Option<Ref<AutomationPeer>>) -> Option<Rc<FrnAutomationPeer>> {
+    pub(crate) fn wrap(peer: Option<Rc<dyn IAccessibilityNode>>) -> Option<Rc<FrnAutomationPeer>> {
         let peer = peer?;
-        let key = peer_key(&peer);
+        let key = node_key(&*peer);
         if let Some(wrapper) = WRAPPERS.with(|wrappers| wrappers.borrow().get(&key).and_then(Weak::upgrade)) {
             return Some(wrapper);
         }
@@ -201,17 +191,13 @@ impl FrnAutomationPeer {
     }
 
     /// [`wrap`](Self::wrap) as the interface pointer native code receives.
-    pub(crate) fn wrap_native(peer: Option<Ref<AutomationPeer>>) -> Option<ComPtr<IFrnAutomationPeer>> {
+    pub(crate) fn wrap_native(peer: Option<Rc<dyn IAccessibilityNode>>) -> Option<ComPtr<IFrnAutomationPeer>> {
         Self::wrap(peer).map(IFrnAutomationPeer::from_impl)
     }
 
-    fn provider<T: ?Sized + 'static>(&self) -> Rc<T> {
-        self.inner.get_provider::<T>().unwrap_or_else(|| {
-            panic!(
-                "The peer {} does not implement {}.",
-                self.inner.get_type().name(),
-                std::any::type_name::<T>()
-            )
+    fn require_pattern<T>(&self, pattern: Option<T>, name: &str) -> T {
+        pattern.unwrap_or_else(|| {
+            panic!("The accessibility node {} does not implement {}.", self.inner.class_name(), name)
         })
     }
 
@@ -235,13 +221,8 @@ impl FrnAutomationPeer {
     /// callbacks; `body` does not run for a released control.
     #[inline(never)]
     fn run_live(&self, body: &mut dyn FnMut()) {
-        let owner = if let Some(peer) = self.inner.cast::<ControlAutomationPeer>() {
-            match peer.try_owner() {
-                Some(owner) => Some(owner),
-                None => return,
-            }
-        } else {
-            None
+        let Some(owner) = self.inner.try_retain_live() else {
+            return;
         };
         crate::callback_base::guard((), move || {
             let _owner = owner;
@@ -252,8 +233,8 @@ impl FrnAutomationPeer {
     /// A text the peer reads, as the string native code receives, `None` for a released
     /// control: one body for every text query, each of which names only its reading.
     #[inline(never)]
-    fn live_text(&self, read: fn(&AutomationPeer) -> Option<String>) -> Option<ComPtr<IFrnString>> {
-        self.guard_live(None, || to_frn_string(read(&self.inner).as_deref()))
+    fn live_text(&self, read: fn(&dyn IAccessibilityNode) -> Option<String>) -> Option<ComPtr<IFrnString>> {
+        self.guard_live(None, || to_frn_string(read(&*self.inner).as_deref()))
     }
 
     /// A yes-or-no query of the peer, `false` for a released control: one body for every such
@@ -263,39 +244,32 @@ impl FrnAutomationPeer {
         self.guard_live(false, || read(self))
     }
 
-    fn is_provider<T: ?Sized + 'static>(&self) -> bool {
-        self.inner.get_provider::<T>().is_some()
-    }
-
     /// A span of the text through the caret part of the text pattern (#430), in every
-    /// application: `None` until a text control has installed it (`text_caret_ops`), so the reads
-    /// behind it are linked with the text controls only.
+    /// application.
     #[inline(never)]
-    fn caret_span(&self, read: fn(&dyn TextCaretOps, &AutomationPeer) -> Option<Range<usize>>) -> FrnTextSpan {
-        let Some(ops) = text_caret_ops() else { return UNAVAILABLE_TEXT_SPAN };
-        self.guard_live(None, || read(ops, &self.inner))
+    fn caret_span(&self, read: fn(&dyn IAccessibilityNode) -> Option<Range<usize>>) -> FrnTextSpan {
+        self.guard_live(None, || read(&*self.inner))
             .and_then(text_span_from_offsets)
             .unwrap_or(UNAVAILABLE_TEXT_SPAN)
     }
 
     /// The text of a UTF-16 span through the caret part of the text pattern (#430).
     fn caret_string(&self, span: FrnTextSpan) -> Option<ComPtr<IFrnString>> {
-        let ops = text_caret_ops()?;
         let span = text_offsets(span)?;
-        self.guard_live(None, || to_frn_string(Some(&ops.string(&self.inner, span)?)))
+        self.guard_live(None, || to_frn_string(Some(&self.inner.text_caret_string(span)?)))
     }
 
     #[cfg(feature = "text-editor")]
     /// Reads the text provider through its span operations, which only some providers offer.
     fn with_text_ops<T>(
         &self,
-        read: impl FnOnce(&dyn ITextProvider, &'static dyn TextSpanOps) -> Option<T>,
+        read: impl FnOnce(&dyn ITextPattern, &'static dyn IAccessibilityTextSpanOps) -> Option<T>,
     ) -> Option<T> {
         if !self.has_text_spans {
             return None;
         }
         self.guard_live(None, || {
-            let text = self.inner.get_provider::<dyn ITextProvider>()?;
+            let text = self.inner.as_text()?;
             let ops = text.text_span_ops()?;
             read(text.as_ref(), ops)
         })
@@ -303,7 +277,7 @@ impl FrnAutomationPeer {
 
     #[cfg(feature = "text-editor")]
     fn text_caret_offsets(&self) -> Option<Range<usize>> {
-        let provider = self.inner.get_provider::<dyn ITextProvider2>()?;
+        let provider = self.inner.as_text2()?;
         provider.get_caret_range().ok()?.range?.text_offsets().ok()?
     }
 
@@ -314,7 +288,7 @@ impl FrnAutomationPeer {
             .unwrap_or(UNAVAILABLE_TEXT_SPAN)
     }
 
-    fn on_peer_property_changed(&self, e: &AutomationPropertyChangedEventArgs) {
+    fn on_peer_property_changed(&self, e: &AccessibilityPropertyChangedEventArgs) {
         let property = property_map()
             .into_iter()
             .find(|(key, _)| *key == e.property())
@@ -329,8 +303,10 @@ impl FrnAutomationPeer {
 
 impl Drop for FrnAutomationPeer {
     fn drop(&mut self) {
-        drop(std::mem::take(&mut self.subscriptions));
-        let key = peer_key(&self.inner);
+        for sub in std::mem::take(&mut self.subscriptions) {
+            sub.dispose();
+        }
+        let key = node_key(&*self.inner);
         let _ = WRAPPERS.try_with(|wrappers| {
             if let Ok(mut wrappers) = wrappers.try_borrow_mut() {
                 if wrappers.get(&key).is_some_and(|wrapper| wrapper.strong_count() == 0) {
@@ -349,20 +325,23 @@ impl Drop for FrnAutomationPeer {
 /// Hands the error of a provider member (an `ElementNotEnabledError`, or the
 /// `AutomationError` of a call the state of the element refuses, #567) to the
 /// dispatcher, as an exception thrown by a callback is in the reference.
-fn raise_on_error<E: std::any::Any + Send>(result: Result<(), E>) {
+fn raise_on_error(result: Result<(), AutomationError>) {
     if let Err(e) = result {
-        crate::callback_base::raise_exception(Box::new(e));
+        match e {
+            AutomationError::ElementNotEnabled(e) => crate::callback_base::raise_exception(Box::new(e)),
+            other => crate::callback_base::raise_exception(Box::new(other)),
+        }
     }
 }
 
 /// The peer native code expects from a hit test: the nearest control
 /// element at or above `result`.
-fn control_element_for_hit_test(result: Option<Ref<AutomationPeer>>) -> Option<Ref<AutomationPeer>> {
+fn control_element_for_hit_test(result: Option<Rc<dyn IAccessibilityNode>>) -> Option<Rc<dyn IAccessibilityNode>> {
     let mut result = result?;
 
     // The OSX accessibility APIs expect non-ignored elements when hit-testing.
     while !result.is_control_element() {
-        match result.get_parent() {
+        match result.parent() {
             Some(parent) => result = parent,
             None => break,
         }
@@ -372,15 +351,11 @@ fn control_element_for_hit_test(result: Option<Ref<AutomationPeer>>) -> Option<R
 }
 
 /// The native window of a window or popup implementation of this backend.
-fn window_base_native(platform_impl: &dyn ferroui_controls::platform::ITopLevelImpl) -> Option<ComPtr<IFrnWindowBase>> {
-    let any = platform_impl.as_any();
-    if let Some(window) = any.downcast_ref::<WindowImpl>() {
-        return window.window_base().native();
-    }
-    if let Some(popup) = any.downcast_ref::<PopupImpl>() {
-        return popup.window_base().native();
-    }
-    None
+fn window_base_native(handle: &dyn ferroui_platform_core::IPlatformHandle) -> Option<ComPtr<IFrnWindowBase>> {
+    handle
+        .as_any()
+        .downcast_ref::<MacOSTopLevelHandle>()
+        .and_then(|h| h.window_base().cloned())
 }
 
 impl IFrnAutomationPeerImpl for FrnAutomationPeer {
@@ -403,61 +378,57 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
     }
 
     fn get_accelerator_key(&self) -> Option<ComPtr<IFrnString>> {
-        self.live_text(AutomationPeer::get_accelerator_key)
+        self.live_text(IAccessibilityNode::accelerator_key)
     }
 
     fn get_access_key(&self) -> Option<ComPtr<IFrnString>> {
-        self.live_text(AutomationPeer::get_access_key)
+        self.live_text(IAccessibilityNode::access_key)
     }
 
     fn get_automation_control_type(&self) -> FrnAutomationControlType {
         self.guard_live(FrnAutomationControlType::default(), || {
-            FrnAutomationControlType(self.inner.get_automation_control_type() as i32)
+            FrnAutomationControlType(self.inner.role() as i32)
         })
     }
 
     fn get_automation_id(&self) -> Option<ComPtr<IFrnString>> {
-        self.live_text(AutomationPeer::get_automation_id)
+        self.live_text(IAccessibilityNode::automation_id)
     }
 
     fn get_bounding_rectangle(&self) -> FrnRect {
         self.guard_live(FrnRect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }, || {
-            to_frn_rect(self.inner.get_bounding_rectangle())
+            to_frn_rect(self.inner.bounding_rectangle())
         })
     }
 
     fn get_children(&self) -> Option<ComPtr<IFrnAutomationPeerArray>> {
         self.guard_live(None, || {
-            Some(IFrnAutomationPeerArray::from_impl(FrnAutomationPeerArray::new(&self.inner.get_children())))
+            Some(IFrnAutomationPeerArray::from_impl(FrnAutomationPeerArray::new(&self.inner.children())))
         })
     }
 
     fn get_class_name(&self) -> Option<ComPtr<IFrnString>> {
-        self.live_text(|peer| Some(peer.get_class_name()))
+        self.live_text(|node| Some(node.class_name()))
     }
 
     fn get_labeled_by(&self) -> Option<ComPtr<IFrnAutomationPeer>> {
-        self.guard_live(None, || Self::wrap_native(self.inner.get_labeled_by()))
+        self.guard_live(None, || Self::wrap_native(self.inner.labeled_by()))
     }
 
     fn get_name(&self) -> Option<ComPtr<IFrnString>> {
-        self.live_text(|peer| Some(peer.get_name()))
+        self.live_text(|node| Some(node.name().unwrap_or_default()))
     }
 
     fn get_parent(&self) -> Option<ComPtr<IFrnAutomationPeer>> {
-        self.guard_live(None, || Self::wrap_native(self.inner.get_parent()))
+        self.guard_live(None, || Self::wrap_native(self.inner.parent()))
     }
 
     fn get_templated_parent(&self) -> Option<ComPtr<IFrnAutomationPeer>> {
-        self.guard_live(None, || {
-            let peer = self.inner.cast::<ControlAutomationPeer>()?;
-            let templated_parent = peer.try_owner()?.templated_parent()?.cast::<Control>()?;
-            Self::wrap_native(Some(ControlAutomationPeer::create_peer_for_element(&templated_parent)))
-        })
+        self.guard_live(None, || Self::wrap_native(self.inner.templated_parent()))
     }
 
     fn get_visual_root(&self) -> Option<ComPtr<IFrnAutomationPeer>> {
-        self.guard_live(None, || Self::wrap_native(self.inner.get_automation_root()))
+        self.guard_live(None, || Self::wrap_native(self.inner.automation_root()))
     }
 
     fn has_keyboard_focus(&self) -> bool {
@@ -494,68 +465,75 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
 
     fn get_root_peer(&self) -> Option<ComPtr<IFrnAutomationPeer>> {
         self.guard_live(None, || {
-            let mut peer = self.inner.clone();
-            let mut parent = peer.get_parent();
+            let mut node = self.inner.clone();
+            let mut parent = node.parent();
 
-            while peer.get_provider::<dyn IRootProvider>().is_none() {
+            while node.as_root().is_none() {
                 let Some(p) = parent else { break };
-                peer = p;
-                parent = peer.get_parent();
+                node = p;
+                parent = node.parent();
             }
 
-            Self::wrap_native(Some(peer))
+            Self::wrap_native(Some(node))
         })
     }
 
     fn is_interop_peer(&self) -> bool {
-        self.live_bool(|this| this.inner.is::<InteropAutomationPeer>())
+        self.live_bool(|this| this.inner.is_interop())
     }
 
     fn interop_peer_get_native_control_handle(&self) -> *mut c_void {
         self.guard_live(std::ptr::null_mut(), || {
-            let peer = self
+            let handle = self
                 .inner
-                .cast::<InteropAutomationPeer>()
-                .unwrap_or_else(|| panic!("The peer {} is not an interop peer.", self.inner.get_type().name()));
-            peer.native_control_handle().handle() as *mut c_void
+                .interop_native_handle()
+                .unwrap_or_else(|| panic!("The accessibility node {} is not an interop peer.", self.inner.class_name()));
+            handle as *mut c_void
         })
     }
 
     fn is_root_provider(&self) -> bool {
-        self.live_bool(|this| this.is_provider::<dyn IRootProvider>())
+        self.live_bool(|this| this.inner.as_root().is_some())
     }
 
     fn root_provider_get_window(&self) -> Option<ComPtr<IFrnWindowBase>> {
         self.guard_live(None, || {
-            let platform_impl = self.provider::<dyn IRootProvider>().platform_impl()?;
-            window_base_native(&*platform_impl)
+            let root = self.require_pattern(self.inner.as_root(), "IRootAccessibilityNode");
+            let handle = root.platform_handle()?;
+            window_base_native(&*handle)
         })
     }
 
     fn root_provider_get_focus(&self) -> Option<ComPtr<IFrnAutomationPeer>> {
-        self.guard_live(None, || Self::wrap_native(self.provider::<dyn IRootProvider>().get_focus()))
+        self.guard_live(None, || {
+            let root = self.require_pattern(self.inner.as_root(), "IRootAccessibilityNode");
+            Self::wrap_native(root.get_focus())
+        })
     }
 
     fn root_provider_get_peer_from_point(&self, point: FrnPoint) -> Option<ComPtr<IFrnAutomationPeer>> {
         self.guard_live(None, || {
-            let result = self.provider::<dyn IRootProvider>().get_peer_from_point(to_ferro_point(point));
+            let root = self.require_pattern(self.inner.as_root(), "IRootAccessibilityNode");
+            let result = root.get_node_from_point(to_ferro_point(point));
             Self::wrap_native(control_element_for_hit_test(result))
         })
     }
 
     fn is_embedded_root_provider(&self) -> bool {
-        self.live_bool(|this| this.is_provider::<dyn IEmbeddedRootProvider>())
+        self.live_bool(|this| this.inner.as_embedded_root().is_some())
     }
 
     fn embedded_root_provider_get_focus(&self) -> Option<ComPtr<IFrnAutomationPeer>> {
         self.guard_live(None, || {
-            Self::wrap_native(self.provider::<dyn IEmbeddedRootProvider>().get_focus())
+            let root = self.require_pattern(self.inner.as_embedded_root(), "IEmbeddedRootAccessibilityNode");
+            Self::wrap_native(root.get_focus())
         })
     }
 
     fn embedded_root_provider_get_peer_from_point(&self, point: FrnPoint) -> Option<ComPtr<IFrnAutomationPeer>> {
         self.guard_live(None, || {
-            let result = self.provider::<dyn IEmbeddedRootProvider>().get_peer_from_point(to_ferro_point(point));
+            let root = self.require_pattern(self.inner.as_embedded_root(), "IEmbeddedRootAccessibilityNode");
+            let result = root.get_node_from_point(to_ferro_point(point));
             Self::wrap_native(control_element_for_hit_test(result))
         })
     }
@@ -564,130 +542,192 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
         // A leaf has nothing to expand, and macOS must not report it as expandable.
         self.live_bool(|this| {
             this.inner
-                .get_provider::<dyn IExpandCollapseProvider>()
+                .as_expand_collapse()
                 .is_some_and(|provider| provider.expand_collapse_state() != ExpandCollapseState::LeafNode)
         })
     }
 
     fn expand_collapse_provider_get_is_expanded(&self) -> bool {
         self.live_bool(|this| {
+            let provider = this.require_pattern(this.inner.as_expand_collapse(), "IExpandCollapsePattern");
             matches!(
-                this.provider::<dyn IExpandCollapseProvider>().expand_collapse_state(),
+                provider.expand_collapse_state(),
                 ExpandCollapseState::Expanded | ExpandCollapseState::PartiallyExpanded
             )
         })
     }
 
     fn expand_collapse_provider_get_shows_menu(&self) -> bool {
-        self.live_bool(|this| this.provider::<dyn IExpandCollapseProvider>().shows_menu())
+        self.live_bool(|this| {
+            this.require_pattern(this.inner.as_expand_collapse(), "IExpandCollapsePattern")
+                .shows_menu()
+        })
     }
 
     fn expand_collapse_provider_expand(&self) {
-        self.guard_live((), || raise_on_error(self.provider::<dyn IExpandCollapseProvider>().expand()))
+        self.guard_live((), || {
+            raise_on_error(
+                self.require_pattern(self.inner.as_expand_collapse(), "IExpandCollapsePattern")
+                    .expand(),
+            )
+        })
     }
 
     fn expand_collapse_provider_collapse(&self) {
-        self.guard_live((), || raise_on_error(self.provider::<dyn IExpandCollapseProvider>().collapse()))
+        self.guard_live((), || {
+            raise_on_error(
+                self.require_pattern(self.inner.as_expand_collapse(), "IExpandCollapsePattern")
+                    .collapse(),
+            )
+        })
     }
 
     fn is_invoke_provider(&self) -> bool {
-        self.live_bool(|this| this.is_provider::<dyn IInvokeProvider>())
+        self.live_bool(|this| this.inner.as_invoke().is_some())
     }
 
     fn invoke_provider_invoke(&self) {
-        self.guard_live((), || raise_on_error(self.provider::<dyn IInvokeProvider>().invoke()))
+        self.guard_live((), || {
+            raise_on_error(self.require_pattern(self.inner.as_invoke(), "IInvokePattern").invoke())
+        })
     }
 
     fn is_range_value_provider(&self) -> bool {
-        self.live_bool(|this| this.is_provider::<dyn IRangeValueProvider>())
+        self.live_bool(|this| this.inner.as_range_value().is_some())
     }
 
     fn range_value_provider_get_value(&self) -> f64 {
-        self.guard_live(0.0, || self.provider::<dyn IRangeValueProvider>().value())
+        self.guard_live(0.0, || {
+            self.require_pattern(self.inner.as_range_value(), "IRangeValuePattern")
+                .value()
+        })
     }
 
     fn range_value_provider_get_minimum(&self) -> f64 {
-        self.guard_live(0.0, || self.provider::<dyn IRangeValueProvider>().minimum())
+        self.guard_live(0.0, || {
+            self.require_pattern(self.inner.as_range_value(), "IRangeValuePattern")
+                .minimum()
+        })
     }
 
     fn range_value_provider_get_maximum(&self) -> f64 {
-        self.guard_live(0.0, || self.provider::<dyn IRangeValueProvider>().maximum())
+        self.guard_live(0.0, || {
+            self.require_pattern(self.inner.as_range_value(), "IRangeValuePattern")
+                .maximum()
+        })
     }
 
     fn range_value_provider_get_small_change(&self) -> f64 {
-        self.guard_live(0.0, || self.provider::<dyn IRangeValueProvider>().small_change())
+        self.guard_live(0.0, || {
+            self.require_pattern(self.inner.as_range_value(), "IRangeValuePattern")
+                .small_change()
+        })
     }
 
     fn range_value_provider_get_large_change(&self) -> f64 {
-        self.guard_live(0.0, || self.provider::<dyn IRangeValueProvider>().large_change())
+        self.guard_live(0.0, || {
+            self.require_pattern(self.inner.as_range_value(), "IRangeValuePattern")
+                .large_change()
+        })
     }
 
     fn range_value_provider_set_value(&self, value: f64) {
         self.guard_live((), || {
-            raise_on_error(self.provider::<dyn IRangeValueProvider>().set_value(value))
+            raise_on_error(
+                self.require_pattern(self.inner.as_range_value(), "IRangeValuePattern")
+                    .set_value(value),
+            )
         })
     }
 
     fn range_value_provider_is_read_only(&self) -> bool {
-        self.live_bool(|this| this.provider::<dyn IRangeValueProvider>().is_read_only())
+        self.live_bool(|this| {
+            this.require_pattern(this.inner.as_range_value(), "IRangeValuePattern")
+                .is_read_only()
+        })
     }
 
     fn is_selection_item_provider(&self) -> bool {
-        self.live_bool(|this| this.is_provider::<dyn ISelectionItemProvider>())
+        self.live_bool(|this| this.inner.as_selection_item().is_some())
     }
 
     fn selection_item_provider_is_selected(&self) -> bool {
-        self.live_bool(|this| this.provider::<dyn ISelectionItemProvider>().is_selected())
+        self.live_bool(|this| {
+            this.require_pattern(this.inner.as_selection_item(), "ISelectionItemPattern")
+                .is_selected()
+        })
     }
 
     fn selection_item_provider_select(&self) {
-        self.guard_live((), || raise_on_error(self.provider::<dyn ISelectionItemProvider>().select()))
+        self.guard_live((), || {
+            raise_on_error(
+                self.require_pattern(self.inner.as_selection_item(), "ISelectionItemPattern")
+                    .select(),
+            )
+        })
     }
 
     fn selection_item_provider_add_to_selection(&self) {
         self.guard_live((), || {
-            raise_on_error(self.provider::<dyn ISelectionItemProvider>().add_to_selection())
+            raise_on_error(
+                self.require_pattern(self.inner.as_selection_item(), "ISelectionItemPattern")
+                    .add_to_selection(),
+            )
         })
     }
 
     fn selection_item_provider_remove_from_selection(&self) {
         self.guard_live((), || {
-            raise_on_error(self.provider::<dyn ISelectionItemProvider>().remove_from_selection())
+            raise_on_error(
+                self.require_pattern(self.inner.as_selection_item(), "ISelectionItemPattern")
+                    .remove_from_selection(),
+            )
         })
     }
 
     fn scroll_provider_get_horizontal_scroll_bar(&self) -> Option<ComPtr<IFrnAutomationPeer>> {
         self.guard_live(None, || {
-            let scroll_viewer = self.inner.cast::<ScrollViewerAutomationPeer>()?;
-            Self::wrap_native(scroll_viewer.get_horizontal_scroll_bar_peer())
+            let scroll = self.inner.as_scroll()?;
+            Self::wrap_native(scroll.horizontal_scroll_bar())
         })
     }
 
     fn scroll_provider_get_vertical_scroll_bar(&self) -> Option<ComPtr<IFrnAutomationPeer>> {
         self.guard_live(None, || {
-            let scroll_viewer = self.inner.cast::<ScrollViewerAutomationPeer>()?;
-            Self::wrap_native(scroll_viewer.get_vertical_scroll_bar_peer())
+            let scroll = self.inner.as_scroll()?;
+            Self::wrap_native(scroll.vertical_scroll_bar())
         })
     }
 
     fn is_toggle_provider(&self) -> bool {
-        self.live_bool(|this| this.is_provider::<dyn IToggleProvider>())
+        self.live_bool(|this| this.inner.as_toggle().is_some())
     }
 
     fn toggle_provider_get_toggle_state(&self) -> i32 {
-        self.guard_live(0, || self.provider::<dyn IToggleProvider>().toggle_state() as i32)
+        self.guard_live(0, || {
+            self.require_pattern(self.inner.as_toggle(), "ITogglePattern")
+                .toggle_state() as i32
+        })
     }
 
     fn toggle_provider_toggle(&self) {
-        self.guard_live((), || raise_on_error(self.provider::<dyn IToggleProvider>().toggle()))
+        self.guard_live((), || {
+            raise_on_error(self.require_pattern(self.inner.as_toggle(), "ITogglePattern").toggle())
+        })
     }
 
     fn is_value_provider(&self) -> bool {
-        self.live_bool(|this| this.is_provider::<dyn IValueProvider>())
+        self.live_bool(|this| this.inner.as_value().is_some())
     }
 
     fn value_provider_get_value(&self) -> Option<ComPtr<IFrnString>> {
-        self.guard_live(None, || to_frn_string(self.provider::<dyn IValueProvider>().value().as_deref()))
+        self.guard_live(None, || {
+            to_frn_string(
+                self.require_pattern(self.inner.as_value(), "IValuePattern")
+                    .value()
+                    .as_deref(),
+            )
+        })
     }
 
     fn value_provider_set_value(&self, value: *const c_void, length: u64) {
@@ -705,7 +745,7 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
                 let Ok(value) = std::str::from_utf8(bytes) else { return };
                 Some(value)
             };
-            if let Err(e) = self.provider::<dyn IValueProvider>().set_value(value) {
+            if let Err(e) = self.require_pattern(self.inner.as_value(), "IValuePattern").set_value(value) {
                 // The value provider reports any error its setter throws in the reference.
                 crate::callback_base::raise_exception(Box::new(e));
             }
@@ -713,16 +753,19 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
     }
 
     fn value_provider_is_read_only(&self) -> bool {
-        self.live_bool(|this| this.provider::<dyn IValueProvider>().is_read_only())
+        self.live_bool(|this| {
+            this.require_pattern(this.inner.as_value(), "IValuePattern")
+                .is_read_only()
+        })
     }
 
     // NSAccessibility has one help text: the help text, then the full description
     // (AutomationProperties.FullDescription), each when the element has it. Composed here rather
     // than by a query of its own, which every application would carry.
     fn get_help_text(&self) -> Option<ComPtr<IFrnString>> {
-        self.live_text(|peer| {
-            let mut help = peer.get_help_text();
-            if let Some(description) = peer.get_full_description() {
+        self.live_text(|node| {
+            let mut help = node.help_text().unwrap_or_default();
+            if let Some(description) = node.full_description() {
                 if !help.is_empty() {
                     help.push('\n');
                 }
@@ -733,25 +776,25 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
     }
 
     fn get_placeholder_text(&self) -> Option<ComPtr<IFrnString>> {
-        self.live_text(|peer| Some(peer.get_placeholder_text()))
+        self.live_text(|node| Some(node.placeholder_text().unwrap_or_default()))
     }
 
     fn get_landmark_type(&self) -> FrnLandmarkType {
         self.guard_live(FrnLandmarkType::LandmarkNone, || {
-            self.inner.get_landmark_type().map_or(FrnLandmarkType::LandmarkNone, |t| FrnLandmarkType(t as i32))
+            self.inner.landmark_type().map_or(FrnLandmarkType::LandmarkNone, |t| FrnLandmarkType(t as i32))
         })
     }
 
     fn get_heading_level(&self) -> i32 {
-        self.guard_live(0, || self.inner.get_heading_level())
+        self.guard_live(0, || self.inner.heading_level())
     }
 
     fn get_live_setting(&self) -> FrnLiveSetting {
-        self.guard_live(FrnLiveSetting::default(), || FrnLiveSetting(self.inner.get_live_setting() as i32))
+        self.guard_live(FrnLiveSetting::default(), || FrnLiveSetting(self.inner.live_setting() as i32))
     }
 
     fn get_localized_landmark_type(&self) -> Option<ComPtr<IFrnString>> {
-        self.live_text(AutomationPeer::get_localized_landmark_type)
+        self.live_text(IAccessibilityNode::localized_landmark_type)
     }
 
     fn text_provider_has_ranges(&self) -> bool {
@@ -875,7 +918,7 @@ impl TextRanges for FrnAutomationPeer {
 
     fn text_provider_get_document_span(&self) -> FrnTextSpan {
         if !self.has_text_spans {
-            return self.caret_span(|ops, peer| ops.document_span(peer));
+            return self.caret_span(IAccessibilityNode::text_caret_document_span);
         }
         self.with_text_ops(|text, ops| ops.document_span(text))
             .and_then(text_span_from_offsets)
@@ -893,7 +936,7 @@ impl TextRanges for FrnAutomationPeer {
 
     fn text_provider_get_selection_span(&self) -> FrnTextSpan {
         if !self.has_text_spans {
-            return self.caret_span(|ops, peer| ops.selection_span(peer));
+            return self.caret_span(IAccessibilityNode::text_caret_selection_span);
         }
         self.with_text_ops(|text, ops| ops.selection(text, self.text_caret_offsets())?.primary)
             .and_then(text_span_from_offsets)
@@ -988,13 +1031,13 @@ impl TextRanges for FrnAutomationPeer {
         false
     }
     fn text_provider_get_document_span(&self) -> FrnTextSpan {
-        self.caret_span(|ops, peer| ops.document_span(peer))
+        self.caret_span(IAccessibilityNode::text_caret_document_span)
     }
     fn text_provider_get_selection(&self) -> Option<ComPtr<IFrnTextSpanArray>> {
         None
     }
     fn text_provider_get_selection_span(&self) -> FrnTextSpan {
-        self.caret_span(|ops, peer| ops.selection_span(peer))
+        self.caret_span(IAccessibilityNode::text_caret_selection_span)
     }
     fn text_provider_get_visible_span(&self) -> FrnTextSpan {
         UNAVAILABLE_TEXT_SPAN
@@ -1158,7 +1201,7 @@ pub(crate) struct FrnAutomationPeerArray {
 }
 
 impl FrnAutomationPeerArray {
-    pub(crate) fn new(items: &[Ref<AutomationPeer>]) -> Self {
+    pub(crate) fn new(items: &[Rc<dyn IAccessibilityNode>]) -> Self {
         Self {
             items: items
                 .iter()
@@ -1187,13 +1230,20 @@ impl IFrnAutomationPeerArrayImpl for FrnAutomationPeerArray {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::frn_string::frn_string_to_string;
+    use ferroui_base::threading::Dispatcher;
+    use ferroui_base::Ref;
+    use ferroui_controls::automation::accessibility_node_for_peer;
+    use ferroui_controls::automation::peers::{AutomationPeer, ControlAutomationPeer};
+    use ferroui_controls::automation::{AutomationProperties, ElementNotEnabledError};
+    use ferroui_controls::{Border, Button, CheckBox, Control, Expander, Panel, TextBlock};
+    use std::cell::Cell;
 
     #[test]
     fn released_control_peers_are_unavailable_without_running_callbacks() {
         let button = Button::new();
         let weak = button.downgrade();
-        let peer = FrnAutomationPeer::wrap(Some(ControlAutomationPeer::create_peer_for_element(&button)))
-            .expect("native wrapper");
+        let peer = FrnAutomationPeer::wrap(Some(node_of(&button))).expect("native wrapper");
         assert!(peer.guard_live(false, || true));
         drop(button);
         assert!(weak.upgrade().is_none(), "the native wrapper must not retain a removed control");
@@ -1214,20 +1264,13 @@ mod tests {
     fn a_masked_text_box_is_no_value_provider_for_the_native_layer() {
         let text_box = ferroui_controls::TextBox::new();
         text_box.set_text(Some("synthetic fixture"));
-        let peer = FrnAutomationPeer::wrap(Some(ControlAutomationPeer::create_peer_for_element(&text_box)))
-            .expect("native wrapper");
+        let peer = FrnAutomationPeer::wrap(Some(node_of(&text_box))).expect("native wrapper");
         assert!(peer.is_value_provider());
 
         text_box.set_password_char('*');
         assert!(!peer.is_value_provider());
         assert!(peer.value_provider_get_value().is_none());
     }
-
-    use crate::frn_string::frn_string_to_string;
-    use ferroui_base::threading::Dispatcher;
-    use ferroui_controls::automation::{AutomationProperties, ElementNotEnabledError};
-    use ferroui_controls::{Border, Button, CheckBox, Expander, Panel, TextBlock};
-    use std::cell::Cell;
 
     struct TestScope {
         _dispatcher: ferroui_base::threading::UnitTestDispatcherScope,
@@ -1278,8 +1321,12 @@ mod tests {
         ControlAutomationPeer::create_peer_for_element(control)
     }
 
+    fn node_of(control: &Control) -> Rc<dyn IAccessibilityNode> {
+        accessibility_node_for_peer(&peer_of(control))
+    }
+
     fn native(control: &Control) -> ComPtr<IFrnAutomationPeer> {
-        FrnAutomationPeer::wrap_native(Some(peer_of(control))).expect("a wrapper")
+        FrnAutomationPeer::wrap_native(Some(node_of(control))).expect("a wrapper")
     }
 
     fn text(s: Option<ComPtr<IFrnString>>) -> Option<String> {
@@ -1435,7 +1482,7 @@ mod tests {
     fn native_element_releases_its_bridge_after_the_last_native_reference() {
         let _scope = test_scope();
         let control = TextBlock::new();
-        let wrapper = FrnAutomationPeer::wrap(Some(peer_of(&control))).unwrap();
+        let wrapper = FrnAutomationPeer::wrap(Some(node_of(&control))).unwrap();
         let weak = Rc::downgrade(&wrapper);
         let bridge = IFrnAutomationPeer::from_impl(wrapper.clone());
         {
@@ -1458,7 +1505,7 @@ mod tests {
     fn released_native_element_clears_its_node_and_can_be_recreated() {
         let _scope = test_scope();
         let control = TextBlock::new();
-        let wrapper = FrnAutomationPeer::wrap(Some(peer_of(&control))).unwrap();
+        let wrapper = FrnAutomationPeer::wrap(Some(node_of(&control))).unwrap();
         let bridge = IFrnAutomationPeer::from_impl(wrapper.clone());
         for _ in 0..2 {
             let pool = NativePool::new();
@@ -1598,13 +1645,13 @@ mod tests {
     fn wrap_returns_the_same_wrapper_for_the_same_peer() {
         let _scope = test_scope();
         let button = Button::new();
-        let peer = peer_of(&button);
+        let peer = node_of(&button);
 
         let first = FrnAutomationPeer::wrap(Some(peer.clone())).unwrap();
         let second = FrnAutomationPeer::wrap(Some(peer.clone())).unwrap();
         assert!(Rc::ptr_eq(&first, &second));
 
-        let other = FrnAutomationPeer::wrap(Some(peer_of(&Border::new()))).unwrap();
+        let other = FrnAutomationPeer::wrap(Some(node_of(&Border::new()))).unwrap();
         assert!(!Rc::ptr_eq(&first, &other));
 
         assert!(FrnAutomationPeer::wrap(None).is_none());
@@ -1726,7 +1773,7 @@ mod tests {
         let peer = peer_of(&panel);
         let events = Rc::new(NodeEvents::default());
         let node = IFrnAutomationNode::from_impl(RecordingNode(events.clone()));
-        let wrapper = FrnAutomationPeer::wrap_native(Some(peer.clone())).unwrap();
+        let wrapper = FrnAutomationPeer::wrap_native(Some(accessibility_node_for_peer(&peer))).unwrap();
         wrapper.set_node(Some(&node));
 
         drop(wrapper);
@@ -1887,19 +1934,21 @@ mod tests {
         AutomationProperties::set_is_control_element_override(&inner, Some(false));
         AutomationProperties::set_is_control_element_override(&decorator, Some(false));
 
+        let panel_node = node_of(&panel);
+
         // Neither border is a control element: the walk passes both and stops
         // at the panel.
-        let result = control_element_for_hit_test(Some(peer_of(&inner)));
-        assert_eq!(result, Some(peer_of(&panel)));
+        let result = control_element_for_hit_test(Some(node_of(&inner)));
+        assert!(result.as_deref() == Some(&*panel_node));
 
         // A control element is the answer itself.
-        let result = control_element_for_hit_test(Some(peer_of(&panel)));
-        assert_eq!(result, Some(peer_of(&panel)));
+        let result = control_element_for_hit_test(Some(node_of(&panel)));
+        assert!(result.as_deref() == Some(&*panel_node));
 
         // Without a control element above it, the walk ends at the top.
         AutomationProperties::set_is_control_element_override(&panel, Some(false));
-        let result = control_element_for_hit_test(Some(peer_of(&inner)));
-        assert_eq!(result, Some(peer_of(&panel)));
+        let result = control_element_for_hit_test(Some(node_of(&inner)));
+        assert!(result.as_deref() == Some(&*panel_node));
 
         assert!(control_element_for_hit_test(None).is_none());
     }

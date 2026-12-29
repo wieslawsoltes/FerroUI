@@ -1,8 +1,8 @@
 use crate::interop::{native_control_host_helper, non_null, JsObject};
 use crate::js_object_control_handle::{object_of, JsObjectControlHandle, ELEMENT_REFERENCE_DESCRIPTOR};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::{Rect, Size};
-use ferroui_controls::platform::{
+use ferroui_platform_core::IDisposable;
+use ferroui_geometry::{Rect, Size};
+use ferroui_windowing_contracts::platform::{
     INativeControlHostControlTopLevelAttachment, INativeControlHostDestroyableControlHandle, INativeControlHostImpl,
     IPlatformHandle,
 };

@@ -26,14 +26,6 @@ theorem cursor_stride_align_idempotent (n a : Nat) (ha : 0 < a) :
     FerroLean.Core.Models.FileInvariants.alignUp (FerroLean.Core.Models.FileInvariants.alignUp n a) a = FerroLean.Core.Models.FileInvariants.alignUp n a :=
   ⟨FerroLean.Core.Models.FileInvariants.align_up_ge ha, FerroLean.Core.Models.FileInvariants.align_up_dvd ha, FerroLean.Core.Models.FileInvariants.align_up_idempotent ha⟩
 
-/-- `src/Browser/FerroUI.Browser/ferro_view.rs` (L16-L41): ferro_view.rs (`FerroView` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem ferro_view_ferro_view_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [725229238] = true ∧
-    ([725229238] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
 /-- `src/Browser/FerroUI.Browser/js_object_control_handle.rs` (L16-L41): js_object_control_handle.rs (`JsObjectPlatformHandle` + 1 more): 2 distinct declared types satisfy PropSlot state-update & reset laws. -/
 theorem js_object_control_handle_js_object_platform_handle_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [974264476, 7836301] = true ∧
@@ -57,13 +49,6 @@ theorem lib_module_exports_contract (off len total subOff subLen : Nat)
     ([367706416, 533391334, 607141824, 677601999, 425264708, 173130136, 349842848, 68771669, 930239868, 508297248, 108398191, 196350584, 443529064, 294127657, 467291069, 719207121] : List Nat).length = 16 ∧
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
-
-/-- `src/Browser/FerroUI.Browser/live_inspector.rs` (L48-L68): live_inspector.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
-theorem live_inspector_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
-    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
-    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
-    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
-  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
 
 /-- `src/Browser/FerroUI.Browser/site_assets.rs` (L21-L35): site_assets.rs: 1 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing. -/
 theorem site_assets_module_exports_contract (off len total subOff subLen : Nat)
@@ -110,6 +95,7 @@ theorem browser_window_impl_host_kind_discriminants_valid (raw : Nat) :
     (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ≤ 3) ∧
     FerroLean.Core.Models.FileInvariants.clampNat 0 3 (FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
+
 /-- `src/Browser/FerroUI.Browser/browser_bitmap_decoder.rs` (L53-L74): `decoded_image` enforces positive dimensions and exact `w * h * 4` RGBA byte count, with 4 distinct resize quality modes. -/
 theorem browser_bitmap_decoder_rgba_pixel_bounds (w h : Nat) (hw : 0 < w) (hh : 0 < h) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3] = true ∧

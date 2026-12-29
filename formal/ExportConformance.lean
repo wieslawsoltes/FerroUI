@@ -5,9 +5,11 @@ import FerroLean.Src.FerroUIBase.ValueStoreCoercionAndInheritance
 import FerroLean.Src.FerroUIView.KeyedReconcilerAndOwnerElision
 import FerroLean.Src.FerroUIBase.RoutedEventReentrancy
 import FerroLean.Src.FerroUIBase.CompositorDamageAndCulling
+import FerroLean.Src.FerroUIGeometry.AabbAndPixelSnapping
 import FerroLean.Src.FerroUIBase.LayoutIdleRelease
+import FerroLean.Src.FerroUIPlatformCore.RestingAndFramePacing
 import FerroLean.Src.FerroUISystem.ExecutorRepollProtocol
-import FerroLean.Src.FerroUIBase.DispatcherPriorityAtomicity
+import FerroLean.Src.FerroUIPlatformCore.DispatcherPriorityAtomicity
 import FerroLean.Src.FerroUIView.AsyncDataStaleImmunity
 import FerroLean.Src.FerroUIEditCore.RopeCrlfAndArenaAnchors
 import FerroLean.Src.FerroUIView.RootPart01
@@ -30,9 +32,11 @@ open FerroLean.Src.FerroUIBase.ValueStoreCoercionAndInheritance
 open FerroLean.Src.FerroUIView.KeyedReconcilerAndOwnerElision
 open FerroLean.Src.FerroUIBase.RoutedEventReentrancy
 open FerroLean.Src.FerroUIBase.CompositorDamageAndCulling
+open FerroLean.Src.FerroUIGeometry.AabbAndPixelSnapping
 open FerroLean.Src.FerroUIBase.LayoutIdleRelease
+open FerroLean.Src.FerroUIPlatformCore.RestingAndFramePacing
 open FerroLean.Src.FerroUISystem.ExecutorRepollProtocol
-open FerroLean.Src.FerroUIBase.DispatcherPriorityAtomicity
+open FerroLean.Src.FerroUIPlatformCore.DispatcherPriorityAtomicity
 open FerroLean.Src.FerroUIView.AsyncDataStaleImmunity
 open FerroLean.Src.FerroUIEditCore.RopeCrlfAndArenaAnchors
 

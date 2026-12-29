@@ -12,7 +12,7 @@
 use crate::ferro_android_application::FerroAndroidApplication;
 use crate::interop::java::{call_static_boolean, call_static_object, new_string_array, string_of, JavaClass, JavaValue};
 use crate::interop::natives::register_shortcut_natives;
-use ferroui_base::platform::jump_list::{IJumpListImpl, JumpList, JumpListError, JumpListItemKind};
+use ferroui_windowing_contracts::platform::jump_list::{IJumpListImpl, JumpList, JumpListError, JumpListItemKind};
 
 /// The Java side of the jump list.
 pub(crate) const SHORTCUT_HELPER: &str = "org/ferroui/android/ShortcutHelper";
@@ -52,7 +52,7 @@ impl AndroidJumpList {
     pub fn register() {
         let helper = JavaClass::find(SHORTCUT_HELPER);
         register_shortcut_natives(&helper);
-        ferroui_base::platform::jump_list::register_jump_list_impl(std::rc::Rc::new(Self::new()));
+        ferroui_windowing_contracts::platform::jump_list::register_jump_list_impl(std::rc::Rc::new(Self::new()));
         if let Some(arguments) = call_static_object(&helper, "enable", "()Ljava/lang/String;", &[]) {
             JumpList::raise_item_invoked(&string_of(&arguments));
         }

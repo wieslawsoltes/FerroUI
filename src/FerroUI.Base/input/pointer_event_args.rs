@@ -1,19 +1,12 @@
-use super::raw::RawPointerPoint;
 use super::{
-    CaptureSource, IKeyModifiersEventArgs, IPointer, InputElement, KeyModifiers, Pointer, PointerPoint,
-    PointerPointProperties,
+    CaptureSource, IKeyModifiersEventArgs, IPointer, InputElement, IntermediatePoints, KeyModifiers, MouseButton, Pointer,
+    PointerPoint, PointerPointProperties,
 };
 use crate::interactivity::{RoutedEvent, RoutedEventArgs};
 use crate::rendering::IPresentationSource;
 use crate::{ferro_routed_event_args, FerroObject, Nullable, Point, Ref, Visual};
 use std::any::Any;
-use std::cell::LazyCell;
 use std::rc::Rc;
-
-/// The lazily computed intermediate points of a pointer move: the positions
-/// the platform coalesced into one event.
-pub type IntermediatePoints =
-    Rc<LazyCell<Option<Vec<RawPointerPoint>>, Box<dyn FnOnce() -> Option<Vec<RawPointerPoint>>>>>;
 
 /// Provides data for pointer events.
 #[derive(Clone)]
@@ -205,18 +198,6 @@ impl IKeyModifiersEventArgs for PointerEventArgs {
     fn key_modifiers(&self) -> KeyModifiers {
         self.key_modifiers
     }
-}
-
-/// Enumerates the mouse buttons.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub enum MouseButton {
-    #[default]
-    None,
-    Left,
-    Right,
-    Middle,
-    XButton1,
-    XButton2,
 }
 
 /// Provides data for the pointer pressed event.
