@@ -3,7 +3,7 @@ use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, instantiate, FerroObjectImpl, Ref,
 };
 use ferroui_controls::{AppBuilder, Application, ApplicationImpl, NewApplication};
-use ferroui_headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
+use ferroui_platform_integration::headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
 #[repr(C)]
 pub(crate) struct App {
     base: Application,

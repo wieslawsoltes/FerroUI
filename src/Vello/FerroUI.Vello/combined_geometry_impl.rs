@@ -2,9 +2,9 @@ use crate::geometry_impl::{
     impl_geometry_impl, register, try_get_geometry_impl, FillPath, GeometryImpl, GeometryImplBase, VelloPath,
 };
 use crate::vello_extensions::closed_path;
-use ferroui_base::media::{FillRule, GeometryCombineMode};
-use ferroui_base::platform::IGeometryImpl;
-use ferroui_base::Rect;
+use ferroui_rendering_contracts::media::{FillRule, GeometryCombineMode};
+use ferroui_rendering_contracts::platform::IGeometryImpl;
+use ferroui_rendering_contracts::Rect;
 use kurbo::{BezPath, PathEl, Shape};
 use linesweeper::BinaryOp;
 use std::sync::Arc;

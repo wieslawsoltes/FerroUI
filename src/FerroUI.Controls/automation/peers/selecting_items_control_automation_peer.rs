@@ -53,11 +53,11 @@ impl FerroObjectImpl for SelectingItemsControlAutomationPeer {
     }
 }
 
-impl AutomationPeerImpl for SelectingItemsControlAutomationPeer {}
-impl ControlAutomationPeerImpl for SelectingItemsControlAutomationPeer {}
-impl ItemsControlAutomationPeerImpl for SelectingItemsControlAutomationPeer {}
+ferroui_base::ferro_impl_classes!(SelectingItemsControlAutomationPeer: AutomationPeerImpl);
+ferroui_base::ferro_impl_classes!(SelectingItemsControlAutomationPeer: ControlAutomationPeerImpl);
+ferroui_base::ferro_impl_classes!(SelectingItemsControlAutomationPeer: ItemsControlAutomationPeerImpl);
 
-impl SelectingItemsControlAutomationPeerImpl for SelectingItemsControlAutomationPeer {
+ferroui_base::ferro_overrides! { impl SelectingItemsControlAutomationPeerImpl for SelectingItemsControlAutomationPeer {
     fn get_selection_core(this: &Self) -> Option<Vec<Ref<AutomationPeer>>> {
         let mut result: Option<Vec<Ref<AutomationPeer>>> = None;
 
@@ -99,7 +99,7 @@ impl SelectingItemsControlAutomationPeerImpl for SelectingItemsControlAutomation
     fn owner_selection_changed(this: &Self, _e: &dyn SelectionModelSelectionChangedEventArgs) {
         this.raise_selection_changed();
     }
-}
+} }
 
 impl ISelectionProvider for ProviderAdapter<SelectingItemsControlAutomationPeer> {
     fn peer(&self) -> Ref<AutomationPeer> {

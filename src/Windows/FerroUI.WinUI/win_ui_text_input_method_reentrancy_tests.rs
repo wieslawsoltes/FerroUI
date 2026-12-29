@@ -6,7 +6,7 @@ mod native_reentrancy_tests {
     use super::*;
     use ferroui_base::input::InputElement;
     use ferroui_base::input::text_input::{
-        TextInputMethodClientEvents, TextInputMethodError, TextInputMethodRangeGeometry,
+        TextInputMethodClient, TextInputMethodClientEvents, TextInputMethodError, TextInputMethodRangeGeometry,
         TextInputMethodTextBounds,
     };
     use ferroui_base::layout::{ILayoutManager, ILayoutRoot, LayoutManager, Layoutable};
@@ -132,6 +132,11 @@ mod native_reentrancy_tests {
         assert!(!method.is_composing.get());
     }
 
+    fn adapted(client: &Rc<ReentrantClient>) -> Rc<dyn ITextInputMethodClient> {
+        let ui_client: Rc<dyn TextInputMethodClient> = client.clone();
+        ferroui_base::input::text_input::adapt_text_input_method_client(ui_client)
+    }
+
     #[test]
     fn subscription_disposal_can_replace_client_without_a_live_adapter_borrow() {
         let method = method();
@@ -140,7 +145,7 @@ mod native_reentrancy_tests {
             .client_events
             .borrow_mut()
             .push(Disposable::create(remove_client(&method)).into());
-        method.set_client(Some(client.clone()));
+        method.set_client(Some(adapted(&client)));
         assert_removed(&method);
         assert_eq!(client.live_subscriptions.get(), 0);
     }
@@ -152,7 +157,7 @@ mod native_reentrancy_tests {
         client
             .connection_callback
             .replace(Some(remove_client(&method)));
-        method.set_client(Some(client.clone()));
+        method.set_client(Some(adapted(&client)));
         assert_removed(&method);
         assert_eq!(client.live_subscriptions.get(), 0);
     }
@@ -164,7 +169,7 @@ mod native_reentrancy_tests {
         client
             .subscribe_callback
             .replace(Some(remove_client(&method)));
-        method.set_client(Some(client.clone()));
+        method.set_client(Some(adapted(&client)));
         assert_removed(&method);
         assert_eq!(client.live_subscriptions.get(), 0);
     }
@@ -174,7 +179,7 @@ mod native_reentrancy_tests {
         let method = method();
         let client = Rc::new(ReentrantClient::default());
         client.text_callback.replace(Some(remove_client(&method)));
-        method.client.replace(Some(client));
+        method.client.replace(Some(adapted(&client)));
         method.sync_from_client(false);
         assert_removed(&method);
     }
@@ -187,7 +192,7 @@ mod native_reentrancy_tests {
         let presenter = Visual::new();
         client.owner.replace(Some(owner.clone()));
         client.visual.replace(Some(presenter.clone()));
-        method.client.replace(Some(client.clone()));
+        method.client.replace(Some(adapted(&client)));
         let state = method.begin_layout_request().unwrap();
         assert_eq!(method.layout_owner_visual(&state), Some(owner.upcast()));
         client.owner.replace(None);
@@ -199,7 +204,7 @@ mod native_reentrancy_tests {
     fn layout_owner_accessor_cannot_fall_back_to_a_replaced_clients_presenter() {
         let method = method();
         let client = Rc::new(ReentrantClient::default());
-        method.client.replace(Some(client.clone()));
+        method.client.replace(Some(adapted(&client)));
         let state = method.begin_layout_request().unwrap();
         client.owner_callback.replace(Some(remove_client(&method)));
         client.visual_callback.replace(Some(Box::new(|| {
@@ -213,14 +218,14 @@ mod native_reentrancy_tests {
     fn layout_revision_accessors_cannot_capture_or_validate_a_replacement_owner() {
         let method = method();
         let client = Rc::new(ReentrantClient::default());
-        method.client.replace(Some(client.clone()));
+        method.client.replace(Some(adapted(&client)));
         client
             .revision_callback
             .replace(Some(remove_client(&method)));
         assert!(method.begin_layout_request().is_none());
         assert_removed(&method);
 
-        method.client.replace(Some(client.clone()));
+        method.client.replace(Some(adapted(&client)));
         let state = method.begin_layout_request().unwrap();
         client
             .revision_callback
@@ -234,7 +239,7 @@ mod native_reentrancy_tests {
         let method = method();
         let client = Rc::new(ReentrantClient::default());
         client.revision.set(Some(12));
-        method.client.replace(Some(client.clone()));
+        method.client.replace(Some(adapted(&client)));
         let state = method.begin_layout_request().unwrap();
         assert!(method.layout_request_is_current(&state));
         client.revision.set(Some(13));
@@ -246,7 +251,7 @@ mod native_reentrancy_tests {
         let method = method();
         method
             .client
-            .replace(Some(Rc::new(ReentrantClient::default())));
+            .replace(Some(adapted(&Rc::new(ReentrantClient::default()))));
         let outer = method.begin_layout_request().unwrap();
         let inner = method.begin_layout_request().unwrap();
         assert!(!method.layout_request_is_current(&outer));
@@ -387,7 +392,7 @@ mod native_reentrancy_tests {
         );
         let client = Rc::new(ReentrantClient::default());
         client.owner.replace(Some(root.clone()));
-        method.client.replace(Some(client.clone()));
+        method.client.replace(Some(adapted(&client)));
         let state = method.begin_layout_request().unwrap();
         let layout = method.capture_layout_owner(&state).unwrap();
         assert_eq!(layout.control_bounds, FerroRect::new(0.0, 0.0, 100.0, 40.0));
@@ -433,7 +438,7 @@ mod native_reentrancy_tests {
             );
             let client = Rc::new(ReentrantClient::default());
             client.owner.replace(Some(root.clone()));
-            method.client.replace(Some(client.clone()));
+            method.client.replace(Some(adapted(&client)));
             Self {
                 root,
                 method,

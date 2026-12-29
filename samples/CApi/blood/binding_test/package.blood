@@ -1,0 +1,11 @@
+Package {
+    name: "binding_test"
+    entry: "binding_test.main"
+    caps: [.Stdio, .Env]
+    deps: [
+        Dep { name: "ferroui", allow_ffi: true }
+    ]
+    ffi: .Some { value: Ffi {
+        symbols: ["bt_blood_*"]
+    } }
+}

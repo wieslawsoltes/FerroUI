@@ -8,11 +8,10 @@
 use crate::android_view_control_handle::{AndroidViewControlHandle, ANDROID_VIEW_DESCRIPTOR};
 use crate::interop::java::{call_static_void, call_void, new_object, JavaClass, JavaObject, JavaValue};
 use crate::interop::natives::PLATFORM_HELPER;
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::{Rect, Size};
-use ferroui_controls::platform::{
+use ferroui_platform_core::{IDisposable, IPlatformHandle};
+use ferroui_geometry::{Rect, Size};
+use ferroui_windowing_contracts::platform::{
     INativeControlHostControlTopLevelAttachment, INativeControlHostDestroyableControlHandle, INativeControlHostImpl,
-    IPlatformHandle,
 };
 use std::any::Any;
 use std::cell::RefCell;

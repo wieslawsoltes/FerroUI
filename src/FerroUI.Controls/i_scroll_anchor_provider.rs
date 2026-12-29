@@ -24,16 +24,16 @@ pub trait IScrollAnchorProvider {
     fn unregister_anchor_candidate(&self, element: &Ref<Control>);
 }
 
-type ProviderCast = for<'a> fn(&'a FerroObject) -> Option<&'a dyn IScrollAnchorProvider>;
+type ProviderCast = for<'a> fn(&'a FerroObject) -> Option<&'a (dyn IScrollAnchorProvider + 'static)>;
 
 ferroui_base::ferro_thread_local! {
     static PROVIDER_TYPES: RefCell<Vec<(&'static TypeInfo, ProviderCast)>> = const { RefCell::new(Vec::new()) };
 }
 
-fn cast_provider<T: ObjectType + IScrollAnchorProvider>(object: &FerroObject) -> Option<&dyn IScrollAnchorProvider> {
+fn cast_provider<T: ObjectType + IScrollAnchorProvider>(object: &FerroObject) -> Option<&(dyn IScrollAnchorProvider + 'static)> {
     object
         .downcast_ref::<T>()
-        .map(|provider| provider as &dyn IScrollAnchorProvider)
+        .map(|provider| provider as &(dyn IScrollAnchorProvider + 'static))
 }
 
 /// Declares that class `T` (and the classes derived from it) implements
@@ -49,7 +49,7 @@ pub fn register_scroll_anchor_provider<T: ObjectType + IScrollAnchorProvider>() 
 
 /// The object viewed as a scroll anchor provider, if its class implements
 /// [`IScrollAnchorProvider`].
-pub fn as_scroll_anchor_provider(object: &FerroObject) -> Option<&dyn IScrollAnchorProvider> {
+pub fn as_scroll_anchor_provider(object: &FerroObject) -> Option<&(dyn IScrollAnchorProvider + 'static)> {
     let cast = PROVIDER_TYPES.with(|types| {
         let types = types.borrow();
         let mut current = Some(object.get_type());

@@ -3,9 +3,9 @@ use std::cell::Ref;
 use std::rc::Rc;
 
 use crate::media::text_formatting::{
-    ITextDrawingSink, JustificationProperties, TextBounds, TextCollapsingProperties, TextLineBreak, TextRun,
+    ITextDrawingSink, JustificationProperties, TextBounds, TextCollapsingProperties, TextLineBreak, TextLineMetrics, TextRun,
 };
-use crate::media::CharacterHit;
+use crate::media::{CharacterHit, FlowDirection, TextHitTestResult};
 use crate::Point;
 
 /// Represents a line of text that is used for text rendering.
@@ -74,6 +74,24 @@ pub trait TextLine: 'static {
     /// Gets the width of a line of text, including trailing whitespace characters.
     fn width_including_trailing_whitespace(&self) -> f64;
 
+    /// The measures of the line at once.
+    fn measures(&self) -> TextLineMetrics {
+        TextLineMetrics {
+            has_overflowed: self.has_overflowed(),
+            height: self.height(),
+            newline_length: self.new_line_length(),
+            start: self.start(),
+            text_baseline: self.baseline(),
+            trailing_whitespace_length: self.trailing_whitespace_length(),
+            width: self.width(),
+            width_including_trailing_whitespace: self.width_including_trailing_whitespace(),
+            extent: self.extent(),
+            overhang_after: self.overhang_after(),
+            overhang_leading: self.overhang_leading(),
+            overhang_trailing: self.overhang_trailing(),
+        }
+    }
+
     /// Draws the text line onto the drawing context at the given origin.
     fn draw(&self, drawing_context: &mut dyn ITextDrawingSink, line_origin: Point);
 
@@ -107,6 +125,62 @@ pub trait TextLine: 'static {
     /// Gets the distance from the beginning of the line to the specified character hit.
     fn get_distance_from_character_hit(&self, character_hit: CharacterHit) -> f64;
 
+    /// What a layout says of a point, which is given from the origin of the line, whose paragraph has this direction. The layout asks
+    /// once, and the line reads its own measures.
+    #[doc(hidden)]
+    fn hit_test_point(&self, point: Point, flow_direction: FlowDirection, is_below_layout: bool) -> TextHitTestResult {
+        let mut character_hit = self.get_character_hit_from_distance(point.x);
+
+        let (x, y) = (point.x - self.start(), point.y);
+        let (width, length, new_line_length) = (self.width(), self.length(), self.new_line_length());
+
+        let is_inside = x >= 0.0 && x <= width && y >= 0.0 && y <= self.height();
+
+        let mut last_trailing_index = 0;
+
+        let text_end_of_line_length = self.text_line_break().and_then(|text_line_break| {
+            text_line_break
+                .text_end_of_line()
+                .and_then(|text_end_of_line| text_end_of_line.as_text_end_of_line())
+                .map(|text_end_of_line| text_end_of_line.length())
+        });
+
+        if flow_direction == FlowDirection::LeftToRight {
+            last_trailing_index = self.first_text_source_index() + length;
+
+            if x >= width && length > 0 && new_line_length > 0 {
+                last_trailing_index -= new_line_length;
+            }
+
+            if let Some(text_end_of_line_length) = text_end_of_line_length {
+                last_trailing_index -= text_end_of_line_length;
+            }
+        } else {
+            if x <= self.width_including_trailing_whitespace() - width && length > 0 && new_line_length > 0 {
+                last_trailing_index += new_line_length;
+            }
+
+            if let Some(text_end_of_line_length) = text_end_of_line_length {
+                last_trailing_index += text_end_of_line_length;
+            }
+        }
+
+        let hit_position = character_hit.first_character_index() + character_hit.trailing_length();
+        let mut text_position = hit_position;
+
+        let is_trailing = last_trailing_index == text_position && character_hit.trailing_length() > 0 || is_below_layout;
+
+        if text_position == self.first_text_source_index() + length {
+            text_position -= new_line_length;
+        }
+
+        if new_line_length > 0 && text_position + new_line_length == hit_position {
+            character_hit = CharacterHit::new(character_hit.first_character_index());
+        }
+
+        TextHitTestResult::new(character_hit, text_position, is_inside, is_trailing)
+    }
+
     /// Gets the next character hit for caret navigation.
     fn get_next_caret_character_hit(&self, character_hit: CharacterHit) -> CharacterHit;
 
@@ -123,6 +197,14 @@ pub trait TextLine: 'static {
 
     /// Releases the resources of the line.
     fn dispose(&self);
+
+    /// Moves the line by `offset` in the text, for a line a text run cache keeps over a change of
+    /// the text before it. `false`: a line of this kind is not moved (a FerroUI addition).
+    #[doc(hidden)]
+    fn move_by(&mut self, offset: i32) -> bool {
+        let _ = offset;
+        false
+    }
 
     /// The line as [`Any`], for downcasting to the concrete line type.
     fn as_any(&self) -> &dyn Any;

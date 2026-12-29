@@ -1,0 +1,224 @@
+{
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Automation/CalendarAutomationPeerTests.cs": [
+    "CalendarAutomationPeerTests.GetSelection_Returns_Realized_DayButton_Peers()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Automation/CalendarDayButtonAutomationPeerTests.cs": [
+    "CalendarDayButtonAutomationPeerTests.AddToSelection_Is_NoOp_For_Blackout_Day()",
+    "CalendarDayButtonAutomationPeerTests.IsSelected_Reflects_Owner_State()",
+    "CalendarDayButtonAutomationPeerTests.Select_Is_NoOp_For_Blackout_Day()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Automation/ControlAutomationPeerTests.cs": [
+    "ControlAutomationPeerTests.AndroidRoles.ClassNameOverride_Takes_Precedence_Over_Role()",
+    "ControlAutomationPeerTests.AndroidRoles.ControlTypeOverride_Determines_Role(controlType, controlTypeOverride, expectedRole)",
+    "ControlAutomationPeerTests.AndroidRoles.GetClassName_Returns_Android_Widget_Class(controlType, expectedRole)",
+    "ControlAutomationPeerTests.AndroidRoles.Unmapped_Control_Type_Uses_Peer_Class_Name()",
+    "using Avalonia.Android"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/ButtonTests.cs": [
+    "ButtonTests.Button_CommandParameter_Does_Not_Change_While_Execution()",
+    "ButtonTests.Raises_Click_When_AccessKey_Raised()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/CalendarTests.cs": [
+    "CalendarTests.CalendarItem_Should_Reset_Mouse_Down_Flag_On_Detach_From_Visual_Tree()",
+    "CalendarTests.GetWeekOfYear_IsoWeekFallback_Returns_Correct_Week(year, month, day, rule, firstDay, expectedWeek)",
+    "CalendarTests.GetWeekOfYear_Returns_Correct_Week_Number(year, month, day, rule, firstDayOfWeek, expectedWeek)",
+    "CalendarTests.TapRangeSelection_Should_Handle_Blackout_Dates()",
+    "CalendarTests.TapRangeSelection_Should_Handle_Reverse_Order_Dates()",
+    "CalendarTests.TapRangeSelection_Should_Not_Work_In_SingleDate_Mode()",
+    "CalendarTests.TapRangeSelection_Should_Work_In_SingleRange_Mode()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/ClassesTests.cs": [
+    "ClassesTests.ClassesChangedListener",
+    "ClassesTests.Listeners_Can_Be_Added_By_Listener()",
+    "ClassesTests.Listeners_Can_Be_Removed_By_Listener()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/GridSplitterTests.cs": [
+    "GridSplitterTests.Detects_Horizontal_Orientation()",
+    "GridSplitterTests.Detects_Vertical_Orientation()",
+    "GridSplitterTests.Detects_With_Both_Auto()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/ImageTests.cs": [
+    "ImageTests.Arrange_Should_Return_Correct_Size_For_Fill_Stretch()",
+    "ImageTests.Arrange_Should_Return_Correct_Size_For_No_Stretch()",
+    "ImageTests.Arrange_Should_Return_Correct_Size_For_UniformToFill_Stretch()",
+    "ImageTests.Arrange_Should_Return_Correct_Size_For_Uniform_Stretch()",
+    "ImageTests.CreateBitmap(width, height)",
+    "ImageTests.Measure_Should_Return_Correct_Size_For_Fill_Stretch()",
+    "ImageTests.Measure_Should_Return_Correct_Size_For_Infinite_Height()",
+    "ImageTests.Measure_Should_Return_Correct_Size_For_Infinite_Width()",
+    "ImageTests.Measure_Should_Return_Correct_Size_For_Infinite_Width_Height()",
+    "ImageTests.Measure_Should_Return_Correct_Size_For_No_Stretch()",
+    "ImageTests.Measure_Should_Return_Correct_Size_For_UniformToFill_Stretch()",
+    "ImageTests.Measure_Should_Return_Correct_Size_For_Uniform_Stretch()",
+    "ImageTests.Measure_Should_Return_Correct_Size_With_StretchDirection_DownOnly()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/MenuItemTests.cs": [
+    "MenuItemTests.MenuItem_CommandParameter_Does_Not_Change_While_Execution()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/NotificationsTests.cs": [
+    "INotificationManagerTests.Show_And_Close_All_Notifications()",
+    "INotificationManagerTests.Show_And_Close_Notification()",
+    "INotificationManagerTests.Show_Notifications_With_Same_Content()",
+    "WindowNotificationManagerTests.Show_And_Close_All_Notifications()",
+    "WindowNotificationManagerTests.Show_And_Close_Notification()",
+    "WindowNotificationManagerTests.Show_Notifications_With_Same_String()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/PanelTests.cs": [
+    "PanelTests.Adding_Control_To_Items_Host_Panel_Should_Not_Affect_Logical_Children()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Platform/DefaultMenuInteractionHandlerTests.cs": [
+    "DefaultMenuInteractionHandlerTests.ContextMenu.Down_Selects_Selects_First_MenuItem_When_No_Selection()",
+    "DefaultMenuInteractionHandlerTests.CreateMockMainMenu()",
+    "DefaultMenuInteractionHandlerTests.CreateMockMenuItem(isTopLevel, hasSubMenu, isSubMenuOpen, parent)",
+    "DefaultMenuInteractionHandlerTests.NonTopLevel.Down_Selects_Next_MenuItem()",
+    "DefaultMenuInteractionHandlerTests.NonTopLevel.Enter_On_Item_With_No_SubMenu_Causes_Click()",
+    "DefaultMenuInteractionHandlerTests.NonTopLevel.Enter_On_Item_With_SubMenu_Opens_SubMenu()",
+    "DefaultMenuInteractionHandlerTests.NonTopLevel.Escape_Closes_Parent_MenuItem()",
+    "DefaultMenuInteractionHandlerTests.NonTopLevel.Left_Closes_Parent_SubMenu()",
+    "DefaultMenuInteractionHandlerTests.NonTopLevel.PointerEntered_Closes_Sibling_Submenu_After_Delay()",
+    "DefaultMenuInteractionHandlerTests.NonTopLevel.PointerEntered_Doesnt_Open_Submenu_After_Delay_If_Menu_Was_Reopened()",
+    "DefaultMenuInteractionHandlerTests.NonTopLevel.PointerEntered_Opens_Submenu_After_Delay()",
+    "DefaultMenuInteractionHandlerTests.NonTopLevel.PointerEntered_Selects_Item()",
+    "DefaultMenuInteractionHandlerTests.NonTopLevel.PointerExited_Closes_Submenu_After_Delay()",
+    "DefaultMenuInteractionHandlerTests.NonTopLevel.PointerExited_Deselects_Item()",
+    "DefaultMenuInteractionHandlerTests.NonTopLevel.PointerExited_Doesnt_Close_Submenu_After_Delay_If_Menu_Was_Reopened()",
+    "DefaultMenuInteractionHandlerTests.NonTopLevel.PointerExited_Doesnt_Deselect_Item_If_Pointer_Over_Submenu()",
+    "DefaultMenuInteractionHandlerTests.NonTopLevel.PointerExited_Doesnt_Deselect_Sibling()",
+    "DefaultMenuInteractionHandlerTests.NonTopLevel.PointerPressed_On_Disabled_Item_Doesnt_Close_SubMenu()",
+    "DefaultMenuInteractionHandlerTests.NonTopLevel.PointerPressed_On_Item_With_SubMenu_Causes_Opens_Submenu()",
+    "DefaultMenuInteractionHandlerTests.NonTopLevel.PointerReleased_On_Item_With_No_SubMenu_Causes_Click()",
+    "DefaultMenuInteractionHandlerTests.NonTopLevel.Right_On_TopLevel_Child_Navigates_TopLevel_Selection()",
+    "DefaultMenuInteractionHandlerTests.NonTopLevel.Right_With_SubMenu_Items_Opens_SubMenu()",
+    "DefaultMenuInteractionHandlerTests.NonTopLevel.Selection_Is_Correct_When_Pointer_Temporarily_Exits_Item_To_Select_SubItem()",
+    "DefaultMenuInteractionHandlerTests.NonTopLevel.Up_Selects_Previous_MenuItem()",
+    "DefaultMenuInteractionHandlerTests.TopLevel.Click_On_Open_TopLevel_Menu_Closes_Menu()",
+    "DefaultMenuInteractionHandlerTests.TopLevel.Click_On_TopLevel_Calls_MainMenu_Open()",
+    "DefaultMenuInteractionHandlerTests.TopLevel.Doesnt_Throw_On_Menu_Keypress()",
+    "DefaultMenuInteractionHandlerTests.TopLevel.Down_Opens_MenuItem_With_SubMenu()",
+    "DefaultMenuInteractionHandlerTests.TopLevel.Down_Selects_First_Item_Of_Already_Opened_Submenu()",
+    "DefaultMenuInteractionHandlerTests.TopLevel.Enter_On_Item_With_No_SubMenu_Causes_Click()",
+    "DefaultMenuInteractionHandlerTests.TopLevel.Enter_On_Item_With_SubMenu_Opens_SubMenu()",
+    "DefaultMenuInteractionHandlerTests.TopLevel.Escape_Closes_Parent_Menu()",
+    "DefaultMenuInteractionHandlerTests.TopLevel.Left_Selects_Previous_MenuItem()",
+    "DefaultMenuInteractionHandlerTests.TopLevel.PointerEntered_Opens_Item_When_Old_Item_Is_Open()",
+    "DefaultMenuInteractionHandlerTests.TopLevel.PointerExited_Deselects_Item_When_Menu_Not_Open()",
+    "DefaultMenuInteractionHandlerTests.TopLevel.PointerExited_Doesnt_Deselect_Item_When_Menu_Open()",
+    "DefaultMenuInteractionHandlerTests.TopLevel.Right_Selects_Next_MenuItem()",
+    "DefaultMenuInteractionHandlerTests.TopLevel.Up_Opens_MenuItem_With_SubMenu()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/PresentationSourceTests.cs": [
+    "PresentationSourceTests.ChromeHitTest_Prefers_Content_Over_Underlay()",
+    "PresentationSourceTests.ChromeHitTest_Prefers_Overlay_Over_Content()",
+    "PresentationSourceTests.ChromeHitTest_Should_Return_Null_After_Closing()",
+    "PresentationSourceTests.Cursor_Should_Follow_Captured_Element()",
+    "PresentationSourceTests.DoChromeHitTest(underlay, content, overlay, expectedChromeVisual, expectedRole)",
+    "PresentationSourceTests.Render(renderTimer)"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Presenters/ContentPresenterTests_InTemplate.cs": [
+    "ContentPresenterTests_InTemplate.Should_Clear_Host_When_Host_Template_Cleared()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Presenters/TableViewColumnWidthLimitTests.cs": [
+    "TableViewColumnWidthLimitTests.Constrained_Large_Weights_Do_Not_Erase_Remaining_Small_Weights()",
+    "TableViewColumnWidthLimitTests.Constrained_Stars_Spread_Rounding_Across_Remaining_Columns(scale, first, second, third)",
+    "TableViewColumnWidthLimitTests.Exhausted_Limits_Allow_Overflow_Or_Unused_Space()",
+    "TableViewColumnWidthLimitTests.Hidden_Columns_Ignore_Limits(unit)",
+    "TableViewColumnWidthLimitTests.Many_Constrained_Columns_Keep_The_Total_Width(count)",
+    "TableViewColumnWidthLimitTests.Pixel_Limits_Are_Rounded_Before_Allocating_Star_Space(scale, first, second)",
+    "TableViewColumnWidthLimitTests.Pixel_Widths_Are_Clamped_And_Subtracted_From_Star_Budget(width, min, max, expected)",
+    "TableViewColumnWidthLimitTests.Redistributing_Space_Can_Reach_Another_Columns_Limit()",
+    "TableViewColumnWidthLimitTests.Remaining_Stars_Keep_Their_Weight_Ratio()",
+    "TableViewColumnWidthLimitTests.Simultaneous_Floor_And_Ceiling_Do_Not_Leave_Feasible_Space_Unused(reverse)",
+    "TableViewColumnWidthLimitTests.Star_And_Auto_Widths_Redistribute_At_Limits(unit, min, max, first, second)",
+    "TableViewColumnWidthLimitTests.Zero_Weight_Star_Reserves_Only_Its_Minimum()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Presenters/TextPresenter_Tests.cs": [
+    "TextPresenter_Tests.Caret_Points_Should_Be_Recalculated_When_Centered_TextLayout_Is_Recreated()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Primitives/PopupRootTests.cs": [
+    "PopupRootTests.MinWidth_MinHeight_Should_Be_Respected()",
+    "PopupRootTests.PopupRoot_Should_Have_TopLevelHost_VisualParent()",
+    "PopupRootTests.Popup_Anchor_Rect_Should_Account_For_Decoration_Inset()",
+    "PopupRootTests.Setting_Width_Should_Resize_WindowImpl()",
+    "PopupRootTests.Should_Not_Have_Offset_On_Bounds_When_Content_Larger_Than_Max_Window_Size()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Primitives/PopupTests.cs": [
+    "PopupTests.Focusable_Controls_In_Popup_Should_Get_Focus()",
+    "PopupTests.InheritsTransform_Should_Apply_Placement_Target_Scale_To_Each_Axis_Separately()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/SplitButtonTests.cs": [
+    "SplitButtonTests.SplitButton_CommandParameter_Does_Not_Change_While_Execution()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TabControlTests.cs": [
+    "TabControlTests.Can_Have_Empty_Tab_Control()",
+    "TabControlTests.Interrupted_PageTransition_Clears_Reused_Control_From_Owning_SelectedContentHost()",
+    "TabControlTests.Should_TabControl_Recognizes_AccessKey(accessKey, accessKeySymbol, selectedTabIndex)"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TextBlockTests.cs": [
+    "TextBlockTests.Changing_InlineHost_Should_Propagate_To_Nested_Inlines()",
+    "TextBlockTests.Detaching_Should_Release_TextLayout()",
+    "TextBlockTests.Detaching_Should_Release_TextLayout_Built_While_Measure_Is_Invalid()",
+    "TextBlockTests.Reading_TextLayout_Should_Not_Apply_Embedded_Control_Templates()",
+    "TextBlockTests.Should_Render_Embedded_Control_In_Hidden_Subtree()",
+    "TextBlockTests.Should_Render_Embedded_Control_Of_Block_Hidden_At_First_Render()",
+    "TextBlockTests.Should_Render_Embedded_Control_Of_Block_Shown_Again_After_Its_Text_Changed()",
+    "TextBlockTests.Should_Render_Embedded_Control_Shown_After_Its_Page_Was_Hidden()",
+    "TextBlockTests.Should_Render_Embedded_Control_Shown_Later_In_Hidden_Subtree()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TreeViewTests.cs": [
+    "TreeViewTests.ConfigureHitTestTreeView(target, parent, child)",
+    "TreeViewTests.Keyboard_Navigation_Should_Move_To_Last_Selected_Node()",
+    "TreeViewTests.Swiping_Onto_Child_Should_Not_Select()",
+    "TreeViewTests.Swiping_Onto_Parent_Should_Not_Select()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Utils/HotKeyManagerTests.cs": [
+    "HotKeyManagerTests.HotKeyManager_Should_Invoke_Event_Click_When_Command_Is_Null(factoryName, factory)",
+    "HotKeyManagerTests.HotKeyManager_Should_Not_Invoke_Event_Click_When_Command_Is_Not_Null(factoryName, factory)"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/VirtualizingStackPanelTests.cs": [
+    "VirtualizingStackPanelTests.Creates_Elements_On_Item_Insert_1(bufferFactor, firstCount, secondCount, indexesRaw, thirdCount)",
+    "VirtualizingStackPanelTests.Creates_Elements_On_Item_Insert_2(bufferFactor, firstCount, secondCount, indexesRaw, thirdCount)",
+    "VirtualizingStackPanelTests.Does_Not_Recycle_Focused_Element(bufferFactor)",
+    "VirtualizingStackPanelTests.Fires_Correct_Container_Lifecycle_Events_On_Replace(bufferFactor)",
+    "VirtualizingStackPanelTests.Focused_Element_Losing_Focus_Does_Not_Reset_Selection(bufferFactor)",
+    "VirtualizingStackPanelTests.Focused_Element_Outside_Realized_Range_Is_Not_Arranged_In_Viewport(bufferFactor)",
+    "VirtualizingStackPanelTests.Focusing_Another_Element_Recycles_Original_Focus_Element(bufferFactor)",
+    "VirtualizingStackPanelTests.GetRealizedIndexes(target, itemsControl)",
+    "VirtualizingStackPanelTests.Removing_Item_Of_Focused_Element_Clears_Focus(bufferFactor)",
+    "VirtualizingStackPanelTests.ScrollIntoView_Inserted_Item_Does_Not_Recycle_Elements_Before_It(bufferFactor)",
+    "VirtualizingStackPanelTests.ScrollIntoView_On_Effectively_Invisible_Panel_Does_Not_Create_Ghost_Elements(bufferFactor)",
+    "VirtualizingStackPanelTests.ScrollToEnd_Arrives_At_End_When_Items_Have_Different_Sizes(orientation, bufferFactor)",
+    "VirtualizingStackPanelTests.Scrolling_Back_To_Focused_Element_Uses_Correct_Element(bufferFactor)",
+    "VirtualizingStackPanelTests.Updates_Elements_On_Item_Move(bufferFactor, firstCount, indexesRaw)",
+    "VirtualizingStackPanelTests.Updates_Elements_On_Item_Moved(bufferFactor)",
+    "VirtualizingStackPanelTests.Updates_Elements_On_Item_Range_Moved(bufferFactor)",
+    "VirtualizingStackPanelTests.Updates_Elements_On_Item_Remove(bufferFactor, firstCount, secondCount)",
+    "VirtualizingStackPanelTests.Updates_Elements_On_Item_Replace(bufferFactor, firstCount, indexesRaw)",
+    "VirtualizingStackPanelTests.When_Horizontal_Calculates_ViewPort_At_End_Of_List()",
+    "VirtualizingStackPanelTests.When_Horizontal_Calculates_ViewPort_At_Start_Of_List()",
+    "VirtualizingStackPanelTests.When_Horizontal_Calculates_ViewPort_In_Middle_Of_List()",
+    "VirtualizingStackPanelTests.When_Vertical_Calculates_ViewPort_At_End_Of_List()",
+    "VirtualizingStackPanelTests.When_Vertical_Calculates_ViewPort_At_Start_Of_List()",
+    "VirtualizingStackPanelTests.When_Vertical_Calculates_ViewPort_In_Middle_Of_List()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/WindowBaseTests.cs": [
+    "WindowBaseTests.Hiding_Should_Stop_Renderer()",
+    "WindowBaseTests.Renderer_Should_Be_Disposed_When_Impl_Signals_Close()",
+    "WindowBaseTests.Showing_Should_Start_Renderer()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/WindowTests.cs": [
+    "WindowTests.FlowDirection_RTL_Should_Not_Result_In_Mirrored_Host()",
+    "WindowTests.ForcedDecorationSizingTests.ClientSize_Should_Exclude_Decoration_Inset()",
+    "WindowTests.ForcedDecorationSizingTests.HandleResized_Should_Subtract_Inset_From_Platform_Size()",
+    "WindowTests.ForcedDecorationSizingTests.Setting_Width_Should_Resize_WindowImpl_With_Inset_Added()",
+    "WindowTests.ForcedDecorationSizingTests.User_Resize_Should_Reset_SizeToContent()",
+    "WindowTests.ForcedDecorationSizingTests.Width_Height_Should_Not_Be_NaN_After_Show()",
+    "WindowTests.Hiding_Should_Stop_Renderer()",
+    "WindowTests.ShowDialog_Should_Start_Renderer()",
+    "WindowTests.Showing_Should_Start_Renderer()",
+    "WindowTests.TitleBarDecorationsTests.All_Decorations_Should_Be_Visible_By_Default()",
+    "WindowTests.TitleBarDecorationsTests.Decorations_Set_After_Show_Should_Apply_Correct_Classes()",
+    "WindowTests.TitleBarDecorationsTests.Decorations_Set_Before_Show_Should_Apply_Correct_Classes()",
+    "WindowTests.TitleBarDecorationsTests.Decorations_Should_Not_Show_Buttons_Unsupported_By_The_Platform()",
+    "WindowTests.WindowDecorationsTheme_Should_Apply_To_Decorations()"
+  ]
+}

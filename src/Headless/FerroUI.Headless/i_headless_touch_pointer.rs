@@ -1,12 +1,12 @@
 //! Port of `IHeadlessTouchPointer.cs`.
 
-use ferroui_base::reactive::IDisposable;
+use ferroui_platform_core::IDisposable;
 use std::any::Any;
 
 /// Represents an active touch contact simulated on a headless window/toplevel.
-/// Use [`touch_move`](crate::HeadlessWindowExtensions::touch_move) and
-/// [`touch_end`](crate::HeadlessWindowExtensions::touch_end) to drive the
-/// contact.
+///
+/// Disposing the touch pointer cancels the contact if it hasn't been
+/// released yet.
 ///
 /// Disposing the touch pointer cancels the contact if it hasn't been
 /// released with `touch_end` yet.

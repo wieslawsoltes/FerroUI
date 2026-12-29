@@ -33,6 +33,7 @@ pub use xaml_il_runtime_helpers::{
 #[cfg(all(feature = "hot-reload", debug_assertions))]
 pub use xaml_il_runtime_helpers::{DeferredContentRebase, DeferredContentReloadScope};
 
+pub(crate) use xaml_il_context::Surroundings;
 pub use xaml_il_context::{
     FerroXamlIlContextNameScopeField, FrameworkContextServices, IStaticServiceProvider,
     IXamlIlContextServices, XamlIlContext, XamlIlContextDefinition, XamlIlContextService,

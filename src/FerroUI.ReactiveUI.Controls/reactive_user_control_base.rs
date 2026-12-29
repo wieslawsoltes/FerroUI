@@ -74,13 +74,14 @@ ferro_properties! {
 
 impl ReactiveUserControlBase {
     /// Field initialisation.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: UserControl::construct(), view_model_filter: Cell::new(None) }
     }
 
     /// Creates the control.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The view model, as the untyped value of the property (`IViewFor.ViewModel { get; }`).

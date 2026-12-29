@@ -40,6 +40,14 @@ pub trait IExpandCollapseProvider {
     /// An [`AutomationError`] when the state of the element refuses the call
     /// (the exception the member throws in the original).
     fn collapse(&self) -> Result<(), AutomationError>;
+
+    #[doc(hidden)]
+    fn to_accessibility_expand_collapse_pattern(
+        &self,
+        provider: std::rc::Rc<dyn IExpandCollapseProvider>,
+    ) -> std::rc::Rc<dyn ferroui_accessibility_contracts::IExpandCollapsePattern> {
+        crate::automation::accessibility_adapter::wrap_expand_collapse_provider(provider)
+    }
 }
 
 impl PartialEq for dyn IExpandCollapseProvider {

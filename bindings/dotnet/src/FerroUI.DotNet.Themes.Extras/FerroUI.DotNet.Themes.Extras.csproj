@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>FerroUI.DotNet.Themes.Extras</AssemblyName>
+    <RootNamespace>FerroUI.DotNet.Themes.Extras</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.DotNet.Interop/FerroUI.DotNet.Interop.csproj" />
+    <ProjectReference Include="../FerroUI.Base/FerroUI.Base.csproj" />
+    <ProjectReference Include="../FerroUI.Controls/FerroUI.Controls.csproj" />
+  </ItemGroup>
+</Project>

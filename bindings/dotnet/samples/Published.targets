@@ -1,0 +1,13 @@
+<Project>
+  <!-- As a package brings them. -->
+  <PropertyGroup Condition="'$(Official)' != 'true'">
+    <FerroUIDotNetEnabled>true</FerroUIDotNetEnabled>
+  </PropertyGroup>
+  <Import Project="$(MSBuildThisFileDirectory)../packages/buildTransitive/FerroUI.DotNet.props" Condition="'$(Official)' != 'true'" />
+  <Import Project="$(MSBuildThisFileDirectory)../packages/buildTransitive/FerroUI.DotNet.targets" Condition="'$(Official)' != 'true'" />
+  <!-- What is in a program compiled ahead of time, by function: -p:LinkMap=<file>. -->
+  <ItemGroup Condition="'$(LinkMap)' != ''">
+    <LinkerArg Include="-Wl,-map,$(LinkMap)" Condition="$(RuntimeIdentifier.StartsWith('osx')) or $(RuntimeIdentifier.StartsWith('ios'))" />
+    <LinkerArg Include="-Wl,-Map=$(LinkMap)" Condition="$(RuntimeIdentifier.StartsWith('linux'))" />
+  </ItemGroup>
+</Project>

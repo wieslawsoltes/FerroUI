@@ -68,7 +68,7 @@ impl PartialEq for HeldTemplateOwner {
     }
 }
 
-ferroui_base::styled_value!(HeldTemplateOwner);
+ferroui_base::styled_value!(shared HeldTemplateOwner);
 
 /// Where a control keeps the owner of the template built for it. The owner is held by the
 /// templated control and not by the root of the template, which the owner holds.
@@ -96,7 +96,7 @@ fn at_template_priority(element: &mut Element) {
         Element::Control(control) => {
             for entry in &mut control.props {
                 let value = match &entry.value {
-                    PropValue::Value(value) => PropValue::TemplateValue(value.clone()),
+                    v if v.is_plain_value() => v.to_template_value().expect("plain value converts to template value"),
                     PropValue::Binding(binding) => PropValue::TemplateBinding(binding.clone()),
                     PropValue::Resource { key, dynamic, convert, .. } => PropValue::Resource {
                         key: key.clone(),

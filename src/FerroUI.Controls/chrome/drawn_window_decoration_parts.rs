@@ -26,4 +26,4 @@ bitflags! {
     }
 }
 
-ferroui_base::styled_value!(DrawnWindowDecorationParts);
+ferroui_base::styled_value!(shared DrawnWindowDecorationParts);

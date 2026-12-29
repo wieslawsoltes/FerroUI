@@ -9,4 +9,4 @@ pub mod selection_data_provider;
 pub mod selection_data_reader;
 pub mod selection_helper;
 pub mod selection_read_session;
-pub mod uri_list_helper;
+pub use ferroui_linux_common::selections::uri_list_helper;

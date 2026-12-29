@@ -199,7 +199,7 @@ fn independent_compiled_runtime_direct_and_model_popups_filter_and_invoke_once()
             threading::Dispatcher,
         };
         use ferroui_controls::{Button, StackPanel, TextBox, TopLevel};
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         use std::cell::Cell;
         let _theme = crate::tests::NativeThemeScope::new();
         TypeInfo::register_namespaces(&[(

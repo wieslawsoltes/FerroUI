@@ -24,7 +24,7 @@ use ferroui_base::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSu
 use ferroui_base::platform::{
     AlphaFormat, IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, IDrawingContextWithAcrylicLikeSupport,
     IOptionalFeatureProvider, IPlatformGraphicsContext, IPlatformRenderInterface, IPlatformRenderInterfaceContext,
-    IReadableBitmapImpl, PixelFormat, RenderTargetSceneInfo,
+    IReadableBitmapImpl, IRenderTarget, PixelFormat, RenderTargetSceneInfo,
 };
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::rendering::composition::CompositionTransparencyLevel;
@@ -276,12 +276,13 @@ fn graphite_offscreen_render_target_draws_and_reads_back() {
 /// A Metal surface that renders to a texture owned by the test.
 ///
 /// A surface is shared between the threads: the texture is kept as the
-/// value of its handle, and the count of presentations is atomic.
+/// value of its handle, and the count of presentations and the waits are atomic.
 #[derive(Clone)]
 struct TextureSurface {
     texture: usize,
     size: PixelSize,
     presented: std::sync::Arc<std::sync::atomic::AtomicU32>,
+    waits: Waits,
 }
 
 impl IPlatformRenderSurface for TextureSurface {
@@ -300,7 +301,25 @@ impl IPlatformRenderSurface for TextureSurface {
 
 impl IMetalPlatformSurface for TextureSurface {
     fn create_metal_render_target(&self, _device: Rc<dyn IMetalDevice>) -> Rc<dyn IMetalPlatformSurfaceRenderTarget> {
-        Rc::new(TextureRenderTarget { texture: self.texture as Id, size: self.size, presented: self.presented.clone() })
+        Rc::new(TextureRenderTarget {
+            texture: self.texture as Id,
+            size: self.size,
+            presented: self.presented.clone(),
+            waits: self.waits.clone(),
+        })
+    }
+}
+
+/// How many microseconds the window waits when it is asked for the texture of a frame, and when it takes the frame.
+#[derive(Clone, Default)]
+struct Waits(std::sync::Arc<[std::sync::atomic::AtomicU64; 2]>);
+
+impl Waits {
+    fn wait(&self, place: usize) {
+        let micros = self.0[place].load(std::sync::atomic::Ordering::SeqCst);
+        if micros != 0 {
+            std::thread::sleep(std::time::Duration::from_micros(micros));
+        }
     }
 }
 
@@ -308,13 +327,20 @@ struct TextureRenderTarget {
     texture: Id,
     size: PixelSize,
     presented: std::sync::Arc<std::sync::atomic::AtomicU32>,
+    waits: Waits,
 }
 
 impl IPlatformRenderSurfaceRenderTarget for TextureRenderTarget {}
 
 impl IMetalPlatformSurfaceRenderTarget for TextureRenderTarget {
     fn begin_rendering(&self) -> Rc<dyn IMetalPlatformSurfaceRenderingSession> {
-        Rc::new(TextureSession { texture: self.texture, size: self.size, presented: self.presented.clone() })
+        self.waits.wait(0);
+        Rc::new(TextureSession {
+            texture: self.texture,
+            size: self.size,
+            presented: self.presented.clone(),
+            waits: self.waits.clone(),
+        })
     }
     fn dispose(&self) {}
 }
@@ -323,6 +349,7 @@ struct TextureSession {
     texture: Id,
     size: PixelSize,
     presented: std::sync::Arc<std::sync::atomic::AtomicU32>,
+    waits: Waits,
 }
 
 impl IMetalPlatformSurfaceRenderingSession for TextureSession {
@@ -339,6 +366,7 @@ impl IMetalPlatformSurfaceRenderingSession for TextureSession {
         false
     }
     fn dispose(&self) {
+        self.waits.wait(1);
         self.presented.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     }
 }
@@ -357,7 +385,7 @@ fn graphite_renders_to_a_metal_surface_texture() {
 
     let presented = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
     let surface: std::sync::Arc<dyn IPlatformRenderSurface> =
-        std::sync::Arc::new(TextureSurface { texture: texture as usize, size, presented: presented.clone() });
+        std::sync::Arc::new(TextureSurface { texture: texture as usize, size, presented: presented.clone(), waits: Waits::default() });
 
     let gpu = super::SkiaMetalGpu::new(device.clone(), None, None);
     let gr_context = gpu.gr_context();
@@ -473,7 +501,10 @@ impl GraphiteTarget {
     /// A render target of `side` by `side` pixels at `scaling` (its DPI; the
     /// drawing is not scaled to it, a test sets the transform).
     fn with_side(device: &Rc<TestMetalDevice>, side: i32, scaling: f64) -> Self {
-        let gpu = super::SkiaMetalGpu::new(device.clone(), None, None);
+        Self::of(super::SkiaMetalGpu::new(device.clone(), None, None), side, scaling)
+    }
+
+    fn of(gpu: Rc<super::SkiaMetalGpu>, side: i32, scaling: f64) -> Self {
         let gr_context = gpu.gr_context();
         let context = ferroui_skia_core::SkiaContext::new(Some(gpu));
         let layer = context.create_offscreen_render_target(PixelSize::new(side, side), Vector::new(scaling, scaling), true);
@@ -509,6 +540,40 @@ const WHITE: (u8, u8, u8, u8) = (255, 255, 255, 255);
 const RED: (u8, u8, u8, u8) = (255, 0, 0, 255);
 const BLUE: (u8, u8, u8, u8) = (0, 0, 255, 255);
 const LIME: (u8, u8, u8, u8) = (0, 255, 0, 255);
+
+/// A thread that knows nothing but the device makes the context while this one asks for it, with the pipelines of the records; what is drawn with
+/// it here is what one made here draws. Whoever has another device or queue leaves it there.
+#[cfg(feature = "language-binding")]
+#[test]
+fn a_context_made_ahead_on_another_thread_draws_the_window_of_its_device() {
+    use super::context_ahead::{take_from, MetalContextAhead};
+    use ferroui_base::utilities::MadeAhead;
+
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let place = &*Box::leak(Box::new(MadeAhead::new()));
+    let ahead = MetalContextAhead::ask_for(place).expect("nobody asked before");
+    assert!(MetalContextAhead::ask_for(place).is_none(), "it is made once");
+    let (at, queue) = (device.device as usize, device.queue as usize);
+    // SAFETY: both live as long as the test, which waits for the thread.
+    let maker = std::thread::spawn(move || unsafe { ahead.make(at as *mut c_void, queue as *mut c_void) });
+    assert!(take_from(place, device.device, std::ptr::null_mut()).is_none(), "the context of another queue");
+    let context = take_from(place, device.device, device.queue).expect("the context made ahead");
+    assert!(take_from(place, device.device, device.queue).is_none(), "it is given once");
+    maker.join().expect("the thread ends");
+
+    let gpu_budget = crate::graphite::default_graphite_gpu_budget(None);
+    let target = GraphiteTarget::of(super::SkiaMetalGpu::with_context(device.clone(), context, gpu_budget), 64, 1.0);
+    let bitmap = two_tone_bitmap();
+    target.draw(|context| {
+        context.clear(Colors::WHITE);
+        context.draw_bitmap(&*bitmap, 1.0, Rect::new(0.0, 0.0, 4.0, 4.0), Rect::new(8.0, 8.0, 16.0, 16.0));
+    });
+    assert_eq!([WHITE, RED, BLUE], [target.pixel(2, 2), target.pixel(12, 16), target.pixel(20, 16)]);
+    target.dispose();
+}
 
 #[test]
 fn graphite_draws_raster_bitmaps() {
@@ -596,6 +661,116 @@ fn graphite_drops_a_released_texture_within_the_sweep_interval_when_nothing_is_u
         flushes += 1;
         assert!(flushes <= interval, "the texture is not released within {interval} flushes");
     }
+    target.dispose();
+}
+
+/// 200 pictures, each of another size, so that hardly one takes the texture of another: the caches stay
+/// under their budget while the pictures come, and give the memory back when they end.
+#[test]
+fn pictures_of_changing_size_stay_under_the_budget_of_the_caches() {
+    const BUDGET: i64 = 8 * 1024 * 1024;
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let target = GraphiteTarget::new(&device);
+    target.gr_context.set_resource_cache_limit(BUDGET);
+    let flush = || {
+        target.gr_context.flush();
+        let context = target.gr_context.shared_context().expect("the context is alive");
+        assert!(context.lock().submit_and_wait());
+    };
+    let mut uploaded = 0;
+    let mut most = 0;
+    for index in 0..200 {
+        let side = 64 + index * 2;
+        let picture = picture_of(side, index as u8);
+        let source = Rect::new(0.0, 0.0, side as f64, side as f64);
+        target.draw(|context| {
+            context.draw_bitmap(&*picture, 1.0, source, Rect::new(0.0, 0.0, 64.0, 64.0));
+            // The upload made room for itself. (What a finished frame gives back is counted at once, and
+            // room for it is made by the next upload: between frames there may be one picture more.)
+            let [context, context_budget, recorder, recorder_budget] = target.gr_context.budgets_for_tests();
+            assert!(context <= context_budget, "{index}: {context} bytes of {context_budget} in the context");
+            assert!(recorder <= recorder_budget, "{index}: {recorder} bytes of {recorder_budget} in the recorder");
+            most = most.max(recorder);
+        });
+        flush();
+        picture.dispose();
+        uploaded += i64::from(side * side * 4);
+    }
+    assert!(uploaded > 7 * BUDGET, "the pictures are many times the budget: {uploaded} bytes");
+
+    (0..12).for_each(|_| flush());
+    let [_, _, recorder, _] = target.gr_context.budgets_for_tests();
+    assert!(recorder * 4 < most, "{recorder} bytes stay of the {most} there were while the pictures came");
+    target.dispose();
+}
+
+const SIDE: i32 = 192;
+/// The pixels of `picture(31)`.
+const BLUE_31: (u8, u8, u8, u8) = (0, 0, 31, 255);
+
+/// A picture of `SIDE` by `SIDE` pixels of one shade of blue: an image of its own, as each picture of a
+/// video is.
+fn picture(shade: u8) -> std::sync::Arc<ferroui_base::platform::SharedBitmapImpl> {
+    picture_of(SIDE, shade)
+}
+
+fn picture_of(side: i32, shade: u8) -> std::sync::Arc<ferroui_base::platform::SharedBitmapImpl> {
+    let data = [shade, 0, 0, 255].repeat((side * side) as usize);
+    let size = PixelSize::new(side, side);
+    let dpi = Vector::new(96.0, 96.0);
+    std::sync::Arc::new(
+        ImmutableBitmap::from_pixels(size, dpi, side * 4, PixelFormat::BGRA8888, AlphaFormat::Premul, &data).unwrap(),
+    )
+}
+
+#[test]
+fn an_image_that_replaces_another_takes_the_texture_and_the_buffer_it_had() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let target = GraphiteTarget::new(&device);
+    let source = Rect::new(0.0, 0.0, SIDE as f64, SIDE as f64);
+    // A frame with a picture of its own, drawn by the GPU to its end: what the frame before left is free.
+    let frame = |shade: u8| {
+        let picture = picture(shade);
+        target.draw(|context| context.draw_bitmap(&*picture, 1.0, source, Rect::new(0.0, 0.0, 64.0, 64.0)));
+        target.gr_context.flush();
+        picture.dispose();
+        let context = target.gr_context.shared_context().expect("the context is alive");
+        assert!(context.lock().submit_and_wait());
+    };
+    let pictures = |work: &device_work::Work| {
+        let side = SIDE as usize;
+        let buffers = work.buffers.iter().filter(|bytes| **bytes >= side * side * 4).count();
+        (work.textures.iter().filter(|size| **size == (side, side)).count(), buffers)
+    };
+    let first = device_work::count(&device, || frame(1));
+    let (textures, buffers) = pictures(&first);
+    assert!(textures == 1 && buffers >= 1, "the first picture has a texture and an upload buffer made: {first:?}");
+
+    for shade in 2..12 {
+        frame(shade);
+    }
+    let after = device_work::count(&device, || (12..32).for_each(&frame));
+    // None, as long as the pictures come one after the other; a few where the machine halts the test for
+    // longer than a texture waits for the next picture.
+    let (textures, buffers) = pictures(&after);
+    assert!(textures <= 4 && buffers <= 4, "{textures} textures and {buffers} buffers made for 20 pictures: {after:?}");
+    println!("20 pictures of one size: {textures} textures and {buffers} upload buffers made");
+    assert_eq!(BLUE_31, target.pixel(32, 32), "the last picture is shown");
+
+    // No picture comes any more: the memory of the last ones goes with the flushes after them.
+    for _ in 0..12 {
+        target.gr_context.flush();
+        let context = target.gr_context.shared_context().expect("the context is alive");
+        assert!(context.lock().submit_and_wait());
+    }
+    let anew = device_work::count(&device, || frame(32));
+    assert_eq!(1, pictures(&anew).0, "the texture was freed, so the next picture has one made: {anew:?}");
     target.dispose();
 }
 
@@ -885,6 +1060,79 @@ fn graphite_downscales_with_mipmaps_like_the_raster_backend() {
     assert_eq!(1, target.gr_context.uploaded_image_count());
 
     IBitmapImpl::dispose(&raster);
+    target.dispose();
+}
+
+/// Who draws on a lent canvas gives Skia the images he has, which are no textures: the image itself, a
+/// shader of it, a picture with it. The recorder asks the context for the texture of each, which is
+/// uploaded once, and gone a few flushes after the image.
+#[cfg(feature = "language-binding")]
+#[test]
+fn a_raster_image_somebody_else_draws_is_a_texture_of_the_context() {
+    use skia_safe::{Color, ImageInfo, Paint, Picture, PictureRecorder, SamplingOptions, SurfaceProps};
+
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let target = GraphiteTarget::new(&device);
+    let context = &target.gr_context;
+    let info = ImageInfo::new_n32_premul((64, 64), None);
+    let mut surface = context.create_surface(&info, &SurfaceProps::default()).expect("a surface");
+    let of = |color: Color| {
+        let mut pixels = skia_safe::Bitmap::new();
+        pixels.alloc_n32_pixels((8, 8), false);
+        pixels.erase_color(color);
+        pixels.set_immutable();
+        pixels
+    };
+    let read = |surface: &mut skia_safe::Surface, at: [(i32, i32); 4]| {
+        let image = context.snapshot_to_raster(surface).expect("the pixels of the surface");
+        let pixels = image.peek_pixels().expect("a raster image");
+        at.map(|at| pixels.get_color(at))
+    };
+
+    let red = of(Color::RED);
+    let image = red.as_image();
+    assert!(!image.is_texture_backed());
+    let picture: Picture = {
+        let mut recorder = PictureRecorder::new();
+        recorder.begin_recording(skia_safe::Rect::from_wh(64.0, 64.0), false).draw_image(&image, (0.0, 32.0), None);
+        recorder.finish_recording_as_picture(None).expect("a picture")
+    };
+    let canvas = surface.canvas();
+    canvas.clear(Color::WHITE);
+    canvas.draw_image(&image, (0.0, 0.0), None);
+    let mut paint = Paint::default();
+    paint.set_shader(image.to_shader(None, SamplingOptions::default(), None));
+    canvas.draw_rect(skia_safe::Rect::from_xywh(32.0, 0.0, 8.0, 8.0), &paint);
+    canvas.draw_picture(&picture, None, None);
+    let drawn = read(&mut surface, [(4, 4), (36, 4), (4, 36), (20, 20)]);
+    assert_eq!([Color::RED, Color::RED, Color::RED, Color::WHITE], drawn);
+    assert_eq!((1, 1), (context.uploaded_image_count(), context.upload_count()), "one image, one texture");
+
+    // A bitmap is another image with each draw, of the same pixels.
+    drop((image, picture, paint));
+    for _ in 0..3 {
+        surface.canvas().draw_image(red.as_image(), (16.0, 16.0), None);
+        context.flush();
+    }
+    assert_eq!(1, context.upload_count(), "its texture is used again");
+    assert_eq!(Color::RED, read(&mut surface, [(20, 20); 4])[0]);
+    for _ in 0..4 {
+        context.flush();
+    }
+    assert_eq!(0, context.uploaded_image_count(), "nobody has the image, and it was not drawn again");
+
+    // While the context itself is in use there is a texture for the draw alone.
+    let blue = of(Color::BLUE).as_image();
+    context.with_recorder(|_| {
+        surface.canvas().draw_image(&blue, (16.0, 16.0), None);
+    });
+    assert_eq!(Color::BLUE, read(&mut surface, [(20, 20); 4])[0]);
+    assert_eq!(0, context.uploaded_image_count());
+
+    drop(surface);
     target.dispose();
 }
 
@@ -1245,8 +1493,22 @@ mod external_objects {
                 assert_eq!((skia_safe::Color::BLUE, skia_safe::Color::RED), (upper, lower));
             }
 
-            // Metal synchronizes with shared events only.
-            assert!(catch_unwind(AssertUnwindSafe(|| image.snapshot_with_automatic_sync())).is_err());
+            // Metal supports automatic IOSurfaceRef synchronization (#1759) in addition to shared events.
+            let auto_snapshot = image.snapshot_with_automatic_sync();
+            assert_eq!(PixelSize::new(32, 32), auto_snapshot.pixel_size());
+            let auto_bitmap = auto_snapshot
+                .as_any()
+                .downcast_ref::<ImmutableBitmap>()
+                .expect("a bitmap of the backend");
+            let (auto_upper, auto_lower) = halves(&gr_context, auto_bitmap);
+            if top_left_origin {
+                assert_eq!((skia_safe::Color::RED, skia_safe::Color::BLUE), (auto_upper, auto_lower));
+            } else {
+                assert_eq!((skia_safe::Color::BLUE, skia_safe::Color::RED), (auto_upper, auto_lower));
+            }
+            auto_snapshot.dispose();
+
+            // Keyed mutex and binary semaphores are still unsupported on Metal.
             assert!(catch_unwind(AssertUnwindSafe(|| image.snapshot_with_keyed_mutex(0, 1))).is_err());
             assert!(catch_unwind(AssertUnwindSafe(|| image.snapshot_with_semaphores(&wait, &signal))).is_err());
             assert!(take(&log).is_empty());
@@ -1530,6 +1792,24 @@ fn animation_prewarm_compiles_off_thread_without_changing_the_live_surface() {
     target.dispose();
 }
 
+/// The prewarm of `render_target`, asked for until it draws: it is put off while the context compiles pipelines, as
+/// the compositor asks again after the next frame.
+fn prewarm_when_nothing_compiles(
+    render_target: &dyn IRenderTarget,
+    scene_info: &RenderTargetSceneInfo,
+    paint: &mut dyn FnMut(&mut dyn IDrawingContextImpl),
+) -> bool {
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    while !render_target.prewarm(scene_info, paint) {
+        if !render_target.is_prewarm_put_off() || std::time::Instant::now() > end {
+            return false;
+        }
+        std::thread::sleep(std::time::Duration::from_micros(200));
+    }
+    assert!(!render_target.is_prewarm_put_off());
+    true
+}
+
 /// The render target of a window prewarms with the drawing context of its
 /// frames, offscreen: nothing is presented. With the option off it does not.
 #[test]
@@ -1545,7 +1825,7 @@ fn a_graphite_render_target_prewarms_off_its_frames() {
     assert!(!texture.is_null());
     let presented = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
     let surface: std::sync::Arc<dyn IPlatformRenderSurface> =
-        std::sync::Arc::new(TextureSurface { texture: texture as usize, size, presented: presented.clone() });
+        std::sync::Arc::new(TextureSurface { texture: texture as usize, size, presented: presented.clone(), waits: Waits::default() });
     let context = ferroui_skia_core::SkiaContext::new(Some(super::SkiaMetalGpu::new(device.clone(), None, None)));
     let render_target = context.create_render_target(std::slice::from_ref(&surface));
 
@@ -1557,7 +1837,7 @@ fn a_graphite_render_target_prewarms_off_its_frames() {
 
     let prewarm_scene = RenderTargetSceneInfo::new(PixelSize::new(256, 256), 2.0, CompositionTransparencyLevel::None);
     let mut painted = 0;
-    let prewarmed = render_target.prewarm(&prewarm_scene, &mut |context: &mut dyn IDrawingContextImpl| {
+    let prewarmed = prewarm_when_nothing_compiles(&*render_target, &prewarm_scene, &mut |context| {
         painted += 1;
         let blur = ferroui_base::media::ImmutableBlurEffect::new(30.0);
         if let Some(effects) = context.as_drawing_context_impl_with_effects() {
@@ -2067,7 +2347,7 @@ mod custom_effect_validation {
     }
 
     /// An image of `SIZE` by `SIZE` premultiplied RGBA pixels made by `pixel`.
-    fn image(pixel: impl Fn(i32, i32) -> [u8; 4]) -> EffectImage {
+    pub(super) fn image(pixel: impl Fn(i32, i32) -> [u8; 4]) -> EffectImage {
         let mut data = Vec::with_capacity((SIZE * SIZE * 4) as usize);
         for y in 0..SIZE {
             for x in 0..SIZE {
@@ -2275,6 +2555,57 @@ mod custom_effect_validation {
         }
     }
 
+    /// Every effect of the library at the value it registers for the prewarm.
+    pub(super) fn registered() -> Vec<ImmutableCustomEffect> {
+        fn of<T: CustomEffect>() -> ImmutableCustomEffect {
+            ImmutableCustomEffect::new(T::default())
+        }
+        vec![
+            of::<TintEffect>(),
+            of::<GrayscaleEffect>(),
+            of::<SepiaEffect>(),
+            of::<SaturationEffect>(),
+            of::<BrightnessContrastEffect>(),
+            of::<InvertEffect>(),
+            of::<GlowEffect>(),
+            of::<SharpenEffect>(),
+            of::<EdgeDetectEffect>(),
+            of::<PixelateEffect>(),
+            of::<ScanlineShaderEffect>(),
+            of::<SpotlightShaderEffect>(),
+            of::<GridShaderEffect>(),
+            of::<DissolveTransitionEffect>(),
+            of::<MaskTransitionEffect>(),
+            of::<PointerSpotlightShaderEffect>(),
+            of::<ReactiveGridShaderEffect>(),
+            of::<WaterRippleShaderEffect>(),
+            of::<BurningFlameShaderEffect>(),
+        ]
+    }
+
+    /// Draws the registered effects around an image, as a composition target prewarms them.
+    pub(super) fn draw_registered(
+        context: &mut dyn IDrawingContextImpl,
+        registered: &[ImmutableCustomEffect],
+        stand_in: &dyn IBitmapImpl,
+        scaling: f64,
+    ) {
+        let area = Rect::new(32.0, 32.0, 64.0, 64.0);
+        context.set_transform(Matrix::create_scale(scaling, scaling));
+        for effect in registered {
+            draw_with(context, effect, area, |context| {
+                context.push_clip(area);
+                context.draw_bitmap(
+                    stand_in,
+                    1.0,
+                    Rect::new(0.0, 0.0, f64::from(SIZE), f64::from(SIZE)),
+                    Rect::new(area.x, area.y, f64::from(SIZE), f64::from(SIZE)),
+                );
+                context.pop_clip();
+            });
+        }
+    }
+
     /// The prewarm of the custom effects by the render target of a window
     /// (`SkiaGpuRenderTarget::prewarm`, onto a recorder of its own): each
     /// type of the library drawn once at the value it registers for the
@@ -2296,7 +2627,7 @@ mod custom_effect_validation {
         assert!(!texture.is_null());
         let presented = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
         let surface: std::sync::Arc<dyn IPlatformRenderSurface> =
-            std::sync::Arc::new(TextureSurface { texture: texture as usize, size, presented: presented.clone() });
+            std::sync::Arc::new(TextureSurface { texture: texture as usize, size, presented: presented.clone(), waits: Waits::default() });
         let context = ferroui_skia_core::SkiaContext::new(Some(super::super::SkiaMetalGpu::new(device.clone(), None, None)));
         let render_target = context.create_render_target(std::slice::from_ref(&surface));
         let scene_info = RenderTargetSceneInfo::new(size, scaling, CompositionTransparencyLevel::None);
@@ -2314,48 +2645,10 @@ mod custom_effect_validation {
         let before = ferroui_skia_core::__internal::runtime_effect_compilation_count();
         let stand_in = image(|x, y| [(x * 4) as u8, 128, (y * 4) as u8, 255]);
         let stand_in_bitmap = stand_in.bitmap().expect("the image of the stand-in");
-        let registered: Vec<ImmutableCustomEffect> = {
-            fn of<T: CustomEffect>() -> ImmutableCustomEffect {
-                ImmutableCustomEffect::new(T::default())
-            }
-            vec![
-                of::<TintEffect>(),
-                of::<GrayscaleEffect>(),
-                of::<SepiaEffect>(),
-                of::<SaturationEffect>(),
-                of::<BrightnessContrastEffect>(),
-                of::<InvertEffect>(),
-                of::<GlowEffect>(),
-                of::<SharpenEffect>(),
-                of::<EdgeDetectEffect>(),
-                of::<PixelateEffect>(),
-                of::<ScanlineShaderEffect>(),
-                of::<SpotlightShaderEffect>(),
-                of::<GridShaderEffect>(),
-                of::<DissolveTransitionEffect>(),
-                of::<MaskTransitionEffect>(),
-                of::<PointerSpotlightShaderEffect>(),
-                of::<ReactiveGridShaderEffect>(),
-                of::<WaterRippleShaderEffect>(),
-                of::<BurningFlameShaderEffect>(),
-            ]
-        };
+        let registered = registered();
         let prewarm_scene = RenderTargetSceneInfo::new(PixelSize::new(256, 256), scaling, CompositionTransparencyLevel::None);
-        let area = Rect::new(32.0, 32.0, 64.0, 64.0);
-        let prewarmed = render_target.prewarm(&prewarm_scene, &mut |context: &mut dyn IDrawingContextImpl| {
-            context.set_transform(Matrix::create_scale(scaling, scaling));
-            for effect in &registered {
-                draw_with(context, effect, area, |context| {
-                    context.push_clip(area);
-                    context.draw_bitmap(
-                        &*stand_in_bitmap,
-                        1.0,
-                        Rect::new(0.0, 0.0, f64::from(SIZE), f64::from(SIZE)),
-                        Rect::new(area.x, area.y, f64::from(SIZE), f64::from(SIZE)),
-                    );
-                    context.pop_clip();
-                });
-            }
+        let prewarmed = prewarm_when_nothing_compiles(&*render_target, &prewarm_scene, &mut |context| {
+            draw_registered(context, &registered, &*stand_in_bitmap, scaling);
         });
         assert!(prewarmed, "a Graphite render target prewarms");
         assert_eq!(2, presented.load(std::sync::atomic::Ordering::SeqCst), "a prewarm presents nothing");
@@ -2386,7 +2679,16 @@ mod custom_effect_validation {
     }
 }
 
+mod device_work;
+mod effects_while_compiling;
 mod pipelined_frames;
+#[cfg(target_os = "macos")]
+mod window_histories_tests;
+// What `held_scenes` draws text with (`super::GlyphRunImpl`).
+use ferroui_skia_core::GlyphRunImpl;
+/// The random scenes of the core's own tests.
+#[path = "../../FerroUI.Skia.Core/unit_tests/held_scenes.rs"]
+mod held_scenes;
 
 /// Not from the reference: the thread pool of Graphite's pipeline compiles
 /// (desktop-performance.md, section 9.81).
@@ -2437,7 +2739,11 @@ fn the_libraries_of_ordinary_drawing_are_found_by_the_pipelines_of_the_record() 
     // SAFETY: the device and the queue are valid for the life of `device`, which outlives the
     // context.
     let backend_context = unsafe { BackendContext::new(device.device as _, device.queue as _) };
-    let options = super::skia_metal_gpu::ordered_recordings_options(crate::graphite::default_graphite_gpu_budget(None));
+    let gate = crate::graphite::pipeline_gate::ContextGate::default();
+    let options = super::skia_metal_gpu::ordered_recordings_options(
+        crate::graphite::default_graphite_gpu_budget(None),
+        gate.get(),
+    );
     let mut context = context_factory::make_metal(&backend_context, &options).expect("a context");
     let thread = precompile(&mut context, vec![std::borrow::Cow::Borrowed(record)]).expect("a thread");
     assert!(thread.join().expect("the thread ends") > 0);
@@ -2486,7 +2792,11 @@ fn the_record_of_ordinary_drawing_is_taken_whole_where_it_is_used() {
     // context.
     let backend_context = unsafe { BackendContext::new(device.device as _, device.queue as _) };
     // The options of the contexts of the windows.
-    let options = super::skia_metal_gpu::ordered_recordings_options(crate::graphite::default_graphite_gpu_budget(None));
+    let gate = crate::graphite::pipeline_gate::ContextGate::default();
+    let options = super::skia_metal_gpu::ordered_recordings_options(
+        crate::graphite::default_graphite_gpu_budget(None),
+        gate.get(),
+    );
     let mut context = context_factory::make_metal(&backend_context, &options).expect("a context");
     let refused: Vec<usize> = keys(record)
         .expect("a record")
@@ -2536,6 +2846,355 @@ fn graphite_evicts_disposed_image_on_next_flush_and_trim_memory() {
     assert_eq!(0, target.gr_context.uploaded_image_count());
     bmp2.dispose();
     target.dispose();
+}
+
+#[test]
+fn real_io_surface_is_imported_drawn_and_retired_on_metal_gpu() {
+    use ferroui_base::platform::{
+        IExternalObjectsRenderInterfaceContextFeature, IPlatformHandle,
+        KnownPlatformGraphicsExternalImageHandleTypes, LeasedPlatformHandle,
+        PlatformGraphicsExternalImageFormat, PlatformGraphicsExternalImageProperties,
+    };
+    use ferroui_base::rendering::composition::{
+        frames::*, CompositionGpuImportedImageSynchronizationCapabilities,
+    };
+    use ferroui_metal::{IMetalExternalObjectsFeature, IMetalExternalTexture, IMetalSharedEvent};
+    use ferroui_skia_core::try_get_drawable_bitmap;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+    use std::time::{Duration, Instant};
+
+    #[link(name = "IOSurface", kind = "framework")]
+    extern "C" {
+        static kIOSurfaceWidth: *const c_void;
+        static kIOSurfaceHeight: *const c_void;
+        static kIOSurfaceBytesPerElement: *const c_void;
+        static kIOSurfaceBytesPerRow: *const c_void;
+        static kIOSurfacePixelFormat: *const c_void;
+        fn IOSurfaceCreate(properties: *const c_void) -> *mut c_void;
+        fn IOSurfaceGetAllocSize(buffer: *mut c_void) -> usize;
+        fn IOSurfaceLock(buffer: *mut c_void, options: u32, seed: *mut u32) -> i32;
+        fn IOSurfaceUnlock(buffer: *mut c_void, options: u32, seed: *mut u32) -> i32;
+        fn IOSurfaceGetBaseAddress(buffer: *mut c_void) -> *mut c_void;
+        fn IOSurfaceGetBytesPerRow(buffer: *mut c_void) -> usize;
+    }
+    #[link(name = "CoreFoundation", kind = "framework")]
+    extern "C" {
+        static kCFTypeDictionaryKeyCallBacks: c_void;
+        static kCFTypeDictionaryValueCallBacks: c_void;
+        fn CFNumberCreate(allocator: *const c_void, the_type: isize, value_ptr: *const c_void) -> *const c_void;
+        fn CFDictionaryCreate(
+            allocator: *const c_void,
+            keys: *const *const c_void,
+            values: *const *const c_void,
+            num_values: isize,
+            key_callbacks: *const c_void,
+            value_callbacks: *const c_void,
+        ) -> *const c_void;
+        fn CFRelease(cf: *const c_void);
+    }
+
+    struct OwnedIoSurface {
+        ptr: *mut c_void,
+        drops: Arc<AtomicUsize>,
+    }
+    // SAFETY: IOSurfaceRef is thread-safe and released once via CFRelease.
+    unsafe impl Send for OwnedIoSurface {}
+    unsafe impl Sync for OwnedIoSurface {}
+    impl Drop for OwnedIoSurface {
+        fn drop(&mut self) {
+            unsafe { CFRelease(self.ptr) };
+            self.drops.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+
+    struct RealIoSurfaceTexture {
+        texture: Id,
+        width: i32,
+        height: i32,
+    }
+    impl IMetalExternalTexture for RealIoSurfaceTexture {
+        fn width(&self) -> i32 {
+            self.width
+        }
+        fn height(&self) -> i32 {
+            self.height
+        }
+        fn samples(&self) -> i32 {
+            1
+        }
+        fn handle(&self) -> *mut c_void {
+            self.texture
+        }
+        fn dispose(&self) {}
+    }
+    impl Drop for RealIoSurfaceTexture {
+        fn drop(&mut self) {
+            unsafe {
+                let release: unsafe extern "C" fn(Id, Sel) =
+                    std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
+                release(self.texture, sel(b"release\0"));
+            }
+        }
+    }
+
+    struct RealIoSurfaceFeature {
+        device: Id,
+        luid: Vec<u8>,
+    }
+    impl IMetalExternalObjectsFeature for RealIoSurfaceFeature {
+        fn supported_image_handle_types(&self) -> Vec<String> {
+            vec![KnownPlatformGraphicsExternalImageHandleTypes::IO_SURFACE_REF.into()]
+        }
+        fn supported_semaphore_types(&self) -> Vec<String> {
+            vec![]
+        }
+        fn device_luid(&self) -> Option<Vec<u8>> {
+            Some(self.luid.clone())
+        }
+        fn get_synchronization_capabilities(&self, _: &str) -> CompositionGpuImportedImageSynchronizationCapabilities {
+            CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC
+        }
+        fn import_image(
+            &self,
+            handle: Rc<dyn IPlatformHandle>,
+            properties: PlatformGraphicsExternalImageProperties,
+        ) -> Rc<dyn IMetalExternalTexture> {
+            assert_eq!(
+                handle.handle_descriptor(),
+                Some(KnownPlatformGraphicsExternalImageHandleTypes::IO_SURFACE_REF)
+            );
+            assert_ne!(handle.handle(), 0);
+            let pixel_format: usize = match properties.format {
+                PlatformGraphicsExternalImageFormat::B8G8R8A8UNorm => 80, // MTLPixelFormatBGRA8Unorm
+                PlatformGraphicsExternalImageFormat::R8G8B8A8UNorm => 70, // MTLPixelFormatRGBA8Unorm
+            };
+            let tex = unsafe {
+                let class = objc_getClass(b"MTLTextureDescriptor\0".as_ptr() as *const c_char);
+                let make: unsafe extern "C" fn(Id, Sel, usize, usize, usize, bool) -> Id =
+                    std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
+                let desc = make(
+                    class,
+                    sel(b"texture2DDescriptorWithPixelFormat:width:height:mipmapped:\0"),
+                    pixel_format,
+                    properties.width as usize,
+                    properties.height as usize,
+                    false,
+                );
+                let set_usage: unsafe extern "C" fn(Id, Sel, usize) =
+                    std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
+                set_usage(desc, sel(b"setUsage:\0"), 0x1); // MTLTextureUsageShaderRead
+                let new_from_surf: unsafe extern "C" fn(Id, Sel, Id, *mut c_void, usize) -> Id =
+                    std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
+                new_from_surf(
+                    self.device,
+                    sel(b"newTextureWithDescriptor:iosurface:plane:\0"),
+                    desc,
+                    handle.handle() as *mut c_void,
+                    0,
+                )
+            };
+            assert!(!tex.is_null(), "Metal device failed to import real IOSurfaceRef");
+            Rc::new(RealIoSurfaceTexture { texture: tex, width: properties.width, height: properties.height })
+        }
+        fn import_shared_event(&self, _: Rc<dyn IPlatformHandle>) -> Rc<dyn IMetalSharedEvent> {
+            unreachable!()
+        }
+        fn submit_wait(&self, _: &dyn IMetalSharedEvent, _: u64) {
+            unreachable!()
+        }
+        fn submit_signal(&self, _: &dyn IMetalSharedEvent, _: u64) {
+            unreachable!()
+        }
+    }
+
+    struct RealIoSurfaceDevice {
+        inner: Rc<TestMetalDevice>,
+        external: Rc<RealIoSurfaceFeature>,
+    }
+    impl IOptionalFeatureProvider for RealIoSurfaceDevice {
+        fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
+            if feature_type == TypeId::of::<dyn IMetalExternalObjectsFeature>() {
+                let f: Rc<dyn IMetalExternalObjectsFeature> = self.external.clone();
+                return Some(Rc::new(f));
+            }
+            None
+        }
+    }
+    impl IPlatformGraphicsContext for RealIoSurfaceDevice {
+        fn is_lost(&self) -> bool {
+            false
+        }
+        fn ensure_current(&self) -> Rc<dyn IDisposable> {
+            Disposable::empty()
+        }
+        fn dispose(&self) {}
+        fn as_any(&self) -> &dyn Any {
+            self
+        }
+    }
+    impl IMetalDevice for RealIoSurfaceDevice {
+        fn device(&self) -> *mut c_void {
+            self.inner.device
+        }
+        fn command_queue(&self) -> *mut c_void {
+            self.inner.queue
+        }
+    }
+
+    let Some(metal) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let registry_id: u64 = unsafe {
+        let get_id: unsafe extern "C" fn(Id, Sel) -> u64 =
+            std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
+        get_id(metal.device, sel(b"registryID\0"))
+    };
+    let luid = registry_id.to_be_bytes().to_vec();
+    let device = Rc::new(RealIoSurfaceDevice {
+        inner: metal.clone(),
+        external: Rc::new(RealIoSurfaceFeature { device: metal.device, luid: luid.clone() }),
+    });
+    let gpu = super::SkiaMetalGpu::new(device, None, None);
+    let gr = gpu.gr_context();
+    let context = ferroui_skia_core::SkiaContext::new(Some(gpu));
+    let feature = context
+        .public_features()
+        .get(&TypeId::of::<dyn IExternalObjectsRenderInterfaceContextFeature>())
+        .and_then(|f| f.downcast_ref::<Rc<dyn IExternalObjectsRenderInterfaceContextFeature>>())
+        .cloned()
+        .expect("Graphite Metal external objects feature");
+    assert_eq!(feature.supported_image_handle_types(), vec!["IOSurfaceRef"]);
+    assert_eq!(feature.device_luid(), Some(luid.clone()));
+
+    let (w, h) = (16i32, 16i32);
+    let bpr = w * 4;
+    let bpe = 4i32;
+    let fourcc = u32::from_be_bytes(*b"BGRA") as i32;
+    let surf_ptr = unsafe {
+        const CF_SINT32: isize = 3;
+        let keys = [kIOSurfaceWidth, kIOSurfaceHeight, kIOSurfaceBytesPerElement, kIOSurfaceBytesPerRow, kIOSurfacePixelFormat];
+        let nums = [
+            CFNumberCreate(std::ptr::null(), CF_SINT32, (&w as *const i32).cast()),
+            CFNumberCreate(std::ptr::null(), CF_SINT32, (&h as *const i32).cast()),
+            CFNumberCreate(std::ptr::null(), CF_SINT32, (&bpe as *const i32).cast()),
+            CFNumberCreate(std::ptr::null(), CF_SINT32, (&bpr as *const i32).cast()),
+            CFNumberCreate(std::ptr::null(), CF_SINT32, (&fourcc as *const i32).cast()),
+        ];
+        let dict = CFDictionaryCreate(
+            std::ptr::null(),
+            keys.as_ptr(),
+            nums.as_ptr(),
+            keys.len() as isize,
+            &kCFTypeDictionaryKeyCallBacks,
+            &kCFTypeDictionaryValueCallBacks,
+        );
+        let surf = IOSurfaceCreate(dict);
+        CFRelease(dict);
+        for n in nums {
+            CFRelease(n);
+        }
+        assert!(!surf.is_null(), "IOSurfaceCreate failed");
+        IOSurfaceLock(surf, 0, std::ptr::null_mut());
+        let base = IOSurfaceGetBaseAddress(surf) as *mut u8;
+        let pitch = IOSurfaceGetBytesPerRow(surf);
+        for y in 0..(h as usize) {
+            for x in 0..(w as usize) {
+                let off = y * pitch + x * 4;
+                *base.add(off) = 200;     // B
+                *base.add(off + 1) = 100; // G
+                *base.add(off + 2) = 50;  // R
+                *base.add(off + 3) = 255; // A
+            }
+        }
+        IOSurfaceUnlock(surf, 0, std::ptr::null_mut());
+        surf
+    };
+    let alloc_size = unsafe { IOSurfaceGetAllocSize(surf_ptr) } as u64;
+    let drops = Arc::new(AtomicUsize::new(0));
+    let budget = FrameBudget::new(FrameBudgetLimits::default());
+    let frame = budget
+        .lease(
+            FrameMetadata {
+                identity: FrameIdentity { source: 1, generation: 1, sequence: 1 },
+                width: w as u32,
+                height: h as u32,
+                visible: FrameRegion { x: 0, y: 0, width: w as u32, height: h as u32 },
+                format: FrameFormat::Bgra8,
+                color: FrameColor::Srgb,
+                alpha: FrameAlpha::Opaque,
+                rotation: FrameRotation::None,
+                mirrored: false,
+                top_left_origin: true,
+                timestamp: Duration::ZERO,
+                device: Some(DeviceIdentity::Luid(luid)),
+                device_generation: feature.shared_context_generation(),
+                planes: vec![FramePlane { offset: 0, stride: (w * 4) as u64, length: (w * h * 4) as u64 }],
+                retained_bytes: alloc_size.max((w * h * 4) as u64),
+            },
+            OwnedIoSurface { ptr: surf_ptr, drops: drops.clone() },
+        )
+        .unwrap();
+    let counters = frame.counters();
+
+    let t0 = Instant::now();
+    let handle: Rc<dyn IPlatformHandle> = Rc::new(LeasedPlatformHandle::new(
+        surf_ptr as isize,
+        Some(KnownPlatformGraphicsExternalImageHandleTypes::IO_SURFACE_REF),
+        frame.clone(),
+    ));
+    let imported = feature.import_image(
+        handle,
+        PlatformGraphicsExternalImageProperties {
+            width: w,
+            height: h,
+            format: PlatformGraphicsExternalImageFormat::B8G8R8A8UNorm,
+            memory_size: alloc_size,
+            memory_offset: 0,
+            top_left_origin: true,
+            vulkan_properties: None,
+            dma_buf_properties: None,
+        },
+    );
+    let bitmap = imported.acquire_shared_bitmap(frame.clone()).expect("acquire real IOSurface bitmap");
+    let info = skia_safe::ImageInfo::new((w, h), ColorType::RGBA8888, skia_safe::AlphaType::Premul, None);
+    let mut output = gr.create_surface(&info, &skia_safe::SurfaceProps::default()).unwrap();
+    output.canvas().clear(skia_safe::Color::BLACK);
+    try_get_drawable_bitmap(&*bitmap).unwrap().draw(
+        Some(&*gr),
+        output.canvas(),
+        &skia_safe::Rect::from_wh(w as f32, h as f32),
+        &skia_safe::Rect::from_wh(w as f32, h as f32),
+        skia_safe::SamplingOptions::default(),
+        &skia_safe::Paint::default(),
+    );
+    gr.flush();
+    let elapsed_us = t0.elapsed().as_micros();
+    eprintln!("skia-graphite real IOSurfaceRef import+draw+flush: {elapsed_us} us");
+
+    let raster = gr.snapshot_to_raster(&mut output).unwrap();
+    let mut pixels = vec![0u8; (w * h * 4) as usize];
+    assert!(raster.read_pixels(&info, &mut pixels, (w * 4) as usize, (0, 0), skia_safe::image::CachingHint::Disallow));
+    assert_eq!(&pixels[0..4], &[50, 100, 200, 255], "RGBA pixel readback must match BGRA IOSurface");
+
+    let snap = counters.snapshot();
+    assert_eq!(1, snap.gpu_imports);
+    assert_eq!(0, snap.preview.attempts);
+
+    bitmap.dispose();
+    drop(bitmap);
+    imported.dispose();
+    drop(imported);
+    drop(frame);
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while drops.load(Ordering::SeqCst) == 0 || budget.usage().frames > 0 {
+        assert!(Instant::now() < deadline, "real IOSurface lease did not retire after Graphite GPU completion");
+        std::thread::yield_now();
+    }
+    assert_eq!(0, budget.usage().frames);
+    drop(feature);
+    context.dispose();
 }
 
 // 3D scenes on Graphite (#608, step D5)

@@ -11,13 +11,13 @@
 //! its properties, for any control or application that lays the text out at widths of its own.
 //! Nothing in the framework calls it, so an application that does not use it does not link it.
 
-use std::any::Any;
+use crate::media::FontManagerCacheExt;
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
-use crate::media::text_formatting::text_layout_cache::{is_plain_paragraph, same_run_properties, ParagraphKey};
+use crate::media::text_formatting::text_layout_cache::{hash_brush, is_plain_paragraph, same_run_properties, ParagraphKey};
 use crate::media::text_formatting::{
     FormattedTextSource, ITextSource, TextLayout, TextParagraphProperties, TextRunCache, TextRunProperties,
 };
@@ -260,11 +260,6 @@ pub(crate) struct PreparedParagraphs {
 }
 
 impl PreparedParagraphs {
-    /// The set as the font manager stores it: behind `Any`, so the font manager of an application
-    /// that never asks for a shared paragraph links none of this.
-    pub(crate) fn boxed() -> Box<dyn Any> {
-        Box::<Self>::default()
-    }
 
     fn get_or_create(
         &self,
@@ -277,6 +272,7 @@ impl PreparedParagraphs {
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
         text.hash(&mut hasher);
         run_properties.font_rendering_em_size().to_bits().hash(&mut hasher);
+        hash_brush(run_properties.foreground_brush(), &mut hasher);
         let hash = hasher.finish();
         let generation = crate::media::font_manager::glyph_typeface_generation();
 

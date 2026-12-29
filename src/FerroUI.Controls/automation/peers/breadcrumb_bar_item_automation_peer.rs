@@ -30,9 +30,9 @@ ferroui_base::ferro_class_info!(BreadcrumbBarItemAutomationPeer {
 
 impl FerroObjectImpl for BreadcrumbBarItemAutomationPeer {}
 
-impl ControlAutomationPeerImpl for BreadcrumbBarItemAutomationPeer {}
+ferroui_base::ferro_impl_classes!(BreadcrumbBarItemAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for BreadcrumbBarItemAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for BreadcrumbBarItemAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::Button
     }
@@ -44,7 +44,7 @@ impl AutomationPeerImpl for BreadcrumbBarItemAutomationPeer {
     fn get_localized_control_type_core(_this: &Self) -> String {
         BREADCRUMB_BAR_ITEM_LOCALIZED_CONTROL_TYPE.to_owned()
     }
-}
+} }
 
 impl IInvokeProvider for ProviderAdapter<BreadcrumbBarItemAutomationPeer> {
     fn peer(&self) -> Ref<AutomationPeer> {

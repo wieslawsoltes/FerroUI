@@ -61,13 +61,14 @@ impl PointerReleasedEventTrigger {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: InteractiveTriggerBase::construct(), on_pointer_released_handler: Cell::new(None) }
     }
 
     /// Creates a trigger.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn on_pointer_released(&self, e: &dyn IRoutedEventArgs) {

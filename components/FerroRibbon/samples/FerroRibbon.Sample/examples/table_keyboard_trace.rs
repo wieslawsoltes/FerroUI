@@ -487,7 +487,7 @@ mod tests {
         threading::CancellationToken,
     };
     use ferroui_controls::TopLevel;
-    use ferroui_headless::{
+    use ferroui_platform_integration::headless::{
         FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
         HeadlessWindowExtensions,
     };

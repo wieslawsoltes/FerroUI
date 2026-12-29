@@ -36,7 +36,7 @@ ferro_impl_classes!(CanvasGuideOverlay: FerroObjectImpl, StyledElementImpl, Layo
 
 impl CanvasGuideOverlay {
     pub(crate) fn new() -> Ref<Self> {
-        let this = instantiate(Self {
+        let this = instantiate!(Self {
             base: Control::construct(),
             settings: RefCell::new(CanvasGuideSettings::default()),
             viewport: Cell::new(CanvasViewport::default()),

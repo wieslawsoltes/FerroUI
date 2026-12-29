@@ -15,7 +15,7 @@ use ferroui_base::{
     Ref,
 };
 use ferroui_controls::{AppBuilder, Application, Border, Panel, Window};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession, HeadlessWindowExtensions,
 };

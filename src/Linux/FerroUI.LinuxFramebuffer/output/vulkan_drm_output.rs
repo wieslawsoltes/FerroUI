@@ -13,9 +13,9 @@ use super::output_backend_selection::{
     DRM_FORMAT_XRGB8888,
 };
 use crate::DrmOutputOptions;
-use ferroui_base::platform::SurfaceOrientation;
+use ferroui_geometry::SurfaceOrientation;
 #[cfg(any(target_os = "linux", test))]
-use ferroui_base::PixelSize;
+use ferroui_geometry::PixelSize;
 use ferroui_vulkan::ash::vk;
 use ferroui_vulkan::VulkanOptions;
 
@@ -175,11 +175,14 @@ mod imp {
         select_display_mode, select_display_plane, select_scanout_modifier_flags, DisplayModeCandidate,
         DisplayPlaneCandidate, DmaBufScanoutRing, DEFAULT_SCANOUT_SLOTS, DRM_FORMAT_MOD_INVALID, DRM_FORMAT_MOD_LINEAR,
     };
-    use crate::output::IOutputBackend;
-    use ferroui_base::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
-    use ferroui_base::platform::{
-        IPlatformGraphics, ISurfaceOrientation, PlatformRenderTargetState, SurfaceOrientation,
+    use crate::output::{DrmPlatformHandle, IOutputBackend};
+    use ferroui_geometry::SurfaceOrientation;
+    use ferroui_graphics_contracts::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
+    use ferroui_graphics_contracts::platform::{
+        IPlatformGraphics, ISurfaceOrientation, PlatformRenderTargetState,
     };
+    use ferroui_platform_core::IDisposable;
+    use ferroui_windowing_contracts::platform::IPlatformHandle;
     use ferroui_vulkan::ash::{self, vk};
     use ferroui_vulkan::unmanaged_interop::VulkanInstanceApi;
     use ferroui_vulkan::{
@@ -1247,7 +1250,7 @@ mod imp {
         size: PixelSize,
         scaling: f64,
         image_info: VulkanImageInfo,
-        lock: RefCell<Option<Rc<dyn ferroui_base::reactive::IDisposable>>>,
+        lock: RefCell<Option<Rc<dyn IDisposable>>>,
         disposed: Cell<bool>,
     }
 
@@ -1407,6 +1410,15 @@ mod imp {
 
         fn as_surface_orientation(&self) -> Option<&dyn ISurfaceOrientation> {
             Some(self)
+        }
+
+        fn platform_handle(&self) -> Option<Rc<dyn IPlatformHandle>> {
+            match &self.inner {
+                VulkanDrmInner::DisplayKhr(_) => None,
+                VulkanDrmInner::DrmKmsDmaBuf(state) => {
+                    Some(Rc::new(DrmPlatformHandle::new(state.card.fd(), state.crtc_id)))
+                }
+            }
         }
     }
 

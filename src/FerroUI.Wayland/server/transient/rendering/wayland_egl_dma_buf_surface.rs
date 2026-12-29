@@ -13,11 +13,12 @@ use crate::server::interop::drm_gbm_unsafe_native_methods::{DrmGbmUnsafeNativeMe
 use crate::server::persistent::w_surface::WSurfaceId;
 use crate::server::wayland_platform_graphics::WaylandPlatformGraphics;
 use crate::server::wayland_worker::{with_worker_thread, WaylandWorkerState};
-use ferroui_base::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
-use ferroui_base::platform::{PlatformRenderTargetState, RenderTargetError, RenderTargetSceneInfo};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::utilities::ThreadBound;
-use ferroui_base::{PixelSize, RenderTargetNotReadyError};
+use ferroui_graphics_contracts::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
+use ferroui_graphics_contracts::platform::{PlatformRenderTargetState, RenderTargetError, RenderTargetSceneInfo};
+use ferroui_platform_core::IDisposable;
+use ferroui_platform_core::utilities::ThreadBound;
+use ferroui_geometry::PixelSize;
+use ferroui_geometry::RenderTargetNotReadyError;
 use ferroui_opengl::egl::egl_consts::*;
 use ferroui_opengl::egl::{
     EglContext, EglGlPlatformImageSurfaceBase, EglImage, EglPlatformImageSurfaceRenderTarget,
@@ -459,7 +460,8 @@ impl RenderTarget {
                     return;
                 };
                 wl_surface.attach(Some(buffer), 0, 0);
-                wl_surface.damage_buffer(0, 0, size.width, size.height);
+                let damage = surface.take_pending_damage_region();
+                crate::surface_regions::emit_damage_buffer_region(wl_surface, damage.as_ref(), size);
                 finish_slot.busy.set(true);
                 wl_surface.commit();
             });

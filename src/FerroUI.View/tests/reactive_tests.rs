@@ -312,6 +312,72 @@ fn a_source_disposed_while_its_subscriber_runs_is_forgotten() {
     owner.dispose();
 }
 
+/// The place of a signal goes to one that is made later. The handle of the first says that it is gone and does not read the
+/// second, also where it is disposed inside the run of an effect that has just read it, and the effect does not follow the second.
+#[test]
+fn a_handle_does_not_answer_for_the_signal_that_has_its_place_now() {
+    let place = |signal: &Signal<i32>| signal.source_id() as u32;
+    let (runs, made) = (Rc::new(Cell::new(0)), Rc::new(Cell::new([None; 2])));
+    let ((trigger, old), owner) = in_owner(|| {
+        let (trigger, others) = (signal(0), Owner::new());
+        let inner = Owner::new_root();
+        let old = inner.with(|| signal(7));
+        let (runs, made) = (runs.clone(), made.clone());
+        effect(move || {
+            runs.set(runs.get() + 1);
+            if old.is_alive() {
+                assert_eq!(old.get(), 7);
+            }
+            if trigger.get() == 1 {
+                inner.dispose();
+                assert!(!old.is_alive());
+                // Two places became free: that of the signal and that of its owner.
+                made.set(others.with(|| [Some(signal(20)), Some(signal(21))]));
+                assert!(!old.is_alive());
+            }
+        });
+        (trigger, old)
+    });
+    trigger.set(1);
+    let made = made.get().map(|signal| signal.expect("made in the run"));
+    let again = made.into_iter().find(|signal| place(signal) == place(&old)).expect("the place is used again");
+    assert!(again.is_alive() && !old.is_alive() && again != old);
+    assert_eq!(made.map(|signal| signal.get()), [20, 21]);
+    assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| old.get())).is_err());
+    assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| old.set(1))).is_err());
+    assert_eq!(made.map(|signal| signal.get()), [20, 21]);
+    again.set(5);
+    assert_eq!((runs.get(), subscriber_count(&again)), (2, 0));
+    trigger.set(2);
+    assert_eq!((runs.get(), again.get(), old.is_alive()), (3, 5, false));
+    owner.dispose();
+}
+
+/// An effect that waits to run is disposed, and the two places that become free go to two others: those are run by what they
+/// read, not for the one that waited, and neither is taken for one that waits already.
+#[test]
+fn an_effect_in_the_place_of_one_that_waited_runs_for_itself() {
+    let ran = Rc::new(RefCell::new(Vec::new()));
+    let follow = |trigger: Signal<i32>, name: &'static str| {
+        let ran = ran.clone();
+        effect(move || ran.borrow_mut().push((name, trigger.get())));
+    };
+    let ((trigger, row), owner) = in_owner(|| {
+        let (trigger, row) = (signal(0), Owner::new());
+        row.with(|| follow(trigger, "first"));
+        (trigger, row)
+    });
+    batch(|| {
+        trigger.set(1);
+        row.dispose();
+        owner.with(|| ["second", "third"].into_iter().for_each(|name| follow(trigger, name)));
+    });
+    assert_eq!(ran.take(), [("first", 0), ("second", 1), ("third", 1)]);
+    trigger.set(2);
+    assert_eq!(ran.take(), [("second", 2), ("third", 2)]);
+    owner.dispose();
+}
+
 /// The effects of the tests of a long list of subscribers: more than a list that is searched
 /// for the entry that leaves it.
 const MANY: usize = 100;
@@ -495,4 +561,150 @@ fn a_memo_of_many_subscribers_and_an_owner_of_many_forget_what_left() {
 #[test]
 fn a_node_of_the_runtime_is_no_larger_than_it_was() {
     assert!(node_size() <= 216, "{}", node_size());
+}
+
+#[test]
+fn diamond_dependency_runs_downstream_effect_once_with_consistent_values() {
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let (source, owner) = in_owner(|| {
+        let source = signal(1);
+        let left = memo(move |_| source.get() * 2);
+        let right = memo(move |_| source.get() * 10);
+        let seen = seen.clone();
+        effect(move || {
+            seen.borrow_mut().push((left.get(), right.get()));
+        });
+        source
+    });
+    assert_eq!(*seen.borrow(), vec![(2, 10)]);
+    source.set(3);
+    assert_eq!(*seen.borrow(), vec![(2, 10), (6, 30)], "effect must run once with consistent diamond values");
+    owner.dispose();
+}
+
+#[test]
+fn unchanged_memo_cuts_off_downstream_effect_propagation() {
+    let effect_runs = Rc::new(Cell::new(0));
+    let memo_runs = Rc::new(Cell::new(0));
+    let (source, owner) = in_owner(|| {
+        let source = signal(1);
+        let memo_runs = memo_runs.clone();
+        let is_big = memo(move |_| {
+            memo_runs.set(memo_runs.get() + 1);
+            source.get() > 10
+        });
+        let effect_runs = effect_runs.clone();
+        effect(move || {
+            let _ = is_big.get();
+            effect_runs.set(effect_runs.get() + 1);
+        });
+        source
+    });
+    assert_eq!((memo_runs.get(), effect_runs.get()), (1, 1));
+    // Value changes from 1 -> 2 -> 5, but `is_big` stays `false`: downstream effect must NOT run!
+    source.set(2);
+    source.set(5);
+    assert_eq!(memo_runs.get(), 3);
+    assert_eq!(effect_runs.get(), 1, "unchanged memo must suppress downstream effect");
+    // Crossing the threshold flips `is_big` to `true`: downstream effect runs once.
+    source.set(20);
+    assert_eq!((memo_runs.get(), effect_runs.get()), (4, 2));
+    owner.dispose();
+}
+
+#[test]
+fn topological_depths_increase_strictly_along_memo_chains() {
+    let ((m1, m2, m3), owner) = in_owner(|| {
+        let s = signal(1);
+        let m1 = memo(move |_| s.get() + 1);
+        let m2 = memo(move |_| m1.get() + 1);
+        let m3 = memo(move |_| m2.get() + 1);
+        assert_eq!(m3.get(), 4);
+        (m1, m2, m3)
+    });
+    assert_eq!(crate::reactive::memo_depth(&m1), 1);
+    assert_eq!(crate::reactive::memo_depth(&m2), 2);
+    assert_eq!(crate::reactive::memo_depth(&m3), 3);
+    owner.dispose();
+}
+
+#[test]
+fn frame_batch_defers_and_deduplicates_effects_until_flush() {
+    let runs = Rc::new(Cell::new(0));
+    let seen = Rc::new(Cell::new(0));
+    let ((a, b), owner) = in_owner(|| {
+        let a = signal(1);
+        let b = signal(10);
+        let (runs, seen) = (runs.clone(), seen.clone());
+        effect(move || {
+            runs.set(runs.get() + 1);
+            seen.set(a.get() + b.get());
+        });
+        (a, b)
+    });
+    assert_eq!((runs.get(), seen.get()), (1, 11));
+
+    crate::reactive::frame_batch(|| {
+        a.set(2);
+        a.set(3);
+        b.set(20);
+        b.set(30);
+        // Deferred during frame batch: no synchronous effect cascade yet.
+        assert_eq!(runs.get(), 1);
+    });
+    assert_eq!(runs.get(), 1);
+
+    // Pre-layout render flush drains once with final coalesced values.
+    crate::reactive::flush_pending_effects();
+    assert_eq!((runs.get(), seen.get()), (2, 33));
+
+    // Equal set_if_changed / update_if_changed short-circuit cleanly.
+    a.set_if_changed(3);
+    b.update_if_changed(|_| false);
+    assert_eq!(runs.get(), 2);
+
+    owner.dispose();
+}
+
+/// A row that leaves ends an effect that follows a signal of the list: it is looked for before and after its cleanups, and so are its signal and its owner
+/// once each.
+#[test]
+fn an_effect_that_ends_is_looked_for_twice() {
+    let (count, list) = in_owner(|| signal(1));
+    let row = list.with(Owner::new);
+    row.with(|| effect(move || _ = count.get()));
+    assert_eq!(subscriber_count(&count), 1);
+    crate::reactive::NODES_LOOKED_FOR.set(0);
+    row.dispose();
+    // The row, twice, its owner, and the effect with its signal and its owner.
+    assert_eq!(crate::reactive::NODES_LOOKED_FOR.get(), 3 + 4);
+    assert_eq!(subscriber_count(&count), 0);
+    list.dispose();
+}
+
+/// What an owner provides and what an effect holds is released with them, and may use signals as it goes, those that are made then included.
+#[test]
+fn what_a_node_holds_may_use_signals_as_it_is_released() {
+    #[derive(Clone)]
+    struct Provided {
+        _last: Rc<Last>,
+    }
+    struct Last(Signal<i32>);
+    impl Drop for Last {
+        fn drop(&mut self) {
+            let one = signal(1);
+            self.0.update(|value| *value += one.get());
+        }
+    }
+    let (count, owner) = in_owner(|| signal(1));
+    let provider = Owner::new_root();
+    provider.provide_context(Provided { _last: Rc::new(Last(count)) });
+    provider.dispose();
+    assert_eq!(count.get(), 2);
+    let runs = Owner::new_root();
+    let held = Last(count);
+    runs.with(|| effect(move || _ = &held));
+    runs.dispose();
+    assert_eq!(count.get(), 3);
+    owner.dispose();
 }

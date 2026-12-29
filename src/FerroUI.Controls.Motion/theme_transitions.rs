@@ -15,7 +15,7 @@
 use ferroui_base::animation::easings::Easing;
 use ferroui_base::collections::{FerroList, NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs};
 use ferroui_base::numerics::Vector2;
-use ferroui_base::reactive::IDisposable;
+use ferroui_base::reactive::{IDisposable, Subscription};
 use ferroui_base::rendering::composition::animations::{
     AnimationDelayBehavior, CompositionAnimationGroup, CompositionEasingFunction, ICompositionAnimation,
     ICompositionAnimationBase,
@@ -372,7 +372,7 @@ impl PopupThemeTransition {
 #[derive(Clone, Debug, PartialEq)]
 pub struct TransitionCollection(FerroList<Ref<ThemeTransition>>);
 
-ferroui_base::styled_value!(TransitionCollection);
+ferroui_base::styled_value!(shared TransitionCollection);
 
 impl TransitionCollection {
     /// Creates an empty collection.
@@ -653,7 +653,8 @@ enum Slot {
 struct Target {
     visual: WeakRef<Visual>,
     index: Cell<usize>,
-    subscription: Rc<dyn IDisposable>,
+    /// What hears where it is, and what hears whether it is visible.
+    subscriptions: [Subscription; 2],
 }
 
 impl Target {
@@ -979,21 +980,22 @@ impl Host {
             } else {
                 let weak = Rc::downgrade(self);
                 let weak_visual = visual.to_ref().downgrade();
-                let subscription = visual.property_changed(move |e| {
-                    let is_bounds = e.property() == Visual::bounds_property().as_property();
-                    let is_visible = e.property() == Visual::is_visible_property().as_property();
-                    if !is_bounds && !is_visible {
-                        return;
-                    }
-                    let (Some(host), Some(visual)) = (weak.upgrade(), weak_visual.upgrade()) else { return };
-                    if is_bounds {
+                let moved = {
+                    let (weak, weak_visual) = (weak.clone(), weak_visual.clone());
+                    visual.property_changed_for(Visual::bounds_property().as_property().id(), move |e| {
+                        let (Some(host), Some(visual)) = (weak.upgrade(), weak_visual.upgrade()) else { return };
                         let (old, new) = e.get_old_and_new_value::<Rect>();
                         host.bounds_changed(&visual, old, new);
-                    } else if e.get_new_value::<bool>() && host.slot != Slot::Items {
+                    })
+                };
+                let shown = visual.property_changed_for(Visual::is_visible_property().as_property().id(), move |e| {
+                    let (Some(host), Some(visual)) = (weak.upgrade(), weak_visual.upgrade()) else { return };
+                    if e.get_new_value::<bool>() && host.slot != Slot::Items {
                         host.play(&visual, host.index_of(&visual));
                     }
-                }).detach();
-                targets.push(Target { visual: visual.to_ref().downgrade(), index: Cell::new(index), subscription });
+                });
+                let visual = visual.to_ref().downgrade();
+                targets.push(Target { visual, index: Cell::new(index), subscriptions: [moved, shown] });
             }
         }
         self.install_hide(visual);
@@ -1005,7 +1007,7 @@ impl Host {
             targets.iter().position(|target| target.is(visual)).map(|index| targets.swap_remove(index))
         };
         if let Some(target) = target {
-            target.subscription.dispose();
+            drop(target);
             ElementComposition::set_implicit_hide_animation(visual, None);
             Self::remove_reposition(visual);
         }
@@ -1158,7 +1160,7 @@ impl Host {
         }
         let targets: Vec<_> = self.targets.borrow_mut().drain(..).collect();
         for target in targets {
-            target.subscription.dispose();
+            drop(target.subscriptions);
             if let Some(visual) = target.visual.upgrade() {
                 ElementComposition::set_implicit_hide_animation(&visual, None);
                 Self::remove_reposition(&visual);

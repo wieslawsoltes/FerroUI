@@ -58,7 +58,7 @@ impl ResolveByNameExtension {
         // The type the element is stored as by the property it is resolved for.
         let stored_as = match &target_property {
             Some(TargetProperty::Ferro(property)) => {
-                Some(ValueType::new(property.property_type(), property.property_type_name()))
+                Some(ferroui_base::type_names::value_type_of(property))
             }
             _ => None,
         };

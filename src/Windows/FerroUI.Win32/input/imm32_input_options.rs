@@ -11,8 +11,8 @@
 //! services such as the touch keyboard of a change while they are shown.
 
 use super::{Imm32InputMethod, Imm32Parent, ImmSystem};
-use ferroui_base::input::InputScopeNameValue;
-use ferroui_base::input::text_input::{TextInputContentType, TextInputOptions};
+use ferroui_windowing_contracts::input::text_input::{TextInputContentType, TextInputOptionsData};
+use ferroui_windowing_contracts::input::InputScopeNameValue;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
@@ -24,7 +24,7 @@ const IS_PRIVATE: i32 = 61;
 /// SDK's `InputScope`), or the scope of the content type without names, and
 /// `IS_PRIVATE` after them for secret input. Privacy is a hint to the input
 /// method, independent of the keyboard; it masks nothing.
-fn native_scopes(options: &TextInputOptions, names: Option<&[InputScopeNameValue]>) -> Rc<[i32]> {
+fn native_scopes(options: &TextInputOptionsData, names: Option<&[InputScopeNameValue]>) -> Rc<[i32]> {
     let names = names.filter(|names| !names.is_empty());
     let mut scopes = match names {
         Some(names) => names.iter().map(|scope| *scope as i32).collect::<Vec<_>>(),
@@ -84,7 +84,7 @@ struct ScopeWindow {
 
 #[derive(Default)]
 pub(super) struct ImmInputOptions {
-    options: RefCell<Option<TextInputOptions>>,
+    options: RefCell<Option<TextInputOptionsData>>,
     revision: Cell<u64>,
     applying: Cell<bool>,
     windows: RefCell<Vec<Rc<ScopeWindow>>>,
@@ -105,7 +105,7 @@ impl ImmInputOptions {
     /// Every update is a new revision, also of equal options: the input scope
     /// names are read through the connection when the scopes are applied, and
     /// a change of them alone reaches the input method as equal options.
-    pub(super) fn update(&self, options: Option<TextInputOptions>) {
+    pub(super) fn update(&self, options: Option<TextInputOptionsData>) {
         self.options.replace(options);
         self.revision.set(self.revision.get().wrapping_add(1));
     }

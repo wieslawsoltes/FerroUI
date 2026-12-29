@@ -18,7 +18,14 @@ use std::path::{Path, PathBuf};
 /// The crates the generic calls know: (directory, crate).
 pub const FACT_CRATES: &[(&str, &str)] = &[
     ("src/FerroUI.Base", "ferroui_base"),
+    ("src/FerroUI.Geometry", "ferroui_base"),
+    ("src/FerroUI.Platform.Core", "ferroui_base"),
+    ("src/FerroUI.Graphics.Contracts", "ferroui_base"),
+    ("src/FerroUI.Rendering.Contracts", "ferroui_base"),
+    ("src/FerroUI.Windowing.Contracts", "ferroui_base"),
+    ("src/FerroUI.Compositor", "ferroui_base"),
     ("src/FerroUI.Controls", "ferroui_controls"),
+    ("src/FerroUI.Accessibility.Contracts", "ferroui_controls"),
 ];
 
 /// Public types whose simple name another public type of the crate has: the name the model gives
@@ -61,7 +68,10 @@ impl Facts {
     pub fn read(root: &Path) -> Result<Facts, String> {
         let mut facts = Facts::default();
         for (directory, krate) in FACT_CRATES {
-            facts.read_paths(&root.join(directory).join("rust_paths.rs"), krate)?;
+            let paths_file = root.join(directory).join("rust_paths.rs");
+            if paths_file.is_file() {
+                facts.read_paths(&paths_file, krate)?;
+            }
         }
         for (directory, krate) in FACT_CRATES {
             let base = root.join(directory);
@@ -176,10 +186,16 @@ impl Facts {
                 && !self.enums.iter().any(|(known, _)| known == &name)
             {
                 let doc = doc_before(&lines, index);
+                let effective_krate = self
+                    .paths
+                    .iter()
+                    .find(|(known, _)| known == &name)
+                    .and_then(|(_, path)| path.split("::").next())
+                    .unwrap_or(krate);
                 self.enums.push((
                     name,
                     Json::object()
-                        .with("crate", krate)
+                        .with("crate", effective_krate)
                         .with("members", Json::Array(members))
                         .with("doc", doc),
                 ));

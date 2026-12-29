@@ -253,6 +253,7 @@ impl MaterialSegmentedGroup {
             }).detach();
         }
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -263,7 +264,7 @@ impl MaterialSegmentedGroup {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn is_multi_select(&self) -> bool {
         self.get_value(Self::is_multi_select_property())

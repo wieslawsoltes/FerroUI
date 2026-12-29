@@ -66,13 +66,14 @@ impl StyledElementActionImpl for MoveElementToPanelAction {
 
 impl MoveElementToPanelAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: StyledElementAction::construct() }
     }
 
     /// Creates an action.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the panel to move the element into. If not set, the sender is used as

@@ -48,6 +48,7 @@ ferro_properties! {impl RibbonSlider{
  pub fn step_frequency_property()->StyledProperty<f64>{FerroProperty::register::<Self,_>("StepFrequency",1.)}
 }}
 impl RibbonSlider {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: RibbonInputBase::construct(),
@@ -60,7 +61,7 @@ impl RibbonSlider {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     fn static_constructor() {
         Self::value_property()

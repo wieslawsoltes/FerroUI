@@ -7,3 +7,4 @@
 6	static_method ferroui_harfbuzz::HarfBuzzPlatform::initialize
 7	constructor ferroui_harfbuzz::HarfBuzzTextShaper::new
 8	constructor ferroui_harfbuzz::HarfBuzzTypeface::new
+9	static_method ferroui_harfbuzz::HarfBuzzPlatform::create_standalone

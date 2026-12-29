@@ -92,6 +92,9 @@ impl Group {
 pub enum Measured {
     /// An operation through the ABI, and the same operation in Rust where there is one.
     Line { rust: Option<f64>, abi: f64 },
+    /// An operation through the ABI compared against an alternative ABI baseline (e.g. signals vs
+    /// direct C ABI setters/getters/frames, not native Rust).
+    Compare { base: f64, abi: f64 },
     /// A generated function and the hand-written function of the same shape. The gate holds the
     /// generated one to the time of the hand-written one.
     Pair { generated: f64, hand_written: f64 },
@@ -183,6 +186,10 @@ pub fn report(group: Group, name: &str, measured: Measured) {
             println!("{name:<44} {:>18}   abi {abi:>9.1} ns/op", "");
             format!("\"abi\":{abi}")
         }
+        Measured::Compare { base, abi } => {
+            println!("{name:<44} base {base:>9.1} ns/op   abi {abi:>9.1} ns/op   delta    {:>8.1} ns", abi - base);
+            format!("\"base\":{base},\"abi\":{abi}")
+        }
         Measured::Pair { generated, hand_written } => {
             println!(
                 "{name:<44} hand-written {hand_written:>9.1} ns/op   generated {generated:>9.1} ns/op   difference {:>8.1} ns",
@@ -199,6 +206,11 @@ pub fn report(group: Group, name: &str, measured: Measured) {
 /// [`report`] of an operation through the ABI, against the same operation in Rust.
 pub fn line(group: Group, name: &str, rust: f64, abi: f64) {
     report(group, name, Measured::Line { rust: Some(rust), abi });
+}
+
+/// [`report`] of an operation through the ABI compared against another ABI baseline (not native Rust).
+pub fn line_compare(group: Group, name: &str, base: f64, abi: f64) {
+    report(group, name, Measured::Compare { base, abi });
 }
 
 /// [`report`] of an operation through the ABI that has no Rust counterpart.

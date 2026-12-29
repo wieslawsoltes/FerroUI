@@ -29,19 +29,19 @@ class NuGetPackagesReleaseTests(unittest.TestCase):
         self.assertEqual(len(all_ids), len(set(all_ids)), "Duplicate NuGet package IDs in README catalog")
         self.assertGreaterEqual(len(all_ids), 90)
         for required in (
-            "FerroUI.Avalonia",
-            "FerroUI.Avalonia.Desktop",
-            "FerroUI.Avalonia.Backends",
-            "FerroUI.Avalonia.Crates",
+            "FerroUI.DotNet",
+            "FerroUI.DotNet.Desktop",
+            "FerroUI.DotNet.Backends",
+            "FerroUI.DotNet.Crates",
             "FerroUI.SkiaSharp",
-            "FerroUI.Avalonia.Native",
-            "FerroUI.Avalonia.Native.Runtime",
-            "FerroUI.Avalonia.Native.linux-x64",
-            "FerroUI.Avalonia.Native.android-arm",
-            "FerroUI.Avalonia.Native.Vello.android-arm",
-            "FerroUI.Avalonia.Native.browser-wasm",
-            "FerroUI.Avalonia.Native.Headless",
-            "FerroUI.Avalonia.Native.Headless.linux-x64",
+            "FerroUI.DotNet.Native",
+            "FerroUI.DotNet.Native.Runtime",
+            "FerroUI.DotNet.Native.linux-x64",
+            "FerroUI.DotNet.Native.android-arm",
+            "FerroUI.DotNet.Native.Vello.android-arm",
+            "FerroUI.DotNet.Native.browser-wasm",
+            "FerroUI.DotNet.Native.Headless",
+            "FerroUI.DotNet.Native.Headless.linux-x64",
             "FerroUI.SkiaSharp.Native",
             "FerroUI.SkiaSharp.Native.android-arm",
             "FerroUI.SkiaSharp.Native.osx-arm64",
@@ -52,33 +52,33 @@ class NuGetPackagesReleaseTests(unittest.TestCase):
         matrix = npkg.load_matrix()
         table = npkg.render_table(matrix)
         self.assertIn("| Package | Description | Version | Downloads | Documentation |", table)
-        self.assertIn("https://img.shields.io/nuget/vpre/FerroUI.Avalonia.svg", table)
+        self.assertIn("https://img.shields.io/nuget/vpre/FerroUI.DotNet.svg", table)
         self.assertIn("https://img.shields.io/nuget/dt/FerroUI.SkiaSharp.svg", table)
-        self.assertIn("https://ferroui.com/docs/next/dotnet/skiasharp-shim/", table)
+        self.assertIn("/docs/skiasharp-shim-architecture.md", table)
 
     def test_set_versions_roundtrip_on_isolated_copies(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tdir = Path(tmp)
             orig_matrix = npkg.MATRIX_PATH
-            orig_av = npkg.AVALONIA_PROPS
+            orig_av = npkg.DOTNET_PROPS
             orig_sk = npkg.SKIA_PROPS
             try:
                 npkg.MATRIX_PATH = tdir / "native-platforms.json"
-                npkg.AVALONIA_PROPS = tdir / "avalonia.Directory.Build.props"
+                npkg.DOTNET_PROPS = tdir / "dotnet.Directory.Build.props"
                 npkg.SKIA_PROPS = tdir / "skia.Directory.Build.props"
                 shutil.copy2(orig_matrix, npkg.MATRIX_PATH)
-                shutil.copy2(orig_av, npkg.AVALONIA_PROPS)
+                shutil.copy2(orig_av, npkg.DOTNET_PROPS)
                 shutil.copy2(orig_sk, npkg.SKIA_PROPS)
 
                 npkg.set_versions(None, None, None, "ferroui.9")
                 m = npkg.load_matrix()
-                self.assertEqual(m["avalonia_package_version"], "12.2.1-ferroui.9")
+                self.assertEqual(m["dotnet_package_version"], "0.7.0-ferroui.9")
                 self.assertEqual(m["skia_package_version"], "3.119.4-ferroui.9")
                 self.assertEqual(m["skia_v4_package_version"], "4.159.0-ferroui.9")
                 self.assertEqual(npkg.check_all(), [])
             finally:
                 npkg.MATRIX_PATH = orig_matrix
-                npkg.AVALONIA_PROPS = orig_av
+                npkg.DOTNET_PROPS = orig_av
                 npkg.SKIA_PROPS = orig_sk
 
     def test_push_order_tracks_id_and_version_for_dual_skiasharp(self) -> None:
@@ -98,8 +98,8 @@ class NuGetPackagesReleaseTests(unittest.TestCase):
                     "dependencies": {"net11.0": [{"id": "FerroUI.SkiaSharp.Native", "version": "3.119.4-ferroui.1"}]},
                 },
                 {
-                    "id": "FerroUI.Avalonia.Desktop",
-                    "version": "12.2.1-ferroui.1",
+                    "id": "FerroUI.DotNet.Desktop",
+                    "version": "0.7.0-preview.1",
                     "file": "desktop.nupkg",
                     "dependencies": {"net11.0": [{"id": "FerroUI.SkiaSharp", "version": "3.119.4-ferroui.1"}]},
                 },

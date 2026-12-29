@@ -1,7 +1,7 @@
-use ferroui_base::input::StandardCursorType;
-use ferroui_base::media::imaging::Bitmap;
-use ferroui_base::platform::{ICursorFactory, ICursorImpl};
-use ferroui_base::PixelPoint;
+use ferroui_windowing_contracts::input::StandardCursorType;
+use ferroui_rendering_contracts::media::imaging::Bitmap;
+use ferroui_windowing_contracts::platform::{ICursorFactory, ICursorImpl};
+use ferroui_geometry::PixelPoint;
 use std::any::Any;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -118,8 +118,8 @@ impl CursorImpl {
 /// `0xAARRGGBB`, row by row.
 #[cfg(target_os = "android")]
 fn argb_pixels(cursor: &Bitmap) -> Vec<i32> {
-    use ferroui_base::platform::{AlphaFormat, PixelFormat, RetainedFramebuffer};
-    use ferroui_base::Vector;
+    use ferroui_graphics_contracts::{AlphaFormat, PixelFormat, RetainedFramebuffer};
+    use ferroui_geometry::Vector;
 
     let size = cursor.pixel_size();
     let framebuffer = RetainedFramebuffer::new(size, PixelFormat::BGRA8888, AlphaFormat::Unpremul);

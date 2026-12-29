@@ -38,7 +38,7 @@ fn the_common_elements_fit_their_blocks() {
     // The object itself, as `instance_data_adds_nothing_to_an_object` of `ferroui-base` holds it:
     // a field added to every object fails here as well as there.
     let object = size_of::<ferroui_base::FerroObject>();
-    assert_eq!(block_of::<ferroui_base::FerroObject>(), 216 + COUNTS, "FerroObject: {object}");
+    assert_eq!(block_of::<ferroui_base::FerroObject>(), 208 + COUNTS, "FerroObject: {object}");
 
     // The layers below a control leave the room the common classes need in a block of 1,024.
     assert!(block_of::<InputElement>() <= 816, "InputElement: {}", size_of::<InputElement>());

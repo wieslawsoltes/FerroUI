@@ -2,10 +2,9 @@
 //! `IX11InputMethod.cs`).
 
 use crate::event::Event;
-use ferroui_base::input::raw::{IRawInputEventArgs, RawKeyEventType};
-use ferroui_base::input::text_input::ITextInputMethodImpl;
-use ferroui_base::input::{KeyModifiers, LocalBoxFuture};
-use ferroui_base::PixelPoint;
+use ferroui_geometry::PixelPoint;
+use ferroui_windowing_contracts::input::text_input::ITextInputMethodImpl;
+use ferroui_windowing_contracts::input::{KeyModifiers, LocalBoxFuture, PlatformRawInputEvent, RawKeyEventType};
 use std::rc::Rc;
 
 /// Creates the input method of a window.
@@ -35,7 +34,7 @@ pub trait IX11InputMethodControl {
     /// consumed it.
     fn handle_event_async(
         &self,
-        args: Rc<dyn IRawInputEventArgs>,
+        args: Rc<PlatformRawInputEvent>,
         key_val: i32,
         key_code: i32,
     ) -> LocalBoxFuture<bool>;

@@ -1,0 +1,25 @@
+[package]
+name = "ferroui-geometry"
+description = "Zero-dependency 2D/3D geometry primitives, pixel coordinates, matrices, layout bounds, and render-target error types for FerroUI"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = []
+styled-value = ["dep:ferroui-system"]
+
+[dependencies]
+ferroui-system = { workspace = true, optional = true }
+
+[package.metadata.release]
+group = "core"

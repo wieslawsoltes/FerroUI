@@ -30,7 +30,9 @@ impl DataTemplates {
             };
 
             if !valid {
-                panic!(
+                ferroui_base::refuse!(
+                    State,
+                    (),
                     "DataTemplate inside of DataTemplates must have a DataType set. Set DataType property or use \
                      ItemTemplate with single template instead."
                 );

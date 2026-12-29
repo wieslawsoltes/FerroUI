@@ -189,9 +189,14 @@ ferroui_base::ferro_thread_local! {
     static FACTORIES: RefCell<Vec<(Weak<Compositor>, u8, Rc<CompositionEffectFactory>)>> = const { RefCell::new(Vec::new()) };
     /// The number of connected Reveal brushes.
     static CONNECTED_BRUSHES: Cell<usize> = const { Cell::new(0) };
+    /// What gives a new window the lights, while brushes are connected. The first of them sets it, so that a program without a Reveal brush is linked
+    /// without the lights, although each of its windows asks here (docs/binary-size.md, section 4.43).
+    static ATTACH_LIGHTS: Cell<Option<fn(&Visual)>> = const { Cell::new(None) };
     /// The windows the Reveal lights are attached to while brushes are
     /// connected.
     static TOP_LEVELS: RefCell<Vec<WeakRef<TopLevel>>> = const { RefCell::new(Vec::new()) };
+    /// Those that were activated and not deactivated since.
+    static ACTIVE: RefCell<Vec<WeakRef<crate::WindowBase>>> = const { RefCell::new(Vec::new()) };
     /// The lights attached to the root of each window, removed when the
     /// last brush disconnects (`TrackRevealLightsToRemove`).
     static ATTACHED_LIGHTS: RefCell<Vec<(WeakRef<Visual>, Vec<Ref<XamlLight>>)>> = const { RefCell::new(Vec::new()) };
@@ -222,11 +227,16 @@ fn factory(compositor: &Rc<Compositor>, is_border: bool, is_inverted: bool, has_
 pub(crate) fn on_top_level_created(top_level: &TopLevel) {
     TOP_LEVELS.with(|top_levels| {
         let mut top_levels = top_levels.borrow_mut();
-        top_levels.retain(|existing| existing.upgrade().is_some());
+        // Those that are gone leave when the list is full, not with each new one: a look for all of them costs one step for each window.
+        if top_levels.len() == top_levels.capacity() {
+            top_levels.retain(|existing| existing.upgrade().is_some());
+            let left = top_levels.len();
+            top_levels.reserve(left + 1);
+        }
         top_levels.push(top_level.to_ref().downgrade());
     });
-    if CONNECTED_BRUSHES.with(Cell::get) > 0 {
-        attach_lights_to_element(top_level);
+    if let Some(attach) = ATTACH_LIGHTS.with(Cell::get) {
+        attach(top_level);
     }
     track_window_activation(top_level);
     super::track_focus(top_level);
@@ -239,15 +249,27 @@ pub(crate) fn on_top_level_created(top_level: &TopLevel) {
 /// application to another does not count as none being active.
 fn track_window_activation(top_level: &TopLevel) {
     let Some(window) = top_level.to_ref().cast::<crate::WindowBase>() else { return };
-    window.activated(|| ferroui_base::media::MaterialPolicy::set_window_active(true)).detach();
-    window.deactivated(|| {
+    let known = window.downgrade();
+    let is_other = |known: &WeakRef<crate::WindowBase>| {
+        let known = known.clone();
+        move |other: &WeakRef<crate::WindowBase>| !other.ptr_eq(&known) && other.upgrade().is_some()
+    };
+    window.activated({
+        let known = known.clone();
+        move || {
+            ACTIVE.with(|active| {
+                let mut active = active.borrow_mut();
+                active.retain(is_other(&known));
+                active.push(known.clone());
+            });
+            ferroui_base::media::MaterialPolicy::set_window_active(true);
+        }
+    }).detach();
+    window.deactivated(move || {
+        ACTIVE.with(|active| active.borrow_mut().retain(is_other(&known)));
         let _ = ferroui_base::threading::Dispatcher::ui_thread().invoke_async_local_with_priority(
             || {
-                let any_active = TOP_LEVELS.with(|top_levels| {
-                    top_levels.borrow().iter().filter_map(WeakRef::upgrade).any(|top_level| {
-                        top_level.cast::<crate::WindowBase>().is_some_and(|window| window.is_active())
-                    })
-                });
+                let any_active = ACTIVE.with(|active| active.borrow().iter().filter_map(WeakRef::upgrade).any(|window| window.is_active()));
                 ferroui_base::media::MaterialPolicy::set_window_active(any_active);
             },
             ferroui_base::threading::DispatcherPriority::BACKGROUND,
@@ -285,6 +307,7 @@ fn on_reveal_brush_connected() {
     if count != 1 {
         return;
     }
+    ATTACH_LIGHTS.with(|attach| attach.set(Some(attach_lights_to_element)));
     let top_levels: Vec<Ref<TopLevel>> =
         TOP_LEVELS.with(|top_levels| top_levels.borrow().iter().filter_map(WeakRef::upgrade).collect());
     for top_level in top_levels {
@@ -302,6 +325,7 @@ fn on_reveal_brush_disconnected() {
     if count != 0 {
         return;
     }
+    ATTACH_LIGHTS.with(|attach| attach.set(None));
     let attached = ATTACHED_LIGHTS.with(|attached| std::mem::take(&mut *attached.borrow_mut()));
     for (element, lights) in attached {
         if let Some(element) = element.upgrade() {

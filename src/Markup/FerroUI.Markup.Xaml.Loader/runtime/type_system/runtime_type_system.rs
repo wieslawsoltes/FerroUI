@@ -38,6 +38,11 @@ use crate::core_table::KNOWN_ATTRIBUTES;
 
 type GenericIndex = (usize, HashMap<String, Vec<&'static MarkupType>>);
 
+#[cfg(feature = "foreign")]
+type Foreign = Option<Rc<dyn crate::runtime::foreign::ForeignTypes>>;
+#[cfg(not(feature = "foreign"))]
+type Foreign = ();
+
 /// The run-time type system.
 ///
 /// Types are looked up in the registries on demand and projected lazily:
@@ -56,6 +61,9 @@ pub struct RuntimeTypeSystem {
     well_known_types: OnceCell<Rc<XamlTypeWellKnownTypes>>,
     /// Guards the lazy definition of the property definition types against re-entry.
     defining_property_types: std::cell::Cell<bool>,
+    /// The types of another runtime, which then are all there are.
+    #[cfg(feature = "foreign")]
+    foreign: Foreign,
 }
 
 /// The generic definition of the dictionary of the framework.
@@ -68,7 +76,22 @@ impl RuntimeTypeSystem {
         // Class references are passed to members as nullable values.
         ValueTypes::register_nullable::<&'static TypeInfo>();
         ValueTypes::register_nullable::<RuntimeTypeValue>();
-        let system = Rc::new_cyclic(|this| RuntimeTypeSystem {
+        let system = Self::empty(Default::default());
+        core_types::define_core_types(&system);
+        system
+    }
+
+    /// A type system over the types of another runtime. The transformers see `types` itself; this one
+    /// tells the interpreter the types of its values.
+    #[cfg(feature = "foreign")]
+    pub fn of_foreign(types: Rc<dyn crate::runtime::foreign::ForeignTypes>) -> Rc<Self> {
+        Self::empty(Some(types))
+    }
+
+    fn empty(foreign: Foreign) -> Rc<Self> {
+        #[cfg(not(feature = "foreign"))]
+        let () = foreign;
+        Rc::new_cyclic(|this| RuntimeTypeSystem {
             this: this.clone(),
             types: RefCell::new(HashMap::new()),
             by_class: RefCell::new(HashMap::new()),
@@ -79,9 +102,9 @@ impl RuntimeTypeSystem {
             generic_index: RefCell::new((usize::MAX, HashMap::new())),
             well_known_types: OnceCell::new(),
             defining_property_types: std::cell::Cell::new(false),
-        });
-        core_types::define_core_types(&system);
-        system
+            #[cfg(feature = "foreign")]
+            foreign,
+        })
     }
 
     /// This type system as a type system handle.
@@ -397,7 +420,7 @@ impl RuntimeTypeSystem {
     /// The type of a Rust type without metadata: assignable only to itself
     /// and to `System.Object`.
     fn opaque(&self, handle: ValueType) -> Rc<dyn IXamlType> {
-        let key = format!("rust:{}", handle.name());
+        let key = format!("rust:{:?}", handle.id());
         if let Some(found) = self.types.borrow().get(&key) {
             return found.clone();
         }
@@ -789,6 +812,10 @@ impl RuntimeTypeSystem {
     /// The run-time type of a value: the class of an object, the type the
     /// Rust type of any other value is a handle of.
     pub fn runtime_type_of(&self, value: &BoxedValue) -> Rc<dyn IXamlType> {
+        #[cfg(feature = "foreign")]
+        if let Some(foreign) = &self.foreign {
+            return foreign.type_of(value);
+        }
         if let Some(converter) = value.downcast_ref::<super::list_converter::RuntimeListConverter>() {
             let definition = self.find_type(super::list_converter::DEFINITION);
             if let Some(Ok(type_)) =
@@ -1423,7 +1450,7 @@ impl RuntimeTypeSystem {
         // The attributes of declared accessors of attached properties, by accessor name.
         let mut accessor_attributes: Vec<(String, Vec<Rc<dyn IXamlCustomAttribute>>)> = Vec::new();
         for property in FerroPropertyRegistry::instance().get_declared(type_info) {
-            let handle = ValueType::new(property.property_type(), property.property_type_name());
+            let handle = ferroui_base::type_names::value_type_of(property);
             let property_type = self.resolve(handle);
             let name = property.name().to_string();
             // The attributes metadata states for the registered property sit where the

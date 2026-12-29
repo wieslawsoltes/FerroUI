@@ -16,7 +16,7 @@ ferro_class_info!(RibbonInputTextBox{new:RibbonInputTextBox::new,markup:{namespa
 ferro_impl_classes!(RibbonInputTextBox:FerroObjectImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl);
 impl RibbonInputTextBox {
     pub fn new() -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: TextBox::construct(),
         })
     }

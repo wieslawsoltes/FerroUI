@@ -1,26 +1,10 @@
-use crate::NativeMenu;
-use ferroui_base::reactive::IDisposable;
 use ferroui_base::{FerroObject, ObjectType, Ref, TypeInfo};
 use std::cell::RefCell;
 use std::rc::Rc;
 
-/// Exports a menu as the native menu of the platform.
-pub trait INativeMenuExporter {
-    /// Sets the menu to export; `None` removes the exported menu.
-    fn set_native_menu(&self, menu: Option<Ref<NativeMenu>>);
-}
-
-/// Exports the native menu of a top-level.
-pub trait ITopLevelNativeMenuExporter: INativeMenuExporter {
-    /// Whether the menu is exported to the platform.
-    fn is_native_menu_exported(&self) -> bool;
-
-    /// Raised when [`is_native_menu_exported`](Self::is_native_menu_exported)
-    /// changes.
-    ///
-    /// Disposing the returned value removes the handler.
-    fn on_is_native_menu_exported_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable>;
-}
+pub use ferroui_windowing_contracts::menu::{
+    INativeMenuExporter, INativeMenuItemModel, INativeMenuModel, ITopLevelNativeMenuExporter,
+};
 
 /// Something that can provide a native menu exporter.
 pub trait INativeMenuExporterProvider {

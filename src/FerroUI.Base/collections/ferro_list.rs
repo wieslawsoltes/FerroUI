@@ -4,7 +4,8 @@ pub use ferroui_system::collections::specialized::{
     NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs, SharedNotifyCollectionChangedEventArgs,
 };
 use crate::utilities::{HandlerList, WeakEventSender};
-use std::cell::{Cell, RefCell};
+use ferroui_system::cell::RefCell;
+use std::cell::Cell;
 use std::rc::{Rc, Weak};
 
 /// Describes the action notified on a clear of a [`FerroList`].
@@ -30,7 +31,21 @@ pub type CollectionChangedHandler<T> = dyn for<'a> Fn(&NotifyCollectionChangedEv
 /// refer to the same list and handles compare by identity.
 pub struct FerroList<T>(Rc<FerroListData<T>>);
 
+/// Where the items of a list are now, for a language binding that reads them there: the first of them, how many there are, and a number
+/// that is another one after every change, by which who goes through the list finds that it is no more the one it began with.
+#[cfg(feature = "language-binding")]
+#[repr(C)]
+pub struct ListView {
+    pub items: Cell<*const u8>,
+    pub count: Cell<u32>,
+    pub version: Cell<u32>,
+}
+
+#[cfg_attr(feature = "language-binding", repr(C))]
 struct FerroListData<T> {
+    /// It is the first, so that the lists of all types have it at the same place.
+    #[cfg(feature = "language-binding")]
+    view: ListView,
     items: RefCell<Rc<Vec<T>>>,
     collection_changed: HandlerList<CollectionChangedHandler<T>>,
     /// The untyped form of the collection changed event
@@ -41,6 +56,14 @@ struct FerroListData<T> {
     property_changed: Event<str>,
     validator: RefCell<Option<ListValidator<T>>>,
     reset_behavior: Cell<ResetBehavior>,
+    /// Rules were made of these setters or animations: they are looked at again after a change ([`note_rules`](FerroList::note_rules)).
+    has_rules: Cell<bool>,
+    /// About where the last `index_of_distinct` found its item. It lies between two fields that
+    /// leave room for no more, so a long list counts in steps (`found_step` there).
+    found_at: Cell<u16>,
+    /// How many changes were raised (`changes`).
+    #[cfg(feature = "language-binding")]
+    changes: Cell<u32>,
 }
 
 /// The validator of a list: one set through
@@ -134,20 +157,54 @@ impl<T: Clone> FerroList<T> {
     /// Creates an empty list.
     pub fn new() -> Self {
         Self(Rc::new(FerroListData {
+            #[cfg(feature = "language-binding")]
+            view: ListView { items: Cell::new(std::ptr::null()), count: Cell::new(0), version: Cell::new(0) },
             items: RefCell::new(Rc::new(Vec::new())),
             collection_changed: HandlerList::new(),
             untyped_collection_changed: Event::new(),
             property_changed: Event::new(),
             validator: RefCell::new(None),
             reset_behavior: Cell::new(ResetBehavior::Reset),
+            has_rules: Cell::new(false),
+            found_at: Cell::new(0),
+            #[cfg(feature = "language-binding")]
+            changes: Cell::new(0),
         }))
     }
 
     /// Creates a list with initial items.
     pub fn from_items(items: impl IntoIterator<Item = T>) -> Self {
         let list = Self::new();
-        *list.0.items.borrow_mut() = Rc::new(items.into_iter().collect());
+        let mut inner = list.0.items.borrow_mut();
+        *inner = Rc::new(items.into_iter().collect());
+        list.show(&inner);
+        drop(inner);
         list
+    }
+
+    /// The items are here from now on, for who reads them in place ([`ListView`]).
+    #[inline(always)]
+    fn show(&self, _items: &[T]) {
+        #[cfg(feature = "language-binding")]
+        {
+            self.0.view.items.set(_items.as_ptr().cast());
+            self.0.view.count.set(_items.len() as u32);
+        }
+    }
+
+    /// As [`show`](Self::show), after a change.
+    #[inline(always)]
+    fn show_changed(&self, items: &[T]) {
+        self.show(items);
+        #[cfg(feature = "language-binding")]
+        self.0.view.version.set(self.0.view.version.get().wrapping_add(1));
+    }
+
+    /// Where the items are, for a language binding.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    pub fn view(&self) -> &ListView {
+        &self.0.view
     }
 
     /// Subscribes to changes. Returns a token for
@@ -161,9 +218,30 @@ impl<T: Clone> FerroList<T> {
         self.0.collection_changed.remove(token)
     }
 
+    /// How many changes the list raised so far, with the one that is being told. A handler that changes the list has its change told
+    /// before the first one reaches the handlers after it: a follower that finds two more than at the last time it was told has to read
+    /// the list instead.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    #[inline]
+    pub fn changes(&self) -> u32 {
+        self.0.changes.get()
+    }
+
+    /// Every change from now on is one of the setters of the styles ([`crate::styling::setters_changed`]).
+    pub(crate) fn note_rules(&self) {
+        self.0.has_rules.set(true);
+    }
+
     /// Whether anything is subscribed to changes, typed or untyped.
     pub fn has_collection_changed_subscribers(&self) -> bool {
         !self.0.collection_changed.is_empty() || self.0.untyped_collection_changed.has_handlers()
+    }
+
+    /// How many are subscribed to changes, typed and untyped.
+    #[doc(hidden)]
+    pub fn collection_changed_handler_count(&self) -> usize {
+        self.0.collection_changed.len() + self.0.untyped_collection_changed.handler_count()
     }
 
     /// The number of items in the list.
@@ -197,6 +275,7 @@ impl<T: Clone> FerroList<T> {
         let mut resized = Vec::with_capacity(capacity);
         resized.extend(items.iter().cloned());
         *items = Rc::new(resized);
+        self.show(&items);
     }
 
     /// The reset behavior of the list.
@@ -277,7 +356,7 @@ impl<T: Clone> FerroList<T> {
     where
         T: PartialEq,
     {
-        self.validate_item(&value);
+        crate::unless_refused!(self.validate_item(&value), return);
         let old = self.get(index);
         if old != value {
             self.modify(|items| items[index] = value.clone());
@@ -322,10 +401,15 @@ impl<T: Clone> FerroList<T> {
 
     /// Adds an item to the collection.
     pub fn add(&self, item: T) {
-        self.validate_item(&item);
-        let index = self.count();
-        self.modify(|items| items.push(item.clone()));
-        self.notify_add(std::slice::from_ref(&item), index);
+        crate::unless_refused!(self.validate_item(&item), return);
+        self.put(self.count(), item);
+    }
+
+    /// The list has the only one of the item, and who hears of it reads it there: a handler that changes the list meanwhile leaves this storage.
+    fn put(&self, index: usize, item: T) {
+        self.modify(|items| items.insert(index, item));
+        let items = self.snapshot();
+        self.notify_add(items.get(index).map_or(&[], std::slice::from_ref), index);
     }
 
     /// Adds multiple items to the collection.
@@ -335,9 +419,8 @@ impl<T: Clone> FerroList<T> {
 
     /// Inserts an item at the specified index.
     pub fn insert(&self, index: usize, item: T) {
-        self.validate_item(&item);
-        self.modify(|items| items.insert(index, item.clone()));
-        self.notify_add(std::slice::from_ref(&item), index);
+        crate::unless_refused!(self.validate_item(&item), return);
+        self.put(index, item);
     }
 
     /// Inserts multiple items at the specified index.
@@ -360,9 +443,11 @@ impl<T: Clone> FerroList<T> {
         if added.is_empty() {
             return;
         }
-        for item in added {
-            self.validate_item(item);
-        }
+        crate::unless_refused!({
+            for item in added {
+                self.validate_item(item);
+            }
+        }, return);
         self.modify(|list| {
             list.splice(index..index, added.iter().cloned());
         });
@@ -452,16 +537,20 @@ impl<T: Clone> FerroList<T> {
         let mut items = self.0.items.borrow_mut();
         let next: Vec<T> = order.iter().map(|&src| items[src].clone()).collect();
         *items = Rc::new(next);
+        self.show_changed(&items);
         true
     }
 
     /// Removes the item at the specified index.
     pub fn remove_at(&self, index: usize) {
-        let item = self.get(index);
-        self.modify(|items| {
-            items.remove(index);
-        });
+        self.take_at(index);
+    }
+
+    /// Removes the item at the specified index, and gives it back.
+    pub(crate) fn take_at(&self, index: usize) -> T {
+        let item = self.modify(|items| items.remove(index));
         self.notify_remove(std::slice::from_ref(&item), index);
+        item
     }
 
     /// Removes a range of elements from the collection.
@@ -469,7 +558,15 @@ impl<T: Clone> FerroList<T> {
         if count == 0 {
             return;
         }
-        let removed: Vec<T> = self.0.items.borrow()[index..index + count].to_vec();
+        let items = self.0.items.borrow();
+        let removed = &items[index..index + count];
+        // One item needs no list of its own.
+        if removed.len() == 1 {
+            drop(items);
+            return self.remove_at(index);
+        }
+        let removed = removed.to_vec();
+        drop(items);
         self.modify(|items| {
             items.drain(index..index + count);
         });
@@ -487,11 +584,15 @@ impl<T: Clone> FerroList<T> {
         if old.as_slice() == items.as_slice() {
             return false;
         }
-        for item in &items {
-            self.validate_item(item);
-        }
+        crate::unless_refused!({
+            for item in &items {
+                self.validate_item(item);
+            }
+        }, return false);
         let count_changed = old.len() != items.len();
-        *self.0.items.borrow_mut() = Rc::new(items);
+        let items = Rc::new(items);
+        self.show_changed(&items);
+        *self.0.items.borrow_mut() = items;
         self.notify(NotifyCollectionChangedEventArgs {
             action: NotifyCollectionChangedAction::Reset,
             new_items: &[],
@@ -508,23 +609,33 @@ impl<T: Clone> FerroList<T> {
     /// Removes all items from the collection.
     pub fn clear(&self) {
         if self.count() > 0 {
-            let subscribed = self.has_collection_changed_subscribers();
+            let subscribed = self.has_collection_changed_subscribers() || self.0.has_rules.get();
             let removed = subscribed && self.0.reset_behavior.get() == ResetBehavior::Remove;
             // Upstream `_inner.Clear()`: the storage is cleared in place and keeps its capacity. While a
             // snapshot is alive the storage is left to it (upstream `OnMutating` of the list that can be
             // enumerated while it changes).
+            enum Old<T> {
+                Owned(Vec<T>),
+                Shared(Rc<Vec<T>>),
+            }
             let old = {
+                // Before they go: what goes with the last of them may look.
+                self.show_changed(&[]);
                 let mut items = self.0.items.borrow_mut();
                 match Rc::get_mut(&mut items) {
                     Some(inner) => {
                         let old = if removed { inner.clone() } else { Vec::new() };
                         inner.clear();
-                        Rc::new(old)
+                        Old::Owned(old)
                     }
-                    None => std::mem::replace(&mut *items, Rc::new(Vec::new())),
+                    None => Old::Shared(std::mem::replace(&mut *items, Rc::new(Vec::new()))),
                 }
             };
             if subscribed {
+                let old_slice: &[T] = match &old {
+                    Old::Owned(v) => v,
+                    Old::Shared(r) => r,
+                };
                 match self.0.reset_behavior.get() {
                     ResetBehavior::Reset => self.notify(NotifyCollectionChangedEventArgs {
                         action: NotifyCollectionChangedAction::Reset,
@@ -536,7 +647,7 @@ impl<T: Clone> FerroList<T> {
                     ResetBehavior::Remove => self.notify(NotifyCollectionChangedEventArgs {
                         action: NotifyCollectionChangedAction::Remove,
                         new_items: &[],
-                        old_items: &old,
+                        old_items: old_slice,
                         new_starting_index: -1,
                         old_starting_index: 0,
                     }),
@@ -596,13 +707,23 @@ impl<T: Clone> FerroList<T> {
         }
     }
 
-    fn modify(&self, f: impl FnOnce(&mut Vec<T>)) {
+    fn modify<R>(&self, f: impl FnOnce(&mut Vec<T>) -> R) -> R {
         let mut items = self.0.items.borrow_mut();
-        f(Rc::make_mut(&mut items));
+        let items = Rc::make_mut(&mut items);
+        // They may be in a list of their own by now, and a change that is refused leaves them there.
+        self.show(items);
+        let result = f(items);
+        self.show_changed(items);
+        result
     }
 
     #[inline(never)]
     fn notify(&self, e: NotifyCollectionChangedEventArgs<'_, T>) {
+        #[cfg(feature = "language-binding")]
+        self.0.changes.set(self.0.changes.get().wrapping_add(1));
+        if self.0.has_rules.get() {
+            crate::styling::setters_changed();
+        }
         raise_collection_changed(&self.0.collection_changed, &self.0.untyped_collection_changed, &e);
     }
 
@@ -620,7 +741,9 @@ impl<T: Clone> FerroList<T> {
     }
 
     fn notify_count_changed(&self) {
-        self.0.property_changed.raise("Count");
+        if self.0.property_changed.has_handlers() {
+            self.0.property_changed.raise("Count");
+        }
     }
 
     #[inline(never)]
@@ -645,7 +768,15 @@ pub(super) fn raise_collection_changed<T>(
     untyped: &Event<CollectionChange>,
     e: &NotifyCollectionChangedEventArgs<'_, T>,
 ) {
-    if typed.is_empty() && !untyped.has_handlers() {
+    let has_untyped = untyped.has_handlers();
+    if typed.is_empty() && !has_untyped {
+        return;
+    }
+    if !has_untyped {
+        let typed = typed.snapshot();
+        for (_, handler) in typed.iter() {
+            handler(e);
+        }
         return;
     }
     let typed = typed.snapshot();
@@ -657,15 +788,15 @@ pub(super) fn raise_collection_changed<T>(
         old_starting_index: e.old_starting_index,
         old_count: e.old_items.len(),
     };
-    let (mut i, mut j) = (0, 0);
-    while i < typed.len() || j < untyped.len() {
-        if j == untyped.len() || (i < typed.len() && typed[i].0 < untyped[j].0) {
-            (typed[i].1)(e);
-            i += 1;
-        } else {
-            (untyped[j].1)(&change);
-            j += 1;
+    let mut untyped = untyped.iter().peekable();
+    for (token, handler) in typed.iter() {
+        while let Some((_, earlier)) = untyped.next_if(|(other, _)| *other < token) {
+            earlier(&change);
         }
+        handler(e);
+    }
+    for (_, handler) in untyped {
+        handler(&change);
     }
 }
 
@@ -690,6 +821,27 @@ impl<T: Clone + PartialEq> FerroList<T> {
     /// The index of an item in the collection.
     pub fn index_of(&self, item: &T) -> Option<usize> {
         self.0.items.borrow().iter().position(|i| i == item)
+    }
+
+    /// The index of an item in a list that has every item once, as the children of a panel are.
+    /// What asks for one item asks for one near it next (children that leave a panel one after the
+    /// other, rows that ask for their index), and in the order of the list or against it: the
+    /// search goes outward from the item it found last, and not from the first one every time.
+    #[doc(hidden)]
+    pub fn index_of_distinct(&self, item: &T) -> Option<usize> {
+        let items = self.0.items.borrow();
+        // One for every list of up to 65,535 items.
+        let found_step = (items.len() >> u16::BITS) + 1;
+        let found_at = usize::from(self.0.found_at.get()) * found_step;
+        let (before, after) = items.split_at(found_at.min(items.len()));
+        let index = (0..before.len().max(after.len())).find_map(|distance| {
+            if after.get(distance) == Some(item) {
+                return Some(before.len() + distance);
+            }
+            before.len().checked_sub(distance + 1).filter(|&index| before[index] == *item)
+        })?;
+        self.0.found_at.set((index / found_step) as u16);
+        Some(index)
     }
 
     /// Removes an item from the collection. Returns true if it was present.
@@ -767,6 +919,41 @@ mod tests {
     //! have), and the `*_With_Null_Should_Throw_Exception` tests (no null
     //! arguments in Rust).
 
+    /// The list has the only one of an item, and a handler that changes the list reads the item it was told of all the same.
+    #[test]
+    fn an_item_that_is_added_is_not_copied() {
+        use std::{cell::Cell, cell::RefCell, rc::Rc};
+
+        struct Item(i32, Rc<Cell<u32>>);
+
+        impl Clone for Item {
+            fn clone(&self) -> Self {
+                self.1.set(self.1.get() + 1);
+                Item(self.0, self.1.clone())
+            }
+        }
+
+        let copies = Rc::new(Cell::new(0));
+        let item = |number| Item(number, copies.clone());
+        let list = super::FerroList::new();
+        list.add(item(1));
+        let told = Rc::new(RefCell::new(Vec::new()));
+        let (tell, changed) = (told.clone(), list.clone());
+        list.add_collection_changed(Rc::new(move |e: &super::NotifyCollectionChangedEventArgs<'_, Item>| {
+            if e.new_items.first().is_some_and(|item| item.0 == 4) {
+                changed.clear();
+            }
+            tell.borrow_mut().push((e.new_starting_index, e.new_items.first().map(|item| item.0)));
+        }));
+        list.add(item(2));
+        list.insert(0, item(3));
+        assert_eq!(copies.get(), 0);
+        assert_eq!(list.to_vec().iter().map(|item| item.0).collect::<Vec<_>>(), [3, 1, 2]);
+        list.add(item(4));
+        assert_eq!(*told.borrow(), [(1, Some(2)), (0, Some(3)), (-1, None), (3, Some(4))]);
+        assert!(list.is_empty());
+    }
+
     #[test]
     fn capacity_is_read_and_set() {
         let list = super::FerroList::from_items([1, 2, 3]);
@@ -828,6 +1015,52 @@ mod tests {
             l.borrow_mut().push((e.action, e.old_starting_index, e.old_items.to_vec()));
         }));
         log
+    }
+
+    /// An item that counts how often it is compared.
+    #[derive(Clone)]
+    struct Compared(usize, Rc<Cell<usize>>);
+
+    impl PartialEq for Compared {
+        fn eq(&self, other: &Self) -> bool {
+            self.1.set(self.1.get() + 1);
+            self.0 == other.0
+        }
+    }
+
+    // Not from the reference tests.
+    #[test]
+    fn an_item_near_the_last_one_is_found_with_a_few_compares_however_long_the_list_is() {
+        for count in [100, 10_000, 200_000] {
+            let compared = Rc::new(Cell::new(0));
+            let item = |index| Compared(index, compared.clone());
+            let list = FerroList::from_items((0..count).map(item));
+            let search = |index| {
+                compared.set(0);
+                let found = list.index_of_distinct(&item(index));
+                (found, compared.take())
+            };
+
+            for (near, index) in [(false, 40), (true, 40), (true, 41), (true, 39), (true, 30), (true, 47)] {
+                let (found, compares) = search(index);
+                assert_eq!(found, Some(index));
+                assert!(!near || compares <= 48, "{compares} compares for item {index} of {count}");
+            }
+
+            // Every fourth item leaves, one after the other.
+            for (removed, index) in (count - 50..count).step_by(4).enumerate() {
+                let (found, compares) = search(index);
+                assert_eq!(found, Some(index - removed));
+                assert!(removed == 0 || compares <= 16, "{compares} compares for item {index} of {count}");
+                list.remove_at(index - removed);
+                assert_eq!(search(index).0, None);
+            }
+            assert_eq!(search(0).0, Some(0));
+            assert_eq!(search(count - 1).0, Some(list.count() - 1));
+
+            list.clear();
+            assert_eq!(search(2), (None, 0));
+        }
     }
 
     // Not from the reference tests: a few items are collected without a list on the heap and

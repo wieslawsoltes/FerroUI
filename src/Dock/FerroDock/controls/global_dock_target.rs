@@ -28,6 +28,7 @@ impl DockTargetBaseImpl for GlobalDockTarget {
 }
 impl GlobalDockTarget {
     /// Constructs the source state for a derived global target.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: DockTargetBase::construct(),
@@ -35,6 +36,6 @@ impl GlobalDockTarget {
     }
     /// Creates the global dock target.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }

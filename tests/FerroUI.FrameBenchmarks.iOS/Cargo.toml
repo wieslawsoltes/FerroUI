@@ -18,15 +18,17 @@ test = false
 
 [features]
 default = ["skia"]
-skia = ["ferroui-ios/skia"]
-quartz-metal = ["ferroui-ios/quartz-metal"]
-progpu = ["dep:ferroui-progpu"]
-progpu-rust = ["dep:ferroui-progpu-rust"]
+skia = ["ferroui-platform-integration/ios-skia"]
+quartz-metal = ["ferroui-platform-integration/ios-quartz-metal"]
+progpu = ["dep:ferroui-progpu", "dep:ferroui-progpu-integration", "ferroui-progpu-integration/progpu"]
+progpu-rust = ["dep:ferroui-progpu-rust", "dep:ferroui-progpu-integration", "ferroui-progpu-integration/progpu-rust"]
 
 [dependencies]
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
 ferroui-ios = { path = "../../src/iOS/FerroUI.iOS", default-features = false }
+ferroui-platform-integration = { workspace = true, features = ["ios"] }
 ferroui-progpu = { workspace = true, optional = true }
 ferroui-progpu-rust = { workspace = true, optional = true }
+ferroui-progpu-integration = { workspace = true, optional = true }
 ferroui-frame-benchmarks = { path = "../FerroUI.FrameBenchmarks", default-features = false }

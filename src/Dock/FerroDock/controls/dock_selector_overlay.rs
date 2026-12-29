@@ -102,6 +102,7 @@ ferro_properties! {impl DockSelectorOverlay {
 }}
 impl DockSelectorOverlay {
     /// Constructs the native class state, including for derived controls.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -110,7 +111,7 @@ impl DockSelectorOverlay {
     }
     /// Creates the original initially hidden overlay.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets IsOpen.
     pub fn is_open(&self) -> bool {

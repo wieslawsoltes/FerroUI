@@ -5,13 +5,20 @@ use std::process::Command;
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rustc-check-cfg=cfg(ferro_memory_diagnostics)");
-    if env::var_os("DEP_FERROUI_BASE_XAML_MEMORY_DIAGNOSTICS").is_some() {
+    if env::var_os("DEP_FERROUI_RENDERING_CONTRACTS_MEMORY_DIAGNOSTICS").is_some() {
         println!("cargo:rustc-cfg=ferro_memory_diagnostics");
     }
 
     let is_apple = env::var("CARGO_CFG_TARGET_VENDOR").as_deref() == Ok("apple");
     let has_metal = env::var_os("CARGO_FEATURE_METAL").is_some();
     if is_apple && has_metal {
+        println!("cargo:rerun-if-changed=metal/frame_completion.m");
+        cc::Build::new()
+            .file("metal/frame_completion.m")
+            .flag("-fobjc-arc")
+            .flag("-fblocks")
+            .flag("-fvisibility=hidden")
+            .compile("ferroui_ganesh_frame_completion");
         println!("cargo:rustc-link-lib=framework=Metal");
         println!("cargo:rustc-link-lib=framework=IOSurface");
         println!("cargo:rustc-link-lib=framework=Foundation");

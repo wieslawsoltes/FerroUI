@@ -315,3 +315,5 @@
 314	constructor ferroui_motion::MotionKeyframe::new
 315	method ferroui_motion::MotionKeyframe::with_ease
 316	method ferroui_motion::PropertyValueSpec::resolve_keyframes
+317	method ferroui_motion::MotionObjectRef::value_equals
+318	method ferroui_motion::MotionObjectRef::value_hash

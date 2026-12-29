@@ -6,7 +6,7 @@ use ferroui_base::styling::IStyle;
 use ferroui_base::{
     ferro_property, AttachedProperty, BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, Ref, StyledElement, Visual,
 };
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -40,7 +40,6 @@ fn style_key(target: &Rc<dyn IStyle>) -> usize {
 }
 
 ferroui_base::ferro_thread_local! {
-    static IS_DESIGN_MODE: Cell<bool> = const { Cell::new(false) };
     static PREVIEW_WITH: RefCell<HashMap<usize, (Target, Option<PreviewTemplate>)>> = RefCell::new(HashMap::new());
     static TEMPLATE_DATA_CONTEXT: RefCell<HashMap<usize, (Rc<dyn IDataTemplate>, Option<BoxedValue>)>> =
         RefCell::new(HashMap::new());
@@ -83,14 +82,14 @@ impl Design {
     /// This property is set by the previewer when it hosts the application;
     /// it is false in a running application.
     pub fn is_design_mode() -> bool {
-        IS_DESIGN_MODE.get()
+        ferroui_base::platform::is_design_mode()
     }
 
     /// Sets whether the application is running in design mode. For design
     /// hosts.
     #[doc(hidden)]
     pub fn set_is_design_mode(value: bool) {
-        IS_DESIGN_MODE.set(value)
+        ferroui_base::platform::set_is_design_mode(value)
     }
 
     ferro_property!(for Design;
@@ -292,23 +291,48 @@ impl Design {
     /// previewed.
     #[doc(hidden)]
     pub fn create_preview_with_control(target: &PreviewTarget) -> Option<Ref<Control>> {
+        Self::create_preview(
+            target,
+            || match target {
+                PreviewTarget::Style(style) => Self::get_preview_with_for_style(style),
+                PreviewTarget::DataTemplate(template) => Self::get_preview_with_for_data_template(template),
+                PreviewTarget::Object(target) => Self::get_preview_with(target),
+                PreviewTarget::Other => None,
+            },
+            || match target {
+                PreviewTarget::DataTemplate(template) => Self::get_data_context_for_data_template(template),
+                _ => None,
+            },
+        )
+    }
+
+    /// Creates the control the previewer shows for `target`, with what is
+    /// recorded for it: the control it is previewed with, and the data
+    /// context of a data template. Both are asked for when they are needed.
+    pub(crate) fn create_preview(
+        target: &PreviewTarget,
+        preview_with: impl FnOnce() -> Option<Ref<Control>>,
+        data_context: impl FnOnce() -> Option<BoxedValue>,
+    ) -> Option<Ref<Control>> {
         let target = match target {
-            PreviewTarget::Style(style) => return Some(Self::create_preview_for_style(style)),
-            PreviewTarget::DataTemplate(template) => return Some(Self::create_preview_for_data_template(template)),
+            PreviewTarget::Style(style) => return Some(Self::create_preview_for_style(style, preview_with())),
+            PreviewTarget::DataTemplate(template) => {
+                return Some(Self::create_preview_for_data_template(template, preview_with(), data_context))
+            }
             PreviewTarget::Other => return message_line("This file cannot be previewed in design view"),
             PreviewTarget::Object(target) => target,
         };
 
         // The styles that are objects.
         if let Some(style) = target.cast::<ferroui_base::styling::StyleBase>() {
-            return Some(Self::create_preview_for_style(&style.into()));
+            return Some(Self::create_preview_for_style(&style.into(), preview_with()));
         }
         if let Some(styles) = target.cast::<ferroui_base::styling::Styles>() {
-            return Some(Self::create_preview_for_style(&styles.into()));
+            return Some(Self::create_preview_for_style(&styles.into(), preview_with()));
         }
 
         if let Some(resources) = target.cast::<ferroui_base::controls::ResourceDictionary>() {
-            if let Some(substitute) = Self::get_preview_with(target) {
+            if let Some(substitute) = preview_with() {
                 substitute.resources().merged_dictionaries().add(resources.into());
                 return Some(substitute);
             }
@@ -327,7 +351,7 @@ impl Design {
         }
 
         if !target.is::<crate::Window>() {
-            if let Some(preview_with) = Self::get_preview_with(target) {
+            if let Some(preview_with) = preview_with() {
                 return Some(preview_with);
             }
         }
@@ -338,8 +362,8 @@ impl Design {
         }
     }
 
-    fn create_preview_for_style(style: &Rc<dyn IStyle>) -> Ref<Control> {
-        if let Some(substitute) = Self::get_preview_with_for_style(style) {
+    fn create_preview_for_style(style: &Rc<dyn IStyle>, preview_with: Option<Ref<Control>>) -> Ref<Control> {
+        if let Some(substitute) = preview_with {
             substitute.styles().add(style.clone());
             return substitute;
         }
@@ -353,10 +377,12 @@ impl Design {
         ])
     }
 
-    fn create_preview_for_data_template(template: &Rc<dyn IDataTemplate>) -> Ref<Control> {
-        let substitute =
-            Self::get_preview_with_for_data_template(template).and_then(|control| control.cast::<crate::ContentControl>());
-        if let Some(substitute) = substitute {
+    fn create_preview_for_data_template(
+        template: &Rc<dyn IDataTemplate>,
+        preview_with: Option<Ref<Control>>,
+        data_context: impl FnOnce() -> Option<BoxedValue>,
+    ) -> Ref<Control> {
+        if let Some(substitute) = preview_with.and_then(|control| control.cast::<crate::ContentControl>()) {
             substitute.set_content_template(Some(template.clone()));
             if !substitute.is_set(Self::data_context_property())
                 && substitute.is_set(StyledElement::data_context_property())
@@ -367,7 +393,7 @@ impl Design {
             return substitute.upcast();
         }
 
-        if let Some(data_context) = Self::get_data_context_for_data_template(template) {
+        if let Some(data_context) = data_context() {
             let substitute = crate::ContentControl::new();
             substitute.set_content_template(Some(template.clone()));
             substitute.set_data_context(Some(data_context.clone()));
@@ -421,7 +447,7 @@ fn message(lines: &[&str]) -> Ref<Control> {
 #[derive(Clone)]
 pub struct DesignStyleValue(pub Rc<dyn IStyle>);
 
-ferroui_base::styled_value!(DesignStyleValue);
+ferroui_base::styled_value!(shared DesignStyleValue);
 
 impl PartialEq for DesignStyleValue {
     fn eq(&self, other: &Self) -> bool {

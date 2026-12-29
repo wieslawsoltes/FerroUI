@@ -35,21 +35,21 @@ pub mod binding_capture;
 mod built_in_types;
 
 /// The run-time back end: the run-time type system and the AST interpreter.
-#[cfg(feature = "runtime")]
+#[cfg(feature = "loader")]
 pub mod runtime;
 
 /// The emitter of Rust source: the build-time back end over the same transformed AST.
-#[cfg(any(feature = "compiler", all(test, feature = "runtime")))]
+#[cfg(any(feature = "compiler", all(test, feature = "loader")))]
 pub mod rust_emitter;
 
-#[cfg(feature = "runtime")]
+#[cfg(feature = "loader")]
 mod ferro_runtime_xaml_loader;
-#[cfg(feature = "runtime")]
+#[cfg(feature = "loader")]
 mod ferro_xaml_il_runtime_compiler;
 
-#[cfg(feature = "runtime")]
+#[cfg(feature = "loader")]
 pub use ferro_runtime_xaml_loader::{DocumentGroup, FerroRuntimeXamlLoader};
-#[cfg(feature = "runtime")]
+#[cfg(feature = "loader")]
 pub use ferro_xaml_il_runtime_compiler::FerroXamlIlRuntimeCompiler;
 
 /// The in-memory framework type system used by unit tests of the compiler extensions.
@@ -154,7 +154,7 @@ mod lean_formal_tests {
         for &v in &uleb_values {
             queries.push(format!("uleb128_encode {v}"));
         }
-        #[cfg(any(feature = "compiler", feature = "runtime"))]
+        #[cfg(any(feature = "compiler", feature = "loader"))]
         for &src in &brace_cases {
             queries.push(format!("xaml_brace_balance {}", hex_encode(src)));
         }
@@ -177,7 +177,7 @@ mod lean_formal_tests {
             cursor += 1;
         }
 
-        #[cfg(any(feature = "compiler", feature = "runtime"))]
+        #[cfg(any(feature = "compiler", feature = "loader"))]
         for &src in &brace_cases {
             let rust_bal = crate::rust_emitter::brace_balance_for_test(src);
             assert_eq!(rust_bal.to_string(), answers[cursor], "brace_balance mismatch on {src:?}");
@@ -186,7 +186,7 @@ mod lean_formal_tests {
         assert_eq!(cursor, answers.len());
     }
 
-    #[cfg(any(feature = "compiler", feature = "runtime"))]
+    #[cfg(any(feature = "compiler", feature = "loader"))]
     #[test]
     fn rust_emitter_char_literal_and_theme_unit_graph_regressions() {
         // `without_strings` must not confuse `'"'` char literal for a string opener.

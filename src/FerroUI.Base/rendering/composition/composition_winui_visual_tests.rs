@@ -462,6 +462,39 @@ fn a_visual_surface_renders_its_hidden_source() {
     assert_eq!(Vector::new(10.0, 0.0), server.props().source_offset());
 }
 
+/// A surface without a size of its own is as large as its source. A source that draws nothing by its size is seen the same with another one, but
+/// the surface shows another part of it (docs/porting/desktop-performance.md, section 9.131).
+#[test]
+fn a_visual_surface_follows_the_size_of_its_source() {
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    let scene = visual_surface_scene(&s);
+    let source = s.compositor.create_container_visual();
+    source.set_size(Vector::new(40.0, 20.0));
+    source.set_offset(Vector3D::new(150.0, 150.0, 0.0));
+    source.set_visible(false);
+    let child = s.compositor.create_solid_color_visual();
+    child.set_size(Vector::new(30.0, 10.0));
+    child.set_color(Colors::RED);
+    source.children().add((*child).clone());
+    scene.root.children().add(source.clone());
+    scene.surface.set_source_visual(Some(source.clone()));
+    show(&s, &scene.root);
+    assert_eq!(1, log.count("DrawRectangle Red none 0, 0, 30, 10"), "{:?}", log.entries());
+
+    let server = s.compositor.server().get::<ServerCompositionVisualSurface>(scene.surface.server()).unwrap();
+    for size in [Vector::new(80.0, 20.0), Vector::new(10.0, 10.0)] {
+        log.clear();
+        source.set_size(size);
+        s.run_jobs();
+        assert_eq!(Some(Rect::new(0.0, 0.0, size.x, size.y)), server.source_rect());
+        assert_eq!(1, log.count("DrawRectangle Red none 0, 0, 30, 10"), "{:?}", log.entries());
+    }
+    log.clear();
+    s.run_jobs();
+    assert_eq!(0, log.count("DrawRectangle Red none 0, 0, 30, 10"), "{:?}", log.entries());
+}
+
 #[test]
 fn a_frozen_visual_surface_shows_the_image_it_took() {
     let s = CompositorCanvas::new();

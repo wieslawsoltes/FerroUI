@@ -51,13 +51,32 @@ impl ThemeVariant {
     /// is not supported.
     pub fn new(key: impl Into<ResourceKey>, inherit_variant: Option<ThemeVariant>) -> Self {
         if inherit_variant.as_ref().is_some_and(|v| *v == Self::default()) {
-            panic!("Inheriting default theme variant is not supported.");
+            crate::refuse!(Argument, (), "Inheriting default theme variant is not supported.");
         }
         ThemeVariant(Rc::new(Inner { key: key.into(), inherit_variant }))
     }
 
     fn from_key(key: ResourceKey) -> Self {
         ThemeVariant(Rc::new(Inner { key, inherit_variant: None }))
+    }
+
+    /// Whether two variants find the same resources. Those with one key are equal, and may still inherit from others: what is remembered for one is no
+    /// answer for the other then.
+    #[doc(hidden)]
+    #[inline]
+    pub fn finds_the_same(&self, other: &ThemeVariant) -> bool {
+        Rc::ptr_eq(&self.0, &other.0) || (self.0.key == other.0.key && Self::both_find_the_same(self.0.inherit_variant.as_ref(), other.0.inherit_variant.as_ref()))
+    }
+
+    /// [`Self::finds_the_same`] for two variants that may be missing.
+    #[doc(hidden)]
+    #[inline]
+    pub fn both_find_the_same(one: Option<&ThemeVariant>, other: Option<&ThemeVariant>) -> bool {
+        match (one, other) {
+            (Some(one), Some(other)) => one.finds_the_same(other),
+            (None, None) => true,
+            _ => false,
+        }
     }
 
     /// Use the default theme variant: inherit the variant from the parent,

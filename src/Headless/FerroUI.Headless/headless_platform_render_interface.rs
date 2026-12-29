@@ -2,40 +2,45 @@
 //! draws nothing. Its geometries behave like their bounding rectangles, its
 //! bitmaps have a size and no content.
 
+use crate::headless_bitmap_memory::{KeptMemory, LentMemory};
 use crate::headless_platform_stubs::HeadlessFontManagerStub;
-use ferroui_base::media::imaging::{BitmapEncoderOptions, BitmapInterpolationMode};
-use ferroui_base::media::text_formatting::GlyphInfo;
-use ferroui_base::media::{
+use ferroui_geometry::{Matrix, PixelSize, Point, Rect, RoundedRect, Size, Vector};
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_graphics_contracts::platform::{
+    AlphaFormat, ILockedFramebuffer, IPlatformGraphicsContext, LentPixels, PixelFormat, PixelFormats,
+    RenderTargetDrawingContextProperties, RenderTargetProperties, RenderTargetSceneInfo,
+};
+use ferroui_platform_core::{FerroLocator, IOptionalFeatureProvider, LocatorExtensions};
+use ferroui_rendering_contracts::media::imaging::{BitmapBlendingMode, BitmapEncoderOptions, BitmapInterpolationMode};
+use ferroui_rendering_contracts::media::text_formatting::GlyphInfo;
+use ferroui_rendering_contracts::media::{
     BoxShadows, Color, FillRule, GeometryCombineMode, GlyphRun, GlyphTypeface, IBrush, IPen, IntersectionResult,
     RenderOptions, SweepDirection, TextOptions,
 };
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{
-    AlphaFormat, IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, IFontManagerImpl, IGeometryContext,
-    IGeometryImpl, IGlyphRunImpl, ILockedFramebuffer, IOptionalFeatureProvider, IPlatformGraphicsContext,
-    IPlatformRenderInterface, IPlatformRenderInterfaceContext, IPlatformRenderInterfaceRegion, IReadableBitmapImpl,
-    IRenderTarget, IRenderTargetBitmapImpl, IStreamGeometryBuilder, ITransformedGeometryImpl, IWriteableBitmapImpl,
-    PixelFormat, PixelFormats, RenderTargetDrawingContextProperties, RenderTargetProperties, RenderTargetSceneInfo,
+use ferroui_rendering_contracts::platform::{
+    IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, IFontManagerImpl, IGeometryContext, IGeometryImpl,
+    IGlyphRunImpl, IPlatformRenderInterface, IPlatformRenderInterfaceContext, IPlatformRenderInterfaceRegion,
+    IReadableBitmapImpl, IRenderTarget, IRenderTargetBitmapImpl, IStreamGeometryBuilder, ITransformedGeometryImpl,
+    IWriteableBitmapImpl, SharedBitmapImpl,
 };
-use ferroui_base::{FerroLocator, LocatorExtensions, Matrix, PixelSize, Point, Rect, RoundedRect, Size, Vector};
 use std::any::{Any, TypeId};
 use std::cell::RefCell;
 use std::io::{Read, Write};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     /// The render interfaces `initialize` registered on this thread: see
     /// [`HeadlessPlatformRenderInterface::is_current`].
     static INSTANCES: RefCell<Vec<Weak<HeadlessPlatformRenderInterface>>> = const { RefCell::new(Vec::new()) };
 }
 
-pub(crate) struct HeadlessPlatformRenderInterface {
+pub struct HeadlessPlatformRenderInterface {
     this: Weak<HeadlessPlatformRenderInterface>,
 }
 
 impl HeadlessPlatformRenderInterface {
-    fn new() -> Rc<HeadlessPlatformRenderInterface> {
+    pub fn new() -> Rc<HeadlessPlatformRenderInterface> {
         Rc::new_cyclic(|this| HeadlessPlatformRenderInterface { this: this.clone() })
     }
 
@@ -45,7 +50,7 @@ impl HeadlessPlatformRenderInterface {
     /// The service is a trait object without a way back to its type, so the
     /// instances created by [`initialize`](Self::initialize) are remembered
     /// and the service is compared with them by identity.
-    pub(crate) fn is_current() -> bool {
+    pub fn is_current() -> bool {
         let Some(service) = FerroLocator::current().get_service::<dyn IPlatformRenderInterface>() else {
             return false;
         };
@@ -58,13 +63,13 @@ impl HeadlessPlatformRenderInterface {
 
     /// `new HeadlessPlatformRenderInterface()`: an instance that
     /// [`is_current`](Self::is_current) recognises once it is the service.
-    pub(crate) fn create() -> Rc<HeadlessPlatformRenderInterface> {
+    pub fn create() -> Rc<HeadlessPlatformRenderInterface> {
         let instance = HeadlessPlatformRenderInterface::new();
         INSTANCES.with(|instances| instances.borrow_mut().push(Rc::downgrade(&instance)));
         instance
     }
 
-    pub(crate) fn initialize() {
+    pub fn initialize() {
         let render_interface: Rc<dyn IPlatformRenderInterface> = HeadlessPlatformRenderInterface::create();
         let font_manager: Rc<dyn IFontManagerImpl> = Rc::new(HeadlessFontManagerStub::new());
         FerroLocator::current_mutable()
@@ -77,6 +82,11 @@ impl HeadlessPlatformRenderInterface {
     fn rc(&self) -> Rc<HeadlessPlatformRenderInterface> {
         self.this.upgrade().expect("the render interface is alive while it is used")
     }
+}
+
+/// The render interface that draws nothing, for a thread beside the one of the application that makes bitmaps: each has services of its own.
+pub fn headless_render_interface() -> Rc<dyn IPlatformRenderInterface> {
+    HeadlessPlatformRenderInterface::create()
 }
 
 /// A bitmap of one device-independent pixel at 96 DPI: what the interface
@@ -173,11 +183,11 @@ impl IPlatformRenderInterface for HeadlessPlatformRenderInterface {
         Arc::new(HeadlessBitmapStub::from_pixel_size(size, dpi))
     }
 
-    fn load_bitmap_from_file(&self, _file_name: &str) -> std::io::Result<std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>> {
+    fn load_bitmap_from_file(&self, _file_name: &str) -> std::io::Result<std::sync::Arc<SharedBitmapImpl>> {
         Ok(one_pixel_bitmap())
     }
 
-    fn load_bitmap(&self, _stream: &mut dyn Read) -> std::io::Result<std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>> {
+    fn load_bitmap(&self, _stream: &mut dyn Read) -> std::io::Result<std::sync::Arc<SharedBitmapImpl>> {
         Ok(one_pixel_bitmap())
     }
 
@@ -215,7 +225,7 @@ impl IPlatformRenderInterface for HeadlessPlatformRenderInterface {
         _size: PixelSize,
         _dpi: Vector,
         _stride: i32,
-    ) -> std::sync::Arc<ferroui_base::platform::SharedBitmapImpl> {
+    ) -> std::sync::Arc<SharedBitmapImpl> {
         one_pixel_bitmap()
     }
 
@@ -224,7 +234,7 @@ impl IPlatformRenderInterface for HeadlessPlatformRenderInterface {
         _stream: &mut dyn Read,
         width: i32,
         _interpolation_mode: BitmapInterpolationMode,
-    ) -> std::io::Result<std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>> {
+    ) -> std::io::Result<std::sync::Arc<SharedBitmapImpl>> {
         let width = f64::from(width);
         Ok(Arc::new(HeadlessBitmapStub::from_size(Size::new(width, width), Vector::new(96.0, 96.0))))
     }
@@ -234,7 +244,7 @@ impl IPlatformRenderInterface for HeadlessPlatformRenderInterface {
         _stream: &mut dyn Read,
         height: i32,
         _interpolation_mode: BitmapInterpolationMode,
-    ) -> std::io::Result<std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>> {
+    ) -> std::io::Result<std::sync::Arc<SharedBitmapImpl>> {
         let height = f64::from(height);
         Ok(Arc::new(HeadlessBitmapStub::from_size(Size::new(height, height), Vector::new(96.0, 96.0))))
     }
@@ -244,7 +254,7 @@ impl IPlatformRenderInterface for HeadlessPlatformRenderInterface {
         _bitmap_impl: &dyn IBitmapImpl,
         destination_size: PixelSize,
         _interpolation_mode: BitmapInterpolationMode,
-    ) -> std::sync::Arc<ferroui_base::platform::SharedBitmapImpl> {
+    ) -> std::sync::Arc<SharedBitmapImpl> {
         Arc::new(HeadlessBitmapStub::from_pixel_size(destination_size, Vector::new(96.0, 96.0)))
     }
 
@@ -902,6 +912,7 @@ struct HeadlessBitmapStub {
     dpi: Vector,
     pixel_size: PixelSize,
     version: std::sync::atomic::AtomicI32,
+    kept: KeptMemory,
 }
 
 impl HeadlessBitmapStub {
@@ -912,11 +923,18 @@ impl HeadlessBitmapStub {
             dpi,
             pixel_size: PixelSize::new((pixel.width as i32).max(1), (pixel.height as i32).max(1)),
             version: std::sync::atomic::AtomicI32::new(0),
+            kept: KeptMemory::default(),
         }
     }
 
     fn from_pixel_size(size: PixelSize, dpi: Vector) -> HeadlessBitmapStub {
-        HeadlessBitmapStub { pixel_size: size, dpi, size: size.to_size_with_dpi_vector(dpi), version: std::sync::atomic::AtomicI32::new(0) }
+        HeadlessBitmapStub {
+            pixel_size: size,
+            dpi,
+            size: size.to_size_with_dpi_vector(dpi),
+            version: std::sync::atomic::AtomicI32::new(0),
+            kept: KeptMemory::default(),
+        }
     }
 }
 
@@ -930,7 +948,7 @@ impl IBitmapImpl for HeadlessBitmapStub {
     }
 
     fn version(&self) -> i32 {
-        self.version.load(std::sync::atomic::Ordering::SeqCst)
+        self.version.load(std::sync::atomic::Ordering::SeqCst).wrapping_add(self.kept.version())
     }
 
     fn save(&self, _stream: &mut dyn Write, _options: &BitmapEncoderOptions) -> std::io::Result<()> {
@@ -963,12 +981,15 @@ impl IReadableBitmapImpl for HeadlessBitmapStub {
         let height = self.pixel_size.height.max(0) as usize;
         Rc::new(HeadlessLockedFramebuffer {
             // Upstream allocates unmanaged memory and frees it when the framebuffer is disposed.
-            memory: RefCell::new(vec![0u8; width * height * 4]),
+            memory: self.kept.lend(width * height * 4),
+            lent: LentPixels::default(),
             size: self.pixel_size,
             row_bytes: self.pixel_size.width * 4,
             dpi: self.dpi,
         })
     }
+
+    ferroui_graphics_contracts::pixels_stay!(kept.held);
 }
 
 impl IWriteableBitmapImpl for HeadlessBitmapStub {}
@@ -994,7 +1015,7 @@ impl IDrawingContextLayerImpl for HeadlessBitmapStub {
         Box::new(HeadlessDrawingContextStub::new())
     }
 
-    fn create_shared_snapshot(&self) -> Arc<ferroui_base::platform::SharedBitmapImpl> {
+    fn create_shared_snapshot(&self) -> Arc<SharedBitmapImpl> {
         Arc::new(HeadlessBitmapStub::from_pixel_size(self.pixel_size, self.dpi))
     }
 }
@@ -1002,7 +1023,8 @@ impl IDrawingContextLayerImpl for HeadlessBitmapStub {
 /// The memory a headless bitmap hands out when it is locked
 /// (`LockedFramebuffer` over memory of its own).
 struct HeadlessLockedFramebuffer {
-    memory: RefCell<Vec<u8>>,
+    memory: LentMemory,
+    lent: LentPixels,
     size: PixelSize,
     row_bytes: i32,
     dpi: Vector,
@@ -1010,11 +1032,11 @@ struct HeadlessLockedFramebuffer {
 
 impl ILockedFramebuffer for HeadlessLockedFramebuffer {
     fn address(&self) -> *mut u8 {
-        self.memory.borrow_mut().as_mut_ptr()
+        self.lent.address().unwrap_or_else(|| self.memory.address())
     }
 
     fn with_data(&self, access: &mut dyn FnMut(&mut [u8])) {
-        access(&mut self.memory.borrow_mut());
+        self.memory.with_data(&mut |pixels| self.lent.lend(pixels, access));
     }
 
     fn size(&self) -> PixelSize {
@@ -1037,7 +1059,9 @@ impl ILockedFramebuffer for HeadlessLockedFramebuffer {
         AlphaFormat::Premul
     }
 
-    fn dispose(&self) {}
+    fn dispose(&self) {
+        self.memory.give_back();
+    }
 }
 
 pub(crate) struct HeadlessDrawingContextStub {
@@ -1065,7 +1089,7 @@ impl IDrawingContextImpl for HeadlessDrawingContextStub {
     fn draw_color(
         &mut self,
         color: Color,
-        _blend: ferroui_base::media::imaging::BitmapBlendingMode,
+        _blend: BitmapBlendingMode,
     ) {
         // This backend intentionally has no raster target, as for every other
         // drawing command. Pixel tests install a real rendering backend.

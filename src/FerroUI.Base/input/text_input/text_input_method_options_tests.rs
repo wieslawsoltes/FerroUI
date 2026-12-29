@@ -23,7 +23,7 @@ fn focused_input_options_change_without_replacing_the_client_or_connection() {
 
     assert_eq!(
         tree.im.options.borrow().as_ref(),
-        Some(&TextInputOptions {
+        Some(&TextInputOptionsData {
             content_type: TextInputContentType::Email,
             return_key_type: TextInputReturnKeyType::Search,
             multiline: true,
@@ -33,6 +33,7 @@ fn focused_input_options_change_without_replacing_the_client_or_connection() {
             is_sensitive: true,
             show_suggestions: Some(false),
             locale_hints: Some(Rc::from(vec!["pl-PL".to_owned()])),
+            input_scope_names: None,
         })
     );
     assert_eq!(tree.take_log(), vec!["im options Email"; 9]);
@@ -124,13 +125,13 @@ impl ReentrantOptionsInputMethod {
 }
 
 impl ITextInputMethodImpl for ReentrantOptionsInputMethod {
-    fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
+    fn set_client(&self, client: Option<Rc<dyn ITextInputMethodClient>>) {
         self.inner.set_client(client);
     }
     fn set_cursor_rect(&self, rect: Rect) {
         self.inner.set_cursor_rect(rect);
     }
-    fn set_options(&self, options: &TextInputOptions) {
+    fn set_options(&self, options: &TextInputOptionsData) {
         let callback = self.on_options.borrow_mut().take();
         if let Some(callback) = callback {
             callback();
@@ -172,8 +173,9 @@ fn input_option_setter_reentry_does_not_restore_old_options_or_client() {
         assert_eq!(log.last().map(String::as_str), Some("im options Search"));
         assert!(!log.iter().any(|entry| entry == "im client editor"));
         let installed = tree.im.client.borrow().clone().unwrap();
+        let installed_ui = text_input::unwrap_text_input_method_client(&*installed).expect("adapted UI client");
         assert!(std::ptr::addr_eq(
-            Rc::as_ptr(&installed),
+            Rc::as_ptr(&installed_ui),
             Rc::as_ptr(&other)
         ));
         assert_eq!(

@@ -27,6 +27,7 @@ fn generated_functions_0() {
     assert!(ferro_async_lock_dispose(0) < 0, "ferro_async_lock_dispose");
     assert!(unsafe { ferro_current_thread_scheduler_instance(std::ptr::null_mut()) } < 0, "ferro_current_thread_scheduler_instance");
     assert!(unsafe { ferro_current_thread_scheduler_is_schedule_required(std::ptr::null_mut()) } < 0, "ferro_current_thread_scheduler_is_schedule_required");
+    assert!(unsafe { ferro_scheduler_optimization_all(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_scheduler_optimization_all");
     assert!(unsafe { ferro_immediate_scheduler_instance(std::ptr::null_mut()) } < 0, "ferro_immediate_scheduler_instance");
     assert!(unsafe { ferro_scheduler_immediate(std::ptr::null_mut()) } < 0, "ferro_scheduler_immediate");
     assert!(unsafe { ferro_scheduler_current_thread(std::ptr::null_mut()) } < 0, "ferro_scheduler_current_thread");
@@ -56,6 +57,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_reactive_composite_disposable_remove(0, 0, std::ptr::null_mut()) } < 0, "ferro_reactive_composite_disposable_remove");
     assert!(ferro_reactive_composite_disposable_clear(0) < 0, "ferro_reactive_composite_disposable_clear");
     assert!(unsafe { ferro_reactive_composite_disposable_contains(0, 0, std::ptr::null_mut()) } < 0, "ferro_reactive_composite_disposable_contains");
+    assert!(unsafe { ferro_composite_disposable_to_vec(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_composite_disposable_to_vec");
     assert!(unsafe { ferro_reactive_composite_disposable_is_read_only(0, std::ptr::null_mut()) } < 0, "ferro_reactive_composite_disposable_is_read_only");
     assert!(unsafe { ferro_context_disposable_with_schedule(0, 0, std::ptr::null_mut()) } < 0, "ferro_context_disposable_with_schedule");
     assert!(unsafe { ferro_context_disposable_schedule(0, std::ptr::null_mut()) } < 0, "ferro_context_disposable_schedule");
@@ -80,12 +82,12 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_serial_disposable_value_disposable(0, std::ptr::null_mut()) } < 0, "ferro_serial_disposable_value_disposable");
     assert!(ferro_serial_disposable_value_set_disposable(0, 0) < 0, "ferro_serial_disposable_value_set_disposable");
     assert!(unsafe { ferro_serial_disposable_value_try_set_first(0, 0, std::ptr::null_mut()) } < 0, "ferro_serial_disposable_value_try_set_first");
-    assert!(ferro_serial_disposable_value_dispose(0) < 0, "ferro_serial_disposable_value_dispose");
-    assert!(unsafe { ferro_reactive_serial_disposable_new(std::ptr::null_mut()) } < 0, "ferro_reactive_serial_disposable_new");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(ferro_serial_disposable_value_dispose(0) < 0, "ferro_serial_disposable_value_dispose");
+    assert!(unsafe { ferro_reactive_serial_disposable_new(std::ptr::null_mut()) } < 0, "ferro_reactive_serial_disposable_new");
     assert!(unsafe { ferro_serial_disposable_disposable(0, std::ptr::null_mut()) } < 0, "ferro_serial_disposable_disposable");
     assert!(ferro_serial_disposable_set_disposable(0, 0) < 0, "ferro_serial_disposable_set_disposable");
     assert!(unsafe { ferro_single_assignment_disposable_value_new(std::ptr::null_mut()) } < 0, "ferro_single_assignment_disposable_value_new");
@@ -97,8 +99,12 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_single_assignment_disposable_disposable(0, std::ptr::null_mut()) } < 0, "ferro_single_assignment_disposable_disposable");
     assert!(ferro_single_assignment_disposable_set_disposable(0, 0) < 0, "ferro_single_assignment_disposable_set_disposable");
     assert!(unsafe { ferro_stable_composite_disposable_create(0, 0, std::ptr::null_mut()) } < 0, "ferro_stable_composite_disposable_create");
+    assert!(unsafe { ferro_timeout_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_timeout_error_to_string");
     assert!(unsafe { ferro_argument_out_of_range_error_param_name(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_argument_out_of_range_error_param_name");
+    assert!(unsafe { ferro_argument_out_of_range_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_argument_out_of_range_error_to_string");
     assert!(unsafe { ferro_sequence_error_is_invalid_operation(-1, std::ptr::null_mut()) } < 0, "ferro_sequence_error_is_invalid_operation");
+    assert!(unsafe { ferro_sequence_error_to_string(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_sequence_error_to_string");
     assert!(unsafe { ferro_invalid_cast_error_target_type(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_invalid_cast_error_target_type");
+    assert!(unsafe { ferro_invalid_cast_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_invalid_cast_error_to_string");
 }
 

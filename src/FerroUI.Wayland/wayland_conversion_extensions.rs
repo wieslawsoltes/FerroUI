@@ -2,7 +2,7 @@
 //! protocol (the port of `WaylandConversionExtensions.cs`).
 
 use crate::server::persistent::xdg_popup_positioner_params::XdgPopupPositionerParams;
-use ferroui_controls::primitives::popup_positioning::{
+use ferroui_windowing_contracts::popup_positioning::{
     PopupAnchor, PopupGravity, PopupPositionerConstraintAdjustment, PopupPositionerParameters,
 };
 use wayland_protocols::xdg::shell::client::xdg_positioner::{Anchor, ConstraintAdjustment, Gravity};
@@ -126,7 +126,7 @@ pub fn constraint_adjustment_to_wayland(a: PopupPositionerConstraintAdjustment) 
 mod tests {
     // Not from the reference, which has no tests for this file.
     use super::*;
-    use ferroui_base::{Point, Rect, Size, Thickness};
+    use ferroui_geometry::{Point, Rect, Size, Thickness};
 
     #[test]
     fn edges_and_corners_map_to_the_dense_values_of_the_protocol() {

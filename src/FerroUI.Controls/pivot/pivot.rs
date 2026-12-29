@@ -45,7 +45,8 @@ use ferroui_base::{
     FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Ref, Size, StyledElementImpl,
     StyledProperty, Vector3D, Visual, VisualImpl, VisualImplExt, VisualTreeAttachmentEventArgs, WeakRef,
 };
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -411,11 +412,10 @@ impl TemplatedControlImpl for Pivot {
         if let Some(scroll_viewer) = this.parts.borrow().scroll_viewer.clone() {
             // The view changes of a manipulation go to the machine (WinUI's `ViewChanging`).
             let weak = this.to_ref().downgrade();
-            let subscription = scroll_viewer.property_changed(move |e| {
-                if e.property() == ScrollViewer::offset_property().as_property() {
-                    if let Some(pivot) = weak.upgrade() {
-                        pivot.on_view_changing();
-                    }
+            let offset = ScrollViewer::offset_property().as_property();
+            let subscription = scroll_viewer.property_changed_for(offset.id(), move |_| {
+                if let Some(pivot) = weak.upgrade() {
+                    pivot.on_view_changing();
                 }
             }).detach();
             this.template_subscriptions.borrow_mut().push(subscription);
@@ -597,6 +597,7 @@ impl Pivot {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         let mut machine = PivotStateMachine::new();
         machine.initialize(0, 0, false);
@@ -618,7 +619,7 @@ impl Pivot {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub fn title(&self) -> Option<BoxedValue> {

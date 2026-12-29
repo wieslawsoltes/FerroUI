@@ -1,6 +1,7 @@
 //! Port of `Diagnostics/Controls/BrushEditor.xaml.cs` (the class; its template is the style
 //! of `BrushEditor.xaml`).
 
+use ferroui_base::media::MediaObjectExt;
 use ferroui_base::{FerroObjectImplExt, VisualImplExt};
 use ferroui_base::input::InputElementImplExt;
 use ferroui_controls::primitives::TemplatedControlImplExt;
@@ -107,11 +108,11 @@ impl FerroObjectImpl for BrushEditor {
     }
 }
 
-impl StyledElementImpl for BrushEditor {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for BrushEditor {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         BrushEditor::TYPE
     }
-}
+} }
 
 impl TemplatedControlImpl for BrushEditor {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
@@ -195,6 +196,7 @@ impl VisualImpl for BrushEditor {
 }
 
 impl BrushEditor {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         let color_view = ColorView::new();
         // Always match XAML.
@@ -209,7 +211,7 @@ impl BrushEditor {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub fn brush(&self) -> Option<Rc<dyn IBrush>> {

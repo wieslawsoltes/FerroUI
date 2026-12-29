@@ -1,4 +1,4 @@
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::PixelSize;
 
 /// A Vulkan image as a render backend needs to know it: the handles are
 /// those of the device of the context that hands the value out, the other

@@ -15,7 +15,7 @@ import argparse
 import os
 import sys
 
-BINDINGS = ("cpp", "go", "dart", "csharp", "python", "swift", "zig", "osprey", "lean4")
+BINDINGS = ("cpp", "go", "dart", "csharp", "python", "swift", "zig", "osprey", "lean4", "blood")
 
 # Files that never require running every C ABI platform job on their own.
 BENIGN_PREFIXES = (
@@ -42,7 +42,7 @@ LANGUAGE_RULES = {
         {"scripts/generate_dart_bindings.py"},
     ),
     "csharp": (
-        ("bindings/csharp/", "bindings/avalonia/", "samples/CApi/csharp/"),
+        ("bindings/csharp/", "bindings/dotnet/", "samples/CApi/csharp/"),
         {"scripts/generate_csharp_bindings.py"},
     ),
     "python": (
@@ -64,6 +64,10 @@ LANGUAGE_RULES = {
     "lean4": (
         ("bindings/lean4/", "samples/CApi/lean4/"),
         {"scripts/generate_lean4_bindings.py", "scripts/capi/lean4_abi_emit.py"},
+    ),
+    "blood": (
+        ("bindings/blood/", "samples/CApi/blood/"),
+        {"scripts/generate_blood_bindings.py", "scripts/capi/blood_abi_emit.py", "workspace.blood"},
     ),
 }
 
@@ -106,7 +110,7 @@ def decide(files, event="pull_request", complete=True):
     out = {
         "scope_all": False,
         "run_abi": bool(touched_langs & {"cpp", "python", "swift", "csharp"}),
-        "run_sample_linux": bool(touched_langs & {"cpp", "python", "swift", "zig", "go", "dart", "csharp"}),
+        "run_sample_linux": bool(touched_langs & {"cpp", "python", "swift", "zig", "go", "dart", "csharp", "blood"}),
         "run_sample_macos": bool(touched_langs & {"osprey"}),
         "run_hosts": False,
         "run_hosts_browser": False,

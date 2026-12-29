@@ -5,7 +5,7 @@
 //! [`MacOSSpellChecker::register`] (the desktop entry point's `use_platform_spell_checker`), so an
 //! application that does not check spelling does not link it.
 
-use ferroui_base::platform::{register_spell_checker, ISpellChecker, SpellCheckCompletion, SpellingError};
+use ferroui_windowing_contracts::platform::{register_spell_checker, ISpellChecker, SpellCheckCompletion, SpellingError};
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2::{class, msg_send};

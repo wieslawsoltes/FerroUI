@@ -152,6 +152,7 @@ impl VisualImpl for RemoteWidget {
 
 impl RemoteWidget {
     /// Field initialisation only.
+    #[ferroui_base::constructor]
     pub fn construct(connection: Arc<dyn IFerroRemoteTransportConnection>) -> Self {
         Self {
             base: Control::construct(),
@@ -164,7 +165,7 @@ impl RemoteWidget {
 
     /// `new RemoteWidget(connection)`.
     pub fn new(connection: Arc<dyn IFerroRemoteTransportConnection>) -> Ref<Self> {
-        instantiate(Self::construct(connection))
+        instantiate!(Self::construct(connection))
     }
 
     pub fn mode(&self) -> SizingMode {

@@ -11,7 +11,7 @@ pub type EasingFunction = Rc<dyn Fn(f64) -> f64>;
 #[derive(Clone)]
 pub struct ChartEasing(EasingFunction);
 
-ferroui_base::styled_value!(ChartEasing);
+ferroui_base::styled_value!(shared ChartEasing);
 
 impl ChartEasing {
     pub fn new(easing: impl Fn(f64) -> f64 + 'static) -> Self {

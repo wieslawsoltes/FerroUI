@@ -49,6 +49,12 @@ impl StyleHostRef {
         }
     }
 
+    /// Whether the host may answer a lookup of a resource: not an element without a dictionary and styles.
+    #[inline]
+    pub(crate) fn may_have_resources(&self) -> bool {
+        self.as_element().is_none_or(|element| element.may_have_resources())
+    }
+
     /// The host as a resource host.
     pub fn to_resource_host(&self) -> ResourceHostRef {
         match self {

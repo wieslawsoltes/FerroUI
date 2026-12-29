@@ -52,18 +52,11 @@ mod win32_image_fetcher;
 mod platform_constants;
 mod win32_platform_options;
 mod win32_platform_settings;
-// Printing through the system's print dialogs (#1887), with the feature `printing`: the mappings
-// of the dialogs on every host, the calls on Windows.
-#[cfg(feature = "printing")]
-mod win32_print_mapping;
-#[cfg(all(windows, feature = "printing"))]
-mod win32_print_provider;
-#[cfg(all(windows, feature = "printing"))]
-mod win32_print_ui;
 #[cfg(feature = "share")]
 mod win32_share;
 mod tray_icon_impl;
 mod win32_native_control_host;
+pub mod win32_overlay_surface_provider;
 mod win32_storage_provider;
 mod windows_mounted_volume_info_listener;
 #[cfg(windows)]
@@ -131,6 +124,10 @@ pub use win32_platform_options::{Win32CompositionMode, Win32DpiAwareness, Win32P
 pub use win32_top_level_scene_info::Win32TopLevelSceneInfo;
 pub use win32_type_extensions::Win32TypeExtensions;
 pub use swap_chain_top_level_impl::SwapChainTopLevelImpl;
+pub use win32_overlay_surface_provider::{
+    Win32OverlaySurfaceKind, Win32OverlaySurfaceProvider, Win32OverlayTile,
+    Win32OverlayVisualPlacement, WIN32_HTCLIENT, WIN32_HTTRANSPARENT,
+};
 #[cfg(feature = "dawn")]
 pub use dawn::{
     Win32DawnCompositionBinding, Win32DawnPlatformGraphics, Win32DawnSupport, Win32DawnSurface,
@@ -160,11 +157,15 @@ pub use popup_impl::PopupImpl;
 #[cfg(windows)]
 pub use screen_impl::ScreenImpl;
 #[cfg(windows)]
+pub use tray_icon_impl::{register_tray_icon_menu_presenter, ITrayIconMenuPresenter};
+#[cfg(windows)]
 pub use win32_dispatcher_impl::Win32DispatcherImpl;
 #[cfg(windows)]
-pub use win32_platform::{Win32ApplicationExtensions, Win32Platform};
+pub use win32_platform::Win32Platform;
 #[cfg(windows)]
 pub use win32_platform_settings::{register_accessibility_settings, Win32PlatformSettings};
+#[cfg(all(windows, feature = "text-menu"))]
+pub use win32_text_menu::register_text_menu_resource_lookup;
 #[cfg(windows)]
 pub use win_screen::WinScreen;
 #[cfg(windows)]

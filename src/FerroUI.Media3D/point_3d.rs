@@ -21,7 +21,8 @@ pub struct Point3D {
     pub z: f64,
 }
 
-ferroui_base::styled_value!(Point3D);
+// SAFETY: a value is numbers alone, which are copied and compared as such.
+ferroui_base::styled_value!(unsafe stated_with_comparison Point3D);
 
 impl Point3D {
     /// A point with the given coordinates.

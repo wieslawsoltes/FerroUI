@@ -24,6 +24,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_designer_language_event_object_span(0, 0, std::ptr::null(), 1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_designer_language_event_object_span");
     assert!(unsafe { ferro_designer_language_event_handler_name(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_designer_language_event_handler_name");
     assert!(unsafe { ferro_designer_language_plan_event_handler(0, 0, 0, std::ptr::null(), 1, false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_designer_language_plan_event_handler");
+    assert!(unsafe { ferro_language_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_language_error_to_string");
     assert!(unsafe { ferro_property_info_is_command(0, std::ptr::null_mut()) } < 0, "ferro_property_info_is_command");
     assert!(unsafe { ferro_property_info_is_writable_command(0, std::ptr::null_mut()) } < 0, "ferro_property_info_is_writable_command");
     assert!(unsafe { ferro_schema_command_parameter(0, std::ptr::null(), 1, false, std::ptr::null(), 0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_schema_command_parameter");

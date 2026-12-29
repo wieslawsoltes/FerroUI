@@ -13,7 +13,7 @@ use crate::{
 use ferroui_base::animation::SignedDuration;
 use ferroui_base::data::{BindingError, BindingErrorType, BindingNotification, BindingPriority};
 use ferroui_base::input::{
-    InputElement, Key, KeyEventArgs, PlatformScrolling, ScrollGestureEndedEventArgs, ScrollGestureEventArgs,
+    InputElement, Key, KeyEventArgs, KeyModifiers, PlatformScrolling, ScrollGestureEndedEventArgs, ScrollGestureEventArgs,
 };
 use ferroui_base::layout::{ILayoutManager, VerticalAlignment};
 use ferroui_base::media::text_formatting::testing::TextTestScope;
@@ -826,6 +826,45 @@ impl WindowTarget {
             .find(|control| control.name().as_deref() == Some(name))
             .and_then(|control| control.cast::<T>())
             .unwrap_or_else(|| panic!("no {name}"))
+    }
+}
+
+#[test]
+fn opening_the_popup_should_focus_a_selector() {
+    let _app = start_with(TestServices::focusable_window());
+    let target = WindowTarget::show(SignedDuration::from_hms(10, 20, 30));
+
+    target.flyout_button.perform_click();
+    Dispatcher::ui_thread().run_jobs(None);
+
+    assert!(target.part::<DateTimePickerPanel>("PART_HourSelector").is_focused());
+}
+
+#[test]
+fn tab_should_follow_the_columns_on_screen_and_shift_tab_go_back() {
+    let _app = start_with(TestServices::focusable_window());
+    let target = WindowTarget::show(SignedDuration::from_hms(10, 20, 30));
+    target.flyout_button.perform_click();
+    Dispatcher::ui_thread().run_jobs(None);
+
+    let selectors =
+        ["PART_HourSelector", "PART_MinuteSelector", "PART_SecondSelector"].map(|name| target.part::<DateTimePickerPanel>(name));
+    let tab = |from: &Ref<DateTimePickerPanel>, modifiers: KeyModifiers| {
+        let mut e = KeyEventArgs::new();
+        e.set_routed_event(Some(InputElement::key_down_event()));
+        e.key = Key::Tab;
+        e.key_modifiers = modifiers;
+        from.raise_event(&e);
+        Dispatcher::ui_thread().run_jobs(None);
+    };
+
+    for (from, to) in [(0, 1), (1, 2)] {
+        tab(&selectors[from], KeyModifiers::NONE);
+        assert!(selectors[to].is_focused(), "tab from column {from}");
+    }
+    for (from, to) in [(2, 1), (1, 0)] {
+        tab(&selectors[from], KeyModifiers::SHIFT);
+        assert!(selectors[to].is_focused(), "shift and tab from column {from}");
     }
 }
 

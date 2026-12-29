@@ -68,7 +68,7 @@ impl CustomPopupPlacement {
     ///
     /// Panics when opposite edges are specified.
     pub fn set_anchor(&mut self, value: PopupAnchor) {
-        value.validate_edge();
+        ferroui_base::unless_refused!(value.validate_edge(), return);
         self.anchor = value;
     }
 

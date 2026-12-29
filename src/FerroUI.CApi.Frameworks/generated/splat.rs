@@ -766,6 +766,18 @@ pub unsafe extern "C" fn ferro_log_host_default_logger(out: *mut FerroHandle) ->
     })
 }
 
+/// Calls `ferroui_splat::LogLevel::to_string` (generated; see `include/ferroui_splat.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_log_level_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::splat::enums::log_level_from(this)?;
+        let result = ::ferroui_splat::LogLevel::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_splat::LoggingError::new` (generated; see `include/ferroui_splat.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_logging_error_new(out: *mut FerroHandle) -> FerroStatus {
@@ -797,6 +809,34 @@ pub unsafe extern "C" fn ferro_logging_error_message(this: FerroHandle, buffer: 
         ::ferroui_capi_base::opaque::with::<::ferroui_splat::LoggingError, _>(this, |receiver| {
             let result = ::ferroui_splat::LoggingError::message(receiver);
             buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_splat::LoggingError::to_string` (generated; see `include/ferroui_splat.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_logging_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_splat::LoggingError, _>(this, |receiver| {
+            let result = ::ferroui_splat::LoggingError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_splat::logging::AggregateReleaseError::to_string` (generated; see `include/ferroui_splat.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_aggregate_release_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_splat::logging::AggregateReleaseError, _>(this, |receiver| {
+            let result = ::ferroui_splat::logging::AggregateReleaseError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -902,7 +942,7 @@ pub unsafe extern "C" fn ferro_mode_run(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_splat::Mode::RUN;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_splat::Mode>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_splat::Mode>(result));
         Ok(())
     })
 }
@@ -913,7 +953,7 @@ pub unsafe extern "C" fn ferro_mode_test(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_splat::Mode::TEST;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_splat::Mode>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_splat::Mode>(result));
         Ok(())
     })
 }
@@ -1165,6 +1205,37 @@ pub unsafe extern "C" fn ferro_service_type_name(this: FerroHandle, buffer: *mut
         ::ferroui_capi_base::opaque::with::<::ferroui_splat::ServiceType, _>(this, |receiver| {
             let result = ::ferroui_splat::ServiceType::name(receiver);
             buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_splat::ServiceType::value_equals` (generated; see `include/ferroui_splat.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_service_type_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_splat::ServiceType, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_splat::ServiceType, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_splat::ServiceType::value_hash` (generated; see `include/ferroui_splat.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_service_type_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_splat::ServiceType, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
             Ok(())
         })?;
         Ok(())

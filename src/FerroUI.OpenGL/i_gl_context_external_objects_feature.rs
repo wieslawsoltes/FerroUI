@@ -1,10 +1,10 @@
 use crate::OpenGlError;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     IPlatformHandle, PlatformGraphicsDrmFormat, PlatformGraphicsExternalImageFormat,
     PlatformGraphicsExternalImageProperties,
 };
-use ferroui_base::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
+use ferroui_rendering_contracts::PixelSize;
 use std::rc::Rc;
 
 /// The feature of an OpenGL context that imports and exports images and semaphores shared
@@ -83,9 +83,9 @@ pub trait IGlExternalImageTexture {
     /// Only implementations with explicit alias ownership may admit this path.
     fn acquire_frame_lease(
         &self,
-        _frame: ferroui_base::rendering::composition::frames::FrameLease,
-    ) -> Result<ferroui_base::rendering::composition::frames::FrameLease, ferroui_base::rendering::composition::frames::FrameError> {
-        Err(ferroui_base::rendering::composition::frames::FrameError::MissingImporter)
+        _frame: ferroui_rendering_contracts::rendering::composition::frames::FrameLease,
+    ) -> Result<ferroui_rendering_contracts::rendering::composition::frames::FrameLease, ferroui_rendering_contracts::rendering::composition::frames::FrameError> {
+        Err(ferroui_rendering_contracts::rendering::composition::frames::FrameError::MissingImporter)
     }
     fn acquire_keyed_mutex(&self, key: u32);
 

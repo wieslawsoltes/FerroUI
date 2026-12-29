@@ -1,5 +1,5 @@
-use ferroui_base::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat};
-use ferroui_base::{PixelSize, Vector};
+use ferroui_rendering_contracts::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat};
+use ferroui_rendering_contracts::{PixelSize, Vector};
 use std::cell::Cell;
 
 /// A locked framebuffer described by plain values, with an optional action

@@ -9,15 +9,17 @@
 use crate::GaneshGrContext;
 use ferroui_skia_core::gpu::ISkiaGrContext;
 use ferroui_skia_core::leased_gpu_bitmap::LeasedGpuBitmap;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     IPlatformRenderInterfaceImportedImage, IPlatformRenderInterfaceImportedObject,
     IPlatformRenderInterfaceImportedSemaphore, PlatformGraphicsExternalImageProperties, SharedBitmapImpl,
 };
-use ferroui_base::rendering::composition::frames::{
+use ferroui_rendering_contracts::rendering::composition::frames::{
     DeviceIdentity, FrameAlpha, FrameColor, FrameError, FrameFormat, FrameLease,
 };
 use ferroui_vulkan::ash::vk::{self as ash_vk, Handle};
-use ferroui_vulkan::dma_buf::{VulkanDmaBufImporter, VulkanDmaBufPlane, VulkanDmaBufPlanes, DRM_NV12, DRM_XB24};
+use ferroui_vulkan::dma_buf::{
+    VulkanDmaBufImporter, VulkanDmaBufPlane, VulkanDmaBufPlanes, DRM_AB24, DRM_AR24, DRM_NV12, DRM_XB24, DRM_XR24,
+};
 use skia_safe::gpu::{backend_textures, images, vk, BackendTexture, Protected, SurfaceOrigin, YUVABackendTextures};
 use skia_safe::{yuva_info, AlphaType, ColorType, Image, YUVAInfo, YUVColorSpace};
 use std::rc::Rc;
@@ -64,7 +66,12 @@ fn plane_texture(plane: &VulkanDmaBufPlane) -> Option<BackendTexture> {
 }
 
 /// The Ganesh image of an imported buffer.
-fn frame_image(gr: &GaneshGrContext, planes: &VulkanDmaBufPlanes, m_color: FrameColor) -> Option<Image> {
+fn frame_image(
+    gr: &GaneshGrContext,
+    planes: &VulkanDmaBufPlanes,
+    m_color: FrameColor,
+    alpha_type: AlphaType,
+) -> Option<Image> {
     let textures: Option<Vec<BackendTexture>> = planes.planes().iter().map(plane_texture).collect();
     let textures = textures?;
     let (width, height) = planes.planes().first()?.size();
@@ -74,7 +81,7 @@ fn frame_image(gr: &GaneshGrContext, planes: &VulkanDmaBufPlanes, m_color: Frame
             _ => ColorType::RGBA8888,
         };
         return gr.with_context(|context| {
-            images::borrow_texture_from(context, single, SurfaceOrigin::TopLeft, color_type, AlphaType::Opaque, None)
+            images::borrow_texture_from(context, single, SurfaceOrigin::TopLeft, color_type, alpha_type, None)
         });
     }
     let space = match m_color {
@@ -156,15 +163,23 @@ impl IPlatformRenderInterfaceImportedImage for DmaBufImage {
         }
         let format_matches = match m.format {
             FrameFormat::Nv12 => self.drm_format == DRM_NV12,
-            FrameFormat::Rgba8 => self.drm_format == DRM_XB24,
-            FrameFormat::Bgra8 => self.drm_format == ferroui_vulkan::dma_buf::DRM_XR24,
+            FrameFormat::P010 => false,
+            FrameFormat::Rgba8 => matches!(self.drm_format, DRM_XB24 | DRM_AB24),
+            FrameFormat::Bgra8 => matches!(self.drm_format, DRM_XR24 | DRM_AR24),
         };
-        if !format_matches || m.alpha != FrameAlpha::Opaque {
+        let alpha_type = match (m.format, m.alpha) {
+            (FrameFormat::Nv12 | FrameFormat::P010, FrameAlpha::Opaque) => AlphaType::Opaque,
+            (FrameFormat::Nv12 | FrameFormat::P010, _) => return Err(FrameError::UnsupportedFormat),
+            (_, FrameAlpha::Opaque) => AlphaType::Opaque,
+            (_, FrameAlpha::Premultiplied) if matches!(self.drm_format, DRM_AR24 | DRM_AB24) => AlphaType::Premul,
+            _ => return Err(FrameError::UnsupportedFormat),
+        };
+        if !format_matches {
             return Err(FrameError::UnsupportedFormat);
         }
         let planes = self.planes.as_ref().map_err(|_| FrameError::MissingImporter)?;
         self.importer.collect(self.gr.flush_count());
-        let image = frame_image(&self.gr, planes, m.color).ok_or(FrameError::MissingImporter)?;
+        let image = frame_image(&self.gr, planes, m.color, alpha_type).ok_or(FrameError::MissingImporter)?;
         let context = self.gr.frame_context_id().ok_or(FrameError::MissingSynchronization)?;
         // After Ganesh's YUVA conversion the values are RGB on the curve of the video.
         let color = if m.format == FrameFormat::Nv12 { FrameColor::Rec709Full } else { m.color };
@@ -175,7 +190,11 @@ impl IPlatformRenderInterfaceImportedImage for DmaBufImage {
     /// # Panics
     /// Always: frames are shared, not copied.
     fn snapshot_with_keyed_mutex(&self, _acquire_index: u32, _release_index: u32) -> Arc<SharedBitmapImpl> {
-        panic!("Specified method is not supported.");
+        ferroui_rendering_contracts::refuse!(
+            NotSupported,
+            return ferroui_rendering_contracts::platform::refused_bitmap(),
+            "Specified method is not supported."
+        )
     }
 
     /// # Panics
@@ -185,7 +204,11 @@ impl IPlatformRenderInterfaceImportedImage for DmaBufImage {
         _wait_for_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
         _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
     ) -> Arc<SharedBitmapImpl> {
-        panic!("Specified method is not supported.");
+        ferroui_rendering_contracts::refuse!(
+            NotSupported,
+            return ferroui_rendering_contracts::platform::refused_bitmap(),
+            "Specified method is not supported."
+        )
     }
 
     /// # Panics
@@ -197,12 +220,20 @@ impl IPlatformRenderInterfaceImportedImage for DmaBufImage {
         _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
         _signal_value: u64,
     ) -> Arc<SharedBitmapImpl> {
-        panic!("Specified method is not supported.");
+        ferroui_rendering_contracts::refuse!(
+            NotSupported,
+            return ferroui_rendering_contracts::platform::refused_bitmap(),
+            "Specified method is not supported."
+        )
     }
 
     /// # Panics
     /// Always: frames are shared ([`acquire_shared_bitmap`](Self::acquire_shared_bitmap)).
     fn snapshot_with_automatic_sync(&self) -> Arc<SharedBitmapImpl> {
-        panic!("Specified method is not supported.");
+        ferroui_rendering_contracts::refuse!(
+            NotSupported,
+            return ferroui_rendering_contracts::platform::refused_bitmap(),
+            "Specified method is not supported."
+        )
     }
 }

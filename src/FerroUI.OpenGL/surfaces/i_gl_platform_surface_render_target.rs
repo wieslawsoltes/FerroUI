@@ -1,6 +1,6 @@
 use super::IGlPlatformSurfaceRenderingSession;
-use ferroui_base::platform::surfaces::IPlatformRenderSurfaceRenderTarget;
-use ferroui_base::platform::{RenderTargetError, RenderTargetProperties, RenderTargetSceneInfo, SurfaceOrientation};
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurfaceRenderTarget;
+use ferroui_rendering_contracts::platform::{RenderTargetError, RenderTargetProperties, RenderTargetSceneInfo, SurfaceOrientation};
 use std::rc::Rc;
 
 /// The render target of an OpenGL surface.

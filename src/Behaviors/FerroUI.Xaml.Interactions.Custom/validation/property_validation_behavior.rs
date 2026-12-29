@@ -158,12 +158,14 @@ impl PropertyValidationBehavior {
     /// Creates the class data of a behavior attached to objects of `associated_type` (the
     /// `TControl` of the reference) that validates a property whose value is of type `value_type`
     /// (the `TValue` of the reference); see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct(associated_type: &'static TypeInfo, value_type: TypeId) -> Self {
         Self { base: DisposingBehavior::construct(associated_type), value_type: Some(value_type), rules: OnceCell::new() }
     }
 
     /// Creates the class data of a behavior attached to any object that validates a property
     /// whatever the type of its value (the behavior of markup, [`new`](Self::new)).
+    #[ferroui_base::constructor]
     pub fn construct_untyped() -> Self {
         Self { base: DisposingBehavior::construct(FerroObject::TYPE), value_type: None, rules: OnceCell::new() }
     }
@@ -171,14 +173,14 @@ impl PropertyValidationBehavior {
     /// Creates a behavior attached to objects of class `TControl` that validates a property whose
     /// value is of type `TValue` (`new PropertyValidationBehavior<TControl, TValue>()`).
     pub fn new_of<TControl: StaticType, TValue: 'static>() -> Ref<Self> {
-        instantiate(Self::construct(TControl::TYPE, TypeId::of::<TValue>()))
+        instantiate!(Self::construct(TControl::TYPE, TypeId::of::<TValue>()))
     }
 
     /// Creates a behavior attached to any object that validates a property whatever the type of
     /// its value (`new PropertyValidationBehavior<FerroObject, object>()` of the reference, the
     /// form markup creates: `<PropertyValidationBehavior Property="{x:Static TextBox.TextProperty}">`).
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct_untyped())
+        instantiate!(Self::construct_untyped())
     }
 
     /// Gets or sets the property to validate. This is a property of the object model.

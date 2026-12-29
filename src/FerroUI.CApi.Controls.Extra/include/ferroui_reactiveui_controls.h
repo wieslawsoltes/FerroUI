@@ -105,6 +105,10 @@ FerroStatus ferro_ferro_scheduler_with_dispatcher(FerroHandle dispatcher, FerroH
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ferro_scheduler_with_priority(FerroHandle dispatcher, FerroHandle priority, FerroHandle* out);
 
+// Calls `ferroui_reactiveui_controls::FerroScheduler::with_priority`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_scheduler_with_priority_by_value(FerroHandle dispatcher, FerroBaseDispatcherPriority priority, FerroHandle* out);
+
 // Calls `ferroui_reactiveui_controls::FerroScheduler::instance`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ferro_scheduler_instance(FerroHandle* out);
@@ -120,6 +124,10 @@ FerroStatus ferro_ferro_scheduler_dispatcher(FerroHandle this, FerroHandle* out)
 // Calls `ferroui_reactiveui_controls::FerroScheduler::priority`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ferro_scheduler_priority(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_reactiveui_controls::FerroScheduler::priority`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_scheduler_priority_by_value(FerroHandle this, FerroBaseDispatcherPriority* out);
 
 // Calls `ferroui_reactiveui_controls::FerroScheduler::check_access`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

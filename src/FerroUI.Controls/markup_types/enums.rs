@@ -3,13 +3,8 @@
 //! enumeration (and set of flags) that markup can name or that is the type of
 //! a property, with the member names of the managed original.
 
-use crate::ContentDialogButton;
-use crate::automation::peers::*;
-use crate::automation::*;
 use crate::chrome::*;
 use crate::converters::*;
-use crate::platform::*;
-use crate::primitives::popup_positioning::*;
 use crate::primitives::*;
 use crate::*;
 use ferroui_base::data::core::ValueTypes;
@@ -17,37 +12,8 @@ use ferroui_base::ferro_markup_enum;
 use ferroui_base::metadata::{MarkupType, MarkupTyped};
 
 // FerroUI.Automation
-ferro_markup_enum!(AccessibilityView { Default, Raw, Control, Content }, { namespace: "FerroUI.Automation" });
-ferro_markup_enum!(AutomationLiveSetting { Off, Polite, Assertive }, { namespace: "FerroUI.Automation" });
-ferro_markup_enum!(
-    ExpandCollapseState {
-        Collapsed, Expanded, LeafNode, PartiallyExpanded,
-    },
-    { namespace: "FerroUI.Automation" }
-);
-ferro_markup_enum!(
-    IsOffscreenBehavior {
-        Default, Onscreen, Offscreen, FromClip,
-    },
-    { namespace: "FerroUI.Automation" }
-);
 
 // FerroUI.Automation.Peers
-ferro_markup_enum!(
-    AutomationControlType {
-        None, Button, Calendar, CheckBox, ComboBox, ComboBoxItem, Edit, Hyperlink, Image, ListItem, List, Menu,
-        MenuBar, MenuItem, ProgressBar, RadioButton, ScrollBar, Slider, Spinner, StatusBar, Tab, TabItem, Text,
-        ToolBar, ToolTip, Tree, TreeItem, Custom, Group, Thumb, DataGrid, DataItem, Document, SplitButton, Window,
-        Pane, Header, HeaderItem, Table, TitleBar, Separator, Expander, ScrollViewer,
-    },
-    { namespace: "FerroUI.Automation.Peers" }
-);
-ferro_markup_enum!(
-    AutomationLandmarkType {
-        Banner, Complementary, ContentInfo, Region, Form, Main, Navigation, Search, Custom,
-    },
-    { namespace: "FerroUI.Automation.Peers" }
-);
 
 // FerroUI.Controls
 ferro_markup_enum!(
@@ -85,7 +51,6 @@ ferro_markup_enum!(
 );
 ferro_markup_enum!(DrawerPlacement { Left, Right, Top, Bottom }, { namespace: "FerroUI.Controls" });
 ferro_markup_enum!(ExpandDirection { Down, Up, Left, Right }, { namespace: "FerroUI.Controls" });
-ferro_markup_enum!(FeedbackType { None, Auto, Sound, Haptic }, { namespace: "FerroUI.Controls" });
 ferro_markup_enum!(
     FlexAlignContent {
         FlexStart, FlexEnd, Center, Stretch, SpaceBetween, SpaceAround, SpaceEvenly,
@@ -118,7 +83,6 @@ ferro_markup_enum!(GridResizeDirection { Auto, Columns, Rows }, { namespace: "Fe
 ferro_markup_enum!(GridUnitType { Auto, Pixel, Star }, { namespace: "FerroUI.Controls" });
 ferro_markup_enum!(InputPaneAwareBehavior { None, Pan, Resize }, { namespace: "FerroUI.Controls" });
 ferro_markup_enum!(Location { Left, Right }, { namespace: "FerroUI.Controls" });
-ferro_markup_enum!(MenuItemToggleType { None, CheckBox, Radio }, { namespace: "FerroUI.Controls" });
 ferro_markup_enum!(
     NavigationType {
         Push, Pop, PopToRoot, Insert, Remove, Replace, PushModal, PopModal,
@@ -182,48 +146,13 @@ ferro_markup_enum!(flags ValidSpinDirections {
     Decrease = ValidSpinDirections::DECREASE,
 }, { namespace: "FerroUI.Controls" });
 ferro_markup_enum!(
-    Win32HitTestValue {
-        Nowhere, Client, Caption, MinButton, MaxButton, Left, Right, Top, TopLeft, TopRight, Bottom, BottomLeft,
-        BottomRight, Close,
-    },
-    { namespace: "FerroUI.Controls" }
-);
-ferro_markup_enum!(
-    WindowCloseReason {
-        Undefined, WindowClosing, OwnerWindowClosing, ApplicationShutdown, OSShutdown,
-    },
-    { namespace: "FerroUI.Controls" }
-);
-ferro_markup_enum!(
     WindowClosingBehavior {
         OwnerAndChildWindows, OwnerWindowOnly,
     },
     { namespace: "FerroUI.Controls" }
 );
-ferro_markup_enum!(
-    WindowCornerPreference {
-        Default, DoNotRound, Round, RoundSmall,
-    },
-    { namespace: "FerroUI.Controls" }
-);
-ferro_markup_enum!(WindowDecorations { None, BorderOnly, Full }, { namespace: "FerroUI.Controls" });
-ferro_markup_enum!(
-    WindowEdge {
-        NorthWest, North, NorthEast, West, East, SouthWest, South, SouthEast,
-    },
-    { namespace: "FerroUI.Controls" }
-);
-ferro_markup_enum!(
-    WindowResizeReason {
-        Unspecified, User, Application, Layout, DpiChange,
-    },
-    { namespace: "FerroUI.Controls" }
-);
-ferro_markup_enum!(WindowStartupLocation { Manual, CenterScreen, CenterOwner }, { namespace: "FerroUI.Controls" });
-ferro_markup_enum!(WindowState { Normal, Minimized, Maximized, FullScreen }, { namespace: "FerroUI.Controls" });
 ferro_markup_enum!(PipsPagerButtonVisibility { Visible, VisibleOnPointerOver, Collapsed }, { namespace: "FerroUI.Controls" });
 ferro_markup_enum!(PipsPagerWrapMode { None, Wrap }, { namespace: "FerroUI.Controls" });
-ferro_markup_enum!(ContentDialogButton { None, Primary, Secondary, Close }, { namespace: "FerroUI.Controls" });
 ferro_markup_enum!(
     WrapPanelItemsAlignment {
         Start, Center, End, Justify, Stretch, StretchAll,
@@ -267,12 +196,6 @@ ferro_markup_enum!(
 );
 
 // FerroUI.Controls.Platform
-ferro_markup_enum!(
-    X11NetWmWindowType {
-        Normal, Dialog, Utility, Menu, Toolbar, Splash, Dock, Desktop,
-    },
-    { namespace: "FerroUI.Controls.Platform" }
-);
 
 // FerroUI.Controls.Primitives
 ferro_markup_enum!(
@@ -303,50 +226,9 @@ ferro_markup_enum!(
 );
 
 // FerroUI.Controls.Primitives.PopupPositioning
-ferro_markup_enum!(flags PopupAnchor {
-    None = PopupAnchor::NONE,
-    Top = PopupAnchor::TOP,
-    Bottom = PopupAnchor::BOTTOM,
-    Left = PopupAnchor::LEFT,
-    Right = PopupAnchor::RIGHT,
-    TopLeft = PopupAnchor::TOP_LEFT,
-    TopRight = PopupAnchor::TOP_RIGHT,
-    BottomLeft = PopupAnchor::BOTTOM_LEFT,
-    BottomRight = PopupAnchor::BOTTOM_RIGHT,
-    VerticalMask = PopupAnchor::VERTICAL_MASK,
-    HorizontalMask = PopupAnchor::HORIZONTAL_MASK,
-    AllMask = PopupAnchor::ALL_MASK,
-}, { namespace: "FerroUI.Controls.Primitives.PopupPositioning" });
-ferro_markup_enum!(flags PopupGravity {
-    None = PopupGravity::NONE,
-    Top = PopupGravity::TOP,
-    Bottom = PopupGravity::BOTTOM,
-    Left = PopupGravity::LEFT,
-    Right = PopupGravity::RIGHT,
-    TopLeft = PopupGravity::TOP_LEFT,
-    TopRight = PopupGravity::TOP_RIGHT,
-    BottomLeft = PopupGravity::BOTTOM_LEFT,
-    BottomRight = PopupGravity::BOTTOM_RIGHT,
-}, { namespace: "FerroUI.Controls.Primitives.PopupPositioning" });
-ferro_markup_enum!(flags PopupPositionerConstraintAdjustment {
-    None = PopupPositionerConstraintAdjustment::NONE,
-    SlideX = PopupPositionerConstraintAdjustment::SLIDE_X,
-    SlideY = PopupPositionerConstraintAdjustment::SLIDE_Y,
-    FlipX = PopupPositionerConstraintAdjustment::FLIP_X,
-    FlipY = PopupPositionerConstraintAdjustment::FLIP_Y,
-    ResizeX = PopupPositionerConstraintAdjustment::RESIZE_X,
-    ResizeY = PopupPositionerConstraintAdjustment::RESIZE_Y,
-    All = PopupPositionerConstraintAdjustment::ALL,
-}, { namespace: "FerroUI.Controls.Primitives.PopupPositioning" });
 
 /// The enumerations declared in this file.
 pub(super) const TYPES: &[&MarkupType] = &[
-    <AccessibilityView as MarkupTyped>::MARKUP,
-    <AutomationLiveSetting as MarkupTyped>::MARKUP,
-    <ExpandCollapseState as MarkupTyped>::MARKUP,
-    <IsOffscreenBehavior as MarkupTyped>::MARKUP,
-    <AutomationControlType as MarkupTyped>::MARKUP,
-    <AutomationLandmarkType as MarkupTyped>::MARKUP,
     <AutoCompleteFilterMode as MarkupTyped>::MARKUP,
     <BarLayoutBehavior as MarkupTyped>::MARKUP,
     <CalendarDatePickerFormat as MarkupTyped>::MARKUP,
@@ -360,7 +242,6 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <DrawerLayoutBehavior as MarkupTyped>::MARKUP,
     <DrawerPlacement as MarkupTyped>::MARKUP,
     <ExpandDirection as MarkupTyped>::MARKUP,
-    <FeedbackType as MarkupTyped>::MARKUP,
     <FlexAlignContent as MarkupTyped>::MARKUP,
     <FlexAlignItems as MarkupTyped>::MARKUP,
     <FlexBasisKind as MarkupTyped>::MARKUP,
@@ -373,7 +254,6 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <GridUnitType as MarkupTyped>::MARKUP,
     <InputPaneAwareBehavior as MarkupTyped>::MARKUP,
     <Location as MarkupTyped>::MARKUP,
-    <MenuItemToggleType as MarkupTyped>::MARKUP,
     <NavigationType as MarkupTyped>::MARKUP,
     <PlacementMode as MarkupTyped>::MARKUP,
     <PlatformInhibitionType as MarkupTyped>::MARKUP,
@@ -390,45 +270,26 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <SliderSnapsTo as MarkupTyped>::MARKUP,
     <TickPlacement as MarkupTyped>::MARKUP,
     <ValidSpinDirections as MarkupTyped>::MARKUP,
-    <Win32HitTestValue as MarkupTyped>::MARKUP,
-    <WindowCloseReason as MarkupTyped>::MARKUP,
     <WindowClosingBehavior as MarkupTyped>::MARKUP,
-    <WindowCornerPreference as MarkupTyped>::MARKUP,
-    <WindowDecorations as MarkupTyped>::MARKUP,
-    <WindowEdge as MarkupTyped>::MARKUP,
-    <WindowResizeReason as MarkupTyped>::MARKUP,
-    <WindowStartupLocation as MarkupTyped>::MARKUP,
-    <WindowState as MarkupTyped>::MARKUP,
     <PipsPagerButtonVisibility as MarkupTyped>::MARKUP,
     <PipsPagerWrapMode as MarkupTyped>::MARKUP,
-    <ContentDialogButton as MarkupTyped>::MARKUP,
     <WrapPanelItemsAlignment as MarkupTyped>::MARKUP,
     <WrapPanelItemsStretch as MarkupTyped>::MARKUP,
     <TitleBarDecorations as MarkupTyped>::MARKUP,
     <Corners as MarkupTyped>::MARKUP,
     <NotificationPosition as MarkupTyped>::MARKUP,
     <NotificationType as MarkupTyped>::MARKUP,
-    <X11NetWmWindowType as MarkupTyped>::MARKUP,
     <DateTimePickerPanelType as MarkupTyped>::MARKUP,
     <ScrollBarVisibility as MarkupTyped>::MARKUP,
     <ScrollEventType as MarkupTyped>::MARKUP,
     <SnapPointsAlignment as MarkupTyped>::MARKUP,
     <SnapPointsType as MarkupTyped>::MARKUP,
     <ThumbDragStartPolicy as MarkupTyped>::MARKUP,
-    <PopupAnchor as MarkupTyped>::MARKUP,
-    <PopupGravity as MarkupTyped>::MARKUP,
-    <PopupPositionerConstraintAdjustment as MarkupTyped>::MARKUP,
 ];
 
 /// Registers every type of this file that registers when it is first used: what the
 /// tables of types (`full-reflection`) register at start-up.
 pub(super) fn register_value_type_table() {
-    ValueTypes::register_used::<AccessibilityView>();
-    ValueTypes::register_used::<AutomationLiveSetting>();
-    ValueTypes::register_used::<ExpandCollapseState>();
-    ValueTypes::register_used::<IsOffscreenBehavior>();
-    ValueTypes::register_used::<AutomationControlType>();
-    ValueTypes::register_used::<AutomationLandmarkType>();
     ValueTypes::register_used::<AutoCompleteFilterMode>();
     ValueTypes::register_used::<BarLayoutBehavior>();
     ValueTypes::register_used::<CalendarDatePickerFormat>();
@@ -442,7 +303,6 @@ pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<DrawerLayoutBehavior>();
     ValueTypes::register_used::<DrawerPlacement>();
     ValueTypes::register_used::<ExpandDirection>();
-    ValueTypes::register_used::<FeedbackType>();
     ValueTypes::register_used::<FlexAlignContent>();
     ValueTypes::register_used::<FlexAlignItems>();
     ValueTypes::register_used::<FlexBasisKind>();
@@ -455,7 +315,6 @@ pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<GridUnitType>();
     ValueTypes::register_used::<InputPaneAwareBehavior>();
     ValueTypes::register_used::<Location>();
-    ValueTypes::register_used::<MenuItemToggleType>();
     ValueTypes::register_used::<NavigationType>();
     ValueTypes::register_used::<PlacementMode>();
     ValueTypes::register_used::<PlatformInhibitionType>();
@@ -472,70 +331,21 @@ pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<SliderSnapsTo>();
     ValueTypes::register_used::<TickPlacement>();
     ValueTypes::register_used::<ValidSpinDirections>();
-    ValueTypes::register_used::<Win32HitTestValue>();
-    ValueTypes::register_used::<WindowCloseReason>();
     ValueTypes::register_used::<WindowClosingBehavior>();
-    ValueTypes::register_used::<WindowCornerPreference>();
-    ValueTypes::register_used::<WindowDecorations>();
-    ValueTypes::register_used::<WindowEdge>();
-    ValueTypes::register_used::<WindowResizeReason>();
-    ValueTypes::register_used::<WindowStartupLocation>();
-    ValueTypes::register_used::<WindowState>();
     ValueTypes::register_used::<PipsPagerButtonVisibility>();
     ValueTypes::register_used::<PipsPagerWrapMode>();
-    ValueTypes::register_used::<ContentDialogButton>();
     ValueTypes::register_used::<WrapPanelItemsAlignment>();
     ValueTypes::register_used::<WrapPanelItemsStretch>();
     ValueTypes::register_used::<TitleBarDecorations>();
     ValueTypes::register_used::<Corners>();
     ValueTypes::register_used::<NotificationPosition>();
     ValueTypes::register_used::<NotificationType>();
-    ValueTypes::register_used::<X11NetWmWindowType>();
     ValueTypes::register_used::<DateTimePickerPanelType>();
     ValueTypes::register_used::<ScrollBarVisibility>();
     ValueTypes::register_used::<ScrollEventType>();
     ValueTypes::register_used::<SnapPointsAlignment>();
     ValueTypes::register_used::<SnapPointsType>();
     ValueTypes::register_used::<ThumbDragStartPolicy>();
-    ValueTypes::register_used::<PopupAnchor>();
-    ValueTypes::register_used::<PopupGravity>();
-    ValueTypes::register_used::<PopupPositionerConstraintAdjustment>();
-}
-
-impl ferroui_base::data::core::ValueTypeRegistration for AccessibilityView {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable_enum::<AccessibilityView>();
-    }
-}
-
-impl ferroui_base::data::core::ValueTypeRegistration for AutomationLiveSetting {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable_enum::<AutomationLiveSetting>();
-    }
-}
-
-impl ferroui_base::data::core::ValueTypeRegistration for ExpandCollapseState {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable_enum::<ExpandCollapseState>();
-    }
-}
-
-impl ferroui_base::data::core::ValueTypeRegistration for IsOffscreenBehavior {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable_enum::<IsOffscreenBehavior>();
-    }
-}
-
-impl ferroui_base::data::core::ValueTypeRegistration for AutomationControlType {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable_enum::<AutomationControlType>();
-    }
-}
-
-impl ferroui_base::data::core::ValueTypeRegistration for AutomationLandmarkType {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable_enum::<AutomationLandmarkType>();
-    }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for AutoCompleteFilterMode {
@@ -616,12 +426,6 @@ impl ferroui_base::data::core::ValueTypeRegistration for ExpandDirection {
     }
 }
 
-impl ferroui_base::data::core::ValueTypeRegistration for FeedbackType {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable_enum::<FeedbackType>();
-    }
-}
-
 impl ferroui_base::data::core::ValueTypeRegistration for FlexAlignContent {
     fn register_value_conversions() {
         ValueTypes::register_nullable_enum::<FlexAlignContent>();
@@ -691,12 +495,6 @@ impl ferroui_base::data::core::ValueTypeRegistration for InputPaneAwareBehavior 
 impl ferroui_base::data::core::ValueTypeRegistration for Location {
     fn register_value_conversions() {
         ValueTypes::register_nullable_enum::<Location>();
-    }
-}
-
-impl ferroui_base::data::core::ValueTypeRegistration for MenuItemToggleType {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable_enum::<MenuItemToggleType>();
     }
 }
 
@@ -796,63 +594,9 @@ impl ferroui_base::data::core::ValueTypeRegistration for ValidSpinDirections {
     }
 }
 
-impl ferroui_base::data::core::ValueTypeRegistration for Win32HitTestValue {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable_enum::<Win32HitTestValue>();
-    }
-}
-
-impl ferroui_base::data::core::ValueTypeRegistration for WindowCloseReason {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable_enum::<WindowCloseReason>();
-    }
-}
-
 impl ferroui_base::data::core::ValueTypeRegistration for WindowClosingBehavior {
     fn register_value_conversions() {
         ValueTypes::register_nullable_enum::<WindowClosingBehavior>();
-    }
-}
-
-impl ferroui_base::data::core::ValueTypeRegistration for WindowCornerPreference {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable_enum::<WindowCornerPreference>();
-    }
-}
-
-impl ferroui_base::data::core::ValueTypeRegistration for WindowDecorations {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable_enum::<WindowDecorations>();
-    }
-}
-
-impl ferroui_base::data::core::ValueTypeRegistration for WindowEdge {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable_enum::<WindowEdge>();
-    }
-}
-
-impl ferroui_base::data::core::ValueTypeRegistration for WindowResizeReason {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable_enum::<WindowResizeReason>();
-    }
-}
-
-impl ferroui_base::data::core::ValueTypeRegistration for WindowStartupLocation {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable_enum::<WindowStartupLocation>();
-    }
-}
-
-impl ferroui_base::data::core::ValueTypeRegistration for WindowState {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable_enum::<WindowState>();
-    }
-}
-
-impl ferroui_base::data::core::ValueTypeRegistration for ContentDialogButton {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable_enum::<ContentDialogButton>();
     }
 }
 
@@ -904,12 +648,6 @@ impl ferroui_base::data::core::ValueTypeRegistration for NotificationType {
     }
 }
 
-impl ferroui_base::data::core::ValueTypeRegistration for X11NetWmWindowType {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable_enum::<X11NetWmWindowType>();
-    }
-}
-
 impl ferroui_base::data::core::ValueTypeRegistration for DateTimePickerPanelType {
     fn register_value_conversions() {
         ValueTypes::register_nullable_enum::<DateTimePickerPanelType>();
@@ -937,24 +675,6 @@ impl ferroui_base::data::core::ValueTypeRegistration for SnapPointsAlignment {
 impl ferroui_base::data::core::ValueTypeRegistration for SnapPointsType {
     fn register_value_conversions() {
         ValueTypes::register_nullable_enum::<SnapPointsType>();
-    }
-}
-
-impl ferroui_base::data::core::ValueTypeRegistration for PopupAnchor {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable::<PopupAnchor>();
-    }
-}
-
-impl ferroui_base::data::core::ValueTypeRegistration for PopupGravity {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable::<PopupGravity>();
-    }
-}
-
-impl ferroui_base::data::core::ValueTypeRegistration for PopupPositionerConstraintAdjustment {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable::<PopupPositionerConstraintAdjustment>();
     }
 }
 

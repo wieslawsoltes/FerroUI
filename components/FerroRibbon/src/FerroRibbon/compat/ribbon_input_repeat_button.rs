@@ -17,7 +17,7 @@ ferro_class_info!(RibbonInputRepeatButton{new:RibbonInputRepeatButton::new,marku
 ferro_impl_classes!(RibbonInputRepeatButton:FerroObjectImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl,ContentControlImpl,ButtonImpl);
 impl RibbonInputRepeatButton {
     pub fn new() -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: RepeatButton::construct(),
         })
     }

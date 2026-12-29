@@ -1,3 +1,4 @@
+use crate::media::{CompositionResourceExt, MediaObjectExt};
 use crate::media::immutable::{ImmutableDashStyle, ImmutablePen};
 use crate::media::{
     BrushExtensions, DashStyle, IBrush, IDashStyle, IPen, MediaCollection, PenLineCap, PenLineJoin, SolidColorBrush,
@@ -34,7 +35,7 @@ type DashStyleSubscription = (Ref<DashStyle>, Subscription);
 #[repr(C)]
 pub struct Pen {
     base: FerroObject,
-    invalidated: HandlerList<dyn Fn()>,
+    pub(crate) invalidated: HandlerList<dyn Fn()>,
     subscribed_to_dashes: RefCell<Option<DashStyleSubscription>>,
     resource: CompositorResourceHolder,
 }
@@ -42,7 +43,9 @@ pub struct Pen {
 ferro_class!(Pen: FerroObject);
 crate::ferro_class_info!(Pen { new: Pen::new, interfaces: [std::rc::Rc<dyn crate::media::IPen>] });
 
-impl FerroObjectImpl for Pen {
+crate::ferro_overrides! { impl FerroObjectImpl for Pen {
+    binding_reactions: |property| if property.name() == "DashStyle" { true.into() } else { crate::media::used::while_used(property) };
+
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         this.register_for_serialization();
         this.raise_invalidated();
@@ -60,7 +63,7 @@ impl FerroObjectImpl for Pen {
         }
         Self::parent_on_property_changed(this, change);
     }
-}
+} }
 
 crate::ferro_properties! { impl Pen {
     ferro_property!(pub fn brush_property() -> StyledProperty<Option<Rc<dyn IBrush>>> {
@@ -284,6 +287,7 @@ impl Pen {
     /// for the life of the pen.
     pub fn invalidated(&self, handler: impl Fn() + 'static) -> Subscription {
         let token = self.invalidated.add(Rc::new(handler));
+        crate::media::used::use_begins(crate::Upcast::<FerroObject>::upcast(self));
         let weak = self.to_ref().downgrade();
         Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
@@ -305,6 +309,11 @@ impl Pen {
     /// the object alive while it is queued.
     pub(crate) fn as_compositor_serializable(&self) -> Rc<dyn ICompositorSerializable> {
         Rc::new(RefAdapter(self.to_ref()))
+    }
+
+    /// Whether a change of the pen has to be told to somebody besides who listens to its properties ([`crate::media::used`]).
+    pub(crate) fn is_used(&self) -> bool {
+        self.resource.is_attached() || !self.invalidated.is_empty()
     }
 
     fn register_for_serialization(&self) {
@@ -355,6 +364,7 @@ impl ICompositionRenderResource for Pen {
             c.create_server_object(|server, _| ServerCompositionSimplePen::new(server) as Rc<dyn IServerObject>)
         });
         if created {
+            crate::media::used::use_begins(crate::Upcast::<FerroObject>::upcast(self));
             if let Some(brush) = self.brush() {
                 if let Some(brush) = brush.as_composition_render_resource() {
                     brush.add_ref_on_compositor(c);

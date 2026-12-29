@@ -42,19 +42,20 @@ ferro_impl_classes!(
 );
 ferro_class_info!(MainView { new: MainView::new });
 
-impl StyledElementImpl for MainView {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for MainView {
     /// Addition of the port: the tabs of the extension pages follow the view
     /// model.
     fn on_data_context_changed(this: &Self) {
         Self::parent_on_data_context_changed(this);
         this.update_extension_tabs();
     }
-}
+} }
 
 impl MainView {
     /// The URI of the document of the class.
     pub const DOCUMENT_URI: &'static str = "ferres://FerroUI.Diagnostics/diagnostics/views/MainView.xaml";
 
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: UserControl::construct(), extension_tabs: RefCell::new(Vec::new()) }
     }
@@ -68,7 +69,7 @@ impl MainView {
     /// constructor in the original).
     pub fn new() -> Ref<Self> {
         crate::register_types();
-        let this = instantiate(Self::construct());
+        let this = instantiate!(Self::construct());
         Self::initialize_component(&this);
         this
     }

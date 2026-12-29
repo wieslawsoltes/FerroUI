@@ -64,13 +64,14 @@ ferroui_base::ferro_overrides! {
 
 impl HideAttachedFlyoutBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: DisposingBehavior::construct(<Control as StaticType>::TYPE) }
     }
 
     /// Creates a behavior.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets whether the attached flyout is open; setting it to false hides the flyout.

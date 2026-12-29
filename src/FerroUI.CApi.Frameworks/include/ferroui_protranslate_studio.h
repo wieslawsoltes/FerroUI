@@ -128,6 +128,12 @@ FerroStatus ferro_studio_storage_remove(FerroHandle this, const char* path, int6
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_studio_storage_list(FerroHandle this, const char* directory, int64_t directory_length, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
+// Returns the constant `ferroui_protranslate_studio::AiProvider::ALL` (generated; see `include/ferroui_protranslate_studio.h`). Any thread.
+//
+// Calls `ferroui_protranslate_studio::AiProvider::ALL`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ai_provider_all(int32_t* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_protranslate_studio::AiProvider::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ai_provider_name(int32_t this, char* buffer, int64_t capacity, int64_t* length);
@@ -223,6 +229,10 @@ FerroStatus ferro_studio_document_coverage(FerroHandle this, FerroHandle* buffer
 // Calls `ferroui_protranslate_studio::StudioDocument::catalog_with_review_states`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_studio_document_catalog_with_review_states(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_protranslate_studio::StudioError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_studio_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_protranslate_studio::FormatSyntax::for_format`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

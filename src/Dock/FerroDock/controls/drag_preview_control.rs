@@ -69,6 +69,7 @@ ferro_properties! {impl DragPreviewControl {
 }}
 impl DragPreviewControl {
     /// Constructs the native class state for inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -76,7 +77,7 @@ impl DragPreviewControl {
     }
     /// Creates the preview with its own original recycling cache.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets `ContentTemplate`.
     pub fn content_template(&self) -> Option<Rc<dyn IDataTemplate>> {

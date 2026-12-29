@@ -63,14 +63,14 @@ ferro_impl_classes!(
     ButtonImpl
 );
 
-impl FerroObjectImpl for CalendarButton {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for CalendarButton {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
 
         let content: BoxedValue = Rc::new(DateTimeHelper::get_current_date_format().abbreviated_month_names()[0].clone());
         this.set_current_value(ContentControl::content_property(), Some(content));
     }
-}
+} }
 
 impl InputElementImpl for CalendarButton {
     /// Provides class handling for the pointer pressed event that occurs
@@ -125,6 +125,7 @@ impl CalendarButton {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Button::construct(),
@@ -139,7 +140,7 @@ impl CalendarButton {
 
     /// Initializes a new instance of the [`CalendarButton`] class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets the Calendar associated with this button.

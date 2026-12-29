@@ -9,6 +9,8 @@ mod xy_focus_navigation_strategy;
 mod xy_focus_options;
 
 pub(crate) use tab_navigation::TabNavigation;
+#[cfg(test)]
+pub(crate) use tab_navigation::TreeWalk;
 pub use xy_focus::XYFocus;
 pub(crate) use xy_focus_algorithms::{XYFocusAlgorithms, XYFocusManifolds};
 pub use xy_focus_helpers::XYFocusHelpers;

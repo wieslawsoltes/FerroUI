@@ -3,7 +3,9 @@
 
 use crate::{services, Frame, FrameSurface, Report, TestGlobalClock};
 use ferroui_base::animation::SignedDuration;
-use ferroui_base::input::raw::{RawPointerEventArgs, RawPointerEventType};
+use ferroui_base::input::raw::{
+    dispatch_legacy_raw_input_event, IRawInputEventArgs, RawPointerEventArgs, RawPointerEventType, WindowId,
+};
 use ferroui_base::input::{
     IInputDevice, IKeyboardDevice, IKeyboardNavigationHandler, KeyboardDevice, KeyboardNavigationHandler, MouseDevice, Pointer,
     PointerType, RawInputModifiers,
@@ -219,14 +221,15 @@ impl Shell {
         self.timestamp.set(self.timestamp.get() + 16);
         let window_impl = self.window_impl(window);
         let input = ITopLevelImpl::input(&*window_impl).expect("the window handles input");
-        input(Rc::new(RawPointerEventArgs::new(
+        let args: Rc<dyn IRawInputEventArgs> = Rc::new(RawPointerEventArgs::new(
             self.mouse.clone() as Rc<dyn IInputDevice>,
             self.timestamp.get(),
             window_impl.input_root().expect("the input root of the window"),
             type_,
             position,
             modifiers,
-        )));
+        ));
+        dispatch_legacy_raw_input_event(&*input, WindowId::default(), &args);
     }
 
     /// Moves the mouse to `position` of the window `window`.

@@ -261,7 +261,7 @@ pub(crate) fn describe_element(element: Option<&InputElement>) -> String {
 /// Mobile, Headless, and Browser), falling back to `InputManager::instance()` when needed.
 pub(crate) fn dispatch_raw_input(top_level: &TopLevel, args: Rc<dyn IRawInputEventArgs>) -> bool {
     if let Some(input) = top_level.platform_impl().and_then(|platform| platform.input()) {
-        input(args.clone());
+        ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, Default::default(), &args);
         return args.handled();
     }
     if let Some(manager) = InputManager::instance() {

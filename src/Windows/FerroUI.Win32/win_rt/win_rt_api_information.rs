@@ -1,11 +1,11 @@
 use super::native_win_rt_methods::{HStringInterop, NativeWinRTMethods};
 use super::IApiInformationStatics;
 use crate::win32_platform::Win32Platform;
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
 use ferroui_microcom::ComPtr;
 use std::cell::OnceCell;
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     // The reference keeps one object for the process. An interface pointer
     // of the port belongs to the thread that got it, so every thread that
     // asks has its own.

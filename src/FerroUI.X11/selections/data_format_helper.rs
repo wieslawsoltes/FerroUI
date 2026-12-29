@@ -3,7 +3,7 @@
 
 use crate::x11_atoms::X11Atoms;
 use crate::xlib::Atom;
-use ferroui_base::input::{DataFormat, DataFormatKind};
+use ferroui_windowing_contracts::input::{DataFormat, DataFormatKind};
 use std::rc::Rc;
 
 /// The prefix of the names of the application formats. The reference has

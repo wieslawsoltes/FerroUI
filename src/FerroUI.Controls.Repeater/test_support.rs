@@ -209,11 +209,11 @@ impl Drop for TestRoot {
     }
 }
 
-impl StyledElementImpl for TestRoot {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TestRoot {
     fn is_logical_root(_this: &Self) -> bool {
         true
     }
-}
+} }
 
 impl LayoutableImpl for TestRoot {
     fn measure_override(this: &Self, _available_size: Size) -> Size {

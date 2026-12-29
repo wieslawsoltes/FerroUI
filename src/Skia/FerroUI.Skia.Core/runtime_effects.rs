@@ -33,12 +33,14 @@
 //! The programs use `float` (full precision) for every value they compute:
 //! `half` may be 16 bits on mobile GPUs.
 
-use ferroui_base::logging::{LogEventLevel, Logger};
+use crate::gpu::ISkiaGrContext;
+use ferroui_rendering_contracts::logging::{LogEventLevel, Logger};
 use skia_safe as sk;
 use skia_safe::runtime_effect::{uniform, ChildPtr, ChildType};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::fmt;
+use std::rc::Rc;
 
 /// What an SkSL program is compiled as.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -79,9 +81,18 @@ impl RuntimeProgram {
         STATIC_CACHE.with(|cache| cache.borrow_mut().insert(key, compiled.clone()));
         compiled
     }
+
+    /// The compiled program for a draw with `gr_context`, which is told of it ([`ISkiaGrContext::effect_comes`]).
+    pub(crate) fn effect_on(&self, gr_context: Option<&Rc<dyn ISkiaGrContext>>) -> Option<sk::RuntimeEffect> {
+        let effect = self.effect()?;
+        if let Some(gr_context) = gr_context {
+            gr_context.effect_comes(&effect);
+        }
+        Some(effect)
+    }
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     /// The compiled effects of this thread, by kind and source, failures
     /// included.
     static CACHE: RefCell<[HashMap<String, Option<sk::RuntimeEffect>>; 3]> =

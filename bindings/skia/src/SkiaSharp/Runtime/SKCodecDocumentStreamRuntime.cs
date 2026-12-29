@@ -19,47 +19,47 @@ namespace SkiaSharp
 
         protected internal SKStream() : base(IntPtr.Zero, owns: false) { }
 
-        public bool IsAtEnd => _stream is null || (_stream.CanSeek && _stream.Position >= _stream.Length);
+        public bool IsAtEnd => _stream is null || (HasLength && _stream.Position >= _stream.Length);
         public bool HasPosition => _stream?.CanSeek ?? false;
-        public bool HasLength => _stream?.CanSeek ?? false;
-        public int Length => _stream is { CanSeek: true } ? (int)Math.Min(int.MaxValue, _stream.Length) : 0;
+        public bool HasLength => _stream is { CanSeek: true, Length: >= 0 };
+        public int Length => HasLength ? (int)Math.Min(int.MaxValue, _stream!.Length) : 0;
 
         public int Position
         {
             get => _stream is { CanSeek: true } ? (int)Math.Min(int.MaxValue, _stream.Position) : 0;
-            set { if (_stream is { CanSeek: true }) _stream.Position = Math.Clamp(value, 0, _stream.Length); }
+            set => To(value);
         }
 
-        public int Read(byte[] buffer, int size)
+        /// <summary>Reads until the room is full or the stream ends: one of a network gives what it has.</summary>
+        private int Fill(Span<byte> room) => _stream?.ReadAtLeast(room, room.Length, throwOnEndOfStream: false) ?? 0;
+
+        private bool To(long position)
         {
-            if (_stream is null || buffer is null || size <= 0) return 0;
-            return _stream.Read(buffer, 0, Math.Min(size, buffer.Length));
+            if (!HasPosition) return false;
+            try { _stream!.Position = Math.Clamp(position, 0, HasLength ? _stream.Length : long.MaxValue); }
+            catch (Exception fault) when (fault is InvalidOperationException or IOException) { return false; }
+            return true;
         }
 
-        public int Read(nint buffer, int size)
-        {
-            if (_stream is null || buffer == IntPtr.Zero || size <= 0) return 0;
-            return _stream.Read(new Span<byte>((void*)buffer, size));
-        }
+        public int Read(byte[] buffer, int size) => Fill(buffer.AsSpan(0, Math.Clamp(size, 0, buffer?.Length ?? 0)));
+        public int Read(nint buffer, int size) => buffer == IntPtr.Zero || size <= 0 ? 0 : Fill(new Span<byte>((void*)buffer, size));
 
         public int Peek(nint buffer, int size)
         {
-            if (_stream is null || !_stream.CanSeek || buffer == IntPtr.Zero || size <= 0) return 0;
-            long pos = _stream.Position;
-            int n = _stream.Read(new Span<byte>((void*)buffer, size));
-            _stream.Position = pos;
-            return n;
+            if (!HasPosition) return 0;
+            long before = _stream!.Position;
+            int read = Read(buffer, size);
+            To(before);
+            return read;
         }
 
         public int Skip(int size)
         {
             if (_stream is null || size <= 0) return 0;
-            if (_stream.CanSeek)
+            if (HasLength)
             {
-                long prev = _stream.Position;
-                long next = Math.Min(_stream.Length, prev + size);
-                _stream.Position = next;
-                return (int)(next - prev);
+                long before = _stream.Position;
+                return To(before + size) ? (int)(_stream.Position - before) : 0;
             }
             var tmp = new byte[Math.Min(4096, size)];
             int total = 0;
@@ -73,18 +73,8 @@ namespace SkiaSharp
         }
 
         public bool Rewind() => Seek(0);
-        public bool Seek(int position)
-        {
-            if (_stream is not { CanSeek: true }) return false;
-            _stream.Position = Math.Clamp(position, 0, _stream.Length);
-            return true;
-        }
-        public bool Move(long offset)
-        {
-            if (_stream is not { CanSeek: true }) return false;
-            _stream.Position = Math.Clamp(_stream.Position + offset, 0, _stream.Length);
-            return true;
-        }
+        public bool Seek(int position) => To(position);
+        public bool Move(long offset) => HasPosition && To(_stream!.Position + offset);
         public bool Move(int offset) => Move((long)offset);
 
         public bool ReadByte(out byte buffer)
@@ -104,7 +94,7 @@ namespace SkiaSharp
         public bool ReadUInt16(out ushort buffer)
         {
             Span<byte> s = stackalloc byte[2];
-            if (_stream is null || _stream.Read(s) < 2) { buffer = 0; return false; }
+            if (Fill(s) < 2) { buffer = 0; return false; }
             buffer = MemoryMarshal.Read<ushort>(s);
             return true;
         }
@@ -114,7 +104,7 @@ namespace SkiaSharp
         public bool ReadUInt32(out uint buffer)
         {
             Span<byte> s = stackalloc byte[4];
-            if (_stream is null || _stream.Read(s) < 4) { buffer = 0; return false; }
+            if (Fill(s) < 4) { buffer = 0; return false; }
             buffer = MemoryMarshal.Read<uint>(s);
             return true;
         }
@@ -207,9 +197,9 @@ namespace SkiaSharp
 
         protected internal SKWStream() : base(IntPtr.Zero, owns: false) { }
 
-        public int BytesWritten => _bytesWritten;
+        public virtual int BytesWritten => _bytesWritten;
 
-        public bool Write(byte[] buffer, int size)
+        public virtual bool Write(byte[] buffer, int size)
         {
             if (_wstream is null || buffer is null || size < 0) return false;
             int n = Math.Min(size, buffer.Length);
@@ -226,7 +216,7 @@ namespace SkiaSharp
             return true;
         }
 
-        public void Flush() => _wstream?.Flush();
+        public virtual void Flush() => _wstream?.Flush();
         public bool NewLine() => WriteSpan("\n"u8);
         public bool Write8(byte value) { Span<byte> s = stackalloc byte[1]; s[0] = value; return WriteSpan(s); }
         public bool Write16(ushort value) { Span<byte> s = stackalloc byte[2]; MemoryMarshal.Write(s, value); return WriteSpan(s); }
@@ -440,20 +430,12 @@ namespace SkiaSharp
         {
             if (pixels is null) return SKCodecResult.InvalidParameters;
             fixed (byte* p = pixels)
-                return GetPixels(info, (nint)p, info.RowBytes, default);
+                return GetPixels(info, (nint)p, info.RowBytes, SKCodecOptions.Default);
         }
         public SKCodecResult GetPixels(SKImageInfo info, nint pixels)
-            => GetPixels(info, pixels, info.RowBytes, default);
+            => GetPixels(info, pixels, info.RowBytes, SKCodecOptions.Default);
         public SKCodecResult GetPixels(SKImageInfo info, nint pixels, SKCodecOptions options)
             => GetPixels(info, pixels, info.RowBytes, options);
-        public SKCodecResult GetPixels(SKImageInfo info, nint pixels, int rowBytes, SKCodecOptions options)
-        {
-            if (_handle == IntPtr.Zero || pixels == IntPtr.Zero || rowBytes < 0 || !FerroSkiaNative.HasV3)
-                return SKCodecResult.InvalidParameters;
-            var ni = info.ToNative();
-            return (SKCodecResult)FerroSkiaNative.Api->CodecGetPixels((void*)_handle, &ni, (byte*)pixels, (nuint)rowBytes, options.FrameIndex);
-        }
-
         protected override void DisposeNative()
         {
             if (_handle != IntPtr.Zero && FerroSkiaNative.HasV3)

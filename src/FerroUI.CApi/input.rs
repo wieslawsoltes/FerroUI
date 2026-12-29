@@ -592,7 +592,7 @@ impl ForeignFocusAdorner {
     fn make(&self) -> Option<Ref<Control>> {
         let target = self.target.upgrade()?;
         let object: &FerroObject = (*target).upcast();
-        let (target_handle, made) = match handles::find(handles::address(object)) {
+        let (target_handle, made) = match handles::find(object) {
             Some(handle) => (handle, false),
             None => (handles::insert(object.to_ref()).ok()?, true),
         };

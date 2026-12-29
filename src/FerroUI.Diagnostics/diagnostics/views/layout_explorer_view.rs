@@ -53,6 +53,7 @@ impl LayoutExplorerView {
     /// The URI of the document of the class.
     pub const DOCUMENT_URI: &'static str = "ferres://FerroUI.Diagnostics/diagnostics/views/LayoutExplorerView.xaml";
 
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: UserControl::construct() }
     }
@@ -61,7 +62,7 @@ impl LayoutExplorerView {
     /// When the document fails to load or lacks one of its named elements (an exception of the
     /// constructor in the managed original).
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self::construct());
+        let this = instantiate!(Self::construct());
         Self::initialize_component(&this);
 
         let content_area = this.get_control::<Border>("ContentArea");

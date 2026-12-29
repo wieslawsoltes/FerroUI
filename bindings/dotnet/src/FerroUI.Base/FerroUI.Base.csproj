@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>FerroUI.Base</AssemblyName>
+    <RootNamespace>FerroUI.Base</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.DotNet.Interop/FerroUI.DotNet.Interop.csproj" />
+  </ItemGroup>
+  <!-- What most sources of the project use. -->
+  <ItemGroup>
+    <Using Include="System;System.Collections;System.Collections.Generic;System.Collections.Specialized;System.ComponentModel;System.Globalization;System.IO;System.Linq;System.Runtime.CompilerServices;System.Runtime.InteropServices;System.Text;System.Threading;System.Threading.Tasks;FerroUI.DotNet.Interop;FerroUI.Collections;FerroUI.Controls;FerroUI.Data;FerroUI.Input;FerroUI.Interactivity;FerroUI.Layout;FerroUI.LogicalTree;FerroUI.Media;FerroUI.Media.Imaging;FerroUI.Media.Immutable;FerroUI.Platform;FerroUI.Styling;FerroUI.Threading;FerroUI.Utilities" />
+    <!-- What the original has a helper for, .NET has with the exception: the calls are the same. -->
+    <Using Include="System.ArgumentNullException" Alias="ThrowHelper" />
+  </ItemGroup>
+</Project>

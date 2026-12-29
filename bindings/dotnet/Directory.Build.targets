@@ -1,0 +1,52 @@
+<Project>
+  <!-- Project-linked resources and embedded assets. Source members from links.props are projected into Generated/Originals by FerroUI.DotNet.Generator. -->
+  <Import Project="links.props" />
+  <Import Project="whole.props" />
+  <PropertyGroup>
+    <FerroSource>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '../../src'))</FerroSource>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="@(FerroLinkedResource->'$(FerroSource)%(Identity)')" Link="Linked/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(IntermediateOutputPath)linked.assets" LogicalName="!FerroResources" Condition="'@(FerroLinkedAsset)' != ''" />
+  </ItemGroup>
+  <!-- The files an assembly has as `ferres://<assembly>/...`, in the one resource the asset loader reads: the length of the index, its version, the
+       number of files, for each its address, place and length, then the files (FerroResourcesIndex). -->
+  <UsingTask TaskName="PackAssets" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Output ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var index = new MemoryStream();
+        var entries = new BinaryWriter(index);
+        entries.Write(2);
+        entries.Write(Files.Length);
+        int at = 0;
+        foreach (var file in Files)
+        {
+            int length = (int)new FileInfo(file.ItemSpec).Length;
+            entries.Write(file.GetMetadata("Address"));
+            entries.Write(at);
+            entries.Write(length);
+            at += length;
+        }
+        using (var packed = new BinaryWriter(File.Create(Output)))
+        {
+            packed.Write((int)index.Length);
+            packed.Write(index.ToArray());
+            foreach (var file in Files) packed.Write(File.ReadAllBytes(file.ItemSpec));
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+  <Target Name="PackLinkedAssets" BeforeTargets="PrepareResources;CoreCompile" Condition="'@(FerroLinkedAsset)' != ''"
+          Inputs="@(FerroLinkedAsset->'$(FerroSource)%(Identity)');$(MSBuildThisFileDirectory)links.props;$(MSBuildThisFileFullPath)" Outputs="$(IntermediateOutputPath)linked.assets">
+    <ItemGroup>
+      <_PackedAsset Include="@(FerroLinkedAsset->'$(FerroSource)%(Identity)')" />
+    </ItemGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <PackAssets Files="@(_PackedAsset)" Output="$(IntermediateOutputPath)linked.assets" />
+  </Target>
+</Project>

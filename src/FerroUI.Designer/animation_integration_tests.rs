@@ -1,4 +1,5 @@
 use crate::{DesignerSession, PreviewStatus};
+use ferroui_base::media::MediaObjectExt;
 use ferroui_base::StyledElement;
 use ferroui_controls::testing::{TestServices, UnitTestApplication};
 use ferroui_controls::{Button, ContentControl};

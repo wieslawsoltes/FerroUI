@@ -9,8 +9,6 @@
 //! function pointers resolved by name. That is the one place of this crate
 //! with `unsafe` code; see [`GlInterface`] for the contract.
 
-pub mod composition;
-pub mod controls;
 pub mod egl;
 pub mod features;
 pub mod gl_consts;
@@ -27,8 +25,6 @@ mod i_gl_context_external_objects_feature;
 mod i_open_gl_texture_sharing_render_interface_context_feature;
 mod i_platform_graphics_open_gl_context_factory;
 mod open_gl_exception;
-mod register_types;
-mod rust_paths;
 #[cfg(feature = "scene3d")]
 pub mod scene3d;
 mod shared_frame_texture;
@@ -38,7 +34,7 @@ pub use entry_points::GetProcAddress;
 pub use gl_basic_info_interface::GlBasicInfoInterface;
 pub use gl_entry_point_attribute::{GlExtensionEntryPoint, GlMinVersionEntryPoint};
 pub use gl_errors::GlErrors;
-pub use gl_interface::{GlContextInfo, GlInterface};
+pub use gl_interface::{log_of_failure, GlContextInfo, GlInterface};
 pub use gl_version::{GlProfileType, GlVersion};
 pub use i_gl_context::{IGlContext, IGlPlatformSurfaceRenderTargetFactory};
 pub use i_gl_context_external_objects_feature::{
@@ -50,9 +46,6 @@ pub use i_open_gl_texture_sharing_render_interface_context_feature::{
 };
 pub use i_platform_graphics_open_gl_context_factory::IPlatformGraphicsOpenGlContextFactory;
 pub use open_gl_exception::OpenGlError;
-pub use register_types::{register_types, ASSEMBLY};
 
-#[cfg(test)]
-mod default_xml_namespace_tests;
 #[cfg(test)]
 mod testing;

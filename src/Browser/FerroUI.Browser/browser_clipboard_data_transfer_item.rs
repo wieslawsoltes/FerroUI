@@ -1,8 +1,8 @@
 use crate::browser_data_format_helper::{from_web_clipboard_format, to_browser_format};
 use crate::browser_data_transfer_helper::{self, IReadableDataItem};
 use crate::interop::input_helper::ReadableDataValueContent;
-use ferroui_base::input::platform::{ClipboardError, PlatformAsyncDataTransferItem, PlatformAsyncDataTransferItemImpl};
-use ferroui_base::input::{DataFormat, DataFormatKind, LocalBoxFuture};
+use ferroui_windowing_contracts::input::platform::{ClipboardError, PlatformAsyncDataTransferItem, PlatformAsyncDataTransferItemImpl};
+use ferroui_windowing_contracts::input::{DataFormat, DataFormatKind, LocalBoxFuture};
 use std::any::{Any, TypeId};
 use std::rc::Rc;
 

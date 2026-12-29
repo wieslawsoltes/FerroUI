@@ -1,6 +1,8 @@
 use std::rc::Rc;
+use std::sync::Arc;
 
 use crate::media::{GlyphRun, IBrush, IPen};
+use crate::platform::IGlyphRunImpl;
 use crate::{Matrix, Point, Rect};
 
 /// The drawing calls text needs.
@@ -12,6 +14,21 @@ use crate::{Matrix, Point, Rect};
 pub trait ITextDrawingSink {
     /// Draws a glyph run (`DrawingContext.DrawGlyphRun(IBrush? foreground, GlyphRun glyphRun)`).
     fn draw_glyph_run(&mut self, foreground: Option<&Rc<dyn IBrush>>, glyph_run: &Rc<GlyphRun>);
+
+    /// Draws the platform glyph run `glyph_run` gives moved to `origin`: what
+    /// [`push_transform`](Self::push_transform), [`draw_glyph_run`](Self::draw_glyph_run) and
+    /// [`pop_transform`](Self::pop_transform) draw with a [`GlyphRun`] that has it. `false`, with
+    /// nothing drawn and `glyph_run` not asked for, when the sink needs the glyph run itself,
+    /// which is what a sink does that does not say otherwise.
+    #[doc(hidden)]
+    fn draw_glyph_run_at(
+        &mut self,
+        _foreground: &Rc<dyn IBrush>,
+        _origin: Point,
+        _glyph_run: &dyn Fn() -> Arc<dyn IGlyphRunImpl>,
+    ) -> bool {
+        false
+    }
 
     /// Draws a rectangle with the specified brush and pen
     /// (`DrawingContext.DrawRectangle(IBrush? brush, IPen? pen, Rect rect)`).

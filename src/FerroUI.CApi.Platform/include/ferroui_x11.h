@@ -28,9 +28,32 @@ typedef struct FerroX11X11Key {
     int32_t field0;
 } FerroX11X11Key;
 
+/* `ferroui_x11::x11_region::WireXRect` as a C struct. */
+typedef struct FerroX11WireXRect {
+    int16_t x;
+    int16_t y;
+    uint16_t width;
+    uint16_t height;
+} FerroX11WireXRect;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+// Number of `XRectangle` entries kept inline on the stack before spilling to
+// heap when sending regions to XFixes (#2498). Any thread.
+//
+// Calls `ferroui_x11::x11_region::X11_STACK_RECTS`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_x11_x11_stack_rects(int64_t* out);
+
+// Calls `ferroui_x11::x11_region::build_csd_input_region`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_x11_build_csd_input_region(FerroBasePixelSize window_size, FerroBaseThickness shadow_extents, int32_t resize_border_px, FerroHandle* out);
+
+// Calls `ferroui_x11::x11_region::normalize_damage_region`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_x11_normalize_damage_region(const FerroBasePixelRect* dirty_rects, int64_t dirty_rects_count, FerroBasePixelSize surface_size, FerroHandle* out);
 
 // Returns the constant `ferroui_x11::keysyms::X11Key::VoidSymbol` (generated; see `include/ferroui_x11.h`). Any thread.
 //
@@ -12609,6 +12632,34 @@ FerroStatus ferro_x11_key_transform_physical_key_from_scan_code(int32_t scan_cod
 // Calls `ferroui_x11::x11_key_transform::X11KeyTransform::key_from_x11_key`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_x11_key_transform_key_from_x11_key(FerroX11X11Key key, int32_t* out);
+
+// Calls `ferroui_x11::overlay_surface_provider::X11OverlayChildTile::local_xfixes_input_rects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_x11_overlay_child_tile_local_xfixes_input_rects(FerroHandle this, FerroX11WireXRect* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_x11::overlay_surface_provider::X11OverlayChildTile::local_xfixes_input_rects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_x11_overlay_child_tile_local_xfixes_input_rects_view(FerroHandle this, FerroSlice* out);
+
+// Calls `ferroui_x11::overlay_surface_provider::X11OverlayChildTile::is_visible`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_x11_overlay_child_tile_is_visible(FerroHandle this, bool* out);
+
+// Calls `ferroui_x11::overlay_surface_provider::X11OverlayChildTile::contains_window_pixel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_x11_overlay_child_tile_contains_window_pixel(FerroHandle this, FerroBasePixelPoint pt, bool* out);
+
+// Calls `ferroui_x11::overlay_surface_provider::X11OverlaySurfaceProvider::active_tile_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_x11_overlay_surface_provider_active_tile_count(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_x11::overlay_surface_provider::X11OverlaySurfaceProvider::tile_slot`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_x11_overlay_surface_provider_tile_slot(FerroHandle this, int64_t slot, FerroHandle* out);
+
+// Calls `ferroui_x11::x11_region::WireXRect::from_pixel_rect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wire_x_rect_from_pixel_rect(FerroBasePixelRect rect, FerroX11WireXRect* out, bool* present);
 
 #ifdef __cplusplus
 }

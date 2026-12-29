@@ -8,33 +8,11 @@ use super::{
     ITextProvider, ITextRangeProvider, SupportedTextSelection, TextAttribute, TextAttributeRun, TextAttributeValue,
     TextPatternRangeEndpoint, TextUnit,
 };
-use ferroui_base::media::{Color, FontWeight};
+use ferroui_base::media::FontWeight;
 use ferroui_base::{Point, Rect};
 use std::ops::Range;
 
-/// The style of a run of text, its span relative to the requested text.
-#[derive(Clone, Debug, PartialEq)]
-pub struct TextStyleSpan {
-    pub span: Range<usize>,
-    pub font_name: Option<String>,
-    /// The font size; 0 when the run does not state one.
-    pub font_size: f64,
-    pub font_weight: i32,
-    /// 1 for superscript, -1 for subscript.
-    pub script: i32,
-    pub italic: bool,
-    pub underline: bool,
-    pub strikethrough: bool,
-    pub foreground: Option<Color>,
-    pub background: Option<Color>,
-}
-
-/// The selected spans of a text and the one the caret is in.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct TextSelectionSpans {
-    pub spans: Vec<Range<usize>>,
-    pub primary: Option<Range<usize>>,
-}
+pub use ferroui_accessibility_contracts::{TextSelectionSpans, TextStyleSpan};
 
 /// Offset-based reads and actions on a text provider.
 pub trait TextSpanOps {

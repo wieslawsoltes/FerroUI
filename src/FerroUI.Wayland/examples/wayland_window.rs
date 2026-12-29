@@ -85,7 +85,8 @@ mod app {
     use ferroui_base::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
     use ferroui_base::{ferro_class, ferro_impl_classes, instantiate, FerroLocator, FerroObjectImpl, LocatorExtensions, Ref, Thickness};
     use ferroui_controls::{AppBuilder, Application, ApplicationImpl, ApplicationImplExt, Border, Control, NewApplication, Window};
-    use ferroui_wayland::{FerroWaylandPlatformExtensions, WaylandPlatformOptions};
+    use ferroui_platform_integration::FerroWaylandPlatformExtensions;
+    use ferroui_wayland::{WaylandPlatformOptions, WaylandRenderingMode};
     use std::cell::{Cell, RefCell};
     use std::process::ExitCode;
     use std::rc::Rc;
@@ -323,6 +324,9 @@ mod app {
         let mut options = WaylandPlatformOptions::new();
         options.app_id = Some(APP_ID.to_string());
         match mode().as_str() {
+            "vulkan" => {
+                options.rendering_mode = vec![WaylandRenderingMode::Vulkan];
+            }
             "egl" => {}
             // The swapchain the backend allocates with GBM and hands over as dma-bufs.
             "dmabuf" => options.use_dmabuf_swapchain = Some(true),
@@ -339,8 +343,8 @@ mod app {
         let builder = builder.with(Rc::new(options));
         #[cfg(feature = "example")]
         let builder = {
-            use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
-            use ferroui_skia::SkiaApplicationExtensions;
+            use ferroui_platform_integration::HarfBuzzApplicationExtensions;
+            use ferroui_platform_integration::SkiaApplicationExtensions;
             builder.use_harfbuzz().use_skia()
         };
         let exit_code = builder.use_wayland().start_with_classic_desktop_lifetime(&args);
@@ -1326,10 +1330,7 @@ mod app {
     mod smoke {
         use super::probe::{Picture, Probe};
         use super::*;
-        use ferroui_base::input::raw::{
-            IRawInputEventArgs, RawKeyEventArgs, RawKeyEventType, RawMouseWheelEventArgs, RawPointerEventArgs,
-            RawPointerEventType, RawTextInputEventArgs,
-        };
+        use ferroui_base::input::raw::{RawKeyEventType, RawPointerEventType};
         use ferroui_base::input::{Key, PhysicalKey, StandardCursorType};
         use ferroui_base::platform::ICursorFactory;
         use ferroui_base::rendering::IRenderLoop;
@@ -1593,6 +1594,7 @@ mod app {
                 let uses_contexts =
                     client.invoke_oob(|worker| worker.state.worker.platform_graphics().uses_contexts()).recv_timeout(STEP_TIMEOUT);
                 match (mode.as_str(), uses_contexts) {
+                    ("vulkan", Ok(_)) => vulkan_checks(report, client),
                     ("dmabuf", Ok(_)) => dmabuf_checks(report, client),
                     ("egl", Ok(uses_contexts)) => report.check(
                         "platform graphics",
@@ -1608,6 +1610,26 @@ mod app {
                 }
             }
             client
+        }
+
+        /// What the worker renders with when native Wayland Vulkan WSI (`--mode=vulkan`) is asked for.
+        fn vulkan_checks(report: &Report, client: &WaylandWorkerClient) {
+            use ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanPlatformGraphics;
+            let answer = client
+                .invoke_oob(|worker| {
+                    let is_vulkan = WaylandVulkanPlatformGraphics::is_current(worker.state.worker.platform_graphics());
+                    let uses_contexts = worker.state.worker.platform_graphics().uses_contexts();
+                    (is_vulkan, uses_contexts)
+                })
+                .recv_timeout(STEP_TIMEOUT);
+            match answer {
+                Ok((is_vulkan, uses_contexts)) => report.check(
+                    "platform graphics (vulkan)",
+                    is_vulkan && uses_contexts,
+                    format!("WaylandVulkanPlatformGraphics active={is_vulkan}, uses_contexts={uses_contexts}"),
+                ),
+                Err(_) => report.check("worker", false, "the worker did not answer".to_string()),
+            }
         }
 
         /// What the worker renders with when the dmabuf swapchain is asked for.
@@ -2254,7 +2276,8 @@ mod app {
         /// Map a panel on the output of the test window and exercise real exclusive zones,
         /// live layer/keyboard policy, hiding and recreating the role on the same Window.
         async fn layer_checks(report: &Report, probe: &mut Probe, window: &Ref<Window>) {
-            use ferroui_wayland::layer_shell::{LayerConfig, LayerWindow};
+            use ferroui_platform_integration::wayland::layer_shell::LayerWindow;
+            use ferroui_wayland::layer_shell::LayerConfig;
 
             let size = window.client_size();
             // On the headless seat the persistent virtual keyboard is the only device.
@@ -2380,20 +2403,19 @@ mod app {
             Text(String),
         }
 
-        fn record(args: &Rc<dyn IRawInputEventArgs>) -> Option<Recorded> {
-            if let Some(wheel) = args.downcast_ref::<RawMouseWheelEventArgs>() {
-                return Some(Recorded::Wheel(wheel.delta()));
+        fn record(args: &ferroui_base::input::raw::PlatformRawInputEvent) -> Option<Recorded> {
+            use ferroui_base::input::raw::PlatformRawInputEventKind;
+            match args.kind() {
+                PlatformRawInputEventKind::Wheel(wheel) => Some(Recorded::Wheel(wheel.delta)),
+                PlatformRawInputEventKind::Pointer(pointer) => {
+                    Some(Recorded::Pointer(pointer.event_type, pointer.point.position))
+                }
+                PlatformRawInputEventKind::Key(key) => {
+                    Some(Recorded::Key(key.event_type, key.key, key.physical_key, key.key_symbol.clone()))
+                }
+                PlatformRawInputEventKind::Text(text) => Some(Recorded::Text(text.text.clone())),
+                _ => None,
             }
-            if let Some(pointer) = args.downcast_ref::<RawPointerEventArgs>() {
-                return Some(Recorded::Pointer(pointer.type_(), pointer.position()));
-            }
-            if let Some(key) = args.downcast_ref::<RawKeyEventArgs>() {
-                return Some(Recorded::Key(key.type_(), key.key(), key.physical_key(), key.key_symbol()));
-            }
-            if let Some(text) = args.downcast_ref::<RawTextInputEventArgs>() {
-                return Some(Recorded::Text(text.text().to_string()));
-            }
-            None
         }
 
         /// Input from the compositor's side: every step is synthesized through the virtual
@@ -2412,7 +2434,7 @@ mod app {
             {
                 let log = log.clone();
                 let framework_input = framework_input.clone();
-                window_impl.set_input(Some(Rc::new(move |args: Rc<dyn IRawInputEventArgs>| {
+                window_impl.set_input(Some(Rc::new(move |args: Rc<ferroui_base::input::raw::PlatformRawInputEvent>| {
                     if let Some(recorded) = record(&args) {
                         log.borrow_mut().push(recorded);
                     }

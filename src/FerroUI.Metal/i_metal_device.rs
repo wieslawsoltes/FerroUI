@@ -1,6 +1,6 @@
-use ferroui_base::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
-use ferroui_base::platform::IPlatformGraphicsContext;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
+use ferroui_rendering_contracts::platform::IPlatformGraphicsContext;
+use ferroui_rendering_contracts::PixelSize;
 use std::any::TypeId;
 use std::ffi::c_void;
 use std::rc::Rc;

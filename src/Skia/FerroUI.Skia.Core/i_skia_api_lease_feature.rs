@@ -1,5 +1,5 @@
 use crate::gpu::ISkiaGrContext;
-use ferroui_base::platform::IPlatformGraphicsContext;
+use ferroui_rendering_contracts::platform::IPlatformGraphicsContext;
 use skia_safe::{Canvas, Surface};
 use std::rc::Rc;
 
@@ -24,6 +24,12 @@ pub trait ISkiaApiLease {
     /// supplies an isolated canvas for each call; its commands are replayed
     /// through the parent recording's clip and layers in their original order.
     fn with_sk_canvas(&self, action: &mut dyn FnMut(&Canvas));
+
+    /// The canvas of the drawing context until the lease is disposed, for a caller that cannot give
+    /// [`with_sk_canvas`](Self::with_sk_canvas) a function: the binding of another language. The states and the clips
+    /// it leaves on the canvas end with the lease.
+    #[cfg(feature = "language-binding")]
+    fn lent_canvas(&self) -> std::ptr::NonNull<Canvas>;
 
     /// The GPU context the drawing context draws with, if any.
     ///

@@ -24,7 +24,7 @@ impl FerroObjectImpl for PaddedGrid {
 }
 impl PaddedGrid {
     pub fn new(padding: Thickness) -> Ref<Self> {
-        let grid = instantiate(Self {
+        let grid = instantiate!(Self {
             base: Grid::construct(),
             border: Border::new(),
             content: Grid::new(),

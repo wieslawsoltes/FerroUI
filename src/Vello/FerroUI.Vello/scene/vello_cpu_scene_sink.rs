@@ -4,7 +4,7 @@ use crate::scene::{
     VelloSceneGlyphRun, VelloScenePaint, VelloScenePixelRect,
 };
 use crate::vello_options::VelloRenderingMode;
-use ferroui_base::platform::MemoryTrimLevel;
+use ferroui_rendering_contracts::platform::MemoryTrimLevel;
 use glifo::{FontEmbolden, Glyph};
 use kurbo::{Affine, BezPath, Diagonal2, PathEl, Shape, Stroke, StrokeOpts};
 use peniko::color::{AlphaColor, Srgb};
@@ -47,7 +47,7 @@ fn flatten(path: &BezPath, transform: Affine) -> Option<BezPath> {
     Some(flattened)
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static SCRATCH_FLATTEN: RefCell<BezPath> = RefCell::new(BezPath::with_capacity(128));
 }
 
@@ -178,7 +178,7 @@ enum FirstClip {
 }
 
 #[cfg(test)]
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     /// The scenes of the CPU renderer this thread made: what the tests of the GPU modes count to
     /// show that a route stayed on the device.
     static CPU_SCENES_MADE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
@@ -440,7 +440,7 @@ struct RendererPool {
     retired_seen: u64,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static RENDERER_POOL: RefCell<RendererPool> = RefCell::new(RendererPool {
         contexts: Vec::new(),
         resources: Vec::new(),
@@ -663,12 +663,34 @@ impl IVelloSceneSink for VelloCpuSceneSink {
         } else if self.exited_retained_clip {
             self.drew_outside_retained = true;
         }
-        self.retained.get_or_insert_with(Vec::new).extend_from_slice(cleared);
+        let (width, height) = self.target_size;
+        {
+            let retained = self.retained.get_or_insert_with(Vec::new);
+            if retained.is_empty() && cleared.len() == 1 {
+                let r = cleared[0];
+                let clipped = VelloScenePixelRect {
+                    x0: r.x0.min(width),
+                    y0: r.y0.min(height),
+                    x1: r.x1.min(width),
+                    y1: r.y1.min(height),
+                };
+                if clipped.x0 < clipped.x1 && clipped.y0 < clipped.y1 {
+                    retained.push(clipped);
+                }
+            } else {
+                retained.extend_from_slice(cleared);
+                if retained.len() > 1 {
+                    let region = crate::active_tile_region::pixel_region_from_scene_rects(retained, width, height);
+                    let debanded = crate::active_tile_region::debanded_clear_rects(&region, width, height);
+                    retained.clear();
+                    retained.extend_from_slice(&debanded);
+                }
+            }
+        }
         if !first || cleared.is_empty() {
             return;
         }
 
-        let (width, height) = self.target_size;
         let bounds = cleared.iter().fold(None::<VelloScenePixelRect>, |bounds, rect| {
             let rect = VelloScenePixelRect {
                 x0: rect.x0.min(width),
@@ -698,6 +720,15 @@ impl IVelloSceneSink for VelloCpuSceneSink {
             return;
         }
         self.place_context((bounds.x0, bounds.y0), size);
+    }
+
+    fn active_tile_mask(&self) -> Option<crate::active_tile_region::VelloActiveTileMask> {
+        let retained = self.retained.as_deref()?;
+        Some(crate::active_tile_region::VelloActiveTileMask::from_scene_rects(
+            retained,
+            self.target_size.0,
+            self.target_size.1,
+        ))
     }
 
     fn rendered_rect(&self) -> Option<VelloScenePixelRect> {

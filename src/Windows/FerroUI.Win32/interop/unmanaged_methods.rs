@@ -98,7 +98,7 @@ pub struct RECT {
 
 impl RECT {
     /// Creates the rectangle of a pixel rectangle.
-    pub fn from_pixel_rect(rect: ferroui_base::PixelRect) -> RECT {
+    pub fn from_pixel_rect(rect: ferroui_geometry::PixelRect) -> RECT {
         RECT { left: rect.x, top: rect.y, right: rect.x + rect.width, bottom: rect.y + rect.height }
     }
 
@@ -2741,7 +2741,7 @@ mod native {
         }
     }
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         /// The bitmap of the caret [`create_caret`] made on this thread; 0
         /// for none. The system does not delete the bitmap of a caret.
         static CARET_BITMAP: std::cell::Cell<isize> = const { std::cell::Cell::new(0) };

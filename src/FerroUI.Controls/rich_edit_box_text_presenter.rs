@@ -309,6 +309,7 @@ impl RichEditBoxTextPresenter {
         InputElement::is_tab_stop_property().override_default_value::<Self>(false);
         register_logical_scrollable::<Self>();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: RichTextBlock::construct(),
@@ -325,7 +326,7 @@ impl RichEditBoxTextPresenter {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub(crate) fn set_owner(&self, owner: &Ref<RichEditBox>) {
         *self.owner.borrow_mut() = Some(owner.downgrade());

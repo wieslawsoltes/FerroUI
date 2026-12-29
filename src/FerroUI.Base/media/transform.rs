@@ -18,7 +18,7 @@ use std::rc::Rc;
 #[repr(C)]
 pub struct Transform {
     base: Animatable,
-    changed: HandlerList<dyn Fn()>,
+    pub(crate) changed: HandlerList<dyn Fn()>,
     resource: CompositorResourceHolder,
 }
 
@@ -56,6 +56,7 @@ impl Transform {
     pub fn changed(&self, handler: impl Fn() + 'static) -> Subscription {
         let token = self.changed.add(Rc::new(handler));
         let object: &FerroObject = self.upcast();
+        crate::media::used::use_begins(object);
         let weak = object.to_weak();
         Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
@@ -64,6 +65,11 @@ impl Transform {
                 }
             }
         }))
+    }
+
+    /// Whether a change of the transform has to be told to somebody besides who listens to its properties ([`crate::media::used`]).
+    pub(crate) fn is_used(&self) -> bool {
+        self.resource.is_attached() || !self.changed.is_empty()
     }
 
     /// Raises the changed notification.
@@ -91,9 +97,12 @@ impl Transform {
 impl ICompositionRenderResource for Transform {
     fn add_ref_on_compositor(&self, c: &Rc<Compositor>) {
         let owner = self.as_compositor_serializable();
-        self.resource.create_or_add_ref(c, Some(owner), |cc| {
+        let (_, created) = self.resource.create_or_add_ref(c, Some(owner), |cc| {
             cc.create_server_object(|server, _| ServerCompositionSimpleTransform::new(server) as Rc<dyn IServerObject>)
         });
+        if created {
+            crate::media::used::use_begins(self.upcast());
+        }
     }
 
     fn release_on_compositor(&self, c: &Rc<Compositor>) {

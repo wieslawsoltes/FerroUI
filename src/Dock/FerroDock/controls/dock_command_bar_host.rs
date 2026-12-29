@@ -47,6 +47,7 @@ ferro_properties! {impl DockCommandBarHost {
 }}
 impl DockCommandBarHost {
     /// Constructs native class state for this or a derived control.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -54,7 +55,7 @@ impl DockCommandBarHost {
     }
     /// Creates the originally hidden host.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets `MenuBars`.
     pub fn menu_bars(&self) -> Option<ReadOnlyListHandle<Ref<Control>>> {

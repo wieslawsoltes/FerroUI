@@ -88,6 +88,20 @@ pub extern "C" fn ferro_ferroboard_controls_register_types() -> FerroStatus {
     })
 }
 
+/// Calls `ferroboard_controls::icons::IconError::to_string` (generated; see `include/ferroui_ferroboard_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_icon_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_controls::icons::IconError, _>(this, |receiver| {
+            let result = ::ferroboard_controls::icons::IconError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroboard_controls::icons::IconFactory::register` (generated; see `include/ferroui_ferroboard_controls.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_icon_factory_register(icon: crate::ferroboard_core::FerroFerroboardCoreKeyIcon, normalized_path: FerroHandle) -> FerroStatus {
@@ -194,6 +208,20 @@ pub unsafe extern "C" fn ferro_icon_factory_create_geometry_value(icon: i32, siz
             Err(error) => return Err(shim::failed_display(&error)),
         };
         out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_controls::input::InputOverrideError::to_string` (generated; see `include/ferroui_ferroboard_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_override_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_controls::input::InputOverrideError, _>(this, |receiver| {
+            let result = ::ferroboard_controls::input::InputOverrideError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -538,6 +566,20 @@ pub unsafe extern "C" fn ferro_screen_keyboard_input_is_enabled_for_nullable(ele
     })
 }
 
+/// Calls `ferroboard_controls::input::NativeInputError::to_string` (generated; see `include/ferroui_ferroboard_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_native_input_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_controls::input::NativeInputError, _>(this, |receiver| {
+            let result = ::ferroboard_controls::input::NativeInputError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroboard_controls::input::TextBoxInputTarget::text_box` (generated; see `include/ferroui_ferroboard_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_box_input_target_text_box(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -648,7 +690,7 @@ pub unsafe extern "C" fn ferro_text_box_input_target_text(this: FerroHandle, out
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_controls::input::TextBoxInputTarget, _>(this, |receiver| {
             let result = ::ferroboard_controls::input::TextBoxInputTarget::text(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
         Ok(())
@@ -805,7 +847,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_shift(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::shift();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -826,7 +868,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_backspace(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::backspace();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -847,7 +889,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_enter(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::enter();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -868,7 +910,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_space(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::space();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -889,7 +931,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_switch_language(out: *mut FerroH
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::switch_language();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -910,7 +952,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_emoji(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::emoji();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -931,7 +973,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_search_emoji(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::search_emoji();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -952,7 +994,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_emoticons(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::emoticons();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -973,7 +1015,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_recent_emoji_empty(out: *mut Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::recent_emoji_empty();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -994,7 +1036,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_no_emoji_found(out: *mut FerroHa
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::no_emoji_found();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1015,7 +1057,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_clipboard(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::clipboard();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1036,7 +1078,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_disable_clipboard_history(out: *
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::disable_clipboard_history();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1057,7 +1099,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_enable_clipboard_history(out: *m
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::enable_clipboard_history();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1078,7 +1120,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_clear_clipboard_history(out: *mu
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::clear_clipboard_history();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1099,7 +1141,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_clipboard_empty(out: *mut FerroH
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::clipboard_empty();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1120,7 +1162,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_clipboard_disabled(out: *mut Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::clipboard_disabled();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1141,7 +1183,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_pin(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::pin();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1162,7 +1204,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_unpin(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::unpin();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1183,7 +1225,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_delete(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::delete();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1204,7 +1246,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_remove(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::remove();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1225,7 +1267,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_line_start(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::line_start();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1246,7 +1288,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_up(out: *mut FerroHandle) -> Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::up();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1267,7 +1309,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_line_end(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::line_end();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1288,7 +1330,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_left(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::left();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1309,7 +1351,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_select(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::select();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1330,7 +1372,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_right(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::right();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1351,7 +1393,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_start_of_text(out: *mut FerroHan
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::start_of_text();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1372,7 +1414,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_down(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::down();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1393,7 +1435,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_end_of_text(out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::end_of_text();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1414,7 +1456,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_select_all(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::select_all();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1435,7 +1477,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_copy(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::copy();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1456,7 +1498,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_cut(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::cut();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1477,7 +1519,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_paste(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::paste();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1498,7 +1540,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_undo(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::undo();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1519,7 +1561,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_redo(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::redo();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1540,7 +1582,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_exit_one_handed(out: *mut FerroH
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::exit_one_handed();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1561,7 +1603,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_move_keyboard_left(out: *mut Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::move_keyboard_left();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1582,7 +1624,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_move_keyboard_right(out: *mut Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::move_keyboard_right();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1603,7 +1645,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_resize_hint(out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::resize_hint();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1624,7 +1666,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_reset(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::reset();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1645,7 +1687,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_done(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::done();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1666,7 +1708,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_back(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::back();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1687,7 +1729,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_hide_keyboard(out: *mut FerroHan
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::hide_keyboard();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1708,7 +1750,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_quick_actions(out: *mut FerroHan
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::quick_actions();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1729,7 +1771,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_manage_languages(out: *mut Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::manage_languages();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1750,7 +1792,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_recent(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::recent();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1771,7 +1813,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_number_pad(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::number_pad();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1792,7 +1834,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_text_editing(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::text_editing();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1813,7 +1855,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_one_handed_mode(out: *mut FerroH
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::one_handed_mode();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1834,7 +1876,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_split_keyboard(out: *mut FerroHa
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::split_keyboard();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1855,7 +1897,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_floating_keyboard(out: *mut Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::floating_keyboard();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1876,7 +1918,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_resize_keyboard(out: *mut FerroH
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::resize_keyboard();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1897,7 +1939,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_incognito(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::incognito();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1918,7 +1960,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_auto_correct(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::auto_correct();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1939,7 +1981,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_languages(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::languages();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1960,7 +2002,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_settings(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::settings();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -1981,7 +2023,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_abc(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::abc();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -2002,7 +2044,7 @@ pub unsafe extern "C" fn ferro_keyboard_strings_paste_format(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardStrings::paste_format();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroboard_core::text::Utf16Text>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroboard_core::text::Utf16Text>(result));
         Ok(())
     })
 }
@@ -2447,6 +2489,20 @@ pub extern "C" fn ferro_padded_stack_panel_set_padding(object: FerroHandle, valu
     })
 }
 
+/// Calls `ferroboard_controls::EmojiFontError::to_string` (generated; see `include/ferroui_ferroboard_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_emoji_font_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_controls::EmojiFontError, _>(this, |receiver| {
+            let result = ::ferroboard_controls::EmojiFontError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroboard_controls::EmojiFont::font_family` (generated; see `include/ferroui_ferroboard_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_emoji_font_font_family(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -2454,7 +2510,7 @@ pub unsafe extern "C" fn ferro_emoji_font_font_family(this: FerroHandle, out: *m
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_controls::EmojiFont, _>(this, |receiver| {
             let result = ::ferroboard_controls::EmojiFont::font_family(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::media::FontFamily>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::media::FontFamily>(result));
             Ok(())
         })?;
         Ok(())
@@ -2468,7 +2524,7 @@ pub unsafe extern "C" fn ferro_emoji_font_fallback(this: FerroHandle, out: *mut 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_controls::EmojiFont, _>(this, |receiver| {
             let result = ::ferroboard_controls::EmojiFont::fallback(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::media::FontFallback>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::media::FontFallback>(result));
             Ok(())
         })?;
         Ok(())
@@ -2538,6 +2594,18 @@ pub unsafe extern "C" fn ferro_system_clipboard_service_for_visual(visual: Ferro
         let visual = shim::object::<::ferroui_base::Visual>(visual)?;
         let result = ::ferroboard_controls::services::SystemClipboardService::for_visual(visual);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_controls::services::SystemClipboardService>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_controls::services::PlatformServiceError::to_string` (generated; see `include/ferroui_ferroboard_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_service_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::ferroboard_controls::enums::platform_service_error_from(this)?;
+        let result = ::ferroboard_controls::services::PlatformServiceError::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -2624,7 +2692,7 @@ pub unsafe extern "C" fn ferro_clipboard_monitor_last_error(this: FerroHandle, o
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_controls::services::ClipboardMonitor, _>(this, |receiver| {
             let result = ::ferroboard_controls::services::ClipboardMonitor::last_error(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::input::platform::ClipboardError>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::input::platform::ClipboardError>(result));
             Ok(())
         })?;
         Ok(())
@@ -2639,6 +2707,20 @@ pub unsafe extern "C" fn ferro_system_input_method_guard_new(target_: FerroHandl
         let target_ = shim::object::<::ferroui_base::input::InputElement>(target_)?;
         let result = ::ferroboard_controls::services::SystemInputMethodGuard::new(&target_);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_controls::services::SystemInputMethodGuard>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_controls::themes::ThemeError::to_string` (generated; see `include/ferroui_ferroboard_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_theme_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_controls::themes::ThemeError, _>(this, |receiver| {
+            let result = ::ferroboard_controls::themes::ThemeError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -3081,7 +3163,7 @@ pub unsafe extern "C" fn ferro_on_screen_keyboard_clipboard_monitor_error(object
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroboard_controls::OnScreenKeyboard>(object)?;
         let result = ::ferroboard_controls::OnScreenKeyboard::clipboard_monitor_error(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::input::platform::ClipboardError>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::input::platform::ClipboardError>(result));
         Ok(())
     })
 }
@@ -3115,6 +3197,18 @@ pub unsafe extern "C" fn ferro_keyboard_visibility_mode_manual(out: *mut crate::
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroboard_controls::KeyboardVisibilityMode::Manual;
         out.set(crate::ferroboard_controls::FerroFerroboardControlsKeyboardVisibilityMode::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_controls::HostIntegrationError::to_string` (generated; see `include/ferroui_ferroboard_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_host_integration_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::ferroboard_controls::enums::host_integration_error_from(this)?;
+        let result = ::ferroboard_controls::HostIntegrationError::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }

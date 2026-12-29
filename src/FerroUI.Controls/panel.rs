@@ -8,7 +8,7 @@ use ferroui_base::media::{DrawingContext, IBrush};
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
-    ferro_class, ferro_impl_classes, ferro_property, instantiate, FerroObjectImpl, FerroObjectImplExt,
+    ferro_class, ferro_impl_classes, ferro_property, FerroObjectImpl, FerroObjectImplExt,
     FerroProperty, ObjectType, Rect, Ref, StyledElement, StyledElementImpl, StyledProperty, Upcast, Visual, VisualImpl, VisualImplExt,
     WeakRef,
 };
@@ -28,6 +28,13 @@ pub struct Panel {
     is_items_host: Cell<bool>,
     child_index_changed: OnceCell<Rc<ChildIndexChangedHandlers>>,
     child_index_provider: OnceCell<Rc<PanelChildIndexProvider>>,
+}
+
+ferroui_base::ferro_cells!(Panel { is_items_host });
+
+impl Panel {
+    #[doc(hidden)]
+    pub const __KIND: u16 = ferroui_base::type_kinds::PANEL;
 }
 
 ferro_class! {
@@ -120,7 +127,7 @@ fn remove_from_mirrors(this: &Panel, index: i32, children: &[Ref<Control>]) {
     remove_mirrored(this.visual_children(), index, children, |c| c.clone().upcast::<Visual>());
 }
 
-impl StyledElementImpl for Panel {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for Panel {
     fn child_index_provider(this: &Self) -> Option<Rc<dyn IChildIndexProvider>> {
         let provider = this
             .child_index_provider
@@ -128,7 +135,7 @@ impl StyledElementImpl for Panel {
             .clone();
         Some(provider)
     }
-}
+} }
 
 impl PanelImpl for Panel {
     fn children_changed(this: &Self, e: &NotifyCollectionChangedEventArgs<'_, Ref<Control>>) {
@@ -177,7 +184,7 @@ impl PanelImpl for Panel {
                     this.visual_children().set(index, child.upcast());
                 }
             }
-            NotifyCollectionChangedAction::Reset => panic!("Specified method is not supported."),
+            NotifyCollectionChangedAction::Reset => ferroui_base::refuse!(Argument, return, "Specified method is not supported."),
         }
 
         this.raise_child_index_changed(&ChildIndexChangedEventArgs::child_indexes_reset());
@@ -203,19 +210,16 @@ impl Panel {
         Visual::affects_render::<Panel>(&[Self::background_property().as_property()]);
     }
 
-    /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
-    pub fn construct() -> Self {
-        Self {
-            base: Control::construct(),
-            children: Controls::new(),
-            is_items_host: Cell::new(false),
-            child_index_changed: OnceCell::new(),
-            child_index_provider: OnceCell::new(),
-        }
-    }
+    ferroui_base::ferro_construct!(Panel {
+        base: Control::construct(),
+        children: Controls::new(),
+        is_items_host: Cell::new(false),
+        child_index_changed: OnceCell::new(),
+        child_index_provider: OnceCell::new(),
+    });
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        ferroui_base::instantiate!(Self::construct())
     }
 
     /// Reorders the panel's children in place according to permutation `order`

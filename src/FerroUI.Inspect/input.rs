@@ -86,6 +86,7 @@ pub(super) fn execute(
     // Route through the same presentation source as native input so pointer
     // events receive hit-test results before dispatch.
     let dispatch = platform.input().ok_or("Window input is unavailable")?;
+    let window_id = platform.window_id();
     let input_root = root.input_root();
     // One monotonic clock for all injected events (including multi-click recognition).
     static START: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
@@ -96,12 +97,13 @@ pub(super) fn execute(
         }
         let keyboard = KeyboardDevice::instance().ok_or("Keyboard is unavailable")?;
         if name == "type_text" {
-            dispatch(Rc::new(RawTextInputEventArgs::new(
+            let args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawTextInputEventArgs::new(
                 keyboard,
                 timestamp,
                 input_root,
                 args["text"].as_str().unwrap(),
-            )));
+            ));
+            ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*dispatch, window_id, &args);
         } else {
             let gesture =
                 KeyGesture::parse(args["key"].as_str().unwrap()).map_err(|e| e.to_string())?;
@@ -110,7 +112,7 @@ pub(super) fn execute(
             }
             let modifiers = RawInputModifiers::from_bits_truncate(gesture.key_modifiers().bits());
             for event in [RawKeyEventType::KeyDown, RawKeyEventType::KeyUp] {
-                dispatch(Rc::new(RawKeyEventArgs::new(
+                let args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawKeyEventArgs::new(
                     keyboard.clone(),
                     timestamp,
                     input_root.clone(),
@@ -120,7 +122,8 @@ pub(super) fn execute(
                     PhysicalKey::None,
                     None,
                     KeyDeviceType::Keyboard,
-                )));
+                ));
+                ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*dispatch, window_id, &args);
             }
         }
         return Ok(());
@@ -135,7 +138,7 @@ pub(super) fn execute(
     let point = local * transform;
     let mouse = MouseDevice::primary();
     if name == "scroll" {
-        dispatch(Rc::new(RawMouseWheelEventArgs::new(
+        let args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawMouseWheelEventArgs::new(
             mouse,
             timestamp,
             input_root,
@@ -145,7 +148,8 @@ pub(super) fn execute(
                 args["delta_y"].as_f64().unwrap(),
             ),
             RawInputModifiers::NONE,
-        )));
+        ));
+        ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*dispatch, window_id, &args);
     } else {
         let (down, up, pressed) = match args["button"].as_str().unwrap_or("left") {
             "right" => (
@@ -169,14 +173,15 @@ pub(super) fn execute(
             (down, pressed),
             (up, RawInputModifiers::NONE),
         ] {
-            dispatch(Rc::new(RawPointerEventArgs::new(
+            let args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawPointerEventArgs::new(
                 mouse.clone(),
                 timestamp,
                 input_root.clone(),
                 event,
                 point,
                 modifiers,
-            )));
+            ));
+            ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*dispatch, window_id, &args);
         }
     }
     Ok(())

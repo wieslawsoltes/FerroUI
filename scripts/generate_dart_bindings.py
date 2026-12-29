@@ -82,7 +82,7 @@ import 'dart:async' show Timer;
 import 'dart:convert' show utf8;
 import 'dart:ffi' as ffi;
 import 'dart:io' show Platform, stderr;
-import 'dart:typed_data' show ByteData, Endian, Float32List, Int64List, Uint64List, Uint8List;
+import 'dart:typed_data' show ByteData, Endian, Float32List, Float64List, Int64List, Uint64List, Uint8List;
 
 import 'package:ffi/ffi.dart' as pkg;
 
@@ -142,7 +142,7 @@ final _ferroApiFingerprint =
 final _ferroSelectionFingerprint =
     _lib.lookupFunction<ffi.Int64 Function(), int Function()>('ferro_selection_fingerprint', isLeaf: true);
 final _ferroCreate = _lib.lookupFunction<ffi.Uint64 Function(ffi.Int64), int Function(int)>('ferro_create');
-final _ferroRetain = _lib.lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_retain');
+final _ferroRetain = _lib.lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_retain', isLeaf: true);
 final _ferroRelease = _lib.lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_release');
 final _ferroAddChild =
     _lib.lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Uint64), int Function(int, int)>('ferro_add_child');
@@ -175,10 +175,12 @@ final _ferroGetHandle = _lib.lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.I
 final _ferroGetStr = _lib.lookupFunction<
     ffi.Int32 Function(ffi.Uint64, ffi.Int64, ffi.Pointer<ffi.Uint8>, ffi.Int64, ffi.Pointer<ffi.Int64>),
     int Function(int, int, ffi.Pointer<ffi.Uint8>, int, ffi.Pointer<ffi.Int64>)>('ferro_get_str', isLeaf: true);
-final _ferroPropertyId = _lib.lookupFunction<ffi.Int64 Function(ffi.Pointer<pkg.Utf8>, ffi.Int64),
-    int Function(ffi.Pointer<pkg.Utf8>, int)>('ferro_property_id');
-final _ferroEventId = _lib.lookupFunction<ffi.Int64 Function(ffi.Pointer<pkg.Utf8>, ffi.Int64),
-    int Function(ffi.Pointer<pkg.Utf8>, int)>('ferro_event_id');
+final _ferroPropertyId = _lib.lookupFunction<ffi.Int64 Function(ffi.Pointer<ffi.Uint8>, ffi.Int64),
+    int Function(ffi.Pointer<ffi.Uint8>, int)>('ferro_property_id', isLeaf: true);
+final _ferroEventId = _lib.lookupFunction<ffi.Int64 Function(ffi.Pointer<ffi.Uint8>, ffi.Int64),
+    int Function(ffi.Pointer<ffi.Uint8>, int)>('ferro_event_id', isLeaf: true);
+final _ferroTypeId = _lib.lookupFunction<ffi.Int64 Function(ffi.Pointer<ffi.Uint8>, ffi.Int64),
+    int Function(ffi.Pointer<ffi.Uint8>, int)>('ferro_type_id', isLeaf: true);
 final _ferroSubscribeData = _lib.lookupFunction<
     ffi.Int64 Function(ffi.Uint64, ffi.Int64, ffi.Pointer<ffi.NativeFunction<_EventNative>>, ffi.Pointer<ffi.Void>,
         ffi.Pointer<ffi.NativeFunction<_ReleaseNative>>),
@@ -219,15 +221,32 @@ int _getI64(int object, int property) => _ferroGetI64(object, property, 0);
 bool _getBool(int object, int property) => _ferroGetBool(object, property, false);
 
 final ffi.Pointer<ffi.Uint8> _scratchStrBuf = pkg.malloc<ffi.Uint8>(256);
+final Uint8List _scratchStrView = _scratchStrBuf.asTypedList(256);
 final ffi.Pointer<ffi.Int64> _scratchLen = pkg.malloc<ffi.Int64>();
 final ffi.Pointer<ffi.Uint64> _scratchHandle = pkg.malloc<ffi.Uint64>();
 
+int _writeAsciiToScratch(String value) {
+  final n = value.length;
+  if (n >= 256) return -1;
+  for (var i = 0; i < n; i++) {
+    final cu = value.codeUnitAt(i);
+    if (cu >= 0x80) return -1;
+    _scratchStrView[i] = cu;
+  }
+  _scratchStrView[n] = 0;
+  return n;
+}
+
 void _setString(int object, int property, String value) {
+  final asciiLen = _writeAsciiToScratch(value);
+  if (asciiLen >= 0) {
+    _check(_ferroSetStr(object, property, _scratchStrBuf, asciiLen));
+    return;
+  }
   final bytes = utf8.encode(value);
   if (bytes.length < 256) {
-    final view = _scratchStrBuf.asTypedList(bytes.length + 1);
-    view.setAll(0, bytes);
-    view[bytes.length] = 0;
+    _scratchStrView.setRange(0, bytes.length, bytes);
+    _scratchStrView[bytes.length] = 0;
     _check(_ferroSetStr(object, property, _scratchStrBuf, bytes.length));
     return;
   }
@@ -332,12 +351,25 @@ extension type FerroObject(int handle) {
 /// Makes the calling thread the UI thread, for a program without a window (tests).
 void init() => _check(_ferroInit());
 
-int _withName(String name, int Function(ffi.Pointer<pkg.Utf8>, int) call) {
-  final text = name.toNativeUtf8();
+int _withName(String name, int Function(ffi.Pointer<ffi.Uint8>, int) call) {
+  final asciiLen = _writeAsciiToScratch(name);
+  if (asciiLen >= 0) {
+    return call(_scratchStrBuf, asciiLen);
+  }
+  final bytes = utf8.encode(name);
+  if (bytes.length < 256) {
+    _scratchStrView.setRange(0, bytes.length, bytes);
+    _scratchStrView[bytes.length] = 0;
+    return call(_scratchStrBuf, bytes.length);
+  }
+  final data = pkg.malloc<ffi.Uint8>(bytes.length + 1);
   try {
-    return call(text, -1);
+    data.asTypedList(bytes.length + 1)
+      ..setAll(0, bytes)
+      ..[bytes.length] = 0;
+    return call(data, bytes.length);
   } finally {
-    pkg.malloc.free(text);
+    pkg.malloc.free(data);
   }
 }
 
@@ -346,6 +378,9 @@ int propertyId(String name) => _withName(name, _ferroPropertyId);
 
 /// The ID of an event name.
 int eventId(String name) => _withName(name, _ferroEventId);
+
+/// The ID of a type name.
+int typeId(String name) => _withName(name, _ferroTypeId);
 
 /// Raises a routed event on the object, as the control does (for tests and scripts).
 void raiseEvent(FerroObject object, int event) => _check(_ferroRaise(object.handle, event));
@@ -535,7 +570,7 @@ extension type HostView(int handle) implements FerroObject {
       _check(_ferroViewSetBounds(handle, x, y, width, height));
 
   /// Shows [content] in the view.
-  void setContent(FerroObject content) => _setObject(handle, propertyId('Content'), content.handle);
+  void setContent(FerroObject content) => _setObject(handle, FerroProps.content, content.handle);
 
   /// Closes the view; its handle is released with [release].
   void closeView() => _check(_ferroViewClose(handle));
@@ -946,7 +981,9 @@ class BufferLock {
   void release() {
     final lock = _lock;
     _lock = 0;
-    _check(_ferroBufferRelease(lock));
+    if (lock != 0) {
+      _check(_ferroBufferRelease(lock));
+    }
   }
 }
 """
@@ -1068,13 +1105,13 @@ late final _sigNew = _lib.lookupFunction<ffi.Int64 Function(ffi.Int32), int Func
 late final _sigFree = _lib.lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_signal_free');
 late final _sigBind = _lib.lookupFunction<ffi.Int64 Function(ffi.Int64, ffi.Uint64, ffi.Int64), int Function(int, int, int)>('ferro_signal_bind');
 late final _sigUnbind = _lib.lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_signal_unbind');
+late final _sigSetStr = _lib.lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Pointer<ffi.Uint8>, ffi.Int64), int Function(int, ffi.Pointer<ffi.Uint8>, int)>('ferro_signal_set_str');
 late final _sigApply = _lib.lookupFunction<ffi.Int64 Function(), int Function()>('ferro_signals_apply');
 late final _frameCommitBytes = _lib.lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<ffi.Uint8>, ffi.Int64), int Function(int, ffi.Pointer<ffi.Uint8>, int)>('ferro_frame_commit_bytes');
 late final _frameFind = _lib.lookupFunction<ffi.Uint64 Function(ffi.Uint64, ffi.Int64), int Function(int, int)>('ferro_frame_find', isLeaf: true);
 late final _frameClear = _lib.lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_frame_clear');
 
 int _batchDepth = 0;
-final ByteData _bitsConv = ByteData(8);
 
 /// Coalesces signal updates so `ferro_signals_apply` runs once on outermost exit.
 R withFerroBatch<R>(R Function() body) {
@@ -1094,23 +1131,25 @@ R withFerroBatch<R>(R Function() body) {
 
 /// Direct shared-memory signal slot (0 FFI calls per read/write; equality short-circuiting).
 class FerroSignal {
-  FerroSignal._(this._values, this._dirty, this.slot);
+  FerroSignal._(this._values, this._f64Values, this._dirty, this.slot);
 
   final Uint64List _values;
+  final Float64List _f64Values;
   final Uint64List _dirty;
   int slot;
 
-  double getF64() {
-    _bitsConv.setUint64(0, _values[slot], Endian.little);
-    return _bitsConv.getFloat64(0, Endian.little);
-  }
-
+  double getF64() => _f64Values[slot];
   int getI64() => _values[slot];
   bool getBool() => _values[slot] != 0;
 
+  void _markDirty() {
+    final w = slot >> 6;
+    _dirty[w] = _dirty[w] | (1 << (slot & 63));
+  }
+
   void _writeBits(int bits) {
     _values[slot] = bits;
-    _dirty[slot >> 6] = _dirty[slot >> 6] | (1 << (slot & 63));
+    _markDirty();
   }
 
   bool _writeBitsIfChanged(int bits) {
@@ -1120,16 +1159,38 @@ class FerroSignal {
   }
 
   void setF64(double v) {
-    _bitsConv.setFloat64(0, v, Endian.little);
-    _writeBits(_bitsConv.getUint64(0, Endian.little));
+    _f64Values[slot] = v;
+    _markDirty();
   }
 
   void setI64(int v) => _writeBits(v);
   void setBool(bool v) => _writeBits(v ? 1 : 0);
 
+  void setStr(String value) {
+    final asciiLen = _writeAsciiToScratch(value);
+    if (asciiLen >= 0) {
+      _check(_sigSetStr(slot, _scratchStrBuf, asciiLen));
+      return;
+    }
+    final bytes = utf8.encode(value);
+    if (bytes.length < 256) {
+      _scratchStrView.setRange(0, bytes.length, bytes);
+      _check(_sigSetStr(slot, _scratchStrBuf, bytes.length));
+      return;
+    }
+    final data = pkg.malloc<ffi.Uint8>(bytes.length);
+    try {
+      data.asTypedList(bytes.length).setAll(0, bytes);
+      _check(_sigSetStr(slot, data, bytes.length));
+    } finally {
+      pkg.malloc.free(data);
+    }
+  }
+
   bool setF64IfChanged(double v) {
-    _bitsConv.setFloat64(0, v, Endian.little);
-    return _writeBitsIfChanged(_bitsConv.getUint64(0, Endian.little));
+    if (_f64Values[slot] == v) return false;
+    setF64(v);
+    return true;
   }
 
   bool setI64IfChanged(int v) => _writeBitsIfChanged(v);
@@ -1160,31 +1221,44 @@ class FerroSignalTable {
     final ptr = _sigTable(capacity);
     if (ptr == ffi.nullptr) throw FerroError(-1, _lastError());
     final cap = ptr.ref.capacity;
-    return FerroSignalTable._(ptr.ref.values.asTypedList(cap), ptr.ref.dirty.asTypedList(cap ~/ 64), cap);
+    final dirtyWords = (cap + 63) ~/ 64;
+    return FerroSignalTable._(
+      ptr.ref.values.asTypedList(cap),
+      ptr.ref.values.cast<ffi.Double>().asTypedList(cap),
+      ptr.ref.dirty.asTypedList(dirtyWords < 1 ? 1 : dirtyWords),
+      cap,
+    );
   }
 
-  FerroSignalTable._(this._values, this._dirty, this.capacity);
+  FerroSignalTable._(this._values, this._f64Values, this._dirty, this.capacity);
 
   final Uint64List _values;
+  final Float64List _f64Values;
   final Uint64List _dirty;
   final int capacity;
 
   FerroSignal createF64([double initial = 0.0]) {
     final slot = _sigNew(2);
     if (slot < 0) throw FerroError(slot, _lastError());
-    return FerroSignal._(_values, _dirty, slot)..setF64(initial);
+    return FerroSignal._(_values, _f64Values, _dirty, slot)..setF64(initial);
   }
 
   FerroSignal createI64([int initial = 0]) {
     final slot = _sigNew(1);
     if (slot < 0) throw FerroError(slot, _lastError());
-    return FerroSignal._(_values, _dirty, slot)..setI64(initial);
+    return FerroSignal._(_values, _f64Values, _dirty, slot)..setI64(initial);
   }
 
   FerroSignal createBool([bool initial = false]) {
     final slot = _sigNew(3);
     if (slot < 0) throw FerroError(slot, _lastError());
-    return FerroSignal._(_values, _dirty, slot)..setBool(initial);
+    return FerroSignal._(_values, _f64Values, _dirty, slot)..setBool(initial);
+  }
+
+  FerroSignal createText([String initial = '']) {
+    final slot = _sigNew(5);
+    if (slot < 0) throw FerroError(slot, _lastError());
+    return FerroSignal._(_values, _f64Values, _dirty, slot)..setStr(initial);
   }
 
   int apply() {
@@ -1197,102 +1271,233 @@ class FerroSignalTable {
   }
 }
 
-/// Reusable 8-byte aligned binary frame encoder (`ferro_frame_commit_bytes`).
+/// Reusable 8-byte aligned binary frame encoder (`ferro_frame_commit_bytes`) backed by a
+/// persistent native buffer (zero per-commit malloc/copy/free).
 class FerroFrameEncoder {
-  FerroFrameEncoder([int initialCapacity = 4096]) : _buf = Uint8List(initialCapacity) {
+  FerroFrameEncoder([int initialCapacity = 4096]) {
+    _cap = initialCapacity < 64 ? 64 : initialCapacity;
+    _native = pkg.malloc<ffi.Uint8>(_cap);
+    _buf = _native.asTypedList(_cap);
     _bd = ByteData.sublistView(_buf);
   }
 
-  Uint8List _buf;
+  late ffi.Pointer<ffi.Uint8> _native;
+  late Uint8List _buf;
   late ByteData _bd;
+  int _cap = 0;
   int _len = 0;
 
   int get length => _len;
   void reset() => _len = 0;
 
-  void _ensure(int extra) {
-    if (_len + extra <= _buf.length) return;
-    var cap = _buf.length * 2;
-    while (cap < _len + extra) {
-      cap *= 2;
+  void dispose() {
+    if (_native != ffi.nullptr) {
+      pkg.malloc.free(_native);
+      _native = ffi.nullptr;
+      _cap = 0;
+      _len = 0;
     }
-    final next = Uint8List(cap)..setRange(0, _len, _buf);
-    _buf = next;
+  }
+
+  void _ensure(int extra) {
+    final need = _len + extra;
+    if (need <= _cap) return;
+    var nextCap = _cap * 2;
+    while (nextCap < need) {
+      nextCap *= 2;
+    }
+    final nextPtr = pkg.malloc<ffi.Uint8>(nextCap);
+    final nextBuf = nextPtr.asTypedList(nextCap);
+    if (_len > 0) nextBuf.setRange(0, _len, _buf);
+    pkg.malloc.free(_native);
+    _native = nextPtr;
+    _buf = nextBuf;
     _bd = ByteData.sublistView(_buf);
-  }
-
-  void _u32(int v) {
-    _ensure(4);
-    _bd.setUint32(_len, v, Endian.little);
-    _len += 4;
-  }
-
-  void _i64(int v) {
-    _ensure(8);
-    _bd.setInt64(_len, v, Endian.little);
-    _len += 8;
-  }
-
-  void _f64(double v) {
-    _ensure(8);
-    _bd.setFloat64(_len, v, Endian.little);
-    _len += 8;
+    _cap = nextCap;
   }
 
   FerroFrameEncoder open(int typeId, [int key = 0]) {
-    _u32(1); _u32(24); _i64(typeId); _i64(key);
+    _ensure(24);
+    final o = _len;
+    _bd.setUint32(o, 1, Endian.little);
+    _bd.setUint32(o + 4, 24, Endian.little);
+    _bd.setInt64(o + 8, typeId, Endian.little);
+    _bd.setInt64(o + 16, key, Endian.little);
+    _len = o + 24;
     return this;
   }
 
   FerroFrameEncoder close() {
-    _u32(2); _u32(8);
+    _ensure(8);
+    final o = _len;
+    _bd.setUint32(o, 2, Endian.little);
+    _bd.setUint32(o + 4, 8, Endian.little);
+    _len = o + 8;
     return this;
   }
 
   FerroFrameEncoder str(int propertyId, String value) {
+    final n = value.length;
+    var ascii = true;
+    for (var i = 0; i < n; i++) {
+      if (value.codeUnitAt(i) >= 0x80) {
+        ascii = false;
+        break;
+      }
+    }
+    if (ascii) {
+      final padded = (n + 7) & ~7;
+      _ensure(24 + padded);
+      final o = _len;
+      _bd.setUint32(o, 3, Endian.little);
+      _bd.setUint32(o + 4, 24 + padded, Endian.little);
+      _bd.setInt64(o + 8, propertyId, Endian.little);
+      _bd.setInt64(o + 16, n, Endian.little);
+      final base = o + 24;
+      for (var i = 0; i < n; i++) {
+        _buf[base + i] = value.codeUnitAt(i);
+      }
+      for (var i = n; i < padded; i++) {
+        _buf[base + i] = 0;
+      }
+      _len = base + padded;
+      return this;
+    }
     final raw = utf8.encode(value);
     final padded = (raw.length + 7) & ~7;
     _ensure(24 + padded);
-    _u32(3); _u32(24 + padded); _i64(propertyId); _i64(raw.length);
-    _buf.setRange(_len, _len + raw.length, raw);
-    _buf.fillRange(_len + raw.length, _len + padded, 0);
-    _len += padded;
+    final o = _len;
+    _bd.setUint32(o, 3, Endian.little);
+    _bd.setUint32(o + 4, 24 + padded, Endian.little);
+    _bd.setInt64(o + 8, propertyId, Endian.little);
+    _bd.setInt64(o + 16, raw.length, Endian.little);
+    final base = o + 24;
+    _buf.setRange(base, base + raw.length, raw);
+    for (var i = raw.length; i < padded; i++) {
+      _buf[base + i] = 0;
+    }
+    _len = base + padded;
+    return this;
+  }
+
+  FerroFrameEncoder strBytes(int propertyId, Uint8List bytes, [int? length]) {
+    final n = length ?? bytes.length;
+    final padded = (n + 7) & ~7;
+    _ensure(24 + padded);
+    final o = _len;
+    _bd.setUint32(o, 3, Endian.little);
+    _bd.setUint32(o + 4, 24 + padded, Endian.little);
+    _bd.setInt64(o + 8, propertyId, Endian.little);
+    _bd.setInt64(o + 16, n, Endian.little);
+    final base = o + 24;
+    for (var i = 0; i < n; i++) {
+      _buf[base + i] = bytes[i];
+    }
+    for (var i = n; i < padded; i++) {
+      _buf[base + i] = 0;
+    }
+    _len = base + padded;
+    return this;
+  }
+
+  FerroFrameEncoder keyStr(String key) {
+    final raw = utf8.encode(key);
+    final padded = (raw.length + 7) & ~7;
+    _ensure(16 + padded);
+    final o = _len;
+    _bd.setUint32(o, 9, Endian.little);
+    _bd.setUint32(o + 4, 16 + padded, Endian.little);
+    _bd.setInt64(o + 8, raw.length, Endian.little);
+    final base = o + 16;
+    _buf.setRange(base, base + raw.length, raw);
+    for (var i = raw.length; i < padded; i++) {
+      _buf[base + i] = 0;
+    }
+    _len = base + padded;
     return this;
   }
 
   FerroFrameEncoder f64(int propertyId, double value) {
-    _u32(4); _u32(24); _i64(propertyId); _f64(value);
+    _ensure(24);
+    final o = _len;
+    _bd.setUint32(o, 4, Endian.little);
+    _bd.setUint32(o + 4, 24, Endian.little);
+    _bd.setInt64(o + 8, propertyId, Endian.little);
+    _bd.setFloat64(o + 16, value, Endian.little);
+    _len = o + 24;
     return this;
   }
 
   FerroFrameEncoder i64(int propertyId, int value) {
-    _u32(5); _u32(24); _i64(propertyId); _i64(value);
+    _ensure(24);
+    final o = _len;
+    _bd.setUint32(o, 5, Endian.little);
+    _bd.setUint32(o + 4, 24, Endian.little);
+    _bd.setInt64(o + 8, propertyId, Endian.little);
+    _bd.setInt64(o + 16, value, Endian.little);
+    _len = o + 24;
     return this;
   }
 
   FerroFrameEncoder boolVal(int propertyId, bool value) {
-    _u32(6); _u32(24); _i64(propertyId); _i64(value ? 1 : 0);
+    _ensure(24);
+    final o = _len;
+    _bd.setUint32(o, 6, Endian.little);
+    _bd.setUint32(o + 4, 24, Endian.little);
+    _bd.setInt64(o + 8, propertyId, Endian.little);
+    _bd.setInt64(o + 16, value ? 1 : 0, Endian.little);
+    _len = o + 24;
     return this;
   }
 
   FerroFrameEncoder on(int eventId, int tag, [int valueProp = 0]) {
-    _u32(7); _u32(32); _i64(eventId); _i64(tag); _i64(valueProp);
+    _ensure(32);
+    final o = _len;
+    _bd.setUint32(o, 7, Endian.little);
+    _bd.setUint32(o + 4, 32, Endian.little);
+    _bd.setInt64(o + 8, eventId, Endian.little);
+    _bd.setInt64(o + 16, tag, Endian.little);
+    _bd.setInt64(o + 24, valueProp, Endian.little);
+    _len = o + 32;
+    return this;
+  }
+
+  FerroFrameEncoder memo(int version, [int tagBase = 0]) {
+    _ensure(24);
+    final o = _len;
+    _bd.setUint32(o, 10, Endian.little);
+    _bd.setUint32(o + 4, 24, Endian.little);
+    _bd.setInt64(o + 8, version, Endian.little);
+    _bd.setInt64(o + 16, tagBase, Endian.little);
+    _len = o + 24;
+    return this;
+  }
+
+  FerroFrameEncoder reuse(int key, int version, [int tagBase = 0]) {
+    _ensure(32);
+    final o = _len;
+    _bd.setUint32(o, 11, Endian.little);
+    _bd.setUint32(o + 4, 32, Endian.little);
+    _bd.setInt64(o + 8, key, Endian.little);
+    _bd.setInt64(o + 16, version, Endian.little);
+    _bd.setInt64(o + 24, tagBase, Endian.little);
+    _len = o + 32;
     return this;
   }
 
   FerroFrameEncoder bind(int propertyId, int slot) {
-    _u32(12); _u32(24); _i64(propertyId); _i64(slot);
+    _ensure(24);
+    final o = _len;
+    _bd.setUint32(o, 12, Endian.little);
+    _bd.setUint32(o + 4, 24, Endian.little);
+    _bd.setInt64(o + 8, propertyId, Endian.little);
+    _bd.setInt64(o + 16, slot, Endian.little);
+    _len = o + 24;
     return this;
   }
 
   void commit(FerroObject root) {
-    final ptr = pkg.malloc<ffi.Uint8>(_len > 0 ? _len : 1);
-    try {
-      if (_len > 0) ptr.asTypedList(_len).setRange(0, _len, _buf);
-      _check(_frameCommitBytes(root.handle, ptr, _len));
-    } finally {
-      pkg.malloc.free(ptr);
-    }
+    _check(_frameCommitBytes(root.handle, _native, _len));
   }
 
   static FerroObject? find(FerroObject root, int key) {
@@ -1470,6 +1675,50 @@ def _parse_ferro_constants():
     return consts
 
 
+_DART_LEAF_ABI_PREFIXES = (
+    "ferro_draw_",
+    "ferro_path_",
+    "ferro_layout_bounds_",
+    "ferro_layout_desired_",
+)
+
+_DART_LEAF_ABI_EXACT = {
+    "ferro_handle_count",
+    "ferro_abi_version",
+    "ferro_api_fingerprint",
+    "ferro_selection_fingerprint",
+    "ferro_is_ui_thread",
+    "ferro_last_error",
+    "ferro_last_error_code",
+    "ferro_clear_error",
+    "ferro_property_id",
+    "ferro_event_id",
+    "ferro_type_id",
+    "ferro_type_of",
+    "ferro_retain",
+    "ferro_get_f64_or",
+    "ferro_get_i64_or",
+    "ferro_get_bool_or",
+    "ferro_get_handle",
+    "ferro_get_str",
+    "ferro_get_cstr",
+    "ferro_get_cstr_or",
+    "ferro_signal_set_i64",
+    "ferro_signal_set_f64",
+    "ferro_signal_set_bool",
+    "ferro_signal_set_handle",
+    "ferro_signal_get_i64",
+    "ferro_signal_get_f64",
+    "ferro_signal_get_bool",
+    "ferro_signal_version",
+    "ferro_frame_find",
+}
+
+
+def _is_dart_leaf_abi(fname):
+    return fname in _DART_LEAF_ABI_EXACT or fname.startswith(_DART_LEAF_ABI_PREFIXES)
+
+
 def _emit_full_abi_dart(model, selection):
     """Emit per-area tree-shakeable `late final` wrappers (`FerroAbi<Area>`) covering all 401
     ferroui.h functions (0 bytes in AOT if uncalled, FERRO_NOT_SUPPORTED naming ferroui.json on
@@ -1504,8 +1753,9 @@ def _emit_full_abi_dart(model, selection):
                 d_params.append(dt)
                 sig_params.append(f"{dt} {pname}")
                 call_args.append(pname)
+            leaf_opt = ", isLeaf: true" if _is_dart_leaf_abi(fname) else ""
             lines.append(
-                f"  static late final _{short} = _requireLib('{fname}').lookupFunction<{ret_nt} Function({', '.join(n_params)}), {ret_dt} Function({', '.join(d_params)})>('{fname}');"
+                f"  static late final _{short} = _requireLib('{fname}').lookupFunction<{ret_nt} Function({', '.join(n_params)}), {ret_dt} Function({', '.join(d_params)})>('{fname}'{leaf_opt});"
             )
             lines.append(f"  static {ret_dt} {short}({', '.join(sig_params)}) => _{short}({', '.join(call_args)});")
         lines += ["}", ""]

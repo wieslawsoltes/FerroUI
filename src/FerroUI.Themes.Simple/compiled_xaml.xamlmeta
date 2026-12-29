@@ -645,7 +645,7 @@
           "keys": [],
           "type_keys": ["ContentPage"],
           "references": ["ThemeBackgroundBrush", "ThemeForegroundBrush"],
-          "types": ["ContentPage", "ContentPresenter", "ControlTemplate", "ControlTheme", "DockPanel", "ResourceDictionary", "Setter"]
+          "types": ["Border", "ContentPage", "ContentPresenter", "ControlTemplate", "ControlTheme", "DockPanel", "ResourceDictionary", "Setter"]
         },
         {
           "name": "Controls/CarouselPage.xaml",

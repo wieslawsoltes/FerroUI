@@ -2,7 +2,7 @@ use crate::{
     drawing::DrawingContext,
     ffi::{self, Owned},
 };
-use ferroui_base::{media::imaging::BitmapEncoderOptions, platform::*, PixelSize, Rect, Vector};
+use ferroui_rendering_contracts::{media::imaging::BitmapEncoderOptions, platform::*, PixelSize, Rect, Vector};
 use std::{
     any::Any,
     cell::{Cell, RefCell},
@@ -68,6 +68,35 @@ impl Bitmap {
             ));
         }
         Ok(Self::from_context(size, dpi, unsafe { Owned::new(raw) }))
+    }
+    /// Wraps caller-owned pixel memory directly in a `CGBitmapContext` with zero allocation or copy.
+    ///
+    /// # Safety
+    /// `data` must remain valid and mutable for `size.height * stride` bytes until this `Bitmap`
+    /// is disposed (`IBitmapImpl::dispose`) or dropped.
+    #[cfg(not(feature = "metal"))]
+    pub unsafe fn try_wrap_pixels(
+        data: *mut u8,
+        size: PixelSize,
+        stride: usize,
+        dpi: Vector,
+        is_rgba: bool,
+    ) -> Option<Self> {
+        if data.is_null() || size.width <= 0 || size.height <= 0 {
+            return None;
+        }
+        let raw = ffi::q_surface_wrapping(
+            data,
+            size.width as usize,
+            size.height as usize,
+            stride,
+            i32::from(is_rgba),
+        );
+        if raw.is_null() {
+            None
+        } else {
+            Some(Self::from_context(size, dpi, Owned::new(raw)))
+        }
     }
     pub fn context<R: Default>(&self, f: impl FnOnce(ffi::Ptr) -> R) -> R {
         let surface = self
@@ -138,7 +167,7 @@ impl Bitmap {
         stream: &mut dyn Read,
         dimension: i32,
         is_width: bool,
-        mode: ferroui_base::media::imaging::BitmapInterpolationMode,
+        mode: ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode,
     ) -> io::Result<Self> {
         if dimension <= 0 {
             return Err(io::Error::new(
@@ -230,7 +259,7 @@ impl Bitmap {
         bytes: &[u8],
         width: i32,
         height: i32,
-        mode: ferroui_base::media::imaging::BitmapInterpolationMode,
+        mode: ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode,
     ) -> io::Result<Self> {
         let undecodable = || io::Error::new(io::ErrorKind::InvalidData, "ImageIO could not decode this image");
         let (mut w, mut h) = (0usize, 0usize);
@@ -257,7 +286,7 @@ impl Bitmap {
     pub fn resized(
         source: &dyn IBitmapImpl,
         size: PixelSize,
-        mode: ferroui_base::media::imaging::BitmapInterpolationMode,
+        mode: ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode,
     ) -> Self {
         let src = Self::from_impl(source).expect("Quartz bitmap");
         let out = Self::new(size, source.dpi());
@@ -288,8 +317,8 @@ impl Bitmap {
     }
 }
 /// The `CGInterpolationQuality` of an interpolation mode.
-pub fn interpolation_quality(mode: ferroui_base::media::imaging::BitmapInterpolationMode) -> i32 {
-    use ferroui_base::media::imaging::BitmapInterpolationMode;
+pub fn interpolation_quality(mode: ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode) -> i32 {
+    use ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode;
     match mode {
         BitmapInterpolationMode::Unspecified => 0,   // kCGInterpolationDefault
         BitmapInterpolationMode::None => 1,          // kCGInterpolationNone
@@ -431,6 +460,7 @@ impl IReadableBitmapImpl for Bitmap {
             bitmap: self.clone(),
             original: bytes.clone(),
             bytes: RefCell::new(bytes),
+            lent: LentPixels::default(),
             done: Cell::new(false),
         })
     }
@@ -461,6 +491,33 @@ impl IDrawingContextLayerImpl for Bitmap {
     fn can_blit(&self) -> bool {
         true
     }
+    fn blit_replacing(&self, c: &mut dyn IDrawingContextImpl) -> bool {
+        #[cfg(not(feature = "metal"))]
+        {
+            let Some(dst) = c.as_any_mut().downcast_mut::<DrawingContext>() else {
+                return false;
+            };
+            if !dst.can_blit_replace(self.size) || Arc::ptr_eq(&self.0, &dst.bitmap().0) {
+                return false;
+            }
+            let dst_bitmap = dst.bitmap();
+            let (src_ptr, dst_ptr) = (Arc::as_ptr(&self.0) as usize, Arc::as_ptr(&dst_bitmap.0) as usize);
+            if src_ptr < dst_ptr {
+                self.context(|src_ctx| {
+                    dst_bitmap.context(|dst_ctx| unsafe { ffi::q_blit_replacing(dst_ctx, src_ctx) != 0 })
+                })
+            } else {
+                dst_bitmap.context(|dst_ctx| {
+                    self.context(|src_ctx| unsafe { ffi::q_blit_replacing(dst_ctx, src_ctx) != 0 })
+                })
+            }
+        }
+        #[cfg(feature = "metal")]
+        {
+            let _ = c;
+            false
+        }
+    }
     fn is_corrupted(&self) -> bool {
         self.surface
             .lock()
@@ -476,17 +533,20 @@ impl IDrawingContextLayerImpl for Bitmap {
 struct BitmapLock {
     bitmap: Bitmap,
     bytes: RefCell<Vec<u8>>,
+    lent: LentPixels,
     original: Vec<u8>,
     done: Cell<bool>,
 }
 impl ILockedFramebuffer for BitmapLock {
     fn address(&self) -> *mut u8 {
         assert!(!self.done.get());
-        self.bytes.borrow_mut().as_mut_ptr()
+        self.lent
+            .address()
+            .unwrap_or_else(|| self.bytes.borrow_mut().as_mut_ptr())
     }
     fn with_data(&self, f: &mut dyn FnMut(&mut [u8])) {
         assert!(!self.done.get());
-        f(&mut self.bytes.borrow_mut())
+        self.lent.lend(&mut self.bytes.borrow_mut(), f)
     }
     fn size(&self) -> PixelSize {
         self.bitmap.size

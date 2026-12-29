@@ -94,3 +94,6 @@
 93	method ferroui_dialogs::ManagedFileDialogOptions::set_allow_directory_selection
 94	method ferroui_dialogs::ManagedFileDialogOptions::custom_volume_info_provider
 95	method ferroui_dialogs::ManagedFileDialogOptions::set_custom_volume_info_provider
+96	method ferroui_dialogs::internal::ManagedFileChooserFilterViewModel::to_string
+97	method ferroui_dialogs::internal::ManagedFileChooserViewModel::selection_mode
+98	method ferroui_dialogs::internal::ManagedStorageFallback::value_equals

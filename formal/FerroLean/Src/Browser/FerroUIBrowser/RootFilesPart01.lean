@@ -20,13 +20,6 @@ theorem browser_activatable_lifetime_lifecycle_close_fail_closed (s : FerroLean.
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
 
-/-- `src/Browser/FerroUI.Browser/browser_app_builder.rs` (L22-L31): browser_app_builder.rs (`BrowserRenderingMode`): 4 enum discriminants are pairwise distinct and clamping raw tags into [0, 3] is bounded & idempotent. -/
-theorem browser_app_builder_browser_rendering_mode_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ≤ 3) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 3 (FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
 /-- `src/Browser/FerroUI.Browser/browser_app_notification_manager.rs` (L36-L56): browser_app_notification_manager.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
 theorem browser_app_notification_manager_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
     (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
@@ -117,14 +110,6 @@ theorem browser_insets_manager_lifecycle_close_fail_closed (s : FerroLean.Core.M
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
 
-/-- `src/Browser/FerroUI.Browser/browser_mouse_device.rs` (L8-L33): browser_mouse_device.rs (`IPointerCapture` + 3 more): 4 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem browser_mouse_device_ipointer_capture_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [918123932, 159722416, 452438438, 248629881] = true ∧
-    ([918123932, 159722416, 452438438, 248629881] : List Nat).length = 4 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
 /-- `src/Browser/FerroUI.Browser/browser_native_control_host.rs` (L3-L23): browser_native_control_host.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
 theorem browser_native_control_host_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
     (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
@@ -167,14 +152,6 @@ theorem browser_single_threaded_dispatcher_impl_bounded_clamp_order_safe (lo hi 
     FerroLean.Core.Models.FileInvariants.clampInt lo hi (FerroLean.Core.Models.FileInvariants.clampInt lo hi x) = FerroLean.Core.Models.FileInvariants.clampInt lo hi x ∧
     FerroLean.Core.Models.FileInvariants.clampInt lo hi x ≤ FerroLean.Core.Models.FileInvariants.clampInt lo hi y :=
   ⟨FerroLean.Core.Models.FileInvariants.clamp_int_bounds h, FerroLean.Core.Models.FileInvariants.clamp_int_idempotent h, FerroLean.Core.Models.FileInvariants.clamp_int_mono h hxy⟩
-
-/-- `src/Browser/FerroUI.Browser/browser_single_view_lifetime.rs` (L13-L38): browser_single_view_lifetime.rs (`BrowserSingleViewLifetime` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem browser_single_view_lifetime_browser_single_view_lifetime_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [707719913] = true ∧
-    ([707719913] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
 /-- `src/Browser/FerroUI.Browser/browser_system_navigation_manager.rs` (L3-L23): browser_system_navigation_manager.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
 theorem browser_system_navigation_manager_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :

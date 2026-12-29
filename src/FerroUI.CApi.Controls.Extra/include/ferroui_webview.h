@@ -187,6 +187,14 @@ FerroStatus ferro_i_web_view_frame_producer_frames(FerroHandle this, FerroHandle
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_web_view_frame_producer_importer(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_controls_webview::IWebViewFrameProducer::configure_interop`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_web_view_frame_producer_configure_interop(FerroHandle this, FerroHandle interop);
+
+// Calls `ferroui_controls_webview::IWebViewFrameProducer::frame_presented`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_web_view_frame_producer_frame_presented(FerroHandle this, uint64_t sequence);
+
 // Calls `ferroui_controls_webview::IWebViewFrameProducer::resize`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_web_view_frame_producer_resize(FerroHandle this, FerroWebviewWebViewViewport viewport);
@@ -294,6 +302,10 @@ FerroStatus ferro_web_authentication_broker_is_system_session_available(bool* ou
 // Calls `ferroui_controls_webview::WebAuthenticationBroker::cancel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_web_authentication_broker_cancel(FerroHandle view);
+
+// Calls `ferroui_controls_webview::WebViewError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_view_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_controls_webview::NavigationStartingEventArgs::cancel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

@@ -15,71 +15,7 @@ use ferroui_base::{
 use std::cell::RefCell;
 use std::rc::Rc;
 
-/// The control type an automation peer reports for its element.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[repr(i32)]
-pub enum AutomationControlType {
-    None,
-    Button,
-    Calendar,
-    CheckBox,
-    ComboBox,
-    ComboBoxItem,
-    Edit,
-    Hyperlink,
-    Image,
-    ListItem,
-    List,
-    Menu,
-    MenuBar,
-    MenuItem,
-    ProgressBar,
-    RadioButton,
-    ScrollBar,
-    Slider,
-    Spinner,
-    StatusBar,
-    Tab,
-    TabItem,
-    Text,
-    ToolBar,
-    ToolTip,
-    Tree,
-    TreeItem,
-    Custom,
-    Group,
-    Thumb,
-    DataGrid,
-    DataItem,
-    Document,
-    SplitButton,
-    Window,
-    Pane,
-    Header,
-    HeaderItem,
-    Table,
-    TitleBar,
-    Separator,
-    Expander,
-    ScrollViewer,
-}
-
-/// The landmark type an automation peer reports for its element.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[repr(i32)]
-pub enum AutomationLandmarkType {
-    Banner,
-    Complementary,
-    ContentInfo,
-    Region,
-    Form,
-    Main,
-    Navigation,
-    Search,
-    /// A landmark that none of the other types describes; the application names it with
-    /// `AutomationProperties.LocalizedLandmarkType` (WinUI's `AutomationLandmarkType.Custom`).
-    Custom,
-}
+pub use ferroui_accessibility_contracts::{AutomationControlType, AutomationLandmarkType};
 
 /// Provides a base class that exposes an element to UI Automation.
 ///
@@ -167,7 +103,7 @@ fn abstract_member(name: &str) -> ! {
 
 impl FerroObjectImpl for AutomationPeer {}
 
-impl AutomationPeerImpl for AutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for AutomationPeer {
     fn get_localized_control_type_core(this: &Self) -> String {
         let control_type = this.get_automation_control_type();
 
@@ -369,7 +305,7 @@ impl AutomationPeerImpl for AutomationPeer {
     fn is_element_available_core(_this: &Self) -> bool {
         true
     }
-}
+} }
 
 impl AutomationPeer {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
@@ -798,6 +734,10 @@ impl AutomationPeer {
         let sink = FerroLocator::current().get_service::<dyn IAutomationEventSink>();
         if let Some(sink) = sink {
             sink.raise_text_edit_text_changed(&source, &event);
+        }
+        if let Some(sink) = FerroLocator::current().get_service::<dyn crate::automation::IAccessibilityEventSink>() {
+            let node = crate::automation::accessibility_node_for_peer(&source);
+            sink.raise_text_edit_text_changed(&node, &event);
         }
         for (_, observer) in observers.iter() {
             observer(&event);

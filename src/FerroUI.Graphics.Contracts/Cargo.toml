@@ -1,0 +1,35 @@
+[package]
+name = "ferroui-graphics-contracts"
+description = "Backend-neutral GPU graphics, render surface, framebuffer, color, bitmap, and external-memory shared-frame contracts for FerroUI"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = []
+# Provides dummy refused image/semaphore/bitmap stubs used when a language binding catches refusals.
+language-binding = ["ferroui-platform-core/language-binding"]
+
+[dependencies]
+bitflags.workspace = true
+ferroui-geometry = { workspace = true, features = ["styled-value"] }
+ferroui-platform-core.workspace = true
+ferroui-system = { workspace = true, features = ["locale", "url"] }
+
+[target.'cfg(not(target_os = "emscripten"))'.dependencies]
+bitflags = { workspace = true, features = ["std"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(ferro_tls_table)"] }
+
+[package.metadata.release]
+group = "rendering"

@@ -20,13 +20,13 @@ ferroui_base::ferro_class_info!(DatePickerAutomationPeer {
 });
 
 impl FerroObjectImpl for DatePickerAutomationPeer {}
-impl ControlAutomationPeerImpl for DatePickerAutomationPeer {}
+ferroui_base::ferro_impl_classes!(DatePickerAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for DatePickerAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for DatePickerAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::Custom
     }
-}
+} }
 
 impl IValueProvider for ProviderAdapter<DatePickerAutomationPeer> {
     fn peer(&self) -> Ref<AutomationPeer> {

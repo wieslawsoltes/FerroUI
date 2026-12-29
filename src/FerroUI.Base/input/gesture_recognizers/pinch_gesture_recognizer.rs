@@ -105,7 +105,7 @@ impl GestureRecognizerImpl for PinchGestureRecognizer {
 
 impl PinchGestureRecognizer {
     pub fn new() -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: GestureRecognizer::construct(),
             initial_distance: Cell::new(0.0),
             first_contact: RefCell::new(None),

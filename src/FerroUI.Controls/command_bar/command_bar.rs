@@ -1,3 +1,4 @@
+use ferroui_base::utilities::SharedSort;
 use super::{
     CommandBarButton, CommandBarDefaultLabelPosition, CommandBarOverflowButtonVisibility, CommandBarSeparator,
     CommandBarToggleButton, ICommandBarElement,
@@ -127,33 +128,47 @@ impl CommandBarElementCollection {
         ItemsSource::new(list)
     }
 
-    /// Removes every element. Notifies of a reset even when the collection
-    /// is empty, as the observable collection of the reference does.
-    fn clear(&self) {
-        *self.0.items.borrow_mut() = Rc::new(Vec::new());
-        self.0.notify(&NotifyCollectionChangedEventArgs {
-            action: NotifyCollectionChangedAction::Reset,
-            new_items: &[],
-            old_items: &[],
-            new_starting_index: -1,
-            old_starting_index: -1,
-        });
+    /// Removes the elements that are not in `target`.
+    fn remove_missing(&self, target: &[Rc<dyn ICommandBarElement>]) {
+        for index in (0..self.count()).rev() {
+            let element = self.get(index);
+            if !target.contains(&element) {
+                Rc::make_mut(&mut self.0.items.borrow_mut()).remove(index);
+                self.0.notify(&NotifyCollectionChangedEventArgs {
+                    action: NotifyCollectionChangedAction::Remove,
+                    new_items: &[],
+                    old_items: std::slice::from_ref(&element),
+                    new_starting_index: -1,
+                    old_starting_index: index as i32,
+                });
+            }
+        }
     }
 
-    fn add(&self, element: Rc<dyn ICommandBarElement>) {
-        let index = {
-            let mut items = self.0.items.borrow_mut();
-            let items = Rc::make_mut(&mut items);
-            items.push(element.clone());
-            items.len() - 1
-        };
-        self.0.notify(&NotifyCollectionChangedEventArgs {
-            action: NotifyCollectionChangedAction::Add,
-            new_items: std::slice::from_ref(&element),
-            old_items: &[],
-            new_starting_index: index as i32,
-            old_starting_index: -1,
-        });
+    /// Gives the collection the elements of `target`, of which it has some already, in their order. Those that keep
+    /// their place are not touched.
+    fn arrange(&self, target: &[Rc<dyn ICommandBarElement>]) {
+        for (index, element) in target.iter().enumerate() {
+            if self.0.items.borrow().get(index).is_some_and(|item| item == element) {
+                continue;
+            }
+            let old_index = self.0.items.borrow().iter().skip(index + 1).position(|item| item == element).map(|at| at + index + 1);
+            {
+                let mut items = self.0.items.borrow_mut();
+                let items = Rc::make_mut(&mut items);
+                if let Some(old_index) = old_index {
+                    items.remove(old_index);
+                }
+                items.insert(index, element.clone());
+            }
+            self.0.notify(&NotifyCollectionChangedEventArgs {
+                action: if old_index.is_some() { NotifyCollectionChangedAction::Move } else { NotifyCollectionChangedAction::Add },
+                new_items: std::slice::from_ref(element),
+                old_items: if old_index.is_some() { std::slice::from_ref(element) } else { &[] },
+                new_starting_index: index as i32,
+                old_starting_index: old_index.map_or(-1, |old_index| old_index as i32),
+            });
+        }
     }
 }
 
@@ -231,6 +246,11 @@ impl Drop for Reset<'_> {
     }
 }
 
+/// Whether a command is shown where the bar places it.
+fn is_command_visible(command: &dyn ICommandBarElement) -> bool {
+    element_as::<Visual>(command).is_none_or(|visual| visual.is_visible())
+}
+
 /// The object behind `element` viewed as class `T`, if it is one.
 fn element_as<T: ferroui_base::ObjectType>(element: &dyn ICommandBarElement) -> Option<&T> {
     element.as_object().and_then(|object| object.downcast_ref::<T>())
@@ -267,6 +287,7 @@ pub struct CommandBar {
     visible_primary_commands: CommandBarElementCollection,
     overflow_items: CommandBarElementCollection,
     overflow_primary_secondary_separator: Rc<dyn ICommandBarElement>,
+    primary_command_visibility_subscriptions: CompositeDisposable,
     secondary_command_visibility_subscriptions: CompositeDisposable,
     is_dynamic_update_in_progress: Cell<bool>,
     is_opening_overflow_popup: Cell<bool>,
@@ -274,6 +295,8 @@ pub struct CommandBar {
     constraint_width: Cell<f64>,
     opened_via_keyboard: Cell<bool>,
 }
+
+ferroui_base::ferro_cells!(CommandBar { has_secondary_commands, is_overflow_button_visible });
 
 ferro_class!(CommandBar: TemplatedControl);
 
@@ -382,6 +405,7 @@ impl FerroObjectImpl for CommandBar {
                 this.primary_commands_changed.set(Some(token));
             }
             this.apply_label_position_to_children();
+            this.rebuild_primary_command_visibility_subscriptions();
             this.request_dynamic_overflow_update();
         } else if property == Self::secondary_commands_property().as_property() {
             let (old_secondary, new_secondary) = change.get_old_and_new_value::<Option<CommandBarElementList>>();
@@ -408,10 +432,13 @@ impl FerroObjectImpl for CommandBar {
 impl VisualImpl for CommandBar {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
+        this.rebuild_primary_command_visibility_subscriptions();
         this.rebuild_secondary_command_visibility_subscriptions();
+        this.request_dynamic_overflow_update();
     }
 
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
+        this.primary_command_visibility_subscriptions.clear();
         this.secondary_command_visibility_subscriptions.clear();
         Self::parent_on_detached_from_visual_tree(this, e);
     }
@@ -655,6 +682,7 @@ impl CommandBar {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -672,6 +700,7 @@ impl CommandBar {
             visible_primary_commands: CommandBarElementCollection::new(),
             overflow_items: CommandBarElementCollection::new(),
             overflow_primary_secondary_separator: CommandBarSeparator::new().as_command_bar_element(),
+            primary_command_visibility_subscriptions: CompositeDisposable::new(),
             secondary_command_visibility_subscriptions: CompositeDisposable::new(),
             is_dynamic_update_in_progress: Cell::new(false),
             is_opening_overflow_popup: Cell::new(false),
@@ -683,7 +712,7 @@ impl CommandBar {
 
     /// Creates a command bar.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets the read-only collection of primary commands currently visible
@@ -1023,6 +1052,7 @@ impl CommandBar {
         for element in e.new_items {
             self.apply_label_position_to_element(&**element);
         }
+        self.rebuild_primary_command_visibility_subscriptions();
         self.request_dynamic_overflow_update();
     }
 
@@ -1032,21 +1062,26 @@ impl CommandBar {
     }
 
     fn request_dynamic_overflow_update(&self) {
-        if self.is_opening_overflow_popup.get() {
-            self.has_deferred_dynamic_overflow_update.set(true);
-            return;
-        }
-
-        self.update_dynamic_overflow();
+        self.has_deferred_dynamic_overflow_update.set(true);
+        self.apply_deferred_dynamic_overflow_update();
     }
 
     fn apply_deferred_dynamic_overflow_update(&self) {
-        if !self.has_deferred_dynamic_overflow_update.get() {
+        if self.is_opening_overflow_popup.get() || self.is_dynamic_update_in_progress.get() {
             return;
         }
 
+        // A visibility that changes during an update, as of a command that is re-parented, needs another pass. A command
+        // whose visibility depends on the place of others can invalidate every pass: the last placement stays.
+        const MAX_PASSES: usize = 3;
+        for _ in 0..MAX_PASSES {
+            if !self.has_deferred_dynamic_overflow_update.replace(false) {
+                break;
+            }
+            self.update_dynamic_overflow();
+        }
+
         self.has_deferred_dynamic_overflow_update.set(false);
-        self.update_dynamic_overflow();
     }
 
     fn update_dynamic_overflow(&self) {
@@ -1061,10 +1096,7 @@ impl CommandBar {
         self.is_dynamic_update_in_progress.set(true);
         let _reset = Reset(&self.is_dynamic_update_in_progress);
 
-        self.visible_primary_commands.clear();
-        self.overflow_items.clear();
-        self.set_overflow_mode(&*self.overflow_primary_secondary_separator, false);
-
+        let mut visible_primary_commands: Vec<Rc<dyn ICommandBarElement>> = Vec::with_capacity(primary_commands.len());
         let mut overflowed_primary_commands: Vec<Rc<dyn ICommandBarElement>> = Vec::new();
 
         let constraint_width = self.constraint_width.get();
@@ -1073,7 +1105,7 @@ impl CommandBar {
         if !self.is_dynamic_overflow_enabled() || available_width <= 0.0 {
             for item in primary_commands.iter() {
                 self.set_overflow_mode(&**item, false);
-                self.visible_primary_commands.add(item.clone());
+                visible_primary_commands.push(item.clone());
             }
         } else {
             let content_presenter = self.content_presenter.borrow().clone();
@@ -1082,7 +1114,7 @@ impl CommandBar {
             if available_width < 50.0 {
                 for item in primary_commands.iter() {
                     self.set_overflow_mode(&**item, false);
-                    self.visible_primary_commands.add(item.clone());
+                    visible_primary_commands.push(item.clone());
                 }
             } else {
                 let item_width = match self.default_label_position() {
@@ -1091,7 +1123,7 @@ impl CommandBar {
                     CommandBarDefaultLabelPosition::Bottom => self.item_width_bottom(),
                 };
 
-                let primary_non_sep_count = primary_commands.iter().filter(|item| !is_separator(&***item)).count();
+                let primary_non_sep_count = primary_commands.iter().filter(|item| !is_separator(&***item) && is_command_visible(&***item)).count();
 
                 const OVERFLOW_BUTTON_WIDTH: f64 = 48.0;
                 let padding = self.padding();
@@ -1115,10 +1147,11 @@ impl CommandBar {
                 let mut prioritized: Vec<(usize, i32)> = primary_commands
                     .iter()
                     .enumerate()
+                    .filter(|(_, item)| is_command_visible(&***item))
                     .map(|(index, item)| (index, Self::get_dynamic_overflow_order(&**item)))
                     .collect();
 
-                prioritized.sort_by(|a, b| a.1.cmp(&b.1).then(a.0.cmp(&b.0)));
+                prioritized.sort_shared_by(|a, b| a.1.cmp(&b.1).then(a.0.cmp(&b.0)));
 
                 // The set of the visible indices: one flag for each command.
                 let mut visible_indices = vec![false; primary_commands.len()];
@@ -1139,9 +1172,12 @@ impl CommandBar {
                 Self::trim_orphaned_separators_from_visible_commands(&primary_commands, &mut visible_indices);
 
                 for (index, item) in primary_commands.iter().enumerate() {
-                    if visible_indices[index] {
+                    if !is_command_visible(&**item) {
+                        // A hidden command keeps its state, so that a visibility that depends on it does not flip back.
+                        visible_primary_commands.push(item.clone());
+                    } else if visible_indices[index] {
                         self.set_overflow_mode(&**item, false);
-                        self.visible_primary_commands.add(item.clone());
+                        visible_primary_commands.push(item.clone());
                     } else if is_separator(&**item) {
                         self.set_overflow_mode(&**item, false);
                     } else {
@@ -1152,7 +1188,13 @@ impl CommandBar {
             }
         }
 
-        self.add_overflow_items(&overflowed_primary_commands, &secondary_commands);
+        let overflow_items = self.build_overflow_items(overflowed_primary_commands, &secondary_commands);
+        // Commands that keep their place stay attached, or one with the focus loses it. What goes away goes first, so that
+        // a command that moves is never in both.
+        self.visible_primary_commands.remove_missing(&visible_primary_commands);
+        self.overflow_items.remove_missing(&overflow_items);
+        self.visible_primary_commands.arrange(&visible_primary_commands);
+        self.overflow_items.arrange(&overflow_items);
         self.set_has_secondary_commands(!self.overflow_items.is_empty());
         self.update_overflow_button_visibility();
     }
@@ -1214,30 +1256,37 @@ impl CommandBar {
         });
     }
 
-    fn add_overflow_items(
+    fn build_overflow_items(
         &self,
-        overflowed_primary_commands: &[Rc<dyn ICommandBarElement>],
+        overflowed_primary_commands: Vec<Rc<dyn ICommandBarElement>>,
         secondary_commands: &[Rc<dyn ICommandBarElement>],
-    ) {
-        for item in overflowed_primary_commands {
-            self.overflow_items.add(item.clone());
-        }
-
-        if !overflowed_primary_commands.is_empty() && Self::has_visible_elements(secondary_commands) {
-            self.set_overflow_mode(&*self.overflow_primary_secondary_separator, true);
-            self.overflow_items.add(self.overflow_primary_secondary_separator.clone());
+    ) -> Vec<Rc<dyn ICommandBarElement>> {
+        let mut overflow_items = overflowed_primary_commands;
+        let has_separator = !overflow_items.is_empty() && Self::has_visible_elements(secondary_commands);
+        self.set_overflow_mode(&*self.overflow_primary_secondary_separator, has_separator);
+        if has_separator {
+            overflow_items.push(self.overflow_primary_secondary_separator.clone());
         }
 
         for item in secondary_commands {
             self.set_overflow_mode(&**item, true);
-            self.overflow_items.add(item.clone());
+            overflow_items.push(item.clone());
         }
+        overflow_items
+    }
+
+    fn rebuild_primary_command_visibility_subscriptions(&self) {
+        self.rebuild_command_visibility_subscriptions(&self.primary_commands().snapshot(), &self.primary_command_visibility_subscriptions);
     }
 
     fn rebuild_secondary_command_visibility_subscriptions(&self) {
-        self.secondary_command_visibility_subscriptions.clear();
+        self.rebuild_command_visibility_subscriptions(&self.secondary_commands().snapshot(), &self.secondary_command_visibility_subscriptions);
+    }
 
-        for command in self.secondary_commands().snapshot().iter() {
+    fn rebuild_command_visibility_subscriptions(&self, commands: &[Rc<dyn ICommandBarElement>], subscriptions: &CompositeDisposable) {
+        subscriptions.clear();
+
+        for command in commands {
             if let Some(visual) = command.as_object().filter(|object| object.is::<Visual>()) {
                 let is_initial_value = Cell::new(true);
                 let weak = self.to_ref().downgrade();
@@ -1251,7 +1300,7 @@ impl CommandBar {
                             this.request_dynamic_overflow_update();
                         }
                     });
-                self.secondary_command_visibility_subscriptions.add(subscription);
+                subscriptions.add(subscription);
             }
         }
     }

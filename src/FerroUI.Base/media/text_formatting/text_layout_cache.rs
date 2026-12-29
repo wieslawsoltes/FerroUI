@@ -23,15 +23,19 @@
 //! owner, as a layout that cannot be shared does, and costs the cache a lookup and nothing
 //! else. Without that every such text took the place of a layout that could be used again,
 //! and was let go, long after its memory was last touched, by the look for layouts to let go
-//! that it had made necessary.
+//! that it had made necessary. The same holds for a text that comes back after thousands of
+//! others (a price that swings around its base): a layout kept for it would be gone by then,
+//! so the cache remembers the texts it was asked for last, about as many as it keeps layouts,
+//! and not every text it ever saw.
 
+use crate::media::FontManagerCacheExt;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hash, Hasher};
 use std::rc::Rc;
 
 use crate::media::text_formatting::{
-    TextLayout, TextLineMetricsMode, TextParagraphProperties, TextRunProperties,
+    GlyphInfo, TextLayout, TextLineMetricsMode, TextParagraphProperties, TextRunProperties,
 };
 use crate::media::{FlowDirection, IBrush, TextAlignment, TextLineBounds, TextTrimming, TextWrapping};
 
@@ -63,6 +67,12 @@ crate::ferro_thread_local! {
     /// as every one does between its measure and its arrangement, leaves the number where it
     /// was.
     static IDLE: Cell<(u32, u32)> = const { Cell::new((0, IDLE_CAPACITY as u32 + LEFT_INTERVAL)) };
+}
+
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// How many kept layouts were compared with a request.
+    pub(crate) static COMPARISONS: Cell<usize> = const { Cell::new(0) };
 }
 
 /// A holder of a shared layout lets it go ([`TextLayout::dispose`]). A counter of the thread
@@ -107,11 +117,14 @@ fn idle_layouts_are(idle: usize, kept: usize) {
     IDLE.with(|count| count.set((idle, (IDLE_CAPACITY as u32).saturating_add(more))));
 }
 
-/// The slots of the table of the texts a full cache was asked for and did not keep.
-const SEEN_SLOTS: usize = 16 * 1024;
-
-/// The texts a slot of that table remembers.
+/// The texts a slot of the table of the texts a full cache was asked for and did not keep
+/// remembers.
 const SEEN_WAYS: usize = 4;
+
+/// The slots of that table. It remembers as many texts as the cache keeps layouts nothing holds:
+/// a text that is asked for again after more others than that would not have been found, had its
+/// layout been kept.
+const SEEN_SLOTS: usize = IDLE_CAPACITY / SEEN_WAYS;
 
 /// What a plain text layout is made of, beside its text.
 pub(crate) struct PlainTextLayoutRequest<'a> {
@@ -137,7 +150,8 @@ impl PlainTextLayoutRequest<'_> {
         let run_properties = self.paragraph_properties.default_text_run_properties();
         run_properties.font_rendering_em_size().to_bits().hash(&mut hasher);
         self.max_width.to_bits().hash(&mut hasher);
-        // SplitMix64 finalizer ensures high-bit entropy for `seen_before` (`hash >> 48`, `hash >> 32`).
+        hash_brush(run_properties.foreground_brush(), &mut hasher);
+        // SplitMix64 finalizer ensures high-bit entropy for `seen_before` (`hash >> 48`).
         let mut h = hasher.finish();
         h ^= h >> 30;
         h = h.wrapping_mul(0xbf58_476d_1ce4_e5b9);
@@ -224,6 +238,8 @@ impl Key {
     }
 
     fn matches(&self, request: &PlainTextLayoutRequest<'_>, paragraph: &ParagraphKey) -> bool {
+        #[cfg(test)]
+        COMPARISONS.set(COMPARISONS.get() + 1);
         self.max_width == request.max_width.to_bits()
             && self.max_height == request.max_height.to_bits()
             && self.max_lines == request.max_lines
@@ -270,6 +286,18 @@ fn same_brush(a: Option<&Rc<dyn IBrush>>, b: Option<&Rc<dyn IBrush>>) -> bool {
                     && a.equals(&**b))
         }
         _ => false,
+    }
+}
+
+/// Adds to a hash what [`same_brush`] compares: the colour of a solid brush that cannot change, and the object of every other. Two
+/// brushes that are the same there have the same hash, and texts that differ in the brush only are told apart by it.
+pub(super) fn hash_brush(brush: Option<&Rc<dyn IBrush>>, hasher: &mut impl Hasher) {
+    match brush {
+        None => 0_usize.hash(hasher),
+        Some(brush) => match brush.as_solid_color_brush() {
+            Some(solid) if brush.as_immutable_brush().is_some() => solid.color().to_uint32().hash(hasher),
+            _ => (brush.reference_id() as usize).hash(hasher),
+        },
     }
 }
 
@@ -329,8 +357,9 @@ struct State {
     /// Whether the last look for layouts to let go found as many idle ones as the cache keeps:
     /// a layout that is added now takes the place of another.
     full: bool,
-    /// The texts a full cache was asked for and did not keep, by sixteen bits of the hash of
-    /// their request ([`SEEN_WAYS`] to a slot, zero for none). Empty until the cache is full.
+    /// The texts a full cache was asked for last and did not keep, by sixteen bits of the hash
+    /// of their request ([`SEEN_WAYS`] to a slot, the last one first, zero for none). Empty until
+    /// the cache is full.
     seen: Vec<[u16; SEEN_WAYS]>,
 }
 
@@ -348,9 +377,9 @@ impl State {
         idle_layouts_are(0, 0);
     }
 
-    /// Whether a request of this hash was seen before, which it is from now on. Two requests
-    /// can look the same here (sixteen bits of a slot): the second of them is then kept at
-    /// its first request, as every text is while the cache has room.
+    /// Whether a request of this hash is one of the last ones seen, which it is from now on. Two
+    /// requests can look the same here (sixteen bits of a slot): the second of them is then kept
+    /// at its first request, as every text is while the cache has room.
     fn seen_before(&mut self, hash: u64) -> bool {
         if self.seen.is_empty() {
             self.seen = vec![[0; SEEN_WAYS]; SEEN_SLOTS];
@@ -360,10 +389,9 @@ impl State {
         if slot.contains(&mark) {
             return true;
         }
-        // A free place, else the place of one of the texts seen before, by bits of the hash
-        // that the slot and the mark do not use.
-        let way = slot.iter().position(|seen| *seen == 0).unwrap_or((hash >> 32) as usize % SEEN_WAYS);
-        slot[way] = mark;
+        // The text of the slot that was seen longest ago is forgotten.
+        slot.copy_within(..SEEN_WAYS - 1, 1);
+        slot[0] = mark;
         false
     }
 
@@ -444,14 +472,16 @@ impl TextLayoutCache {
     /// kept, unless the cache is full and is asked for the text for the first time: then the
     /// layout is its caller's alone. `create` makes the layout of the text of the request in
     /// one run of the default run properties of its paragraph properties, with its trimming
-    /// and constraint.
+    /// and constraint. A layout that is made is written where `retired` was, if it can be
+    /// ([`TextLayout::create_in`]).
     pub(crate) fn get_or_create(
         &self,
         request: &PlainTextLayoutRequest<'_>,
-        create: impl FnOnce() -> TextLayout,
+        retired: Option<Rc<TextLayout>>,
+        create: impl FnOnce(Vec<GlyphInfo>) -> TextLayout,
     ) -> Rc<TextLayout> {
         if !request.is_shareable() {
-            return Rc::new(create());
+            return TextLayout::create_in(retired, create);
         }
 
         let hash = request.hash();
@@ -482,13 +512,13 @@ impl TextLayoutCache {
             if state.full && !state.seen_before(hash) {
                 drop(state);
                 crate::perf_count!(TextLayoutCacheFirstRequests);
-                return Rc::new(create());
+                return TextLayout::create_in(retired, create);
             }
         }
 
         // Not borrowed while the layout is made: making it can load fonts.
         crate::perf_count!(TextLayoutCacheMisses);
-        let layout = Rc::new(create().into_shared());
+        let layout = TextLayout::create_in(retired, |glyphs| create(glyphs).into_shared());
 
         let mut state = self.state.borrow_mut();
         if state.generation != crate::media::font_manager::glyph_typeface_generation() {

@@ -4,7 +4,7 @@
 use super::*;
 use ferroui_base::{layout::LayoutableImpl, threading::CancellationToken};
 use ferroui_controls::{primitives::TemplatedControlImpl, AppBuilder, Application};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

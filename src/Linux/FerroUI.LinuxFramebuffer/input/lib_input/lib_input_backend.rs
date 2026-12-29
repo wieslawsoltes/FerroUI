@@ -9,8 +9,7 @@
 use super::lib_input_native_unsafe_methods::lib_input_event_type::*;
 use super::LibInputBackendOptions;
 use crate::input::ev_dev::EvDevRawEvent;
-use ferroui_base::platform::SurfaceOrientation;
-use ferroui_base::{Point, Size};
+use ferroui_geometry::{Point, Size, SurfaceOrientation};
 use std::collections::HashMap;
 
 /// The range positions are asked of the library in: the thread does not
@@ -115,10 +114,13 @@ mod imp {
     use super::*;
     use crate::input::{IInputBackend, IScreenInfoProvider};
     use crate::raw_event_grouping::RawEvent;
-    use ferroui_base::input::raw::{RawMouseWheelEventArgs, RawPointerEventArgs, RawTouchEventArgs};
-    use ferroui_base::input::{IInputDevice, IInputRoot, MouseDevice, RawInputModifiers, TouchDevice};
-    use ferroui_base::logging::{LogEventLevel, Logger};
-    use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+    use ferroui_platform_core::logging::{LogEventLevel, Logger};
+    use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+    use ferroui_windowing_contracts::input::raw::{
+        InputDeviceId, InputDeviceKind, PlatformRawInputEvent, PlatformRawInputEventKind, PlatformRawPointerEvent,
+        PlatformRawTouchEvent, PlatformRawWheelEvent, RawPointerPoint,
+    };
+    use ferroui_windowing_contracts::input::RawInputModifiers;
     use std::cell::RefCell;
     use std::rc::{Rc, Weak};
     use std::sync::atomic::{AtomicU64, Ordering};
@@ -127,20 +129,22 @@ mod imp {
 
     struct State {
         screen: RefCell<Option<Rc<dyn IScreenInfoProvider>>>,
-        input_root: RefCell<Option<Rc<dyn IInputRoot>>>,
         on_input: RefCell<Option<Rc<dyn Fn(RawEvent)>>>,
         mapping: RefCell<LibInputState>,
-        mouse: Rc<MouseDevice>,
-        touch: Rc<TouchDevice>,
+        /// The library, until the thread that reads the events has it.
+        library: RefCell<Option<LibInput>>,
+        mouse_device_id: InputDeviceId,
+        touch_device_id: InputDeviceId,
     }
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         /// The backends of the UI thread, by the number their input
         /// threads post with.
         static BACKENDS: RefCell<HashMap<u64, Weak<State>>> = RefCell::new(HashMap::new());
     }
 
     static NEXT_BACKEND: AtomicU64 = AtomicU64::new(1);
+    static NEXT_DEVICE: AtomicU64 = AtomicU64::new(1000);
 
     pub struct LibInputBackend {
         options: Option<LibInputBackendOptions>,
@@ -153,49 +157,55 @@ mod imp {
             let Some(screen) = self.screen.borrow().clone() else {
                 return;
             };
-            let input_root = self.input_root.borrow().clone();
+            let on_input = self.on_input.borrow().clone();
             let mut out = Vec::new();
-            self.mapping.borrow_mut().handle(ev, screen.scaled_size(), input_root.is_some(), &mut out);
-            // The reference throws on its input thread when a pointer
-            // event arrives before the input root is set.
-            let (Some(input_root), Some(on_input)) = (input_root, self.on_input.borrow().clone()) else {
+            self.mapping.borrow_mut().handle(ev, screen.scaled_size(), on_input.is_some(), &mut out);
+            let Some(on_input) = on_input else {
                 return;
             };
-            let mouse: Rc<dyn IInputDevice> = self.mouse.clone();
-            let touch: Rc<dyn IInputDevice> = self.touch.clone();
+            let window_id = screen.window_id();
             for event in out {
                 let args: RawEvent = match event {
-                    EvDevRawEvent::Touch { type_, timestamp, position, raw_pointer_id } => {
-                        Rc::new(RawTouchEventArgs::new(
-                            touch.clone(),
+                    EvDevRawEvent::Touch { type_, timestamp, position, raw_pointer_id } => Rc::new(
+                        PlatformRawInputEvent::new(
+                            window_id,
+                            self.touch_device_id,
+                            InputDeviceKind::Touch,
                             timestamp,
-                            input_root.clone(),
-                            type_,
-                            position,
-                            RawInputModifiers::empty(),
-                            raw_pointer_id,
-                        ))
-                    }
-                    EvDevRawEvent::Pointer { type_, timestamp, position, modifiers } => {
-                        Rc::new(RawPointerEventArgs::new(
-                            mouse.clone(),
+                            PlatformRawInputEventKind::Touch(PlatformRawTouchEvent::new(
+                                type_,
+                                RawPointerPoint::at(position),
+                                raw_pointer_id,
+                                RawInputModifiers::empty(),
+                            )),
+                        ),
+                    ),
+                    EvDevRawEvent::Pointer { type_, timestamp, position, modifiers } => Rc::new(
+                        PlatformRawInputEvent::new(
+                            window_id,
+                            self.mouse_device_id,
+                            InputDeviceKind::Mouse,
                             timestamp,
-                            input_root.clone(),
-                            type_,
-                            position,
-                            modifiers,
-                        ))
-                    }
-                    EvDevRawEvent::Wheel { timestamp, position, delta, modifiers } => {
-                        Rc::new(RawMouseWheelEventArgs::new(
-                            mouse.clone(),
+                            PlatformRawInputEventKind::Pointer(PlatformRawPointerEvent::new(
+                                type_,
+                                RawPointerPoint::at(position),
+                                modifiers,
+                            )),
+                        ),
+                    ),
+                    EvDevRawEvent::Wheel { timestamp, position, delta, modifiers } => Rc::new(
+                        PlatformRawInputEvent::new(
+                            window_id,
+                            self.mouse_device_id,
+                            InputDeviceKind::Mouse,
                             timestamp,
-                            input_root.clone(),
-                            position,
-                            delta,
-                            modifiers,
-                        ))
-                    }
+                            PlatformRawInputEventKind::Wheel(PlatformRawWheelEvent::new(
+                                RawPointerPoint::at(position),
+                                delta,
+                                modifiers,
+                            )),
+                        ),
+                    ),
                     EvDevRawEvent::Key { .. } | EvDevRawEvent::Text { .. } => continue,
                 };
                 on_input(args);
@@ -298,13 +308,24 @@ mod imp {
                 options,
                 state: Rc::new(State {
                     screen: RefCell::new(None),
-                    input_root: RefCell::new(None),
                     on_input: RefCell::new(None),
                     mapping: RefCell::new(LibInputState::new()),
-                    mouse: MouseDevice::new(),
-                    touch: TouchDevice::new(),
+                    library: RefCell::new(None),
+                    mouse_device_id: InputDeviceId(NEXT_DEVICE.fetch_add(1, Ordering::Relaxed)),
+                    touch_device_id: InputDeviceId(NEXT_DEVICE.fetch_add(1, Ordering::Relaxed)),
                 }),
             }
+        }
+
+        /// Loads the library, which [`initialize`](IInputBackend::initialize)
+        /// does when nobody did before. An addition: a machine without it is
+        /// an error here.
+        #[doc(hidden)]
+        pub fn open(&self) -> Result<(), String> {
+            if self.state.library.borrow().is_none() {
+                *self.state.library.borrow_mut() = Some(load_library(c"libinput.so.10", LibInput::load)?);
+            }
+            Ok(())
         }
     }
 
@@ -323,7 +344,8 @@ mod imp {
                 .map_or(SurfaceOrientation::Rotation0, |surface_orientation| surface_orientation.orientation());
             *self.state.screen.borrow_mut() = Some(screen);
             *self.state.on_input.borrow_mut() = Some(on_input);
-            let lib = load_library(c"libinput.so.10", LibInput::load).unwrap_or_else(|error| panic!("{error}"));
+            self.open().unwrap_or_else(|error| panic!("{error}"));
+            let lib = self.state.library.take().expect("the library was loaded");
             let events = event_devices(self.options.as_ref());
             if let Some(logger) = Logger::try_get(LogEventLevel::Debug, "LinuxFramebuffer/Input/LibInput") {
                 logger.log(None, &format!("{} event devices", events.len()));
@@ -337,10 +359,6 @@ mod imp {
                 .name("Input Manager Worker".to_owned())
                 .spawn(move || input_thread(lib, events, matrix, backend, dispatcher))
                 .unwrap_or_else(|error| panic!("Unable to start the input thread: {error}"));
-        }
-
-        fn set_input_root(&self, root: Rc<dyn IInputRoot>) {
-            *self.state.input_root.borrow_mut() = Some(root);
         }
     }
 }

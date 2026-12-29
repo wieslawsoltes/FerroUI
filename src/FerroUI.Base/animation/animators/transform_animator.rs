@@ -1,3 +1,4 @@
+use crate::media::MediaObjectExt;
 use crate::animation::animators::{apply_with_visual, Animator, AnimatorBase, DoubleAnimator};
 use crate::animation::{Animatable, Animation, AnimationError, IClock};
 use crate::logging::{LogArea, LogEventLevel, Logger};
@@ -142,7 +143,7 @@ impl Animator for TransformAnimator {
         animation.retain_preview_transform(ctrl, &transform);
         if let Some(target) = component_target(&*transform, property.owner_type()) {
             return Ok(Some(apply_with_visual(
-                this,
+                this.clone(),
                 animation,
                 &target,
                 clock.or_else(|| control.clock()),

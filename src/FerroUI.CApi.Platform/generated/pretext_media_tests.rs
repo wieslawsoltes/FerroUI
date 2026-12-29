@@ -20,6 +20,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_pretext_media_create_layout(std::ptr::null_mut()) } < 0, "ferro_pretext_media_create_layout");
     assert!(ferro_ferro_shaped_text_draw(0, 0, 0, zeroed()) < 0, "ferro_ferro_shaped_text_draw");
     assert!(unsafe { ferro_ferro_text_measurer_factory_try_current(std::ptr::null_mut()) } < 0, "ferro_ferro_text_measurer_factory_try_current");
+    assert!(unsafe { ferro_ferro_text_measurer_factory_with_culture(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_ferro_text_measurer_factory_with_culture");
     assert!(unsafe { ferro_ferro_text_measurer_factory_create_layout(0, std::ptr::null_mut()) } < 0, "ferro_ferro_text_measurer_factory_create_layout");
     assert!(unsafe { ferro_ferro_text_measurer_factory_create_text_service(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_ferro_text_measurer_factory_create_text_service");
     assert!(unsafe { ferro_ferro_text_service_try_measure_text(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_ferro_text_service_try_measure_text");

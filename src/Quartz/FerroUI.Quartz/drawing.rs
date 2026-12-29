@@ -4,7 +4,7 @@ use crate::{
     fonts::{NativeFont, Typeface},
     geometry::{self, Geometry},
 };
-use ferroui_base::{
+use ferroui_rendering_contracts::{
     media::{imaging::BitmapBlendingMode, *},
     platform::*,
     Matrix, PixelSize, Point, Rect, RoundedRect, Vector,
@@ -21,6 +21,8 @@ mod effects;
 #[cfg(feature = "metal")]
 pub(crate) fn trim_caches() {
     effects::trim_caches();
+    #[cfg(feature = "media3d")]
+    crate::scene3d::trim_caches();
 }
 #[cfg(feature = "metal")]
 #[path = "tiles.rs"]
@@ -396,6 +398,8 @@ pub struct DrawingContext {
     scale: Vector,
     finished: Option<Box<dyn FnOnce()>>,
     disposed: bool,
+    #[cfg(not(feature = "metal"))]
+    state_depth: usize,
     masks: Vec<(Option<SharedBrush>, Rect, Matrix)>,
     options: Vec<RenderOptions>,
     text_options: Vec<TextOptions>,
@@ -438,7 +442,25 @@ impl DrawingContext {
                 ffi::q_restore(c);
             }
         });
+        #[cfg(not(feature = "metal"))]
+        if applied {
+            self.state_depth += 1;
+        }
         applied
+    }
+
+    #[cfg(not(feature = "metal"))]
+    pub(crate) fn can_blit_replace(&self, size: PixelSize) -> bool {
+        self.bitmap.pixel_size() == size
+            && self.transform == Matrix::IDENTITY
+            && self.scale == Vector::new(1., 1.)
+            && self.state_depth == 0
+            && self.options.is_empty()
+    }
+
+    #[cfg(not(feature = "metal"))]
+    pub(crate) fn bitmap(&self) -> &Bitmap {
+        &self.bitmap
     }
 
     pub fn new(bitmap: Bitmap, scaled: bool, finished: Option<Box<dyn FnOnce()>>) -> Self {
@@ -454,6 +476,8 @@ impl DrawingContext {
             },
             finished,
             disposed: false,
+            #[cfg(not(feature = "metal"))]
+            state_depth: 0,
             masks: Vec::new(),
             options: Vec::new(),
             text_options: Vec::new(),
@@ -518,6 +542,35 @@ impl DrawingContext {
         }
         true
     }
+    #[cfg(not(feature = "metal"))]
+    fn begin_layer_cpu(&mut self, opacity: f64, mode: i32, bounds: Option<Rect>) {
+        self.state_depth += 1;
+        if let Some(bounds) = bounds.filter(|r| {
+            r.x.is_finite()
+                && r.y.is_finite()
+                && r.width.is_finite()
+                && r.height.is_finite()
+                && r.width > 0.
+                && r.height > 0.
+        }) {
+            if self.prepare() {
+                self.bitmap.context(|c| unsafe {
+                    ffi::q_begin_layer_rect(
+                        c,
+                        opacity,
+                        mode,
+                        bounds.x,
+                        bounds.y,
+                        bounds.width,
+                        bounds.height,
+                    )
+                });
+                return;
+            }
+        }
+        self.bitmap
+            .context(|c| unsafe { ffi::q_begin_layer(c, opacity, mode) });
+    }
     #[cfg(feature = "metal")]
     fn begin_layer(&self, opacity: f64, mode: i32, bounds: Option<Rect>) {
         if let Some(bounds) = bounds.filter(|r| r.width > 0. && r.height > 0.) {
@@ -557,6 +610,12 @@ impl DrawingContext {
             ffi::q_save(c);
             ffi::q_clip(c, native.0, i32::from(rule == FillRule::EvenOdd))
         });
+        self.paint_clipped_brush(brush, bounds);
+        self.bitmap.context(|c| unsafe { ffi::q_restore(c) });
+    }
+    /// Paints a non-solid brush inside the active native clip (caller owns `q_save`/`q_restore`).
+    fn paint_clipped_brush(&mut self, brush: &dyn IBrush, bounds: Rect) {
+        let opacity = brush.opacity();
         if let Some(gradient) = brush.as_gradient_brush() {
             // The geometry clip stays in the visual's coordinates. Brush transforms
             // affect only paint coordinates, including WinUI's reflected underline.
@@ -579,7 +638,6 @@ impl DrawingContext {
             }
             let paint = paint * self.transform;
             if paint.try_invert().is_none() {
-                self.bitmap.context(|c| unsafe { ffi::q_restore(c) });
                 return;
             }
             self.bitmap.context(|c| unsafe {
@@ -693,7 +751,7 @@ impl DrawingContext {
             {
                 if let Some(bitmap) = image.source().and_then(|s| s.get_bitmap()) {
                     let source_size = bitmap.pixel_size().to_size_with_dpi(bitmap.dpi().x);
-                    let calc = ferroui_base::rendering::utilities::TileBrushCalculator::from_brush(
+                    let calc = ferroui_rendering_contracts::rendering::utilities::TileBrushCalculator::from_brush(
                         image,
                         source_size,
                         bounds.size(),
@@ -725,7 +783,6 @@ impl DrawingContext {
         } else {
             unsupported("brush")
         }
-        self.bitmap.context(|c| unsafe { ffi::q_restore(c) });
     }
     fn shape(
         &mut self,
@@ -1015,6 +1072,78 @@ impl IDrawingContextImpl for DrawingContext {
         }
         #[cfg(not(feature = "metal"))]
         {
+            if !r.is_rounded() && shadows.iter().next().is_none() {
+                let mut fill_done = brush.is_none();
+                if let Some(b) = brush {
+                    if let Some(solid) = b.as_solid_color_brush() {
+                        if self.prepare() {
+                            let [red, green, blue, alpha] = color(solid.color(), b.opacity());
+                            self.bitmap.context(|c| unsafe {
+                                ffi::q_fill_rect(
+                                    c,
+                                    r.rect.x,
+                                    r.rect.y,
+                                    r.rect.width,
+                                    r.rect.height,
+                                    red,
+                                    green,
+                                    blue,
+                                    alpha,
+                                )
+                            });
+                        }
+                        fill_done = true;
+                    }
+                }
+                let mut pen_done = pen.is_none();
+                if let Some(p) = pen {
+                    let thickness = p.thickness();
+                    if thickness.is_finite()
+                        && thickness > 0.
+                        && p.dash_style().is_none()
+                        && p.line_join() == PenLineJoin::Miter
+                    {
+                        if let Some(pen_brush) = p.brush() {
+                            if let Some(solid) = pen_brush.as_solid_color_brush() {
+                                if self.prepare() {
+                                    let [red, green, blue, alpha] =
+                                        color(solid.color(), pen_brush.opacity());
+                                    self.bitmap.context(|c| unsafe {
+                                        ffi::q_stroke_rect(
+                                            c,
+                                            r.rect.x,
+                                            r.rect.y,
+                                            r.rect.width,
+                                            r.rect.height,
+                                            thickness,
+                                            p.miter_limit(),
+                                            red,
+                                            green,
+                                            blue,
+                                            alpha,
+                                        )
+                                    });
+                                }
+                                pen_done = true;
+                            }
+                        } else {
+                            pen_done = true;
+                        }
+                    }
+                }
+                if fill_done && pen_done {
+                    return;
+                }
+                let path = rounded(r);
+                self.shape(
+                    if fill_done { None } else { brush },
+                    if pen_done { None } else { pen },
+                    &path,
+                    if fill_done { None } else { Some(&path) },
+                    FillRule::NonZero,
+                );
+                return;
+            }
             let path = rounded(r);
             for shadow in shadows.iter() {
                 if shadow.is_inset {
@@ -1223,7 +1352,25 @@ impl IDrawingContextImpl for DrawingContext {
                 self.options.pop();
             }
             #[cfg(not(feature = "metal"))]
-            self.fill(run.outlines(), FillRule::NonZero, brush, run.bounds);
+            if run.simulations.is_empty() {
+                if !run.ids.is_empty() && self.prepare() {
+                    self.bitmap.context(|c| unsafe {
+                        ffi::q_save(c);
+                        ffi::q_clip_glyphs(
+                            c,
+                            run.font.raw(),
+                            run.size,
+                            run.ids.as_ptr(),
+                            run.positions.as_ptr(),
+                            run.ids.len(),
+                        );
+                    });
+                    self.paint_clipped_brush(brush, run.bounds);
+                    self.bitmap.context(|c| unsafe { ffi::q_restore(c) });
+                }
+            } else {
+                self.fill(run.outlines(), FillRule::NonZero, brush, run.bounds);
+            }
         }
     }
     fn create_layer(&mut self, size: PixelSize) -> Rc<dyn IDrawingContextLayerImpl> {
@@ -1270,6 +1417,10 @@ impl IDrawingContextImpl for DrawingContext {
     }
     fn pop_clip(&mut self) {
         self.bitmap.context(|c| unsafe { ffi::q_restore(c) });
+        #[cfg(not(feature = "metal"))]
+        {
+            self.state_depth = self.state_depth.saturating_sub(1);
+        }
         #[cfg(feature = "metal")]
         self.invalidate_prepared();
     }
@@ -1277,11 +1428,14 @@ impl IDrawingContextImpl for DrawingContext {
         #[cfg(feature = "metal")]
         self.begin_layer(1., 0, Some(bounds));
         #[cfg(not(feature = "metal"))]
-        self.bitmap
-            .context(|c| unsafe { ffi::q_begin_layer(c, 1., 0) });
+        self.begin_layer_cpu(1., 0, Some(bounds));
     }
     fn pop_layer(&mut self) {
         self.bitmap.context(|c| unsafe { ffi::q_end_layer(c) });
+        #[cfg(not(feature = "metal"))]
+        {
+            self.state_depth = self.state_depth.saturating_sub(1);
+        }
         #[cfg(feature = "metal")]
         self.invalidate_prepared();
     }
@@ -1295,8 +1449,7 @@ impl IDrawingContextImpl for DrawingContext {
             #[cfg(feature = "metal")]
             self.begin_layer(opacity, mode, Some(bounds));
             #[cfg(not(feature = "metal"))]
-            self.bitmap
-                .context(|c| unsafe { ffi::q_begin_layer(c, opacity, mode) });
+            self.begin_layer_cpu(opacity, mode, Some(bounds));
             true
         } else {
             false
@@ -1309,8 +1462,7 @@ impl IDrawingContextImpl for DrawingContext {
         #[cfg(feature = "metal")]
         self.begin_layer(opacity, 0, bounds);
         #[cfg(not(feature = "metal"))]
-        self.bitmap
-            .context(|c| unsafe { ffi::q_begin_layer(c, opacity, 0) });
+        self.begin_layer_cpu(opacity, 0, bounds);
     }
     fn pop_opacity(&mut self) {
         self.pop_layer()
@@ -1324,6 +1476,10 @@ impl IDrawingContextImpl for DrawingContext {
         if let Some((brush, bounds, m)) = self.masks.pop() {
             let old = self.transform;
             self.transform = m;
+            #[cfg(not(feature = "metal"))]
+            {
+                self.state_depth += 1;
+            }
             self.bitmap
                 .context(|c| unsafe { ffi::q_begin_layer(c, 1., 22) });
             #[cfg(feature = "metal")]
@@ -1350,16 +1506,28 @@ impl IDrawingContextImpl for DrawingContext {
             .expect("Quartz geometry clip requires Quartz geometry");
         let Some(fill) = &g.fill else {
             // No fill means no additional clip, regardless of the transform.
+            #[cfg(not(feature = "metal"))]
+            {
+                self.state_depth += 1;
+            }
             self.bitmap.context(|c| unsafe { ffi::q_save(c) });
             return;
         };
         if !self.prepare() {
+            #[cfg(not(feature = "metal"))]
+            {
+                self.state_depth += 1;
+            }
             let empty = geometry::native(&BezPath::new());
             self.bitmap.context(|c| unsafe {
                 ffi::q_save(c);
                 ffi::q_clip(c, empty.0, 0);
             });
             return;
+        }
+        #[cfg(not(feature = "metal"))]
+        {
+            self.state_depth += 1;
         }
         self.bitmap.context(|c| unsafe { ffi::q_save(c) });
         let path = geometry::native(fill);
@@ -1383,6 +1551,106 @@ impl IDrawingContextImpl for DrawingContext {
     fn pop_text_options(&mut self) {
         self.text_options.pop();
     }
+    fn prefers_primitive_batches(&self) -> bool {
+        cfg!(feature = "metal")
+    }
+    fn draw_primitive_batches(&mut self, batches: &[ferroui_rendering_contracts::rendering::UiPrimitiveBatch<'_>]) {
+        #[cfg(not(feature = "metal"))]
+        {
+            ferroui_rendering_contracts::rendering::replay_primitive_batches_default(self, batches);
+        }
+        #[cfg(feature = "metal")]
+        {
+            use ferroui_rendering_contracts::rendering::{
+                rgba_f32_to_color, UiPrimitiveBatch, UI_QUAD_HAS_BORDER, UI_QUAD_HAS_FILL, UI_QUAD_IS_ROUNDED,
+            };
+            if batches.is_empty() {
+                return;
+            }
+            let saved_transform = self.transform();
+            let mut current_transform = saved_transform;
+            for batch in batches {
+                match batch {
+                    UiPrimitiveBatch::Quads(quads) => {
+                        for quad in *quads {
+                            let w = quad.bounds[2] as f64;
+                            let h = quad.bounds[3] as f64;
+                            if w <= 0.0 || h <= 0.0 {
+                                continue;
+                            }
+                            let m = quad.matrix();
+                            if m != current_transform {
+                                self.set_transform(m);
+                                current_transform = m;
+                            }
+                            let clip = quad.local_clip();
+                            if let Some(clip_rect) = clip {
+                                self.push_clip(clip_rect);
+                            }
+                            let c = quad.corner_radii;
+                            let is_rounded = (quad.flags & UI_QUAD_IS_ROUNDED) != 0;
+                            let uniform = !is_rounded || (c[0] == c[1] && c[1] == c[2] && c[2] == c[3]);
+                            if uniform && self.prepare() {
+                                let radius = if is_rounded { c[0] as f64 } else { 0.0 };
+                                let rect = [quad.bounds[0] as f64, quad.bounds[1] as f64, w, h, radius, radius];
+                                if (quad.flags & UI_QUAD_HAS_FILL) != 0 {
+                                    let [red, green, blue, alpha] =
+                                        color(rgba_f32_to_color(quad.fill_rgba), quad.opacity as f64);
+                                    self.bitmap.context(|ctx| unsafe {
+                                        ffi::qm_rectangle(ctx, rect.as_ptr(), red, green, blue, alpha)
+                                    });
+                                }
+                                if (quad.flags & UI_QUAD_HAS_BORDER) != 0 && quad.border_width > 0.0 {
+                                    let [red, green, blue, alpha] =
+                                        color(rgba_f32_to_color(quad.border_rgba), quad.opacity as f64);
+                                    self.bitmap.context(|ctx| unsafe {
+                                        ffi::qm_rectangle_stroke(
+                                            ctx,
+                                            rect.as_ptr(),
+                                            quad.border_width as f64,
+                                            red,
+                                            green,
+                                            blue,
+                                            alpha,
+                                        )
+                                    });
+                                }
+                            } else {
+                                let single = [*quad];
+                                ferroui_rendering_contracts::rendering::replay_primitive_batches_default(
+                                    self,
+                                    &[UiPrimitiveBatch::Quads(&single)],
+                                );
+                            }
+                            if clip.is_some() {
+                                self.pop_clip();
+                            }
+                        }
+                    }
+                    other => {
+                        let single = match other {
+                            UiPrimitiveBatch::Shadows(s) => UiPrimitiveBatch::Shadows(s),
+                            UiPrimitiveBatch::GlyphRuns { font_key, items } => {
+                                UiPrimitiveBatch::GlyphRuns { font_key: *font_key, items }
+                            }
+                            UiPrimitiveBatch::Sprites { texture_key, items } => {
+                                UiPrimitiveBatch::Sprites { texture_key: *texture_key, items }
+                            }
+                            UiPrimitiveBatch::Quads(_) => unreachable!(),
+                        };
+                        if current_transform != saved_transform {
+                            self.set_transform(saved_transform);
+                        }
+                        ferroui_rendering_contracts::rendering::replay_primitive_batches_default(self, &[single]);
+                        current_transform = self.transform();
+                    }
+                }
+            }
+            if current_transform != saved_transform {
+                self.set_transform(saved_transform);
+            }
+        }
+    }
     #[cfg(feature = "metal")]
     fn as_drawing_context_impl_with_effects(
         &mut self,
@@ -1399,6 +1667,12 @@ impl IDrawingContextImpl for DrawingContext {
     fn as_drawing_context_with_acrylic_like_support(
         &mut self,
     ) -> Option<&mut dyn IDrawingContextWithAcrylicLikeSupport> {
+        Some(self)
+    }
+    #[cfg(feature = "media3d")]
+    fn as_drawing_context_impl_with_scene_3d(
+        &mut self,
+    ) -> Option<&mut dyn IDrawingContextImplWithScene3D> {
         Some(self)
     }
     fn get_feature(&mut self, _: TypeId) -> Option<Rc<dyn Any>> {
@@ -1426,14 +1700,46 @@ impl Drop for DrawingContext {
     }
 }
 
+#[cfg(feature = "media3d")]
+impl IDrawingContextImplWithScene3D for DrawingContext {
+    fn draw_scene_3d(&mut self, frame: &ferroui_rendering_contracts::rendering::scene3d::Scene3DFrame) -> bool {
+        let bounds = frame.bounds;
+        if !bounds.width.is_finite()
+            || !bounds.height.is_finite()
+            || bounds.width <= 0.0
+            || bounds.height <= 0.0
+        {
+            return true;
+        }
+        let options = self.options.last().copied().unwrap_or_default();
+        if blend(options.bitmap_blending_mode).is_none() {
+            return true;
+        }
+        if !self.prepare() {
+            return true;
+        }
+        let m = self.transform;
+        let device = Matrix::new(
+            m.m11 * self.scale.x,
+            m.m12 * self.scale.y,
+            m.m21 * self.scale.x,
+            m.m22 * self.scale.y,
+            m.m31 * self.scale.x,
+            m.m32 * self.scale.y,
+        );
+        let antialiased = options.edge_mode != EdgeMode::Aliased;
+        crate::scene3d::draw_scene_3d(&self.bitmap, device, bounds, antialiased, &frame.scene)
+    }
+}
+
 /// The hinting the renderer is given for `mode`: an unspecified mode is strong hinting, as the Skia
 /// backend resolves it (`text_rendering_settings.rs`). The renderer draws hinted text from Core
 /// Text glyph images in its atlas and unhinted text (`None`) as outlines; passing the unspecified
 /// mode through drew every text that asked for nothing as outlines flattened on the processor.
 #[cfg(feature = "metal")]
-fn native_hinting(mode: ferroui_base::media::TextHintingMode) -> i32 {
+fn native_hinting(mode: ferroui_rendering_contracts::media::TextHintingMode) -> i32 {
     match mode {
-        ferroui_base::media::TextHintingMode::Unspecified => ferroui_base::media::TextHintingMode::Strong as i32,
+        ferroui_rendering_contracts::media::TextHintingMode::Unspecified => ferroui_rendering_contracts::media::TextHintingMode::Strong as i32,
         mode => mode as i32,
     }
 }

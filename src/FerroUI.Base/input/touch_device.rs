@@ -72,6 +72,10 @@ impl IInputDevice for TouchDevice {
         }
 
         let args = ev.downcast_ref::<RawPointerEventArgs>().expect("a touch device processes raw pointer events");
+        if args.type_() == RawPointerEventType::CancelCapture {
+            self.platform_capture_lost();
+            return;
+        }
         let hit = args.input_hit_test_result().1;
         let existing = self.pointers.borrow().get(&args.raw_pointer_id()).cloned();
 

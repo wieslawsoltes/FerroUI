@@ -1,6 +1,6 @@
-use ferroui_base::rendering::composition::ICompositionImportableSharedGpuContextImage;
-use ferroui_base::utilities::ThreadBound;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::rendering::composition::ICompositionImportableSharedGpuContextImage;
+use ferroui_rendering_contracts::utilities::ThreadBound;
+use ferroui_rendering_contracts::PixelSize;
 use ferroui_opengl::{ICompositionImportableOpenGlSharedTexture, IGlContext};
 use std::any::Any;
 use std::rc::Rc;
@@ -132,15 +132,15 @@ const _: fn() = || {
 mod tests {
     // Not from upstream, which has no tests of the class.
     use super::*;
-    use ferroui_base::platform::{IOptionalFeatureProvider, IPlatformGraphicsContext};
-    use ferroui_base::reactive::{Disposable, IDisposable};
+    use ferroui_rendering_contracts::platform::{IOptionalFeatureProvider, IPlatformGraphicsContext};
+    use ferroui_rendering_contracts::reactive::{Disposable, IDisposable};
     use ferroui_opengl::gl_consts::GL_RGBA8;
     use ferroui_opengl::{GetProcAddress, GlInterface, GlProfileType, GlVersion};
     use std::any::TypeId;
     use std::cell::RefCell;
     use std::ffi::{c_char, c_void};
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_rendering_contracts::ferro_thread_local! {
         static CALLS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
     }
 

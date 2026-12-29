@@ -13,7 +13,7 @@ fn select_data_context_source(
     anchor: Option<&Ref<FerroObject>>,
 ) -> Option<BoxedValue> {
     if source.is_some() {
-        panic!("DataContextNode is invalid in conjunction with a binding source.");
+        crate::refuse!(NotSupported, return None, "DataContextNode is invalid in conjunction with a binding source.");
     }
     if <dyn IDataContextProvider>::is_implemented_by(target) {
         return Some(Rc::new(target.clone()));
@@ -23,7 +23,7 @@ fn select_data_context_source(
             return Some(Rc::new(anchor.clone()));
         }
     }
-    panic!("Cannot find a DataContext to bind to.");
+    crate::refuse!(State, return None, "Cannot find a DataContext to bind to.");
 }
 
 /// The data context of an object that provides one.

@@ -82,6 +82,7 @@ impl RibbonButton {
         super::ribbon_command_enabled::CommandEnablement::register::<Self>();
         Self::register_common_callbacks();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Button::construct(),
@@ -93,7 +94,7 @@ impl RibbonButton {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn show_chevron(&self) -> bool {
         self.get_value(Self::show_chevron_property())
@@ -281,13 +282,14 @@ ferro_class!(RibbonDropDownButton:RibbonButton);
 ferro_class_info!(RibbonDropDownButton{new:RibbonDropDownButton::new,markup:{namespace:"FerroRibbon.Controls"}});
 ferro_impl_classes!(RibbonDropDownButton:VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl,ContentControlImpl,ButtonImpl);
 impl RibbonDropDownButton {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: RibbonButton::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }
 impl FerroObjectImpl for RibbonDropDownButton {

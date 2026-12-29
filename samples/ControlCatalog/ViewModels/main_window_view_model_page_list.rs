@@ -26,7 +26,7 @@ use crate::markup::XamlClass;
 use crate::models::{HomeSection, PageItem};
 use ferroui_base::media::StreamGeometry;
 use ferroui_base::metadata::from_markup_value;
-use ferroui_base::Ref;
+use ferroui_base::{FerroLocator, LocatorExtensions, Ref};
 use ferroui_controls::Page;
 use std::rc::Rc;
 
@@ -49,6 +49,9 @@ pub struct UnavailablePage {
 /// (`HomeSectionBuilder::hide`). The page, its code and its tests are kept and the page loads;
 /// it is only not offered.
 pub const HIDDEN: &str = "hidden from the side bar for now (not removed): the pages of the section \"3D\" replace it";
+
+/// A host's additional page exclusions, looked up by the catalog's page header.
+pub struct PageFilter(pub fn(&str) -> Option<&'static str>);
 
 /// The sections of the catalog, and the pages that are left out of them.
 pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
@@ -263,6 +266,7 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/Viewport3DPage.xaml", "Viewport3D", Icons::CUBE, "A lit scene with a perspective camera, materials and rotations");
             s.add("/Pages/Interaction3DPage.xaml", "3D Interaction", Icons::CURSOR, "Models that take pointer input, and the 3D hit test");
             s.add("/Pages/Transforms3DPage.xaml", "3D Transforms and animation", Icons::TRANSFORM, "Transform groups and animated rotations");
+            s.add_page(|| crate::pages::diegetic_3d_page::page().upcast(), "Diegetic 3D UI", Icons::CUBE_3D, "Curved holographic Viewport2DVisual3D menu with ray-to-UV input");
         }),
         section("Status & Feedback", Icons::CHAT, &mut unavailable, |s| {
             s.add("/Pages/AdornerLayerPage.xaml", "AdornerLayer", Icons::SPARKLE, "Overlay visuals on top of other controls");
@@ -324,7 +328,8 @@ fn section(
 ) -> Rc<HomeSection> {
     let icon_geometry = parse_icon(icon_path);
     let section = HomeSection::new(title, icon_geometry);
-    let mut builder = HomeSectionBuilder { section: section.clone(), items: Vec::new(), unavailable };
+    let filter = FerroLocator::current().get_service::<PageFilter>();
+    let mut builder = HomeSectionBuilder { section: section.clone(), items: Vec::new(), unavailable, filter };
     builder_callback(&mut builder);
     let items = builder.items;
     section.set_items(Some(Rc::new(items)));
@@ -339,6 +344,7 @@ struct HomeSectionBuilder<'a> {
     section: Rc<HomeSection>,
     items: Vec<Rc<PageItem>>,
     unavailable: &'a mut Vec<UnavailablePage>,
+    filter: Option<Rc<PageFilter>>,
 }
 
 impl HomeSectionBuilder<'_> {
@@ -368,6 +374,9 @@ impl HomeSectionBuilder<'_> {
         description: &str,
         samples: Option<Rc<Vec<Rc<SampleInfo>>>>,
     ) {
+        if self.excluded_by_host(header, document) {
+            return;
+        }
         let reason = match (XamlClass::find(document), crate::excluded(document)) {
             (_, Some(excluded)) => Some(excluded.reason.to_string()),
             (None, None) => Some("the class of the document is not ported".to_string()),
@@ -406,6 +415,19 @@ impl HomeSectionBuilder<'_> {
 }
 
 impl HomeSectionBuilder<'_> {
+    fn excluded_by_host(&mut self, header: &'static str, document: &'static str) -> bool {
+        let Some(reason) = self.filter.as_ref().and_then(|filter| (filter.0)(header)) else {
+            return false;
+        };
+        self.unavailable.push(UnavailablePage {
+            section: self.section.title(),
+            header,
+            document,
+            reason: reason.to_owned(),
+        });
+        true
+    }
+
     /// `Add<TPageType>(header, iconPath, description)` for a class without a
     /// document, created by `factory`.
     fn add_page(
@@ -415,8 +437,10 @@ impl HomeSectionBuilder<'_> {
         icon_path: &str,
         description: &str,
     ) {
-        let icon_geometry = parse_icon(icon_path);
-        self.items.push(PageItem::new(header, factory, icon_geometry, description, Some(&self.section), None));
+        if !self.excluded_by_host(header, "") {
+            let icon_geometry = parse_icon(icon_path);
+            self.items.push(PageItem::new(header, factory, icon_geometry, description, Some(&self.section), None));
+        }
     }
 }
 

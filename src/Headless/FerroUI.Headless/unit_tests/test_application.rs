@@ -15,17 +15,16 @@
 //! framework to integrate with: [`run`] and [`run_async`] do what the test
 //! runner of the xUnit integration does.
 
-use crate::ferro_headless_platform::FerroHeadlessPlatform;
-use crate::{
-    FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute, FerroTestAssembly,
+use ferroui_headless::{FerroHeadlessPlatform, FerroHeadlessPlatformOptions};
+use ferroui_platform_integration::headless::{
+    FerroHeadlessPlatformExtensions, FerroTestApplicationAttribute, FerroTestAssembly,
     FerroTestIsolationAttribute, FerroTestIsolationLevel, HeadlessUnitTestSession, HeadlessUnitTestTask,
 };
 use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_base::{ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Ref};
 use ferroui_controls::{AppBuilder, Application, ApplicationImpl, NewApplication};
-#[cfg(feature = "harfbuzz")]
-use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
-use ferroui_skia::SkiaApplicationExtensions;
+use ferroui_platform_integration::HarfBuzzApplicationExtensions;
+use ferroui_platform_integration::SkiaApplicationExtensions;
 use ferroui_themes_simple::SimpleTheme;
 use std::cell::Cell;
 use std::collections::HashMap;
@@ -72,7 +71,6 @@ impl TestApplication {
 
     pub(crate) fn build_ferro_app() -> AppBuilder {
         let builder = AppBuilder::configure::<TestApplication>();
-        #[cfg(feature = "harfbuzz")]
         let builder = builder.use_harfbuzz();
         builder.use_skia().use_headless(FerroHeadlessPlatformOptions {
             use_headless_drawing: false,
@@ -102,7 +100,7 @@ impl TestApplication {
     pub(crate) fn reconfigure(options: HeadlessRuntimeOptions) -> RestoreScope {
         let current = FerroHeadlessPlatform::options().expect("the headless platform is initialised");
         let previous = {
-            let current = current.borrow();
+            let current = current.read();
             HeadlessRuntimeOptions {
                 supports_window_positioning: Some(current.supports_window_positioning),
                 use_logical_desktop_coordinates: Some(current.use_logical_desktop_coordinates),
@@ -116,7 +114,7 @@ impl TestApplication {
         let Some(current) = FerroHeadlessPlatform::options() else {
             return;
         };
-        let mut current = current.borrow_mut();
+        let mut current = current.write();
         if let Some(supports_window_positioning) = options.supports_window_positioning {
             current.supports_window_positioning = supports_window_positioning;
         }

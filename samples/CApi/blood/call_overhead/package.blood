@@ -1,0 +1,11 @@
+Package {
+    name: "call_overhead"
+    entry: "call_overhead.main"
+    caps: [.Stdio]
+    deps: [
+        Dep { name: "ferroui", allow_ffi: true }
+    ]
+    ffi: .Some { value: Ffi {
+        symbols: ["bench_blood_*"]
+    } }
+}

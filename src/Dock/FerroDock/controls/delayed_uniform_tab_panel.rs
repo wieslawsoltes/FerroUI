@@ -68,6 +68,7 @@ impl DelayedUniformTabPanel {
         Layoutable::affects_arrange::<Self>(&properties);
     }
     /// Creates fields for this class or a derived control; instantiation runs its source constructor.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -82,7 +83,7 @@ impl DelayedUniformTabPanel {
     }
     /// Creates the actual source panel, timer subscription and resize transition.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets maximum tab width.
     pub fn max_tab_width(&self) -> f64 {

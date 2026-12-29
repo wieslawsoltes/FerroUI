@@ -9,13 +9,13 @@ import FerroLean.Registry.ControlsAndThemesPart05
 import FerroLean.Registry.ControlsAndThemesPart06
 import FerroLean.Registry.ControlsAndThemesPart07
 import FerroLean.Registry.ControlsAndThemesPart08
+import FerroLean.Registry.ControlsAndThemesPart09
 import FerroLean.Registry.CoreFrameworkPart01
 import FerroLean.Registry.CoreFrameworkPart02
 import FerroLean.Registry.CoreFrameworkPart03
 import FerroLean.Registry.CoreFrameworkPart04
 import FerroLean.Registry.CoreFrameworkPart05
 import FerroLean.Registry.CoreFrameworkPart06
-import FerroLean.Registry.CoreFrameworkPart07
 import FerroLean.Registry.DataReactiveDiPart01
 import FerroLean.Registry.DataReactiveDiPart02
 import FerroLean.Registry.DataReactiveDiPart03
@@ -31,6 +31,8 @@ import FerroLean.Registry.DockAndGridPart03
 import FerroLean.Registry.GraphicsAndGpuPart01
 import FerroLean.Registry.GraphicsAndGpuPart02
 import FerroLean.Registry.GraphicsAndGpuPart03
+import FerroLean.Registry.GraphicsAndGpuPart04
+import FerroLean.Registry.GraphicsAndGpuPart05
 import FerroLean.Registry.Interconnected
 import FerroLean.Registry.MarkupAndReloadPart01
 import FerroLean.Registry.MarkupAndReloadPart02
@@ -40,7 +42,9 @@ import FerroLean.Registry.PlatformOsPart01
 import FerroLean.Registry.PlatformOsPart02
 import FerroLean.Registry.PlatformOsPart03
 import FerroLean.Registry.PlatformOsPart04
-import FerroLean.Registry.TextAndEdit
+import FerroLean.Registry.PlatformOsPart05
+import FerroLean.Registry.TextAndEditPart01
+import FerroLean.Registry.TextAndEditPart02
 import FerroLean.Registry.Tooling
 
 namespace FerroLean.Registry
@@ -57,13 +61,13 @@ def allLaws : List LawEntry := List.flatten [
   ControlsAndThemesPart06.laws,
   ControlsAndThemesPart07.laws,
   ControlsAndThemesPart08.laws,
+  ControlsAndThemesPart09.laws,
   CoreFrameworkPart01.laws,
   CoreFrameworkPart02.laws,
   CoreFrameworkPart03.laws,
   CoreFrameworkPart04.laws,
   CoreFrameworkPart05.laws,
   CoreFrameworkPart06.laws,
-  CoreFrameworkPart07.laws,
   DataReactiveDiPart01.laws,
   DataReactiveDiPart02.laws,
   DataReactiveDiPart03.laws,
@@ -79,6 +83,8 @@ def allLaws : List LawEntry := List.flatten [
   GraphicsAndGpuPart01.laws,
   GraphicsAndGpuPart02.laws,
   GraphicsAndGpuPart03.laws,
+  GraphicsAndGpuPart04.laws,
+  GraphicsAndGpuPart05.laws,
   Interconnected.laws,
   MarkupAndReloadPart01.laws,
   MarkupAndReloadPart02.laws,
@@ -88,7 +94,9 @@ def allLaws : List LawEntry := List.flatten [
   PlatformOsPart02.laws,
   PlatformOsPart03.laws,
   PlatformOsPart04.laws,
-  TextAndEdit.laws,
+  PlatformOsPart05.laws,
+  TextAndEditPart01.laws,
+  TextAndEditPart02.laws,
   Tooling.laws
 ]
 

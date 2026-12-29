@@ -19,7 +19,7 @@ use ferroui_base::{
     VisualTreeAttachmentEventArgs,
 };
 use ferroui_controls::{ContentPage, Control, TopLevel};
-use ferroui_opengl::composition::{ICompositionGlContext, ICompositionGlTexture, OpenGlCompositionInterop};
+use ferroui_controls_opengl::composition::{ICompositionGlContext, ICompositionGlTexture, OpenGlCompositionInterop};
 use ferroui_opengl::gl_consts::*;
 use ferroui_opengl::{GlInterface, GlProfileType};
 use std::cell::{Cell, RefCell};

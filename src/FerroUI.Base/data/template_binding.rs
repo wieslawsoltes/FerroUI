@@ -69,7 +69,7 @@ impl BindingBase for TemplateBinding {
     ) -> Rc<dyn BindingExpressionBase> {
         let mode = self.mode();
         if matches!(mode, BindingMode::OneTime | BindingMode::OneWayToSource) {
-            panic!("TemplateBinding does not support OneTime or OneWayToSource bindings.");
+            crate::refuse!(NotSupported, (), "TemplateBinding does not support OneTime or OneWayToSource bindings.");
         }
         TemplateBindingExpression::new(
             self.property(),

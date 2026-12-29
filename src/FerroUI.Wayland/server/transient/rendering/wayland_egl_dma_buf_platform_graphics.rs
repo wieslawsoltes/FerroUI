@@ -11,9 +11,9 @@ use crate::server::interop::drm_gbm_unsafe_native_methods::{DrmDevice, DrmGbmUns
 use crate::server::interop::wayland_connection::WaylandConnection;
 use crate::server::wayland_platform_graphics::{IWaylandGraphics, WaylandPlatformGraphics};
 use crate::server::wayland_worker::WaylandWorkerState;
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::platform::IPlatformGraphicsContext;
-use ferroui_base::reactive::IDisposable;
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
+use ferroui_graphics_contracts::platform::IPlatformGraphicsContext;
+use ferroui_platform_core::IDisposable;
 use ferroui_opengl::egl::egl_consts::{EGL_EXTENSIONS, EGL_PLATFORM_GBM_KHR};
 use ferroui_opengl::egl::{EglDisplay, EglDisplayCreationOptions, EglDisplayOptions};
 use ferroui_opengl::{GlVersion, OpenGlError};

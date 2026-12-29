@@ -15,6 +15,15 @@ use std::time::Duration;
 
 type RenderCallback = Rc<dyn Fn()>;
 
+/// The time between two pulses of the animation clock while nothing else brings a frame.
+pub(super) const ANIMATION_INTERVAL: Duration = Duration::from_millis(16);
+
+crate::ferro_thread_local! {
+    /// Optional UI-thread hook registered by declarative reactive layers (`ferroui-view`)
+    /// to flush deferred signal effects immediately before layout runs at `DispatcherPriority::RENDER`.
+    static PRE_LAYOUT_FLUSH: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
+}
+
 struct TopLevelInfo {
     renderer: Rc<dyn IRenderer>,
 }
@@ -54,7 +63,7 @@ impl MediaContext {
         // contribute to the previous frame at all, a 16ms interval is safe
         // until the animation system reports the next expected frame.
         let animations_timer = DispatcherTimer::with_priority(DispatcherPriority::RENDER);
-        animations_timer.set_interval(Duration::from_millis(16));
+        animations_timer.set_interval(ANIMATION_INTERVAL);
         let time_origin = dispatcher.platform_impl().now();
         let context = Rc::new_cyclic(|this: &Weak<MediaContext>| MediaContext {
             this: this.clone(),
@@ -94,6 +103,7 @@ impl MediaContext {
     /// It is registered in the service locator and created on first use, so
     /// a locator scope (a unit test) gets a fresh one.
     pub fn instance() -> Rc<MediaContext> {
+        crate::ensure_platform_core_hooks();
         if let Some(context) = FerroLocator::current().get_service::<MediaContext>() {
             return context;
         }
@@ -112,8 +122,20 @@ impl MediaContext {
 
     /// The time elapsed since the context was created, on the dispatcher's
     /// clock.
-    fn elapsed(&self) -> Duration {
+    pub(super) fn elapsed(&self) -> Duration {
         Duration::from_millis((self.dispatcher.platform_impl().now() - self.time_origin).max(0) as u64)
+    }
+
+    /// Goes on with the animations after a frame that was played by hand (the headless platform).
+    ///
+    /// A pass whose animations changed nothing sends nothing to be drawn, and the next one waits for a timer, which
+    /// only a running loop of the dispatcher hears. A frame played by hand is what the timer waited for.
+    #[doc(hidden)]
+    pub fn frame_was_played(&self) {
+        if self.animations_timer.is_enabled() {
+            self.animations_timer.stop();
+            self.schedule_render(false);
+        }
     }
 
     /// Whether a render pass has been requested and not yet run.
@@ -213,6 +235,21 @@ impl MediaContext {
         *last = Some(now);
     }
 
+    /// Registers a UI-thread hook that drains deferred declarative reactive effects at
+    /// `DispatcherPriority::RENDER` immediately before `LayoutManager::execute_layout_pass`.
+    pub fn register_pre_layout_flush(flush: Rc<dyn Fn()>) {
+        PRE_LAYOUT_FLUSH.with(|slot| {
+            *slot.borrow_mut() = Some(flush);
+        });
+    }
+
+    fn run_pre_layout_flush() {
+        let hook = PRE_LAYOUT_FLUSH.with(|slot| slot.borrow().clone());
+        if let Some(flush) = hook {
+            flush();
+        }
+    }
+
     /// Pulses the animations, unless they wait for a composition batch, and runs what was
     /// queued for the next render, layout included.
     fn pulse_and_fire_invoke_on_render_callbacks(&self) {
@@ -221,10 +258,15 @@ impl MediaContext {
             self.clock.pulse(SignedDuration::from(now));
         }
 
+        // Drain deferred declarative reactive effects in topological order immediately before
+        // layout callbacks run so multiple signal updates coalesce into one layout pass.
+        Self::run_pre_layout_flush();
+
         // Since new animations could be started during the layout and can
         // affect layout/render, several iterations are done when it happens.
         for _ in 0..10 {
             self.fire_invoke_on_render_callbacks();
+            Self::run_pre_layout_flush();
 
             if self.clock.has_new_subscriptions() {
                 self.clock.pulse_new_subscriptions();
@@ -282,7 +324,7 @@ impl MediaContext {
             while count > 0 {
                 callback_loop_count += 1;
                 if callback_loop_count > 153 {
-                    panic!("Infinite layout loop detected");
+                    crate::refuse!(State, return, "Infinite layout loop detected");
                 }
 
                 let mut callbacks =
@@ -555,5 +597,12 @@ impl ICompositorScheduler for MediaContext {
         }
 
         self.schedule_render(false);
+    }
+
+    fn request_animation_frame(&self, action: Box<dyn FnOnce(std::time::Duration)>) {
+        MediaContext::request_animation_frame(self, move |now| {
+            let secs = now.total_seconds().max(0.0);
+            action(std::time::Duration::from_secs_f64(secs));
+        });
     }
 }

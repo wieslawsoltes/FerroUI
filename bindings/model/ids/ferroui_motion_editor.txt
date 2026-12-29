@@ -128,3 +128,4 @@
 127	constructor ferroui_motion_editor::MotionEditorWorkspace::new
 128	method ferroui_motion_editor::MotionEditorWorkspace::control
 129	method ferroui_motion_editor::MotionEditorWorkspace::set_stage_content
+130	method ferroui_motion_editor::MotionEditorSession::handle_key

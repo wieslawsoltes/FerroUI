@@ -4,10 +4,31 @@ use crate::direct_ot_shaper::DirectOpenTypeTextShaper;
 use crate::font_manager::ProGpuFontManager;
 use crate::platform::ProGpuPlatformRenderInterface;
 use crate::text_shaper::ProGpuTextShaper;
-use ferroui_base::platform::{IFontManagerImpl, IPlatformRenderInterface, ITextShaperImpl};
-use ferroui_base::FerroLocator;
-use ferroui_controls::AppBuilder;
+use ferroui_rendering_contracts::platform::{IFontManagerImpl, IPlatformRenderInterface, ITextShaperImpl};
+use ferroui_rendering_contracts::FerroLocator;
 use std::rc::Rc;
+
+/// Constructs standalone pure-Rust ProGPU render interface, font manager, and text shaper without touching [`FerroLocator`].
+pub fn create_standalone() -> (Rc<dyn IPlatformRenderInterface>, Rc<dyn IFontManagerImpl>, Rc<dyn ITextShaperImpl>) {
+    let use_direct_ot = std::env::var("FERROUI_TEXT_SHAPER")
+        .ok()
+        .is_some_and(|v| {
+            matches!(
+                v.trim().to_ascii_lowercase().as_str(),
+                "direct-ot" | "direct_ot" | "directot"
+            )
+        });
+    let text_shaper: Rc<dyn ITextShaperImpl> = if use_direct_ot {
+        Rc::new(DirectOpenTypeTextShaper::new())
+    } else {
+        Rc::new(ProGpuTextShaper::new())
+    };
+    (
+        Rc::new(ProGpuPlatformRenderInterface::new()),
+        Rc::new(ProGpuFontManager::new()),
+        text_shaper,
+    )
+}
 
 /// Registers the pure-Rust ProGPU render interface and font manager in the service locator.
 pub fn initialize() {
@@ -49,27 +70,4 @@ pub fn initialize_direct_ot_text_shaping() {
     FerroLocator::current_mutable()
         .bind::<dyn ITextShaperImpl>()
         .to_constant(text_shaper);
-}
-
-/// Pure-Rust ProGPU backend extension on [`AppBuilder`].
-pub trait ProGpuRustApplicationExtensions {
-    /// Draws the application with the pure-Rust `ProGPU.Rust` backend (`wgpu 30` + `NativeEngine`)
-    /// and shapes text with `ProGPU.Rust`'s pure-Rust OpenType font catalog and shaper.
-    fn use_progpu_rust(&self) -> AppBuilder;
-
-    /// Draws the application with the pure-Rust `ProGPU.Rust` backend and shapes text using
-    /// [`DirectOpenTypeTextShaper`] (with automatic fallback to [`ProGpuTextShaper`]).
-    fn use_progpu_rust_direct_ot(&self) -> AppBuilder;
-}
-
-impl ProGpuRustApplicationExtensions for AppBuilder {
-    fn use_progpu_rust(&self) -> AppBuilder {
-        self.use_rendering_subsystem(initialize, "ProGPU.Rust")
-            .use_text_shaping_subsystem(initialize_text_shaping, "ProGPU.Rust")
-    }
-
-    fn use_progpu_rust_direct_ot(&self) -> AppBuilder {
-        self.use_rendering_subsystem(initialize, "ProGPU.Rust")
-            .use_text_shaping_subsystem(initialize_direct_ot_text_shaping, "ProGPU.Rust-DirectOT")
-    }
 }

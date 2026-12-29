@@ -6,8 +6,12 @@
 #ifdef QUARTZ_METAL
 #import "metal.h"
 #endif
+#include <dispatch/dispatch.h>
 #include <stdlib.h>
 #include <string.h>
+#if defined(__ARM_NEON)
+#include <arm_neon.h>
+#endif
 
 typedef struct {
   int kind;
@@ -418,15 +422,28 @@ uint64_t q_fixture_paragraph_typesetters(void) {
   return fixtureParagraphTypesetters;
 }
 #endif
+enum { QParagraphCacheLimit = 8 };
 static QParagraph *paragraph_of(const uint16_t *text, size_t n,
                                 NSDictionary *attributes) {
   NSMutableDictionary *thread = NSThread.currentThread.threadDictionary;
-  static NSString *const key = @"FerroUI.Quartz.Paragraph";
-  QParagraph *last = thread[key];
-  if (last && last.attributes == attributes &&
-      last.text.length == n * sizeof(*text) &&
-      !memcmp(last.text.bytes, text, n * sizeof(*text)))
-    return last;
+  static NSString *const key = @"FerroUI.Quartz.Paragraphs";
+  NSMutableArray<QParagraph *> *cache = thread[key];
+  if (!cache) {
+    cache = [NSMutableArray arrayWithCapacity:QParagraphCacheLimit];
+    thread[key] = cache;
+  }
+  size_t byteLen = n * sizeof(*text);
+  for (NSInteger i = (NSInteger)cache.count - 1; i >= 0; i--) {
+    QParagraph *entry = cache[(NSUInteger)i];
+    if (entry.attributes == attributes && entry.text.length == byteLen &&
+        !memcmp(entry.text.bytes, text, byteLen)) {
+      if ((NSUInteger)i + 1 < cache.count) {
+        [cache removeObjectAtIndex:(NSUInteger)i];
+        [cache addObject:entry];
+      }
+      return entry;
+    }
+  }
   CFStringRef string = CFStringCreateWithCharacters(NULL, text, n);
   if (!string)
     return nil;
@@ -444,10 +461,12 @@ static QParagraph *paragraph_of(const uint16_t *text, size_t n,
   fixtureParagraphTypesetters++;
 #endif
   QParagraph *paragraph = [QParagraph new];
-  paragraph.text = [NSData dataWithBytes:text length:n * sizeof(*text)];
+  paragraph.text = [NSData dataWithBytes:text length:byteLen];
   paragraph.attributes = attributes;
   paragraph.typesetter = typesetter;
-  thread[key] = paragraph;
+  if (cache.count >= QParagraphCacheLimit)
+    [cache removeObjectAtIndex:0];
+  [cache addObject:paragraph];
   return paragraph;
 }
 void q_shape(void *font, const uint16_t *text, size_t n, size_t start,
@@ -768,6 +787,14 @@ void *q_stroke(void *path, double width, int cap, int join, double miter,
     return NULL;
   }
 }
+static CGColorSpaceRef q_srgb(void) {
+  static CGColorSpaceRef cs = NULL;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+  });
+  return cs;
+}
 void *q_surface(size_t w, size_t h) {
   @try {
 #ifdef QUARTZ_METAL
@@ -775,11 +802,9 @@ void *q_surface(size_t w, size_t h) {
 #else
     if (!w || !h || w > 16384 || h > 16384)
       return NULL;
-    CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
-    CGContextRef ctx = CGBitmapContextCreate(NULL, w, h, 8, w * 4, cs,
+    CGContextRef ctx = CGBitmapContextCreate(NULL, w, h, 8, w * 4, q_srgb(),
                                              kCGImageAlphaPremultipliedFirst |
                                                  kCGBitmapByteOrder32Little);
-    CGColorSpaceRelease(cs);
     if (ctx) {
       CGContextTranslateCTM(ctx, 0, h);
       CGContextScaleCTM(ctx, 1, -1);
@@ -793,6 +818,107 @@ void *q_surface(size_t w, size_t h) {
     return NULL;
   }
 }
+#ifndef QUARTZ_METAL
+void *q_surface_wrapping(void *data, size_t w, size_t h, size_t stride,
+                         int is_rgba) {
+  @try {
+    if (!data || !w || !h || w > 16384 || h > 16384 || stride < w * 4)
+      return NULL;
+    CGBitmapInfo info = is_rgba
+        ? (kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big)
+        : (kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little);
+    CGContextRef ctx =
+        CGBitmapContextCreate(data, w, h, 8, stride, q_srgb(), info);
+    if (ctx) {
+      CGContextTranslateCTM(ctx, 0, h);
+      CGContextScaleCTM(ctx, 1, -1);
+    }
+    return ctx;
+  } @catch (NSException *error) {
+    NSLog(@"Quartz native operation failed: %@", error);
+    return NULL;
+  }
+}
+static inline void q_swizzle_rb_row(uint8_t *dst, const uint8_t *src,
+                                    size_t pixels) {
+  size_t i = 0;
+#if defined(__ARM_NEON)
+  static const uint8_t kMask[16] = {
+      2, 1, 0, 3, 6, 5, 4, 7, 10, 9, 8, 11, 14, 13, 12, 15,
+  };
+  uint8x16_t mask = vld1q_u8(kMask);
+  for (; i + 8 <= pixels; i += 8) {
+    uint8x16_t a = vld1q_u8(src + i * 4);
+    uint8x16_t b = vld1q_u8(src + (i + 4) * 4);
+    vst1q_u8(dst + i * 4, vqtbl1q_u8(a, mask));
+    vst1q_u8(dst + (i + 4) * 4, vqtbl1q_u8(b, mask));
+  }
+  for (; i + 4 <= pixels; i += 4) {
+    uint8x16_t v = vld1q_u8(src + i * 4);
+    vst1q_u8(dst + i * 4, vqtbl1q_u8(v, mask));
+  }
+#endif
+  for (; i < pixels; i++) {
+    const uint8_t *s = src + i * 4;
+    uint8_t *d = dst + i * 4;
+    d[0] = s[2];
+    d[1] = s[1];
+    d[2] = s[0];
+    d[3] = s[3];
+  }
+}
+int q_blit_replacing(void *dst, void *src) {
+  @try {
+    if (!dst || !src)
+      return 0;
+    size_t w = CGBitmapContextGetWidth(dst);
+    size_t h = CGBitmapContextGetHeight(dst);
+    if (!w || !h || w != CGBitmapContextGetWidth(src) ||
+        h != CGBitmapContextGetHeight(src))
+      return 0;
+    uint8_t *dstData = (uint8_t *)CGBitmapContextGetData(dst);
+    const uint8_t *srcData = (const uint8_t *)CGBitmapContextGetData(src);
+    if (!dstData || !srcData)
+      return 0;
+    size_t dstStride = CGBitmapContextGetBytesPerRow(dst);
+    size_t srcStride = CGBitmapContextGetBytesPerRow(src);
+    size_t rowBytes = w * 4;
+    if (dstStride < rowBytes || srcStride < rowBytes)
+      return 0;
+    CGBitmapInfo dstInfo = CGBitmapContextGetBitmapInfo(dst);
+    CGBitmapInfo srcInfo = CGBitmapContextGetBitmapInfo(src);
+    if (dstInfo == srcInfo) {
+      if (dstStride == rowBytes && srcStride == rowBytes) {
+        memcpy(dstData, srcData, h * rowBytes);
+      } else {
+        for (size_t y = 0; y < h; y++) {
+          memcpy(dstData + y * dstStride, srcData + y * srcStride, rowBytes);
+        }
+      }
+      return 1;
+    }
+    const CGBitmapInfo kBgra =
+        kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little;
+    const CGBitmapInfo kRgba =
+        kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big;
+    if ((dstInfo == kBgra && srcInfo == kRgba) ||
+        (dstInfo == kRgba && srcInfo == kBgra)) {
+      if (dstStride == rowBytes && srcStride == rowBytes) {
+        q_swizzle_rb_row(dstData, srcData, w * h);
+      } else {
+        for (size_t y = 0; y < h; y++) {
+          q_swizzle_rb_row(dstData + y * dstStride, srcData + y * srcStride, w);
+        }
+      }
+      return 1;
+    }
+    return 0;
+  } @catch (NSException *error) {
+    NSLog(@"Quartz native operation failed: %@", error);
+    return 0;
+  }
+}
+#endif
 void q_read_pixels(void *ctx, uint8_t *out, size_t length) {
   @try {
     if (!ctx)
@@ -964,9 +1090,8 @@ void q_gradient(void *c, const double *colors, const double *stops, size_t n,
     qm_gradient(c, colors, stops, n, x1, y1, x2, y2, radius, radial);
 #else
 
-    CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
     CGGradientRef gradient =
-        CGGradientCreateWithColorComponents(cs, colors, stops, n);
+        CGGradientCreateWithColorComponents(q_srgb(), colors, stops, n);
     if (gradient) {
       if (radial)
         CGContextDrawRadialGradient(c, gradient, CGPointMake(x1, y1), 0,
@@ -976,7 +1101,6 @@ void q_gradient(void *c, const double *colors, const double *stops, size_t n,
                                     CGPointMake(x2, y2), 3);
       CGGradientRelease(gradient);
     }
-    CGColorSpaceRelease(cs);
 
 #endif
 
@@ -1005,6 +1129,52 @@ void q_begin_layer(void *c, double opacity, int blend) {
     return;
   }
 }
+#ifndef QUARTZ_METAL
+void q_begin_layer_rect(void *c, double opacity, int blend, double x, double y,
+                        double w, double h) {
+  @try {
+    if (!c)
+      return;
+    CGContextSaveGState(c);
+    CGContextSetAlpha(c, opacity);
+    CGContextSetBlendMode(c, blend);
+    CGContextBeginTransparencyLayerWithRect(c, CGRectMake(x, y, w, h), NULL);
+  } @catch (NSException *error) {
+    NSLog(@"Quartz native operation failed: %@", error);
+    return;
+  }
+}
+void q_fill_rect(void *c, double x, double y, double w, double h, double r,
+                 double g, double b, double a) {
+  @try {
+    if (!c)
+      return;
+    CGContextSetRGBFillColor(c, r, g, b, a);
+    CGContextFillRect(c, CGRectMake(x, y, w, h));
+  } @catch (NSException *error) {
+    NSLog(@"Quartz native operation failed: %@", error);
+    return;
+  }
+}
+void q_stroke_rect(void *c, double x, double y, double w, double h,
+                   double width, double miter, double r, double g, double b,
+                   double a) {
+  @try {
+    if (!c)
+      return;
+    CGContextSaveGState(c);
+    CGContextSetRGBStrokeColor(c, r, g, b, a);
+    CGContextSetLineWidth(c, width);
+    CGContextSetLineJoin(c, kCGLineJoinMiter);
+    CGContextSetMiterLimit(c, isfinite(miter) ? miter : 10.0);
+    CGContextStrokeRect(c, CGRectMake(x, y, w, h));
+    CGContextRestoreGState(c);
+  } @catch (NSException *error) {
+    NSLog(@"Quartz native operation failed: %@", error);
+    return;
+  }
+}
+#endif
 void q_end_layer(void *c) {
   @try {
     if (!c)
@@ -1076,14 +1246,21 @@ void q_glyphs(void *c, void *font, double size, const uint16_t *glyphs,
               const double *positions, size_t n, double r, double g, double b,
               double a) {
   @try {
-    if (!c || !font)
+    if (!c || !font || !n)
       return;
 #ifdef QUARTZ_METAL
     qm_glyphs(c, font, size, glyphs, positions, n, r, g, b, a);
 #else
 
     CTFontRef f = CTFontCreateCopyWithAttributes(font, size, NULL, NULL);
-    CGPoint *ps = calloc(n, sizeof(CGPoint));
+    if (!f)
+      return;
+    CGPoint stack_ps[64];
+    CGPoint *ps = n <= 64 ? stack_ps : malloc(n * sizeof(CGPoint));
+    if (!ps) {
+      CFRelease(f);
+      return;
+    }
     for (size_t i = 0; i < n; i++)
       ps[i] = CGPointMake(positions[2 * i], -positions[2 * i + 1]);
     CGContextSaveGState(c);
@@ -1091,7 +1268,8 @@ void q_glyphs(void *c, void *font, double size, const uint16_t *glyphs,
     CGContextScaleCTM(c, 1, -1);
     CTFontDrawGlyphs(f, glyphs, ps, n, c);
     CGContextRestoreGState(c);
-    free(ps);
+    if (ps != stack_ps)
+      free(ps);
     CFRelease(f);
 
 #endif
@@ -1101,6 +1279,37 @@ void q_glyphs(void *c, void *font, double size, const uint16_t *glyphs,
     return;
   }
 }
+#ifndef QUARTZ_METAL
+void q_clip_glyphs(void *c, void *font, double size, const uint16_t *glyphs,
+                   const double *positions, size_t n) {
+  @try {
+    if (!c || !font || !n)
+      return;
+    CTFontRef f = CTFontCreateCopyWithAttributes(font, size, NULL, NULL);
+    if (!f)
+      return;
+    CGPoint stack_ps[64];
+    CGPoint *ps = n <= 64 ? stack_ps : malloc(n * sizeof(CGPoint));
+    if (!ps) {
+      CFRelease(f);
+      return;
+    }
+    for (size_t i = 0; i < n; i++)
+      ps[i] = CGPointMake(positions[2 * i], -positions[2 * i + 1]);
+    CGContextSetTextDrawingMode(c, kCGTextClip);
+    CGContextScaleCTM(c, 1, -1);
+    CTFontDrawGlyphs(f, glyphs, ps, n, c);
+    CGContextScaleCTM(c, 1, -1);
+    CGContextSetTextDrawingMode(c, kCGTextFill);
+    if (ps != stack_ps)
+      free(ps);
+    CFRelease(f);
+  } @catch (NSException *error) {
+    NSLog(@"Quartz native operation failed: %@", error);
+    return;
+  }
+}
+#endif
 void *q_decode(const uint8_t *bytes, size_t n) {
   @try {
     if (!bytes || !n)
@@ -1251,11 +1460,9 @@ void q_render_image(void *image, uint8_t *out, size_t width, size_t height,
   @try {
     if (!image || !out || !width || !height)
       return;
-    CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
     CGContextRef c = CGBitmapContextCreate(
-        out, width, height, 8, width * 4, cs,
+        out, width, height, 8, width * 4, q_srgb(),
         kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little);
-    CGColorSpaceRelease(cs);
     if (!c)
       return;
     CGContextSetInterpolationQuality(c, (CGInterpolationQuality)quality);
@@ -1346,12 +1553,10 @@ void q_shadow(void *c, double x, double y, double blur, double r, double g,
     qm_shadow(c, x, y, blur, r, g, b, a);
 #else
 
-    CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
     double components[] = {r, g, b, a};
-    CGColorRef color = CGColorCreate(cs, components);
+    CGColorRef color = CGColorCreate(q_srgb(), components);
     CGContextSetShadowWithColor(c, CGSizeMake(x, -y), blur, color);
     CGColorRelease(color);
-    CGColorSpaceRelease(cs);
 
 #endif
 

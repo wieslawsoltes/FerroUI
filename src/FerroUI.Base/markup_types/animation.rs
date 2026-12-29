@@ -23,11 +23,12 @@ macro_rules! identity_eq {
         })*
     };
 }
-identity_eq!(SplineEasing, SpringEasing, CrossFade, PageSlide, CompositePageTransition, Rotate3DTransition);
+identity_eq!(SplineEasing, CrossFade, PageSlide, CompositePageTransition, Rotate3DTransition);
 
 // FerroUI.Animation.Easings
 
 ferro_markup_type!(class BackEaseIn {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<BackEaseIn>, Option<Rc<BackEaseIn>>],
     this: Rc<BackEaseIn>,
@@ -37,6 +38,7 @@ ferro_markup_type!(class BackEaseIn {
 });
 
 ferro_markup_type!(class BackEaseInOut {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<BackEaseInOut>, Option<Rc<BackEaseInOut>>],
     this: Rc<BackEaseInOut>,
@@ -46,6 +48,7 @@ ferro_markup_type!(class BackEaseInOut {
 });
 
 ferro_markup_type!(class BackEaseOut {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<BackEaseOut>, Option<Rc<BackEaseOut>>],
     this: Rc<BackEaseOut>,
@@ -55,6 +58,7 @@ ferro_markup_type!(class BackEaseOut {
 });
 
 ferro_markup_type!(class BounceEaseIn {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<BounceEaseIn>, Option<Rc<BounceEaseIn>>],
     this: Rc<BounceEaseIn>,
@@ -64,6 +68,7 @@ ferro_markup_type!(class BounceEaseIn {
 });
 
 ferro_markup_type!(class BounceEaseInOut {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<BounceEaseInOut>, Option<Rc<BounceEaseInOut>>],
     this: Rc<BounceEaseInOut>,
@@ -73,6 +78,7 @@ ferro_markup_type!(class BounceEaseInOut {
 });
 
 ferro_markup_type!(class BounceEaseOut {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<BounceEaseOut>, Option<Rc<BounceEaseOut>>],
     this: Rc<BounceEaseOut>,
@@ -82,6 +88,7 @@ ferro_markup_type!(class BounceEaseOut {
 });
 
 ferro_markup_type!(class CircularEaseIn {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<CircularEaseIn>, Option<Rc<CircularEaseIn>>],
     this: Rc<CircularEaseIn>,
@@ -91,6 +98,7 @@ ferro_markup_type!(class CircularEaseIn {
 });
 
 ferro_markup_type!(class CircularEaseInOut {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<CircularEaseInOut>, Option<Rc<CircularEaseInOut>>],
     this: Rc<CircularEaseInOut>,
@@ -100,6 +108,7 @@ ferro_markup_type!(class CircularEaseInOut {
 });
 
 ferro_markup_type!(class CircularEaseOut {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<CircularEaseOut>, Option<Rc<CircularEaseOut>>],
     this: Rc<CircularEaseOut>,
@@ -109,6 +118,7 @@ ferro_markup_type!(class CircularEaseOut {
 });
 
 ferro_markup_type!(class CubicEaseIn {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<CubicEaseIn>, Option<Rc<CubicEaseIn>>],
     this: Rc<CubicEaseIn>,
@@ -118,6 +128,7 @@ ferro_markup_type!(class CubicEaseIn {
 });
 
 ferro_markup_type!(class CubicEaseInOut {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<CubicEaseInOut>, Option<Rc<CubicEaseInOut>>],
     this: Rc<CubicEaseInOut>,
@@ -127,6 +138,7 @@ ferro_markup_type!(class CubicEaseInOut {
 });
 
 ferro_markup_type!(class CubicEaseOut {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<CubicEaseOut>, Option<Rc<CubicEaseOut>>],
     this: Rc<CubicEaseOut>,
@@ -136,6 +148,7 @@ ferro_markup_type!(class CubicEaseOut {
 });
 
 ferro_markup_type!(class ElasticEaseIn {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<ElasticEaseIn>, Option<Rc<ElasticEaseIn>>],
     this: Rc<ElasticEaseIn>,
@@ -145,6 +158,7 @@ ferro_markup_type!(class ElasticEaseIn {
 });
 
 ferro_markup_type!(class ElasticEaseInOut {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<ElasticEaseInOut>, Option<Rc<ElasticEaseInOut>>],
     this: Rc<ElasticEaseInOut>,
@@ -154,6 +168,7 @@ ferro_markup_type!(class ElasticEaseInOut {
 });
 
 ferro_markup_type!(class ElasticEaseOut {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<ElasticEaseOut>, Option<Rc<ElasticEaseOut>>],
     this: Rc<ElasticEaseOut>,
@@ -163,6 +178,7 @@ ferro_markup_type!(class ElasticEaseOut {
 });
 
 ferro_markup_type!(class ExponentialEaseIn {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<ExponentialEaseIn>, Option<Rc<ExponentialEaseIn>>],
     this: Rc<ExponentialEaseIn>,
@@ -172,6 +188,7 @@ ferro_markup_type!(class ExponentialEaseIn {
 });
 
 ferro_markup_type!(class ExponentialEaseInOut {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<ExponentialEaseInOut>, Option<Rc<ExponentialEaseInOut>>],
     this: Rc<ExponentialEaseInOut>,
@@ -181,6 +198,7 @@ ferro_markup_type!(class ExponentialEaseInOut {
 });
 
 ferro_markup_type!(class ExponentialEaseOut {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<ExponentialEaseOut>, Option<Rc<ExponentialEaseOut>>],
     this: Rc<ExponentialEaseOut>,
@@ -190,6 +208,7 @@ ferro_markup_type!(class ExponentialEaseOut {
 });
 
 ferro_markup_type!(class LinearEasing {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<LinearEasing>, Option<Rc<LinearEasing>>],
     this: Rc<LinearEasing>,
@@ -199,6 +218,7 @@ ferro_markup_type!(class LinearEasing {
 });
 
 ferro_markup_type!(class QuadraticEaseIn {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<QuadraticEaseIn>, Option<Rc<QuadraticEaseIn>>],
     this: Rc<QuadraticEaseIn>,
@@ -208,6 +228,7 @@ ferro_markup_type!(class QuadraticEaseIn {
 });
 
 ferro_markup_type!(class QuadraticEaseInOut {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<QuadraticEaseInOut>, Option<Rc<QuadraticEaseInOut>>],
     this: Rc<QuadraticEaseInOut>,
@@ -217,6 +238,7 @@ ferro_markup_type!(class QuadraticEaseInOut {
 });
 
 ferro_markup_type!(class QuadraticEaseOut {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<QuadraticEaseOut>, Option<Rc<QuadraticEaseOut>>],
     this: Rc<QuadraticEaseOut>,
@@ -226,6 +248,7 @@ ferro_markup_type!(class QuadraticEaseOut {
 });
 
 ferro_markup_type!(class QuarticEaseIn {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<QuarticEaseIn>, Option<Rc<QuarticEaseIn>>],
     this: Rc<QuarticEaseIn>,
@@ -235,6 +258,7 @@ ferro_markup_type!(class QuarticEaseIn {
 });
 
 ferro_markup_type!(class QuarticEaseInOut {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<QuarticEaseInOut>, Option<Rc<QuarticEaseInOut>>],
     this: Rc<QuarticEaseInOut>,
@@ -244,6 +268,7 @@ ferro_markup_type!(class QuarticEaseInOut {
 });
 
 ferro_markup_type!(class QuarticEaseOut {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<QuarticEaseOut>, Option<Rc<QuarticEaseOut>>],
     this: Rc<QuarticEaseOut>,
@@ -253,6 +278,7 @@ ferro_markup_type!(class QuarticEaseOut {
 });
 
 ferro_markup_type!(class QuinticEaseIn {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<QuinticEaseIn>, Option<Rc<QuinticEaseIn>>],
     this: Rc<QuinticEaseIn>,
@@ -262,6 +288,7 @@ ferro_markup_type!(class QuinticEaseIn {
 });
 
 ferro_markup_type!(class QuinticEaseInOut {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<QuinticEaseInOut>, Option<Rc<QuinticEaseInOut>>],
     this: Rc<QuinticEaseInOut>,
@@ -271,6 +298,7 @@ ferro_markup_type!(class QuinticEaseInOut {
 });
 
 ferro_markup_type!(class QuinticEaseOut {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<QuinticEaseOut>, Option<Rc<QuinticEaseOut>>],
     this: Rc<QuinticEaseOut>,
@@ -280,6 +308,7 @@ ferro_markup_type!(class QuinticEaseOut {
 });
 
 ferro_markup_type!(class SineEaseIn {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<SineEaseIn>, Option<Rc<SineEaseIn>>],
     this: Rc<SineEaseIn>,
@@ -289,6 +318,7 @@ ferro_markup_type!(class SineEaseIn {
 });
 
 ferro_markup_type!(class SineEaseInOut {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<SineEaseInOut>, Option<Rc<SineEaseInOut>>],
     this: Rc<SineEaseInOut>,
@@ -298,6 +328,7 @@ ferro_markup_type!(class SineEaseInOut {
 });
 
 ferro_markup_type!(class SineEaseOut {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<SineEaseOut>, Option<Rc<SineEaseOut>>],
     this: Rc<SineEaseOut>,
@@ -326,6 +357,7 @@ ferro_markup_type!(class SplineEasing {
 });
 
 ferro_markup_type!(class SpringEasing {
+    external_fns: true,
     namespace: "FerroUI.Animation.Easings",
     handles: [Rc<SpringEasing>, Option<Rc<SpringEasing>>],
     this: Rc<SpringEasing>,

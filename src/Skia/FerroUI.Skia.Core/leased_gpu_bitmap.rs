@@ -2,8 +2,8 @@ use crate::{
     gpu::ISkiaGrContext, i_drawable_bitmap_impl::IDrawableBitmapImpl,
     immutable_bitmap::ImmutableBitmap,
 };
-use ferroui_base::rendering::composition::frames::{FrameColor, FrameError, FrameLease};
-use ferroui_base::{
+use ferroui_rendering_contracts::rendering::composition::frames::{FrameColor, FrameError, FrameLease};
+use ferroui_rendering_contracts::{
     media::imaging::BitmapEncoderOptions, platform::IBitmapImpl, PixelSize, Vector,
 };
 use skia_safe::{Canvas, Image, Paint, Rect, SamplingOptions};
@@ -117,7 +117,7 @@ impl LeasedGpuBitmap {
         }
         if self.color == FrameColor::Rec709Full {
             counters.gpu_conversion(
-                ferroui_base::rendering::composition::frames::GpuTransferReason::ColorSpaceConversion,
+                ferroui_rendering_contracts::rendering::composition::frames::GpuTransferReason::ColorSpaceConversion,
             );
         }
         true
@@ -171,7 +171,7 @@ impl IDrawableBitmapImpl for LeasedGpuBitmap {
         if gr.retain_frame(frame).is_err() {
             return;
         }
-        let conversion = match frame_color_filter(self.color) {
+        let conversion = match frame_color_filter_on(self.color, Some(gr)) {
             Ok(value) => value,
             Err(_) => return,
         };
@@ -181,7 +181,7 @@ impl IDrawableBitmapImpl for LeasedGpuBitmap {
                 Some(outer) => outer.composed(conversion),
                 None => Some(conversion),
             });
-            counters.gpu_conversion(ferroui_base::rendering::composition::frames::GpuTransferReason::ColorSpaceConversion);
+            counters.gpu_conversion(ferroui_rendering_contracts::rendering::composition::frames::GpuTransferReason::ColorSpaceConversion);
         }
         self.image.draw(
             Some(gr),
@@ -200,15 +200,32 @@ impl IDrawableBitmapImpl for LeasedGpuBitmap {
 pub fn frame_color_filter(
     color: FrameColor,
 ) -> Result<Option<skia_safe::ColorFilter>, FrameError> {
+    frame_color_filter_on(color, None)
+}
+
+/// [`frame_color_filter`] for a draw with `gr_context`, which is told of the effect.
+fn frame_color_filter_on(
+    color: FrameColor,
+    gr_context: Option<&dyn ISkiaGrContext>,
+) -> Result<Option<skia_safe::ColorFilter>, FrameError> {
     match color {
         FrameColor::Srgb => Ok(None),
         FrameColor::Rec709Full => {
-            ferroui_base::ferro_thread_local! {
-                static VIDEO_COLOR: Option<skia_safe::ColorFilter> = skia_safe::RuntimeEffect::make_for_color_filter(
+            ferroui_rendering_contracts::ferro_thread_local! {
+                static VIDEO_COLOR: Option<(skia_safe::RuntimeEffect, skia_safe::ColorFilter)> = skia_safe::RuntimeEffect::make_for_color_filter(
                     "half4 main(half4 c) { float3 v = pow(max(float3(c.rgb), float3(0)), float3(2.4)); float3 low = 12.92*v; float3 high = 1.055*pow(v, float3(1.0/2.4))-0.055; return half4(mix(low, high, step(float3(0.0031308), v)), c.a); }", None)
-                    .ok().and_then(|effect| effect.make_color_filter(skia_safe::Data::new_empty(), None));
+                    .ok().and_then(|effect| {
+                        let filter = effect.make_color_filter(skia_safe::Data::new_empty(), None)?;
+                        Some((effect, filter))
+                    });
             }
-            VIDEO_COLOR.with(|filter| filter.clone().map(Some).ok_or(FrameError::UnsupportedColor))
+            VIDEO_COLOR.with(|video| {
+                let (effect, filter) = video.as_ref().ok_or(FrameError::UnsupportedColor)?;
+                if let Some(gr_context) = gr_context {
+                    gr_context.effect_comes(effect);
+                }
+                Ok(Some(filter.clone()))
+            })
         }
         _ => Err(FrameError::UnsupportedColor),
     }

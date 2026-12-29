@@ -57,13 +57,13 @@ impl FerroObjectImpl for ToggleSplitButton {
     }
 }
 
-impl StyledElementImpl for ToggleSplitButton {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for ToggleSplitButton {
     /// Both the toggle split button and the split button share the same
     /// exact default style.
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <SplitButton as StaticType>::TYPE
     }
-}
+} }
 
 impl SplitButtonImpl for ToggleSplitButton {
     fn internal_is_checked(this: &Self) -> bool {
@@ -115,13 +115,14 @@ ferroui_base::ferro_properties! { impl ToggleSplitButton {
 
 impl ToggleSplitButton {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: SplitButton::construct() }
     }
 
     /// Creates a toggle split button.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Raised when the `IsChecked` property value changes.

@@ -10,6 +10,7 @@ use crate::ids::{item_id, IdTable};
 use crate::items::HAND_WRITTEN_CRATE;
 use crate::items::{crate_items, opaque_types, value_structs, ApiItem, Status};
 use crate::json::Json;
+use crate::pure::PureFunction;
 use crate::shims::{areas_json, generate, Generated};
 use crate::workspace::{discover, CrateInfo};
 use std::collections::BTreeMap;
@@ -34,6 +35,8 @@ pub struct Extraction {
     pub notes: Vec<String>,
     /// The generated functions of the areas.
     pub generated: Generated,
+    /// The functions of the C structs that only compute, with their bodies.
+    pub pure: Vec<PureFunction>,
 }
 
 fn read_optional(path: &Path) -> Option<String> {
@@ -69,6 +72,42 @@ pub fn extract(root: &Path) -> Result<Extraction, String> {
                 .iter()
                 .map(|warning| format!("{}: {warning}", api.info.ident)),
         );
+    }
+    // Layer 0-1 contract crates extracted out of `ferroui-base` and `ferroui-controls` with full
+    // `pub use` re-exports (Track 7 / Epic #1775). Fold re-exported items back into their parent
+    // crate so every `FerroBase*` and `FerroControls*` C ABI function keeps its area, header, and
+    // stable ID without exposing standalone-only items that the parent crate does not re-export.
+    let base_idx = workspace.crate_index("ferroui_base");
+    let controls_idx = workspace.crate_index("ferroui_controls");
+    for sub_ident in [
+        "ferroui_platform_core",
+        "ferroui_geometry",
+        "ferroui_graphics_contracts",
+        "ferroui_rendering_contracts",
+        "ferroui_windowing_contracts",
+        "ferroui_accessibility_contracts",
+        "ferroui_compositor",
+    ] {
+        let Some(sub_idx) = workspace.crate_index(sub_ident) else {
+            continue;
+        };
+        let extracted = std::mem::take(&mut items[sub_idx]);
+        let mut keep = Vec::new();
+        for entry in extracted {
+            if entry.1.path.starts_with("ferroui_base::") {
+                if let Some(target) = base_idx {
+                    items[target].push(entry);
+                    continue;
+                }
+            } else if entry.1.path.starts_with("ferroui_controls::") {
+                if let Some(target) = controls_idx {
+                    items[target].push(entry);
+                    continue;
+                }
+            }
+            keep.push(entry);
+        }
+        items[sub_idx] = keep;
     }
     // The typed functions of the areas (#2096): their files, and the status of what they cover.
     let hand_written = hand_written_names(root, &workspace, &items);
@@ -125,10 +164,18 @@ pub fn extract(root: &Path) -> Result<Extraction, String> {
         crate_table.text(),
     ));
     files.extend(generated.files.iter().cloned());
+    let exported: HashSet<&str> = items
+        .iter()
+        .flatten()
+        .filter(|(_, item)| item.status == Status::Generated)
+        .map(|(_, item)| item.path.as_str())
+        .collect();
+    let pure = crate::pure::read(&workspace, &values, &generated.by_value, &exported);
     Ok(Extraction {
         members,
         workspace,
         generated,
+        pure,
         items,
         crate_ids,
         files,
@@ -255,6 +302,7 @@ impl Extraction {
             .with("crates", Json::Array(crates))
             .with("coverage", coverage)
             .with("model_fingerprint", fnv1a(&tables))
+            .with("pure", crate::pure::to_json(&self.pure))
             .with("facts", facts.to_json())
     }
 

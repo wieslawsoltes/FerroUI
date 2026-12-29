@@ -44,4 +44,15 @@ pub trait ILayoutManager {
     fn as_bring_into_view_layout_manager(&self) -> Option<&dyn IBringIntoViewLayoutManager> {
         None
     }
+
+    /// Returns the per-window `WindowLayoutArena` identifier (`0` for custom/mock managers).
+    #[doc(hidden)]
+    fn layout_arena_id(&self) -> u16 {
+        0
+    }
+
+    /// O(1) check whether any control under this layout manager listens to `EffectiveViewportChanged`.
+    fn has_effective_viewport_listeners(&self) -> bool {
+        true
+    }
 }

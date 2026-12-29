@@ -69,7 +69,7 @@ impl UntypedAccessorPlugin {
 
 impl IPropertyAccessorPlugin for UntypedAccessorPlugin {
     fn match_(&self, _obj: &dyn AnyValue, _property_name: &str) -> bool {
-        panic!("The UntypedAccessorPlugin does not support dynamic matching");
+        crate::refuse!(State, return false, "The UntypedAccessorPlugin does not support dynamic matching");
     }
 
     fn start(&self, reference: &WeakValue, property_name: &str) -> Option<Rc<dyn IPropertyAccessor>> {

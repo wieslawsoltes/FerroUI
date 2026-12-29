@@ -22,12 +22,13 @@ ferro_impl_classes!(TableViewTextColumn: FerroObjectImpl, StyledElementImpl);
 
 impl TableViewTextColumn {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: TableViewColumn::construct() }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }
 
@@ -44,11 +45,12 @@ ferro_impl_classes!(TableViewTemplateColumn: FerroObjectImpl, StyledElementImpl)
 
 impl TableViewTemplateColumn {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: TableViewColumn::construct() }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }

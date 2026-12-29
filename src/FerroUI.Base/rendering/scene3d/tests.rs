@@ -3,9 +3,12 @@
 
 use super::*;
 use crate::media::{Colors, DrawingContext, PlatformDrawingContext};
+use crate::numerics::{Matrix4x4, Vector3};
 use crate::rendering::composition::drawing::{RenderDataDrawingContext, RenderDataOpcode, RenderDataStream};
 use crate::rendering::composition::transport::{BatchStreamData, BatchStreamReader, BatchStreamWriter};
 use crate::rendering::testing::{recorded_opcodes, DrawingLog, MockDrawingContextImpl};
+use crate::Rect;
+use std::sync::Arc;
 
 /// A scene with one triangle and a camera: something to draw.
 fn scene() -> Arc<Scene3DSnapshot> {

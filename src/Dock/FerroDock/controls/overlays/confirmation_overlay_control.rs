@@ -96,6 +96,7 @@ impl ConfirmationOverlayControl {
             .detach();
     }
     /// Constructs the original field defaults without subscribing to services.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -112,7 +113,7 @@ impl ConfirmationOverlayControl {
     }
     /// Creates the native control.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets ConfirmationService.
     pub fn confirmation_service(&self) -> Option<Rc<dyn IDockConfirmationService>> {

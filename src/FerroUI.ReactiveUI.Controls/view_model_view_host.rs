@@ -57,12 +57,12 @@ ferro_impl_classes!(
 
 impl IEnableLogger for ViewModelViewHost {}
 
-impl StyledElementImpl for ViewModelViewHost {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for ViewModelViewHost {
     /// `StyleKeyOverride`: the host is styled as a `TransitioningContentControl`.
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <TransitioningContentControl as StaticType>::TYPE
     }
-}
+} }
 
 impl VisualImpl for ViewModelViewHost {
     /// `OnAttachedToVisualTree`: creates the navigation subscriptions once (`??=`); the base
@@ -103,6 +103,7 @@ ferro_properties! {
 
 impl ViewModelViewHost {
     /// Field initialisation.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TransitioningContentControl::construct(),
@@ -113,7 +114,7 @@ impl ViewModelViewHost {
 
     /// Creates the host.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The view model whose view is shown (`ViewModel`).

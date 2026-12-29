@@ -118,7 +118,7 @@ pub fn frn_string_array_to_vec(array: &IFrnStringArray) -> Vec<String> {
 
 /// A C string for a `const char*` parameter. Native code stops at the first
 /// NUL, so that is where the string is cut.
-pub(crate) fn to_c_string(s: &str) -> CString {
+pub fn to_c_string(s: &str) -> CString {
     let end = s.bytes().position(|b| b == 0).unwrap_or(s.len());
     CString::new(&s.as_bytes()[..end]).unwrap_or_default()
 }

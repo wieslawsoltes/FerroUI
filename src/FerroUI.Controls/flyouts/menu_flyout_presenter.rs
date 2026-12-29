@@ -33,14 +33,17 @@ ferro_impl_classes!(
     SelectingItemsControlImpl
 );
 
-impl FerroObjectImpl for MenuFlyoutPresenter {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for MenuFlyoutPresenter {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| matches!(property.name(), "SystemBackdrop").into();
+
     fn on_property_changed(this: &Self, change: &ferroui_base::FerroPropertyChangedEventArgs<'_>) {
         <Self as ferroui_base::FerroObjectImplExt>::parent_on_property_changed(this, change);
         if change.property() == Self::system_backdrop_property().as_property() && this.is_attached_to_visual_tree() {
             this.element_backdrop.connect(this, this.system_backdrop());
         }
     }
-}
+} }
 
 impl VisualImpl for MenuFlyoutPresenter {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -81,7 +84,7 @@ impl MenuBaseImpl for MenuFlyoutPresenter {
     }
 
     fn open(_this: &Self) {
-        panic!("Use MenuFlyout.ShowAt(Control) instead");
+        ferroui_base::refuse!(NotSupported, return, "Use MenuFlyout.ShowAt(Control) instead");
     }
 }
 
@@ -89,12 +92,14 @@ impl MenuFlyoutPresenter {
     /// Creates the class data of a presenter that uses the default menu
     /// interaction handler of context menus; see
     /// [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self::construct_with(DefaultMenuInteractionHandler::new(true))
     }
 
     /// Creates the class data of a presenter that uses
     /// `menu_interaction_handler`.
+    #[ferroui_base::constructor]
     pub fn construct_with(menu_interaction_handler: Rc<dyn IMenuInteractionHandler>) -> Self {
         Self {
             base: MenuBase::construct_with(menu_interaction_handler),
@@ -114,11 +119,11 @@ impl MenuFlyoutPresenter {
 
     /// Creates a menu flyout presenter.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Creates a menu flyout presenter that uses `menu_interaction_handler`.
     pub fn with_interaction_handler(menu_interaction_handler: Rc<dyn IMenuInteractionHandler>) -> Ref<Self> {
-        instantiate(Self::construct_with(menu_interaction_handler))
+        instantiate!(Self::construct_with(menu_interaction_handler))
     }
 }

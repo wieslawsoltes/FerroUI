@@ -16,8 +16,7 @@ build = "build.rs"
 path = "lib.rs"
 
 [dependencies]
-ferroui-base.workspace = true
-ferroui-controls.workspace = true
+ferroui-rendering-contracts.workspace = true
 ferroui-dawn = { workspace = true, features = ["offscreen"] }
 ferroui-skia-core = { workspace = true, features = ["dawn-interop"] }
 ferroui-skia-graphite = { workspace = true, default-features = false }
@@ -29,8 +28,8 @@ skia-bindings = { version = "=0.153.3", default-features = false }
 ferroui-render3d = { workspace = true, optional = true }
 
 [dev-dependencies]
-ferroui-base = { workspace = true, features = ["memory-diagnostics"] }
-ferroui-controls = { workspace = true, features = ["testing"] }
+ferroui-base = { path = "../../FerroUI.Base", features = ["memory-diagnostics"] }
+ferroui-controls = { path = "../../FerroUI.Controls", features = ["testing"] }
 
 [[test]]
 name = "graphite_dawn"

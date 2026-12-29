@@ -70,20 +70,4 @@ theorem animation_transitions_collection_transitions_type_contract (s : FerroLea
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
-/-- `src/FerroUI.Base/animation/utils/easing_utils.rs` (L2-L7): easing_utils.rs (`EasingUtils` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem animation_utils_easing_utils_easing_utils_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [549410464] = true ∧
-    ([549410464] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/FerroUI.Base/animation/utils/mod.rs` (L2-L7): mod.rs: 4 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing. -/
-theorem animation_utils_mod_module_exports_contract (off len total subOff subLen : Nat)
-    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [808600253, 974915602, 460399780, 168595946] = true ∧
-    ([808600253, 974915602, 460399780, 168595946] : List Nat).length = 4 ∧
-    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
-
 end FerroLean.Src.FerroUIBase.AnimationFilesPart05

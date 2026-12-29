@@ -998,6 +998,7 @@ impl ViewClass for WireBackdropLayer {
 }
 
 impl WireBackdropLayer {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -1009,7 +1010,7 @@ impl WireBackdropLayer {
     }
 
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self::construct());
+        let this = instantiate!(Self::construct());
         this.set_clip_to_bounds(true);
         this.set_focusable(true);
         this
@@ -1680,6 +1681,7 @@ impl ViewClass for GraphMinimap {
 }
 
 impl GraphMinimap {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -1690,7 +1692,7 @@ impl GraphMinimap {
     }
 
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self::construct());
+        let this = instantiate!(Self::construct());
         this.set_clip_to_bounds(true);
         this.set_focusable(true);
         this

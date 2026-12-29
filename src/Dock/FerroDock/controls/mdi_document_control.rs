@@ -109,6 +109,7 @@ ferro_properties! {impl MdiDocumentControl{
 }}
 impl MdiDocumentControl {
     /// Constructs source field state for this or a derived native control.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -121,7 +122,7 @@ impl MdiDocumentControl {
     }
     /// Creates the original native MDI document host.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Whether the current dock contains at least one MDI document.
     pub fn has_visible_documents(&self) -> bool {

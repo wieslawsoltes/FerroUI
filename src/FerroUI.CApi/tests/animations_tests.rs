@@ -5,6 +5,10 @@
 use super::support::*;
 use crate::*;
 #[cfg(feature = "animations")]
+use ferroui_base::animation::IGlobalClock;
+#[cfg(feature = "animations")]
+use ferroui_base::{FerroLocator, LocatorExtensions};
+#[cfg(feature = "animations")]
 use std::sync::atomic::{AtomicI64, Ordering};
 
 #[cfg(feature = "animations")]
@@ -115,12 +119,23 @@ fn animation_calls_are_checked() {
         assert_eq!(ferro_animation_clock_manual(false), FERRO_OK);
         assert_eq!(ferro_animation_clock_advance(1.0), FERRO_INVALID_STATE);
         assert_eq!(ferro_animation_clock_attach(border, true), FERRO_INVALID_STATE);
+        assert_eq!(ferro_animation_clock_attach(0, true), FERRO_INVALID_STATE);
         let animation = fade(1.0);
         // No clock of a platform in the tests, and the manual clock is off.
         assert_eq!(ferro_animation_start(animation, border, None, 0), i64::from(FERRO_NOT_SUPPORTED));
         assert_eq!(ferro_animation_clock_manual(true), FERRO_OK);
         assert_eq!(ferro_animation_clock_attach(border, true), FERRO_OK);
         assert_eq!(ferro_animation_clock_attach(border, false), FERRO_OK);
+        // The clock of all elements, which is what it was once the manual one is not: none here.
+        let global = || FerroLocator::current().get_service::<dyn IGlobalClock>();
+        for _ in 0..2 {
+            assert_eq!(ferro_animation_clock_attach(0, true), FERRO_OK);
+            assert!(global().is_some());
+        }
+        for _ in 0..2 {
+            assert_eq!(ferro_animation_clock_attach(0, false), FERRO_OK);
+            assert!(global().is_none());
+        }
         let empty = ferro_animation_create(1.0);
         assert_eq!(ferro_animation_start(empty, border, None, 0), i64::from(FERRO_INVALID_STATE));
         assert_eq!(ferro_animation_create(-1.0), 0);

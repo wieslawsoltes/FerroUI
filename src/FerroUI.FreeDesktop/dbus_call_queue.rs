@@ -7,8 +7,8 @@
 //! another one is sent whenever that continuation runs; the queue makes
 //! the order the one of `enqueue`.
 
-use ferroui_base::input::LocalBoxFuture;
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+use ferroui_windowing_contracts::input::LocalBoxFuture;
 use ferroui_system::task::oneshot;
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;

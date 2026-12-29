@@ -1,0 +1,55 @@
+[package]
+name = "ferroui-render"
+description = "Standalone multi-backend 2D rendering facade for FerroUI (Vello, Skia, Quartz, Direct2D, HarfBuzz) with ergonomic Renderer/Surface/Canvas/OffscreenTarget APIs and zero UI framework dependencies"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = ["harfbuzz"]
+# Enable HarfBuzz standalone text shaping without pulling in `ferroui-controls`.
+harfbuzz = ["dep:ferroui-harfbuzz"]
+# Enable the pure-Rust Vello CPU rendering backend standalone.
+vello-cpu = ["dep:ferroui-vello"]
+# Enable the pure-Rust Vello rendering backend standalone (CPU + optional GPU via `vello-hybrid` / `vello-gpu`).
+vello = ["vello-cpu"]
+# Enable Vello hybrid sparse-strips GPU rendering over wgpu.
+vello-hybrid = ["vello-cpu", "ferroui-vello/hybrid"]
+# Enable Vello compute GPU rendering over wgpu.
+vello-gpu = ["vello-cpu", "ferroui-vello/gpu"]
+# Enable the Skia rendering backend standalone without pulling in `ferroui-controls`.
+skia = ["dep:ferroui-skia"]
+# Enable the Apple Quartz/Metal backend standalone on macOS/iOS without pulling in `ferroui-controls`.
+quartz = ["dep:ferroui-quartz"]
+# Enable the Windows Direct2D/DirectWrite backend standalone on Windows without pulling in `ferroui-controls`.
+direct2d = ["dep:ferroui-direct2d"]
+# Enable direct `ferroui-window::Window` surface integration (`Renderer::create_window_surface`).
+window = ["dep:ferroui-window"]
+
+[dependencies]
+ferroui-geometry.workspace = true
+ferroui-platform-core.workspace = true
+ferroui-graphics-contracts.workspace = true
+ferroui-rendering-contracts.workspace = true
+ferroui-harfbuzz = { workspace = true, optional = true }
+ferroui-skia = { workspace = true, optional = true }
+ferroui-vello = { workspace = true, optional = true }
+ferroui-window = { workspace = true, optional = true }
+
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+ferroui-quartz = { workspace = true, optional = true }
+
+[target.'cfg(windows)'.dependencies]
+ferroui-direct2d = { workspace = true, optional = true }
+
+[package.metadata.release]
+group = "rendering"

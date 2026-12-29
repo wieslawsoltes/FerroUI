@@ -28,7 +28,7 @@ pub(crate) fn node_of(node: &Weak<AtSpiNode>) -> Result<Rc<AtSpiNode>, DBusError
     let node = node.upgrade().ok_or_else(|| DBusError::new(ERROR_UNKNOWN_OBJECT, "The object is gone."))?;
     // The peer of a control that is gone is not an element any more (DEVIATIONS.md,
     // Automation peers): the same answer as for a node that is gone.
-    if !node.peer().is_element_available() {
+    if !node.peer().state().contains(ferroui_accessibility_contracts::AccessibilityState::ELEMENT_AVAILABLE) {
         return Err(DBusError::new(ERROR_UNKNOWN_OBJECT, "The element is gone."));
     }
     Ok(node)

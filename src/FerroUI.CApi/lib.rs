@@ -120,7 +120,7 @@ macro_rules! name_application {
 /// The capture of a shown window on a platform other than the headless one, in
 /// `ferro_window_capture_png` (`app.rs`, `capture`). Without the feature `capture` the refusal it has
 /// always had: the frame of such a window is captured only in the area `capture`.
-#[cfg(all(feature = "headless", not(feature = "capture")))]
+#[cfg(all(feature = "headless-core", not(feature = "capture")))]
 macro_rules! capture_shown {
     ($window:expr, $path:expr) => {
         Err(Error::new(
@@ -132,7 +132,7 @@ macro_rules! capture_shown {
 
 /// In the area `capture`: the hook of `capture::capture_shown`, which reads the frame back from the
 /// renderer of the window.
-#[cfg(all(feature = "headless", feature = "capture"))]
+#[cfg(all(feature = "headless-core", feature = "capture"))]
 macro_rules! capture_shown {
     ($window:expr, $path:expr) => {
         crate::capture::capture_shown($window, $path)
@@ -180,8 +180,8 @@ mod api_table_selection {
 #[cfg(feature = "accessibility")]
 mod automation;
 // The headless API: deterministic rendering, frames, input and tests without a window server (#2042),
-// behind the feature `headless`.
-#[cfg(feature = "headless")]
+// behind the feature `headless` (or `headless-quartz` on macOS).
+#[cfg(feature = "headless-core")]
 mod headless;
 // The host-driven mode: the loop of a host, views in its windows (#1490).
 mod hosted;
@@ -215,7 +215,7 @@ mod ids;
 mod lifetimes;
 // Bitmaps from pixels, encoded bytes or writeable, and drawing them (#2069).
 #[cfg(feature = "images")]
-mod images;
+pub mod images;
 // The data of input events, pointer capture, the handled flag and routes, focus moves (#2070).
 #[cfg(feature = "input")]
 mod input;
@@ -257,9 +257,25 @@ mod types;
 mod value_types;
 // The C types of the areas of #2069-#2078 that the function table names, in every library.
 mod area_types;
+// The C types of the windowless game-engine host API (#1731 E4.1-E4.2), in every library.
+mod engine_host_types;
+// Windowless split-thread game-engine host API (#1731 E4.1-E4.2), behind feature `engine-host`.
+#[cfg(feature = "engine-host")]
+mod engine_host;
 mod values;
 
 pub use api::*;
+pub use engine_host_types::*;
+#[cfg(feature = "engine-host")]
+pub use engine_host::{
+    ferro_view_create_external_dx12, ferro_view_create_external_metal, ferro_view_create_external_vulkan,
+    ferro_view_create_external_wgpu, ferro_view_create_offscreen_rgba, ferro_view_destroy_external,
+    ferro_view_inject_gamepad_state, ferro_view_inject_key, ferro_view_inject_pointer, ferro_view_inject_ray3d,
+    ferro_view_inject_text, ferro_view_render_dx12, ferro_view_render_metal, ferro_view_render_offscreen_rgba,
+    ferro_view_render_vulkan, ferro_view_render_wgpu, ferro_view_resize, ferro_view_set_color_vision,
+    ferro_view_set_hdr_options, ferro_view_set_modal_capture, ferro_view_set_root_external,
+    ferro_view_set_upscale_options, ferro_view_update,
+};
 pub use api_table::FerroApi;
 #[cfg(feature = "assets")]
 pub use assets::{
@@ -272,7 +288,7 @@ pub use host_types::*;
 #[cfg(feature = "compiled-markup")]
 pub use compiled::ferro_compiled_load;
 pub use app::{ferro_app_run, ferro_close, ferro_quit, ferro_show};
-#[cfg(any(feature = "headless", feature = "capture"))]
+#[cfg(any(feature = "headless-core", feature = "capture"))]
 pub use app::{ferro_window_capture_png, ferro_window_compare_frame};
 #[cfg(feature = "app-name")]
 pub use app_name::ferro_app_set_name;
@@ -306,13 +322,13 @@ pub use transitions::*;
 pub use automation::*;
 #[cfg(feature = "buffers")]
 pub use buffers::*;
-pub use error::{ferro_clear_error, ferro_last_error, ferro_last_error_code};
-pub use event_data::{ferro_event_button, ferro_event_key, ferro_event_x, ferro_event_y, ferro_focus};
+pub use error::{call, ferro_clear_error, ferro_last_error, ferro_last_error_code, guard, last_error_is_range};
+pub use event_data::{ferro_event_button, ferro_event_key, ferro_event_x, ferro_event_y, ferro_focus, handling};
 #[cfg(feature = "input")]
 pub use events::ferro_subscribe_routes;
 pub use events::{ferro_raise, ferro_subscribe, ferro_subscribe_data, ferro_subscribe_dispatch, ferro_unsubscribe};
 pub use foreign::*;
-#[cfg(feature = "headless")]
+#[cfg(feature = "headless-core")]
 pub use headless::*;
 #[cfg(feature = "drawing")]
 pub use geometry::*;
@@ -322,7 +338,7 @@ pub use frame::{
     ferro_frame_event_text, ferro_frame_f64, ferro_frame_find, ferro_frame_i64, ferro_frame_key_str, ferro_frame_memo,
     ferro_frame_on, ferro_frame_open, ferro_frame_reuse, ferro_frame_str, ferro_frame_str16,
 };
-pub use handles::{ferro_create, ferro_release, ferro_retain, ferro_type_of, handle_of, object_of};
+pub use handles::{ferro_create, ferro_release, ferro_retain, ferro_type_of, fetch_all, handle_of, handles_of, known_handle, object_of, on_last_release, release_all, RELEASED_AT_ONCE};
 #[cfg(feature = "lifetimes")]
 pub use lifetimes::{
     ferro_handle_count, ferro_handle_counts, ferro_release_any, ferro_release_drain, ferro_release_pending, ferro_weak_free,
@@ -332,7 +348,7 @@ pub use lifetimes::{
 pub use images::*;
 #[cfg(feature = "input")]
 pub use input::*;
-pub use ids::{ferro_api_fingerprint, ferro_event_id, ferro_property_id, ferro_selection_fingerprint, ferro_type_id};
+pub use ids::{base_type_of, ferro_api_fingerprint, ferro_event_id, ferro_property_id, ferro_selection_fingerprint, ferro_type_id, is_entered, property_named, property_of, routed_event_of, type_of};
 pub use markup::{ferro_markup_find, ferro_markup_load};
 #[cfg(feature = "operations")]
 pub use operation::{
@@ -355,7 +371,7 @@ pub use services::{
     ferro_launch_file, ferro_launch_uri, ferro_notification_argument, ferro_notification_input,
     ferro_notification_on_invoked, ferro_notification_remove, ferro_notification_remove_all, ferro_notification_show,
     ferro_notifications_register, ferro_notifications_supported, ferro_pick_files, ferro_pick_folders,
-    ferro_pick_save_file,
+    ferro_pick_save_file, pick, Picker,
 };
 #[cfg(feature = "system")]
 pub use system::{
@@ -381,7 +397,7 @@ pub use value_types::*;
 pub use area_types::*;
 #[cfg(feature = "drawing")]
 pub use text::*;
-pub use thread::{ferro_init, ferro_is_ui_thread, ferro_post, ferro_post_data, ferro_run_jobs};
+pub use thread::{ferro_init, ferro_is_ui_thread, ferro_post, ferro_post_data, ferro_run_jobs, on_ui_thread};
 pub use timer::{ferro_timer_start, ferro_timer_stop};
 #[cfg(feature = "services")]
 pub use transfer::{
@@ -391,14 +407,15 @@ pub use transfer::{
     ferro_data_format, ferro_data_format_count, ferro_data_format_kind, ferro_data_new, ferro_data_release,
     ferro_data_text, ferro_drag_allow, ferro_drag_start, ferro_event_drag_data, ferro_event_drag_effects,
     ferro_event_set_drag_effects, FERRO_DRAG_COPY, FERRO_DRAG_LINK, FERRO_DRAG_MOVE, FERRO_FORMAT_APPLICATION,
-    FERRO_FORMAT_IN_PROCESS, FERRO_FORMAT_PLATFORM, FERRO_FORMAT_UNIVERSAL,
+    FERRO_FORMAT_IN_PROCESS, FERRO_FORMAT_PLATFORM, FERRO_FORMAT_UNIVERSAL, transfer_of,
 };
 pub use tree::{ferro_add_child, ferro_remove_child};
 pub use api_types::*;
+pub use types::register_theme_units;
 pub use values::{
     ferro_clear, ferro_get_bool, ferro_get_bool_or, ferro_get_cstr, ferro_get_cstr_or, ferro_get_f64, ferro_get_f64_or,
     ferro_get_handle, ferro_get_i64, ferro_get_i64_or, ferro_get_str, ferro_set_bool, ferro_set_f64, ferro_set_handle,
-    ferro_set_i64, ferro_set_str, ferro_set_str16,
+    ferro_set_i64, ferro_set_str, ferro_set_str16, value_of_object, value_of_text,
 };
 
 use std::ffi::{c_char, c_void};

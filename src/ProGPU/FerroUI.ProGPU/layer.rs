@@ -9,11 +9,11 @@ use crate::drawing_context::ProGpuDrawingContext;
 use crate::gpu::{Gpu, GpuTexture};
 use crate::notes;
 use crate::scene::SceneBuilder;
-use ferroui_base::media::imaging::BitmapEncoderOptions;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::media::imaging::BitmapEncoderOptions;
+use ferroui_rendering_contracts::platform::{
     AlphaFormat, IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, PixelFormat, SharedBitmapImpl,
 };
-use ferroui_base::{PixelSize, Rect, Vector};
+use ferroui_rendering_contracts::{PixelSize, Rect, Vector};
 #[cfg(target_os = "emscripten")]
 use progpu_native_sys::webgpu::{
     WGPUTexture, WGPUTextureFormat_BGRA8Unorm, WGPUTextureFormat_RGBA8Unorm, WGPUTextureView,
@@ -174,6 +174,7 @@ impl ProGpuLayer {
         let wgpu_format = match format {
             TargetFormat::Rgba8 => WGPUTextureFormat_RGBA8Unorm,
             TargetFormat::Bgra8 => WGPUTextureFormat_BGRA8Unorm,
+            TargetFormat::Rgba16Float | TargetFormat::Rgb10A2Unorm => format.texture_format(),
         };
         let texture = gpu
             .as_ref()
@@ -229,6 +230,12 @@ impl IBitmapImpl for ProGpuLayer {
         let format = match self.inner.format {
             TargetFormat::Rgba8 => PixelFormat::RGBA8888,
             TargetFormat::Bgra8 => PixelFormat::BGRA8888,
+            TargetFormat::Rgba16Float | TargetFormat::Rgb10A2Unorm => {
+                return Err(io::Error::new(
+                    io::ErrorKind::Unsupported,
+                    "CPU 8-bit bitmap encoding is unsupported for HDR16F/RGB10A2 layers",
+                ));
+            }
         };
         #[cfg(not(target_os = "emscripten"))]
         let format = PixelFormat::RGBA8888;
@@ -332,7 +339,9 @@ impl IDrawingContextLayerImpl for ProGpuLayer {
         let size = self.inner.size;
         #[cfg(target_os = "emscripten")]
         let format = match self.inner.format {
-            TargetFormat::Rgba8 => PixelFormat::RGBA8888,
+            TargetFormat::Rgba8 | TargetFormat::Rgba16Float | TargetFormat::Rgb10A2Unorm => {
+                PixelFormat::RGBA8888
+            }
             TargetFormat::Bgra8 => PixelFormat::BGRA8888,
         };
         #[cfg(not(target_os = "emscripten"))]

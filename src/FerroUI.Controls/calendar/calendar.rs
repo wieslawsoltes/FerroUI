@@ -29,7 +29,8 @@ use ferroui_base::{
     BoxedValue, FerroObjectImpl, FerroObjectImplExt, FerroProperty, Ref, StyledElementImpl, StyledProperty,
     StyledPropertyOptions, VisualImpl,
 };
-use std::cell::{Cell, OnceCell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::{Cell, OnceCell};
 use std::rc::Rc;
 
 /// Specifies values for the different modes of operation of a
@@ -264,7 +265,7 @@ ferro_class_info!(Calendar {
 
 ferro_impl_classes!(Calendar: StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl);
 
-impl FerroObjectImpl for Calendar {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for Calendar {
     /// Initializes a new instance of the [`Calendar`] class.
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -275,7 +276,7 @@ impl FerroObjectImpl for Calendar {
         let _ = this.blackout_dates.set(CalendarBlackoutDatesCollection::new(&this_ref));
         let _ = this.selected_dates.set(SelectedDatesCollection::new(&this_ref));
     }
-}
+} }
 
 impl InputElementImpl for Calendar {
     fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
@@ -580,6 +581,7 @@ impl Calendar {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -615,7 +617,7 @@ impl Calendar {
 
     /// Initializes a new instance of the [`Calendar`] class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub(crate) fn focus_button(&self) -> Option<Ref<CalendarDayButton>> {
@@ -667,7 +669,7 @@ impl Calendar {
         if Self::is_valid_first_day_of_week(new_value) {
             self.update_months();
         } else {
-            panic!("Invalid DayOfWeek (Parameter 'e')");
+            ferroui_base::refuse!(Range, return, "Invalid DayOfWeek (Parameter 'e')");
         }
     }
 
@@ -888,7 +890,7 @@ impl Calendar {
             self.is_tap_range_selection_active.set(false);
             self.tap_range_start.set(None);
         } else {
-            panic!("Invalid SelectionMode (Parameter 'e')");
+            ferroui_base::refuse!(Range, return, "Invalid SelectionMode (Parameter 'e')");
         }
     }
 
@@ -951,10 +953,10 @@ impl Calendar {
                         self.set_last_selected_date(added_date);
                     }
                 } else {
-                    panic!("SelectedDate value is not valid. (Parameter 'e')");
+                    ferroui_base::refuse!(Range, return, "SelectedDate value is not valid. (Parameter 'e')");
                 }
             } else {
-                panic!("The SelectedDate property cannot be set when the selection mode is None.");
+                ferroui_base::refuse!(State, return, "The SelectedDate property cannot be set when the selection mode is None.");
             }
         }
     }

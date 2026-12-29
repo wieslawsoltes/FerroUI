@@ -345,6 +345,20 @@ pub unsafe extern "C" fn ferro_animation_codec_can_decode(this: FerroHandle, sou
     })
 }
 
+/// Calls `ferroui_designer_animation::AnimationError::to_string` (generated; see `include/ferroui_designer_animation.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_designer_animation_animation_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_designer_animation::AnimationError, _>(this, |receiver| {
+            let result = ::ferroui_designer_animation::AnimationError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_designer_animation::ClipClock::span` (generated; see `include/ferroui_designer_animation.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_clip_clock_span(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -352,7 +366,7 @@ pub unsafe extern "C" fn ferro_clip_clock_span(this: FerroHandle, out: *mut Ferr
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_designer_animation::ClipClock>(this)?;
         let result = ::ferroui_designer_animation::ClipClock::span(receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_animation::ClipSpan>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_animation::ClipSpan>(result));
         Ok(())
     })
 }
@@ -364,7 +378,7 @@ pub unsafe extern "C" fn ferro_designer_animation_timeline_clip_span(this: Ferro
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_animation::Timeline, _>(this, |receiver| {
             let result = ::ferroui_designer_animation::Timeline::clip_span(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_animation::ClipSpan>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_animation::ClipSpan>(result));
             Ok(())
         })?;
         Ok(())
@@ -464,7 +478,7 @@ pub unsafe extern "C" fn ferro_track_curve_channel_for_track(track: FerroHandle,
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_animation::Track, _>(track, |track| {
             let result = ::ferroui_designer_animation::TrackCurveChannel::for_track(track, duration, crate::designer_animation::enums::fill_mode_from(fill)?);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_animation::TrackCurveChannel>))?;
             Ok(())
         })?;
         Ok(())
@@ -724,7 +738,7 @@ pub unsafe extern "C" fn ferro_keyframe_selection_keyframes(this: FerroHandle, b
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_animation::KeyframeSelection, _>(this, |receiver| {
             let result = ::ferroui_designer_animation::KeyframeSelection::keyframes(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_animation::KeyframeLocation>))?;
             Ok(())
         })?;
         Ok(())
@@ -738,7 +752,7 @@ pub unsafe extern "C" fn ferro_keyframe_selection_group_edit(this: FerroHandle, 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_animation::KeyframeSelection, _>(this, |receiver| {
             let result = ::ferroui_designer_animation::KeyframeSelection::group_edit(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_designer_animation::KeyframeGroupEdit>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_designer_animation::KeyframeGroupEdit>(result));
             Ok(())
         })?;
         Ok(())
@@ -752,7 +766,7 @@ pub unsafe extern "C" fn ferro_preview_markers_list(this: FerroHandle, has_end: 
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_animation::PreviewMarkers, _>(this, |receiver| {
             let result = ::ferroui_designer_animation::PreviewMarkers::list(receiver, has_end.then_some(end));
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_animation::PreviewMarker>))?;
             Ok(())
         })?;
         Ok(())
@@ -841,7 +855,7 @@ pub unsafe extern "C" fn ferro_animation_program_locator_capture(document: Ferro
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Document, _>(document, |document| {
             ::ferroui_capi_base::opaque::with::<::ferroui_designer_animation::AnimationProgram, _>(program, |program| {
                 let result = ::ferroui_designer_animation::AnimationProgramLocator::capture(document, program);
-                out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_designer_animation::AnimationProgramLocator>(result));
+                out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_designer_animation::AnimationProgramLocator>(result));
                 Ok(())
             })?;
             Ok(())
@@ -965,7 +979,7 @@ pub unsafe extern "C" fn ferro_animation_programs_scan_hosted(document: FerroHan
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Document, _>(document, |document| {
             let result = ::ferroui_designer_animation::AnimationPrograms::scan_hosted(document);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_animation::AnimationProgram>))?;
             Ok(())
         })?;
         Ok(())
@@ -993,7 +1007,7 @@ pub unsafe extern "C" fn ferro_animation_programs_scan(document: FerroHandle, bu
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Document, _>(document, |document| {
             let result = ::ferroui_designer_animation::AnimationPrograms::scan(document);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_animation::AnimationProgram>))?;
             Ok(())
         })?;
         Ok(())
@@ -1092,7 +1106,7 @@ pub unsafe extern "C" fn ferro_designer_animation_visual_state_group_transition(
         let to = unsafe { shim::text(to, to_length) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_animation::VisualStateGroup, _>(this, |receiver| {
             let result = ::ferroui_designer_animation::VisualStateGroup::transition(receiver, from, to);
-            out.set(::ferroui_capi_base::opaque::optional_insert_cloned::<::ferroui_designer_animation::StateTransition>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_cloned_value::<::ferroui_designer_animation::StateTransition>(result));
             Ok(())
         })?;
         Ok(())
@@ -1154,7 +1168,7 @@ pub unsafe extern "C" fn ferro_designer_animation_visual_state_group_read(docume
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Document, _>(document, |document| {
             let result = ::ferroui_designer_animation::VisualStateGroup::read(document);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_animation::VisualStateGroup>))?;
             Ok(())
         })?;
         Ok(())
@@ -1168,7 +1182,7 @@ pub unsafe extern "C" fn ferro_projected_state_group_scan(document: FerroHandle,
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Document, _>(document, |document| {
             let result = ::ferroui_designer_animation::ProjectedStateGroup::scan(document);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_animation::ProjectedStateGroup>))?;
             Ok(())
         })?;
         Ok(())
@@ -1182,7 +1196,7 @@ pub unsafe extern "C" fn ferro_state_preview_group_scan(document: FerroHandle, f
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Document, _>(document, |document| {
             let result = ::ferroui_designer_animation::StatePreviewGroup::scan(document, full_authoring);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_animation::StatePreviewGroup>))?;
             Ok(())
         })?;
         Ok(())
@@ -1210,7 +1224,21 @@ pub unsafe extern "C" fn ferro_projected_state_trigger_scan(document: FerroHandl
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Document, _>(document, |document| {
             let result = ::ferroui_designer_animation::ProjectedStateTrigger::scan(document);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_animation::ProjectedStateTrigger>))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_animation::Repeat::to_string` (generated; see `include/ferroui_designer_animation.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_repeat_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_designer_animation::Repeat, _>(this, |receiver| {
+            let result = ::ferroui_designer_animation::Repeat::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -1224,7 +1252,7 @@ pub unsafe extern "C" fn ferro_keyframe_new(time: f64, value: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_designer_animation::AnimationValue>(value)?;
         let result = ::ferroui_designer_animation::Keyframe::new(time, value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_animation::Keyframe>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_animation::Keyframe>(result));
         Ok(())
     })
 }
@@ -1249,7 +1277,7 @@ pub unsafe extern "C" fn ferro_designer_animation_track_sample_in_authored_form(
         let sampled = ::ferroui_capi_base::opaque::clone_value::<::ferroui_designer_animation::AnimationValue>(sampled)?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_animation::Track, _>(this, |receiver| {
             let result = ::ferroui_designer_animation::Track::sample_in_authored_form(receiver, time, sampled);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_animation::AnimationValue>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_animation::AnimationValue>(result));
             Ok(())
         })?;
         Ok(())
@@ -1426,7 +1454,7 @@ pub unsafe extern "C" fn ferro_animation_value_from_argb8(arg0: *const u8, arg0_
         let out = unsafe { shim::out(out) }?;
         let arg0: [u8; 4] = unsafe { shim::slice(arg0, arg0_count) }?.try_into().map_err(|_| shim::fault(shim::FERRO_INVALID_ARGUMENT, "the array length does not match"))?;
         let result = ::ferroui_designer_animation::AnimationValue::from_argb8(arg0);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_animation::AnimationValue>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_animation::AnimationValue>(result));
         Ok(())
     })
 }
@@ -1466,7 +1494,7 @@ pub unsafe extern "C" fn ferro_animation_effect_with_form(this: FerroHandle, pre
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_designer_animation::AnimationEffect>(this)?;
         let result = ::ferroui_designer_animation::AnimationEffect::with_form(receiver, crate::designer_animation::enums::effect_form_from(preferred)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_animation::AnimationEffect>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_animation::AnimationEffect>(result));
         Ok(())
     })
 }

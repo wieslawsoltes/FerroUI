@@ -45,7 +45,8 @@ use ferroui_base::{
     StyledPropertyOptions, Visual, VisualImpl,
 };
 use std::any::Any;
-use std::cell::{Cell, OnceCell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::{Cell, OnceCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -68,6 +69,10 @@ ferroui_base::ferro_thread_local! {
     /// pane, so that an application of a platform with neither (a desktop application) does not
     /// keep the padding.
     static INSETS_PADDING: Cell<Option<fn(&TopLevel)>> = const { Cell::new(None) };
+    /// Weak map from platform `WindowId` to live `TopLevel` so UI-agnostic services
+    /// such as `IStorageProviderFactory` can recover the hosting `TopLevel` on demand.
+    static TOP_LEVEL_BY_WINDOW_ID: RefCell<HashMap<ferroui_base::input::WindowId, ferroui_base::WeakRef<TopLevel>>> =
+        RefCell::new(HashMap::new());
 }
 
 /// The padding of the main view of a top level for the safe area and the input pane, and what it
@@ -132,6 +137,12 @@ pub struct TopLevel {
     visual_layer_manager: RefCell<Option<Ref<crate::primitives::VisualLayerManager>>>,
     screens: RefCell<Option<Rc<Screens>>>,
     storage_provider: RefCell<Option<Rc<dyn ferroui_base::platform::storage::IStorageProvider>>>,
+    /// The clipboards the host of a language binding has for the window (`set_given_clipboards`).
+    #[cfg(feature = "language-binding")]
+    given_clipboards: OnceCell<Rc<dyn IPlatformClipboardManagerImpl>>,
+    /// The platform the host of a language binding has for the window, beside the platform implementation.
+    #[cfg(feature = "language-binding")]
+    given_platform: OnceCell<Rc<dyn crate::language_binding::GivenPlatform>>,
     source: OnceCell<Rc<PresentationSource>>,
     top_level_host: OnceCell<Ref<TopLevelHost>>,
     platform_impl: RefCell<Option<Rc<dyn ITopLevelImpl>>>,
@@ -144,6 +155,13 @@ pub struct TopLevel {
     platform_deactivated: HandlerList<dyn Fn()>,
     platform_position_changed: HandlerList<dyn Fn(PixelPoint)>,
     opened_popups: RefCell<Vec<Ref<crate::primitives::Popup>>>,
+}
+
+ferroui_base::ferro_cells!(TopLevel { client_size });
+
+impl TopLevel {
+    #[doc(hidden)]
+    pub const __KIND: u16 = ferroui_base::type_kinds::TOP_LEVEL;
 }
 
 ferro_class! {
@@ -190,7 +208,7 @@ impl FerroObjectImpl for TopLevel {
     }
 }
 
-impl StyledElementImpl for TopLevel {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TopLevel {
     fn is_logical_root(_this: &Self) -> bool {
         true
     }
@@ -205,7 +223,7 @@ impl StyledElementImpl for TopLevel {
         this.application_theme_host.borrow().is_none()
             || this.requested_theme_variant().is_some_and(|variant| variant != ThemeVariant::default())
     }
-}
+} }
 
 impl VisualImpl for TopLevel {
     fn bypass_flow_direction_policies(_this: &Self) -> bool {
@@ -249,6 +267,9 @@ impl TopLevelImpl for TopLevel {
         // The PlatformImpl is completely invalid at this point
         let platform_impl = this.platform_impl.borrow_mut().take();
         if let Some(platform_impl) = platform_impl {
+            TOP_LEVEL_BY_WINDOW_ID.with(|map| {
+                map.borrow_mut().remove(&platform_impl.window_id());
+            });
             // The implementation may outlive the top-level it no longer
             // belongs to: let go of the callbacks, one of which holds the
             // top-level.
@@ -257,6 +278,7 @@ impl TopLevelImpl for TopLevel {
             platform_impl.set_resized(None);
             platform_impl.set_transparency_level_changed(None);
             platform_impl.set_platform_specific_scene_info_changed(None);
+            platform_impl.set_accessibility_root(None);
         }
         this.scaling.set(1.0);
 
@@ -515,7 +537,7 @@ impl TopLevel {
 
         // The colour concerns a top level and the control right below one: the handler does
         // nothing for any other control, and says so.
-        let concerns = |object: &ferroui_base::FerroObject| {
+        let concerns = |object: &ferroui_base::FerroObject, _: &'static ferroui_base::FerroProperty| {
             // SAFETY: the condition of a class handler is only asked for objects of its class
             // (`add_class_handler_where`), which have a `Control` at offset zero.
             let view = unsafe { ferroui_base::cast_this::<ferroui_base::FerroObject, Control>(object) };
@@ -546,6 +568,25 @@ impl TopLevel {
                 top_level.invalidate_child_insets_padding();
             }
         }).detach();
+
+        ferroui_windowing_contracts::platform::register_insets_padding_hook(Self::enable_insets_padding);
+        ferroui_windowing_contracts::platform::register_input_pane_padding_hook(Self::enable_input_pane_padding);
+        if ferroui_windowing_contracts::platform::is_insets_padding_requested() {
+            Self::enable_insets_padding();
+        }
+        if ferroui_windowing_contracts::platform::is_input_pane_padding_requested() {
+            Self::enable_input_pane_padding();
+        }
+    }
+
+    /// Resolves the live [`TopLevel`] associated with `id`, if any.
+    pub fn from_window_id(id: ferroui_base::input::WindowId) -> Option<Ref<TopLevel>> {
+        TOP_LEVEL_BY_WINDOW_ID.with(|map| map.borrow().get(&id).and_then(|w| w.upgrade()))
+    }
+
+    /// Resolves the live [`TopLevel`] associated with `platform_impl`, if any.
+    pub fn from_platform_impl(platform_impl: &dyn ITopLevelImpl) -> Option<Ref<TopLevel>> {
+        Self::from_window_id(platform_impl.window_id())
     }
 
     /// Makes the top levels of the thread pad their main view for the input pane (the soft
@@ -648,12 +689,14 @@ impl TopLevel {
     /// Field initialisation of a top-level over the platform-specific
     /// implementation `platform_impl`, with the services of the current
     /// service locator.
+    #[ferroui_base::constructor]
     pub fn construct(platform_impl: Rc<dyn ITopLevelImpl>) -> Self {
         Self::construct_with_resolver(platform_impl, None)
     }
 
     /// Field initialisation of a top-level; `dependency_resolver` is the
     /// dependency resolver to use, the current service locator when `None`.
+    #[ferroui_base::constructor]
     pub fn construct_with_resolver(
         platform_impl: Rc<dyn ITopLevelImpl>,
         dependency_resolver: Option<Rc<dyn IFerroDependencyResolver>>,
@@ -685,6 +728,10 @@ impl TopLevel {
             visual_layer_manager: RefCell::new(None),
             screens: RefCell::new(None),
             storage_provider: RefCell::new(None),
+            #[cfg(feature = "language-binding")]
+            given_clipboards: OnceCell::new(),
+            #[cfg(feature = "language-binding")]
+            given_platform: OnceCell::new(),
             source: OnceCell::new(),
             top_level_host: OnceCell::new(),
             platform_impl: RefCell::new(Some(platform_impl)),
@@ -751,9 +798,26 @@ impl TopLevel {
         *self.keyboard_navigation_handler.borrow_mut() =
             try_get_service::<dyn IKeyboardNavigationHandler>(dependency_resolver);
         *self.global_styles.borrow_mut() = try_get_service::<dyn IGlobalStyles>(dependency_resolver);
+        self.styling_parent_changed();
         *self.application_theme_host.borrow_mut() = try_get_service::<dyn IThemeVariantHost>(dependency_resolver);
 
         let weak = this.downgrade();
+        TOP_LEVEL_BY_WINDOW_ID.with(|map| {
+            let mut map = map.borrow_mut();
+            if map.len() > 64 {
+                map.retain(|_, w| w.upgrade().is_some());
+            }
+            map.insert(platform_impl.window_id(), weak.clone());
+        });
+        platform_impl.set_accessibility_root(Some(Rc::new({
+            let weak = weak.clone();
+            move || {
+                weak.upgrade().map(|tl| {
+                    let peer = crate::automation::peers::ControlAutomationPeer::create_peer_for_element(&tl);
+                    crate::automation::accessibility_node_for_peer(&peer)
+                })
+            }
+        })));
         // The closed callback holds the top-level: as with the delegates of
         // the reference, the platform implementation keeps its top-level
         // alive until it reports that it has closed. The callbacks are
@@ -940,15 +1004,20 @@ impl TopLevel {
             // platform implementation.
             let _ = system_navigation_manager.back_requested(Rc::new({
                 let weak = weak.clone();
-                move |e: &Rc<RoutedEventArgs>| {
+                move |e: &Rc<ferroui_base::platform::PlatformBackRequestedEvent>| {
                     if let Some(this) = weak.upgrade() {
-                        e.set_routed_event(Some(Self::back_requested_event()));
-                        let e = e.clone();
+                        let routed = Rc::new(RoutedEventArgs::with_event(Self::back_requested_event()));
+                        routed.set_handled(e.handled());
+                        let routed_for_dispatch = routed.clone();
+                        let platform_event = e.clone();
                         // With back navigation in use (#1824) the navigation controls take an
                         // unhandled system back; otherwise the event alone is raised, as before.
-                        let _ = Dispatcher::ui_thread().invoke_local(move || match crate::back_navigation::stated() {
-                            Some(stated) => (stated.raise_system_back_requested)(&this, &e),
-                            None => this.raise_event(&*e),
+                        let _ = Dispatcher::ui_thread().invoke_local(move || {
+                            match crate::back_navigation::stated() {
+                                Some(stated) => (stated.raise_system_back_requested)(&this, &routed_for_dispatch),
+                                None => this.raise_event(&*routed_for_dispatch),
+                            }
+                            platform_event.set_handled(routed_for_dispatch.handled());
                         });
                     }
                 }
@@ -1280,6 +1349,11 @@ impl TopLevel {
         self.presentation_source().get_last_pointer_position(self)
     }
 
+    /// Where the pointer was last, in the coordinates of the client area.
+    pub(crate) fn pointer_in_client(&self) -> Point {
+        self.point_to_client(self.last_pointer_position().unwrap_or_default())
+    }
+
     /// The access key handler for the window.
     pub fn access_key_handler(&self) -> Option<Rc<dyn IAccessKeyHandler>> {
         self.access_key_handler.borrow().clone()
@@ -1334,6 +1408,13 @@ impl TopLevel {
 
     pub(crate) fn optional_feature<T: ?Sized + 'static>(&self) -> Option<Rc<T>> {
         let platform_impl = self.platform_impl()?;
+        #[cfg(feature = "language-binding")]
+        if let Some(feature) = self.given_platform().and_then(|given| {
+            let given: &dyn IOptionalFeatureProvider = &**given;
+            given.try_get::<T>()
+        }) {
+            return Some(feature);
+        }
         let provider: &dyn IOptionalFeatureProvider = &*platform_impl;
         provider.try_get::<T>()
     }
@@ -1352,7 +1433,7 @@ impl TopLevel {
 
         let storage_provider = FerroLocator::current()
             .get_service::<dyn crate::platform::IStorageProviderFactory>()
-            .map(|factory| factory.create_provider(&self.to_ref()))
+            .and_then(|factory| self.platform_impl().map(|impl_| factory.create_provider(&*impl_)))
             .or_else(|| self.optional_feature::<dyn IStorageProvider>())
             .unwrap_or_else(|| Rc::new(NoopStorageProvider));
         *self.storage_provider.borrow_mut() = Some(storage_provider.clone());
@@ -1396,6 +1477,11 @@ impl TopLevel {
     /// Gets the platform's clipboard of the specified type, or `None` if
     /// the platform doesn't provide it.
     pub fn try_get_clipboard(&self, type_: ClipboardType) -> Option<Rc<dyn IClipboard>> {
+        #[cfg(feature = "language-binding")]
+        if let Some(given) = self.given_clipboards.get() {
+            return given.try_get_clipboard(type_);
+        }
+
         if let Some(clipboard_manager) = self.optional_feature::<dyn IPlatformClipboardManagerImpl>() {
             return clipboard_manager.try_get_clipboard(type_);
         }
@@ -1405,6 +1491,28 @@ impl TopLevel {
         } else {
             None
         }
+    }
+
+    /// Gives the window the clipboards of a platform the host of a language
+    /// binding has for it: they take the place of those of the platform
+    /// implementation, and one they do not have is not there. The first
+    /// ones stay.
+    #[cfg(feature = "language-binding")]
+    pub fn set_given_clipboards(&self, clipboards: Rc<dyn IPlatformClipboardManagerImpl>) {
+        let _ = self.given_clipboards.set(clipboards);
+    }
+
+    /// The platform the host of a language binding has for the window, if it has one.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn given_platform(&self) -> Option<&Rc<dyn crate::language_binding::GivenPlatform>> {
+        self.given_platform.get()
+    }
+
+    /// Gives the window the platform the host of a language binding has for it. The first one stays.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn set_given_platform(&self, platform: Rc<dyn crate::language_binding::GivenPlatform>) {
+        let _ = self.given_platform.set(platform);
+        self.invalidate_child_insets_padding();
     }
 
     /// The focus manager of the root.
@@ -1424,6 +1532,11 @@ impl TopLevel {
         while let Some(current) = visual {
             if let Some(tl) = current.clone().cast::<TopLevel>() {
                 return Some(tl);
+            }
+            // The root of a tree of an application that is no top-level: the window it is drawn in is not that of the application.
+            #[cfg(feature = "language-binding")]
+            if current.is_logical_root() {
+                return None;
             }
             visual = current.visual_parent();
         }

@@ -12,6 +12,60 @@ use crate::media::{
     FontVariants,
 };
 use crate::metadata::{MarkupType, MarkupTyped};
+use crate::{ferro_markup_enum, ferro_markup_type};
+
+ferro_markup_enum!(
+    FontEastAsianLanguage {
+        Normal: 0, HojoKanji: 1, Jis04: 2, Jis78: 3, Jis83: 4, Jis90: 5, NlcKanji: 6, Simplified: 7, Traditional: 8,
+        TraditionalNames: 9,
+    },
+    { external_styled: true, namespace: "FerroUI.Media" }
+);
+ferro_markup_enum!(
+    FontEastAsianWidths {
+        Normal: 0, Full: 1, Half: 2, Proportional: 3, Quarter: 4, Third: 5,
+    },
+    { external_styled: true, namespace: "FerroUI.Media" }
+);
+ferro_markup_enum!(
+    FontCapitals {
+        Normal: 0, AllSmallCaps: 1, SmallCaps: 2, AllPetiteCaps: 3, PetiteCaps: 4, Unicase: 5, Titling: 6,
+    },
+    { external_styled: true, namespace: "FerroUI.Media" }
+);
+ferro_markup_enum!(
+    FontFraction { Normal: 0, Stacked: 1, Slashed: 2 },
+    { external_styled: true, namespace: "FerroUI.Media" }
+);
+ferro_markup_enum!(
+    FontNumeralStyle { Normal: 0, Lining: 1, OldStyle: 2 },
+    { external_styled: true, namespace: "FerroUI.Media" }
+);
+ferro_markup_enum!(
+    FontNumeralAlignment { Normal: 0, Proportional: 1, Tabular: 2 },
+    { external_styled: true, namespace: "FerroUI.Media" }
+);
+ferro_markup_enum!(
+    FontVariants {
+        Normal: 0, Superscript: 1, Subscript: 2, Ordinal: 3, Inferior: 4, Ruby: 5,
+    },
+    { external_styled: true, namespace: "FerroUI.Media" }
+);
+ferro_markup_enum!(
+    TabAlignment { Left: 0, Center: 1, Right: 2, Decimal: 3, Bar: 4 },
+    { external_styled: true, namespace: "FerroUI.Media.TextFormatting" }
+);
+ferro_markup_enum!(
+    TabLeader { Spaces: 0, Dots: 1, Dashes: 2, Lines: 3, ThickLines: 4, Equals: 5 },
+    { external_styled: true, namespace: "FerroUI.Media.TextFormatting" }
+);
+ferro_markup_type!(struct TextTabStops {
+    external_fns: true,
+    namespace: "FerroUI.Media.TextFormatting",
+    handles: [TextTabStops],
+    constructors: [() => TextTabStops::default],
+    parse: TextTabStops::parse,
+});
 
 pub(super) const TYPES: &[&MarkupType] = &[
     <FontCapitals as MarkupTyped>::MARKUP,

@@ -17,7 +17,7 @@ use std::rc::{Rc, Weak};
 #[derive(Clone)]
 pub struct BehaviorCollection(Rc<BehaviorCollectionState>);
 
-ferroui_base::styled_value!(BehaviorCollection);
+ferroui_base::styled_value!(shared BehaviorCollection);
 
 struct BehaviorCollectionState {
     list: FerroList<Ref<FerroObject>>,

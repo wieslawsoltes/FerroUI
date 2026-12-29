@@ -47,7 +47,7 @@
 //! under the same tag.
 
 #[cfg(target_os = "android")]
-ferroui_android::android_application!(application::build);
+ferroui_platform_integration::android_application!(application::build);
 
 #[cfg(target_os = "android")]
 mod embed_sample_android;
@@ -69,13 +69,13 @@ mod application {
     use ferroui_android::interop::java::{call_int, call_object, string_of, JavaValue};
     use ferroui_android::log::{self, LogPriority};
     use ferroui_android::{
-        AndroidApplicationExtensions, AndroidPlatformOptions, AndroidRenderingMode, FerroActivity,
-        FerroAndroidApplication,
+        AndroidPlatformOptions, AndroidRenderingMode, FerroActivity, FerroAndroidApplication,
     };
     use ferroui_base::logging::LogEventLevel;
     use ferroui_base::metadata::from_markup_value;
     use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
     use ferroui_controls::AppBuilder;
+    use ferroui_platform_integration::android::{AndroidApplicationExtensions, FerroViewExt};
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
     use std::time::Duration;
@@ -123,20 +123,35 @@ mod application {
         let builder = AppBuilder::configure::<App>()
             .with(Rc::new(options))
             .use_android();
+        #[cfg(feature = "vello")]
+        let builder = if matches!(requested_renderer.as_deref(), Some("vello" | "vello-hybrid" | "vello-gpu"))
+            || (requested_renderer.is_none() && !cfg!(any(feature = "skia", feature = "progpu", feature = "progpu-rust")))
+        {
+            use ferroui_platform_integration::{HarfBuzzApplicationExtensions, VelloApplicationExtensions};
+            use ferroui_vello::{VelloOptions, VelloRenderingMode};
+            let vello_options = match requested_renderer.as_deref() {
+                Some("vello-hybrid") => VelloOptions::with_rendering_mode(VelloRenderingMode::Hybrid),
+                Some("vello-gpu") => VelloOptions::with_rendering_mode(VelloRenderingMode::Gpu),
+                _ => VelloOptions::default(),
+            };
+            builder.use_harfbuzz().with(Rc::new(vello_options)).use_vello()
+        } else {
+            builder
+        };
         #[cfg(feature = "progpu-rust")]
         let builder = if matches!(requested_renderer.as_deref(), Some("progpu-rust"))
-            || (requested_renderer.is_none() && !cfg!(any(feature = "skia", feature = "progpu")))
+            || (requested_renderer.is_none() && !cfg!(any(feature = "skia", feature = "vello", feature = "progpu")))
         {
-            use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+            use ferroui_progpu_integration::ProGpuRustApplicationExtensions;
             builder.use_progpu_rust()
         } else {
             builder
         };
         #[cfg(feature = "progpu")]
         let builder = if matches!(requested_renderer.as_deref(), Some("progpu"))
-            || (requested_renderer.is_none() && !cfg!(any(feature = "skia", feature = "progpu-rust")))
+            || (requested_renderer.is_none() && !cfg!(any(feature = "skia", feature = "vello", feature = "progpu-rust")))
         {
-            use ferroui_progpu::ProGpuApplicationExtensions;
+            use ferroui_progpu_integration::ProGpuApplicationExtensions;
             builder.use_progpu()
         } else {
             builder
@@ -250,6 +265,17 @@ mod application {
                     };
                     let Some(activity) = FerroActivity::current_main_activity() else { return true };
                     note("The main view is shown");
+
+                    let webview_airspace = activity.intent_string_extra("FERROUI_CATALOG_WEBVIEW_AIRSPACE");
+                    let webview_log = activity
+                        .intent_string_extra("FERROUI_CATALOG_WEBVIEW_LOG")
+                        .is_some_and(|v| v.trim() == "1");
+                    if webview_airspace.is_some() || webview_log {
+                        control_catalog::pages::set_webview_smoke_config(
+                            webview_airspace.as_deref(),
+                            webview_log,
+                        );
+                    }
 
                     #[cfg(feature = "native-media")]
                     if let Some(source) = activity.intent_string_extra("FERROUI_SMOKE_MEDIA_TRACKS") {

@@ -75,7 +75,7 @@ impl ProtectedPasswordTextBox {
         TextInputOptions::show_suggestions_property().override_default_value::<Self>(Some(false));
     }
     pub fn new() -> Ref<Self> {
-        ferroui_base::instantiate(Self {
+        ferroui_base::instantiate!(Self {
             base: TextBox::construct(),
             input_privacy: RefCell::new(None),
         })

@@ -19,15 +19,14 @@ exclude = ["test_assets/"]
 path = "lib.rs"
 
 [dependencies]
-ferroui-base.workspace = true
-ferroui-controls.workspace = true
+ferroui-rendering-contracts.workspace = true
 ferroui-skia-core = { workspace = true, default-features = false }
 ferroui-opengl = { workspace = true, optional = true }
 ferroui-metal = { workspace = true, optional = true }
 ferroui-vulkan = { workspace = true, optional = true }
 ferroui-dawn = { workspace = true, optional = true }
 ferroui-skia-graphite = { workspace = true, default-features = false, optional = true }
-ferroui-skia-dawn = { workspace = true, optional = true }
+ferroui-skia-dawn = { workspace = true, default-features = false, optional = true }
 ferroui-skia-ganesh = { workspace = true, default-features = false, optional = true }
 
 # Default GPU driver crate per target, matching published prebuilt `skia-bindings` archives:
@@ -55,6 +54,9 @@ default = ["opengl", "metal", "vulkan-interop", "async-bitmap-decode"]
 printing = ["ferroui-skia-core/printing"]
 # Off-UI-thread bitmap decoding hook (`set_backend_bitmap_decoder`, #1908).
 async-bitmap-decode = ["ferroui-skia-core/async-bitmap-decode"]
+# What only the binding of another language asks of the renderer: the canvas of a lease until it ends, without a function
+# that draws on it. Off, so that no application of Rust has it.
+language-binding = ["ferroui-skia-core/language-binding", "ferroui-skia-graphite?/language-binding"]
 # OpenGL / OpenGL ES / WebGL GPU interop contracts (`ferroui-opengl`).
 opengl = ["dep:ferroui-opengl"]
 # Metal GPU interop contracts (`ferroui-metal`).
@@ -64,7 +66,7 @@ vulkan-interop = ["dep:ferroui-vulkan"]
 # Deterministic outline text rendering (`set_text_as_outlines`, #2042).
 outline-text = ["ferroui-skia-core/outline-text"]
 # GPU-accelerated golden-test frame comparison on `SurfaceRenderTarget` (#2368).
-frame-capture = ["ferroui-base/frame-capture", "ferroui-skia-core/frame-capture"]
+frame-capture = ["ferroui-rendering-contracts/frame-capture", "ferroui-skia-core/frame-capture"]
 # Development-only independent native GPU fixtures.
 native-frame-tests = ["ferroui-skia-graphite?/native-frame-tests"]
 # Opt-in Ganesh Vulkan driver on non-Linux targets (Linux enables Ganesh Vulkan by default).
@@ -92,19 +94,17 @@ dawn-interop = ["dep:ferroui-dawn", "ferroui-skia-core/dawn-interop"]
 # built with `FERROUI_SKIA_DAWN=1` (or `skia-bindings/dawn`).
 graphite-dawn = [
     "dawn-interop",
-    "dep:ferroui-skia-graphite",
     "dep:ferroui-skia-dawn",
-]
-# Opt-in Skia Ganesh OpenGL driver on targets where it is not the default.
-ganesh = ["opengl", "dep:ferroui-skia-ganesh", "ferroui-skia-ganesh/gl"]
-# Opt-in Skia Ganesh OpenGL + Metal driver on Apple targets without `RUSTFLAGS` (#2423).
-ganesh-apple = [
-    "opengl",
-    "metal",
-    "dep:ferroui-skia-ganesh",
-    "ferroui-skia-ganesh/gl",
-    "ferroui-skia-ganesh/metal",
+    "dep:ferroui-skia-graphite",
 ]
 
+# The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]
 group = "rendering"
+
+[dev-dependencies]
+ferroui-base = { path = "../../FerroUI.Base", features = ["memory-diagnostics"] }
+ferroui-controls = { path = "../../FerroUI.Controls", features = ["testing"] }
+url.workspace = true
+ferroui-fonts-inter = { path = "../../FerroUI.Fonts.Inter" }
+ferroui-harfbuzz.workspace = true

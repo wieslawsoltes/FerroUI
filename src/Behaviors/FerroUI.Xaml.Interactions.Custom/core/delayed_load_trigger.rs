@@ -59,13 +59,14 @@ ferroui_base::ferro_overrides! {
 
 impl DelayedLoadTrigger {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: StyledElementTriggerOfT::construct(<Control as StaticType>::TYPE), timer: RefCell::new(None) }
     }
 
     /// Creates a trigger.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the delay before actions are executed.

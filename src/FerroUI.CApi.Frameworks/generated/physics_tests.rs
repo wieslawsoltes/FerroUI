@@ -168,6 +168,11 @@ fn generated_functions_2() {
     assert!(unsafe { ferro_vec2_is_finite(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_vec2_is_finite");
     assert!(unsafe { ferro_vec2_to_array(std::ptr::null(), std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_vec2_to_array");
     assert!(unsafe { ferro_vec2_to_array_view(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_vec2_to_array_view");
+    assert!(unsafe { ferro_vec2_operator_add(std::ptr::null(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_vec2_operator_add");
+    assert!(unsafe { ferro_vec2_operator_sub(std::ptr::null(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_vec2_operator_sub");
+    assert!(unsafe { ferro_vec2_operator_mul_f32(std::ptr::null(), 0.0, std::ptr::null_mut()) } < 0, "ferro_vec2_operator_mul_f32");
+    assert!(unsafe { ferro_vec2_operator_div_f32(std::ptr::null(), 0.0, std::ptr::null_mut()) } < 0, "ferro_vec2_operator_div_f32");
+    assert!(unsafe { ferro_vec2_operator_neg(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_vec2_operator_neg");
     assert!(unsafe { ferro_vec3_zero(std::ptr::null_mut()) } < 0, "ferro_vec3_zero");
     assert!(unsafe { ferro_vec3_one(std::ptr::null_mut()) } < 0, "ferro_vec3_one");
     assert!(unsafe { ferro_vec3_new(0.0, 0.0, 0.0, std::ptr::null_mut()) } < 0, "ferro_vec3_new");
@@ -177,6 +182,10 @@ fn generated_functions_2() {
     assert!(unsafe { ferro_vec3_length(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_vec3_length");
     assert!(unsafe { ferro_vec3_normalize_or_zero(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_vec3_normalize_or_zero");
     assert!(unsafe { ferro_vec3_lerp(std::ptr::null(), zeroed(), 0.0, std::ptr::null_mut()) } < 0, "ferro_vec3_lerp");
+    assert!(unsafe { ferro_vec3_operator_add(std::ptr::null(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_vec3_operator_add");
+    assert!(unsafe { ferro_vec3_operator_sub(std::ptr::null(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_vec3_operator_sub");
+    assert!(unsafe { ferro_vec3_operator_mul_f32(std::ptr::null(), 0.0, std::ptr::null_mut()) } < 0, "ferro_vec3_operator_mul_f32");
+    assert!(unsafe { ferro_vec3_operator_neg(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_vec3_operator_neg");
     assert!(unsafe { ferro_rot2_identity(std::ptr::null_mut()) } < 0, "ferro_rot2_identity");
     assert!(unsafe { ferro_rot2_from_radians(0.0, std::ptr::null_mut()) } < 0, "ferro_rot2_from_radians");
     assert!(unsafe { ferro_rot2_radians(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_rot2_radians");
@@ -208,6 +217,10 @@ fn generated_functions_2() {
     assert!(unsafe { ferro_aabb2_perimeter(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_aabb2_perimeter");
     assert!(unsafe { ferro_aabb2_union(std::ptr::null(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_aabb2_union");
     assert!(unsafe { ferro_aabb2_expanded(std::ptr::null(), 0.0, std::ptr::null_mut()) } < 0, "ferro_aabb2_expanded");
+}
+
+#[test]
+fn generated_functions_3() {
     assert!(unsafe { ferro_aabb2_intersects(std::ptr::null(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_aabb2_intersects");
     assert!(unsafe { ferro_aabb2_contains_aabb(std::ptr::null(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_aabb2_contains_aabb");
     assert!(unsafe { ferro_aabb2_contains_point(std::ptr::null(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_aabb2_contains_point");
@@ -217,13 +230,10 @@ fn generated_functions_2() {
     assert!(unsafe { ferro_ray2_inv_direction(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_ray2_inv_direction");
     assert!(unsafe { ferro_contact_manifold_is_empty(0, std::ptr::null_mut()) } < 0, "ferro_contact_manifold_is_empty");
     assert!(unsafe { ferro_shape_sweep_between(zeroed(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_shape_sweep_between");
-}
-
-#[test]
-fn generated_functions_3() {
     assert!(unsafe { ferro_shape_sweep_transform_at(std::ptr::null(), 0.0, std::ptr::null_mut()) } < 0, "ferro_shape_sweep_transform_at");
     assert!(unsafe { ferro_particle_obstacle_is_valid(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_particle_obstacle_is_valid");
     assert!(unsafe { ferro_particle_obstacle_is_valid_for_particle_radius(std::ptr::null(), 0.0, std::ptr::null_mut()) } < 0, "ferro_particle_obstacle_is_valid_for_particle_radius");
+    assert!(unsafe { ferro_particle_config_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_particle_config_error_to_string");
     assert!(unsafe { ferro_particle_config_validate(std::ptr::null()) } < 0, "ferro_particle_config_validate");
     assert!(unsafe { ferro_particle_system_new(zeroed(), std::ptr::null_mut()) } < 0, "ferro_particle_system_new");
     assert!(unsafe { ferro_particle_system_len(0, std::ptr::null_mut()) } < 0, "ferro_particle_system_len");
@@ -275,6 +285,10 @@ fn generated_functions_3() {
     assert!(unsafe { ferro_world_history_normalized_cursor(0, std::ptr::null_mut()) } < 0, "ferro_world_history_normalized_cursor");
     assert!(unsafe { ferro_cloth_mesh_grid(zeroed(), 0, 0, 0.0, 0.0, false, 0.0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_cloth_mesh_grid");
     assert!(unsafe { ferro_cloth_mesh_pick_node(0, zeroed(), 0.0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_cloth_mesh_pick_node");
+}
+
+#[test]
+fn generated_functions_4() {
     assert!(unsafe { ferro_cloth_mesh_tear_at(0, zeroed(), 0.0, std::ptr::null_mut()) } < 0, "ferro_cloth_mesh_tear_at");
     assert!(unsafe { ferro_cloth_mesh_active_constraint_count(0, std::ptr::null_mut()) } < 0, "ferro_cloth_mesh_active_constraint_count");
     assert!(unsafe { ferro_soft_body2_d_circle_blob(zeroed(), 0.0, 0, 0.0, 0.0, zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_soft_body2_d_circle_blob");
@@ -285,10 +299,6 @@ fn generated_functions_3() {
     assert!(unsafe { ferro_solver_config_game_default(std::ptr::null_mut()) } < 0, "ferro_solver_config_game_default");
     assert!(unsafe { ferro_solver_config_high_precision(std::ptr::null_mut()) } < 0, "ferro_solver_config_high_precision");
     assert!(unsafe { ferro_solver_config_ui_realtime(std::ptr::null_mut()) } < 0, "ferro_solver_config_ui_realtime");
-}
-
-#[test]
-fn generated_functions_4() {
     assert!(unsafe { ferro_fixed_timestep_new(0.0, std::ptr::null_mut()) } < 0, "ferro_fixed_timestep_new");
     assert!(unsafe { ferro_fixed_timestep_advance(0, 0.0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_fixed_timestep_advance");
     assert!(ferro_fixed_timestep_reset(0) < 0, "ferro_fixed_timestep_reset");
@@ -343,9 +353,14 @@ fn generated_functions_4() {
     assert!(ferro_draggable_card_step(0, 0.0) < 0, "ferro_draggable_card_step");
     assert!(unsafe { ferro_spring_chain_new(0, zeroed(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_spring_chain_new");
     assert!(ferro_spring_chain_set_config(0, zeroed()) < 0, "ferro_spring_chain_set_config");
+}
+
+#[test]
+fn generated_functions_5() {
     assert!(ferro_spring_chain_set_leader_target(0, zeroed()) < 0, "ferro_spring_chain_set_leader_target");
     assert!(ferro_spring_chain_step(0, 0.0) < 0, "ferro_spring_chain_step");
     assert!(ferro_layout_spring_group_step(0, 0.0) < 0, "ferro_layout_spring_group_step");
+    assert!(unsafe { ferro_origin_shift_error_to_string(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_origin_shift_error_to_string");
     assert!(unsafe { ferro_physics_world_new(zeroed(), std::ptr::null_mut()) } < 0, "ferro_physics_world_new");
     assert!(unsafe { ferro_physics_world_with_config(0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_physics_world_with_config");
     assert!(ferro_physics_world_shift_origin(0, zeroed()) < 0, "ferro_physics_world_shift_origin");
@@ -353,10 +368,6 @@ fn generated_functions_4() {
     assert!(unsafe { ferro_physics_world_add_body(0, 0, std::ptr::null_mut()) } < 0, "ferro_physics_world_add_body");
     assert!(unsafe { ferro_physics_world_remove_body(0, 0, std::ptr::null_mut()) } < 0, "ferro_physics_world_remove_body");
     assert!(unsafe { ferro_physics_world_body(0, 0, std::ptr::null_mut()) } < 0, "ferro_physics_world_body");
-}
-
-#[test]
-fn generated_functions_5() {
     assert!(unsafe { ferro_physics_world_body_count(0, std::ptr::null_mut()) } < 0, "ferro_physics_world_body_count");
     assert!(unsafe { ferro_physics_world_add_joint(0, 0, std::ptr::null_mut()) } < 0, "ferro_physics_world_add_joint");
     assert!(unsafe { ferro_physics_world_remove_joint(0, 0, std::ptr::null_mut()) } < 0, "ferro_physics_world_remove_joint");
@@ -376,5 +387,9 @@ fn generated_functions_5() {
     assert!(unsafe { ferro_physics_world_pick_body(0, zeroed(), false, std::ptr::null_mut()) } < 0, "ferro_physics_world_pick_body");
     assert!(unsafe { ferro_physics_world_shape_cast(0, 0, zeroed(), zeroed(), 0.0, zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_physics_world_shape_cast");
     assert!(unsafe { ferro_physics_world_closest_point(0, zeroed(), 0.0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_physics_world_closest_point");
+    assert!(unsafe { ferro_body_handle_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_body_handle_value_equals");
+    assert!(unsafe { ferro_body_handle_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_body_handle_value_hash");
+    assert!(unsafe { ferro_joint_handle_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_joint_handle_value_equals");
+    assert!(unsafe { ferro_joint_handle_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_joint_handle_value_hash");
 }
 

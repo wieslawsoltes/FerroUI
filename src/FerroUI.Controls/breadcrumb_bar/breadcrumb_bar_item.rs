@@ -263,6 +263,7 @@ impl InputElementImpl for BreadcrumbBarItem {
 
 impl BreadcrumbBarItem {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ContentControl::construct(),
@@ -282,7 +283,7 @@ impl BreadcrumbBarItem {
 
     /// Creates a breadcrumb bar item.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     #[cfg(test)]

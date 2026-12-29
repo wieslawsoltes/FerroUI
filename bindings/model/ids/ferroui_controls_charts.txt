@@ -147,3 +147,4 @@
 146	method ferroui_controls_charts::Samples::add_changed
 147	method ferroui_controls_charts::Samples::remove_changed
 148	constructor ferroui_controls_charts::XamlChartsResources::new
+149	method ferroui_controls_charts::ChartError::to_string

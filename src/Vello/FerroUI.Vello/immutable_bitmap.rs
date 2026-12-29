@@ -5,9 +5,9 @@ use crate::helpers::image_saving_helper::{self, load_error};
 use crate::helpers::pixel_format_helper::{to_image, to_premul_rgba, try_bytes_per_pixel};
 use crate::i_drawable_bitmap_impl::IDrawableBitmapImpl;
 use crate::image_memory::{qoi_decode, resample_rgba_premul, COLD_COMPACT_MIN_BYTES};
-use ferroui_base::media::imaging::{BitmapEncoderOptions, BitmapInterpolationMode};
-use ferroui_base::platform::{AlphaFormat, IBitmapImpl, ILockedFramebuffer, IReadableBitmapImpl, PixelFormat};
-use ferroui_base::{PixelSize, Vector};
+use ferroui_rendering_contracts::media::imaging::{BitmapEncoderOptions, BitmapInterpolationMode};
+use ferroui_rendering_contracts::platform::{AlphaFormat, IBitmapImpl, ILockedFramebuffer, IReadableBitmapImpl, LentPixels, PixelFormat};
+use ferroui_rendering_contracts::{PixelSize, Vector};
 use peniko::{Blob, ImageAlphaType, ImageData, ImageFormat};
 use std::any::Any;
 use std::cell::RefCell;
@@ -518,6 +518,7 @@ impl IReadableBitmapImpl for ImmutableBitmap {
             if let Some(source) = state.source.as_ref() {
                 return Rc::new(PixelsFramebuffer {
                     pixels: RefCell::new(source.data.clone()),
+                    lent: LentPixels::default(),
                     size: self.pixel_size,
                     row_bytes: source.row_bytes,
                     dpi: self.dpi,
@@ -537,6 +538,7 @@ impl IReadableBitmapImpl for ImmutableBitmap {
 
         Rc::new(PixelsFramebuffer {
             pixels: RefCell::new(pixels),
+            lent: LentPixels::default(),
             size: self.pixel_size,
             row_bytes: self.pixel_size.width.max(0) as usize * 4,
             dpi: self.dpi,
@@ -568,6 +570,7 @@ impl ImmutableBitmap {
 /// A framebuffer over pixels of its own, without padding.
 pub(crate) struct PixelsFramebuffer {
     pub pixels: RefCell<Vec<u8>>,
+    pub lent: LentPixels,
     pub size: PixelSize,
     pub row_bytes: usize,
     pub dpi: Vector,
@@ -577,11 +580,11 @@ pub(crate) struct PixelsFramebuffer {
 
 impl ILockedFramebuffer for PixelsFramebuffer {
     fn address(&self) -> *mut u8 {
-        self.pixels.borrow_mut().as_mut_ptr()
+        self.lent.address().unwrap_or_else(|| self.pixels.borrow_mut().as_mut_ptr())
     }
 
     fn with_data(&self, access: &mut dyn FnMut(&mut [u8])) {
-        access(&mut self.pixels.borrow_mut());
+        self.lent.lend(&mut self.pixels.borrow_mut(), access);
     }
 
     fn size(&self) -> PixelSize {
@@ -665,7 +668,7 @@ mod tests {
         let orig_id = bmp_px.blob_id();
         let mut png = Vec::new();
         bmp_px
-            .save(&mut png, &BitmapEncoderOptions::Png(ferroui_base::media::imaging::PngBitmapEncoderOptions::default()))
+            .save(&mut png, &BitmapEncoderOptions::Png(ferroui_rendering_contracts::media::imaging::PngBitmapEncoderOptions::default()))
             .unwrap();
 
         // Test Encoded cold backing (0 ms transition).

@@ -1,12 +1,8 @@
 # NOTICE
 
-FerroUI is a Rust port of the Avalonia UI framework. Its architecture, public API shape, algorithms and a large part of its behaviour are derived from the Avalonia sources, and some components contain directly imported upstream code. This file records the upstream projects and their licenses. Component-level notices with file mappings live next to the code they cover.
+This file contains third-party copyright notices and license texts required by open-source licenses for components included in or derived from third-party software. Component-level notices live next to the code they cover.
 
 ## Avalonia
-
-- Project: <https://github.com/AvaloniaUI/Avalonia>
-- License: MIT
-- Used for: the whole framework design and implementation that the crates under `src/` port (base library, controls, markup, rendering and platform backends), the unit tests ported alongside them, and the native macOS backend imported under `native/FerroUI.Native/` (see `native/FerroUI.Native/NOTICE.md`).
 
 ```
 The MIT License (MIT)
@@ -33,7 +29,38 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-Avalonia itself incorporates code from other projects (for example WPF-derived layout and text code under the MIT license from the .NET Foundation, and Chromium-derived snippets in the native macOS backend); those notices are carried in the upstream `NOTICE.md` and, where the corresponding code is ported or imported here, in the component-level notices.
+Third-party notices carried in `bindings/dotnet`:
+
+- Collections.Pooled (`MIT`, Copyright (c) Joel Mueller; Copyright (c) .NET Foundation and Contributors)
+- .NET runtime / WPF (`MIT`, Copyright (c) .NET Foundation and Contributors)
+- Metsys.Bson (`BSD-3-Clause`):
+
+```
+Copyright (c) 2010, Karl Seguin - http://www.openmymind.net/
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+    * Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in the
+      documentation and/or other materials provided with the distribution.
+    * Neither the name of the <organization> nor the
+      names of its contributors may be used to endorse or promote products
+      derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL <COPYRIGHT HOLDER> BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
 
 ## AvaloniaEdit, AvalonEdit and TextMateSharp
 
@@ -185,3 +212,9 @@ and resource licenses; the framework's MIT license does not replace them.
 - Project: [Dawn](https://dawn.googlesource.com/dawn) (commit `f91da75afe31d4d6f47a6da307e1fbabd1b1691a`), including its Tint WGSL shader compiler and `emdawnwebgpu` Emscripten WebGPU port.
 - License: BSD-3-Clause, Copyright The Dawn & Tint Authors.
 - Used for: optional Skia Graphite Dawn / WebGPU backend builds (`external/rust-skia-bindings` `dawn` feature, synced via `scripts/release/sync_dawn_deps.py`, with symbol-isolation patches under `external/rust-skia-bindings/patches/`). Native Dawn source builds also compile Google Abseil (Apache-2.0) and Khronos SPIRV-Headers / SPIRV-Tools / Vulkan-Headers / Vulkan-Utility-Libraries / EGL-Registry / OpenGL-Registry (Apache-2.0 / MIT). Dawn sources are not vendored in this repository.
+
+## Google VROOOM (Optional CI / Test-Environment Software Vulkan 1.4 ICD)
+
+- Project: [Google VROOOM](https://github.com/google/vrooom) (pinned commit `cf2c4ab843e73f35e0e6b9fbb77a34255262ed87` in `scripts/ci/vrooom-linux.version.json`).
+- License: Apache-2.0, Copyright Google LLC.
+- Used for: optional 64-bit Linux CI and AOSP/Cuttlefish Android 18 SP-HAL software Vulkan 1.4.369 verification alongside Mesa Lavapipe as a dual-oracle testbed (`scripts/ci/build-vrooom-linux.sh`). Consumed strictly across the external Khronos Vulkan Loader ICD v7 (`libvulkan_vrooom.so` via `VK_DRIVER_FILES` / `VK_ADD_DRIVER_FILES`) and Android SP-HAL (`vulkan.vrooom.so` via `ro.hardware.vulkan=vrooom`) ABI boundaries. No `vrooom-*` Cargo crates are linked into workspace crates or shipped binaries, and VROOOM sources are not vendored in this repository.

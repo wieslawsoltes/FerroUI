@@ -20,6 +20,8 @@ pub struct EmbeddableControlRoot {
     enforce_client_size: Cell<bool>,
 }
 
+ferroui_base::ferro_cells!(EmbeddableControlRoot { enforce_client_size });
+
 ferro_class! {
     EmbeddableControlRoot: TopLevel, virtuals EmbeddableControlRootImpl: TopLevelImpl {
         /// Releases the platform implementation and tears the root down.
@@ -58,11 +60,11 @@ impl InputElementImpl for EmbeddableControlRoot {
     }
 }
 
-impl StyledElementImpl for EmbeddableControlRoot {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for EmbeddableControlRoot {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <EmbeddableControlRoot as StaticType>::TYPE
     }
-}
+} }
 
 impl LayoutableImpl for EmbeddableControlRoot {
     fn measure_override(this: &Self, mut available_size: Size) -> Size {
@@ -88,13 +90,14 @@ impl EmbeddableControlRootImpl for EmbeddableControlRoot {
 
 impl EmbeddableControlRoot {
     /// Field initialisation of a root over a platform implementation.
+    #[ferroui_base::constructor]
     pub fn construct(platform_impl: Rc<dyn ITopLevelImpl>) -> Self {
         Self { base: TopLevel::construct(platform_impl), enforce_client_size: Cell::new(true) }
     }
 
     /// Creates a root over a platform implementation.
     pub fn with_impl(platform_impl: Rc<dyn ITopLevelImpl>) -> Ref<Self> {
-        instantiate(Self::construct(platform_impl))
+        instantiate!(Self::construct(platform_impl))
     }
 
     /// Creates a root over an embeddable top-level of the windowing

@@ -3,9 +3,6 @@ use crate::interactivity::RoutedEventArgs;
 use crate::{ferro_routed_event_args, Vector};
 use std::cell::Cell;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicI32, Ordering};
-
-static NEXT_ID: AtomicI32 = AtomicI32::new(1);
 
 /// Provides data for the scroll gesture event.
 #[derive(Clone)]
@@ -40,7 +37,7 @@ impl ScrollGestureEventArgs {
 
     /// Returns a new gesture identifier.
     pub fn get_next_free_id() -> i32 {
-        NEXT_ID.fetch_add(1, Ordering::Relaxed)
+        ferroui_windowing_contracts::input::next_scroll_gesture_id()
     }
 
     /// The identifier of the gesture.
@@ -116,8 +113,8 @@ pub struct ScrollGestureInertiaStartingEventArgs {
 ferro_routed_event_args!(ScrollGestureInertiaStartingEventArgs: RoutedEventArgs);
 
 impl ScrollGestureInertiaStartingEventArgs {
-    #[allow(dead_code)]
-    pub(crate) fn new(id: i32, inertia: Vector) -> Self {
+    /// Creates scroll gesture inertia starting event args.
+    pub fn new(id: i32, inertia: Vector) -> Self {
         Self {
             base: RoutedEventArgs::with_event(InputElement::scroll_gesture_inertia_starting_event()),
             id,

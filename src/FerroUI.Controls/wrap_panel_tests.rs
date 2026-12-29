@@ -1,6 +1,6 @@
 use crate::{Border, WrapPanel, WrapPanelItemsAlignment, WrapPanelItemsStretch};
 use ferroui_base::layout::{LayoutHelper, Orientation};
-use ferroui_base::{Rect, Ref, Size};
+use ferroui_base::{Rect, Ref, Size, Visual};
 
 fn border(width: f64, height: f64) -> Ref<Border> {
     let border = Border::new();
@@ -320,6 +320,56 @@ fn lays_out_horizontally_on_separate_lines_with_spacing_invisible() {
     assert_eq!(target.bounds().size(), Size::new(120.0, 50.0));
     assert_eq!(bounds(&target, 0), Rect::new(0.0, 0.0, 60.0, 50.0));
     assert_eq!(bounds(&target, 2), Rect::new(70.0, 0.0, 50.0, 50.0));
+}
+
+/// The code of a program runs while a line is arranged, and can hide the item the next line begins
+/// with: no spacing follows that item, so one more item fits beside it.
+#[test]
+fn an_item_hidden_while_the_line_above_is_arranged_takes_no_spacing() {
+    let target = WrapPanel::new();
+    target.set_item_spacing(20.0);
+    let first = border(50.0, 10.0); // line 0
+    let hidden = border(50.0, 10.0); // line 1
+    let last = border(50.0, 10.0); // line 1 beside a hidden item, else line 2
+    for item in [&first, &hidden, &last] {
+        target.children().add(item.clone());
+    }
+    let next = hidden.clone();
+    let _hides = first.property_changed_for(Visual::bounds_property().as_property().id(), move |_| next.set_is_visible(false));
+
+    target.measure(Size::new(110.0, f64::INFINITY));
+    assert!(hidden.is_visible());
+    target.arrange(Rect::new(0.0, 0.0, 110.0, 30.0));
+
+    assert!(!hidden.is_visible());
+    assert_eq!(first.bounds(), Rect::new(0.0, 0.0, 50.0, 10.0));
+    // The size of a hidden item is nothing too.
+    assert_eq!(last.bounds(), Rect::new(0.0, 10.0, 50.0, 10.0));
+}
+
+/// Whether an item is visible matters to the lines for the spacing beside it alone. It is asked
+/// once in the measure, twice in the arrange (and once more where it begins a line, for the code
+/// that ran while the line above was arranged), and not at all without a spacing.
+#[test]
+fn an_item_is_asked_whether_it_is_visible_only_for_the_spacing_beside_it() {
+    use crate::wrap_panel::ITEMS_ASKED;
+
+    let asked = |spacing: f64| {
+        let target = WrapPanel::new();
+        target.set_item_spacing(spacing);
+        for _ in 0..12 {
+            target.children().add(border(30.0, 10.0));
+        }
+        ITEMS_ASKED.with(|asked| asked.set(0));
+        target.measure(Size::new(130.0, f64::INFINITY));
+        let of_measure = ITEMS_ASKED.with(|asked| asked.replace(0));
+        target.arrange(Rect::new(0.0, 0.0, 130.0, 200.0));
+        (of_measure, ITEMS_ASKED.with(|asked| asked.replace(0)))
+    };
+
+    // With a spacing of 10 three items fit in a line of 130, so three of the four lines begin after another.
+    assert_eq!(asked(0.0), (0, 0));
+    assert_eq!(asked(10.0), (12, 2 * 12 + 3));
 }
 
 #[test]

@@ -77,6 +77,7 @@ impl TemplatedControlImpl for TableViewRow {
 
 impl TableViewRow {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ListBoxItem::construct(),
@@ -87,7 +88,7 @@ impl TableViewRow {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The presenter of the cells of the row, once the template is applied.

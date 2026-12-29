@@ -1,8 +1,8 @@
 use super::*;
 use crate::brush::{BrushUniforms, BRUSH_WGSL_DECLARATIONS, GRADIENT_TEXTURE_WIDTH, MAX_INLINE_STOPS};
 use crate::uniforms::{DrawUniforms, FrameUniforms, LightUniforms, MAX_LIGHTS, WGSL_DECLARATIONS};
-use ferroui_base::numerics::{Vector2, Vector3};
-use ferroui_base::rendering::scene3d::MeshData;
+use ferroui_rendering_contracts::numerics::{Vector2, Vector3};
+use ferroui_rendering_contracts::rendering::scene3d::MeshData;
 use std::mem::{offset_of, size_of};
 
 /// The shader parsed and validated by naga, as wgpu validates it before it creates a module.
@@ -330,5 +330,42 @@ fn scene3d_wgsl_is_written_in_the_metal_shading_language() {
         (BrushShader::Image, msl::IMAGE_FRAGMENT_FUNCTION),
     ] {
         assert_eq!(function, msl::fragment_function(shader));
+    }
+}
+
+/// The HLSL Shader Model 5.0 source of the build (feature `hlsl`, #2327): every entry point
+/// declared, `SV_IsFrontFace` used for face side, vertex locations `LOC0`/`LOC1`/`LOC2`, and
+/// resources bound to the fixed Direct3D 11 slots (`b0..b2`, `t0..t1`, `s0`).
+#[cfg(feature = "hlsl")]
+#[test]
+fn scene3d_wgsl_is_written_in_hlsl_shader_model_5() {
+    let source = hlsl::SOURCE;
+    for function in [
+        hlsl::VERTEX_FUNCTION,
+        hlsl::FRAGMENT_FUNCTION,
+        hlsl::GRADIENT_FRAGMENT_FUNCTION,
+        hlsl::GRADIENT_TEXTURE_FRAGMENT_FUNCTION,
+        hlsl::IMAGE_FRAGMENT_FUNCTION,
+        hlsl::RESOLVE_VERTEX_FUNCTION,
+        hlsl::RESOLVE_FRAGMENT_FUNCTION,
+    ] {
+        assert!(source.contains(&format!("{function}(")), "{function} in HLSL:\n{source}");
+    }
+    for slot in [hlsl::FRAME_BUFFER_SLOT, hlsl::DRAW_BUFFER_SLOT, hlsl::BRUSH_BUFFER_SLOT] {
+        assert!(source.contains(&format!("register(b{slot})")), "cbuffer b{slot}:\n{source}");
+    }
+    for slot in [hlsl::BRUSH_TEXTURE_SLOT, hlsl::RESOLVED_TEXTURE_SLOT] {
+        assert!(source.contains(&format!("register(t{slot})")), "texture t{slot}:\n{source}");
+    }
+    assert!(source.contains(&format!("register(s{})", hlsl::BRUSH_SAMPLER_SLOT)), "sampler:\n{source}");
+    assert!(source.contains("SV_IsFrontFace"), "front_facing:\n{source}");
+    assert!(source.contains("LOC0") && source.contains("LOC1") && source.contains("LOC2"), "vertex locations:\n{source}");
+    for (shader, function) in [
+        (BrushShader::Solid, hlsl::FRAGMENT_FUNCTION),
+        (BrushShader::Gradient, hlsl::GRADIENT_FRAGMENT_FUNCTION),
+        (BrushShader::GradientTexture, hlsl::GRADIENT_TEXTURE_FRAGMENT_FUNCTION),
+        (BrushShader::Image, hlsl::IMAGE_FRAGMENT_FUNCTION),
+    ] {
+        assert_eq!(function, hlsl::fragment_function(shader));
     }
 }

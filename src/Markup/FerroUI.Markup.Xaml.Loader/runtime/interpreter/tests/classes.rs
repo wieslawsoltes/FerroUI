@@ -966,6 +966,10 @@ impl ConvertersTestsEnum {
     pub const fn bits(self) -> i32 {
         self.0
     }
+
+    pub const fn from_bits_retain(bits: i32) -> Self {
+        Self(bits)
+    }
 }
 
 impl std::ops::BitOr for ConvertersTestsEnum {

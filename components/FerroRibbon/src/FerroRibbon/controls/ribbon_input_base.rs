@@ -58,6 +58,7 @@ impl RibbonInputBase {
             .add_class_handler::<Self>(|this, _| RibbonItemHelper::invalidate_host_layout(this))
             .detach();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: RibbonControlBase::construct(),

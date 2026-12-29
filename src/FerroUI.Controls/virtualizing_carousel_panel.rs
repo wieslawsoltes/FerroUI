@@ -1,3 +1,4 @@
+use ferroui_base::utilities::SharedSort;
 use crate::generators::{ItemContainerGenerator, RecycleKey};
 use crate::items_source::ItemsChangedEventArgs;
 use crate::primitives::{register_logical_scrollable, ILogicalScrollable};
@@ -27,7 +28,8 @@ use ferroui_base::{
     FerroProperty, FerroPropertyChangedEventArgs, Rect, Ref, Size, StyledElementImpl, StyledProperty, Vector,
     Visual, VisualImpl, VisualImplExt, VisualTreeAttachmentEventArgs, WeakRef,
 };
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::future::Future;
 use std::rc::Rc;
@@ -475,7 +477,7 @@ impl Drop for ClearSourceOnExit {
 
 ferroui_base::ferro_properties! { impl VirtualizingCarouselPanel {
     ferro_property!(
-        fn recycle_key_property() -> AttachedProperty<Option<RecycleKey>> {
+        pub(crate) fn recycle_key_property() -> AttachedProperty<Option<RecycleKey>> {
             FerroProperty::register_attached::<VirtualizingCarouselPanel, Control, _>("RecycleKey", None)
         }
     );
@@ -507,6 +509,7 @@ impl VirtualizingCarouselPanel {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: VirtualizingPanel::construct(),
@@ -550,7 +553,7 @@ impl VirtualizingCarouselPanel {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub(crate) fn is_managing_interaction_offset(&self) -> bool {
@@ -853,7 +856,7 @@ impl VirtualizingCarouselPanel {
             }
         }
 
-        best_slots.sort_by_key(|slot| slot.0);
+        best_slots.sort_shared_by_key(|slot| slot.0);
         best_slots
     }
 
@@ -1171,10 +1174,14 @@ impl VirtualizingCarouselPanel {
     ) -> Ref<Control> {
         let control_item = match item.as_ref().and_then(Control::from_boxed) {
             Some(control_item) => control_item,
-            None => panic!("An item that is its own container must be a control."),
+            None => ferroui_base::refuse!(State, return Control::new(), "An item that is its own container must be a control."),
         };
 
-        if !control_item.is_set(Self::recycle_key_property().as_property()) {
+        #[cfg(feature = "language-binding")]
+        let is_new = self.takes_own(&control_item);
+        #[cfg(not(feature = "language-binding"))]
+        let is_new = !control_item.is_set(Self::recycle_key_property().as_property());
+        if is_new {
             generator.prepare_item_container(&control_item, item, index);
             self.add_internal_child(&control_item);
             control_item.set_value(Self::recycle_key_property(), Some(Self::item_is_its_own_container()));
@@ -1221,22 +1228,26 @@ impl VirtualizingCarouselPanel {
 
     fn recycle_element(&self, element: &Ref<Control>) {
         let recycle_key = element.get_value(Self::recycle_key_property());
-        debug_assert!(recycle_key.is_some());
+        let Some(recycle_key) = recycle_key else {
+            // A container without a key is never given to another item. A class of an application may make the same one
+            // again, which comes back as it was: a transition has hidden it.
+            self.reset_transition_state(Some(element));
+            self.generator().clear_item_container(element);
+            self.remove_internal_child(element);
+            element.set_is_visible(true);
+            return;
+        };
 
         // Hide first so cleanup doesn't visibly snap transforms/opacity for
         // a frame.
         element.set_is_visible(false);
         self.reset_transition_state(Some(element));
 
-        if recycle_key == Some(Self::item_is_its_own_container()) {
+        if recycle_key == Self::item_is_its_own_container() {
             return;
         }
 
         self.generator().clear_item_container(element);
-
-        let Some(recycle_key) = recycle_key else {
-            panic!("The recycle key of a container of the carousel panel cannot be null.");
-        };
 
         const MAX_RECYCLED_PER_KEY: usize = 64;
         let evicted = {

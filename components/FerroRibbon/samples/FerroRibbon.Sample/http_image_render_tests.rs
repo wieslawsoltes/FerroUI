@@ -14,7 +14,7 @@ use ferroui_base::{
     utilities::Uri,
 };
 use ferroui_controls::{Control, Grid, Image, StackPanel, Window};
-use ferroui_headless::{HeadlessUnitTestSession, HeadlessWindowExtensions};
+use ferroui_platform_integration::headless::{HeadlessUnitTestSession, HeadlessWindowExtensions};
 use std::{
     cell::RefCell,
     io::{self, BufRead, BufReader, Cursor, Read, Write},

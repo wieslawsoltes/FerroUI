@@ -1,6 +1,7 @@
 use crate::interop::AutomationControlType as XamlControlType;
-use ferroui_controls::automation::peers::AutomationControlType as FerroControlType;
-use ferroui_controls::automation::peers::AutomationLandmarkType as FerroLandmarkType;
+use ferroui_accessibility_contracts::{
+    AccessibilityLandmark as FerroLandmarkType, AccessibilityRole as FerroControlType,
+};
 
 pub(crate) struct ControlTypeMap;
 

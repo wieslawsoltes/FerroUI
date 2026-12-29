@@ -4,8 +4,9 @@ use ferroui_base::data::core::{ValueTypeRegistration, ValueTypes};
 use ferroui_base::platform::storage::IStorageProvider;
 #[cfg(target_arch = "wasm32")]
 use ferroui_base::platform::storage::NoopStorageProvider;
-use ferroui_base::{ferro_markup_type, Ref};
+use ferroui_base::ferro_markup_type;
 use ferroui_controls::platform::IStorageProviderFactory;
+#[cfg(not(target_arch = "wasm32"))]
 use ferroui_controls::TopLevel;
 use std::rc::Rc;
 
@@ -42,14 +43,15 @@ impl ValueTypeRegistration for ManagedStorageFallback {
 
 impl IStorageProviderFactory for ManagedStorageFallback {
     #[cfg(not(target_arch = "wasm32"))]
-    fn create_provider(&self, top_level: &Ref<TopLevel>) -> Rc<dyn IStorageProvider> {
-        Rc::new(ManagedStorageProvider::new(Some(top_level), None))
+    fn create_provider(&self, top_level: &dyn ferroui_controls::platform::ITopLevelImpl) -> Rc<dyn IStorageProvider> {
+        let top_level = TopLevel::from_platform_impl(top_level);
+        Rc::new(ManagedStorageProvider::new(top_level.as_ref(), None))
     }
 
     // The themes are the same in the browser, which has no managed provider and whose platform
     // never asks for this fallback.
     #[cfg(target_arch = "wasm32")]
-    fn create_provider(&self, _top_level: &Ref<TopLevel>) -> Rc<dyn IStorageProvider> {
+    fn create_provider(&self, _top_level: &dyn ferroui_controls::platform::ITopLevelImpl) -> Rc<dyn IStorageProvider> {
         Rc::new(NoopStorageProvider)
     }
 }
@@ -66,7 +68,7 @@ mod tests {
     use super::*;
     use ferroui_base::controls::ResourceKey;
     use ferroui_base::metadata::from_markup_value;
-    use ferroui_base::BoxedValue;
+    use ferroui_base::{BoxedValue, Ref};
     use ferroui_controls::platform::{managed_storage_fallback, MANAGED_STORAGE_FALLBACK_KEY};
     use ferroui_controls::testing::{TestServices, UnitTestApplication};
     use ferroui_controls::Window;

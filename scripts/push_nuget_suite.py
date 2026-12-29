@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dependency-ordered NuGet publisher for FerroUI.Avalonia.* and FerroUI.SkiaSharp.*.
+"""Dependency-ordered NuGet publisher for FerroUI.DotNet.* and FerroUI.SkiaSharp.*.
 
 Reads `nuget-release-manifest.json` produced by `scripts/pack_nuget_suite.py`, verifies
 every package's SHA-256 digest and topological `(id, version)` dependency order (leaf
@@ -117,7 +117,7 @@ def main() -> None:
 
     print(
         f"[push_nuget_suite] Verified {len(ordered)} packages "
-        f"(avalonia={manifest.get('avalonia_version')}, skia={manifest.get('skia_version')}, "
+        f"(dotnet={manifest.get('dotnet_version')}, skia={manifest.get('skia_version')}, "
         f"skia_v4={manifest.get('skia_v4_version')}; checksums + (id, version) DAG order)."
     )
     for idx, rec in enumerate(ordered, start=1):

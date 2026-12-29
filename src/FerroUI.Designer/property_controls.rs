@@ -139,7 +139,7 @@ ferro_class_info!(PropertyNumberScrubber {
 ferro_impl_classes!(PropertyNumberScrubber:FerroObjectImpl,StyledElementImpl,LayoutableImpl,InteractiveImpl,ControlImpl);
 impl PropertyNumberScrubber {
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self {
+        let this = instantiate!(Self {
             base: Control::construct(),
             label: RefCell::new(String::new()),
             value: Cell::new(0.0),

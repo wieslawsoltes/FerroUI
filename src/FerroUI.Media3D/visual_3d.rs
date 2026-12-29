@@ -6,7 +6,10 @@
 
 use crate::change::{same, Link, ListLink, Notifier, Notifying, Scene3DChange};
 use crate::transform_3d::{transform_rect, value_of};
-use crate::{ContainerUIElement3D, Model3D, ModelUIElement3D, Rect3D, Transform3D, Visual3DCollection};
+use crate::{
+    ContainerUIElement3D, Model3D, ModelUIElement3D, Rect3D, Transform3D, Viewport2DVisual3D,
+    Visual3DCollection,
+};
 use ferroui_base::reactive::Subscription;
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_properties, instantiate, FerroObject, FerroObjectImpl,
@@ -87,6 +90,8 @@ impl Visual3D {
 pub(crate) fn visual_parts(visual: &Ref<Visual3D>) -> (Option<Ref<Model3D>>, Option<Visual3DCollection>) {
     if let Some(model_visual) = visual.cast::<ModelVisual3D>() {
         (model_visual.content(), Some(model_visual.children()))
+    } else if let Some(viewport_2d) = visual.cast::<Viewport2DVisual3D>() {
+        (Some(viewport_2d.compiled_model()), None)
     } else if let Some(element) = visual.cast::<ModelUIElement3D>() {
         (element.model(), None)
     } else if let Some(container) = visual.cast::<ContainerUIElement3D>() {

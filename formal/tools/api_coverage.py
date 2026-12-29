@@ -31,11 +31,13 @@ from pathlib import Path
 FERRO_FUNC_RE = re.compile(r"\b(ferro_[A-Za-z0-9_]+)\s*\(")
 
 BINDING_TARGETS = {
+    "blood": "bindings/blood/full/abi_types.blood",
     "cpp": "bindings/cpp/full/ferroui.hpp",
     "csharp": "bindings/csharp/full/FerroUI.cs",
     "dart": "bindings/dart/full/ferroui.dart",
     "go": "bindings/go/full/api.go",
     "lean4": "bindings/lean4/full/FerroUI/Abi/Types.lean",
+    "lua": "bindings/lua/full/ferroui.lua",
     "osprey": "bindings/osprey/full/abi.osp",
     "python": "bindings/python/full/ferroui/__init__.py",
     "swift": "bindings/swift/full/FerroUI.swift",

@@ -134,7 +134,7 @@ impl Drop for Fixture {
 struct WeakInputMethod(Weak<Imm32InputMethod>);
 
 impl ITextInputMethodImpl for WeakInputMethod {
-    fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
+    fn set_client(&self, client: Option<Rc<dyn ITextInputMethodClient>>) {
         if let Some(native) = self.0.upgrade() {
             native.set_client(client);
         }
@@ -144,7 +144,7 @@ impl ITextInputMethodImpl for WeakInputMethod {
             native.set_cursor_rect(rect);
         }
     }
-    fn set_options(&self, options: &TextInputOptions) {
+    fn set_options(&self, options: &TextInputOptionsData) {
         if let Some(native) = self.0.upgrade() {
             native.set_options(options);
         }
@@ -163,7 +163,7 @@ impl ITextInputMethodImpl for WeakInputMethod {
 pub(crate) struct ConnectionApp {
     pub window: Ref<Window>,
     pub owner: Ref<RichEditBox>,
-    pub client: Rc<dyn TextInputMethodClient>,
+    pub client: Rc<dyn ITextInputMethodClient>,
     _text: TextTestScope,
     _app: UnitTestApplicationScope,
 }
@@ -192,7 +192,9 @@ impl ConnectionApp {
         window.set_content(Some(Control::boxed(owner.clone())));
         window.show();
         owner.focus();
-        let client = owner.text_input_method_client();
+        let client = ferroui_base::input::text_input::adapt_text_input_method_client(
+            owner.text_input_method_client(),
+        );
         assert!(client.input_method_connection().is_some());
         Self { window, owner, client, _text: text, _app: app }
     }
@@ -200,7 +202,7 @@ impl ConnectionApp {
     /// Sets the input scope names of the client's owner; the manager gives
     /// the input method the options again.
     pub(crate) fn set_names(&self, names: &[ferroui_base::input::InputScopeNameValue]) {
-        TextInputOptions::set_input_scope_names(&self.owner, Some(Rc::from(names)));
+        ferroui_base::input::text_input::TextInputOptions::set_input_scope_names(&self.owner, Some(Rc::from(names)));
     }
 }
 
@@ -452,7 +454,7 @@ fn imm32_rich_window_handoff_cancels_the_old_native_context_before_queued_disabl
         new_parent.scale.set(1.0);
         let new_parent: Rc<dyn Imm32Parent> = new_parent;
         let new_site = f.native.for_window(Rc::downgrade(&new_parent));
-        let new_client: Rc<dyn TextInputMethodClient> = super::tests::Client::new();
+        let new_client: Rc<dyn ITextInputMethodClient> = super::tests::Client::new();
         f.system.associations.borrow_mut().insert(HWND + 1, 0x3C);
 
         old_site.set_client(None);
@@ -504,7 +506,7 @@ fn imm32_rich_reentrant_native_cancellation_preserves_the_replacement_window_cli
     let new_parent: Rc<dyn Imm32Parent> = new_parent;
     let new_parent_weak = Rc::downgrade(&new_parent);
     let new_site = f.native.for_window(new_parent_weak.clone());
-    let new_client: Rc<dyn TextInputMethodClient> = super::tests::Client::new();
+    let new_client: Rc<dyn ITextInputMethodClient> = super::tests::Client::new();
     let callback_site = new_site.clone();
     let callback_client = new_client.clone();
     let native = Rc::downgrade(&f.native);
@@ -590,8 +592,8 @@ fn imm32_input_scope_recipient_release_retains_the_semantic_owners_options() {
     let f = Fixture::new();
     let source: Rc<dyn Imm32Parent> = f.parent.clone();
     let site = f.native.for_window(Rc::downgrade(&source));
-    TextInputOptions::set_input_scope_names(&f.owner, Some(Rc::from([Scope::EmailSmtpAddress])));
-    site.set_options(&TextInputOptions::default());
+    ferroui_base::input::text_input::TextInputOptions::set_input_scope_names(&f.owner, Some(Rc::from([Scope::EmailSmtpAddress])));
+    site.set_options(&TextInputOptionsData::default());
     site.set_client(f.native.client());
     let connection = f.native.connection.borrow().clone().unwrap();
     f.native.handle_composition_start();
@@ -651,8 +653,8 @@ fn imm32_input_scope_source_release_clears_its_distinct_physical_recipient() {
     let f = Fixture::new();
     let source: Rc<dyn Imm32Parent> = f.parent.clone();
     let site = f.native.for_window(Rc::downgrade(&source));
-    TextInputOptions::set_input_scope_names(&f.owner, Some(Rc::from([Scope::Digits])));
-    site.set_options(&TextInputOptions::default());
+    ferroui_base::input::text_input::TextInputOptions::set_input_scope_names(&f.owner, Some(Rc::from([Scope::Digits])));
+    site.set_options(&TextInputOptionsData::default());
     site.set_client(f.native.client());
     f.native.handle_composition_start();
     f.preview("preview");
@@ -676,8 +678,8 @@ fn imm32_input_scope_source_release_clears_its_distinct_physical_recipient() {
     assert!(f.system.input_scopes.borrow().is_empty());
     assert_eq!(f.owner.text(), "abcd");
     assert!(!f.owner.can_undo());
-    TextInputOptions::set_input_scope_names(&f.owner, Some(Rc::from([Scope::Url])));
-    site.set_options(&TextInputOptions::default());
+    ferroui_base::input::text_input::TextInputOptions::set_input_scope_names(&f.owner, Some(Rc::from([Scope::Url])));
+    site.set_options(&TextInputOptionsData::default());
     f.system.run_posted();
     assert!(
         !f.system
@@ -706,7 +708,7 @@ fn imm32_rich_reset_cancels_synchronously_while_the_window_has_its_context() {
 
 #[test]
 fn imm32_rich_input_scopes_without_names_follow_the_content_type() {
-    use ferroui_base::input::text_input::TextInputContentType;
+    use ferroui_base::input::text_input::{TextInputContentType, TextInputOptions};
     let f = Fixture::new();
     f.system.take_calls();
     TextInputOptions::set_content_type(&f.owner, TextInputContentType::Email);

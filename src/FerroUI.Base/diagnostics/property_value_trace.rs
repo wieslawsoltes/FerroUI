@@ -1,8 +1,9 @@
 //! Observational diagnostic for one property in the live value store.
+use ferroui_system::collections::SharedSort;
 use super::{FerroObjectDiagnosticExtensions, FerroPropertyValue};
 use crate::data::BindingPriority;
 use crate::property_store::{IValueEntry, entry_ptr_eq};
-use crate::styling::{ControlTheme, IStyleInstance, Setter, SetterValue, StyleInstance};
+use crate::styling::{ControlTheme, Setter, SetterValue};
 use crate::{BoxedValue, FerroObject, FerroProperty, Ref};
 use std::rc::Rc;
 
@@ -82,10 +83,12 @@ impl PropertyValueTrace {
         }
 
         let store = object.values();
+        store.write_out_template(object);
         let selected = store.get_effective_value(property);
         let overridden = effective.is_overridden_current_value();
         let animated = priority == Priority::Animation;
-        let selected_entry = selected.as_ref().and_then(|value| value.value_entry());
+        // A value of the shared state of the element's styles is held by the state, not by an effective value.
+        let selected_entry = selected.as_ref().map_or_else(|| store.state_winner_entry(property), |value| value.value_entry());
         let base_entry = selected
             .as_ref()
             .filter(|_| animated)
@@ -126,18 +129,14 @@ impl PropertyValueTrace {
             contributors.push(entry);
         }
 
-        // Reverse store order visits entries of equal priority in precedence order.
         let mut found_selected = false;
         let mut found_base = false;
-        for frame in store.frames().into_iter().rev() {
-            let Some(entry) = frame.base().find_entry(property) else {
-                continue;
-            };
-            let frame_priority = frame.base().priority();
-            let style = frame.as_any().downcast_ref::<StyleInstance>();
-            let active = style
-                .is_none_or(|style| !style.has_activator() || IStyleInstance::is_active(style));
-            let style_source = style.and_then(IStyleInstance::source);
+        // Frames and the rules of the shared state of the element, the strongest first.
+        for giver in store.value_givers(object, property) {
+            let entry = giver.entry;
+            let frame_priority = giver.priority;
+            let active = giver.is_active;
+            let style_source = giver.source;
             let kind = if frame_priority == Priority::Animation {
                 Kind::Animation
             } else if let Some(source) = &style_source {
@@ -238,7 +237,7 @@ impl PropertyValueTrace {
             entry.value = value();
             contributors.push(entry);
         }
-        contributors.sort_by_key(|entry| (entry.state != State::Effective, entry.priority));
+        contributors.sort_shared_by_key(|entry| (entry.state != State::Effective, entry.priority));
         Self {
             effective,
             contributors,
@@ -273,8 +272,8 @@ fn inherited_source(
     }
     let mut parent = object.inheritance_parent();
     while let Some(owner) = parent {
-        if let Some(value) = owner.values().get_effective_value(property) {
-            return Some((owner, value.boxed_value()));
+        if let Some((value, _, _)) = owner.values().get_diagnostic_value(property) {
+            return Some((owner, value));
         }
         parent = owner.inheritance_parent();
     }

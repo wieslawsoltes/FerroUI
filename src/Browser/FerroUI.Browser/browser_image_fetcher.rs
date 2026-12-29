@@ -14,8 +14,8 @@
 //! server sends the CORS headers (`Access-Control-Allow-Origin`).
 
 use crate::interop::completion_helper::PromiseError;
-use ferroui_base::media::imaging::{IImageFetcher, ImageFetchError, ImageFetchSink};
-use ferroui_base::threading::Dispatcher;
+use ferroui_rendering_contracts::media::imaging::{IImageFetcher, ImageFetchError, ImageFetchSink};
+use ferroui_platform_core::threading::Dispatcher;
 
 /// How long a fetch waits for news before it looks again whether the image still wants it.
 #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
@@ -162,7 +162,7 @@ pub(crate) fn rejection_error(rejection: &PromiseError) -> ImageFetchError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::media::imaging::ImageFetchResult;
+    use ferroui_rendering_contracts::media::imaging::ImageFetchResult;
 
     /// The outcome of the body of a complete request.
     fn body_outcome(status: u32, body: Vec<u8>) -> ImageFetchResult {

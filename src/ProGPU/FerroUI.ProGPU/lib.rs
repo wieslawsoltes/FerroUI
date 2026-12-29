@@ -2,10 +2,12 @@
 //! library on the native engine of ProGPU, its WGSL shaders and its text stack, on a WebGPU device.
 
 mod aat_morx;
+pub mod ahb_external_objects;
 mod app;
 mod bitmap;
 #[cfg(any(target_os = "emscripten", test))]
 mod browser_external_objects;
+mod cache_budget;
 mod color_glyph;
 mod context;
 #[cfg(windows)]
@@ -20,6 +22,7 @@ mod effects;
 mod external_objects;
 mod font;
 mod font_manager;
+mod gaming;
 mod geometry;
 #[cfg(any(target_os = "linux", target_os = "android", windows))]
 mod gl_external_objects;
@@ -45,22 +48,32 @@ mod typeface;
 #[cfg(any(target_os = "linux", windows, target_os = "android"))]
 mod window_surface;
 
-pub use app::{initialize, initialize_direct_ot_text_shaping, initialize_text_shaping, ProGpuApplicationExtensions};
+pub use app::{create_standalone, initialize, initialize_direct_ot_text_shaping, initialize_text_shaping};
 pub use bitmap::ProGpuBitmap;
 pub use context::ProGpuContext;
 pub use device::{ExternalImage, ProGpuDevice, ProGpuDeviceError, ProGpuEngine, TargetFormat};
 pub use direct_ot_shaper::{DirectOpenTypeTextShaper, DirectOtStats};
 pub use drawing_context::ProGpuDrawingContext;
 pub use font_manager::ProGpuFontManager;
+pub use gaming::{
+    ColorVisionMode, ColorVisionOptions, FrameAllocStats, FsrUpscaleMode, HdrColorSpace,
+    HdrCompositeMode, HdrOptions, MemoryBudgetOptions, UpscaleOptions, VideoColorMatrix,
+    VideoPixelFormat, VideoSurfaceDesc, VideoTransferFunction,
+};
 pub use glyph_run::{ProGpuGlyphRun, RunGlyph};
 pub use layer::ProGpuLayer;
 pub use metal_libraries::register_metal_libraries;
 pub use platform::ProGpuPlatformRenderInterface;
+/// Zero-locator alias for [`ProGpuPlatformRenderInterface`].
+pub type ProGpuRenderInterface = ProGpuPlatformRenderInterface;
 pub use region::ProGpuRegion;
 pub use targets::IBrowserWebGpuPlatformSurface;
 pub use geometry::{path_data_of, PathBuilder, PathData, ProGpuGeometry, ProGpuStreamGeometryBuilder, ProGpuTransformedGeometry};
 pub use scene::{SceneBuildError, SceneBuilder};
-pub use scene3d::scenes_drawn_on_gpu as scene3d_scenes_drawn_on_gpu;
+pub use scene3d::{
+    scenes_drawn_on_gpu as scene3d_scenes_drawn_on_gpu, Scene3DHdrConfig, Scene3DHostDepthInterop,
+    Scene3DOutputFormat, Scene3DVideoBrushBinding,
+};
 pub use shared_frame::ProGpuSharedFrameBitmap;
 pub use text_shaper::{ProGpuShaperTypeface, ProGpuTextShaper};
 pub use typeface::ProGpuTypeface;

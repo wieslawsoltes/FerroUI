@@ -1,0 +1,12 @@
+[configuration]
+entry_symbol = "ferroui_godot_library_init"
+compatibility_minimum = "4.3"
+reloadable = true
+
+[libraries]
+windows.debug.x86_64 = "res://addons/ferroui/bin/ferroui_godot.windows.debug.x86_64.dll"
+windows.release.x86_64 = "res://addons/ferroui/bin/ferroui_godot.windows.release.x86_64.dll"
+linux.debug.x86_64 = "res://addons/ferroui/bin/libferroui_godot.linux.debug.x86_64.so"
+linux.release.x86_64 = "res://addons/ferroui/bin/libferroui_godot.linux.release.x86_64.so"
+macos.debug = "res://addons/ferroui/bin/libferroui_godot.macos.debug.framework"
+macos.release = "res://addons/ferroui/bin/libferroui_godot.macos.release.framework"

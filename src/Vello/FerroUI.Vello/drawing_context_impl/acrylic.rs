@@ -13,9 +13,9 @@ use crate::helpers::image_decoding_helper::decode_image;
 use crate::helpers::pixel_format_helper::to_image;
 use crate::scene::{VelloSceneBrush, VelloSceneImage, VelloScenePaint};
 use crate::vello_extensions::rounded_rect_path;
-use ferroui_base::media::{AcrylicBackgroundSource, Color, IExperimentalAcrylicMaterial};
-use ferroui_base::platform::IDrawingContextWithAcrylicLikeSupport;
-use ferroui_base::{PixelSize, RoundedRect};
+use ferroui_rendering_contracts::media::{AcrylicBackgroundSource, Color, IExperimentalAcrylicMaterial};
+use ferroui_rendering_contracts::platform::IDrawingContextWithAcrylicLikeSupport;
+use ferroui_rendering_contracts::{PixelSize, RoundedRect};
 use kurbo::Affine;
 use peniko::color::{AlphaColor, Srgb};
 use peniko::{BlendMode, Compose, Extend, Fill, ImageData, ImageQuality, Mix};
@@ -27,7 +27,7 @@ const NOISE_OPACITY: f64 = 0.0225;
 /// the Skia backend) with its alpha scaled to the opacity of the noise, as
 /// the color filter of the Skia backend scales it: truncated to a byte.
 fn acrylic_noise() -> Option<ImageData> {
-    ferroui_base::ferro_thread_local! {
+    ferroui_rendering_contracts::ferro_thread_local! {
         static ACRYLIC_NOISE: std::cell::OnceCell<Option<ImageData>> = const { std::cell::OnceCell::new() };
     }
 

@@ -900,12 +900,34 @@ impl Builder {
                         value = self.source.flags_expression_value(declared, name, &tokens);
                     }
                 }
+                if value.is_none() {
+                    if let Some(explicit) = &member.explicit_value {
+                        let raw = text_of(explicit);
+                        let raw = raw.trim();
+                        value = if let Some(hex) = raw.strip_prefix("0x").or_else(|| raw.strip_prefix("0X")) {
+                            i64::from_str_radix(&hex.replace('_', ""), 16).ok()
+                        } else {
+                            raw.replace('_', "").parse::<i64>().ok()
+                        };
+                    }
+                }
             } else {
                 let variant = member.variant.clone().unwrap_or_else(|| member.name.clone());
                 // A variant, or an associated constant of the enumeration that names one
                 // (`pub const Enter: Key = Key::Return;`).
                 if let Some(declared) = &declared {
                     value = self.source.member_value(declared, &variant, 0);
+                }
+                if value.is_none() {
+                    if let Some(tokens) = &member.value {
+                        let raw = text_of(tokens);
+                        let raw = raw.trim();
+                        value = if let Some(hex) = raw.strip_prefix("0x").or_else(|| raw.strip_prefix("0X")) {
+                            i64::from_str_radix(&hex.replace('_', ""), 16).ok()
+                        } else {
+                            raw.replace('_', "").parse::<i64>().ok()
+                        };
+                    }
                 }
                 rust_variant = Some(variant);
             }

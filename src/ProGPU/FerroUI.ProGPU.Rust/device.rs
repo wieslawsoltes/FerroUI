@@ -79,6 +79,10 @@ pub enum TargetFormat {
     Rgba8,
     /// `BGRA8Unorm`: macOS/desktop window drawables.
     Bgra8,
+    /// `RGBA16Float`: linear extended-range scRGB HDR target (`1.0` = 80 nits).
+    Rgba16Float,
+    /// `RGB10A2Unorm`: 10-bit HDR10 ST.2084 PQ BT.2020 target.
+    Rgb10A2Unorm,
 }
 
 impl TargetFormat {
@@ -87,7 +91,14 @@ impl TargetFormat {
         match self {
             TargetFormat::Rgba8 => wgpu::TextureFormat::Rgba8Unorm,
             TargetFormat::Bgra8 => wgpu::TextureFormat::Bgra8Unorm,
+            TargetFormat::Rgba16Float => wgpu::TextureFormat::Rgba16Float,
+            TargetFormat::Rgb10A2Unorm => wgpu::TextureFormat::Rgb10a2Unorm,
         }
+    }
+
+    /// True if this target format encodes High Dynamic Range (HDR10 or linear scRGB) content.
+    pub const fn is_hdr(self) -> bool {
+        matches!(self, TargetFormat::Rgba16Float | TargetFormat::Rgb10A2Unorm)
     }
 }
 
@@ -293,6 +304,8 @@ fn pipeline_record_cache_path(format: TargetFormat) -> Option<std::path::PathBuf
     let fmt = match format {
         TargetFormat::Bgra8 => "bgra8",
         TargetFormat::Rgba8 => "rgba8",
+        TargetFormat::Rgba16Float => "rgba16f",
+        TargetFormat::Rgb10A2Unorm => "rgb10a2",
     };
     #[cfg(target_vendor = "apple")]
     {
@@ -347,7 +360,11 @@ fn device_descriptor(adapter: &wgpu::Adapter) -> wgpu::DeviceDescriptor<'static>
 }
 
 impl ProGpuDevice {
-    /// Opens a standalone high-performance `wgpu` device on the default adapter.
+    /// Opens a standalone high-performance `wgpu` device using ProGPU 0.8.0's synchronized
+    /// adapter selection policy (hardware GPUs strictly above CPU software ICDs, explicit
+    /// `PROGPU_WGPU_BACKEND=vulkan`, `PROGPU_SOFTWARE_ADAPTER=1`, and `PROGPU_SOFTWARE_DRIVER` /
+    /// `FERROUI_VULKAN_SOFTWARE_DRIVER` support with `[Software: Google VROOOM CPU 0.0.0.0]`
+    /// qualification telemetry, #2485).
     pub fn new() -> Result<Self, ProGpuDeviceError> {
         crate::metal_libraries::install();
         let preferred_backends = if cfg!(target_vendor = "apple") {
@@ -357,35 +374,66 @@ impl ProGpuDevice {
         } else {
             wgpu::Backends::VULKAN | wgpu::Backends::GL
         };
+
+        let mut policy = progpu::renderer::AdapterSelectionPolicy::from_env().unwrap_or_default();
+        if std::env::var_os("PROGPU_WGPU_BACKEND").is_none() {
+            policy.backends = preferred_backends;
+        }
+        if policy.software_driver == progpu::renderer::SoftwareDriverPreference::Auto {
+            if let Ok(raw) = std::env::var("FERROUI_VULKAN_SOFTWARE_DRIVER") {
+                if let Ok(parsed) = progpu::renderer::parse_software_driver_preference(Some(&raw)) {
+                    policy.software_driver = parsed;
+                }
+            }
+        }
+        let policy_flags = policy.instance_flags();
+
         // On macOS, `STRICT_WEBGPU_COMPLIANCE` skips wgpu-hal 31's unconditional Metal ICB
         // startup probe (40-100 ms); on iOS Simulator, Android, Linux software adapters, and older
-        // GPUs it rejects adapters lacking full desktop `CORE_FEATURES_AND_LIMITS`, so use empty
-        // flags there and fall back to empty flags if strict compliance finds no adapter.
-        let try_open = |flags: wgpu::InstanceFlags| -> Option<(wgpu::Instance, wgpu::Adapter)> {
+        // GPUs include `policy.instance_flags()` (`ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER`) so
+        // Google VROOOM (`0.0.0.0`) is visible while hardware GPUs still strictly outrank CPU.
+        let try_open = |flags: wgpu::InstanceFlags| -> Option<(
+            wgpu::Instance,
+            wgpu::Adapter,
+            progpu::renderer::AdapterSelectionDiagnostics,
+        )> {
             let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
-                backends: preferred_backends,
+                backends: policy.backends,
                 flags,
                 ..wgpu::InstanceDescriptor::new_without_display_handle()
             });
-            let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-                power_preference: wgpu::PowerPreference::HighPerformance,
-                compatible_surface: None,
-                force_fallback_adapter: false,
-                apply_limit_buckets: false,
-            }))
-            .ok()?;
-            Some((instance, adapter))
+            #[cfg(not(target_arch = "wasm32"))]
+            let (adapter, diag) =
+                block_on(progpu::renderer::select_adapter(&instance, None, policy)).ok()?;
+            #[cfg(target_arch = "wasm32")]
+            let (adapter, diag) = {
+                let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+                    power_preference: wgpu::PowerPreference::HighPerformance,
+                    compatible_surface: None,
+                    force_fallback_adapter: policy.force_fallback_adapter,
+                }))
+                .ok()?;
+                let diag = progpu::renderer::AdapterSelectionDiagnostics::from_adapter_info(&adapter.get_info());
+                (adapter, diag)
+            };
+            Some((instance, adapter, diag))
         };
-        let (instance, adapter) = if cfg!(any(target_os = "macos", all(target_os = "ios", not(target_abi = "sim")))) {
-            try_open(wgpu::InstanceFlags::STRICT_WEBGPU_COMPLIANCE)
-                .or_else(|| try_open(wgpu::InstanceFlags::empty()))
-        } else {
-            try_open(wgpu::InstanceFlags::empty())
-        }
-        .ok_or(ProGpuDeviceError::NoAdapter)?;
+        let (instance, adapter, diag) =
+            if cfg!(any(target_os = "macos", all(target_os = "ios", not(target_abi = "sim")))) {
+                try_open(wgpu::InstanceFlags::STRICT_WEBGPU_COMPLIANCE | policy_flags)
+                    .or_else(|| try_open(policy_flags))
+            } else {
+                try_open(policy_flags)
+            }
+            .ok_or(ProGpuDeviceError::NoAdapter)?;
         let info = adapter.get_info();
-        let adapter_summary = format!("{} ({:?})", info.name, info.backend);
-        let is_software_adapter = info.device_type == wgpu::DeviceType::Cpu;
+        let base_summary = format!("{} ({:?})", info.name, info.backend);
+        let adapter_summary = progpu::renderer::format_observed_presentation_path(
+            &base_summary,
+            diag.device_type,
+            &diag.software_telemetry_tag,
+        );
+        let is_software_adapter = diag.device_type == wgpu::DeviceType::Cpu;
         let desc = device_descriptor(&adapter);
         let (device, queue) = block_on(adapter.request_device(&desc))
             .map_err(|e| ProGpuDeviceError::NoDevice(e.to_string()))?;
@@ -925,6 +973,7 @@ pub struct ProGpuEngine {
     engine: RefCell<NativeEngine>,
     format: TargetFormat,
     outlines_seen: Cell<u64>,
+    gaming: RefCell<crate::gaming::GamingPipelineState>,
     #[cfg(not(target_os = "emscripten"))]
     pipeline_record_path: Option<std::path::PathBuf>,
     #[cfg(not(target_os = "emscripten"))]
@@ -993,6 +1042,7 @@ impl ProGpuEngine {
             engine: RefCell::new(engine),
             format,
             outlines_seen: Cell::new(0),
+            gaming: RefCell::new(crate::gaming::GamingPipelineState::default()),
             #[cfg(not(target_os = "emscripten"))]
             pipeline_record_path: pipeline_record_cache_path(format),
             #[cfg(not(target_os = "emscripten"))]
@@ -1003,6 +1053,10 @@ impl ProGpuEngine {
             saved_pipeline_keys: Cell::new(0),
         };
         Ok(instance)
+    }
+
+    pub(crate) fn gaming_state(&self) -> &RefCell<crate::gaming::GamingPipelineState> {
+        &self.gaming
     }
 
     /// Loads any persisted `PGPR` pipeline record and starts background worker-thread prewarming

@@ -67,12 +67,11 @@ fraction_changed() {
 # coordinates. Compare its real rendered interior against a captured reference.
 # Live taskbar/window-list repaints elsewhere cannot impersonate a second sheet.
 overlay_interior() { convert "$1" -gravity SouthEast -crop 230x125+42+83 +repage "$2"; }
-matches_overlay() {
-    local changed
+overlay_difference() {
     overlay_interior "$1" "$scratch/candidate.png"
-    changed=$(changed_pixels "$scratch/overlay-template.png" "$scratch/candidate.png")
-    (( changed < 230*125/6 ))
+    changed_pixels "$scratch/overlay-template.png" "$scratch/candidate.png"
 }
+matches_overlay() { (( $(overlay_difference "$1") < 230*125/6 )); }
 different() { local f; f=$(fraction_changed "$1" "$2"); awk -v f="$f" 'BEGIN { exit !(f > .025) }'; }
 similar() { local f; f=$(fraction_changed "$1" "$2"); awk -v f="$f" 'BEGIN { exit !(f < .025) }'; }
 
@@ -109,10 +108,16 @@ command_ok "output $head mode 1280x960 position -768 0 scale 1.25 transform 90"
 outputs > "$frames/rotated.json"
 jq -e --arg out "$head" 'any(.[]; .name==$out and .rect.x == -768 and .rect.width == 768 and .rect.height == 1024 and .scale == 1.25)' "$frames/rotated.json" >/dev/null
 wait_for reserved "$head"
+# The shell draws its sheet anew for the rotated monitor. Until that frame is there the compositor shows the wallpaper alone, which stands
+# still as well, so the picture that is compared is taken when the sheet has come.
+rotated_sheet() { grim -s 1 -o "$head" "$scratch/rotated.png" && matches_overlay "$scratch/rotated.png"; }
+SECONDS=0
+for ((i=0;i<80;i++)); do if rotated_sheet; then break; fi; sleep .05; done
 capture "$head" "$frames/rotated-settings.png"
+matches_overlay "$frames/rotated-settings.png" ||
+    fail "Rotated monitor did not show the same settings sheet after $SECONDS s: $(overlay_difference "$frames/rotated-settings.png") of $((230*125)) pixels differ"
 wtype -s 250 -k Escape; wait_for scene_is desktop
 capture "$head" "$frames/rotated-desktop.png"
-matches_overlay "$frames/rotated-settings.png" || fail 'Rotated monitor did not show the same settings sheet'
 if matches_overlay "$frames/rotated-desktop.png"; then fail 'Settings sheet remained visible after dismissal'; fi
 different "$frames/rotated-settings.png" "$frames/rotated-desktop.png" || fail 'Reconfigured monitor lost its overlay'
 "$binary" --platform=wayland --show=settings

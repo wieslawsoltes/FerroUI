@@ -125,3 +125,10 @@
 124	method ferroui_protranslate_core::ObservableLocalizedString::dispose
 125	method ferroui_protranslate_core::ObservableLocalizedString::is_disposed
 126	method ferroui_protranslate_core::ObservableLocalizedString::refresh
+127	method ferroui_protranslate_core::Culture::to_string
+128	method ferroui_protranslate_core::TranslationError::to_string
+129	method ferroui_protranslate_core::LocalizedString::to_string
+130	method ferroui_protranslate_core::CompositeTranslationProvider::providers
+131	method ferroui_protranslate_core::Culture::value_equals
+132	method ferroui_protranslate_core::Culture::value_hash
+133	constructor ferroui_protranslate_core::Culture::value_default

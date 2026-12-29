@@ -66,6 +66,7 @@ impl FoldingMargin {
         ]);
     }
 
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -76,7 +77,7 @@ impl FoldingMargin {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Returns the shared view binding for this control.

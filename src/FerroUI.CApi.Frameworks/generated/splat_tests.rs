@@ -71,21 +71,24 @@ fn generated_functions_0() {
     assert!(ferro_debug_logger_set_level(0, 0) < 0, "ferro_debug_logger_set_level");
     assert!(unsafe { ferro_default_log_manager_new(0, std::ptr::null_mut()) } < 0, "ferro_default_log_manager_new");
     assert!(unsafe { ferro_log_host_default_logger(std::ptr::null_mut()) } < 0, "ferro_log_host_default_logger");
+    assert!(unsafe { ferro_log_level_to_string(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_log_level_to_string");
     assert!(unsafe { ferro_logging_error_new(std::ptr::null_mut()) } < 0, "ferro_logging_error_new");
     assert!(unsafe { ferro_logging_error_with_message(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_logging_error_with_message");
     assert!(unsafe { ferro_logging_error_message(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_logging_error_message");
+    assert!(unsafe { ferro_logging_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_logging_error_to_string");
+    assert!(unsafe { ferro_aggregate_release_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_aggregate_release_error_to_string");
     assert!(unsafe { ferro_splat_logger_module_new(std::ptr::null_mut()) } < 0, "ferro_splat_logger_module_new");
     assert!(unsafe { ferro_splat_log_manager_module_new(0, std::ptr::null_mut()) } < 0, "ferro_splat_log_manager_module_new");
     assert!(unsafe { ferro_null_logger_new(std::ptr::null_mut()) } < 0, "ferro_null_logger_new");
     assert!(ferro_null_logger_set_level(0, 0) < 0, "ferro_null_logger_set_level");
     assert!(unsafe { ferro_static_full_logger_new(0, std::ptr::null_mut()) } < 0, "ferro_static_full_logger_new");
-    assert!(unsafe { ferro_wrapping_full_logger_new(0, std::ptr::null_mut()) } < 0, "ferro_wrapping_full_logger_new");
-    assert!(unsafe { ferro_wrapping_log_level_logger_new(0, std::ptr::null_mut()) } < 0, "ferro_wrapping_log_level_logger_new");
-    assert!(unsafe { ferro_default_mode_detector_new(std::ptr::null_mut()) } < 0, "ferro_default_mode_detector_new");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_wrapping_full_logger_new(0, std::ptr::null_mut()) } < 0, "ferro_wrapping_full_logger_new");
+    assert!(unsafe { ferro_wrapping_log_level_logger_new(0, std::ptr::null_mut()) } < 0, "ferro_wrapping_log_level_logger_new");
+    assert!(unsafe { ferro_default_mode_detector_new(std::ptr::null_mut()) } < 0, "ferro_default_mode_detector_new");
     assert!(unsafe { ferro_mode_run(std::ptr::null_mut()) } < 0, "ferro_mode_run");
     assert!(unsafe { ferro_mode_test(std::ptr::null_mut()) } < 0, "ferro_mode_test");
     assert!(ferro_mode_detector_override_mode_detector(0) < 0, "ferro_mode_detector_override_mode_detector");
@@ -111,5 +114,7 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_modern_dependency_resolver_new(std::ptr::null_mut()) } < 0, "ferro_modern_dependency_resolver_new");
     assert!(unsafe { ferro_modern_dependency_resolver_duplicate(0, std::ptr::null_mut()) } < 0, "ferro_modern_dependency_resolver_duplicate");
     assert!(unsafe { ferro_service_type_name(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_service_type_name");
+    assert!(unsafe { ferro_service_type_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_service_type_value_equals");
+    assert!(unsafe { ferro_service_type_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_service_type_value_hash");
 }
 

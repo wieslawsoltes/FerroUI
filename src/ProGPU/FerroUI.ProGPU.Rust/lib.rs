@@ -10,6 +10,7 @@ pub use progpu::ray_tracing;
 mod aat_morx;
 mod app;
 mod bitmap;
+mod cache_budget;
 mod color_glyph;
 mod context;
 mod device;
@@ -18,6 +19,7 @@ mod drawing_context;
 mod effects;
 mod font;
 mod font_manager;
+mod gaming;
 mod geometry;
 mod glyph_run;
 mod gpu;
@@ -41,16 +43,21 @@ mod typeface;
 #[cfg(any(target_os = "linux", windows, target_os = "android"))]
 mod window_surface;
 
-pub use app::{
-    initialize, initialize_direct_ot_text_shaping, initialize_text_shaping,
-    ProGpuRustApplicationExtensions,
-};
+pub use app::{create_standalone, initialize, initialize_direct_ot_text_shaping, initialize_text_shaping};
 pub use bitmap::ProGpuBitmap;
 pub use context::ProGpuContext;
 pub use device::{ExternalImage, ProGpuDevice, ProGpuDeviceError, ProGpuEngine, TargetFormat};
 pub use direct_ot_shaper::{DirectOpenTypeTextShaper, DirectOtStats};
 pub use drawing_context::ProGpuDrawingContext;
 pub use font_manager::ProGpuFontManager;
+pub use gaming::{
+    AcoShaderAudit, ColorVisionMode, ColorVisionOptions, CookedShaderFormat, FrameAllocStats,
+    FsrUpscaleMode, HdrColorSpace, HdrCompositeMode, HdrOptions, MemoryBudgetOptions,
+    ProfilerBackend, ProfilerMarkerEvent, RingSlice, SodbPsoEntry, UploadRingArena, UpscaleOptions,
+    VideoColorMatrix, VideoPixelFormat, VideoSurfaceDescriptor, VideoTransferFunction,
+    ASD_SODB_MAGIC, CLOSED_PSO_FAMILY_COUNT, COOKED_PACK_MAGIC, DX12_PIPELINE_LIB_MAGIC,
+    RHI_DEFAULT_RING_BYTES_PER_FRAME, RHI_MAX_FRAMES_IN_FLIGHT,
+};
 pub use geometry::{
     path_data_of, PathBuilder, PathData, ProGpuGeometry, ProGpuStreamGeometryBuilder,
     ProGpuTransformedGeometry,
@@ -59,8 +66,13 @@ pub use glyph_run::{ProGpuGlyphRun, RunGlyph};
 pub use layer::ProGpuLayer;
 pub use metal_libraries::register_metal_libraries;
 pub use platform::ProGpuPlatformRenderInterface;
+/// Zero-locator alias for [`ProGpuPlatformRenderInterface`].
+pub type ProGpuRustRenderInterface = ProGpuPlatformRenderInterface;
 pub use region::ProGpuRegion;
 pub use scene::{SceneBuildError, SceneBuilder};
+pub use scene3d::{
+    Scene3DHdrConfig, Scene3DHostDepthInterop, Scene3DOutputFormat, Scene3DVideoBrushBinding,
+};
 pub use text_shaper::{ProGpuShaperTypeface, ProGpuTextShaper};
 pub use typeface::ProGpuTypeface;
 

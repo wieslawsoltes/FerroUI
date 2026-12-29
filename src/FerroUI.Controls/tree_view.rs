@@ -1,3 +1,4 @@
+use crate::automation::peers::TreeViewAutomationPeer;
 use crate::generators::RecycleKey;
 use crate::items_source::{items_equal, ItemsChangedEventArgs, ItemsView};
 use crate::primitives::{
@@ -31,7 +32,104 @@ pub struct TreeView {
     selected_items_subscription: Cell<Option<u64>>,
     syncing_selected_items: Cell<bool>,
     suppress_selection_changed: Cell<bool>,
-    reported_selection: RefCell<Vec<Option<BoxedValue>>>,
+    reported_selection: RefCell<ReportedSelection>,
+}
+
+/// The selection as it was when its change was raised last, and what of it is untouched since. So a change is found by looking at what it is of, and not by
+/// comparing all that is selected.
+#[derive(Default)]
+pub(crate) struct ReportedSelection {
+    items: Vec<Option<BoxedValue>>,
+    /// How many items the list had after the last change that was noted, and the least it had since the selection was reported.
+    count: usize,
+    least: usize,
+    /// How many items at the start of the list, and at its end, are the ones that were reported.
+    same_at_start: usize,
+    same_at_end: usize,
+}
+
+impl ReportedSelection {
+    /// Notes a change of the list, which has `count` items after it.
+    pub(crate) fn note(&mut self, change: &ItemsChangedEventArgs<'_>, count: usize) {
+        let (at, came, went) = match change.action {
+            NotifyCollectionChangedAction::Add => (change.new_starting_index, change.new_items.len(), 0),
+            NotifyCollectionChangedAction::Remove => (change.old_starting_index, 0, change.old_items.len()),
+            NotifyCollectionChangedAction::Replace => (change.new_starting_index, change.new_items.len(), change.old_items.len()),
+            _ => (-1, 0, 0),
+        };
+        // A list that somebody changed while it told the change before says what is where only at the end.
+        let is_next = self.count + came == count + went;
+        (self.count, self.least) = (count, self.least.min(count));
+        // One that leaves the count as it is may be told after one that did not, which was made while it was told: it had one of the counts noted here.
+        let had = if came == went { self.least } else { count };
+        let (start, end) = usize::try_from(at).ok().filter(|_| is_next).and_then(|at| Some((at, had.checked_sub(at + came)?))).unwrap_or_default();
+        self.same_at_start = self.same_at_start.min(start);
+        self.same_at_end = self.same_at_end.min(end);
+    }
+
+    /// The places that may be others: those of the items that were reported, and those of the list as it is, with `count` items.
+    fn changed(&self, count: usize) -> (std::ops::Range<usize>, std::ops::Range<usize>) {
+        let least = self.items.len().min(count);
+        let start = self.same_at_start.min(least);
+        let end = self.same_at_end.min(least - start);
+        (start..self.items.len() - end, start..count - end)
+    }
+
+    /// Whether the selection is the one that was reported, with nothing noted since.
+    #[cfg(any(test, feature = "language-binding"))]
+    pub(crate) fn is_as_reported(&self, count: usize) -> bool {
+        self.changed(count) == (self.items.len()..self.items.len(), count..count)
+    }
+
+    /// Whether all that changed since the selection was reported is that these items came at its end.
+    #[cfg(any(test, feature = "language-binding"))]
+    pub(crate) fn has_grown_by(&self, came: &[Option<BoxedValue>], selected: &[Option<BoxedValue>]) -> bool {
+        let reported = self.items.len();
+        self.changed(selected.len()) == (reported..reported, reported..selected.len())
+            && selected.len() == reported + came.len()
+            && selected[reported..].iter().zip(came).all(|(is, came)| items_equal(is, came))
+    }
+
+    /// The items selected no more, and those selected since. Both lists are gone through side by side, and only an item that is not where the other list goes on is
+    /// looked for in all of it.
+    pub(crate) fn delta(&self, selected: &[Option<BoxedValue>]) -> (Vec<Option<BoxedValue>>, Vec<Option<BoxedValue>>) {
+        let is_missing = |item: &Option<BoxedValue>, others: &[Option<BoxedValue>]| item.is_some() && !others.iter().any(|other| items_equal(other, item));
+        let (were, are) = self.changed(selected.len());
+        let (mut were, mut are) = (self.items[were].iter().peekable(), selected[are].iter().peekable());
+        let (mut removed, mut added) = (Vec::new(), Vec::new());
+        // Whether the next of those that were reported is known to be somewhere in the selection.
+        let mut is_there = false;
+        while let (Some(&old), Some(&new)) = (were.peek(), are.peek()) {
+            if !items_equal(old, new) {
+                if !is_there && is_missing(old, selected) {
+                    removed.push(old.clone());
+                    were.next();
+                    continue;
+                }
+                is_there = true;
+                if is_missing(new, &self.items) {
+                    added.push(new.clone());
+                    are.next();
+                    continue;
+                }
+            }
+            is_there = false;
+            were.next();
+            are.next();
+        }
+        removed.extend(were.skip(usize::from(is_there)).filter(|item| is_missing(item, selected)).cloned());
+        added.extend(are.filter(|item| is_missing(item, &self.items)).cloned());
+        (removed, added)
+    }
+
+    /// The selection is reported as it is. It gives back what is not in it any more.
+    pub(crate) fn report(&mut self, selected: &[Option<BoxedValue>]) -> Vec<Option<BoxedValue>> {
+        let (were, are) = self.changed(selected.len());
+        let gone = self.items.splice(were, selected[are].iter().cloned()).collect();
+        let count = selected.len();
+        (self.count, self.least, self.same_at_start, self.same_at_end) = (count, count, count, count);
+        gone
+    }
 }
 
 ferro_class! {
@@ -63,7 +161,7 @@ ferro_impl_classes!(
 
 impl ControlImpl for TreeView {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
-        crate::automation::peers::TreeViewAutomationPeer::new(this).upcast()
+        TreeViewAutomationPeer::new(this).upcast()
     }
 }
 
@@ -151,7 +249,7 @@ impl ItemsControlImpl for TreeView {
         // The is selected property is not set on the container: update the
         // container selection based on the current selection as understood
         // by this control.
-        this.mark_container_selected(container, this.selected_items().contains(item));
+        this.mark_container_selected(container, this.is_item_selected(item));
 
         // If the newly realized container is the selected container, scroll
         // to it after layout.
@@ -292,6 +390,7 @@ impl TreeView {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ItemsControl::construct(),
@@ -300,12 +399,12 @@ impl TreeView {
             selected_items_subscription: Cell::new(None),
             syncing_selected_items: Cell::new(false),
             suppress_selection_changed: Cell::new(false),
-            reported_selection: RefCell::new(Vec::new()),
+            reported_selection: RefCell::default(),
         }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Occurs when the control's selection changes.
@@ -549,6 +648,7 @@ impl TreeView {
     fn selected_items_collection_changed(&self, e: &ItemsChangedEventArgs<'_>) {
         let mut added: Option<Vec<Option<BoxedValue>>> = None;
         let mut removed: Option<Vec<Option<BoxedValue>>> = None;
+        self.reported_selection.borrow_mut().note(e, self.selected_items().count());
 
         match e.action {
             NotifyCollectionChangedAction::Add => {
@@ -639,14 +739,9 @@ impl TreeView {
     /// Compares the current selection against the last reported selection:
     /// the items deselected since and the items selected since.
     fn get_selection_delta(&self) -> (Vec<Option<BoxedValue>>, Vec<Option<BoxedValue>>) {
-        let selected: Vec<Option<BoxedValue>> =
-            self.selected_items().to_vec().into_iter().filter(Option::is_some).collect();
+        let selected = self.selected_items().snapshot();
         let reported = self.reported_selection.borrow();
-        let contains = |list: &[Option<BoxedValue>], item: &Option<BoxedValue>| list.iter().any(|x| items_equal(x, item));
-
-        let removed = reported.iter().filter(|x| !contains(&selected[..], *x)).cloned().collect();
-        let added = selected.iter().filter(|x| !contains(&reported[..], *x)).cloned().collect();
-        (removed, added)
+        reported.delta(&selected)
     }
 
     /// Raises the selection changed event for everything that has changed
@@ -657,18 +752,72 @@ impl TreeView {
     }
 
     fn raise_selection_changed(&self, removed: Option<Vec<Option<BoxedValue>>>, added: Option<Vec<Option<BoxedValue>>>) {
-        let reported: Vec<Option<BoxedValue>> =
-            self.selected_items().to_vec().into_iter().filter(Option::is_some).collect();
-        *self.reported_selection.borrow_mut() = reported;
+        let selected = self.selected_items().snapshot();
+        let gone = self.reported_selection.borrow_mut().report(&selected);
+        drop((selected, gone));
 
-        if added.as_ref().is_some_and(|added| !added.is_empty())
-            || removed.as_ref().is_some_and(|removed| !removed.is_empty())
-        {
-            self.raise_event(&SelectionChangedEventArgs::new(
-                Some(SelectingItemsControl::selection_changed_event()),
-                removed.unwrap_or_default(),
-                added.unwrap_or_default(),
-            ));
+        let (removed, added) = (removed.unwrap_or_default(), added.unwrap_or_default());
+        if !added.is_empty() || !removed.is_empty() {
+            self.tell_selection_changed(removed, added);
+            // After the event, and whether or not a handler of it handled it.
+            if let Some(peer) = self.get_automation_peer().and_then(|peer| peer.cast::<TreeViewAutomationPeer>()) {
+                peer.raise_selection_changed();
+            }
+        }
+    }
+
+    fn tell_selection_changed(&self, removed: Vec<Option<BoxedValue>>, added: Vec<Option<BoxedValue>>) {
+        // A binding of another language raises the event itself, with its items.
+        #[cfg(feature = "language-binding")]
+        if let Some(hooks) = crate::language_binding::hooks_of(ferroui_base::Upcast::upcast(self)) {
+            (hooks.tree_selection)(self, &removed, &added);
+            return;
+        }
+        self.raise_event(&SelectionChangedEventArgs::new(Some(SelectingItemsControl::selection_changed_event()), removed, added));
+    }
+
+    /// Selects the items of `rows` instead of those of `others`, or without them instead of all: one change, however many they are.
+    /// `item_of` gives the item of a row that the tree does not show yet, which is selected all the same. A row without an item is marked.
+    #[cfg(feature = "language-binding")]
+    pub fn select_rows(
+        &self,
+        rows: &[Ref<Control>],
+        others: Option<&[Ref<Control>]>,
+        item_of: impl Fn(&Ref<Control>) -> Option<BoxedValue>,
+    ) {
+        let item_of = |row: &Ref<Control>| self.tree_item_from_container(row).or_else(|| item_of(row));
+        self.suppress_selection_changed.set(true);
+        let selected_items = self.selected_items();
+        // An item that is not selected was not reported either, where the selection is as it was reported.
+        let (is_as_reported, mut added) = (self.reported_selection.borrow().is_as_reported(selected_items.count()), Vec::new());
+        match others {
+            Some(others) => {
+                for row in others {
+                    let item = item_of(row);
+                    if item.is_none() {
+                        row.set_value(SelectingItemsControl::is_selected_property(), false);
+                    } else {
+                        selected_items.remove(&item);
+                    }
+                }
+            }
+            None => selected_items.clear(),
+        }
+        for row in rows {
+            let item = item_of(row);
+            if item.is_none() {
+                row.set_value(SelectingItemsControl::is_selected_property(), true);
+            } else if !selected_items.contains(&item) {
+                added.push(item.clone());
+                selected_items.add(item);
+            }
+        }
+        self.suppress_selection_changed.set(false);
+        // So those that came are the change, unless something else did too, or a handler changed the list again.
+        if is_as_reported && self.reported_selection.borrow().has_grown_by(&added, &selected_items.snapshot()) {
+            self.raise_selection_changed(None, Some(added));
+        } else {
+            self.raise_pending_selection_changed();
         }
     }
 
@@ -780,7 +929,7 @@ impl TreeView {
         if !select {
             self.selected_items().remove(&item);
         } else if right_button {
-            if !self.selected_items().contains(&item) {
+            if !self.is_item_selected(&item) {
                 self.select_single_item(item);
             }
         } else if !toggle && !range {
@@ -955,7 +1104,7 @@ impl TreeView {
                 if let Some(item) = self.tree_item_from_container(&container) {
                     let item = Some(item);
                     let container_is_selected = SelectingItemsControl::get_is_selected(&container);
-                    let our_is_selected = self.selected_items().contains(&item);
+                    let our_is_selected = self.is_item_selected(&item);
 
                     if container_is_selected != our_is_selected {
                         if container_is_selected {
@@ -971,6 +1120,13 @@ impl TreeView {
         if !e.is_source(self) {
             e.set_handled(true);
         }
+    }
+
+    /// Whether an item is selected. The last one is looked at first: a row that is marked tells of the item that was just added.
+    fn is_item_selected(&self, item: &Option<BoxedValue>) -> bool {
+        let selected_items = self.selected_items();
+        let last = selected_items.count().checked_sub(1).and_then(|last| selected_items.try_get(last));
+        last.is_some_and(|last| items_equal(&last, item)) || selected_items.contains(item)
     }
 
     /// Sets the selected state of a container.

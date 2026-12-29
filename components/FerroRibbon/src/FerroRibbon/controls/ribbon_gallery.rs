@@ -292,6 +292,7 @@ impl RibbonGallery {
         max_drop_down_height_property,
         f64
     );
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: RibbonControlBase::construct(),
@@ -313,7 +314,7 @@ impl RibbonGallery {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn items(&self) -> RibbonObjectItems {
         self.items.clone()

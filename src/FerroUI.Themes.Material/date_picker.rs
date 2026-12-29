@@ -543,6 +543,7 @@ impl TemplatedControlImpl for MaterialDatePicker {
 }
 
 impl MaterialDatePicker {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -569,7 +570,7 @@ impl MaterialDatePicker {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     fn parts(&self) -> Option<Rc<Parts>> {
         self.parts.borrow().clone()

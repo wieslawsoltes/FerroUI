@@ -78,6 +78,7 @@ ferro_properties! { impl NavigationViewItemBase {
 
 impl NavigationViewItemBase {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: ContentControl::construct() }
     }
@@ -140,7 +141,6 @@ impl NavigationViewItemBase {
 #[derive(Clone, Default)]
 struct Parts {
     root_grid: Option<Ref<Panel>>,
-    presenter: Option<Ref<Control>>,
     content_grid: Option<Ref<Control>>,
     chevron: Option<Ref<Control>>,
     selection_indicator: Option<Ref<Control>>,
@@ -431,7 +431,6 @@ impl TemplatedControlImpl for NavigationViewItem {
         let scope = args.name_scope();
         let mut parts = Parts {
             root_grid: scope.find_as("NVIRootGrid"),
-            presenter: scope.find_as("NavigationViewItemPresenter"),
             content_grid: scope.find_as("ContentGrid"),
             chevron: scope.find_as("ExpandCollapseChevron"),
             selection_indicator: scope.find_as("SelectionIndicator"),
@@ -516,6 +515,7 @@ impl NavigationViewItem {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: NavigationViewItemBase::construct(),
@@ -550,7 +550,7 @@ impl NavigationViewItem {
 
     /// Creates an item.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets the icon.
@@ -1056,6 +1056,7 @@ impl NavigationViewItemHeader {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: NavigationViewItemBase::construct(),
@@ -1068,7 +1069,7 @@ impl NavigationViewItemHeader {
 
     /// Creates a header.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// `UpdateVisualState` and `UpdateItemIndentation`.
@@ -1123,6 +1124,7 @@ impl NavigationViewItemSeparator {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: NavigationViewItemBase::construct(),
@@ -1135,7 +1137,7 @@ impl NavigationViewItemSeparator {
 
     /// Creates a separator.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// `UpdateVisualState` (`NavigationSeparatorLineStates`) and `UpdateItemIndentation`.

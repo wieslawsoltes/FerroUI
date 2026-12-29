@@ -20,6 +20,8 @@ mod memory_counters;
 mod drawing;
 mod ffi;
 mod fonts;
+#[cfg(feature = "media3d")]
+mod scene3d;
 pub use fonts::{typeface_simulator_of, FontManager as QuartzFontManager, TextShaper as QuartzTextShaper};
 mod geometry;
 mod path_measure;
@@ -27,15 +29,15 @@ mod png_compression;
 mod region;
 use bitmap::Bitmap;
 use drawing::GlyphRun;
-use ferroui_base::{
+use ferroui_rendering_contracts::{
     media::{
         imaging::BitmapInterpolationMode, text_formatting::GlyphInfo, FillRule,
         GeometryCombineMode, GlyphRun as MediaGlyphRun, GlyphTypeface,
     },
     platform::*,
-    FerroLocator, PixelSize, Point, Rect, Vector,
+    PixelSize, Point, Rect, Vector,
 };
-use ferroui_controls::AppBuilder;
+use ferroui_rendering_contracts::FerroLocator;
 use geometry::{Builder, Geometry};
 use kurbo::BezPath;
 use std::{
@@ -45,7 +47,7 @@ use std::{
 };
 
 #[cfg(not(feature = "metal"))]
-use ferroui_base::platform::surfaces::*;
+use ferroui_rendering_contracts::platform::surfaces::*;
 #[cfg(not(feature = "metal"))]
 use std::any::{Any, TypeId};
 
@@ -54,46 +56,59 @@ pub fn is_quartz_supported() -> bool {
     unsafe { ffi::q_supported() != 0 }
 }
 
-pub trait QuartzApplicationExtensions {
-    fn use_quartz(&self) -> AppBuilder;
+/// Apple Quartz platform subsystem initializer.
+pub struct QuartzPlatform;
+
+impl QuartzPlatform {
+    /// Display name of the Quartz rendering subsystem.
+    pub fn subsystem_name() -> &'static str {
+        if cfg!(feature = "metal") { "QuartzMetal" } else { "Quartz" }
+    }
+
+    /// Registers the Quartz render interface and font manager in the service locator.
+    pub fn initialize() {
+        let (render_interface, font_manager, _) = QuartzRenderInterface::create_standalone();
+        #[cfg(all(feature = "metal", ferro_memory_diagnostics))]
+        memory_counters::register();
+        ferroui_rendering_contracts::platform::set_backend_bitmap_decoder(&BITMAP_DECODER);
+        FerroLocator::current_mutable()
+            .bind::<dyn IPlatformRenderInterface>()
+            .to_constant(render_interface)
+            .bind::<dyn IFontManagerImpl>()
+            .to_constant(font_manager);
+    }
+
+    /// Registers the CoreText text shaper in the service locator.
+    pub fn initialize_text_shaping() {
+        FerroLocator::current_mutable()
+            .bind::<dyn ITextShaperImpl>()
+            .to_constant(Rc::new(fonts::TextShaper) as Rc<dyn ITextShaperImpl>);
+    }
 }
-impl QuartzApplicationExtensions for AppBuilder {
-    fn use_quartz(&self) -> AppBuilder {
-        if !is_quartz_supported() {
-            eprintln!("Quartz requires macOS 13+ or iOS 16+");
-            return self.clone();
-        }
-        self.use_rendering_subsystem(
-            || {
-                #[cfg(all(feature = "metal", ferro_memory_diagnostics))]
-                memory_counters::register();
-                ferroui_base::platform::set_backend_bitmap_decoder(&BITMAP_DECODER);
-                FerroLocator::current_mutable()
-                    .bind::<dyn IPlatformRenderInterface>()
-                    .to_constant(Rc::new(QuartzRenderInterface) as Rc<dyn IPlatformRenderInterface>)
-                    .bind::<dyn IFontManagerImpl>()
-                    .to_constant(Rc::new(fonts::FontManager::default()) as Rc<dyn IFontManagerImpl>);
-            },
-            if cfg!(feature = "metal") { "QuartzMetal" } else { "Quartz" },
-        )
-        .use_text_shaping_subsystem(
-            || {
-                FerroLocator::current_mutable()
-                    .bind::<dyn ITextShaperImpl>()
-                    .to_constant(Rc::new(fonts::TextShaper) as Rc<dyn ITextShaperImpl>);
-            },
-            "CoreText",
+#[derive(Default)]
+pub struct QuartzRenderInterface;
+impl QuartzRenderInterface {
+    /// Creates a standalone Quartz render interface without touching [`FerroLocator`].
+    pub fn new() -> Self {
+        Self
+    }
+
+    /// Creates standalone Quartz render, font manager, and CoreText shaper implementations.
+    pub fn create_standalone() -> (Rc<dyn IPlatformRenderInterface>, Rc<dyn IFontManagerImpl>, Rc<dyn ITextShaperImpl>) {
+        (
+            Rc::new(Self::new()),
+            Rc::new(fonts::FontManager::default()),
+            Rc::new(fonts::TextShaper),
         )
     }
 }
-pub struct QuartzRenderInterface;
 
-static BITMAP_DECODER: ferroui_base::platform::BitmapDecoder =
-    ferroui_base::platform::BitmapDecoder::Decoder(&ImageIoDecoder);
+static BITMAP_DECODER: ferroui_rendering_contracts::platform::BitmapDecoder =
+    ferroui_rendering_contracts::platform::BitmapDecoder::Decoder(&ImageIoDecoder);
 
 impl QuartzRenderInterface {
     #[cfg(test)]
-    pub(crate) fn bitmap_decoder(&self) -> Option<&'static ferroui_base::platform::BitmapDecoder> {
+    pub(crate) fn bitmap_decoder(&self) -> Option<&'static ferroui_rendering_contracts::platform::BitmapDecoder> {
         Some(&BITMAP_DECODER)
     }
 }
@@ -378,20 +393,55 @@ impl IRenderTarget for Target {
         RenderTargetDrawingContextProperties,
     ) {
         let (frame, props) = self.0.lock(scene);
-        let bitmap = Bitmap::new(frame.size(), frame.dpi());
-        frame.with_data(&mut |data| {
-            bitmap.write(&bitmap::convert(
-                data,
-                frame.row_bytes() as usize,
-                frame.size(),
-                frame.format(),
-                frame.alpha_format(),
-            ))
-        });
+        let format = frame.format();
+        let alpha = frame.alpha_format();
+        let size = frame.size();
+        let stride = frame.row_bytes();
+        if matches!(format, PixelFormat::BGRA8888 | PixelFormat::RGBA8888)
+            && alpha == AlphaFormat::Premul
+            && stride > 0
+        {
+            let address = frame.address();
+            // SAFETY: `frame` is moved into `done` and stays locked until `wrapped.dispose()`
+            // releases the `CGBitmapContext` before `frame.dispose()` runs.
+            if let Some(bitmap) = unsafe {
+                Bitmap::try_wrap_pixels(
+                    address,
+                    size,
+                    stride as usize,
+                    frame.dpi(),
+                    format == PixelFormat::RGBA8888,
+                )
+            } {
+                let wrapped = bitmap.clone();
+                let done = Box::new(move || {
+                    wrapped.dispose();
+                    frame.dispose();
+                });
+                return (
+                    Box::new(bitmap.drawing(false, Some(done))),
+                    RenderTargetDrawingContextProperties {
+                        previous_frame_is_retained: props.previous_frame_is_retained,
+                    },
+                );
+            }
+        }
+        let bitmap = Bitmap::new(size, frame.dpi());
+        if props.previous_frame_is_retained {
+            frame.with_data(&mut |data| {
+                bitmap.write(&bitmap::convert(
+                    data,
+                    stride as usize,
+                    size,
+                    format,
+                    alpha,
+                ))
+            });
+        }
         let output = bitmap.clone();
         let done = Box::new(move || {
             let mut bytes = output.pixels();
-            if frame.format() == PixelFormat::RGBA8888 {
+            if format == PixelFormat::RGBA8888 {
                 for p in bytes.chunks_exact_mut(4) {
                     p.swap(0, 2)
                 }
@@ -432,13 +482,13 @@ impl IOptionalFeatureProvider for UnavailableContext {
 impl IPlatformRenderInterfaceContext for UnavailableContext {
     fn is_ready_to_create_render_target(
         &self,
-        _: &[Arc<dyn ferroui_base::platform::surfaces::IPlatformRenderSurface>],
+        _: &[Arc<dyn ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface>],
     ) -> bool {
         false
     }
     fn create_render_target(
         &self,
-        _: &[Arc<dyn ferroui_base::platform::surfaces::IPlatformRenderSurface>],
+        _: &[Arc<dyn ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface>],
     ) -> Rc<dyn IRenderTarget> {
         Rc::new(UnavailableTarget)
     }
@@ -486,7 +536,7 @@ impl IRenderTarget for UnavailableTarget {
         RenderTargetError,
     > {
         Err(RenderTargetError::NotReady(
-            ferroui_base::RenderTargetNotReadyError::new_with_message(
+            ferroui_rendering_contracts::RenderTargetNotReadyError::new_with_message(
                 "Quartz has no usable render surface",
             ),
         ))
@@ -501,16 +551,15 @@ mod parity_tests;
 #[cfg(test)]
 mod tests;
 
-/// Creates an immutable IOSurface-backed synthetic camera frame, filled by Metal.
+/// Creates an immutable IOSurface-backed synthetic camera frame, filled by Metal,
+/// returning an owned +1 `CVPixelBufferRef` pointer (or null on failure).
 /// Development-only: requires the explicit `media-test-fixtures` feature.
 #[cfg(feature = "media-test-fixtures")]
-pub fn create_media_test_buffer(sequence: u64) -> Option<ferroui_media_apple::PixelBuffer> {
+pub fn create_media_test_buffer_raw(sequence: u64) -> *mut std::ffi::c_void {
     extern "C" {
         fn qm_fixture_buffer(sequence: u64) -> ffi::Ptr;
     }
-    // SAFETY: the fixture returns an immutable +1 CVPixelBuffer after its GPU
-    // producer finishes. PixelBuffer owns that reference for its entire lease.
-    unsafe { ferroui_media_apple::PixelBuffer::from_owned(qm_fixture_buffer(sequence)) }
+    unsafe { qm_fixture_buffer(sequence) }
 }
 
 #[cfg(all(test, feature = "metal"))]

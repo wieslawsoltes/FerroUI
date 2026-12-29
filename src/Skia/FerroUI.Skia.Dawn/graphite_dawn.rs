@@ -3,6 +3,7 @@
 //! (`NativeDawnDevice`, `NativeDawnDeviceFactory`, `NativeDawnSurface`).
 
 use ferroui_dawn::{DawnTextureFormat, DawnTextureInfo, IDawnPlatformGraphicsContext};
+use ferroui_skia_graphite::graphite::pipeline_gate::{ContextGate, GatedContext, Gate};
 use ferroui_skia_graphite::AsyncReadPixelsResult;
 use skia_safe::gpu::graphite::{self, InsertRecordingInfo};
 use skia_safe::{ColorSpace, ColorType, ImageInfo, Surface, SurfaceProps};
@@ -433,6 +434,14 @@ pub fn release_object(kind: u32, object: *mut c_void) {
 pub(crate) fn make_context_with_budget(
     dawn: &dyn IDawnPlatformGraphicsContext,
     gpu_budget_bytes: usize,
+) -> Option<GatedContext> {
+    GatedContext::make(|gate| make_context_with_gate(dawn, gpu_budget_bytes, gate))
+}
+
+fn make_context_with_gate(
+    dawn: &dyn IDawnPlatformGraphicsContext,
+    gpu_budget_bytes: usize,
+    gate: &'static Gate,
 ) -> Option<graphite::Context> {
     let instance = dawn.instance_handle();
     let device = dawn.device_handle();
@@ -441,7 +450,7 @@ pub(crate) fn make_context_with_budget(
         return None;
     }
 
-    let options = ordered_recordings_options(gpu_budget_bytes, dawn.is_yielding());
+    let options = ordered_recordings_options(gpu_budget_bytes, dawn.is_yielding(), gate);
     const _: () = assert!(
         std::mem::size_of::<graphite::Context>()
             == std::mem::size_of::<NonNull<skia_bindings::skgpu_graphite_Context>>()
@@ -478,6 +487,7 @@ pub(crate) fn make_context_with_budget(
 fn ordered_recordings_options(
     gpu_budget_bytes: usize,
     is_yielding: bool,
+    gate: &'static Gate,
 ) -> graphite::ContextOptions {
     let mut options = graphite::ContextOptions::new();
     // SAFETY: `Handle<N>` is `repr(transparent)` over `UnsafeCell<N>`, matching the native struct.
@@ -488,10 +498,10 @@ fn ordered_recordings_options(
         native.fGpuBudgetInBytes = gpu_budget_bytes;
         #[cfg(any(target_vendor = "apple", ferro_skia_graphite_shims))]
         if is_yielding {
-            native.fExecutor = ferroui_skia_graphite::graphite::pipeline_executor().cast();
+            native.fExecutor = gate.executor().cast();
         }
         #[cfg(not(any(target_vendor = "apple", ferro_skia_graphite_shims)))]
-        let _ = is_yielding;
+        let _ = (is_yielding, gate);
     }
     #[cfg(any(target_vendor = "apple", ferro_skia_graphite_shims))]
     ferroui_skia_graphite::graphite::pipeline_record::attach_caching_callback(&mut options);
@@ -674,6 +684,8 @@ pub(crate) fn context_async_read_pixels_boxed(
 pub struct GraphiteDawnContext {
     recorder: graphite::Recorder,
     context: graphite::Context,
+    // After the context, which waits for the jobs that hold it.
+    gate: ContextGate,
     dawn: Rc<dyn IDawnPlatformGraphicsContext>,
 }
 
@@ -683,11 +695,13 @@ impl GraphiteDawnContext {
         let current = dawn.ensure_current();
         let budget = ferroui_skia_graphite::default_graphite_gpu_budget(None);
         let context = make_context_with_budget(&*dawn, budget);
-        let made =
-            context.and_then(|mut ctx| ctx.make_recorder(None).map(|recorder| (recorder, ctx)));
+        let made = context.and_then(|context| {
+            let (mut context, gate) = context.into_parts();
+            context.make_recorder(None).map(|recorder| (recorder, context, gate))
+        });
         current.dispose();
-        let (recorder, context) = made?;
-        Some(Self { recorder, context, dawn })
+        let (recorder, context, gate) = made?;
+        Some(Self { recorder, context, gate, dawn })
     }
 
     /// Mutable access to the Graphite recorder for drawing.
@@ -725,11 +739,11 @@ impl GraphiteDawnContext {
 
     /// Snaps the recorder, inserts the recording, and submits non-blocking work to the Dawn queue.
     pub fn flush(&mut self) -> bool {
-        let Some(mut recording) = self.recorder.snap() else {
+        let Some(mut recording) = self.gate.get().compiling(|| self.recorder.snap()) else {
             return self.context.submit(None);
         };
-        let inserted = self.context.insert_recording(&InsertRecordingInfo::new(&mut recording))
-            == graphite::InsertStatus::Success;
+        let info = InsertRecordingInfo::new(&mut recording);
+        let inserted = self.gate.get().compiling(|| self.context.insert_recording(&info)) == graphite::InsertStatus::Success;
         inserted && self.context.submit(None)
     }
 
@@ -742,7 +756,8 @@ impl GraphiteDawnContext {
         on_complete: impl FnOnce(Option<AsyncReadPixelsResult>) + 'static,
     ) {
         let _ = self.flush();
-        context_async_read_pixels(&mut self.context, surface, info, src_origin, on_complete);
+        let context = &mut self.context;
+        self.gate.get().compiling(|| context_async_read_pixels(context, surface, info, src_origin, on_complete));
         let _ = self.context.submit(None);
     }
 
@@ -795,9 +810,9 @@ impl GraphiteDawnContext {
 #[cfg(not(target_os = "emscripten"))]
 mod native_runtime {
     use super::*;
-    use ferroui_base::platform::IOptionalFeatureProvider;
-    use ferroui_base::reactive::IDisposable;
-    use ferroui_base::PixelSize;
+    use ferroui_rendering_contracts::platform::IOptionalFeatureProvider;
+    use ferroui_rendering_contracts::reactive::IDisposable;
+    use ferroui_rendering_contracts::PixelSize;
     use ferroui_dawn::{
         DawnAdapterInfo, DawnBackendType, DawnCompositeAlphaMode, DawnContext, DawnError,
         DawnLimits, DawnOffscreenTexture, DawnOptions, DawnPlatformSpecificOptions,

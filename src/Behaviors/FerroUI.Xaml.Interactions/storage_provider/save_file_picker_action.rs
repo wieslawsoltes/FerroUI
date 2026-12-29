@@ -92,13 +92,14 @@ impl SaveFilePickerActionImpl for SaveFilePickerAction {
 
 impl SaveFilePickerAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: PickerActionBase::construct(), pick: HandlerList::new() }
     }
 
     /// Creates an action.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Occurs after the save file picker successfully returns a file. Disposing the returned

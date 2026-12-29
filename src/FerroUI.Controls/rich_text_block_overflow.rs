@@ -48,12 +48,13 @@ impl RichTextBlockOverflow {
     pub fn content_source(&self) -> Option<Ref<RichTextBlock>> {
         self.base.cached_overflow_master()
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: RichTextBlock::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }

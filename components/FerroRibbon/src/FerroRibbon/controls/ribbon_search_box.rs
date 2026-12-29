@@ -87,6 +87,7 @@ impl RibbonSearchBox {
             .add_class_handler::<Self>(|this, _| this.update_placeholder())
             .detach();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -105,7 +106,7 @@ impl RibbonSearchBox {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn ribbon(&self) -> Option<Ref<Ribbon>> {
         ElementRef::resolve(&self.get_value(Self::ribbon_property()))
@@ -605,11 +606,11 @@ mod tests {
     use ferroui_controls::{
         Application, Button, StackPanel, Window, templates::FuncControlTemplate,
     };
-    use ferroui_headless::FerroHeadlessPlatformExtensions;
+    use ferroui_platform_integration::headless::FerroHeadlessPlatformExtensions;
     use std::cell::Cell;
 
     fn run(test: impl FnOnce() + Send + 'static) {
-        ferroui_headless::HeadlessUnitTestSession::start_new(|| {
+        ferroui_platform_integration::headless::HeadlessUnitTestSession::start_new(|| {
             ferroui_controls::AppBuilder::configure::<Application>()
                 .use_headless(Default::default())
         })

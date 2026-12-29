@@ -110,7 +110,7 @@ pub unsafe extern "C" fn ferro_default_service_provider_factory_new(options: cra
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dependency_injection::DefaultServiceProviderFactory::new(options.into_rust()?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dependency_injection::DefaultServiceProviderFactory>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dependency_injection::DefaultServiceProviderFactory>(result));
         Ok(())
     })
 }
@@ -133,7 +133,7 @@ pub unsafe extern "C" fn ferro_service_collection_descriptors(this: FerroHandle,
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_dependency_injection::ServiceCollection, _>(this, |receiver| {
             let result = ::ferroui_dependency_injection::ServiceCollection::descriptors(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_dependency_injection::ServiceDescriptor>))?;
             Ok(())
         })?;
         Ok(())
@@ -412,7 +412,21 @@ pub unsafe extern "C" fn ferro_service_descriptor_dependencies(this: FerroHandle
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_dependency_injection::ServiceDescriptor, _>(this, |receiver| {
             let result = ::ferroui_dependency_injection::ServiceDescriptor::dependencies(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_dependency_injection::Dependency>))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dependency_injection::ServiceDescriptor::to_string` (generated; see `include/ferroui_dependency_injection.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_service_descriptor_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dependency_injection::ServiceDescriptor, _>(this, |receiver| {
+            let result = ::ferroui_dependency_injection::ServiceDescriptor::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -520,6 +534,113 @@ pub unsafe extern "C" fn ferro_service_key_is_any(this: FerroHandle, out: *mut b
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_dependency_injection::ServiceKey, _>(this, |receiver| {
             let result = ::ferroui_dependency_injection::ServiceKey::is_any(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dependency_injection::ServiceError::to_string` (generated; see `include/ferroui_dependency_injection.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_service_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dependency_injection::ServiceError, _>(this, |receiver| {
+            let result = ::ferroui_dependency_injection::ServiceError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dependency_injection::ServiceType::value_equals` (generated; see `include/ferroui_dependency_injection.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dependency_injection_service_type_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dependency_injection::ServiceType, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_dependency_injection::ServiceType, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dependency_injection::ServiceType::value_hash` (generated; see `include/ferroui_dependency_injection.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dependency_injection_service_type_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dependency_injection::ServiceType, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dependency_injection::ServiceKey::value_equals` (generated; see `include/ferroui_dependency_injection.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_service_key_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dependency_injection::ServiceKey, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_dependency_injection::ServiceKey, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dependency_injection::ServiceKey::value_hash` (generated; see `include/ferroui_dependency_injection.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_service_key_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dependency_injection::ServiceKey, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dependency_injection::ServiceIdentifier::value_equals` (generated; see `include/ferroui_dependency_injection.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_service_identifier_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dependency_injection::ServiceIdentifier, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_dependency_injection::ServiceIdentifier, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dependency_injection::ServiceIdentifier::value_hash` (generated; see `include/ferroui_dependency_injection.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_service_identifier_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dependency_injection::ServiceIdentifier, _>(this, |receiver| {
+            let result = shim::hash(receiver);
             out.set(result);
             Ok(())
         })?;

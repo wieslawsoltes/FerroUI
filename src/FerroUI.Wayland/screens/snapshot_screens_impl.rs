@@ -2,8 +2,8 @@
 
 use super::i_wayland_outputs_sink::IWaylandOutputsSink;
 use super::wayland_output_snapshot::{WaylandOutputId, WaylandOutputSnapshot, WaylandOutputsSnapshot};
-use ferroui_base::PixelRect;
-use ferroui_controls::platform::{
+use ferroui_geometry::PixelRect;
+use ferroui_windowing_contracts::platform::{
     IPlatformHandle, IScreenImpl, ITopLevelImpl, PlatformScreen, Screen, ScreenHelper, ScreensBase, ScreensBaseImpl,
     ScreensBaseImplExt,
 };
@@ -34,6 +34,7 @@ impl SnapshotScreensImpl {
 
     /// The screen of the last of `ids` that is a screen: the last-entered output is the
     /// "current" one, so the list is walked in reverse to prefer the freshest enter.
+    #[cfg(target_os = "linux")]
     pub(crate) fn screen_from_output_ids(&self, ids: &[WaylandOutputId]) -> Option<Rc<Screen>> {
         // The screens are brought up to date with the snapshot before they are asked for.
         let _ = self.all_platform_screens();

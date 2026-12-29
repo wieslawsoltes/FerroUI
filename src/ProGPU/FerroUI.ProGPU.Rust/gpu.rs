@@ -512,8 +512,8 @@ impl Gpu {
         }
     }
 
-    pub(crate) fn trim_memory(&self, level: ferroui_base::platform::MemoryTrimLevel) {
-        use ferroui_base::platform::MemoryTrimLevel;
+    pub(crate) fn trim_memory(&self, level: ferroui_rendering_contracts::platform::MemoryTrimLevel) {
+        use ferroui_rendering_contracts::platform::MemoryTrimLevel;
         self.reclaim_retired_bitmaps();
         match level {
             MemoryTrimLevel::Idle => {
@@ -525,6 +525,15 @@ impl Gpu {
                     cache.upload_scratch.clear();
                     cache.upload_scratch.shrink_to_fit();
                 }
+                drop(cache);
+                {
+                    let mut scenes = self.scenes.borrow_mut();
+                    if scenes.len() > crate::cache_budget::IDLE_KEPT_SCENES {
+                        scenes.truncate(crate::cache_budget::IDLE_KEPT_SCENES);
+                        scenes.shrink_to_fit();
+                    }
+                }
+                crate::font::FontCatalog::trim_cached_glyphs();
             }
             MemoryTrimLevel::Background | MemoryTrimLevel::Critical => {
                 if let Some(Some(engine)) = self.offscreen.get() {
@@ -561,6 +570,7 @@ impl Gpu {
                 }
                 self.textures.borrow_mut().retain(|texture| Rc::strong_count(texture) > 1);
                 self.scenes.borrow_mut().clear();
+                crate::font::FontCatalog::trim_cached_glyphs();
                 if let Some(Some(effects)) = self.effects.get() {
                     effects.trim_images(true);
                 }
@@ -794,7 +804,7 @@ impl Gpu {
     }
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     // ManuallyDrop: wgpu-core's internal LockTrace uses its own thread_local; dropping wgpu
     // buffers/textures during TLS teardown can run after wgpu-core's TLS is destroyed and abort.
     static DEFAULT: std::mem::ManuallyDrop<RefCell<Option<Option<Rc<Gpu>>>>> =

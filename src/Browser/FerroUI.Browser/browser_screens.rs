@@ -2,9 +2,9 @@ use crate::interop::screen_helper as browser_screen_helper;
 use crate::interop::JsObject;
 use crate::js_object_control_handle::JsObjectPlatformHandle;
 use crate::windowing_platform::BrowserWindowingPlatform;
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::{PixelPoint, PixelRect};
-use ferroui_controls::platform::{
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_geometry::{PixelPoint, PixelRect};
+use ferroui_windowing_contracts::platform::{
     IScreenImpl, ITopLevelImpl, PlatformScreen, Screen, ScreenHelper, ScreenOrientation, ScreensBase,
     ScreensBaseImpl, ScreensBaseImplExt,
 };
@@ -99,7 +99,7 @@ impl AsRef<PlatformScreen> for BrowserScreen {
     }
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     static INSTANCE: RefCell<Option<Rc<BrowserScreens>>> = const { RefCell::new(None) };
 }
 

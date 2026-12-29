@@ -8,13 +8,13 @@ use std::rc::{Rc, Weak};
 
 /// The value type of a registered property.
 pub(crate) fn property_value_type(property: &FerroProperty) -> ValueType {
-    ValueType::new(property.property_type(), property.property_type_name())
+    crate::type_names::value_type_of(property)
 }
 
 /// Reads a registered property as a binding value (nullable values are
 /// normalised to null or their contents).
 pub(crate) fn get_property_value(o: &FerroObject, property: &'static FerroProperty) -> Option<BoxedValue> {
-    ValueTypes::normalize(o.get_value_untyped(property))
+    ValueTypes::normalize(o.values().shared_value(o, property))
 }
 
 /// Writes a binding value to a registered property, converting it to the
@@ -142,12 +142,9 @@ impl IPropertyAccessor for FerroPropertyAccessor {
         self.base.set_listener(listener);
         if let Some(instance) = self.instance() {
             let weak = self.this.clone();
-            let id = self.property.id();
-            let subscription = instance.property_changed(move |e| {
-                if e.property().id() == id {
-                    if let Some(this) = weak.upgrade() {
-                        this.send_current_value();
-                    }
+            let subscription = instance.property_changed_for(self.property.id(), move |_| {
+                if let Some(this) = weak.upgrade() {
+                    this.send_current_value();
                 }
             }).detach();
             *self.subscription.borrow_mut() = Some(Subscription::new(subscription));

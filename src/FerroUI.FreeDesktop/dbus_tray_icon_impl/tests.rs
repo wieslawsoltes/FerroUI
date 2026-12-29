@@ -151,7 +151,7 @@ fn dbus_an_item_is_registered_with_the_watcher_and_answers_a_host() {
     // The menu of the icon is exported at the path the item names.
     let menu = NativeMenu::new();
     menu.add(NativeMenuItem::with_header("Quit"));
-    tray_icon.menu_exporter().unwrap().set_native_menu(Some(menu));
+    tray_icon.menu_exporter().unwrap().set_native_menu(Some(menu.to_model()));
     let body = (0i32, -1i32, vec!["label".to_string()]);
     let reply = peer_call(&fixture.connections, &menu_path, "com.canonical.dbusmenu", "GetLayout", body).unwrap();
     let (_, (_, _, children)): (u32, (i32, HashMap<String, OwnedVariant>, Vec<OwnedVariant>)) = reply.body().deserialize().unwrap();

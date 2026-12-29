@@ -66,6 +66,7 @@ ferroui_base::ferro_overrides! {
 
 impl GotFocusEventBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: InteractiveBehaviorBase::construct(), got_focus_handler: Cell::new(None) }
     }

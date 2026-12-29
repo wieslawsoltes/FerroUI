@@ -2,7 +2,7 @@ use crate::{
     drawing::{DrawBatch, DrawResource, DrawingContext},
     ffi::{self, Owned},
 };
-use ferroui_base::{media::imaging::BitmapEncoderOptions, platform::*, PixelSize, Rect, Vector};
+use ferroui_rendering_contracts::{media::imaging::BitmapEncoderOptions, platform::*, PixelSize, Rect, Vector};
 use std::{
     any::Any,
     cell::{Cell, RefCell},
@@ -28,7 +28,7 @@ enum Recovery {
         bytes: Vec<u8>,
         width: i32,
         height: i32,
-        interpolation_mode: ferroui_base::media::imaging::BitmapInterpolationMode,
+        interpolation_mode: ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode,
     },
     EncodedScaled {
         bytes: Vec<u8>,
@@ -67,6 +67,9 @@ impl Bitmap {
                 .downcast_ref::<crate::writeable_bitmap::WriteableBitmap>()
                 .map(|b| b.bitmap())
         })
+    }
+    pub(crate) fn ptr_eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
     }
     /// A bitmap of `size`. A size that is not positive, a size over the device limit and a
     /// device that cannot be created give a bitmap without a surface: nothing is drawn into it,
@@ -289,6 +292,18 @@ impl Bitmap {
             );
         });
     }
+    pub fn draw_sprite_batch_to(&self, target: &Bitmap, items: &[ffi::SpriteBatchItem]) {
+        if items.is_empty() {
+            return;
+        }
+        let source = self.retained_surface();
+        if source.0.is_null() {
+            return;
+        }
+        target.context(|c| unsafe {
+            ffi::d2_gpu_draw_sprite_batch(c, source.0, items.as_ptr(), items.len());
+        });
+    }
     pub fn drawing(&self, scale: bool, finished: Option<Box<dyn FnOnce()>>) -> DrawingContext {
         self.context(|_| {});
         lock(&self.recovery).take();
@@ -333,7 +348,7 @@ impl Bitmap {
         bytes: &[u8],
         width: i32,
         height: i32,
-        interpolation_mode: ferroui_base::media::imaging::BitmapInterpolationMode,
+        interpolation_mode: ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode,
     ) -> io::Result<Self> {
         let decoded = crate::wic_decoder::decode_pixels(bytes, width, height, interpolation_mode)?;
         let bitmap = Self::try_new(decoded.size, Vector::new(96., 96.))?;
@@ -350,7 +365,7 @@ impl Bitmap {
         stream: &mut dyn Read,
         dimension: i32,
         is_width: bool,
-        mode: ferroui_base::media::imaging::BitmapInterpolationMode,
+        mode: ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode,
     ) -> io::Result<Self> {
         if dimension <= 0 {
             return Err(io::Error::new(
@@ -393,7 +408,7 @@ impl Bitmap {
     pub fn resized(
         source: &dyn IBitmapImpl,
         size: PixelSize,
-        mode: ferroui_base::media::imaging::BitmapInterpolationMode,
+        mode: ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode,
     ) -> Self {
         let src = Self::from_impl(source).expect("Direct2D bitmap");
         let out = Self::new(size, source.dpi());
@@ -557,6 +572,7 @@ impl IReadableBitmapImpl for Bitmap {
             bitmap: self.clone(),
             original: bytes.clone(),
             bytes: RefCell::new(bytes),
+            lent: LentPixels::default(),
             done: Cell::new(false),
         })
     }
@@ -603,16 +619,19 @@ struct BitmapLock {
     bitmap: Bitmap,
     original: Vec<u8>,
     bytes: RefCell<Vec<u8>>,
+    lent: LentPixels,
     done: Cell<bool>,
 }
 impl ILockedFramebuffer for BitmapLock {
     fn address(&self) -> *mut u8 {
         assert!(!self.done.get());
-        self.bytes.borrow_mut().as_mut_ptr()
+        self.lent
+            .address()
+            .unwrap_or_else(|| self.bytes.borrow_mut().as_mut_ptr())
     }
     fn with_data(&self, f: &mut dyn FnMut(&mut [u8])) {
         assert!(!self.done.get());
-        f(&mut self.bytes.borrow_mut())
+        self.lent.lend(&mut self.bytes.borrow_mut(), f)
     }
     fn size(&self) -> PixelSize {
         self.bitmap.size
@@ -652,7 +671,7 @@ const READS: usize = 0;
 const UPLOADS: usize = 1;
 
 #[cfg(test)]
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     /// The pixel transfers made on this thread ([`READS`], [`UPLOADS`]). The native counters of
     /// them are process-wide, and the tests of the crate run side by side: a test that checks
     /// that it reads or uploads no pixels compares these, which count its own work only. Every

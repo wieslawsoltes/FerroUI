@@ -7,12 +7,12 @@ use crate::ole_data_object_to_data_transfer_item_wrapper::OleDataObjectToDataTra
 use crate::ole_virtual_file_data;
 use crate::web_clipboard;
 use crate::win32_com::{IDataObject, IEnumFORMATETC};
-use ferroui_base::input::platform::{
+use ferroui_windowing_contracts::input::platform::{
     ClipboardError, PlatformDataTransfer, PlatformDataTransferImpl, PlatformDataTransferItem,
 };
-use ferroui_base::input::DataFormat;
-use ferroui_base::input::platform::chromium_clipboard::FormatAlias;
-use ferroui_base::platform::storage::IStorageItem;
+use ferroui_windowing_contracts::input::DataFormat;
+use ferroui_windowing_contracts::input::platform::chromium_clipboard::FormatAlias;
+use ferroui_windowing_contracts::storage::IStorageItem;
 use ferroui_microcom::ComPtr;
 use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;

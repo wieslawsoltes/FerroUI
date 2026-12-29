@@ -42,7 +42,7 @@ fn video(
         Rc::new(ferroui_media_video_windows::WindowsVideoProvider {
             frames: ferroui_media_windows::WindowsFrameProducer::from_direct2d(interop, budget)?,
         }),
-        Rc::new(ferroui_direct2d::D3D11TextureImporter),
+        Rc::new(ferroui_platform_integration::D3D11TextureImporter),
     ))
 }
 fn camera(
@@ -60,7 +60,7 @@ fn camera(
         let frames = ferroui_media_windows::WindowsFrameProducer::from_direct2d(interop, budget).map_err(|error| {
             CameraError::new(ferroui_media_camera::CameraErrorKind::Unsupported, error.to_string())
         })?;
-        let importer = Rc::new(ferroui_direct2d::D3D11TextureImporter);
+        let importer = Rc::new(ferroui_platform_integration::D3D11TextureImporter);
         #[cfg(feature = "synthetic-camera")]
         if std::env::var("FERROUI_SMOKE_MEDIA_SYNTHETIC_CAMERA").as_deref() == Ok("1") {
             return Ok((Rc::new(ferroui_media_camera_windows::WindowsCameraProvider::synthetic(frames)), importer));

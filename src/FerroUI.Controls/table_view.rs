@@ -178,7 +178,7 @@ impl InputElementImpl for TableView {
     }
 }
 
-impl StyledElementImpl for TableView {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TableView {
     fn on_initialized(this: &Self) {
         Self::parent_on_initialized(this);
 
@@ -187,7 +187,7 @@ impl StyledElementImpl for TableView {
             this.subscribe_to_columns(&columns);
         }
     }
-}
+} }
 
 impl ItemsControlImpl for TableView {
     fn create_container_for_item_override(
@@ -211,11 +211,8 @@ impl ItemsControlImpl for TableView {
     ) {
         Self::parent_prepare_container_for_item_override(this, container, item, index);
 
-        if let Some(row) = container.downcast_ref::<TableViewRow>() {
-            row.set_columns(Some(this.columns()));
-            row.rebuild_cells();
-            row.update_presentation_pseudo_classes(Some(this));
-            this.apply_row_background(row, index);
+        if container.is::<TableViewRow>() {
+            this.prepare_row(container, index);
         } else if let Some(header) = container.downcast_ref::<TableViewGroupHeader>() {
             this.prepare_group_header(header, item);
         }
@@ -364,6 +361,7 @@ impl TableView {
         }).collect())
     }
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ListBox::construct(),
@@ -378,7 +376,7 @@ impl TableView {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The binding of the display member of the items control: it has no
@@ -403,6 +401,15 @@ impl TableView {
     #[deprecated(note = "ItemTemplate has no effect on a TableView. Use TableViewColumn.CellTemplate instead.")]
     pub fn set_item_template(&self, value: Option<Rc<dyn IDataTemplate>>) {
         ItemsControl::set_item_template(self, value)
+    }
+
+    /// Has a row show the columns of the table.
+    pub(crate) fn prepare_row(&self, container: &Ref<Control>, index: i32) {
+        let Some(row) = container.downcast_ref::<TableViewRow>() else { return };
+        row.set_columns(Some(self.columns()));
+        row.rebuild_cells();
+        row.update_presentation_pseudo_classes(Some(self));
+        self.apply_row_background(row, index);
     }
 
     /// Gets or sets the collection of columns displayed by this
@@ -478,7 +485,9 @@ impl TableView {
     /// The column must belong to the table.
     pub fn sort(&self, column: &Ref<TableViewColumn>, direction: TableViewSortDirection) {
         let columns = self.columns();
-        assert!(columns.index_of(column).is_some(), "The column {} is not a column of this TableView.", column.debug_display());
+        if columns.index_of(column).is_none() {
+            ferroui_base::refuse!(Argument, return, "The column {} is not a column of this TableView.", column.debug_display());
+        }
 
         for other in columns.snapshot().iter() {
             if other != column && other.sort_direction() != TableViewSortDirection::None {
@@ -956,7 +965,7 @@ impl TableView {
         let this = self.to_ref();
 
         if column.table_view().is_some_and(|table_view| table_view != this) {
-            panic!("The column {} is already attached to a TableView.", column.debug_display());
+            ferroui_base::refuse!(State, return, "The column {} is already attached to a TableView.", column.debug_display());
         }
 
         // Resolve styles and bindings before enabling refresh notifications.

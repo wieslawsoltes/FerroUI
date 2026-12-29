@@ -140,3 +140,4 @@
 139	method ferroui_controls_wizard::WizardSession::cancel
 140	method ferroui_controls_wizard::WizardSession::checkpoint
 141	constructor ferroui_controls_wizard::WizardSession::restore
+142	method ferroui_controls_wizard::WizardError::to_string

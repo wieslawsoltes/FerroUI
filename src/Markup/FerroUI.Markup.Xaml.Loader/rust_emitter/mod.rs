@@ -108,9 +108,9 @@ pub mod emit_types;
 mod emitter;
 /// The run-time host: with the `emitter` feature (and in the tests of the crate with the
 /// `runtime` feature), which links the XAML runtime library.
-#[cfg(any(feature = "emitter", all(test, feature = "runtime")))]
+#[cfg(any(feature = "emitter", all(test, feature = "loader")))]
 mod runtime_host;
-#[cfg(any(feature = "emitter", all(test, feature = "runtime")))]
+#[cfg(any(feature = "emitter", all(test, feature = "loader")))]
 pub mod runtime_types;
 mod source;
 /// The units of a compiled theme and their graph (#568).
@@ -124,12 +124,12 @@ pub use compiled::{
     AuxiliaryDocument, ClassConstructor, ClassFile, ClassGroup, CompiledDocument, EmitterHost, GeneratedFile,
     CLASS_GROUP_NOT_TRANSFORMED, GROUP_NOT_TRANSFORMED,
 };
-#[cfg(any(feature = "emitter", all(test, feature = "runtime")))]
+#[cfg(any(feature = "emitter", all(test, feature = "loader")))]
 pub use runtime_host::{
     compile_documents, generate_class_file, generate_file, generate_file_with_runtime_types,
     generate_file_with_runtime_types_auxiliary,
 };
-#[cfg(all(any(test, feature = "testing"), any(feature = "emitter", all(test, feature = "runtime"))))]
+#[cfg(all(any(test, feature = "testing"), any(feature = "emitter", all(test, feature = "loader"))))]
 pub use runtime_host::{transformed_class_group, transformed_namespace_table, transformed_tree};
 pub use transform::{
     transform_group, DiagnosticHandler, DocumentSource, NamespaceTable, ThemePartsTables, TransformOptions,

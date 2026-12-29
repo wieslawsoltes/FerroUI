@@ -1,5 +1,5 @@
 use crate::interop::ExpandCollapseState;
-use ferroui_controls::automation::ExpandCollapseState as FerroExpandState;
+use ferroui_accessibility_contracts::ExpandCollapseState as FerroExpandState;
 
 /// The state of the expand and collapse pattern of XAML for the state of the
 /// framework's provider; a leaf without a provider.
@@ -17,23 +17,22 @@ mod imp {
     use super::super::ferro_to_xaml_peer_proxy::FerroToXamlPeerProxy;
     use super::to_xaml;
     use crate::interop::{ExpandCollapseState, IExpandCollapseProviderImpl};
-    use ferroui_controls::automation::provider::IExpandCollapseProvider as FerroExpand;
     use ferroui_microcom::HResult;
 
     impl IExpandCollapseProviderImpl for FerroToXamlPeerProxy {
         fn expand_collapse_state(&self) -> Result<ExpandCollapseState, HResult> {
-            Ok(to_xaml(self.peer.get_provider::<dyn FerroExpand>().map(|provider| provider.expand_collapse_state())))
+            Ok(to_xaml(self.node.as_expand_collapse().map(|provider| provider.expand_collapse_state())))
         }
 
         fn expand(&self) -> Result<(), HResult> {
-            if let Some(provider) = self.peer.get_provider::<dyn FerroExpand>() {
+            if let Some(provider) = self.node.as_expand_collapse() {
                 super::super::enabled(provider.expand())?;
             }
             Ok(())
         }
 
         fn collapse(&self) -> Result<(), HResult> {
-            if let Some(provider) = self.peer.get_provider::<dyn FerroExpand>() {
+            if let Some(provider) = self.node.as_expand_collapse() {
                 super::super::enabled(provider.collapse())?;
             }
             Ok(())

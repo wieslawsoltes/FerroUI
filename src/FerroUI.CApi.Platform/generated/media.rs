@@ -96,7 +96,7 @@ pub unsafe extern "C" fn ferro_media_error_new(kind: i32, message: *const c_char
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_media::MediaError::new(crate::media::enums::media_error_kind_from(kind)?, message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_media::MediaError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_media::MediaError>(result));
         Ok(())
     })
 }
@@ -107,7 +107,21 @@ pub unsafe extern "C" fn ferro_media_error_cancelled(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_media::MediaError::cancelled();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_media::MediaError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_media::MediaError>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media::MediaError::to_string` (generated; see `include/ferroui_media.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_media_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media::MediaError, _>(this, |receiver| {
+            let result = ::ferroui_media::MediaError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }

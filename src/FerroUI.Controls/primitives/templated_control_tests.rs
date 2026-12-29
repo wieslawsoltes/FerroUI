@@ -423,6 +423,30 @@ fn template_focus_target_is_the_marked_template_child() {
     assert!(target.get_template_focus_target().unwrap().is::<Border>());
 }
 
+/// Additional: every control above the one that lost the focus is told, and looks through its template
+/// for the element with the focus visual only while a glow is around one.
+#[test]
+fn losing_the_focus_looks_through_no_template() {
+    let _scope = test_scope();
+    let _focus = crate::test_support_buttons::focus_scope();
+    let targets = [TemplatedControl::new(), TemplatedControl::new()];
+    let panel = Panel::new();
+    for target in &targets {
+        target.set_focusable(true);
+        target.set_template(template(decorator_panel_tree));
+        panel.children().add(target.clone());
+    }
+    let _root = TestRoot::with_child(panel);
+    targets.iter().for_each(|target| target.apply_template());
+
+    assert!(targets[0].focus());
+    let before = super::templated_control::FOCUS_TARGETS_LOOKED_FOR.get();
+    assert!(targets[1].focus());
+
+    assert!(!targets[0].is_focused() && targets[1].is_focused());
+    assert_eq!(before, super::templated_control::FOCUS_TARGETS_LOOKED_FOR.get());
+}
+
 /// A content control with the resource "red" whose template is a content
 /// presenter with the background bound to that resource.
 fn content_control_with_resource_bound_presenter() -> Ref<ContentControl> {
@@ -498,4 +522,30 @@ fn changing_resource_in_templated_parent_should_affect_templated_child() {
     target.resources().set("red", Some(Rc::new(Brushes::green())));
 
     assert_same_brush(&Brushes::green(), content_presenter.background());
+}
+
+/// The classes of the framework pass changed resources on to nobody but their own parts, so a change goes by them where nobody hears it. One that
+/// implemented `StyledElementImpl` without `ferro_overrides!` would be told each time, with each class made from it.
+#[test]
+fn changed_resources_go_by_the_controls_where_nobody_hears() {
+    let _scope = test_scope();
+    let controls: [Ref<Control>; 14] = [
+        Control::new(),
+        Border::new().upcast(),
+        Panel::new().upcast(),
+        Decorator::new().upcast(),
+        ContentPresenter::new().upcast(),
+        ContentControl::new().upcast(),
+        crate::Button::new().upcast(),
+        crate::TextBlock::new().upcast(),
+        crate::TextBox::new().upcast(),
+        crate::ItemsControl::new().upcast(),
+        crate::ListBox::new().upcast(),
+        crate::MenuItem::new().upcast(),
+        crate::ScrollViewer::new().upcast(),
+        crate::primitives::VisualLayerManager::new().upcast(),
+    ];
+    for control in controls {
+        assert!(control.tells_only_children_of_resources(), "{control:?}");
+    }
 }

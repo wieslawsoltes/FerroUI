@@ -479,6 +479,11 @@ typedef struct FerroRemoteProtocolRequestViewportResizeMessage {
     double height;
 } FerroRemoteProtocolRequestViewportResizeMessage;
 
+/* `ferroui_remote_protocol::metsys_bson::DateTime` as a C struct. */
+typedef struct FerroRemoteProtocolDateTime {
+    int64_t ticks;
+} FerroRemoteProtocolDateTime;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -805,29 +810,57 @@ FerroStatus ferro_regex_new(const char* pattern, int64_t pattern_length, FerroRe
 // ferro_last_error(). Any thread.
 FerroStatus ferro_regex_options(FerroHandle this, FerroRemoteProtocolRegexOptions* out);
 
+// Calls `ferroui_remote_protocol::metsys_bson::Regex::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_regex_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_remote_protocol::metsys_bson::DateTime::from_unix_ticks`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_date_time_from_unix_ticks(int64_t ticks, FerroHandle* out);
+
+// Calls `ferroui_remote_protocol::metsys_bson::DateTime::from_unix_ticks`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_date_time_from_unix_ticks_by_value(int64_t ticks, FerroRemoteProtocolDateTime* out);
 
 // Calls `ferroui_remote_protocol::metsys_bson::DateTime::from_unix_milliseconds`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_date_time_from_unix_milliseconds(int64_t milliseconds, FerroHandle* out);
 
+// Calls `ferroui_remote_protocol::metsys_bson::DateTime::from_unix_milliseconds`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_date_time_from_unix_milliseconds_by_value(int64_t milliseconds, FerroRemoteProtocolDateTime* out);
+
 // Calls `ferroui_remote_protocol::metsys_bson::DateTime::utc_now`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_remote_protocol_date_time_utc_now(FerroHandle* out);
+
+// Calls `ferroui_remote_protocol::metsys_bson::DateTime::utc_now`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_remote_protocol_date_time_utc_now_by_value(FerroRemoteProtocolDateTime* out);
 
 // Calls `ferroui_remote_protocol::metsys_bson::DateTime::unix_ticks`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_date_time_unix_ticks(FerroHandle this, int64_t* out);
 
+// Calls `ferroui_remote_protocol::metsys_bson::DateTime::unix_ticks`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_date_time_unix_ticks_by_value(const FerroRemoteProtocolDateTime* this, int64_t* out);
+
 // Calls `ferroui_remote_protocol::metsys_bson::DateTime::unix_milliseconds`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_date_time_unix_milliseconds(FerroHandle this, int64_t* out);
 
+// Calls `ferroui_remote_protocol::metsys_bson::DateTime::unix_milliseconds`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_date_time_unix_milliseconds_by_value(const FerroRemoteProtocolDateTime* this, int64_t* out);
+
 // Calls `ferroui_remote_protocol::metsys_bson::DateTime::to_sortable_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_date_time_to_sortable_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_remote_protocol::metsys_bson::DateTime::to_sortable_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_date_time_to_sortable_string_by_value(const FerroRemoteProtocolDateTime* this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_remote_protocol::metsys_bson::Dictionary::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -905,6 +938,10 @@ FerroStatus ferro_object_id_decode_hex(const char* val, int64_t val_length, uint
 // ferro_last_error(). Any thread.
 FerroStatus ferro_object_id_decode_hex_view(const char* val, int64_t val_length, FerroSlice* out);
 
+// Calls `ferroui_remote_protocol::metsys_bson::ObjectId::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_object_id_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_remote_protocol::metsys_bson::MagicProperty::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_magic_property_new(FerroHandle property, int64_t index, const char* name, int64_t name_length, bool ignored, bool ignored_if_null, FerroHandle* out);
@@ -975,6 +1012,12 @@ FerroStatus ferro_list_helper_create_dictionary(FerroHandle dictionary_type, Fer
 // ferro_last_error(). Any thread.
 FerroStatus ferro_helper_epoch(FerroHandle* out);
 
+// The first of January 1970, 00:00:00 UTC. Any thread.
+//
+// Calls `ferroui_remote_protocol::metsys_bson::Helper::EPOCH`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_helper_epoch_by_value(FerroRemoteProtocolDateTime* out);
+
 // Calls `ferroui_remote_protocol::metsys_bson::BsonError::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_bson_error_new(FerroHandle* out);
@@ -986,6 +1029,10 @@ FerroStatus ferro_bson_error_with_message(const char* message, int64_t message_l
 // Calls `ferroui_remote_protocol::metsys_bson::BsonError::message`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_bson_error_message(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_remote_protocol::metsys_bson::BsonError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_bson_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_remote_protocol::metsys_bson::configuration::BsonConfiguration::instance`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1002,6 +1049,10 @@ FerroStatus ferro_bson_tcp_transport_empty(FerroHandle* out);
 // Calls `ferroui_remote_protocol::designer::ExceptionDetails::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_exception_details_new(FerroHandle* out);
+
+// Calls `ferroui_remote_protocol::Error::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_remote_protocol_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_remote_protocol::FerroRemoteMessageGuidAttribute::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1060,6 +1111,10 @@ FerroStatus ferro_pixel_format_max_value(int32_t* out);
 // Calls `ferroui_remote_protocol::viewport::PixelFormat::from_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_format_from_value(int32_t value, int32_t* out, bool* present);
+
+// Calls `ferroui_remote_protocol::input::ParseKeyError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_remote_protocol_parse_key_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // The Enter key. Any thread.
 //
@@ -1251,6 +1306,14 @@ FerroStatus ferro_remote_protocol_key_name(int32_t this, char* buffer, int64_t c
 // ferro_last_error(). Any thread.
 FerroStatus ferro_remote_protocol_key_parse(const char* s, int64_t s_length, int32_t* out);
 
+// Calls `ferroui_remote_protocol::input::Key::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_remote_protocol_key_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_remote_protocol::input::ParsePhysicalKeyError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_remote_protocol_parse_physical_key_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_remote_protocol::input::PhysicalKey::value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_remote_protocol_physical_key_value(int32_t this, int32_t* out);
@@ -1266,6 +1329,62 @@ FerroStatus ferro_remote_protocol_physical_key_name(int32_t this, char* buffer, 
 // Calls `ferroui_remote_protocol::input::PhysicalKey::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_remote_protocol_physical_key_parse(const char* s, int64_t s_length, int32_t* out);
+
+// Calls `ferroui_remote_protocol::input::PhysicalKey::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_remote_protocol_physical_key_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_remote_protocol::metsys_bson::DateTime::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_remote_protocol_date_time_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_remote_protocol::metsys_bson::DateTime::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_remote_protocol_date_time_value_equals_by_value(const FerroRemoteProtocolDateTime* this, const FerroRemoteProtocolDateTime* other, bool* out);
+
+// Calls `ferroui_remote_protocol::metsys_bson::DateTime::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_remote_protocol_date_time_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_remote_protocol::metsys_bson::DateTime::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_remote_protocol_date_time_value_hash_by_value(const FerroRemoteProtocolDateTime* this, int32_t* out);
+
+// Calls `ferroui_remote_protocol::metsys_bson::DateTime::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_remote_protocol_date_time_value_default(FerroHandle* out);
+
+// Calls `ferroui_remote_protocol::metsys_bson::DateTime::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_remote_protocol_date_time_value_default_by_value(FerroRemoteProtocolDateTime* out);
+
+// Calls `ferroui_remote_protocol::metsys_bson::ObjectId::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_object_id_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_remote_protocol::metsys_bson::ObjectId::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_object_id_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_remote_protocol::metsys_bson::ObjectId::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_object_id_value_default(FerroHandle* out);
+
+// Calls `ferroui_remote_protocol::FerroRemoteMessageGuidAttribute::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_remote_message_guid_attribute_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_remote_protocol::FerroRemoteMessageGuidAttribute::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_remote_message_guid_attribute_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_remote_protocol::HandlerToken::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_handler_token_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_remote_protocol::HandlerToken::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_handler_token_value_hash(FerroHandle this, int32_t* out);
 
 #ifdef __cplusplus
 }

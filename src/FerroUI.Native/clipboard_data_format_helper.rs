@@ -1,6 +1,6 @@
 use crate::frn_string::frn_string_to_string;
 use crate::interop::*;
-use ferroui_base::input::DataFormat;
+use ferroui_windowing_contracts::input::DataFormat;
 
 // TODO hide native types behind the native clipboard abstraction, so this side won't depend on macOS.
 const NS_PASTEBOARD_TYPE_STRING: &str = "public.utf8-plain-text";
@@ -56,7 +56,7 @@ pub(crate) fn to_native_format(format: &DataFormat) -> String {
 mod tests {
     use super::*;
     use crate::frn_string::FrnStringArray;
-    use ferroui_base::input::DataFormatKind;
+    use ferroui_windowing_contracts::input::DataFormatKind;
 
     fn is_text(format: &str) -> bool {
         format.contains("text")

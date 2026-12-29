@@ -14,10 +14,9 @@
 //! of the color picker), as the pickers of UIKit do; a picker closed without
 //! a change reports nothing (`None`).
 
-use ferroui_base::animation::SignedDuration;
-use ferroui_base::media::Color;
-use ferroui_base::platform::PickedFont;
-use ferroui_base::utilities::{DateTime, DateTimeKind, DayOfWeek};
+use ferroui_platform_core::utilities::{DateTime, DateTimeKind, DayOfWeek, SignedDuration};
+use ferroui_rendering_contracts::media::Color;
+use ferroui_windowing_contracts::platform::PickedFont;
 
 /// `DateTime` ticks at the Unix epoch (1970-01-01).
 const UNIX_EPOCH_TICKS: i64 = 621_355_968_000_000_000;
@@ -201,11 +200,11 @@ mod uikit {
     use super::*;
     use crate::extensions::to_cg_rect;
     use crate::ferro_view::FerroView;
-    use ferroui_base::platform::{
+    use ferroui_windowing_contracts::platform::{
         ColorPickRequest, DatePickRequest, FontPickRequest, IPlatformPickerImpl, ItemPickRequest,
         PlatformPickerItem, PlatformPickerKind, TimePickRequest,
     };
-    use ferroui_base::Rect;
+    use ferroui_geometry::Rect;
     use objc2::rc::{Retained, Weak};
     use objc2::runtime::{AnyObject, NSObject, ProtocolObject};
     use objc2::{define_class, msg_send, sel, DefinedClass, MainThreadMarker, MainThreadOnly};

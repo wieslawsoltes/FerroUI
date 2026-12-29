@@ -22,7 +22,7 @@
 //! of windows, render target bitmaps and offscreen render targets.
 
 use crate::text_rendering_settings::{clamp_contrast, clamp_gamma, TextRenderingSettings};
-use ferroui_base::media::{BaselinePixelAlignment, TextHintingMode, TextRenderingMode};
+use ferroui_rendering_contracts::media::{BaselinePixelAlignment, TextHintingMode, TextRenderingMode};
 use std::sync::{OnceLock, RwLock};
 
 /// The prefix of the environment variables of the override.
@@ -236,8 +236,8 @@ pub fn set_text_rendering_override(value: TextRenderingOverride) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::platform::surfaces::{PlatformTextRenderingParameters, SubpixelGeometry};
-    use ferroui_base::rendering::composition::CompositionTransparencyLevel;
+    use ferroui_rendering_contracts::platform::surfaces::{PlatformTextRenderingParameters, SubpixelGeometry};
+    use ferroui_rendering_contracts::rendering::composition::CompositionTransparencyLevel;
     use skia_safe::SurfaceProps;
     use std::collections::HashMap;
 

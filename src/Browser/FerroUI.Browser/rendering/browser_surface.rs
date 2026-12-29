@@ -1,14 +1,12 @@
 use crate::interop::canvas_helper::CanvasSurface;
-use ferroui_base::rendering::composition::Compositor;
-use ferroui_base::utilities::HandlerList;
-use ferroui_base::{PixelSize, Size};
+use ferroui_geometry::{PixelSize, Size};
+use ferroui_platform_core::utilities::HandlerList;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-/// The state every surface of a view has: its canvas, its compositor and
-/// its size in device pixels and logical units.
+/// The state every surface of a view has: its canvas and its size in device pixels
+/// and logical units (standalone, zero `Compositor` dependency).
 pub struct BrowserSurface {
-    compositor: Rc<Compositor>,
     js_surface: RefCell<Option<CanvasSurface>>,
     scaling: Cell<f64>,
     client_size: Cell<Size>,
@@ -19,9 +17,8 @@ pub struct BrowserSurface {
 
 impl BrowserSurface {
     /// Creates the surface state for a canvas of the page.
-    pub fn new(js_surface: CanvasSurface, compositor: Rc<Compositor>) -> Self {
+    pub fn new(js_surface: CanvasSurface) -> Self {
         Self {
-            compositor,
             js_surface: RefCell::new(Some(js_surface)),
             scaling: Cell::new(1.0),
             client_size: Cell::new(Size::new(1.0, 1.0)),
@@ -33,9 +30,8 @@ impl BrowserSurface {
 
     /// Creates a surface state whose canvas will be attached later (when a
     /// [`BrowserWindowImpl`](crate::BrowserWindowImpl) is shown).
-    pub fn new_deferred(compositor: Rc<Compositor>) -> Self {
+    pub fn new_deferred() -> Self {
         Self {
-            compositor,
             js_surface: RefCell::new(None),
             scaling: Cell::new(1.0),
             client_size: Cell::new(Size::new(1.0, 1.0)),
@@ -53,18 +49,12 @@ impl BrowserSurface {
         }
     }
 
-    /// Destroys and detaches the current script canvas surface without
-    /// discarding the compositor.
+    /// Destroys and detaches the current script canvas surface.
     pub fn detach_js_surface(&self) {
         let old = self.js_surface.borrow_mut().take();
         if let Some(old) = old {
             CanvasSurface::destroy(&old);
         }
-    }
-
-    /// The compositor that renders to the surface.
-    pub fn compositor(&self) -> Rc<Compositor> {
-        self.compositor.clone()
     }
 
     /// The scaling from logical units to device pixels.
@@ -114,17 +104,12 @@ impl BrowserSurface {
     }
 
     /// Records the size of the canvas and raises the change events.
-    ///
-    /// `pixel_width` and `pixel_height` are in device pixels; `dpr` is the
-    /// device pixel ratio.
     pub fn on_size_changed(&self, pixel_width: f64, pixel_height: f64, dpr: f64) {
         let old_scaling = self.scaling.get();
         let old_client_size = self.client_size.get();
         self.render_size.set(PixelSize::new(pixel_width as i32, pixel_height as i32));
         self.client_size.set(self.render_size.get().to_size(dpr));
         self.scaling.set(dpr);
-        // A resize lays out and immediately paints/commits the view. Its renderer must already
-        // know the new scaling, or the first frame uses the old scale inside the new pixel size.
         if (old_scaling - dpr).abs() > 0.0001 {
             for (_, handler) in self.scaling_changed.snapshot().iter() {
                 handler();
@@ -141,47 +126,23 @@ impl BrowserSurface {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_controls::testing::{CompositorTestServices, TestServices, UnitTestApplication};
+
+    fn test_surface() -> BrowserSurface {
+        BrowserSurface::new_deferred()
+    }
 
     #[test]
-    fn resizing_notifies_the_renderer_of_scaling_before_it_can_paint() {
-        let _app = UnitTestApplication::start(TestServices::new());
-        let surface = Rc::new(BrowserSurface {
-            compositor: CompositorTestServices::create_dummy_compositor(None),
-            js_surface: RefCell::new(None),
-            scaling: Cell::new(1.0),
-            client_size: Cell::new(Size::new(1.0, 1.0)),
-            render_size: Cell::new(PixelSize::new(1, 1)),
-            size_changed: HandlerList::new(),
-            scaling_changed: HandlerList::new(),
-        });
-        let renderer_scaling = Rc::new(Cell::new(1.0));
-        surface.scaling_changed({
-            let surface = Rc::downgrade(&surface);
-            let renderer_scaling = renderer_scaling.clone();
-            Rc::new(move || renderer_scaling.set(surface.upgrade().unwrap().scaling()))
-        });
-        let paints = Rc::new(Cell::new(0));
+    fn size_changed_updates_scaling_before_notifying_size_listeners() {
+        let surface = Rc::new(test_surface());
+        let seen_scaling = Rc::new(Cell::new(0.0));
         surface.size_changed({
-            let surface = Rc::downgrade(&surface);
-            let renderer_scaling = renderer_scaling.clone();
-            let paints = paints.clone();
-            Rc::new(move || {
-                // BrowserTopLevelImpl lays out and immediately paints/commits from this event.
-                let surface = surface.upgrade().unwrap();
-                assert_eq!(renderer_scaling.get(), surface.scaling());
-                assert_eq!(
-                    PixelSize::from_size_ceiling(surface.client_size(), renderer_scaling.get()),
-                    surface.render_size(),
-                );
-                paints.set(paints.get() + 1);
-            })
+            let surface = surface.clone();
+            let seen_scaling = seen_scaling.clone();
+            Rc::new(move || seen_scaling.set(surface.scaling()))
         });
-
-        // Startup on Retina, then moves/zooms to displays with other scale factors.
-        surface.on_size_changed(1600.0, 1200.0, 2.0);
-        surface.on_size_changed(1250.0, 750.0, 1.25);
-        surface.on_size_changed(1200.0, 800.0, 1.0);
-        assert_eq!(paints.get(), 3);
+        surface.on_size_changed(800.0, 600.0, 2.0);
+        assert_eq!(2.0, seen_scaling.get());
+        assert_eq!(Size::new(400.0, 300.0), surface.client_size());
+        assert_eq!(PixelSize::new(800, 600), surface.render_size());
     }
 }

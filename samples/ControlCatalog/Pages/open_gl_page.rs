@@ -15,7 +15,7 @@ use ferroui_base::{
 };
 use ferroui_controls::primitives::ScrollBarVisibility;
 use ferroui_controls::{Button, ContentPage, Control, ControlImpl, Image, ScrollViewer, TopLevel, Window};
-use ferroui_opengl::controls::{OpenGlControlBase, OpenGlControlBaseImpl};
+use ferroui_controls_opengl::controls::{OpenGlControlBase, OpenGlControlBaseImpl};
 use ferroui_opengl::{GlInterface, GlProfileType, GlVersion};
 use std::cell::RefCell;
 use std::rc::Rc;

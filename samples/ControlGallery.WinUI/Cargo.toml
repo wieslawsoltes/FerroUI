@@ -30,6 +30,7 @@ ferroui-winui = { workspace = true }
 ferroui-win32 = { workspace = true, features = ["angle"] }
 ferroui-skia = { workspace = true }
 ferroui-harfbuzz = { workspace = true }
+ferroui-platform-integration = { workspace = true, features = ["harfbuzz", "skia", "win32"] }
 ferroui-microcom = { workspace = true }
 # The smoke run ends a process that does not end by itself (`smoke.rs`).
 windows-sys = { workspace = true, features = ["Win32_System_Threading"] }

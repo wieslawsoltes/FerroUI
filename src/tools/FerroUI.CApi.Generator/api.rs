@@ -225,10 +225,102 @@ impl Workspace {
         for index in 0..workspace.crates.len() {
             workspace.public_paths(index);
         }
-        for index in 0..workspace.crates.len() {
-            workspace.trait_impls(index);
-        }
+        workspace.alias_extracted_reexports(&[
+            // Propagate Layer 0-1 items re-exported through `ferroui_compositor` first so
+            // 2-hop re-exports into `ferroui_base::rendering::composition::*` keep their
+            // canonical `ferroui_base::` C ABI paths and stable IDs.
+            ("ferroui_geometry", "ferroui_compositor"),
+            ("ferroui_platform_core", "ferroui_compositor"),
+            ("ferroui_graphics_contracts", "ferroui_compositor"),
+            ("ferroui_rendering_contracts", "ferroui_compositor"),
+            ("ferroui_windowing_contracts", "ferroui_compositor"),
+            ("ferroui_geometry", "ferroui_base"),
+            ("ferroui_platform_core", "ferroui_base"),
+            ("ferroui_graphics_contracts", "ferroui_base"),
+            ("ferroui_rendering_contracts", "ferroui_base"),
+            ("ferroui_compositor", "ferroui_base"),
+            ("ferroui_accessibility_contracts", "ferroui_controls"),
+            // `ferroui_windowing_contracts` holds types extracted from both `ferroui_controls`
+            // and `ferroui_base`. Run `ferroui_controls` first and `ferroui_base` second so
+            // items re-exported by `ferroui_base` keep their canonical `ferroui_base::` path.
+            ("ferroui_windowing_contracts", "ferroui_controls"),
+            ("ferroui_windowing_contracts", "ferroui_base"),
+        ]);
+        workspace.collect_trait_impls();
         workspace
+    }
+
+    /// Maps public definitions extracted into a leaf contract crate (e.g. `ferroui_geometry`,
+    /// `ferroui_platform_core`, `ferroui_rendering_contracts`) back to their canonical
+    /// re-exported public paths in the parent crate (`ferroui_base` / `ferroui_controls`) so
+    /// the generated C ABI keeps identical struct/function names and stable IDs across crate splits.
+    fn alias_extracted_reexports(&mut self, pairs: &[(&str, &str)]) {
+        for &(sub_ident, parent_ident) in pairs {
+            let (Some(sub_idx), Some(parent_idx)) = (self.crate_index(sub_ident), self.crate_index(parent_ident)) else {
+                continue;
+            };
+            let reexports = self.crates[parent_idx].reexports.clone();
+            let mut extra_by_def: HashMap<usize, Vec<String>> = HashMap::new();
+            let sub_defs_snapshot: Vec<(String, Vec<String>, bool)> = self.crates[sub_idx]
+                .defs
+                .iter()
+                .map(|d| (d.def_path.clone(), d.public_paths.clone(), d.is_public()))
+                .collect();
+            for (parent_path, target_path) in &reexports {
+                if parent_path.starts_with("ferroui_base::contract_types") {
+                    continue;
+                }
+                if let Some(parent_prefix) = parent_path.strip_suffix("::*") {
+                    let mod_prefix = format!("{target_path}::");
+                    for (idx, (_, pub_paths, is_pub)) in sub_defs_snapshot.iter().enumerate() {
+                        if !*is_pub {
+                            continue;
+                        }
+                        for candidate in pub_paths {
+                            if let Some(rest) = candidate.strip_prefix(&mod_prefix) {
+                                extra_by_def
+                                    .entry(idx)
+                                    .or_default()
+                                    .push(format!("{parent_prefix}::{rest}"));
+                            }
+                        }
+                    }
+                } else {
+                    let mod_prefix = format!("{target_path}::");
+                    for (idx, (def_path, pub_paths, is_pub)) in sub_defs_snapshot.iter().enumerate() {
+                        if !*is_pub {
+                            continue;
+                        }
+                        if def_path == target_path || pub_paths.iter().any(|p| p == target_path) {
+                            extra_by_def.entry(idx).or_default().push(parent_path.clone());
+                        }
+                        // Module re-export (`pub use ferroui_geometry::utilities as span_string_tokenizer;`)
+                        for candidate in pub_paths {
+                            if let Some(rest) = candidate.strip_prefix(&mod_prefix) {
+                                extra_by_def
+                                    .entry(idx)
+                                    .or_default()
+                                    .push(format!("{parent_path}::{rest}"));
+                            }
+                        }
+                    }
+                }
+            }
+            let sub_api = &mut self.crates[sub_idx];
+            for (idx, mut paths) in extra_by_def {
+                paths.sort_by(|a, b| a.matches("::").count().cmp(&b.matches("::").count()).then_with(|| a.cmp(b)));
+                paths.dedup();
+                let entry = &mut sub_api.defs[idx];
+                let existing = std::mem::take(&mut entry.public_paths);
+                for p in existing {
+                    if !paths.contains(&p) {
+                        paths.push(p);
+                    }
+                }
+                paths.truncate(8);
+                entry.public_paths = paths;
+            }
+        }
     }
 
     pub fn crate_index(&self, ident: &str) -> Option<usize> {
@@ -518,20 +610,28 @@ impl Workspace {
                         Some(Target::Def(k, d)) if k == krate => {
                             found.push((d, format!("{prefix}::{name}"), conditions))
                         }
-                        Some(Target::Def(k, d)) => reexports.push((
-                            format!("{prefix}::{name}"),
-                            self.crates[k].defs[d].def_path.clone(),
-                        )),
+                        Some(Target::Def(k, d)) => {
+                            if conditions.is_empty() {
+                                reexports.push((
+                                    format!("{prefix}::{name}"),
+                                    self.crates[k].defs[d].def_path.clone(),
+                                ));
+                            }
+                        }
                         Some(Target::Module(k, m)) if k == krate => {
                             queue.push_back((m, format!("{prefix}::{name}"), conditions))
                         }
                         Some(Target::Module(k, m)) => {
-                            let target = &self.crates[k];
-                            let path = std::iter::once(target.info.ident.clone())
-                                .chain(target.code.modules[m].path.iter().cloned())
-                                .collect::<Vec<_>>()
-                                .join("::");
-                            reexports.push((format!("{prefix}::{name}"), path));
+                            if conditions.is_empty() {
+                                let target = &self.crates[k];
+                                if !target.code.modules[m].hidden {
+                                    let path = std::iter::once(target.info.ident.clone())
+                                        .chain(target.code.modules[m].path.iter().cloned())
+                                        .collect::<Vec<_>>()
+                                        .join("::");
+                                    reexports.push((format!("{prefix}::{name}"), path));
+                                }
+                            }
                         }
                         _ => {}
                     }
@@ -586,39 +686,41 @@ impl Workspace {
         api.reexports = reexports;
     }
 
-    fn trait_impls(&mut self, krate: usize) {
-        let mut implements: HashMap<usize, Vec<String>> = HashMap::new();
-        let api = &self.crates[krate];
-        for (module_index, module) in api.code.modules.iter().enumerate() {
-            for item in &module.items {
-                let Item::Impl(block) = item else { continue };
-                let Some((_, trait_path, _)) = &block.trait_ else {
-                    continue;
-                };
-                let Type::Path(self_type) = &*block.self_ty else {
-                    continue;
-                };
-                let Some(Target::Def(k, d)) =
-                    self.resolve_type_path(krate, module_index, &self_type.path)
-                else {
-                    continue;
-                };
-                if k != krate {
-                    continue;
+    fn collect_trait_impls(&mut self) {
+        let mut per_crate: Vec<HashMap<usize, Vec<String>>> =
+            (0..self.crates.len()).map(|_| HashMap::new()).collect();
+        for krate in 0..self.crates.len() {
+            let api = &self.crates[krate];
+            for (module_index, module) in api.code.modules.iter().enumerate() {
+                for item in &module.items {
+                    let Item::Impl(block) = item else { continue };
+                    let Some((_, trait_path, _)) = &block.trait_ else {
+                        continue;
+                    };
+                    let Type::Path(self_type) = &*block.self_ty else {
+                        continue;
+                    };
+                    let Some(Target::Def(k, d)) =
+                        self.resolve_type_path(krate, module_index, &self_type.path)
+                    else {
+                        continue;
+                    };
+                    let name = match self.resolve_type_path(krate, module_index, trait_path) {
+                        Some(Target::Def(tk, td)) => self.crates[tk].defs[td].path().to_string(),
+                        Some(Target::Std(path)) => path,
+                        _ => plain_text(&quote::ToTokens::to_token_stream(trait_path)),
+                    };
+                    per_crate[k].entry(d).or_default().push(name);
                 }
-                let name = match self.resolve_type_path(krate, module_index, trait_path) {
-                    Some(Target::Def(tk, td)) => self.crates[tk].defs[td].path().to_string(),
-                    Some(Target::Std(path)) => path,
-                    _ => plain_text(&quote::ToTokens::to_token_stream(trait_path)),
-                };
-                implements.entry(d).or_default().push(name);
             }
         }
-        for traits in implements.values_mut() {
-            traits.sort();
-            traits.dedup();
+        for (krate, mut implements) in per_crate.into_iter().enumerate() {
+            for traits in implements.values_mut() {
+                traits.sort();
+                traits.dedup();
+            }
+            self.crates[krate].implements = implements;
         }
-        self.crates[krate].implements = implements;
     }
 
     // ---- types ------------------------------------------------------------------------------
@@ -764,6 +866,13 @@ impl Workspace {
                             )),
                         };
                     }
+                }
+                // What takes an object of any derived class takes one of the class itself.
+                "IntoRef" if !object => {
+                    return match self.arg_shape(context, last, 0, depth) {
+                        Shape::Class { path, .. } => Shape::Class { path, by: ClassUse::Ref },
+                        _ => Shape::Opaque(plain_text(&quote::ToTokens::to_token_stream(&bound.path))),
+                    };
                 }
                 "Into" if !object => return self.arg_shape(context, last, 0, depth),
                 "AsRef" if !object => {
@@ -1312,7 +1421,7 @@ fn index_crate(api: &mut CrateApi) {
                                 module: module_index,
                                 item: item_index,
                                 declared_pub: true,
-                                hidden: module.hidden || is_hidden(&invocation.attrs),
+                                hidden: is_hidden(&invocation.attrs),
                                 public_paths: Vec::new(),
                                 base: Some(base),
                                 path_cfg: Vec::new(),
@@ -1339,7 +1448,7 @@ fn index_crate(api: &mut CrateApi) {
                 module: module_index,
                 item: item_index,
                 declared_pub: matches!(vis, Visibility::Public(_)),
-                hidden: module.hidden || is_hidden(attrs),
+                hidden: is_hidden(attrs),
                 public_paths: Vec::new(),
                 base: None,
                 path_cfg: Vec::new(),
@@ -1592,6 +1701,31 @@ impl Workspace {
                             });
                         }
                     }
+                    // The operators and the text of a type: a trait of the standard library that a
+                    // language binding has no other way to call.
+                    Item::Impl(block) => {
+                        let Some(function) = trait_function(block) else {
+                            continue;
+                        };
+                        let Type::Path(self_type) = &*block.self_ty else {
+                            continue;
+                        };
+                        let Some(Target::Def(k, d)) =
+                            self.resolve_type_path(krate, module_index, &self_type.path)
+                        else {
+                            continue;
+                        };
+                        if k != krate || is_test_only(&block.attrs) {
+                            continue;
+                        }
+                        members.push(Member {
+                            def: d,
+                            module: module_index,
+                            kind: MemberKind::MacroFn(function),
+                            impl_generics: None,
+                            impl_cfg: cfgs_of(&api.code.files[module.file], &block.attrs),
+                        });
+                    }
                     Item::Macro(invocation)
                         if macro_name(&invocation.mac) == "ferro_properties" =>
                     {
@@ -1633,8 +1767,149 @@ impl Workspace {
                 }
             }
         }
+        for (d, def) in api.defs.iter().enumerate() {
+            if def.kind != DefKind::Struct || self.has_any_generics(krate, d) {
+                continue;
+            }
+            let Some(Item::Struct(declared)) = api.code.modules[def.module].items.get(def.item)
+            else {
+                continue;
+            };
+            for function in value_functions(&self.traits_of(krate, d, &declared.attrs)) {
+                members.push(Member {
+                    def: d,
+                    module: def.module,
+                    kind: MemberKind::MacroFn(function),
+                    impl_generics: None,
+                    impl_cfg: Vec::new(),
+                });
+            }
+        }
         members
     }
+
+    /// The traits a type derives or implements.
+    fn traits_of(&self, krate: usize, def: usize, attrs: &[syn::Attribute]) -> Vec<String> {
+        let mut traits = self.crates[krate].implements.get(&def).cloned().unwrap_or_default();
+        for attribute in attrs.iter().filter(|attribute| attribute.path().is_ident("derive")) {
+            let _ = attribute.parse_nested_meta(|meta| {
+                traits.extend(meta.path.segments.last().map(|segment| segment.ident.to_string()));
+                Ok(())
+            });
+        }
+        traits
+    }
+}
+
+/// What compares and makes the values of a type that properties and keys hold, as if the type had
+/// these methods: `value_equals`, `value_hash` and `value_default` of its `PartialEq`, `Hash` and
+/// `Default`.
+fn value_functions(traits: &[String]) -> Vec<syn::ItemFn> {
+    let has = |name: &str| traits.iter().any(|known| known.rsplit("::").next() == Some(name));
+    if !has("PartialEq") || !(has("Hash") || has("ValueTypeRegistration")) {
+        return Vec::new();
+    }
+    let mut functions = vec![syn::parse_quote!(
+        /// Whether two values are equal.
+        pub fn value_equals(&self, other: &Self) -> bool {}
+    )];
+    if has("Hash") {
+        functions.push(syn::parse_quote!(
+            /// A number that is the same for equal values.
+            pub fn value_hash(&self) -> i32 {}
+        ));
+    }
+    if has("Default") {
+        functions.push(syn::parse_quote!(
+            /// The value a type has before anything is set.
+            pub fn value_default() -> Self {}
+        ));
+    }
+    functions
+}
+
+/// The traits of `std::ops` whose implementations are functions of the ABI.
+const OPERATORS: [(&str, &str); 6] = [
+    ("Add", "add"),
+    ("Sub", "sub"),
+    ("Mul", "mul"),
+    ("Div", "div"),
+    ("Rem", "rem"),
+    ("Neg", "neg"),
+];
+
+/// What a shim of the operator `name` (`operator_add_vector`) calls: `::std::ops::Add::add`.
+pub fn operator_call(name: &str) -> Option<String> {
+    match name {
+        "value_equals" => return Some("::std::cmp::PartialEq::eq".to_string()),
+        "value_hash" => return Some("shim::hash".to_string()),
+        "value_default" => return Some("::std::default::Default::default".to_string()),
+        _ => {}
+    }
+    let rest = name.strip_prefix("operator_")?;
+    OPERATORS
+        .iter()
+        .find(|(_, function)| {
+            rest.strip_prefix(function)
+                .is_some_and(|after| after.is_empty() || after.starts_with('_'))
+        })
+        .map(|(name, function)| format!("::std::ops::{name}::{function}"))
+}
+
+/// The function an implementation of an operator or of `Display` stands for, as if the type had
+/// it: `operator_add_vector(self, rhs: Vector) -> Point`, `to_string(&self) -> String`. The name
+/// of an operator ends with the type of its right side when that is not the type itself.
+pub(crate) fn trait_function(block: &syn::ItemImpl) -> Option<syn::ItemFn> {
+    let (None, trait_path, _) = block.trait_.as_ref()? else {
+        return None;
+    };
+    if !block.generics.params.is_empty() {
+        return None;
+    }
+    let segment = trait_path.segments.last()?;
+    if segment.ident == "Display" {
+        return Some(syn::parse_quote!(
+            /// The text of the value, as `Display` writes it.
+            pub fn to_string(&self) -> String {}
+        ));
+    }
+    let name = segment.ident.to_string();
+    let &(_, function) = OPERATORS.iter().find(|(operator, _)| *operator == name)?;
+    let output = block.items.iter().find_map(|item| match item {
+        ImplItem::Type(ty) if ty.ident == "Output" => Some(&ty.ty),
+        _ => None,
+    })?;
+    let right = match &segment.arguments {
+        syn::PathArguments::AngleBracketed(arguments) => match arguments.args.first()? {
+            syn::GenericArgument::Type(ty @ Type::Path(path)) => {
+                Some((ty, path.path.segments.last()?.ident.to_string()))
+            }
+            _ => return None,
+        },
+        _ => None,
+    };
+    let suffix = right
+        .as_ref()
+        .filter(|(_, name)| !matches!(&*block.self_ty, Type::Path(own) if own.path.is_ident(name)))
+        .map(|(_, name)| format!("_{}", crate::shims::snake(name)))
+        .unwrap_or_default();
+    let ident = syn::Ident::new(
+        &format!("operator_{function}{suffix}"),
+        proc_macro2::Span::call_site(),
+    );
+    let own = &*block.self_ty;
+    let ty = right.map_or(own, |(ty, _)| ty);
+    Some(if function == "neg" {
+        syn::parse_quote!(
+            /// The operator `-` of the type.
+            pub fn #ident(self) -> #output {}
+        )
+    } else {
+        syn::parse_quote!(
+            /// The operator of the type with this name, as `std::ops` has it.
+            pub fn #ident(self, rhs: #ty) -> #output {}
+        )
+    })
 }
 
 /// The class and the items of `ferro_properties! { impl Class [, also [...]] { items } }`.

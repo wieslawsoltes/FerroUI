@@ -78,13 +78,14 @@ ferroui_base::ferro_overrides! {
 
 impl DialogOpenedTrigger {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: StyledElementTriggerOfT::construct(<Control as StaticType>::TYPE), subscription: RefCell::new(None) }
     }
 
     /// Creates a trigger.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the source object from which this behavior listens for events. This is a

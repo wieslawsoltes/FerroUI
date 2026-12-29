@@ -65,7 +65,7 @@ impl StaggerGraphControl {
     pub fn new() -> Ref<Self> {
         let initial = StaggerSpec::range(0.0, 700.0);
         let vals = initial.evaluate_all(12);
-        let this = instantiate(Self {
+        let this = instantiate!(Self {
             base: Control::construct(),
             spec: RefCell::new(initial),
             cached_values: RefCell::new(vals),
@@ -429,7 +429,7 @@ impl RandomGraphControl {
     pub fn new() -> Ref<Self> {
         let initial = RandomSpec::new(-80.0, 80.0).with_seed(Some(42));
         let samples = initial.preview_samples(24);
-        let this = instantiate(Self {
+        let this = instantiate!(Self {
             base: Control::construct(),
             spec: RefCell::new(initial),
             cached_samples: RefCell::new(samples),
@@ -739,7 +739,7 @@ ferro_impl_classes!(
 
 impl ScrollTriggerMapControl {
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self {
+        let this = instantiate!(Self {
             base: Control::construct(),
             trigger: RefCell::new(ScrollTrigger::default()),
             drag: RefCell::new(None),
@@ -1239,7 +1239,7 @@ ferro_impl_classes!(
 
 impl TransformGizmoOverlay {
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self {
+        let this = instantiate!(Self {
             base: Control::construct(),
             pose: Cell::new(GizmoPose::default()),
             mode: Cell::new(GizmoMode::Target),

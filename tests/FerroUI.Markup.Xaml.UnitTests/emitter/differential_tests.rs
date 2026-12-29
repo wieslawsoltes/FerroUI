@@ -22,7 +22,7 @@ use ferroui_markup_xaml_loader::runtime::framework::XamlMemberError;
 use ferroui_markup_xaml_loader::rust_emitter::{generate_file, GeneratedFile};
 use xamlx::exceptions::XamlError;
 
-use super::corpus::{BASE_URI_DOCUMENTS, DOCUMENTS, EXPECTED_ELIGIBLE, EXPECTED_NOT_ELIGIBLE};
+use super::corpus::{BASE_URI_DOCUMENTS, DOCUMENTS, EXPECTED_ELIGIBLE, EXPECTED_NOT_ELIGIBLE, FAILING_RESOURCE_DOCUMENTS};
 use super::generated;
 use crate::support::app::xaml_test_base;
 use crate::support::loader::{describe, try_load, try_load_with};
@@ -902,7 +902,7 @@ fn failure(error: &XamlLoadError) -> String {
     format!("<error {}: {}>\n", exception_type(error).unwrap_or("<no exception type>"), error.message())
 }
 
-fn build_generated(name: &str) -> Option<Result<BoxedValue, XamlLoadError>> {
+pub(super) fn build_generated(name: &str) -> Option<Result<BoxedValue, XamlLoadError>> {
     let (_, build) = generated::DOCUMENTS.iter().find(|(document, _)| *document == name)?;
     // What the run-time loader gives `Build`: a root service provider with a fresh name scope.
     let provider: Rc<dyn IServiceProvider> = XamlIlRuntimeHelpers::create_root_service_provider_v3(None);
@@ -1012,8 +1012,8 @@ fn both_back_ends_build_equal_object_trees() {
     let _base = xaml_test_base();
     let (mut matches, mut mismatches, mut not_eligible) = (0, Vec::new(), 0);
     for (name, xaml) in DOCUMENTS {
-        // Compared with the base URI of the document, in a test of their own.
-        if BASE_URI_DOCUMENTS.contains(name) {
+        // Compared with the base URI of the document, or resource by resource, in tests of their own.
+        if BASE_URI_DOCUMENTS.contains(name) || FAILING_RESOURCE_DOCUMENTS.contains(name) {
             continue;
         }
         let Some(built) = build_generated(name) else {

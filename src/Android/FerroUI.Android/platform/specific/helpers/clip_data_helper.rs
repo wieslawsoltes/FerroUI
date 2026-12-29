@@ -7,10 +7,10 @@ use crate::interop::java::{
     call_static_object, call_void, new_object, new_string_array, JavaClass, JavaLocal, JavaObject, JavaRef, JavaValue,
 };
 use crate::platform::android_data_format_helper::AndroidDataFormatHelper;
-use ferroui_base::input::platform::ClipboardError;
-use ferroui_base::input::{DataFormat, DataFormatKind, IAsyncDataTransfer, IAsyncDataTransferItem};
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::platform::storage::IStorageItem;
+use ferroui_windowing_contracts::input::platform::ClipboardError;
+use ferroui_windowing_contracts::input::{DataFormat, DataFormatKind, IAsyncDataTransfer, IAsyncDataTransferItem};
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_windowing_contracts::storage::IStorageItem;
 use std::rc::Rc;
 
 pub(crate) const CLIP_DATA: &str = "android/content/ClipData";

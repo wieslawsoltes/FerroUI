@@ -226,6 +226,7 @@ impl VisualImpl for MediaPlayerElement {
     }
 }
 impl MediaPlayerElement {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -256,7 +257,7 @@ impl MediaPlayerElement {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// The focused markup `Source` property accepts a file path or supported
     /// network/file URL. Encoded resources use `set_source`; shared sessions use

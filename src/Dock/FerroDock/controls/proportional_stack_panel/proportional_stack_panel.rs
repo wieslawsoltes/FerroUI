@@ -92,6 +92,7 @@ impl ProportionalStackPanel {
             .detach();
     }
     /// Initializes fields for this panel or a derived sizing-policy class.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -100,7 +101,7 @@ impl ProportionalStackPanel {
     }
     /// Creates the panel using the framework's native class model.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets the direction used to measure and arrange children.
     pub fn orientation(&self) -> Orientation {

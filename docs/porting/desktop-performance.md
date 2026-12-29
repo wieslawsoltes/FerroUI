@@ -572,9 +572,9 @@ together:
 | Tier | For | Run | About |
 |---|---|---|---|
 | 0 | docs, scripts, CI, a change whose runtime code is byte-equal (a build-time decision that only removes unreached code: compare the generated files or the executables) | no gate; the size run | 0 |
-| 1 | a narrow change, a part of a stack | `--quick` (2 rounds, a third only for a metric within the spread of its rounds; 120 frames a scene) with `--frames-filter` (scene names or prefixes ending in `*`; a filter that names no scene stops the gate) and a `--framework-filter` of the classes it can move | 15 to 20 minutes |
-| 2 | the stacks that are ready, merged into one temporary branch; a change of a hot path everywhere (the property store, layout, rendering) | `--batch`: every scene in 3 timed rounds, every class in 1 round | about 25 minutes |
-| 3 | a release | every scene and class in 3 timed rounds (`--profile dist --rounds 3 --max-rounds 4`) with `window` and `tdg`, on every platform (section 8.3) | hours |
+| 1 | a narrow change, a part of a stack | `--quick` (2 rounds, up to 7 for what is over its tolerance; 120 frames a scene) with `--frames-filter` (scene names or prefixes ending in `*`; a filter that names no scene stops the gate) and a `--framework-filter` of the classes it can move | 15 to 20 minutes |
+| 2 | the stacks that are ready, merged into one temporary branch; a change of a hot path everywhere (the property store, layout, rendering) | `--batch`: every scene in 3 rounds, every class in 1 round | about 25 minutes |
+| 3 | a release | `--release`: every suite in 5 timed rounds with the profile `dist`, up to 10 for what is over its tolerance, on every platform (section 8.3) | hours |
 
 Tiers 1 and 2 build with `release`, for short builds and symbols to sample. Tier 3 measures `dist`, the build that ships: fat LTO in one code generation unit can inline differently, so a line can move there that did not move in `release`. Its first run in a target folder builds native Skia there, and a device build keeps `release`.
 
@@ -582,12 +582,10 @@ A regression that a tier 1 gate did not look for is found by the tier 2 gate of 
 the stacks are merged. When a batch fails, the failing lines are measured on each stack alone
 (tier 1, with their scenes and classes as filters) to find the one that adds them.
 
-**The batch gate.** A micro-benchmark line is decided by its instructions. One that takes more is
-measured again alone, up to 3 rounds, so that a benchmark whose count differs from one process to
-the next does not stop the gate; if it still takes more it fails. A time that moved with the same
-instructions is reported as `time alone (does not block)`. Instructions do not see the memory
-caches, a contended lock or the GPU, so the frame scenes stay timed and can fail the gate on time,
-and the tier 3 gate before a release decides on the time of every line. The first round of the
+**The batch gate.** Every scene runs in 3 rounds and every class in 1. A micro-benchmark line that
+takes more instructions is measured again alone, up to 5 rounds, so that a benchmark whose count
+differs from one process to the next does not stop the gate; if it still takes more it fails. A
+time that moved with the same instructions is a warning, here as in every gate but that of a release. The first round of the
 base's micro-benchmarks is kept under `<scratch>/base-cache`, by commit and compiler, and the next
 batch on the same base does not measure it again (`--no-base-cache` measures it; a base that runs
 the candidate's copy of the benchmarks never reuses it).
@@ -598,14 +596,52 @@ delete), builds the base and the candidate (this checkout as it is, uncommitted 
 with a target folder each, then runs them alternately for `--rounds` rounds (default 3), and
 compares the medians of the rounds. The side that runs first changes with the round (base then
 candidate in the first, candidate then base in the second): what a run leaves behind, the caches
-of the system and the heat of the machine, is then not always the start of the same side. A metric over its tolerance by less than the
-spread of its own rounds on either side is not decided yet: one disturbed round can move a median
-of three that far (a still wall run beside a busy machine went from 1.7 to 2.2 ms on one side
-only). The gate then measures another round of the scenes and classes of those metrics, alternately again, until the change is
-larger than the spread or `--max-rounds` (default 9) is reached, and decides on the medians of all
-the rounds. Two things end a run sooner than its rounds. A line that takes more instructions, or a
-scaling pair over its limit, after the first round takes them in every round: the gate stops there
-and says so, a third of the way in (`--keep-going` measures the other rounds all the same). And a
+of the system and the heat of the machine, is then not always the start of the same side. What
+is over its tolerance is measured again, alternately and only its scenes and classes, until each
+side has 5 rounds of it (`CONFIRM_ROUNDS`), and
+fails when the rounds of the two sides lie apart: the lower quartile of the candidate above the
+upper quartile of the base. One round in which the system took memory back, or drew three frames
+more, then neither fails the gate nor hides a loss. `--max-rounds` (9, or as many as the last 5 rounds
+need) is the end of it. It is never less than `--rounds` and 5 more: with fewer a time could not be
+confirmed, and no gate could fail on one. A line that is over its tolerance and has not had its rounds
+is `NOT MEASURED (too few rounds)`, and the gate fails.
+
+**A scene the base does not have** is held against its first count. `--keep-first-counts` writes what
+such a scene counts (the instructions of each thread, the pictures, the memory, the work given to the
+device) to `tests/FerroUI.FrameBenchmarks/first-counts.json`, with the commit it was counted at and
+what counted it: the profile, the backend, the number of frames, the system and the compiler. A `--quick`
+gate is therefore never held against the count of a full one. From then on the gate compares
+the scene with that count, by the same tolerances as with a base, and prints the commit beside it. A
+count that is there is never replaced. When a scene itself changes, its lines are taken out of the
+file by hand, so that the change shows in the review. Times are not kept, since they are those of a
+machine in an hour: the drift and the spikes of such a scene are held against their limits, in the
+same 5 rounds. The last line of the gate names how many numbers have neither a base nor a first count.
+
+Counts decide first: the instructions of each thread and of each part of a start, the frames that
+were drawn, and the memory. What no count sees is a loss all the same: work of the GPU, a lock that
+another thread holds, a memory cache that misses, a thread that waits. Only the time shows it, so a
+time of a scene is judged as a count is, and against its own scatter besides. With the instructions
+of the base it fails the gate as `REGRESSED (time)` when four things hold: it is over its tolerance
+and more than 10 % over the base (`TIME_TOLERANCE`), each side has its 5 rounds, those rounds lie
+apart, and the medians lie further apart than the scatter of the scene, which is the widest two
+rounds of one and the same program in that very run. The tail percentiles, the worst window, the
+drift ratio and the spike rate are judged the same way. What does not pass all four is printed as
+`slower (time alone)` and fails nothing. The scatter is taken from the run and not from a table
+because it is that of the machine at that hour: the rounds of one build lie 4 to 9 % apart on a
+quiet machine (the median of the scenes) and 12 to 37 % on a busy one. A wait of 15 % of a frame of
+`gauntlet/16` is therefore found on a quiet machine and is a remark on a busy one, and one round
+that took twice its time hides a smaller loss in the four others: a remark that comes back is
+worth a run on a quiet machine. The times alone of stored rounds of main, dealt to two sides in turns a thousand
+times, had about ten remarks a gate; 13 % of the gates failed a time where only four different rounds a side
+were at hand, and 4 in a thousand among the five scenes with five and more.
+Where nothing is counted (the window and the browser suite, the C ABI, a system that does not count
+instructions) a time decides by its median, and is measured again as long as its change is smaller
+than the spread of its rounds.
+
+Two things end a run sooner than its rounds. A micro-benchmark that takes more instructions, or a
+scaling pair over its limit, in the first round and in those that confirm it takes them in every
+round: the gate stops there and says so (`--keep-going` measures the other rounds all the same).
+The counts of a scene move with the frames that were drawn together, so all rounds judge them. And a
 run that measures prints a line for each benchmark or scene it finishes; one that prints nothing
 for six minutes is stuck (a process that cannot read its own program back from a drive that
 faulted spins there for ever), and is stopped and started once more, where the whole gate used to
@@ -643,9 +679,8 @@ What it measures:
 - **The frame gate** (`samples/GauntletBenchmark/tests/frame_gate.rs`): the gauntlet at tier 16,
   the still wall at tier 20, and the patchwork at tier 17 in a headless window of 1280 x 820
   points at a scaling of 2, as the desktop program opens them, rendered through the compositor
-  into a raster Skia framebuffer or a Metal offscreen surface (`GATE_SURFACE=metal` / `--surface
-  metal`) in the render-thread mode of the desktop (`Compositor::with_render_thread`), with no
-  pointer device. The screens drive their own frames through the top level's animation frame
+  into each of the surfaces below (`--surface`, `GATE_SURFACE`) in the render-thread mode of the
+  desktop (`Compositor::with_render_thread`), with no pointer device. The screens drive their own frames through the top level's animation frame
   callback, which advances the frame index once a frame, so nothing depends on wall time; 60
   frames of warm-up, then 240 measured (`--warmup`, `--frames`). Per scenario: the UI thread's
   busy time a frame (animation callback, layout, recording, commit), the render thread's time a
@@ -654,8 +689,8 @@ What it measures:
   `early_mean_ms` -> `late_mean_ms` `drift_ratio`, `spike_count` / `spike_pct`, and a 24-bucket
   sequential `timeline_ms` of `[bucket_mean_ms, bucket_max_ms]`). Because averages alone miss
   periodic cache/atlas flushes and progressive over-time drops (such as `patchwork/17`),
-  `scripts/perf/gate.py` gates on tail percentiles, worst rolling window, drift ratio, and spike
-  rate in addition to the mean, prints shared-scale terminal sparklines, embeds Mermaid
+  `scripts/perf/gate.py` shows the tail percentiles, the worst rolling window, the drift ratio and
+  the spike rate beside the mean (each confirmed as every time of a scene that is counted), prints shared-scale terminal sparklines, embeds Mermaid
   `xychart-beta` over-time graphs in `--markdown`, and writes a standalone multi-panel SVG when
   `--graph <path.svg>` is passed. Set `GATE_SAMPLES_JSON=<path>` to dump raw per-frame
   wall/UI/render timings when pinpointing the exact frame index of a spike. Alone:
@@ -664,10 +699,59 @@ What it measures:
   cargo test -p gauntlet-benchmark --release --test frame_gate -- --ignored --nocapture --test-threads=1
   ```
 
-  When the base has no frame gate (a commit before it), the candidate's `samples/GauntletBenchmark`
-  is copied into the base worktree, and added to its workspace members when needed, so both sides
-  run the same benchmark code; the output says so. `--copy-gate` does the same when the base has
-  a gate of its own.
+  When the frame gate, the frame benchmarks or the operations of the base are not those of the
+  candidate, the candidate's are copied into the base worktree, and added to its workspace members
+  when needed, so both sides run the same benchmark code; the output says so. Each scene runs in a
+  process of its own.
+- **What the window is drawn into** (`--surface`; of the suites `gauntlet` and `frames`). On a Mac
+  with Skia the default is `record`, the surfaces of the first five rows with the scenes named
+  there; elsewhere it is `raster`. A name measures that surface alone, with every scene. In the
+  table of the gate the surface stands before the scene (`[metal] gauntlet/16`), and two surfaces
+  are never compared with each other.
+
+  | `--surface` | What it is | Scenes in `record` |
+  | --- | --- | --- |
+  | `none` | Draws nothing: the walk of the tree, its batches and its bounds, up to the call that would draw. The backend itself is not in it | all |
+  | `metal` | A Metal texture not on screen, drawn as the window of the platform is, on the render thread. Each frame waits until the device has drawn it | all |
+  | `metal-bands` | The same, every frame drawn in 3 bands on threads of their own | `rows`, `moves`, `cards`, `patchwork/17`, `gauntlet/16` |
+  | `metal-paced` | The same at the pace of a display of 60 Hz: only the frames that come late are compared. A light program runs at 1.2 GHz there and `main` at 3.0 (section 8.7), so its frames can come later for less work | those five |
+  | `raster` | A framebuffer in memory | `text`, `patchwork/17` |
+  | `vulkan`, `dawn` | A surface not on screen of those two | only when named |
+
+  A framebuffer is drawn by the rasterizer of Skia, which no window on a GPU runs, and it is most
+  of what the render thread counts there: a loss of the framework is then a quarter of its size
+  and stays under the limit. So the framebuffer is not what decides.
+
+  How the frames are drawn is fixed wherever something is counted. A window chooses by the clock
+  whether a frame is drawn on the render thread or in bands, and in how many of them; two runs of
+  one program would then do different work. Two bands are what the framework starts from and moves
+  away from by the clock, any other number is kept: hence three. Only at the pace of a display does
+  the clock choose.
+
+  Judged are, in this order, the instructions of a frame on every thread of the process
+  (`instructions`, without what the benchmark does itself), and then its parts: the UI thread
+  (`ui_instructions`), the render thread (`render_instructions`), the threads of the bands
+  (`bands_instructions`) and all the others (`rest_instructions`). Work that moves to another thread
+  shows in two parts and not in the whole.
+
+  Of the device the line has how long it drew a frame (`device_ms_per_frame`: the time in which it ran
+  at least one command buffer of the process, by the clock of Metal), and the command buffers and
+  render passes it was given (`device_commits`, `device_passes`), which are counts. On Vulkan and Dawn
+  the wait of the render thread stands for the time (`device_wait_ms_per_frame`). The render thread
+  is timed without that wait. Of the two threads the line also has the cycles (`ui_cycles`,
+  `render_cycles`): the same instructions take more of them when they wait longer for the memory, and
+  the same number at any pace of the processor. On these surfaces they are judged in the place of the
+  milliseconds of the two threads.
+
+  A loss of the device, of the wall time or of the frames that come late is in no count of
+  instructions, and it fails the gate all the same. Such a number is held against how far main lies
+  from itself (`SCATTER` in `gate.py`, whose numbers are provisional: assumed, and not measured yet),
+  and is `ok` only within that. What is over it after the first
+  rounds, or cannot be told, is measured again on both sides in turns, five times, and those five
+  rounds decide by their median: over it is `REGRESSED (device)`, `(time)` or `(late frames)`. When
+  the rounds of one side lie further apart than main does from itself, the line is
+  `NOT MEASURED (busy machine)`. That is no pass: the gate ends with status 1 and has to run again on
+  a quiet machine.
 - **The frame benchmarks** (`tests/FerroUI.FrameBenchmarks`, suite `frames`): FerroUI's own
   regression scenes, kept apart from the ports of other frameworks' benchmarks (the gauntlet
   follows the comparison's benchmark and is synced with it). Each scene does one kind of per-frame work
@@ -697,7 +781,19 @@ What it measures:
   elements; `startup/controls`: 1,600 templated controls of the Fluent theme, 24,017 visuals) are
   shown once and measured to their first frame: the build, the show, the time from the show to
   the first frame (`first_frame_ms`) and their sum, and the resident memory each of them added
-  (`build_mb`, `show_mb`, `first_frame_mb`, `startup_mb`). `sizes_of_an_element` prints the
+  (`build_mb`, `show_mb`, `first_frame_mb`, `startup_mb`). They are first starts. On Metal the
+  framework keeps the pipelines of a process for its next start, in a folder among the caches of the
+  user or in the one `FERROUI_SHADER_CACHE_DIR` names; every process of the benchmarks has an empty
+  one of its own, so that no count depends on what ran before it and nothing is left among those
+  caches. What a user has from the second start on are `starts_again_of_tiles` and
+  `starts_again_of_controls`: the same scene started five times in one folder. The line is that of the
+  second start (`startup/controls, second start`), with the bytes in the folder after it
+  (`kept_bytes`), and has the instructions and the bytes of the fifth as well (`fifth_...`). The gate
+  holds the second against that of the base, and the fifth against the second of the same side: it
+  finds what the second found, so more instructions or more bytes are a loss that comes with every
+  start (`REGRESSED (more with every start)`), also when the base has it. The system keeps shaders
+  of its own, for all programs, which no process can leave out: a first start here is one with an
+  empty folder, not one after an installation. `sizes_of_an_element` prints the
   sizes of the objects an element is made of (the element class by class, its composition visual
   and the visual of the render thread); the gate compares each. With the `counters` feature
   (`--features counters`) a start also prints the allocations of each phase and the blocks it
@@ -742,6 +838,35 @@ What it measures:
   the picture after it, and a side that ran two frames of the clock for each picture showed
   half its UI thread time for a frame (section 9.46). The frame gate itself fails when the
   surface receives fewer than nine in ten of the frames of a scenario.
+- **The operations** (`tests/FerroUI.FrameBenchmarks/tests/operations.rs`, suite `operations`): what
+  one thing costs that is done to a window, where a scene says what a frame of a screen costs. A text
+  that is set, a tile that moves, a menu that opens, a page of a list, a letter that is typed, a
+  selection of everything, a progress bar that is hidden: each in contents of several sizes and in a
+  process of its own. They are counted and not timed. The next frame begins when the one before it was
+  drawn, and every clock moves by a sixtieth of a second a frame, so two runs draw the same frames.
+
+  | In a line | What it is |
+  | --- | --- |
+  | `ui_instructions`, `render_instructions` | One operation on each thread, with every frame that follows from it: the mean. `ui_middle`, `render_middle` are the medians, `ui_most`, `render_most` the one that took the most, which shows what is done once in a while |
+  | `start_ui_instructions`, `start_render_instructions` | Building the content, showing it and its first frames |
+  | `woken`, `ticks` | The frames in which something woke the UI thread, and how often the render thread was asked for a frame. Both are zero in a window in which nothing happens, and any rise fails |
+  | `held_bytes`, `growth_bytes`, `left_bytes` | What the shown content holds, by how much an operation makes it grow, and what is left when the content is gone, to the byte. `grown_bytes` is the growth of all measured operations; with `GATE_TIMES=1000` and `10000` it says whether that levels off |
+
+  Each operation also says what its cost follows (`follows`). The gate holds its largest size against
+  its smallest: a `change` may take no more than a quarter more in the larger content, and what is
+  done to the whole of it (`size`) at most 15 % more than the content is larger. A cost that begins to follow the
+  size of the content shows there even when every single size is still within its limit of the base.
+
+  The gate draws them into nothing (`none`), where the render thread counts what the framework does
+  and nothing else, and into a framebuffer (`raster`), where the memory is also that of the backend
+  and the rasterizer is most of what the render thread counts. An operation that no longer does what its name says would look like a gain:
+  with `GATE_PROVE=1` nothing is counted, and each one is held against its name instead (how many
+  elements the content has, whether the pictures differ, whether what it changes is changed). Alone,
+  or some of them in the gate (`--operations-filter a_menu,a_scroll*`):
+
+  ```sh
+  cargo test -p ferroui-frame-benchmarks --release --test operations -- --ignored --nocapture --test-threads=1
+  ```
 - **The tree benchmarks** (`tests/FerroUI.Benchmarks`, category `trees`, suite `framework`): the
   framework's tree mechanics on walls of small tiles, in an application with a desktop's services
   (the Fluent theme, Skia's fonts, HarfBuzz): building, attaching (from the leaves up and from the
@@ -809,26 +934,37 @@ more than 5 %. The verdicts of a benchmark with the count:
 - `REGRESSED (instructions)`: the instructions are over their tolerance and the time is not.
   The change does more work that this machine hides. The instructions are over their tolerance
   when the median of the candidate is 2 % and more than one instruction an operation over that
-  of the base, and every round of the candidate counted more than every round of the base: a
+  of the base, and every round of the candidate counted more than every round of the base, 5 of
+  each: a
   few benchmarks count differently from one process to the next, because the order of a hash
   table follows a seed the process draws (`trees::Propagation.styles_changed` counted 13.70 to
   14.51 million instructions in four runs of one build), and rounds that overlap say nothing.
-- `REGRESSED (time alone)`: the time is over its tolerance and the instructions are not. The
+- `slower (time alone)`: the time is over its tolerance and the instructions are not. The
   work is the same. What is left is how the processor runs it: the alignment of a loop, the
   cache lines of the data a benchmark walks, a branch the predictor loses, all of which move
   with any change of a build, in code the change does not touch as well
   (`styling_subsystem::SelectorMatch.none`, measured by the gate at +10.7 % for a change that
   touched no styling code, retired 0.95 % fewer instructions).
 
-Each of the three fails the gate. A benchmark that took less time with the instructions of the
-base is `faster (time alone)`: a quieter round, or memory and code that lie better, and not
+The first two fail the gate. The third is a warning, and its number stands in the last line of the gate.
+Before a release (`--release`) it fails as well, as `REGRESSED (time)`, when the time is more than
+10 % over the base (`RELEASE_TIME_TOLERANCE`) in every single round, of 5 or more: a lock or a memory
+cache that misses shows in no count, and what comes back in every round of the build that ships is
+what its users get. A frame scene has `REGRESSED (time)`,
+which fails every gate: the instructions are the same and five rounds confirm the time. A benchmark that took less time with the
+instructions of the base is `faster (time alone)`: a quieter round, or memory and code that lie better, and not
 less work.
 
-The frame scenes are counted as well (#783). A scene prints the instructions of a frame
-(`instructions_per_frame` in its `GATE` line: those the process retired over the measured
-frames, of every thread, read as the harness of the benchmarks reads them), and the gate
-judges the three times of a frame of the scene with them, so a scene whose UI thread took
-longer for the same work says `time alone`, and one that does more work says so at 2 %. The
+The frame scenes are counted as well (#783). A scene prints the instructions of a frame, those of
+every thread of the process (`instructions_per_frame` in its `GATE` line, read as the harness of the
+benchmarks reads them), those the UI thread retired and those the render thread retired
+(`ui_instructions_per_frame`, `render_instructions_per_frame`), and each is a metric of its own. The
+UI thread of a still screen takes a hundred thousand instructions a frame beside the millions of the
+render thread, so in their sum nobody sees that it takes twice as many. The pointer has a metric
+too: what `wall+pointer` counts over `wall` (`wall+pointer alone`), because a wall that became
+cheaper hides a pointer that became dearer. And so do the frames that were drawn: a scene that draws
+frames in which nothing changed looks faster in every other number (`pictures`); of a scene in which
+every frame is another picture those that were left out are counted (`missed pictures`). The
 count is the steadier of the two by far: five runs of one build gave `frames/text` 97.62 to
 97.89 million instructions a frame (0.3 %) and 4.13 to 4.66 ms on the UI thread (13 %),
 `frames/reorder` 40.08 to 40.15 million (0.2 %) and 1.76 to 1.93 ms, `frames/wall` 21.904 to
@@ -849,8 +985,9 @@ disk. A scene of the start prints the instructions of its build, of the taking o
 of its show and of its first frame, and their sum (`build_instructions`,
 `content_instructions`, `show_instructions`, `first_frame_instructions`,
 `startup_instructions`, of every thread of the process); a frame scene prints those of its
-build and its show. The gate judges `build_ms`, `show_ms`, `first_frame_ms` and `startup_ms`
-with them. Three starts of one build: `startup/tiles` 20.735, 20.740 and 20.754 billion
+build and its show. Each is a metric of its own, beside the times: the
+content has no time of its own, and in the sum of a start of nine billion instructions it took
+twice as many (213 and 384 million) without a line that said so. Three starts of one build: `startup/tiles` 20.735, 20.740 and 20.754 billion
 instructions from the build to the first frame (0.09 %) with 1,655 to 1,790 ms (8 %);
 `startup/controls` 2.695 to 2.714 billion (0.7 %, the first start of a new file the largest)
 with 243 to 340 ms.
@@ -870,12 +1007,20 @@ the candidate is not further over than the tolerance of the instructions: that i
 it is fixed. The pairs need the instructions, so they are there where the system counts them.
 Section 9.80 has the pairs of the main branch.
 
-Tolerances. A metric regresses when the candidate is slower than the base by more than
+Tolerances. A metric is over its tolerance when the candidate is slower than the base by more than
 `--tolerance` (default 5 %) times the factor of the metric, and by more than a floor below which
 the measurement resolves nothing (0.05 ms a frame, 2 ns an operation):
 
 | Metric | Factor | Why |
 |---|---:|---|
+| Instructions of a frame on the UI thread and on the render thread | 1 % whatever `--tolerance` is | a build counted twice differs by up to 0.6 % on the render thread and by up to 2,449 instructions on the UI thread, whose frames take a hundred thousand in the small scenes (floor 3,000) |
+| Instructions of a frame, all threads | 2 % whatever `--tolerance` is | the same with the workers |
+| The pointer alone | 10 % whatever `--tolerance` is | the difference of two counts has the noise of both (floor 5,000, and 1 % of the scene) |
+| Instructions of a part of a start | 3 % whatever `--tolerance` is | counted once a run; two runs differ by up to 1.3 %, a few by more, so it has to rise by more than its scatter as well (floor 50,000) |
+| Frames drawn, or left out | 1 % | one frame more or less is no change (floor 1.5 frames) |
+| Memory after the frames of a scene (`frames_mb`) | 2 % whatever `--tolerance` is | the rounds of a build differ by 0.2 to 0.4 % (the median of the scenes); a few scenes have two sizes, so it has to rise by more than its scatter as well (floor 2 MB) |
+| A time of a scene with the instructions of the base | 10 %, or the factor of the time where that is more | the scatter of the scene in the same run decides beside it |
+| Growth of the memory in those frames, and in the second half of them | 6; 12 | what the system takes back and gives again moves it; what is kept of every frame doubles it (floors 2 and 1.5 MB) |
 | UI thread and wall time of a frame | 1 | hundreds of frames of a deterministic CPU workload |
 | Render thread time of a frame | 1.5 | it runs beside the UI thread and moves with core placement and glyph cache state |
 | UI thread, render thread and wall time of a frame benchmark | as above | compared for a frame the surface received, not for a frame of the clock |
@@ -890,12 +1035,11 @@ the measurement resolves nothing (0.05 ms a frame, 2 ns an operation):
 | Window: first frame and time a frame | 2 | a real process: the display, the system compositor, the disk and the shader caches (floors 20 ms and 0.5 ms) |
 
 A regression the gate reports after its extra rounds is a real one; a change that is meant to
-cost time says so in the pull request, with the table. A benchmark that regressed in time alone
-is looked at before the pull request goes up: its counts on the two sides, the sizes of the
-objects it uses (`sizes/...`), and a second run of it. When the counts and the sizes are those of
+cost work says so in the pull request, with the table. A benchmark that is slower in time alone
+does not fail the gate, and one that is slower by a lot, or in two gates, is looked at: its counts on
+the two sides, the sizes of the objects it uses (`sizes/...`), and a second run of it. When the counts and the sizes are those of
 the base and the code the benchmark runs is not what the change touches, the time is that of
-where this build put the code and the data; the pull request shows the line with its counts and
-says so. The gate is not told to pass it. Where the line stays over its tolerance in the second
+where this build put the code and the data. Where the line stays over its tolerance in the second
 run, a third check settles it: the candidate built once more with a few bytes in front of the
 code of the libraries (`core::arch::global_asm!(".section __TEXT,__text,regular,pure_instructions",
 ".space 36", ".p2align 2");` at the end of the `lib.rs` of the benchmark crate, not committed),
@@ -1210,6 +1354,8 @@ These hold for every change that is made for speed, memory or size.
    change that does not improve what it was made for is left out, with its numbers.
 7. **The gate.** A narrow change gets a gate of the suites that run it; the whole gate runs on
    the last part of a stack of changes, before the stack lands (section 8.1).
+8. **The measurement is checked first.** A number that breaks a rule of section 8.7 decides
+   nothing.
 
 ### 8.5 The goal: a smooth 60 frames a second in the scenes of the comparison
 
@@ -1360,9 +1506,9 @@ makes.
   - `patchwork:17`: the 3 sliding `PatchCard` subtrees (`317×80` logical px each, 1.14 MiB total VRAM @ 2× DPI) account for **7,638 drawings = 36.59%** of the frame while translating via `TranslateTransform` for 192 consecutive frames with zero inner subtree mutation (exceeding the one-third threshold).
   - `patchwork:20`: the same 3 sliding `PatchCard` subtrees (`315×79` logical px each, 1.14 MiB total VRAM @ 2× DPI) account for **14,226 drawings = 30.72%** of the frame (plus `6.82%` on the second settled container).
 - **Implementation (`KeptSurfacePool`, `server_composition_visual_cache.rs`, #821)**:
-  - Tracks settled GPU-eligible subtrees automatically with zero struct growth on `ServerCompositionVisual` (uses 2 unused bits in `draw_item_flags: Cell<u8>`).
-  - Promotes subtrees after 8 consecutive unchanged frames (`>= 32` replayed draws, `>= 1024` logical px², pure 1:1 DPI translation, no active effects/backdrops/adorners/explicit `CacheMode`), capped at `2048 px` per side, `4 MiB` per surface, and `16 MiB` total VRAM per target with LRU eviction and 120-frame idle expiry.
-  - Snaps offscreen origins to `floor(bounds * scale)` to preserve subpixel phase, immediately invalidates and drops layers on inner subtree mutations (`is_dirty_for_render_in_subgraph`, `content_changed`, `draw_items_dirty`) while keeping surfaces hot across own-transform/offset/opacity moves, and clears on device reset / target disposal / visual detach (`FERROUI_KEPT_SURFACE=off` disables; `FERROUI_KEPT_SURFACE=stats` logs pool statistics).
+  - Tracks settled GPU-eligible subtrees automatically with zero struct growth on `ServerCompositionVisual` (uses 3 bits of `draw_item_flags: Cell<u8>` that were free).
+  - Promotes a subtree when as much as the last frame drew of it was replayed a second time, 256 drawings at least: a small one after 8 frames and a large one after 2 (sections 9.188 and 9.219; section 9.155 says what happens below a subtree that cannot be kept) (`>= 32` replayed draws, `>= 1024` logical px², pure 1:1 DPI translation, no active effects/backdrops/adorners/explicit `CacheMode`), capped at `2048 px` per side, `4 MiB` per surface, and `16 MiB` total VRAM per target with LRU eviction, never of a surface the last frame drew from, and 120-frame idle expiry.
+  - Makes the surface with the pixels of the window at the place of the visual, and draws into it what is seen of the visual, in blocks of an eighth of each side, when it is seen (section 9.219). Draws a visual that moves from it between the pixels, and once more when it rests (section 9.194): one of more than 256 drawings in the window, and into a surface of that place only when more frames need it there, immediately invalidates and drops layers on inner subtree mutations (`is_dirty_for_render_in_subgraph`, `content_changed`, `draw_items_dirty`) while keeping surfaces hot across own-transform/offset/opacity moves, and clears on device reset / target disposal / visual detach (`FERROUI_KEPT_SURFACE=off` disables; `FERROUI_KEPT_SURFACE=stats` logs pool statistics).
 - **3-round alternating A/B on quiet Apple M1 (Skia Graphite Metal, 40 warmup + 200 measured frames):**
 
 | Scene | Bands | `OFF` FPS / p95 / CPU / RSS | `KeptSurfacePool` FPS / p95 / CPU / RSS | Delta |
@@ -1376,6 +1522,129 @@ makes.
 
 - Pool telemetry on `patchwork:17` / `patchwork:20` (200 frames): `5` promotions, `564–568` hits, `3` invalidations, `0` evictions, `1.21–1.24 MiB` peak VRAM.
 - **Decision: KEPT** (`#821`). Visual parity: `0` differing pixels on `gauntlet:16`, `max_d = 1` on `patchwork:20` (`0` pixels > 1 across 4.2M pixels), and `0.021%` edge pixels (`max_d = 24`) on continuously fractional-Y-translating `PatchCard`s in `patchwork:17` (matching standard `BitmapCache` bilinear sampling).
+
+### 8.7 Rules for every measurement
+
+They hold for time, instructions, memory, size, start and test results alike, on every machine.
+
+1. **Say what the number counts**, and what it does not. Waiting, preparation and the measuring itself are not the work.
+2. **Compare equal work.** Both sides give the same result, and the amount that was done (frames, items, bytes, tests) stands beside the cost. Less work
+   that gives less is not faster.
+3. **Change one thing.** Sources, base, tools, build, settings and machine are the same on both sides and known. If one of them changes, both sides are
+   measured again.
+4. **Look at the parts.** A total, an average or a threshold can hide a loss. The number is taken at the level where the change acts.
+5. **Know the noise first.** The same thing is measured twice before two things are compared. A difference within that is no result.
+6. **Prove that the changed code ran**, on both sides, in the setup that is measured.
+7. **Confirm before acting.** A second, independent method shows the same. A result that surprises is checked first, a good one as much as a bad one.
+8. **Report what was measured**, with how, and say what was not measured. An expectation is not a result.
+9. **Give a time with the clock of the cores.** The system chooses the clock by the load, so a program with less to do gets a slower one, and can take
+   longer for less work. Two times are compared only with the clock of each (cycles for a unit of time) beside them; the work itself is compared by
+   instructions and cycles. Nothing in the product raises the clock or the class of its threads to be faster in a measurement.
+10. **Judge a cost that comes in lumps by its mean and its p95 as well.** Work that is put off and done for many at once, as a release of memory or the
+    growth of a list, is not in the least of many runs: that one says what the shortest way costs, not what the work costs.
+
+**Examples.** Each of these numbers was right, was believed, and was not the number of what it was called. A new case is added here.
+
+| What it seemed to say | What was true | Rule |
+|---|---|---|
+| 3 % more instructions are the looks of a waiting thread at its empty queue | Without them the count is still 3 % higher (58.2 to 56.4 million), at 13 % less time; the explanation was written down before it was measured | 7, 8 |
+| A scene is 7.8 times faster for each frame | 240 frames were drawn where 12 were needed (section 9.131) | 2, 7 |
+| The base needs less for a frame | It left out 20 to 30 of 240 pictures | 2 |
+| A still screen costs the same | The UI thread took 0.019 ms, not 0.014 ms, under the total of all threads and a limit of 0.05 ms (section 9.133) | 4 |
+| A start needs no more than before | One part of it had gone from 213 to 384 million instructions | 4 |
+| A scene is slower than the tolerance | Six more turns of each side gave the same times | 5 |
+| Counts repeat to 0.3 % | Nobody had measured it: 0.6 % to 2.8 %, by the kind of count | 5, 8 |
+| A renderer became up to 39 % slower | The benchmark drew with another renderer, on both sides | 6 |
+| A branch changed the numbers | They were compared with a newer base; the changes were of others | 3 |
+| Tests of a state pass or fail | The sources were a mix of two states, or an older library was loaded | 3 |
+| A paragraph takes 3.7 ms for a frame where main takes 2.9, with 0.68 times the instructions | An Apple M1 gave the lighter program its small cores (15 % of the instructions ran on the big ones, 91 % of main's). With both on the small cores it is 4.8 to 5.7 ms against 8.6 | 3, 7 |
+| A branch begins its frames later than main at the refreshes of a display (p95 between two of them 23.4 ms against 18.7) | The harness slept until 2 ms before a refresh, and the system ends a plain sleep up to half of its length late when nothing else is awake. The side that is finished sooner sleeps longer, so its next frame began later. With a timer that ends in time on both sides it is 19.3 ms against 18.5 | 1, 3 |
+| The UI thread needs longer than main's at 60 Hz (4.31 ms for a frame against 3.62; p95 between frame starts 19.13 ms against 18.62) | It does 16.8 million instructions and main's 26.1, on big cores with 1.17 GHz and main's with 3.00: 5.0 against 10.9 million cycles. With one more thread that keeps the clock up on both sides it is 2.1 ms against 6.0, and p95 18.2 ms against 29.4, at 2.9 and 2.6 GHz | 9 |
+| To make an element of .NET costs 1.8 times the instructions of the state before (802 to 1,418) | That was the least of many runs. Dead objects had gone back all at once, and go back a few at a time now: the mean fell from 172 to 134 ns, p95 from 312 to 157 ns | 4, 10 |
+
+**The refreshes of the emulated display** (`GATE_PACED=1`, `tests/FerroUI.FrameBenchmarks/tests/counting/pace.rs`). The thread that draws sleeps
+until 2 ms before a refresh with a timer that the system does not put off, and looks at the clock from there on. Until then it was a plain sleep.
+A program that only sleeps, on an Apple M1: 6 ms end 3.0 ms late and 14 ms 7.0 ms late, with the other timer 0.03 to 0.04 ms. The thread has the
+same class, priority and latency tier on all sides. Patchwork at 60 Hz, three band threads, 240 frames, four runs of each side in turns, the middle
+and the lowest and highest one:
+
+| The wait | | main | the state before the clip and the bands | the state after them |
+|---|---|---:|---:|---:|
+| plain sleep | asked for, middle | 5.2 ms | 7.4 ms | 7.0 ms |
+| | ends late, middle | 0.96 ms | 3.54 ms | 3.38 ms |
+| | p95 between frame starts | 18.72 (18.46 to 19.07) ms | 22.17 (21.99 to 22.27) ms | 23.41 (22.57 to 25.34) ms |
+| | late frames of 240 | 0 (0 to 4) | 8.5 (8 to 9) | 6 (6 to 9) |
+| a timer that ends in time | ends late, middle | 0.06 ms | 0.06 ms | 0.07 ms |
+| | p95 between frame starts | 18.50 (18.39 to 18.74) ms | 18.64 (18.54 to 19.49) ms | 19.30 (18.75 to 20.01) ms |
+| | late frames of 240 | 0 (0 to 0) | 1.5 (1 to 3) | 1 (0 to 2) |
+
+When main has 5 ms more to sleep, 40 (30 to 57) of its 240 frames come late, and p95 is 34.3 ms. Numbers of the pace that were measured with the
+plain sleep are not compared with later ones.
+
+**This pace alone gives the lighter program the slower cores.** Nothing else keeps them awake: the present state runs at 1.2 GHz there and main at 3.0
+(`patchwork`, an Apple M1), and p95 is 19.5 ms against 18.3. With the cores of both awake it is 18.2 against 29.4 at 2.9 and 2.6 GHz, and in a window
+59.9 frames a second against 39.1 (section 9.220). A time, a late frame or a missed refresh of this pace is written down with that and with the clocks.
+
+### 8.8 Google VROOOM software Vulkan 1.4 ICD benchmarks (#2488)
+
+Measured on Linux x86_64 (4-vCPU container, `fast-release` `-O3`, `frame_gate` at 1280×820 @ 2× DPI, 30 frames with `GATE_WARMUP=0` so Frame 1 captures cold Cranelift/LLVMpipe JIT shader compilation separately from steady-state warm frames, commit-pinned `google/vrooom` `release` and `hardened,perfetto,workload-hist` ICDs vs system Mesa Lavapipe `/usr/share/vulkan/icd.d/lvp_icd.json`). `skia` renders through `GATE_SURFACE=vulkan` (`IVulkanKhrSurfacePlatformSurface`); `vello-hybrid`, `progpu`, and `progpu-rust` render through their Vulkan `wgpu` / Dawn device into the `frame_gate` target under the `ci-fast` VROOOM profile (`VROOOM_THREADS=4`, `VROOOM_WAVE_WIDTH=64`, `VROOOM_SUPER_TILE=32`, `VROOOM_SCREEN_TILE_CACHE_MB=16`, `VROOOM_SHARED_CACHE_MB=16`, `VROOOM_SHARED_CACHE_DISCARD_ON_END=1`).
+
+#### Cross-renderer & dual-oracle results (`gauntlet:12`, `wall:9`, `patchwork:17`)
+
+| Scenario | Renderer | Driver / Profile | Cold GPU Frame 1 (ms) | Warm Steady-State (ms / FPS) | Wall p50 / p95 (ms) | Peak RSS (MB) |
+|---|---|---|---:|---:|---:|---:|
+| `gauntlet:12` | `skia` (Vulkan) | VROOOM `ci-fast` | **583.9** | 346.8 / **2.88 FPS** | 350.8 / **578.1** | 601.3† |
+| `gauntlet:12` | `skia` (Vulkan) | Mesa Lavapipe | 1,340.8 | 237.4 / 4.21 FPS | 236.8 / 987.0 | 423.0 |
+| `wall:9` | `skia` (Vulkan) | VROOOM `ci-fast` | **463.1** | 49.7 / **20.11 FPS** | 50.1 / 299.1 | 610.3† |
+| `wall:9` | `skia` (Vulkan) | Mesa Lavapipe | 534.3 | 44.7 / 22.35 FPS | 44.0 / 179.7 | 376.3 |
+| `patchwork:17` | `skia` (Vulkan) | VROOOM `ci-fast` | **1,556.6** | **422.3 / 2.37 FPS** | 443.7 / 720.8 | 1,020.0† |
+| `patchwork:17` | `skia` (Vulkan) | Mesa Lavapipe | 1,795.5 | 426.1 / 2.35 FPS | 436.1 / 609.4 | 813.5 |
+| `gauntlet:12` | `vello-hybrid` | VROOOM `ci-fast` | **1,469.8** | 639.0 / 1.56 FPS | 634.0 / 689.0 | 723.7 |
+| `gauntlet:12` | `vello-hybrid` | Mesa Lavapipe | 1,672.3 | 362.1 / 2.76 FPS | 359.9 / 454.1 | 500.0 |
+| `wall:9` | `vello-hybrid` | VROOOM `ci-fast` | 1,542.8 | **28.1 / 35.60 FPS** | 28.0 / 51.6 | 740.4 |
+| `patchwork:17` | `vello-hybrid` | VROOOM `ci-fast` | 2,543.9 | 547.7 / 1.83 FPS | 522.8 / 696.1 | 1,170.7 |
+| `gauntlet:12` | `progpu` (C++) | VROOOM `ci-fast` | 6,828.1 | 914.6 / 1.09 FPS | 830.0 / 1,219.8 | 750.4 |
+| `wall:9` | `progpu` (C++) | VROOOM `ci-fast` | 3,540.4 | **24.6 / 40.63 FPS** | 25.1 / 55.8 | 761.6 |
+| `patchwork:17` | `progpu` (C++) | VROOOM `ci-fast` | 5,616.9 | 765.4 / 1.31 FPS | 702.2 / 1,338.2 | 1,161.8 |
+| `gauntlet:12` | `progpu-rust` | VROOOM `ci-fast` | 4,587.2 | 1,243.6 / 0.80 FPS | 1,243.0 / 1,298.0 | 780.6 |
+| `wall:9` | `progpu-rust` | VROOOM `ci-fast` | 1,054.9 | **35.5 / 28.17 FPS** | 44.9 / 52.6 | 573.5 |
+| `patchwork:17` | `progpu-rust` | VROOOM `ci-fast` | — | > 240 s timeout (6 f) | — | — |
+
+†Includes ~16–45 MB PAM readback/encoder staging from `GATE_DUMP_PAM`; without PAM dump (`skia` `gauntlet:12` below), `ci-fast` Peak RSS is `550.1–559.3 MB`.
+
+Key findings:
+- **Cold JIT compilation**: VROOOM's Cranelift 0.136 JIT is **2.30× faster** than Mesa Lavapipe's LLVMpipe JIT on `skia` `gauntlet:12` (`583.9 ms` vs `1,340.8 ms`, cutting `p95` wall time by `-41.4%`), and `12.1–13.3%` faster on `wall:9`, `patchwork:17`, and `vello-hybrid` `gauntlet:12`.
+- **Warm steady-state & `JitArenaPool` / `.pgpr` amortization**: Once Cranelift pipelines are compiled in Frame 1, static-scene steady-state drops 55×–144× (`wall:9`: `40.63 FPS` on `progpu`, `35.60 FPS` on `vello-hybrid`, `28.17 FPS` on `progpu-rust`, `20.11 FPS` on `skia`). `skia` `patchwork:17` matches/edges Lavapipe (`2.37 FPS` vs `2.35 FPS`).
+
+#### Wave-width (`W ∈ {4, 16, 64}`), super-tile (`S32` vs `S64`) & `ci-fast` RSS cap verification
+
+Measured on `skia` Vulkan `gauntlet:12` without `GATE_DUMP_PAM` readback overhead:
+
+| VROOOM Configuration | Cold GPU Frame 1 (ms) | Warm Steady-State (ms / FPS) | Speedup vs `W=4` | Peak RSS (MB) |
+|---|---:|---:|---:|---:|
+| `W=4`, `S32`, `ci-fast` (4T, 16+16 MiB caps) | 1,333.7 | 1,133.7 / 0.88 FPS | 1.00× | 550.3 |
+| `W=16`, `S32`, `ci-fast` (4T, 16+16 MiB caps) | 933.5 | 692.1 / 1.44 FPS | 1.64× | 550.1 |
+| `W=64`, `S32`, `ci-fast` (4T, 16+16 MiB caps) | 583.9 | 346.8 / 2.88 FPS | 3.27× | 550.3–601.3† |
+| `W=64`, `S64`, `ci-fast` (4T, 16+16 MiB caps) | **535.8** | **309.6 / 3.23 FPS** | **3.67×** | 559.3 |
+| `W=64`, `S32`, uncapped defaults (16-worker pools) | 588.0 | 358.3 / 2.79 FPS | 3.17× | 584.8 |
+
+Capping VROOOM to the 4-worker `ci-fast` profile (`72.25 MiB` driver pools + `VROOOM_SHARED_CACHE_DISCARD_ON_END=1` vs `193.0 MiB` 16-worker defaults) reduces container Peak RSS by **25.5–34.7 MB** relative to uncapped defaults (`550.1–559.3 MB` vs `584.8 MB`) while slightly improving steady-state throughput (`+3.2%` at `S32`, `+15.8%` at `S64`) by eliminating worker-thread oversubscription on 4-vCPU runners.
+
+#### Frame-30 Mean Absolute Error (`MAE / 255`) visual parity
+
+| Comparison Pair | `gauntlet:12` | `wall:9` | `patchwork:17` |
+|---|---:|---:|---:|
+| `skia` (VROOOM) vs `skia` (Mesa Lavapipe) | **0.017** | **0.008** | **0.021** |
+| `vello-hybrid` (VROOOM) vs `vello-hybrid` (Mesa Lavapipe) | **0.009** | — | — |
+| `vello-hybrid` (VROOOM) vs `skia` (VROOOM) | 0.749 | 2.150 | 2.932 |
+| `progpu` (VROOOM) vs `skia` (VROOOM) | 1.927 | 5.714 | 3.726 |
+| `progpu-rust` (VROOOM) vs `progpu` (VROOOM) | 21.270‡ | **0.100** | — |
+
+‡Animated `gauntlet:12` frame-phase divergence under slower software frame pacing (`rendered = 28`); static `wall:9` confirms `0.100 / 255` C++/Rust visual parity. Same-renderer VROOOM vs Mesa Lavapipe visual error is `≤ 0.021 / 255` across all three scenarios.
+
+#### Perfetto & `FERROUI_VELLO_PERF=1` observability
+
+Running `vello-hybrid` `gauntlet:12` on the hardened VROOOM ICD (`--features hardened,perfetto,workload-hist`) with `FERROUI_VELLO_PERF=1 VROOOM_VERIFY_IR=1 VROOOM_TRACE_FILE=gauntlet12_vello_vrooom.pftrace VROOOM_TRACE_LEVEL=default VROOOM_HIST=periodic` produced a valid **9.15 MiB (`9,599,197` bytes)** Perfetto trace alongside `VrooomPerfTelemetry` (`src/Vello/FerroUI.Vello/perf.rs`) and VROOOM workload histograms confirming **`100.0%` fast-path execution** across `ROP_COLOR` (`60.2% TILE_FAST OPAQUE`, `39.8% TILE_FAST PREMUL_OVER`), `CLEAR_COLOR` (`100.0% FAST_CLR_ARM`), and `CLEAR_DS` (`100.0% FAST_CLR_ARM`). Stage isolation via `VROOOM_KILL=draw|vs|setup|bin|hiz|fs|ds|tex` is surfaced directly in `FERROUI_VELLO_PERF=1` reports. See `docs/porting/vulkan.md` (Section 8.3) and `docs/porting/DEVIATIONS.md` for tuning profiles, known VROOOM 0.1.0 limits, and upstream promotion gates.
 
 ## 9. Deviations from upstream for frame cost
 
@@ -1832,6 +2101,21 @@ Skia, when the run is drawn again (`GlyphRunImpl::draw`). The pixels are the sam
 same glyphs at the same positions with the same font. Tests: the Skia backend's tests. Gauntlet
 (tier 16), Skia window, interleaved A/B: 27.4 to 31.2 frames a second.
 
+The cache keeps an entry for each place a blob was drawn at: for each scale and rotation, and for each fraction of a
+pixel. A text that turns, or moves by parts of a pixel, is never found in it. It leaves an entry with each frame, and
+Skia compares the entries of a text one by one, when it looks for the text and again when it adds the new one. In the
+scene `transforms`, where 588 texts turn in each frame, 45 % of the samples of the process were in the cache. So a
+thread remembers the texts it has drawn lately and where (`DrawnTexts`, 64 KB), and on a surface of the GPU the glyphs
+alone are drawn at a place that is new for the text. The memory belongs to the thread and not to the run, because
+text blocks with the same text share a run: a run drawn at twelve places says nothing by itself about whether they are
+the twelve of the frame before. It holds more texts than Skia's cache does, so a text that would be found there goes on
+being found, at any number of places and in frames that draw a part of the window. A text that stops is in the cache
+from its second frame there on, and one that scrolls by whole pixels stays in it. Large text and text with a
+perspective, which Skia keeps once for all places, always goes through the cache, and so does the text of a frame that
+is recorded. Tests: `a_text_that_moves_leaves_nothing_in_the_cache_of_texts`,
+`a_text_at_many_places_stays_in_the_cache_of_texts`, `the_memory_of_drawn_texts_holds_those_of_the_cache`,
+`only_a_text_of_masks_has_places`.
+
 ### 9.23 macOS: a render target made by a paint is drawn once
 
 The Metal render target of a window is made by its first paint (`TopLevelImpl::CreateMetalRenderTarget`
@@ -2043,7 +2327,9 @@ validated. The grid now arranges, and reports its hold, by the measure that ran
 The same change set makes three representations cheaper without changing what they do. The sets
 of addresses of the compositor (the objects to serialize, the visuals of the renderer, the
 resources of a recording) hash with `rustc_hash` instead of SipHash; an address needs no defence
-against chosen keys. `RenderDataResources::intern` searches the table of a recording while it has
+against chosen keys. (So do the jobs and results a dispatcher keeps by their number and the
+drawings a frame has changed: each job and each changed drawing paid for two such hashes.)
+`RenderDataResources::intern` searches the table of a recording while it has
 at most eight resources and builds its map only beyond that: a recording of a control has a brush,
 a pen and a glyph run, and paid for a map. `Visual::synchronize_composition_properties` reads the
 styled values it follows (opacity, clip to bounds, and whether a clip, an opacity mask, a cache
@@ -2237,10 +2523,14 @@ What is kept and where:
   time cost 14.0 % more than without a cache, and costs 3.8 % less with this rule (alternating
   runs against the commit before section 9.27; the texts that repeat went from 10.8 % to
   13.6 % less). The cache remembers the
-  texts it was asked for and did not keep by sixteen bits of the hash of the request, four to
-  a slot of 16,384 (128 KiB, made when the cache is first full); a text that looks like one of
-  them is kept at its first request, which is what happens to every text while there is room.
-  A program with fewer texts than the cache keeps never sees any of this.
+  4,096 texts it was asked for last and did not keep, as many as it keeps layouts nothing holds,
+  by sixteen bits of the hash of the request, four to a slot of 1,024 (8 KiB, made when the
+  cache is first full); a text that looks like one of them is kept at its first request, which
+  is what happens to every text while there is room. A text that comes back after more others
+  than that (a price that swings around its base) is not kept: its layout would be let go
+  before the text came back once more. A table of 65,536 texts
+  that forgets none by age kept the prices of the gauntlet from their second swing on: 177
+  layouts a frame, each only to be let go, for no more hits. A program with fewer texts than the cache keeps never sees any of this.
 - Every change of the fonts of a thread (a font collection added or removed, glyph typefaces
   invalidated: the generation the glyph typeface lookups already follow) lets all kept layouts
   go, so no layout shaped with a font that is gone is found. A layout that is still shown stays
@@ -2261,6 +2551,7 @@ Tests: `text_layout_cache_tests.rs` (`the_same_text_with_the_same_properties_is_
 `disposing_a_shared_layout_leaves_it_to_its_other_holders`,
 `the_layouts_nothing_holds_are_let_go_from_the_oldest`,
 `a_full_cache_keeps_a_text_from_its_second_request`,
+`a_text_that_comes_back_after_more_others_than_the_cache_keeps_is_not_kept`,
 `long_texts_nothing_holds_are_let_go_by_their_length`,
 `a_change_of_the_fonts_lets_every_layout_go`) and `text_block_tests.rs`
 (`text_blocks_that_show_the_same_text_the_same_way_share_a_layout`,
@@ -2407,11 +2698,8 @@ that is in the list when the invalidation starts, once.
 it after each (`PaintWrapper::dispose`), which is a destruction and a construction of a
 `SkPaint`. A solid colour fill sets two things on the paint, the anti-aliasing and the colour,
 and every fill sets both before anything else. So the paint of a solid fill goes back
-unreset (`PaintWrapper::release_fill`) and the next fill starts from it. The wrapper knows
-that it is still such a paint because its paint is private: `paint_mut`, the only way to
-configure it further, clears the mark, and a fill with a shader, a stroke, a blend mode or
-anything else is reset as before. The one other user of the kept paint, the acrylic material
-rectangle, resets what it takes. No Skia behaviour is replaced and no Skia call is made that
+unreset and the next fill starts from it; a fill with a shader, a stroke, a blend mode or
+anything else is reset as before (since section 9.116 such a fill has a paint of its own). No Skia behaviour is replaced and no Skia call is made that
 was not made before; one call is left out where its result is already there.
 
 What it measures (M3 Pro, gauntlet at tier 16, Graphite stage on its own threads, the same
@@ -3444,8 +3732,8 @@ it until it leaves the tree, when one of these holds (`Visual::needs_own_composi
 
 - it is the root of its presentation source;
 - its recording is not empty (`RenderDataDrawingContext::recorded_nothing`);
-- it sets something the compositor applies: an opacity other than one, a clip (to its bounds or a
-  geometry), an opacity mask, an effect, a cache mode, a render transform, a mirror or manipulation transform,
+- it sets something the compositor applies: an opacity other than one, a clip (to its bounds, unless
+  it is around a few drawings, section 9.115, or a geometry), an opacity mask, an effect, a cache mode, a render transform, a mirror or manipulation transform,
   render or text options other than the defaults, or it is not visible;
 - it has composition extras (a layer, unloading visuals, facades, a translation, implicit
   animations) or a child composition visual, or it casts a theme shadow (the shadow asks
@@ -3566,11 +3854,9 @@ the size of the element when it clips to its bounds. `Visual::has_composition_it
 that an element is shown this way.
 
 - **Which elements.** The rule of section 9.41 without its second line. An element that
-  clips to its bounds is an item while nothing is under it: the clip of an item is the
-  rectangle of its size, and an element that clips its children keeps its composition
-  visual, which clips them. A class whose drawing needs its composition visual says so
-  with `requires_composition_visual`: a `Border` that clips to its bounds (the clip follows
-  its corner radius) and the selection indicator (its content draws it) do.
+  clips to its bounds is an item while nothing is under it, or a few drawings (section
+  9.115). A class whose drawing needs its composition visual says so with
+  `requires_composition_visual`: the selection indicator (its content draws it) does.
 - **Which holders.** A draw-list visual, with or without an extension that says it shows
   items (`ICompositionDrawListVisualExtension::holds_drawing_items`, `false` by default;
   the border's says `true`). A visual that draws acrylic, or one with another extension,
@@ -4035,7 +4321,9 @@ under `Compositor::commit`, 308 were in `composition_offset` itself and 185 in
   entries are kept only while nothing that decides them changes: a counter of the bounds of
   visuals and a counter of the composition visuals that come, go, attach or detach are
   compared at every use, and the entries are dropped at the end of the pass, so none
-  outlives a visual.
+  outlives a visual. What the first walk finds stays a list, and goes into the map when a
+  second walk begins: where all visuals of a pass have one parent, nothing is put into the
+  map or searched for.
 - *Moving.* The walk down the visuals below a visual that moved carries the origin with it
   (`synchronize_composition_offsets_below`), so a child adds its position to what it is
   given. A visual whose position alone changed takes its own origin from the entries of the
@@ -5334,6 +5622,14 @@ heap, where a slot costs nothing; the box is a cost of this port.
 
 **Tests on the branch.** `batch_stream.rs`: `a_shared_payload_is_its_own_slot`.
 `render_data_tests.rs`: `shared_resources_cross_a_batch_as_its_slots`.
+
+**Since then: a brush and a glyph run.** These two are handles of one and of two words, which
+fit the slot a batch has. They are variants of their own now (`BatchObject::Brush` and
+`BatchObject::GlyphRun`), without a type that is asked for at run time and without a larger
+slot (an assertion at compile time holds the size). The reason is not a shorter frame, which
+the trial above did not find: it is the block that nearly every recording that is sent asked
+for on one thread and freed on the other. A pen, a bitmap, a geometry and an effect cross in a
+box as before. Test: `a_brush_and_a_glyph_run_are_sent_without_a_block`.
 
 ### 9.59 A class names the properties its `on_property_changed` reacts to
 
@@ -8273,7 +8569,7 @@ elements do nothing with it: a border has no use for a font.
 
 **Counted** (the start of the wall of tiles of the gate, 58,696 tiles of a border, a panel and
 two texts; a temporary count in the two walks, `ValueStore::inherited_value_changed` for an
-object that gets a parent and `on_ancestor_inherited_value_changed` for a value that changes
+object that gets a parent and `InheritedChange::reaches` for a value that changes
 above):
 
 | | Notifications |
@@ -8332,13 +8628,19 @@ it was asked for, whether a change reaches anything in an object of that class: 
 question to ask the object (three questions at most; more are a yes). It is found the first
 time an object of the class is reached (the handlers of the property for the class, then the
 layers of the class up to the root) and dropped when a handler of the property comes or goes. A
-walk finds it in a table of eight places, at the place of the class or the next one, and in a
-map past eight classes. The place is the top bits of the address of the class times a
-multiplier of the table: when a new class finds both of its places taken, the table chooses
-another multiplier that gives every class it holds a place of its own two (#1736), so which
-classes share a place no longer depends on where the link puts their type information. The two walks raise the change where the answer is yes or the object has
+walk finds it in a table of sixteen places, at the place of the class or the next one: twelve
+classes are always found there, and past these some come from a map. (There were eight places at
+first, for eight classes. A place has the answer in the bits of a word that the address of the
+class leaves, so sixteen take 64 bytes more for a property that inherits.) The place is the top
+bits of the address of the class times a multiplier of the table: when a new class finds both of
+its places taken, the table chooses another multiplier that gives every class it holds a place of
+its own two (#1736), so which classes share a place no longer depends on where the link puts
+their type information. The two walks raise the change where the answer is yes or the object has
 a listener, and go on to the children in every case: a value below an object that does not
-hear it is passed on as before, and reads of the value never depended on the notification.
+hear it is passed on as before, and reads of the value never depended on the notification. What
+most objects answer, that they have no value of their own, no listener and no transition, is
+asked in the walk itself, without a call, and a step of the walk takes the object and one
+reference to all that is the same for each of them.
 
 **A question has to cost less than the change it saves.** The handlers of the six base classes
 already leave after a test of a bit (section 9.59), so raising a change nothing reacts to is a
@@ -8772,6 +9074,12 @@ profiled and optimized using the Cranpose desktop comparison harness (`gauntlet:
      keyed by `arguments[0].lastPathComponent` so app cache state is cleanly isolated and reset on
      fresh installs; disabled via `FERROUI_SHADER_CACHE=0`, `FERROUI_METAL_LIBRARIES=off`, or
      `MTL_SHADER_CACHE_DISABLE=1`, overridable via `FERROUI_SHADER_CACHE_DIR`).
+   - An archive that was opened is only read, and each start writes the pipelines it did not find into one of its own beside
+     it. Adding to an opened archive made the file larger with every start, because Metal writes all of it again with each
+     addition: six starts of a program with the same pipelines took it from 1.0 to 21.5 MB, and the first frame from 602 to
+     1,207 million instructions over five starts (on macOS 26 Metal can also fail to write such an archive at all). Up to
+     seven files of 4 MB in all are opened; where there is more, the pipelines of the process take the place of all. What a
+     process left that ended while it wrote is removed after a day (`shader_archive_tests.rs`).
 2. **Core framework, declarative mount, and macOS host (`FerroUI.Base`, `FerroUI.View`, `FerroUI.Native`)**:
    - Deferred system font enumeration (`SystemFontCollection::ensure_families_loaded`) and
      `GlyphTypeface` `glyf`/localized-name/vertical-metric parsing until first access.
@@ -9059,7 +9367,428 @@ pixel parity against whole-frame banded rendering (0 differing pixels across 2 b
 partial dirty-rows updates) is locked by `per_band_recording_matches_whole_frame_pixels_and_culls_out_of_band_draws`
 in `ferroui-skia-graphite` (`metal::tests::pipelined_frames`).
 
-### 9.114 Per-band spatial recording and `BAND_PRECULLED` fast path for ProGPU (#2465)
+### 9.114 The drawing context tells Skia less: clips that cut nothing, text drawn together
+
+The render thread walks the visuals, and the threads of the bands play what it recorded. A page of
+small controls costs most where nothing can be seen: a control clips to its bounds and draws only
+inside, and a caption is a draw of its own. The drawing context of the Skia backend keeps both back
+until a draw needs them. What it keeps back and why the pixels are the same is in
+`docs/dotnet-architecture.md`, "What the Renderer Is Not Told"; the laws are in
+`formal/FerroLean/Src/Skia/FerroUISkiaCore/HeldDrawing.lean`.
+
+Texts that are drawn together are made anew in each frame, at a cost per letter; a text by itself is
+made once, and found again at a cost per text. So only short ones wait for each other: up to 48
+letters in a frame that is recorded, and up to 24 in one that is drawn on its surface at once. The
+second number is counted, on Metal with 0, 6, 10, 14, 20, 28 and 48 (million instructions of a
+frame, all threads):
+
+| Scene | None | 6 | 14 | 20 | 28 | 48 |
+|---|---:|---:|---:|---:|---:|---:|
+| `text`, 1,168 changing texts of about 5 letters | 56.0 | 52.8 | 52.8 | 52.7 | 52.8 | 52.8 |
+| `list`, 51 texts of about 20 letters that stay | 2.20 | 2.21 | 2.21 | 2.21 | 2.21 | 2.30 |
+
+### 9.115 A clip around a few drawings is a drawing item
+
+An element that clips to its bounds and has something under it had a composition visual, and a
+`Border` that clips had one always, for its corners. That is the most common reason for a
+composition visual that is left: 225 of the 683 of the gauntlet, and every tile of a wall whose
+tiles clip, 28,000 of them in the wall of the comparison as .NET builds it. Each is two objects
+and a draw list (1.7 KB), a step of the walk of the render thread, and a clip that is pushed and
+popped whether its drawings need it or not.
+
+The items of a composition visual are in the order of the visual tree, each element before what is
+under it. So what an element clips follows it in the list, with nothing else between, and one
+number says all of it: how many items after its own its clip cuts.
+
+- **Which elements.** One that clips to its bounds and needs a composition visual for nothing else,
+  with 1 to 32 elements under it that are all items. More of them are better left out as one, by
+  a composition visual that is outside the changed area. When a composition visual comes to be
+  under it (an opacity, a caller that asks for one), it gets one as well, and so does every
+  element above that clips, up to the nearest composition visual: an item cuts items only.
+- **The item.** `ItemClip`: the size, and the corners a `Border` or a `ContentPresenter` clips with
+  (`clip_to_bounds_radius`). An element that clips and draws nothing has an item without a
+  drawing, made when the holder lists what is below it, and gone when it clips nothing.
+- **The scope.** `place_scopes` goes over the list once and gives each item the nearest one whose
+  clip cuts it. The UI thread asks for it in a hit test, which tests the rectangles of the clips
+  around a drawing that was hit, up to the element the test began at. Corners are painted and not
+  hit, as before. The law is `ItemScopes.lean`: for every tree the walk finds the nearest element
+  above that clips.
+- **The render thread.** A clip keeps what the clips around it leave of it, so the bounds of an item
+  need no walk, and an item that a clip leaves nothing of is not drawn. A frame pushes a clip
+  before the first item that is drawn in it and pops it before the first one outside; a clip
+  nothing is drawn in is never pushed. Primitive batches end where a clip begins or ends.
+- **What is drawn again.** A clip has a number that is another one when its size, its place, its
+  corners or a clip around it changed. An item placed in a clip with another number than before
+  is drawn again; what the clip does not cut is not.
+- **Size.** An item is 64 bytes on the UI thread, as before, and 112 on the render thread (120
+  before): its clip is in a box of its own. A clip is 56 and 96 bytes.
+
+What is observable is what section 9.42 says for an element that draws: the composition tree has no
+visual for it until it is asked for. The scenes `wall`, `moves`, `recolor` and `grow` of the frame
+benchmarks and the start `tiles` have tiles that clip.
+
+Measured with the sections around it: the table of section 9.147.
+
+### 9.116 The paints of solid draws stay where they are
+
+The Skia drawing context keeps one paint for solid fills and one for solid strokes and sets only the
+values that differ from the draw before (section 9.31). Each draw still took the paint out of the
+context, put it into a wrapper with room for three things to release, and brought it back: about 200
+bytes moved twice and three optional closures looked at, for a rectangle of one colour. In a profile
+of the patchwork (tier 20, Rust) that was 7.5 % of the render thread's own time (`create_paint` 3.6,
+`release_fill` 2.4, the wrapper's end 1.5), a third of what the thread spends in the drawing context.
+
+A solid draw now sets the values on the kept paint where it is (`KeptPaint`) and draws with a
+reference to it. Only a draw with a shader or dashes has a paint of its own (`DrawPaint::Own`), from
+the cache of paints and back to it, reset. A kept paint never has anything but the values of a solid
+draw, so nothing has to be reset or remembered as unknown between two of them. Text that is drawn
+together with other text needs no paint of its own: the kept one is given the colour of a glyph run
+only when the run is drawn by itself (`TextPaint`), so the rectangles before and after a label find
+the paint as they left it.
+
+No call of Skia is added; the values and their order are the same. Tests: those of section 9.31 and
+`kept_paints_draw_what_fresh_paints_draw_through_solid_gradient_dashed_and_option_changes`.
+
+Measured with the sections around it: the table of section 9.147.
+
+### 9.117 The bounds and the transform of a drawing item
+
+After section 9.115 a page of tiles is one composition visual with an item for each drawing, so what
+the render walk does for one item it does tens of thousands of times a frame. In the profile of
+section 9.116 the bounds of the items and the test of them against the clip and the dirty area were
+7 % of the render thread's own time. Three of the costs were for numbers that were known:
+
+- **The bounds of an item that did not change.** The update pass tells the dirty region the bounds of
+  each changed item and keeps them (`announced`); the walk made them again from the drawing, the
+  offset, the clip and the clips around it. An item that is not marked changed now answers with the
+  kept ones. The mark is the one the dirty region already goes by: an item whose bounds change without
+  it would not be drawn again either. Builds with debug assertions compare both on every question.
+- **Bounds under a transform that only scales and moves** (`LtrbRect::transform_to_aabb`): two corners
+  instead of four, without the products with zero. The rest of the compositor asks the same function.
+  Under every other transform without a perspective each edge is one sum, of the smaller or the larger
+  of two products with x, that of two products with y, and the offset: rounding keeps the order of
+  numbers, so it is the smallest or the largest of the four corners to the last bit. It takes 1.9
+  instead of 4.1 ns (M3), and the four corners are only computed under a perspective.
+- **The transform of an item** is a translation before that of its holder, which changes the last row
+  of the matrix alone: six products instead of 27.
+
+Each gives the number it gave before, bit for bit.
+
+Tests: `the_edges_of_a_transformed_rectangle_are_those_of_its_corners` (scales, translations, turned
+and skewed transforms and six rectangles, with infinities and numbers that are none, against the four
+corners), `a_moved_transform_is_the_product_with_the_translation`, and the assertion in
+`ServerDrawItem::bounds` in every test of the compositor.
+
+**Considered and left out:**
+
+- *The transform folded into the coordinates of a draw*, so that a rectangle at another place needs
+  no `setMatrix`. The device coordinates are the same where the numbers are exact, but the GPU
+  computes the edge of a rounded rectangle from the local coordinates in single precision, and larger
+  ones leave fewer bits for it: some pixels of the edges would be another level.
+- *Rectangles in a list of our own, drawn by the bands without a picture.* It would spare the render
+  thread the recorder for them, by estimate a tenth of its time, and would be a second recorder beside
+  the one of Skia, with its own rules for clips and order.
+
+Measured with the sections around it: the table of section 9.147.
+
+### 9.118 What a clip that waits costs
+
+A clip that cuts nothing never reaches Skia (section 9.114), but the drawing context still pushed and
+popped it as a value of about 500 bytes, moved several times: the shape with a second copy of its
+rounded rectangle in double precision, the transform three times (as FerroUI has it, as the device
+has it, and as a matrix of 16 numbers for the canvas), and the arcs of its corners. A frame of tiles
+that clip does that 28,000 times.
+
+A held clip is now under 200 bytes, and what only a few are asked for is made then:
+
+- The matrix of the canvas is made when a canvas is given it. A drawing that is merged with others
+  (short text) and a clip that is never applied need none.
+- The transform of the context is kept beside that of the device only where the two differ (a context
+  that draws at another resolution).
+- A clip keeps one rectangle of the pixels it does not touch. The arcs are worked out for a draw that
+  is not inside that rectangle.
+- A fill of the shape of its clip is known by the numbers Skia was given for the clip, in single
+  precision, not by a second copy.
+
+**Rounded clips inside rounded clips wait, too.** On a GPU surface a rounded clip inside another, or one
+with corners of different kinds, is a clip shader (`rounded_rect_coverage`), and it was made and
+applied for every push, with programs of their own for the draws below it. A card with rounded corners
+that holds rounded parts has one for each part. Such a clip is now a shape like the others
+(`ClipShape::Coverage`) and becomes a shader when a draw needs it. It counts as cutting nothing one
+pixel further in than the others. At a point that is at least a pixel and a half inside, the shader
+gives full coverage: the function of the corner is convex, so its value over the length of its
+gradient is never closer to zero than the distance to the arc, and the ramp of the coverage ends half
+a pixel inside. A fill of the same shape is not exempt from it, because a shader multiplies the
+coverage of the edge where the clip stack of Graphite joins the two shapes.
+
+Tests: `clip_shaders_that_wait_for_a_draw_they_change_give_the_pixels_of_those_set_at_once` (300 random
+scenes), `a_clip_shader_keeps_the_pixels_that_are_one_further_in`, `a_held_clip_is_small`, and those of
+section 9.114.
+
+Measured with the sections around it: the table of section 9.147.
+
+### 9.119 The elements of a layout share the way to the root
+
+An element that becomes invalid asks the layout manager for a layout and the renderer to draw it, and
+the manager goes from each element of its queues to the root, since an element above it that is
+invalid comes first. When a class of an application turns a value of 1,000 elements on, that is 1,000
+times the same way, with the same answer: all of it is visible and valid. And when an element gets
+another size, everything above it is invalid too and stands in the queue behind it: each of those
+goes to the root, so an element 50 levels deep looked at 50 + 49 + 48 ... elements.
+
+- **Asking.** A presentation source that is its own layout root lends its layout manager and its
+  renderer (`IPresentationSource::layout_and_renderer`), so an element looks its source up once and
+  counts no reference to either. That the element is in the tree of the manager is known then, and
+  not asked. Any other source is asked as before.
+- **The queue.** An element is looked up once when it is queued, not twice.
+- **The way to the root.** The manager keeps the way it went last: elements above one another, the
+  root first, all of them visible, in its tree and valid. Each knows by a bit that it is on the way.
+  The next element of the queue goes up to the first one that is, and not on from there. What makes
+  the answer another one takes elements off: one that is to be laid out leaves the way with all below
+  it, and nothing is left of it when an element is shown, hidden or taken from the tree. With the pass
+  the way ends.
+- **How far down it goes.** The way of another element comes to it at one with more than one child, so
+  nothing below the lowest of these is on it: a number in twelve boxes of its own does not put these
+  on the way and take them off again for the next number. Only when an element that nothing else is
+  queued with gets another size, and the one above it is invalid with that, the whole way stays: those
+  above it come next, one after the other, and each would go up all of it, so the steps would grow
+  with the square of the depth.
+
+The order in which elements are measured and arranged, and what each is given, are the same. The law
+is `formal/FerroLean/Src/FerroUIBase/LayoutWays.lean`: for any tree and any queue the shared way does
+what it does when each element goes to the root. `layout_ways_tests.rs` lays trees out while they
+change, also from within the layout and with elements that go to another window, and compares every
+call with those of a manager that does not share. It holds for any choice of the elements that stay on
+the way. `elements_leave_only_the_way_that_another_one_can_take` counts the elements put on it and the
+steps of a chain that gets another size.
+
+The scene for the last rule is `deep`, where each of the 48 numbers that change in a frame sits in twelve boxes of its own: the way was put on them and taken off
+again for nothing. The table in section 9.147 is from before that rule. Its other scenes, where many elements beside each other are laid out, changed in other ways as
+well, so it does not say what the shared way gives there.
+
+### 9.120 The values, the styles and the resources of an element take less memory
+
+Measured with the memory benchmark (`cargo bench -p ferroui-capi --bench memory`), a button of the
+Fluent theme with its three elements kept 22,140 bytes in 153 blocks. What its values, styles and
+resources had of that was mostly room for something that did not come, and copies of what is the
+same for every button. The rules now:
+
+- **What a template gives an element is one block** (`property_store/template_part.rs`): a head of 48
+  bytes and 16 bytes for each value. Which properties the values are of, and what each follows, is
+  the same for the elements of a step of a template, so it is a list that they share
+  (`TemplateShape`). An element goes on in the list of the one of its class before it for as long as
+  it gets the same properties, and the list says how much room to make: one allocation, and none that
+  grows. A template that gives an element something else has a list of its own from there on.
+- **One entry at the templated parent.** What follows several properties of an object, the values of
+  a template or the rows of `follow_unset`, has one entry among those that hear it (`Hearer`), not
+  one with a handler for each property. It still counts as a subscription of each: the order in which
+  handlers are called, and how often, is what it was. A binding expression of a template is told
+  without a closure of its own.
+- **Entries of setters are made when they are asked for** (`StyleExtra`). There was a place for each
+  setter of the theme that could need an entry, 24 bytes each, and an element needs a few of them.
+  Now there is a list of those that were made. What runs beside the values, that is listeners,
+  activators and animations, is in a block of its own that few elements have.
+- **The rare part of a store** is 176 bytes and was 320. Local bindings and expressions are one list
+  with room for one. The list of effective values is as long as the state says there will be.
+- **Inherited values.** An object that asked for an inherited property kept what it found, in a list
+  and a rare part made for that. Only the holders of inherited values keep something now, for
+  everybody below them, and only what is more than three holders away. Asking three holders costs
+  what looking into the list did.
+- **A setter that names a resource** (`ResourceEntry`) has 80 bytes and had 112.
+- **A property that follows another one of its object** (the text of the default data template, which
+  shows the data context) is one block (`bind_to_own`), where an observable, an observer, a handler and
+  two subscriptions were eight.
+- **The default template of a content control** in code gives its presenter values that follow the
+  control, as a template in markup does, and no binding expressions. Each cell of a table has one.
+- **Boxes.** The default value of a property for a class, and a member of an enumeration, have one
+  box for the thread (`property_store/shared_boxes.rs`), which everything that follows them holds.
+- **Coercion is a matter of a class.** A property that any class coerces had an effective value in
+  every object: a text box coerces its text, so each text block of the application had 640 bytes for
+  its own. The property knows now for which classes its values are coerced (`FerroProperty::coerces`),
+  and the objects of all others keep the value in a slot, take it from a template without an
+  expression, and answer a language binding as if nobody coerced it.
+- **A binding to a named element** whose target has the nullable form of the source's type has the light
+  expression of one block too: three of the six bindings of the scroll gesture of each scroll viewer had
+  the general one, with four nodes each. The light one hears its property without a handler of its own.
+
+With a language binding the setters that name a resource are values of the states that elements
+share (`styling/engine/found.rs`), so an element has no entries and no effective values of theirs.
+Without it, each element looks its resources up itself.
+
+The laws are `TemplateShape.lean`, `FollowedRows.one_place_for_many` and
+`InheritedRecord.asked_is_a_walk` in `formal/FerroLean/Src/FerroUIBase`. Tests on random histories:
+`template_shape_tests.rs` (shared lists against a list of each element),
+`property_changed_listeners_tests.rs` (one place for several subscriptions against one for each),
+`differential_tests.rs` of the styling engine (values of a template as a part and as entries), the walk up the parents in
+`value_store_tests_inheritance.rs`, and the binding of a property to its own object in
+`ferro_object_tests_get_observable.rs`.
+
+Measured on 22 December 2026 with 400 elements of each kind, after the drawing (bytes kept and blocks of values,
+bindings, styles, resources and handlers together, for one element with the parts of its template):
+
+| Element | Before | After | Factor | With a language binding |
+|---|---:|---:|---|---:|
+| Button | 8,350 in 68 | 4,877 in 53 | 1.7x less | 4,269 in 40 |
+| Text box | 77,167 in 682 | 59,950 in 560 | 1.3x less | 57,173 in 516 |
+| Check box | 23,115 in 179 | 13,898 in 144 | 1.7x less | 14,298 in 134 |
+| Item of a list | 5,889 in 46 | 2,416 in 27 | 2.4x less | 2,512 in 23 |
+| Row of a table | 44,927 in 389 | 16,816 in 183 | 2.7x less | 17,942 in 167 |
+
+The values alone went from 6,258 bytes to 3,041 for the button, and from 22,271 to 8,593 for the row.
+
+### 9.121 What a first window is drawn with is made while the application starts
+
+**What a start does.** The table has the parts of a start in the order in which they begin, with the
+thread each was on. The counters that time them came with this section, so the times are those that
+were known before it, of an application in Rust (milliseconds since the start of the process) and of
+one in .NET without a screen; a dash is a part nobody had timed alone.
+
+| Part | Needs of the application | Thread before | Time |
+| --- | --- | --- | ---: |
+| The library is loaded, its table read | | UI | 5.4 + 1.2 ms (.NET) |
+| The culture of .NET is sent | | UI | 2.9 to 3.6 ms (.NET) |
+| The platform of the system starts | | UI | 39 to 94 ms |
+| Device and queue | nothing | UI | 94 to 102 ms |
+| Shader libraries, context of the renderer | the device | UI | - |
+| Pipelines of the records | the context | pool | beside the rest |
+| Theme, application, view | all of it | UI | - |
+| List of the fonts of the system, first face | nothing | UI, in the first layout | 13 ms |
+| First layout, first record | the view, the fonts | UI | - |
+| The window is in front | the view | UI | 178 ms |
+| First texture of the screen | the window | drawing | 222 ms |
+| First frame handed to the screen | the pipelines, the glyphs | drawing | 235 ms |
+
+**What changed**, for the binding of another language (feature `language-binding`): the device, the
+context and the fonts are begun with the first call into the library that says which platform and
+which renderer the application has, on two threads that end with their work.
+
+- `ferroui-start` makes the device and its queue, hands them over, and goes on with the shader
+  libraries, the context and the keys of the pipelines, which the pool then makes
+  (`ferroui_native::ahead::begin`, `ferroui_skia::start_ahead::metal_context`). The platform takes the
+  device when it asks whether there is one, and no longer makes the context on the UI thread
+  (section 9.83): the drawing thread takes it with the first frame.
+- `ferroui-fonts` reads the list of the fonts and finds the face an application has that names none.
+  All font managers of the process have that one list; each thread that shaped text had read its own.
+
+It is not the drawing thread that does this: it does not exist yet, and it is the one that needs all
+of them at once. Everything stays on the GPU, the first frame too; nothing is drawn sooner in another
+way.
+
+**Who waits.** `MadeAhead` (`utilities/made_ahead.rs`) is a place for one value: promised before its
+thread is started, given once. Who asks while it is being made waits for the rest of it; who asks
+where nobody promised it, or where the thread ended without it, makes it as before. So a machine
+without Metal, an application that asks for another way to draw, a second device and a second window
+take the way they always took.
+
+**Who pays.** Nothing is begun by the platform without a screen, nor by a program that loads the
+library for something else. An application with a desktop but without a window has the device and the
+context, as before, when they were made on its UI thread. No thread is joined: a process that ends
+does not wait for them.
+
+**The switch.** `FERROUI_FIRST_FRAME=prewarm` leaves all of it to the platform, as it was, and `wait`
+to the first frame; so one library shows both. An application in Rust has none of this: it builds its
+first view in the time in which .NET compiles its own.
+
+**The counters.** `FERROUI_START_TIMES=1` (or the name of a file) prints each part with when it began
+and ended, how long it was going on, how often, and whether another thread did it
+(`diagnostics/start_times.rs`), once the system says that the first frame is on the screen. The places
+are no code without `language-binding` or `perf-counters`, and one load of a flag after the second frame.
+
+**A window at rest** wakes no thread: `Activity` counts the turns of the UI thread, its timers, the
+ticks of the render loop and the frames for as long as the program runs, and .NET reads the four
+numbers where they are (`ferro_dotnet_activity`). The test for windows (`DesktopTest rest`) opens
+one with a text, a button and a box, waits ten seconds and fails where one of them changed. The timer
+of .NET that ends its pause of the collector after five seconds is ended with the second frame, when
+the pause is over.
+
+Other systems read the fonts ahead as well; their devices are made by their platforms as before.
+
+**Tests.** `made_ahead.rs` (nobody waits for what was not promised, nor for a thread that ended; of
+eight who ask one has it), `start_times.rs` (what goes on inside itself counts once),
+`metal.rs::the_first_graphics_take_the_device_that_was_made_ahead`,
+`start_ahead.rs::nothing_is_begun_without_a_screen`, `DesktopTest ends` (a program that sets the
+application up and ends while the threads are at work).
+
+Measured with the sections around it: the table of section 9.147.
+
+### 9.122 An object is written to where it stays
+
+`construct` of a class gives its data by value: that of the base class is made on the stack and copied into that of the
+next one, and the whole is copied to the block of the object. The data of a border is 816 bytes, so making it wrote about
+three times as much as it has.
+
+The attribute `constructor` on the function writes `construct_in` beside it, which writes the same values, in the same order,
+to where the object stays, the base class first (`src/FerroUI.Ident.Macros/in_place.rs`). `instantiate!(Self::construct())` calls it. The macro and
+the function `instantiate` have one name, so a class of an application, which has neither, is made as before. A class whose
+base class has no `construct_in` does not compile, and `scripts/check_constructors.py` finds a class that forgets the attribute
+or the macro: all 1,015 classes of elements have both.
+
+It is on with the feature `language-binding`, whose applications make their elements one by one. Without it the attribute
+leaves the function as it is.
+
+| Making one, without a parent (`cargo bench -p ferroui-capi --bench making`) | Copied | Where it stays | Factor |
+|---|---:|---:|---|
+| Border | 57.8 ns, 779 instructions | 25.2 ns, 328 | 2.3x faster |
+| Text block | 46.2 ns, 601 | 24.6 ns, 330 | 1.9x faster |
+| Panel with a list of children | 66.0 ns, 1,073 | 39.3 ns, 665 | 1.7x faster |
+| Button | 82.1 ns, 1,536 | 57.2 ns, 1,122 | 1.4x faster |
+
+### 9.123 A change is told to the classes that react to it
+
+A change of a property that somebody hears went through the handler of every class of the object: nine for a button, each of
+which compares the property with those it knows and calls the next one. A class states what it reacts to beside its handler
+(`inherited_reactions`), which was used where a change concerns none of them. It is used for the others now as well:
+
+- The classes of an object that react to a property are found once for each class and property (`language_binding::find_layers`),
+  as the addresses of their handlers. A change carries them, and `parent_on_property_changed` calls the next one in place of that
+  of the base class. A handler that does something before and after the call of its base class does so at the same places. Another
+  object that a handler gives the change to is told by all its classes, and so is every object of a class that states nothing.
+- Then the handlers of the property are called, and those who listen to the object, as before.
+- A transition concerns its own property. An object with one transition, as every button of the Fluent theme, had all its changes
+  raised. The object is asked with the property now, and only that change is raised. The same goes for a style: of the changes
+  between two states those are told that the element hears itself, and the others are given together (`Quiet::effects_but`).
+- A value that is inherited is settled on the object it is set on, and told to those below as before.
+
+The order of what is heard is the same: `LayersTold.lean` has the two laws, and
+`a_change_is_told_to_the_classes_that_react_as_to_all_of_them` compares what classes, handlers and listeners see of the same
+changes with and without it. It is on with the feature `language-binding`.
+
+### 9.124 What a transition knows of its object is made when it starts
+
+An element that comes into a tree got a state for each of its transitions: the base value of the property in a box, and the cells
+for the instance that runs. With the lists that hold them these were six blocks for a button of the Fluent theme, made each time
+it was attached and freed when it was detached. Most transitions of a page never start.
+
+An element keeps its transitions in place now, beside the subscription to their collection. The state is made with the first
+change of the property: the property had its base value until then, so that is the old value the change tells
+(`Animatable::keep_base_value`). It is kept from the start where the property shows another value than its base value: under an
+animation, with a value set over the one of a style, or with a coercion.
+`a_transition_starts_from_the_value_it_would_have_kept` compares both ways after random histories of values, styles, animations
+and transitions that come and go.
+
+### 9.125 A property that follows others of its own object is one entry
+
+The constructor of `TextBox` bound the visibility of the horizontal scroll bar to two properties of the text box, with an
+observable for each, one that combines them, their observers, handlers and subscriptions, and the entry of the binding. That was
+more than half of the blocks of memory of a new text box, which has 41 before it has a template.
+
+`FerroObject::follow_own` makes an entry that reads its value from the object, and hears the changes of the properties it is told
+to follow through the one place that `follow_unset` has for its rows (section 9.120). It starts, stops and publishes at the
+moments the entry of a binding does; `an_object_follows_itself_as_a_binding_has_it` compares both on random histories.
+
+### 9.126 An element that leaves a tree looks for its resources once
+
+An element that leaves a tree or comes into one is asked for its resources twice: when the theme variant it inherits changes, and
+when it is told that resources did. The second answer is the first. A state of a set with resources now knows for which place,
+theme variant and version all of its resources were looked for last (`StyleState::looked`), and an element that has the state and
+is there stays with it (`found::find_anew`). Only a look for all of them says so: where a class turned a rule on, the resources
+that were known before may be those of another place until the element is told
+(`FoundResources.who_has_the_answer_stays`; builds with debug assertions look anyway and compare).
+
+Whether an element is at a place is asked without making the place, which took two references to the record of what is above it
+(`shared_lookups::Place::is_of`).
+
+### 9.127 Per-band spatial recording and `BAND_PRECULLED` fast path for ProGPU (#2465)
 
 Section 9.113 (#1364) eliminated `(B - 1) / B` out-of-band draw replays on Skia Graphite pipelined
 layers by recording one picture per active dirty band via `IDrawingContextLayerImpl::record_in_bands`.
@@ -9140,3 +9869,3228 @@ On dense multi-band workloads (`patchwork:17` and `patchwork:20`), per-band spat
 dramatically relieves `progpu-rust` CPU/memory pressure (**+21.7% to +42.0% FPS** and up to **-26.0%
 CPU** on M3 Pro; eliminating `CAMetalLayer::nextDrawable` drawable starvation on M1 Air for
 **+21.0% to +293.9% FPS** and **-276 to -411 MB RSS**), while keeping `wall:20` pinned at 60.0 FPS.
+
+### 9.128 Children that change places change places in the list
+
+Section 9.115 made an element that clips up to 32 things an item of the list of the composition visual above it, so a panel of 1,000 cards
+is 2,000 and more items of one list. Two children that change places made that whole list anew: every child was asked for its items
+again, the order of all of them was compared, and the render thread placed every item behind the first that differed. A move is known
+to the panel as what it is, a range of children that goes somewhere else, and the visuals in between:
+
+- **UI thread.** `Visual::reorder_composition_items` collects the items of the children from the first to the last that changed place, in their new
+  order, and `DrawItemList::reorder` writes them over the range they had. The list checks that they are the ones of that range, all of them and
+  nothing else, and that no composition visual lies within it. If a check fails nothing was written, and the list is made anew as before: a child
+  with a composition visual in the range, a Z index, another change of the same holder that is not listed yet.
+- **What is sent.** The list notes the range it changed since the last batch instead of a copy of itself (`Replaced`): two moves of a frame are
+  the range around both. The copy was as long as the list and was made at the first change of each frame.
+- **Render thread.** A range that is replaced by as many items ends there: the items after it keep their index, their range and their clips.
+  Only what a clip within the range cuts is placed again.
+- **Pass.** `IRenderer::children_reordered` asks for a pass and marks no visual: no child is asked for its composition children.
+
+`composition_work_of_children_that_change_places` counts the lists that are made (none for moves, one with any other change), and
+`what_is_shown_is_what_is_below_after_any_moves` compares both threads with a walk of the tree after 3,600 passes of random changes.
+
+### 9.129 A list is of a part of the window
+
+The list of a composition visual (section 9.42) had what is below the visual down to the next composition visuals, however much that is. With
+the elements that clip in it (section 9.115), the window of a dense application is one list of tens of thousands of entries, and four
+things of a frame are as long as that list: listing it when a child comes or goes anywhere in the window, the render thread's look at every
+range, the map of the places of the items (section 9.47), and the search for what a dirty area meets.
+
+- **A visual with more than 48 children, or with more than 48 visuals below it in all, has a composition visual of its own.** The first is
+  known when the visual is recorded, before anything below it is placed; the second when it is listed, and what was found below it is one entry of
+  the list from there on. A window is a tree of short lists, and a change makes one of them. The cost is one composition visual for that many
+  visuals. The visuals are counted, not the entries: those that draw nothing are looked at, too, when a list is made.
+- **The limits.** They were 128 children and 256 entries first. A row of 20 tiles is 140 visuals with 100 entries, so the rows of a scrolled list
+  were all in the list of their panel. With each row that came or went the UI thread looked at the visuals of every row, and the render
+  thread got the items of all rows anew, because the list differs at both ends then. In the patchwork at tier 17, whose UI thread took 3.45 ms for
+  a frame before section 9.115, that made 4.69 ms. Counting visuals gives 2.32 ms with a limit of 256, 2.29 with 128, 2.27 with 64, 2.23 with 48
+  and 2.30 with 32 (two rounds each); the scenes of the frame benchmarks are the same within their noise with all five, as is the memory. The
+  limit is 48, that of a move (section 9.41), since it bounds the work of a change the most without lists of a few entries.
+- **What is far outside of a clip stays unrecorded below such a visual.** Whether a drawing is near the viewport was asked of the composition
+  visual that shows it, which had to be the one that clips. The way goes on to the one that clips now, through composition visuals that are
+  there for their size or their moves alone. A scrolled panel gets its composition visual at its first move, and until now everything
+  below it was recorded then; it is recorded as it comes near.
+- **The map of the places has at most 512 entries.** The visuals of a pass come in the order of the tree, so what the next one needs is among the
+  last entries. Without an end the map had one for each visual with children, was that large from the first frame on, and emptying it
+  wrote to all its room in each frame that changed anything.
+- **The render thread asks blocks of 64 ranges before ranges.** For the one list that is still long, a panel with thousands of children.
+
+`composition_work_of_a_change_is_the_list_of_its_part_of_the_window`, `what_is_far_outside_the_clip_is_not_drawn_below_a_long_list` and
+`a_list_of_more_items_than_a_block_draws_what_changed` check the three; the numbers are in section 9.147.
+
+### 9.130 An item is placed in the clip around it
+
+An item of the list (section 9.42) said where it is in the composition visual that shows it. When a tile of a wall moves, everything the tile clips
+moves with it, so five items said another place for one move, and the UI thread went through the visuals below the tile to find them: a line of
+the cache for each, 0.19 ms of a frame of `moves`. Before section 9.115 the tile had a composition visual, and its place was one number.
+
+It is one number again, without the composition visual. The place of an item is told from the nearest visual around it whose own item cuts it, and
+from the composition visual where there is none:
+
+- **UI thread.** A visual whose item cuts others is the end of the way down when it moves, or when one above it does: what is below is
+  placed in it and has not moved there. `composition_item_offset` adds the bounds up to that visual, `composition_offset` up to the
+  composition visual as before, and the map of the places (section 9.47) has both for each visual on the way.
+- **When a clip begins or ends to cut.** The items below are placed again, once: with the first child an element that clips gets, with the last it
+  loses, when it clips no more, and when it gets a composition visual. All of these make the list anew already.
+- **Render thread.** `place` goes over the range of a clip that moved, as before, to say what the clips leave of each item. It also keeps where each
+  clip is in the composition visual, and an item adds its own place to that of the clip around it.
+- **What is drawn again.** A rectangle that is there already is not told twice.
+
+`the_places_of_what_clips_cut_are_told_after_any_changes` compares the places of both threads with the sums of the bounds in the tree after 2,400
+steps of random changes: moves, clips that come and go, children that come and go, and elements that get a composition visual.
+
+### 9.131 Another size is drawn where it is seen
+
+A composition visual that got another size was drawn again with everything in it, whatever it showed: `Size` counts as a change of the fields,
+of the transform and of the bounds of a visual, and each of them says that it is drawn again. Panels that draw nothing had no composition
+visual (section 9.41), so it was seen only where a scroll viewer or a page got another size. Since section 9.129 a panel with many children has one. The
+scene `width` narrows such a panel of 300 cards in every frame, and the cards move in 12 of 240 frames; all 240 were drawn.
+
+The size of a visual is seen in four things. Its clip and its transform are computed again, as before, and compared with what they were. A mask, an
+effect, a backdrop or a clip object may be of its size: with one of these it is drawn again, as before. And its content may draw by the size: a content
+says so (`IServerVisualContent::draws_by_size`, yes unless it says no). The list of drawings and the plain container do not: what an element
+draws in another size it records again. What is left is a visual that is the same on the screen, and nothing is drawn.
+
+What asks for the size of another visual is told as before: a child with a relative size or offset, an adorner, which is clipped to the visual it is for,
+and a visual surface without a size of its own, which is as large as its source. The surface looked only whether its source had something to draw; it
+compares the size as well now.
+
+**The gate did not see it.** Its times are those of a frame that was drawn, because a scene that leaves out frames would look fast otherwise. A scene
+that draws frames it need not looked faster, too: 0.46 ms of the UI thread for each of 12 frames before, 0.06 ms for each of 240 after. The gate
+has a line for the frames that were drawn of a hundred now, and the scene `width` fails where more than one frame of ten is drawn.
+
+`another_size_is_drawn_where_it_is_seen` has a panel with a background, a clip, a mask and a rotation, and without, and
+`a_visual_surface_follows_the_size_of_its_source` a surface of a source that draws nothing by its size.
+
+### 9.132 An animation that stands still asks for no frames, and many end in as many steps
+
+**Hidden on the UI thread.** The animation of a style is paused while its element is not visible. It stayed on the clock, and the clock
+asked for a frame every 16 ms as long as anybody was on it: a progress bar in a collapsed panel kept the UI thread awake. A paused animation keeps its
+place among the observers and tells the clock that it rests (`IClock::subscriber_rests`), and the clock asks for frames only on behalf of those that do not.
+It gets each pulse that comes for another reason, so the order of the ticks is the one it was. When it is shown again its time goes on from where it stood:
+the ten seconds it was hidden count as the one frame there would have been before it was shown, with and without other animations that keep the clock going.
+`an_animation_that_is_not_visible_asks_for_no_frames_and_goes_on_where_it_was` has both cases and compares them.
+
+Not treated: an element of opacity 0 or outside of the view of a scroller is visible as far as this goes, and its animations run on. A clock an
+application made and subscribed to the global one rests with it when it is paused itself, not when all that is on it is.
+
+**Paused on the render thread.** The same holds for an animation of the compositor under a controller that is paused, has a rate of 0, or went back to its start: it
+stays on the clock of the compositor and needs no tick (`AnimationControllerClock::stands_still`). What moves it, a batch or an animation of the progress,
+brings a tick itself. `animations/clock_tests.rs` has the paused one, the one moved by its progress, and those that go away while they rest.
+
+**As many steps as animations.** A tick of the compositor put each animated object into a queue, and looked through the queue for it first: 5,000 animated
+visuals compared 12.5 million pointers a frame. The object knows whether it is queued. The two clocks copied the list of their observers for each
+tick, one reference counted up and down for each; they go through a snapshot of a `HandlerList` now, which is copied only where the list changes meanwhile.
+Those that end leave it by their number: before, each of N transitions that end in one tick looked through the N rows.
+
+**What a run needs.** Each run of a key frame animation had a clock of its own on the clock of its element, with a list of observers for one observer. It keeps
+its time itself (`ClockTime`). And it listened to all properties of its element to hear the one it animates, which made each inherited value that
+changed above the element a change that is told on it (section 9.101); it listens to that one.
+
+**Considered, not built: transitions the render thread runs alone.** A transition of the opacity could be sent to the compositor as one key frame animation, and the UI thread
+could sleep until its end. Opacity is the case for it: a change of it records no drawing and starts no layout. A transform of operations would need an
+interpolation of operations on the render thread; a brush would need recorded drawings that name a brush of the compositor; sizes and corner radii need
+layout or a new drawing in each frame. A read of the property would have to give the value of the moment, which makes a second source of truth for a value: the
+value store would calculate it from the ends, the easing and the time of the last pulse, and .NET, which reads values from shared memory, would have to be sent to
+it. Whoever hears the property (a handler, a binding, a style) needs the change of each frame, so such a transition would have to run as it does now, and go
+back to that when somebody starts to listen. Two numbers decide whether this is worth its price: the part of a frame of the UI thread that transitions take,
+and the share of the transitions of opacity in real pages that nobody hears. An application has this for its own elements today, with the transitions of the
+composition facades (`visual/composition_facades.rs`).
+
+### 9.133 A still frame costs what changed in it
+
+The big still wall (58,696 tiles, a clock text that changes in every frame) took 0.019 ms of the UI thread for a frame where main took 0.014 ms, and the gate said
+nothing: it ignores differences under 0.05 ms, and the instructions it compares were those of the process, in which the 3.7 million of the render thread
+cover the 90,000 of the UI thread. Two places did work that followed the size of the tree.
+
+**A table the size of the first frame.** The set of the objects that wait for a commit keeps the places of the biggest commit it had, as long as they are
+below the 4 MB from which buffers are given back after a burst (section 9.98), and `HashSet::clear` writes a byte for each place, for the few objects of a
+still frame. In a profile this was 55 of the 58 samples the UI thread had more than on main. A set with few items for its places loses them one by
+one now (`utilities::clear_items`). The set of the brushes, pens and geometries of a recording is emptied the same way.
+
+**A list the size of the panel.** With the pointer in the window each frame has a hit test. A tile that clips was a composition visual, found through the
+index of the children; as an item (section 9.115) it is in one list with all that is under it, about 235,000 items. The list had bounds for every 32 items, and a
+hit test looked at each of these bounds, which was 53 of the 72 samples of the hit tests. The blocks have levels now (`item_blocks.rs`): 32 items, 32 blocks of them, and so on, and a pass over the
+list leaves out the biggest block it misses. An item whose clip is missed is left out with everything the clip cuts, and where the clips around an item
+are is asked once for neighbours, not for each item through its holder.
+
+**What each thread does is counted.** The lines of the frame harnesses have the instructions of the UI thread and of the render thread
+(`thread_selfcounts` on macOS), and the two losses of this section are visible in them. The gate itself (`scripts/perf/gate.py`) does not judge these
+two numbers yet.
+
+The turns of the UI thread that have no job are neither timed nor counted since then. Over all scenes this is up to 0.16 million instructions a frame in the
+large scenes and up to 0.024 million in the still ones, on both sides alike; no scene changed its place against main by it.
+
+### 9.134 A list is told which of its children changed
+
+The list of a composition visual is made by a walk over everything below it, and the walk ran in full when one child came or left (`DrawItemList::set`
+compared the result with what was there and told only the difference). For a canvas with 6,000 boxes, of which 94 leave and come back at the end in each frame, that is 6,000
+visuals looked at for 188 that changed. A panel whose rows come and go while it scrolls did the same for all of its rows.
+
+The list is a sequence of what the children of the visual show, one child after another. So it is enough to know which children changed:
+
+- **Notes.** A child that comes, and one that shows something else (it draws now, or no more; something below it does; its clip began or
+  ended), is noted at the list of the composition visual that shows it, with about where it is among the children. An item whose visual leaves is noted with its place in
+  the list. `Visual::note_shown_again` goes up to the composition visual and notes the child of it that it came from.
+- **The pass** lists the noted children again and puts what they show between what their neighbours show (`Visual::list_noted_children`,
+  `DrawItemList::set_ranges`). The items of all others are not looked at, keep their place among each other, and keep their clips.
+- **Where the noted children are** is mostly known: a child is behind the one noted before it, or about where it was noted. One that is not found there costs
+  looks at the others, and all of them together have as many looks as there are children. What is left then is found in one walk (`Visual::places_of_noted`), so
+  finding them never costs more than two walks over the children.
+- **The whole list** is made where the notes do not say enough: a composition visual comes, leaves, or is needed; the children have the order of a Z index; more than half
+  of the children are noted. A child that is listed by itself is looked at with its neighbours, about two visuals for one, so from there on the notes would save nothing. Both ways
+  give the same list. A child that comes and then draws is noted for both, so of those a quarter of the children is the most.
+- **A long panel that showed nothing** has no list, as it had nothing to put in one. It gets an empty one with the first note. Without it the first child of 3,000 that
+  shows something had all of them looked at.
+- **One notice instead of two.** The renderer was told of a change of the visual children by the visual that changed, and once more by the collection of the logical children.
+  The order and the number of what is shown are those of the visual children. They say so themselves (`IRenderer::children_reordered`), and the second notice is gone.
+
+In a debug build every list that was made from notes is compared with the whole one.
+`composition_work_of_children_that_come_and_leave_is_theirs` and `children_that_change_in_a_long_panel_are_found_together` count the visuals that are looked at,
+and `what_is_shown_is_what_is_below_after_children_come_and_leave` compares both threads with a walk of the tree after random changes.
+
+### 9.135 The place below a parent is found once
+
+Where a visual without a composition visual is shown (section 9.47) is the place below its parent and its own bounds. A visual that is recorded asks
+for it up to three times: whether it is far outside, where its item is, and what moves with it. Each question went into the map of the places by the parent. The
+entries of the map got larger with the second place of section 9.130, and so did the price of a question.
+
+The answer for the parent that was asked for last is kept beside the map. The three questions of a visual and those of the visuals beside it, which mostly come
+one after another, compare a handle and add the bounds. The map is for the way up from a new parent. The two versions that say whether anything moved are one
+thread-local value, as each question compares both. `the_places_of_the_visuals_below_one_parent_are_found_with_one_search` counts the searches.
+
+### 9.136 Who is painted before whom, after a batch
+
+The items and the child visuals of a composition visual are painted in one order (section 9.42). When two of them change places, neither is another one, and
+what both of them cover is another picture. The render thread saw it for items that moved among each other. For the others:
+
+- **An item and a child visual.** It was seen where the items around the child visual were told anew, and then every item that stayed behind the first child
+  visual was drawn again. Where the number of items before the child visual was the one thing that changed, nothing was drawn, and the old order stayed on the
+  screen.
+- **Two child visuals.** Nothing was drawn. The list of the child visuals is made anew with the same parent for each of them, and the same parent is no change.
+
+A batch has the list of the child visuals and the list of the items as two objects, in any order, and neither says what the other one was. Each leaves its change
+with the compositor, and when the batch is read to its end both are compared (`child_order.rs`):
+
+- The child visuals that stay are found by who they are, not by their numbers, which change when one before them comes or leaves (`ChildOrder`). The fewest that
+  leave the others in the order they had are taken for moved, as with the items, and each of them is drawn again with all that is under it.
+- For each child visual that stays in its order, the items that stay and are on its other side are noted (`ServerDrawItems::note_passed`). The next frame draws
+  again what the bounds of such an item and of the child visual have in common, and nothing else. Outside the replaced range these are the items between the two
+  places of the child visual, and inside it those of which another number of child visuals is before them. The search ends at as many pairs as there are items and
+  child visuals together, and then all child visuals are drawn again.
+- A child visual that paints what is behind it reads that beyond its own bounds; where a target has one, the whole item counts.
+
+A batch that changes neither list costs nothing, and one that changes the items of a visual whose child visuals are all painted after them is not looked at.
+
+`every_pixel_that_changed_is_drawn_again` compares pictures after random changes of both lists, in one batch or several before a frame.
+`what_an_item_and_a_child_visual_that_change_places_cover_is_drawn_again` asks for exactly the common area,
+`a_child_visual_that_passes_an_item_is_known_when_others_come_and_go` for the same when the numbers change, and
+`two_child_visuals_that_change_places_are_drawn_again` and `a_child_visual_that_passes_an_item_while_another_one_leaves_is_drawn_again` for the frame.
+
+### 9.137 A clip with other corners is drawn again
+
+A visual that clips to its bounds compares the rectangle of its clip with the one it had, and is drawn again with all that is under it when it is another one.
+The corners are not in that rectangle: they belong to the content of a border, which took the new radius and told nobody. A border that draws something
+itself was drawn again for its own drawing, over all its bounds. One that only clips showed the old corners until something under it changed. The content
+says it now (`ServerCompositionVisual::clip_shape_changed`), and only for another radius, as the radius is sent again with every later change of the visual.
+The material and the corners of an acrylic visual were taken without a word in the same way.
+
+`a_clip_with_other_corners_is_shown` compares the pixels with those of a new window, for a clip that is an item (section 9.115) and for one that is a
+composition visual; `an_acrylic_visual_with_other_corners_is_drawn_again` asks for the area.
+
+The histories of random changes in the same file are of two kinds. Without a rounded corner every pixel is that of a new window. With rounded corners the
+renderer may round the pixels of a curved edge in another way when another clip is around it (the calls of the library alone do that, see
+`held_drawing_tests.rs`): eight pixels may be 32 steps apart, and only in the squares of the rounded corners and a pixel around them.
+
+### 9.138 What is left out is recorded when it can be seen
+
+What is far outside a clip is not recorded (section 9.129) and is looked at again when something moves on the way from it to that clip. Four things were
+missed: it stayed blank, or an old picture stayed on the screen.
+
+- **Nothing is left out below a visual that is shown elsewhere than the layout put it**: one with a transform, an effect or state of the composition API, or
+  whose composition visual was given out. This was the rule for what is recorded for the first time; what had been left out before stayed so until the next
+  layout. The renderer looks at it again when it synchronizes such a visual, and the same frame shows it. A composition visual that was given out
+  may be moved by an animation or a simulation of the render thread, of which the UI thread hears nothing. So everything below is recorded at the
+  moment it is given out (`IRenderer::composition_visual_given_out`, called once and only when something was left out), and nothing is left out there
+  afterwards. What the clip of the visual itself cuts stays left out: it moves with that clip. Only a caller that makes the clip larger than the
+  layout by more than 256, on the render thread, sees something missing.
+- **What has a composition visual is not left out**, wherever it is. A clip that ends has what it left out looked at again.
+- **A child is left out with its parent only while it is in the parent**, or cut by it. One that is elsewhere is looked at where it is: a panel at -5000 with a
+  child at 5010 showed nothing. A child may stick out by 4, as many a focus rectangle does.
+- **What moves far outside follows its visual there.** It kept its old place in the list and was seen there.
+- **The marks reach the clip.** A visual that knows of something left out below it was taken to have told the ones above it, up to the clip. That was the clip
+  of that time, which may have been a nearer one than now. The visuals from the one that shows the item up to the clip are marked once in a pass.
+
+What a pass brings in is recorded in a second pass for the same frame; a frame that brings nothing in has one pass as before. The tests are in
+`compositor_tests/left_out_tests.rs`.
+
+### 9.139 The segments of a path are read where they are
+
+The bounds of a stroked line are computed from its segments, for every line that changed in a frame. `skia_safe::path::Iter` gives each segment with a new list
+of its points, so a line of 32 points made 32 blocks and gave them back (the scene `lines` has 600 such lines). A path of lines alone has one point for each move
+and each line, in their order, and the bounds read the points and the verbs of the path itself. What walks through curves as well (the closed version of an
+outline, the path data for printing) takes the segments of `Path::iter`, which are places in the path, too (`for_each_segment`).
+
+`path_segments_tests.rs` compares the segments with those of the library and the bounds with those of the outline it makes, for paths of random contours, and
+counts blocks: a line of 400 segments makes no more than one of four. Its counter is the allocator of all tests of the crate.
+
+### 9.140 A line of plain text is one piece
+
+Most texts of a screen are one line of plain text: a label, a price, a counter. Their layout was a dozen blocks of memory: the text in UTF-16, the
+glyphs, the storage they are in, the shaped buffer, the run, the list of the runs, the line, the order of its runs, the glyph run and the layout itself.
+A text that changes every frame made them and let them go every frame, and nothing asked for more than the size of the text and its drawing.
+
+The layout of such a text holds the text and its glyphs itself (`PlainTextLine`): two blocks, the layout and the glyphs. The width is the sum of
+the glyphs, the height and the baseline are the box of an empty line of the paragraph (`LineBox`, the function that measures the lines of the formatter),
+and the drawing is the platform glyph run at its place. The recording takes that directly (`draw_glyph_run_at` of a drawing context), where it took a push,
+a glyph run and a pop: the same operations are recorded, with the same resources. A sink that needs the glyph run itself says so by default.
+
+**The line is made when something asks for it**: a caret, a selection, a hit test, the ink of a text, its geometry. It is the line the formatter makes, of the same
+glyphs, and it takes the platform glyph run over that was drawn, so nothing is drawn twice. From there on the layout answers with it.
+
+What is a line in one piece: printable ASCII in one run with one glyph for each character, from left to right, on the baseline, without decorations, a
+background, tab stops or features, and it fits. A ligature, a mark, a character of another font, a trimmed or a wrapped text take the general way, which is as it was.
+
+`a_line_in_one_piece_answers_as_the_line_of_the_formatter` lays out 3,000 random texts both ways and compares every answer, before and after the line is made;
+`a_plain_text_is_recorded_as_the_glyph_run_of_its_line` compares the recordings, and `a_plain_text_shaped_into_a_list_has_the_glyphs_of_its_buffer` the shaper.
+
+This section and the four after it were counted together, with the other changes of the table in section 9.147. The scene for them is `text`, where the texts of a window
+change in every frame: from main to now the UI thread went from 26.1 to 16.6 million instructions a frame, the show of the window from 48.9 to 35.9 million, and the
+memory from 108 to 95.0 MB. The wrapped text of `paragraph` takes the general way and gained least, from 12.5 to 12.0 million.
+
+### 9.141 The glyph run of a short text is one block
+
+The glyph run Skia draws was made of a run, a list of its glyph indices, a list of their positions, and a lock around a cache of text blobs; on macOS a lock
+that is taken for the first time takes a block of memory as well. A text that changes every frame is drawn once (section 9.22) and needs neither a blob nor a
+lock, and its release took the lock again to empty a cache nothing was in.
+
+A run holds up to 16 glyphs in itself now, and the cache is made with the first blob. A label or a number is one block; a longer text has its two lists, as before. Its memory falls
+by the cache, which most runs never use, and rises by the room for 16 glyphs that it has instead of two lists.
+
+`a_glyph_run_drawn_once_is_one_block_and_the_blob_of_the_second_draw_draws_the_same` compares the pixels of the first draw, which is of the glyphs, with those of the blob.
+`a_glyph_run_draws_the_same_from_two_threads_with_other_options_and_many_glyphs` draws one run from two threads, with two text options in turn, with fewer and with more
+glyphs than it has room for.
+
+The numbers are with those of section 9.140.
+
+### 9.142 A service every text asks for is looked up once
+
+A text asked the locator for the font manager, the formatter, the shaper and the render interface each time it was laid out and drawn. Each lookup goes from the current resolver
+over a table, a closure and two handles to the service; the one for the render interface alone was 0.8 % of the UI thread in `gauntlet`.
+
+`FrequentService` keeps what a lookup found until something is registered, or another resolver is the current one, which a counter of the thread says. It keeps it only
+if it is a constant: a factory, and a resolver that does not know (`get_constant_untyped`), are asked each time, as before. It does not hold the service. A constant is in the
+table itself now, not in a closure that returns it, which every other lookup has too.
+
+`a_frequent_service_follows_registrations_scopes_and_resolvers` compares it with a lookup after each of these changes.
+
+The numbers are with those of section 9.140.
+
+### 9.143 A changed text is laid out in the place of the last one
+
+A text block whose text changes let its layout go and made another one at its next measure: a block for the layout and one for the glyphs, given back and asked for again. The
+layout it lets go of stays with it now, marked as retired, and the next one is written over it with the same list of glyphs. The block has no layout in between, for everyone
+who asks.
+
+A layout is written over only when nothing else holds it: `Rc::get_mut` decides, so whoever took the layout or one of its lines keeps what it took. The platform glyph run is
+always a new one: the recording and the render thread hold the old one. A layout that blocks share, a layout of several lines or of inlines is let go as before, a block that leaves the
+tree keeps nothing, and the list of a long text is given back when a short one follows.
+
+The random comparison of section 9.140 writes each layout over the one before it.
+
+The numbers are with those of section 9.140.
+
+### 9.144 A text block asks its layout whether it holds
+
+A text block that is measured with another width asked the store for its wrapping and its trimming, and so did the answer how long a measure holds. Both are inherited, so each
+question goes up to the element that has the value; together they were half of the 3 % of the UI thread in `gauntlet` that these two functions take.
+
+A layout knows what it was made with, and a change of either property lets it go. `TextLayout::has_whole_lines` answers without the store, and answers for what a derived class
+laid out too. A text block reads its text where it is when it lays it out; it was copied first. A derived class and a text with inlines get the copy, as before, because their code
+can change the text in the meantime.
+
+`a_layout_is_kept_by_what_it_was_made_with` has a derived text block that wraps while its `TextWrapping` says that it does not: it kept the layout of the first width before.
+
+The numbers are with those of section 9.140.
+
+### 9.145 A list is told as the runs it is made of
+
+What the UI thread told of a list that changed was the range around everything that changed, with every item in it written whole, about 200 instructions
+each. For the boxes that go from the start of a canvas to its end this is the whole list. The render thread then had to find out which of its items the records
+are of, by their drawings, and which of them had moved.
+
+The UI thread knows both. `ItemRuns` (`item_runs.rs`) is what the list is made of: runs of neighbours of the list the server has, by where they are there,
+and new items. A box that goes to the end is two runs, 28 bytes for 6,000 items.
+
+- **Where an item comes from** is asked when a list changes: the item has its place in the list as it is before the change, and that place is taken only when
+  the list has this very item there. Which place of the server's list that is, the runs of before say, with a search among the runs, of which there is
+  mostly one. No item keeps a second number for it.
+- **Several changes before a commit** are put into the same runs. An item that left a list and comes back with a later change of it, or that another holder had,
+  comes as a new one.
+- **There is no change-over.** A run is eight bytes, and a new item at least 22 with a reference to its drawing, so a list in which every item is a run of
+  its own, shuffled, costs less than the same list written whole.
+- **What else changed** of an item that stays is an update with the parts that changed, as for any other item. A new item is an update with all parts:
+  there is one way to write an item and one to read it.
+- **The room for the changed items** stays with the list from one frame to the next, as a scene that moves changes about as many again, and is given back
+  after a frame that needed less than a quarter of it.
+
+On the render thread the items of a run are the ones that are there. Which runs moved in the order follows from where they start: those with the fewest
+items that leave the rest in order (`find_moved`, which the child visuals of section 9.136 use too), and only these are drawn again. The search for the
+items by their drawings is gone.
+`the_runs_are_the_list_by_where_its_items_come_from` compares the runs with a list after random changes, and
+`what_is_shown_is_what_is_below_after_commits_that_are_read_together` both threads after commits that were read later, or whose list was gone by then.
+
+### 9.146 What a frame of the window reads, makes and waits for on Graphite
+
+**The rows a frame changes are divided.** The bands of a pipelined layer (section 9.33) meet where the cost of a whole frame is halved. A frame that changes
+only some rows leaves out the bands it does not touch, and what it draws may lie in one band then. In `moves` 4,000 tiles lie in the pixel rows 48 to 248 of
+1,640 and the bands meet at row 820, so one thread drew all of them: it worked 97 % of the time and the render thread waited for it 62 % of the time.
+Frames that leave bands out moved nothing, because a band that was left out is not a cheap band.
+
+The rows such frames change have a balance of their own now (`LayerBands`), by the rules the layer has: it begins with the bands of the layer the rows lie in,
+takes a band more when the slowest has worked for most of the time between two frames for three looks, moves the bands inside the rows, and gives a band
+back that did not help or is no longer needed.
+
+- **Frames that are not late** are played as before, by the same thread. Rows lower than two bands, a caret that blinks, never have a balance.
+- **The bands of whole frames** learn nothing from it: the scroll after an animation in a part of the window begins with the bands that fit a scroll.
+- **Rows that move** from frame to frame keep the number of bands they needed, in equal strips.
+
+This lowers the time of a frame, not its instructions: the shapes across the row where two bands meet are drawn by both, one line of 200 tiles in `moves`.
+`the_rows_a_late_frame_changes_are_drawn_by_more_than_one_band` counts what each band draws: 4,000 tiles in one band before, 2,000 and 2,200 in two after.
+`the_rows_of_late_frames_are_drawn_in_bands_of_their_own_and_show_the_same` compares the bytes on Metal.
+
+**The window is filled with the layer.** The layer was drawn onto the window as an image that replaces its pixels. Graphite begins a render pass without the
+pixels of its target only for a paint that floods it; an image is a rectangle to it, whatever it covers. A tile-based GPU therefore read the whole window
+into its tiles in every frame, 16.8 MB at 2,560 by 1,640 pixels, before each of these pixels was replaced. The layer is the shader of a paint that fills
+the canvas now (`PipelinedLayerSurface::blit_replacing`): the same step with the same shading. `a_target_the_layer_replaces_is_not_read` counts the passes on
+Metal and what each loads (`metal/tests/device_work.rs`), and `a_replaced_window_shows_the_layer_to_the_byte` compares the window with a clear and a blit.
+
+**An image that replaces another takes its texture and upload buffer.** When an uploaded image was freed, the next four flushes freed every resource that was
+not in use at that moment. A video, an animated bitmap or a list whose pictures scroll frees an image in every frame, so every frame made the texture, the
+upload buffer and all else again that the frame before had. While images are uploaded, what a freed image leaves stays for 250 ms now; when none was
+uploaded for four flushes everything is freed at once, as before. The budget of the caches holds all the time:
+`pictures_of_changing_size_stay_under_the_budget_of_the_caches` holds them against it with 200 pictures of changing size, and
+`an_image_that_replaces_another_takes_the_texture_and_the_buffer_it_had` counts what is made on Metal.
+
+### 9.147 The numbers of the sections above
+
+All scenes, main at `23c0c29a3d` against `7ba18f0732`, the state with the sections 9.119 to 9.145. Both are counted by the same test programs, built with the
+profile `dist`, on one machine: 240 frames of each scene. The threads and the start are in million instructions, a thread for one frame (the render thread of
+`cards` for one picture), the start for all of it up to the first frame; the memory is in MB. The factor is main divided by now: above 1 is less than main.
+
+| Scene | UI, main | now | factor | render, main | now | factor | start, main | now | factor | MB, main | now | factor |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `cards` | 8.94 | 7.11 | 1.26x | 305 | 298 | 1.02x | 449 | 360 | 1.25x | 183 | 146 | 1.26x |
+| `deep` | 1.05 | 0.927 | 1.14x | 6.72 | 6.43 | 1.05x | 491 | 416 | 1.18x | 190 | 161 | 1.18x |
+| `grow` | 0.102 | 0.085 | 1.19x | 9.97 | 8.86 | 1.13x | 1,898 | 1,481 | 1.28x | 465 | 342 | 1.36x |
+| `items` | 11.1 | 8.72 | 1.27x | 136 | 116 | 1.18x | 107 | 80.7 | 1.33x | 172 | 89.9 | 1.91x |
+| `lines` | 15.1 | 14.4 | 1.05x | 176 | 168 | 1.05x | 25.3 | 22.6 | 1.12x | 81.6 | 77.7 | 1.05x |
+| `list` | 0.118 | 0.095 | 1.24x | 21.9 | 21.9 | 1.00x | 33.3 | 21.9 | 1.52x | 79.5 | 76.1 | 1.04x |
+| `moves` | 3.54 | 2.55 | 1.39x | 350 | 346 | 1.01x | 536 | 415 | 1.29x | 184 | 147 | 1.25x |
+| `paragraph` | 12.5 | 12.0 | 1.05x | 45.5 | 45.4 | 1.00x | 72.3 | 68.7 | 1.05x | 84.4 | 82.5 | 1.02x |
+| `pile` | 0.051 | 0.040 | 1.28x | 5.50 | 5.11 | 1.08x | 850 | 661 | 1.29x | 246 | 191 | 1.29x |
+| `recolor` | 0.990 | 0.835 | 1.18x | 19.1 | 17.5 | 1.09x | 1,892 | 1,476 | 1.28x | 469 | 345 | 1.36x |
+| `reorder` | 12.8 | 1.87 | 6.82x | 13.8 | 6.02 | 2.30x | 778 | 606 | 1.28x | 235 | 183 | 1.28x |
+| `rows` | 59.1 | 26.6 | 2.22x | 1,359 | 1,319 | 1.03x | 1,913 | 1,519 | 1.26x | 475 | 343 | 1.38x |
+| `text` | 26.1 | 16.6 | 1.57x | 89.6 | 88.4 | 1.01x | 82.8 | 62.0 | 1.33x | 108 | 95.0 | 1.14x |
+| `theme_switch` | 10.9 | 9.19 | 1.18x | 27.6 | 27.0 | 1.02x | 161 | 129 | 1.24x | 91.2 | 84.2 | 1.08x |
+| `transforms` | 0.111 | 0.105 | 1.05x | 178 | 178 | 1.00x | 34.2 | 27.7 | 1.23x | 93.8 | 89.0 | 1.05x |
+| `wall` | 0.098 | 0.081 | 1.21x | 8.05 | 6.63 | 1.22x | 2,631 | 2,053 | 1.28x | 616 | 434 | 1.42x |
+| `wall+clock` | 0.094 | 0.073 | 1.29x | 4.79 | 3.32 | 1.44x | 2,632 | 2,054 | 1.28x | 616 | 434 | 1.42x |
+| `wall+pointer` | 0.123 | 0.085 | 1.44x | 8.05 | 6.60 | 1.22x | 2,631 | 2,054 | 1.28x | 618 | 434 | 1.42x |
+| `width` | 0.232 | 0.202 | 1.15x | 1.26 | 1.26 | 1.00x | 37.8 | 30.8 | 1.23x | 81.0 | 76.9 | 1.05x |
+| `gauntlet/16` | 56.4 | 47.5 | 1.19x | 374 | 366 | 1.02x |  |  |  | 190 | 159 | 1.20x |
+| `patchwork/17` | 33.6 | 22.5 | 1.50x | 597 | 585 | 1.02x |  |  |  | 516 | 373 | 1.38x |
+| `wall/20` | 0.090 | 0.078 | 1.16x | 3.67 | 3.65 | 1.00x |  |  |  | 1,627 | 1,101 | 1.48x |
+| `wall/20+pointer` | 0.234 | 0.089 | 2.62x | 3.67 | 3.65 | 1.01x |  |  |  | 1,634 | 1,101 | 1.48x |
+| `startup/controls` |  |  |  |  |  |  | 2,272 | 1,765 | 1.29x |  |  |  |
+| `startup/tiles` |  |  |  |  |  |  | 17,144 | 14,082 | 1.22x |  |  |  |
+
+**What is above main or above the state before.** The sums do not show it. Setting the content of `startup/tiles` takes 265 million instructions against 214 of
+main; the whole start of that scene is below main. The first frame of `startup/controls` takes 257.5 million: 337.3 on main, but 251.2 in the state these sections
+began with (`c2e27a8fa7`). Building the elements of a scene, a part of its start, takes up to 1.5 % more than in that state in most scenes, and no more than main in any.
+
+**`cards`.** Main drew 210 of its 240 frames there, the state now all 240. The line of the UI thread is for each frame that was asked for, which favours main; the one
+of the render thread is for each picture.
+
+**What is not in it.** The scenes are drawn into memory, without a window: the table says nothing of the bands or of Metal, and section 9.146 came after the count. So
+did the last rule of section 9.119, how far down the shared way goes. There is no number for either here.
+
+**The numbers are of all changes together.** They were made side by side and counted on one branch, so what a single section gave cannot be read here, except
+where its text says so. Two counts of one build were apart by up to 2,500 instructions a frame on the UI thread, 0.6 % on the render thread, 1.3 % for a start and
+1.7 % for the memory: a factor closer to 1 than that says nothing. How long a thread waits, instructions do not show.
+
+### 9.148 A character of a long text is asked once less
+
+What a paragraph with a changed word costs is little for the word: the shaper gets a piece of it (step 7 of
+[text-layout-performance.md](text-layout-performance.md)), but some questions were still put to every character.
+
+- **A change of level.** The runs of a paragraph are cut where the bidi level changes, and the walk that looks for it went over the characters one by one, also where the
+  scan before it had said that all of them have level 0. A paragraph with one level throughout is not walked now: each of its text runs is one range. That is asked of the
+  levels themselves, so it holds whatever they came from: an embedding, an object that counts as a letter, or a paragraph from the right all of level 1. For the
+  left-to-right text the scan finds (no character from the Hebrew block on), no list of levels is made either.
+- **Its script and its glyph.** The length of a run is found with two tables for ASCII, a character at a time. In a typeface with a glyph for each of the 95 printable
+  characters only the script can end a run at one of them, and they have two: letters are Latin, the others common. So a stretch of them is one step, read in chunks.
+- **What the edit left of it.** The break opportunities compared the two texts unit by unit, to find where the edit is, right after the shaping had compared them in blocks.
+  Both use the comparison in blocks now.
+
+`a_paragraph_of_one_level_has_the_runs_of_the_walk` compares both ways for 4,000 random paragraphs of both directions with digits, controls, embeddings and objects;
+`only_a_paragraph_with_a_change_of_level_is_walked` counts the characters: none for 2,000 words around an object, all of them when the last word changes the level.
+`a_stretch_of_ascii_characters_gives_the_runs_of_the_cluster_walk` compares the runs and their scripts for 3,000 random texts and counts the characters looked up one at a
+time, none in a long text; the edits of break tables are compared with a new table as before (`text_break_table_tests.rs`).
+
+### 9.149 A line is measured from its own start
+
+Where a line ends was a search in the sums of the advances of its paragraph, which the first line had made for all of it: an edit makes new glyphs, so a changed letter made the
+sums again for thousands of words of which a screen shows a part. A line reads its own glyphs now (`ShapedBuffer::fit`), from its first character up to the one that does not fit,
+and its width is their sum (`ShapedBuffer::advance`). It was the difference of two sums over the text before it, so the same line had another width, in the last digits, further
+down in a paragraph; now it has the same one wherever it is, which the next section builds on.
+
+- **Text that gets narrower.** With a negative letter spacing a text can fit as a whole where a part of it does not. Whether the glyphs of a text have a negative advance is
+  found once and taken over by an edit, which looks at the new glyphs only; such a text is measured with the sums as before.
+- **What still makes the sums.** The place of a character in a line, trimming and justification ask for ranges of a text. They make them once for a text, and the parts of it share them.
+- **A run that is cut** keeps the metrics of its typeface; they were read again for both parts.
+
+`what_fits_in_a_width_is_what_the_sums_over_the_text_say` compares both ways for 4,000 random buffers (clusters of several characters and glyphs, both directions, parts of a text,
+negative advances); `the_lines_of_a_text_read_their_own_glyphs` counts the glyphs read for three lines of 200 and of 4,000 words: the same number.
+
+### 9.150 A frame is drawn where it changed
+
+What changes in a frame is often many small places: every eighth tile of a wall, a digit in each row of a table, the points of a chart. The frame was
+drawn in 24 rectangles at most, and two of them became one where fewer than 1,000 clean pixels were between them (`MultiDirtyRectTracker`). Tiles of 10 by 8 pixels in a
+row are that near to each other whatever is between them, so whole rows became one rectangle. On a GPU the pieces were joined again, and more than 16 were
+the one rectangle around them all (section 9.56). In `moves` 500 of 4,000 tiles change in a frame and 3,876 were drawn; in `items` 281 of 6,000 elements changed, and
+5,792 were drawn (counted on Metal).
+
+**Up to 24 rectangles** (`ChangedPlaces`) are kept as they come. A change becomes one with the first rectangle that has little between it and the change, and is a new one
+otherwise. They come in the order of the first change in each. These are the rules of `MultiDirtyRectTracker` and its number. So a frame that had room in that one has the
+same rectangles in the same order, on every target but those of the last kind in the table below. On these, only changes with no more than 64 clean pixels between them are joined at
+once, and others when all are known, by what a rectangle costs; the order is the same. Where the target draws one rectangle at a time, up to 16 come with the largest first, and
+those of one size in that order, as before.
+
+**When a change needs a 25th**, the surface is divided into cells of 32 pixels. Each cell keeps the rectangle around what changed in it, in four bytes. A change is
+added to the cells it touches, and one inside the largest one so far is not added again. No change is joined with another one before all of them are known.
+
+**The rectangles of such a frame** are made in two steps:
+
+1. The rectangles of neighbouring cells become one where no more than 64 clean pixels are between them, first along each row of cells and then with the row above. A change
+   that reaches over many cells is one rectangle again.
+2. Two of these become one where drawing what is between them costs less than another rectangle. Each is compared with the nearest of the ones before it, at
+   most 64, and with fewer where there are thousands. Where there are more rectangles than the limit, more is allowed between two of them until the limit holds, and no more
+   are joined than have to be.
+
+If 24 or fewer are left, they come in the order in which the first 24 changes touch them, and those that no such change touches after them from the top to the bottom. That is at most 576
+comparisons of two rectangles, in a frame with more than 24 changes, and nothing in any other. More than 24 come from the top to the bottom, without a sort. The tracker of
+before had no order of the changes there either: without a free place it joined the two that were nearest and put the new one in the place of one of them.
+The order changes nothing of the picture: each rectangle is clipped, cleared and drawn completely by itself. The histories below compare every frame with one painted anew, half
+transparent visuals among them.
+
+The order of the steps matters: with one step the part of a change in one cell is joined with the part of the next change in another cell, and the rectangle of both grows over
+everything near them.
+
+A rectangle has whole pixels and one more on each side, for the edge of a shape that covers a part of a pixel. Two rectangles may have pixels in common. Both clear and draw them
+completely, so the picture is the same (on Graphite as far as that of any frame that draws a part is, section 9.33). If the rectangles fill seven eighths of the one around them, that one is drawn (section 9.54), and all of it changes as before
+when a backdrop is in the area.
+
+**What another rectangle costs** is up to the target:
+
+| The target | Rectangles | Clean pixels rather than one more |
+| --- | ---: | --- |
+| Draws under a clip of a region (raster surfaces) | 24 | 1,000, as before |
+| Draws one rectangle at a time and makes masks again for each (Ganesh, ProGPU, Quartz), or tells the platform the rectangles | 24, of which 16 apart from each other are drawn | 1,000, and the rule of section 9.56, as before |
+| Draws under the clip of one rectangle after the other for the price of what is drawn (Graphite, `IRenderTarget::draws_rects_freely`) | up to 512 | by the last frame |
+
+For the last kind the target counts what the last frame drew (`LastWalks`): how many drawings on how many pixels, how many layers were opened, and what the rectangles cut. A drawing
+in two rectangles is drawn once more, and each part needs the clip that is its rectangle: that counts as three drawings. One that reaches over the edge of a single
+rectangle needs a clip: one. A rectangle is reckoned as two drawings for its clip and its clear, what it cuts, and 20 for each layer. A clean pixel is reckoned as the drawings that were
+on a pixel of the last frames (`dense_after`), and as a 16,384th of a drawing for the pixel itself, which counts where next to nothing is drawn. From both follows how many clean
+pixels a rectangle is worth. These weights are estimates; no scene was fitted to them.
+
+The last frame alone does not say what is between two changes. On a still wall a clock and a cursor change: the clock is a few drawings on many pixels, so a frame that draws only
+these says that a pixel costs next to nothing. The old and the new place of the cursor became one rectangle then, with all tiles between them. That frame knew better, so the next one was right, and
+the one after it wrong again: the render thread did twice the work of main, 1.9 instead of 0.9 million instructions. So the most drawings on a pixel in the last frames counts, and a 64th of it is forgotten with each
+frame, as with what rectangles cut. A mistake costs little that way: a rectangle too many, and not all that is between two of them. An area smaller than a cell of 32 pixels, such as a caret, says little. The
+first frame of a window counts as well, though its target has not said yet how it draws (`a_cursor_that_jumps_along_a_row_does_not_draw_the_row`).
+
+A frame that is one rectangle does not say what rectangles cut. What the frames before it said is kept then, and a 64th of it is forgotten with each frame, so that a scene that
+changes is tried again. Before it was kept, a frame drawn as one made rectangles look cheap, the next one was cut into them, and the one after that was one again: `text`, whose texts change in
+every tile, was drawn with 1,062 clips on the canvas for a picture, where 7 do.
+
+**One walk of the scene draws into all rectangles** on such a target (`Places`, `RenderContext::places`). With a walk for each, a frame of `items` went through the tree 281 times
+to draw 329 elements, and each time cost as much as 20 to 30 drawings. Now all rectangles are cleared first. Then the scene is walked once, in its order, and what a visual or an
+item draws is drawn once in each rectangle it touches, under a clip that is the rectangle.
+
+- No two rectangles have a pixel in common: of each, what is in one before it is cut away. So no pixel is drawn twice, and each one gets what a whole frame draws there, in the
+  same order (`a_walk_for_all_of_them_draws_each_pixel_as_a_whole_frame_does`).
+- Which rectangles a drawing touches is found by an index: a list of the rectangles for each 32 rows of pixels. The children of a visual are left out by the table of
+  their bounds, and the items of a list by the bounds of 64 items and of 64 such ranges, as in any walk; those of a range are asked whether any rectangle touches them.
+- Most drawings lie in one rectangle as a whole. The Skia canvas holds a clip back until something is drawn that it could change (section 9.114), so that these
+  need none.
+- What is drawn as a whole is walked once for each rectangle it touches, under its clip, as before: a visual with an opacity, an effect, a mask, a backdrop, a cache or a kept
+  surface, one below a perspective, an adorner, and one whose content does not say what it draws (`IServerVisualContent::own_drawing`).
+- With lights in the scene, or a layer around the frame, there is a walk for each rectangle, as before. The bands of a frame that is recorded on several threads have one walk each.
+
+**Measured on Metal**, in million instructions of all threads for a picture that is drawn, 240 frames of each scene, with main as it was before the new style engine:
+
+| Scene | main | This | Factor |
+| --- | ---: | ---: | ---: |
+| `rows` | 970.8 | 41.2 | 23.6x |
+| `patchwork`, tier 17 | 327.4 | 75.9 | 4.31x |
+| `moves` | 250.0 | 64.1 | 3.90x |
+| `patchwork`, tier 17, without bands | 310.5 | 90.2 | 3.44x |
+| `cards` | 253.6 | 103.4 | 2.45x |
+| `list` | 2.3 | 1.0 | 2.29x |
+| `wall` | 5.6 | 2.6 | 2.14x |
+| `text` | 58.2 | 32.9 | 1.77x |
+| `items` | 65.2 | 42.0 | 1.55x |
+| `transforms` | 35.6 | 23.5 | 1.51x |
+| `paragraph` | 14.5 | 10.1 | 1.43x |
+| still wall, tier 20, with the pointer in the window, UI and render thread | 1.15 | 0.82 | 1.40x |
+| `gauntlet`, tier 16, without bands | 282.5 | 203.0 | 1.39x |
+| `lines` | 34.8 | 25.7 | 1.36x |
+| `theme_switch` | 18.7 | 14.6 | 1.28x |
+| `gauntlet`, tier 16 | 283.4 | 224.8 | 1.26x |
+| still wall, tier 20, UI and render thread | 1.00 | 0.81 | 1.23x |
+
+The factors are of everything that differs from main, not of this section alone. `rows` and `list` scroll: there it is the copy of section 9.152. What this section is about shows in
+`moves`, which took 162.3 with a walk for each rectangle and 64.1 with one walk for all: it is drawn without bands now, since little of the window is. `items` went from 51.9 to 42.1.
+`moves` has been counted between 64 and 69 with bands, as they are used in some of its frames and not in others.
+
+The pixels that are drawn for a picture, counted on Metal in the same scenes (the target has 4,198,400):
+
+| Scene | Before | This | Factor |
+| --- | ---: | ---: | ---: |
+| `moves` | 464,150 | 83,523 | 5.56x |
+| `items` | 1,506,168 | 745,460 | 2.02x |
+
+In `text`, whose texts change in every tile, all of the target is drawn with either, and 7 clips are put on the canvas for a picture.
+
+**What is not measured** is a scene with thousands of composition visuals, where a walk costs most.
+
+An application that sets `CompositionOptions::max_dirty_rects` or `dirty_rect_merge_eagerness` has the tracker of before with its numbers.
+
+`up_to_as_many_rectangles_as_before_are_those_of_before` compares the area with `MultiDirtyRectTracker` for 4,000 random frames, the order included.
+`the_rectangles_hold_what_changed_of_any_frame` compares the area with a picture of all changed pixels for 2,000 random frames and limits.
+`every_pixel_of_the_rectangles_is_in_one_of_the_places` and `each_place_a_rectangle_touches_is_found_once` compare the rectangles of the one walk, and their index, with a picture
+of pixels for 2,000 random frames each. `small_changes_all_over_the_window_draw_only_what_changed` counts: 64 of 1,600 elements change, and 64 are drawn. The histories
+(`drawings_in_any_history_are_shown_where_only_what_changed_is_drawn`) compare the picture after each frame with one painted anew from the tree, and
+`a_window_that_is_drawn_place_by_place_has_the_soft_edges_of_a_new_one` compares the bytes of the raster surface with those of a new window.
+
+### 9.151 A changed word makes the lines around it
+
+A layout kept the lines of a paragraph that is as it was and made all lines of the others again: a letter typed in a long paragraph shaped a few words of it (step 7 of
+[text-layout-performance.md](text-layout-performance.md)) and formatted every line down to the end of the view. A line follows from the runs of its paragraph from its own start on,
+as far as it reaches, and from the width; so the lines an edit does not reach are found (`kept_lines.rs`), not made.
+
+- **Before the change.** The text a line is made of ends in the line after it, with the word that did not fit, and the rules of line breaks look a few characters further. So a line
+  stays when the line after it ends before the change: all but the line of the change and the one before it, which a shorter word can move up to. With `WrapWithOverflow` a line can
+  follow from the end of a long word that is further away, and none of them is kept.
+- **After the change.** From the first line on that starts at a character where an old line started, all lines are the old ones. The break opportunities have to be the same there
+  as well: that is so behind the first space between two letters or digits, which no rule looks across, the same place the table of the opportunities is taken again from. A text
+  without such a place in it (Chinese or Japanese, for example) is wrapped from the change to its end, or to the next run, as before.
+- **The place of a line.** It counts from its own start, so an old line is a line of the new text only where a line starts there and has the indent the old one had.
+- **What is compared.** The glyphs, not the characters: runs of the same level, typeface, size and style whose glyphs have the same advances. A shaping made of an edit knows which
+  glyphs it took over, so this reads two numbers; other runs are compared glyph by glyph. Text with a negative advance is formatted as before: the whole of it can fit where
+  a part does not.
+- **What a kept line holds.** It is made again over the runs of the new text, with its metrics, its ink and the glyph run of the renderer (and what that knows about its last place).
+  Nothing of it is measured, and nothing keeps the text or the glyphs before the edit: a paragraph has one shaping after a hundred edits as after the first.
+- **A layout that ends before its text**, at a height or a number of lines, kept no lines, since it never saw the end of the paragraph. It keeps those it made now, with the one that
+  did not fit any more, and the next layout goes on where they end.
+
+- **The sums a width comes from.** The width of a line was the difference of two sums over its paragraph, and so its last bit depended on the text before it, and both sums on all of
+  the paragraph. It is the sum of its own glyphs now. Only a text of fewer than 256 characters in several styles is still measured as one text that its styles cut
+  (`ShapedBuffer::measure_as_one`): the places in it are those of the text in one style.
+
+An unchanged paragraph is asked the same way, so the first line of a text that gets a paragraph before it loses its indent; it was kept with it.
+
+`a_changed_word_formats_the_lines_around_it` counts: at most five lines formatted for a word anywhere in 2,000, with and without a height, and none when nothing changed.
+`edits_of_a_long_paragraph_have_the_lines_of_a_new_layout` compares 600 random edits with layouts made from nothing (both directions, both kinds of wrapping, indents, selections,
+paragraphs cut and joined, limits), and `a_paragraph_edited_often_holds_one_shaping` counts the glyph storages over 100 edits.
+
+### 9.152 What a scroll moves is moved, not drawn
+
+When the content of a list moves by whole pixels under a clip that stays, nearly every pixel of the next frame is in the kept layer of the window already, only at another
+place. The frame drew all of it again: the bounds of a visual whose transform changed are dirty, where it was and where it is. In the scene `rows` this was up to
+860 of the 897 million instructions of a frame.
+
+Now the layer copies these pixels to where they are now (`IDrawingContextLayerImpl::move_pixels`), and the frame draws the rest.
+
+**Which visuals.** The pass over the changed properties notes a visual of which only the translation is another one, when it is large enough (128 by 128 units) and nothing is made
+of its drawing as a whole: no effect, no opacity mask, no cache, no backdrop (`ServerCompositionVisual::transform_changed`). At most four in a frame, the largest. The
+update pass comes to it with the transform and the clip around it. There the move has to be a whole number of pixels of the target, whatever the scale is. The
+content of a `ScrollViewer` snaps to the pixels of the target, so it always is.
+
+**What is drawn** (`moves.rs`). The rectangle is the part of the clip in which the visual was or is, in whole pixels. The dirty area gets
+
+1. the strip that came into view, and the pixels an edge of the clip goes through,
+2. what changed below the visual: the update pass adds it at its new place, and where it was before as well, as the transform of the visual is the new one for both,
+3. what changed beside the visual, once more where the copy puts it,
+4. what is seen in the rectangle and does not move, behind the visual and over it: where it is, and where the copy puts it,
+5. what an application draws by itself in the visual, at its new place.
+
+For the fourth the drawings of the other visuals in the rectangle are looked at, once for each such frame and at most 512 of them. One color is the same after the move wherever it
+reaches over itself: a background behind the list, or the track of a scroll bar beside it, costs nothing, and the thumb of the scroll bar costs its two ends. Text,
+pictures, gradients, corners and shadows are drawn at both places.
+
+**What depends on the place in the window.** An application that draws by itself, with a custom drawing operation or the handler of a custom visual, is given the transform of the window and
+may draw another picture at each place. `Placed` finds these drawings in what moved, and with them what may show one: a visual or a composition brush that draws other visuals. Where an effect,
+a mask or a cache is made of such a drawing, all of that is drawn again. In a process in which no application has drawn so, nothing is looked for (`has_application_drawings`). All other drawings
+know the space of their visual only, and move by whole pixels with it:
+
+| What | Moved or drawn again | Decided by |
+| --- | --- | --- |
+| Custom drawing operations, custom visuals, visuals and brushes that show other visuals | drawn again | `Placed::find`, `RenderDataResources::has_application_drawing` |
+| Gradients | moved: their points are in the space of the shape, and no fill is dithered | `configure_gradient_brush` |
+| Image and tile brushes, absolute units as well | moved: the tile begins in the rectangle that is filled | `configure_tile_brush`, whose shader has the transform of the brush alone |
+| Drawing and visual brushes, and what an application draws in one | moved: the tile is a picture of its own, which has no place in the window | `configure_scene_brush_content` |
+| Noise of an acrylic material | moved: the texture repeats in the space of the visual. One that reads what is behind the visual is a backdrop | `create_acrylic_noise_shader` |
+| Dashes | moved: they are laid along the outline before the transform | `try_create_dash_effect` |
+| Shaders and filters of effects | moved: their area begins at the first whole pixel of the visual, which moves with it | `ShaderLayer::new` |
+| 3D scenes | moved: the scene is an image of the size of its bounds | `draw_scene_3d` |
+| Caches that snap to pixels | moved: what they round off is a part of a pixel, which a whole pixel leaves | `ServerCompositionVisualCache` |
+| Pixel snapping of a visual, at any scale | moved: it rounds the offset in the visual above it | `compute_own_transform_from_properties`; `Moves::begin` refuses a part of a pixel |
+| Glyphs at parts of a pixel, and baselines on a pixel | moved: Skia keeps four positions in a pixel and rounds a baseline to one, which are the same after whole pixels | `make_text_blob`; the bytes are compared at three scales |
+| Text for subpixels of the display | moved with what is behind it. Where that does not move and is not of one color, both are drawn again | `Look::around` |
+| Backdrops, lights | nothing is copied | `backdrop_regions`, `can_move_pixels` |
+
+**When nothing is copied.** The visual is drawn again as before when less than half of the rectangle stays in it, when more than three quarters would be drawn anyway, or when fewer than 32
+drawings are in what stays. So it is when something is there whose pixels depend on others: an effect, a mask, a clip with corners or a turned transform above the
+visual, a backdrop in the rectangle, lights, two moves that touch each other. So it is, too, when the layer has not the last frame as a whole (a new one, a frame that was not drawn yet),
+and on a target that shows only the dirty rectangles (`supports_partial_presentation`), which would have to show the whole rectangle.
+
+**The copy on the GPU** (`draw_moved_pixels`, `pipelined_layer.rs`). A texture is not read while it is drawn on, so the pixels go through a layer of the canvas
+(`save_layer`): Skia takes its texture out of the cache of scratch textures and gives it back. That is two render passes without a filter and without a
+blend, the same on Metal and Vulkan, and nothing goes through the memory of the CPU. In a frame that is drawn directly it is the first draw. A frame in the threads
+of the bands (section 9.33) comes after the frame before was shown, so its moves do as well: the recorder of the context draws them after that flush, and the
+threads insert their bands after them.
+
+The other layers of Skia have no such threads: those of Ganesh (OpenGL, OpenGL ES, WebGL, Vulkan and Metal), of Graphite on Dawn, and surfaces in memory. They move pixels with a copy that Skia makes of the
+rectangle and draws back (`move_pixels_by_copy`), on the GPU where the layer is there. All rectangles of a frame are copied before the first copy is drawn, so the order of them
+changes nothing (`a_kept_pixel_is_the_one_that_was_there`). The copy is of the whole rectangle, whose size stays while a list scrolls, and not of the part that is kept, whose size changes: so the cache of the GPU
+gives the same texture again in each frame. A surface in memory copies 32 rows at a time, those that move up from the top and those that move down from the bottom (`rows_in_order_are_one_copy`):
+a copy of the whole rectangle was another 16 MB in the scene `list`. The layers of ProGPU, Vello and Quartz say that they move nothing, and their frames are as before.
+
+**The same picture.** `moved_pixels_in_any_history_show_what_a_drawing_of_all_shows` makes random histories in which visuals move, with others over them, behind them and in them that change,
+and compares the picture after each frame with one painted anew. The mock layer spoils what the copy leaves open, so a strip that is not drawn is seen. The Metal tests
+(`moved_pixels.rs`) compare bytes: those that were moved with those that were there, and a list that is scrolled with one that is drawn whole, at the scales 1, 1.25
+and 1.5. `check_moved_pixels` compares the bytes of a layer in memory and of one of Ganesh on Metal, in which every pixel has another color, after eight moves. Where the edge of the strip cuts a corner, a pixel may have another shade, as in any frame that draws a part of the window (section 9.33).
+
+`a_scrolled_list_draws_what_came_into_view` counts the drawings of a frame of a list of 30 visible rows. The counter `render: pixels moved in the layer` tells what is copied in an
+application.
+
+`what_an_application_draws_by_its_place_is_right_in_moved_pixels` makes such histories with visuals whose color is their place in the window.
+
+**Measured on Metal**, in million instructions of all threads for a picture, 240 frames, with main as it was before the new style engine: `rows`, rows of 150 tiles that scroll by a row in each
+frame, 970.8 and now 41.2 (23.6x). `list`, 2.3 and now 1.0 (2.29x). `cards`, whose cards move by their render transforms, took 103.4 before the copy and takes 103.4 with it. The
+copy costs the look at the other visuals, two passes, and for a frame in the threads one more recording.
+
+**The time on the GPU.** On an Apple M1 the GPU takes 1.39 ms for a frame of `list`, where main takes 1.83 (1.32x), and the whole frame takes 2.29 ms instead of 3.54 (1.55x). The two passes of the
+copy had cost the GPU more than drawing the simple cards of that list, 2.16 ms, as long as the layer was copied as a whole to be put onto the window (section 9.156).
+
+### 9.153 A shadow is blurred the same way wherever it is
+
+Skia blurs the shadow of a rectangle with four equal round corners with a mask of nine parts that it keeps, one for each radius and blur, and draws in a single pass
+(`AnalyticBlurMask`). Any other shape it draws onto a texture of its own, which it blurs in more passes. It takes the four corners for equal when
+their radii are the same number once the transform is applied, and it reads these radii from the points of the outline then. Each is the difference of two coordinates, rounded by itself.
+So a card at 26.3 has equal corners and the same card at 60.3 has not: at 7 to 8 of 100 random places, worked out with the arithmetic of Skia, the shadow was
+drawn the long way.
+
+The shape is now given in pixels of the device, with no transform left to apply (`round_shadow_in_pixels` in `drawing_context_impl.rs`): the rectangle that Skia's own
+transform makes, four times the radius times the scale, and the blur times the scale. That is done where the transform scales both ways the same and moves. A shadow
+under a turned or uneven transform, or with corners that differ, is drawn as before. It holds for every backend of Skia, and nothing of the picture is
+made by other means than before.
+
+Tests: `a_round_shadow_has_equal_radii_at_every_place` compares the shape with the one of Skia's transform at 1,600 places, 182 of which had unequal radii.
+`the_shadow_of_a_card_is_the_same_at_every_place` draws one card at 144 places at the scales 1, 1.25 and 1.5, all whole pixels apart, on Metal: each frame has as many passes as the first,
+and its pixels are those of the first to within one step of a channel.
+
+**What is not measured.** The time of the frames of a list of cards. A shadow costs two changes of the matrix more than before where it had no offset or no scale.
+
+### 9.154 Every thread that draws a band has glyphs of its own
+
+Skia keeps the glyphs it has rasterized, and their metrics, in one cache for the process, behind one lock. A text that is drawn for the first time takes this lock
+twice: for the places of its glyphs and for their pictures in the atlas. It is held for a moment only, but a thread that finds it taken sleeps in the kernel until it is
+woken. The threads that draw the bands of a frame (section 9.92) ask at the same moment, thousands of times in a frame. Samples of the gauntlet with three bands
+showed each of them waiting for this lock for 34 to 37 % of its time, and working for 31 %.
+
+Skia has a switch with which every thread has a glyph cache of its own. It is turned on with the first pool of band threads (`glyph_caches.rs`), and stays on for the
+process. A program without bands draws its text on one thread, and nothing changes for it. The glyphs are the same.
+
+What comes with it:
+
+- **A glyph is rasterized once for each thread that draws it**, not once for the process. The bands are parts of one page, and most of their text is in one of them.
+- **Skia never frees the cache of a thread that ended.** The threads that draw text through this crate free their glyphs when they end, and when the memory of a layer
+  is trimmed. A thread of an application that draws text with Skia directly, beside a window with bands, has to call `SkGraphics::PurgeFontCache` before it ends.
+- **The limit of the cache, 2 MB and 2,048 fonts of a size, holds for each thread.** The counter of the glyph cache's bytes tells those of the thread that asks.
+
+**The bands move only when a frame waits for them.** A thread that gets other rows makes the glyphs in them anew, so a move has a price now. The bands were moved whenever
+one thread worked 15 % longer than the mean, also when all of them were done long before the next frame needed them. Then a move makes nothing faster. Now the time a frame
+waits for the threads of the one before is measured, and while it is below 5 % of the time between two frames the edges stay where they are.
+
+One program, with one cache and with one a thread in turns, three runs each, on an Apple M1 with three bands (Metal, 1280x820 at a scale of 2, 240 frames):
+
+| Scene | Number | One cache | One a thread | Factor |
+|---|---|---:|---:|---:|
+| `gauntlet:16` | time of a frame | 14.62 ms | 11.81 ms | 1.24x |
+| | 95 of 100 frames within | 21.5 ms | 16.0 ms | 1.35x |
+| | the slowest frame | | | 1.27x |
+| | time of the GPU | 8.67 ms | 7.84 ms | 1.11x |
+| | instructions of all threads | 242.5 M | 217.2 M | 1.12x |
+| | the frame waits for the bands | 4.5 to 4.9 % | 0.1 % | |
+| `wall:20` | time of a frame | | | 1.00x |
+
+The peak of the memory is the same. The time of the thread of the application rises by 5 % in `gauntlet:16`, at the same number of instructions.
+
+Tests: `each_thread_has_its_glyphs_and_takes_them_along`, `bands_that_are_in_time_stay_wherever_the_cost_is`.
+
+### 9.155 A visual that cannot be kept whole does not stand in the way of those below it
+
+A part of the page that is drawn unchanged for some frames is kept in a surface of its own, and drawn as one picture afterwards (section 8.6). Only the topmost unchanged
+visual is considered, so that a part and what is in it are not kept both. Two things kept a part from ever getting its surface.
+
+**The parent stood in the way.** Three cards slide in a panel, one after the other. The first two have surfaces. The panel counts as unchanged when the third one comes in, so the
+third is not considered: something above it is. But the panel itself cannot be kept, as what it shows is drawn from surfaces already. So the third card was drawn with its 212 commands
+in each strip of the frame, for as long as it moved. The same holds for a panel in which something has to be drawn anew in each frame. Since a frame is one walk over the page
+(section 9.150), and no longer one walk for each rectangle that changed, this was met more often.
+
+Now such a visual is noted as *divided* (`KeptSurfacePool::divide`): it is no candidate, and does not count as unchanged for what is below it. The note is a bit of the visual and an
+entry of a list with at most 128 places. It goes when nothing of the kind was drawn below the visual for 120 frames.
+
+**A frame that draws little began the count again.** A part got its surface after 8 frames that replay it (since section 9.188 the drawings are counted). A frame that moves its pixels (section 9.152) or changes something small beside
+it draws only a few of its commands, and that was taken for a change of the part. Now only another size or a change of the part begins the count again; a frame that draws little is not
+counted.
+
+In `patchwork:17` with an edge of the bands through one of the cards, a frame drew 4,763 commands where it draws 2,673 with the edge elsewhere. Which of the two it was depended on where
+the bands had come to lie.
+
+Tests: `kept_surfaces_tests.rs`: with either of the two rules left out, a card is drawn 40 times where none is expected.
+`visuals_kept_in_surfaces_in_any_history_show_what_a_drawing_of_all_shows` changes random trees in random ways while every visual is kept as soon as it is drawn unchanged a second time, and compares
+each picture with one that keeps nothing. It fails when a divided visual can still get a surface.
+
+### 9.156 The layer of a window goes onto it without a copy
+
+A frame is drawn onto a layer that keeps its pixels, and the layer is drawn onto the window. A layer that is drawn by one thread was given to the window as a *snapshot* of its surface. For the
+older GPU backend of Skia that costs nothing, as it copies a surface only when it is drawn on while a snapshot of it is held. Graphite copies the pixels at once: all of the window, in every frame.
+The layer that is drawn in bands did not do so.
+
+Now a drawing on a surface of the same context takes the texture of the layer itself (`ISkiaGrContext::image_of_surface`). A drawing that is recorded, to be played later, still takes a snapshot, as does
+a layer in memory.
+
+Test: `an_ordinary_layer_is_drawn_onto_the_window_without_a_copy_of_it` counts the passes and the copies the device is asked for: two passes and no copy, where one copy was made before. It draws on the layer
+again before the GPU has the frame, and the window shows what the layer had when it was drawn onto it.
+
+### 9.157 A frame is late by the display, not by the frame before it
+
+A layer that is drawn by one thread goes over to the threads of the bands, or to a frame that is made ready while the one before is shown, when four frames in a row are late (`PipelinePolicy`). A frame was
+late when it cost more than half of the time since the one before it began. That hides the frames that matter most: one that needs a little more than an interval of the display misses its refresh, so the
+next one begins after two intervals, and is called in time for twice the time it had. In the scene `moves`, at 60 pictures a second on an Apple M1, 12 of 240 frames came late for that reason, where main
+had none: main worked so much longer on each frame that it went over at once.
+
+The time a frame has is now the interval of the display where the frames begin further apart than that (`DisplayInterval`). The interval is learnt from the frames: the least of the periods, each the middle one
+of three, so that a tick that comes early after a late one does not count. A pause does not end it. Where the frames begin further apart for long, it goes there by a 256th of the way with each
+frame, so a program that shows 15 pictures a second is not taken for late.
+
+| Scene, 240 frames at 60 Hz (Apple M1) | Refreshes missed on main | Before the rule | With it |
+|---|---:|---:|---:|
+| `moves` | 0 | 12 | 0 |
+| `cards` | 0 | 0 | 0 |
+| `gauntlet:16` | 15 | 0 | 0 |
+| `patchwork:17` | 9 | 10 | 10 |
+
+This pace alone gives the lighter program the slower cores, in `patchwork` 1.2 GHz against 3.0 of `main` (section 8.7): missed refreshes of it say less than its work, or a window, does.
+
+Tests: `a_frame_that_misses_its_refresh_by_little_is_late`, `a_tick_that_comes_early_is_not_the_interval_of_the_display`, `drawings_that_change_less_often_than_the_display_are_not_late`.
+
+### 9.158 The class of an object is a bit
+
+A check of a class (`Ref::is`, `downcast_ref`) walked up the classes of the object until it met the one it was asked for. The walk is short for a class near the top and long for one near the bottom, and
+the trees ask for few classes: an element, a visual, something that is laid out, a control. Thirteen of them have a bit now (`type_kinds` in `type_system.rs`). The type of each class
+has the bits of its base and its own, so a check for one of these reads a number. Any other class is found by the walk, as before. In a build with debug assertions each answer is compared
+with the walk.
+
+Test: `a_check_by_kind_gives_the_answers_of_the_type_check`.
+
+### 9.159 The way up to the root takes no handles
+
+An element that is laid out first looks at all those above it, up to one that is known to be in order (`LayoutManager::lay_out`). It took a handle to each of them, two writes to its count, though most of
+them are laid out already and nothing is done with them. Nothing runs during that look, so the tree holds them. Now it takes handles only for those that are laid out with the element, and for
+those that stay known to the next one.
+
+### 9.160 A changed resource is told to those who hear it
+
+A resource that changes concerns all elements below the one that has it, and each of them was told, though most have nobody who hears it: no dynamic resource, no style with one and no handler. An element
+is marked now when somebody begins to hear at it or below it, and one without the mark is passed by with all that is below it (`StyledElement::hear_resources`). The library of the .NET packages did this
+already; a program in Rust alone does it now as well, with a byte that was empty in the element. The same holds for the notification an element gets when it comes into a tree or leaves it.
+
+A class can pass the change on itself, by overriding `notify_child_resources_changed`, and may tell somebody who is in no tree of the element. Such an element is told each time, as before, unless the class
+says that it tells only its children (`tells_only_children_of_resources`), as the templated control and the manager of the layers do. A build with debug assertions walks below each element that is passed by
+and asserts that nobody hears.
+
+Whether a class overrides the member is known from `ferro_impl_classes!` and `ferro_overrides!`. An `impl StyledElementImpl` without them says nothing of what it overrides, so its elements, and those of
+all classes made from it, are told each time. The classes of the framework use the macros for this trait. The table of a class then has the functions of its base class themselves for all it does not
+override, where it had one more function for each that called them.
+
+Law: `HearersBelow.whoever_hears_is_told`. Tests: `a_class_that_passes_changed_resources_on_is_told_though_nobody_below_it_hears`, `changed_resources_go_by_the_controls_where_nobody_hears`.
+
+### 9.161 The rows of the data grid get their numbers when one is looked for
+
+The rows of a hierarchical source have rising numbers, so that the place of a row is found by halving the list. Expanding a row gave each new one its number at once, a write to an object that is used for
+nothing else then. Now the rows that came last have none until the place of a row is asked for that is neither before them nor behind them, or others come (`HierarchicalRows::number_rows`). Only one run
+of rows is without numbers at a time.
+
+Law: `RowNumbers.a_number_says_on_which_side_its_row_is`. Test: `rows_get_their_numbers_when_one_of_them_is_looked_for`.
+
+### 9.162 Candidates for the anchor of a scroll share the way up
+
+A scroll viewer that keeps an anchor asks each candidate where it is in the content, after each scroll. The candidates of a list or a grid have one parent, and each of them multiplied the transforms of all
+that is between it and the content. Now the way from the parent is worked out once and used for all that follow with the same parent (`TransformsTo`), and a visual that is only moved adds to two numbers
+instead of a product of two matrices.
+
+Test: `transforms_to_one_visual_are_those_of_each`.
+
+### 9.163 A run of an effect begins with one look at its node
+
+A signal that is written runs the effects that read it. To begin, a run took the nodes of the runtime four times: to dispose of what the last run made, to turn the list of what was read, to clear the mark
+and to take the closure. The first three find nothing to do for most effects. It takes them once now, and a read records itself and gives the value in one look. The effects that wait are taken from the
+list of their depth without a search.
+
+### 9.164 The sources of a rule have one frame at an element
+
+A setter whose value is an observable gives each element a subscription of its own, which tells its values to a frame. Each of them had a frame for itself. Those of one rule share it now
+(`ValueStore::frame_of_rule`), as an instance of a style has one frame for all its setters. The element has the entries already, so the frame lists none: it has a bit for each property it was given an entry
+for, and one for each whose source ended. A property whose bit is there already gets another frame.
+
+Test: `a_source_that_ends_leaves_the_others_of_its_rule`.
+
+### 9.165 A lookup of a resource passes by the elements without a dictionary
+
+A resource is looked for at the element and at each one above it. Every one of them was asked four times: for a value converted before, for the value, for whether a dictionary of a theme variant has the
+key, and for the next element. Most have neither a dictionary nor styles, and are asked for the next element only.
+
+An element that is told of changed resources asked for each of its resource setters twice whether it gives the property its value, to look up those that give nothing first. It asks once, and only for the
+setters that were not looked up since the change was made.
+
+The answers of a host are kept until a resource changes (`shared_lookups.rs`). They were found by the text of the key, which was hashed for each host on the way. Whoever follows a resource asks with the
+same key object each time, so 64 answers are found by the address of the host and of the key as well (`Known`), and the text is looked at only by those that ask with another copy of it.
+
+### 9.166 The accessor of a property holds the read
+
+Reading a property that has a value in the object, or none at all, is a test of a bit and a load. The look for an inherited value was a part of the same function, which made it save registers for every
+read and kept it from being a part of the accessor. It is a function of its own now (`ValueStore::inherited_or_default`), called where an ancestor has a value.
+
+### 9.167 A value of a Rust program counts its holders without atomics
+
+A font family, box shadows and the settings of a font share a list with their copies. The list was held by an `Arc`, as a binding of another language takes such values to any thread, and an application in Rust
+paid the atomic count for each element that has a font. `utilities::ValueRc` is an `Rc`, and an `Arc` with the feature `values-on-any-thread`, which the crates of the C ABI and `language-binding` turn on. The
+generator of the C ABI knows the name, so these values stay among those that belong to no thread, and a build where the feature is missing does not compile. Making 1,000 font families from a source took 30%
+longer than on `main` with the `Arc`, and takes as long as there with the `Rc`.
+
+### 9.168 What sections 9.101 to 9.167 gave together
+
+Measured on 24 December 2026 against `main` at `23c0c29a3d`, profile `dist`, both sides in turns. A factor above 1 is better than `main`. The parts were not measured one by one at the end: a section says what it
+does and which test holds it, this table what all of them give.
+
+| Frames, Apple M1, Metal | main | This | Factor |
+|---|---:|---:|---|
+| `rows` | 99.6 ms | 4.85 ms | 20.5x |
+| `patchwork`, tier 17, with band threads | 15.4 ms | 4.00 ms | 3.86x |
+| `patchwork`, tier 17 | 35.4 ms | 9.45 ms | 3.75x |
+| `moves` | 26.4 ms | 8.35 ms | 3.16x |
+| `wall+clock` | 2.40 ms | 1.12 ms | 2.14x |
+| `cards` | 22.5 ms | 13.3 ms | 1.69x |
+| `list` | 3.54 ms | 2.28 ms | 1.55x |
+| `gauntlet`, tier 16, with band threads | 16.1 ms | 11.4 ms | 1.42x |
+| `gauntlet`, tier 16 | 35.3 ms | 26.6 ms | 1.33x |
+| `paragraph`, the least gain of 19 scenes | 3.34 ms | 3.05 ms | 1.10x |
+
+| Benchmarks of the framework, Apple M3 Pro | main | This | Factor |
+|---|---:|---:|---|
+| All 313, geometric mean (202 are more than 10% faster) | | | 1.52x |
+| Data grid, all 71, geometric mean | | | 1.25x |
+| 1,000 styles of one type in scope (`StylesInScope.rejected_by_type`) | 15.2 ms | 71 µs | 214x |
+| A resource changed, 4,000 tiles (`Scaling.resource_changed`) | 741 µs | 69.5 µs | 10.7x |
+| Styles added to the root, 1,000 controls (`StylesChanged.add_range_to_root`) | 2.50 ms | 0.35 ms | 7.2x |
+| Data grid, small vertical scrolls | 12.6 µs | 5.3 µs | 2.4x |
+| A hello world in Rust without Skia, stripped | 9,745,760 bytes | 9,276,672 bytes | 1.05x |
+
+What is worse than on `main`, line by line with its cause, is in [performance-review.md](../performance-review.md#where-this-branch-is-worse-than-main).
+
+Two things are easy to undo by accident. Link-time optimization over all crates decides what is inlined: the walk of the theme variant had 10% fewer instructions without it and 10% more with it, until its calls
+were cut. And a write that changes nothing is not free: a class that no selector names wrote an empty mask into its element, one more line of memory for each, which cost 7% of the time with the same number of
+instructions.
+
+### 9.169 Who follows one property hears that one
+
+An object asks whether one of its listeners hears a property before it tells a change, and an inherited change that nobody at an element hears is not raised there. A listener of all properties
+(`property_changed`) answers yes to each. Listeners in 25 files of the controls followed one to four properties that way and compared the property in the handler: a hot key, a popup and the ancestors of its target, an
+adorner, a text box and its presenter, the headers and cells of a table view, a native host, a title bar, a state trigger, a navigation view, an auto suggest box, a pivot, a page host, the
+editor, the ink toolbar, a video in full window, the column headers of the data grid. They name the properties now. `utils::HeardProperties` holds several properties of several objects with one handler, and gives
+them back when it is dropped. The order of the listeners is the same: one list, in the order they came.
+
+What stays with all properties: automation peers and the text input method, which follow the properties of whatever control they are given, and drawing helpers that repaint for any of them.
+
+A transform that is tracked to the root (`TransformTrackingHelper`: an adorner, a popup, the text input method of a focused text box) made a handler and a subscription for every element on the way. One handler
+hears the bounds of all of them.
+
+Tests: `heard_properties_tests`, `a_tracked_transform_hears_everything_above_with_one_handler`.
+
+### 9.170 The handles of a touch selection wait for a touch
+
+A text box that got the focus made a canvas with three thumbs, gave them their template and styles, put them into the layer of the selection and took them out again with the focus: 65 of 100 samples of a focus change
+between two text boxes. The handles are hidden until a finger or a pen touches the text. The presenter notes that they are due (`handles_are_due`) and makes them at the first press or tap that is not one of a
+mouse, and before a menu opens, as the handles close it when the text changes.
+
+Tests: `the_handles_are_made_by_the_first_touch`, `a_change_of_the_text_closes_the_menu_of_the_text_box`.
+
+### 9.171 A press asks once what is under the pointer
+
+- A button of a mouse that went down tested its position three times: for the raw event, for the press, and for the pointer that was captured. The element the raw event was tested for is taken for the press, and a
+  capture for the element the pointer is over already changes nothing there.
+- `PointerCaptureChanging` and `PointerCaptureLost` are told to each element of the way up with args of their own. The same args go on where nobody kept them (`go_on_with`).
+- `GotFocus`, `PointerEntered` and others that go to one element built a route, a list and a counted reference to the element, for the class handlers alone. Without a handler at the element the walk along a route gets a
+  route of one marker on the stack (`EventRoute::raise_to_classes`).
+- An element that loses the focus told every element it is in to clear a flag, and the way down to it looked through all children of each. The way goes up from the element (`clear_focus_within_below`).
+- Every control above the one that lost the focus looked through its template for the element that its focus visual adorns, to end a glow that is hardly ever shown. It looks while there is one.
+- A press in a text box made a copy of its text in UTF-16, and each move of the caret one or two. They are made for the selection of a word, and a position is checked against the text up to it.
+
+The walk along a route stayed one function with the listeners of the classes in it: with a second caller of its inner part the compiler took that out of the loop, and a move of the pointer took 187 instructions more.
+
+Tests: `a_press_takes_the_element_its_event_was_tested_for`, `the_args_of_a_lost_capture_somebody_keeps_stay_those_of_their_element`, `a_direct_event_only_a_class_hears_makes_no_route`,
+`only_what_the_focus_leaves_and_enters_is_told_so`, `losing_the_focus_looks_through_no_template`, `a_position_of_the_caret_is_kept_within_the_text`.
+
+### 9.172 A place in a text is found by one walk
+
+- The run under a distance was found by asking every run before it for its own hit. The runs are walked by their widths, and the one that is hit is asked.
+- The place of a character asked its run for the distance of its two edges, each from the first glyph on. The second goes on from the first (`GlyphRun::get_distances`), and nothing is allocated.
+- The line at a height was found by a walk from the first one. The lines of a text mostly have one height, so the line at `y / height` is looked at first (`line_index_at_y`).
+- The metrics of a run are read by each step. The function that gives them held the one that measures, and was never a part of its callers: they got a copy of 56 bytes for one number.
+
+What is left of the hit is the walk along the advances of the glyphs, a chain of additions in which each needs the one before. The result has to be the sum in this order, to the last bit: a click on the edge of a
+character is compared with it.
+
+Tests: `the_caret_and_the_hit_of_a_character_agree_with_its_bounds` (every character of 26,272 cases, both directions, objects between the runs, surrogate pairs), `a_hit_on_or_behind_an_object_next_to_a_run_from_right_to_left_finds_what_is_there`.
+
+### 9.173 Texts that differ in their brush have different hashes
+
+The caches of layouts and of prepared paragraphs compare the brush of a text and left it out of the hash. The same text in 81 brushes was one bucket, and finding one of them compared up to 81: 3,240 comparisons for the
+first page of them, 3,321 for each one after it. The hash has what the comparison compares: the color of a solid brush that cannot change, the address of any other. The first page compares nothing now, and
+each one after it 81.
+
+Tests: `a_text_is_not_compared_with_the_same_text_of_another_brush`, `the_same_brushes_have_the_same_hash`.
+
+### 9.174 What sections 9.169 to 9.172 gave
+
+Counted on 25 December 2026 on an Apple M3 Pro, profile `dist`, against the state before these sections: a window with controls of the theme, input as the platform sends it, and 880 characters in lines of 300
+pixels. Instructions of a hundredth more or less are scatter.
+
+| | Instructions before | After | Factor | Blocks before | After |
+|---|---:|---:|---:|---:|---:|
+| The focus goes to the next text box | 332,547 | 87,995 | 3.78x | 265.0 | 26.0 |
+| A press on the next text box, with the release | 588,918 | 291,522 | 2.02x | 375.6 | 84.1 |
+| A press on a button, with the release | 160,912 | 142,249 | 1.13x | 77.5 | 56.5 |
+| The focus goes to the next button | 33,138 | 29,142 | 1.14x | 16 | 13 |
+| The pointer goes to the next button | 44,298 | 43,236 | 1.02x | 14 | 14 |
+| The pointer moves in a button | 7,276 | 7,300 | 1.00x | 2 | 2 |
+| The place of a character | 6,209 | 2,761 | 2.25x | 2 | 0 |
+| The character at a point | 1,553 | 1,099 | 1.41x | 0 | 0 |
+| A combo box opened and closed, in the window | 638,827 | 619,568 | 1.03x | 366 | 325 |
+| A combo box opened and closed, in a window of its own | 879,049 | 859,189 | 1.02x | 535 | 494 |
+
+Times, the median of eight runs of each program in turns: the focus to the next text box 20.7 us before and 5.5 after (3.77x), a press on it with the release 39.5 and 19.3 (2.05x), a press on a button 10.0 and 9.1
+(1.10x), the place of a character 372 ns and 195 (1.91x), the character at a point 129 and 99 (1.29x). The two combo boxes take the same time before and after: their runs differ by more than what was saved.
+
+Through the library for .NET, the least time: the place of a character takes 191 ns, where the official packages need 276, and the character at a point 81 ns, where they need 65.
+
+What is left of a focus change and of a press are the pseudo-classes, each set for itself, with the rules and transitions they turn: 55 of 100 samples of the focus, more than half of a press on a button. The layout of the
+content is half of a popup that opens.
+
+### 9.175 A frame has one command buffer
+
+Skia adds what a recorder drew to the command buffer that is open, and only a submit sends that to the GPU. Two places submitted in the middle of a frame.
+
+**The bands of the frame before.** The threads of the bands (section 9.33) insert what they drew after the flush of their frame, and the next frame sent it when it began, so that the GPU draws while the frame is
+recorded. That is worth a command buffer when the recording takes long. A frame of `rows` reaches its flush after 0.7 ms on an Apple M1, and its own command buffer takes the bands along as soon. The sooner the
+threads are done, the more frames had the third command buffer: that the bands are drawn in fewer instructions than on `main` made it more. The bands are sent by themselves when the frame before took 4 ms or longer
+from its beginning to its flush, a quarter of a frame at 60 Hz (`sends_bands_first`, `pipelined_layer.rs`).
+
+**A surface that is drawn for a frame.** A render target that no window shows flushes its context when its drawing ends, so that the memory of the drawing is given back at once. Where a frame draws such a surface
+for itself, a visual that is kept as an image for example, that was a submit in the middle of the frame. The context counts the frames that are being drawn on it (`OpenFrame`, `i_skia_gr_context.rs`), and a surface that is drawn
+meanwhile leaves the flush to the end of the frame. The order stays: what the recorder of the context has is inserted before the bands that read it.
+
+The copy of the pixels a scroll moves (section 9.152) is a recording and no submit, and had no part in it.
+
+Apple M3 Pro, Metal, 240 frames, the mean of two rounds in turns. On the left each frame waits until the GPU has drawn it, as in the gate, and one of the command buffers is that of the harness. On the right the frames
+come at the pace of a display of 60 Hz and wait for nothing, as in a window.
+
+| Command buffers for a frame | main | Before | Now | At 60 Hz: main | Before | Now |
+|---|---:|---:|---:|---:|---:|---:|
+| `rows`, three band threads | 2.21 | 3.00 | 2.00 | 1.04 | 2.00 | 1.00 |
+| `cards`, three band threads | 1.86 | 2.58 | 2.05 | 0.96 | 2.00 | 1.13 |
+| `patchwork`, tier 17, three band threads | 2.42 | 3.16 | 2.09 | 1.89 | 2.17 | 1.10 |
+| `gauntlet`, tier 16, three band threads | 2.81 | 2.89 | 2.54 | 1.89 | 2.00 | 1.64 |
+| `patchwork`, tier 17 | 2.02 | 2.17 | 2.00 | | | |
+
+`cards` has fewer on `main` since 17 of its 240 frames do not reach the screen there; those that do have 2.00 for each. Here all 240 do, and 12 of them send the bands of the frame before by themselves, as it took 4 ms or
+longer to record.
+
+| At 60 Hz, three band threads | The GPU is busy, before | Now | Factor | Refreshes missed in two rounds, main | Before | Now |
+|---|---:|---:|---:|---:|---:|---:|
+| `rows` | 3.78 ms | 1.97 ms | 1.92x | 505 | 0 | 0 |
+| `cards` | 4.89 ms | 3.26 ms | 1.50x | 384 | 5 | 0 |
+| `patchwork`, tier 17 | 4.13 ms | 2.81 ms | 1.47x | 1 | 2 | 1 |
+| `gauntlet`, tier 16 | 10.43 ms | 8.28 ms | 1.26x | 10 | 4 | 3 |
+
+The refreshes are those of the emulated display, which alone gives the lighter program the slower cores, in `patchwork` 1.2 GHz against 3.0 of `main` (section 8.7).
+
+Memory: about 37 lines of the patchwork get an image of their own in one frame, some 150 frames after the start. Each flushed the context, so 37 command buffers were under way at once, and the program took 22 to 26
+MB more in that frame. With three band threads the second half of the 240 frames adds 8 MB now, before 24 and on `main` 15 (the mean of four rounds), and at 60 Hz all frames together add 26 MB in place of 70. All 240 frames of
+the gate add 17 MB in place of 27; on `main` nothing is left of that, since `main` gives back some 30 MB of its start in the first frames. It ends at 857 MB, and this at 688.
+
+**What it costs in the gate.** The harness waits for the GPU at the end of each frame, and a frame whose bands are sent later has less of the GPU's work behind it when it begins to wait. The frames of the gate with three
+band threads take 0.3 to 2.4 ms longer than before for that. They stay below `main` in all four scenes:
+
+| Time of a frame of the gate, which waits for the GPU, three band threads | main | Before | Now | More than before | Against main |
+|---|---:|---:|---:|---:|---:|
+| `rows` | 38.6 ms | 2.7 ms | 3.0 ms | 0.3 ms | 12.9x faster |
+| `cards` | 28.9 ms | 4.6 ms | 7.0 ms | 2.4 ms | 4.1x faster |
+| `patchwork`, tier 17 | 13.0 ms | 3.3 ms | 4.3 ms | 1.0 ms | 3.0x faster |
+| `gauntlet`, tier 16 | 14.6 ms | 10.5 ms | 12.3 ms | 1.8 ms | 1.2x faster |
+
+No window waits for the GPU. What a window gets is in the second table of this section: at 60 Hz the GPU is busy for 1.26x to 1.92x less time, and no more refreshes are missed. The bands and the frame would be one command buffer that
+the GPU gets at once if the window was composed before its layer is recorded; the order of the two is the compositor's.
+
+**What leaves the context before the frame ends.** Whoever hands out a texture or its pixels sends the commands first, so nothing depends on the flush that a surface did at its end:
+
+| What leaves | Who sends the commands |
+|---|---|
+| Pixels read back, a bitmap that is saved, the snapshot for another thread, a frame that is captured, a page that is rasterized | `ISkiaGrContext::snapshot_to_raster`: Graphite flushes and then reads, Ganesh flushes while it reads |
+| The API of the device, leased by a program | `ISkiaApiLease::try_lease_platform_graphics_api`, before it gives the API away |
+| An image from another device or queue (video, embedded views, a drawing surface) | nothing of the frame goes over, the image comes in. The import flushes before it signals its semaphore, and a frame of a video goes back when the command buffer that read it is done |
+| A scene in 3D | its own commands read the frames of a video and pixels in memory only. What they write is not written again before the flush of the frame that shows it (`flush_count`) |
+| Another context of the same device | nothing goes over: an image of a context is drawn on that context only (`frame_context_id`) |
+
+Test, on Metal for Ganesh and Graphite: `pixels_of_a_surface_drawn_within_a_frame_are_sent_before_they_leave`.
+
+Tests: `the_bands_go_to_the_gpu_with_the_next_frame_unless_that_takes_long`, `a_surface_drawn_within_a_frame_is_sent_with_the_frame`; both count the command buffers of a Metal device.
+
+### 9.176 The threads of the bands destroy the pictures of the frame before
+
+The render thread kept the pictures of a frame until the threads had played them, and destroyed them when it received their answers, while the next frame waited for it. The pictures go with the bands of the next frame to
+the threads now (`Band::spent`, `pipelined_layer.rs`), one to each, which destroy them after they have inserted what they drew and have answered. All that a picture holds counts its holders with atomics, and a texture of
+Graphite goes back to its cache through a queue, from whichever thread. A band that failed is still drawn by the render thread, which has the pictures until the answers are there, and where no frame follows it destroys them
+as before.
+
+| Millions of instructions a frame, Apple M3 Pro, Metal, three band threads | Render thread, main | Before | Now | Factor | Band threads, before | Now | All threads, before | Now |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `gauntlet`, tier 16 | 61.8 | 62.1 | 60.2 | 1.03x | 113.5 | 115.9 | 228.8 | 229.3 |
+| `patchwork`, tier 17 | 71.4 | 14.9 | 14.6 | 1.02x | 23.3 | 23.5 | 57.2 | 57.1 |
+| `cards` | 44.4 | 40.7 | 40.3 | 1.01x | 51.0 | 52.0 | 100.0 | 100.5 |
+| `rows` | 250.5 | 6.92 | 6.83 | 1.01x | 6.29 | 6.36 | 42.1 | 42.1 |
+| `moves` | | 31.7 | 31.1 | 1.02x | 35.3 | 36.0 | 69.7 | 69.8 |
+| `items` | | 17.4 | 17.0 | 1.02x | 20.6 | 21.0 | 47.1 | 46.9 |
+
+In none of 22 scenes the render thread does more, and the sum differs by less than it does from one run of the same program to the next. Test: `the_bands_destroy_the_pictures_of_the_frame_before`.
+
+### 9.177 Where the copy of a scroll is tested
+
+`check_moved_pixels` (`unit_tests/moved_scenes.rs`) gives every pixel of a layer another color, moves rectangles and compares each byte. It checks a move by itself, before a frame that draws over it, and before
+one that is drawn in bands, since the copy has to come after the frame before and in front of the next one.
+
+| Layer | Test | Runs on |
+| --- | --- | --- |
+| In memory | `moved_pixels_of_a_layer_in_memory_...` (`ferroui-skia-core`) | everywhere |
+| Ganesh, Metal | `moved_pixels_of_a_layer_on_the_gpu_...` (`ferroui-skia-ganesh`, feature `metal`) | macOS |
+| Ganesh, OpenGL 3.3 and OpenGL ES 3.0: the surface Skia makes, and a frame buffer both ways up | `moved_pixels_of_a_layer_on_open_gl_...` (`ferroui-skia-ganesh`) | where EGL has the platform without surfaces (Mesa) |
+| Ganesh, Vulkan | `moved_pixels_of_a_layer_on_vulkan_...` (`ferroui-skia-ganesh`, feature `vulkan`, `--test vulkan_frames`) | any Vulkan device |
+| Graphite, Metal | `moved_pixels.rs` (`ferroui-skia-graphite`, feature `metal`) | macOS |
+| Graphite, Vulkan: an ordinary layer, and one whose frames the threads draw | `moved_pixels_of_a_layer_on_vulkan_...` (`ferroui-skia-graphite`, feature `vulkan`) | any Vulkan device |
+
+Without a driver a test says why it does nothing and passes. `FERROUI_OPENGL_TEST_REQUIRE=1` and `FERROUI_VULKAN_TEST_REQUIRE=1` make it fail instead.
+
+### 9.178 What moves is a row of the table of its clock
+
+A transition that started made an observable of its progress, one of its values, a binding with its observer and a subscription to the clock, boxed the value it came from and the one it went to, and all of it
+was disposed of at the end. A run of key frames subscribed to the clock too.
+
+An object has one row for each of its transitions now (`TransitionRow`), made with the first change of the property. The row has the values in their own type and is itself the entry of the property in the store,
+with the priority of animations. A start gives it a time and two values. The rows of a clock are one table (`ClockRows`) with one subscription: a tick is one walk over them in the order they began, and one that
+ends leaves by its number. Runs of key frames are rows of the same table, and the clock is asked for no frames when all rows rest.
+
+A transition that is replaced while it runs stays in the store and goes on from the value shown. The value it went to before was told in between until now, and is not any more (DEVIATIONS.md).
+
+A class of transitions says how it goes from one value to another (`Transition::STEPS`). One that does not, as the springs of the Material theme, a class of an application or any other `ITransition`, is applied for
+each change as before.
+
+An animation read its key frames for every element it started on, and copied the list of all registered animators for each setter. It reads them once for all elements now, and again when a frame, a setter, a value
+or the list of animators has changed. Animators of an application and values from a binding are made for each start. A run asked its animation for all its properties in each tick, and does that when one of them has
+changed.
+
+From .NET a transition that starts asks what it is only when one of the transitions has changed since; a curve with numbers is asked for each start, as nobody says that they are others.
+
+| Instructions for one element, `dist`, Apple M3 Pro | Before | This | Factor | Blocks before | This |
+|---|---:|---:|---:|---:|---:|
+| A change without a transition | 427 | 425 | 1.00x | 0 | 0 |
+| A transition starts | 7,781 | 4,024 | 1.93x | 8 | 2 |
+| A transition is replaced | 11,336 | 2,299 | 4.93x | 10 | 1 |
+| A transition is replaced before a tick | 9,925 | 3,261 | 3.04x | 9 | 1 |
+| A tick of a transition | 1,240 | 1,192 | 1.04x | 0 | 0 |
+| A transition ends | 3,099 | 2,828 | 1.10x | 0 | 0 |
+| A transition ends, with 8,000 that do | 3,118 | 2,847 | 1.10x | 0 | 0 |
+| A transition of a brush starts | 10,573 | 6,466 | 1.64x | 9 | 3 |
+| The first transition of an element | 8,641 | 6,229 | 1.39x | 14 | 8 |
+| An animation with key frames starts | 17,746 | 9,426 | 1.88x | 32 | 21 |
+| A tick of an animation with key frames | 1,679 | 1,647 | 1.02x | 0 | 0 |
+| An animation with key frames ends | 10,239 | 8,225 | 1.24x | 0 | 0 |
+| Value: by a style with an animation | 21,561 | 13,222 | 1.63x | 36 | 25 |
+
+Both states in turns on one machine, a thousand elements in each case, twice, the lesser of the two. A tick that moves a number takes 54 ns where it took 67. From .NET a transition that starts takes 244 ns and
+242 ns with the official packages, one call where there were two, no managed memory and 928 bytes with the packages; an earlier run without the table had 684 ns and 286 ns. The 2 blocks of a start are the frame the
+property store makes for the animation.
+
+A transition of an element that is not visible runs to its end, as in the reference: it is short, and an application may wait for its last value. Key frames of styles rest there (section 9.132).
+
+Tests: `a_row_does_what_a_binding_of_the_values_does` runs 180 random courses of 120 steps with rows and with bindings and compares all that can be seen after each step;
+`all_runs_of_a_transition_are_one_row_and_all_that_start_in_a_frame_one_subscription`, `an_animation_that_has_changed_does_what_a_new_one_does`, `a_run_goes_on_with_what_its_animation_is_now`,
+`frames_are_asked_for_as_long_as_one_of_all_that_runs_needs_them`.
+
+### 9.179 The memory of the still wall, and which number says it
+
+Apple M3 Pro, Metal, `wall/20`, 240 frames after the warm-up, five rounds in turns, each process read with `vmmap -summary` while it was held after its last frame. "This state" is `743f11c7e7`, the common state `9ad5fe42ee`.
+
+| MB, the mean of five rounds | Footprint, main | Common state | This state | Factor | Resident, main | Common state | This state | Factor |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Without band threads | 2,060 | 1,506 | 1,505 | 1.37x less | 1,870 | 1,333 | 1,333 | 1.40x less |
+| Three band threads asked for | 1,957 | 1,596 | 1,595 | 1.23x less | 1,786 | 1,410 | 1,411 | 1.27x less |
+
+There is no frame with a maximum: the 240 frames add 0.4 to 1.3 MB in 29 of the 30 runs, with the most in the last 60 frames, and in one run of `main` they gave back 6. The largest footprint since the start is 2.0 against 1.5 GB, with band threads 2.1 against 1.6. By kind, without band threads,
+the heap has 966 MB in use against 1,434 on `main`, and the textures 203 against 212. The 90 MB more with band threads are nearly all heap, 39 of them large blocks that were given back and that the allocator keeps; the common
+state has them, too.
+
+**What is resident cannot be compared between two runs.** The system compresses what a program does not touch when memory is short, and compressed memory is not resident. The same program of `main` had 1,870 MB resident here and
+963 when four scenes were counted at once, with a footprint of 2,060 and 2,065. In one of the five rounds 133 MB of `main` were compressed: 126 less were resident, and the footprint was the same. The footprint counts what is
+compressed and is the number to compare; what is resident says something only where nothing is compressed.
+
+### 9.180 A transition keeps its entry in the property store
+
+A transition that started gave its element a frame for the priority of animations with one entry, looked at all that gives the property a value, and did the same when it ended. The store has one frame for all
+transitions of an element now, in which each has its entry from its first run on (`property_store/transitions.rs`). A run that begins puts its value over the base value, and one that ends takes it away; the
+other sources of the property are looked at only where one of them may have changed since. What runs on a clock belongs to it and goes with it: the table of a clock that never ticked again was kept until the
+thread ended.
+
+| Instructions for one element, `dist`, Apple M3 Pro | Before the table | With the table | This | Factor, before / this | Blocks before | Table | This |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A transition starts | 7,781 | 3,687 | 3,168 | 2.46x | 8 | 2 | 1 |
+| A transition is replaced | 11,336 | 2,326 | 2,322 | 4.88x | 10 | 1 | 1 |
+| A transition is replaced before a tick | 9,924 | 3,275 | 3,276 | 3.03x | 9 | 1 | 1 |
+| A tick of a transition | 1,240 | 1,179 | 1,183 | 1.05x | 0 | 0 | 0 |
+| A transition ends | 3,100 | 2,711 | 2,495 | 1.24x | 0 | 0 | 0 |
+| A transition ends, with 8,000 that do | 3,118 | 2,730 | 2,514 | 1.24x | 0 | 0 | 0 |
+| A transition of a brush starts | 10,565 | 6,130 | 5,609 | 1.88x | 9 | 3 | 2 |
+| The first transition of an element | 8,649 | 5,859 | 5,733 | 1.51x | 14 | 8 | 8 |
+| An animation with key frames starts | 17,892 | 9,455 | 9,443 | 1.89x | 32 | 21 | 21 |
+| A tick of an animation with key frames | 1,679 | 1,633 | 1,635 | 1.03x | 0 | 0 | 0 |
+| An animation with key frames ends | 10,239 | 8,257 | 8,291 | 1.23x | 0 | 0 | 0 |
+| Value: by a style with an animation | 21,688 | 13,244 | 13,194 | 1.64x | 36 | 25 | 25 |
+| A change without a transition | 427 | 437 | 428 | 1.00x | 0 | 0 | 0 |
+
+The three programs in turns on one machine, a thousand elements in each case, twice, the lesser of the two. "With the table" is section 9.178 with the store of the same day, which is why it is lower than there.
+"This" has the change of section 9.185, by which a transition that starts costs 36 less.
+
+An end of key frames costs 34 more than with the table: what ends an animation in the store (`ValueStore::animation_ended`) has two callers now and is a call, where it was a part of its one caller. As a part of both it
+would be there twice, with 1 KB each. A tick of a transition asks whether its run has begun, which is 4.
+
+From .NET a transition that starts takes 234 ns, and 240 ns with the official packages in the same run: one call, and no managed memory where the packages have 928 bytes.
+
+What is left of a start is spread: in a profile of starts and the ends between them the largest function has 5.6 % of the time. The store has 38 %, the transition and its row 33 %, telling the
+change 17 %, the handler list of the clock 7 % and the allocator 5 %. A start is three changes of the property, each of which is told: the base value, the value shown over it, and the first value of the run. The
+block that is left holds the base value while another one is shown over it. Three times fewer instructions than before, 2,594, would need one of these parts to go, and each is something that an application can
+hear or ask for.
+
+Tests: `a_clock_that_never_ticks_again_goes_with_what_ran_on_it`, `what_runs_on_a_clock_that_ends_stands_still`, `who_subscribes_to_the_clock_itself_comes_before_the_rows_when_others_began_since`; the random courses
+of section 9.178 compare the runs that keep their entry with bindings. The laws of the table are in `ClockRows.lean`.
+
+### 9.181 The styles of a control theme are data until an element needs them
+
+The first window of Fluent made 682 nested styles, each with a selector, setters and bindings, for the control themes of the controls it shows, and a rule for each of those that may match. The markup compiler
+had written them as a table already (`theme_styles.rs`), and the table was turned into objects when the theme was built.
+
+The control theme keeps the table now (`styling/style_table.rs`), and the engine reads the steps of a selector itself (`styling/engine/table.rs`). What depends on the place a theme is built at is still made there: the
+theme it is based on, templates and static resources, so an error has its line, position and moment as before, and a static resource is the one from when the theme was built. A nested style becomes an object when its
+selector matches or may match in another state, or when somebody reads it. For a control that is shown that is nearly every one (657 of 682), so the gain is not in the styles but in what they had: no selector is built,
+and a `{DynamicResource}` of a setter is its key until the resource is looked up.
+
+Tests: `every_control_theme_has_the_rules_of_its_document` runs over all control themes of the three themes and compares the rules of the table with those of the objects (selector, order, priority, frame, property,
+kind and value); `a_nested_style_becomes_an_object_when_it_matches_an_element_or_is_read`, `a_change_of_a_theme_that_was_data_reaches_the_elements_that_are_styled_next`,
+`a_theme_of_data_is_based_on_one_of_objects_and_the_other_way_round`, `a_static_resource_is_the_one_from_when_the_theme_was_built`. Section 2.6 of [xaml-themes.md](../xaml-themes.md) describes the form.
+
+### 9.182 A resource that names another one is looked up without a context
+
+`<StaticResource x:Key="A" ResourceKey="B"/>` and a brush whose colour is a static resource are rows of a table. Building one made what a page needs for its statements: a service provider for the captured parents, a
+context with a name scope and its services, and the extension itself, for a value that is there already: 1,224 blocks in the first window of Fluent, as one names the next. The parents a row captured say where to
+look, so they are asked directly (`theme_resources::Place`). The order, the theme variant and the error with its line and position are those of the extension.
+
+Test: `a_row_that_names_a_resource_is_built_without_a_context` counts the contexts.
+
+### 9.183 A dynamic resource of an element does not ask for its place
+
+`{DynamicResource}` in a template asked its place for the anchor and the theme variant of a dictionary, by a service provider with a target property that was set and cleared around it. An element is its own anchor and
+has a theme variant, so nothing of it was used. The compiled context answers directly whether the target is an element, and whether the place is in a control template.
+
+Test: `the_resources_of_the_elements_of_a_template_ask_the_services_of_the_place_once`.
+
+### 9.184 What sections 9.181 to 9.183 gave
+
+Million instructions for the first and the second window of one control of every kind, Apple M3 Pro, profile `dist`, each state measured in the same job. The column on the left is the engine of the original in the same
+build: it gets faster by the second and the third section as well, so the last factor is smaller than the gain.
+
+| Window | Original, before | Before | With 1 | With 1 and 2 | With all | Blocks, before | Blocks, after | Factor to before | Original, after | Factor to the original |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---|
+| First, Fluent | 18.12 | 18.74 | 15.53 | 14.61 | 14.26 | 21,212 | 15,897 | 1.31x | 15.55 | 1.09x |
+| First, Simple | 10.87 | 11.06 | 9.89 | 9.71 | 9.55 | 12,519 | 10,691 | 1.16x | 10.07 | 1.05x |
+| First, WinUI | 23.31 | 24.32 | 19.72 | 18.70 | 18.39 | 26,392 | 19,299 | 1.32x | 20.85 | 1.13x |
+| Second, Fluent | 8.80 | 7.08 | 7.02 | 7.02 | 6.71 | 6,452 | 6,078 | 1.05x | 8.50 | 1.27x |
+| Second, Simple | 6.49 | 5.39 | 5.32 | 5.33 | 5.20 | 4,915 | 4,750 | 1.04x | 6.34 | 1.22x |
+| Second, WinUI | 11.83 | 9.22 | 9.10 | 9.16 | 8.80 | 8,137 | 7,782 | 1.05x | 11.56 | 1.31x |
+
+What is left is spread out: of the first window of Fluent, building the control themes is 4%, their static resources 2%, finding and applying the styles 16%, the templates 18%, layout 20%. The second window, where
+the theme has everything already, needs 6.7 million instructions by itself, which is the least that a change of the themes can reach.
+
+### 9.185 A value is validated in its write, and what rests on a clock is counted where it comes and goes
+
+**The validation.** The check of a value that an application sets was a function between the setter and the write, once for each type of values. For a property that refuses nothing it ran 17 instructions, nearly all of them its
+frame, before each write. The write itself (`ValueStore::set_local_stored_value`) asks the validation now, where there is one: it is made once for each type of values as well, and has a frame anyway. A binding has asked before,
+and says so.
+
+| Instructions for one element, `dist`, Apple M3 Pro | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| A change of a number (`Opacity`) | 508 | 434 | 425 | 1.20x |
+| A change of a number that may be refused (`MinWidth`) | 467 | 405 | 405 | 1.15x |
+| A binding of a number with the priority of a local value | 538 | 488 | 493 | 1.09x |
+| A binding of a number, below it | 1,119 | 970 | 970 | 1.15x |
+| The same, which tells `NaN` again | 770 | 146 | 146 | 5.27x |
+| A binding of a flag, below it | 959 | 834 | 834 | 1.15x |
+| A direct property that is set, with nobody who listens | 74 | 117 | 117 | 0.63x |
+
+A small program that is the same for all states, a thousand elements in each case, three times in turns, the least of the three. None of the cases allocates. One in which an
+observable tells the change is left out: it moved between 1,058 and 1,139 from state to state, also where its code was the same. The code of the program is 852 bytes smaller than before, that of the
+style benchmarks 564.
+
+- A binding with the priority of a local value has 5 instructions more: it says that it has asked.
+- That a binding tells `NaN` once adds 2 to one that tells another number, and saves 485 where it tells `NaN` again.
+- A direct property costs more than on main, which section 9.186 repairs. Of the 43 instructions 2 are the comparison of `NaN`. The handlers of the property (`PropertyChangedObservable::notify`) and those who listen to the object
+  (`FerroObject::tell_listeners`) are calls now, which save their registers before they find that nobody is there: about 30 instructions, read from the machine code, for each change of any property. The rest is the setter, which on
+  main was a part of the loop of the program.
+
+**What rests.** `ClockRows::count_rest` had become a call: two for a transition that is replaced, one for each that ends. The part that always runs is in its callers again, and telling the clock, which is rare, is the call.
+A transition that is replaced costs 2,322 instructions, where it had 2,370.
+
+The operations of the gate have `a number` and `a number that may be refused`: 351 and 624 instructions for one element on an Apple M1. The gate lets an operation cost 1 % more, so a call more in the write fails there.
+
+Test: `each_value_is_validated_once_and_one_that_is_refused_changes_nothing`.
+
+### 9.186 One function raises a change, and calls those who hear it
+
+A change of a property is told to the classes of the object, to the handlers of the property and to those who listen to the object. Most changes are heard by nobody. That was found by two calls, which saved up to 14 registers
+each before they looked (`PropertyChangedObservable::notify`, `FerroObject::tell_listeners`), and the rest of the telling was a part of each function that sets a direct property.
+
+`FerroObject::raise_property_changed_values` is one function for all setters now. It asks whether there is anybody, for the handlers one load and one comparison, for the listeners the bit of the property, and calls those who hear
+alone. It asks at the same moments as before, after the classes and after the handlers, so a listener that comes while a class is told hears the change; and those who hear are told from a counted copy of the list, so that no
+borrow is held while they are.
+
+| Instructions for one element, `dist`, Apple M3 Pro | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| A direct number of an object by itself, with nobody who listens | 74 | 79 | 78 | 0.95x |
+| A direct number of a control | 202 | 200 | 100 | 2.02x |
+| The same, with a listener of another property | 263 | 222 | 105 | 2.50x |
+| A direct number with one listener | 810 | 831 | 757 | 1.07x |
+| A direct number that is set by its property | 285 | 241 | 137 | 2.08x |
+| A direct number that a binding reads | 1,363 | 1,325 | 1,165 | 1.17x |
+| A direct flag that a style reads | 3,158 | 2,916 | 2,700 | 1.17x |
+| A direct text of a control | 1,186 | 1,184 | 1,083 | 1.10x |
+| A direct object of a control | 265 | 263 | 161 | 1.65x |
+
+A small program that is the same for all states, a thousand elements in each case, three times in turns, the least of the three. "This" has sections 9.187 and 9.198 as well: a control
+that sets a direct value gains from the first of them. A direct number of an object by itself stays 4 instructions above main, for the question whether a selector asks about the property; section 9.199 goes on there.
+
+Test: `the_first_listener_that_comes_while_the_classes_are_told_hears_the_change`. The operation `a direct number` of the gate counts a direct value that is set beside `a number`.
+
+### 9.187 What a change costs that concerns no class, and what it tells the window
+
+A change of a property goes through `on_property_changed` of each class of the object. The handlers of the framework name the properties they react to (section 9.59), and most changes concern none of them. The question was asked in the
+handler itself, before the work it does for the properties it named, so a change that concerned nobody paid for the registers that work needs: `Animatable::on_property_changed_core` with the replacement of a collection of
+transitions, and `Control` with the handlers of `InputElement`, `Layoutable` and `Visual` in it.
+
+- The work of each class is a function of its own, which is called behind the question.
+- `Control`, the last class of the line, asks once for all handlers from `StyledElement` to its own (`FerroPropertyChangedEventArgs::reaches_up_to`) and returns where the change concerns none of them. The line is fixed:
+  each class derives from the one before, and `Interactive` between two of them has no handler. A class of a program derives from one of them, and its handler is called for each change as before.
+- `Animatable` looks for two things: whether the object has transitions, and whether the change gives it some. Any other change goes on at once.
+- `Visual::presentation_source` copies the handle where it is. It took it out of its cell and put it back, which was a part of the cost of each invalidation.
+- `Visual::invalidate_visual` and `invalidate_composition_properties` use the renderer the presentation source lends, as the invalidation of the layout does (section 9.118). The source itself is held by a counted handle as long as the
+  renderer is told: a renderer and the signal of a platform may run code of a program, which can take the element out of its window.
+- `Layoutable::ask_for_layout` has the way of a presentation source that lends nothing in a function of its own.
+
+| Instructions for one element, `dist`, Apple M3 Pro | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| A change of a number (`Opacity`) | 559 | 467 | 381 | 1.47x |
+| A change of a number that may be refused (`MinWidth`) | 518 | 447 | 355 | 1.46x |
+| A change of a flag | 340 | 318 | 212 | 1.60x |
+| A change of an attached number | 358 | 318 | 212 | 1.69x |
+| A change of an object | 589 | 507 | 382 | 1.54x |
+| A change of a text | 1,313 | 1,268 | 1,162 | 1.13x |
+| A change of a brush | 3,346 | 1,521 | 1,435 | 2.33x |
+| A change of a width, with the request for a layout | 1,040 | 822 | 740 | 1.41x |
+| A binding of a number with the priority of a local value | 594 | 535 | 449 | 1.32x |
+| A binding of a number, below it | 1,170 | 1,012 | 926 | 1.26x |
+
+The same program and the same three states as in section 9.186. On an Apple M1 the operations of the gate count 250 instructions for `a number` (351 before), 537 for `a number that may be refused` (624) and 98 for
+`a direct number`, which is new.
+
+Tests: `a_class_of_a_program_hears_every_change_at_every_level` (a class on each of the five levels, one that derives from it, and one that does not call its base class: who hears what, in which order, and what is done by then),
+`one_question_is_for_a_class_and_its_base_classes`.
+
+### 9.188 What touches a part that scrolls does not stop its pixels from being moved
+
+In `patchwork` most frames move the pixels of a list in the layer (section 9.152) and draw what came into view. 32 of 240 frames took three to ten times as long: they drew the whole list, about 10,000 drawings. In these frames
+a row of the panel above the list left through the lower edge of the panel, which is where the list begins.
+
+**The edge of a clip is an edge.** Before pixels are moved, the frame looks for what is seen in the same place and does not move (`Look`). A drawing may reach out of its bounds by a pixel, for its soft edges, so each was taken one
+pixel larger. But the clip of the panel cuts that pixel off. Each of the drawings at the lower end of the row counted as one thing over the list, a pixel high, that is not there. Now the pixel around a drawing ends where the clip of
+the drawing does.
+
+**Many things over a list are few rectangles.** More than 48 of them, and the list was drawn whole. The 49th is made one with the rectangle that grows least by it now. How much is drawn again for all of them decides, as
+before: up to three quarters of the list.
+
+**Many changes beside a list are few rectangles.** What changed over the list or came into it is drawn again there, so the frame keeps the places that changed elsewhere, up to 256 of them, and with one more the list was drawn whole.
+From there on there is one rectangle in each of 16 by 16 parts of the target, around all those whose middle is there (`Changed`): no more than 256 again, each about as large as what changed near it.
+
+**The price of a surface is one drawing.** Where pixels cannot be moved, a part gets a surface (section 8.6), and the rule asked for 8 frames that draw all of it. For a card of 4,700 drawings these are the heavy frames. A
+surface is made now when as much as it costs was drawn a second time (`KeptSurfaceEntry::needed`): whatever comes then, no more than twice of what had to be drawn was. What counts are the drawings that were replayed, not the
+frames: a part of 32 drawings still needs 8 frames, one of 4,700 needs two. A part whose surface went before it was drawn from, because something in it changed, has to wait twice as long the next time, up to 32 times. One
+that changes in every tenth frame is therefore drawn no more often than without surfaces, but for the first few.
+
+**A surface that is in use stays.** One went for another when the 16 MB were full, also when it was drawn from in each frame. With more parts than there is room for, all of them were made again in each frame. Only a
+surface that the last frame did not draw from goes now.
+
+`patchwork_tier_17` on Metal with three band threads, without a pace, 240 frames, the middle one of six runs in turns on an Apple M3 Pro, with the repairs up to section 9.195:
+
+| A frame | `main` | before | now | now against before |
+|---|---|---|---|---|
+| Instructions of all threads | 333.8 M | 57.2 M | 44.4 M | 1.29 times less |
+| Instructions of the render thread | 71.4 M | 15.0 M | 10.3 M | 1.45 times less |
+| Time, the middle frame | 12.60 ms | 2.25 ms | 2.19 ms | the same |
+| Time, 95 of 100 frames within | 18.93 ms | 8.12 ms | 4.39 ms | 1.85 times less |
+| Time, 99 of 100 frames within | 21.65 ms | 11.68 ms | 6.67 ms | 1.75 times less |
+| Time, the worst frame | 24.89 ms | 14.05 ms | 7.39 ms | 1.90 times less |
+
+Tests: `what_is_clipped_at_the_edge_of_a_scrolled_list_costs_nothing`, `many_things_over_a_scrolled_list_are_in_the_way_only_where_they_are`, `many_rectangles_are_held_by_few`, `many_things_that_change_beside_a_scrolled_list_do_not_have_it_drawn`, `many_changes_are_held_by_one_rectangle_in_each_part`,
+`a_card_with_many_tiles_is_drawn_whole_three_times_at_most`, `a_card_that_changes_whenever_it_has_a_surface_is_kept_less_and_less_often` and `a_surface_that_is_in_use_does_not_go_for_another_one`.
+
+### 9.189 Child visuals that pass each other are drawn again where they cover each other
+
+Another order of the children of a visual changes the picture only where a child covers one that it was under before, or the other way. The fewest children that explain the new order (section 9.136) were drawn again whole, with
+everything under them: two cards that swap places drew both cards, though they may not touch.
+
+The new order gives the pairs that are painted the other way round (`ChildOrder::passed`): for each child that moved, those between its old place and its new one. The update pass, which knows where each child is, adds what the
+two of a pair both cover. Where that is nothing, nothing is drawn. Where more than 1,024 children would have to be looked at (a long list that is sorted anew), or drawing items lie between the children, the
+children that moved are drawn again as before. Under a backdrop the whole of both is added, since it reads beyond its bounds.
+
+Tests: `what_two_child_visuals_that_change_places_do_not_both_cover_is_not_drawn_again`; `the_pairs_that_passed_each_other_are_those_in_the_other_order` compares the pairs with a search through all of them on 2,000 random changes.
+
+### 9.190 What nobody sees is not drawn, and an animation without an end rests there
+
+An animation of the compositor that repeats for ever asked for a tick of the render thread 60 times a second also when its visual, or one above it, was hidden. Nothing was drawn, but the thread never slept. Below a visual with an
+opacity of 0 the frame was drawn as well, with nothing new in it. The animations of styles were repaired before (section 9.132).
+
+It rests now, as a paused one does: it gets each tick that comes for another reason, and none is asked for on its behalf. Whether nobody sees it is asked only after a tick that drew nothing, so an animation that is seen costs no way
+up the tree. What shows it again is a batch, which brings a tick, or another animation, after which one more tick is asked for. Its value is that of its time, so it is where it would have been. It goes on where something can still see
+the value: another animation reads it, a visual elsewhere follows the visual, or a visual surface shows it. Only an animation without an end rests: one with an end tells the application when it is over.
+
+What changes in or below a visual that is hidden or transparent is not a place to be drawn again now. The visual is drawn again when it is shown or hidden: the update pass keeps whether it showed something when it was there last.
+
+An animation of the opacity or of the visibility says at each of its steps that what is below may be seen from now on, and one more tick is asked for. It does not say so where a visual above hides it all the same, and rests there as any other.
+
+An element outside of the view of a scroller is not hidden as far as this goes, since its own animation may bring it into view, nor is one that has the opacity of 0 itself.
+
+Tests: `an_animation_without_an_end_needs_no_ticks_while_nobody_sees_it`, `what_shows_an_element_goes_on_by_itself_and_wakes_what_rests_below_it`, `an_element_that_is_seen_again_shows_the_time_that_has_passed`,
+`what_fades_or_blinks_below_something_hidden_rests`, `an_animation_with_an_end_ends_on_time_where_nobody_sees_it` and `what_changes_below_a_visual_that_shows_nothing_is_not_drawn_again`.
+
+### 9.191 What an application draws is not kept in a surface
+
+A drawing of an application (`ICustomDrawOperation`) may show another picture in each frame and at each place, and says nothing. It was drawn into a surface with all that is around it, and stood still there; on `main` as well. The
+same was repaired for pixels that are moved (section 9.152). A part of the page with such a drawing is divided now (section 9.155), as one with a backdrop is: what is beside the drawing can still be kept.
+
+Tests: `what_an_application_draws_by_itself_is_not_kept`, and `what_an_application_draws_beside_visuals_kept_in_surfaces_shows_its_place_in_any_history`, which changes random trees and compares each picture with one that keeps
+nothing.
+
+### 9.192 An operation and a batch make no lock of the system
+
+A frame makes three or four operations of the dispatcher and one batch of the compositor, and each of them had a `Mutex` and a `Condvar`, the batch three of both, so that another thread can wait for them. Next to nobody does. On
+macOS both are objects of the system: each is an allocation and two calls when it is first used, and two more and the end of the allocation when it is dropped. `main` does the same.
+
+What they hold is an `Awaited` now (`threading/awaited.rs`): the state behind a word that is locked for a moment, made of nothing but that word on every system, and a note that a thread waits. Threads that wait do so at one place of the
+process. Who changes a state that nobody waits for does not go there; who waits and is woken for another state looks at its own and waits on. On Linux and Windows, where a lock was a word already, this changes nothing that can
+be measured.
+
+The queue of the animation frames that are asked for keeps its room from one frame to the next as well.
+
+The numbers are with those of the next section.
+
+No wake-up is lost, and the two locks never hold each other up, in whatever order the steps of who waits and who tells come: this is proved in `formal/FerroLean/Src/FerroUIBase/AwaitedState.lean`, with the order in which one would be lost if
+who tells did not take the lock of the place where threads wait.
+
+Tests: `who_waits_is_woken_for_the_state_it_waits_for`, `a_wait_ends_with_its_limit`, `nobody_sleeps_through_what_is_told`, and the tests of the dispatcher that wait for an operation from another thread.
+
+### 9.193 What is drawn again where nothing moves has the place it had
+
+A visual without a composition visual is drawn by the nearest one above it that has one. Which one that is, and where in it, is found with a walk up the tree, once for the visuals of a frame that have the same parent (section 9.135), and
+whether it is far outside of a clip is asked of the clip around it (section 9.129). Both answers were forgotten at the end of each frame, as they hold on to visuals. A window where nothing moves and one element is drawn again
+in each frame (a caret, a bar of progress, a cell that changes its colour) made the same walk each time.
+
+The last place is known in the next frame now, without holding a visual. It counts for as long as nothing moved and no visual came, went or got a composition visual, which two numbers say, as within a frame. The rectangle around the clip
+that was asked for last is kept too, for one use only: what reaches into it is near enough to be drawn. That is right wherever the clip is by now; what seems to be outside is still decided with the clip itself.
+
+Instructions of the UI thread in a frame, millions, with the repairs of this section and the one before:
+
+| Scene | `main` | before | now | now against before |
+|---|---|---|---|---|
+| `pile` | 0.054 | 0.049 | 0.037 | 1.32 times less |
+| `wall` with the clock | 0.106 | 0.083 | 0.071 | 1.17 times less |
+| `wall` | 0.104 | 0.086 | 0.078 | 1.10 times less |
+| `wall` with the pointer | 0.132 | 0.096 | 0.087 | 1.10 times less |
+| `list` | 0.136 | 0.098 | 0.089 | 1.10 times less |
+| `grow` | 0.117 | 0.096 | 0.088 | 1.09 times less |
+
+Test: `what_is_drawn_again_where_nothing_moved_is_not_looked_for_again` counts the walks.
+
+### 9.194 A surface holds what it was drawn from, and nothing that comes from outside
+
+A picture that is kept is right for as long as everything it was drawn from is the same. Four things were not asked for, and `main` has all four faults. The clip is a fifth, which could be seen only when the fourth was
+repaired.
+
+**What is behind.** A backdrop shows what is behind it: the blur of a sheet of acrylic, a backdrop effect, a brush that lets the desktop through. While a part is drawn into a surface of its own nothing is behind it, so its backdrop is empty,
+and it stayed empty for as long as the surface was used. A visual with a backdrop effect got no surface; one that had the backdrop as a brush did, in a fill, a pen, a mask, a shadow or anywhere below. `main` keeps a part after eight
+frames in a row that draw it, which a sheet that opens seldom reaches, and so showed it seldom.
+
+There is no list of such brushes. All of them are drawn by one function, and that one says so (`note_shows_what_is_behind`); the two materials that take away what is behind them say it as well. Whoever draws a part to keep it reads
+the number before and after. A part that is only walked is known in the same way, with everything above it. One that was cut away in every frame until its surface is made is found there, and the surface is not used. A new kind of
+brush has nothing to declare.
+
+**The scale and the origin.** The layer of a `BitmapCache` was drawn again as a whole when it needed another number of pixels. A window that is turned or goes to another screen can need the same number at another scale (1280 x 960 at
+1 and 1024 x 768 at 1.25), and content that grows on one side and shrinks on the other has the same size at another place. The layer then kept what it had, and only what changed besides was drawn into it, at the new scale and place.
+The scale is part of the layer now, as its pixels are, and another origin draws all of it again.
+
+**What the root shows itself.** A visual with a `BitmapCache` that got another background kept its old one: the visual itself is dirty then, and its place was added to what the window draws again, but nothing to what its layer draws
+again. The same with a child that left while the root moved. The layer is drawn again now for a change of the content of its root, and for places of its root that the frame would have lost; a root that only moves keeps it.
+
+**The pixels.** A kept surface was made as if its visual stood on a whole pixel, and drawn wherever the visual was. Between two pixels, which every place can be at a scale of 1.25 and where a slide may end at any scale, its texts and
+edges were drawn from two pixels each: up to 120 steps of 255 beside the picture that is drawn directly, for as long as the visual rested there. The surface has the pixels of the window now, at the place its visual has when it is made,
+and is exact at every place that is whole pixels away. A visual that moves is still drawn from it between the pixels, since nobody sees that in something that is elsewhere in the next frame, and nothing of what such a card saves is
+lost. When it has been at one place for 100 ms, it is drawn once more, exactly. The render loop sleeps after that frame, not before.
+
+What the other things that are kept ask after a change of the scale: the target draws its whole frame and forgets what it wanted to move; a kept surface compares its scale, bounds, options and context.
+
+**The clip.** The clip of a visual to its bounds was put around its surface. Between two pixels, a clip cuts a picture in another way than it cuts the shapes in it: with Ganesh a tile that begins where the clip does lost its first
+row of pixels, 109 of them in the scene of the test. That clip is in the surface now, where it cuts what it cuts in the window, and the surface is drawn without it. Another size makes a new surface only where the clip is less than a
+pixel from what is shown.
+
+Tests: `what_shows_what_is_behind_it_is_not_kept` (four ways to draw a backdrop), `what_shows_what_is_behind_it_out_of_view_is_not_kept`,
+`a_bitmap_cache_is_rendered_again_for_another_scale_or_origin_of_the_same_pixels`, `a_bitmap_cache_is_rendered_again_for_a_change_of_its_root`,
+`what_is_kept_is_drawn_on_the_pixels_of_the_window_where_it_rests`, `what_is_kept_and_moves_by_whole_pixels_keeps_its_surface`, `what_is_kept_is_clipped_in_its_surface`. The first check that asks for the picture alone is `window_histories` (software Skia, Ganesh and Graphite on Metal): a window with a wallpaper in a
+`BitmapCache`, a sheet of acrylic, a scrolled part and texts goes through random steps (size, scale, both in one batch or in two, parts hidden and shown, opened, faded in and slid, notes that come and go, still frames, frames that draw everything
+again, with a render loop that sleeps when nobody wants a tick), and shows after each the picture of a new window in the same state, 300 courses of ten steps each on each of the three
+without a difference before the clip was moved into the surface, and the 60 of them that the test goes through each time after it.
+
+**What is left.** **The row of pixels at the edge of a clip that is between two pixels, with Ganesh.** Ganesh asks each shape whether the clip cuts it (`RawElement::contains` in its `ClipStack.cpp`, with the exact rectangles of both) and leaves the clip
+out if not. A tile that begins at the edge then covers a part of the row there. A shape that is cut is cut at whole pixels, and the row is gone. So it is there or not by what else is cut from the shape: with a part of the window that is
+drawn again, 30 pixels of the row are lost when notes come to a sheet over the end of the tile. `main` loses the same 30, with surfaces and without them, and none when the whole window is drawn anew. The other way is a list that is kept
+below the clip of its viewport: its picture is one shape, and is cut. A surface cannot repair that, since the list moves and the clip does not. Rounding each clip to whole pixels would make all of it the same, and take the row from every shape that has it today. Graphite and the software renderer cut the row always, so nothing is lost there. The window test has five
+histories for it, with the exact number of pixels that differ by more than 2 steps, and fails when one of them gets worse or better.
+
+What a scrolled list loses, for whoever draws one: a list of rows with four tiles each, below a clip that is between two pixels, at a scale of 1.25. Eleven histories of scrolling and resting; at the end of eight the list rests
+between the pixels, of three on whole ones. The pixels that differ by more than 2 steps of 255 from a new window in the same state:
+
+| Apple M1, Metal, 1.25 | `main` without kept surfaces | `main` | This |
+|---|---:|---:|---:|
+| Ganesh, the rows begin at the edge of the clip | 0 | 9,224 to 9,540 | 91 after a long scroll, else 0 |
+| Ganesh, the rows begin half a pixel inside | 0 | 10,017 to 10,223 | 0 |
+| Graphite, the rows begin at the edge of the clip | 0 | 9,241 to 9,465 | 0 |
+| Graphite, the rows begin half a pixel inside | 0 | 9,996 to 10,092 | 0 |
+
+`main` is `681fbd457e`, and its second column has the pictures at the end of the eight that rest between the pixels; at the end of the other three it is right. The other two columns are of every step of all eleven. In memory there is
+no difference in any of them. With `FERROUI_KEPT_SURFACE=off` a program can have the first column at the price of drawing the list in each frame. Ending the picture at the last whole pixel and drawing the row at the edge beside it would walk the list a second time in each frame, and would not bring the row: a clip
+around that row is joined with the clip of the viewport, and cuts the tile as the part that is drawn again does above.
+
+In memory, corners are drawn again with other bytes at their edges when a part of the window is drawn again: a frame with a backdrop in what it draws again is one rectangle around all of it, and Skia rounds a
+curved edge by the clip around the shape. The scene of the test has square corners there, and every other pixel counts; on the GPU they are round.
+
+### 9.195 The bands go to the GPU at once while it is behind
+
+The bands of a frame are inserted by threads after its flush, and the flush of the next frame sends them. Sending them when that frame begins costs a command buffer of its own, and gives the GPU the time the frame takes to be recorded.
+`main` always sends them then. The state before this section did so where the frame before took 4 ms or more to be recorded: short frames have less to gain. That holds only where the GPU has nothing to do. Where it is what the
+frames wait for, everything it gets later is waited for longer, however short the recording was.
+
+The question at the beginning of a frame is now whether the frame before took long, or whether the GPU is behind:
+
+- It is behind while work that was flushed before is not finished. The context is asked, without waiting for it.
+- It is also behind when the window took the frame before only 0.3 ms or more after its flush, where its device waits for nothing but the GPU (`note_frame_taken`). The work is finished by then, and the question comes too late.
+
+A window that is ahead of the display waits too, for its next texture. The GPU is done then, and no command buffer is added.
+
+Measured on 25 December 2026 on an Apple M3 Pro (Metal, three bands, 240 frames, the middle of six runs in turns without a pace and of three at 60 Hz). "Before" is the state before the saving of command buffers, "by time" the
+saving where the frame before took 4 ms:
+
+| | `main` | Before | By time | With the GPU |
+|---|---:|---:|---:|---:|
+| `gauntlet`, no pace: time of a frame, ms | 15.51 | 10.61 | 12.07 | 10.28 |
+| `gauntlet`, no pace: 95 of 100 frames within, ms | 21.97 | 15.14 | 18.33 | 14.77 |
+| `patchwork`, no pace: time of a frame, ms | 12.78 | 2.99 | 4.13 | 3.11 |
+| `patchwork`, no pace: 95 of 100 frames within, ms | 18.93 | 8.12 | 9.83 | 7.89 |
+| `rows`, no pace: time of a frame, ms | 38.12 | 2.43 | 2.76 | 2.57 |
+| `cards`, no pace: time of a frame, ms | 28.88 | 4.76 | 6.73 | 4.67 |
+| `gauntlet`, 60 Hz: command buffers a frame | 1.87 | 2.00 | 1.63 | 1.62 |
+| `patchwork`, 60 Hz: command buffers a frame | 1.87 | 2.17 | 1.13 | 1.13 |
+| `rows`, 60 Hz: command buffers a frame | 1.02 | 2.00 | 1.00 | 1.00 |
+| `cards`, 60 Hz: command buffers a drawn frame | 1.00 | 2.00 | 1.12 | 1.12 |
+
+Without a pace a frame waits for the GPU as long as before the saving (`gauntlet` 4.11 ms, 4.15 before, 6.04 by time), and has as many command buffers as then. The differences of `patchwork` and `rows` to the column "before" are
+within the runs (2.75 to 3.31 against 2.93 to 3.25, 2.19 to 3.27 against 2.25 to 2.60). At 60 Hz the question adds no command buffer in any of the four. `cards` has more than `main` there: about one
+frame in eight takes 4 ms or more to be recorded (calculated from the command buffers), and its bands are sent first for that reason, as before this section. `main` draws 34 frames a second in that scene, and this 60.
+
+Tried and not taken: one command buffer for each picture. The copy of a finished frame to the window and its bands went in one buffer, before the next frame was recorded ("first shown"). A second form also sent the bands
+of a frame that was not ready yet ("both"). Middle of four runs in turns without a pace; the last row is from three runs at 60 Hz, 744 pictures:
+
+| | `main` | Now | First shown | Both |
+|---|---:|---:|---:|---:|
+| `gauntlet`, no pace: time of a frame, ms | 14.62 | 9.71 | 12.84 | 10.76 |
+| `patchwork`, no pace: time of a frame, ms | 12.43 | 2.54 | 3.28 | 2.54 |
+| `cards`, no pace: time of a frame, ms | 28.13 | 4.56 | 5.80 | 4.72 |
+| `gauntlet`, no pace: command buffers a frame | 2.80 | 2.91 | 2.00 | 2.45 |
+| `patchwork`, no pace: command buffers a frame | 2.47 | 2.99 | 2.00 | 2.45 |
+| `cards`, no pace: command buffers a frame | 1.88 | 2.54 | 2.00 | 2.24 |
+| `gauntlet`, 60 Hz: pictures on the display three refreshes or more after their recording began | 26 % | 12 % | 36 % | 6 % |
+
+One of the command buffers of each frame without a pace is that of the benchmark, which waits for the GPU with it. With "first shown" the GPU begins later, and
+without a pace the frames wait for it. "Both" is not as clear: in three more runs `gauntlet` took the same time (10.34 ms now, 10.20 with both), but 95 of 100 frames within 15.4 ms and not 14.4 (in the four runs 16.7 and 14.6).
+
+All bands of a frame are often ready when the next one begins: without a pace in 96 % of the frames of `patchwork` and 56 % of those of `gauntlet` and `cards`, at 60 Hz in all of them (three traced runs each). "Both" has 2.45 command
+buffers in `patchwork` all the same, because in 44 to 46 % of the ticks the frame is drawn before the window is asked for its surface (`layer_to_draw_ahead`, for batches that miss frames of the display), and without the surface the
+frame before cannot be copied. At 60 Hz it has more than now since it sends bands early in those ticks without asking whether the GPU is behind.
+
+Test: `the_bands_go_to_the_gpu_at_once_while_it_is_behind` counts the command buffers of a frame: one after waiting for the display, two after waiting for the frame, two while the GPU is held back.
+
+### 9.196 The items of a menu are made when somebody first reads them
+
+A theme gives every text control a context menu as a resource, so the first text box of a window made each item of it with its bindings, for a menu that few people open. The items wait for their first reader now
+(`docs/xaml-themes.md`, 2.7). That is a property of the class, which `MenuFlyout` has, and not a list of menus.
+
+The first opening then does what the start did before, and at first it cost 1.04 to 1.08 times as much as before. Four repairs took that back. None of them knows a menu, so templates and resources gain as well:
+
+- **The error of a broken path.** An item is made before it has a parent, so most of its bindings find no source at first. Each wrote the description of its path and of the place in it. The expression keeps the message and the
+  node now, and writes the texts when somebody asks for the error (`UntypedBindingExpressionBase::error`).
+- **The path of a binding** is built in one block instead of two (`CompiledBindingPathBuilder::build`).
+- **Static resources and what deferred content captures.** The context asked itself for its services, each in a block of its own, and put every parent into a box to see whether it has resources. It asks its parents directly now
+  (`Surroundings::parents`).
+- **Compiled bindings** of deferred content are described in the binding that the extension would provide, instead of in the extension, through casts, and copied from there. The header of a menu item, a dynamic resource of a property
+  of any type, is bound with one call like the others.
+
+Instructions, Apple M3 Pro, profile `dist`, one control of every kind, the lowest of the runs in turns. The state before the menus is an earlier one of all work, so what other sections gave in between is in these factors:
+
+| Case | Before the menus | Now | Factor | Blocks, before | Blocks, now | Original, now | Factor to the original |
+|---|---:|---:|---|---:|---:|---:|---|
+| First window, Fluent | 14,173,240 | 11,939,705 | 1.187x | 15,911 | 12,537 | 12,810,132 | 1.073x |
+| First window, Simple | 9,520,164 | 7,825,376 | 1.217x | 10,696 | 8,064 | 8,314,680 | 1.063x |
+| First window, WinUI | 18,321,689 | 15,964,323 | 1.148x | 19,310 | 16,509 | 17,577,150 | 1.101x |
+| Second window, Fluent | 6,608,108 | 6,188,898 | 1.068x | 6,052 | 5,613 | 8,049,453 | 1.301x |
+| Second window, Simple | 5,080,011 | 4,784,933 | 1.062x | 4,715 | 4,397 | 6,048,077 | 1.264x |
+| Second window, WinUI | 8,696,219 | 7,621,576 | 1.141x | 7,752 | 6,695 | 10,516,960 | 1.380x |
+| First opening of the menu of a text box, Fluent | 4,648,220 | 4,430,479 | 1.049x | 4,871 | 4,785 | | |
+| First opening of the menu of a text box, Simple | 3,393,493 | 3,291,803 | 1.031x | 3,528 | 3,556 | | |
+| First opening of the menu of a text box, WinUI | 10,600,841 | 9,979,147 | 1.062x | 10,018 | 9,808 | | |
+
+What the four repairs gave alone, against the state with the menus and without them:
+
+| Case | Before | Now | Factor |
+|---|---:|---:|---|
+| First window, Fluent | 12,750,916 | 11,939,705 | 1.068x |
+| First window, Simple | 8,354,222 | 7,825,376 | 1.068x |
+| First window, WinUI | 17,570,743 | 15,964,323 | 1.101x |
+| Second window, Fluent | 6,614,073 | 6,188,898 | 1.069x |
+| Second window, Simple | 5,069,494 | 4,784,933 | 1.059x |
+| Second window, WinUI | 8,688,547 | 7,621,576 | 1.140x |
+| A value by a binding | 4,958 | 4,931 | 1.005x |
+
+**What is worse.** The first opening makes more bytes than before, and in Simple 28 blocks more:
+
+| Bytes made | First opening, before | First opening, now | First window and first opening, before | First window and first opening, now |
+|---|---:|---:|---:|---:|
+| Fluent | 461,145 | 475,028 | 2,123,411 | 1,902,838 |
+| Simple | 333,993 | 351,744 | 1,418,473 | 1,250,683 |
+| WinUI | 931,146 | 977,986 | 2,945,476 | 2,845,882 |
+
+It is work that moved: the opening makes the items and their bindings, which the window made before, with the same statements. The menu of a text box, read from the resources and filled, makes less in total than when it was built at once:
+
+| The menu of a text box alone | Instructions, before | Now: the menu | Now: its items | Bytes, before | Now: the menu | Now: its items | Blocks, before | Now |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Fluent | 351,255 | 25,171 | 303,600 | 37,717 | 2,992 | 34,622 | 451 | 421 |
+| WinUI | 1,071,796 | 111,150 | 799,797 | 113,071 | 17,600 | 89,495 | 1,316 | 1,128 |
+
+The columns of the items are what the first opening makes and the window does not make any more.
+
+The engine of the original gains from all of this too, because the themes, the bindings and the markup are the same for both. The second window, which has its theme already, is the least that the first can reach.
+
+**What hello world has left.** The repairs above first made hello world a page larger. It is 16 bytes smaller now than before them: a static resource has one look-up, what a context keeps for dynamic resources are fields of their types
+instead of values of any type that a closure makes, and a static resource that waits for its element is kept as a key and a type. Bytes, macOS arm64, `dist`, without Skia, stripped:
+
+| | With a theme, before | Now | Without a theme, before | Now |
+|---|---:|---:|---:|---:|
+| The file | 9,128,744 | 9,128,728 | 8,945,736 | 8,945,720 |
+| Code and texts, left in the last page | 9,148 | 8,004 | 5,348 | 3,060 |
+| Constants with pointers, left | 13,112 | 13,240 | 616 | 688 |
+| Data, left | 8,520 | 8,568 | 9,088 | 9,136 |
+| The list of the starts of functions (functions) | 39,567 (26,948) | 39,549 (26,939) | 38,693 (26,234) | 38,682 (26,230) |
+| The places of pointers | 23,662 | 23,661 | 23,151 | 23,150 |
+
+The first three are free until their page of 16,384 bytes is full, and then the file grows by the whole page. The last two are exact, in steps of 8: a function costs one byte, or two from 128 bytes on, and each separate group of pointers in the
+data about two to four. A closure behind `dyn Fn` and a value behind `dyn Any` therefore cost in all of them, and a plain field in none.
+
+A first form of the one look-up had the size and made fewer blocks, and still cost instructions: up to 0.65 % in the second window of WinUI and 0.56 % in the first menu. It asked every parent of the place for its class again, twice for each resource, and took
+a handle of each. An entry of the parent stack keeps what it is now, and the walk says what it looks for, so that it passes over the elements of a template that have no resources. Against the state before the repair of the size, instructions
+(least of six turns, of three for the menus) and blocks:
+
+| | Fluent | Simple | WinUI |
+|---|---:|---:|---:|
+| First window | 11,910,560 to 11,766,559 (1.012x) | 7,830,532 to 7,802,163 (1.004x) | 15,981,721 to 15,805,538 (1.011x) |
+| its blocks | 12,542 to 12,239 | 8,064 to 7,962 | 16,516 to 16,080 |
+| Second window | 6,179,205 to 6,138,871 (1.007x) | 4,788,736 to 4,768,257 (1.004x) | 7,620,210 to 7,602,647 (1.002x) |
+| The first menu | 4,433,413 to 4,417,728 (1.004x) | 3,288,429 to 3,281,000 (1.002x) | 9,967,372 to 9,956,653 (1.001x) |
+
+The signature of a program contains the name of its file. States that are compared are stripped under one name, or names of other lengths make a difference of 8 to 32 bytes.
+
+### 9.197 Each thread numbers its own properties
+
+A property has a number, and an object keeps the numbers of the values in its eight slots in 16 bits each. A property belongs to the thread that registers it, but one counter numbered those of the whole process. Each thread that uses controls registers
+several hundred of its own, so a process in which a few hundred threads had done so had no numbers left below 65,535: on every later thread no value had a slot, and each went into an effective value with a block of its own. Such a process is a test program
+with a thread for each test, or a benchmark that starts a thread for each operation. What a thread keeps for each property is a list by the number too, so it grew with what other threads had registered.
+
+Each thread counts from the start now. All crates together declare about 3,700 properties, and registration asserts, in a build with debug assertions, that a thread stays below 65,535. The binding of .NET keeps the numbers once for a program, which the comment at the counter
+says is sound as long as the library has one UI thread.
+
+What was measured or tested before on a late thread ran without slots. That is so for most tests of `ferroui-base`, and for the operations that a benchmark process counts after `first_animation_of_type`, which starts a thread each time: they are counted again with a process
+for each class.
+
+Test: `a_new_thread_has_slots_however_many_properties_the_others_have` lets one thread pass the limit and asks the store of the next one for the slot.
+
+### 9.198 Values of any type in a box: a comparison and a binding
+
+Markup, resources, styles from markup, bindings of boxed values and a language binding hand values of any type to a property in a box.
+
+**A binding of boxed values** (`UntypedRoutes.bind_untyped`) needed 51 to 64 instructions more between the source and the store than before the storage
+types were shared (docs/binary-size.md, section 4.40), for each of the five kinds of value. A faster store hid it for four of them; only the brush was
+slower than main, by 3.4 %. Three causes:
+
+- The local value went to the store through a closure that another function called back, also where the box was there already. The box is an
+  argument now; the closure is for a source that writes the value itself.
+- The type of the value was asked three times, each time with a call for what the box stands for and one for the type: when the value was
+  resolved, when it was validated, and when it was stored. The type of the box itself is asked once, which is that of the property for nearly every
+  value. What comes out of the resolution is of the value type, so the validation is asked only where the property has one.
+- A value that stands for another (an object of .NET, a member of an enumeration made from its number) was asked for the other one again for the
+  copy. It is asked once.
+
+The same function resolves the values of a binding with another priority and of a direct property.
+
+**A comparison** (`BoxedCompare`) looked at the tables of operations of both values in a function that every type reached through a copy of its own.
+The two tables are compared there first, and two values with one table, which are of one type, go on to the comparison of that type at once. Values with different tables are asked for their types, and a value that stands for another is asked for that one
+last, in a function by itself. Before, it was asked first, which was one call more than main for two values of different types.
+
+The first form of this had the comparison of the type as an entry in the table of operations. It took 19 instructions less for two equal numbers in a small program (27 instead of 46), and 8 bytes more in the table of each type that is ever put into a box: 6,720 bytes of constants
+in the smallest program without a theme, which has 840 of them and 616 bytes left in that page. The function of each type hands its comparison along instead, as it did before.
+
+| The smallest program, `dist`, stripped, bytes | Before | With the entry | Without it |
+|---|---:|---:|---:|
+| With a theme: the file | 9,128,760 | 9,112,264 | 9,112,248 |
+| code | 7,326,000 | 7,313,916 | 7,319,328 |
+| left in the page of the constants | 13,112 | 6,112 | 13,112 |
+| Without a theme: the file | 8,945,752 | 8,945,752 | 8,945,736 |
+| code | 7,229,604 | 7,218,072 | 7,223,220 |
+| left in the page of the constants | 616 | 10,280, one page more | 616 |
+
+"Before" is the state before this section and 9.199, the other two have both.
+
+| Instructions, `dist`, Apple M3 Pro | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| Two equal numbers in boxes are compared | 75 | 48 | 46 | 1.63x |
+| Two equal values that may be null | 80 | 62 | 60 | 1.33x |
+| Values of two types | 70 | 76 | 70 | 1.00x |
+| A local binding of boxed values: a number | 716 | 688 | 525 | 1.36x |
+| an enumeration | 703 | 687 | 534 | 1.32x |
+| a handle | 2,993 | 1,581 | 1,398 | 2.14x |
+| a brush | 3,015 | 1,256 | 1,087 | 2.77x |
+| a structure | 779 | 742 | 624 | 1.25x |
+
+A small program that is the same for all states, a thousand elements in each case, three times, the least of the three. "This" is the state with this section, the two before it, section 9.199 and the numbers of the
+properties for each thread (9.197), and nothing else; the other two columns are from earlier runs of the same program. Of the difference of a binding, 89 instructions are not of this section: so much less a change of a number takes by itself (467 before, 378 now).
+
+| Instructions of one comparison in the gate (`BoxedCompare`), seven processes for each case | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| `equal` | 69.2 | 42.2 | 40.2 | 1.72x |
+| `different` | 72.2 | 45.2 | 43.2 | 1.67x |
+| `different_type` | 64.2 | 70.2 | 64.2 | 1.00x |
+| `not_a_number` | 72.2 | 45.2 | 43.2 | 1.67x |
+| `nullable` | 74.2 | 56.2 | 54.2 | 1.37x |
+
+The number of instructions decides. `cargo test -p ferroui-base` has the tests: a value that stands
+for another is asked once, each value is validated once, and a comparison that does not know the table finds the type.
+
+### 9.199 A direct value has a raise of its own
+
+A direct number that is set still took four instructions more than on main (section 9.186). All four belong to one question that main does not ask: whether a
+selector asks for the property. Such a change is counted while it is told, so a value kept a register and a second question for the end of the telling, for every change of
+every property.
+
+The question is asked once now, and what is told while the count is held is told by a function of its own (`FerroObject::tell_tested_change`). A direct value is always the
+one that holds and always a local one, so its setters no longer say so each time: `raise_direct_value_changed` is one function for all of them.
+
+| Instructions, `dist`, Apple M3 Pro | Main | Section 5 | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| A direct number that is set | 74 | 78 | 73 | 1.01x |
+| A change of a number (`Opacity`) | 559 | 381 | 378 | 1.48x |
+| A change of a number that may be refused (`MinWidth`) | 518 | 355 | 352 | 1.47x |
+| A change of a flag | 340 | 212 | 209 | 1.63x |
+| A change of an object | 589 | 382 | 396 | 1.49x |
+
+The same program and the same state as in section 9.198. A direct number of an object by itself is no longer above main. The change of an object has a comparison of two boxed values
+in it: with the first form of that comparison it took 380.
+
+### 9.200 An element that only moves: its handles are read where they are, and a wrapping panel asks it less
+
+When a panel gives its children other places and nothing else, two things were done for each child that no result depended on.
+
+**Handles.** `OptionCell::get` takes the value out of the cell, clones it and puts it back, because the clone of a type it does not know may read the cell. For a handle that is counted (`Rc`, `Arc`, a weak one, a
+reference to an object) the clone only raises a count, so there is nothing to protect it from: the empty cell that is written, the value that is read again before it is replaced, and the code that would drop it are work for
+nothing. `OptionCell::handle` clones such a handle where it is. The types it takes are a closed list inside the crate (`CountedHandle`), so a type of a program never is one of them, and `get` stays what it was for every type.
+The handles of a visual that layout and the renderer ask every element for use it: the presentation source for the layout scale, the composition visual, the drawing item, the child composition visual. Whether a visual that
+moved has a composition visual or an item is asked without a clone. The other cells are read with `get` as before.
+
+**The wrapping panel.** Its measure and its arrange each asked a child twice in one turn of the loop whether it is visible, and the arrange a third time after the child had its place. The answer matters for the spacing beside
+the child alone. It is asked once in each loop now, and not at all where there is no spacing. Where a line ends it is asked again: the code of a program runs while the line is arranged, and can hide the child the next line
+begins with.
+
+| Instructions for a pass, `dist`, Apple M3 Pro, three runs in turns | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| `SizeChange.wrap`, 1,000 leaves | 1,209,578 | 1,218,389 | 1,155,017 | 1.05x |
+| `Text.narrow_and_lay_out`, 2,000 labels | 653,155 | 660,725 | 629,289 | 1.04x |
+| `PanelMeasureArrange.wrap`, 1,000 children | 1,691,437 | 1,613,882 | 1,533,972 | 1.10x |
+| `PanelMeasureArrange.stack_vertical`, 1,000 children | 1,570,967 | 1,493,495 | 1,468,418 | 1.07x |
+| `SizeChange.stretch_stack`, 1,000 leaves | 1,370,307 | 1,350,708 | 1,334,049 | 1.03x |
+
+- The runs of a line lie within 0.02 % of each other, but for `PanelMeasureArrange.wrap` (0.5 %).
+- The panels that do not wrap show what the handles give alone: 17 to 25 instructions for each child. The rest of the two wrapping lines is the panel.
+- The code of the benchmark program is 1,984 bytes smaller.
+
+Tests: `a_handle_is_cloned_where_it_is` and `the_handles_of_an_element_are_read_where_they_are` count the reads that take the value out; `a_value_whose_clone_reads_its_cell_finds_the_cell_empty` holds `get` to what it does for
+every other type; `an_item_is_asked_whether_it_is_visible_only_for_the_spacing_beside_it` counts the questions of the panel, and `an_item_hidden_while_the_line_above_is_arranged_takes_no_spacing` hides a child from the arrange of
+the line above.
+
+### 9.201 A code point of the basic plane is looked up in one way
+
+The tables of Unicode are tries: an index that says where the values of 32 code points are, and the values. The original has two values for a lead surrogate (U+D800 to U+DBFF): at its place in the index that of the
+code unit, which only a reader of UTF-16 asks for, and that of the code point in a section after the index. So `UnicodeTrie::get` compared every code point with the ends of this range first, and here nobody
+ever asked for the code units: text is walked by code points. The 32 entries of the code points are at their own place now, laid there by the script that makes the tables and by `UnicodeTrieBuilder::freeze`. The size of
+the tables is the same, and every code point has the value it had.
+
+| Instructions, `dist`, Apple M1, three runs in turns | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| `UnicodeTrieBenchmark`, one table, code points of the basic plane | 73,760 | 65,568 | 49,181 | 1.50x |
+| The same, code points of the other planes | 111,303 | 103,635 | 79,057 | 1.41x |
+| `get_all_tries_per_codepoint`, basic plane | 155,695 | 167,986 | 147,501 | 1.06x |
+| `get_all_tries_per_codepoint`, other planes | 276,667 | 277,770 | 238,067 | 1.16x |
+| `ShapedBufferOps.shape_and_prime`, 2,048 characters | 1,193,675 | 1,189,275 | 1,138,083 | 1.05x |
+| `ShapedBufferOps.shape_and_prime`, 512 characters | 301,971 | 300,030 | 287,239 | 1.05x |
+
+`get_all_tries_per_codepoint` was the line that cost more than on main: it asks all tables for each code point.
+
+Test: `every_code_point_has_the_value_of_the_original_and_the_bmp_is_looked_up_in_one_way` compares all code points of all tables with the way of the original, and that the entries are where every other one is.
+
+### 9.202 A drawn item looks once at its clip
+
+The items that visuals without a composition visual of their own draw lie in one list (section 9.42), and a walk over that list draws them. For each item the walk took the clip out of its cell and put it back up to five times: to see
+whether the clip cuts others, for the items below it, for its corners, for the batches, and to push it. Without a surface that was some 48,000 instructions a frame for the 1,176 items of `transforms`, more than the smaller number of
+changed places had given back, so the scene cost what it costs on `main`, and `list` 3 % more. Now the walk looks once, and knows the innermost clip that is pushed without a look at the list of them.
+
+The render thread, instructions of a frame, Apple M3 Max, harness9, `main` at `71f1be7c4a`. The first two rows are five runs in turns, the others the middle of two:
+
+| Scene, without a surface | `main` | before | now | `main` / now |
+|---|---:|---:|---:|---:|
+| `transforms` | 1,051,374 (1,051,317 to 1,051,441) | 1,056,618 (1,056,470 to 1,057,188) | 1,008,749 (1,008,703 to 1,013,039) | 1.04 |
+| `list` | 118,339 (117,863 to 118,414) | 121,928 (121,903 to 121,931) | 117,361 (116,892 to 117,389) | 1.01 |
+| `cards` | 12,774,170 | 10,258,070 | 9,739,820 | 1.31 |
+| `moves` | 20,356,399 | 15,068,700 | 14,366,947 | 1.42 |
+| `rows` | 90,330,031 | 49,737,592 | 47,124,886 | 1.92 |
+| patchwork, tier 17 | 34,459,190 | 21,087,084 | 20,028,936 | 1.72 |
+| gauntlet, tier 16 | 33,021,143 | 23,855,661 | 23,340,496 | 1.41 |
+
+Of all 23 scenes 22 fell, by 0.2 to 5.3 %, and `wall` with the clock is level. With Metal, where the work of Skia is by far the larger part, all are level (0.5 % to either side; the smallest ones differ by the number of frames that were drawn),
+with the same render passes and command buffers. The smallest program has the same size with a theme and without one, with 128 bytes more of code.
+
+No test of its own: what is drawn is the same, and `transforms` and `list` of the frame benchmarks count it.
+
+### 9.203 What the first frames of patchwork hold on the GPU
+
+In a run of 240 frames without a pace, what the GPU held late in the run was 77.5 MB on `main` and 81.5 MB on the branch. The difference is a number of buffers of 1 MB that the first nine frames draw with, before anything is kept in a
+surface: 31 to 35 are made on the branch, 111 to 119 on `main` in the whole run. Both sides give back every 120 frames what was not used for 1.5 s. A run without a pace ends sooner on the side that is faster, so "late in the run" is another moment
+on each side: on the branch the run is over before the second time something is given back. At 60 Hz all sides are at the same frame at the same time. Megabytes held on the GPU after the first texture of the window was made, patchwork at tier 17,
+M3 with Metal, harness9, middle of three runs in turns (lowest to highest):
+
+| after | 0.5 s | 1.0 s | 1.5 s | 2.0 s | 2.5 s | 3.0 s | 3.5 s | 4.0 s | 4.5 s | 5.0 s | 5.5 s | most |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| main | 110 | 110 | 109 | 109 | 109 | 120 | 89 | 94 | 96 | 96 | 83 | 119 to 120 |
+| branch | 98 (80 to 98) | 99 (81 to 99) | 99 (81 to 99) | 99 (81 to 99) | 99 (82 to 99) | 66 (51 to 66) | 66 (51 to 66) | 66 (51 to 66) | 66 (51 to 66) | 65 (50 to 65) | 65 (50 to 65) | 82 to 99 |
+| main / branch | 1.12 | 1.11 | 1.10 | 1.10 | 1.10 | 1.82 | 1.35 | 1.42 | 1.45 | 1.48 | 1.28 | |
+
+At no moment does the highest run of the branch reach the lowest of `main`. Nothing was changed for this.
+
+### 9.204 A clip that does not wait is a saved state and no more
+
+A context holds a clip back until a draw touches it only where a frame is recorded for layers or drawn on the GPU. A context with one canvas that is given everything at once (a bitmap, the CPU renderer) saves the canvas for
+every clip. Its stack was the same as that of the clips that wait: a level of 192 bytes for every push, and a walk over the canvases that said they all have it. That cost about 95 instructions for every clip, for a transform and
+one bit. The clips that wait and the saved states are two stacks now. That needs no order between them: a state is saved after every clip is applied, and no clip waits over a state, so all the clips are below all the states.
+`needed`, `apply` and `pixels` go over clips alone.
+
+Two more costs of a plain drawing went with it:
+
+- A rectangle without shadows asked its shadows whether one of them is inset.
+- Every draw with a gradient, a picture or dashes took a paint from the cache of its thread and gave it back. The context keeps one for them, as it does for solid fills and strokes.
+
+| Instructions of `SkiaDrawing`, `dist`, Apple M3 Pro, five runs in turns | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| `clipped_visuals` | 591,088 | 620,016 | 590,954 | 1.00x |
+| `images_gradients_and_dashes` | 543,654 | 553,021 | 536,569 | 1.01x |
+| `rounded_rectangles` | 738,861 | 712,629 | 690,269 | 1.07x |
+| `solid_fills_and_strokes` | 389,254 | 327,508 | 320,012 | 1.22x |
+
+The runs of a line lie within 0.1 % of each other. The first two lines were the ones that cost more than on main.
+
+Tests: `a_state_is_over_the_clips_and_leaves_them_as_they_were` holds the order of the two stacks, `a_saved_state_is_its_transform_and_no_more` the size of a state, and
+`gradients_and_dashes_are_drawn_with_one_paint_of_the_context` counts the paints that are taken from the cache of the thread.
+
+### 9.205 A typed binding is one shared core that asks nothing it knows
+
+A typed binding (`TypedBindingExpression<TSource, TValue>`) carries a value from a property of one type to a property of one type without a box. For the size of a program its code had been divided: the parts that know the types
+were compiled for each pair, the parts that do not were a controller that every pair shares. For each value they called each other through a table up to six times, and the controller asked for a new handle of the expression, of the
+source and of the target where the caller had them.
+
+Now all of the binding is one type that is compiled once, `TypedBindingCore`. What differs by the types belongs to the property and is asked of it: read the source into the place of the value, write the value of the target into the
+source, copy the value out, box it, drop it. The place holds a value of up to three words as it is (numbers, strings, handles) and a larger one in one box that every later value uses again. What the binding listens with has a direct
+handle of the core.
+
+A getter may tell of a change of its own property while it is read, and may read the binding again. The value goes into its place after the getter has returned, and the one before is dropped after the place is free.
+
+Tests: `a_typed_binding_gives_the_accessors_the_handle_it_has` counts the handles that are made for a value, `a_getter_may_tell_of_a_change_and_ask_the_binding` does what its name says, and
+`a_held_value_is_in_place_or_in_one_box` counts what is dropped.
+
+| Instructions, `dist`, Apple M3 Pro, five runs in turns, the whole case | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| `TypedBindingValues.produce_typed_one_way` | 107,191 | 112,447 | 89,355 | 1.20x |
+| `TypedBindingValues.produce_typed_two_way` | 235,344 | 289,819 | 225,373 | 1.04x |
+| `TypedBindingValues.typed_source_comes_and_goes` | 494,581 | 501,019 | 450,710 | 1.10x |
+| `TypedBindingSetup.setup_typed_one_way` | 736,317 | 585,570 | 550,968 | 1.34x |
+| `TypedBindingSetup.setup_typed_two_way` | 741,263 | 622,566 | 636,960 | 1.16x |
+
+The setup of a two way binding costs 2 % more than before this change. It still costs less than on main.
+
+### 9.206 A binding asks once what a value is, and for a culture only where it converts
+
+A compiled binding, or one with a path, takes a value through a few questions: is it the marker of no value, the one that says to do nothing, null, or of the type of the target. Each of them read the type of the value again, five
+times for a value that is of the right type from the start, and the conversion that gives such a value back as it is came after the culture of the binding had been read: the rare settings, the preview settings of the target and a
+copy of the culture of the thread.
+
+The value has a `ValueKind` now that is found once and again only where a converter, a format or a replacement gives another value. A value of the type of the target is passed on before the culture is read, on the way to the
+target and on the way back. The values for null and for a failure are read when there is null or a failure.
+
+Test: `a_value_of_the_type_of_the_target_asks_for_no_culture` counts the cultures that are read, for both ways and for values that are converted.
+
+| Instructions, `dist`, Apple M3 Pro, five runs in turns, the whole case | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| `TypedBindingValues.produce_compiled_binding_one_way` | 233,755 | 243,136 | 207,753 | 1.13x |
+| `TypedBindingValues.produce_compiled_binding_two_way` | 750,832 | 784,890 | 694,651 | 1.08x |
+| `TypedBindingValues.compiled_binding_source_comes_and_goes` | 1,250,225 | 1,068,082 | 1,042,041 | 1.20x |
+| `TypedBindingValues.produce_reflection_one_way` | 404,798 | 369,518 | 329,520 | 1.23x |
+| `TypedBindingValues.produce_reflection_two_way` | 1,198,575 | 1,164,576 | 1,060,282 | 1.13x |
+| `BindingValues.produce_data_context_property_binding_value_one_way` | 24,918 | 23,685 | 23,289 | 1.07x |
+| `BindingValues.produce_data_context_property_binding_value_two_way` | 702,236 | 698,886 | 634,187 | 1.11x |
+| `TemplateBindingValues.produce_template_binding_value_one_way` | 386,996 | 380,929 | 376,788 | 1.03x |
+| `TemplateBindingValues.produce_template_binding_value_two_way` | 1,166,648 | 1,245,542 | 1,237,293 | 0.94x |
+| `TypedBindingSetup.setup_compiled_binding_one_way` | 1,634,915 | 1,549,680 | 1,500,407 | 1.09x |
+| `TypedBindingSetup.setup_compiled_binding_two_way` | 1,773,307 | 1,703,688 | 1,654,384 | 1.07x |
+| `TypedBindingSetup.setup_reflection_one_way` | 2,463,933 | 2,333,906 | 2,287,021 | 1.08x |
+| `TypedBindingSetup.setup_reflection_two_way` | 2,609,050 | 2,487,809 | 2,441,071 | 1.07x |
+
+With this change a two way binding of a template still cost more than on main. Section 9.225 has the part that was missing.
+
+### 9.207 A subtree that leaves is not walked over for its scopes
+
+An element keeps the number of the scope of styles above it, and forgets it where the styles above are others. The parent of a subtree that leaves its tree is none, so everything below was walked over to forget
+its scope, and walked over again to be detached, where each forgets it for itself. The first walk is left out (`Leaving`, `styled_element.rs`): it was all that made an element without styles slower to take out than
+with the engine of the original. Until each element is detached it still has the number of the place it leaves. No element answers with a number it keeps in that time, and none keeps another one (`Counts::first_kept`): who asks
+meanwhile, a handler of the detach or a selector, has the hosts above it looked for, as in an element that keeps nothing. That holds for everything that leaves while
+others do: a handler may take an element that is just leaving away once more.
+
+An element may inherit from one that leaves and stay in the tree itself, as the content of a presenter that leaves alone. An element from which others than its logical children inherit, or did, is marked
+(`StyledElement::others_inherit`). Those that inherit from it are looked at when it is detached, and forget their scope at the end if they still have one. All others, nearly every element, are not asked. A first form that
+asked each of them cost as much as the walk it replaced.
+
+A subtree that goes from one parent to another in one step (`set_parent`) is walked over as before.
+
+| Instructions (M3), main / before / after | | | |
+|---|---:|---:|---:|
+| TextBlock leaves a tree | 3,938 | 2,771 | 2,726 |
+| Border | 1,906 | 1,581 | 1,540 |
+| StackPanel | 1,906 | 1,583 | 1,540 |
+| ContentPresenter | 2,699 | 2,318 | 2,275 |
+| Slider, three turns | 131,995 | 132,843 | 132,407 |
+| Button leaves a window | 46,853 | 41,850 | 41,846 |
+| TextBox leaves a window | 183,294 | 147,296 | 146,411 |
+| a page of 1,000 leaves a window, each: Fluent | 40,133 | 32,598 | 32,538 |
+| Simple | 26,313 | 20,749 | 20,827 |
+| WinUI | 55,419 | 40,517 | 40,520 |
+| a text leaves a pop-up | 9,475 | 7,867 | 7,893 |
+
+All but the Slider are one run. In three turns, with the next step, the page in Simple is 0.2 % less than before and the text that leaves a pop-up 0.1 % more. The style engine of the original takes 2,731, 1,543, 1,545 and 1,544 for the first four. By itself the step is worth about 40 instructions for each element; the one after it stands on it.
+
+Tests: `who_asks_for_the_styles_above_while_a_subtree_leaves_is_told_the_same` (random trees and handlers, beside the walk of before; what each element keeps is compared with what is above it after each step and in each
+notification), `nobody_walks_over_a_subtree_that_leaves_to_have_its_scopes_forgotten`,
+`what_inherits_from_a_subtree_that_left_does_not_keep_its_styles`, `what_inherits_from_an_element_that_leaves_twice_at_once_does_not_keep_its_styles`. `FERROUI_TEST_SEEDS=<times>` runs that many times as many
+random histories as usual, and all of those that differ are told.
+
+### 9.208 Two pieces of code that were larger than needed
+
+- The children of a visual with Z indexes were put in order by a sort of their handles, which asked two visuals for their Z index in each comparison and was compiled for this one type. One number for each child has its Z index and
+  its place, and those are sorted.
+- A service that is kept for the next look-up (section 9.142) is found by one function for all services, where each had its own. It is looked up again after a registration of a service that is kept, not after any registration.
+
+| Instructions (M3, built as it ships, medians of three turns), main / before both steps / after both | | | |
+|---|---:|---:|---:|
+| another child of 4 with a Z index becomes the last one, and the frame | 69,160 | 69,304 | 69,339 |
+| of 20 | 123,020 | 132,353 | 132,313 |
+| of 100 | 362,653 | 396,420 | 346,577 |
+| without a Z index, of 4 | 92,365 | 90,269 | 90,329 |
+| of 20 | 200,655 | 215,746 | 216,059 |
+| of 100 | 711,935 | 732,927 | 732,906 |
+| the first of 100 gets another opacity, and the frame | 50,597 | 39,325 | 39,401 |
+| the four services of a text | 781 | 303 | 303 |
+| after another service is registered | 2,460 | 2,240 | 1,497 |
+| after one of the four is registered | 2,146 | 1,809 | 1,917 |
+| Button leaves a window | 46,828 | 40,805 | 40,996 |
+| TextBox leaves a window | 183,641 | 142,928 | 142,876 |
+| a page of 1,000 leaves a window, each: Fluent | 40,303 | 31,566 | 31,466 |
+| Simple | 26,383 | 20,165 | 20,128 |
+| WinUI | 55,636 | 38,676 | 38,552 |
+| a pop-up opens | 470,298 | 372,105 | 373,062 |
+| a pop-up closes | 270,323 | 227,966 | 227,920 |
+
+The orders of 20 and of 100 children without a Z index are above main before and after: by samples, about a twelfth of the frame of 100 is how the server finds out who passed whom (`ChildOrder::between`), which main does not ask. The style benchmark has 7,372 bytes of code less with both steps than without.
+
+Tests: `children_are_in_the_order_of_their_z_index_and_then_of_their_places`, `a_registration_of_another_service_leaves_a_frequent_one`.
+
+### 9.209 The character at a point asks its line once
+
+What was left of section 9.172 for the character at a point.
+
+- The layout asked the line for its hit, and then ten times for its measures, each time through a table of functions. It asks once (`TextLine::hit_test_point`), and the line reads its own measures. A line of a program that says
+  its hits and its measures itself is asked for them as before.
+- The run that a distance is in is the last one of the line where it is none of those before it. The width of the last run was asked for all the same, and most lines have one run.
+- The advances of the glyphs are added up in fours, so that an addition waits for a quarter of those before it. That sum differs in the last bits from that of one advance after the other, which decides what is hit. It is taken
+  where the distance is further from the edges of the glyph and from the middle of its character than two ways to add up the advances can be from each other, and the walk of before is made otherwise: on an edge or a middle to
+  the last bit, among the last three glyphs of a run, and in a text with a negative advance.
+
+| Instructions (M3, built as it ships, medians of three turns) | main | before | after |
+|---|---:|---:|---:|
+| the character at a point | 1,318 | 963 | 853 |
+| at a point of a line of 4,800 pixels | 4,331 | 3,689 | 2,855 |
+| the place of a character | 5,934 | 2,604 | 2,596 |
+
+The turns are equal to the instruction but for the last row (0.2 %). Called from .NET, in three turns with other steps beside it, the character at a point takes 44 ns; before it took 82, and 66 with the official packages.
+
+Test: `a_distance_finds_the_character_that_one_addition_after_the_other_finds` (random runs in both directions, with their edges and middles, beside the walk that defines the hit; it counts those that are found by that walk).
+
+### 9.210 An event asks its args for their state once
+
+The args of an event have their state (the pass, handled or not, the source) in the base they embed, which `IRoutedEventArgs::as_routed_event_args` gives by a call of a table. Since a pass that nobody listens to is left out (section 9.28)
+and the class of an element is asked last, the state was asked for three times more at each element than before. A raise gets the state once and reads it at each element (`EventRoute::raise_along`); it is the same object for as long as the args live.
+
+The handlers of an element go on the route together. The class handlers of an element run before its first handler, or at its marker: an element with handlers has no marker any more.
+
+Who hears an event, in which order and in which pass is as before, also where a handler handles the event, writes another pass into the args, or adds and removes handlers.
+
+| M3, built as it ships, medians of three turns | main | before | after |
+|---|---:|---:|---:|
+| nobody listens, instructions | 214 | 212 | 188 |
+| a handler of each of 16 elements | 5,192 | 5,163 | 4,601 |
+| a class handler | 5,059 | 4,692 | 4,386 |
+| a class handler that runs for none of them | 3,907 | 4,052 | 3,762 |
+| a handler of each, ns | 208 | 215 | 170 |
+| a class handler, ns | 250 | 215 | 170 |
+| a class handler that runs for none, ns | 211 | 216 | 171 |
+
+The turns differ by 0.1 % in instructions and 4 % in time at most. In the style benchmark, on a chain of 16 elements as well, a handler of each element goes from 5,146 to 4,584 instructions, three of each from 11,354 to 9,576, and a class handler with a handler of each in two passes from 8,294 to 6,534; main takes 5,154, 11,266 and 10,911.
+
+Tests: `an_event_asks_its_args_for_their_state_whatever_the_depth_is`, `the_handlers_of_random_routes_run_in_their_order`, `a_pass_nobody_listens_to_visits_no_element`.
+
+### 9.211 A method of a class is called by markup without a handle for each argument
+
+An event that markup connects to a method reads the arguments of the event as the types the method declares. The readers of arguments are shared by all methods, and each took
+the argument with its box before it looked at the type, and the instance too. Nearly every argument is of the declared type already. It is looked at where it is now, and only the value of the declared type is copied. The conversion of other types,
+the untyped form of a control for an untyped parameter and the errors are as before. Instructions of one, `dist`, macOS arm64, the least of three runs:
+
+| Case | Main cfcb914247 | Before | Now | Against main | Against before |
+|---|---:|---:|---:|---:|---:|
+| `CompiledHandlers.invoke` | 1,479 | 1,603 | 1,249 | 1.18x | 1.28x |
+| the same in ns | 66.0 | 69.2 | 51.0 | 1.29x | 1.36x |
+| `CompiledHandlers.raise_repeatedly` | 223,963 | 232,859 | 210,203 | 1.07x | 1.11x |
+| an argument that is a number, as it is | 143 | 191 | 138 | 1.04x | 1.38x |
+
+The blocks are the same (one for an event, 256 for the repeated ones). Hello world does not have this code and keeps its size and the room it has left. A program with handlers and all themes gets 272 bytes of code more.
+
+### 9.212 An empty control has no list of classes until somebody asks for them
+
+Every control that can have content says that it is empty when it is made, and most get their content a moment later. `:empty` made the list of the classes of the control, three allocations, for a class that was taken away
+again at once. It is a mark at the element now (`StyledElement::has_unlisted_class`). Who asks for the classes, as a rule does that names one, gets the list with `:empty` in it, and from then on everything is as before. A
+class that nobody asked for tells nobody of a change, so nothing is missed: rules that were applied without a list did not name a class.
+
+A control gets its first other class when it is hovered, pressed or focused for the first time. Its list is made there now, once.
+
+| Instructions of the UI thread (M3, as it ships, 15 turns, least / middle), main / before / after | | | |
+|---|---:|---:|---:|
+| a page of 200 buttons is made and shown | 66,638,940 / 66,866,307 | 35,496,062 / 35,565,948 | 34,942,216 / 35,017,018 |
+| a page of 20 rows of a form | 109,688,411 / 109,959,565 | 70,263,967 / 70,465,775 | 69,713,006 / 69,852,480 |
+| a press of a button (50 of them), the middle operation | 391,630 / 391,914 | 263,328 / 263,427 | 264,637 / 264,771 |
+| the same buttons from the second time on, the mean | 388,761 / 389,266 | 244,502 / 245,619 | 244,478 / 245,849 |
+| a hover | 170,477 / 170,717 | 115,629 / 115,755 | 115,631 / 115,906 |
+| the next control gets the focus (20 rows) | 641,920 / 644,196 | 369,500 / 369,684 | 369,405 / 369,561 |
+| a class of one of 1,000 controls | 45,537 / 45,721 | 30,361 / 31,923 | 30,234 / 31,850 |
+
+| Bytes, main / before / after | | | |
+|---|---:|---:|---:|
+| 200 buttons are shown | 7,683,120 | 4,190,928 | 4,098,128 |
+| the pointer goes over 30 of them for the first time | 61,333 | 36,267 | 50,187 |
+| both together | 7,744,453 | 4,227,195 | 4,148,315 |
+| 20 rows of a form are shown | 10,268,912 | 6,925,616 | 6,828,928 |
+| the focus goes through all 80 controls for the first time | 269,346 | 288,791 | 292,631 |
+| both together | 10,538,258 | 7,214,407 | 7,121,559 |
+
+What the first way over the controls takes is calculated from its last 18 of 30 steps and its last 68 of 80, which are counted; the first twelve only warm the program up. From the second way on, the bytes are the same before
+and after. The first press of a control takes 0.5 % more instructions than before (1,300), and a page whose controls all have classes 0.2 % to 0.5 % more to start.
+
+Tests: `a_style_for_empty_controls_follows_the_content`, `a_rule_that_comes_later_finds_that_a_control_is_empty`, `an_empty_element_has_a_list_of_its_classes_once_somebody_asks`. Builds with checks fail when a set that asks for a class
+meets an element whose list was not made.
+
+### 9.213 Resources that name each other, and what an application keeps
+
+**Resources that name each other are an error.** A dictionary kept the key of the last resource it began to build, so that a resource that is defined again from the one above it finds that one. Two resources that name each other overwrote that
+key and built each other until the stack was full, and a resource that had found another one first was built once more when it then named itself. All resources that are being built are known now, each with its dictionary, whichever dictionary they
+are in. The entries lie on the stack of their builds, so the list has no block, and a look-up of a built resource does not read it. A dictionary is 32 bytes smaller by the key it kept. What a program sees: the error "Static resource '...' not
+found." with its line and position, where it ended with a full stack before (`DEVIATIONS.md`).
+Counted (M3, as it ships, the least of three to six runs in turns, before and after): 1,000 resources built 1,114,199 and 1,104,572 instructions, 1,000 built ones looked up 225,916 and 225,922, the first window of Fluent, Simple and WinUI
+inside the scatter of the runs, with the same blocks.
+
+**An application keeps no answer that is one of the moment.** It keeps what it found for a key, for types, for texts and for converted values. While its own resource is built, a look-up of the same key finds the one of its theme, and that answer
+was kept first and won from then on: a control theme that an application bases on the one of its theme under the same key was right at the first question and the one of the theme at each later one. The counter of the shared look-ups moves when
+an answer is one of the moment, also for a resource that is made anew for each question. The application asks it before and after a look-up and keeps the answer only if it did not move.
+Counted the same way: 1,000 resources built 1,104,572 and 1,100,175 instructions, 1,000 built ones looked up 225,922 and 225,922, the first windows inside the scatter of the runs.
+
+### 9.214 The properties of a type are a list
+
+A property is registered with its type on the first use of the type on a thread, for a `Border` some hundred of them. The registry had a hash map for each type, from the number of a property to the property, one more over all, and one from the types to these maps. All
+of them had the hash of the standard library, which is made to stand an attack, and each map grew three or four times while the properties came. Of the first element of a thread that was the largest single part.
+
+A thread numbers its properties in the order it makes them. So each map is a list in the order of the numbers now: a new property goes to its end, and only one that a type takes over from another is put between. A number is found by halves, and the lists of a type, which were
+sorted each time, are the list. The maps from the types have the hash that the kept answers for direct properties had already. The list of all properties is one of these too and not an array by number: the numbers of a thread may have holes and need not begin at zero.
+
+The program of the framework gate with the profile for shipping, on an Apple M3, a process for each class, the least of three runs in turns, main as in the sections before. "Before" and "now" differ by this change alone. Instructions, each count a thread of its own that ends after it:
+
+| | main | before | now | main / now |
+|---|---:|---:|---:|---:|
+| the first element of a thread | 467,254 | 474,586 | 421,236 | 1.11x |
+| and an animation that is made | 508,953 | 517,204 | 456,656 | 1.11x |
+| and applied | 535,220 | 548,404 | 487,264 | 1.10x |
+| and its first frame | 538,122 | 553,048 | 491,431 | 1.10x |
+| `first_animation_of_type` | 543,105 | 555,474 | 494,102 | 1.10x |
+
+What is allocated and still there after the first element is 72,656 bytes on main, 84,864 before and 80,720 now; with ten threads that are there together it is 645,760, 767,840 and 726,400. With an animation it is 71,328, 84,880 and 80,256, and 697,760, 833,280 and 787,040 for ten. The number of blocks is the same before and now.
+The other cases of the gate stay where they are. Those that allocate move by steps of 72 instructions for each operation from one program to the next, up and down, and so do the ones that run code of the benchmarks alone.
+
+`the_registry_answers_as_maps_by_number_do` registers properties in random orders with types and their bases, attached and direct ones and two with one number, before and after somebody asked, and compares each answer with maps from the number to the property. The direct properties of one type came in
+the order of a hash map before, a different one each time; they come in the order they were made in now.
+
+### 9.215 A value that is in no slot
+
+Main keeps every value of an object in one sorted list, and a read is one search in it, made at the caller. Here most values are in a slot of the object. What has more than one source (a local value over that of a style, an animated or a coerced one) is an
+effective value beside the slots; what only a template or a style gives stays there; an inherited value stays with the holder that has it. A read of one of those went through two or three calls, each of which saved the registers for every place that was left, and
+handed the value back in an `Option` that was copied once more. The read into a box (`get_value_untyped`, which markup, bindings and the C ABI use) had functions of its own for the same places, and made a second box for a value of a template or a style, which is in
+a box already.
+
+Each place has one function for each storage type now, and both reads use it:
+
+- `get_value`, in the accessor: a value in a slot, and the default one. A value of the parent is one call, and what an effective value, a template or a style gives is another.
+- `get_given_value`: the effective value, else the one the styles give now. Both are read there without a further call where the type has nothing to release: the bytes are copied and the clone is made of the copy, because a clone is code of the program, which may take
+  the value away. `get_value_from_elsewhere` is behind it: a template, a style that is going, the parent, the default.
+- `inherited_value`: the nearest holder is looked at first and at once, for a slot and an effective value; `held_further_up` walks on only when it has none. Only values of at most eight bytes without anything to release were read like this.
+- `get_value_boxed`, the read into a box: a value in a slot, and else one call that looks at the effective value and leaves every other place to a last one.
+
+The list of effective values is sorted. The last number is looked at first, because it ends the search for every property behind it and lets the walk that follows go on without a check of the end; up to 16 of them are looked through in turn, more
+are searched by halves. The search by halves began at the ninth, in about 44 instructions for nine of them. A read of a type with nothing to release does not lock the list either: it copies the bytes of the value, and whoever changes the list runs no code of others before the change is
+over, which the three places that change it say. The same holds where a clone runs no code of a program: that of an object handle, a counted reference or a shared storage type, which are the brushes, the geometries and the templates, counts one more who has the value, and that of a text copies its bytes.
+Such a type states it (`StyledValue::CLONE_RUNS_NO_PROGRAM_CODE`). Because memory is read by that statement, it is a value that `unsafe` code alone can make, and it belongs to its type: safe code can neither state it for a type of its own nor hand on the one of another. Every other type is read under a lock
+of the list and the value until its clone is made, as in main. A read into a box hands out the box a style or a
+template has, and for a default value the one that all objects of a class share; nobody changes a value in such a box, and the entries that follow another property have shared both before. The form of a value type has the three functions of its conversion as they are, so that one look says whether it is kept as another type.
+
+The program of the framework gate with the profile for shipping, on an Apple M3, a process for each class, the least of three runs in turns, main as in the sections before. Instructions of the cases, each of which makes 900
+typed reads, counted together with the change of section 9.223:
+
+| | main | before | now | main / now |
+|---|---:|---:|---:|---:|
+| `get_local_values_with_style_values` | 118,560 | 161,464 | 101,562 | 1.17x |
+| `get_inherited_values[Depth=1]` | 163,160 | 207,769 | 152,563 | 1.07x |
+| `get_inherited_values[Depth=200]` | 163,160 | 207,766 | 152,567 | 1.07x |
+| `get_local_values` | 118,561 | 75,268 | 72,361 | 1.64x |
+| `get_default_values` | 34,957 | 25,762 | 26,060 | 1.34x |
+
+Instructions of one read into a box (`UntypedRoutes`), main / before / now:
+
+| a value read into a box | number | enumeration | handle | brush | structure | text |
+|---|---:|---:|---:|---:|---:|---:|
+| its own | 527 / 522 / 507 | 532 / 148 / 125 | 555 / 561 / 539 | 555 / 552 / 526 | 537 / 546 / 514 | 1,010 / 999 / 974 |
+| the default one | 520 / 519 / 155 | 521 / 145 / 141 | 534 / 547 / 155 | 534 / 539 / 155 | 529 / 536 / 155 | 549 / 548 / 159 |
+| of a style | 527 / 549 / 169 | 532 / 361 / 155 | 555 / 778 / 169 | 555 / 579 / 169 | 537 / 571 / 169 | 1,014 / 1,030 / 173 |
+| of a template | 527 / 571 / 531 | 532 / 196 / 143 | 555 / 612 / 561 | 555 / 607 / 549 | 537 / 596 / 538 | 1,014 / 1,072 / 1,003 |
+| of the parent | 587 / 592 / 573 | 592 / 214 / 182 | - | 611 / 658 / 629 | - | - |
+
+A number and a handle of a template are 4 and 6 instructions above main, and a brush of the parent 18.
+
+`a_value_that_is_read_in_a_box_is_found_at_every_place` reads numbers, members of an enumeration, texts, spans of time and spans that may be missing at each of these places, in a box and as their type, for a property that inherits and one that does not.
+`a_value_of_a_style_or_a_template_is_read_in_the_box_it_is_in` compares the boxes. `a_clone_that_changes_the_object_it_is_read_from_still_gives_the_value` reads a value whose clone takes it away or replaces it and
+gives the object twelve more effective values, in a slot, in an effective value and at the parent, and `a_clone_that_lets_the_parent_go_still_gives_its_value` one whose clone lets the parent go. The framework gate has the reads of a default value and of one from a style, a template and the parent beside that of a local value (`UntypedRoutes`).
+
+### 9.216 A local value for a property without a slot
+
+A property with a coercion never has a slot, and one that has a value of a style or an animation as well has an effective value instead. The setter of a local value looked
+through the slots, asked whether the property could have one, and called a function that found the effective value and asked it for its state through a virtual call. After
+the slots it looks for the effective value itself now, and only a property without one goes on to the questions.
+
+The numbers are those of the next section: the two changes were counted together.
+
+### 9.217 A change that nothing follows is told at once
+
+A change of a styled value is told by one function for all types and both places of a value. It asked whether the property announces its changes, told the change, asked whether others inherit the value, and asked the first question again. For that it kept six registers over the call, and
+the function that tells a change could not take its place. Nearly every property does neither: the two questions come first now, and the function that tells the change is the last thing that is done. A property that announces its changes, or whose value is inherited, goes the way it went.
+
+Nobody hears less by it. The classes of the object, the handlers of the property, its effect on the layout and the picture, a transition, the binding of another language and those who listen to the object are all told by the function that both ways call.
+
+The program of the framework gate with the profile for shipping, on an Apple M3, a process for each class, the least of three runs in turns, main as in the sections before. Instructions of the cases with this change and the one of
+section 9.216, which were counted together; "before" has the reads of section 9.215:
+
+| | main | before | now | main / now |
+|---|---:|---:|---:|---:|
+| `set_coerced_int_property_local_value` | 39,493 | 47,234 | 40,672 | 0.97x |
+| `set_local_values_with_style_values` | 267,863 | 310,571 | 253,924 | 1.05x |
+| `fire_local_value_bindings_with_style_values` | 436,406 | 481,662 | 421,671 | 1.03x |
+| `property_changed_subscription` | 525,821 | 534,356 | 506,022 | 1.04x |
+| `bind_int_property_multiple_priorities` | 278,265 | 294,646 | 288,069 | 0.97x |
+| `set_int_property_local_value` | 26,408 | 22,295 | 19,597 | 1.35x |
+| `set_values` | 267,863 | 207,361 | 181,860 | 1.47x |
+| `fire_local_value_bindings` | 445,328 | 371,079 | 342,634 | 1.30x |
+
+A write into a box is 27 instructions less for each kind of value that is no member of an enumeration, which has a function of its own (`set_untyped`: a number 362 to 335, a brush 570 to 543, a structure 430 to 403; main has 497, 754 and 518). A coerced number is 12 instructions above main
+for a read and a write.
+
+`only_a_property_that_announces_or_is_inherited_does_more_than_tell` counts the ways, for a slot and an effective value. `a_change_told_at_once_reaches_all_who_hear_it` compares what a class, a handler, the layout, a listener and those who come while the change is told hear in both ways;
+`a_transition_hears_a_change_wherever_the_value_is`, `a_visual_is_drawn_again_wherever_the_value_is` and `the_binding_hears_a_change_wherever_the_value_is` do the same for the other three.
+
+### 9.218 Effects come to a Graphite context while none of its pipelines compiles
+
+Graphite keeps the code of the runtime effects of a context in one array, and the threads that compile its pipelines read the entries where they lie. With the 9th and the 18th effect the array moves, and a thread that compiles at that moment reads what is no longer there. How a context, its frames, its prewarms and its leases go around that is in [gpu-rendering.md](gpu-rendering.md), "Skia, Graphite: effects that come while pipelines compile". What it costs is here. All of it was measured on an Apple M1 with Metal.
+
+**The crash.** A test begins 200 windows on 8 threads, half of the runs with freed memory overwritten. Without the gate 46 of 46 runs ended with a crash, with it 0 of 46, and 0 of 78 more with earlier forms of the gate. All tests of the Graphite crate but one ran 40 times in one process and passed each time; the one left out takes 287 seconds, with and without the gate.
+
+**The cold starts**, one window each, 60 of each state in turns; a start gets a new name, so the system has no compiled shaders for it. Mean time of a frame on the render thread, in ms:
+
+| Frame | Before | With the gate | Difference | Its scatter |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 26.994 | 27.089 | +0.095 | 0.113 |
+| 2 | 1.804 | 1.797 | -0.007 | 0.016 |
+| 3 | 1.454 | 1.483 | +0.029 | 0.019 |
+| 4 | 0.244 | 0.292 | +0.048 | 0.046 |
+| 5 | 0.187 | 0.164 | -0.022 | 0.010 |
+| 6 | 0.179 | 0.159 | -0.021 | 0.011 |
+| 7 | 0.191 | 0.180 | -0.012 | 0.007 |
+| 8 | 0.228 | 0.217 | -0.012 | 0.008 |
+
+- The first frame costs the same. The third frame draws the effects of the library ahead, and each that is new is now drawn twice: once alone, so that its code is there before a thread needs it, and once where it belongs. A probe in the frame gives 0.03 ms for that; the third frame was 0.00 to 0.08 ms longer in five turns. It is one frame of a start, and the price for not crashing.
+- The difference of the fourth frame is one late frame of 2.96 ms; its median is 0.229 against 0.231.
+- What the new effects are drawn on is a surface of one pixel that stays with the context. A program has one context, whatever number of windows. Five runs each, the memory of the process grows by 344 to 1,688 KB when a context is made with the surface and by 279 to 1,638 KB without it: the difference is below what can be seen. The surface goes when the memory is trimmed, when the context ends, and when its list of effects is full (512): its recorder keeps the draws, and effects that come again and again would add up there. The next new effect makes it again.
+- In a first form the surface went with the eighth flush, which cost that frame 0.10 to 0.13 ms in three turns: Skia made a pass of draws nobody needs, with two buffers of 2,048 and 16,384 bytes. The recorder now goes before its surface, and then nothing is made. To let go of both in that frame still cost it 0.04 ms (0.260 against 0.218, one turn), so they stay.
+
+**Late frames** (after the first, over 2.6 ms). Of 310 starts of each state in five turns, 10 have one with the gate and 1 without. Chance gives a difference like that in 0.6 % of cases, so it is one.
+
+- *Measured.* In two of the turns a probe told what a frame waits for. All 5 late frames there wait for the drawable of the window, 2.2 to 2.9 ms longer than usual, and none of that is in the gate, in an effect or in a wait for a pipeline. One turn also has the times of the display, 60 starts each: in 5 starts with the gate and in 3 without, the system shows the third frame one refresh later than usual, and in all eight the fourth frame is then shown at the same refresh, 50.0 ms after the second. Two of the five, both with the gate, began the fourth frame 3 ms earlier and waited those 3 ms for its drawable, which makes it a late one. Nothing is shown later.
+- *Measured.* The effects drawn ahead do not keep the GPU busy into the next frame. They take 13 ms after the first frame and end about 30 ms before the second asks for its drawable.
+- *Only a conclusion.* The other 5 late frames with the gate and the one without are of the same kind. Those starts tell neither what the frame waited for nor when it was shown.
+- *Not known.* Why the fourth frame begins 3 ms earlier in some starts with the gate.
+
+**Not proven, and not covered.** With 200 windows that begin at once the first use of an effect waited up to about 0.5 s for the pipelines of its context; no start of one window had a wait. The checks for Vulkan and Dawn compile the code; nothing was run there. A context that is dropped while a prewarm holds its list of effects has no test. Effects an application draws itself on the recorder of a context, without a lease, do not pass the gate.
+
+### 9.219 A surface gets what is seen of its visual, when it is seen
+
+A visual that stays the same is drawn into a surface, and later frames draw that (section 9.188). The surface was made at once and with the whole visual. A card of `patchwork` slides into the window over some twenty
+frames. When it was promoted, all of its drawings were replayed in one frame, those outside of the window too: 31.6 to 34.3 million instructions and 2.8 to 7.1 ms of the render thread on an Apple M1. Without the bands that was one long
+frame for each card (30 of 240 frames longer than twice the middle one before the first repair, 1 to 2 after it, none on `main`).
+
+**In parts.** A surface has the size of the visual, and holds the part of it that was seen. What comes into sight is drawn into it then, clipped at whole pixels, and nothing is drawn into it twice. The parts are blocks of an eighth of each side,
+16 pixels at least, so that a card that slides by one pixel a frame does not open its surface in each of them. A surface is made when as much as the last frame drew of the visual was drawn a second time, 256 drawings at least, so a part that
+comes in slowly gets one as soon as a whole one. The memory of a surface and its limits are the same.
+
+A visual with an effect somewhere below it is drawn into its surface at once: a blur or a shadow of a layer reads what is beside it, and the edge of a part would cut that.
+
+**Between two pixels.** A visual that rests between two pixels was drawn again into its surface as a whole, after 100 ms at one place (section 9.194). Up to 256 drawings that is still so. A visual with more is drawn once in the window, exactly,
+and keeps the surface it moved with, which is right again when it moves by whole pixels or goes on. Something small that changes above it, a caret or a spinner, would draw what is under it in each of its frames. So it gets an
+exact surface when more than three frames need it at that place: the one it came in, the one that draws it exactly, and one other. Only the blocks that are needed are drawn into that. Where something moves over the visual while it comes to
+rest, as one card over another in `patchwork`, that is so at once, and it is drawn once and not in the window first.
+
+**At the border of a part.** With Graphite one pixel differs by 3 of 255 from a surface that was drawn at once, where a box with a shadow and round corners ends exactly where a part begins. A clip keeps the shadow out of the box, and takes a trace
+of it from the pixel beside the beginning of a corner; where all that is drawn begins with that pixel, the clip does not reach it and is left out. A window that is drawn again from that pixel on shows the same (`check_a_card_in_parts`). The test has this case, and passes on Graphite with and without `language-binding`.
+
+What it gives:
+
+`patchwork_tier_17` on Metal without a pace, 240 frames, an Apple M1, six runs in turns (four on the processor), the middle one with the lowest and the highest. `main` is `71f1be7c4a`, "before" the same state as "now" without this change:
+
+| | `main` | Before | Now |
+|---|---:|---:|---:|
+| No band threads: middle frame, ms | 35.22 | 9.30 | 9.29 |
+| 95 of 100 frames within | 44.60 (44.22 to 47.14) | 13.12 (12.76 to 13.49) | 12.81 (12.57 to 13.08) |
+| 99 of 100 | 49.72 | 18.01 | 18.86 |
+| Three band threads: middle frame, ms | 15.24 | 3.50 | 3.43 |
+| 95 of 100 frames within | 21.66 (21.48 to 22.07) | 5.50 (5.13 to 5.84) | 4.72 (4.54 to 5.11) |
+| 99 of 100 | 24.03 | 8.13 | 5.81 |
+| On the processor: 95 of 100 | 45.04 | 23.12 | 23.16 |
+
+**Each frame against the same frame of `main`.** The middle of the runs for each of the 240 frame numbers: none is slower than on `main`, in none of the three lines, and the smallest factor of a single frame is 1.72.
+
+| | `main` | Before | Now |
+|---|---:|---:|---:|
+| Frame numbers slower than on `main`: no bands, three bands, processor | | 0, 0, 0 | 0, 0, 0 |
+| Longest frame, ms: no bands | 56.0 | 18.7 | 18.5 |
+| Three bands | 28.1 | 7.0 | 8.6 |
+| On the processor | 47.9 | 25.1 | 25.0 |
+| Frames longer than twice the middle one of the same side: no bands | 0 | 2 (1 to 2) | 3.5 (2 to 4) |
+| Three bands | 0 (0 to 1) | 3.5 (2 to 4) | 2 (1 to 3) |
+| On the processor | 0 | 0 | 0 |
+
+One column is not better than before: with three band threads the longest frame is 8.6 ms, before 7.0 (`main` 28.1), though the 95th and 99th of 100 are shorter.
+
+The last three lines count against the middle frame of each side, which is 3.8 and 4.4 times as fast as that of `main`: a frame is counted from 18.6 ms on here and from 70 on `main` without bands, from 7.4 and from 30.5 with three. The frames that are
+left are single ones, no two of them follow each other, and each is faster than on `main`: a card that comes to rest between two pixels under another one is drawn for that place once, in one frame (numbers 39 to 41, 103, 168 and 231, 18 to 20 ms;
+30 to 42 on `main`), and the UI thread builds a card for the first time (number 56 with bands, 7.2 ms; 12.8 on `main`).
+
+On an Apple M3 the render thread draws `patchwork` with 0.96 times the instructions of before; the passes are 2.11 for a frame (2.02 before, 5.51 on `main`), the command buffers 1.99 (1.99, 2.02). No other of the 23 scenes rises by more than the runs differ.
+A small change in each frame over a large panel that rests between two pixels, render thread, instructions of a frame: 138 854 on `main`, 70 855 before and 70 328 now without a surface, 361 909, 357 222 and 355 063 on Metal, with the same passes.
+
+Tests: `a_card_that_slides_into_sight_is_drawn_part_by_part`, `what_is_not_seen_of_a_card_is_not_drawn_into_its_surface`, `a_card_with_an_effect_is_drawn_into_its_surface_at_once`,
+`a_large_card_that_rests_between_the_pixels_is_drawn_once_and_keeps_its_surface`, `a_small_change_over_a_large_card_that_rests_between_the_pixels_does_not_draw_it_in_each_frame`, `a_large_card_that_comes_to_rest_under_something_that_moves_is_drawn_once`. `check_a_card_in_parts` of `window_histories` compares a surface
+that got its content in parts with one that was drawn at once and with the visual itself: at whole and fractional places, at scales of 1, 1.25 and 2, from above and from the side, with a shadow and a text over the border of two parts, with
+and without a blur, on the software renderer, Ganesh and Graphite. The model of `tree_history_tests` knows surfaces that are drawn on over what they have.
+The operation `over a panel that rests between pixels` counts the small change.
+
+### 9.220 A lighter frame at 60 Hz runs on slower cores, and that is not lateness
+
+At 60 Hz the frame benchmark gives `patchwork` a longer 95th percentile between frames than `main` has, though each of the 240 frames costs the UI thread fewer instructions. Two causes were found, and neither is work of the frame.
+
+**The wait of the emulated display.** The benchmark slept until the next refresh with one plain sleep. The system ends such a sleep up to half of its length late where nothing else is awake, so the side that is finished sooner sleeps longer and is
+woken later. The benchmark waits strictly now, on both sides (section 8.7, "The refreshes of the emulated display").
+
+**The clock of the cores.** What is left is the clock. The system lowers it for a program that leaves its cores idle most of the time. Apple M1, 60 Hz, three band threads, the middle of five runs in turns:
+
+| A frame of the UI thread | `main` | Now |
+|---|---:|---:|
+| Instructions, million | 26.1 | 16.8 |
+| Cycles, million | 10.9 | 5.0 |
+| Clock, GHz | 3.00 | 1.17 |
+| Time, ms | 3.62 | 4.31 |
+
+Both run on the big cores for more than nine tenths of the time. The class of service of the threads changes nothing:
+
+| 95 of 100 frames within, ms | `main` | Now |
+|---|---:|---:|
+| As the benchmark starts its threads | 18.62 | 19.13 |
+| The UI thread in the class of a window | 18.37 | 19.47 |
+| Both threads in that class | 18.48 | 19.22 |
+
+A time is therefore given with the clock beside it (section 8.7). The control keeps the clock up on both sides, with one thread beside the program that only counts:
+
+| Apple M1, 60 Hz, three band threads, five runs in turns | `main` | Before the parts of a surface | Now |
+|---|---:|---:|---:|
+| Alone: clock of the UI thread, GHz | 3.02 | 1.18 | 1.16 |
+| Work of the UI thread for a frame, ms | 4.66 | 4.47 | 4.43 |
+| The same in cycles, million | 14.0 | 5.3 | 5.1 |
+| 95 of 100 frames within, ms | 18.32 (18.20 to 18.59) | 19.31 (19.06 to 19.52) | 19.53 (19.41 to 20.55) |
+| With the thread that counts: clock, GHz | 2.61 | 2.92 | 2.93 |
+| Work of the UI thread for a frame, ms | 6.04 | 2.12 | 2.09 |
+| The longest 5 of 100, from, ms | 10.67 | 3.01 | 3.12 |
+| The same in cycles, million | 15.9 | 6.2 | 6.1 |
+| 95 of 100 frames within, ms | 29.44 (26.43 to 32.22) | 18.07 (17.90 to 18.20) | 18.16 (17.90 to 18.70) |
+| Late frames of 240 | 19 | 0 | 0 |
+
+These times are taken around all the jobs of the UI thread, those of the table above around its work alone. The thread that counts takes one of the four big cores: `main` has five threads for a frame and misses it, so its times are longer than alone. With the
+clock of 2.9 GHz and its cycles without that thread, `main` would need 4.8 ms for a frame (calculated), against 2.1.
+
+What the program needs of the machine:
+
+| The whole program in a window, 60 Hz | `main` | Now | |
+|---|---:|---:|---:|
+| Instructions of a frame, million | 322.1 | 44.5 | 7.2x |
+| Cycles of a frame, million | 105.4 | 14.6 | 7.2x |
+| Cycles of a second, million | 4 124 | 876 | 4.7x |
+| Energy of a frame, mJ, as the system counts it for the process | 122.9 | 8.2 | 15x |
+| Energy of a second, J | 4.81 | 0.49 | 9.8x |
+| Of one core | 1.33 | 0.56 | 2.4x |
+
+**In a real window** on the display of the same machine, with its own refreshes, five runs in turns:
+
+| | `main` | Now |
+|---|---:|---:|
+| The UI thread runs in the middle frame, ms | 5.00 | 2.75 |
+| 95 of 100 frames within | 6.00 | 4.00 |
+| In the tenth longest of 600 frames | 13.0 (13.0 to 13.5) | 8.75 (8.75 to 9.25) |
+| In the longest | 15.0 (14.75 to 15.5) | 11.0 (10.75 to 12.75) |
+| 95 of 100 frames within, between two frames, ms | 32.5 | 16.8 |
+| Frames a second | 39.1 | 59.9 |
+
+The first four are from a sample of the thread every quarter of a millisecond, the last two from three runs without it. The numbers without the control stay in the table above: 95 of 100 frames within 19.53 ms against 18.32 is what the emulated display
+gives, and it is the clock.
+
+Nothing in the product raises the clock or the class of its threads for this. It would draw more power to finish sooner what is on time already.
+
+One frame is slow on both sides and at the same place: number 422 of the scene takes `main` 12.3 ms of the UI thread, where its frames take 5.3, and about 9.3 here, where they take 2.4. The word that changes in a paragraph goes from its end back to its
+beginning there, so two parts of the text change at once, and `shape_edited` looks for one.
+
+### 9.221 A question about a visual clones nothing
+
+The passes of a frame ask many things of each visual they come to: whether it has an effect, a mask, a clip, a cache, an adorner, a parent. Such a property is an optional handle, and its read gives a clone of it. In 65 places the clone was made
+only to see whether there is one, and dropped at once: the handle was taken out of its cell, counted up, put back and counted down again, for an effect, a backdrop effect and a clip with two atomic operations.
+
+- **A question of its own.** The generator of the composition properties writes `has_<property>` for each optional property that something asks about. It looks at the cell alone. For the properties that nearly no visual sets it is one test of the
+  pointer to their block, and the same test for all that are asked one after another. The list is in the generator (`QUESTIONS`), and the functions are of the crate: a public function of a block would be an export of the C ABI, too.
+- **A read where the value is.** Where the value is needed, the generator writes `with_<property>`, which lends it to a function. The padding of an effect, the bounds of a clip, the id of the target and the flags of the parent are read so.
+- **The visuals above are told in a loop.** A change is told to the parent, and to the ones above as far as that is new to them. The parent is asked where it lies, and only one that did not know yet costs a handle, for the way up from there. It is no
+  call inside a call, so the depth of a tree is not limited by the stack of the render thread, which is 1 MB.
+- **The walk knows the parent.** The update pass read the parent of each visual it left. The walk comes from the parent, and hands it over. It holds a handle only of a visual whose children it visits; for all others the list of the children holds
+  it.
+- **The visual that is drawn is a pointer.** Each drawn visual was put on a list of its thread and taken off again, twice, for the few brushes that ask which visual shows them. The thread keeps a pointer for the time the visual is borrowed, and
+  makes a handle when it is asked for one.
+- **The pass over covered visuals asks for a class once.** It compared the class of the content up to seven times with one virtual call each, and asked what keeps a visual from covering others once for its children and once more for itself. Both are
+  one answer.
+
+Instructions of a frame, before (`cc538075a1`) and after (the same state with this change, `a64e439dfd`, the code of this commit), on an Apple M3, 240 frames, the middle of two rounds in turns, the ninth harness. Without a surface the
+render thread does the work of the composition alone; on Metal it draws, too:
+
+| Scene | Render thread, no surface | | Render thread, Metal | UI thread |
+|---|---:|---:|---:|---:|
+| `cards` | 9 740 200 / 9 642 264 | 1.010x | 1.003x | 1.003x |
+| `deep` | 656 032 / 646 024 | 1.015x | 1.002x | 0.999x |
+| `grow` | 247 668 / 245 054 | 1.011x | 0.998x | 0.997x |
+| `items` | 8 502 949 / 8 305 530 | 1.024x | 1.004x | 1.001x |
+| `lines` | 7 783 672 / 7 762 853 | 1.003x | 0.996x | 1.003x |
+| `list` | 117 534 / 113 706 | 1.034x | 1.007x | 1.004x |
+| `moves` | 14 381 164 / 14 213 788 | 1.012x | 1.000x | 1.001x |
+| `paragraph` | 73 604 / 71 624 | 1.028x | 1.000x | 1.001x |
+| `pile` | 166 734 / 157 342 | 1.060x | 0.998x | 1.105x |
+| `recolor` | 860 700 / 844 195 | 1.020x | 1.003x | 0.999x |
+| `reorder` | 326 610 / 308 670 | 1.058x | 1.008x | 1.005x |
+| `rows` | 47 152 981 / 46 784 968 | 1.008x | 0.994x | 1.000x |
+| `text` | 7 340 340 / 7 259 782 | 1.011x | 1.001x | 0.999x |
+| `theme_switch` | 4 045 732 / 3 916 542 | 1.033x | 1.021x | 0.999x |
+| `transforms` | 1 010 914 / 984 226 | 1.027x | 1.004x | 0.993x |
+| `wall` | 217 156 / 213 864 | 1.015x | 0.998x | 1.002x |
+| `wall+clock` | 50 238 / 48 368 | 1.039x | 0.984x | 0.994x |
+| `wall+pointer` | 217 345 / 212 560 | 1.023x | 0.993x | 0.999x |
+| `width` | 68 946 / 67 216 | 1.026x | 1.078x | 1.003x |
+| `gauntlet/16` | 23 313 586 / 22 873 220 | 1.019x | 1.003x | 1.006x |
+| `patchwork/17` | 20 104 694 / 19 827 082 | 1.014x | 1.003x | 1.003x |
+| `wall/20` | 165 661 / 160 012 | 1.035x | 1.040x | 1.040x |
+| `wall/20+pointer` | 166 110 / 160 124 | 1.037x | 1.017x | 1.064x |
+
+The starts on Metal stood up to 1.5 % higher in those two rounds. Four more rounds in turns, one program at a time, the lowest and the highest, before and after:
+
+| Instructions of the start, Metal, million | Before | After |
+|---|---:|---:|
+| `grow` | 1 529.9 to 1 531.1 | 1 521.5 to 1 537.9 |
+| `pile` | 681.5 to 682.3 | 676.3 to 684.3 |
+| `deep` | 418.9 to 422.2 | 418.9 to 422.4 |
+| `rows` | 1 549.7 to 1 553.7 | 1 550.0 to 1 557.3 |
+| `moves` | 428.6 to 429.8 | 427.3 to 433.3 |
+
+They are level: the middles differ by 0.0 to 0.2 %, and one program differs from itself by up to 1.4 %. Without a surface the starts are 0.994x to 1.010x. The memory of the frames is level, too: in megabytes 338 in `grow`, 205 in `pile`, 158 in `deep`,
+157 in `moves`, 1 333 in `wall/20`, 401 before and 398 after in `patchwork/17`, 343 and 332 in `rows`. The passes and the command buffers are the same. Not measured here: the size of the smallest program.
+
+Tests: `a_question_says_what_the_read_of_the_property_finds` sets and clears each of the properties, `the_walk_of_the_tree_clones_no_handle_of_a_visual_to_look_at_it` counts the handles while the walk is at a visual,
+`a_change_is_told_to_each_of_ten_thousand_visuals_above_it` runs on a stack of the size the render thread has,
+`the_visual_that_is_drawn_is_known_without_a_handle_of_it` holds for one drawn inside another and for a drawing that ends with a panic, `what_is_drawn_in_another_way_covers_nothing` for each way a visual or its parent can be drawn.
+
+### 9.222 What a two way binding has published does not go back to the source
+
+A binding does not write back what it has just published, for a converter may not be able to turn it back. To see that, it compares what the target has with what was published. The value of the target was opened first, a text that may be null to a text, and what was published for such a target is the one that may be null: never equal. So every two way binding of a text or of an object sent each value back to the source it came from and converted it again, and one with a format wrote the rounded number into the source.
+
+The value is compared as the property has it now, lent and without a box. The opened value is compared only where that is not equal, which is for null. A value the target itself was given is written back as before.
+
+Tests, for a compiled binding and for one with a path: `a_two_way_binding_of_a_text_does_not_write_back_what_it_published`, `a_two_way_binding_of_a_text_writes_back_what_the_target_changed`, `a_number_that_was_published_does_not_go_back`, `a_value_that_is_compared_stays_in_the_binding`.
+
+The cases of the bindings had numbers alone as their target. Two are new: a number of the source as a text of the target and back, `produce_compiled_binding_text_two_way` and `produce_reflection_text_two_way`.
+
+| Instructions, `dist`, Apple M3 Pro, five runs in turns, the whole case | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| `TypedBindingValues.produce_compiled_binding_text_two_way` | 2,424,007 | 2,469,135 | 1,914,819 | 1.27x |
+| `TypedBindingValues.produce_reflection_text_two_way` | 2,877,275 | 2,854,387 | 2,294,760 | 1.25x |
+| `TypedBindingValues.produce_compiled_binding_two_way` | 751,079 | 694,758 | 635,442 | 1.18x |
+| `TypedBindingValues.produce_reflection_two_way` | 1,198,869 | 1,060,290 | 1,001,009 | 1.20x |
+| `TypedBindingSetup.setup_typed_two_way` | 741,335 | 630,274 | 637,020 | 1.16x |
+| `TypedBindingSetup.setup_compiled_binding_two_way` | 1,787,798 | 1,647,373 | 1,661,816 | 1.08x |
+
+The two setups cost about 1 % more than before this change; the other lines of the bindings are within 0.4 % of what they were, but for `setup_compiled_binding_one_way` (+1.0 %).
+
+### 9.223 A value stays where it is while code of a program clones it
+
+A read clones the value where it is. The clone of a type of a program is code of the program: it can write or clear the same property, or take away the style the value is from, and the value it is made of was released under it. The slots brought this. An effective value refuses such a
+write, because the read has it borrowed, and a store without slots, as main has it, refuses it everywhere.
+
+- A slot is lent as long as such a clone is made, with the count that `with_value` uses, so a write of the value it is made of panics with the same words. This holds for a read as the type, for a read in a box, for `get_base_value` and for a diagnostic.
+- The value of a style or a template is in a box, and the box is held as long as the clone is made: for a read, and for the first local value over it, which tells who listens what was there before.
+- What has nothing to release is copied first and cloned from the copy (section 9.215), and a type that states that its clone runs no code of a program needs none of this. The handles of objects, `FontFamily`, `BoxShadows`, `Transitions`, `NameScopeRef` and `ThemeVariant` state it now, so a read of one takes no loan. All of it is decided when the program is compiled.
+
+The end of a loan looks at the place where the slot was first, which is where it still is unless another slot was removed meanwhile. `with_value` gains by that as well.
+
+`a_clone_cannot_write_the_value_it_is_made_of` writes and clears the value in its clone, for a type that fits a slot and a larger one, in a slot, in an effective value and at the parent, as its type and in a box, while another slot is removed. `a_clone_for_a_box_cannot_write_the_value_it_is_made_of` does it
+for the value below a frame and for a diagnostic, and `a_clone_that_ends_the_style_it_is_from_still_gives_the_value` clears the styles while the value of one is cloned, for a read and for a write.
+
+### 9.224 A value is written into the slot of its own property alone
+
+A write over a value in a slot looked for the slot, compared the two values, cloned the new one for who is told, and wrote at the place it had found. The comparison and the clone of a type of a program are code of the program, and so is the comparison of a brush, because a program can implement `IBrush::equals`. If that
+code clears another property, the last slot moves into the free one: the value was written into an empty slot and lost, or into the slot of another property, whose value may be of another type. If it wrote the property itself, the value it compared was released under it. The slots brought this: without them every value is behind a
+lock of its own.
+
+The rule is now that no place is used after code of a program ran, unless nothing has changed. Which way a type goes is decided when the program is compiled:
+
+- **A type that states that neither its clone nor its comparison runs code of a program** is written as before, with no question: numbers, `bool`, the structures of FerroUI (thickness, size, point, rectangle, corner radius, matrix, color, length of a grid and so on), members of enumerations, texts, handles of objects, families of fonts, lists of shadows and of transitions. Only `unsafe` code can state it, so a type of a program does not by accident.
+- **What has nothing to release, and what is counted** (a structure of a program; a brush, a list, any value that is kept shared) is held apart from its slot while it is compared: a copy of its bytes, or one more count. After that the generation of the store is asked: one load and one comparison. If it is another one, the write begins again with what there is then.
+- **A type of a program with something to release** is compared and cloned where it is, with its slot lent, because holding it apart would be a clone of the program more for each write. The end of the loan looks at the number of the slot once, which it does anyway, and gives the place where the slot is then.
+
+The second beginning needs no function of its own. A property that has its slot still gets an effective value, which is where every value goes that needs more than a slot; one that was cleared meanwhile is written as one that has no value. There a second comparison that writes the property once more is refused, so it ends.
+
+What comes of a write of 2 over 1 while the comparison or the clone of the value does something else with the object, as the tests have it for every kind of value:
+
+| value | it clears or writes another property | it clears the same property | it writes 9 to the same property |
+|---|---|---|---|
+| structure of a program; a brush, a list, `Rc` | 2, and what it did | told 1 to default, default to 2 | told 1 to 9, 9 to 2 |
+| of a program, with something to release | 2, and what it did | refused, 1 stays, nothing told | refused, 1 stays, nothing told |
+| number, structure of FerroUI, text, handle, member of an enumeration | no such code | no such code | no such code |
+
+In each case the last change that is told is the one to the value the property has, and each one begins where the one before ended. Without slots a write of the same property is refused for every kind while two values are compared.
+
+A property that has no value of its own compares the new one with the default, the inherited value or that of a style. That comparison and the clone before it are followed by the same question, which takes the place of a second look for a free slot: fewer instructions for a first value of every type.
+
+A binding of another language writes through the same function. `put_over`, by which it gives a value over the default one without telling anybody, asks whether the store changed while the default was cloned, and then leaves the value to the ordinary write. The values .NET has in slots run no code of .NET between the look and the write: they are
+numbers, structures and members of enumerations, and an object of .NET is a counted number that is compared by that number, with nothing called; `Equals` of an object is asked by .NET before the call.
+
+`a_value_is_written_into_its_own_slot_whatever_its_comparison_does` and `..._whatever_its_clone_does` write a value of each of these kinds, among them a brush of a program, while its code clears another property, gives a third one a value, writes or clears the property itself, does both in either order, or gives the object more values
+than there are slots, with the slot before, between and behind others and without one, and compare every change that is told. `a_write_stands_over_a_comparison_that_changes_the_object_each_time` has code that does the same at every comparison. `a_value_put_over_the_default_goes_into_no_slot_that_is_taken` has the write of a binding.
+`a_value_is_not_written_into_the_slot_of_another_property` has the two shortest ways to another slot. `the_types_whose_comparison_runs_no_code_of_a_program_say_so` holds who pays. `property_subsystem::LocalWrites` counts a write by the kind of the value, another one and an equal one.
+
+### 9.225 A value goes through a template binding between two properties of any type in its box
+
+A template binding between two properties of one type gives a value on in the box it has. Between two that take any value, as the content of a control and that of its presenter, it opened the value, asked for its type and made a box for it again, for a value of any type may hold a nullable, another value of any type, or a mark that says that there is none. Only those have to be opened. Every other value goes on in its box now; it is the rule that the values a template has without an expression follow already (`fits` in `property_store/template_part.rs`).
+
+An expression decides with its first value whether its two properties are of one type, of any type, or neither, and keeps the answer. One that gives its value to no property, as each of the bindings of a multi binding, keeps none.
+
+The way back of a two way binding is the same: the value of the target is read without a box of its own, and the source keeps the bindings and styles it has.
+
+Tests: `a_value_of_any_type_is_opened_where_it_is_not_plain`, `a_value_between_two_properties_of_one_type_is_not_converted`, `a_value_that_goes_to_no_property_decides_nothing`, `a_multi_binding_takes_what_its_template_bindings_give`, and 6,000 histories chosen by chance that go this way and the one with a conversion, `a_value_that_goes_on_as_it_is_says_what_one_says_that_is_converted`.
+
+The cases had `Tag` alone. New are the content and the header of a control as the content of a presenter, `TemplateBindingContents.produce_content` and `produce_header`, and the content in the way of a compiled theme, `TemplateContents.produce_content`, which has no expression and is not changed by this. (On main that case has an expression.) The themes of the framework bind the content 430 times and the header 100 times, always one way.
+
+| Instructions, `dist`, Apple M3 Pro, five runs in turns, the whole case | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| `TemplateBindingValues.produce_template_binding_value_two_way` | 1,166,589 | 1,209,195 | 815,693 | 1.43x |
+| `TemplateBindingValues.produce_template_binding_value_one_way` | 387,004 | 369,812 | 292,637 | 1.32x |
+| `TemplateBindingContents.produce_content` | 425,132 | 411,591 | 334,345 | 1.27x |
+| `TemplateBindingContents.produce_header` | 423,439 | 415,100 | 337,862 | 1.25x |
+| `TemplateBindingSetup.setup_template_binding_one_way` | 798,239 | 755,824 | 669,602 | 1.19x |
+| `TemplateBindingSetup.setup_template_binding_two_way` | 964,253 | 919,046 | 840,113 | 1.15x |
+
+The content in the way of a compiled theme, `TemplateContents.produce_content`, was counted in another turn with the same settings: main 415,936, with this change 263,052, 1.58x. What it gains against main comes from the list of the template, not from this change.
+
+The other lines of the bindings are within 0.4 % of what they were, but for `compiled_binding_source_comes_and_goes`, which takes one of two numbers 0.7 % apart from run to run, and `fire_local_value_bindings` (2 % less). "Before" has the parts of sections 9.205, 5 and 7 already. The count was made without the rule for an expression that gives its value to no property; that question comes with the first value of an expression alone.
+
+### 9.226 Filters, facts, types and names: the cases that seemed dearer
+
+The style benchmark was counted with the program as it ships, 147 cases in three turns, with the engine of the original in the same program. After the five
+steps that make lists of rules cheaper to find (the filter, the facts of an element, properties, types and the names of classes) no case is above the engine of
+the original by more than the turns of one program differ. Two cases of an element that leaves are one and two instructions above it: a border, 1,508 / 1,510,
+and a content presenter, 2,139 / 2,140.
+
+Nine cases were above the state before the steps in all three turns, against 57 below it. By chance alone about seven would be, so these nine were counted in ten
+more turns of a process of their own. Instructions for each element, the middle of ten turns with the least and the most of them:
+
+| Case | Engine of the original | Before the steps | With them |
+|---|---:|---:|---:|
+| `selector: nested 2 deep, attach` | 7,274 | 2,225 (2,210 to 2,243) | 2,218 (2,202 to 2,253) |
+| `selector: descendant of a class at 10 levels, match` | 18,812 | 11,769 (11,758 to 11,819) | 11,782 (11,748 to 11,820) |
+| `selector: descendant of a class at 50 levels, match` | 60,356 | 35,579 (35,535 to 35,608) | 35,615 (35,572 to 35,646) |
+| `selector: descendant of a class at 50 levels, no match` | 51,962 | 34,460 (34,427 to 34,476) | 34,479 (34,452 to 34,523) |
+| `two styles: the weaker after the stronger` | 9,655 | 5,341 | 5,249 |
+| `two styles: the stronger after the weaker` | 10,391 | 6,427 | 6,335 |
+| `style: added to a panel` | 7,048 | 5,162 (5,147 to 5,162) | 5,100 (5,100 to 5,146) |
+| `style: added to the window` | 7,051 | 5,164 (5,163 to 5,167) | 5,149 (5,148 to 5,164) |
+| `attach: ContentPresenter` | 6,543 | 5,396 (5,393 to 5,400) | 5,394 (5,393 to 5,394) |
+
+None is above in every turn. The engine of the original was counted in the turns of all cases, where a process has more behind it, which adds a few percent to
+both engines. A case with a place in a table of the engine differs from start to start, as the place follows from the address of a type or an element.
+
+### 9.227 Children that stay are told nothing when another one goes elsewhere
+
+Where the children of a visual, or their order, had changed, the list of its composition children was cleared and each of them was put in again. Each one lost its parent and got it back, and with it all that is below lost the window and
+got it back: so all of them were written into the batch, read by the render thread and gone through by the next update pass, for a list in which one child is at another place. With 32 children or more, which have an index for the hit
+tests, each one that was put in again also numbered all the others again.
+
+`CompositionVisualCollection::set_all` takes the whole list. While the children are the ones there are, no list is made. Else those who left are told so, the list is put in place of the one before, and those who came get
+their parent, after another visual that showed them let them go: the order in the batch is the one it had. A child that stays is told nothing, wherever it goes in the list, and the index of the hit tests is numbered once.
+
+The render thread compares the list it reads with the one it had, to know which children stay in the order they had and which moved (sections 9.136 and 9.189). Each comparison made a hash table of all that stood between the
+first and the last changed place. The two lists are read side by side now (`side_by_side` in `child_order.rs`): where they go on with different children, the next one of each list says whether another one was put there, one was taken away, or
+one stands in the place of another, and a child that was taken from one place and put at another has moved. No fewer can have moved: at the first of its two places a child that moved stands on the other side of the next one, which stays;
+where two do so at the same place, they stand on the other side of each other too. A place that is nothing of this ends the reading, and a table is made as before.
+
+The next frame draws what a child that moved and one that it passed both cover. The pairs are two numbers of the list each, and no longer two references for each child. A list that is read before the update pass has looked at them draws the
+one that moved again as a whole, since the numbers are those of the list before.
+
+(Table still to be filled in with the counts of the final state.)
+
+Tests: `children_that_are_put_at_once_are_shown_as_those_of_a_list_that_is_filled_again` runs 40 histories of 40 frames twice, with this and with a list that is cleared and filled again: the drawings, the places that are drawn again and the
+children on the render thread are the same, with an opacity, a clip and an adorner below each child, and what is sent is a part of what was sent, in its order. `child_visuals_that_stay_are_not_sent_again_when_another_one_goes_to_another_place`
+counts what is sent for 4 and for 40 children. `many_composition_visuals_in_any_history_are_shown_and_hit_as_the_visuals_are` has so many children that they have an index. `lists_that_are_read_side_by_side_say_the_same_as_a_table`
+compares 5,000 lists with other orders, new and missing children.
+
+**Other backends.** It is in `ferroui_base`, before a frame reaches a backend: nothing to do in any of them.
+
+### 9.228 An adorner follows a place
+
+The render thread shows an adorner where the visual it adorns is, so that the border of the focus stays on a control that is scrolled or animated there. For that the adorned visual had to have a composition visual, and its parent got one too. In most controls nothing
+else needs one: the visual that clips a few drawings to its bounds is an item of the visual that shows it (section 9.115). The first focus of a control therefore made two composition visuals with all they hold on both threads, took the drawings of the control out of
+the list they were in, and from then on each frame visited them.
+
+**The place.** An adorner is given the composition visual that shows the adorned visual, and where that is in it: `AdornedPlace::Within`, the corner, and the rectangle to which the visuals between the two cut it, which have no composition visual either.
+`AdornedPlace::Itself` is the visual itself, where the adorned one has a composition visual for another reason, and `AdornedPlace::Nowhere` hides the adorner of a visual that left its tree. The render thread puts the place before the transforms it follows, and the cut
+after the clips of the visuals above. What moves by itself on the render thread, an animation or a scrolled page, has a composition visual, and the adorner moves with it there as before.
+
+**What changes the place.** `Adorners` of the renderer has the adorners with what they follow. An update pass that looks at a visual asks whether it came or left as an adorned one, or whether it moved or cut something else and places are told through it, which the
+marks of section 9.41 say. A visual that gets a composition visual asks the same. If one did, the places are found again at the end of the passes of the frame, and only another place is sent. A frame without an adorner asks whether there is one.
+
+`Visual::adorn` says whom an adorner follows, in place of the property of its composition visual, and shows the adorner there at once. A visual that leaves its tree is looked at when it says so, as no pass comes to it. `CompositionVisual::adorned_visual` of such an adorner still gives the composition visual of the adorned visual, and makes it for whoever asks.
+
+**The layer of the adorners** was taken to be at the corner of the composition visual that holds it. It is where its manager is, and a manager without a composition visual may be anywhere in one: the adorners of such a layer were shown and cut as far off as the manager is
+from the corner. Both are told from the layer now.
+
+(Table still to be filled in with the counts of the final state.)
+
+Tests: `an_adorner_follows_a_visual_that_has_no_composition_visual` moves what is above the adorned visual, gives it a composition visual, asks for that of the adorned one, and takes it out of the tree and back. `adorners_in_any_history_are_where_the_visuals_are_that_they_follow`
+compares the picture of 2 x 9 x 40 random histories, with layers, clips, moves and children that leave and come back, with one that is painted from the visual tree.
+
+**Other backends.** It is in `ferroui_base`, before a frame reaches a backend: nothing to do in any of them.
+
+### 9.229 What was read back is listed for those who read the list
+
+`ReadbackIndices` lists which readbacks the latest revisions wrote (section 9.49), so that the index of the hit tests of a visual with many children reads the children that changed and no others. It listed up to 4 096 entries of 16
+bytes, whether there was an index or not. Every program that ran long enough held 64 KB for it on the render thread, and each time the list had doubled was a block that an operation seemed to leave behind.
+
+Each index is a reader of the list now (`ReadbackIndices::reader`). It says up to which revision it heard. The render thread drops what all of them heard before it writes the next revision, and lists nothing where there is no reader, which
+is a window in which no visual has 32 children with composition visuals of their own, or where no hit test came yet. An index that hears in each frame, as with a pointer that moves, finds its frame there and nothing older. The list ends
+with its readers: they are counted by reference, and nobody has to sign off.
+
+A reader that sleeps while others change is behind by more and more. The list is never longer than the compositor has objects, each readback being that of an object: a reader whose revision has left it has more entries behind it than there
+are readbacks, and is told that the list does not know. It then reads each readback it follows, as before. What was written while nobody read is answered in the same way.
+
+An index is made by reading every child, and hears from that revision on. It read every child once more at its first question, since it began at revision 0.
+
+(Table still to be filled in with the counts of the final state.)
+
+Tests: `what_was_written_is_kept_for_those_who_did_not_hear_of_it` has two readers of different habits, one that leaves and one that comes after revisions that were not listed. `the_list_of_written_readbacks_is_as_long_as_what_was_not_heard_of`
+goes through 400 frames of 20 children that move, with an index and without. `a_reader_that_sleeps_through_many_frames_misses_no_readback` sleeps through 600. `a_hit_test_index_that_hears_the_written_children_finds_what_one_that_reads_every_child_finds`
+compares random histories, as before. `a_child_that_changes_among_many_does_not_have_the_index_read_the_other_children` expects no second reading after the index is made, where it expected one.
+
+**Other backends.** It is in `ferroui_base`, before a frame reaches a backend: nothing to do in any of them.
+
+### 9.230 One child that shows something else is listed and sent alone
+
+A composition visual shows what is below its visual down to the next composition visuals: the drawings of the visuals between, and those composition visuals (section 9.42). Of a long panel in which a
+child came, left or showed something else, that child alone is listed again (section 9.134), but only while drawings were all that changed. Where a visual got a composition visual of its own, as one does at its first focus, its first
+opacity or its first animation, or where one with a composition visual came or left, the whole of the panel was looked at, two lists were made, and the render thread read all of the second one: the work of one control in one of 80 rows
+was that of all rows.
+
+**The UI thread.** A visual that gets a composition visual is noted by the visual that shows it (`note_shown_apart`), as is one that leaves with it (`note_child_visual_left`). `list_noted_children` lists the noted children, and what
+they show takes the place of all that stands between the entries of the neighbours that stay: a range of the drawings and one of the composition visuals (`ReplacedEntries`). An entry before or after is looked for once along the list,
+however many children are noted. The shadow of a child is an entry just before it and goes with it. Children that change places below a visual without a composition visual, or get another Z index there, are noted when they say so, and not in the next pass:
+between the two something may ask for a composition visual, for which the list is made between its neighbours as they are. The whole list is made again where children have a Z index, where the notes are more than half of the children, and where a list has no
+drawings and few children.
+
+**The batch.** `ServerListProxyHelper`, the list of every collection of composition objects, wrote all of its items for any change. It keeps how many items at its start and at its end are those the render thread has, and writes these two numbers and the
+items between. `CompositionVisualCollection::replace_ranges` has the order of section 9.227: those who left, the list, those who came.
+
+**The render thread.** `ServerList` puts the items into the range. The visuals as the walks have them, the table of their bounds (section 9.48) and the order that says who was painted before whom (section 9.136) are changed in that range alone. A child after it gets
+another number, and the bounds of 64 children are united again where one of them is another one.
+
+A debug build makes the whole list after each of these and compares the two.
+
+(Table still to be filled in with the counts of the final state.)
+
+Tests: `composition_work_of_a_child_that_gets_a_visual_of_its_own_is_its_own` counts the visuals that are looked at and the items that are written where one of 100 children gets a composition visual, leaves with it and comes back, with drawings around it and
+with composition visuals around it. `many_children_that_get_composition_visuals_in_any_history_are_shown_and_hit_as_the_visuals_are` runs random histories in which visuals are asked for a composition visual between two frames.
+`a_list_that_is_changed_child_by_child_is_the_one_the_render_thread_has` changes a list up to five times before a batch, 500 times. `lists_that_are_read_side_by_side_say_the_same_as_a_table` leaves out any part of what is the same at both ends.
+
+**Other backends.** It is in `ferroui_base`, before a frame reaches a backend: nothing to do in any of them.
+
+### 9.231 What is not in the place that changed is asked for once
+
+**Between child visuals.** A composition visual paints its drawings and its child visuals in one order (section 9.42). A frame walks the child visuals that meet the place that changed, and leaves the others out by the table of their bounds (section 9.48). The
+drawings between those that are left were looked through child by child: for each child a range of one or two drawings, a transform and a clip that were made for it, and the question whether they are seen. Nothing is drawn between two children that are left. All
+drawings that stand before them are one range now, and the bounds that are kept of 64 drawings and of 4,096 (section 9.90) answer for them together.
+
+**A tick without a change.** While something may still come the render thread ticks with the display, and most of those ticks find nothing. Such a tick walked the tree of each window as far as its root, set up a list for the batches that wait and copied the list
+of the windows twice. It counts the batches now, and a tree is walked where its root was told of a change, which is what the walk asks at each child of a visual with many children.
+
+(Table still to be filled in with the counts of the final state.)
+
+Tests: `the_items_between_child_visuals_that_are_left_are_one_range` counts the ranges that a frame looks through below 40 and 90 rows. `items_between_child_visuals_that_are_left_are_drawn_as_where_none_is_left` compares 200 random frames with those of a walk
+that comes to every child. `a_tick_that_changed_nothing_walks_no_tree` counts the walks of ticks with a change and without.
+
+**Other backends.** It is in `ferroui_base`, before a frame reaches a backend: nothing to do in any of them.
+
+### 9.232 A write parts at the comparison of the two values
+
+What sections 9.223 and 9.224 cost, and what of it was not theirs. The questions they ask are for types whose clone or comparison may be code of a program. A number, a structure of FerroUI, a text and a family of fonts state that they have none, and still a write of one had 2 to 6 instructions more and a read of a text 14.
+Both came from the form of the code, not from a question:
+
+- A write gave back the value before and an `Option` of the clone for who is told. Two ways end in one result there, so the answer of the comparison is kept as a flag over the write and asked again behind it. The write tells the change in the branch that found it now.
+- A read decided first whether to copy and then whether to hold, and both ways ended at one clone. The place of a text was then asked twice whether a text is there. A value that needs neither is cloned at the first line now, and nothing meets behind it.
+
+Counted before this commit, M3, `dist`, the least of three runs, instructions for a write of another value and of an equal one, main / the third round / the fourth round: number 229; 117 / 146; 69 / 148; 75, structure 234; 132 / 153; 88 / 156; 90, text 1,177; 623 / 1,061; 570 / 1,065; 573, family of fonts 321; 139 / 218; 83 / 218; 85. `get_local_values` 118,563 / 70,962 / 72,362, `get_default_values` 34,960 / 25,760 / 26,060. It compiles with its tests; its own count and its tests have not run yet.
+
+The types that state nothing keep the price of the repair: a brush, a counted value and a type of a program ask the generation of the store once, or lend their slot.
+
+### 9.233 A value of its own memory takes the place of the one before
+
+The values of the types few properties have (`styled_value!(shared ...)`: lists, tuples, `Box`, `Arc` and about sixty types of the libraries) are kept as one pointer to a `StoredShared`, the value on the heap beside the number of those who have it. The store has one copy of its code for all of them. A write made that memory first, in
+`into_storage`, and compared then. With a list of two numbers an allocation with its release is about 430 instructions, and there were two pairs for an equal list: that of the list, which its writer makes, and that of the store.
+
+`StyledValue::into_storage_unless` gives the value to the store before it has memory (`UnboxedShared`: the same form, a head and the value, in the memory of who writes it). `ValueStore::write_in_place` looks for the value of the property, in its slot or in its effective value, and, where the property is the only one that has it:
+
+- one more takes the value before and compares the two. Then it asks the generation of the store, as for every value whose comparison may be code of a program (section 9.224). An effective value is lent while it is compared, as before, so that code cannot write it;
+- exchanges the two values in their memory. An equal value takes the place as well: two values that are equal need not be the same, and a read after a write gives the one that was written;
+- tells the change if they differ. Who is told has the new value through the one more that has it, and the value before from the memory of the writer. A write from there finds that one more has the value, and gets memory of its own.
+
+In every other case the value is given back and moves into memory of its own, by one function for all types. Such are the first value of a property, a value under an animation, one with a base value of its own and one that is coerced. A property that is checked asks its check with the value where it is, once. A value in a box (`set_value_untyped`, a binding, .NET) takes the same way after the clone out of its box.
+
+Counted before this commit, M3, `dist`, the least of three runs, instructions, main / the third round / the fourth round: a list over another one 1,137 / 1,301 / 1,318, over an equal one 578 / 1,024 / 1,041. It compiles with its tests; its own count and its tests have not run yet.
+
+`value_of_its_own_memory_tests.rs` holds that the place stays the same for each kind of value, that a value somebody else has is not touched, that both values stay what they are while who is told of them writes the property again, and that each value is released once. The tests of section 9.224 have a list as one of their kinds.
+
+### 9.234 A step of a transition makes no animator
+
+A transition keeps a function for the value between two (`TransitionSteps::between`). For twelve kinds, among them numbers, colors, thicknesses and points, this function made a new animator in every frame, called its calculation and dropped it. An animator has a list of key frames, which the calculation does not read.
+
+The compiler removes all of it in a program that aborts on a panic, so the shipped build never showed it. In a program that unwinds the empty list stayed: 15 instructions to make it and call its release, 15 to release it. The benchmarks of the gate are such a program, because a test program unwinds in every profile, and so is an application built with `dist-unwind`. The steps are the calculation of the animator itself now (`DoubleAnimator::interpolate_core`), as those of brushes and effects were already.
+
+Counted on the M1 in `dist-unwind`, two runs in turns, 251 cases on each side, instructions, before / now: `TransitionBenchmark.new_transition` with 10 frames 2,828 / 2,528 (1.12x), with 100 frames 16,599 / 13,599 (1.22x). No other case rose by more than 0.3%. In a program that aborts on a panic nothing changes that a count sees.
+
+A repair is therefore counted in both builds. A number that is lower in the shipped build alone says that the compiler took the work away there, not that nobody asks for it.
+
+### 9.235 A subject with one observer has no list
+
+`LightweightSubject` kept its observers in a list that is allocated for the first one and given up with the last one, so that a transition or a binding that comes and goes paid for 80 bytes each time. Nearly every subject has one observer at a time: the source of a binding, the progress of a
+transition. That one is kept in the subject itself. When a second one comes, both go into the list, in the order of their coming, and stay there until the last one has left.
+
+A first form of this change was counted in the build that aborts on a panic: `TransitionBenchmark.new_transition` 2,306 with 10 frames and 11,847 with 100, main 2,506 and 12,407. This form compiles with its tests; its own count and its tests have not run yet. `EventRaise` and `SubjectTell` are the cases for it.
+
+The bytes of a subject with its counts, main / before / now: 64 / 32 / 48 without observers, 160 / 112 / 48 with one, 160 / 112 / 128 with two (calculated from the sizes of the types).
+
+`a_list_is_made_for_the_second_observer_and_not_for_the_first`, `a_change_of_the_observers_counts_from_the_next_value_on`, `the_only_observer_may_leave_while_it_is_told` and `the_end_is_told_to_every_observer_once` compare what the observers hear, and in which order.
+
+### 9.236 A value is asked for its type once
+
+A binding of a path finds a member of its source by name: in a model that is registered, in an object of the class hierarchy, or by the metadata of the type. `markup_types_of` asked the value for its object first and then for its type; `ValueTypes::as_object` asked for the type twice, once in the
+comparison with the handle of the root class. A boxed value answers in two calls through its table, for the value it stands for and for the type of that one, and since the function that was in the table for both is gone (docs/binary-size.md, section 4.40) each question is three to six instructions longer than in main. The type is
+asked once now, and handed to a function that takes it. The reference to the root handle still comes from the checked conversion.
+
+Counted before this commit, M3, `dist`, the least of three runs, instructions, main / before: `method_accessor_match` 476 / 517, `inpc_accessor_match` 485 / 526, `match_accessor_new` 1,219 / 1,294, `match_accessor_old` 2,237 / 2,353, `method_accessor_start` 4,860 / 5,034, `inpc_accessor_start` 3,018 / 3,117. It compiles with its tests; its own count and its tests have not run yet.
+
+`the_object_of_a_value_is_found_through_whatever_stands_for_it` reads the object and the types of handles of the root class, of a class and of an interface, of references to an element that is there or gone, of handles that may be missing, of a member of an enumeration, a structure, a model, a number and a text, each by itself
+and through a value that stands for it, and compares it with the object by reference. `a_value_is_asked_for_its_type_once` counts the questions. The framework gate has `ValueObjects`: the object of a value of five kinds, and whether it is the same one as another.
+
+### 9.237 Three reads and a coerced write do nothing twice
+
+What was left above main after sections 9.215 and 9.216. The nearest holder of an inherited value was asked, and the walk over the holders behind it joined with `Option::or_else`: the compiler left that function where it is and moved the value through the stack for it, 18
+instructions for a brush. A value that is found is returned at once now, and the walk is the last call. A read into a box of a value that a template gives asked for its place, which looks at the styles as well, before it took the box; the part of the template is read directly now. A write of a coerced value
+looked at the rare part of the effective value twice, each time with the check whether there is one, and kept its place over the write; it looks once now.
+
+Counted before this commit, M3, `dist`, the least of three runs, instructions, main / before: the value of a template read into a box, number 527 / 530, handle 555 / 561; an inherited brush 611 / 627; a coerced number `set_coerced_int_property_local_value` 39,493 / 40,574. It compiles; its own count and its tests have not run yet.
+
+### 9.238 A property has room for handlers from the first one on
+
+Every property has an observable of its changes, in a block of its own because the properties that are added to other owners share it. A list of handlers was all it had. Since then the class each handler is for came beside it, in a small vector with room for four, and the routes that are kept for the classes
+of the objects: 152 bytes for each property where it was 32. A thread has every property of the types it uses, and most of them never have a handler.
+
+The handlers, their classes, their routes and, with a language binding, their effects are one block now, which is made with the first handler. A change of a property that never had one looks at one pointer, as before. The order of the handlers, when a route is given up, and what `has_observers` answers are the
+same.
+
+Counted before this commit, M3, bytes, main / before: a thread with its first animation 72,656 / 80,720, ten threads 645,760 / 726,400. That a thread has about 20,000 bytes fewer with it is calculated. It compiles with its tests; its own count and its tests have not run yet.
+
+`a_property_has_room_for_handlers_from_the_first_one_on` compares what is told and answered before the first handler, with several, and after the last one went.
+
+### 9.239 No list of animators until one is registered
+
+`Animation::can_animate_property` asks first whether an application registered an animator for the type of the property. Section 9.178 put what is registered into an object of its own, so that an animation that has read its key frames sees by the pointer whether that is another one now. The object was made at the first question of a thread and stayed empty in nearly every
+program, and each question went through it.
+
+It is made with the first animator that is registered now. Until then the thread keeps nothing for it, needs no function that runs before the first question, and a question ends at a pointer that is null.
+
+Counted before this commit, M3, `dist`, the least of three runs, instructions, main / before: `can_animate_lookup` 57,333 / 60,034. It compiles with its tests; its own count and its tests have not run yet.
+
+### 9.240 An element that has nothing of its own ends without looking for it
+
+An element that ends called the end of its store of values and that of the cell beside it, and each made room for what it might find. A new element has no value, no state of styles and nothing from a template, and many that end
+have only one of these. The two are asked for in the code of the element now, one word each, and what is there goes in functions of their own (`ValueStore::let_go_of_values`, `SideCell::let_go`).
+
+A list of handlers counts its owners itself (`SharedState`): nobody has a weak reference to it, so the count of those is gone and its block is a word smaller. One that ends gives each handler to its type by reference instead of a copy of its two words.
+
+What is released, and in which order, is as before.
+
+Instructions, on an M1, together with the two steps after this one, main / before / after, as it ships, three turns: Border 477 / 502 / 464, TextBlock 502 / 527 / 489, Button 1,339 / 490 / 452, StackPanel 1,238 / 1,305 / 1,238. In a test program, which unwinds, main / after: 564 / 506, 592 / 533, 1,444 / 502 and 1,355 / 1,300.
+
+Tests: `what_an_object_has_is_released_once_when_it_ends`, `a_list_that_ends_releases_each_handler_once`.
+
+### 9.241 The places of an event's route end in the loop over them
+
+In a program that unwinds a panic has to find what is left of a place of the route that ends. The compiler made the end of a place a function for that, and it was called for every element on the way, those that heard nothing too. Every test program unwinds, whatever its profile says, and the gate of the benchmarks is one; a program that ships aborts and has the end in place either way. So a line of the gate and the same line in a program that ships are two measurements.
+
+The places end in the loop now (`let_go`, `event_route.rs`). Taking each out of the list to end it there was not enough: the clean-up finds a value in memory, so each place was copied to the stack first, which costs as much as the call. The loop keeps the address of the place whose handler is still to be released and that of the next one, and the clean-up starts there.
+
+The place that marks an element is written where it stays, in the loop of the walk up, and takes the handle of that walk (`EventRoute::add_marker`). An element without handlers of its own is passed without a call (`Interactive::add_own_handlers`), and whether two targets are one is asked by their address (`Ref::ptr_eq`).
+
+Not counted yet in this form. The form before it, on an M1, in a test program, main / after, instructions: a class handler of another class 3,720 / 3,859, a class handler 4,872 / 4,499, a handler of each element 4,800 / 4,626, nobody listens 213 / 194.
+
+Tests: `a_route_that_ends_releases_each_place_once`.
+
+### 9.242 A node of the reactive runtime that ends is looked for twice
+
+An effect that ended was looked for five times, each time with a borrow of its own: whether it lives, what it owns, its sources, its followers and those who hold it. It is looked for before its cleanups, which are code of a program and may end it, and once after them. What it holds is released when the borrow is over (`Runtime::dispose`).
+
+Instructions, on an M1, together with the two steps before this one, main / after: 1,000 rows that leave 977,169 / 953,599 in a test program, which unwinds, and 965,332 / 903,297 as it ships; 4,000 rows 3,909,697 / 3,814,127 and 3,884,260 / 3,646,479. The time was 48.5 / 52.2 microseconds for 1,000 rows in the test program and 47.7 / 48.6 as it ships.
+
+Tests: `an_effect_that_ends_is_looked_for_twice`, `what_a_node_holds_may_use_signals_as_it_is_released`, `a_handle_does_not_answer_for_the_signal_that_has_its_place_now`, `an_effect_in_the_place_of_one_that_waited_runs_for_itself`.
+
+### 9.243 A corner radius makes no composition visual
+
+A content presenter wrote its corner radius to its composition visual whenever it changed, and asked for that visual in the way that makes one where there is none (section 9.41). When a button leaves its window, its resources
+are not found any more and the radius goes back to 0: the presenter got a composition visual, was placed among those around it, and lost it a moment later when it left the visual tree. That was the larger part of what a button
+that leaves a window costs more than one that leaves a tree without a compositor. The same visual stayed with a presenter whose radius changed while it was shown.
+
+The radius is written where the other properties of the presenter are written to its composition visual, if it has one (`synchronize_composition_properties`). Where the presenter clips and has none, its clip is an item with the
+corners, as section 9.115 says. A composition visual that was made for something else cuts with the corners of the moment: one that was made before the presenter clipped or had a radius was a visual without corners for good. So each
+composition visual of a presenter can have corners now. One that has none is for the compositor the draw list visual it wraps: its pixels are moved when it is scrolled, and it is not drawn again for another size
+(sections 9.131 and 9.152).
+
+What a program can see: `Visual::has_composition_visual` says that such a presenter has none, a class derived from the presenter that overrides `create_composition_visual` is not called for a corner radius, and a renderer
+of a program is not told of a visual that was made for one. Who asks for the composition visual of a presenter gets it as before. In the original each visual has one from the beginning.
+
+Counted once, on an M1, together with `BorderVisual`'s answer about its class, before / after: a Button that leaves a window 37,268 / 23,624 instructions and 22.4 / 4.2 blocks, a page of 1,000 elements 9.1 % fewer instructions, 4.7 % with the frame that follows. The frames of the scenes are not counted yet.
+
+Tests: `a_content_presenter_cuts_with_the_corners_it_has_after_any_changes` (random changes of the clip, the radius, the opacity and the place, beside a presenter that asks as before),
+`a_presenter_shows_its_corners_after_any_changes` (the pixels, beside those of a new window).
+
+### 9.244 A subtree that leaves asks for a layout once
+
+Each element that is detached from the logical tree becomes invalid and asks for a measure where it goes: it may stay in the visual tree, or come back. It found its source, the layout manager and the renderer, was checked,
+took a place in the queue of the one and a place in the sets of the other, which it lost again when its visual parent left in the next step. In a window with the layout manager and the renderer of the framework the first element of
+a subtree goes this way. The others are in the same tree and take their places in the queue (`Leaving::queue`, `LayoutManager::queue_left`): the same places in the same order, so each `Measure` and `Arrange` comes as
+before, and `IsMeasureValid` and `IsArrangeValid` say the same at each moment. The renderer hears of them at the beginning of the next layout pass, if they are in the tree still. It draws after that pass, so nobody can tell.
+
+Where a program has a layout manager or a renderer of its own, each element goes the whole way: only the renderer of the framework says that it waits (`IRenderer::waits_for_layout`).
+
+Tests: `what_leaves_is_measured_and_arranged_as_if_each_had_asked_for_itself` (random programs: leave, come back, another parent, the logical parent alone, another size during the pass),
+`a_renderer_of_a_program_hears_of_each_that_leaves_at_once` (the same programs, with what the renderer hears between everything else), `a_subtree_that_leaves_asks_for_the_layout_manager_once`,
+`a_layout_manager_of_a_root_in_a_window_hears_what_is_below_that_root`.
+
+### 9.245 The resources of an element are looked up for one theme variant
+
+An element that leaves or comes has all its resources looked up, up to 14 for the text box of a theme. Each look-up read the theme variant of the element from the property store and compared the value that was found with a copy of
+the one before. The variant is read once and again after somebody was told of another value, as a handler may have changed it. The entries are put into one list with their order in it, where there were
+two.
+
+Which resource is looked up, when, in which order, and who is told is as before.
+
+Tests: `the_resources_of_an_element_are_looked_up_for_its_theme_variant_of_the_moment`; `ResourceBinding` in the tests of the styles compares the variant with that of the element at each look-up.
+
+### 9.246 Another place of an element is found out once
+
+`Visual::set_bounds` left out bounds that are what they were, and the function that sets a property and raises the change compared them once more. The change is raised from there.
+
+Not counted yet.
+
+### 9.247 Controls state that they react to no inherited value
+
+Section 9.101 leaves out the raise of an inherited value on an object where no class reacts to it and nobody listens. A class that says nothing of its change handler counts as one that may react to anything. The controls of the
+library stated what they react to for the calls from .NET alone (`binding_reactions`), as each statement is a function in the program. So in Rust each inherited value that changed above a button, a scroll viewer or a text box
+was raised on it, through the handlers of all its base classes.
+
+27 classes react to no property that inherits, and say so now (`InheritedReactions::NONE`), and `ContentPresenter` reacts to the layout rounding alone. All share one function, so nothing is added to a program for each. With the
+language binding the statement for all properties holds, as before.
+
+Not counted yet.
+
+A class of a program that says nothing hears every change as before, also below a class with a statement, and so do a class handler, a listener and a binding.
+
+Tests: `a_class_without_inherited_reactions_compares_with_no_inherited_property` reads the handler of each such class and the registrations of all inherited properties. `a_handler_without_a_statement_hears_every_inherited_change`,
+`a_class_handler_hears_every_inherited_change`, `a_listener_hears_every_inherited_change` and `a_binding_to_an_inherited_value_follows_it` do so on a `Button`, a `TextBox` and a `ContentPresenter`, and on classes below them.
+
+### 9.248 A job of .NET takes its place in the queue without a call
+
+The dispatcher has one queue. A job of .NET is not in it, only its *turn*: FerroUI has the number of the turns of each priority, and .NET the jobs. Shared memory had the turns of one item, the last one that was
+queued, so a job at another priority than the one before was a call, and jobs of two priorities in turns were one each. An awaited job is just that: it runs at one priority and what follows it at another.
+
+Each priority has a word now with the number of its turns, and .NET adds one without a call, whatever is in the queue. Who looks at the queue next gives the turns that came since an item behind all others, that of the
+highest priority first. A job of FerroUI closes the numbers, so a turn never passes a job that was queued before it. .NET calls only to have the thread woken, when the platform was not asked for jobs of that
+priority since it last called. .NET runs the turns of an item one after the other, and does not ask for the time while no timer runs.
+
+Tests: `joined_turns_run_in_the_order_of_items_of_their_own` compares random programs of posts, jobs that post, change their priority and are taken back with a list of all jobs; `no_turn_is_left_when_the_platform_is_not_asked_any_more`
+has three threads post while the platform calls; `jobs_of_two_priorities_that_post_each_other_need_no_call_for_it` counts. The order is proven for every history in `JoinedTurns.lean`, and that the highest priority is seen
+at each moment without the lock.
+
+### 9.249 A timer of .NET is started and stopped by a note
+
+A `DispatcherTimer` that starts, stops or gets another interval was a call that looked for the timer and set the one of the platform. .NET writes what became of it into a table in shared memory (16 places,
+one for each timer that changed since the last look) and counts it. FerroUI reads the notes before it takes the next job, and has to set the platform once for however many timers changed. A timer that is started and
+stopped before that costs neither a call nor an object. A full table is read at once. The clock is asked before the notes are taken: the platform may be an object of .NET, which can start a timer while it is asked, and
+the newest note has to count last. A tick that was due when its timer ended, or began again, is not heard (`TimersAsked.lean`).
+
+The original looks at its timers after each job of the program, and else only when the platform calls. So the notes are taken before each such look (`Dispatcher::before_timers`), and the job that takes them at the
+latest is not followed by one: `RunJobs` has no timer tick where the program has queued nothing. Jobs that run in a row have no look between them, which is right as long as none of them could find a timer that is due.
+A row does not begin where one is due already, and ends with the job that makes one due.
+
+The timers of a dispatcher end with it. In FerroUI a timer belongs to the platform, so those of an application that had ended ticked on in the next one of the same thread: a search for a text that a list had begun, a
+press that was held. They end with the dispatcher of their thread now, but for the ones that draw (the priorities from `UiThreadRender` to `Render`): their owner starts them once for the life of the process.
+
+Tests: `what_becomes_of_a_timer_between_two_jobs_is_taken_once`, `what_a_platform_notes_while_it_is_asked_counts_last`, `a_dispatcher_that_has_ended_has_no_timers`, `a_tick_that_waits_is_none_after_the_end_of_its_timer`, and
+test 35 of .NET, whose cases hold with the official packages too. `a_timer_that_is_due_ends_the_row_of_the_job_that_runs` and `what_a_host_notes_of_its_timers_counts_after_the_job_that_runs_and_is_no_job_itself` have
+the same in Rust. Each repair was taken out once, and at least one of them failed.
+
+### 9.250 A bitmap comes with its size, and an object has one owner
+
+What a function that makes an object writes beside the handle (`own_<property>`) stays in the object of .NET: the size of a bitmap, which nearly every user asks for. A class that makes the object of the class above
+it gave that one an owner of nothing, which the collector had to finalize; every `WriteableBitmap` and `RenderTargetBitmap` had two owners. The class above gets none.
+
+A static property whose value is a constant of Rust (`PixelFormats.Bgra8888`, `GridLength.Star`, `IterationCount.Infinite`) is read from FerroUI once. A check whose usual answer the types of .NET can give (`needless` in
+`bind.json`) is a call only for the other answer: `DispatcherPriority.Validate` was one for each job.
+
+### 9.251 A run of glyphs that is only measured is no object
+
+A `GlyphRun` of .NET is what its constructor was given until something needs the object of FerroUI (`described` in `bind.json`): one that is drawn, changed or asked for more than its measures. The measures come from
+`GlyphRun::metrics_of`, the function the object itself uses, in one call and without a handle. The run says the same before and after, also when it is changed or released in between: test 141 of .NET, and
+`glyphs_that_are_only_described_have_the_metrics_of_their_run` of the base.
+
+### 9.252 A pen is looked up once for the drawings that follow with it
+
+A recording has a number for each pen, in two tables: one for the pen the compositor draws with, one for that of the application, which hit tests ask. Each line looked in both, and the first asked the pen for its copy
+that does not change. The recording keeps the two numbers of the last pen, and compares the pen of the next line, rectangle or geometry with it. A new recording begins without one.
+
+Tests: `a_pen_is_looked_up_once_for_the_drawings_that_follow_with_it` counts, and `a_pen_that_is_known_is_recorded_as_one_that_is_looked_up` compares 300 random recordings with those of a lookup each.
+
+### 9.253 A counted reference has no lock
+
+`RefCountable` guarded the object of a bitmap with a `Mutex` in each reference and one in the counter, for the case that one thread reads a reference while another one gives it back. On macOS each is an object of the
+system with an allocation. A reference has one word now: the number of those who read it, and a bit for one that was given back. Who gives it back sets the bit, waits for those that still read, and then
+releases the count. The function that ends the object runs once, on the thread that gives back the last reference and before it returns, as before.
+
+Tests: `threads_read_copy_and_dispose_at_the_same_time`, and the size of a reference.
+
+### 9.254 A brush with another color is told to who took a copy
+
+A brush that gets another color told every element that paints with it, and each of them recorded its drawing again. That is not needed for the picture: a recording holds the object the brush has on the render
+thread, which gets the new color and has the areas painted with it drawn again. With the official packages a control does not hear of it either, and does not draw again.
+
+Where .NET has the classes of the program, the elements are in a list of their own in the brush (`Brush::visuals`), and only who read the brush is told: an element that draws with a copy of it, as `ToImmutable` gives one,
+would keep the old color. The brush notes when somebody reads what it looks like, and tells the whole list at the next change after that, and then not again until the next reading. A program in Rust is told as before.
+
+Tests: test 142 of .NET looks at the picture of thirteen ways to paint with a brush, in two windows, after each of four colors; `painted_brushes_tests.rs` has the same for a visual that takes a copy, for a copy that is taken
+during the change, for a stop of a gradient and for an animation.
+
+### 9.255 The places of the shared memory are in the number both sides compare
+
+The library of FerroUI.DotNet and its assemblies compare a number when they meet. It had the functions, the types and the properties, but not the words both sides read in shared memory: the queue of the jobs, the
+frame buffer, the signals, the slots. The generator of the bridge puts each constant and each field it writes for both sides into that number now, and the message for a pair that does not fit names both versions and
+both numbers. There is nothing new at run time.
+
+### 9.256 .NET takes the next turn of a row and looks at the clock itself
+
+A job of .NET that follows another one of its priority runs without a call, as long as no timer is due (section 9.250). With a timer that runs, .NET asked FerroUI for the time before each job. FerroUI says once
+for a row how long it takes until the first timer is due, and .NET reads the clock of the processor and compares. Without a timer that runs no clock is read. To look for a turn and to take it are one function now, in the
+source both sides have (`shared.rs`, `turns::next`).
+
+### 9.257 The pixels of a bitmap belong to one thread at a time
+
+With the official packages the renderer and the other threads wait from `WriteableBitmap.Lock` until the lock is given back, and the same thread may lock the bitmap again. FerroUI.DotNet kept nobody out: a frame could take a
+picture that was half written, and two threads could have the memory at once. And each lock was two calls, a handle and an object that has to be finalized.
+
+A bitmap whose pixels stay at one place has a word that both sides see (`PixelPlace`, `held_pixels.rs`): the number of the thread that has the pixels, a bit for a thread that waits, and a bit for a bitmap that was
+released meanwhile. Beside it are the address, the size, the resolution and the format. A thread takes the pixels with one atomic step and gives them back with one; it calls FerroUI only for the first lock of a bitmap,
+and to sleep while another thread has them. The renderer, a copy of the pixels and a picture that is saved take the same word. A place is never freed but used for the next bitmap, so a lock that comes too late finds
+another handle there, and no memory that is gone.
+
+A lock that is never given back keeps the renderer waiting at the next frame that shows the bitmap, as with the official packages. Another thread than the one that locked cannot give the pixels back:
+`SynchronizationLockException`, as there. A program in Rust has neither the word nor the wait.
+
+Tests: `held_pixels_tests.rs` (threads that count under the word, a bitmap that goes while its pixels are held, a place that is used again), `pixels_belong_to_one_thread_at_a_time` for the functions of .NET, and own test 170,
+whose expectations are what the official packages do.
+
+### 9.258 A brush, a pen or a transform that nobody uses yet hears nothing
+
+What the change handlers of these classes do is for the compositor, for who listens to the object and for who took a copy of it. Where there is none of them they do nothing, but no caller could know that: each value of a new
+brush was a call of .NET, and each object was made by a call of its own. The classes state it (`binding_reactions`, `media/used.rs`), and the object tells the binding when its use begins: at the first recording that has it, the
+first listener, the first copy. Until then .NET writes the values itself. As they do nothing when they are made either, several are made by one call, as it is for elements: the first eight one at a time, then as many as
+there were, 64 at most.
+
+Tests: `unused_media_tests.rs` compares 60 random histories, in which brushes, pens and transforms are changed before, while and after they are used, animated and listened to, with those in which each change is told: the frames
+and the calls of the listeners are the same. Own test 171 has the picture for .NET.
+
+### 9.259 A known color is four bytes where it is asked for
+
+The class of the known colors had a static constructor: the first color a program names made all 141, and a dictionary of their names that nobody read any more. Each of the 282 values was a call into the native
+library, since the constant was written as a conversion of a number. Compiled at once, that one method took 8 MB of the compiler's memory, more than everything a program with a brush has else. A color is written by its
+bytes now, as the value of its property, so the class has no static constructor and no call. The brushes of the known colors are made one at a time for the same reason.
+
+Test 174 has all names with their values as the official packages answer them.
+
+### 9.260 The lists of a run of glyphs have their length before they are written
+
+A run holds the lists of up to 16 glyphs in itself (section 9.141). Each value was put at the end of a list that looks for room first, in memory that may be the run's or its own, so a run of more than 16 glyphs cost
+more than the two plain lists it had before. The length is known: the values are written into the run, or collected as a plain list that the run takes over.
+
+### 9.261 An object that owns a handle has no finalizer
+
+Each bitmap, text, geometry and shared brush of .NET has a small object that owns its handle. It had a finalizer, for which the runtime takes a lock and a place in a list when the object is made, and looks for that place
+again when it is released. Elements have none ([section 3.5](../dotnet-architecture.md#35-the-thin-object)): a look after each collection finds those that are gone. The owners have it now, too.
+
+The handle lies in a place of memory both sides see, beside a weak handle that stays with the place and gets the next object. The places lie in rooms of 4096 bytes. The thread of the interface takes a place and gives it back
+without a call; other threads have places of their own, with a call and a lock. The weak handle tells until the memory of the object is gone, not only until its finalizer runs, so an object that comes back to life has its
+handle still. A place counts how often it was taken and given back, and the look gives back only what is still at the number it asked for: so of a thread that releases an object and the look one does it, and of
+two threads the one that takes the number of the place out of the object. What .NET looks at is given in parts of about a thousand places, and each part gives back what the one before found, before the next is looked at: so the memory of what is gone is there again for others while the look goes on. A look goes over the rooms with something new since the last one, a look after a full collection over all.
+
+Tests: own test 175 (two threads that release while others read and make; objects a finalizer brings back; 100,000 bitmaps of another thread and as many texts of this one while no job runs), `what_an_object_owned_goes_with_it_once` and
+`another_thread_has_the_places_again`. The order of the two sides is proven in `OwnersByTurn.lean`.
+
+### 9.262 A counted bitmap is one block, and a thread gets its renderer once
+
+The first reference to a bitmap took four blocks of memory: the bitmap, the counter, what runs at the end and the pixels. What runs at the end is in the block of the counter where it fits (three words, a
+reference to a bitmap and a number), and else in one of its own. What a bitmap is asked for (size, dpi, format) is read under the look that keeps it there, without a pointer that is counted and given back.
+
+A thread of .NET without a renderer got one before each call that makes a bitmap; `render_interface()` gives it one now when it is asked for the first time (`set_render_interface_of_threads`). A program in
+Rust has the look it had.
+
+The counter alone has the bitmap, and the references count in it (`Arc`): a reference for a drawing took two atomic steps for the bitmap and two for the counter, and two again of each when it goes. It takes half of
+them now. A cast of a reference to another object panics; before, it counted one object and showed another.
+
+A bitmap that is made with a size is not asked for it.
+
+### 9.263 The handles of values that belong to no thread have no lock
+
+A bitmap, a family of fonts or a list of shadows belongs to no thread, and its handle was in a table with one lock for all: to make one took it as a writer, to use one as a reader, to give one back as a writer again. Each slot has
+one word now, with the generation, how many handles there are and how many use the value, and every step changes it as a whole.
+
+The lock kept a value while it was read, until the reader had a counted pointer of its own. Now the reader is counted in the word, by one exchange that succeeds only while there is a handle, and it takes itself out at the end. The
+last handle leaves a value that somebody uses where it is, and the last who uses it ends it. A handle whose value went is refused for ever: a slot whose generations are used up gets no more values.
+
+A slot that is free stays with the thread that made it so, which takes it again without a look at the others. It keeps two lists of 32 at most, and gives a whole list to all threads. The order of the reads and writes, for processors
+that show the writes of others in any order, is written at the table (`opaque_values.rs`).
+
+On an M3, the table alone: the use of a handle 10.6 to 4.5 ns; with four threads a value is made in 174 ns instead of 505 and used in 261 instead of 729; one that another thread gives back 46 ns instead of 100.
+
+Tests: eight threads make values, share their handles, use and release them in the same slots, where a handle whose value went is tried again when its slot has another one; the last generation; threads that end with full lists and
+without any. The law of the slot is `ValuesOfNoThread.lean`.
+
+### 9.264 A bitmap with one owner has no counter
+
+A counted reference had a block of memory for its counter from the start. Most bitmaps have one owner until they go, or are drawn after they were made. The first look that needs a counter makes it now: a second reference, or a weak
+one. Until then the reference has the bitmap alone, and beside it the function that runs at the end, for which a closure without a size needs no memory. Two threads that need the counter at the same moment make one each, and one of
+them stays.
+
+A bitmap that is made and given back, on an M3: 1,323 instructions, 1,439 before; the official packages have 1,011.
+
+### 9.265 The collector of .NET hears of the pixels
+
+The collector of .NET saw a small object for each bitmap and nothing of its pixels. A program that made 1,000 bitmaps of 1 MB and let go of them had 1,041 MB at the most before the first collection, with the official packages 66.
+These tell the collector the bytes of a bitmap that is made with a size, and take them back when it goes. So does FerroUI for one of 64 KB or more: the bytes are written when the bitmap is there and when it goes, once each, wherever
+that happens, and .NET tells the collector what came and went whenever it has made or released something and after each collection. A bitmap that was refused, and one of a decoded picture, are not told, as there.
+
+Test: own test 176.
+
+### 9.266 What is above an element, the ways up and the first way down of .NET
+
+Reading a tree from .NET was slower than with the official packages wherever an object of .NET had to be found for an address, and where a question was a call.
+
+**The object above an element** was found over its record and its weak handle at each read: 81 instructions for a parent against 10. An element of .NET refers to the ones it found, one for each of the two trees, and
+a read is one load of that. FerroUI changes a parent in one place for each tree. Where .NET has a reference, which a flag of the element says, that place has .NET forget it before anybody hears of the change
+([section 3.6](../dotnet-architecture.md#36-the-trees-are-ferrouis)). The ways up are loops over it, written by the generator. The look after a collection takes the references away, so none keeps a parent alive.
+
+**Whether one element is above another**, how far, and where two meet were calls that made a counted reference for each step. The steps are two loads in code both sides have from one source (`ways` in `shared.rs`).
+
+**The first way down a page** took 20.9 calls for each control, as each element of a template got its object of .NET by itself. One call makes up to 64 of them ready. What was left was mostly one function: for each
+element FerroUI made, `connect` asked each of 47 parts of classes whether the element is one of theirs, over all its bases, which was 43% of the time of the walk. The head of the table of a class has the answer
+(`PatchedHead::connects`). The same objects were also looked for in nine tables when they went. They are only where something was put into one (`records::hold`).
+
+**The looks after a collection** began when `FerroElements` was first used, and a program that only makes elements, or only reads those of FerroUI, did not use it: nothing of what it threw away was taken back. A loop
+that makes elements took 15 GB in ten seconds, and spent three quarters of its time in the table of the handles of the runtime, which goes through all of them for each block of new ones. The first weak handle
+begins the looks now.
+
+**The memory of elements that go** was fetched every 64 bytes, and a line of the processors of Apple has 128. The second request for a line met the first on its way, and the processor waited, so that fetching was no
+better than not fetching. Each line is asked for once now, and goes to the second cache, where many can be on their way at a time. On the native side alone, with 131,072 elements that wait, taking one back is 49 ns
+instead of 81; 45 is what it takes when the memory is near. How many are taken back at a time (64 or 2,048) and which thread put them down makes no difference.
+
+**A weak handle of an object that lives.** The weak handle of a pointer went to the next object when FerroUI forgot the pointer, also where a program still had it. Whoever asked for the new object before that was made
+got the pointer. It is given back by the look that finds the pointer gone, and so is that of a template, which went to the next object at once.
+
+**The last line of a border.** A drop asks each part of an element whether it is there. The parts of a border lay after its sizes, alone in the last of the eight lines of its memory, and that line was waited for.
+What a drop looks at comes first in a class now, next to that of the class before.
+
+**A source nobody sees.** A binding or an observable at a priority was followed from its start to its end. FerroUI knows which value of a property is the strongest, so it asks a source for its value when that is wanted
+and says when it is not any more. A source hidden by a stronger value has nobody that listens, as with the official packages.
+
+**An element that gets a second object of .NET.** The object of .NET is collected while FerroUI has the element, and the next read makes another. What tells .NET of the element was added again each time: an element
+of a class another language made at run time told each change once for every object it had had, and so did the events of a scroll viewer, a window, a flyout, a menu and a page. Such a class has the table of the class
+it derives from now, and the table of an element says whether the handlers that stay with it are there.
+
+**The parts that come next on a way down** each cost a look at the tree for what comes after, one for the owner and one for the record. FerroUI has the whole way .NET is on, so one call goes on from there, does one
+thing for all parts after the other, and finds the owner of those beside each other once. Another part is made ahead for each four the way has made, up to 64 at a time, and none within the first four. Only
+what the way made counts, not what it passed: an application makes most of what is at the top of its page, and a walk that stops there would pay for parts it does not come to. In five turns with the state before
+and the official packages, least ns (instructions), before / after: the whole page for each control 704 / 535 (9,307 / 7,291), official 355 (4,897); to the first element of a type 950 / 773 (6,965 / 5,588), official 495
+(3,435); ten elements 1,330 / 1,130 (11,597 / 11,695), official 719 (4,498). What is left is one object of .NET for each part FerroUI made, which the official packages have from the start. With up to 64
+ahead from the first one a whole page is 7,051 instructions, 3% less, and a walk to the first of a type 20,159.
+
+**A stronger value over a source** was four calls: the value, the end of the source, the end of the value, the source again, whose value came with a call of its own. A value at a priority is one call now, and where a
+source is wanted again .NET writes its value into the answer FerroUI waits for. The accessor that read the source is kept for when it starts again.
+
+Tests: `those_on_a_way_down_are_taken_together`, `what_was_held_before_the_record_is_looked_for`, `the_trees_in_place_are_those_of_the_elements`, `a_weak_handle_is_free_once_its_object_is_gone`,
+`each_line_of_an_object_is_fetched_once`, `a_line_is_as_long_as_the_system_says`, `a_change_is_told_once_to_the_next_object_of_an_element`, `an_element_is_connected_once`, and of the own tests of .NET 17 (one
+object for each part, the parents, who hears a change of a part) and `TestHeardAfterFerro`.
+
+### 9.267 A handle that is read where it lies stays in its slot
+
+A value of eight bytes or less lies in the word of its slot, also one with something to release: a brush, a text, the object of another language. To read such a value by a reference it was moved into a block of its own first, and stayed there.
+From then on the object had the memory of the block, each read went over it, and the binding did not find the value in the slot any more, where it is read and replaced without a call.
+
+A reader gets a copy of the handle now, which counts one more owner while it is read, and the value stays where it is (`ValueStore::with_value`). A write into a slot of an object of .NET is one call for both properties, and a first
+value that nobody hears is written where the call is made (`unheard.rs`).
+
+In the comparison of the packages a text that is bound and set anew is 1,448 instructions instead of 4,316, and the frames of the scene with cards have 4 to 6 % fewer.
+
+Tests: `a_handle_that_is_read_where_it_is_stays_in_its_slot`, and the histories of `store_tests.rs`.
+
+### 9.268 A data context that is there already goes to both properties at once
+
+A data context lies in a property of .NET and in one of FerroUI. A new one over an old one was two writes, two notes of what had changed, and a walk that asked each element below what it hears. Where nobody hears
+the change on the object itself both values are exchanged in their slots in one step now (`language_binding::exchange`), and one way down tells those below. Each class of .NET is asked once who hears the
+property, and a tree in which none does is not told. Who looks at a value it inherits leaves it in the slot of the one it comes from.
+
+What is told is what the official packages tell, also where a handler moves an element, takes a child away or writes again while others are still told. An element that came elsewhere is not told again what it heard
+where it came, and the update of an element that was passed over ends with those above it. The test of both ways makes 20,000 random programs with such handlers and compares the way for all with the one for each.
+
+A row that a list uses again went from 0.52 to 1.37 times the speed of the official packages, another data context from 0.76 to 1.98, a text as data context from 0.76 to 2.04 (27 December, least times).
+
+Tests: `what_is_told_from_a_record_is_what_changed`, the tests of `shown_tests.rs` and `language_binding_tests.rs` for two values that are exchanged, and `GivenEqual`, `GivenWhileTold` and `GivenData` of the .NET tests,
+whose texts a program with the official packages gives as well.
+
+### 9.269 A part of a template tells .NET what it inherits
+
+An element FerroUI made, such as a part of a template of a theme, has a class that knows nothing of .NET. Where a program listened to such a part, or bound to it, it heard nothing of a font size, a weight or a
+letter spacing the part inherits, as FerroUI asked the class only. An element that .NET has a record of is asked for itself now (`language_binding::hears_beside_class`).
+
+Tests: `on_the_ui_thread` of the native crate fails without it, and 181 of the .NET tests.
+
+### 9.270 A tree looks once through its selected items
+
+A tree told each row whether it is selected by a search in the list of the selected items. The list is compared item by item, so one more selected item cost as much as there were selected ones, for each row that
+asked. The items that come and go are looked up once for a change, and the rows are asked by their item. With many selected items one more item in a row went from 0.32 to 1.09 times the speed of the official
+packages, and one more that is selected from 0.71 to 2.16.
+
+### 9.271 The parts few elements have cost nothing when an element goes
+
+An element has places for what few of them use: handlers, transitions, lists of heirs, what a control keeps beside its values. When it went, each of them was a call that looked into the place. The look is made where
+the element is let go now, and the call only where there is something (`RareCell`, `OptionCell`). The scenes of the state with this and the changes above need 2 to 15% fewer instructions than those of the state before, most where a
+window with many controls starts; the share of this change alone was not measured.
+
+Test: `what_a_cell_holds_goes_with_it`.
+
+### 9.272 The collector of .NET comes while the memory is near
+
+**What it cost.** A control of .NET takes 128 bytes and has about 900 more in FerroUI. The collector sees the 128, so in a loop that makes controls it came every 66,000 of them, and until then the memory of those
+nobody had any more, about 107 MB, lay far from the processor. The official packages take 888 bytes for a control, all of them in .NET, and the collector comes as often as the caches need it.
+
+FerroUI counts the bytes of what it makes for .NET, and asks for a collection of the newest objects after 16 MB. Where a look finds that most of them stay, as when a page is built, it waits twice as long, up to 256 MB; one that
+finds most of them gone sets it back. By the average, with the work of the collector, a control went from 0.91 to 1.10 times the speed of the official packages, an element from 0.97 to 1.14 and a button from 1.02 to 1.25. A
+program that makes and drops many controls needs 112 MB instead of 161 to 170. The least time alone, which no collection is in, stays below the official packages (0.71 to 0.79): two objects are made for one.
+
+**A fault that came to light with it.** After each collection the finalizer of a small object looks for what the collector took. Where the next collection came while it looked, that object was in use, grew into a
+generation that is hardly ever collected, and no look came after it: the memory of what was thrown away stayed until a large collection. A loop with frequent collections took 2.4 GB instead of 88 MB. A look begins again now where a
+collection came meanwhile, and the object that starts the next one is made last.
+
+Tests: `the_collector_is_asked_for_many_new_ones`, and 182 of the .NET tests.
+
+### 9.273 Frames that are played by hand
+
+A program can play the frames of a window by hand on the headless platform (`ForceRenderTimerTick`). A transition stood still there: its first value is the one that is shown, FerroUI draws nothing for a value that
+did not change, and without something drawn the animations wait for a timer that only a running loop hears. The official packages draw the same value again and go on. Every frame that is played moves the animations now
+([DEVIATIONS.md](DEVIATIONS.md)). An application with a running loop was never affected.
+
+**Numbers that were wrong because of it.** Some rows of the comparison with the official packages play frames this way, and there FerroUI did less than the other side: a frame of a transition took no time at all, and a button that is
+pressed was given as 15.5 and 25.3 times as fast. The rows let time pass before each frame now and have something to draw in each of them, so that both sides move in every round. The factors in
+[performance-review.md](../performance-review.md#result) are measured anew.
+
+A row can also be wrong by what ran before it in its process. Once a window of 100,000 elements was shown, each later frame of the official packages took about 0.2 ms more, with nothing left of that window: 412 instead of
+180 to 240 µs for a pressed button. The comparison times that window in a process of its own now (`Operation.IsAlone`).
+
+Tests: `a_transition_goes_on_with_frames_played_by_hand`, and 183 of the .NET tests.
+
+### 9.274 Typed property reads, inherited record reuse, and C ABI tree-walk & grid leaf paths
+
+Four follow-up passes after 27 December 2026 closed the remaining gaps in typed property reads, .NET tree walks, and DataGrid template cell recycling:
+
+- **Typed template and style reads (`property_store/template_part.rs`, `template_shape.rs`, `value_store.rs`, `compact_store.rs`):** Added direct typed lookup slots on compiled template shapes and avoided re-boxing unheard shared-storage local writes (`ferro_object.rs`, `styling/engine/set.rs`), eliminating the instruction overhead on typed reads of template and style values.
+- **Inherited record reuse & TLS access (`property_store/inherited_record.rs`, `language_binding.rs`, `bindings/dotnet/native/src/{shown,store,heirs,managed_trees}.rs`):** Reused existing inherited-value records when recycled elements keep the same inherited values (such as DataGrid template cells returning from the same grid's pool), cut thread-local lookups on detached `DataContext` writes, and avoided per-element attach/global `Parent`/`VisualParent` notifications when listeners only watch `TemplatedParent`.
+- **C ABI creation, tree walks, and bindings:** Streamlined `.NET` handle creation, batched first-walk part materialization, and tightened binding override/restore paths so `.NET` `compare` on an Apple M3 Pro improved from 124 faster / 15 slower (median `1.9x`) to **126 faster / 5 the same / 12 slower (median `2.00x`)** (`make a control` `85 -> 70 ns`, `62 ns` alone; `make an element` `88 -> 70 ns`, `65 ns` alone; `make a panel of 1,000` now faster than the official packages), and `.NET` TreeDataGrid `TemplateCellRecycling` improved from `0.47x–0.48x` to **`0.66x–0.70x`** with **3.0×–3.2× fewer managed bytes**.
+- **TopLevel transparency & upstream test parity:** Bridged `TopLevel.TransparencyLevelHint` and `TopLevel.ActualTransparencyLevel` through `bridge.json` to the native C ABI functions and closed the last `"Open:"` upstream test failure in `reasons.json`, reaching **176 / 176** own tests and **6,831** upstream tests with **0** unknown failures and **0** open reasons on both macOS and Linux.
+
+### 9.275 Eliminating cross-machine gate regressions (ValueTypes, UnboxedShared, C ABI batch, scope leaks, Canvas)
+
+Full cross-machine performance gating against `main` (`a1ac775ba8`) on Apple M3 Pro, Apple M1, and Linux x86_64 uncovered five targeted regressions, all resolved and re-verified to zero regressions:
+
+1. **Single virtual dispatch in `ValueTypes::as_object` and `object_of_type` (`src/FerroUI.Base/data/core/value_type.rs`):** Computed `<dyn std::any::Any>::type_id(any)` once instead of repeating virtual `TypeId` lookups on every branch. Fixed `property_subsystem::ValueObjects.object_of[Kind=Object]` (`+41.3%` on ARM64, `+82.0%` on x86_64 -> `ok`).
+2. **Concrete stack `DropPlace<T>` for `UnboxedShared` (`src/FerroUI.System/styled_value.rs`, `src/FerroUI.Base/styled_property.rs`, `value_store.rs`):** Removed `&mut dyn FnMut` indirection in `ValueForm::store` and indirect `UnboxedShared::drop` in `StoredShared::new_unless`. Fixed `property_subsystem::LocalWrites.write_boxed[Value=List/OptionalList, Same=true]` (`+2.1%–3.2%` -> `ok`).
+3. **Non-shared `Wrapper` storage and C ABI batch target resolution (`src/FerroUI.CApi/{lifetimes,thread,handles,ids,tagged}.rs`):** Reverted `styled_value!(shared Wrapper)` to `styled_value!(Wrapper)` (fixing `ferro_wrapper_get` `+33%–50%` -> `ok`), and added `UiCell::with_checked`, `handles::get_checked`, `handles::is_handle_of_checked`, `ids::property_checked`, and a `(type_key, property_id) -> Property` cache in `Target::resolve`. Flipped `capi/values/100 reads of FontSize` from `+45.6%` slower to **`-32.6%` faster** (`1.811 -> 1.222 µs`) and `capi-c/values/100 writes` from `+11.6%` to **`-25.8%` faster** (`4.903 -> 3.637 µs`).
+4. **Bounded style-engine scope tables and listener cleanup (`src/FerroUI.Base/styling/engine/{mod,above}.rs`):** Added `Scopes.dead` compaction in `Known::drop` (clearing and shrinking `SCOPES` every 32 dropped numbered hosts) and recorded `Listening::at` so `Listening::end()` always removes entries from `LISTENING`. Cut `operations/a window of controls[1000]` growth ~10× (`left_bytes` `-19.8%`, instructions `-37.4%`) and brought `operations/a form[80]` `held_bytes` to `-37.3%` and `left_bytes` to `-21.6%`.
+5. **Zero-byte `arrange_matches_desired` flag and `Canvas::arrange_override` fast path (`src/FerroUI.Base/layout/layoutable.rs`, `src/FerroUI.Controls/canvas.rs`):** Stored `arrange_matches_desired: Cell<bool>` in the free trailing padding byte after `queue_places` (`+0 B` struct size) and hoisted `if all / else if moved.is_empty()` out of the per-child loop in `Canvas::arrange_override`. Flipped `operations/a visibility[100000] ui_instructions` from `+33.4%` regressed (`522k -> 696k`) to **`-5.73%` faster than `main`** (`528,428 -> 498,175`).
+
+Result across all three machines: `framework` **428 / 428** (0 regressions on Apple M3 Pro and Apple M1), `capi` **83 / 83** (0 regressions on Apple M3 Pro), `tdg` **71 / 71** (0 regressions on Apple M3 Pro, Apple M1, and Linux x86_64), `window` **15 / 15** (0 regressions on Apple M3 Pro and Apple M1), `counters` **18 / 18** passed, and Rust hello world stripped at **9,129,368 B** with theme / **8,962,856 B** plain (`-6.8%` vs `main`, `-32.6 kB` under budget).
+
+## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
+
+Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:
+
+- **Exact Dirty Regions & Vello 16×16 Active Tiles (#2496)**: `IDirtyRectTracker::dirty_pixel_region()`, non-diagonal high-rect-count decomposition in `RegionDirtyRectTracker` / `MultiDirtyRectTracker`, and `VelloActiveTileMask` + `debanded_clear_rects` across Vello GPU, Hybrid, and CPU sinks prevent scattered opposite-corner cell updates from inflating to fullscreen clears.
+- **Front-to-Back Opaque Occlusion Culling (#2497)**: `CompositionOptions::use_opaque_occlusion_culling` (on by default) subtracts conservatively opaque `SpriteVisual` / `CompositionSolidColorVisual` inscribed pixel rectangles front-to-back via `PixelRegion::difference_ltrb` and terminates traversal early when `visible_dirty` empties, skipping GPU draw recording for completely covered background visuals.
+- **Debanded Linux Surface Regions (#2498)**: Wayland (`wl_surface.damage_buffer`, `set_opaque_region`, `set_input_region`) and X11 (`XFixesSetWindowShapeRegion` with 16-rect stack buffers) consume minimal non-overlapping `PixelRegion` bands directly.
+- **Demand-Rooted `NativeControlHost` Overlay Slicing (#2499–#2504)**: `OverlaySlicePlanner` folds non-intersecting post-host visuals onto the base GPU surface, merges non-conflicting overlay layers, and splits sparse corner widgets into tight GPU tiles (>50% pixel savings) with exact `PixelRegion` pointer/touch pass-through and +0 B binary-size cost for apps without `NativeControlHost`.

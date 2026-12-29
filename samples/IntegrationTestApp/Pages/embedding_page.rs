@@ -112,7 +112,6 @@ impl EmbeddingPage {
         use crate::embedding::objc::{self, CGRect, Id, Imp, Sel};
         use ferroui_controls::automation::AutomationProperties;
         use ferroui_controls::embedding::EmbeddableControlRoot;
-        use ferroui_controls::platform::IPlatformHandle;
         use ferroui_controls::{Button, Control};
 
         /// `NSWindowStyle.Titled | NSWindowStyle.Closable`.

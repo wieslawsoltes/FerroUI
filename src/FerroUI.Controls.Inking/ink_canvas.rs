@@ -268,6 +268,7 @@ impl InputElementImpl for InkCanvas {
 }
 
 impl InkCanvas {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -280,7 +281,7 @@ impl InkCanvas {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn ink_presenter(&self) -> Rc<InkPresenter> {
         self.presenter.clone()

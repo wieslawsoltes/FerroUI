@@ -44515,7 +44515,7 @@
     "properties": {},
     "namespace_aliases": [
       "using:FerroUI.Controls",
-      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Base"
     ]
   },
   {
@@ -44527,7 +44527,7 @@
     "properties": {},
     "namespace_aliases": [
       "using:FerroUI.Controls",
-      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Base"
     ]
   },
   {

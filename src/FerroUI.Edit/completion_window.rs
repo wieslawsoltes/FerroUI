@@ -100,6 +100,7 @@ impl CompletionWindowBaseImpl for CompletionWindow {
     }
 }
 impl CompletionWindow {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: CompletionWindowBase::construct(),
@@ -113,7 +114,7 @@ impl CompletionWindow {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn show_for(
         editor: &Ref<TextEditor>,

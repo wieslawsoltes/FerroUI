@@ -266,7 +266,7 @@ impl Driver {
 
     fn input(&self, target: &MockWindowImpl, args: Rc<dyn IRawInputEventArgs>) {
         if let Some(input) = ITopLevelImpl::input(target) {
-            input(args);
+            ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, Default::default(), &args);
         }
     }
 

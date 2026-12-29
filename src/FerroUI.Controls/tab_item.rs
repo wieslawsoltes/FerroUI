@@ -27,6 +27,7 @@ pub struct TabItem {
     base: HeaderedContentControl,
     tab_strip_placement: Cell<Option<Dock>>,
     selection_indicator: RefCell<Option<Ref<Control>>>,
+    leaves_indicator: Cell<bool>,
 }
 
 ferro_class!(TabItem: HeaderedContentControl);
@@ -45,7 +46,10 @@ impl ControlImpl for TabItem {
     }
 }
 
-impl FerroObjectImpl for TabItem {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for TabItem {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| matches!(property.name(), "Foreground" | "Icon" | "IsSelected").into();
+
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
         if change.property() == TemplatedControl::foreground_property().as_property()
@@ -56,7 +60,7 @@ impl FerroObjectImpl for TabItem {
             this.update_selection_indicator();
         }
     }
-}
+} }
 
 impl InputElementImpl for TabItem {
     fn on_access_key(this: &Self, e: &dyn IRoutedEventArgs) {
@@ -148,16 +152,18 @@ impl TabItem {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: HeaderedContentControl::construct(),
             tab_strip_placement: Cell::new(None),
             selection_indicator: RefCell::new(None),
+            leaves_indicator: Cell::new(false),
         }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets the placement of this tab relative to the outer `TabControl`,
@@ -275,7 +281,16 @@ impl TabItem {
         }
     }
 
+    /// Leaves the selection indicator of the template to the theme: the tab neither shows nor moves it. For a language
+    /// binding whose own styles show the selection.
+    pub fn leave_indicator_to_theme(&self) {
+        self.leaves_indicator.set(true);
+    }
+
     pub(crate) fn selection_indicator(&self) -> Option<Ref<Control>> {
+        if self.leaves_indicator.get() {
+            return None;
+        }
         self.selection_indicator.borrow().clone()
     }
 }

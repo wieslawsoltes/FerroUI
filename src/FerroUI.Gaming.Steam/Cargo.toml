@@ -1,0 +1,23 @@
+[package]
+name = "ferroui-gaming-steam"
+description = "SteamOS / Steam Deck integration (Gamescope HDR + Vulkan command-buffer profile, Steam Input action sets & back-paddle glyphs, ShowGamepadTextInput OSK, 1280x800 preset) for FerroUI (Issue #1731 E9.2)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+ferroui-gaming-console = { workspace = true }
+ferroui-gaming-input = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+
+[package.metadata.release]
+group = "platforms"

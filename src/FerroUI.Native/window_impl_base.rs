@@ -1,12 +1,14 @@
 //! What windows and popups have in common.
 
+use ferroui_platform_core::utilities::SharedSort;
 use crate::helpers::*;
 use crate::interop::*;
 use crate::top_level_impl::{callback_property, MacOSTopLevelHandle, TopLevelEvents, TopLevelImpl, TopLevelParent};
-use ferroui_base::platform::IPlatformSettings;
-use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, Size};
-use ferroui_controls::platform::PlatformThemeVariant;
-use ferroui_controls::{WindowEdge, WindowResizeReason};
+use ferroui_windowing_contracts::platform::IPlatformSettings;
+use ferroui_geometry::{PixelPoint, Size};
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
+use ferroui_windowing_contracts::platform::PlatformThemeVariant;
+use ferroui_windowing_contracts::{WindowEdge, WindowResizeReason};
 use ferroui_microcom::ComPtr;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -95,7 +97,7 @@ impl WindowBaseImpl {
         // The screen with the lowest scaling that contains the window.
         let position = self.position();
         let mut screens = self.base.screens().all_screens();
-        screens.sort_by(|a, b| a.scaling().partial_cmp(&b.scaling()).unwrap_or(std::cmp::Ordering::Equal));
+        screens.sort_shared_by(|a, b| a.scaling().partial_cmp(&b.scaling()).unwrap_or(std::cmp::Ordering::Equal));
         let monitor = screens.into_iter().find(|m| m.bounds().contains(position));
 
         if let Some(monitor) = monitor {
@@ -146,6 +148,7 @@ impl WindowBaseImpl {
     }
 
     pub fn show(&self, activate: bool, is_dialog: bool) {
+        ferroui_platform_core::start_time!(Show);
         if let Some(native) = self.native() {
             native.show(activate, is_dialog).check();
         }
@@ -237,8 +240,8 @@ impl<P: WindowEventsParent> IFrnWindowEventsImpl for TopLevelEvents<P> {
 /// Implements `IWindowBaseImpl` for a type that is a [`WindowBaseParent`].
 macro_rules! impl_window_base_contract {
     ($ty:ty) => {
-        impl ferroui_controls::platform::IWindowBaseImpl for $ty {
-            fn frame_size(&self) -> Option<ferroui_base::Size> {
+        impl ferroui_windowing_contracts::platform::IWindowBaseImpl for $ty {
+            fn frame_size(&self) -> Option<ferroui_geometry::Size> {
                 $crate::window_impl_base::WindowBaseParent::window_base(self).frame_size()
             }
 
@@ -250,15 +253,15 @@ macro_rules! impl_window_base_contract {
                 $crate::window_impl_base::WindowBaseParent::window_base(self).hide()
             }
 
-            fn position(&self) -> ferroui_base::PixelPoint {
+            fn position(&self) -> ferroui_geometry::PixelPoint {
                 $crate::window_impl_base::WindowBaseParent::window_base(self).position()
             }
 
-            fn position_changed(&self) -> Option<std::rc::Rc<dyn Fn(ferroui_base::PixelPoint)>> {
+            fn position_changed(&self) -> Option<std::rc::Rc<dyn Fn(ferroui_geometry::PixelPoint)>> {
                 $crate::window_impl_base::WindowBaseParent::window_base(self).position_changed()
             }
 
-            fn set_position_changed(&self, value: Option<std::rc::Rc<dyn Fn(ferroui_base::PixelPoint)>>) {
+            fn set_position_changed(&self, value: Option<std::rc::Rc<dyn Fn(ferroui_geometry::PixelPoint)>>) {
                 $crate::window_impl_base::WindowBaseParent::window_base(self).set_position_changed(value)
             }
 
@@ -282,7 +285,7 @@ macro_rules! impl_window_base_contract {
                 $crate::window_impl_base::WindowBaseParent::window_base(self).set_activated(value)
             }
 
-            fn max_auto_size_hint(&self) -> ferroui_base::Size {
+            fn max_auto_size_hint(&self) -> ferroui_geometry::Size {
                 $crate::window_impl_base::WindowBaseParent::window_base(self).max_auto_size_hint()
             }
 

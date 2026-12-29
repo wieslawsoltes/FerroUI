@@ -136,6 +136,7 @@ impl ViewportBehavior {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: AttachedToVisualTreeBehavior::construct(<Visual as StaticType>::TYPE),
@@ -149,7 +150,7 @@ impl ViewportBehavior {
 
     /// Creates a behavior.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets a value indicating whether this behavior will remain attached after the

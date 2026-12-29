@@ -21,6 +21,7 @@ ferro_class_info!(ProportionalDockControl{new:ProportionalDockControl::new,marku
 ferro_impl_classes!(ProportionalDockControl:FerroObjectImpl,StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl);
 impl ProportionalDockControl {
     /// Constructs this source class part for native inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -28,6 +29,6 @@ impl ProportionalDockControl {
     }
     /// Creates the original native template host.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }

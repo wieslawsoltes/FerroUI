@@ -3,6 +3,7 @@
 //! Adapted: `Assert.Throws<ArgumentOutOfRangeException>` checks for the panic that stands for
 //! the exception; the theories run every inline data row in one test.
 
+use ferroui_base::media::MediaObjectExt;
 use super::support::{control, panics, run_jobs, start_app};
 use crate::{AnimationFactory, FluidMoveAnimation};
 use ferroui_base::animation::{Cue, FillMode, SignedDuration};

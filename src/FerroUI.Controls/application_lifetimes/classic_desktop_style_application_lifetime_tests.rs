@@ -91,6 +91,43 @@ fn should_set_exit_code_after_shutdown() {
     lifetime.dispose();
 }
 
+#[cfg(feature = "language-binding")]
+#[test]
+fn a_host_runs_the_main_loop_and_shuts_the_dispatcher_down() {
+    use crate::language_binding::{host_main_loop, request_shutdown, MainLoopHost};
+
+    ferroui_base::ferro_thread_local! {
+        static LIFETIME: std::cell::RefCell<Option<Rc<ClassicDesktopStyleApplicationLifetime>>> = const { std::cell::RefCell::new(None) };
+        static CALLS: Cell<(i32, i32)> = const { Cell::new((0, 0)) };
+    }
+
+    let _app = UnitTestApplication::start(TestServices::new());
+    let lifetime = ClassicDesktopStyleApplicationLifetime::new();
+    LIFETIME.with_borrow_mut(|known| *known = Some(lifetime.clone()));
+    host_main_loop(
+        &lifetime,
+        MainLoopHost {
+            run: || {
+                CALLS.set((CALLS.get().0 + 1, CALLS.get().1));
+                let lifetime = LIFETIME.with_borrow_mut(Option::take).unwrap();
+                lifetime.shutdown(1337);
+            },
+            end: || CALLS.set((CALLS.get().0, CALLS.get().1 + 1)),
+        },
+    );
+    setup(&lifetime);
+
+    assert_eq!(1337, lifetime.start(&[]));
+    assert_eq!((1, 1), CALLS.get());
+
+    // A platform of the binding asks as one of FerroUI does, until the lifetime is disposed.
+    lifetime.shutdown_requested(|e| e.set_cancel(true)).detach();
+    assert!(request_shutdown(&lifetime, false));
+    assert_eq!((1, 1), CALLS.get());
+    lifetime.dispose();
+    assert!(!request_shutdown(&lifetime, false));
+}
+
 #[test]
 fn should_close_all_remaining_open_windows_after_explicit_exit_call() {
     let _app = UnitTestApplication::start(TestServices::styled_window());

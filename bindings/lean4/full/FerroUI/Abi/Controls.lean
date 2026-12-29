@@ -3,7 +3,7 @@
 
 import FerroUI.Abi.Types
 
-/-! # FerroUI C ABI Area: `controls` (37 functions) -/
+/-! # FerroUI C ABI Area: `controls` (38 functions) -/
 
 namespace FerroUI.Abi
 
@@ -32,6 +32,7 @@ namespace FerroUI.Abi
 @[extern "ferro_lean_layout_bounds_height"] opaque layoutBoundsHeight (objectArg : Handle) : IO Float
 @[extern "ferro_lean_panel_child_count"] opaque panelChildCount (objectArg : Handle) : IO Int64
 @[extern "ferro_lean_panel_child"] opaque panelChild (objectArg : Handle) (index : Int64) : IO Handle
+@[extern "ferro_lean_panel_move_child"] opaque panelMoveChild (objectArg : Handle) (fromIndex : Int64) (toIndex : Int64) : IO Status
 @[extern "ferro_lean_template_part"] opaque templatePart (objectArg : Handle) (name : @& String) : IO Handle
 @[extern "ferro_lean_draw_brush"] opaque drawBrush (argb : Int64) : IO Int64
 @[extern "ferro_lean_draw_pen"] opaque drawPen (argb : Int64) (thickness : Float) : IO Int64
@@ -46,5 +47,6 @@ namespace FerroUI.Abi
 @[extern "ferro_lean_draw_pop"] opaque drawPop (context : Int64) : IO Status
 
 @[extern "ferro_lean_class_set_callbacks"] opaque classSetCallbacks (classId : Int64) (onMeasure : Handle → Float → Float → IO (Float × Float)) (onArrange : Handle → Float → Float → IO (Float × Float)) (onRender : Handle → Int64 → IO Status) (onPointer : Handle → Int32 → Float → Float → Int64 → IO Status) : IO Status
+@[extern "ferro_lean_class_set_render_callback"] opaque classSetRenderCallback (classId : Int64) (onRender : USize → Handle → Int64 → IO Status) : IO Status
 
 end FerroUI.Abi

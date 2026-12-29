@@ -26,7 +26,7 @@ pub struct Geometry {
     is_dirty: Cell<bool>,
     can_invalidate: bool,
     platform_impl: RefCell<Option<Arc<dyn IGeometryImpl>>>,
-    changed: HandlerList<dyn Fn()>,
+    pub(crate) changed: HandlerList<dyn Fn()>,
     transform_subscription: RefCell<Option<Subscription>>,
     resource: CompositorResourceHolder,
 }
@@ -50,7 +50,7 @@ impl GeometryImpl for Geometry {
     }
 
     fn create_defining_geometry(_this: &Self) -> Option<Arc<dyn IGeometryImpl>> {
-        panic!("Geometry is abstract: 'create_defining_geometry' must be implemented by the deriving class")
+        crate::refuse!(NotSupported, return None, "Geometry is abstract: 'create_defining_geometry' must be implemented by the deriving class")
     }
 }
 
@@ -130,7 +130,12 @@ impl Geometry {
     /// The platform-specific implementation of the geometry.
     pub fn platform_impl(&self) -> Option<Arc<dyn IGeometryImpl>> {
         if self.is_dirty.get() {
+            let before = crate::refusal::count();
             let mut geometry = self.create_defining_geometry();
+            // The next one who asks gets the one of the renderer there is by then.
+            if crate::refusal::since(before) {
+                return geometry;
+            }
             let transform = self.transform();
 
             if let (Some(defining), Some(transform)) = (&geometry, &transform) {
@@ -380,6 +385,64 @@ impl ICompositorSerializable for RefAdapter<Geometry> {
 
     fn serialize_changes(&self, _c: &Compositor, writer: &mut BatchStreamWriter<'_>) {
         ServerCompositionSimpleGeometryProps::serialize_all_changes(writer, self.0.platform_impl());
+    }
+}
+
+impl ICompositionRenderResource for RefAdapter<Geometry> {
+    #[inline]
+    fn add_ref_on_compositor(&self, c: &Rc<Compositor>) {
+        self.0.add_ref_on_compositor(c);
+    }
+
+    #[inline]
+    fn release_on_compositor(&self, c: &Rc<Compositor>) {
+        self.0.release_on_compositor(c);
+    }
+
+    #[inline]
+    fn get_for_compositor(&self, c: &Compositor) -> ServerObjectId {
+        self.0.get_for_compositor(c)
+    }
+
+    #[inline]
+    fn resource_identity(&self) -> usize {
+        (&*self.0) as *const Geometry as usize
+    }
+}
+
+impl crate::rendering::composition::drawing::IRenderDataGeometry for RefAdapter<Geometry> {
+    #[inline]
+    fn geometry_impl(&self) -> Option<Arc<dyn IGeometryImpl>> {
+        self.0.platform_impl()
+    }
+}
+
+impl crate::platform::IHitTestGeometry for Geometry {
+    #[inline]
+    fn hit_test_geometry_impl(&self) -> Option<Arc<dyn IGeometryImpl>> {
+        self.platform_impl()
+    }
+
+    #[inline]
+    fn hit_test_geometry_bounds(&self) -> Rect {
+        self.bounds()
+    }
+}
+
+impl crate::platform::IHitTestGeometry for Ref<Geometry> {
+    #[inline]
+    fn hit_test_geometry_impl(&self) -> Option<Arc<dyn IGeometryImpl>> {
+        self.platform_impl()
+    }
+
+    #[inline]
+    fn hit_test_geometry_bounds(&self) -> Rect {
+        self.bounds()
+    }
+
+    #[inline]
+    fn as_any_geometry(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
     }
 }
 

@@ -41,11 +41,11 @@ use ferroui_base::input::platform::{
 };
 use ferroui_base::input::raw::{RawKeyEventArgs, RawKeyEventType};
 use ferroui_base::input::text_input::{
-    ITextInputMethodImpl, TextInputMethodClient, TextInputMethodClientRequestedEventArgs, TextInputOptions, TextSelection,
+    ITextInputMethodImpl, TextInputMethodClient, TextInputMethodClientRequestedEventArgs, TextSelection,
 };
 use ferroui_base::input::{
     ICommand, ICommandSource, IInputDevice, InputElement, InputElementImpl, Key, KeyDeviceType, KeyEventArgs,
-    KeyGesture, KeyModifiers, MouseButton, PhysicalKey, RawInputModifiers, TextInputEventArgs,
+    KeyGesture, KeyModifiers, MouseButton, PhysicalKey, PointerType, RawInputModifiers, TextInputEventArgs,
 };
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::reactive::IDisposable;
@@ -405,6 +405,37 @@ fn opening_context_flyout_does_not_lose_selection() {
 
     assert!(flyout.is_open());
     assert_eq!("123", target1.selected_text());
+}
+
+// Additional: the menu of a text box closes when its text changes, however it was opened.
+#[test]
+fn a_change_of_the_text_closes_the_menu_of_the_text_box() {
+    let _scope = test_scope();
+    let _focus = focus_scope();
+
+    for requested in [true, false] {
+        let flyout = crate::MenuFlyout::new();
+        let item = crate::MenuItem::new();
+        item.set_header(crate::test_support::boxed_str("Item"));
+        flyout.items().add(Some(Control::boxed(item)));
+
+        let target = templated_text_box(Some("1234"));
+        target.set_context_flyout(&flyout);
+        target.apply_template();
+        let _root = show_in_window(&target, MockWindowingPlatform::create_window_mock());
+        assert!(target.focus());
+
+        if requested {
+            target.raise_event(&ferroui_base::input::ContextRequestedEventArgs::new());
+        } else {
+            flyout.show_at(&target);
+        }
+        assert!(flyout.is_open(), "requested: {requested}");
+
+        target.set_text(Some("12345"));
+
+        assert!(!flyout.is_open(), "requested: {requested}");
+    }
 }
 
 #[test]
@@ -1642,6 +1673,60 @@ fn clipboard_operations_do_not_swallow_unexpected_panics() {
     assert_eq!(Some("abcd"), target.text().as_deref());
 }
 
+// Not in the reference: the clipboards a language binding has for a window
+// take the place of those of its platform, and one it does not have is not
+// there.
+#[cfg(feature = "language-binding")]
+#[test]
+fn given_clipboards_take_the_place_of_those_of_the_platform() {
+    let _scope = test_scope();
+
+    let of_platform = TestClipboardImpl::new();
+    let given = TestClipboardImpl::new();
+    let (target, top_level) = create_text_box_in_top_level(&of_platform);
+    top_level.set_given_clipboards(Rc::new(PlatformClipboardManager::new(Some(given.clipboard()), None)));
+
+    assert!(run_and_capture_unhandled_panic(|| target.copy()).is_none());
+
+    assert_eq!(0, of_platform.set_data_count());
+    assert_eq!(1, given.set_data_count());
+    assert!(top_level.try_get_clipboard(ClipboardType::PrimarySelection).is_none());
+
+    target.set_selection_start(4);
+    target.set_selection_end(4);
+    assert!(run_and_capture_unhandled_panic(|| target.paste()).is_none());
+
+    assert_eq!(0, of_platform.try_get_data_count());
+    assert_eq!(Some("abcdbc"), target.text().as_deref());
+}
+
+// Not in the reference: a language binding raises the errors of its own
+// clipboards itself, and only those.
+#[cfg(feature = "language-binding")]
+#[test]
+fn a_language_binding_raises_the_errors_of_its_own_clipboards() {
+    const OWN: i32 = 4711;
+    ferroui_base::ferro_thread_local! {
+        static RAISED: Cell<usize> = const { Cell::new(0) };
+    }
+    fn raises(error: &ClipboardError) -> bool {
+        let is_own = error.code() == Some(OWN);
+        RAISED.set(RAISED.get() + usize::from(is_own));
+        is_own
+    }
+
+    let _scope = test_scope();
+    crate::utils::set_clipboard_error_raiser(raises);
+
+    let own = || ClipboardHelper::start(async { Err(ClipboardError::other("own").with_code(OWN)) });
+    assert!(run_and_capture_unhandled_panic(own).is_none());
+    assert_eq!(1, RAISED.get());
+
+    let other = || ClipboardHelper::start(async { Err(ClipboardError::other("of the platform")) });
+    assert!(run_and_capture_unhandled_panic(other).is_some());
+    assert_eq!(1, RAISED.get());
+}
+
 // Not in the reference: a clipboard whose operations never complete leaves
 // everything as it is and logs nothing.
 #[test]
@@ -2204,17 +2289,17 @@ fn input_method_client_surrounding_text_uses_full_document_for_multiline_text() 
 /// was last given.
 #[derive(Default)]
 struct RecordingInputMethod {
-    client: RefCell<Option<Rc<dyn TextInputMethodClient>>>,
+    client: RefCell<Option<Rc<dyn ferroui_base::input::text_input::ITextInputMethodClient>>>,
 }
 
 impl ITextInputMethodImpl for RecordingInputMethod {
-    fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
+    fn set_client(&self, client: Option<Rc<dyn ferroui_base::input::text_input::ITextInputMethodClient>>) {
         drop(self.client.replace(client));
     }
 
     fn set_cursor_rect(&self, _rect: Rect) {}
 
-    fn set_options(&self, _options: &TextInputOptions) {}
+    fn set_options(&self, _options: &ferroui_base::input::text_input::TextInputOptionsData) {}
 
     fn reset(&self) {}
 }
@@ -2239,7 +2324,8 @@ fn text_box_without_template_is_focused_with_an_input_method() {
 
     assert!(target.is_focused());
     let client = input_method.client.borrow().clone().expect("the focused text box is the client of the input method");
-    assert!(client.text_view_visual().is_none());
+    let ui_client = ferroui_base::input::text_input::unwrap_text_input_method_client(&*client).expect("UI text input method client");
+    assert!(ui_client.text_view_visual().is_none());
     assert_eq!("text", client.surrounding_text());
     assert_eq!(Rect::default(), client.cursor_rectangle());
 
@@ -2585,6 +2671,61 @@ fn pointer_selection_is_published_to_primary_selection() {
 
     assert_eq!("0123", target.selected_text());
     assert_eq!(Some("0123".to_owned()), get_clipboard_text(&primary_selection_of(&window)));
+}
+
+/// Not in the reference: a position is within the text and not between the two characters of a line ending, in code units.
+#[test]
+fn a_position_of_the_caret_is_kept_within_the_text() {
+    let _scope = test_scope();
+    let target = TextBox::new();
+    assert_eq!(TextBox::coerce_caret_index(&target, 3), 0, "no text");
+    for text in ["", "a", "\r\n", "ab\r\ncd\r", "a\r\n\u{5D0}\r\nb\n\r", "\u{5D0}b\r\nc", "ab\u{1F600}\r\n", "\u{1F600}"] {
+        target.set_text(Some(text));
+        let units: Vec<u16> = text.encode_utf16().collect();
+        for value in -2..units.len() as i32 + 4 {
+            let within = value.clamp(0, units.len() as i32);
+            let at = within as usize;
+            let is_between = at > 0 && units.get(at - 1..=at) == Some(&[u16::from(b'\r'), u16::from(b'\n')][..]);
+            let expected = within + i32::from(is_between);
+            assert_eq!(TextBox::coerce_caret_index(&target, value), expected, "{value} in {text:?}");
+        }
+    }
+}
+
+/// Not in the reference: whatever is selected, over any lines and in either direction, a click leaves the caret where it is
+/// without a selection, and one with Shift moves the end of the selection there.
+#[test]
+fn a_click_takes_any_selection_away() {
+    let _scope = test_scope();
+    let words = "one two \u{5D0}\u{5D1}\u{5D2} \u{5D3}  three\n".repeat(20);
+    for text in ["0123", "\u{5D0}\u{5D1}\u{5D2}  ", &words] {
+        for pointer in [PointerType::Mouse, PointerType::Touch] {
+            let target = text_box_to_show();
+            target.set_accepts_return(true);
+            target.set_text(Some(text));
+            let length = utf16_length(text);
+            let _window = window_with_primary_selection(&target, &TestClipboardImpl::new());
+            let mouse = MouseTestHelper::with_pointer_type(pointer);
+            let click = |(start, end), at, modifiers| {
+                target.set_selection_start(start);
+                target.set_selection_end(end);
+                mouse.click_with(&target, &target, MouseButton::Left, Some(at), modifiers);
+                (target.selection_start(), target.selection_end(), target.caret_index())
+            };
+
+            for (x, y) in (0..25).flat_map(|x| (0..12).map(move |y| (f64::from(x) * 9.0, f64::from(y) * 50.0 + 1.0))) {
+                let at = Point::new(x, y);
+                let (_, _, caret) = click((0, 0), at, KeyModifiers::NONE);
+                for selection in [(0, length), (length, 0), (1, 3), (3, 1), (caret, length), (0, caret)] {
+                    let what = format!("{pointer:?} at {at:?}, {selection:?} was selected in {length}");
+                    assert_eq!(click(selection, at, KeyModifiers::NONE), (caret, caret, caret), "{what}");
+                    if pointer == PointerType::Mouse {
+                        assert_eq!(click(selection, at, KeyModifiers::SHIFT), (selection.0, caret, caret), "{what}, Shift");
+                    }
+                }
+            }
+        }
+    }
 }
 
 #[test]

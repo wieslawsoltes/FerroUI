@@ -33,6 +33,10 @@
 #define FERRO_WIN32_WIN32_DPI_AWARENESS_SYSTEM_DPI_AWARE 1
 #define FERRO_WIN32_WIN32_DPI_AWARENESS_PER_MONITOR_DPI_AWARE 2
 
+/* The members of `ferroui_win32::Win32OverlaySurfaceKind`. */
+#define FERRO_WIN32_WIN32_OVERLAY_SURFACE_KIND_DIRECT_COMPOSITION_VISUAL 0
+#define FERRO_WIN32_WIN32_OVERLAY_SURFACE_KIND_LAYERED_CHILD_COMPOSITION 1
+
 /* The members of `ferroui_win32::Win32RenderingMode`. */
 #define FERRO_WIN32_WIN32_RENDERING_MODE_SOFTWARE 1
 #define FERRO_WIN32_WIN32_RENDERING_MODE_ANGLE_EGL 2
@@ -41,12 +45,259 @@
 #define FERRO_WIN32_WIN32_RENDERING_MODE_DIRECT3_D11 5
 #define FERRO_WIN32_WIN32_RENDERING_MODE_DAWN 6
 
+/* The members of `ferroui_win32::automation::marshalling::ADVANCED_FEATURE_FLAGS`. */
+#define FERRO_WIN32_ADVANCED_FEATURE_FLAGS_FADF_AUTO 1
+#define FERRO_WIN32_ADVANCED_FEATURE_FLAGS_FADF_STATIC 2
+#define FERRO_WIN32_ADVANCED_FEATURE_FLAGS_FADF_EMBEDDED 4
+#define FERRO_WIN32_ADVANCED_FEATURE_FLAGS_FADF_FIXEDSIZE 16
+#define FERRO_WIN32_ADVANCED_FEATURE_FLAGS_FADF_RECORD 32
+#define FERRO_WIN32_ADVANCED_FEATURE_FLAGS_FADF_HAVEIID 64
+#define FERRO_WIN32_ADVANCED_FEATURE_FLAGS_FADF_HAVEVARTYPE 128
+#define FERRO_WIN32_ADVANCED_FEATURE_FLAGS_FADF_BSTR 256
+#define FERRO_WIN32_ADVANCED_FEATURE_FLAGS_FADF_UNKNOWN 512
+#define FERRO_WIN32_ADVANCED_FEATURE_FLAGS_FADF_DISPATCH 1024
+#define FERRO_WIN32_ADVANCED_FEATURE_FLAGS_FADF_VARIANT 2048
+#define FERRO_WIN32_ADVANCED_FEATURE_FLAGS_FADF_RESERVED 61448
+
+/* The members of `ferroui_win32::direct_x::DisplayChangeAction`. */
+#define FERRO_WIN32_DISPLAY_CHANGE_ACTION_NO_CHANGE 0
+#define FERRO_WIN32_DISPLAY_CHANGE_ACTION_UPDATE_HDR_UNIFORMS_ONLY 1
+#define FERRO_WIN32_DISPLAY_CHANGE_ACTION_RECREATE_SWAPCHAIN 2
+
+/* The members of `ferroui_win32::direct_x::DxgiColorSpace`. */
+#define FERRO_WIN32_DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709 0
+#define FERRO_WIN32_DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709 1
+#define FERRO_WIN32_DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020 12
+
+/* The members of `ferroui_win32::direct_x::HdrSwapchainPreference`. */
+#define FERRO_WIN32_HDR_SWAPCHAIN_PREFERENCE_AUTO 0
+#define FERRO_WIN32_HDR_SWAPCHAIN_PREFERENCE_FORCE_SDR 1
+#define FERRO_WIN32_HDR_SWAPCHAIN_PREFERENCE_PREFER_SC_RGB16_FLOAT 2
+#define FERRO_WIN32_HDR_SWAPCHAIN_PREFERENCE_PREFER_HDR10_PQ 3
+
+/* The members of `ferroui_win32::input::GameInputBackendKind`. */
+#define FERRO_WIN32_GAME_INPUT_BACKEND_KIND_GAME_INPUT 0
+#define FERRO_WIN32_GAME_INPUT_BACKEND_KIND_X_INPUT_FALLBACK 1
+#define FERRO_WIN32_GAME_INPUT_BACKEND_KIND_SYNTHETIC 2
+
+/* The members of `ferroui_win32::input::XGameUiTextEntryInputScope`. */
+#define FERRO_WIN32_X_GAME_UI_TEXT_ENTRY_INPUT_SCOPE_DEFAULT 0
+#define FERRO_WIN32_X_GAME_UI_TEXT_ENTRY_INPUT_SCOPE_URL 1
+#define FERRO_WIN32_X_GAME_UI_TEXT_ENTRY_INPUT_SCOPE_EMAIL_SMTP_ADDRESS 5
+#define FERRO_WIN32_X_GAME_UI_TEXT_ENTRY_INPUT_SCOPE_NUMBER 29
+#define FERRO_WIN32_X_GAME_UI_TEXT_ENTRY_INPUT_SCOPE_PASSWORD 31
+#define FERRO_WIN32_X_GAME_UI_TEXT_ENTRY_INPUT_SCOPE_TELEPHONE_NUMBER 32
+#define FERRO_WIN32_X_GAME_UI_TEXT_ENTRY_INPUT_SCOPE_ALPHANUMERIC 40
+#define FERRO_WIN32_X_GAME_UI_TEXT_ENTRY_INPUT_SCOPE_SEARCH 50
+
+/* The members of `ferroui_win32::interop::unmanaged_methods::ClassStyles`. */
+#define FERRO_WIN32_CLASS_STYLES_CS_VREDRAW 1
+#define FERRO_WIN32_CLASS_STYLES_CS_HREDRAW 2
+#define FERRO_WIN32_CLASS_STYLES_CS_DBLCLKS 8
+#define FERRO_WIN32_CLASS_STYLES_CS_OWNDC 32
+#define FERRO_WIN32_CLASS_STYLES_CS_CLASSDC 64
+#define FERRO_WIN32_CLASS_STYLES_CS_PARENTDC 128
+#define FERRO_WIN32_CLASS_STYLES_CS_NOCLOSE 512
+#define FERRO_WIN32_CLASS_STYLES_CS_SAVEBITS 2048
+#define FERRO_WIN32_CLASS_STYLES_CS_BYTEALIGNCLIENT 4096
+#define FERRO_WIN32_CLASS_STYLES_CS_BYTEALIGNWINDOW 8192
+#define FERRO_WIN32_CLASS_STYLES_CS_GLOBALCLASS 16384
+#define FERRO_WIN32_CLASS_STYLES_CS_IME 65536
+#define FERRO_WIN32_CLASS_STYLES_CS_DROPSHADOW 131072
+
+/* The members of `ferroui_win32::interop::unmanaged_methods::DVASPECT`. */
+#define FERRO_WIN32_DVASPECT_DVASPECT_CONTENT 1
+#define FERRO_WIN32_DVASPECT_DVASPECT_THUMBNAIL 2
+#define FERRO_WIN32_DVASPECT_DVASPECT_ICON 4
+#define FERRO_WIN32_DVASPECT_DVASPECT_DOCPRINT 8
+
+/* The members of `ferroui_win32::interop::unmanaged_methods::DWM_BB`. */
+#define FERRO_WIN32_DWM_BB_ENABLE 1
+#define FERRO_WIN32_DWM_BB_BLUR_REGION 2
+#define FERRO_WIN32_DWM_BB_TRANSITION_MAXIMIZED 4
+
+/* The members of `ferroui_win32::interop::unmanaged_methods::GlobalAllocFlags`. */
+#define FERRO_WIN32_GLOBAL_ALLOC_FLAGS_GMEM_FIXED 0
+#define FERRO_WIN32_GLOBAL_ALLOC_FLAGS_GMEM_MOVEABLE 2
+#define FERRO_WIN32_GLOBAL_ALLOC_FLAGS_GMEM_ZEROINIT 64
+#define FERRO_WIN32_GLOBAL_ALLOC_FLAGS_GPTR 64
+#define FERRO_WIN32_GLOBAL_ALLOC_FLAGS_GHND 66
+
+/* The members of `ferroui_win32::interop::unmanaged_methods::LayeredWindowFlags`. */
+#define FERRO_WIN32_LAYERED_WINDOW_FLAGS_LWA_ALPHA 2
+#define FERRO_WIN32_LAYERED_WINDOW_FLAGS_LWA_COLORKEY 1
+
+/* The members of `ferroui_win32::interop::unmanaged_methods::ModifierKeys`. */
+#define FERRO_WIN32_MODIFIER_KEYS_MK_NONE 0
+#define FERRO_WIN32_MODIFIER_KEYS_MK_LBUTTON 1
+#define FERRO_WIN32_MODIFIER_KEYS_MK_RBUTTON 2
+#define FERRO_WIN32_MODIFIER_KEYS_MK_SHIFT 4
+#define FERRO_WIN32_MODIFIER_KEYS_MK_CONTROL 8
+#define FERRO_WIN32_MODIFIER_KEYS_MK_MBUTTON 16
+#define FERRO_WIN32_MODIFIER_KEYS_MK_ALT 32
+#define FERRO_WIN32_MODIFIER_KEYS_MK_XBUTTON1 32
+#define FERRO_WIN32_MODIFIER_KEYS_MK_XBUTTON2 64
+
+/* The members of `ferroui_win32::interop::unmanaged_methods::MsgWaitForMultipleObjectsFlags`. */
+#define FERRO_WIN32_MSG_WAIT_FOR_MULTIPLE_OBJECTS_FLAGS_MWMO_WAITALL 1
+#define FERRO_WIN32_MSG_WAIT_FOR_MULTIPLE_OBJECTS_FLAGS_MWMO_ALERTABLE 2
+#define FERRO_WIN32_MSG_WAIT_FOR_MULTIPLE_OBJECTS_FLAGS_MWMO_INPUTAVAILABLE 4
+
+/* The members of `ferroui_win32::interop::unmanaged_methods::NIF`. */
+#define FERRO_WIN32_NIF_MESSAGE 1
+#define FERRO_WIN32_NIF_ICON 2
+#define FERRO_WIN32_NIF_TIP 4
+#define FERRO_WIN32_NIF_STATE 8
+#define FERRO_WIN32_NIF_INFO 16
+#define FERRO_WIN32_NIF_GUID 32
+#define FERRO_WIN32_NIF_REALTIME 64
+#define FERRO_WIN32_NIF_SHOWTIP 128
+
+/* The members of `ferroui_win32::interop::unmanaged_methods::OpenFileNameFlags`. */
+#define FERRO_WIN32_OPEN_FILE_NAME_FLAGS_OFN_ALLOWMULTISELECT 512
+#define FERRO_WIN32_OPEN_FILE_NAME_FLAGS_OFN_EXPLORER 524288
+#define FERRO_WIN32_OPEN_FILE_NAME_FLAGS_OFN_HIDEREADONLY 4
+#define FERRO_WIN32_OPEN_FILE_NAME_FLAGS_OFN_NOREADONLYRETURN 32768
+#define FERRO_WIN32_OPEN_FILE_NAME_FLAGS_OFN_OVERWRITEPROMPT 2
+
+/* The members of `ferroui_win32::interop::unmanaged_methods::PenFlags`. */
+#define FERRO_WIN32_PEN_FLAGS_PEN_FLAGS_NONE 0
+#define FERRO_WIN32_PEN_FLAGS_PEN_FLAGS_BARREL 1
+#define FERRO_WIN32_PEN_FLAGS_PEN_FLAGS_INVERTED 2
+#define FERRO_WIN32_PEN_FLAGS_PEN_FLAGS_ERASER 4
+
+/* The members of `ferroui_win32::interop::unmanaged_methods::PenMask`. */
+#define FERRO_WIN32_PEN_MASK_PEN_MASK_NONE 0
+#define FERRO_WIN32_PEN_MASK_PEN_MASK_PRESSURE 1
+#define FERRO_WIN32_PEN_MASK_PEN_MASK_ROTATION 2
+#define FERRO_WIN32_PEN_MASK_PEN_MASK_TILT_X 4
+#define FERRO_WIN32_PEN_MASK_PEN_MASK_TILT_Y 8
+
+/* The members of `ferroui_win32::interop::unmanaged_methods::PointerDeviceChangeFlags`. */
+#define FERRO_WIN32_POINTER_DEVICE_CHANGE_FLAGS_PDC_ARRIVAL 1
+#define FERRO_WIN32_POINTER_DEVICE_CHANGE_FLAGS_PDC_REMOVAL 2
+#define FERRO_WIN32_POINTER_DEVICE_CHANGE_FLAGS_PDC_ORIENTATION_0 4
+#define FERRO_WIN32_POINTER_DEVICE_CHANGE_FLAGS_PDC_ORIENTATION_90 8
+#define FERRO_WIN32_POINTER_DEVICE_CHANGE_FLAGS_PDC_ORIENTATION_180 16
+#define FERRO_WIN32_POINTER_DEVICE_CHANGE_FLAGS_PDC_ORIENTATION_270 32
+#define FERRO_WIN32_POINTER_DEVICE_CHANGE_FLAGS_PDC_MODE_DEFAULT 64
+#define FERRO_WIN32_POINTER_DEVICE_CHANGE_FLAGS_PDC_MODE_CENTERED 128
+#define FERRO_WIN32_POINTER_DEVICE_CHANGE_FLAGS_PDC_MAPPING_CHANGE 256
+#define FERRO_WIN32_POINTER_DEVICE_CHANGE_FLAGS_PDC_RESOLUTION 512
+#define FERRO_WIN32_POINTER_DEVICE_CHANGE_FLAGS_PDC_ORIGIN 1024
+#define FERRO_WIN32_POINTER_DEVICE_CHANGE_FLAGS_PDC_MODE_ASPECTRATIOPRESERVED 2048
+
+/* The members of `ferroui_win32::interop::unmanaged_methods::PointerFlags`. */
+#define FERRO_WIN32_POINTER_FLAGS_POINTER_FLAG_NONE 0
+#define FERRO_WIN32_POINTER_FLAGS_POINTER_FLAG_NEW 1
+#define FERRO_WIN32_POINTER_FLAGS_POINTER_FLAG_INRANGE 2
+#define FERRO_WIN32_POINTER_FLAGS_POINTER_FLAG_INCONTACT 4
+#define FERRO_WIN32_POINTER_FLAGS_POINTER_FLAG_FIRSTBUTTON 16
+#define FERRO_WIN32_POINTER_FLAGS_POINTER_FLAG_SECONDBUTTON 32
+#define FERRO_WIN32_POINTER_FLAGS_POINTER_FLAG_THIRDBUTTON 64
+#define FERRO_WIN32_POINTER_FLAGS_POINTER_FLAG_FOURTHBUTTON 128
+#define FERRO_WIN32_POINTER_FLAGS_POINTER_FLAG_FIFTHBUTTON 256
+#define FERRO_WIN32_POINTER_FLAGS_POINTER_FLAG_PRIMARY 8192
+#define FERRO_WIN32_POINTER_FLAGS_POINTER_FLAG_CONFIDENCE 16384
+#define FERRO_WIN32_POINTER_FLAGS_POINTER_FLAG_CANCELED 32768
+#define FERRO_WIN32_POINTER_FLAGS_POINTER_FLAG_DOWN 65536
+#define FERRO_WIN32_POINTER_FLAGS_POINTER_FLAG_UPDATE 131072
+#define FERRO_WIN32_POINTER_FLAGS_POINTER_FLAG_UP 262144
+#define FERRO_WIN32_POINTER_FLAGS_POINTER_FLAG_WHEEL 524288
+#define FERRO_WIN32_POINTER_FLAGS_POINTER_FLAG_HWHEEL 1048576
+#define FERRO_WIN32_POINTER_FLAGS_POINTER_FLAG_CAPTURECHANGED 2097152
+#define FERRO_WIN32_POINTER_FLAGS_POINTER_FLAG_HASTRANSFORM 4194304
+
+/* The members of `ferroui_win32::interop::unmanaged_methods::QueueStatusFlags`. */
+#define FERRO_WIN32_QUEUE_STATUS_FLAGS_QS_KEY 1
+#define FERRO_WIN32_QUEUE_STATUS_FLAGS_QS_MOUSEMOVE 2
+#define FERRO_WIN32_QUEUE_STATUS_FLAGS_QS_MOUSEBUTTON 4
+#define FERRO_WIN32_QUEUE_STATUS_FLAGS_QS_POSTMESSAGE 8
+#define FERRO_WIN32_QUEUE_STATUS_FLAGS_QS_TIMER 16
+#define FERRO_WIN32_QUEUE_STATUS_FLAGS_QS_PAINT 32
+#define FERRO_WIN32_QUEUE_STATUS_FLAGS_QS_SENDMESSAGE 64
+#define FERRO_WIN32_QUEUE_STATUS_FLAGS_QS_HOTKEY 128
+#define FERRO_WIN32_QUEUE_STATUS_FLAGS_QS_ALLPOSTMESSAGE 256
+#define FERRO_WIN32_QUEUE_STATUS_FLAGS_QS_EVENT 8192
+#define FERRO_WIN32_QUEUE_STATUS_FLAGS_QS_MOUSE 6
+#define FERRO_WIN32_QUEUE_STATUS_FLAGS_QS_INPUT 7
+#define FERRO_WIN32_QUEUE_STATUS_FLAGS_QS_ALLEVENTS 191
+#define FERRO_WIN32_QUEUE_STATUS_FLAGS_QS_ALLINPUT 255
+
+/* The members of `ferroui_win32::interop::unmanaged_methods::SetWindowPosFlags`. */
+#define FERRO_WIN32_SET_WINDOW_POS_FLAGS_SWP_ASYNCWINDOWPOS 16384
+#define FERRO_WIN32_SET_WINDOW_POS_FLAGS_SWP_DEFERERASE 8192
+#define FERRO_WIN32_SET_WINDOW_POS_FLAGS_SWP_DRAWFRAME 32
+#define FERRO_WIN32_SET_WINDOW_POS_FLAGS_SWP_FRAMECHANGED 32
+#define FERRO_WIN32_SET_WINDOW_POS_FLAGS_SWP_HIDEWINDOW 128
+#define FERRO_WIN32_SET_WINDOW_POS_FLAGS_SWP_NOACTIVATE 16
+#define FERRO_WIN32_SET_WINDOW_POS_FLAGS_SWP_NOCOPYBITS 256
+#define FERRO_WIN32_SET_WINDOW_POS_FLAGS_SWP_NOMOVE 2
+#define FERRO_WIN32_SET_WINDOW_POS_FLAGS_SWP_NOOWNERZORDER 512
+#define FERRO_WIN32_SET_WINDOW_POS_FLAGS_SWP_NOREDRAW 8
+#define FERRO_WIN32_SET_WINDOW_POS_FLAGS_SWP_NOREPOSITION 512
+#define FERRO_WIN32_SET_WINDOW_POS_FLAGS_SWP_NOSENDCHANGING 1024
+#define FERRO_WIN32_SET_WINDOW_POS_FLAGS_SWP_NOSIZE 1
+#define FERRO_WIN32_SET_WINDOW_POS_FLAGS_SWP_NOZORDER 4
+#define FERRO_WIN32_SET_WINDOW_POS_FLAGS_SWP_SHOWWINDOW 64
+#define FERRO_WIN32_SET_WINDOW_POS_FLAGS_SWP_RESIZE 22
+
+/* The members of `ferroui_win32::interop::unmanaged_methods::TYMED`. */
+#define FERRO_WIN32_TYMED_TYMED_NULL 0
+#define FERRO_WIN32_TYMED_TYMED_HGLOBAL 1
+#define FERRO_WIN32_TYMED_TYMED_FILE 2
+#define FERRO_WIN32_TYMED_TYMED_ISTREAM 4
+#define FERRO_WIN32_TYMED_TYMED_ISTORAGE 8
+#define FERRO_WIN32_TYMED_TYMED_GDI 16
+#define FERRO_WIN32_TYMED_TYMED_MFPICT 32
+#define FERRO_WIN32_TYMED_TYMED_ENHMF 64
+
+/* The members of `ferroui_win32::interop::unmanaged_methods::TouchFlags`. */
+#define FERRO_WIN32_TOUCH_FLAGS_TOUCH_FLAG_NONE 0
+
+/* The members of `ferroui_win32::interop::unmanaged_methods::TouchInputFlags`. */
+#define FERRO_WIN32_TOUCH_INPUT_FLAGS_TOUCHEVENTF_MOVE 1
+#define FERRO_WIN32_TOUCH_INPUT_FLAGS_TOUCHEVENTF_DOWN 2
+#define FERRO_WIN32_TOUCH_INPUT_FLAGS_TOUCHEVENTF_UP 4
+#define FERRO_WIN32_TOUCH_INPUT_FLAGS_TOUCHEVENTF_INRANGE 8
+#define FERRO_WIN32_TOUCH_INPUT_FLAGS_TOUCHEVENTF_PRIMARY 16
+#define FERRO_WIN32_TOUCH_INPUT_FLAGS_TOUCHEVENTF_NOCOALESCE 32
+#define FERRO_WIN32_TOUCH_INPUT_FLAGS_TOUCHEVENTF_PALM 128
+
+/* The members of `ferroui_win32::interop::unmanaged_methods::TouchMask`. */
+#define FERRO_WIN32_TOUCH_MASK_TOUCH_MASK_NONE 0
+#define FERRO_WIN32_TOUCH_MASK_TOUCH_MASK_CONTACTAREA 1
+#define FERRO_WIN32_TOUCH_MASK_TOUCH_MASK_ORIENTATION 2
+#define FERRO_WIN32_TOUCH_MASK_TOUCH_MASK_PRESSURE 4
+
+/* The members of `ferroui_win32::interop::unmanaged_methods::TrackPopupMenuFlags`. */
+#define FERRO_WIN32_TRACK_POPUP_MENU_FLAGS_TPM_LEFTBUTTON 0
+#define FERRO_WIN32_TRACK_POPUP_MENU_FLAGS_TPM_RIGHTBUTTON 2
+#define FERRO_WIN32_TRACK_POPUP_MENU_FLAGS_TPM_NONOTIFY 128
+#define FERRO_WIN32_TRACK_POPUP_MENU_FLAGS_TPM_RETURNCMD 256
+
+/* The members of `ferroui_win32::interop::unmanaged_methods::WindowPlacementFlags`. */
+#define FERRO_WIN32_WINDOW_PLACEMENT_FLAGS_SET_MIN_POSITION 1
+#define FERRO_WIN32_WINDOW_PLACEMENT_FLAGS_RESTORE_TO_MAXIMIZED 2
+#define FERRO_WIN32_WINDOW_PLACEMENT_FLAGS_ASYNC_WINDOW_PLACEMENT 4
+
 /* `ferroui_win32::Version` as a C struct. */
 typedef struct FerroWin32Version {
     uint32_t major;
     uint32_t minor;
     uint32_t build;
 } FerroWin32Version;
+
+/* `ferroui_win32::Win32OverlayVisualPlacement` as a C struct. */
+typedef struct FerroWin32Win32OverlayVisualPlacement {
+    int32_t offset_x;
+    int32_t offset_y;
+    uint32_t width;
+    uint32_t height;
+    uint32_t above_host_z_order;
+    bool visible;
+    int32_t kind;
+} FerroWin32Win32OverlayVisualPlacement;
 
 /* `ferroui_win32::Win32TopLevelSceneInfo` as a C struct. */
 typedef struct FerroWin32Win32TopLevelSceneInfo {
@@ -227,10 +478,68 @@ typedef struct FerroWin32DxgiSwapEffect {
     int32_t field0;
 } FerroWin32DxgiSwapEffect;
 
+/* `ferroui_win32::direct_x::DxgiOutputColorCapabilities` as a C struct. */
+typedef struct FerroWin32DxgiOutputColorCapabilities {
+    uint32_t bits_per_color;
+    int32_t desktop_color_space;
+    float min_luminance_nits;
+    float max_luminance_nits;
+    float max_full_frame_luminance_nits;
+    float sdr_white_level_nits;
+    bool allow_tearing_supported;
+    bool is_xbox_console;
+    uint32_t refresh_rate_hz;
+} FerroWin32DxgiOutputColorCapabilities;
+
 /* `ferroui_win32::direct_x::HANDLE` as a C struct. */
 typedef struct FerroWin32HANDLE {
     int64_t field0;
 } FerroWin32HANDLE;
+
+/* `ferroui_win32::input::DecodedWindowsGamepad` as a C struct. */
+typedef struct FerroWin32DecodedWindowsGamepad {
+    uint8_t player_index;
+    uint64_t timestamp_us;
+    uint64_t unified_buttons;
+    float left_stick_x;
+    float left_stick_y;
+    float right_stick_x;
+    float right_stick_y;
+    float left_trigger;
+    float right_trigger;
+    int32_t backend;
+} FerroWin32DecodedWindowsGamepad;
+
+/* `ferroui_win32::input::GameInputGamepadReading` as a C struct. */
+typedef struct FerroWin32GameInputGamepadReading {
+    uint32_t buttons;
+    float left_trigger;
+    float right_trigger;
+    float left_thumbstick_x;
+    float left_thumbstick_y;
+    float right_thumbstick_x;
+    float right_thumbstick_y;
+    uint64_t timestamp_us;
+} FerroWin32GameInputGamepadReading;
+
+/* `ferroui_win32::input::GameInputRumbleParams` as a C struct. */
+typedef struct FerroWin32GameInputRumbleParams {
+    float low_frequency;
+    float high_frequency;
+    float left_trigger;
+    float right_trigger;
+} FerroWin32GameInputRumbleParams;
+
+/* `ferroui_win32::input::XInputGamepadReading` as a C struct. */
+typedef struct FerroWin32XInputGamepadReading {
+    uint16_t buttons;
+    uint8_t left_trigger;
+    uint8_t right_trigger;
+    int16_t thumb_lx;
+    int16_t thumb_ly;
+    int16_t thumb_rx;
+    int16_t thumb_ry;
+} FerroWin32XInputGamepadReading;
 
 /* `ferroui_win32::interop::unmanaged_methods::BITMAPINFOHEADER` as a C struct. */
 typedef struct FerroWin32BITMAPINFOHEADER {
@@ -470,6 +779,22 @@ typedef struct FerroWin32Vector3 {
     float z;
 } FerroWin32Vector3;
 
+/* `ferroui_win32::interop::unmanaged_methods::FORMATETC` as a C struct. */
+typedef struct FerroWin32FORMATETC {
+    uint16_t cf_format;
+    int64_t ptd;
+    int32_t dw_aspect;
+    int32_t lindex;
+    int32_t tymed;
+} FerroWin32FORMATETC;
+
+/* `ferroui_win32::interop::unmanaged_methods::STGMEDIUM` as a C struct. */
+typedef struct FerroWin32STGMEDIUM {
+    int32_t tymed;
+    int64_t unionmember;
+    int64_t p_unk_for_release;
+} FerroWin32STGMEDIUM;
+
 /* `ferroui_win32::d_composition::DCOMPOSITION_FRAME_STATISTICS` as a C struct. */
 typedef struct FerroWin32DcompositionFrameStatistics {
     int64_t last_frame_time;
@@ -540,6 +865,22 @@ FerroStatus ferro_win32_set_matrix_transform_slot(int64_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_win32_inverse_scale_transform(double scaling, FerroWin32DxgiMatrix3X2F* out, bool* present);
 
+// `DXGI_PRESENT_ALLOW_TEARING` flag used with `sync_interval == 0` for VRR / 120 Hz pacing. Any thread.
+//
+// Calls `ferroui_win32::direct_x::DXGI_PRESENT_ALLOW_TEARING_FLAG`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_dxgi_present_allow_tearing_flag(uint32_t* out);
+
+// Calls `ferroui_win32::direct_x::negotiate_hdr_swapchain`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_win32_negotiate_hdr_swapchain(const FerroWin32DxgiOutputColorCapabilities* caps, int32_t preference, bool enable_vrr_tearing, FerroHandle* out);
+
+// `IDXGISwapChain3::SetColorSpace1` vtable slot index (38 on `IDXGISwapChain3`). Any thread.
+//
+// Calls `ferroui_win32::direct_x::IDXGI_SWAP_CHAIN3_SET_COLOR_SPACE1_SLOT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_idxgi_swap_chain3_set_color_space1_slot(int64_t* out);
+
 // Calls `ferroui_win32::direct_x::IDirect3D11TexturePlatformSurface::create_render_target`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_direct3_d11_texture_platform_surface_create_render_target(FerroHandle this, FerroHandle graphics_context, int64_t d3d_device, FerroHandle* out);
@@ -583,6 +924,138 @@ FerroStatus ferro_i_direct3_d11_texture_render_target_render_session_scaling(Fer
 // Calls `ferroui_win32::direct_x::IDirect3D11TextureRenderTargetRenderSession::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_direct3_d11_texture_render_target_render_session_dispose(FerroHandle this);
+
+// Calls `ferroui_win32::input::map_game_input_buttons`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_win32_map_game_input_buttons(uint32_t raw, uint64_t* out);
+
+// Calls `ferroui_win32::input::map_xinput_buttons`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_win32_map_xinput_buttons(uint16_t raw, uint64_t* out);
+
+// Calls `ferroui_win32::input::decode_game_input_reading`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_win32_decode_game_input_reading(uint8_t player_index, const FerroWin32GameInputGamepadReading* reading, FerroWin32DecodedWindowsGamepad* out);
+
+// Calls `ferroui_win32::input::decode_xinput_reading`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_win32_decode_xinput_reading(uint8_t player_index, uint64_t timestamp_us, const FerroWin32XInputGamepadReading* reading, FerroWin32DecodedWindowsGamepad* out);
+
+// Calls `ferroui_win32::input::select_windows_gamepad_backend`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_win32_select_windows_gamepad_backend(bool has_game_input_dll, bool has_xinput_dll, int32_t* out);
+
+// Returns the constant `ferroui_win32::input::game_input_buttons::MENU` (generated; see `include/ferroui_win32.h`). Any thread.
+//
+// Calls `ferroui_win32::input::game_input_buttons::MENU`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_menu(uint32_t* out);
+
+// Returns the constant `ferroui_win32::input::game_input_buttons::VIEW` (generated; see `include/ferroui_win32.h`). Any thread.
+//
+// Calls `ferroui_win32::input::game_input_buttons::VIEW`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_view(uint32_t* out);
+
+// Returns the constant `ferroui_win32::input::game_input_buttons::A` (generated; see `include/ferroui_win32.h`). Any thread.
+//
+// Calls `ferroui_win32::input::game_input_buttons::A`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_a(uint32_t* out);
+
+// Returns the constant `ferroui_win32::input::game_input_buttons::B` (generated; see `include/ferroui_win32.h`). Any thread.
+//
+// Calls `ferroui_win32::input::game_input_buttons::B`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_b(uint32_t* out);
+
+// Returns the constant `ferroui_win32::input::game_input_buttons::X` (generated; see `include/ferroui_win32.h`). Any thread.
+//
+// Calls `ferroui_win32::input::game_input_buttons::X`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_x(uint32_t* out);
+
+// Returns the constant `ferroui_win32::input::game_input_buttons::Y` (generated; see `include/ferroui_win32.h`). Any thread.
+//
+// Calls `ferroui_win32::input::game_input_buttons::Y`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_y(uint32_t* out);
+
+// Returns the constant `ferroui_win32::input::game_input_buttons::DPAD_UP` (generated; see `include/ferroui_win32.h`). Any thread.
+//
+// Calls `ferroui_win32::input::game_input_buttons::DPAD_UP`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_dpad_up(uint32_t* out);
+
+// Returns the constant `ferroui_win32::input::game_input_buttons::DPAD_DOWN` (generated; see `include/ferroui_win32.h`). Any thread.
+//
+// Calls `ferroui_win32::input::game_input_buttons::DPAD_DOWN`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_dpad_down(uint32_t* out);
+
+// Returns the constant `ferroui_win32::input::game_input_buttons::DPAD_LEFT` (generated; see `include/ferroui_win32.h`). Any thread.
+//
+// Calls `ferroui_win32::input::game_input_buttons::DPAD_LEFT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_dpad_left(uint32_t* out);
+
+// Returns the constant `ferroui_win32::input::game_input_buttons::DPAD_RIGHT` (generated; see `include/ferroui_win32.h`). Any thread.
+//
+// Calls `ferroui_win32::input::game_input_buttons::DPAD_RIGHT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_dpad_right(uint32_t* out);
+
+// Returns the constant `ferroui_win32::input::game_input_buttons::LEFT_SHOULDER` (generated; see `include/ferroui_win32.h`). Any thread.
+//
+// Calls `ferroui_win32::input::game_input_buttons::LEFT_SHOULDER`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_left_shoulder(uint32_t* out);
+
+// Returns the constant `ferroui_win32::input::game_input_buttons::RIGHT_SHOULDER` (generated; see `include/ferroui_win32.h`). Any thread.
+//
+// Calls `ferroui_win32::input::game_input_buttons::RIGHT_SHOULDER`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_right_shoulder(uint32_t* out);
+
+// Returns the constant `ferroui_win32::input::game_input_buttons::LEFT_THUMBSTICK` (generated; see `include/ferroui_win32.h`). Any thread.
+//
+// Calls `ferroui_win32::input::game_input_buttons::LEFT_THUMBSTICK`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_left_thumbstick(uint32_t* out);
+
+// Returns the constant `ferroui_win32::input::game_input_buttons::RIGHT_THUMBSTICK` (generated; see `include/ferroui_win32.h`). Any thread.
+//
+// Calls `ferroui_win32::input::game_input_buttons::RIGHT_THUMBSTICK`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_right_thumbstick(uint32_t* out);
+
+// Returns the constant `ferroui_win32::input::game_input_buttons::PADDLE_LEFT1` (generated; see `include/ferroui_win32.h`). Any thread.
+//
+// Calls `ferroui_win32::input::game_input_buttons::PADDLE_LEFT1`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_paddle_left1(uint32_t* out);
+
+// Returns the constant `ferroui_win32::input::game_input_buttons::PADDLE_LEFT2` (generated; see `include/ferroui_win32.h`). Any thread.
+//
+// Calls `ferroui_win32::input::game_input_buttons::PADDLE_LEFT2`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_paddle_left2(uint32_t* out);
+
+// Returns the constant `ferroui_win32::input::game_input_buttons::PADDLE_RIGHT1` (generated; see `include/ferroui_win32.h`). Any thread.
+//
+// Calls `ferroui_win32::input::game_input_buttons::PADDLE_RIGHT1`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_paddle_right1(uint32_t* out);
+
+// Returns the constant `ferroui_win32::input::game_input_buttons::PADDLE_RIGHT2` (generated; see `include/ferroui_win32.h`). Any thread.
+//
+// Calls `ferroui_win32::input::game_input_buttons::PADDLE_RIGHT2`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_paddle_right2(uint32_t* out);
+
+// Calls `ferroui_win32::input::map_content_type_to_xbox_scope`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_win32_map_content_type_to_xbox_scope(int32_t content_type, bool is_sensitive, int32_t* out);
 
 // `CW_USEDEFAULT`: the system chooses the position or the size. Any thread.
 //
@@ -892,6 +1365,18 @@ FerroStatus ferro_win32_is_angle_built_in(bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_win32_cursor_resource_id(int32_t cursor_type, int32_t* out);
 
+// Win32 `HTCLIENT` return code for `WM_NCHITTEST`. Any thread.
+//
+// Calls `ferroui_win32::WIN32_HTCLIENT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_win32_htclient(int64_t* out);
+
+// Win32 `HTTRANSPARENT` return code for `WM_NCHITTEST` (click-through to child HWND). Any thread.
+//
+// Calls `ferroui_win32::WIN32_HTTRANSPARENT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_win32_httransparent(int64_t* out);
+
 // Calls `ferroui_win32::Win32TypeExtensions::to_pixel_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_win32_type_extensions_to_pixel_rect(FerroHandle this, FerroBasePixelRect* out);
@@ -1090,6 +1575,10 @@ FerroStatus ferro_var_enum_has_flag(const FerroWin32VarEnum* this, FerroWin32Var
 // ferro_last_error(). Any thread.
 FerroStatus ferro_variant_value_from_any(FerroHandle value, FerroHandle* out);
 
+// Calls `ferroui_win32::automation::marshalling::VariantError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_variant_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_win32::automation::marshalling::ComVariant::create`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_com_variant_create(FerroHandle value, FerroHandle* out);
@@ -1105,6 +1594,10 @@ FerroStatus ferro_com_variant_var_type(FerroHandle this, FerroWin32VarEnum* out)
 // Calls `ferroui_win32::automation::marshalling::ComVariantMarshaller::convert_to_unmanaged`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_com_variant_marshaller_convert_to_unmanaged(FerroHandle managed, FerroHandle* out);
+
+// Calls `ferroui_win32::automation::marshalling::SafeArrayLockError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_safe_array_lock_error_to_string(const FerroWin32SafeArrayLockError* this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_win32::automation::marshalling::SafeArrayRef::null`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1798,6 +2291,46 @@ FerroStatus ferro_handle_invalid_value(FerroWin32HANDLE* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_handle_null(FerroWin32HANDLE* out);
 
+// Calls `ferroui_win32::direct_x::HANDLE::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_handle_to_string(const FerroWin32HANDLE* this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_win32::direct_x::DxgiColorSpace::is_hdr`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dxgi_color_space_is_hdr(int32_t this, bool* out);
+
+// Calls `ferroui_win32::direct_x::DxgiColorSpace::raw`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dxgi_color_space_raw(int32_t this, uint32_t* out);
+
+// Calls `ferroui_win32::direct_x::DxgiOutputColorCapabilities::is_hdr_active`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dxgi_output_color_capabilities_is_hdr_active(const FerroWin32DxgiOutputColorCapabilities* this, bool* out);
+
+// Calls `ferroui_win32::direct_x::DxgiOutputColorCapabilities::effective_paper_white_nits`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dxgi_output_color_capabilities_effective_paper_white_nits(const FerroWin32DxgiOutputColorCapabilities* this, float* out);
+
+// Calls `ferroui_win32::direct_x::DisplayHdrStateTracker::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_display_hdr_state_tracker_new(const FerroWin32DxgiOutputColorCapabilities* initial_caps, int32_t preference, bool enable_vrr_tearing, FerroHandle* out);
+
+// Calls `ferroui_win32::direct_x::DisplayHdrStateTracker::active_config`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_display_hdr_state_tracker_active_config(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_win32::direct_x::DisplayHdrStateTracker::on_display_change`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_display_hdr_state_tracker_on_display_change(FerroHandle this, const FerroWin32DxgiOutputColorCapabilities* new_caps, int32_t* out);
+
+// Calls `ferroui_win32::input::GameInputRumbleParams::sanitized`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_game_input_rumble_params_sanitized(const FerroWin32GameInputRumbleParams* this, FerroWin32GameInputRumbleParams* out);
+
+// Calls `ferroui_win32::input::GameInputRumbleParams::to_xinput_vibration`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_game_input_rumble_params_to_xinput_vibration(const FerroWin32GameInputRumbleParams* this, uint16_t* out, uint16_t* out_);
+
 // Calls `ferroui_win32::input::KeyInterop::virtual_key_from_key`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_key_interop_virtual_key_from_key(int32_t key, int32_t* out);
@@ -1817,6 +2350,38 @@ FerroStatus ferro_key_interop_filter_key_symbol(bool has_text, const char* text,
 // Calls `ferroui_win32::input::KeyInterop::native_scan_code`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_key_interop_native_scan_code(int32_t key_data, uint32_t* out);
+
+// Calls `ferroui_win32::input::WindowsKeyboardDevice::modifiers_from_key_states`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_windows_keyboard_device_modifiers_from_key_states(const uint8_t* key_states, int64_t key_states_count, int32_t* out);
+
+// Calls `ferroui_win32::input::XboxTextInputMethod::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_xbox_text_input_method_new(uint32_t default_max_length, FerroHandle* out);
+
+// Calls `ferroui_win32::input::XboxTextInputMethod::state`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_xbox_text_input_method_state(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_win32::input::XboxTextInputMethod::active_scope`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_xbox_text_input_method_active_scope(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_win32::input::XboxTextInputMethod::show_virtual_keyboard`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_xbox_text_input_method_show_virtual_keyboard(FerroHandle this, bool* out);
+
+// Calls `ferroui_win32::input::XboxTextInputMethod::complete_accepted`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_xbox_text_input_method_complete_accepted(FerroHandle this, const char* text, int64_t text_length, bool* out);
+
+// Calls `ferroui_win32::input::XboxTextInputMethod::complete_cancelled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_xbox_text_input_method_complete_cancelled(FerroHandle this, bool* out);
+
+// Calls `ferroui_win32::input::XboxTextInputMethod::set_constrained_mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_xbox_text_input_method_set_constrained_mode(FerroHandle this, bool constrained);
 
 // Returns the constant `ferroui_win32::interop::unmanaged_methods::WindowPosZOrder::HWND_BOTTOM` (generated; see `include/ferroui_win32.h`). Any thread.
 //
@@ -7008,6 +7573,10 @@ FerroStatus ferro_wgl_consts_wgl_type_colorindex_arb(int32_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_wgl_platform_open_gl_interface_primary_version(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_win32::open_gl::WglPlatformOpenGlInterface::primary_version`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wgl_platform_open_gl_interface_primary_version_by_value(FerroHandle this, FerroOpenglGlVersion* out);
+
 // The matrix that changes nothing. Any thread.
 //
 // Calls `ferroui_win32::win_rt::numerics::Matrix4x4::IDENTITY`. Returns FERRO_OK, or a negative status with the message in
@@ -7026,9 +7595,17 @@ FerroStatus ferro_win_rt_color_to_ferro(const FerroWin32WinRTColor* this, FerroB
 // ferro_last_error(). Any thread.
 FerroStatus ferro_angle_options_open_gl_es_profiles(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
+// Calls `ferroui_win32::AngleOptions::open_gl_es_profiles`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_angle_options_open_gl_es_profiles_by_value(FerroHandle this, FerroOpenglGlVersion* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_win32::SwapChainTopLevelImpl::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_swap_chain_top_level_impl_new(FerroHandle surface, FerroHandle* out);
+
+// Calls `ferroui_win32::SwapChainTopLevelImpl::set_extra_feature_provider`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_swap_chain_top_level_impl_set_extra_feature_provider(FerroHandle this, FerroHandle provider);
 
 // Calls `ferroui_win32::SwapChainTopLevelImpl::set_client_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -7037,10 +7614,6 @@ FerroStatus ferro_swap_chain_top_level_impl_set_client_size(FerroHandle this, Fe
 // Calls `ferroui_win32::SwapChainTopLevelImpl::set_render_scaling`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_swap_chain_top_level_impl_set_render_scaling(FerroHandle this, double value);
-
-// Calls `ferroui_win32::SwapChainTopLevelImpl::input_root`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_swap_chain_top_level_impl_input_root(FerroHandle this, FerroHandle* out);
 
 // Calls `ferroui_win32::SwapChainTopLevelImpl::text_input_method`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -7057,6 +7630,10 @@ FerroStatus ferro_win32_version_new(uint32_t major, uint32_t minor, FerroWin32Ve
 // Calls `ferroui_win32::Version::with_build`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_version_with_build(uint32_t major, uint32_t minor, uint32_t build, FerroWin32Version* out);
+
+// Calls `ferroui_win32::Version::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_version_to_string(const FerroWin32Version* this, char* buffer, int64_t capacity, int64_t* length);
 
 // The handle descriptor of a window handle. Any thread.
 //
@@ -7099,6 +7676,38 @@ FerroStatus ferro_platform_constants_windows8_1(FerroWin32Version* out);
 // Calls `ferroui_win32::PlatformConstants::WINDOWS7`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_platform_constants_windows7(FerroWin32Version* out);
+
+// Calls `ferroui_win32::Win32OverlayTile::placement`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_overlay_tile_placement(FerroHandle this, FerroWin32Win32OverlayVisualPlacement* out);
+
+// Calls `ferroui_win32::Win32OverlayTile::is_visible`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_overlay_tile_is_visible(FerroHandle this, bool* out);
+
+// Calls `ferroui_win32::Win32OverlayTile::contains_client_pixel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_overlay_tile_contains_client_pixel(FerroHandle this, FerroBasePixelPoint pt, bool* out);
+
+// Calls `ferroui_win32::Win32OverlaySurfaceProvider::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_overlay_surface_provider_new(bool use_direct_composition, FerroHandle* out);
+
+// Calls `ferroui_win32::Win32OverlaySurfaceProvider::surface_kind`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_overlay_surface_provider_surface_kind(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_win32::Win32OverlaySurfaceProvider::active_tile_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_overlay_surface_provider_active_tile_count(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_win32::Win32OverlaySurfaceProvider::commit_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_overlay_surface_provider_commit_count(FerroHandle this, uint64_t* out);
+
+// Calls `ferroui_win32::Win32OverlaySurfaceProvider::wm_nchittest`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_overlay_surface_provider_wm_nchittest(FerroHandle this, int32_t client_x, int32_t client_y, int64_t* out);
 
 // Calls `ferroui_win32::Win32TopLevelSceneInfo::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

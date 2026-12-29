@@ -54,12 +54,12 @@ use crate::gpu::{with_autorelease_pool, IVelloGpu, VelloWgpuDevice, VelloWgpuDev
 use crate::helpers::pixel_format_helper::scene_size;
 use crate::vello_options::VelloRenderingMode;
 use crate::vello_platform::VelloPlatform;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::{
     IDrawingContextImpl, IPlatformGraphicsContext, IRenderTarget, PlatformRenderTargetState,
     RenderTargetDrawingContextProperties, RenderTargetError, RenderTargetProperties, RenderTargetSceneInfo,
 };
-use ferroui_base::{PixelSize, RenderTargetCorruptedError, RenderTargetNotReadyError};
+use ferroui_rendering_contracts::{PixelSize, RenderTargetCorruptedError, RenderTargetNotReadyError};
 use ferroui_metal::{try_get_metal_surface, IMetalDevice, IMetalPlatformSurfaceRenderTarget};
 use objc2::rc::{autoreleasepool, Retained};
 use objc2::runtime::ProtocolObject;
@@ -199,7 +199,7 @@ impl VelloMetalGpu {
         // device are refused.
         static GENERATIONS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
         let generation = GENERATIONS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let features: &dyn ferroui_base::platform::IOptionalFeatureProvider = &*metal;
+        let features: &dyn ferroui_rendering_contracts::platform::IOptionalFeatureProvider = &*metal;
         let external_objects = features.try_get::<dyn ferroui_metal::IMetalExternalObjectsFeature>().map(|inner| {
             Rc::new(crate::gpu::external_objects::VelloExternalObjectsFeature::new(device.clone(), generation, inner))
         });
@@ -390,7 +390,7 @@ impl IVelloGpu for VelloMetalGpu {
     /// The platform's Metal device, the handle wrapping feature of the device, and the external
     /// objects feature of the GPU when the device can import images.
     fn try_get_feature(&self, feature_type: std::any::TypeId) -> Option<Rc<dyn std::any::Any>> {
-        use ferroui_base::platform::{
+        use ferroui_rendering_contracts::platform::{
             IExternalObjectsHandleWrapRenderInterfaceContextFeature, IExternalObjectsRenderInterfaceContextFeature,
         };
         if feature_type == std::any::TypeId::of::<dyn IMetalDevice>() {

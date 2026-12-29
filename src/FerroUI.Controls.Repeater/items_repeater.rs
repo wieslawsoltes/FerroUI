@@ -415,6 +415,7 @@ macro_rules! repeater_event {
 }
 
 impl ItemsRepeater {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -442,7 +443,7 @@ impl ItemsRepeater {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn items_source(&self) -> Option<ItemsSource> {
         self.get_value(Self::items_source_property())

@@ -20,3 +20,5 @@
 19	method ferroui_svg::AsyncSvgImage::error
 20	method ferroui_svg::AsyncSvgImage::cancel
 21	method ferroui_svg::AsyncSvgImage::dispose
+22	constructor ferroui_svg::AsyncSvgImage::from_uri
+23	method ferroui_svg::SvgError::to_string

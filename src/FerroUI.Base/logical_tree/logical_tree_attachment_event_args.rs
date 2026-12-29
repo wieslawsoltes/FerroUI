@@ -13,6 +13,9 @@ pub struct LogicalTreeAttachmentEventArgs {
     /// The notification of the resources the attachment makes visible, which
     /// every element of the attached subtree receives.
     resources_changed: ResourcesChangedEventArgs,
+    /// Elements keep the scopes of their styles until each is detached: those of a subtree that leaves, this one or one in whose notifications this one does.
+    #[cfg(not(feature = "language-binding"))]
+    are_scopes_left: bool,
 }
 
 impl PartialEq for LogicalTreeAttachmentEventArgs {
@@ -34,7 +37,25 @@ impl LogicalTreeAttachmentEventArgs {
         parent: Option<Ref<StyledElement>>,
         resources_changed: ResourcesChangedEventArgs,
     ) -> Self {
-        Self { root, source, parent, resources_changed }
+        Self {
+            root,
+            source,
+            parent,
+            resources_changed,
+            #[cfg(not(feature = "language-binding"))]
+            are_scopes_left: false,
+        }
+    }
+
+    #[cfg(not(feature = "language-binding"))]
+    pub(crate) fn set_scopes_left(&mut self, are_scopes_left: bool) {
+        self.are_scopes_left = are_scopes_left;
+    }
+
+    #[cfg(not(feature = "language-binding"))]
+    #[inline]
+    pub(crate) fn are_scopes_left(&self) -> bool {
+        self.are_scopes_left
     }
 
     /// The notification of the resources the attachment makes visible.

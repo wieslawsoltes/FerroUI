@@ -403,24 +403,24 @@ public func focusMove(_ element: some FerroObjectProtocol, _ direction: Int32) t
 }
 
 private let ferroLastErrorCode = Library.function("ferro_last_error_code", (@convention(c) () -> Int32).self)
-private let ferroBitmapCreate = Library.function(
+private let ferroBitmapCreate = Library.optional(
     "ferro_bitmap_create", (@convention(c) (Int32, Int32, Int32, Int32) -> UInt64).self)
-private let ferroBitmapFromPixels = Library.function(
+private let ferroBitmapFromPixels = Library.optional(
     "ferro_bitmap_from_pixels",
     (@convention(c) (Int32, Int32, Int32, Int32, Int32, UnsafePointer<UInt8>?, Int64) -> UInt64).self)
-private let ferroBitmapDecode = Library.function(
+private let ferroBitmapDecode = Library.optional(
     "ferro_bitmap_decode", (@convention(c) (UnsafePointer<UInt8>?, Int64, Int32) -> UInt64).self)
-private let ferroBitmapPixelWidth = Library.function("ferro_bitmap_pixel_width", (@convention(c) (UInt64) -> Int64).self)
-private let ferroBitmapPixelHeight = Library.function("ferro_bitmap_pixel_height", (@convention(c) (UInt64) -> Int64).self)
-private let ferroBitmapNativeFormat = Library.function("ferro_bitmap_native_format", (@convention(c) () -> Int64).self)
-private let ferroBufferLock = Library.function(
+private let ferroBitmapPixelWidth = Library.optional("ferro_bitmap_pixel_width", (@convention(c) (UInt64) -> Int64).self)
+private let ferroBitmapPixelHeight = Library.optional("ferro_bitmap_pixel_height", (@convention(c) (UInt64) -> Int64).self)
+private let ferroBitmapNativeFormat = Library.optional("ferro_bitmap_native_format", (@convention(c) () -> Int64).self)
+private let ferroBufferLock = Library.optional(
     "ferro_buffer_lock", (@convention(c) (UInt64, Int32, UnsafeMutableRawPointer?) -> Int64).self)
-private let ferroBufferRelease = Library.function("ferro_buffer_release", (@convention(c) (Int64) -> Int32).self)
-private let ferroBufferGeneration = Library.function("ferro_buffer_generation", (@convention(c) (UInt64) -> Int64).self)
-private let ferroBufferRead = Library.function(
+private let ferroBufferRelease = Library.optional("ferro_buffer_release", (@convention(c) (Int64) -> Int32).self)
+private let ferroBufferGeneration = Library.optional("ferro_buffer_generation", (@convention(c) (UInt64) -> Int64).self)
+private let ferroBufferRead = Library.optional(
     "ferro_buffer_read",
     (@convention(c) (UInt64, Int32, Int32, Int32, Int32, Int32, UnsafeMutablePointer<UInt8>?, Int64) -> Int32).self)
-private let ferroBufferWrite = Library.function(
+private let ferroBufferWrite = Library.optional(
     "ferro_buffer_write",
     (@convention(c) (UInt64, Int32, Int32, Int32, Int32, Int32, UnsafePointer<UInt8>?, Int64) -> Int32).self)
 
@@ -450,44 +450,66 @@ public struct Bitmap: FerroObjectProtocol, Hashable {
 
     /// A writeable bitmap, transparent.
     public static func create(width: Int32, height: Int32, format: Int32 = bgra8888, alpha: Int32 = premul) throws -> Bitmap {
-        let fn = try Library.require("ferro_bitmap_create", (@convention(c) (Int32, Int32, Int32, Int32) -> UInt64).self)
+        guard let fn = ferroBitmapCreate else { throw ferroNotSupportedError("ferro_bitmap_create") }
         return Bitmap(handle: try ferroIssued(fn(width, height, format, alpha)))
     }
 
     /// A bitmap with a copy of `pixels`, rows `stride` bytes apart.
     public static func fromPixels(width: Int32, height: Int32, pixels: [UInt8], stride: Int32, format: Int32 = bgra8888,
                                   alpha: Int32 = premul) throws -> Bitmap {
-        let handle = pixels.withUnsafeBufferPointer { ferroBitmapFromPixels(width, height, format, alpha, stride, $0.baseAddress, Int64($0.count)) }
+        guard let fn = ferroBitmapFromPixels else { throw ferroNotSupportedError("ferro_bitmap_from_pixels") }
+        let handle = pixels.withUnsafeBufferPointer { fn(width, height, format, alpha, stride, $0.baseAddress, Int64($0.count)) }
         return Bitmap(handle: try ferroIssued(handle))
     }
 
     /// A bitmap decoded from the bytes of a PNG, a JPEG or a WebP.
     public static func decode(_ bytes: [UInt8], writeable: Bool = false) throws -> Bitmap {
-        let handle = bytes.withUnsafeBufferPointer { ferroBitmapDecode($0.baseAddress, Int64($0.count), writeable ? 1 : 0) }
+        guard let fn = ferroBitmapDecode else { throw ferroNotSupportedError("ferro_bitmap_decode") }
+        let handle = bytes.withUnsafeBufferPointer { fn($0.baseAddress, Int64($0.count), writeable ? 1 : 0) }
         return Bitmap(handle: try ferroIssued(handle))
     }
 
     /// The pixel format the renderer keeps without a conversion.
-    public static func nativeFormat() throws -> Int32 { Int32(try ferroValue(ferroBitmapNativeFormat())) }
+    public static func nativeFormat() throws -> Int32 {
+        guard let fn = ferroBitmapNativeFormat else { throw ferroNotSupportedError("ferro_bitmap_native_format") }
+        return Int32(try ferroValue(fn()))
+    }
 
-    public var pixelWidth: Int32 { get throws { Int32(try ferroValue(ferroBitmapPixelWidth(handle))) } }
-    public var pixelHeight: Int32 { get throws { Int32(try ferroValue(ferroBitmapPixelHeight(handle))) } }
+    public var pixelWidth: Int32 {
+        get throws {
+            guard let fn = ferroBitmapPixelWidth else { throw ferroNotSupportedError("ferro_bitmap_pixel_width") }
+            return Int32(try ferroValue(fn(handle)))
+        }
+    }
+    public var pixelHeight: Int32 {
+        get throws {
+            guard let fn = ferroBitmapPixelHeight else { throw ferroNotSupportedError("ferro_bitmap_pixel_height") }
+            return Int32(try ferroValue(fn(handle)))
+        }
+    }
     /// Raised by every release of a lock that wrote.
-    public var generation: UInt64 { get throws { UInt64(try ferroValue(ferroBufferGeneration(handle))) } }
+    public var generation: UInt64 {
+        get throws {
+            guard let fn = ferroBufferGeneration else { throw ferroNotSupportedError("ferro_buffer_generation") }
+            return UInt64(try ferroValue(fn(handle)))
+        }
+    }
 
     public func lock(_ access: Int32 = BufferLock.write) throws -> BufferLock { try BufferLock(self, access) }
 
     /// Copies `pixels` into a rectangle (one copy, a lock and a release).
     public func writePixels(x: Int32, y: Int32, width: Int32, height: Int32, pixels: [UInt8], stride: Int32) throws {
-        let status = pixels.withUnsafeBufferPointer { ferroBufferWrite(handle, x, y, width, height, stride, $0.baseAddress, Int64($0.count)) }
+        guard let fn = ferroBufferWrite else { throw ferroNotSupportedError("ferro_buffer_write") }
+        let status = pixels.withUnsafeBufferPointer { fn(handle, x, y, width, height, stride, $0.baseAddress, Int64($0.count)) }
         try ferroCheck(status)
     }
 
     /// A copy of the pixels of a rectangle, rows `stride` bytes apart.
     public func readPixels(x: Int32, y: Int32, width: Int32, height: Int32, stride: Int32) throws -> [UInt8] {
+        guard let fn = ferroBufferRead else { throw ferroNotSupportedError("ferro_buffer_read") }
         var pixels = [UInt8](repeating: 0, count: Int(stride) * Int(height))
         let status = pixels.withUnsafeMutableBufferPointer {
-            ferroBufferRead(handle, x, y, width, height, stride, $0.baseAddress, Int64($0.count))
+            fn(handle, x, y, width, height, stride, $0.baseAddress, Int64($0.count))
         }
         try ferroCheck(status)
         return pixels
@@ -511,32 +533,46 @@ public final class BufferLock {
     public let generation: UInt64
     public let memory: UnsafeMutableBufferPointer<UInt8>
 
+    private struct _FerroBufferRaw {
+        var size: UInt32 = 0
+        var format: Int32 = 0
+        var alpha: Int32 = 0
+        var width: Int32 = 0
+        var height: Int32 = 0
+        var stride: Int32 = 0
+        var data: UnsafeMutablePointer<UInt8>? = nil
+        var length: Int64 = 0
+        var generation: UInt64 = 0
+    }
+
     public init(_ object: some FerroObjectProtocol, _ access: Int32 = BufferLock.write) throws {
-        // The FerroBuffer of the C ABI: 48 bytes, read at the offsets of its fields.
-        let lockFn = try Library.require("ferro_buffer_lock", (@convention(c) (UInt64, Int32, UnsafeMutableRawPointer?) -> Int64).self)
-        let buffer = UnsafeMutableRawPointer.allocate(byteCount: 48, alignment: 8)
-        defer { buffer.deallocate() }
-        id = try ferroValue(lockFn(object.handle, access, buffer))
-        format = buffer.load(fromByteOffset: 4, as: Int32.self)
-        alpha = buffer.load(fromByteOffset: 8, as: Int32.self)
-        width = buffer.load(fromByteOffset: 12, as: Int32.self)
-        height = buffer.load(fromByteOffset: 16, as: Int32.self)
-        stride = buffer.load(fromByteOffset: 20, as: Int32.self)
-        let data = buffer.load(fromByteOffset: 24, as: UnsafeMutablePointer<UInt8>?.self)
-        let length = buffer.load(fromByteOffset: 32, as: Int64.self)
-        generation = buffer.load(fromByteOffset: 40, as: UInt64.self)
-        memory = UnsafeMutableBufferPointer(start: data, count: Int(length))
+        // Stack-allocated 48-byte FerroBuffer (zero heap allocation, cached ferro_buffer_lock).
+        guard let fn = ferroBufferLock else { throw ferroNotSupportedError("ferro_buffer_lock") }
+        var raw = _FerroBufferRaw()
+        id = try withUnsafeMutablePointer(to: &raw) { ptr in
+            try ferroValue(fn(object.handle, access, UnsafeMutableRawPointer(ptr)))
+        }
+        format = raw.format
+        alpha = raw.alpha
+        width = raw.width
+        height = raw.height
+        stride = raw.stride
+        generation = raw.generation
+        memory = UnsafeMutableBufferPointer(start: raw.data, count: Int(raw.length))
     }
 
     /// Gives the memory back; `memory` is no longer valid.
     public func release() throws {
         let lock = id
         id = 0
-        if lock != 0 { try ferroCheck(ferroBufferRelease(lock)) }
+        if lock != 0 {
+            guard let fn = ferroBufferRelease else { throw ferroNotSupportedError("ferro_buffer_release") }
+            try ferroCheck(fn(lock))
+        }
     }
 
     deinit {
-        if id != 0 { _ = ferroBufferRelease(id) }
+        if id != 0, let fn = ferroBufferRelease { _ = fn(id) }
     }
 }
 
@@ -924,69 +960,198 @@ public struct FerroSignalTable {
     }
 }
 
+/// C-ABI compatible 40-byte `FerroValue` (`ferroui.h`).
+@frozen public struct FerroValue {
+    public var kind: Int32
+    public var reserved: Int32
+    public var w0: UInt64
+    public var w1: UInt64
+    public var w2: UInt64
+    public var w3: UInt64
+
+    @inline(__always) public init(kind: Int32 = 0, w0: UInt64 = 0, w1: UInt64 = 0, w2: UInt64 = 0, w3: UInt64 = 0) {
+        self.kind = kind; self.reserved = 0; self.w0 = w0; self.w1 = w1; self.w2 = w2; self.w3 = w3
+    }
+    @inline(__always) public static func color(_ argb: Int64) -> FerroValue {
+        FerroValue(kind: 6, w0: UInt64(bitPattern: argb))
+    }
+    @inline(__always) public static func thickness(_ l: Double, _ t: Double, _ r: Double, _ b: Double) -> FerroValue {
+        FerroValue(kind: 10, w0: l.bitPattern, w1: t.bitPattern, w2: r.bitPattern, w3: b.bitPattern)
+    }
+    @inline(__always) public static func number(_ v: Double) -> FerroValue {
+        FerroValue(kind: 3, w0: v.bitPattern)
+    }
+    @inline(__always) public static func integer(_ v: Int64) -> FerroValue {
+        FerroValue(kind: 2, w0: UInt64(bitPattern: v))
+    }
+}
+
+/// C-ABI compatible 16-byte `FerroGradientStop` (`ferroui.h`).
+@frozen public struct FerroGradientStop {
+    public var offset: Double
+    public var argb: Int64
+    @inline(__always) public init(offset: Double, argb: Int64) { self.offset = offset; self.argb = argb }
+}
+
 /// Reusable 8-byte aligned binary frame encoder (`ferro_frame_commit_bytes`).
 public final class FerroFrameEncoder {
-    private var buf: [UInt8]
+    private var ptr: UnsafeMutableRawPointer
+    private var cap: Int
+    private var len: Int = 0
 
     public init(capacity: Int = 4096) {
-        self.buf = []
-        self.buf.reserveCapacity(capacity)
+        let initial = capacity > 64 ? capacity : 64
+        self.ptr = UnsafeMutableRawPointer.allocate(byteCount: initial, alignment: 8)
+        self.cap = initial
     }
 
-    public var count: Int { buf.count }
-    public func reset() { buf.removeAll(keepingCapacity: true) }
+    deinit {
+        ptr.deallocate()
+    }
 
-    private func appendU32(_ v: UInt32) {
-        var le = v.littleEndian
-        withUnsafeBytes(of: &le) { buf.append(contentsOf: $0) }
-    }
-    private func appendU64(_ v: UInt64) {
-        var le = v.littleEndian
-        withUnsafeBytes(of: &le) { buf.append(contentsOf: $0) }
-    }
-    private func appendI64(_ v: Int64) { appendU64(UInt64(bitPattern: v)) }
+    public var count: Int { len }
+    @inline(__always) public func reset() { len = 0 }
 
-    @discardableResult public func open(typeId: Int64, key: Int64 = 0) -> Self {
-        appendU32(1); appendU32(24); appendI64(typeId); appendI64(key); return self
+    @inline(never)
+    private func grow(_ needed: Int) {
+        var next = cap * 2
+        while next < needed { next *= 2 }
+        let newPtr = UnsafeMutableRawPointer.allocate(byteCount: next, alignment: 8)
+        if len > 0 { newPtr.copyMemory(from: ptr, byteCount: len) }
+        ptr.deallocate()
+        ptr = newPtr
+        cap = next
     }
-    @discardableResult public func close() -> Self {
-        appendU32(2); appendU32(8); return self
+
+    @inline(__always)
+    private func reserve(_ extra: Int) -> UnsafeMutableRawPointer {
+        let needed = len + extra
+        if needed > cap { grow(needed) }
+        let out = ptr.advanced(by: len)
+        len = needed
+        return out
     }
-    @discardableResult public func str(property: Int64, _ value: String) -> Self {
-        let bytes = Array(value.utf8)
-        let padded = (bytes.count + 7) & ~7
-        appendU32(3); appendU32(UInt32(24 + padded)); appendI64(property); appendI64(Int64(bytes.count))
-        buf.append(contentsOf: bytes)
-        if padded > bytes.count { buf.append(contentsOf: repeatElement(0, count: padded - bytes.count)) }
+
+    @discardableResult @inline(__always) public func open(typeId: Int64, key: Int64 = 0) -> Self {
+        let p = reserve(24)
+        p.storeBytes(of: UInt32(1).littleEndian, toByteOffset: 0, as: UInt32.self)
+        p.storeBytes(of: UInt32(24).littleEndian, toByteOffset: 4, as: UInt32.self)
+        p.storeBytes(of: typeId.littleEndian, toByteOffset: 8, as: Int64.self)
+        p.storeBytes(of: key.littleEndian, toByteOffset: 16, as: Int64.self)
         return self
     }
-    @discardableResult public func f64(property: Int64, _ value: Double) -> Self {
-        appendU32(4); appendU32(24); appendI64(property); appendU64(value.bitPattern); return self
+    @discardableResult @inline(__always) public func close() -> Self {
+        let p = reserve(8)
+        p.storeBytes(of: UInt32(2).littleEndian, toByteOffset: 0, as: UInt32.self)
+        p.storeBytes(of: UInt32(8).littleEndian, toByteOffset: 4, as: UInt32.self)
+        return self
     }
-    @discardableResult public func i64(property: Int64, _ value: Int64) -> Self {
-        appendU32(5); appendU32(24); appendI64(property); appendI64(value); return self
+    @discardableResult public func str(property: Int64, _ value: String) -> Self {
+        let utf8 = value.utf8
+        let n = utf8.count
+        let padded = (n + 7) & ~7
+        let total = 24 + padded
+        let p = reserve(total)
+        p.storeBytes(of: UInt32(3).littleEndian, toByteOffset: 0, as: UInt32.self)
+        p.storeBytes(of: UInt32(total).littleEndian, toByteOffset: 4, as: UInt32.self)
+        p.storeBytes(of: property.littleEndian, toByteOffset: 8, as: Int64.self)
+        p.storeBytes(of: Int64(n).littleEndian, toByteOffset: 16, as: Int64.self)
+        if n > 0 {
+            let copied = utf8.withContiguousStorageIfAvailable { src -> Bool in
+                if let base = src.baseAddress { p.advanced(by: 24).copyMemory(from: base, byteCount: n) }
+                return true
+            } ?? false
+            if !copied {
+                var off = 24
+                for b in utf8 { p.storeBytes(of: b, toByteOffset: off, as: UInt8.self); off += 1 }
+            }
+        }
+        if padded > n { p.advanced(by: 24 + n).initializeMemory(as: UInt8.self, repeating: 0, count: padded - n) }
+        return self
     }
-    @discardableResult public func bool(property: Int64, _ value: Bool) -> Self {
-        appendU32(6); appendU32(24); appendI64(property); appendI64(value ? 1 : 0); return self
+    @discardableResult @inline(__always) public func f64(property: Int64, _ value: Double) -> Self {
+        let p = reserve(24)
+        p.storeBytes(of: UInt32(4).littleEndian, toByteOffset: 0, as: UInt32.self)
+        p.storeBytes(of: UInt32(24).littleEndian, toByteOffset: 4, as: UInt32.self)
+        p.storeBytes(of: property.littleEndian, toByteOffset: 8, as: Int64.self)
+        p.storeBytes(of: value.bitPattern.littleEndian, toByteOffset: 16, as: UInt64.self)
+        return self
     }
-    @discardableResult public func on(event: Int64, tag: Int64, valueProperty: Int64 = 0) -> Self {
-        appendU32(7); appendU32(32); appendI64(event); appendI64(tag); appendI64(valueProperty); return self
+    @discardableResult @inline(__always) public func i64(property: Int64, _ value: Int64) -> Self {
+        let p = reserve(24)
+        p.storeBytes(of: UInt32(5).littleEndian, toByteOffset: 0, as: UInt32.self)
+        p.storeBytes(of: UInt32(24).littleEndian, toByteOffset: 4, as: UInt32.self)
+        p.storeBytes(of: property.littleEndian, toByteOffset: 8, as: Int64.self)
+        p.storeBytes(of: value.littleEndian, toByteOffset: 16, as: Int64.self)
+        return self
     }
-    @discardableResult public func memo(version: Int64, tagBase: Int64 = 0) -> Self {
-        appendU32(10); appendU32(24); appendI64(version); appendI64(tagBase); return self
+    @discardableResult @inline(__always) public func bool(property: Int64, _ value: Bool) -> Self {
+        let p = reserve(24)
+        p.storeBytes(of: UInt32(6).littleEndian, toByteOffset: 0, as: UInt32.self)
+        p.storeBytes(of: UInt32(24).littleEndian, toByteOffset: 4, as: UInt32.self)
+        p.storeBytes(of: property.littleEndian, toByteOffset: 8, as: Int64.self)
+        p.storeBytes(of: Int64(value ? 1 : 0).littleEndian, toByteOffset: 16, as: Int64.self)
+        return self
     }
-    @discardableResult public func reuse(key: Int64, version: Int64, tagBase: Int64 = 0) -> Self {
-        appendU32(11); appendU32(32); appendI64(key); appendI64(version); appendI64(tagBase); return self
+    @discardableResult @inline(__always) public func on(event: Int64, tag: Int64, valueProperty: Int64 = 0) -> Self {
+        let p = reserve(32)
+        p.storeBytes(of: UInt32(7).littleEndian, toByteOffset: 0, as: UInt32.self)
+        p.storeBytes(of: UInt32(32).littleEndian, toByteOffset: 4, as: UInt32.self)
+        p.storeBytes(of: event.littleEndian, toByteOffset: 8, as: Int64.self)
+        p.storeBytes(of: tag.littleEndian, toByteOffset: 16, as: Int64.self)
+        p.storeBytes(of: valueProperty.littleEndian, toByteOffset: 24, as: Int64.self)
+        return self
     }
-    @discardableResult public func bind(property: Int64, slot: Int64) -> Self {
-        appendU32(12); appendU32(24); appendI64(property); appendI64(slot); return self
+    @discardableResult public func keyStr(_ key: String) -> Self {
+        let utf8 = key.utf8
+        let n = utf8.count
+        let padded = (n + 7) & ~7
+        let total = 16 + padded
+        let p = reserve(total)
+        p.storeBytes(of: UInt32(9).littleEndian, toByteOffset: 0, as: UInt32.self)
+        p.storeBytes(of: UInt32(total).littleEndian, toByteOffset: 4, as: UInt32.self)
+        p.storeBytes(of: Int64(n).littleEndian, toByteOffset: 8, as: Int64.self)
+        if n > 0 {
+            let copied = utf8.withContiguousStorageIfAvailable { src -> Bool in
+                if let base = src.baseAddress { p.advanced(by: 16).copyMemory(from: base, byteCount: n) }
+                return true
+            } ?? false
+            if !copied {
+                var off = 16
+                for b in utf8 { p.storeBytes(of: b, toByteOffset: off, as: UInt8.self); off += 1 }
+            }
+        }
+        if padded > n { p.advanced(by: 16 + n).initializeMemory(as: UInt8.self, repeating: 0, count: padded - n) }
+        return self
+    }
+    @discardableResult @inline(__always) public func memo(version: Int64, tagBase: Int64 = 0) -> Self {
+        let p = reserve(24)
+        p.storeBytes(of: UInt32(10).littleEndian, toByteOffset: 0, as: UInt32.self)
+        p.storeBytes(of: UInt32(24).littleEndian, toByteOffset: 4, as: UInt32.self)
+        p.storeBytes(of: version.littleEndian, toByteOffset: 8, as: Int64.self)
+        p.storeBytes(of: tagBase.littleEndian, toByteOffset: 16, as: Int64.self)
+        return self
+    }
+    @discardableResult @inline(__always) public func reuse(key: Int64, version: Int64, tagBase: Int64 = 0) -> Self {
+        let p = reserve(32)
+        p.storeBytes(of: UInt32(11).littleEndian, toByteOffset: 0, as: UInt32.self)
+        p.storeBytes(of: UInt32(32).littleEndian, toByteOffset: 4, as: UInt32.self)
+        p.storeBytes(of: key.littleEndian, toByteOffset: 8, as: Int64.self)
+        p.storeBytes(of: version.littleEndian, toByteOffset: 16, as: Int64.self)
+        p.storeBytes(of: tagBase.littleEndian, toByteOffset: 24, as: Int64.self)
+        return self
+    }
+    @discardableResult @inline(__always) public func bind(property: Int64, slot: Int64) -> Self {
+        let p = reserve(24)
+        p.storeBytes(of: UInt32(12).littleEndian, toByteOffset: 0, as: UInt32.self)
+        p.storeBytes(of: UInt32(24).littleEndian, toByteOffset: 4, as: UInt32.self)
+        p.storeBytes(of: property.littleEndian, toByteOffset: 8, as: Int64.self)
+        p.storeBytes(of: slot.littleEndian, toByteOffset: 16, as: Int64.self)
+        return self
     }
 
     public func commit<T: FerroObjectProtocol>(root: T) throws {
-        let status = buf.withUnsafeBytes { raw in
-            _SigSyms.frameCommitBytes(root.handle, raw.baseAddress, Int64(raw.count))
-        }
-        try ferroCheck(status)
+        try ferroCheck(_SigSyms.frameCommitBytes(root.handle, UnsafeRawPointer(ptr), Int64(len)))
     }
 
     public static func find<T: FerroObjectProtocol>(root: T, key: Int64) -> FerroObject? {
@@ -1422,6 +1587,11 @@ public enum FerroAbi {
             enum _Sym { static let fn = Library.optional("ferro_panel_child", (@convention(c) (UInt64, Int64) -> UInt64).self) }
             guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_panel_child") }
             return fn(object, index)
+        }
+        public static func panelMoveChild(_ object: UInt64, _ from_index: Int64, _ to_index: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_panel_move_child", (@convention(c) (UInt64, Int64, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_panel_move_child") }
+            return fn(object, from_index, to_index)
         }
         public static func templatePart(_ object: UInt64, _ name: UnsafePointer<CChar>?, _ length: Int64) throws -> UInt64 {
             enum _Sym { static let fn = Library.optional("ferro_template_part", (@convention(c) (UInt64, UnsafePointer<CChar>?, Int64) -> UInt64).self) }
@@ -2259,6 +2429,121 @@ public enum FerroAbi {
             enum _Sym { static let fn = Library.optional("ferro_view_close", (@convention(c) (UInt64) -> Int32).self) }
             guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_close") }
             return fn(view)
+        }
+        public static func viewCreateExternalDx12(_ device: UnsafeMutableRawPointer?, _ command_queue: UnsafeMutableRawPointer?, _ width_px: Int32, _ height_px: Int32, _ dpi_scale: Double) throws -> UInt64 {
+            enum _Sym { static let fn = Library.optional("ferro_view_create_external_dx12", (@convention(c) (UnsafeMutableRawPointer?, UnsafeMutableRawPointer?, Int32, Int32, Double) -> UInt64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_create_external_dx12") }
+            return fn(device, command_queue, width_px, height_px, dpi_scale)
+        }
+        public static func viewCreateExternalVulkan(_ device: UnsafeMutableRawPointer?, _ queue: UnsafeMutableRawPointer?, _ width_px: Int32, _ height_px: Int32, _ dpi_scale: Double) throws -> UInt64 {
+            enum _Sym { static let fn = Library.optional("ferro_view_create_external_vulkan", (@convention(c) (UnsafeMutableRawPointer?, UnsafeMutableRawPointer?, Int32, Int32, Double) -> UInt64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_create_external_vulkan") }
+            return fn(device, queue, width_px, height_px, dpi_scale)
+        }
+        public static func viewCreateExternalMetal(_ device: UnsafeMutableRawPointer?, _ command_queue: UnsafeMutableRawPointer?, _ width_px: Int32, _ height_px: Int32, _ dpi_scale: Double) throws -> UInt64 {
+            enum _Sym { static let fn = Library.optional("ferro_view_create_external_metal", (@convention(c) (UnsafeMutableRawPointer?, UnsafeMutableRawPointer?, Int32, Int32, Double) -> UInt64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_create_external_metal") }
+            return fn(device, command_queue, width_px, height_px, dpi_scale)
+        }
+        public static func viewCreateExternalWgpu(_ device: UnsafeMutableRawPointer?, _ queue: UnsafeMutableRawPointer?, _ width_px: Int32, _ height_px: Int32, _ dpi_scale: Double) throws -> UInt64 {
+            enum _Sym { static let fn = Library.optional("ferro_view_create_external_wgpu", (@convention(c) (UnsafeMutableRawPointer?, UnsafeMutableRawPointer?, Int32, Int32, Double) -> UInt64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_create_external_wgpu") }
+            return fn(device, queue, width_px, height_px, dpi_scale)
+        }
+        public static func viewCreateOffscreenRgba(_ width_px: Int32, _ height_px: Int32, _ dpi_scale: Double) throws -> UInt64 {
+            enum _Sym { static let fn = Library.optional("ferro_view_create_offscreen_rgba", (@convention(c) (Int32, Int32, Double) -> UInt64).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_create_offscreen_rgba") }
+            return fn(width_px, height_px, dpi_scale)
+        }
+        public static func viewDestroyExternal(_ view: UInt64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_destroy_external", (@convention(c) (UInt64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_destroy_external") }
+            return fn(view)
+        }
+        public static func viewSetRootExternal(_ view: UInt64, _ root: UInt64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_set_root_external", (@convention(c) (UInt64, UInt64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_set_root_external") }
+            return fn(view, root)
+        }
+        public static func viewSetModalCapture(_ view: UInt64, _ modal_active: Bool) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_set_modal_capture", (@convention(c) (UInt64, Bool) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_set_modal_capture") }
+            return fn(view, modal_active)
+        }
+        public static func viewResize(_ view: UInt64, _ width_px: Int32, _ height_px: Int32, _ dpi_scale: Double) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_resize", (@convention(c) (UInt64, Int32, Int32, Double) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_resize") }
+            return fn(view, width_px, height_px, dpi_scale)
+        }
+        public static func viewSetHdrOptions(_ view: UInt64, _ config: UnsafeMutableRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_set_hdr_options", (@convention(c) (UInt64, UnsafeMutableRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_set_hdr_options") }
+            return fn(view, config)
+        }
+        public static func viewSetUpscaleOptions(_ view: UInt64, _ config: UnsafeMutableRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_set_upscale_options", (@convention(c) (UInt64, UnsafeMutableRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_set_upscale_options") }
+            return fn(view, config)
+        }
+        public static func viewSetColorVision(_ view: UInt64, _ config: UnsafeMutableRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_set_color_vision", (@convention(c) (UInt64, UnsafeMutableRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_set_color_vision") }
+            return fn(view, config)
+        }
+        public static func viewUpdate(_ view: UInt64, _ dt_seconds: Double, _ out_token: UnsafeMutableRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_update", (@convention(c) (UInt64, Double, UnsafeMutableRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_update") }
+            return fn(view, dt_seconds, out_token)
+        }
+        public static func viewRenderDx12(_ view: UInt64, _ params: UnsafeMutableRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_render_dx12", (@convention(c) (UInt64, UnsafeMutableRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_render_dx12") }
+            return fn(view, params)
+        }
+        public static func viewRenderVulkan(_ view: UInt64, _ params: UnsafeMutableRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_render_vulkan", (@convention(c) (UInt64, UnsafeMutableRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_render_vulkan") }
+            return fn(view, params)
+        }
+        public static func viewRenderMetal(_ view: UInt64, _ params: UnsafeMutableRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_render_metal", (@convention(c) (UInt64, UnsafeMutableRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_render_metal") }
+            return fn(view, params)
+        }
+        public static func viewRenderWgpu(_ view: UInt64, _ params: UnsafeMutableRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_render_wgpu", (@convention(c) (UInt64, UnsafeMutableRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_render_wgpu") }
+            return fn(view, params)
+        }
+        public static func viewRenderOffscreenRgba(_ view: UInt64, _ out_rgba: UnsafeMutableRawPointer?, _ capacity_bytes: Int64, _ out_written: UnsafeMutablePointer<Int64>?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_render_offscreen_rgba", (@convention(c) (UInt64, UnsafeMutableRawPointer?, Int64, UnsafeMutablePointer<Int64>?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_render_offscreen_rgba") }
+            return fn(view, out_rgba, capacity_bytes, out_written)
+        }
+        public static func viewInjectPointer(_ view: UInt64, _ kind: Int32, _ x: Double, _ y: Double, _ _button: Int32, _ _wheel_x: Double, _ _wheel_y: Double, _ _modifiers: Int32) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_inject_pointer", (@convention(c) (UInt64, Int32, Double, Double, Int32, Double, Double, Int32) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_inject_pointer") }
+            return fn(view, kind, x, y, _button, _wheel_x, _wheel_y, _modifiers)
+        }
+        public static func viewInjectKey(_ view: UInt64, _ _is_down: Bool, _ _key_code: Int32, _ _scan_code: Int32, _ _modifiers: Int32) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_inject_key", (@convention(c) (UInt64, Bool, Int32, Int32, Int32) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_inject_key") }
+            return fn(view, _is_down, _key_code, _scan_code, _modifiers)
+        }
+        public static func viewInjectText(_ view: UInt64, _ text_utf8: UnsafePointer<CChar>?, _ len: Int64) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_inject_text", (@convention(c) (UInt64, UnsafePointer<CChar>?, Int64) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_inject_text") }
+            return fn(view, text_utf8, len)
+        }
+        public static func viewInjectGamepadState(_ view: UInt64, _ packet: UnsafeMutableRawPointer?) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_inject_gamepad_state", (@convention(c) (UInt64, UnsafeMutableRawPointer?) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_inject_gamepad_state") }
+            return fn(view, packet)
+        }
+        public static func viewInjectRay3d(_ view: UInt64, _ uv_x: Double, _ uv_y: Double, _ kind: Int32, _ button: Int32, _ modifiers: Int32) throws -> Int32 {
+            enum _Sym { static let fn = Library.optional("ferro_view_inject_ray3d", (@convention(c) (UInt64, Double, Double, Int32, Int32, Int32) -> Int32).self) }
+            guard let fn = _Sym.fn else { throw ferroNotSupportedError("ferro_view_inject_ray3d") }
+            return fn(view, uv_x, uv_y, kind, button, modifiers)
         }
     }
     public enum Images {
@@ -3149,6 +3434,16 @@ public enum FerroConstants {
     public static let FERRO_DRAG_COPY: Int64 = 1
     public static let FERRO_DRAG_LINK: Int64 = 4
     public static let FERRO_DRAG_MOVE: Int64 = 2
+    public static let FERRO_ENGINE_BACKEND_DX12: Int64 = 1
+    public static let FERRO_ENGINE_BACKEND_METAL: Int64 = 3
+    public static let FERRO_ENGINE_BACKEND_OFFSCREEN_RGBA: Int64 = 0
+    public static let FERRO_ENGINE_BACKEND_VULKAN: Int64 = 2
+    public static let FERRO_ENGINE_BACKEND_WGPU: Int64 = 4
+    public static let FERRO_ENGINE_POINTER_DOWN: Int64 = 1
+    public static let FERRO_ENGINE_POINTER_EXIT: Int64 = 4
+    public static let FERRO_ENGINE_POINTER_MOVE: Int64 = 0
+    public static let FERRO_ENGINE_POINTER_UP: Int64 = 2
+    public static let FERRO_ENGINE_POINTER_WHEEL: Int64 = 3
     public static let FERRO_ERROR: Int64 = -1
     public static let FERRO_EVENT_ANGLE: Int64 = 23
     public static let FERRO_EVENT_ANGLE_DELTA: Int64 = 24
@@ -3223,9 +3518,15 @@ public enum FerroConstants {
     public static let FERRO_HOSTED_GLIB: Int64 = 1
     public static let FERRO_INPUT_CAPTURE_LOST: Int64 = 5
     public static let FERRO_INPUT_COMPOSITION: Int64 = 12
+    public static let FERRO_INPUT_CONSUMED_GAMEPAD: Int64 = 8
+    public static let FERRO_INPUT_CONSUMED_KEY: Int64 = 2
+    public static let FERRO_INPUT_CONSUMED_MODAL: Int64 = 16
+    public static let FERRO_INPUT_CONSUMED_POINTER: Int64 = 1
+    public static let FERRO_INPUT_CONSUMED_TEXT: Int64 = 4
     public static let FERRO_INPUT_DOUBLE_TAPPED: Int64 = 9
     public static let FERRO_INPUT_GOT_FOCUS: Int64 = 3
     public static let FERRO_INPUT_HOLDING: Int64 = 11
+    public static let FERRO_INPUT_IGNORED: Int64 = 0
     public static let FERRO_INPUT_LOST_FOCUS: Int64 = 4
     public static let FERRO_INPUT_POINTER_ENTERED: Int64 = 6
     public static let FERRO_INPUT_POINTER_EXITED: Int64 = 7
@@ -5619,7 +5920,7 @@ public struct CommandBarOverflowButtonVisibility: RawRepresentable, Hashable, Se
     public static let collapsed = CommandBarOverflowButtonVisibility(rawValue: 2)
 }
 
-/// The button of a dialog that Enter invokes (WinUI's `ContentDialogButton`).
+/// Identifies a button on a content/platform alert dialog.
 public struct ContentDialogButton: RawRepresentable, Hashable, Sendable {
     public let rawValue: Int64
     public init(rawValue: Int64) { self.rawValue = rawValue }
@@ -6307,7 +6608,7 @@ public struct MarkerType: RawRepresentable, Hashable, Sendable {
     public static let devanagariNumeric = MarkerType(rawValue: 23)
 }
 
-/// Defines how a menu item or a native menu item reacts to clicks.
+/// Defines how a menu item can be toggled.
 public struct MenuItemToggleType: RawRepresentable, Hashable, Sendable {
     public let rawValue: Int64
     public init(rawValue: Int64) { self.rawValue = rawValue }
@@ -7425,7 +7726,11 @@ extension VisualProtocol {
     }
 }
 
-/// Implements layout-related functionality for a control.
+/// Implements layout-related functionality for a control. Hot layout fields (`desired_size`,
+/// `hot_sizes`, `previous_measure`, `measure_hold`, `previous_arrange`, and 1-byte packed
+/// `layout_flags`) sit inline for zero-indirection reads during layout passes, while per-window
+/// sparse viewport listeners are tracked in
+/// [`WindowLayoutArena`](window_layout_arena::WindowLayoutArena).
 public protocol LayoutableProtocol: VisualProtocol {}
 
 public struct Layoutable: LayoutableProtocol, Hashable {
@@ -9225,7 +9530,7 @@ extension InlineProtocol {
     }
 }
 
-/// Span element used for grouping other `Inline` elements.
+/// An element and the number of character positions it covers.
 public protocol SpanProtocol: InlineProtocol {}
 
 public struct Span: SpanProtocol, Hashable {
@@ -14505,8 +14810,9 @@ public struct ListBoxAutomationPeer: ListBoxAutomationPeerProtocol, Hashable {
     public init(handle: UInt64) { self.handle = handle }
 }
 
-/// A vertical list of items (WinUI's `ListView`): a [`ListViewBase`] whose items panel is an
-/// [`ItemsStackPanel`] and whose containers are [`ListViewItem`]s.
+/// Where the items of a list are now, for a language binding that reads them there: the first of
+/// them, how many there are, and a number that is another one after every change, by which who goes
+/// through the list finds that it is no more the one it began with.
 public protocol ListViewProtocol: ListViewBaseProtocol {}
 
 public struct ListView: ListViewProtocol, Hashable {

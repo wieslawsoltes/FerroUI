@@ -1,4 +1,4 @@
-use ferroui_base::media::IPen;
+use ferroui_rendering_contracts::media::IPen;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 

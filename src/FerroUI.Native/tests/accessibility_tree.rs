@@ -24,7 +24,11 @@ fn main() -> std::process::ExitCode {
 }
 
 #[cfg(target_os = "macos")]
+mod common;
+
+#[cfg(target_os = "macos")]
 mod macos {
+    use super::common::FerroNativePlatformExtensions;
     use ferroui_base::data::TemplateBinding;
     use ferroui_base::platform::IMacOSTopLevelPlatformHandle;
     use ferroui_base::threading::Dispatcher;
@@ -35,11 +39,11 @@ mod macos {
     use ferroui_controls::{
         AppBuilder, Application, Button, CheckBox, ContentControl, Control, StackPanel, TextBlock, Window,
     };
-    use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
+    use ferroui_platform_integration::HarfBuzzApplicationExtensions;
     use ferroui_native::{
-        FerroNativePlatformExtensions, FerroNativePlatformOptions, FerroNativeRenderingMode, MacOSTopLevelHandle,
+        FerroNativePlatformOptions, FerroNativeRenderingMode, MacOSTopLevelHandle,
     };
-    use ferroui_skia::SkiaApplicationExtensions;
+    use ferroui_platform_integration::SkiaApplicationExtensions;
     use std::cell::Cell;
     use std::process::ExitCode;
     use std::rc::Rc;

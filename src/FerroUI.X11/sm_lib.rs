@@ -1,8 +1,8 @@
 //! The functions of the session management library the platform calls
 //! (the port of `SMLib.cs`). `libSM.so.6` is opened at run time.
 
-use ferroui_base::native_functions;
-use ferroui_base::platform::native_library::{NativeLibrary, NativeLibraryError};
+use ferroui_platform_core::native_functions;
+use ferroui_platform_core::platform::native_library::{NativeLibrary, NativeLibraryError};
 use std::ffi::{c_char, c_int, c_ulong, c_void, CStr};
 use std::sync::OnceLock;
 

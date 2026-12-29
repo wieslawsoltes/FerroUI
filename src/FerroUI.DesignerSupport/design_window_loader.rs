@@ -1,4 +1,4 @@
-use crate::remote::PreviewerWindowImpl;
+use crate::previewed_window::{set_render_scaling, size_to_content};
 use crate::preview_fixtures::{self, PreviewFixture};
 use ferroui_base::metadata::{from_markup_value, MarkupAssembly};
 use ferroui_base::platform::ASSET_SCHEME;
@@ -6,10 +6,9 @@ use ferroui_base::reactive::IDisposable;
 use ferroui_base::styling::IStyle;
 use ferroui_base::utilities::UriRef;
 use ferroui_base::{BoxedValue, FerroLocator, FerroObject, LocatorExtensions, Ref};
-use ferroui_controls::embedding::offscreen::OffscreenTopLevelImplBase;
 use ferroui_controls::platform::PlatformManager;
 use ferroui_controls::templates::IDataTemplate;
-use ferroui_controls::{Control, Design, PreviewTarget, SizeToContent, Window};
+use ferroui_controls::{Control, Design, PreviewTarget, Window};
 use ferroui_designer_animation::native::FrozenPreviewClock;
 use ferroui_markup_xaml::{
     IRuntimeXamlLoader, RuntimeXamlLoaderConfiguration, RuntimeXamlLoaderDocument, XamlLoadError,
@@ -127,31 +126,13 @@ impl DesignWindowLoader {
                 window.set_content(Some(Control::boxed(control.clone())));
             }
 
-            // `window.PlatformImpl is OffscreenTopLevelImplBase offscreenImpl`:
-            // the window of the previewer, or another offscreen implementation.
-            if let Some(platform_impl) = window.platform_impl() {
-                let platform_impl = platform_impl.as_any();
-                if let Some(previewer_impl) = platform_impl.downcast_ref::<PreviewerWindowImpl>() {
-                    previewer_impl.set_render_scaling(input.render_scaling);
-                } else if let Some(offscreen_impl) = platform_impl.downcast_ref::<OffscreenTopLevelImplBase>() {
-                    offscreen_impl.set_render_scaling(input.render_scaling);
-                }
-            }
-
+            set_render_scaling(&window, input.render_scaling);
             Design::apply_design_mode_properties(&window, &control);
             if let Some(PreviewFixture::DataContext(context)) = fixture {
                 control.set_data_context(Some(context));
             }
 
-            if !window.is_set(Window::size_to_content_property()) {
-                if window.width().is_nan() {
-                    window.set_size_to_content(window.size_to_content() | SizeToContent::WIDTH);
-                }
-
-                if window.height().is_nan() {
-                    window.set_size_to_content(window.size_to_content() | SizeToContent::HEIGHT);
-                }
-            }
+            size_to_content(&window);
         }
         window.show();
         Ok(LoadedDesign { window, root: control, rust_fixture })
@@ -235,7 +216,7 @@ mod tests {
     use ferroui_base::layout::Layoutable;
     use ferroui_base::StyledElement;
     use ferroui_controls::testing::{TestServices, UnitTestApplication, UnitTestApplicationScope};
-    use ferroui_controls::{Border, StackPanel, TextBlock, UserControl};
+    use ferroui_controls::{Border, SizeToContent, StackPanel, TextBlock, UserControl};
     use ferroui_markup_xaml_loader::FerroRuntimeXamlLoader;
     use crate::remote::previewer_windowing_platform::PreviewerWindowingPlatform;
     use crate::remote::test_connection::TestConnection;

@@ -9,8 +9,8 @@
 //! up an application of its own with the headless platform, on the test
 //! thread. Tests that are not from upstream say so.
 
-use crate::headless_platform_render_interface::HeadlessPlatformRenderInterface;
-use crate::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessWindowExtensions};
+use ferroui_headless::{FerroHeadlessPlatformOptions, HeadlessPlatformRenderInterface};
+use ferroui_platform_integration::headless::{FerroHeadlessPlatformExtensions, HeadlessWindowExtensions};
 use ferroui_base::media::IntersectionResult;
 use ferroui_base::platform::{IPlatformRenderInterface, PixelFormats};
 use ferroui_base::reactive::IDisposable;
@@ -95,6 +95,19 @@ fn point_to_screen_respects_window_position() {
     assert_eq!(PixelPoint::new(110, 220), window.point_to_screen(Point::new(10.0, 20.0)));
     assert_eq!(Point::new(10.0, 20.0), window.point_to_client(PixelPoint::new(110, 220)));
 
+    window.close();
+}
+
+// Not an upstream test: popups are drawn in the window by default, but one that the platform of a binding made is shown by a window of its own.
+#[cfg(feature = "language-binding")]
+#[test]
+fn a_popup_of_the_platform_of_a_binding_has_a_window() {
+    let _app = HeadlessApplication::start(FerroHeadlessPlatformOptions::default());
+    let window = Window::new();
+    let platform = window.platform_impl().expect("a window that is not closed has a platform");
+
+    assert!(platform.create_popup().is_none());
+    assert!(platform.create_popup_for_given().is_some());
     window.close();
 }
 

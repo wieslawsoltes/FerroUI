@@ -151,3 +151,10 @@
 150	method ferroui_textmate::FontStyle::contains
 151	constructor ferroui_textmate::FontStyle::parse
 152	method ferroui_textmate::Theme::defaults
+153	method ferroui_textmate::Language::to_string
+154	assoc_const ferroui_textmate::ThemeName::ALL
+155	method ferroui_textmate::Error::to_string
+156	method ferroui_textmate::FilenameGlobError::to_string
+157	method ferroui_textmate::RegexPattern::value_equals
+158	method ferroui_textmate::RegexPattern::value_hash
+159	constructor ferroui_textmate::RegexPattern::value_default

@@ -19,7 +19,7 @@ type InputHandlerFn = for<'a> fn(&'a FerroObject) -> Option<&'a dyn IEffectInput
 #[repr(C)]
 pub struct Effect {
     base: Animatable,
-    invalidated: HandlerList<dyn Fn()>,
+    pub(crate) invalidated: HandlerList<dyn Fn()>,
     /// For a custom effect class, how its snapshot is made (#455).
     custom: Option<CustomSnapshotFn>,
     /// For an interactive custom effect class, how its input handler is
@@ -154,7 +154,18 @@ impl Effect {
         if let Some(custom) = CustomEffectRegistry::parse(s) {
             return custom.map(|effect| Rc::new(effect) as Rc<dyn IEffect>);
         }
+        Self::parse_blur_or_drop_shadow(s)
+    }
 
+    /// Parses one of the two effects a binding for another language has a class for; any other text fails, that of a registered effect too. A
+    /// program that names only this one is linked without the registered effects and their shaders.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    pub fn parse_described(s: &str) -> Result<Rc<dyn IEffect>, FormatError> {
+        Self::parse_blur_or_drop_shadow(s)
+    }
+
+    fn parse_blur_or_drop_shadow(s: &str) -> Result<Rc<dyn IEffect>, FormatError> {
         let mut r = TokenParser::new(s);
         if r.try_consume_str("blur") {
             let radius = match (r.try_consume('('), r.try_parse_double()) {
@@ -333,6 +344,21 @@ mod tests {
         for b in ["blur", "blur(", "blur()", "blur(123", "blur(aaab)", "drop-shadow(-10  -20 -30)"] {
             assert!(Effect::parse(b).is_err(), "{b}");
         }
+    }
+
+    #[cfg(feature = "language-binding")]
+    #[test]
+    fn what_a_binding_parses_is_what_it_can_describe() {
+        let of = |effect: Result<Rc<dyn IEffect>, FormatError>| {
+            let effect = effect.ok()?;
+            let shadow = || effect.as_drop_shadow_effect().map(|one| vec![one.offset_x(), one.offset_y(), one.blur_radius(), one.color().to_uint32().into(), one.opacity()]);
+            effect.as_blur_effect().map(|one| vec![one.radius()]).or_else(shadow)
+        };
+        for s in ["blur(2.5)", " blur ( 3 ) ", "blur", "drop-shadow(10 15)", "drop-shadow(10 20 30 red)", "drop-shadow(1 2 -3)", "", "none", "tint()"] {
+            assert_eq!(of(Effect::parse(s)), of(Effect::parse_described(s)), "{s}");
+        }
+        assert!(Effect::parse("grayscale(amount=1)").is_ok(), "a registered effect that has a text");
+        assert_eq!(Effect::parse_described("grayscale(amount=1)").unwrap_err().to_string(), "Unable to parse effect: grayscale(amount=1)");
     }
 
     #[test]

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>FerroUI.Desktop</AssemblyName>
+    <RootNamespace>FerroUI.Desktop</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.DotNet.Interop/FerroUI.DotNet.Interop.csproj" />
+    <ProjectReference Include="../FerroUI.Base/FerroUI.Base.csproj" />
+    <ProjectReference Include="../FerroUI.Controls/FerroUI.Controls.csproj" />
+    <ProjectReference Include="../FerroUI.Native/FerroUI.Native.csproj" />
+    <ProjectReference Include="../FerroUI.Win32/FerroUI.Win32.csproj" />
+    <ProjectReference Include="../FerroUI.X11/FerroUI.X11.csproj" />
+    <ProjectReference Include="../FerroUI.Wayland/FerroUI.Wayland.csproj" />
+    <ProjectReference Include="../FerroUI.Skia/FerroUI.Skia.csproj" />
+    <ProjectReference Include="../FerroUI.HarfBuzz/FerroUI.HarfBuzz.csproj" />
+  </ItemGroup>
+</Project>

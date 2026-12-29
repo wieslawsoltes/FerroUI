@@ -2,7 +2,7 @@
 //! a child name scope must not root itself through that scope's parent.
 use ferroui_base::{Rect, Ref, Size, data::core::ValueTypes, threading::CancellationToken};
 use ferroui_controls::{AppBuilder, Application, Button, Control, StackPanel, Window};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

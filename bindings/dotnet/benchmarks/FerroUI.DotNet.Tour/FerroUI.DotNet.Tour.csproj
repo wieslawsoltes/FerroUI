@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A window that walks through what an application does by itself, for a recording of what of the native library runs (scripts/dotnet_profile.py). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/FerroUI.Desktop/FerroUI.Desktop.csproj" />
+    <ProjectReference Include="../../src/FerroUI.Fonts.Inter/FerroUI.Fonts.Inter.csproj" />
+    <ProjectReference Include="../../src/FerroUI.Themes.Fluent/FerroUI.Themes.Fluent.csproj" />
+    <ProjectReference Include="../../src/FerroUI.Themes.Simple/FerroUI.Themes.Simple.csproj" />
+  </ItemGroup>
+</Project>

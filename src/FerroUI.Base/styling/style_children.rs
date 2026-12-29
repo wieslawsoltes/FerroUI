@@ -27,6 +27,7 @@ impl StyleChildrenData {
     /// is, or is nested in, drops its plans.
     fn owner_children_changed(&self) {
         if let Some(owner) = self.owner.upgrade() {
+            owner.known().touched();
             if let Some(style) = owner.downcast_ref::<super::Style>() {
                 style.index_link().changed();
             }
@@ -48,8 +49,11 @@ impl std::fmt::Debug for StyleChildren {
 }
 
 impl StyleChildren {
-    pub(crate) fn new(owner: WeakRef<StyleBase>) -> Self {
-        Self(Rc::new(StyleChildrenData { owner, items: RefCell::new(Rc::new(Vec::new())), candidates: Default::default() }))
+    /// The styles nested in `owner`, which know that they are.
+    pub(crate) fn with(owner: WeakRef<StyleBase>, items: Vec<Rc<dyn IStyle>>) -> Self {
+        let candidates = super::selector_candidates::CandidateCache::default();
+        items.iter().for_each(|item| candidates.added(item));
+        Self(Rc::new(StyleChildrenData { owner, items: RefCell::new(Rc::new(items)), candidates }))
     }
 
     /// The number of child styles.
@@ -95,6 +99,9 @@ impl StyleChildren {
         if let Some(style) = as_style_base(&item) {
             style.set_parent(owner.as_ref());
         }
+        if let Some(list) = owner.as_ref().map(|owner| owner.known().list()).filter(|list| *list != 0) {
+            super::engine::mark(&*item, list);
+        }
         Rc::make_mut(&mut *self.0.items.borrow_mut()).insert(index, item.clone());
         self.0.candidates.added(&item);
         self.0.owner_children_changed();
@@ -114,6 +121,7 @@ impl StyleChildren {
         Rc::make_mut(&mut *self.0.items.borrow_mut()).remove(index);
         self.0.candidates.removed(&item);
         self.0.owner_children_changed();
+        super::engine::unmark(&*item);
     }
 
     /// Removes a child style. Returns whether it was present.
@@ -136,8 +144,12 @@ impl StyleChildren {
         if let Some(style) = as_style_base(&item) {
             style.set_parent(owner.as_ref());
         }
+        if let Some(list) = owner.as_ref().map(|owner| owner.known().list()).filter(|list| *list != 0) {
+            super::engine::mark(&*item, list);
+        }
         let old = std::mem::replace(&mut Rc::make_mut(&mut *self.0.items.borrow_mut())[index], item.clone());
         self.0.candidates.removed(&old);
+        super::engine::unmark(&*old);
         self.0.candidates.added(&item);
         self.0.owner_children_changed();
         if let Some(host) = owner.and_then(|o| o.owner()) {
@@ -155,6 +167,7 @@ impl StyleChildren {
         }
         for item in old.iter() {
             self.0.candidates.removed(item);
+            super::engine::unmark(&**item);
         }
         self.0.owner_children_changed();
     }

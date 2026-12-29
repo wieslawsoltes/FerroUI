@@ -1,4 +1,4 @@
-import FerroLean.Src.FerroUIBase.PlatformPickers
+import FerroLean.Src.FerroUIWindowingContracts.PlatformPickers
 
 /-!
   # src/FerroUI.Controls.ColorPicker :: `color_view/color_view.rs` (#1852)
@@ -11,7 +11,7 @@ import FerroLean.Src.FerroUIBase.PlatformPickers
 
 namespace FerroLean.Src.FerroUIControlsColorPicker.ColorViewPicker
 
-open FerroLean.Src.FerroUIBase.PlatformPickers
+open FerroLean.Src.FerroUIWindowingContracts.PlatformPickers
 
 /-- An ARGB color. -/
 abbrev Argb := Nat × Nat × Nat × Nat

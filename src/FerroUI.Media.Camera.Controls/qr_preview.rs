@@ -63,6 +63,7 @@ impl VisualImpl for QrPreview {
 }
 
 impl QrPreview {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: CameraPreview::construct(),
@@ -71,7 +72,7 @@ impl QrPreview {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Replaces the outlines with a single frame's detections. Pass an empty
@@ -185,7 +186,7 @@ impl VisualImpl for QrOutline {
 
 impl QrOutline {
     fn new(presenter: Ref<TexturePresenter>) -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: Control::construct(),
             presenter,
             detections: RefCell::new(None),

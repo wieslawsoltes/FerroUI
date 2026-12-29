@@ -33,6 +33,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_culture_parent(0, std::ptr::null_mut()) } < 0, "ferro_culture_parent");
     assert!(unsafe { ferro_culture_flow_direction(0, std::ptr::null_mut()) } < 0, "ferro_culture_flow_direction");
     assert!(unsafe { ferro_culture_region_code(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_culture_region_code");
+    assert!(unsafe { ferro_culture_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_culture_to_string");
     assert!(unsafe { ferro_culture_service_new(0, std::ptr::null_mut()) } < 0, "ferro_culture_service_new");
     assert!(unsafe { ferro_culture_service_snapshot(0, std::ptr::null_mut()) } < 0, "ferro_culture_service_snapshot");
     assert!(unsafe { ferro_culture_service_current_culture(0, std::ptr::null_mut()) } < 0, "ferro_culture_service_current_culture");
@@ -45,6 +46,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_localized_date_time_format(0, std::ptr::null(), 1, 0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_localized_date_time_format");
     assert!(unsafe { ferro_localized_naive_date_time_is_utc(0, std::ptr::null_mut()) } < 0, "ferro_localized_naive_date_time_is_utc");
     assert!(unsafe { ferro_localized_naive_date_time_format(0, std::ptr::null(), 1, 0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_localized_naive_date_time_format");
+    assert!(unsafe { ferro_translation_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_translation_error_to_string");
     assert!(unsafe { ferro_format_argument_decimal(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_format_argument_decimal");
     assert!(unsafe { ferro_format_argument_format(0, std::ptr::null(), 1, 0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_format_argument_format");
     assert!(unsafe { ferro_globalization_service_new(0, std::ptr::null_mut()) } < 0, "ferro_globalization_service_new");
@@ -67,6 +69,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_measurement_system_profile_for_system(0, std::ptr::null_mut()) } < 0, "ferro_measurement_system_profile_for_system");
     assert!(unsafe { ferro_localized_string_found(std::ptr::null(), 1, std::ptr::null(), 1, 0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_localized_string_found");
     assert!(unsafe { ferro_localized_string_missing(std::ptr::null(), 1, 0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_localized_string_missing");
+    assert!(unsafe { ferro_localized_string_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_localized_string_to_string");
     assert!(unsafe { ferro_in_memory_translation_provider_new(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_in_memory_translation_provider_new");
     assert!(unsafe { ferro_in_memory_translation_provider_try_new(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_in_memory_translation_provider_try_new");
     assert!(unsafe { ferro_in_memory_translation_provider_insert(0, 0, std::ptr::null(), 1, std::ptr::null(), 1, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_in_memory_translation_provider_insert");
@@ -76,15 +79,16 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_in_memory_translation_provider_is_empty(0, std::ptr::null_mut()) } < 0, "ferro_in_memory_translation_provider_is_empty");
     assert!(ferro_in_memory_translation_provider_clear(0) < 0, "ferro_in_memory_translation_provider_clear");
     assert!(unsafe { ferro_composite_translation_provider_with_failure_behavior(0, 0, std::ptr::null_mut()) } < 0, "ferro_composite_translation_provider_with_failure_behavior");
+    assert!(unsafe { ferro_composite_translation_provider_providers(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_composite_translation_provider_providers");
     assert!(unsafe { ferro_region_profile_for_culture(0, std::ptr::null_mut()) } < 0, "ferro_region_profile_for_culture");
-    assert!(unsafe { ferro_region_profile_for_region(std::ptr::null(), 1, 0, std::ptr::null_mut()) } < 0, "ferro_region_profile_for_region");
-    assert!(unsafe { ferro_translation_service_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_translation_service_new");
-    assert!(unsafe { ferro_translation_service_with_options(0, 0, 0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_translation_service_with_options");
-    assert!(unsafe { ferro_translation_service_cultures(0, std::ptr::null_mut()) } < 0, "ferro_translation_service_cultures");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_region_profile_for_region(std::ptr::null(), 1, 0, std::ptr::null_mut()) } < 0, "ferro_region_profile_for_region");
+    assert!(unsafe { ferro_translation_service_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_translation_service_new");
+    assert!(unsafe { ferro_translation_service_with_options(0, 0, 0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_translation_service_with_options");
+    assert!(unsafe { ferro_translation_service_cultures(0, std::ptr::null_mut()) } < 0, "ferro_translation_service_cultures");
     assert!(unsafe { ferro_translation_service_current_culture(0, std::ptr::null_mut()) } < 0, "ferro_translation_service_current_culture");
     assert!(unsafe { ferro_translation_service_current_ui_culture(0, std::ptr::null_mut()) } < 0, "ferro_translation_service_current_ui_culture");
     assert!(unsafe { ferro_translation_service_options(0, std::ptr::null_mut()) } < 0, "ferro_translation_service_options");
@@ -107,5 +111,8 @@ fn generated_functions_1() {
     assert!(ferro_observable_localized_string_dispose(0) < 0, "ferro_observable_localized_string_dispose");
     assert!(unsafe { ferro_observable_localized_string_is_disposed(0, std::ptr::null_mut()) } < 0, "ferro_observable_localized_string_is_disposed");
     assert!(ferro_observable_localized_string_refresh(0) < 0, "ferro_observable_localized_string_refresh");
+    assert!(unsafe { ferro_culture_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_culture_value_equals");
+    assert!(unsafe { ferro_culture_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_culture_value_hash");
+    assert!(unsafe { ferro_culture_value_default(std::ptr::null_mut()) } < 0, "ferro_culture_value_default");
 }
 

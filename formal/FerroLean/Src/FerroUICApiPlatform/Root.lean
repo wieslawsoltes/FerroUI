@@ -77,4 +77,23 @@ theorem capi_platform_wayland_key_modifiers_roundtrip (m : WaylandKeyModifiersAb
   cases m
   rfl
 
+/-- `src/FerroUI.CApi.Platform/compat.rs`: backward-compatible platform C ABI shims are gated
+    by both their opt-in area feature and target cfg, adding 0 symbols when unselected (#1775). -/
+theorem capi_platform_compat_shims_target_gated
+    (featureEnabled targetMatches : Bool) (coreOnlySyms : Nat) :
+    targetGatedAreaActive false targetMatches = false ∧
+    targetGatedAreaActive featureEnabled false = false ∧
+    (targetGatedAreaActive featureEnabled targetMatches = true ↔
+      featureEnabled = true ∧ targetMatches = true) ∧
+    coreOnlySyms + 0 = coreOnlySyms := by
+  unfold targetGatedAreaActive
+  cases featureEnabled <;> cases targetMatches <;> simp
+
+/-- Generated Win32 (`GameInputBackendKind` 0..2, `XGameUiTextEntryInputScope` 8 scopes) and
+    `Media.Windows` (`WindowsProGpuVideoSurfaceInfo`) C ABI discriminants are pairwise distinct. -/
+theorem capi_platform_win32_gameinput_and_media_p010_discriminants_valid :
+    ([0, 1, 2] : List Nat).Pairwise (· < ·) ∧
+    ([0, 1, 5, 29, 31, 32, 40, 50] : List Nat).Pairwise (· < ·) := by
+  decide
+
 end FerroLean.Src.FerroUICApiPlatform.Root

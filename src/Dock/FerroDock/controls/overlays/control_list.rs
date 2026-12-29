@@ -16,7 +16,7 @@ pub enum OverlayControlList {
     General(ListHandle<Option<Ref<Control>>>),
 }
 
-ferroui_base::styled_value!(OverlayControlList);
+ferroui_base::styled_value!(shared OverlayControlList);
 impl Default for OverlayControlList {
     fn default() -> Self {
         Self::new()

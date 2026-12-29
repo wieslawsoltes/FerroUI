@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+    <TieredCompilation>true</TieredCompilation>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/FerroUI.DotNet.Interop/FerroUI.DotNet.Interop.csproj" />
+    <ProjectReference Include="../../src/FerroUI.Base/FerroUI.Base.csproj" />
+    <ProjectReference Include="../../src/FerroUI.Controls/FerroUI.Controls.csproj" />
+    <ProjectReference Include="../../src/FerroUI.Markup/FerroUI.Markup.csproj" />
+    <ProjectReference Include="../../src/FerroUI.Markup.Xaml/FerroUI.Markup.Xaml.csproj" />
+    <ProjectReference Include="../../src/FerroUI.Headless/FerroUI.Headless.csproj" />
+    <ProjectReference Include="../../src/FerroUI.Themes.Fluent/FerroUI.Themes.Fluent.csproj" />
+    <ProjectReference Include="../../src/FerroUI.DotNet.Backends/FerroUI.DotNet.Backends.csproj" />
+    <ProjectReference Include="../../src/FerroUI.DotNet.Crates/FerroUI.DotNet.Crates.csproj" />
+  </ItemGroup>
+</Project>

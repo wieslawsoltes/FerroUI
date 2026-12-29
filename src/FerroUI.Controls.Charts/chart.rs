@@ -176,6 +176,7 @@ impl ControlImpl for Chart {
 }
 
 impl Chart {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         static NEXT_ID: AtomicU64 = AtomicU64::new(1);
         let owner = CollectionOwner::new(NEXT_ID.fetch_add(1, Ordering::Relaxed));
@@ -195,7 +196,7 @@ impl Chart {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn show_legend(&self) -> bool {
         self.get_value(Self::show_legend_property())

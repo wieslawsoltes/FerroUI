@@ -18,7 +18,7 @@ use ferroui_controls::{
     AppBuilder, Application, ApplicationImpl, Button, Control, Dock, DockPanel, NewApplication, ScrollViewer,
     StackPanel, Window,
 };
-use ferroui_headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession};
+use ferroui_platform_integration::headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession};
 use ferroui_system::threading::CancellationToken;
 use ferroui_themes_simple::SimpleTheme;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -90,8 +90,10 @@ fn press_with_device(window: &Window, key: Key, device_type: KeyDeviceType) -> b
             None,
             device_type,
         ));
-        let input = window.platform_impl().and_then(|platform| platform.input()).expect("an input callback");
-        input(args.clone());
+        let platform = window.platform_impl().expect("a platform impl");
+        let input = platform.input().expect("an input callback");
+        let raw: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = args.clone();
+        ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, platform.window_id(), &raw);
         settle();
         args.handled()
     };

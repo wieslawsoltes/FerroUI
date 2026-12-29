@@ -9,12 +9,14 @@
 
 use crate::x11_window::X11Window;
 use crate::xlib;
-use ferroui_base::input::raw::IRawInputEventArgs;
-use ferroui_base::input::text_input::{ITextInputMethodImpl, TextInputMethodClient, TextInputOptions};
-use ferroui_base::input::LocalBoxFuture;
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_base::{PixelPoint, Rect};
 use ferroui_freedesktop::{Event, IX11InputMethodControl, X11InputMethodForwardedKey};
+use ferroui_geometry::{PixelPoint, Rect};
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+use ferroui_windowing_contracts::input::raw::PlatformRawInputEvent;
+use ferroui_windowing_contracts::input::text_input::{
+    ITextInputMethodClient, ITextInputMethodImpl, TextInputOptionsData,
+};
+use ferroui_windowing_contracts::input::LocalBoxFuture;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
@@ -24,7 +26,7 @@ pub(crate) struct XimInputMethod {
     window_active: Cell<bool>,
     ime_active: Cell<bool>,
     queued_cursor_rect: Cell<Option<Rect>>,
-    client: RefCell<Option<Rc<dyn TextInputMethodClient>>>,
+    client: RefCell<Option<Rc<dyn ITextInputMethodClient>>>,
     commit: Event<String>,
     forward_key: Event<X11InputMethodForwardedKey>,
 }
@@ -83,7 +85,7 @@ impl XimInputMethod {
 }
 
 impl ITextInputMethodImpl for XimInputMethod {
-    fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
+    fn set_client(&self, client: Option<Rc<dyn ITextInputMethodClient>>) {
         *self.client.borrow_mut() = client;
         self.update_active();
     }
@@ -119,7 +121,7 @@ impl ITextInputMethodImpl for XimInputMethod {
         }
     }
 
-    fn set_options(&self, _options: &TextInputOptions) {
+    fn set_options(&self, _options: &TextInputOptionsData) {
         // No-op
     }
 
@@ -144,7 +146,7 @@ impl IX11InputMethodControl for XimInputMethod {
 
     fn handle_event_async(
         &self,
-        _args: Rc<dyn IRawInputEventArgs>,
+        _args: Rc<PlatformRawInputEvent>,
         _key_val: i32,
         _key_code: i32,
     ) -> LocalBoxFuture<bool> {
@@ -196,7 +198,7 @@ mod tests {
         xim.set_window_active(true);
         ITextInputMethodImpl::reset(&*xim);
         xim.update_window_info(PixelPoint::new(1, 2), 2.0);
-        xim.set_options(&TextInputOptions::default_options());
+        xim.set_options(&TextInputOptionsData::default());
         xim.dispose();
         assert!(!xim.ime_active.get());
     }

@@ -201,6 +201,7 @@ static BOOL glyph_atlas_enabled(void) {
 }
 static _Atomic uint64_t rendererGeneration = 1;
 static _Atomic bool rendererLost = false;
+static _Atomic uint64_t scene3dFlushEpoch = 0;
 uint64_t qm_generation(void) { return atomic_load(&rendererGeneration); }
 int qm_is_lost(uint64_t generation) {
   return atomic_load(&rendererLost) || generation != qm_generation();
@@ -1127,6 +1128,7 @@ static void flush_batch(void) {
   r.pendingBytes = 0;
   if (cb)
     commit(cb);
+  atomic_fetch_add(&scene3dFlushEpoch, 1);
 }
 static void finish_operation(void) {
   QMetalRenderer *r = renderer();
@@ -1156,44 +1158,58 @@ static NSString *texture_key(NSUInteger w, NSUInteger h) {
   return [NSString
       stringWithFormat:@"%lux%lu", (unsigned long)w, (unsigned long)h];
 }
+static void recycle_texture_locked(QMetalRenderer *r, id<MTLTexture> t,
+                                   uint64_t generation) {
+  if (!r || !t)
+    return;
+  if (generation != qm_generation() || atomic_load(&rendererLost))
+    return;
+  if (r.drawTarget == t || r.drawImage == t || r.drawClip == t)
+    flush_draws();
+  for (QDrawBatch *batch in r.deferred) {
+    if (batch.image == t || batch.clip == t || batch.storage.handle == t) {
+      flush_deferred();
+      break;
+    }
+  }
+  if (r.encoderTarget == t || [r.encoderInputs containsObject:t])
+    end_render_encoder();
+  // The ordered queue makes reuse safe even if an earlier encoder is still
+  // executing. All command buffers retain their resources until completion.
+  NSUInteger bytes = t.width * t.height * 4;
+  if (generation == qm_generation() && !atomic_load(&rendererLost) &&
+      t.device == r.device && bytes <= 64 * 1024 * 1024) {
+    NSString *key = texture_key(t.width, t.height);
+    if (r.poolBytes + bytes > 64 * 1024 * 1024) {
+      [r.texturePool removeAllObjects];
+      r.poolBytes = 0;
+    }
+    NSMutableArray *bucket = r.texturePool[key];
+    if (!bucket)
+      r.texturePool[key] = bucket = [NSMutableArray new];
+    if (bucket.count < 32) {
+      [bucket addObject:t];
+      r.poolBytes += bytes;
+    }
+  }
+}
+static void release_unshared_clip(QMetalRenderer *r, QMetalSurface *s,
+                                  id<MTLTexture> clip) {
+  if (!r || !s || !clip || s.state.clip == clip)
+    return;
+  for (QState *saved in s.states) {
+    if (saved.clip == clip)
+      return;
+  }
+  recycle_texture_locked(r, clip, qm_generation());
+}
 static void recycle_texture(id<MTLTexture> t, uint64_t generation) {
   if (!t)
     return;
   @autoreleasepool {
     QMetalRenderer *r = renderer();
     [r.lock lock];
-    if (generation != qm_generation() || atomic_load(&rendererLost)) {
-      [r.lock unlock];
-      return;
-    }
-    if (r.drawTarget == t || r.drawImage == t || r.drawClip == t)
-      flush_draws();
-    for (QDrawBatch *batch in r.deferred) {
-      if (batch.image == t || batch.clip == t || batch.storage.handle == t) {
-        flush_deferred();
-        break;
-      }
-    }
-    if (r.encoderTarget == t || [r.encoderInputs containsObject:t])
-      end_render_encoder();
-    // The ordered queue makes reuse safe even if an earlier encoder is still
-    // executing. All command buffers retain their resources until completion.
-    NSUInteger bytes = t.width * t.height * 4;
-    if (generation == qm_generation() && !atomic_load(&rendererLost) &&
-        t.device == r.device && bytes <= 64 * 1024 * 1024) {
-      NSString *key = texture_key(t.width, t.height);
-      if (r.poolBytes + bytes > 64 * 1024 * 1024) {
-        [r.texturePool removeAllObjects];
-        r.poolBytes = 0;
-      }
-      NSMutableArray *bucket = r.texturePool[key];
-      if (!bucket)
-        r.texturePool[key] = bucket = [NSMutableArray new];
-      if (bucket.count < 32) {
-        [bucket addObject:t];
-        r.poolBytes += bytes;
-      }
-    }
+    recycle_texture_locked(r, t, generation);
     [r.lock unlock];
   }
 }
@@ -2068,8 +2084,10 @@ void qm_restore(void *surface) {
   QMetalSurface *s = (__bridge QMetalSurface *)surface;
   if (!s.states.count)
     return;
+  id<MTLTexture> oldClip = s.state.clip;
   s.state = s.states.lastObject;
   [s.states removeLastObject];
+  release_unshared_clip(r, s, oldClip);
   UNLOCK
 }
 void qm_set_transform(void *surface, double a, double b, double c, double d,
@@ -2134,12 +2152,14 @@ void qm_clip(void *surface, CGPathRef path, int evenodd) {
   bounds(&p, box);
   id<MTLTexture> mask = texture(MAX(1, p.extent.x), MAX(1, p.extent.y));
   dispatch(s, mask, p, edges, nil, nil);
+  id<MTLTexture> oldClip = s.state.clip;
   s.state.clip = mask;
   s.state.clipMaskRect = box;
   s.state.clipRect = box;
   // The mask was drawn through the analytic clips: it holds them now.
   s.state.rclipped = 0;
   s.state.sclipped = 0;
+  release_unshared_clip(r, s, oldClip);
   UNLOCK
 }
 // A rectangle clip with equal elliptical corners (x, y, width, height, rx, ry
@@ -2535,8 +2555,16 @@ void qm_begin_layer_bounds(void *surface, double opacity, int blend,
   QMetalSurface *s = (__bridge QMetalSurface *)surface;
   CGRect hint = CGRectApplyAffineTransform(
       CGRectMake(rect[0], rect[1], rect[2], rect[3]), s.state.transform);
-  if (s.layers.lastObject.parent.cropped || !atlas_layer(s, hint))
-    grow_layer(s, hint, NO);
+  QState *parent = s.states.lastObject;
+  if (blend == 0 && parent &&
+      (parent.clip || parent.rclipped || parent.sclipped)) {
+    CGRect clipped = CGRectIntersection(hint, parent.clipRect);
+    hint = CGRectIsNull(clipped) ? CGRectZero : clipped;
+  }
+  if (!CGRectIsEmpty(hint)) {
+    if (s.layers.lastObject.parent.cropped || !atlas_layer(s, hint))
+      grow_layer(s, hint, NO);
+  }
   UNLOCK
 }
 void qm_end_layer(void *surface) {
@@ -4326,5 +4354,54 @@ void qm_reset_effect_input_clip(void *surface) {
   s.state.clipMaskRect = CGRectZero;
   s.state.rclipped = 0;
   s.state.sclipped = 0;
+  UNLOCK
+}
+
+void *qm_device(void) {
+  LOCK if (!r) return NULL;
+  return (__bridge void *)r.device;
+  UNLOCK
+  return NULL;
+}
+
+void *qm_queue(void) {
+  LOCK if (!r) return NULL;
+  return (__bridge void *)ensure_queue(r);
+  UNLOCK
+  return NULL;
+}
+
+uint64_t qm_flush_epoch(void) { return atomic_load(&scene3dFlushEpoch); }
+
+uint64_t qm_flush_for_scene3d(void) {
+  LOCK if (!r) return atomic_load(&scene3dFlushEpoch);
+  flush_batch();
+  return atomic_load(&scene3dFlushEpoch);
+  UNLOCK
+  return atomic_load(&scene3dFlushEpoch);
+}
+
+void *qm_surface_texture(void *surface) {
+  LOCK if (!r || !surface) return NULL;
+  QMetalSurface *s = (__bridge QMetalSurface *)surface;
+  initialize_surface(s);
+  readable_surface(s);
+  return (__bridge void *)s.texture;
+  UNLOCK
+  return NULL;
+}
+
+void qm_draw_metal_texture(void *surface, void *rawTexture, double sx,
+                           double sy, double sw, double sh, double dx,
+                           double dy, double dw, double dh, double alpha) {
+  LOCK if (!r || !surface || !rawTexture) return;
+  QMetalSurface *s = (__bridge QMetalSurface *)surface;
+  id<MTLTexture> image = (__bridge id<MTLTexture>)rawTexture;
+  if (image.device.registryID != r.device.registryID ||
+      image.textureType != MTLTextureType2D || image.sampleCount != 1 ||
+      !(image.usage & MTLTextureUsageShaderRead))
+    return;
+  draw_texture(s, image, sx, sy, sw, sh, dx, dy, dw, dh, alpha,
+               s.state.blendMode);
   UNLOCK
 }

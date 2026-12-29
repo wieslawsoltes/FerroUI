@@ -16,20 +16,20 @@
 //! lets the texture go back to the pool at its next frame.
 
 use super::{VelloWebGlGpu, VelloWebGlTexture};
-use ferroui_base::media::imaging::BitmapEncoderOptions;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::media::imaging::BitmapEncoderOptions;
+use ferroui_rendering_contracts::platform::{
     IBitmapImpl, IExternalObjectsRenderInterfaceContextFeature, IPlatformHandle, IPlatformRenderInterfaceImportedImage,
     IPlatformRenderInterfaceImportedObject, IPlatformRenderInterfaceImportedSemaphore,
     KnownPlatformGraphicsExternalImageHandleTypes as HandleTypes, PlatformGraphicsExternalImageFormat,
     PlatformGraphicsExternalImageProperties, SharedBitmapImpl,
 };
-use ferroui_base::rendering::composition::frames::{
+use ferroui_rendering_contracts::rendering::composition::frames::{
     DeviceIdentity, FrameAlpha, FrameColor, FrameError, FrameFormat, FrameLease, GpuCompletion, GpuTransferReason,
 };
-use ferroui_base::rendering::composition::{
+use ferroui_rendering_contracts::rendering::composition::{
     CompositionGpuImportedImageSynchronizationCapabilities, ICompositionImportableSharedGpuContextImage,
 };
-use ferroui_base::{PixelSize, Vector};
+use ferroui_rendering_contracts::{PixelSize, Vector};
 use ferroui_opengl::{IGlContext, SharedFrameTexture};
 use std::any::Any;
 use std::cell::RefCell;
@@ -46,7 +46,7 @@ static NEXT_BITMAP: AtomicU64 = AtomicU64::new(1);
 /// The bitmaps that were dropped, whose textures the render thread has not let go of yet.
 static RETIRED: Mutex<Vec<u64>> = Mutex::new(Vec::new());
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     /// The textures of the frame bitmaps of this thread, by the number of the bitmap.
     static TEXTURES: RefCell<HashMap<u64, Rc<VelloWebGlTexture>>> = RefCell::new(HashMap::new());
 }

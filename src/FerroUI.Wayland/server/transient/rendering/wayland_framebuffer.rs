@@ -9,14 +9,14 @@ use super::i_wayland_framebuffer_surface::{
 use crate::server::interop::unsafe_native_methods::{memfd_of_length, MemoryMapping};
 use crate::server::transient::wayland_globals::WaylandGlobals;
 use crate::server::wayland_worker::{with_worker_thread, WaylandWorkerState, WaylandWorkerThread};
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::platform::surfaces::{
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
+use ferroui_graphics_contracts::platform::surfaces::{
     FramebufferLockProperties, IFramebufferPlatformSurface, IFramebufferRenderTarget, IPlatformRenderSurface,
     IPlatformRenderSurfaceRenderTarget,
 };
-use ferroui_base::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat, PlatformRenderTargetState, RenderTargetSceneInfo};
-use ferroui_base::utilities::ThreadBound;
-use ferroui_base::{PixelSize, Vector};
+use ferroui_graphics_contracts::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat, PlatformRenderTargetState, RenderTargetSceneInfo};
+use ferroui_platform_core::utilities::ThreadBound;
+use ferroui_geometry::{PixelSize, Vector};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::os::fd::{AsFd, BorrowedFd, OwnedFd};
@@ -391,7 +391,8 @@ fn present_pooled_frame(
             return;
         };
         wl_surface.attach(Some(buffer), 0, 0);
-        wl_surface.damage_buffer(0, 0, slot.size.width, slot.size.height);
+        let damage = surface.take_pending_damage_region();
+        crate::surface_regions::emit_damage_buffer_region(wl_surface, damage.as_ref(), slot.size);
         slot.busy.set(true);
         wl_surface.commit();
         created_new_buffer && surface.enforce_buffer_creation_roundtrip()
@@ -514,8 +515,8 @@ fn commit_frame_buffer(surface: &mut dyn IWaylandFramebufferSurface, buffer: WlB
         return;
     };
     wl_surface.attach(Some(&buffer), 0, 0);
-    // TODO: Support "damage" regions
-    wl_surface.damage_buffer(0, 0, size.width, size.height);
+    let damage = surface.take_pending_damage_region();
+    crate::surface_regions::emit_damage_buffer_region(wl_surface, damage.as_ref(), size);
     wl_surface.commit();
 }
 

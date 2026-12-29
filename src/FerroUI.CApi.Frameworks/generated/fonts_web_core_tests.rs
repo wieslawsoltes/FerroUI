@@ -65,6 +65,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_fonts_web_core_read_fvar(std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_fonts_web_core_read_fvar");
     assert!(unsafe { ferro_fonts_web_core_resolve_font_variations(0, 0, 0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_fonts_web_core_resolve_font_variations");
     assert!(unsafe { ferro_fonts_web_core_resolve_font_variations_view(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_fonts_web_core_resolve_font_variations_view");
+    assert!(unsafe { ferro_css_parse_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_css_parse_error_to_string");
     assert!(unsafe { ferro_font_style_descriptor_default_oblique_angle(std::ptr::null_mut()) } < 0, "ferro_font_style_descriptor_default_oblique_angle");
     assert!(unsafe { ferro_font_format_is_loadable(-1, std::ptr::null_mut()) } < 0, "ferro_font_format_is_loadable");
     assert!(unsafe { ferro_font_techs_none(std::ptr::null_mut()) } < 0, "ferro_font_techs_none");
@@ -75,17 +76,19 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_font_face_descriptors_set_descriptor(0, std::ptr::null(), 1, std::ptr::null(), 1) } < 0, "ferro_font_face_descriptors_set_descriptor");
     assert!(unsafe { ferro_unicode_range_set_contains(0, 0, std::ptr::null_mut()) } < 0, "ferro_unicode_range_set_contains");
     assert!(unsafe { ferro_unicode_range_set_intersects_text(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_unicode_range_set_intersects_text");
+    assert!(unsafe { ferro_font_decode_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_font_decode_error_to_string");
     assert!(unsafe { ferro_web_font_limits_default(std::ptr::null_mut()) } < 0, "ferro_web_font_limits_default");
     assert!(unsafe { ferro_patch_map_tag(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_patch_map_tag");
     assert!(unsafe { ferro_patch_map_tag_view(0, std::ptr::null_mut()) } < 0, "ferro_patch_map_tag_view");
     assert!(unsafe { ferro_patch_map_compatibility_id(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_patch_map_compatibility_id");
-    assert!(unsafe { ferro_patch_map_compatibility_id_view(0, std::ptr::null_mut()) } < 0, "ferro_patch_map_compatibility_id_view");
-    assert!(unsafe { ferro_patch_map_needs_table_keyed_patch(0, std::ptr::null_mut()) } < 0, "ferro_patch_map_needs_table_keyed_patch");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_patch_map_compatibility_id_view(0, std::ptr::null_mut()) } < 0, "ferro_patch_map_compatibility_id_view");
+    assert!(unsafe { ferro_patch_map_needs_table_keyed_patch(0, std::ptr::null_mut()) } < 0, "ferro_patch_map_needs_table_keyed_patch");
     assert!(unsafe { ferro_font_face_load_status_can_become(-1, 0, std::ptr::null_mut()) } < 0, "ferro_font_face_load_status_can_become");
+    assert!(unsafe { ferro_font_face_set_error_to_string(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_font_face_set_error_to_string");
     assert!(unsafe { ferro_font_face_set_state_new(false, std::ptr::null_mut()) } < 0, "ferro_font_face_set_state_new");
     assert!(unsafe { ferro_font_face_set_state_status(0, std::ptr::null_mut()) } < 0, "ferro_font_face_set_state_status");
     assert!(unsafe { ferro_font_face_set_state_is_ready(0, std::ptr::null_mut()) } < 0, "ferro_font_face_set_state_is_ready");
@@ -108,5 +111,8 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_font_display_timeline_accepts_load(0, 0, std::ptr::null_mut()) } < 0, "ferro_font_display_timeline_accepts_load");
     assert!(unsafe { ferro_font_display_timeline_next_transition(0, 0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_font_display_timeline_next_transition");
     assert!(unsafe { ferro_fvar_table_has(0, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_fvar_table_has");
+    assert!(unsafe { ferro_font_techs_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_font_techs_value_equals");
+    assert!(unsafe { ferro_font_techs_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_font_techs_value_hash");
+    assert!(unsafe { ferro_font_techs_value_default(std::ptr::null_mut()) } < 0, "ferro_font_techs_value_default");
 }
 

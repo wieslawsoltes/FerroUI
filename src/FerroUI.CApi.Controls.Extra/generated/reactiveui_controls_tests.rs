@@ -36,10 +36,12 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_ferro_scheduler_new(std::ptr::null_mut()) } < 0, "ferro_ferro_scheduler_new");
     assert!(unsafe { ferro_ferro_scheduler_with_dispatcher(0, std::ptr::null_mut()) } < 0, "ferro_ferro_scheduler_with_dispatcher");
     assert!(unsafe { ferro_ferro_scheduler_with_priority(0, 0, std::ptr::null_mut()) } < 0, "ferro_ferro_scheduler_with_priority");
+    assert!(unsafe { ferro_ferro_scheduler_with_priority_by_value(0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_ferro_scheduler_with_priority_by_value");
     assert!(unsafe { ferro_ferro_scheduler_instance(std::ptr::null_mut()) } < 0, "ferro_ferro_scheduler_instance");
     assert!(unsafe { ferro_ferro_scheduler_for_dispatcher(0, std::ptr::null_mut()) } < 0, "ferro_ferro_scheduler_for_dispatcher");
     assert!(unsafe { ferro_ferro_scheduler_dispatcher(0, std::ptr::null_mut()) } < 0, "ferro_ferro_scheduler_dispatcher");
     assert!(unsafe { ferro_ferro_scheduler_priority(0, std::ptr::null_mut()) } < 0, "ferro_ferro_scheduler_priority");
+    assert!(unsafe { ferro_ferro_scheduler_priority_by_value(0, std::ptr::null_mut()) } < 0, "ferro_ferro_scheduler_priority_by_value");
     assert!(unsafe { ferro_ferro_scheduler_check_access(0, std::ptr::null_mut()) } < 0, "ferro_ferro_scheduler_check_access");
     assert!(unsafe { ferro_ferro_view_thread_invoker_instance(std::ptr::null_mut()) } < 0, "ferro_ferro_view_thread_invoker_instance");
     assert!(unsafe { ferro_ferro_view_thread_invoker_sequencer_for(0, std::ptr::null_mut()) } < 0, "ferro_ferro_view_thread_invoker_sequencer_for");

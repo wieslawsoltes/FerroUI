@@ -37,7 +37,7 @@ ferro_impl_classes!(
 
 impl LayerWrapper {
     fn new() -> Ref<Self> {
-        instantiate(Self { base: Control::construct(), inner: RefCell::new(None) })
+        instantiate!(Self { base: Control::construct(), inner: RefCell::new(None) })
     }
 
     #[allow(dead_code)]

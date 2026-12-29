@@ -14,11 +14,11 @@ use crate::error::{status_or_value, Result};
 use ferroui_base::{DefaultConstructible, StaticType, TypeInfo};
 use std::sync::Mutex;
 
-/// A unit of the Fluent theme, or nothing without the desktop platform (no theme).
-#[cfg(feature = "desktop")]
+/// A unit of the Fluent theme, or nothing without the feature `theme-units` (no theme).
+#[cfg(feature = "theme-units")]
 pub type Unit = ferroui_markup_xaml::xaml_il::runtime::compiled::ThemeUnit;
-/// A unit of the Fluent theme, or nothing without the desktop platform (no theme).
-#[cfg(not(feature = "desktop"))]
+/// A unit of the Fluent theme, or nothing without the feature `theme-units` (no theme).
+#[cfg(not(feature = "theme-units"))]
 pub type Unit = ();
 
 /// The units of the theme a class needs beyond the ambient ones: the closure of the class over
@@ -42,13 +42,24 @@ fn remember(units: Units) {
 
 /// The units of the theme the registered classes need, with the ambient ones, in canonical order:
 /// the parts the application constructs its theme with in the by-use mode.
-#[cfg(all(feature = "desktop", not(feature = "type-tables")))]
+#[cfg(all(feature = "theme-units", not(feature = "type-tables")))]
 pub(crate) fn theme_parts(ambient: Units) -> &'static [&'static Unit] {
     let mut parts: Vec<&'static Unit> = ambient.to_vec();
     parts.extend(REGISTERED_UNITS.lock().unwrap_or_else(|error| error.into_inner()).iter().copied());
     parts.sort_by_key(|unit| unit.index);
     parts.dedup_by_key(|unit| unit.index);
     Box::leak(parts.into_boxed_slice())
+}
+
+/// Has every Fluent theme that is made from now on by its type or its URI apply the units the entries called so far need, with the
+/// ambient ones. For a program that calls the entries of its classes, then this once, and makes its theme after that; the first call counts.
+/// With the tables of types, or without the feature `theme-units`, it does nothing: the theme is whole, or there is none.
+pub fn register_theme_units() {
+    #[cfg(all(feature = "theme-units", not(feature = "type-tables")))]
+    ferroui_markup_xaml::xaml_il::runtime::compiled::register_theme_parts_if_absent(
+        ferroui_themes_fluent::compiled_xaml::THEME_CLASS,
+        theme_parts(crate::api_types::AMBIENT_UNITS),
+    );
 }
 
 /// Registers the class `T` of the model ID `id` with its default constructor.

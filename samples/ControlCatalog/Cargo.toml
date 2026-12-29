@@ -19,7 +19,9 @@ autoexamples = false
 path = "lib.rs"
 
 [features]
-default = []
+default = ["webview"]
+# The native WebView2 demo is unavailable in the Xbox UWP CoreWindow host.
+webview = ["dep:ferroui-controls-webview"]
 # The assets other than the markup documents are not embedded in the binary: the build script
 # copies them as plain files, with a list of the files each page needs, for the host to fetch and
 # register (see build.rs). For the browser, where the WebAssembly module is downloaded and has a
@@ -86,10 +88,11 @@ serde_json = { workspace = true, optional = true }
 # The compiled markup of the crate calls the typed functions of the declared members.
 ferroui-base = { workspace = true, features = ["markup-functions"] }
 ferroui-controls = { workspace = true }
+ferroui-gaming-input = { workspace = true }
 # The colour picker library (the colour picker page and the styles of App.xaml).
 ferroui-controls-color-picker = { workspace = true }
 # The WebView2 page, on the web engine of the platform.
-ferroui-controls-webview = { workspace = true }
+ferroui-controls-webview = { workspace = true, optional = true }
 # The Key Tips page.
 ferroui-controls-keytips = { workspace = true }
 # The TreeDataGrid (the styles of App.xaml) and the pages of its demo, which the page TreeDataGrid
@@ -140,6 +143,7 @@ ferroui-markup-xaml = { workspace = true }
 ferroui-markup-xaml-loader = { workspace = true, features = ["runtime"], optional = true }
 # The OpenGL pages: the OpenGL control and the entry points the scene of the pages draws with.
 # The pages are hidden from the side bar for now (`ViewModels/main_window_view_model_page_list.rs`).
+ferroui-controls-opengl = { workspace = true }
 ferroui-opengl = { workspace = true }
 # The 3D API: `Viewport3D` and the scene classes of the pages of the section "3D". The hosts
 # (Desktop, Browser) turn on the 3D rendering of their backends (feature `media3d` of
@@ -207,6 +211,9 @@ ferroui-markup-xaml-loader = { workspace = true, features = ["runtime"] }
 # `encoding_rs` took the published module over its size budget (pages.yml).
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 ferroui-controls = { workspace = true, features = ["rtf-codepages"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ferroui-controls-webview = { workspace = true, features = ["wpe"], optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen-futures = "=0.4.79"

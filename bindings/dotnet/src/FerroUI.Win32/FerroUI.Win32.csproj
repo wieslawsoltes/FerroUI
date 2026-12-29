@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>FerroUI.Win32</AssemblyName>
+    <RootNamespace>FerroUI.Win32</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.DotNet.Interop/FerroUI.DotNet.Interop.csproj" />
+    <ProjectReference Include="../FerroUI.Base/FerroUI.Base.csproj" />
+    <ProjectReference Include="../FerroUI.Controls/FerroUI.Controls.csproj" />
+    <ProjectReference Include="../FerroUI.OpenGL/FerroUI.OpenGL.csproj" />
+    <ProjectReference Include="../FerroUI.Vulkan/FerroUI.Vulkan.csproj" />
+    <ProjectReference Include="../FerroUI.MicroCom/FerroUI.MicroCom.csproj" />
+    <ProjectReference Include="../FerroUI.Win32.Automation/FerroUI.Win32.Automation.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="MicroCom.Runtime" Version="0.11.7" />
+  </ItemGroup>
+</Project>

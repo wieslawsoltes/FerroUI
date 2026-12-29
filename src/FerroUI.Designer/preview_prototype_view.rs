@@ -765,7 +765,7 @@ impl PrototypeConnectors {
         Self::new(Vec::new())
     }
     fn new(routes: Vec<(Vec<Point>, bool)>) -> Ref<Self> {
-        let this = instantiate(Self {
+        let this = instantiate!(Self {
             base: Control::construct(),
             routes,
         });

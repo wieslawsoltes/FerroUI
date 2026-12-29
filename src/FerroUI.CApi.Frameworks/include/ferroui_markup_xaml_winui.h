@@ -41,6 +41,10 @@ FerroStatus ferro_markup_xaml_winui_migrate_winui_xaml(const char* source, int64
 // ferro_last_error(). Any thread.
 FerroStatus ferro_markup_xaml_winui_winui_presentation_namespace(char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_markup_xaml_winui::load_winui`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_markup_xaml_winui_load_winui(const char* xaml, int64_t xaml_length, FerroHandle local_assembly, FerroHandle root_instance, bool has_uri, const char* uri, int64_t uri_length, bool design_mode, FerroHandle options, FerroHandle* out);
+
 // Calls `ferroui_markup_xaml_winui::parse_winui`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_markup_xaml_winui_parse_winui(const char* xaml, int64_t xaml_length, FerroHandle local_assembly, FerroHandle options, FerroHandle* out);
@@ -76,6 +80,10 @@ FerroStatus ferro_win_ui_xaml_migration_has_errors(FerroHandle this, bool* out);
 // Calls `ferroui_markup_xaml_winui::WinUIXamlMigration::into_xaml`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_win_ui_xaml_migration_into_xaml(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_markup_xaml_winui::WinUIXamlMigrationError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win_ui_xaml_migration_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 #ifdef __cplusplus
 }

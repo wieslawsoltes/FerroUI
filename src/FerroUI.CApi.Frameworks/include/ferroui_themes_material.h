@@ -228,6 +228,12 @@ typedef struct FerroThemesMaterialMaterialSpringSample {
     double velocity;
 } FerroThemesMaterialMaterialSpringSample;
 
+/* `ferroui_themes_material::MaterialSpringSpec` as a C struct. */
+typedef struct FerroThemesMaterialMaterialSpringSpec {
+    double damping_ratio;
+    double stiffness;
+} FerroThemesMaterialMaterialSpringSpec;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -268,9 +274,21 @@ FerroStatus ferro_themes_material_excluded_documents(FerroHandle* buffer, int64_
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_themes_material_register_types(void);
 
+// Returns the constant `ferroui_themes_material::MaterialColorRole::ALL` (generated; see `include/ferroui_themes_material.h`). Any thread.
+//
+// Calls `ferroui_themes_material::MaterialColorRole::ALL`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_color_role_all(int32_t* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_themes_material::MaterialColorRole::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_color_role_name(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
+// Returns the constant `ferroui_themes_material::MaterialStatusColor::ALL` (generated; see `include/ferroui_themes_material.h`). Any thread.
+//
+// Calls `ferroui_themes_material::MaterialStatusColor::ALL`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_status_color_all(int32_t* buffer, int64_t capacity, int64_t* count);
 
 // Calls `ferroui_themes_material::MaterialStatusColor::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -311,6 +329,16 @@ FerroStatus ferro_material_color_scheme_resources(FerroHandle this, FerroHandle*
 // Calls `ferroui_themes_material::MaterialColorSpec::effective_for`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_color_spec_effective_for(int32_t this, int32_t style, int32_t* out);
+
+// Returns the constant `ferroui_themes_material::MaterialPaletteStyle::ALL` (generated; see `include/ferroui_themes_material.h`). Any thread.
+//
+// Calls `ferroui_themes_material::MaterialPaletteStyle::ALL`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_palette_style_all(int32_t* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_themes_material::MaterialDynamicColorError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_dynamic_color_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Tones exposed as the thirteen Android 12 system accent/neutral resources. Any thread.
 //
@@ -364,6 +392,10 @@ FerroStatus ferro_material_color_scheme_from_seed_with_options(FerroBaseColor se
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_color_scheme_from_seed_with_spec(FerroBaseColor seed, FerroThemesMaterialMaterialDynamicColorOptions options, int32_t source_spec, FerroHandle* out);
 
+// Calls `ferroui_themes_material::MaterialAndroidColorError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_android_color_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_themes_material::MaterialTheme::use_android_dynamic_colors`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_material_theme_use_android_dynamic_colors(FerroHandle object, int32_t* out);
@@ -376,6 +408,12 @@ FerroStatus ferro_material_theme_refresh_android_dynamic_colors(FerroHandle obje
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_material_theme_stop_android_dynamic_colors(FerroHandle object);
 
+// All the semantic roles, in their resource-installation order. Any thread.
+//
+// Calls `ferroui_themes_material::MaterialMotionRole::ALL`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_motion_role_all(int32_t* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_themes_material::MaterialMotionRole::resource_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_motion_role_resource_name(int32_t this, char* buffer, int64_t capacity, int64_t* length);
@@ -384,9 +422,17 @@ FerroStatus ferro_material_motion_role_resource_name(int32_t this, char* buffer,
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_motion_scheme_spring(int32_t this, int32_t role, FerroHandle* out);
 
+// Calls `ferroui_themes_material::MaterialMotionScheme::spring`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_motion_scheme_spring_by_value(int32_t this, int32_t role, FerroThemesMaterialMaterialSpringSpec* out);
+
 // Calls `ferroui_themes_material::MaterialMotionScheme::duration`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_motion_scheme_duration(int32_t this, int32_t role, bool reduced_motion, FerroHandle* out);
+
+// Calls `ferroui_themes_material::MaterialMotionScheme::duration`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_motion_scheme_duration_by_value(int32_t this, int32_t role, bool reduced_motion, FerroBaseSignedDuration* out);
 
 // Calls `ferroui_themes_material::MaterialMotionScheme::easing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -396,29 +442,57 @@ FerroStatus ferro_material_motion_scheme_easing(int32_t this, int32_t role, bool
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_spring_spec_new(double damping_ratio, double stiffness, FerroHandle* out);
 
+// Calls `ferroui_themes_material::MaterialSpringSpec::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_spring_spec_new_by_value(double damping_ratio, double stiffness, FerroThemesMaterialMaterialSpringSpec* out);
+
 // Calls `ferroui_themes_material::MaterialSpringSpec::damping_ratio`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_spring_spec_damping_ratio(FerroHandle this, double* out);
+
+// Calls `ferroui_themes_material::MaterialSpringSpec::damping_ratio`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_spring_spec_damping_ratio_by_value(const FerroThemesMaterialMaterialSpringSpec* this, double* out);
 
 // Calls `ferroui_themes_material::MaterialSpringSpec::stiffness`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_spring_spec_stiffness(FerroHandle this, double* out);
 
+// Calls `ferroui_themes_material::MaterialSpringSpec::stiffness`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_spring_spec_stiffness_by_value(const FerroThemesMaterialMaterialSpringSpec* this, double* out);
+
 // Calls `ferroui_themes_material::MaterialSpringSpec::sample`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_spring_spec_sample(FerroHandle this, double elapsed, double from, double target_, double initial_velocity, FerroThemesMaterialMaterialSpringSample* out);
+
+// Calls `ferroui_themes_material::MaterialSpringSpec::sample`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_spring_spec_sample_by_value(const FerroThemesMaterialMaterialSpringSpec* this, double elapsed, double from, double target_, double initial_velocity, FerroThemesMaterialMaterialSpringSample* out);
 
 // Calls `ferroui_themes_material::MaterialSpringSpec::settling_duration`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_spring_spec_settling_duration(FerroHandle this, double* out);
 
+// Calls `ferroui_themes_material::MaterialSpringSpec::settling_duration`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_spring_spec_settling_duration_by_value(const FerroThemesMaterialMaterialSpringSpec* this, double* out);
+
 // Calls `ferroui_themes_material::MaterialSpringSpec::settling_duration_from`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_spring_spec_settling_duration_from(FerroHandle this, double displacement, double velocity, double position_threshold, double velocity_threshold, double* out);
 
+// Calls `ferroui_themes_material::MaterialSpringSpec::settling_duration_from`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_spring_spec_settling_duration_from_by_value(const FerroThemesMaterialMaterialSpringSpec* this, double displacement, double velocity, double position_threshold, double velocity_threshold, double* out);
+
 // Calls `ferroui_themes_material::MaterialSpringState::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_spring_state_new(FerroHandle spec, double value, FerroHandle* out);
+
+// Calls `ferroui_themes_material::MaterialSpringState::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_spring_state_new_by_value(FerroThemesMaterialMaterialSpringSpec spec, double value, FerroHandle* out);
 
 // Calls `ferroui_themes_material::MaterialSpringState::current`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -435,6 +509,10 @@ FerroStatus ferro_material_spring_state_retarget(FerroHandle this, double target
 // Calls `ferroui_themes_material::MaterialSpringState::set_spec`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_spring_state_set_spec(FerroHandle this, FerroHandle spec);
+
+// Calls `ferroui_themes_material::MaterialSpringState::set_spec`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_spring_state_set_spec_by_value(FerroHandle this, FerroThemesMaterialMaterialSpringSpec spec);
 
 // Calls `ferroui_themes_material::MaterialSpringState::set_reduced_motion`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -456,9 +534,17 @@ FerroStatus ferro_material_spring_state_finish(FerroHandle this);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_spring_easing_new(FerroHandle spec, FerroHandle duration, bool reduced_motion, FerroHandle* out);
 
+// Calls `ferroui_themes_material::MaterialSpringEasing::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_spring_easing_new_by_value(FerroThemesMaterialMaterialSpringSpec spec, FerroBaseSignedDuration duration, bool reduced_motion, FerroHandle* out);
+
 // Calls `ferroui_themes_material::MaterialSpringEasing::spring_spec`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_spring_easing_spring_spec(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_themes_material::MaterialSpringEasing::spring_spec`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_spring_easing_spring_spec_by_value(FerroHandle this, FerroThemesMaterialMaterialSpringSpec* out);
 
 // Calls `ferroui_themes_material::MaterialAppBar::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -1094,17 +1180,33 @@ FerroStatus ferro_material_date_picker_state(FerroHandle object, FerroHandle* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_material_date_picker_selected_date(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_themes_material::MaterialDatePicker::selected_date`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_material_date_picker_selected_date_by_value(FerroHandle object, FerroBaseDateTime* out, bool* present);
+
 // Calls `ferroui_themes_material::MaterialDatePicker::selected_start_date`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_material_date_picker_selected_start_date(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_themes_material::MaterialDatePicker::selected_start_date`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_material_date_picker_selected_start_date_by_value(FerroHandle object, FerroBaseDateTime* out, bool* present);
 
 // Calls `ferroui_themes_material::MaterialDatePicker::selected_end_date`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_material_date_picker_selected_end_date(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_themes_material::MaterialDatePicker::selected_end_date`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_material_date_picker_selected_end_date_by_value(FerroHandle object, FerroBaseDateTime* out, bool* present);
+
 // Calls `ferroui_themes_material::MaterialDatePicker::displayed_month`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_material_date_picker_displayed_month(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_themes_material::MaterialDatePicker::displayed_month`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_material_date_picker_displayed_month_by_value(FerroHandle object, FerroBaseDateTime* out);
 
 // Calls `ferroui_themes_material::MaterialDatePicker::is_selection_complete`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -1166,9 +1268,17 @@ FerroStatus ferro_material_date_picker_set_first_day_of_week(FerroHandle object,
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_material_date_picker_today(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_themes_material::MaterialDatePicker::today`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_material_date_picker_today_by_value(FerroHandle object, FerroBaseDateTime* out);
+
 // Calls `ferroui_themes_material::MaterialDatePicker::set_today`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_material_date_picker_set_today(FerroHandle object, FerroHandle v);
+
+// Calls `ferroui_themes_material::MaterialDatePicker::set_today`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_material_date_picker_set_today_by_value(FerroHandle object, FerroBaseDateTime v);
 
 // Calls `ferroui_themes_material::MaterialDatePicker::title`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -1262,6 +1372,10 @@ FerroStatus ferro_material_date_picker_is_year_selectable(FerroHandle object, in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_material_date_picker_is_date_selectable(FerroHandle object, FerroHandle date, bool* out);
 
+// Calls `ferroui_themes_material::MaterialDatePicker::is_date_selectable`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_material_date_picker_is_date_selectable_by_value(FerroHandle object, FerroBaseDateTime date, bool* out);
+
 // Calls `ferroui_themes_material::MaterialDatePicker::refresh_selectable_dates`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_material_date_picker_refresh_selectable_dates(FerroHandle object);
@@ -1270,25 +1384,49 @@ FerroStatus ferro_material_date_picker_refresh_selectable_dates(FerroHandle obje
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_material_date_picker_set_selected_date(FerroHandle object, FerroHandle date);
 
+// Calls `ferroui_themes_material::MaterialDatePicker::set_selected_date`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_material_date_picker_set_selected_date_by_value(FerroHandle object, bool has_date, FerroBaseDateTime date);
+
 // Calls `ferroui_themes_material::MaterialDatePicker::set_selected_start_date`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_material_date_picker_set_selected_start_date(FerroHandle object, FerroHandle date);
+
+// Calls `ferroui_themes_material::MaterialDatePicker::set_selected_start_date`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_material_date_picker_set_selected_start_date_by_value(FerroHandle object, bool has_date, FerroBaseDateTime date);
 
 // Calls `ferroui_themes_material::MaterialDatePicker::set_selected_end_date`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_material_date_picker_set_selected_end_date(FerroHandle object, FerroHandle date);
 
+// Calls `ferroui_themes_material::MaterialDatePicker::set_selected_end_date`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_material_date_picker_set_selected_end_date_by_value(FerroHandle object, bool has_date, FerroBaseDateTime date);
+
 // Calls `ferroui_themes_material::MaterialDatePicker::set_selection`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_material_date_picker_set_selection(FerroHandle object, FerroHandle start, FerroHandle end);
+
+// Calls `ferroui_themes_material::MaterialDatePicker::set_selection`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_material_date_picker_set_selection_by_value(FerroHandle object, bool has_start, FerroBaseDateTime start, bool has_end, FerroBaseDateTime end);
 
 // Calls `ferroui_themes_material::MaterialDatePicker::select_date`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_material_date_picker_select_date(FerroHandle object, FerroHandle date, bool* out);
 
+// Calls `ferroui_themes_material::MaterialDatePicker::select_date`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_material_date_picker_select_date_by_value(FerroHandle object, FerroBaseDateTime date, bool* out);
+
 // Calls `ferroui_themes_material::MaterialDatePicker::set_displayed_month`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_material_date_picker_set_displayed_month(FerroHandle object, FerroHandle date);
+
+// Calls `ferroui_themes_material::MaterialDatePicker::set_displayed_month`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_material_date_picker_set_displayed_month_by_value(FerroHandle object, FerroBaseDateTime date);
 
 // Calls `ferroui_themes_material::MaterialDatePicker::restore_state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -1366,6 +1504,10 @@ FerroStatus ferro_material_date_cell_set_is_year(FerroHandle object, bool v);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_material_date_cell_date(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_themes_material::MaterialDateCell::date`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_material_date_cell_date_by_value(FerroHandle object, FerroBaseDateTime* out, bool* present);
+
 // Calls `ferroui_themes_material::MaterialDateCell::year`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_material_date_cell_year(FerroHandle object, int32_t* out, bool* present);
@@ -1381,6 +1523,10 @@ FerroStatus ferro_material_date_month_view_new(FerroHandle* out);
 // Calls `ferroui_themes_material::MaterialDateMonthView::month`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_material_date_month_view_month(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_themes_material::MaterialDateMonthView::month`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_material_date_month_view_month_by_value(FerroHandle object, FerroBaseDateTime* out);
 
 // Calls `ferroui_themes_material::MaterialDateMonthView::range_rectangles`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -1402,6 +1548,10 @@ FerroStatus ferro_material_date_months_panel_realized_month_count(FerroHandle ob
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_date_picker_state_canonical_date(FerroHandle this, FerroHandle date, FerroHandle* out);
 
+// Calls `ferroui_themes_material::MaterialDatePickerState::canonical_date`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_date_picker_state_canonical_date_by_value(FerroHandle this, bool has_date, FerroBaseDateTime date, FerroBaseDateTime* out, bool* present);
+
 // Calls `ferroui_themes_material::MaterialDatePickerState::contains_year`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_date_picker_state_contains_year(FerroHandle this, int32_t year, bool* out);
@@ -1410,13 +1560,25 @@ FerroStatus ferro_material_date_picker_state_contains_year(FerroHandle this, int
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_date_picker_state_set_selection(FerroHandle this, FerroHandle start, FerroHandle end);
 
+// Calls `ferroui_themes_material::MaterialDatePickerState::set_selection`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_date_picker_state_set_selection_by_value(FerroHandle this, bool has_start, FerroBaseDateTime start, bool has_end, FerroBaseDateTime end);
+
 // Calls `ferroui_themes_material::MaterialDatePickerState::select_date`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_date_picker_state_select_date(FerroHandle this, FerroHandle date);
 
+// Calls `ferroui_themes_material::MaterialDatePickerState::select_date`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_date_picker_state_select_date_by_value(FerroHandle this, FerroBaseDateTime date);
+
 // Calls `ferroui_themes_material::MaterialDatePickerState::set_displayed_month`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_date_picker_state_set_displayed_month(FerroHandle this, FerroHandle date);
+
+// Calls `ferroui_themes_material::MaterialDatePickerState::set_displayed_month`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_date_picker_state_set_displayed_month_by_value(FerroHandle this, FerroBaseDateTime date);
 
 // Calls `ferroui_themes_material::MaterialDatePickerState::set_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1430,6 +1592,10 @@ FerroStatus ferro_material_date_picker_state_set_year_range(FerroHandle this, in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_date_picker_state_is_in_range(FerroHandle this, FerroHandle date, bool* out);
 
+// Calls `ferroui_themes_material::MaterialDatePickerState::is_in_range`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_date_picker_state_is_in_range_by_value(FerroHandle this, FerroBaseDateTime date, bool* out);
+
 // Calls `ferroui_themes_material::MaterialDatePickerState::is_complete`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_date_picker_state_is_complete(FerroHandle this, bool* out);
@@ -1438,6 +1604,10 @@ FerroStatus ferro_material_date_picker_state_is_complete(FerroHandle this, bool*
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_date_picker_state_month_index(FerroHandle this, FerroHandle month, int32_t* out);
 
+// Calls `ferroui_themes_material::MaterialDatePickerState::month_index`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_date_picker_state_month_index_by_value(FerroHandle this, FerroBaseDateTime month, int32_t* out);
+
 // Calls `ferroui_themes_material::MaterialDatePickerState::month_count`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_date_picker_state_month_count(FerroHandle this, int32_t* out);
@@ -1445,6 +1615,10 @@ FerroStatus ferro_material_date_picker_state_month_count(FerroHandle this, int32
 // Calls `ferroui_themes_material::MaterialDatePickerState::month_at`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_date_picker_state_month_at(FerroHandle this, int32_t index, FerroHandle* out);
+
+// Calls `ferroui_themes_material::MaterialDatePickerState::month_at`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_date_picker_state_month_at_by_value(FerroHandle this, int32_t index, FerroBaseDateTime* out);
 
 // Calls `ferroui_themes_material::MaterialDateInputFormat::for_culture`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1458,6 +1632,10 @@ FerroStatus ferro_material_date_input_format_pattern(FerroHandle this, char* buf
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_date_input_format_digits(FerroHandle this, FerroHandle date, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_themes_material::MaterialDateInputFormat::digits`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_date_input_format_digits_by_value(FerroHandle this, FerroBaseDateTime date, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_themes_material::MaterialDateInputFormat::format_digits`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_date_input_format_format_digits(FerroHandle this, const char* digits, int64_t digits_length, char* buffer, int64_t capacity, int64_t* length);
@@ -1470,13 +1648,25 @@ FerroStatus ferro_material_date_input_format_extract_digits(FerroHandle this, co
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_date_input_format_parse_digits(FerroHandle this, const char* digits, int64_t digits_length, FerroHandle* out);
 
+// Calls `ferroui_themes_material::MaterialDateInputFormat::parse_digits`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_date_input_format_parse_digits_by_value(FerroHandle this, const char* digits, int64_t digits_length, FerroBaseDateTime* out, bool* present);
+
 // Calls `ferroui_themes_material::MaterialTimeChangedEventArgs::old_time`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_time_changed_event_args_old_time(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_themes_material::MaterialTimeChangedEventArgs::old_time`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_time_changed_event_args_old_time_by_value(FerroHandle this, FerroBaseSignedDuration* out);
+
 // Calls `ferroui_themes_material::MaterialTimeChangedEventArgs::new_time`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_time_changed_event_args_new_time(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_themes_material::MaterialTimeChangedEventArgs::new_time`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_time_changed_event_args_new_time_by_value(FerroHandle this, FerroBaseSignedDuration* out);
 
 // Calls `ferroui_themes_material::MaterialTimePicker::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -1493,6 +1683,10 @@ FerroStatus ferro_material_time_picker_set_auto_advance(FerroHandle object, bool
 // Calls `ferroui_themes_material::MaterialTimePicker::selected_time`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_material_time_picker_selected_time(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_themes_material::MaterialTimePicker::selected_time`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_material_time_picker_selected_time_by_value(FerroHandle object, FerroBaseSignedDuration* out);
 
 // Calls `ferroui_themes_material::MaterialTimePicker::is_hour_input_valid`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -1521,6 +1715,10 @@ FerroStatus ferro_material_time_picker_set_time(FerroHandle object, int32_t hour
 // Calls `ferroui_themes_material::MaterialTimePicker::set_selected_time`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_material_time_picker_set_selected_time(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_themes_material::MaterialTimePicker::set_selected_time`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_material_time_picker_set_selected_time_by_value(FerroHandle object, FerroBaseSignedDuration value);
 
 // Calls `ferroui_themes_material::MaterialTimePicker::set_input`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

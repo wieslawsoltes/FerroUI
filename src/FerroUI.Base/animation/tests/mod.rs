@@ -19,12 +19,15 @@ use std::rc::{Rc, Weak};
 
 mod animatable_tests;
 mod animation_iteration_tests;
+mod animator_registry_tests;
 mod brush_transition_tests;
 mod effect_tests;
 mod page_transition_tests;
 mod key_spline_tests;
 mod spring_tests;
 mod style_animation_tests;
+mod tick_tests;
+mod transition_row_tests;
 mod transitions_tests;
 
 pub(crate) fn seconds(value: f64) -> SignedDuration {

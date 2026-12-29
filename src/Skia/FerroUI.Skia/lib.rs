@@ -21,8 +21,10 @@ pub use ferroui_skia_core::skia_sharp_extensions;
 
 mod graphite_metal_ownership;
 mod platform_render_interface;
-mod skia_application_extensions;
 mod skia_platform;
+#[cfg(feature = "language-binding")]
+#[doc(hidden)]
+pub mod start_ahead;
 
 pub use ferroui_skia_core::{
     is_bitmap_cpu_readable, try_get_drawable_bitmap, try_get_geometry_impl, typeface_simulator_of,
@@ -41,19 +43,15 @@ pub use ferroui_skia_core::{
     TEXT_OVERRIDE_KEYS, register_pipeline_record, set_text_rendering_override,
     startup_text_rendering_override, text_rendering_override,
 };
+// What a `CanvasSource` that records is made with.
+#[doc(hidden)]
+pub use ferroui_skia_core::RecordedLeases;
 #[cfg(feature = "dawn-interop")]
 pub use ferroui_skia_core::ENV_SKIA_BACKEND;
 #[cfg(feature = "outline-text")]
 pub use ferroui_skia_core::{set_text_as_outlines, text_as_outlines};
 #[cfg(feature = "media3d")]
 pub use ferroui_skia_core::{scene3d_counters, SkiaScene3DCounters};
-
-#[cfg(ferro_skia_has_graphite)]
-pub use ferroui_skia_graphite::SkiaGraphiteApplicationExtensions;
-#[cfg(ferro_skia_has_dawn)]
-pub use ferroui_skia_dawn::SkiaDawnApplicationExtensions;
-#[cfg(ferro_skia_has_ganesh)]
-pub use ferroui_skia_ganesh::SkiaGaneshApplicationExtensions;
 
 pub use graphite_metal_ownership::graphite_metal_ownership_fixed;
 /// Adds precompiled Metal shader libraries to the process table (no-op when Graphite Metal is not
@@ -69,7 +67,8 @@ pub fn register_metal_libraries(table: &'static [u8]) {
     }
 }
 pub use platform_render_interface::PlatformRenderInterface;
-pub use skia_application_extensions::SkiaApplicationExtensions;
+/// Zero-locator alias for [`PlatformRenderInterface`].
+pub type SkiaRenderInterface = PlatformRenderInterface;
 pub use skia_platform::SkiaPlatform;
 
 /// Registers all GPU factories compiled into this facade crate once per process.
@@ -88,7 +87,7 @@ pub(crate) fn ensure_default_factories_registered() {
 #[cfg(test)]
 mod facade_tests {
     use super::*;
-    use ferroui_base::platform::IPlatformRenderInterface;
+    use ferroui_rendering_contracts::platform::IPlatformRenderInterface;
 
     #[test]
     fn facade_platform_render_interface_auto_registers_factories() {

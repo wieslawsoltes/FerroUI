@@ -2,7 +2,7 @@
 //! `WaylandSurfaceCreateResult.cs`).
 
 use crate::server::persistent::xdg_configure_batch::XdgConfigureBatch;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
 use std::sync::mpsc::Receiver;
 use std::sync::Arc;
 

@@ -43,7 +43,8 @@ use ferroui_base::{
     Size, StyledElement, StyledElementImpl, StyledProperty, StyledPropertyOptions, Thickness, VisualImpl,
     VisualImplExt, VisualTreeAttachmentEventArgs, WeakRef,
 };
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::rc::Rc;
 
 /// The size of the back button (`c_backButtonWidth`, `c_backButtonHeight`).
@@ -514,6 +515,7 @@ ferro_properties! { impl NavigationView {
 
 impl NavigationView {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         // CreateAndHookEventsToSettings: the settings item with the Setting symbol (WinUI's animated
         // icon falls back to it) and the localized name.
@@ -579,7 +581,7 @@ impl NavigationView {
 
     /// Creates a navigation view.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets the menu items (writable, also while `MenuItemsSource` is set).
@@ -2089,31 +2091,32 @@ impl NavigationView {
     fn subscribe_item(&self, entry: &Entry) {
         let weak = self.to_ref().downgrade();
         let weak_container = entry.container.downgrade();
-        let property = entry.container.property_changed(move |change| {
+        let is_selected = NavigationViewItemBase::is_selected_property().as_property();
+        let selected = entry.container.property_changed_for(is_selected.id(), move |_| {
             let (Some(owner), Some(container)) = (weak.upgrade(), weak_container.upgrade()) else {
                 return;
             };
-            if !change.is_effective_value_change() {
+            if owner.syncing_selection.get() {
                 return;
             }
-            if change.property() == NavigationViewItemBase::is_selected_property().as_property() {
-                if owner.syncing_selection.get() {
-                    return;
-                }
-                let data = owner.menu_item_from_container(&container);
-                if container.is_selected() {
-                    owner.set_current_value(Self::selected_item_property(), data);
-                } else if reference_equals(&owner.selected_item(), &data) {
-                    owner.set_current_value(Self::selected_item_property(), None);
-                }
-            } else if change.property() == NavigationViewItem::is_expanded_property().as_property() {
-                if let Some(item) = container.cast::<NavigationViewItem>() {
+            let data = owner.menu_item_from_container(&container);
+            if container.is_selected() {
+                owner.set_current_value(Self::selected_item_property(), data);
+            } else if reference_equals(&owner.selected_item(), &data) {
+                owner.set_current_value(Self::selected_item_property(), None);
+            }
+        });
+        self.item_subscriptions.borrow_mut().push(selected);
+        if let Some(item) = entry.container.cast::<NavigationViewItem>() {
+            let weak = self.to_ref().downgrade();
+            let weak_item = item.downgrade();
+            let is_expanded = NavigationViewItem::is_expanded_property().as_property();
+            let expanded = item.property_changed_for(is_expanded.id(), move |_| {
+                if let (Some(owner), Some(item)) = (weak.upgrade(), weak_item.upgrade()) {
                     owner.item_expansion_changed(&item);
                 }
-            }
-        }).detach();
-        self.item_subscriptions.borrow_mut().push(Subscription::new(property));
-        if let Some(item) = entry.container.cast::<NavigationViewItem>() {
+            });
+            self.item_subscriptions.borrow_mut().push(expanded);
             // Each realized container is observed itself: the children in a popup have a route of
             // their own that need not pass the navigation view. The handlers hold the owner and the
             // item weakly, and are disposed with the other subscriptions.

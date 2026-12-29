@@ -24,8 +24,8 @@ serde_json = { workspace = true, optional = true }
 [features]
 # The render backend of the browser crate: an application on Vello or ProGPU alone turns the default off.
 default = ["skia"]
-skia = ["ferroui-browser/skia"]
-vello = ["ferroui-browser/vello"]
+skia = []
+vello = []
 progpu = ["ferroui-browser/progpu"]
 controls = ["dep:ferroui-media-controls"]
 qr = ["dep:ferroui-media-qr", "dep:serde_json"]

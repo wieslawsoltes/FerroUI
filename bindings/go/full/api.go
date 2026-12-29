@@ -228,8 +228,7 @@ const (
 	CommandBarOverflowButtonVisibilityCollapsed CommandBarOverflowButtonVisibility = 2
 )
 
-// ContentDialogButton: The button of a dialog that Enter invokes (WinUI's
-// `ContentDialogButton`).
+// ContentDialogButton: Identifies a button on a content/platform alert dialog.
 type ContentDialogButton int64
 
 const (
@@ -926,7 +925,7 @@ const (
 	MarkerTypeDevanagariNumeric MarkerType = 23
 )
 
-// MenuItemToggleType: Defines how a menu item or a native menu item reacts to clicks.
+// MenuItemToggleType: Defines how a menu item can be toggled.
 type MenuItemToggleType int64
 
 const (
@@ -2071,7 +2070,11 @@ func (o Visual) ZIndex() int64 { return getI64(o.h, 1151) }
 // SetZIndex writes ZIndex.
 func (o Visual) SetZIndex(value int64) error { return setI64(o.h, 1151, value) }
 
-// Layoutable: Implements layout-related functionality for a control.
+// Layoutable: Implements layout-related functionality for a control. Hot layout fields
+// (`desired_size`, `hot_sizes`, `previous_measure`, `measure_hold`, `previous_arrange`, and
+// 1-byte packed `layout_flags`) sit inline for zero-indirection reads during layout passes,
+// while per-window sparse viewport listeners are tracked in
+// [`WindowLayoutArena`](window_layout_arena::WindowLayoutArena).
 type Layoutable struct{ Visual }
 
 // NewLayoutable creates a Layoutable, with one reference counted.
@@ -3786,7 +3789,7 @@ func InlineTextDecorations(target Wrapper) string { return getString(target.Hand
 // InlineSetTextDecorations writes the attached property Inline.TextDecorations.
 func InlineSetTextDecorations(target Wrapper, value string) error { return setString(target.Handle(), 414, value) }
 
-// Span: Span element used for grouping other `Inline` elements.
+// Span: An element and the number of character positions it covers.
 type Span struct{ Inline }
 
 // NewSpan creates a Span, with one reference counted.
@@ -8410,8 +8413,9 @@ func (o ListBox) Scroll() Object { return getObject(o.h, 804) }
 // ListBoxAutomationPeer: An automation peer which represents a [`ListBox`].
 type ListBoxAutomationPeer struct{ SelectingItemsControlAutomationPeer }
 
-// ListView: A vertical list of items (WinUI's `ListView`): a [`ListViewBase`] whose items
-// panel is an [`ItemsStackPanel`] and whose containers are [`ListViewItem`]s.
+// ListView: Where the items of a list are now, for a language binding that reads them there:
+// the first of them, how many there are, and a number that is another one after every change,
+// by which who goes through the list finds that it is no more the one it began with.
 type ListView struct{ ListViewBase }
 
 // NewListView creates a ListView, with one reference counted.

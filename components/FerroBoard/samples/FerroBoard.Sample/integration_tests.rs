@@ -226,7 +226,9 @@ fn integrated_session_release_breaks_panel_ownership_and_allows_native_objects_t
         // Closing queues compositor disposal. Finish actual render batches, as the selected
         // HeadlessUnitTestSession does between tests, before measuring native object lifetime.
         for _ in 0..10 {
-            ferroui_headless::FerroHeadlessPlatform::force_render_timer_tick(1);
+            ferroui_platform_integration::headless::FerroHeadlessPlatform::force_render_timer_tick(
+                1,
+            );
             Dispatcher::ui_thread().run_jobs(None);
         }
         assert!(weak_panel.upgrade().is_none());

@@ -11,7 +11,13 @@
 // parameters of the framework function it calls.
 #![allow(clippy::missing_safety_doc, clippy::too_many_arguments)]
 
+#[cfg(not(selected_functions))]
 mod generated;
+// Those a library calls (`build.rs`).
+#[cfg(selected_functions)]
+mod generated {
+    include!(concat!(env!("OUT_DIR"), "/generated.rs"));
+}
 pub use generated::*;
 
 // The views of the sequences the generated functions return, shared by every area (#2097).
@@ -20,7 +26,19 @@ pub use memory::{ferro_framebuffer_buffer, ferro_slice_release, FerroSlice};
 
 // Opaque generational handles for non-class structs, shared pointers and trait objects (#2099).
 pub mod opaque;
+mod opaque_values;
 pub use opaque::{ferro_opaque_release, ferro_opaque_retain};
+
+// Backward-compatible C ABI shims for methods that became generic or extension-trait methods
+// when Layer 0-1 contract crates were extracted out of `ferroui-base` (#1775).
+mod compat;
+pub use compat::*;
+
+// Area-gated PixelRegion C ABI shim (#2495): compiled only with feature `region` (`area-region`).
+#[cfg(feature = "region")]
+pub mod region;
+#[cfg(feature = "region")]
+pub use region::*;
 
 #[cfg(test)]
 mod generated_tests;

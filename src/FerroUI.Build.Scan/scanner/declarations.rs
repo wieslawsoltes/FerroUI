@@ -54,8 +54,10 @@ pub(crate) struct EnumMember {
     pub name: String,
     /// `Member = Variant` of a plain enumeration.
     pub variant: Option<String>,
-    /// `Member = expression` of a set of flags.
+    /// `Member = expression` of a set of flags, or `: literal` of an external plain enum.
     pub value: Option<Tokens>,
+    /// Optional explicit numeric value (`Member = Flags::BIT => 0x01`) for external flags types.
+    pub explicit_value: Option<Tokens>,
 }
 
 pub(crate) enum RawValue {
@@ -366,14 +368,29 @@ fn read_markup_enum(cursor: &mut Cursor) -> Result<Declaration, ParseError> {
     let mut members = Vec::new();
     while !list.is_end() {
         let member = list.take_ident("the name of a member")?;
-        let (mut variant, mut value) = (None, None);
+        let (mut variant, mut value, mut explicit_value) = (None, None, None);
         if flags {
             list.expect_punct('=')?;
-            value = Some(list.take_expression("the value of the member")?.to_vec());
-        } else if list.eat_punct('=') {
-            variant = Some(list.take_ident("the Rust variant of the member")?);
+            let expr = list.take_expression("the value of the member")?;
+            let split = (0..expr.len().saturating_sub(1)).find(|&i| is_arrow(expr, i, '='));
+            match split {
+                Some(i) => {
+                    value = Some(expr[..i].to_vec());
+                    explicit_value = Some(expr[i + 2..].to_vec());
+                }
+                None => {
+                    value = Some(expr.to_vec());
+                }
+            }
+        } else {
+            if list.eat_punct('=') {
+                variant = Some(list.take_ident("the Rust variant of the member")?);
+            }
+            if list.eat_punct(':') {
+                value = Some(list.take_expression("the numeric value of the member")?.to_vec());
+            }
         }
-        members.push(EnumMember { name: member, variant, value });
+        members.push(EnumMember { name: member, variant, value, explicit_value });
         separator(&mut list)?;
     }
     let mut body = MarkupBody::default();
@@ -411,6 +428,9 @@ pub(crate) fn read_markup_body(tokens: &[TokenTree], line: usize) -> Result<Mark
         cursor.expect_punct(':')?;
         match part.as_str() {
             "namespace" => body.namespace = Some(take_text(&mut cursor, "the namespace (a string)")?),
+            "external_fns" | "external_styled" => {
+                let _ = cursor.take_ident("`true` or `false`")?;
+            }
             "handles" => {
                 let (list, line) = take_list(&mut cursor, "the handles in brackets")?;
                 body.handles = split_types(&list, line)?;

@@ -1001,6 +1001,25 @@ fn the_decoder_the_platform_hands_over_decodes_unless_one_is_bound() {
     });
 }
 
+/// Who writes pixels that are converted afterwards may ask for their address: the memory is locked then, which must not wait for itself.
+#[test]
+fn a_framebuffer_answers_while_it_lends_converted_pixels() {
+    let (ends, is_over) = std::sync::mpsc::channel();
+    let asks = std::thread::spawn(move || {
+        with_backend(|_| {
+            let gray = WriteableBitmap::new(PixelSize::new(2, 1), DPI_96, Some(PixelFormats::GRAY8), None);
+            let fb = gray.lock();
+            let mut answers = None;
+            fb.with_data(&mut |data| answers = Some((std::ptr::eq(fb.address(), data.as_ptr()), fb.size(), fb.row_bytes(), fb.format())));
+            assert_eq!(Some((true, PixelSize::new(2, 1), 4, PixelFormats::GRAY8)), answers);
+        });
+        let _ = ends.send(());
+    });
+    let end = is_over.recv_timeout(std::time::Duration::from_secs(60));
+    assert_ne!(Err(std::sync::mpsc::RecvTimeoutError::Timeout), end, "the framebuffer waits for itself");
+    asks.join().unwrap();
+}
+
 #[test]
 fn a_dropped_framebuffer_unlocks_and_commits() {
     with_backend(|backend| {

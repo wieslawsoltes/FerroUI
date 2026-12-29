@@ -119,7 +119,9 @@ mod track_tests;
 
 mod i_logical_scrollable;
 pub use ferroui_base::input::IScrollable;
-pub use i_logical_scrollable::{as_logical_scrollable, register_logical_scrollable, ILogicalScrollable};
+pub use i_logical_scrollable::{
+    as_logical_scrollable, register_logical_scrollable, register_logical_scrollable_cast, ILogicalScrollable, LogicalScrollableCast,
+};
 pub use i_scroll_snap_points_info::{as_scroll_snap_points_info, register_scroll_snap_points_info};
 
 mod access_text;

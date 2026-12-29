@@ -19,9 +19,9 @@ ferro_class!(ScrollViewerAutomationPeer: ControlAutomationPeer);
 ferroui_base::ferro_class_info!(ScrollViewerAutomationPeer { interfaces: [Rc<dyn IScrollProvider> => ProviderAdapter::as_scroll_provider] });
 
 impl FerroObjectImpl for ScrollViewerAutomationPeer {}
-impl ControlAutomationPeerImpl for ScrollViewerAutomationPeer {}
+ferroui_base::ferro_impl_classes!(ScrollViewerAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for ScrollViewerAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for ScrollViewerAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::ScrollViewer
     }
@@ -34,7 +34,7 @@ impl AutomationPeerImpl for ScrollViewerAutomationPeer {
         // Return false if the control is part of a control template.
         this.owner().templated_parent().is_none() && Self::parent_is_control_element_core(this)
     }
-}
+} }
 
 impl IScrollProvider for ProviderAdapter<ScrollViewerAutomationPeer> {
     fn peer(&self) -> Ref<AutomationPeer> {
@@ -85,6 +85,10 @@ impl IScrollProvider for ProviderAdapter<ScrollViewerAutomationPeer> {
 impl ScrollViewerAutomationPeer {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     pub fn construct(owner: &ScrollViewer) -> Self {
+        crate::automation::accessibility_adapter::register_scroll_bar_peer_hook(|peer, horizontal| {
+            let sv = peer.cast::<ScrollViewerAutomationPeer>()?;
+            if horizontal { sv.get_horizontal_scroll_bar_peer() } else { sv.get_vertical_scroll_bar_peer() }
+        });
         Self { base: ControlAutomationPeer::construct(owner) }
     }
 

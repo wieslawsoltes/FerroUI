@@ -6,7 +6,7 @@
 use super::super::rich_text_tests::ConnectionApp;
 use super::super::tests::{Call, FakeSystem};
 use super::*;
-use ferroui_base::input::text_input::ITextInputMethodImpl;
+use ferroui_base::input::text_input::{ITextInputMethodImpl, TextInputOptions};
 use ferroui_base::input::{Key, PhysicalKey};
 
 const FIRST: isize = 0x40;
@@ -34,8 +34,8 @@ fn parent(hwnd: isize) -> Rc<dyn Imm32Parent> {
 }
 
 /// Options whose scope is the one of a content type (no input scope names).
-fn content(content_type: TextInputContentType) -> TextInputOptions {
-    TextInputOptions { content_type, ..Default::default() }
+fn content(content_type: TextInputContentType) -> TextInputOptionsData {
+    TextInputOptionsData { content_type, ..Default::default() }
 }
 
 /// An input method of a window with a connection client, enabled.
@@ -63,7 +63,7 @@ fn imm32_input_scope_preserves_all_43_native_values_and_secret_hints() {
         47, 48, 49, 50, 51, 52, 53, 54, 55, 57, 58, 59, 60, 62, 63, 64, 65, 67, 68,
     ];
     for (scope, raw) in InputScopeNameValue::ALL.into_iter().zip(expected) {
-        let result = native_scopes(&TextInputOptions::default(), Some(&[scope]));
+        let result = native_scopes(&TextInputOptionsData::default(), Some(&[scope]));
         let expected = if [31, 63, 64, 65].contains(&raw) {
             vec![raw, 61]
         } else {
@@ -77,7 +77,7 @@ fn imm32_input_scope_preserves_all_43_native_values_and_secret_hints() {
 fn imm32_input_scope_preserves_order_duplicates_and_the_immutable_snapshot() {
     use InputScopeNameValue as Scope;
     let snapshot: Rc<[Scope]> = Rc::from([Scope::EmailSmtpAddress, Scope::Digits, Scope::EmailSmtpAddress]);
-    assert_eq!(&*native_scopes(&TextInputOptions::default(), Some(&snapshot)), &[5, 28, 5]);
+    assert_eq!(&*native_scopes(&TextInputOptionsData::default(), Some(&snapshot)), &[5, 28, 5]);
     assert_eq!(&*snapshot, &[Scope::EmailSmtpAddress, Scope::Digits, Scope::EmailSmtpAddress]);
 }
 
@@ -110,7 +110,7 @@ fn imm32_input_scope_keyboard_override_preserves_independent_privacy() {
     for content_type in [TextInputContentType::Password, TextInputContentType::Pin] {
         assert_eq!(&*native_scopes(&content(content_type), Some(&[InputScopeNameValue::EmailSmtpAddress])), &[5, 61]);
     }
-    let explicit = TextInputOptions { is_sensitive: true, ..Default::default() };
+    let explicit = TextInputOptionsData { is_sensitive: true, ..Default::default() };
     assert_eq!(&*native_scopes(&explicit, Some(&[InputScopeNameValue::Digits])), &[28, 61]);
     assert_eq!(
         &*native_scopes(&explicit, Some(&[InputScopeNameValue::Text, InputScopeNameValue::NumericPin])),

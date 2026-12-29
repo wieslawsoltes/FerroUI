@@ -199,6 +199,7 @@ impl RibbonControlBase {
             .add_class_handler::<Self>(|this, _| this.update_can_execute())
             .detach();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),

@@ -113,6 +113,8 @@ TARGETS = {
         # `--workspace --lib --tests` without these packages (still built where another needs them).
         "workspace": True,
         "exclude": ("ferroui-render-backends-comparison", "ferroui-vello",
+                    # Tested by a step of its own (below): it turns on features no application in Rust has.
+                    "ferroui-dotnet-native",
                     "ferroui-benchmarks", "ferroui-treedatagrid-benchmarks",
                     # `--exclude 'ferroribbon*'`: Ribbon is built by ferroribbon.yml.
                     "ferroribbon-core", "ferroribbon", "ferroribbon-platform", "ferroribbon-sample",
@@ -122,7 +124,7 @@ TARGETS = {
                     # sample and the consumer again (below), not the browser and mobile hosts.
                     "ferroboard-browser", "ferroboard-ios", "ferroboard-android",
                     "ferroboard-native-android"),
-        "roots": [root("ferroui-markup-xaml")] + [root(name) for name in (
+        "roots": [root("ferroui-markup-xaml"), root("ferroui-dotnet-native")] + [root(name) for name in (
             # The FerroBoard step (components/FerroBoard/scripts/check_component.py).
             "ferroboard-core", "ferroboard-core-ferro", "ferroboard-controls", "ferroboard-sample",
             "ferroboard-native-consumer",
@@ -147,7 +149,7 @@ TARGETS = {
             root("hello-world", dev=False, features=("direct2d",)),
             root("ferroui-integration-tests-win32"),
             root("control-catalog-desktop", dev=False),
-            root("ferroui-winui"),
+            root("ferroui-winui"), root("ferroui-uwp"),
             root("control-gallery-winui", dev=False), root("winui-embed-sample", dev=False),
             # The long steps of the Windows sources (their own rule in the job, which runs them
             # when the Windows sources change) build these too.
@@ -290,6 +292,10 @@ class Workspace:
                     absolute = os.path.join(self.root, target)
                     if target.startswith(("..", "/")) or "/" not in target or not os.path.exists(absolute):
                         continue
+                    # Cargo.toml path dependencies are already resolved via `cargo metadata` with
+                    # exact `[target.'cfg(...)']` and `[dev-dependencies]` filtering.
+                    if os.path.basename(source) == "Cargo.toml" and os.path.isfile(os.path.join(absolute, "Cargo.toml")):
+                        break
                     if self.owner(target + "/" if os.path.isdir(absolute) else target) != reader:
                         self.references.add((reader, target, tests))
                     break

@@ -10,16 +10,16 @@
 use crate::gpu::{Gpu, GpuTexture};
 use crate::notes;
 use crate::shared_frame::ProGpuSharedFrameBitmap;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     IExternalObjectsRenderInterfaceContextFeature, IPlatformHandle, IPlatformRenderInterfaceImportedImage,
     IPlatformRenderInterfaceImportedObject, IPlatformRenderInterfaceImportedSemaphore,
     KnownPlatformGraphicsExternalImageHandleTypes as HandleTypes, PlatformGraphicsDrmFormat,
     PlatformGraphicsExternalImageFormat, PlatformGraphicsExternalImageProperties, SharedBitmapImpl,
 };
-use ferroui_base::rendering::composition::frames::{
+use ferroui_rendering_contracts::rendering::composition::frames::{
     DeviceIdentity, FrameAlpha, FrameColor, FrameError, FrameFormat, FrameLease,
 };
-use ferroui_base::rendering::composition::{
+use ferroui_rendering_contracts::rendering::composition::{
     CompositionGpuImportedImageSynchronizationCapabilities, ICompositionImportableSharedGpuContextImage,
 };
 use progpu_native_sys::webgpu::*;
@@ -28,7 +28,9 @@ use std::sync::Arc;
 
 const MAX_FRAME_SIDE: u32 = 8192;
 
+const DRM_AR24: u32 = 0x3432_5241;
 const DRM_XR24: u32 = 0x3432_5258;
+const DRM_AB24: u32 = 0x3432_4241;
 const DRM_XB24: u32 = 0x3432_4258;
 const DRM_NV12: u32 = 0x3231_564e;
 
@@ -45,12 +47,15 @@ impl ProGpuDmaBufExternalObjectsFeature {
     /// explicit-modifier single-plane DMA-BUF format (`XR24`, `XB24`, or `NV12`).
     pub(crate) fn new(gpu: Rc<Gpu>, generation: u64) -> Option<Self> {
         let uuid = gpu.device().vulkan_device_uuid()?;
-        let formats: Vec<PlatformGraphicsDrmFormat> = gpu
-            .device()
-            .vulkan_dma_buf_formats()
-            .into_iter()
-            .map(|(fourcc, modifier)| PlatformGraphicsDrmFormat::new(fourcc, modifier))
-            .collect();
+        let mut formats = Vec::new();
+        for (fourcc, modifier) in gpu.device().vulkan_dma_buf_formats() {
+            formats.push(PlatformGraphicsDrmFormat::new(fourcc, modifier));
+            if fourcc == DRM_XR24 {
+                formats.push(PlatformGraphicsDrmFormat::new(DRM_AR24, modifier));
+            } else if fourcc == DRM_XB24 {
+                formats.push(PlatformGraphicsDrmFormat::new(DRM_AB24, modifier));
+            }
+        }
         if formats.is_empty() {
             return None;
         }
@@ -101,8 +106,8 @@ impl ProGpuDmaBufExternalObjectsFeature {
         memory_size: u64,
     ) -> Option<Rc<GpuTexture>> {
         let wgpu_format = match drm_format {
-            DRM_XR24 => WGPUTextureFormat_BGRA8Unorm,
-            DRM_XB24 => WGPUTextureFormat_RGBA8Unorm,
+            DRM_XR24 | DRM_AR24 => WGPUTextureFormat_BGRA8Unorm,
+            DRM_XB24 | DRM_AB24 => WGPUTextureFormat_RGBA8Unorm,
             _ => return None,
         };
         if !self.formats.contains(&PlatformGraphicsDrmFormat::new(drm_format, modifier)) {
@@ -241,7 +246,11 @@ impl IExternalObjectsRenderInterfaceContextFeature for ProGpuDmaBufExternalObjec
     }
 
     fn supported_image_handle_types(&self) -> Vec<String> {
-        vec![HandleTypes::DMA_BUF_FILE_DESCRIPTOR.into()]
+        #[allow(unused_mut)]
+        let mut types = vec![HandleTypes::DMA_BUF_FILE_DESCRIPTOR.into()];
+        #[cfg(target_os = "android")]
+        types.push(HandleTypes::ANDROID_HARDWARE_BUFFER.into());
+        types
     }
 
     fn supported_semaphore_types(&self) -> Vec<String> {
@@ -257,7 +266,13 @@ impl IExternalObjectsRenderInterfaceContextFeature for ProGpuDmaBufExternalObjec
         handle: Rc<dyn IPlatformHandle>,
         properties: PlatformGraphicsExternalImageProperties,
     ) -> Rc<dyn IPlatformRenderInterfaceImportedImage> {
-        if handle.handle_descriptor() != Some(HandleTypes::DMA_BUF_FILE_DESCRIPTOR) {
+        let descriptor = handle.handle_descriptor();
+        let is_dma_buf = descriptor == Some(HandleTypes::DMA_BUF_FILE_DESCRIPTOR);
+        #[cfg(target_os = "android")]
+        let is_ahb = descriptor == Some(HandleTypes::ANDROID_HARDWARE_BUFFER);
+        #[cfg(not(target_os = "android"))]
+        let is_ahb = false;
+        if !is_dma_buf && !is_ahb {
             panic!("Importing this platform handle is not supported");
         }
         let width = properties.width.max(0) as u32;
@@ -306,7 +321,7 @@ impl IExternalObjectsRenderInterfaceContextFeature for ProGpuDmaBufExternalObjec
         if texture.is_none() {
             notes::note_once(
                 "progpu-dmabuf-media-import-failed",
-                "ProGPU could not import a DMA-BUF frame on its Vulkan device",
+                "ProGPU could not import a DMA-BUF / AHardwareBuffer frame on its Vulkan device",
             );
         }
         Rc::new(ProGpuDmaBufImportedImage {
@@ -335,6 +350,10 @@ impl IExternalObjectsRenderInterfaceContextFeature for ProGpuDmaBufExternalObjec
         image_handle_type: &str,
     ) -> CompositionGpuImportedImageSynchronizationCapabilities {
         if image_handle_type == HandleTypes::DMA_BUF_FILE_DESCRIPTOR {
+            return CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC;
+        }
+        #[cfg(target_os = "android")]
+        if image_handle_type == HandleTypes::ANDROID_HARDWARE_BUFFER {
             return CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC;
         }
         CompositionGpuImportedImageSynchronizationCapabilities::default()

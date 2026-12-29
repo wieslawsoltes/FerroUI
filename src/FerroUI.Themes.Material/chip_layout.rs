@@ -290,6 +290,7 @@ impl MaterialChipLayout {
     pub fn trailing_content_width(&self) -> f64 {
         self.get_value(Self::trailing_content_width_property())
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         let scheme = MaterialMotionScheme::Expressive;
         Self {
@@ -311,7 +312,7 @@ impl MaterialChipLayout {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn slot_widths(&self) -> (f64, f64) {
         let states = self.states.borrow();

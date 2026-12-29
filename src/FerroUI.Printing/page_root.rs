@@ -178,6 +178,7 @@ impl FerroObjectImpl for PrintPageRoot {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
         *this.global_styles.borrow_mut() = FerroLocator::current().get_service::<dyn IGlobalStyles>();
+        this.styling_parent_changed();
         let source = PageSource::new(this.to_ref().downgrade());
         *this.source.borrow_mut() = Some(source.clone());
         source.focus_manager.set_content_root(Some(this.to_ref().upcast()));
@@ -197,7 +198,7 @@ impl Drop for PrintPageRoot {
     }
 }
 
-impl StyledElementImpl for PrintPageRoot {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for PrintPageRoot {
     fn is_logical_root(_this: &Self) -> bool {
         true
     }
@@ -211,7 +212,7 @@ impl StyledElementImpl for PrintPageRoot {
     fn is_theme_variant_root(_this: &Self) -> bool {
         true
     }
-}
+} }
 
 impl LayoutableImpl for PrintPageRoot {
     fn measure_override(this: &Self, _available_size: Size) -> Size {
@@ -227,6 +228,7 @@ impl LayoutableImpl for PrintPageRoot {
 
 impl PrintPageRoot {
     /// Field initialisation, for classes that derive from the page root.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Decorator::construct(),
@@ -239,7 +241,7 @@ impl PrintPageRoot {
 
     /// An empty root.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// A root with `content`, laid out at `size`.

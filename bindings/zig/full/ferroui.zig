@@ -591,18 +591,23 @@ fn defaultDlHandle() ?*anyopaque {
 }
 
 fn resolveRawSymbol(name: [*:0]const u8) ?*anyopaque {
-    if (!lazy_initialized) {
-        lazy_initialized = true;
+    if (!@atomicLoad(bool, &lazy_initialized, .acquire)) {
         if (dl.getenv("FERROUI_LIBRARY")) |path| {
-            lazy_handle = dl.dlopen(path, 1);
+            const rtld_flags: c_int = switch (builtin.os.tag) {
+                .macos, .ios, .tvos, .watchos => 1 | 4, // RTLD_LAZY | RTLD_LOCAL
+                else => 1, // RTLD_LAZY (RTLD_LOCAL is 0 on Linux/ELF)
+            };
+            @atomicStore(?*anyopaque, &lazy_handle, dl.dlopen(path, rtld_flags), .release);
         } else {
-            lazy_handle = defaultDlHandle();
+            @atomicStore(?*anyopaque, &lazy_handle, defaultDlHandle(), .release);
         }
+        @atomicStore(bool, &lazy_initialized, true, .release);
     }
-    if (dl.dlsym(lazy_handle, name)) |sym| {
+    const handle = @atomicLoad(?*anyopaque, &lazy_handle, .acquire);
+    if (dl.dlsym(handle, name)) |sym| {
         return sym;
     }
-    if (lazy_handle != defaultDlHandle()) {
+    if (handle != defaultDlHandle()) {
         return dl.dlsym(defaultDlHandle(), name);
     }
     return null;
@@ -631,12 +636,101 @@ pub fn requireSymbol(comptime FnType: type, name: [:0]const u8) Error!FnType {
     return Error.NotSupported;
 }
 
-/// Per-function lazy symbol cache (zero global roots; Zig lazy analysis emits 0 bytes when uncalled).
-pub fn requireSymbolCached(comptime FnType: type, cache: *?FnType, name: [:0]const u8) Error!FnType {
-    if (cache.*) |fn_ptr| return fn_ptr;
+/// Per-function thread-safe lazy symbol cache (zero global roots; Zig lazy analysis emits 0 bytes when uncalled).
+pub inline fn requireSymbolCached(comptime FnType: type, cache: *?FnType, name: [:0]const u8) Error!FnType {
+    if (@atomicLoad(?FnType, cache, .acquire)) |fn_ptr| return fn_ptr;
     const fn_ptr = try requireSymbol(FnType, name);
-    cache.* = fn_ptr;
+    @atomicStore(?FnType, cache, fn_ptr, .release);
     return fn_ptr;
+}
+
+/// C-ABI compatible tagged value & gradient stop structs (`ferroui.h`).
+pub const FerroStr = extern struct {
+    data: ?[*]const u8 = null,
+    length: i64 = 0,
+};
+
+pub const FerroPoint = extern struct {
+    x: f64 = 0,
+    y: f64 = 0,
+};
+
+pub const FerroSize = extern struct {
+    width: f64 = 0,
+    height: f64 = 0,
+};
+
+pub const FerroRect = extern struct {
+    x: f64 = 0,
+    y: f64 = 0,
+    width: f64 = 0,
+    height: f64 = 0,
+};
+
+pub const FerroThickness = extern struct {
+    left: f64 = 0,
+    top: f64 = 0,
+    right: f64 = 0,
+    bottom: f64 = 0,
+};
+
+pub const FerroBufferView = extern struct {
+    data: ?[*]u8 = null,
+    length: i64 = 0,
+    lock: i64 = 0,
+};
+
+pub const FerroValueData = extern union {
+    integer: i64,
+    number: f64,
+    handle: Handle,
+    text: FerroStr,
+    point: FerroPoint,
+    size: FerroSize,
+    rect: FerroRect,
+    thickness: FerroThickness,
+    buffer: FerroBufferView,
+};
+
+pub const FerroValue = extern struct {
+    kind: i32 = 0,
+    reserved: i32 = 0,
+    data: FerroValueData = .{ .thickness = .{} },
+
+    pub fn color(argb: i64) FerroValue {
+        return .{ .kind = 6, .data = .{ .integer = argb } };
+    }
+
+    pub fn thickness(left: f64, top: f64, right: f64, bottom: f64) FerroValue {
+        return .{ .kind = 10, .data = .{ .thickness = .{ .left = left, .top = top, .right = right, .bottom = bottom } } };
+    }
+
+    pub fn number(v: f64) FerroValue {
+        return .{ .kind = 3, .data = .{ .number = v } };
+    }
+
+    pub fn integer(v: i64) FerroValue {
+        return .{ .kind = 2, .data = .{ .integer = v } };
+    }
+};
+
+pub const FerroValueRecord = extern struct {
+    object: Handle = 0,
+    property: i64 = 0,
+    value: FerroValue = .{},
+    status: Status = 0,
+    reserved: i32 = 0,
+};
+
+pub const FerroGradientStop = extern struct {
+    offset: f64,
+    argb: i64,
+};
+
+comptime {
+    std.debug.assert(@sizeOf(FerroValue) == 40);
+    std.debug.assert(@sizeOf(FerroValueRecord) == 64);
+    std.debug.assert(@sizeOf(FerroGradientStop) == 16);
 }
 
 /// Asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21), resolved lazily once per symbol.
@@ -920,80 +1014,111 @@ pub const FrameEncoder = struct {
         return self.buf.items.len;
     }
 
-    fn appendU32(self: *FrameEncoder, v: u32) !void {
-        var bytes: [4]u8 = undefined;
-        std.mem.writeInt(u32, &bytes, v, .little);
-        try self.buf.appendSlice(self.allocator, &bytes);
+    inline fn writeU32(dst: [*]u8, v: u32) void {
+        std.mem.writeInt(u32, dst[0..4], v, .little);
     }
 
-    fn appendU64(self: *FrameEncoder, v: u64) !void {
-        var bytes: [8]u8 = undefined;
-        std.mem.writeInt(u64, &bytes, v, .little);
-        try self.buf.appendSlice(self.allocator, &bytes);
+    inline fn writeU64(dst: [*]u8, v: u64) void {
+        std.mem.writeInt(u64, dst[0..8], v, .little);
     }
 
-    fn appendI64(self: *FrameEncoder, v: i64) !void {
-        try self.appendU64(@bitCast(v));
+    inline fn writeI64(dst: [*]u8, v: i64) void {
+        writeU64(dst, @bitCast(v));
     }
 
     pub fn open(self: *FrameEncoder, type_id: i64, key: i64) !void {
-        try self.appendU32(1);
-        try self.appendU32(24);
-        try self.appendI64(type_id);
-        try self.appendI64(key);
+        const p = (try self.buf.addManyAsSlice(self.allocator, 24)).ptr;
+        writeU32(p, 1);
+        writeU32(p + 4, 24);
+        writeI64(p + 8, type_id);
+        writeI64(p + 16, key);
     }
 
     pub fn close(self: *FrameEncoder) !void {
-        try self.appendU32(2);
-        try self.appendU32(8);
+        const p = (try self.buf.addManyAsSlice(self.allocator, 8)).ptr;
+        writeU32(p, 2);
+        writeU32(p + 4, 8);
     }
 
     pub fn str(self: *FrameEncoder, property_id: i64, value: []const u8) !void {
         const padded = (value.len + 7) & ~@as(usize, 7);
-        try self.appendU32(3);
-        try self.appendU32(@intCast(24 + padded));
-        try self.appendI64(property_id);
-        try self.appendI64(@intCast(value.len));
-        try self.buf.appendSlice(self.allocator, value);
-        if (padded > value.len) {
-            try self.buf.appendNTimes(self.allocator, 0, padded - value.len);
-        }
+        const total = 24 + padded;
+        const p = (try self.buf.addManyAsSlice(self.allocator, total)).ptr;
+        writeU32(p, 3);
+        writeU32(p + 4, @intCast(total));
+        writeI64(p + 8, property_id);
+        writeI64(p + 16, @intCast(value.len));
+        if (value.len > 0) @memcpy(p[24 .. 24 + value.len], value);
+        if (padded > value.len) @memset(p[24 + value.len .. total], 0);
     }
 
     pub fn f64Val(self: *FrameEncoder, property_id: i64, value: f64) !void {
-        try self.appendU32(4);
-        try self.appendU32(24);
-        try self.appendI64(property_id);
-        try self.appendU64(@bitCast(value));
+        const p = (try self.buf.addManyAsSlice(self.allocator, 24)).ptr;
+        writeU32(p, 4);
+        writeU32(p + 4, 24);
+        writeI64(p + 8, property_id);
+        writeU64(p + 16, @bitCast(value));
     }
 
     pub fn i64Val(self: *FrameEncoder, property_id: i64, value: i64) !void {
-        try self.appendU32(5);
-        try self.appendU32(24);
-        try self.appendI64(property_id);
-        try self.appendI64(value);
+        const p = (try self.buf.addManyAsSlice(self.allocator, 24)).ptr;
+        writeU32(p, 5);
+        writeU32(p + 4, 24);
+        writeI64(p + 8, property_id);
+        writeI64(p + 16, value);
     }
 
     pub fn boolVal(self: *FrameEncoder, property_id: i64, value: bool) !void {
-        try self.appendU32(6);
-        try self.appendU32(24);
-        try self.appendI64(property_id);
-        try self.appendI64(if (value) 1 else 0);
+        const p = (try self.buf.addManyAsSlice(self.allocator, 24)).ptr;
+        writeU32(p, 6);
+        writeU32(p + 4, 24);
+        writeI64(p + 8, property_id);
+        writeI64(p + 16, if (value) 1 else 0);
     }
 
     pub fn on(self: *FrameEncoder, event_id: i64, tag: i64, value_property: i64) !void {
-        try self.appendU32(7);
-        try self.appendU32(32);
-        try self.appendI64(event_id);
-        try self.appendI64(tag);
-        try self.appendI64(value_property);
+        const p = (try self.buf.addManyAsSlice(self.allocator, 32)).ptr;
+        writeU32(p, 7);
+        writeU32(p + 4, 32);
+        writeI64(p + 8, event_id);
+        writeI64(p + 16, tag);
+        writeI64(p + 24, value_property);
+    }
+
+    pub fn keyStr(self: *FrameEncoder, key: []const u8) !void {
+        const padded = (key.len + 7) & ~@as(usize, 7);
+        const total = 16 + padded;
+        const p = (try self.buf.addManyAsSlice(self.allocator, total)).ptr;
+        writeU32(p, 9);
+        writeU32(p + 4, @intCast(total));
+        writeI64(p + 8, @intCast(key.len));
+        if (key.len > 0) @memcpy(p[16 .. 16 + key.len], key);
+        if (padded > key.len) @memset(p[16 + key.len .. total], 0);
+    }
+
+    pub fn memo(self: *FrameEncoder, version: i64, tag_base: i64) !void {
+        const p = (try self.buf.addManyAsSlice(self.allocator, 24)).ptr;
+        writeU32(p, 10);
+        writeU32(p + 4, 24);
+        writeI64(p + 8, version);
+        writeI64(p + 16, tag_base);
+    }
+
+    pub fn reuse(self: *FrameEncoder, key: i64, version: i64, tag_base: i64) !void {
+        const p = (try self.buf.addManyAsSlice(self.allocator, 32)).ptr;
+        writeU32(p, 11);
+        writeU32(p + 4, 32);
+        writeI64(p + 8, key);
+        writeI64(p + 16, version);
+        writeI64(p + 24, tag_base);
     }
 
     pub fn bind(self: *FrameEncoder, property_id: i64, slot: i64) !void {
-        try self.appendU32(12);
-        try self.appendU32(24);
-        try self.appendI64(property_id);
-        try self.appendI64(slot);
+        const p = (try self.buf.addManyAsSlice(self.allocator, 24)).ptr;
+        writeU32(p, 12);
+        writeU32(p + 4, 24);
+        writeI64(p + 8, property_id);
+        writeI64(p + 16, slot);
     }
 
     pub fn commit(self: FrameEncoder, root: anytype) Error!void {
@@ -1433,6 +1558,11 @@ pub const abi = struct {
             const S = struct { var ptr: ?*const fn (Handle, i64) callconv(.c) Handle = null; };
             const fn_ptr = try requireSymbolCached(*const fn (Handle, i64) callconv(.c) Handle, &S.ptr, "ferro_panel_child");
             return fn_ptr(p_object, p_index);
+        }
+        pub fn panel_move_child(p_object: Handle, p_from_index: i64, p_to_index: i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, i64, i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i64, i64) callconv(.c) Status, &S.ptr, "ferro_panel_move_child");
+            return fn_ptr(p_object, p_from_index, p_to_index);
         }
         pub fn template_part(p_object: Handle, p_name: ?[*:0]const u8, p_length: i64) Error!Handle {
             const S = struct { var ptr: ?*const fn (Handle, ?[*:0]const u8, i64) callconv(.c) Handle = null; };
@@ -2270,6 +2400,121 @@ pub const abi = struct {
             const S = struct { var ptr: ?*const fn (Handle) callconv(.c) Status = null; };
             const fn_ptr = try requireSymbolCached(*const fn (Handle) callconv(.c) Status, &S.ptr, "ferro_view_close");
             return fn_ptr(p_view);
+        }
+        pub fn view_create_external_dx12(p_device: ?*anyopaque, p_command_queue: ?*anyopaque, p_width_px: i32, p_height_px: i32, p_dpi_scale: f64) Error!Handle {
+            const S = struct { var ptr: ?*const fn (?*anyopaque, ?*anyopaque, i32, i32, f64) callconv(.c) Handle = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (?*anyopaque, ?*anyopaque, i32, i32, f64) callconv(.c) Handle, &S.ptr, "ferro_view_create_external_dx12");
+            return fn_ptr(p_device, p_command_queue, p_width_px, p_height_px, p_dpi_scale);
+        }
+        pub fn view_create_external_vulkan(p_device: ?*anyopaque, p_queue: ?*anyopaque, p_width_px: i32, p_height_px: i32, p_dpi_scale: f64) Error!Handle {
+            const S = struct { var ptr: ?*const fn (?*anyopaque, ?*anyopaque, i32, i32, f64) callconv(.c) Handle = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (?*anyopaque, ?*anyopaque, i32, i32, f64) callconv(.c) Handle, &S.ptr, "ferro_view_create_external_vulkan");
+            return fn_ptr(p_device, p_queue, p_width_px, p_height_px, p_dpi_scale);
+        }
+        pub fn view_create_external_metal(p_device: ?*anyopaque, p_command_queue: ?*anyopaque, p_width_px: i32, p_height_px: i32, p_dpi_scale: f64) Error!Handle {
+            const S = struct { var ptr: ?*const fn (?*anyopaque, ?*anyopaque, i32, i32, f64) callconv(.c) Handle = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (?*anyopaque, ?*anyopaque, i32, i32, f64) callconv(.c) Handle, &S.ptr, "ferro_view_create_external_metal");
+            return fn_ptr(p_device, p_command_queue, p_width_px, p_height_px, p_dpi_scale);
+        }
+        pub fn view_create_external_wgpu(p_device: ?*anyopaque, p_queue: ?*anyopaque, p_width_px: i32, p_height_px: i32, p_dpi_scale: f64) Error!Handle {
+            const S = struct { var ptr: ?*const fn (?*anyopaque, ?*anyopaque, i32, i32, f64) callconv(.c) Handle = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (?*anyopaque, ?*anyopaque, i32, i32, f64) callconv(.c) Handle, &S.ptr, "ferro_view_create_external_wgpu");
+            return fn_ptr(p_device, p_queue, p_width_px, p_height_px, p_dpi_scale);
+        }
+        pub fn view_create_offscreen_rgba(p_width_px: i32, p_height_px: i32, p_dpi_scale: f64) Error!Handle {
+            const S = struct { var ptr: ?*const fn (i32, i32, f64) callconv(.c) Handle = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i32, i32, f64) callconv(.c) Handle, &S.ptr, "ferro_view_create_offscreen_rgba");
+            return fn_ptr(p_width_px, p_height_px, p_dpi_scale);
+        }
+        pub fn view_destroy_external(p_view: Handle) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle) callconv(.c) Status, &S.ptr, "ferro_view_destroy_external");
+            return fn_ptr(p_view);
+        }
+        pub fn view_set_root_external(p_view: Handle, p_root: Handle) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, Handle) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, Handle) callconv(.c) Status, &S.ptr, "ferro_view_set_root_external");
+            return fn_ptr(p_view, p_root);
+        }
+        pub fn view_set_modal_capture(p_view: Handle, p_modal_active: bool) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, bool) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, bool) callconv(.c) Status, &S.ptr, "ferro_view_set_modal_capture");
+            return fn_ptr(p_view, p_modal_active);
+        }
+        pub fn view_resize(p_view: Handle, p_width_px: i32, p_height_px: i32, p_dpi_scale: f64) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, i32, i32, f64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i32, i32, f64) callconv(.c) Status, &S.ptr, "ferro_view_resize");
+            return fn_ptr(p_view, p_width_px, p_height_px, p_dpi_scale);
+        }
+        pub fn view_set_hdr_options(p_view: Handle, p_config: ?*anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, ?*anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, ?*anyopaque) callconv(.c) Status, &S.ptr, "ferro_view_set_hdr_options");
+            return fn_ptr(p_view, p_config);
+        }
+        pub fn view_set_upscale_options(p_view: Handle, p_config: ?*anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, ?*anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, ?*anyopaque) callconv(.c) Status, &S.ptr, "ferro_view_set_upscale_options");
+            return fn_ptr(p_view, p_config);
+        }
+        pub fn view_set_color_vision(p_view: Handle, p_config: ?*anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, ?*anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, ?*anyopaque) callconv(.c) Status, &S.ptr, "ferro_view_set_color_vision");
+            return fn_ptr(p_view, p_config);
+        }
+        pub fn view_update(p_view: Handle, p_dt_seconds: f64, p_out_token: ?*anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, f64, ?*anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, f64, ?*anyopaque) callconv(.c) Status, &S.ptr, "ferro_view_update");
+            return fn_ptr(p_view, p_dt_seconds, p_out_token);
+        }
+        pub fn view_render_dx12(p_view: Handle, p_params: ?*anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, ?*anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, ?*anyopaque) callconv(.c) Status, &S.ptr, "ferro_view_render_dx12");
+            return fn_ptr(p_view, p_params);
+        }
+        pub fn view_render_vulkan(p_view: Handle, p_params: ?*anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, ?*anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, ?*anyopaque) callconv(.c) Status, &S.ptr, "ferro_view_render_vulkan");
+            return fn_ptr(p_view, p_params);
+        }
+        pub fn view_render_metal(p_view: Handle, p_params: ?*anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, ?*anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, ?*anyopaque) callconv(.c) Status, &S.ptr, "ferro_view_render_metal");
+            return fn_ptr(p_view, p_params);
+        }
+        pub fn view_render_wgpu(p_view: Handle, p_params: ?*anyopaque) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, ?*anyopaque) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, ?*anyopaque) callconv(.c) Status, &S.ptr, "ferro_view_render_wgpu");
+            return fn_ptr(p_view, p_params);
+        }
+        pub fn view_render_offscreen_rgba(p_view: Handle, p_out_rgba: ?*anyopaque, p_capacity_bytes: i64, p_out_written: ?*i64) Error!Status {
+            const S = struct { var ptr: ?*const fn (Handle, ?*anyopaque, i64, ?*i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, ?*anyopaque, i64, ?*i64) callconv(.c) Status, &S.ptr, "ferro_view_render_offscreen_rgba");
+            return fn_ptr(p_view, p_out_rgba, p_capacity_bytes, p_out_written);
+        }
+        pub fn view_inject_pointer(p_view: Handle, p_kind: i32, p_x: f64, p_y: f64, p__button: i32, p__wheel_x: f64, p__wheel_y: f64, p__modifiers: i32) Error!i32 {
+            const S = struct { var ptr: ?*const fn (Handle, i32, f64, f64, i32, f64, f64, i32) callconv(.c) i32 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, i32, f64, f64, i32, f64, f64, i32) callconv(.c) i32, &S.ptr, "ferro_view_inject_pointer");
+            return fn_ptr(p_view, p_kind, p_x, p_y, p__button, p__wheel_x, p__wheel_y, p__modifiers);
+        }
+        pub fn view_inject_key(p_view: Handle, p__is_down: bool, p__key_code: i32, p__scan_code: i32, p__modifiers: i32) Error!i32 {
+            const S = struct { var ptr: ?*const fn (Handle, bool, i32, i32, i32) callconv(.c) i32 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, bool, i32, i32, i32) callconv(.c) i32, &S.ptr, "ferro_view_inject_key");
+            return fn_ptr(p_view, p__is_down, p__key_code, p__scan_code, p__modifiers);
+        }
+        pub fn view_inject_text(p_view: Handle, p_text_utf8: ?[*:0]const u8, p_len: i64) Error!i32 {
+            const S = struct { var ptr: ?*const fn (Handle, ?[*:0]const u8, i64) callconv(.c) i32 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, ?[*:0]const u8, i64) callconv(.c) i32, &S.ptr, "ferro_view_inject_text");
+            return fn_ptr(p_view, p_text_utf8, p_len);
+        }
+        pub fn view_inject_gamepad_state(p_view: Handle, p_packet: ?*anyopaque) Error!i32 {
+            const S = struct { var ptr: ?*const fn (Handle, ?*anyopaque) callconv(.c) i32 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, ?*anyopaque) callconv(.c) i32, &S.ptr, "ferro_view_inject_gamepad_state");
+            return fn_ptr(p_view, p_packet);
+        }
+        pub fn view_inject_ray3d(p_view: Handle, p_uv_x: f64, p_uv_y: f64, p_kind: i32, p_button: i32, p_modifiers: i32) Error!i32 {
+            const S = struct { var ptr: ?*const fn (Handle, f64, f64, i32, i32, i32) callconv(.c) i32 = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle, f64, f64, i32, i32, i32) callconv(.c) i32, &S.ptr, "ferro_view_inject_ray3d");
+            return fn_ptr(p_view, p_uv_x, p_uv_y, p_kind, p_button, p_modifiers);
         }
     };
     pub const images = struct {
@@ -3161,6 +3406,16 @@ pub const constants = struct {
     pub const FERRO_DRAG_COPY: i64 = 1;
     pub const FERRO_DRAG_LINK: i64 = 4;
     pub const FERRO_DRAG_MOVE: i64 = 2;
+    pub const FERRO_ENGINE_BACKEND_DX12: i64 = 1;
+    pub const FERRO_ENGINE_BACKEND_METAL: i64 = 3;
+    pub const FERRO_ENGINE_BACKEND_OFFSCREEN_RGBA: i64 = 0;
+    pub const FERRO_ENGINE_BACKEND_VULKAN: i64 = 2;
+    pub const FERRO_ENGINE_BACKEND_WGPU: i64 = 4;
+    pub const FERRO_ENGINE_POINTER_DOWN: i64 = 1;
+    pub const FERRO_ENGINE_POINTER_EXIT: i64 = 4;
+    pub const FERRO_ENGINE_POINTER_MOVE: i64 = 0;
+    pub const FERRO_ENGINE_POINTER_UP: i64 = 2;
+    pub const FERRO_ENGINE_POINTER_WHEEL: i64 = 3;
     pub const FERRO_ERROR: i64 = -1;
     pub const FERRO_EVENT_ANGLE: i64 = 23;
     pub const FERRO_EVENT_ANGLE_DELTA: i64 = 24;
@@ -3235,9 +3490,15 @@ pub const constants = struct {
     pub const FERRO_HOSTED_GLIB: i64 = 1;
     pub const FERRO_INPUT_CAPTURE_LOST: i64 = 5;
     pub const FERRO_INPUT_COMPOSITION: i64 = 12;
+    pub const FERRO_INPUT_CONSUMED_GAMEPAD: i64 = 8;
+    pub const FERRO_INPUT_CONSUMED_KEY: i64 = 2;
+    pub const FERRO_INPUT_CONSUMED_MODAL: i64 = 16;
+    pub const FERRO_INPUT_CONSUMED_POINTER: i64 = 1;
+    pub const FERRO_INPUT_CONSUMED_TEXT: i64 = 4;
     pub const FERRO_INPUT_DOUBLE_TAPPED: i64 = 9;
     pub const FERRO_INPUT_GOT_FOCUS: i64 = 3;
     pub const FERRO_INPUT_HOLDING: i64 = 11;
+    pub const FERRO_INPUT_IGNORED: i64 = 0;
     pub const FERRO_INPUT_LOST_FOCUS: i64 = 4;
     pub const FERRO_INPUT_POINTER_ENTERED: i64 = 6;
     pub const FERRO_INPUT_POINTER_EXITED: i64 = 7;
@@ -3730,7 +3991,7 @@ pub const CommandBarOverflowButtonVisibility = enum(i64) {
     _,
 };
 
-/// The button of a dialog that Enter invokes (WinUI's `ContentDialogButton`).
+/// Identifies a button on a content/platform alert dialog.
 pub const ContentDialogButton = enum(i64) {
     none = 0,
     primary = 1,
@@ -4376,7 +4637,7 @@ pub const MarkerType = enum(i64) {
     _,
 };
 
-/// Defines how a menu item or a native menu item reacts to clicks.
+/// Defines how a menu item can be toggled.
 pub const MenuItemToggleType = enum(i64) {
     none = 0,
     check_box = 1,
@@ -7828,7 +8089,11 @@ pub const StyledElement = Class(.{ .name = "StyledElement", .id = 417, .creatabl
 /// needed for a renderer to render the control. To traverse the visual tree, use the methods in the
 /// `visual_tree` module.
 pub const Visual = Class(.{ .name = "Visual", .id = 525, .creatable = true, .chain = &.{"Visual", "StyledElement", "Animatable"} });
-/// Implements layout-related functionality for a control.
+/// Implements layout-related functionality for a control. Hot layout fields (`desired_size`,
+/// `hot_sizes`, `previous_measure`, `measure_hold`, `previous_arrange`, and 1-byte packed
+/// `layout_flags`) sit inline for zero-indirection reads during layout passes, while per-window
+/// sparse viewport listeners are tracked in
+/// [`WindowLayoutArena`](window_layout_arena::WindowLayoutArena).
 pub const Layoutable = Class(.{ .name = "Layoutable", .id = 202, .creatable = true, .chain = &.{"Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Base class for objects that raise routed events.
 pub const Interactive = Class(.{ .name = "Interactive", .id = 180, .creatable = true, .chain = &.{"Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
@@ -8009,7 +8274,7 @@ pub const Effect = Class(.{ .name = "Effect", .id = 119, .creatable = false, .ch
 pub const BlurEffect = Class(.{ .name = "BlurEffect", .id = 24, .creatable = true, .chain = &.{"BlurEffect", "Effect", "Animatable"} });
 /// `Inline` is the base class for inline text elements. This class is abstract.
 pub const Inline = Class(.{ .name = "Inline", .id = 174, .creatable = false, .chain = &.{"Inline", "TextElement", "StyledElement", "Animatable"} });
-/// Span element used for grouping other `Inline` elements.
+/// An element and the number of character positions it covers.
 pub const Span = Class(.{ .name = "Span", .id = 399, .creatable = true, .chain = &.{"Span", "Inline", "TextElement", "StyledElement", "Animatable"} });
 /// `Bold` element - markup helper for indicating bolded content. Equivalent to a `Span` with the
 /// `FontWeight` property set to bold. Can contain other inline elements.
@@ -8714,8 +8979,9 @@ pub const LinearPointKeyFrame = Class(.{ .name = "LinearPointKeyFrame", .id = 21
 pub const ListBox = Class(.{ .name = "ListBox", .id = 212, .creatable = true, .chain = &.{"ListBox", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An automation peer which represents a [`ListBox`].
 pub const ListBoxAutomationPeer = Class(.{ .name = "ListBoxAutomationPeer", .id = 213, .creatable = false, .chain = &.{"ListBoxAutomationPeer", "SelectingItemsControlAutomationPeer", "ItemsControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
-/// A vertical list of items (WinUI's `ListView`): a [`ListViewBase`] whose items panel is an
-/// [`ItemsStackPanel`] and whose containers are [`ListViewItem`]s.
+/// Where the items of a list are now, for a language binding that reads them there: the first of
+/// them, how many there are, and a number that is another one after every change, by which who goes
+/// through the list finds that it is no more the one it began with.
 pub const ListView = Class(.{ .name = "ListView", .id = 216, .creatable = true, .chain = &.{"ListView", "ListViewBase", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// The automation peer of a [`ListView`].
 pub const ListViewAutomationPeer = Class(.{ .name = "ListViewAutomationPeer", .id = 217, .creatable = false, .chain = &.{"ListViewAutomationPeer", "ListViewBaseAutomationPeer", "SelectingItemsControlAutomationPeer", "ItemsControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });

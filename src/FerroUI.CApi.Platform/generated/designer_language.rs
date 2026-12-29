@@ -191,7 +191,7 @@ pub unsafe extern "C" fn ferro_designer_language_name_occurrences(document: Ferr
         shim::ui()?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Document, _>(document, |document| {
             let result = ::ferroui_designer_language::name_occurrences(document);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_language::NameOccurrence>))?;
             Ok(())
         })?;
         Ok(())
@@ -290,6 +290,20 @@ pub unsafe extern "C" fn ferro_designer_language_plan_event_handler(schema: Ferr
                 })?;
                 Ok(())
             })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_language::LanguageError::to_string` (generated; see `include/ferroui_designer_language.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_language_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_designer_language::LanguageError, _>(this, |receiver| {
+            let result = ::ferroui_designer_language::LanguageError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -431,7 +445,7 @@ pub unsafe extern "C" fn ferro_schema_extension(this: FerroHandle, name: *const 
         let namespace = if has_namespace { Some(unsafe { shim::text(namespace, namespace_length) }?) } else { None };
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_language::Schema, _>(this, |receiver| {
             let result = ::ferroui_designer_language::Schema::extension(receiver, name, namespace);
-            out.set(::ferroui_capi_base::opaque::optional_insert_cloned::<::ferroui_designer_language::ExtensionInfo>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_cloned_value::<::ferroui_designer_language::ExtensionInfo>(result));
             Ok(())
         })?;
         Ok(())

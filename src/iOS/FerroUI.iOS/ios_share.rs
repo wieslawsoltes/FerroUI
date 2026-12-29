@@ -10,8 +10,8 @@
 //! the share: shared to the activity type the user chose, cancelled, or the
 //! error of the activity.
 
-use ferroui_base::input::DataPackage;
-use ferroui_base::platform::{ShareError, ShareResult};
+use ferroui_windowing_contracts::input::DataPackage;
+use ferroui_windowing_contracts::platform::{ShareError, ShareResult};
 
 /// An item of the activity view.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -73,9 +73,9 @@ mod uikit {
     use crate::ferro_view::FerroView;
     use crate::storage::ios_storage_item::url_of;
     use block2::RcBlock;
-    use ferroui_base::input::LocalBoxFuture;
-    use ferroui_base::platform::{IShareImpl, ShareRequest, ShareUITheme};
-    use ferroui_base::Rect;
+    use ferroui_windowing_contracts::input::LocalBoxFuture;
+    use ferroui_windowing_contracts::platform::{IShareImpl, ShareRequest, ShareUITheme};
+    use ferroui_geometry::Rect;
     use ferroui_system::task::oneshot;
     use objc2::rc::{Retained, Weak};
     use objc2::runtime::{AnyObject, Bool};

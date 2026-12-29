@@ -32,3 +32,4 @@
 31	method ferroui_pretext_contracts::PretextShapedRun::advance_y
 32	method ferroui_pretext_contracts::PretextShapedRun::has_missing_glyphs
 33	method ferroui_pretext_contracts::PretextShapedRun::is_shaped
+34	method ferroui_pretext_contracts::PretextError::to_string

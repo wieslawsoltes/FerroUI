@@ -432,7 +432,7 @@ private def handleLine (line : String) : String :=
   | ["tm_pack", l, t, b, s, f, bg] =>
     toString (FerroLean.Src.FerroUITextMate.Root.tmPackAttrs (l.toNat?.getD 0) (t.toNat?.getD 0) (b.toNat?.getD 0) (s.toNat?.getD 0) (f.toNat?.getD 0) (bg.toNat?.getD 0))
   | ["x11_density", d] =>
-    toString (FerroLean.Src.FerroUIX11.RootPart01.x11GuessDensity (d.toNat?.getD 100))
+    toString (FerroLean.Src.FerroUIX11.Root.x11GuessDensity (d.toNat?.getD 100))
   | ["virtualized_cap", total, vpH, itemH, buf] =>
     toString (FerroLean.Performance.VirtualizationLayoutAndDataComplexity.realizedCount
       (total.toNat?.getD 0) (vpH.toNat?.getD 0) (itemH.toNat?.getD 1) (buf.toNat?.getD 0))
@@ -489,7 +489,7 @@ private def handleLine (line : String) : String :=
     toString (FerroLean.Performance.LayoutManagerAndRoundingPerf.roundUpGrid
       (v.toNat?.getD 0) (q.toNat?.getD 1))
   | ["cache_dim_fixed", tenths] =>
-    toString (FerroLean.Performance.LayoutManagerAndRoundingPerf.cachePixelDimFixed
+    toString (FerroLean.Performance.RenderingDirtyRectsAndCullingPerf.cachePixelDimFixed
       (tenths.toNat?.getD 0))
   | ["stack_extent", spacing, csv] =>
     toString (FerroLean.Performance.GridWrapAndVirtualizationPerf.stackExtent

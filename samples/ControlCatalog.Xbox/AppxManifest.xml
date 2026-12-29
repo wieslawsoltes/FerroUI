@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CI stamps the package version. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  IgnorableNamespaces="uap">
+
+  <!-- The publisher is the subject of the throwaway certificate the workflow signs with. -->
+  <Identity Name="FerroUI.ControlCatalog" Publisher="CN=FerroUI Control Catalog" Version="0.1.0.0" ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>FerroUI Control Catalog</DisplayName>
+    <PublisherDisplayName>FerroUI</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <!-- An Xbox Series X|S in Developer Mode; the universal family lets it install on a PC too. -->
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Xbox" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+    <TargetDeviceFamily Name="Windows.Universal" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+
+  <Applications>
+    <Application Id="App" Executable="control-catalog-xbox.exe" EntryPoint="ControlCatalog.App">
+      <uap:VisualElements
+        DisplayName="FerroUI Control Catalog"
+        Description="The FerroUI control gallery for Xbox"
+        BackgroundColor="#1B1B1B"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+        <uap:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#1B1B1B" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+</Package>

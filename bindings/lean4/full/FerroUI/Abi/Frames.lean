@@ -30,4 +30,17 @@ namespace FerroUI.Abi
 @[extern "ferro_lean_frame_find"] opaque frameFind (root : Handle) (key : Int64) : IO Handle
 @[extern "ferro_lean_frame_clear"] opaque frameClear (root : Handle) : IO Status
 
+@[extern "ferro_lean_frame_ba_reset"] opaque frameBaReset (ba : ByteArray) : ByteArray
+@[extern "ferro_lean_frame_ba_open"] opaque frameBaOpen (ba : ByteArray) (typeId key : Int64) : ByteArray
+@[extern "ferro_lean_frame_ba_close"] opaque frameBaClose (ba : ByteArray) : ByteArray
+@[extern "ferro_lean_frame_ba_text"] opaque frameBaText (ba : ByteArray) (propId : Int64) (value : @& String) : ByteArray
+@[extern "ferro_lean_frame_ba_f64"] opaque frameBaF64 (ba : ByteArray) (propId : Int64) (value : Float) : ByteArray
+@[extern "ferro_lean_frame_ba_i64"] opaque frameBaI64 (ba : ByteArray) (propId : Int64) (value : Int64) : ByteArray
+@[extern "ferro_lean_frame_ba_bool"] opaque frameBaBool (ba : ByteArray) (propId : Int64) (value : Bool) : ByteArray
+@[extern "ferro_lean_frame_ba_on"] opaque frameBaOn (ba : ByteArray) (eventId tag valuePropId : Int64) : ByteArray
+@[extern "ferro_lean_frame_ba_key_text"] opaque frameBaKeyText (ba : ByteArray) (key : @& String) : ByteArray
+@[extern "ferro_lean_frame_ba_memo"] opaque frameBaMemo (ba : ByteArray) (version tagBase : Int64) : ByteArray
+@[extern "ferro_lean_frame_ba_reuse"] opaque frameBaReuse (ba : ByteArray) (key version tagBase : Int64) : ByteArray
+@[extern "ferro_lean_frame_ba_bind"] opaque frameBaBind (ba : ByteArray) (propId slot : Int64) : ByteArray
+
 end FerroUI.Abi

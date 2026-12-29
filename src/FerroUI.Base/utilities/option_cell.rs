@@ -1,109 +1,49 @@
+#[cfg(test)]
+pub(crate) use ferroui_platform_core::utilities::READ_BY_TAKING;
+pub use ferroui_platform_core::utilities::{OptionCell, WeakOptionCellValue};
+pub use ferroui_platform_core::utilities::{CountedHandle, RareCell};
+
+use crate::rendering::composition::CompositionDrawListVisual;
 use crate::type_system::{ObjectType, Ref, WeakRef};
-use std::cell::Cell;
-use std::fmt;
 
-/// A field that holds an optional handle (an `Rc`, an `Arc`, or a value made
-/// of them) and is read by cloning it.
-///
-/// It is what `RefCell<Option<T>>` is used for when every read clones the value
-/// and every write replaces it, without the borrow flag: the cell is as large
-/// as `Option<T>`, eight bytes less than the `RefCell`, which is what an object
-/// with several such fields (a composition visual has eight) is smaller by for
-/// each of them.
-///
-/// A read takes the value out, clones it and puts it back, so the clone of `T`
-/// must not read the cell it is in. A clone that increments reference counts
-/// does not. A write puts the new value in before the old one is dropped, so
-/// what the old value does when it is dropped can read the cell and sees the
-/// new value.
-pub struct OptionCell<T> {
-    value: Cell<Option<T>>,
-}
+// SAFETY: an `Rc` and markers without a size or a value of their own.
+unsafe impl<T: ObjectType> CountedHandle for Ref<T> {}
+// SAFETY: a `Weak` and markers.
+unsafe impl<T: ObjectType> CountedHandle for WeakRef<T> {}
+// SAFETY: an `Rc`.
+unsafe impl CountedHandle for CompositionDrawListVisual {}
 
-impl<T> OptionCell<T> {
-    /// A cell that holds nothing.
+impl<T: ObjectType> WeakOptionCellValue for WeakRef<T> {
+    type Strong = Ref<T>;
+
     #[inline]
-    pub const fn new() -> Self {
-        Self { value: Cell::new(None) }
-    }
-
-    /// Replaces the value. The old value is dropped after the cell holds the
-    /// new one.
-    #[inline]
-    pub fn set(&self, value: Option<T>) {
-        drop(self.value.replace(value));
-    }
-
-    /// Replaces the value and returns the one the cell held.
-    #[inline]
-    pub fn replace(&self, value: Option<T>) -> Option<T> {
-        self.value.replace(value)
-    }
-
-    /// Takes the value out: the cell holds nothing afterwards.
-    #[inline]
-    pub fn take(&self) -> Option<T> {
-        self.value.take()
-    }
-
-    /// Calls `read` with the value, without cloning it. `read` must not read the cell.
-    #[inline]
-    pub fn with<R>(&self, read: impl FnOnce(Option<&T>) -> R) -> R {
-        let value = self.value.take();
-        let result = read(value.as_ref());
-        self.value.set(value);
-        result
-    }
-
-    /// Whether the cell holds a value, without cloning it.
-    #[inline]
-    pub fn is_some(&self) -> bool {
-        // SAFETY: the cell is not `Sync`, and nothing runs between taking the pointer and the end
-        // of the read, so nothing writes to the cell while the value is looked at.
-        unsafe { (*self.value.as_ptr()).is_some() }
+    fn upgrade_in_place(&self) -> Option<Ref<T>> {
+        self.upgrade()
     }
 }
 
-impl<T: ObjectType> OptionCell<WeakRef<T>> {
-    /// The object the handle of the cell points to, if the cell holds one and the object is
-    /// alive: what `with` and an upgrade give, without taking the handle out and putting it back.
-    /// The parents of an element are read this way in every walk up a tree.
-    #[inline]
-    pub fn upgrade(&self) -> Option<Ref<T>> {
-        // SAFETY: as in `is_some`. The upgrade of a weak handle reads and writes the counts of
-        // the allocation it points to and runs no code of the object, so it cannot reach the
-        // cell while the handle is looked at.
-        unsafe { (*self.value.as_ptr()).as_ref() }.and_then(WeakRef::upgrade)
-    }
+/// Extension trait adding zero-refcount `with_live` access to [`OptionCell<WeakRef<T>>`].
+pub(crate) trait OptionCellWeakExt<T: ObjectType> {
+    /// Borrows the live object referenced by the cell without incrementing its strong count.
+    ///
+    /// # Safety
+    /// `f` must be a leaf operation that neither writes this cell nor drops the referenced object.
+    unsafe fn with_live<R>(&self, f: impl FnOnce(&T) -> R) -> Option<R>;
 }
 
-impl<T: Clone> OptionCell<T> {
-    /// A clone of the value.
-    #[inline]
-    pub fn get(&self) -> Option<T> {
-        let value = self.value.take();
-        let result = value.clone();
-        self.value.set(value);
-        result
-    }
-}
-
-impl<T> Default for OptionCell<T> {
-    #[inline]
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl<T: Clone + fmt::Debug> fmt::Debug for OptionCell<T> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.get().fmt(f)
+impl<T: ObjectType> OptionCellWeakExt<T> for OptionCell<WeakRef<T>> {
+    #[inline(always)]
+    unsafe fn with_live<R>(&self, f: impl FnOnce(&T) -> R) -> Option<R> {
+        unsafe { self.peek() }.and_then(|weak| unsafe { weak.with_live(f) })
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::OptionCell;
+    use super::{OptionCell, RareCell};
+    use crate::layout::{LayoutHelper, Layoutable};
+    use crate::threading::Dispatcher;
+    use crate::tree_tests::{TestRoot, TestSource};
     use crate::{FerroObject, WeakRef};
     use std::cell::RefCell;
     use std::mem::size_of;
@@ -119,6 +59,29 @@ mod tests {
         fn name(&self) -> &str {
             self.0
         }
+    }
+
+    /// What a cell holds goes with it, once, and what was taken out of it does not; an empty one takes no more room than the handle.
+    #[test]
+    fn what_a_cell_holds_goes_with_it() {
+        let held = Rc::new(());
+        let (cell, rare) = (OptionCell::new(), RareCell::<Rc<()>>::new());
+        cell.set(Some(held.clone()));
+        assert!(rare.get().is_none() && rare.set(Box::new(held.clone())).is_ok());
+        assert_eq!(Rc::strong_count(&held), 3);
+        drop(cell);
+        assert_eq!(Rc::strong_count(&held), 2);
+        drop(rare);
+        assert_eq!(Rc::strong_count(&held), 1);
+
+        let (cell, mut rare) = (OptionCell::new(), RareCell::<Rc<()>>::new());
+        cell.set(Some(held.clone()));
+        rare.get_or_init(|| Box::new(held.clone()));
+        let taken = (cell.take(), rare.take());
+        drop((cell, rare, OptionCell::<Rc<()>>::new(), RareCell::<Rc<()>>::new()));
+        assert_eq!(Rc::strong_count(&held), 3);
+        drop(taken);
+        assert_eq!((Rc::strong_count(&held), size_of::<RareCell<Rc<()>>>(), size_of::<OptionCell<Rc<()>>>()), (1, 8, 8));
     }
 
     #[test]
@@ -140,6 +103,71 @@ mod tests {
         drop(read);
         assert_eq!(cell.get().map(|value| value.name().to_string()).as_deref(), Some("first"));
         assert_eq!(Rc::strong_count(&item), 2);
+    }
+
+    /// A value whose clone reads the cell it is in finds nothing there: it is taken out for the read.
+    #[test]
+    fn a_value_whose_clone_reads_its_cell_finds_the_cell_empty() {
+        struct ReadsItsCell {
+            cell: Rc<OptionCell<ReadsItsCell>>,
+            found: Rc<RefCell<Vec<bool>>>,
+        }
+
+        impl Clone for ReadsItsCell {
+            fn clone(&self) -> Self {
+                self.found.borrow_mut().push(self.cell.is_some());
+                Self { cell: self.cell.clone(), found: self.found.clone() }
+            }
+        }
+
+        let cell = Rc::new(OptionCell::new());
+        let found = Rc::new(RefCell::new(Vec::new()));
+        cell.set(Some(ReadsItsCell { cell: cell.clone(), found: found.clone() }));
+
+        assert!(cell.get().is_some());
+        assert_eq!(*found.borrow(), [false]);
+        assert!(cell.is_some());
+
+        cell.set(None);
+    }
+
+    #[test]
+    fn a_handle_is_cloned_where_it_is() {
+        let read_by_taking = || super::READ_BY_TAKING.with(|reads| reads.replace(0));
+        let item: Rc<dyn Named> = Rc::new(Item("first"));
+        let cell = OptionCell::new();
+        assert!(cell.handle().is_none());
+        cell.set(Some(item.clone()));
+        read_by_taking();
+
+        let read = cell.handle().expect("the handle that was set");
+        assert!(Rc::ptr_eq(&read, &item));
+        assert_eq!(Rc::strong_count(&item), 3);
+        assert_eq!(read_by_taking(), 0);
+        assert!(cell.get().is_some());
+        assert_eq!(read_by_taking(), 1);
+
+        drop(read);
+        assert_eq!(Rc::strong_count(&item), 2);
+        assert!(cell.is_some());
+    }
+
+    /// Layout and the renderer ask every element for these.
+    #[test]
+    fn the_handles_of_an_element_are_read_where_they_are() {
+        let _scope = Dispatcher::unit_test_scope();
+        let root = TestRoot::new();
+        let source = TestSource::new(root.clone(), 1.5);
+        let element = Layoutable::new();
+        root.visual_children().add(element.clone().upcast());
+        root.set_presentation_source_for_root_visual(Some(source.clone()));
+        super::READ_BY_TAKING.with(|reads| reads.set(0));
+
+        assert_eq!(LayoutHelper::get_layout_scale(&element), 1.5);
+        assert!(!element.has_composition_visual() && element.own_composition_visual().is_none());
+        assert!(!element.has_composition_item() && element.composition_item().is_none());
+        assert!(element.child_composition_visual().is_none());
+        assert_eq!(super::READ_BY_TAKING.with(|reads| reads.get()), 0);
     }
 
     #[test]

@@ -35,7 +35,7 @@ impl AiTransport for FakeTransport {
     }
 }
 fn ready<F: Future>(future: F) -> F::Output {
-    let mut future = Box::pin(future);
+    let mut future = std::pin::pin!(future);
     match future
         .as_mut()
         .poll(&mut Context::from_waker(Waker::noop()))
@@ -788,7 +788,7 @@ fn cancellation_during_a_later_discovery_page_discards_partial_models() {
     let mut manager = AiTranslationManager::new(transport.clone());
     manager.configure(configured(AiProvider::Claude)).unwrap();
     let token = CancellationToken::new();
-    let mut future = Box::pin(manager.list_models(AiProvider::Claude, &token));
+    let mut future = std::pin::pin!(manager.list_models(AiProvider::Claude, &token));
     assert!(future
         .as_mut()
         .poll(&mut Context::from_waker(Waker::noop()))

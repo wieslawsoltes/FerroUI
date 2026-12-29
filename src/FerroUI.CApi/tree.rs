@@ -157,6 +157,20 @@ pub extern "C" fn ferro_add_child(parent: FerroHandle, child: FerroHandle) -> Fe
     })
 }
 
+/// Where a child is among the children of a panel, searched from both ends: those that are removed one after the other
+/// are the first or the last ones.
+fn place_of(children: &[Ref<Control>], child: &Ref<Control>) -> Option<usize> {
+    let count = children.len();
+    (0..count.div_ceil(2)).find_map(|near| {
+        let far = count - 1 - near;
+        if children[near].ptr_eq(child) {
+            Some(near)
+        } else {
+            children[far].ptr_eq(child).then_some(far)
+        }
+    })
+}
+
 /// Removes the control `child` from the children of `parent` (see [`ferro_add_child`]);
 /// [`FERRO_NOT_FOUND`] if it is not one of them. UI thread only.
 #[no_mangle]
@@ -165,7 +179,14 @@ pub extern "C" fn ferro_remove_child(parent: FerroHandle, child: FerroHandle) ->
         let (parent, child) = objects(parent, child)?;
         let holds = |held: Option<Ref<Control>>| held.is_some_and(|held| held.ptr_eq(&child));
         let removed = match Host::of(&parent)? {
-            Host::Panel(panel) => panel.children().remove(child.clone()),
+            Host::Panel(panel) => {
+                let children = panel.children();
+                let place = place_of(&children.snapshot(), &child);
+                if let Some(place) = place {
+                    children.remove_at(place);
+                }
+                place.is_some()
+            }
             // Items compare by value, and a control by identity.
             Host::Items(items) => items.items().remove(&Some(Control::boxed(child.clone()))),
             Host::Content(content) => {

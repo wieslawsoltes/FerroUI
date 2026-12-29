@@ -2,7 +2,7 @@
 
 use crate::notes;
 use crate::outline_log::{self, Entry};
-use ferroui_base::rendering::composition::frames::{GpuCompletion, GpuCompletionStatus};
+use ferroui_rendering_contracts::rendering::composition::frames::{GpuCompletion, GpuCompletionStatus};
 use progpu_native_sys::progpu::*;
 use progpu_native_sys::webgpu::*;
 use std::cell::Cell;
@@ -48,7 +48,7 @@ impl Drop for ThreadMark {
     fn drop(&mut self) {}
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     /// Whether the calling thread has its mark. It has no destructor, so it can be read at any
     /// time, also while the thread-locals of the thread are destroyed.
     static ENTERED: Cell<bool> = const { Cell::new(false) };
@@ -102,13 +102,19 @@ pub enum TargetFormat {
     Rgba8,
     /// `BGRA8Unorm`: the drawables of a window.
     Bgra8,
+    /// `RGBA16Float`: linear extended-range scRGB HDR target (`1.0` = 80 nits).
+    Rgba16Float,
+    /// `RGB10A2Unorm`: 10-bit HDR10 ST.2084 PQ BT.2020 target (Xbox / Windows HDR10).
+    Rgb10A2Unorm,
 }
 
 impl TargetFormat {
-    fn engine_format(self) -> u32 {
+    pub(crate) fn engine_format(self) -> u32 {
         match self {
             TargetFormat::Rgba8 => PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM,
             TargetFormat::Bgra8 => PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM,
+            TargetFormat::Rgba16Float => progpu_native_sys::gaming::PROGPU_NATIVE_TEXTURE_FORMAT_RGBA16_FLOAT,
+            TargetFormat::Rgb10A2Unorm => progpu_native_sys::gaming::PROGPU_NATIVE_TEXTURE_FORMAT_RGB10A2_UNORM,
         }
     }
 
@@ -117,7 +123,14 @@ impl TargetFormat {
         match self {
             TargetFormat::Rgba8 => WGPUTextureFormat_RGBA8Unorm,
             TargetFormat::Bgra8 => WGPUTextureFormat_BGRA8Unorm,
+            TargetFormat::Rgba16Float => WGPUTextureFormat_RGBA16Float,
+            TargetFormat::Rgb10A2Unorm => WGPUTextureFormat_RGB10A2Unorm,
         }
+    }
+
+    /// True if this target format encodes High Dynamic Range (HDR10 or linear scRGB) content.
+    pub const fn is_hdr(self) -> bool {
+        matches!(self, TargetFormat::Rgba16Float | TargetFormat::Rgb10A2Unorm)
     }
 }
 
@@ -215,6 +228,8 @@ fn pipeline_record_cache_path(format: TargetFormat) -> Option<std::path::PathBuf
     let fmt = match format {
         TargetFormat::Bgra8 => "bgra8",
         TargetFormat::Rgba8 => "rgba8",
+        TargetFormat::Rgba16Float => "rgba16f",
+        TargetFormat::Rgb10A2Unorm => "rgb10a2",
     };
     #[cfg(target_vendor = "apple")]
     {
@@ -332,6 +347,8 @@ impl ProGpuDevice {
     /// Marks this device lost and quarantines any still-pending frame reads.
     pub fn mark_lost(&self) {
         self.lost.store(true, Ordering::Release);
+        #[cfg(target_os = "emscripten")]
+        crate::targets::browser_note_device_lost();
         let mut reads = self.frame_reads.lock().unwrap_or_else(|e| e.into_inner());
         for completion in reads.drain(..) {
             completion.mark_indeterminate();
@@ -365,35 +382,192 @@ impl ProGpuDevice {
     /// enabling `VK_EXT_debug_utils` causes `vk_common_SetDebugUtilsObjectNameEXT` to crash with
     /// `SIGSEGV` when naming non-dispatchable `VkDescriptorSetLayout` handles (#2326).
     /// Explicitly discarding HAL labels and omitting `Debug` / `Validation` prevents the driver
-    /// crash while keeping Vulkan/GLES backend selection intact.
+    /// crash while `WGPUInstanceFlag_AllowUnderlyingNoncompliantAdapter` admits Google VROOOM's
+    /// Android 18 SP-HAL (`conformanceVersion = 0.0.0.0`, #2485).
     #[cfg(any(target_os = "android", all(test, not(target_os = "emscripten"))))]
     pub(crate) const fn android_instance_flags() -> WGPUInstanceFlag {
-        WGPUInstanceFlag_DiscardHalLabels
+        WGPUInstanceFlag_DiscardHalLabels | WGPUInstanceFlag_AllowUnderlyingNoncompliantAdapter
     }
 
-    /// Creates a WebGPU instance configured safely for the active platform.
+    /// Parses the requested ProGPU software-driver policy from `PROGPU_SOFTWARE_DRIVER` or
+    /// `FERROUI_VULKAN_SOFTWARE_DRIVER` into `progpu_native_software_driver_preference` (#2485).
+    #[cfg(not(target_os = "emscripten"))]
+    pub(crate) fn configured_software_driver_preference() -> (bool, u32) {
+        let sw_adapter = std::env::var("PROGPU_SOFTWARE_ADAPTER")
+            .ok()
+            .map(|v| v.trim().to_ascii_lowercase())
+            .unwrap_or_default();
+        let raw = std::env::var("PROGPU_SOFTWARE_DRIVER")
+            .ok()
+            .filter(|v| !v.trim().is_empty())
+            .or_else(|| std::env::var("FERROUI_VULKAN_SOFTWARE_DRIVER").ok())
+            .or_else(|| {
+                if matches!(sw_adapter.as_str(), "" | "0" | "false" | "off" | "1" | "true" | "yes") {
+                    None
+                } else {
+                    Some(sw_adapter.clone())
+                }
+            });
+        let pref = match raw.as_deref().map(str::trim).map(str::to_ascii_lowercase).as_deref() {
+            Some("vrooom" | "google-vrooom" | "google_vrooom") => 1u32,
+            Some("lavapipe" | "llvmpipe" | "mesa" | "mesa-lavapipe") => 2u32,
+            Some("disallow" | "disallow-software" | "none" | "hardware" | "hardware-only" | "hw") => 3u32,
+            _ => 0u32,
+        };
+        let force_fallback = !sw_adapter.is_empty()
+            && !matches!(
+                sw_adapter.as_str(),
+                "0" | "false" | "off" | "auto" | "automatic" | "disallow" | "disallow-software" | "hardware-only" | "none" | "hardware" | "hw"
+            );
+        (force_fallback, pref)
+    }
+
+    /// Creates a WebGPU instance configured safely for the active platform, honoring
+    /// `PROGPU_WGPU_BACKEND=vulkan` and enabling `AllowUnderlyingNoncompliantAdapter` so
+    /// Google VROOOM (`conformanceVersion = 0.0.0.0`) is visible to the ranking policy (#2485).
     #[cfg(not(target_os = "emscripten"))]
     unsafe fn create_wgpu_instance() -> WGPUInstance {
+        let (_, sw_pref) = Self::configured_software_driver_preference();
+        let backends = match std::env::var("PROGPU_WGPU_BACKEND")
+            .ok()
+            .map(|v| v.trim().to_ascii_lowercase())
+            .as_deref()
+        {
+            Some("vulkan") => WGPUInstanceBackend_Vulkan,
+            Some("metal") => WGPUInstanceBackend_Metal,
+            Some("dx12") => WGPUInstanceBackend_DX12,
+            Some("gl" | "gles") => WGPUInstanceBackend_GL,
+            _ => WGPUInstanceBackend_All,
+        };
+        let mut extras: WGPUInstanceExtras = std::mem::zeroed();
+        extras.chain = WGPUChainedStruct {
+            next: ptr::null_mut(),
+            sType: WGPUSType_InstanceExtras as WGPUSType,
+        };
+        extras.backends = backends;
         #[cfg(target_os = "android")]
         {
-            let mut extras: WGPUInstanceExtras = std::mem::zeroed();
-            extras.chain = WGPUChainedStruct {
-                next: ptr::null_mut(),
-                sType: WGPUSType_InstanceExtras as WGPUSType,
-            };
-            extras.backends = WGPUInstanceBackend_All;
             extras.flags = Self::android_instance_flags();
-            let mut desc: WGPUInstanceDescriptor = std::mem::zeroed();
-            desc.nextInChain = &mut extras.chain as *mut WGPUChainedStruct;
-            wgpuCreateInstance(&desc)
+            if sw_pref == 3 {
+                extras.flags &= !WGPUInstanceFlag_AllowUnderlyingNoncompliantAdapter;
+            }
         }
         #[cfg(not(target_os = "android"))]
         {
-            wgpuCreateInstance(ptr::null())
+            extras.flags = if sw_pref == 3 {
+                WGPUInstanceFlag_Default
+            } else {
+                WGPUInstanceFlag_Default | WGPUInstanceFlag_AllowUnderlyingNoncompliantAdapter
+            };
         }
+        let mut desc: WGPUInstanceDescriptor = std::mem::zeroed();
+        desc.nextInChain = &mut extras.chain as *mut WGPUChainedStruct;
+        wgpuCreateInstance(&desc)
     }
 
-    /// Creates a device on the default adapter of the WebGPU implementation.
+    /// Selects the highest-ranked adapter using ProGPU's C ABI three-way ranking policy
+    /// (`progpu_native_adapter_score_candidate`), keeping hardware GPUs strictly ahead of CPU
+    /// software ICDs unless `--software-adapter` / `PROGPU_SOFTWARE_ADAPTER=1` or an explicit
+    /// software driver preference is requested (#2485).
+    #[cfg(not(target_os = "emscripten"))]
+    unsafe fn select_ranked_adapter(instance: WGPUInstance) -> WGPUAdapter {
+        let (force_fallback, sw_pref) = Self::configured_software_driver_preference();
+        let mut enum_opts: WGPUInstanceEnumerateAdapterOptions = std::mem::zeroed();
+        enum_opts.backends = match std::env::var("PROGPU_WGPU_BACKEND")
+            .ok()
+            .map(|v| v.trim().to_ascii_lowercase())
+            .as_deref()
+        {
+            Some("vulkan") => WGPUInstanceBackend_Vulkan,
+            Some("metal") => WGPUInstanceBackend_Metal,
+            Some("dx12") => WGPUInstanceBackend_DX12,
+            Some("gl" | "gles") => WGPUInstanceBackend_GL,
+            _ => WGPUInstanceBackend_All,
+        };
+        let string_view_to_cstring = |view: WGPUStringView| -> Option<std::ffi::CString> {
+            if view.data.is_null() {
+                return None;
+            }
+            if view.length == usize::MAX {
+                let cstr = std::ffi::CStr::from_ptr(view.data);
+                return std::ffi::CString::new(cstr.to_bytes()).ok();
+            }
+            if view.length == 0 {
+                return None;
+            }
+            let slice = std::slice::from_raw_parts(view.data as *const u8, view.length);
+            std::ffi::CString::new(String::from_utf8_lossy(slice).replace('\0', "")).ok()
+        };
+        let count = wgpuInstanceEnumerateAdapters(instance, &enum_opts, ptr::null_mut());
+        if count > 0 {
+            let mut adapters = vec![ptr::null_mut(); count];
+            let filled = wgpuInstanceEnumerateAdapters(instance, &enum_opts, adapters.as_mut_ptr());
+            adapters.truncate(filled);
+            let mut best_index: Option<usize> = None;
+            let mut best_score = i32::MIN;
+            for (idx, &cand) in adapters.iter().enumerate() {
+                if cand.is_null() {
+                    continue;
+                }
+                let mut info: WGPUAdapterInfo = std::mem::zeroed();
+                if wgpuAdapterGetInfo(cand, &mut info) != WGPUStatus_Success {
+                    continue;
+                }
+                #[allow(non_upper_case_globals)]
+                let mapped_type = match info.adapterType {
+                    WGPUAdapterType_DiscreteGPU => 0u32,
+                    WGPUAdapterType_IntegratedGPU => 1u32,
+                    WGPUAdapterType_CPU => 3u32,
+                    _ => 4u32,
+                };
+                let name = string_view_to_cstring(info.device);
+                let desc = string_view_to_cstring(info.description);
+                let score = progpu_native_adapter_score_candidate(
+                    mapped_type,
+                    name.as_ref().map_or(ptr::null(), |s| s.as_ptr()),
+                    desc.as_ref().map_or(ptr::null(), |s| s.as_ptr()),
+                    0,
+                    u8::from(force_fallback),
+                    sw_pref,
+                );
+                wgpuAdapterInfoFreeMembers(info);
+                if score >= 0 && score > best_score {
+                    best_score = score;
+                    best_index = Some(idx);
+                }
+            }
+            let chosen = best_index.map(|i| adapters[i]).unwrap_or(ptr::null_mut());
+            for (idx, cand) in adapters.into_iter().enumerate() {
+                if !cand.is_null() && Some(idx) != best_index {
+                    wgpuAdapterRelease(cand);
+                }
+            }
+            // Do not bypass explicit policy rejections by falling through to wgpuInstanceRequestAdapter.
+            return chosen;
+        }
+        if sw_pref == 3 {
+            return ptr::null_mut();
+        }
+        let mut adapter: WGPUAdapter = ptr::null_mut();
+        let mut adapter_options: WGPURequestAdapterOptions = std::mem::zeroed();
+        adapter_options.powerPreference = WGPUPowerPreference_HighPerformance;
+        adapter_options.forceFallbackAdapter = u32::from(force_fallback);
+        wgpuInstanceRequestAdapter(
+            instance,
+            &adapter_options,
+            WGPURequestAdapterCallbackInfo {
+                nextInChain: ptr::null_mut(),
+                mode: WGPUCallbackMode_AllowSpontaneous,
+                callback: Some(on_adapter),
+                userdata1: &mut adapter as *mut _ as *mut c_void,
+                userdata2: ptr::null_mut(),
+            },
+        );
+        wgpuInstanceProcessEvents(instance);
+        adapter
+    }
+
+    /// Creates a device on the highest-ranked adapter of the WebGPU implementation.
     #[cfg(not(target_os = "emscripten"))]
     pub fn new() -> Result<Self, ProGpuDeviceError> {
         crate::metal_libraries::install();
@@ -407,21 +581,7 @@ impl ProGpuDevice {
             if instance.is_null() {
                 return Err(ProGpuDeviceError::NoAdapter);
             }
-            let mut adapter: WGPUAdapter = ptr::null_mut();
-            let mut adapter_options: WGPURequestAdapterOptions = std::mem::zeroed();
-            adapter_options.powerPreference = WGPUPowerPreference_HighPerformance;
-            wgpuInstanceRequestAdapter(
-                instance,
-                &adapter_options,
-                WGPURequestAdapterCallbackInfo {
-                    nextInChain: ptr::null_mut(),
-                    mode: WGPUCallbackMode_AllowSpontaneous,
-                    callback: Some(on_adapter),
-                    userdata1: &mut adapter as *mut _ as *mut c_void,
-                    userdata2: ptr::null_mut(),
-                },
-            );
-            wgpuInstanceProcessEvents(instance);
+            let adapter = Self::select_ranked_adapter(instance);
             if adapter.is_null() {
                 wgpuInstanceRelease(instance);
                 return Err(ProGpuDeviceError::NoAdapter);
@@ -1452,6 +1612,7 @@ impl ProGpuEngine {
             progpu_native_browser_engine_create, progpu_native_browser_engine_options,
             PROGPU_NATIVE_BROWSER_ADAPTER_ABI_VERSION,
         };
+        crate::targets::browser_sync_capabilities();
         let options = progpu_native_browser_engine_options {
             struct_size: std::mem::size_of::<progpu_native_browser_engine_options>() as u32,
             native_abi_version: PROGPU_NATIVE_ABI_VERSION,
@@ -1705,7 +1866,7 @@ impl ProGpuEngine {
     }
 
     /// The engine, entered by the calling thread.
-    fn enter(&self) -> *mut progpu_native_engine {
+    pub(crate) fn enter(&self) -> *mut progpu_native_engine {
         self.device.enter();
         let thread = std::thread::current().id();
         if self.thread.get() != thread {

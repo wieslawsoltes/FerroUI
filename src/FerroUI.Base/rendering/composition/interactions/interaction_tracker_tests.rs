@@ -3,7 +3,7 @@
 //! The tracker is driven by [`InteractionTracker::advance`] with fixed
 //! steps, with its requests of animation frames turned off.
 
-use super::interaction_tracker::natural_resting_value;
+use super::natural_resting_value;
 use super::*;
 use crate::animation::easings::LinearEasing;
 use crate::numerics::Vector3;

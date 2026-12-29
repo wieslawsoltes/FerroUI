@@ -3,7 +3,7 @@ use ferroui_skia_core::gpu::{
     SkiaGpuBackend,
 };
 use ferroui_skia_core::image_memory::{effective_inactive_caps, VtS3FifoPolicy};
-use ferroui_base::rendering::composition::frames::{FrameError, FrameLease, GpuCompletion};
+use ferroui_rendering_contracts::rendering::composition::frames::{FrameError, FrameLease, GpuCompletion};
 use skia_safe::gpu::{self, Budgeted, DirectContext, Mipmapped, SurfaceOrigin};
 use skia_safe::image::CachingHint;
 use skia_safe::{Image, ImageInfo, Surface, SurfaceProps};
@@ -128,6 +128,8 @@ pub struct GaneshGrContext {
     /// on the same cached FBO can perform a narrow GL state reset instead of invalidating all of
     /// Ganesh's shadow state.
     last_gl_target_id: std::cell::Cell<u64>,
+    /// The frames that are drawn on surfaces of the context ([`ISkiaGrContext::open_frames`]).
+    open_frames: std::cell::Cell<usize>,
 }
 impl Drop for GaneshGrContext {
     fn drop(&mut self) {
@@ -156,6 +158,7 @@ impl GaneshGrContext {
             flushes: std::cell::Cell::new(0),
             last_retired_generation: std::cell::Cell::new(retired_image_generation()),
             last_gl_target_id: std::cell::Cell::new(0),
+            open_frames: std::cell::Cell::new(0),
         }
     }
 
@@ -300,7 +303,7 @@ impl GaneshGrContext {
             context.purge_unlocked_resources(gpu::PurgeResourceOptions::ScratchResourcesOnly);
         }
     }
-    #[cfg_attr(not(feature = "gl"), allow(dead_code))]
+    #[cfg_attr(not(any(feature = "gl", feature = "metal", feature = "vulkan")), allow(dead_code))]
     pub(crate) fn set_frame_completion_handler(&self, handler: Rc<dyn Fn(GpuCompletion)>) {
         *self.frame_completion_handler.borrow_mut() = Some(handler);
     }
@@ -407,6 +410,10 @@ impl ISkiaGrContext for GaneshGrContext {
         SkiaGpuBackend::Ganesh
     }
 
+    fn open_frames(&self) -> Option<&std::cell::Cell<usize>> {
+        Some(&self.open_frames)
+    }
+
     fn create_surface(
         &self,
         image_info: &ImageInfo,
@@ -504,8 +511,8 @@ impl ISkiaGrContext for GaneshGrContext {
         self
     }
 
-    fn trim_memory(&self, level: ferroui_base::platform::MemoryTrimLevel) {
-        use ferroui_base::platform::MemoryTrimLevel;
+    fn trim_memory(&self, level: ferroui_rendering_contracts::platform::MemoryTrimLevel) {
+        use ferroui_rendering_contracts::platform::MemoryTrimLevel;
         let flush = self.flushes.get();
         match level {
             MemoryTrimLevel::Idle => {

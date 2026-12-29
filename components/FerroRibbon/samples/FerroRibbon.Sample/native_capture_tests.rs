@@ -21,7 +21,7 @@ fn gallery_preview_local_clip_contains_real_glyph_pixels_under_application_style
     };
     use ferroui_controls::{AppBuilder, Application, TextBlock};
     use ferroui_desktop::AppBuilderDesktopExtensions;
-    use ferroui_headless::{
+    use ferroui_platform_integration::headless::{
         FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
     };
     let session = HeadlessUnitTestSession::start_new(|| {
@@ -160,7 +160,7 @@ fn check_qat_keytip_pixels_with_normal_work(stress_dispatcher: bool) {
     use ferroui_base::{Rect, Size, threading::CancellationToken};
     use ferroui_controls::{AppBuilder, Application, Canvas};
     use ferroui_desktop::AppBuilderDesktopExtensions;
-    use ferroui_headless::{
+    use ferroui_platform_integration::headless::{
         FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
     };
     let session = HeadlessUnitTestSession::start_new(|| {
@@ -295,7 +295,7 @@ fn check_qat_keytip_pixels_with_normal_work(stress_dispatcher: bool) {
 fn native_capture_timer_drop_cancels_wakeup_and_io_reports_failure() {
     use ferroui_base::threading::CancellationToken;
     use ferroui_controls::{AppBuilder, Application};
-    use ferroui_headless::{
+    use ferroui_platform_integration::headless::{
         FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
     };
     use std::{
@@ -359,7 +359,7 @@ fn native_capture_request_uses_dispatcher_timers_real_bgra_png_and_async_io() {
     use ferroui_base::threading::CancellationToken;
     use ferroui_controls::{AppBuilder, Application};
     use ferroui_desktop::AppBuilderDesktopExtensions;
-    use ferroui_headless::{
+    use ferroui_platform_integration::headless::{
         FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
     };
     let session = HeadlessUnitTestSession::start_new(|| {
@@ -519,7 +519,7 @@ fn native_capture_popup_order_interleaved_roots_and_child() {
     use ferroui_base::threading::CancellationToken;
     use ferroui_controls::{AppBuilder, Application};
     use ferroui_desktop::AppBuilderDesktopExtensions;
-    use ferroui_headless::{
+    use ferroui_platform_integration::headless::{
         FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
     };
     let session = HeadlessUnitTestSession::start_new(|| {

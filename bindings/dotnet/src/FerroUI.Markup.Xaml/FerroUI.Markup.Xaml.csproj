@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>FerroUI.Markup.Xaml</AssemblyName>
+    <RootNamespace>FerroUI.Markup.Xaml</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.DotNet.Interop/FerroUI.DotNet.Interop.csproj" />
+    <ProjectReference Include="../FerroUI.Base/FerroUI.Base.csproj" />
+    <ProjectReference Include="../FerroUI.Controls/FerroUI.Controls.csproj" />
+    <ProjectReference Include="../FerroUI.Markup/FerroUI.Markup.csproj" />
+  </ItemGroup>
+  <!-- What most sources of the project use. -->
+  <ItemGroup>
+    <Using Include="System;System.Collections.Generic;System.Linq;System.Reflection;System.Runtime.CompilerServices;FerroUI.Controls;FerroUI.Data;FerroUI.Data.Core;FerroUI.Styling" />
+  </ItemGroup>
+</Project>

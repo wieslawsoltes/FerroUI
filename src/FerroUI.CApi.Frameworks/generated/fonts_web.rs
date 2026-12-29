@@ -31,7 +31,7 @@ pub unsafe extern "C" fn ferro_fonts_web_variation_design(table: FerroHandle, ou
         shim::ui()?;
         ::ferroui_capi_base::opaque::with::<::ferroui_fonts_web_core::variations::FvarTable, _>(table, |table| {
             let result = ::ferroui_fonts_web::variation_design(table);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::media::FontVariationDesign>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::media::FontVariationDesign>(result));
             Ok(())
         })?;
         Ok(())
@@ -58,7 +58,7 @@ pub unsafe extern "C" fn ferro_default_font_face_fetcher_new(options: FerroHandl
         let out = unsafe { shim::out(out) }?;
         let options = ::ferroui_capi_base::opaque::clone_value::<::ferroui_fonts_web::FontFetchOptions>(options)?;
         let result = ::ferroui_fonts_web::DefaultFontFaceFetcher::new(options);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_fonts_web::DefaultFontFaceFetcher>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_fonts_web::DefaultFontFaceFetcher>(result));
         Ok(())
     })
 }
@@ -140,6 +140,19 @@ pub extern "C" fn ferro_web_font_collection_set_memory_budget(this: FerroHandle,
     shim::run(|| {
         ::ferroui_capi_base::opaque::with::<::ferroui_fonts_web::WebFontCollection, _>(this, |receiver| {
             ::ferroui_fonts_web::WebFontCollection::set_memory_budget(receiver, shim::index(bytes)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_fonts_web::WebFontCollection::set_base_uri` (generated; see `include/ferroui_fonts_web.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_font_collection_set_base_uri(this: FerroHandle, base_uri: *const c_char, base_uri_length: i64) -> FerroStatus {
+    shim::run(|| {
+        let base_uri = shim::parsed(unsafe { shim::text(base_uri, base_uri_length) }?)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_fonts_web::WebFontCollection, _>(this, |receiver| {
+            ::ferroui_fonts_web::WebFontCollection::set_base_uri(receiver, base_uri);
             Ok(())
         })?;
         Ok(())

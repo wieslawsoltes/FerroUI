@@ -151,6 +151,22 @@ pub extern "C" fn ferro_i_metal_platform_surface_rendering_session_dispose(this:
     })
 }
 
+/// Calls `ferroui_metal::IMetalExternalObjectsFeature::get_synchronization_capabilities` (generated; see `include/ferroui_metal.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_metal_external_objects_feature_get_synchronization_capabilities(this: FerroHandle, image_handle_type: *const c_char, image_handle_type_length: i64, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let image_handle_type = unsafe { shim::text(image_handle_type, image_handle_type_length) }?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_metal::IMetalExternalObjectsFeature, _>(this, |receiver| {
+            let result = ::ferroui_metal::IMetalExternalObjectsFeature::get_synchronization_capabilities(receiver, image_handle_type);
+            out.set(::ferroui_capi_base::enums::composition_gpu_imported_image_synchronization_capabilities_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_metal::IMetalExternalObjectsFeature::import_image` (generated; see `include/ferroui_metal.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_metal_external_objects_feature_import_image(this: FerroHandle, handle: FerroHandle, properties: FerroHandle, out: *mut FerroHandle) -> FerroStatus {

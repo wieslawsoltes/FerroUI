@@ -27,6 +27,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_subscription_infinite(std::ptr::null_mut()) } < 0, "ferro_subscription_infinite");
     assert!(unsafe { ferro_reactive_testing_subscription_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_reactive_testing_subscription_new");
     assert!(unsafe { ferro_subscription_starting(0, std::ptr::null_mut()) } < 0, "ferro_subscription_starting");
+    assert!(unsafe { ferro_test_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_test_error_to_string");
     assert!(unsafe { ferro_reactive_test_created(std::ptr::null_mut()) } < 0, "ferro_reactive_test_created");
     assert!(unsafe { ferro_reactive_test_subscribed(std::ptr::null_mut()) } < 0, "ferro_reactive_test_subscribed");
     assert!(unsafe { ferro_reactive_test_disposed(std::ptr::null_mut()) } < 0, "ferro_reactive_test_disposed");

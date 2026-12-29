@@ -6,9 +6,9 @@
 use crate::x11_structs::{CreateWindowArgs, SetWindowValuemask};
 use crate::x11_info::X11Info;
 use crate::xlib::{self, VisualInfo, XDisplay, XID};
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::platform::{IPlatformGraphics, IPlatformGraphicsContext};
-use ferroui_base::utilities::ThreadBound;
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
+use ferroui_graphics_contracts::platform::{IPlatformGraphics, IPlatformGraphicsContext};
+use ferroui_platform_core::utilities::ThreadBound;
 use ferroui_opengl::egl::egl_consts::{
     EGL_ALPHA_SIZE, EGL_EXTENSIONS, EGL_NATIVE_VISUAL_ID, EGL_NONE, EGL_PLATFORM_X11_EXT, EGL_VENDOR,
 };
@@ -221,7 +221,7 @@ pub fn create_display(x11: X11EglTarget, gl_profiles: &[GlVersion]) -> Result<Rc
     EglDisplay::new_with_creation_options(options)
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     /// The display of the thread that renders, when that is not the thread
     /// the platform graphics were created on.
     static THREAD_DISPLAY: RefCell<Option<Rc<EglDisplay>>> = const { RefCell::new(None) };

@@ -22,14 +22,14 @@ use crate::interop::unmanaged_methods::{
 use crate::ole_data_object_helper;
 use crate::win32_com::{IDataObject, IDataObjectImpl, IEnumFORMATETC, IEnumFORMATETCImpl};
 use crate::wnd_proc_guard::guard;
-use ferroui_base::input::{DataFormat, DataFormatKind, IDataTransfer};
+use ferroui_windowing_contracts::input::{DataFormat, DataFormatKind, IDataTransfer};
 use ferroui_microcom::{ComPtr, HResult};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     /// The data objects of this thread that the system (or the backend)
     /// still holds, by the address of the COM object.
     static LIVE: RefCell<HashMap<usize, Weak<DataTransferToOleDataObjectWrapper>>> = RefCell::new(HashMap::new());

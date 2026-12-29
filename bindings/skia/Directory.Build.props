@@ -35,7 +35,14 @@
     <SignAssembly>true</SignAssembly>
     <PublicSign>true</PublicSign>
     <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)keys/SkiaSharpPublicKey.snk</AssemblyOriginatorKeyFile>
-    <IsTrimmable>true</IsTrimmable>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$(MSBuildProjectDirectory.Replace('\', '/').Contains('/bindings/skia/src/'))">
+    <!-- A compiler ahead of time and the trimmer look at what an application publishes, generated code too: scripts/dotnet_published.py counts what they
+         say. The analyzers of the C# compiler see less of it, and every compile would wait for them. -->
+    <IsAotCompatible>true</IsAotCompatible>
     <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>false</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
   </PropertyGroup>
 </Project>

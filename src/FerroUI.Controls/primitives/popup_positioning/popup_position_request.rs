@@ -1,6 +1,6 @@
 use super::{CustomPopupPlacementCallback, PopupAnchor, PopupGravity, PopupPositionerConstraintAdjustment};
 use crate::PlacementMode;
-use ferroui_base::{PixelPoint, Point, Rect, Ref, Visual};
+use ferroui_base::{Point, Rect, Ref, Visual};
 
 /// A request to position a popup relative to a target.
 #[derive(Clone)]
@@ -13,7 +13,7 @@ pub struct PopupPositionRequest {
     constraint_adjustment: PopupPositionerConstraintAdjustment,
     anchor_rect: Option<Rect>,
     placement_callback: Option<CustomPopupPlacementCallback>,
-    pointer_position: Option<PixelPoint>,
+    pointer_position: Option<Point>,
 }
 
 // The constructors are used by the popup, as in the reference implementation.
@@ -96,12 +96,13 @@ impl PopupPositionRequest {
         self.placement_callback.clone()
     }
 
-    pub(crate) fn with_pointer_position(mut self, position: PixelPoint) -> Self {
-        self.pointer_position = Some(position);
+    /// Gives the request the place of the pointer in the top level of the target, which the popup keeps while it is open.
+    pub(crate) fn with_pointer_position(mut self, position: Option<Point>) -> Self {
+        self.pointer_position = position;
         self
     }
 
-    pub(crate) fn pointer_position(&self) -> Option<PixelPoint> {
+    pub(crate) fn pointer_position(&self) -> Option<Point> {
         self.pointer_position
     }
 }

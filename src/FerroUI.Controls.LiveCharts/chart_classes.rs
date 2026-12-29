@@ -25,13 +25,14 @@ impl FerroObjectImpl for CartesianChart {
     }
 }
 impl CartesianChart {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: LiveChart::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }
 
@@ -49,13 +50,14 @@ impl FerroObjectImpl for PieChart {
     }
 }
 impl PieChart {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: LiveChart::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }
 
@@ -78,13 +80,14 @@ impl PolarChart {
     fn static_constructor() {
         LiveChart::initial_rotation_property().override_default_value::<PolarChart>(-90.0);
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: LiveChart::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }
 
@@ -104,13 +107,14 @@ impl FerroObjectImpl for SankeyChart {
     }
 }
 impl SankeyChart {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: LiveChart::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }
 
@@ -130,13 +134,14 @@ impl FerroObjectImpl for TreemapChart {
     }
 }
 impl TreemapChart {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: LiveChart::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }
 
@@ -154,12 +159,13 @@ impl FerroObjectImpl for GeoMap {
     }
 }
 impl GeoMap {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: LiveChart::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }

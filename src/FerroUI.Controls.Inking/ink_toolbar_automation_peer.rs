@@ -176,11 +176,9 @@ fn subscribe_flyout(peer: &Ref<AutomationPeer>, owner: &Button) {
     observe_flyout(peer, owner);
     let weak_peer = peer.downgrade();
     let weak_owner = owner.to_ref().downgrade();
-    owner.property_changed(move |change| {
-        if change.property() == Button::flyout_property().as_property() {
-            if let (Some(peer), Some(owner)) = (weak_peer.upgrade(), weak_owner.upgrade()) {
-                observe_flyout(&peer, &owner);
-            }
+    owner.property_changed_for(Button::flyout_property().as_property().id(), move |_| {
+        if let (Some(peer), Some(owner)) = (weak_peer.upgrade(), weak_owner.upgrade()) {
+            observe_flyout(&peer, &owner);
         }
     }).detach();
 }

@@ -1,0 +1,51 @@
+<Window xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:Contacts"
+        x:Class="Contacts.MainWindow" x:DataType="local:ContactBook" Title="Contacts" Width="760" Height="480" Icon="/Assets/icon.ico">
+  <Window.Styles>
+    <Style Selector="TextBlock.Small">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Opacity" Value="0.7" />
+    </Style>
+  </Window.Styles>
+  <DockPanel>
+    <Menu DockPanel.Dock="Top">
+      <MenuItem Header="_File">
+        <MenuItem Header="_New contact..." Click="OnNew" InputGesture="Ctrl+N">
+          <MenuItem.Icon>
+            <Image Source="/Assets/new.png" />
+          </MenuItem.Icon>
+        </MenuItem>
+        <MenuItem Header="_Remove" Command="{Binding Remove}" />
+        <Separator />
+        <MenuItem Header="_Quit" Click="OnQuit" />
+      </MenuItem>
+    </Menu>
+    <TextBlock DockPanel.Dock="Bottom" Classes="Small" Margin="12,4" Text="{Binding Status}" />
+    <Grid ColumnDefinitions="260,*">
+      <DockPanel Margin="12">
+        <TextBox DockPanel.Dock="Top" PlaceholderText="Search" Text="{Binding Search}" Margin="0,0,0,8" />
+        <ListBox ItemsSource="{Binding Shown}" SelectedItem="{Binding Selected}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="local:Contact">
+              <StackPanel>
+                <TextBlock Text="{Binding Name}" />
+                <TextBlock Classes="Small" Text="{Binding Mail}" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+      <StackPanel Grid.Column="1" Margin="12" Spacing="8" DataContext="{Binding Selected}">
+        <Border Width="96" Height="96" CornerRadius="48" ClipToBounds="True" HorizontalAlignment="Left">
+          <Image Source="/Assets/person.jpg" Stretch="UniformToFill" />
+        </Border>
+        <TextBlock Text="Name" />
+        <TextBox Text="{Binding Name}" />
+        <TextBlock Text="Mail" />
+        <TextBox Text="{Binding Mail}" />
+        <TextBlock Text="Phone" />
+        <TextBox Text="{Binding Phone}" />
+        <CheckBox Content="Favorite" IsChecked="{Binding IsFavorite}" />
+      </StackPanel>
+    </Grid>
+  </DockPanel>
+</Window>

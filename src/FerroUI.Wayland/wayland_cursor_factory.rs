@@ -2,10 +2,11 @@
 
 use crate::server::persistent::i_wayland_cursor::{IWaylandCursor, WaylandCursorProxy};
 use crate::server::wayland_worker_client::WaylandWorkerClient;
-use ferroui_base::input::StandardCursorType;
-use ferroui_base::media::imaging::Bitmap;
-use ferroui_base::platform::{AlphaFormat, ICursorFactory, ICursorImpl, ILockedFramebuffer, PixelFormat};
-use ferroui_base::{PixelPoint, PixelSize, Vector};
+use ferroui_windowing_contracts::input::StandardCursorType;
+use ferroui_rendering_contracts::media::imaging::Bitmap;
+use ferroui_graphics_contracts::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat};
+use ferroui_windowing_contracts::platform::{ICursorFactory, ICursorImpl};
+use ferroui_geometry::{PixelPoint, PixelSize, Vector};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;

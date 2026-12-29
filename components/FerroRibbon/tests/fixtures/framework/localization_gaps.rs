@@ -115,7 +115,7 @@ fn source_language_selection_must_not_break_the_actual_table_picker() {
         return;
     }
     use ferroui_controls::{AppBuilder, Application};
-    use ferroui_headless::{
+    use ferroui_platform_integration::headless::{
         FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
     };
     let session = HeadlessUnitTestSession::start_new(|| {

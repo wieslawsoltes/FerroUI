@@ -67,6 +67,23 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_win32::Win32OverlaySurfaceKind` with the value `value`.
+    pub fn win32_overlay_surface_kind_from(value: i32) -> Outcome<::ferroui_win32::Win32OverlaySurfaceKind> {
+        match value {
+            0 => Ok(::ferroui_win32::Win32OverlaySurfaceKind::DirectCompositionVisual),
+            1 => Ok(::ferroui_win32::Win32OverlaySurfaceKind::LayeredChildComposition),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_win32::Win32OverlaySurfaceKind`.
+    pub fn win32_overlay_surface_kind_to(value: ::ferroui_win32::Win32OverlaySurfaceKind) -> i32 {
+        match value {
+            ::ferroui_win32::Win32OverlaySurfaceKind::DirectCompositionVisual => 0,
+            ::ferroui_win32::Win32OverlaySurfaceKind::LayeredChildComposition => 1,
+        }
+    }
+
     /// The member of `ferroui_win32::Win32RenderingMode` with the value `value`.
     pub fn win32_rendering_mode_from(value: i32) -> Outcome<::ferroui_win32::Win32RenderingMode> {
         match value {
@@ -92,6 +109,333 @@ pub mod enums {
         }
     }
 
+    /// The flags of `ferroui_win32::automation::marshalling::ADVANCED_FEATURE_FLAGS` with the bits `value`.
+    pub fn advanced_feature_flags_from(value: i32) -> Outcome<::ferroui_win32::automation::marshalling::ADVANCED_FEATURE_FLAGS> {
+        Ok(::ferroui_win32::automation::marshalling::ADVANCED_FEATURE_FLAGS::from_bits_retain(value as u16))
+    }
+
+    /// The bits of the flags of `ferroui_win32::automation::marshalling::ADVANCED_FEATURE_FLAGS`.
+    pub fn advanced_feature_flags_to(value: ::ferroui_win32::automation::marshalling::ADVANCED_FEATURE_FLAGS) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The member of `ferroui_win32::direct_x::DisplayChangeAction` with the value `value`.
+    pub fn display_change_action_from(value: i32) -> Outcome<::ferroui_win32::direct_x::DisplayChangeAction> {
+        match value {
+            0 => Ok(::ferroui_win32::direct_x::DisplayChangeAction::NoChange),
+            1 => Ok(::ferroui_win32::direct_x::DisplayChangeAction::UpdateHdrUniformsOnly),
+            2 => Ok(::ferroui_win32::direct_x::DisplayChangeAction::RecreateSwapchain),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_win32::direct_x::DisplayChangeAction`.
+    pub fn display_change_action_to(value: ::ferroui_win32::direct_x::DisplayChangeAction) -> i32 {
+        match value {
+            ::ferroui_win32::direct_x::DisplayChangeAction::NoChange => 0,
+            ::ferroui_win32::direct_x::DisplayChangeAction::UpdateHdrUniformsOnly => 1,
+            ::ferroui_win32::direct_x::DisplayChangeAction::RecreateSwapchain => 2,
+        }
+    }
+
+    /// The member of `ferroui_win32::direct_x::DxgiColorSpace` with the value `value`.
+    pub fn dxgi_color_space_from(value: i32) -> Outcome<::ferroui_win32::direct_x::DxgiColorSpace> {
+        match value {
+            0 => Ok(::ferroui_win32::direct_x::DxgiColorSpace::RgbFullG22NoneP709),
+            1 => Ok(::ferroui_win32::direct_x::DxgiColorSpace::RgbFullG10NoneP709),
+            12 => Ok(::ferroui_win32::direct_x::DxgiColorSpace::RgbFullG2084NoneP2020),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_win32::direct_x::DxgiColorSpace`.
+    pub fn dxgi_color_space_to(value: ::ferroui_win32::direct_x::DxgiColorSpace) -> i32 {
+        match value {
+            ::ferroui_win32::direct_x::DxgiColorSpace::RgbFullG22NoneP709 => 0,
+            ::ferroui_win32::direct_x::DxgiColorSpace::RgbFullG10NoneP709 => 1,
+            ::ferroui_win32::direct_x::DxgiColorSpace::RgbFullG2084NoneP2020 => 12,
+        }
+    }
+
+    /// The member of `ferroui_win32::direct_x::HdrSwapchainPreference` with the value `value`.
+    pub fn hdr_swapchain_preference_from(value: i32) -> Outcome<::ferroui_win32::direct_x::HdrSwapchainPreference> {
+        match value {
+            0 => Ok(::ferroui_win32::direct_x::HdrSwapchainPreference::Auto),
+            1 => Ok(::ferroui_win32::direct_x::HdrSwapchainPreference::ForceSdr),
+            2 => Ok(::ferroui_win32::direct_x::HdrSwapchainPreference::PreferScRgb16Float),
+            3 => Ok(::ferroui_win32::direct_x::HdrSwapchainPreference::PreferHdr10Pq),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_win32::direct_x::HdrSwapchainPreference`.
+    pub fn hdr_swapchain_preference_to(value: ::ferroui_win32::direct_x::HdrSwapchainPreference) -> i32 {
+        match value {
+            ::ferroui_win32::direct_x::HdrSwapchainPreference::Auto => 0,
+            ::ferroui_win32::direct_x::HdrSwapchainPreference::ForceSdr => 1,
+            ::ferroui_win32::direct_x::HdrSwapchainPreference::PreferScRgb16Float => 2,
+            ::ferroui_win32::direct_x::HdrSwapchainPreference::PreferHdr10Pq => 3,
+        }
+    }
+
+    /// The member of `ferroui_win32::input::GameInputBackendKind` with the value `value`.
+    pub fn game_input_backend_kind_from(value: i32) -> Outcome<::ferroui_win32::input::GameInputBackendKind> {
+        match value {
+            0 => Ok(::ferroui_win32::input::GameInputBackendKind::GameInput),
+            1 => Ok(::ferroui_win32::input::GameInputBackendKind::XInputFallback),
+            2 => Ok(::ferroui_win32::input::GameInputBackendKind::Synthetic),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_win32::input::GameInputBackendKind`.
+    pub fn game_input_backend_kind_to(value: ::ferroui_win32::input::GameInputBackendKind) -> i32 {
+        match value {
+            ::ferroui_win32::input::GameInputBackendKind::GameInput => 0,
+            ::ferroui_win32::input::GameInputBackendKind::XInputFallback => 1,
+            ::ferroui_win32::input::GameInputBackendKind::Synthetic => 2,
+        }
+    }
+
+    /// The member of `ferroui_win32::input::XGameUiTextEntryInputScope` with the value `value`.
+    pub fn x_game_ui_text_entry_input_scope_from(value: i32) -> Outcome<::ferroui_win32::input::XGameUiTextEntryInputScope> {
+        match value {
+            0 => Ok(::ferroui_win32::input::XGameUiTextEntryInputScope::Default),
+            1 => Ok(::ferroui_win32::input::XGameUiTextEntryInputScope::Url),
+            5 => Ok(::ferroui_win32::input::XGameUiTextEntryInputScope::EmailSmtpAddress),
+            29 => Ok(::ferroui_win32::input::XGameUiTextEntryInputScope::Number),
+            31 => Ok(::ferroui_win32::input::XGameUiTextEntryInputScope::Password),
+            32 => Ok(::ferroui_win32::input::XGameUiTextEntryInputScope::TelephoneNumber),
+            40 => Ok(::ferroui_win32::input::XGameUiTextEntryInputScope::Alphanumeric),
+            50 => Ok(::ferroui_win32::input::XGameUiTextEntryInputScope::Search),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_win32::input::XGameUiTextEntryInputScope`.
+    pub fn x_game_ui_text_entry_input_scope_to(value: ::ferroui_win32::input::XGameUiTextEntryInputScope) -> i32 {
+        match value {
+            ::ferroui_win32::input::XGameUiTextEntryInputScope::Default => 0,
+            ::ferroui_win32::input::XGameUiTextEntryInputScope::Url => 1,
+            ::ferroui_win32::input::XGameUiTextEntryInputScope::EmailSmtpAddress => 5,
+            ::ferroui_win32::input::XGameUiTextEntryInputScope::Number => 29,
+            ::ferroui_win32::input::XGameUiTextEntryInputScope::Password => 31,
+            ::ferroui_win32::input::XGameUiTextEntryInputScope::TelephoneNumber => 32,
+            ::ferroui_win32::input::XGameUiTextEntryInputScope::Alphanumeric => 40,
+            ::ferroui_win32::input::XGameUiTextEntryInputScope::Search => 50,
+        }
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::ClassStyles` with the bits `value`.
+    pub fn class_styles_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::ClassStyles> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::ClassStyles::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::ClassStyles`.
+    pub fn class_styles_to(value: ::ferroui_win32::interop::unmanaged_methods::ClassStyles) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::DVASPECT` with the bits `value`.
+    pub fn dvaspect_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::DVASPECT> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::DVASPECT::from_bits_retain(value as i32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::DVASPECT`.
+    pub fn dvaspect_to(value: ::ferroui_win32::interop::unmanaged_methods::DVASPECT) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::DWM_BB` with the bits `value`.
+    pub fn dwm_bb_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::DWM_BB> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::DWM_BB::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::DWM_BB`.
+    pub fn dwm_bb_to(value: ::ferroui_win32::interop::unmanaged_methods::DWM_BB) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::GlobalAllocFlags` with the bits `value`.
+    pub fn global_alloc_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::GlobalAllocFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::GlobalAllocFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::GlobalAllocFlags`.
+    pub fn global_alloc_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::GlobalAllocFlags) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::LayeredWindowFlags` with the bits `value`.
+    pub fn layered_window_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::LayeredWindowFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::LayeredWindowFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::LayeredWindowFlags`.
+    pub fn layered_window_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::LayeredWindowFlags) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::ModifierKeys` with the bits `value`.
+    pub fn modifier_keys_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::ModifierKeys> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::ModifierKeys::from_bits_retain(value as i32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::ModifierKeys`.
+    pub fn modifier_keys_to(value: ::ferroui_win32::interop::unmanaged_methods::ModifierKeys) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::MsgWaitForMultipleObjectsFlags` with the bits `value`.
+    pub fn msg_wait_for_multiple_objects_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::MsgWaitForMultipleObjectsFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::MsgWaitForMultipleObjectsFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::MsgWaitForMultipleObjectsFlags`.
+    pub fn msg_wait_for_multiple_objects_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::MsgWaitForMultipleObjectsFlags) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::NIF` with the bits `value`.
+    pub fn nif_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::NIF> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::NIF::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::NIF`.
+    pub fn nif_to(value: ::ferroui_win32::interop::unmanaged_methods::NIF) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::OpenFileNameFlags` with the bits `value`.
+    pub fn open_file_name_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::OpenFileNameFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::OpenFileNameFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::OpenFileNameFlags`.
+    pub fn open_file_name_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::OpenFileNameFlags) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::PenFlags` with the bits `value`.
+    pub fn pen_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::PenFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::PenFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::PenFlags`.
+    pub fn pen_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::PenFlags) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::PenMask` with the bits `value`.
+    pub fn pen_mask_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::PenMask> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::PenMask::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::PenMask`.
+    pub fn pen_mask_to(value: ::ferroui_win32::interop::unmanaged_methods::PenMask) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::PointerDeviceChangeFlags` with the bits `value`.
+    pub fn pointer_device_change_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::PointerDeviceChangeFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::PointerDeviceChangeFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::PointerDeviceChangeFlags`.
+    pub fn pointer_device_change_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::PointerDeviceChangeFlags) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::PointerFlags` with the bits `value`.
+    pub fn pointer_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::PointerFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::PointerFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::PointerFlags`.
+    pub fn pointer_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::PointerFlags) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::QueueStatusFlags` with the bits `value`.
+    pub fn queue_status_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::QueueStatusFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::QueueStatusFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::QueueStatusFlags`.
+    pub fn queue_status_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::QueueStatusFlags) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::SetWindowPosFlags` with the bits `value`.
+    pub fn set_window_pos_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::SetWindowPosFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::SetWindowPosFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::SetWindowPosFlags`.
+    pub fn set_window_pos_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::SetWindowPosFlags) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::TYMED` with the bits `value`.
+    pub fn tymed_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::TYMED> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::TYMED::from_bits_retain(value as i32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::TYMED`.
+    pub fn tymed_to(value: ::ferroui_win32::interop::unmanaged_methods::TYMED) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::TouchFlags` with the bits `value`.
+    pub fn touch_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::TouchFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::TouchFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::TouchFlags`.
+    pub fn touch_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::TouchFlags) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::TouchInputFlags` with the bits `value`.
+    pub fn touch_input_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::TouchInputFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::TouchInputFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::TouchInputFlags`.
+    pub fn touch_input_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::TouchInputFlags) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::TouchMask` with the bits `value`.
+    pub fn touch_mask_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::TouchMask> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::TouchMask::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::TouchMask`.
+    pub fn touch_mask_to(value: ::ferroui_win32::interop::unmanaged_methods::TouchMask) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::TrackPopupMenuFlags` with the bits `value`.
+    pub fn track_popup_menu_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::TrackPopupMenuFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::TrackPopupMenuFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::TrackPopupMenuFlags`.
+    pub fn track_popup_menu_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::TrackPopupMenuFlags) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::WindowPlacementFlags` with the bits `value`.
+    pub fn window_placement_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::WindowPlacementFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::WindowPlacementFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::WindowPlacementFlags`.
+    pub fn window_placement_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::WindowPlacementFlags) -> i32 {
+        value.bits() as i32
+    }
+
 }
 
 /// `ferroui_win32::Version` as a C struct.
@@ -112,6 +456,31 @@ impl FerroWin32Version {
     /// The C struct of a struct of the framework.
     pub fn from_rust(value: &::ferroui_win32::Version) -> Self {
         Self { major: value.major, minor: value.minor, build: value.build }
+    }
+}
+
+/// `ferroui_win32::Win32OverlayVisualPlacement` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroWin32Win32OverlayVisualPlacement {
+    pub offset_x: i32,
+    pub offset_y: i32,
+    pub width: u32,
+    pub height: u32,
+    pub above_host_z_order: u32,
+    pub visible: bool,
+    pub kind: i32,
+}
+
+impl FerroWin32Win32OverlayVisualPlacement {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_win32::Win32OverlayVisualPlacement> {
+        Ok(::ferroui_win32::Win32OverlayVisualPlacement { offset_x: self.offset_x, offset_y: self.offset_y, width: self.width, height: self.height, above_host_z_order: self.above_host_z_order, visible: self.visible, kind: crate::win32::enums::win32_overlay_surface_kind_from(self.kind)? })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_win32::Win32OverlayVisualPlacement) -> Self {
+        Self { offset_x: value.offset_x, offset_y: value.offset_y, width: value.width, height: value.height, above_host_z_order: value.above_host_z_order, visible: value.visible, kind: crate::win32::enums::win32_overlay_surface_kind_to(value.kind) }
     }
 }
 
@@ -686,6 +1055,33 @@ impl FerroWin32DxgiSwapEffect {
     }
 }
 
+/// `ferroui_win32::direct_x::DxgiOutputColorCapabilities` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroWin32DxgiOutputColorCapabilities {
+    pub bits_per_color: u32,
+    pub desktop_color_space: i32,
+    pub min_luminance_nits: f32,
+    pub max_luminance_nits: f32,
+    pub max_full_frame_luminance_nits: f32,
+    pub sdr_white_level_nits: f32,
+    pub allow_tearing_supported: bool,
+    pub is_xbox_console: bool,
+    pub refresh_rate_hz: u32,
+}
+
+impl FerroWin32DxgiOutputColorCapabilities {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_win32::direct_x::DxgiOutputColorCapabilities> {
+        Ok(::ferroui_win32::direct_x::DxgiOutputColorCapabilities { bits_per_color: self.bits_per_color, desktop_color_space: crate::win32::enums::dxgi_color_space_from(self.desktop_color_space)?, min_luminance_nits: self.min_luminance_nits, max_luminance_nits: self.max_luminance_nits, max_full_frame_luminance_nits: self.max_full_frame_luminance_nits, sdr_white_level_nits: self.sdr_white_level_nits, allow_tearing_supported: self.allow_tearing_supported, is_xbox_console: self.is_xbox_console, refresh_rate_hz: self.refresh_rate_hz })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_win32::direct_x::DxgiOutputColorCapabilities) -> Self {
+        Self { bits_per_color: value.bits_per_color, desktop_color_space: crate::win32::enums::dxgi_color_space_to(value.desktop_color_space), min_luminance_nits: value.min_luminance_nits, max_luminance_nits: value.max_luminance_nits, max_full_frame_luminance_nits: value.max_full_frame_luminance_nits, sdr_white_level_nits: value.sdr_white_level_nits, allow_tearing_supported: value.allow_tearing_supported, is_xbox_console: value.is_xbox_console, refresh_rate_hz: value.refresh_rate_hz }
+    }
+}
+
 /// `ferroui_win32::direct_x::HANDLE` as a C struct.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -702,6 +1098,107 @@ impl FerroWin32HANDLE {
     /// The C struct of a struct of the framework.
     pub fn from_rust(value: &::ferroui_win32::direct_x::HANDLE) -> Self {
         Self { field0: value.0 as i64 }
+    }
+}
+
+/// `ferroui_win32::input::DecodedWindowsGamepad` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroWin32DecodedWindowsGamepad {
+    pub player_index: u8,
+    pub timestamp_us: u64,
+    pub unified_buttons: u64,
+    pub left_stick_x: f32,
+    pub left_stick_y: f32,
+    pub right_stick_x: f32,
+    pub right_stick_y: f32,
+    pub left_trigger: f32,
+    pub right_trigger: f32,
+    pub backend: i32,
+}
+
+impl FerroWin32DecodedWindowsGamepad {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_win32::input::DecodedWindowsGamepad> {
+        Ok(::ferroui_win32::input::DecodedWindowsGamepad { player_index: self.player_index, timestamp_us: self.timestamp_us, unified_buttons: self.unified_buttons, left_stick_x: self.left_stick_x, left_stick_y: self.left_stick_y, right_stick_x: self.right_stick_x, right_stick_y: self.right_stick_y, left_trigger: self.left_trigger, right_trigger: self.right_trigger, backend: crate::win32::enums::game_input_backend_kind_from(self.backend)? })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_win32::input::DecodedWindowsGamepad) -> Self {
+        Self { player_index: value.player_index, timestamp_us: value.timestamp_us, unified_buttons: value.unified_buttons, left_stick_x: value.left_stick_x, left_stick_y: value.left_stick_y, right_stick_x: value.right_stick_x, right_stick_y: value.right_stick_y, left_trigger: value.left_trigger, right_trigger: value.right_trigger, backend: crate::win32::enums::game_input_backend_kind_to(value.backend) }
+    }
+}
+
+/// `ferroui_win32::input::GameInputGamepadReading` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroWin32GameInputGamepadReading {
+    pub buttons: u32,
+    pub left_trigger: f32,
+    pub right_trigger: f32,
+    pub left_thumbstick_x: f32,
+    pub left_thumbstick_y: f32,
+    pub right_thumbstick_x: f32,
+    pub right_thumbstick_y: f32,
+    pub timestamp_us: u64,
+}
+
+impl FerroWin32GameInputGamepadReading {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_win32::input::GameInputGamepadReading> {
+        Ok(::ferroui_win32::input::GameInputGamepadReading { buttons: self.buttons, left_trigger: self.left_trigger, right_trigger: self.right_trigger, left_thumbstick_x: self.left_thumbstick_x, left_thumbstick_y: self.left_thumbstick_y, right_thumbstick_x: self.right_thumbstick_x, right_thumbstick_y: self.right_thumbstick_y, timestamp_us: self.timestamp_us })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_win32::input::GameInputGamepadReading) -> Self {
+        Self { buttons: value.buttons, left_trigger: value.left_trigger, right_trigger: value.right_trigger, left_thumbstick_x: value.left_thumbstick_x, left_thumbstick_y: value.left_thumbstick_y, right_thumbstick_x: value.right_thumbstick_x, right_thumbstick_y: value.right_thumbstick_y, timestamp_us: value.timestamp_us }
+    }
+}
+
+/// `ferroui_win32::input::GameInputRumbleParams` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroWin32GameInputRumbleParams {
+    pub low_frequency: f32,
+    pub high_frequency: f32,
+    pub left_trigger: f32,
+    pub right_trigger: f32,
+}
+
+impl FerroWin32GameInputRumbleParams {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_win32::input::GameInputRumbleParams> {
+        Ok(::ferroui_win32::input::GameInputRumbleParams { low_frequency: self.low_frequency, high_frequency: self.high_frequency, left_trigger: self.left_trigger, right_trigger: self.right_trigger })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_win32::input::GameInputRumbleParams) -> Self {
+        Self { low_frequency: value.low_frequency, high_frequency: value.high_frequency, left_trigger: value.left_trigger, right_trigger: value.right_trigger }
+    }
+}
+
+/// `ferroui_win32::input::XInputGamepadReading` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroWin32XInputGamepadReading {
+    pub buttons: u16,
+    pub left_trigger: u8,
+    pub right_trigger: u8,
+    pub thumb_lx: i16,
+    pub thumb_ly: i16,
+    pub thumb_rx: i16,
+    pub thumb_ry: i16,
+}
+
+impl FerroWin32XInputGamepadReading {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_win32::input::XInputGamepadReading> {
+        Ok(::ferroui_win32::input::XInputGamepadReading { buttons: self.buttons, left_trigger: self.left_trigger, right_trigger: self.right_trigger, thumb_lx: self.thumb_lx, thumb_ly: self.thumb_ly, thumb_rx: self.thumb_rx, thumb_ry: self.thumb_ry })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_win32::input::XInputGamepadReading) -> Self {
+        Self { buttons: value.buttons, left_trigger: value.left_trigger, right_trigger: value.right_trigger, thumb_lx: value.thumb_lx, thumb_ly: value.thumb_ly, thumb_rx: value.thumb_rx, thumb_ry: value.thumb_ry }
     }
 }
 
@@ -1251,6 +1748,50 @@ impl FerroWin32Vector3 {
     }
 }
 
+/// `ferroui_win32::interop::unmanaged_methods::FORMATETC` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroWin32FORMATETC {
+    pub cf_format: u16,
+    pub ptd: i64,
+    pub dw_aspect: i32,
+    pub lindex: i32,
+    pub tymed: i32,
+}
+
+impl FerroWin32FORMATETC {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_win32::interop::unmanaged_methods::FORMATETC> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::FORMATETC { cf_format: self.cf_format, ptd: shim::signed_index(self.ptd)?, dw_aspect: crate::win32::enums::dvaspect_from(self.dw_aspect)?, lindex: self.lindex, tymed: crate::win32::enums::tymed_from(self.tymed)? })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_win32::interop::unmanaged_methods::FORMATETC) -> Self {
+        Self { cf_format: value.cf_format, ptd: value.ptd as i64, dw_aspect: crate::win32::enums::dvaspect_to(value.dw_aspect), lindex: value.lindex, tymed: crate::win32::enums::tymed_to(value.tymed) }
+    }
+}
+
+/// `ferroui_win32::interop::unmanaged_methods::STGMEDIUM` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroWin32STGMEDIUM {
+    pub tymed: i32,
+    pub unionmember: i64,
+    pub p_unk_for_release: i64,
+}
+
+impl FerroWin32STGMEDIUM {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_win32::interop::unmanaged_methods::STGMEDIUM> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::STGMEDIUM { tymed: crate::win32::enums::tymed_from(self.tymed)?, unionmember: shim::signed_index(self.unionmember)?, p_unk_for_release: shim::signed_index(self.p_unk_for_release)? })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_win32::interop::unmanaged_methods::STGMEDIUM) -> Self {
+        Self { tymed: crate::win32::enums::tymed_to(value.tymed), unionmember: value.unionmember as i64, p_unk_for_release: value.p_unk_for_release as i64 }
+    }
+}
+
 /// `ferroui_win32::d_composition::DCOMPOSITION_FRAME_STATISTICS` as a C struct.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -1407,6 +1948,41 @@ pub unsafe extern "C" fn ferro_win32_inverse_scale_transform(scaling: f64, out: 
         shim::ui()?;
         let result = ::ferroui_win32::direct_x::inverse_scale_transform(scaling);
         match result { Some(result) => { present.set(true); out.set(crate::win32::FerroWin32DxgiMatrix3X2F::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::direct_x::DXGI_PRESENT_ALLOW_TEARING_FLAG` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_dxgi_present_allow_tearing_flag(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::direct_x::DXGI_PRESENT_ALLOW_TEARING_FLAG;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::direct_x::negotiate_hdr_swapchain` (generated; see `include/ferroui_win32.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_negotiate_hdr_swapchain(caps: *const crate::win32::FerroWin32DxgiOutputColorCapabilities, preference: i32, enable_vrr_tearing: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let caps = unsafe { shim::value(caps) }?.into_rust()?;
+        let result = ::ferroui_win32::direct_x::negotiate_hdr_swapchain(&caps, crate::win32::enums::hdr_swapchain_preference_from(preference)?, enable_vrr_tearing);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_win32::direct_x::NegotiatedSwapchainConfig>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::direct_x::IDXGI_SWAP_CHAIN3_SET_COLOR_SPACE1_SLOT` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_idxgi_swap_chain3_set_color_space1_slot(out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::direct_x::IDXGI_SWAP_CHAIN3_SET_COLOR_SPACE1_SLOT;
+        out.set(shim::count(result));
         Ok(())
     })
 }
@@ -1583,6 +2159,278 @@ pub extern "C" fn ferro_i_direct3_d11_texture_render_target_render_session_dispo
             ::ferroui_win32::direct_x::IDirect3D11TextureRenderTargetRenderSession::dispose(receiver);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::map_game_input_buttons` (generated; see `include/ferroui_win32.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_map_game_input_buttons(raw: u32, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_win32::input::map_game_input_buttons(raw);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::map_xinput_buttons` (generated; see `include/ferroui_win32.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_map_xinput_buttons(raw: u16, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_win32::input::map_xinput_buttons(raw);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::decode_game_input_reading` (generated; see `include/ferroui_win32.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_decode_game_input_reading(player_index: u8, reading: *const crate::win32::FerroWin32GameInputGamepadReading, out: *mut crate::win32::FerroWin32DecodedWindowsGamepad) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let reading = unsafe { shim::value(reading) }?.into_rust()?;
+        let result = ::ferroui_win32::input::decode_game_input_reading(player_index, &reading);
+        out.set(crate::win32::FerroWin32DecodedWindowsGamepad::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::decode_xinput_reading` (generated; see `include/ferroui_win32.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_decode_xinput_reading(player_index: u8, timestamp_us: u64, reading: *const crate::win32::FerroWin32XInputGamepadReading, out: *mut crate::win32::FerroWin32DecodedWindowsGamepad) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let reading = unsafe { shim::value(reading) }?.into_rust()?;
+        let result = ::ferroui_win32::input::decode_xinput_reading(player_index, timestamp_us, &reading);
+        out.set(crate::win32::FerroWin32DecodedWindowsGamepad::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::select_windows_gamepad_backend` (generated; see `include/ferroui_win32.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_select_windows_gamepad_backend(has_game_input_dll: bool, has_xinput_dll: bool, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_win32::input::select_windows_gamepad_backend(has_game_input_dll, has_xinput_dll);
+        out.set(crate::win32::enums::game_input_backend_kind_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::game_input_buttons::MENU` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_menu(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::input::game_input_buttons::MENU;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::game_input_buttons::VIEW` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_view(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::input::game_input_buttons::VIEW;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::game_input_buttons::A` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_a(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::input::game_input_buttons::A;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::game_input_buttons::B` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_b(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::input::game_input_buttons::B;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::game_input_buttons::X` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_x(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::input::game_input_buttons::X;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::game_input_buttons::Y` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_y(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::input::game_input_buttons::Y;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::game_input_buttons::DPAD_UP` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_dpad_up(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::input::game_input_buttons::DPAD_UP;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::game_input_buttons::DPAD_DOWN` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_dpad_down(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::input::game_input_buttons::DPAD_DOWN;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::game_input_buttons::DPAD_LEFT` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_dpad_left(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::input::game_input_buttons::DPAD_LEFT;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::game_input_buttons::DPAD_RIGHT` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_dpad_right(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::input::game_input_buttons::DPAD_RIGHT;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::game_input_buttons::LEFT_SHOULDER` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_left_shoulder(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::input::game_input_buttons::LEFT_SHOULDER;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::game_input_buttons::RIGHT_SHOULDER` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_right_shoulder(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::input::game_input_buttons::RIGHT_SHOULDER;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::game_input_buttons::LEFT_THUMBSTICK` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_left_thumbstick(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::input::game_input_buttons::LEFT_THUMBSTICK;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::game_input_buttons::RIGHT_THUMBSTICK` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_right_thumbstick(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::input::game_input_buttons::RIGHT_THUMBSTICK;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::game_input_buttons::PADDLE_LEFT1` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_paddle_left1(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::input::game_input_buttons::PADDLE_LEFT1;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::game_input_buttons::PADDLE_LEFT2` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_paddle_left2(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::input::game_input_buttons::PADDLE_LEFT2;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::game_input_buttons::PADDLE_RIGHT1` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_paddle_right1(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::input::game_input_buttons::PADDLE_RIGHT1;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::game_input_buttons::PADDLE_RIGHT2` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_paddle_right2(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::input::game_input_buttons::PADDLE_RIGHT2;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::map_content_type_to_xbox_scope` (generated; see `include/ferroui_win32.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_map_content_type_to_xbox_scope(content_type: i32, is_sensitive: bool, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_win32::input::map_content_type_to_xbox_scope(::ferroui_capi_base::enums::text_input_content_type_from(content_type)?, is_sensitive);
+        out.set(crate::win32::enums::x_game_ui_text_entry_input_scope_to(result));
         Ok(())
     })
 }
@@ -2180,6 +3028,28 @@ pub unsafe extern "C" fn ferro_win32_cursor_resource_id(cursor_type: i32, out: *
     })
 }
 
+/// Calls `ferroui_win32::WIN32_HTCLIENT` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_win32_htclient(out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::WIN32_HTCLIENT;
+        out.set(result as i64);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::WIN32_HTTRANSPARENT` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_win32_httransparent(out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::WIN32_HTTRANSPARENT;
+        out.set(result as i64);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_win32::Win32TypeExtensions::to_pixel_rect` (generated; see `include/ferroui_win32.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_win32_type_extensions_to_pixel_rect(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBasePixelRect) -> FerroStatus {
@@ -2562,6 +3432,20 @@ pub unsafe extern "C" fn ferro_variant_value_from_any(value: FerroHandle, out: *
     })
 }
 
+/// Calls `ferroui_win32::automation::marshalling::VariantError::to_string` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_variant_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::automation::marshalling::VariantError, _>(this, |receiver| {
+            let result = ::ferroui_win32::automation::marshalling::VariantError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_win32::automation::marshalling::ComVariant::create` (generated; see `include/ferroui_win32.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_com_variant_create(value: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -2617,6 +3501,18 @@ pub unsafe extern "C" fn ferro_com_variant_marshaller_convert_to_unmanaged(manag
             out.set(::ferroui_capi_base::opaque::insert::<::ferroui_win32::automation::marshalling::ComVariant>(result));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::automation::marshalling::SafeArrayLockError::to_string` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_safe_array_lock_error_to_string(this: *const crate::win32::FerroWin32SafeArrayLockError, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_win32::automation::marshalling::SafeArrayLockError::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -3900,6 +4796,134 @@ pub unsafe extern "C" fn ferro_handle_null(out: *mut crate::win32::FerroWin32HAN
     })
 }
 
+/// Calls `ferroui_win32::direct_x::HANDLE::to_string` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_handle_to_string(this: *const crate::win32::FerroWin32HANDLE, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_win32::direct_x::HANDLE::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::direct_x::DxgiColorSpace::is_hdr` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dxgi_color_space_is_hdr(this: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::win32::enums::dxgi_color_space_from(this)?;
+        let result = ::ferroui_win32::direct_x::DxgiColorSpace::is_hdr(receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::direct_x::DxgiColorSpace::raw` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dxgi_color_space_raw(this: i32, out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::win32::enums::dxgi_color_space_from(this)?;
+        let result = ::ferroui_win32::direct_x::DxgiColorSpace::raw(receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::direct_x::DxgiOutputColorCapabilities::is_hdr_active` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dxgi_output_color_capabilities_is_hdr_active(this: *const crate::win32::FerroWin32DxgiOutputColorCapabilities, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_win32::direct_x::DxgiOutputColorCapabilities::is_hdr_active(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::direct_x::DxgiOutputColorCapabilities::effective_paper_white_nits` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dxgi_output_color_capabilities_effective_paper_white_nits(this: *const crate::win32::FerroWin32DxgiOutputColorCapabilities, out: *mut f32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_win32::direct_x::DxgiOutputColorCapabilities::effective_paper_white_nits(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::direct_x::DisplayHdrStateTracker::new` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_display_hdr_state_tracker_new(initial_caps: *const crate::win32::FerroWin32DxgiOutputColorCapabilities, preference: i32, enable_vrr_tearing: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let initial_caps = unsafe { shim::value(initial_caps) }?.into_rust()?;
+        let result = ::ferroui_win32::direct_x::DisplayHdrStateTracker::new(&initial_caps, crate::win32::enums::hdr_swapchain_preference_from(preference)?, enable_vrr_tearing);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_win32::direct_x::DisplayHdrStateTracker>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::direct_x::DisplayHdrStateTracker::active_config` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_display_hdr_state_tracker_active_config(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::direct_x::DisplayHdrStateTracker, _>(this, |receiver| {
+            let result = ::ferroui_win32::direct_x::DisplayHdrStateTracker::active_config(receiver);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_win32::direct_x::NegotiatedSwapchainConfig>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::direct_x::DisplayHdrStateTracker::on_display_change` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_display_hdr_state_tracker_on_display_change(this: FerroHandle, new_caps: *const crate::win32::FerroWin32DxgiOutputColorCapabilities, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let new_caps = unsafe { shim::value(new_caps) }?.into_rust()?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_win32::direct_x::DisplayHdrStateTracker, _>(this, |receiver| {
+            let result = ::ferroui_win32::direct_x::DisplayHdrStateTracker::on_display_change(receiver, &new_caps);
+            out.set(crate::win32::enums::display_change_action_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::GameInputRumbleParams::sanitized` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_game_input_rumble_params_sanitized(this: *const crate::win32::FerroWin32GameInputRumbleParams, out: *mut crate::win32::FerroWin32GameInputRumbleParams) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_win32::input::GameInputRumbleParams::sanitized(receiver);
+        out.set(crate::win32::FerroWin32GameInputRumbleParams::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::GameInputRumbleParams::to_xinput_vibration` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_game_input_rumble_params_to_xinput_vibration(this: *const crate::win32::FerroWin32GameInputRumbleParams, out: *mut u16, out_: *mut u16) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let out_ = unsafe { shim::out(out_) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_win32::input::GameInputRumbleParams::to_xinput_vibration(receiver);
+        let tuple_result = result;
+        { let result = tuple_result.0; out.set(result); }
+        { let result = tuple_result.1; out_.set(result); }
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_win32::input::KeyInterop::virtual_key_from_key` (generated; see `include/ferroui_win32.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_key_interop_virtual_key_from_key(key: i32, out: *mut i32) -> FerroStatus {
@@ -3954,6 +4978,112 @@ pub unsafe extern "C" fn ferro_key_interop_native_scan_code(key_data: i32, out: 
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_win32::input::KeyInterop::native_scan_code(key_data);
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::WindowsKeyboardDevice::modifiers_from_key_states` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_windows_keyboard_device_modifiers_from_key_states(key_states: *const u8, key_states_count: i64, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let key_states: [u8; 256] = unsafe { shim::slice(key_states, key_states_count) }?.try_into().map_err(|_| shim::fault(shim::FERRO_INVALID_ARGUMENT, "the array length does not match"))?;
+        let result = ::ferroui_win32::input::WindowsKeyboardDevice::modifiers_from_key_states(&key_states);
+        out.set(::ferroui_capi_base::enums::raw_input_modifiers_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::XboxTextInputMethod::new` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_xbox_text_input_method_new(default_max_length: u32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::input::XboxTextInputMethod::new(default_max_length);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_win32::input::XboxTextInputMethod>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::XboxTextInputMethod::state` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_xbox_text_input_method_state(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::input::XboxTextInputMethod, _>(this, |receiver| {
+            let result = ::ferroui_win32::input::XboxTextInputMethod::state(receiver);
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_win32::input::XboxOskState>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::XboxTextInputMethod::active_scope` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_xbox_text_input_method_active_scope(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::input::XboxTextInputMethod, _>(this, |receiver| {
+            let result = ::ferroui_win32::input::XboxTextInputMethod::active_scope(receiver);
+            out.set(crate::win32::enums::x_game_ui_text_entry_input_scope_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::XboxTextInputMethod::show_virtual_keyboard` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_xbox_text_input_method_show_virtual_keyboard(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::input::XboxTextInputMethod, _>(this, |receiver| {
+            let result = ::ferroui_win32::input::XboxTextInputMethod::show_virtual_keyboard(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::XboxTextInputMethod::complete_accepted` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_xbox_text_input_method_complete_accepted(this: FerroHandle, text: *const c_char, text_length: i64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let text = unsafe { shim::text(text, text_length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::input::XboxTextInputMethod, _>(this, |receiver| {
+            let result = ::ferroui_win32::input::XboxTextInputMethod::complete_accepted(receiver, text);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::XboxTextInputMethod::complete_cancelled` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_xbox_text_input_method_complete_cancelled(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::input::XboxTextInputMethod, _>(this, |receiver| {
+            let result = ::ferroui_win32::input::XboxTextInputMethod::complete_cancelled(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::XboxTextInputMethod::set_constrained_mode` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_xbox_text_input_method_set_constrained_mode(this: FerroHandle, constrained: bool) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::input::XboxTextInputMethod, _>(this, |receiver| {
+            ::ferroui_win32::input::XboxTextInputMethod::set_constrained_mode(receiver, constrained);
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -13635,7 +14765,21 @@ pub unsafe extern "C" fn ferro_wgl_platform_open_gl_interface_primary_version(th
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_win32::open_gl::WglPlatformOpenGlInterface, _>(this, |receiver| {
             let result = ::ferroui_win32::open_gl::WglPlatformOpenGlInterface::primary_version(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::GlVersion>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_opengl::GlVersion>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::open_gl::WglPlatformOpenGlInterface::primary_version` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wgl_platform_open_gl_interface_primary_version_by_value(this: FerroHandle, out: *mut crate::opengl::FerroOpenglGlVersion) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::open_gl::WglPlatformOpenGlInterface, _>(this, |receiver| {
+            let result = ::ferroui_win32::open_gl::WglPlatformOpenGlInterface::primary_version(receiver);
+            out.set(crate::opengl::FerroOpenglGlVersion::from_rust(&result));
             Ok(())
         })?;
         Ok(())
@@ -13683,7 +14827,21 @@ pub unsafe extern "C" fn ferro_angle_options_open_gl_es_profiles(this: FerroHand
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_win32::AngleOptions, _>(this, |receiver| {
             let result = ::ferroui_win32::AngleOptions::open_gl_es_profiles(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_opengl::GlVersion>))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::AngleOptions::open_gl_es_profiles` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_angle_options_open_gl_es_profiles_by_value(this: FerroHandle, buffer: *mut crate::opengl::FerroOpenglGlVersion, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::AngleOptions, _>(this, |receiver| {
+            let result = ::ferroui_win32::AngleOptions::open_gl_es_profiles(receiver);
+            buffer.set(result.iter().map(crate::opengl::FerroOpenglGlVersion::from_rust))?;
             Ok(())
         })?;
         Ok(())
@@ -13698,6 +14856,19 @@ pub unsafe extern "C" fn ferro_swap_chain_top_level_impl_new(surface: FerroHandl
         let surface = ::ferroui_capi_base::opaque::get_arc_dyn::<dyn ::ferroui_base::platform::surfaces::IPlatformRenderSurface>(surface)?;
         let result = ::ferroui_win32::SwapChainTopLevelImpl::new(surface);
         out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_win32::SwapChainTopLevelImpl>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::SwapChainTopLevelImpl::set_extra_feature_provider` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_swap_chain_top_level_impl_set_extra_feature_provider(this: FerroHandle, provider: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let provider = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::platform::IOptionalFeatureProvider>(provider)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::SwapChainTopLevelImpl, _>(this, |receiver| {
+            ::ferroui_win32::SwapChainTopLevelImpl::set_extra_feature_provider(receiver, provider);
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -13720,20 +14891,6 @@ pub extern "C" fn ferro_swap_chain_top_level_impl_set_render_scaling(this: Ferro
     shim::run(|| {
         ::ferroui_capi_base::opaque::with::<::ferroui_win32::SwapChainTopLevelImpl, _>(this, |receiver| {
             ::ferroui_win32::SwapChainTopLevelImpl::set_render_scaling(receiver, value);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_win32::SwapChainTopLevelImpl::input_root` (generated; see `include/ferroui_win32.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_swap_chain_top_level_impl_input_root(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        ::ferroui_capi_base::opaque::with::<::ferroui_win32::SwapChainTopLevelImpl, _>(this, |receiver| {
-            let result = ::ferroui_win32::SwapChainTopLevelImpl::input_root(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::input::IInputRoot>(result));
             Ok(())
         })?;
         Ok(())
@@ -13785,6 +14942,18 @@ pub unsafe extern "C" fn ferro_version_with_build(major: u32, minor: u32, build:
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_win32::Version::with_build(major, minor, build);
         out.set(crate::win32::FerroWin32Version::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::Version::to_string` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_version_to_string(this: *const crate::win32::FerroWin32Version, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_win32::Version::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -13862,6 +15031,115 @@ pub unsafe extern "C" fn ferro_platform_constants_windows7(out: *mut crate::win3
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_win32::PlatformConstants::WINDOWS7;
         out.set(crate::win32::FerroWin32Version::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::Win32OverlayTile::placement` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_overlay_tile_placement(this: FerroHandle, out: *mut crate::win32::FerroWin32Win32OverlayVisualPlacement) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::Win32OverlayTile, _>(this, |receiver| {
+            let result = ::ferroui_win32::Win32OverlayTile::placement(receiver);
+            out.set(crate::win32::FerroWin32Win32OverlayVisualPlacement::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::Win32OverlayTile::is_visible` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_overlay_tile_is_visible(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::Win32OverlayTile, _>(this, |receiver| {
+            let result = ::ferroui_win32::Win32OverlayTile::is_visible(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::Win32OverlayTile::contains_client_pixel` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_overlay_tile_contains_client_pixel(this: FerroHandle, pt: ::ferroui_capi_base::FerroBasePixelPoint, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::Win32OverlayTile, _>(this, |receiver| {
+            let result = ::ferroui_win32::Win32OverlayTile::contains_client_pixel(receiver, pt.into_rust()?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::Win32OverlaySurfaceProvider::new` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_overlay_surface_provider_new(use_direct_composition: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::Win32OverlaySurfaceProvider::new(use_direct_composition);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_win32::Win32OverlaySurfaceProvider>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::Win32OverlaySurfaceProvider::surface_kind` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_overlay_surface_provider_surface_kind(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::Win32OverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_win32::Win32OverlaySurfaceProvider::surface_kind(receiver);
+            out.set(crate::win32::enums::win32_overlay_surface_kind_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::Win32OverlaySurfaceProvider::active_tile_count` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_overlay_surface_provider_active_tile_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::Win32OverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_win32::Win32OverlaySurfaceProvider::active_tile_count(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::Win32OverlaySurfaceProvider::commit_count` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_overlay_surface_provider_commit_count(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::Win32OverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_win32::Win32OverlaySurfaceProvider::commit_count(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::Win32OverlaySurfaceProvider::wm_nchittest` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_overlay_surface_provider_wm_nchittest(this: FerroHandle, client_x: i32, client_y: i32, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::Win32OverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_win32::Win32OverlaySurfaceProvider::wm_nchittest(receiver, client_x, client_y);
+            out.set(result as i64);
+            Ok(())
+        })?;
         Ok(())
     })
 }

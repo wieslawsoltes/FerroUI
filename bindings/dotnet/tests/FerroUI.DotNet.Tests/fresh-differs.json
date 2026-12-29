@@ -1,0 +1,114 @@
+{
+  "A class of FerroUI the official packages have not.": [
+    "FerroUI.Controls.Primitives.PipsPagerTemplateSettings",
+    "FerroUI.Media.ImmediateDrawingContext"
+  ],
+  "A layout with a source of nothing is refused by a check of the official one, and is empty here.": [
+    "FerroUI.Media.TextFormatting.TextLayout.Baseline",
+    "FerroUI.Media.TextFormatting.TextLayout.Extent",
+    "FerroUI.Media.TextFormatting.TextLayout.Height",
+    "FerroUI.Media.TextFormatting.TextLayout.LetterSpacing",
+    "FerroUI.Media.TextFormatting.TextLayout.LineHeight",
+    "FerroUI.Media.TextFormatting.TextLayout.MaxHeight",
+    "FerroUI.Media.TextFormatting.TextLayout.MaxLines",
+    "FerroUI.Media.TextFormatting.TextLayout.MaxWidth",
+    "FerroUI.Media.TextFormatting.TextLayout.OverhangAfter",
+    "FerroUI.Media.TextFormatting.TextLayout.OverhangLeading",
+    "FerroUI.Media.TextFormatting.TextLayout.OverhangTrailing",
+    "FerroUI.Media.TextFormatting.TextLayout.TextLines",
+    "FerroUI.Media.TextFormatting.TextLayout.Width",
+    "FerroUI.Media.TextFormatting.TextLayout.WidthIncludingTrailingWhitespace",
+    "FerroUI.Media.TextFormatting.TextLayout.new"
+  ],
+  "A root for the surface of another framework cannot be made on a platform without windows by the official packages.": [
+    "FerroUI.Controls.Automation.Peers.EmbeddableControlRootAutomationPeer.Owner",
+    "FerroUI.Controls.Automation.Peers.EmbeddableControlRootAutomationPeer.new",
+    "FerroUI.Controls.Embedding.EmbeddableControlRoot.ActualTransparencyLevel",
+    "FerroUI.Controls.Embedding.EmbeddableControlRoot.ClientSize",
+    "FerroUI.Controls.Embedding.EmbeddableControlRoot.Clipboard",
+    "FerroUI.Controls.Embedding.EmbeddableControlRoot.FocusManager",
+    "FerroUI.Controls.Embedding.EmbeddableControlRoot.FrameSize",
+    "FerroUI.Controls.Embedding.EmbeddableControlRoot.InputPane",
+    "FerroUI.Controls.Embedding.EmbeddableControlRoot.InsetsManager",
+    "FerroUI.Controls.Embedding.EmbeddableControlRoot.IsInitialized",
+    "FerroUI.Controls.Embedding.EmbeddableControlRoot.Launcher",
+    "FerroUI.Controls.Embedding.EmbeddableControlRoot.OpenedPopups",
+    "FerroUI.Controls.Embedding.EmbeddableControlRoot.RenderScaling",
+    "FerroUI.Controls.Embedding.EmbeddableControlRoot.RendererDiagnostics",
+    "FerroUI.Controls.Embedding.EmbeddableControlRoot.RequestedThemeVariant",
+    "FerroUI.Controls.Embedding.EmbeddableControlRoot.Screens",
+    "FerroUI.Controls.Embedding.EmbeddableControlRoot.StorageProvider",
+    "FerroUI.Controls.Embedding.EmbeddableControlRoot.TransparencyBackgroundFallback",
+    "FerroUI.Controls.Embedding.EmbeddableControlRoot.TransparencyLevelHint",
+    "FerroUI.Controls.Embedding.EmbeddableControlRoot.new"
+  ],
+  "A theme of FerroUI has its resources in FerroUI. They are found by their key, and the dictionary has what an application adds.": [
+    "FerroUI.Themes.Fluent.FluentTheme.Resources",
+    "FerroUI.Themes.Simple.SimpleTheme.Resources"
+  ],
+  "Of the machine: FerroUI leaves out the volumes of the system. Its folders are by the rules .NET had before version 8, so on macOS those for documents and films are not among them.": [
+    "FerroUI.Dialogs.Internal.ManagedFileChooserViewModel.QuickLinks"
+  ],
+  "On purpose: a window on a platform of FerroUI has no object for it (`docs/porting/DEVIATIONS.md`).": [
+    "FerroUI.Automation.Peers.WindowAutomationPeer.PlatformImpl",
+    "FerroUI.Controls.Embedding.EmbeddableControlRoot.PlatformImpl",
+    "FerroUI.Controls.Window.PlatformImpl"
+  ],
+  "On purpose: an object that is in no tree has the variant of the application (`docs/porting/DEVIATIONS.md`).": [
+    "FerroUI.Application.ActualThemeVariant",
+    "FerroUI.Controls.Window.ActualThemeVariant",
+    "FerroUI.StyledElement.ActualThemeVariant"
+  ],
+  "On purpose: the input manager is in FerroUI (`docs/porting/DEVIATIONS.md`).": [
+    "FerroUI.Input.KeyboardDevice.InputManager"
+  ],
+  "On purpose: the template a control has in code is in FerroUI (`docs/porting/DEVIATIONS.md`).": [
+    "FerroUI.Controls.ContentControl.Template",
+    "FerroUI.Controls.NativeMenuBar.Template"
+  ],
+  "The caret has a place when the text is laid out for the first time.": [
+    "FerroUI.Controls.Presenters.TextPresenter.CursorRectangle"
+  ],
+  "The name of a file is given that is not there. The platform of tests of the official packages does not look for it.": [
+    "FerroUI.Controls.WindowIcon.new",
+    "FerroUI.Media.Imaging.Bitmap.AlphaFormat",
+    "FerroUI.Media.Imaging.Bitmap.Dpi",
+    "FerroUI.Media.Imaging.Bitmap.Format",
+    "FerroUI.Media.Imaging.Bitmap.PixelSize",
+    "FerroUI.Media.Imaging.Bitmap.Size",
+    "FerroUI.Media.Imaging.Bitmap.new"
+  ],
+  "The pages of a navigation page are those FerroUI has on its stack, read when somebody goes through them, and no list that has them too.": [
+    "FerroUI.Controls.NavigationPage.Pages"
+  ],
+  "The peer is for a control without its part, which cannot be asked. The exception is another one.": [
+    "FerroUI.Controls.Automation.Peers.ExpanderAutomationPeer.ExpandCollapseState"
+  ],
+  "The property is an interface, and the list behind it is of another class. What it has is the same.": [
+    "FerroUI.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Windows",
+    "FerroUI.Controls.NavigationPage.ModalStack",
+    "FerroUI.Controls.NavigationPage.NavigationStack",
+    "FerroUI.Controls.ResourceDictionary.Values",
+    "FerroUI.Styling.ContainerQuery.Animations",
+    "FerroUI.Styling.ContainerQuery.Children",
+    "FerroUI.Styling.ContainerQuery.Setters",
+    "FerroUI.Styling.ControlTheme.Animations",
+    "FerroUI.Styling.ControlTheme.Children",
+    "FerroUI.Styling.ControlTheme.Setters",
+    "FerroUI.Styling.Style.Animations",
+    "FerroUI.Styling.Style.Children",
+    "FerroUI.Styling.Style.Setters",
+    "FerroUI.Themes.Fluent.FluentTheme.Palettes"
+  ],
+  "The property is an interface. The class of the transition is not public in the official packages.": [
+    "FerroUI.Controls.TransitioningContentControl.PageTransition"
+  ],
+  "The same answer as in the official packages, where the class above has it, which cannot be made here from a file that is not there.": [
+    "FerroUI.Media.Imaging.RenderTargetBitmap.AlphaFormat",
+    "FerroUI.Media.Imaging.RenderTargetBitmap.Dpi",
+    "FerroUI.Media.Imaging.RenderTargetBitmap.Format"
+  ],
+  "The text of a record without members has one space less.": [
+    "FerroUI.Media.FontFallback.UnicodeRange"
+  ]
+}

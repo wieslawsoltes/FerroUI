@@ -283,7 +283,7 @@ pub(crate) fn with_handle<R>(object: &FerroObject, instance: &Instance, call: im
     if remembered != 0 && handles::is_handle_of(remembered, address) {
         return call(remembered);
     }
-    if let Some(handle) = handles::find(address) {
+    if let Some(handle) = handles::find(object) {
         instance.handle.set(handle);
         return call(handle);
     }
@@ -1399,6 +1399,34 @@ pub extern "C" fn ferro_panel_child(object: FerroHandle, index: i64) -> FerroHan
     found.unwrap_or_else(|error| {
         error.record();
         0
+    })
+}
+
+/// Moves the child at `from_index` in a panel to `to_index` in place, preserving child identity
+/// and visual attachment without removing or re-adding siblings. Returns [`FERRO_TYPE_MISMATCH`]
+/// if `object` is not a panel, or [`FERRO_INVALID_ARGUMENT`] if either index is out of range.
+/// UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_panel_move_child(object: FerroHandle, from_index: i64, to_index: i64) -> FerroStatus {
+    status(|| {
+        thread::check()?;
+        let panel = handles::get(object)?
+            .cast::<Panel>()
+            .ok_or_else(|| Error::new(FERRO_TYPE_MISMATCH, "the object is not a panel"))?;
+        let children = panel.children();
+        let count = children.count();
+        let from = usize::try_from(from_index)
+            .ok()
+            .filter(|&index| index < count)
+            .ok_or_else(|| Error::new(FERRO_INVALID_ARGUMENT, format!("{from_index} is not the index of a child")))?;
+        let to = usize::try_from(to_index)
+            .ok()
+            .filter(|&index| index < count)
+            .ok_or_else(|| Error::new(FERRO_INVALID_ARGUMENT, format!("{to_index} is not a target child index")))?;
+        if from != to {
+            children.move_item(from, to);
+        }
+        Ok(())
     })
 }
 

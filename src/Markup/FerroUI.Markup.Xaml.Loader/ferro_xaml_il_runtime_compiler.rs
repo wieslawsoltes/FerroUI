@@ -22,15 +22,17 @@ use xamlx::ast::XamlAstNodeExtensions as _;
 use xamlx::ast::{IXamlAstValueNode, XamlDocument};
 use xamlx::diagnostics::{throw_exception_if_any_error, XamlDiagnostic, XamlDiagnosticSeverity};
 use xamlx::exceptions::{XamlError, XamlResult};
-use xamlx::transform::XamlDiagnosticsHandler;
+use xamlx::transform::{TransformerConfiguration, XamlDiagnosticsHandler, XamlLanguageTypeMappings};
 use xamlx::type_system::{IXamlAssembly, IXamlType, IXamlTypeSystem};
 
 use crate::compiler_extensions::{
     CustomConditions,
     FerroXamlDiagnosticCodes, FerroXamlIlCompiler, FerroXamlIlCompilerConfiguration, FerroXamlIlLanguage,
+    FerroXamlIlLanguageEmitMappings,
     IXamlDocumentResource, IXamlDocumentTypeBuilderProvider, XamlDocumentResource,
 };
 use crate::runtime::framework::{self, DocumentBody, RuntimeDocumentTypeBuilderProvider};
+use crate::runtime::interpreter::Interpreter;
 use crate::runtime::type_system::RuntimeTypeSystem;
 
 ferroui_base::ferro_thread_local! {
@@ -38,17 +40,17 @@ ferroui_base::ferro_thread_local! {
 }
 
 /// What a document is transformed from.
-struct DocumentSource {
-    xaml: String,
+pub(crate) struct DocumentSource {
+    pub(crate) xaml: String,
     /// The type of the root instance the document populates.
-    override_type: Option<Rc<dyn IXamlType>>,
+    pub(crate) override_type: Option<Rc<dyn IXamlType>>,
     /// The name of the document in diagnostics.
-    name: String,
-    base_uri: Option<String>,
-    origin: Option<SourceOrigin>,
+    pub(crate) name: String,
+    pub(crate) base_uri: Option<String>,
+    pub(crate) origin: Option<SourceOrigin>,
 }
 
-struct SourceOrigin {
+pub(crate) struct SourceOrigin {
     file_path: Option<String>,
     revision: u64,
 }
@@ -57,13 +59,45 @@ struct SourceOrigin {
 /// of the builder types the managed original compiles a group into. Interpreting a
 /// document does not change it (templates and deferred resources are built from the same
 /// nodes any number of times), so a group is interpreted as often as it is loaded.
-struct TransformedGroup {
-    providers: Vec<Rc<RuntimeDocumentTypeBuilderProvider>>,
-    root_types: Vec<Rc<dyn IXamlType>>,
+pub(crate) struct TransformedGroup {
+    pub(crate) providers: Vec<Rc<RuntimeDocumentTypeBuilderProvider>>,
+    pub(crate) root_types: Vec<Rc<dyn IXamlType>>,
+}
+
+/// What the language takes from the back end of its run time: the one of the framework, or of the types of
+/// another runtime (`runtime::foreign`).
+pub(crate) trait RuntimeBackEnd {
+    fn adapt_type_mappings(&self, mappings: &mut XamlLanguageTypeMappings);
+    fn configure(&self, configuration: &TransformerConfiguration);
+    fn interpreter(
+        &self,
+        configuration: Rc<TransformerConfiguration>,
+        types: Rc<RuntimeTypeSystem>,
+        emit_mappings: &FerroXamlIlLanguageEmitMappings,
+    ) -> XamlResult<Rc<Interpreter>>;
+}
+
+struct FrameworkBackEnd;
+
+impl RuntimeBackEnd for FrameworkBackEnd {
+    fn adapt_type_mappings(&self, mappings: &mut XamlLanguageTypeMappings) {
+        framework::adapt_type_mappings(mappings);
+    }
+    fn configure(&self, configuration: &TransformerConfiguration) {
+        framework::configure_configuration(configuration);
+    }
+    fn interpreter(
+        &self,
+        configuration: Rc<TransformerConfiguration>,
+        types: Rc<RuntimeTypeSystem>,
+        emit_mappings: &FerroXamlIlLanguageEmitMappings,
+    ) -> XamlResult<Rc<Interpreter>> {
+        framework::create_interpreter(configuration, types, emit_mappings)
+    }
 }
 
 /// The environment variable that makes the loader print, for every load, the time it
-/// spent parsing, transforming, group-transforming and interpreting (standard error).
+/// spent preparing the compiler, parsing, transforming, group-transforming and interpreting (standard error).
 const TIMINGS_VARIABLE: &str = "FERROUI_XAML_TIMINGS";
 
 /// Bound edit history without flushing frequently used documents. Source bytes
@@ -236,7 +270,14 @@ impl FerroXamlIlRuntimeCompiler {
             None => {
                 let type_system = runtime_type_system.as_type_system();
                 let group =
-                    Rc::new(Self::transform_group(&runtime_type_system, type_system, &sources, configuration)?);
+                    Rc::new(Self::transform_group(
+                        &FrameworkBackEnd,
+                        &runtime_type_system,
+                        type_system,
+                        &sources,
+                        configuration,
+                        configuration.local_assembly.map(|assembly| assembly.name),
+                    )?);
                 if let Some(key) = cache_key {
                     GROUPS.with(|groups| {
                         let source_bytes = sources.iter().map(|source| source.xaml.len()).sum();
@@ -286,16 +327,19 @@ impl FerroXamlIlRuntimeCompiler {
     /// run-time include (`XamlRuntimeIncludeFallback`, xaml.md decision 22). The emitter
     /// of Rust source transforms with the same sequence and without that fallback
     /// (`rust_emitter::transform_group`).
-    fn transform_group(
+    pub(crate) fn transform_group(
+        back_end: &dyn RuntimeBackEnd,
         runtime_type_system: &Rc<RuntimeTypeSystem>,
         type_system: Rc<dyn IXamlTypeSystem>,
         sources: &[DocumentSource],
         configuration: &RuntimeXamlLoaderConfiguration,
+        local_assembly: Option<&str>,
     ) -> XamlResult<TransformedGroup> {
         let runtime_type_system = runtime_type_system.clone();
+        let prepare_start = std::time::Instant::now();
 
         let (mut mappings, emit_mappings) = FerroXamlIlLanguage::configure(&type_system)?;
-        framework::adapt_type_mappings(&mut mappings);
+        back_end.adapt_type_mappings(&mut mappings);
         // The crate to add for an unknown built-in type, only for the tools that ask for it: the
         // table is not linked otherwise (#1285).
         #[cfg(feature = "built-in-type-hints")]
@@ -303,8 +347,8 @@ impl FerroXamlIlRuntimeCompiler {
             mappings.unresolved_type_hint = Some(Rc::new(crate::built_in_types::unresolved_type_hint));
         }
 
-        let assembly: Option<Rc<dyn IXamlAssembly>> = match configuration.local_assembly {
-            Some(local) => type_system.assemblies().into_iter().find(|a| a.name() == local.name),
+        let assembly: Option<Rc<dyn IXamlAssembly>> = match local_assembly {
+            Some(local) => type_system.assemblies().into_iter().find(|a| a.name() == local),
             None => None,
         };
 
@@ -354,7 +398,7 @@ impl FerroXamlIlRuntimeCompiler {
             Some(diagnostics_handler),
         )?;
         let transformer_configuration = compiler_configuration.as_transformer_configuration().clone();
-        framework::configure_configuration(&transformer_configuration);
+        back_end.configure(&transformer_configuration);
 
         let compiler = FerroXamlIlCompiler::new(transformer_configuration.clone())?;
         compiler.set_default_compile_bindings(configuration.use_compiled_bindings_by_default);
@@ -363,7 +407,7 @@ impl FerroXamlIlRuntimeCompiler {
         compiler.set_custom_conditions(CustomConditions::Evaluate(ferroui_markup_xaml::evaluate_xaml_condition));
 
         let interpreter =
-            framework::create_interpreter(transformer_configuration.clone(), runtime_type_system.clone(), &emit_mappings)?;
+            back_end.interpreter(transformer_configuration.clone(), runtime_type_system.clone(), &emit_mappings)?;
         let service_provider_type = transformer_configuration.type_mappings.service_provider()?;
         let void = transformer_configuration.well_known_types().void.clone();
 
@@ -371,6 +415,7 @@ impl FerroXamlIlRuntimeCompiler {
         let mut providers: Vec<Rc<RuntimeDocumentTypeBuilderProvider>> = Vec::with_capacity(sources.len());
         let mut root_types: Vec<Rc<dyn IXamlType>> = Vec::with_capacity(sources.len());
 
+        let prepare_time = prepare_start.elapsed();
         let timings = std::env::var_os(TIMINGS_VARIABLE).is_some();
         let (mut parse_time, mut transform_time) = (std::time::Duration::ZERO, std::time::Duration::ZERO);
         for document in sources {
@@ -447,7 +492,7 @@ impl FerroXamlIlRuntimeCompiler {
 
         if timings {
             eprintln!(
-                "[xaml] {} document(s): parse {parse_time:?}, transform {transform_time:?}, group transform {group_transform_time:?}",
+                "[xaml] {} document(s): prepare {prepare_time:?}, parse {parse_time:?}, transform {transform_time:?}, group transform {group_transform_time:?}",
                 sources.len(),
             );
         }

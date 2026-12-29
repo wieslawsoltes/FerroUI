@@ -23,6 +23,7 @@ ferro_class_info!(UniformGridDockControl {
 ferro_impl_classes!(UniformGridDockControl:FerroObjectImpl,StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl);
 impl UniformGridDockControl {
     /// Constructs this source class part for native inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -30,6 +31,6 @@ impl UniformGridDockControl {
     }
     /// Creates the original native template host.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }

@@ -17,7 +17,7 @@ use crate::platform::ITopLevelImpl;
 use crate::remote::{RemoteServer, RemoteWidget, SizingMode};
 use crate::testing::{CompositorTestServices, TestServices};
 use crate::{Border, Control};
-use ferroui_base::input::raw::{IRawInputEventArgs, RawKeyEventArgs, RawKeyEventType, RawPointerEventArgs, RawPointerEventType, RawTextInputEventArgs};
+use ferroui_base::input::raw::{RawKeyEventType, RawPointerEventType};
 use ferroui_base::input::{IKeyboardDevice, Key, KeyboardDevice, PhysicalKey, RawInputModifiers};
 use ferroui_base::platform::surfaces::{IFramebufferRenderTarget, IPlatformRenderSurface};
 use ferroui_base::platform::{
@@ -491,12 +491,12 @@ fn input_messages_arrive_as_raw_input_of_the_top_level() {
     let server = RemoteServer::new(connections.server.clone());
 
     // The raw input of the top-level, recorded in front of the top-level.
-    let recorded: Rc<RefCell<Vec<Rc<dyn IRawInputEventArgs>>>> = Rc::new(RefCell::new(Vec::new()));
+    let recorded: Rc<RefCell<Vec<Rc<ferroui_base::input::raw::PlatformRawInputEvent>>>> = Rc::new(RefCell::new(Vec::new()));
     let platform_impl = server.platform_impl().clone();
     let input = platform_impl.base().input().expect("the top-level listens to the input of its implementation");
     {
         let recorded = recorded.clone();
-        platform_impl.base().set_input(Some(Rc::new(move |args: Rc<dyn IRawInputEventArgs>| {
+        platform_impl.base().set_input(Some(Rc::new(move |args: Rc<ferroui_base::input::raw::PlatformRawInputEvent>| {
             recorded.borrow_mut().push(args.clone());
             input(args);
         })));
@@ -525,21 +525,27 @@ fn input_messages_arrive_as_raw_input_of_the_top_level() {
     pump_until(&services, "the input", || recorded.borrow().len() == 3);
 
     let recorded = recorded.borrow();
-    let pointer = recorded[0].downcast_ref::<RawPointerEventArgs>().expect("a pointer event");
-    assert_eq!(RawPointerEventType::LeftButtonDown, pointer.type_());
-    assert_eq!(Point::new(3.0, 2.0), pointer.position());
-    assert_eq!(RawInputModifiers::CONTROL | RawInputModifiers::LEFT_MOUSE_BUTTON, pointer.input_modifiers());
-    assert_eq!(0, pointer.timestamp());
+    let ferroui_base::input::raw::PlatformRawInputEventKind::Pointer(pointer) = recorded[0].kind() else {
+        panic!("expected a pointer event");
+    };
+    assert_eq!(RawPointerEventType::LeftButtonDown, pointer.event_type);
+    assert_eq!(Point::new(3.0, 2.0), pointer.point.position);
+    assert_eq!(RawInputModifiers::CONTROL | RawInputModifiers::LEFT_MOUSE_BUTTON, pointer.input_modifiers);
+    assert_eq!(0, recorded[0].timestamp());
 
-    let key = recorded[1].downcast_ref::<RawKeyEventArgs>().expect("a key event");
-    assert_eq!(RawKeyEventType::KeyDown, key.type_());
-    assert_eq!(Key::A, key.key());
-    assert_eq!(PhysicalKey::A, key.physical_key());
-    assert_eq!(Some("a".to_string()), key.key_symbol());
-    assert_eq!(RawInputModifiers::NONE, key.modifiers());
+    let ferroui_base::input::raw::PlatformRawInputEventKind::Key(key) = recorded[1].kind() else {
+        panic!("expected a key event");
+    };
+    assert_eq!(RawKeyEventType::KeyDown, key.event_type);
+    assert_eq!(Key::A, key.key);
+    assert_eq!(PhysicalKey::A, key.physical_key);
+    assert_eq!(Some("a".to_string()), key.key_symbol);
+    assert_eq!(RawInputModifiers::NONE, key.modifiers);
 
-    let text = recorded[2].downcast_ref::<RawTextInputEventArgs>().expect("a text event");
-    assert_eq!("a", text.text());
+    let ferroui_base::input::raw::PlatformRawInputEventKind::Text(text) = recorded[2].kind() else {
+        panic!("expected a text event");
+    };
+    assert_eq!("a", text.text);
     drop(recorded);
 
     server.dispose();

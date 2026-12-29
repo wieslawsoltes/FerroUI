@@ -94,6 +94,7 @@ impl RibbonIconPresenter {
             .add_class_handler::<Self>(|this, _| this.apply_foreground())
             .detach();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Grid::construct(),
@@ -104,7 +105,7 @@ impl RibbonIconPresenter {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn icon(&self) -> Option<BoxedValue> {
         self.get_value(Self::icon_property())

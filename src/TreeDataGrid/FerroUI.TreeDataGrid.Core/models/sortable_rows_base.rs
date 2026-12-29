@@ -36,6 +36,7 @@ pub struct SortableRowsBase<M: TreeModel, R: SortableRow> {
     unsorted_rows: RefCell<Option<Vec<R>>>,
     sorted_indexes: RefCell<Option<Vec<i32>>>,
     create_row: Box<dyn Fn(i32, Rc<M>) -> R>,
+    is_changing: Cell<bool>,
     handlers: RefCell<Vec<(u64, Rc<SortableRowsChangedHandler<R>>)>>,
     next_token: Cell<u64>,
 }
@@ -55,6 +56,7 @@ impl<M: TreeModel, R: SortableRow> SortableRowsBase<M, R> {
             unsorted_rows: RefCell::new(None),
             sorted_indexes: RefCell::new(None),
             create_row: Box::new(create_row),
+            is_changing: Cell::new(false),
             handlers: RefCell::new(Vec::new()),
             next_token: Cell::new(1),
         });
@@ -94,7 +96,14 @@ impl<M: TreeModel, R: SortableRow> SortableRowsBase<M, R> {
         !self.handlers.borrow().is_empty()
     }
 
+    /// Tells of a change that is made.
     fn raise(&self, args: &SortableRowsChangedArgs<'_, R>) {
+        self.is_changing.set(false);
+        self.raise_within_change(args);
+    }
+
+    /// Tells of a part of a change, of which other parts follow.
+    fn raise_within_change(&self, args: &SortableRowsChangedArgs<'_, R>) {
         let handlers: Vec<Rc<SortableRowsChangedHandler<R>>> = self.handlers.borrow().iter().map(|(_, h)| h.clone()).collect();
         for handler in handlers {
             handler(args);
@@ -133,6 +142,26 @@ impl<M: TreeModel, R: SortableRow> SortableRowsBase<M, R> {
             None => rows[index].clone(),
             Some(sorted) => rows[sorted[index] as usize].clone(),
         }
+    }
+
+    /// The row at `index`, in sorted order, if the rows are created and there is one.
+    pub(super) fn try_get(&self, index: usize) -> Option<R> {
+        let rows = self.unsorted_rows.borrow();
+        match self.sorted_indexes.borrow().as_ref() {
+            None => rows.as_ref()?.get(index).cloned(),
+            Some(sorted) => rows.as_ref()?.get(*sorted.get(index)? as usize).cloned(),
+        }
+    }
+
+    /// The row of the model at `model_index`, if the rows are created and there is one.
+    pub(super) fn row_of_model(&self, model_index: i32) -> Option<R> {
+        self.unsorted_rows.borrow().as_ref()?.get(usize::try_from(model_index).ok()?).cloned()
+    }
+
+    /// Whether the rows are in the middle of a change: some have the index they had before it, and
+    /// some are gone that their listeners have not heard of.
+    pub(super) fn is_changing(&self) -> bool {
+        self.is_changing.get() || self.unsorted_rows.borrow().is_none()
     }
 
     /// The rows, in sorted order.
@@ -234,7 +263,7 @@ impl<M: TreeModel, R: SortableRow> SortableRowsBase<M, R> {
         stable_sort::sorted_map(models.len(), &mut compare)
     }
 
-    fn get_or_create_rows(&self) {
+    pub(super) fn get_or_create_rows(&self) {
         if self.unsorted_rows.borrow().is_some() {
             return;
         }
@@ -284,11 +313,13 @@ impl<M: TreeModel, R: SortableRow> SortableRowsBase<M, R> {
     fn on_items_collection_changed(&self, e: &ModelsChangedArgs<'_, M>) {
         let reset = reset_args::<M>();
         let e = if has_known_indexes(e) { e } else { &reset };
+        self.is_changing.set(true);
         if self.comparison.borrow().is_none() {
             self.on_items_collection_changed_unsorted(e);
         } else {
             self.on_items_collection_changed_sorted(e);
         }
+        self.is_changing.set(false);
     }
 
     fn insert_unsorted(&self, index: usize, models: &[Rc<M>]) {
@@ -431,7 +462,7 @@ impl<M: TreeModel, R: SortableRow> SortableRowsBase<M, R> {
             }
             self.sorted_indexes.borrow_mut().as_mut().expect("sorted indexes").insert(index as usize, model_index);
             let row = self.unsorted_rows.borrow().as_ref().expect("rows created")[model_index as usize].clone();
-            self.raise(&NotifyCollectionChangedEventArgs {
+            self.raise_within_change(&NotifyCollectionChangedEventArgs {
                 action: NotifyCollectionChangedAction::Add,
                 new_items: std::slice::from_ref(&row),
                 old_items: &[],
@@ -459,7 +490,7 @@ impl<M: TreeModel, R: SortableRow> SortableRowsBase<M, R> {
             if ix >= start_index as i32 && ix < end_index as i32 {
                 self.sorted_indexes.borrow_mut().as_mut().expect("sorted indexes").remove(i);
                 let row = removed_rows[(ix as usize) - start_index].clone();
-                self.raise(&NotifyCollectionChangedEventArgs {
+                self.raise_within_change(&NotifyCollectionChangedEventArgs {
                     action: NotifyCollectionChangedAction::Remove,
                     new_items: &[],
                     old_items: std::slice::from_ref(&row),

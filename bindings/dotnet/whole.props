@@ -1,0 +1,7 @@
+<Project>
+  <!-- Whole source files projected verbatim through ProjectionRewriter into Generated/Originals by FerroUI.DotNet.Generator. -->
+  <ItemGroup>
+    <Whole Include="Avalonia.Controls/Page/DefaultPageDataTemplate.cs" />
+    <Whole Include="Avalonia.Controls/Page/PageNavigationExtensions.cs" />
+  </ItemGroup>
+</Project>

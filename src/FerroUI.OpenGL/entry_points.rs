@@ -62,6 +62,7 @@ macro_rules! gl_entry_points {
             $kind:ident $safety:tt $vis:vis fn $name:ident ( $($arg:ident : $ty:ty),* $(,)? ) $(-> $ret:ty)? = $loader:expr;
         )*
     ) => {
+        #[derive(Clone, Copy)]
         pub(crate) struct $Table {
             $( $name: Option<unsafe extern "system" fn($($ty),*) $(-> $ret)?>, )*
         }
@@ -117,7 +118,7 @@ macro_rules! gl_entry_points {
     (@method optional $safety:tt [$(#[$attr:meta])*] $vis:vis $field:ident $name:ident ($($arg:ident : $ty:ty),*) $(-> $ret:ty)?) => {
         gl_entry_points!(@call $safety [$(#[$attr])*] $vis $field $name ($($arg : $ty),*) $(-> $ret)?);
 
-        ::ferroui_base::__paste! {
+        ::ferroui_ident_macros::ferro_idents! {
             #[doc = concat!("Whether the context has the entry point behind `", stringify!($name), "`.")]
             // Generated for every optional entry point: a table whose caller knows from an
             // extension that the entry point is there never asks, so the check may be unused.

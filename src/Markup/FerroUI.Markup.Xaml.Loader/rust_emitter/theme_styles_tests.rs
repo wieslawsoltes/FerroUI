@@ -504,15 +504,17 @@ fn chosen_template_binding(n: usize, line: i32) -> Vec<String> {
     .collect()
 }
 
-/// #854: off by default and scoped.
+/// #854: on by default, and a choice for a closure ends with it.
 #[test]
-fn resolved_template_bindings_are_off_by_default() {
-    assert!(!DEFAULT_RESOLVED_TEMPLATE_BINDINGS);
-    assert!(!resolves_template_bindings());
-    assert!(with_resolved_template_bindings(true, resolves_template_bindings));
-    assert!(!resolves_template_bindings());
+fn template_bindings_are_resolved_by_default() {
+    assert!(DEFAULT_RESOLVED_TEMPLATE_BINDINGS);
+    assert!(resolves_template_bindings());
+    assert!(!with_resolved_template_bindings(false, resolves_template_bindings));
+    assert!(resolves_template_bindings());
     let lines = chosen_template_binding(0, 34);
-    assert_eq!(resolve_template_bindings(lines.clone(), Some(TEMPLATE_BINDING)), lines);
+    let kept = with_resolved_template_bindings(false, || resolve_template_bindings(lines.clone(), Some(TEMPLATE_BINDING)));
+    assert_eq!(kept, lines);
+    assert_ne!(resolve_template_bindings(lines.clone(), Some(TEMPLATE_BINDING)), lines);
 }
 
 /// #854: the choice of the setter of a template binding is the template binding it always is,

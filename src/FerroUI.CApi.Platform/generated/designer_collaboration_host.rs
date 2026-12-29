@@ -128,7 +128,21 @@ pub unsafe extern "C" fn ferro_host_error_new(code: i32, message: *const c_char,
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_designer_collaboration_host::HostError::new(crate::designer_collaboration_host::enums::error_code_from(code)?, message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_collaboration_host::HostError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_collaboration_host::HostError>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_collaboration_host::HostError::to_string` (generated; see `include/ferroui_designer_collaboration_host.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_host_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_designer_collaboration_host::HostError, _>(this, |receiver| {
+            let result = ::ferroui_designer_collaboration_host::HostError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -154,7 +168,7 @@ pub unsafe extern "C" fn ferro_request_authority(this: FerroHandle, out: *mut Fe
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_collaboration_host::Request, _>(this, |receiver| {
             let result = ::ferroui_designer_collaboration_host::Request::authority(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_collaboration_host::Authority>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_collaboration_host::Authority>(result));
             Ok(())
         })?;
         Ok(())

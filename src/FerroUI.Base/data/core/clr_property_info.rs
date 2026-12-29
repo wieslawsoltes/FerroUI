@@ -324,7 +324,7 @@ impl IPropertyInfo for ClrPropertyInfo {
             // The failure of a fallible getter is only visible through
             // `try_get`.
             (None, Some(getter)) => getter(target).ok().flatten(),
-            (None, None) => panic!("Property {} doesn't have a getter.", self.name),
+            (None, None) => crate::refuse!(NotSupported, return None, "Property {} doesn't have a getter.", self.name),
         }
     }
 

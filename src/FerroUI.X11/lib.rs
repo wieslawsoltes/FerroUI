@@ -16,6 +16,8 @@
 
 pub mod keysyms;
 pub mod x11_key_transform;
+pub mod overlay_surface_provider;
+pub mod x11_region;
 
 #[cfg(unix)]
 pub mod activity_tracking_helper;
@@ -36,9 +38,9 @@ pub mod lib_c;
 #[cfg(unix)]
 pub mod native_dialogs;
 #[cfg(unix)]
-pub(crate) mod pixel_buffer;
+pub use ferroui_linux_common::pixel_buffer;
 #[cfg(unix)]
-pub mod raw_event_grouping;
+pub use ferroui_linux_common::raw_event_grouping;
 #[cfg(unix)]
 pub mod screens;
 #[cfg(unix)]
@@ -74,7 +76,7 @@ pub mod x11_framebuffer_surface;
 #[cfg(unix)]
 pub mod x11_globals;
 #[cfg(unix)]
-pub mod x11_icon_loader;
+pub use ferroui_linux_common::x11_icon_loader;
 #[cfg(unix)]
 pub mod x11_info;
 #[cfg(unix)]
@@ -96,8 +98,6 @@ pub mod x11_window_info;
 #[cfg(unix)]
 pub mod x11_window_modes;
 #[cfg(unix)]
-pub mod x_embed_plug;
-#[cfg(unix)]
 pub mod x_embed_tray_icon_impl;
 #[cfg(unix)]
 pub mod x_error;
@@ -113,11 +113,7 @@ pub mod xi_structs;
 pub mod xlib;
 
 #[cfg(unix)]
-pub use x_embed_plug::XEmbedPlug;
-#[cfg(unix)]
-pub use x11_platform::{
-    initialize_x11_platform, FerroX11Platform, FerroX11PlatformExtensions, X11PlatformOptions, X11RenderingMode,
-};
+pub use x11_platform::{initialize_x11_platform, FerroX11Platform, X11PlatformOptions, X11RenderingMode};
 #[cfg(all(unix, feature = "dawn"))]
 pub use dawn::{
     prepare_x11_dawn_options, resolve_linux_dawn_backends, X11DawnPlatformGraphics, X11DawnSupport, X11DawnSurface,

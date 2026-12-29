@@ -325,6 +325,7 @@ ferro_properties! {
 
 impl TimePicker {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -353,7 +354,7 @@ impl TimePicker {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The vertical alignment of the content within the control.
@@ -376,7 +377,7 @@ impl TimePicker {
 
     fn coerce_minute_increment(_sender: &FerroObject, value: i32) -> i32 {
         if !(1..=59).contains(&value) {
-            panic!("1 >= MinuteIncrement <= 59");
+            ferroui_base::refuse!(Argument, return _sender.get_value(Self::minute_increment_property()), "1 >= MinuteIncrement <= 59");
         }
 
         value
@@ -393,7 +394,7 @@ impl TimePicker {
 
     fn coerce_second_increment(_sender: &FerroObject, value: i32) -> i32 {
         if !(1..=59).contains(&value) {
-            panic!("1 >= SecondIncrement <= 59");
+            ferroui_base::refuse!(Argument, return _sender.get_value(Self::second_increment_property()), "1 >= SecondIncrement <= 59");
         }
 
         value
@@ -410,7 +411,7 @@ impl TimePicker {
 
     fn coerce_clock_identifier(_sender: &FerroObject, value: String) -> String {
         if !(value.is_empty() || value == "12HourClock" || value == "24HourClock") {
-            panic!("Invalid ClockIdentifier");
+            ferroui_base::refuse!(Argument, return _sender.get_value(Self::clock_identifier_property()), "Invalid ClockIdentifier");
         }
 
         value
@@ -581,10 +582,10 @@ impl TimePicker {
             return;
         }
         let Some(presenter) = self.presenter.borrow().clone() else {
-            panic!("No DatePickerPresenter found.");
+            ferroui_base::refuse!(State, return, "No DatePickerPresenter found.");
         };
         let Some(popup) = self.popup.borrow().clone() else {
-            panic!("No Popup found.");
+            ferroui_base::refuse!(State, return, "No Popup found.");
         };
 
         let open_visible = self.opened_via_keyboard.get()

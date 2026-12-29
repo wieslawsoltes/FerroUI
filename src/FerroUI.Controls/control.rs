@@ -17,6 +17,7 @@ use ferroui_base::interactivity::{
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::styling::{ISetterValue, Setter};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+use ferroui_base::utilities::RareCell;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, ferro_routed_event, instantiate, AnyValue, BoxedValue,
     FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, IntoRef, Nullable,
@@ -152,7 +153,7 @@ pub struct Control {
     /// What few controls have (`RareState`), made with the first of it.
     // Not upstream (docs/porting/desktop-performance.md, section 9.68): the four fields were 120
     // bytes of every control, and an element is kept in the block its size falls into.
-    rare: OnceCell<Box<RareState>>,
+    rare: RareCell<RareState>,
 }
 
 /// The state of a control that few controls have: the focus adorner of one that has the keyboard
@@ -172,6 +173,11 @@ struct RareState {
 /// attachment to and the detachment from the visual tree.
 pub(crate) type ContextMenuHandlers =
     (RoutedEventHandlerToken, RoutedEventHandlerToken, Rc<dyn IDisposable>, Rc<dyn IDisposable>);
+
+impl Control {
+    #[doc(hidden)]
+    pub const __KIND: u16 = ferroui_base::type_kinds::CONTROL;
+}
 
 ferro_class! {
     Control: InputElement, virtuals ControlImpl: InputElementImpl {
@@ -206,18 +212,29 @@ ferro_impl_classes!(Control: StyledElementImpl, LayoutableImpl, InteractiveImpl)
 ferroui_base::ferro_overrides! { impl FerroObjectImpl for Control {
     // The handler leaves where the property is not one it named (`reacts_to`).
     inherited_reactions: ferroui_base::InheritedReactions::to(|property| {
-        property.has_change_handler(PropertyChangeHandler::Control).into()
-    });
+        let reacts = property.has_change_handler(PropertyChangeHandler::Control);
+        // The one it named is that of the bounds, which concern a control only where its size is heard.
+        #[cfg(feature = "language-binding")]
+        if reacts {
+            return ferroui_base::InheritedReaction::While(|object, _| {
+                // SAFETY: the question of the class is only asked for its objects
+                // (`InheritedReaction::While`), which have a `Control` at offset zero.
+                unsafe { ferroui_base::cast_this::<FerroObject, Control>(object) }.hears_new_size()
+            });
+        }
+        reacts.into()
+    })
+    .for_every_property();
 
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
-        Self::parent_on_property_changed(this, change);
-
         const HANDLER: PropertyChangeHandler = PropertyChangeHandler::Control;
-        if !change.reaches(HANDLER) {
+        // Most changes are for none of the handlers from `StyledElement` to this one.
+        if !change.reaches_up_to(HANDLER) {
             return;
         }
+        Self::parent_on_property_changed(this, change);
 
-        if change.is_for(HANDLER, Visual::bounds_property().as_property()) {
+        if change.reaches(HANDLER) && change.is_for(HANDLER, Visual::bounds_property().as_property()) {
             let (old_value, new_value) = change.get_old_and_new_value::<Rect>();
 
             // Bounds is a rect with a position as well as a height and width.
@@ -225,18 +242,8 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Control {
             // not size. Therefore, we want to explicitly check only the size
             // and raise an event only when that size has changed.
             if new_value.size() != old_value.size() {
-                let event = Self::size_changed_event();
-                let overridden = (FerroObject::vtable_of::<Control>(this).on_size_changed as usize)
-                    != (Control::vtable().on_size_changed as usize);
-                if overridden || event.has_raised_subscriptions() || event.has_instance_handlers() {
-                    let size_changed_event_args = SizeChangedEventArgs::new(
-                        event,
-                        this.to_ref(),
-                        Size::new(old_value.width, old_value.height),
-                        Size::new(new_value.width, new_value.height),
-                    );
-
-                    this.on_size_changed(&size_changed_event_args);
+                if this.hears_new_size() {
+                    this.raise_size_changed(old_value.size(), new_value.size());
                 }
             }
         }
@@ -323,14 +330,7 @@ impl InputElementImpl for Control {
     fn on_lost_focus(this: &Self, e: &FocusChangedEventArgs) {
         Self::parent_on_lost_focus(this, e);
 
-        let target = this.get_template_focus_target();
-        crate::media::on_control_lost_focus(
-            this,
-            target.as_ref().map(|target| {
-                let visual: &ferroui_base::Visual = target;
-                visual
-            }),
-        );
+        crate::media::on_control_lost_focus(this);
 
         if let Some(focus_adorner) = this.focus_adorner_element() {
             if let Some(adorner_layer) = focus_adorner.parent().and_then(|parent| parent.cast::<Panel>()) {
@@ -451,6 +451,21 @@ impl Control {
         PropertyChangeHandler::Control.reacts_to(&[Visual::bounds_property().as_property()]);
     }
 
+    /// Raises `SizeChanged` where somebody hears it ([`hears_new_size`](Self::hears_new_size)).
+    #[inline(never)]
+    fn raise_size_changed(&self, previous: Size, new: Size) {
+        let size_changed_event_args = SizeChangedEventArgs::new(Self::size_changed_event(), self.to_ref(), previous, new);
+        self.on_size_changed(&size_changed_event_args);
+    }
+
+    /// Whether anybody is told of a new size of the control: its class, or a listener of the event.
+    fn hears_new_size(&self) -> bool {
+        let event = Self::size_changed_event();
+        let overridden = (FerroObject::vtable_of::<Control>(self).on_size_changed as usize) != (Control::vtable().on_size_changed as usize);
+        // No other object hears an event of the direct strategy.
+        overridden || event.has_raised_subscriptions() || self.has_handler_for(event)
+    }
+
     ferro_routed_event!(
         /// Event raised when an element wishes to be scrolled into view.
         pub fn request_bring_into_view_event() -> RoutedEvent<RequestBringIntoViewEventArgs> {
@@ -479,18 +494,15 @@ impl Control {
         }
     );
 
-    /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
-    pub fn construct() -> Self {
-        Self {
-            base: InputElement::construct(),
-            load_state: Cell::new(LoadState::Unloaded),
-            loaded_queue_slot: Cell::new(NOT_QUEUED),
-            rare: OnceCell::new(),
-        }
-    }
+    ferroui_base::ferro_construct!(Control {
+        base: InputElement::construct(),
+        load_state: Cell::new(LoadState::Unloaded),
+        loaded_queue_slot: Cell::new(NOT_QUEUED),
+        rare: RareCell::new(),
+    });
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The state few controls have, made when the first of it is set.
@@ -806,7 +818,7 @@ impl Control {
             let event = Self::loaded_event();
             let overridden = (FerroObject::vtable_of::<Control>(self).on_loaded as usize)
                 != (Control::vtable().on_loaded as usize);
-            if overridden || event.has_raised_subscriptions() || event.has_instance_handlers() {
+            if overridden || event.has_raised_subscriptions() || self.has_handler_for(event) {
                 self.on_loaded(&RoutedEventArgs::with_event_and_source(event, self.to_ref()));
             }
         } else if self.load_state.get() == LoadState::LoadPending {
@@ -825,7 +837,7 @@ impl Control {
                 let event = Self::unloaded_event();
                 let overridden = (FerroObject::vtable_of::<Control>(self).on_unloaded as usize)
                     != (Control::vtable().on_unloaded as usize);
-                if overridden || event.has_raised_subscriptions() || event.has_instance_handlers() {
+                if overridden || event.has_raised_subscriptions() || self.has_handler_for(event) {
                     self.on_unloaded(&RoutedEventArgs::with_event_and_source(event, self.to_ref()));
                 }
             }
@@ -878,7 +890,7 @@ impl ISetterValue for Control {
             return; // Allow ContextFlyout to not need wrapping in a template
         }
 
-        panic!("Cannot use a control as a Setter value. Wrap the control in a <Template>.");
+        ferroui_base::refuse!(State, return, "Cannot use a control as a Setter value. Wrap the control in a <Template>.");
     }
 }
 

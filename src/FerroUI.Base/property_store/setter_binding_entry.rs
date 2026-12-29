@@ -32,6 +32,9 @@ pub(crate) struct SetterBindingEntry {
     owner: WeakRef<FerroObject>,
     state: Cell<State>,
     priority: BindingPriority,
+    /// The expression keeps running while the entry lives, also where it does not give the value (a resource reference
+    /// of a rule an element keeps): it is stopped when the entry goes.
+    keeps_running: bool,
 }
 
 /// What an entry has: the binding, until the expression is asked for, and the
@@ -61,6 +64,27 @@ impl SetterBindingEntry {
             owner: owner.to_weak(),
             state: Cell::new(State::Binding(binding)),
             priority,
+            keeps_running: false,
+        })
+    }
+
+    /// The entry of a resource reference that an element keeps for a rule of its styles: its expression runs until the
+    /// entry goes, so that the rule finds the value ready when it gives it again.
+    pub(crate) fn kept(
+        owner: &FerroObject,
+        property: &'static FerroProperty,
+        binding: Rc<dyn BindingBase>,
+        priority: BindingPriority,
+    ) -> Rc<Self> {
+        assert!(!property.is_direct(), "direct properties have no value entries");
+        crate::perf_count!(SetterBindingEntriesCreated);
+        Rc::new_cyclic(|this| Self {
+            this: this.clone(),
+            property,
+            owner: owner.to_weak(),
+            state: Cell::new(State::Binding(binding)),
+            priority,
+            keeps_running: true,
         })
     }
 
@@ -126,6 +150,9 @@ impl IValueEntry for SetterBindingEntry {
     }
 
     fn unsubscribe(&self) {
+        if self.keeps_running {
+            return;
+        }
         if let Some(expression) = self.instanced() {
             expression.unsubscribe();
         }
@@ -140,6 +167,17 @@ impl IValueEntry for SetterBindingEntry {
         // when it starts.
         if let Some(untyped) = self.instanced().as_deref().and_then(BindingExpressionBase::as_untyped) {
             untyped.templated_parent_changed();
+        }
+    }
+}
+
+impl Drop for SetterBindingEntry {
+    fn drop(&mut self) {
+        // A kept expression stops with its entry: it listens to the resources of the element until then.
+        if self.keeps_running {
+            if let State::Expression(expression) = self.state.replace(State::Vacant) {
+                expression.unsubscribe();
+            }
         }
     }
 }
@@ -164,6 +202,7 @@ impl IBindingExpressionSink for SetterBindingEntry {
     fn on_completed(&self, instance: &Rc<dyn BindingExpressionBase>) {
         if let Some(owner) = self.owner.upgrade() {
             owner.values().on_expression_completed(&owner, instance);
+            owner.values().note_ended();
         }
     }
 }

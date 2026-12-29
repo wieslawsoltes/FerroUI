@@ -617,8 +617,8 @@ impl Gpu {
     }
 
     /// Trims cached GPU textures, pools, and engine scratch buffers at `level`.
-    pub(crate) fn trim_memory(&self, level: ferroui_base::platform::MemoryTrimLevel) {
-        use ferroui_base::platform::MemoryTrimLevel;
+    pub(crate) fn trim_memory(&self, level: ferroui_rendering_contracts::platform::MemoryTrimLevel) {
+        use ferroui_rendering_contracts::platform::MemoryTrimLevel;
         self.reclaim_retired_bitmaps();
         crate::shared_frame::release_retired();
         match level {
@@ -631,6 +631,15 @@ impl Gpu {
                     cache.upload_scratch.clear();
                     cache.upload_scratch.shrink_to_fit();
                 }
+                drop(cache);
+                {
+                    let mut scenes = self.scenes.borrow_mut();
+                    if scenes.len() > crate::cache_budget::IDLE_KEPT_SCENES {
+                        scenes.truncate(crate::cache_budget::IDLE_KEPT_SCENES);
+                        scenes.shrink_to_fit();
+                    }
+                }
+                crate::font::FontCatalog::trim_cached_glyphs();
             }
             MemoryTrimLevel::Background | MemoryTrimLevel::Critical => {
                 // Release retained engine texture-view bindings first so destroyed textures can
@@ -669,6 +678,7 @@ impl Gpu {
                 }
                 self.textures.borrow_mut().retain(|texture| Rc::strong_count(texture) > 1);
                 self.scenes.borrow_mut().clear();
+                crate::font::FontCatalog::trim_cached_glyphs();
                 if let Some(Some(effects)) = self.effects.get() {
                     effects.trim_images(true);
                 }
@@ -930,6 +940,7 @@ impl Gpu {
         let wgpu_format = match format {
             TargetFormat::Rgba8 => WGPUTextureFormat_RGBA8Unorm,
             TargetFormat::Bgra8 => WGPUTextureFormat_BGRA8Unorm,
+            TargetFormat::Rgba16Float | TargetFormat::Rgb10A2Unorm => format.texture_format(),
         };
         let mut textures = self.textures.borrow_mut();
         let free = |texture: &Rc<GpuTexture>| Rc::strong_count(texture) == 1;
@@ -1006,17 +1017,17 @@ impl Gpu {
         self.bgra_layer.get_or_init(|| self.engine(TargetFormat::Bgra8)).as_ref()
     }
 
-    /// Shared engine for `format` (`offscreen()` for `RGBA8`, `bgra_layer()` for `BGRA8`).
+    /// Shared engine for `format` (`offscreen()` for `RGBA8`/HDR, `bgra_layer()` for `BGRA8`).
     #[cfg(target_os = "emscripten")]
     pub(crate) fn engine_for_format(&self, format: TargetFormat) -> Option<&Rc<ProGpuEngine>> {
         match format {
-            TargetFormat::Rgba8 => self.offscreen(),
+            TargetFormat::Rgba8 | TargetFormat::Rgba16Float | TargetFormat::Rgb10A2Unorm => self.offscreen(),
             TargetFormat::Bgra8 => self.bgra_layer(),
         }
     }
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static DEFAULT: RefCell<Option<Option<Rc<Gpu>>>> = const { RefCell::new(None) };
 }
 

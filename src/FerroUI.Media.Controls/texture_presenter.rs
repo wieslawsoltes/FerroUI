@@ -116,6 +116,7 @@ impl VisualImpl for TexturePresenter {
     }
 }
 impl TexturePresenter {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -141,7 +142,7 @@ impl TexturePresenter {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn stretch(&self) -> Stretch {
         self.get_value(Self::stretch_property())

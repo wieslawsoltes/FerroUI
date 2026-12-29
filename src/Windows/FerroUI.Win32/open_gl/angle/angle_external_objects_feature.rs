@@ -8,12 +8,13 @@ use crate::direct_x::{
     ID3D11Device, ID3D11Device1, ID3D11Texture2D, IDXGIDevice, D3D11_BIND_FLAG, D3D11_RESOURCE_MISC_FLAG,
     D3D11_TEXTURE2D_DESC, D3D11_USAGE, DXGI_FORMAT, DXGI_SAMPLE_DESC,
 };
-use ferroui_base::platform::{
-    IPlatformGraphicsContext, IPlatformHandle, KnownPlatformGraphicsExternalImageHandleTypes, PlatformGraphicsExternalImageFormat,
+use ferroui_graphics_contracts::platform::{
+    IPlatformGraphicsContext, KnownPlatformGraphicsExternalImageHandleTypes, PlatformGraphicsExternalImageFormat,
     PlatformGraphicsExternalImageProperties,
 };
-use ferroui_base::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
-use ferroui_base::PixelSize;
+use ferroui_platform_core::IPlatformHandle;
+use ferroui_graphics_contracts::platform::CompositionGpuImportedImageSynchronizationCapabilities;
+use ferroui_geometry::PixelSize;
 use ferroui_microcom::{ComPtr, HResult, Interface};
 use ferroui_opengl::egl::EglContext;
 use ferroui_opengl::{
@@ -179,11 +180,15 @@ impl IGlContextExternalObjectsFeature for AngleExternalObjectsFeature {
         } else {
             unsafe { devices.device1.open_shared_resource1(handle.handle(), &mut guid) }
         };
+        let frame = handle
+            .as_any()
+            .downcast_ref::<ferroui_graphics_contracts::platform::LeasedPlatformHandle>()
+            .map(|h| h.frame().clone());
         let result = opened
             .and_then(|opened| opened.ok_or(HResult::POINTER))
             .and_then(|opened| opened.cast::<ID3D11Texture2D>())
             .map_err(failure("ID3D11Device::OpenSharedResource"))
-            .and_then(|texture| AngleExternalMemoryD3D11Texture2D::new(&context, &texture, properties));
+            .and_then(|texture| AngleExternalMemoryD3D11Texture2D::new(&context, &texture, properties, frame));
         current.dispose();
 
         let texture: Rc<dyn IGlExternalImageTexture> = Rc::new(result?);

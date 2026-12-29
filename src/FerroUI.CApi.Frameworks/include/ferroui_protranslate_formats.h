@@ -60,6 +60,12 @@ FerroStatus ferro_translation_catalog_converter_import(const char* content, int6
 // ferro_last_error(). Any thread.
 FerroStatus ferro_translation_catalog_converter_export(FerroHandle catalog, int32_t format, FerroHandle options, FerroHandle* out);
 
+// All supported formats, in the order of the upstream public enumeration. Any thread.
+//
+// Calls `ferroui_protranslate_formats::TranslationFileFormat::ALL`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_translation_file_format_all(int32_t* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_protranslate_formats::TranslationCatalogEntry::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_translation_catalog_entry_new(const char* key, int64_t key_length, bool has_culture, const char* culture, int64_t culture_length, const char* value, int64_t value_length_, FerroHandle* out);

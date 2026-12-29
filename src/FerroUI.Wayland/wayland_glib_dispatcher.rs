@@ -2,8 +2,8 @@
 //! `WaylandGlibDispatcher.cs`).
 
 use crate::ferro_wayland_exception::FerroWaylandError;
-use ferroui_x11::dispatching::glib_dispatcher_impl_base::GlibDispatcherImplBase;
-use ferroui_x11::interop::glib::Glib;
+use ferroui_linux_common::dispatching::glib_dispatcher_impl_base::GlibDispatcherImplBase;
+use ferroui_linux_common::interop::glib::Glib;
 use std::any::Any;
 use std::rc::Rc;
 

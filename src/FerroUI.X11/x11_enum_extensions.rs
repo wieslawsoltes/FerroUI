@@ -1,7 +1,7 @@
 //! Conversions of protocol values (the port of `X11EnumExtensions.cs`).
 
 use crate::x11_enums::XModifierMask;
-use ferroui_base::input::RawInputModifiers;
+use ferroui_windowing_contracts::input::RawInputModifiers;
 
 /// The conversions of [`XModifierMask`].
 pub trait X11EnumExtensions {

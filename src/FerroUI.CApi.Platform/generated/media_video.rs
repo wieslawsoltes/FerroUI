@@ -124,7 +124,7 @@ pub unsafe extern "C" fn ferro_native_media_session_state(this: FerroHandle, out
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_media_video::MediaPlaybackSession>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_media_video::MediaPlaybackSession>(result));
             Ok(())
         })?;
         Ok(())
@@ -229,7 +229,7 @@ pub unsafe extern "C" fn ferro_native_media_session_tracks(this: FerroHandle, ki
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_media_video::NativeMediaSession, _>(this, |receiver| {
             let result = ::ferroui_media_video::NativeMediaSession::tracks(receiver, crate::media_video::enums::media_track_kind_from(kind)?);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_media_video::MediaTrack>))?;
             Ok(())
         })?;
         Ok(())
@@ -349,7 +349,7 @@ pub unsafe extern "C" fn ferro_media_player_playback_session(this: FerroHandle, 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_media_video::MediaPlayer, _>(this, |receiver| {
             let result = ::ferroui_media_video::MediaPlayer::playback_session(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_media_video::MediaPlaybackSession>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_media_video::MediaPlaybackSession>(result));
             Ok(())
         })?;
         Ok(())
@@ -461,7 +461,7 @@ pub unsafe extern "C" fn ferro_media_player_tracks(this: FerroHandle, kind: i32,
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_media_video::MediaPlayer, _>(this, |receiver| {
             let result = ::ferroui_media_video::MediaPlayer::tracks(receiver, crate::media_video::enums::media_track_kind_from(kind)?);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_media_video::MediaTrack>))?;
             Ok(())
         })?;
         Ok(())

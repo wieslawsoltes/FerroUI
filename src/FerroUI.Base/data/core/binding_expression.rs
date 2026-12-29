@@ -1,11 +1,11 @@
 use super::expression_nodes::{ExpressionNode, NodeSource};
 use super::{
-    impl_untyped_binding_expression, ExpressionError, ObservableSink, Publish, TargetTypeConverter,
-    UntypedBindingExpression, UntypedBindingExpressionBase, ValueType, ValueTypes, WeakValue,
+    impl_untyped_binding_expression, ExpressionError, HeldError, ObservableSink, Publish, TargetTypeConverter,
+    UntypedBindingExpression, UntypedBindingExpressionBase, ValueKind, ValueType, ValueTypes, WeakValue,
 };
 use crate::data::converters::{composite_format, IValueConverter};
 use crate::data::{
-    BindingChainError, BindingError, BindingErrorType, BindingMode, BindingNotification, BindingOperations,
+    BindingError, BindingErrorType, BindingMode, BindingNotification, BindingOperations,
     BindingPriority, UpdateSourceTrigger,
 };
 use crate::logging::{LogArea, LogEventLevel, Logger};
@@ -15,7 +15,8 @@ use crate::reactive::Subscription;
 use crate::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
 use crate::utilities::CultureInfo;
 use crate::{BoxedValue, FerroObject, FerroProperty, Ref, UnsetValueType};
-use std::any::Any;
+use std::any::{Any, TypeId};
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::time::Duration;
@@ -82,6 +83,12 @@ fn is_unset(value: &Option<BoxedValue>) -> bool {
     value.as_ref().is_some_and(|v| v.is::<UnsetValueType>())
 }
 
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// How often a binding asked for the culture of its conversions.
+    pub(crate) static CULTURES_READ: Cell<u32> = const { Cell::new(0) };
+}
+
 struct SnapshotDirectionGuard<'a>(&'a Cell<bool>, bool);
 impl<'a> SnapshotDirectionGuard<'a> {
     fn new(value: &'a Cell<bool>) -> Self {
@@ -132,13 +139,15 @@ impl BindingExpression {
     pub fn new(
         source: Option<BoxedValue>,
         nodes: Vec<Rc<dyn ExpressionNode>>,
-        options: BindingExpressionOptions,
+        mut options: BindingExpressionOptions,
     ) -> Rc<Self> {
         if options.mode == BindingMode::Default {
-            panic!("Binding mode cannot be Default.");
+            options.mode = BindingMode::OneWay;
+            crate::refuse!(Argument, (), "Binding mode cannot be Default.");
         }
         if options.update_source_trigger == UpdateSourceTrigger::Default {
-            panic!("UpdateSourceTrigger cannot be Default.");
+            options.update_source_trigger = UpdateSourceTrigger::PropertyChanged;
+            crate::refuse!(Argument, (), "UpdateSourceTrigger cannot be Default.");
         }
         let source = source.filter(|s| !s.is::<UnsetValueType>());
         let string_format = options.string_format.filter(|s| !s.trim().is_empty());
@@ -235,6 +244,8 @@ impl BindingExpression {
     /// The culture in which the converter is evaluated: the converter
     /// culture of the binding, then the target preview or current culture.
     pub fn converter_culture(&self) -> CultureInfo {
+        #[cfg(test)]
+        CULTURES_READ.with(|read| read.set(read.get() + 1));
         self.uncommon
             .as_ref()
             .and_then(|uncommon| uncommon.converter_culture.clone())
@@ -374,7 +385,7 @@ impl BindingExpression {
 
     /// Called by a node belonging to this binding when an error occurs
     /// reading its value. `node_index` is -1 if the source is null.
-    pub(crate) fn on_node_error(&self, node_index: isize, error: &str) {
+    pub(crate) fn on_node_error(&self, node_index: isize, message: Cow<'static, str>) {
         // Set the source of all nodes after the one that errored to unset.
         // This needs to be done for each node individually because setting
         // the source to unset does not notify the binding.
@@ -386,17 +397,12 @@ impl BindingExpression {
             return;
         }
 
-        let error_point = self.calculate_error_point(node_index);
-        if let Some(target) = self.should_log_error() {
-            self.log_at(&target, error, &error_point, LogEventLevel::Warning);
-        }
+        let node = usize::try_from(node_index).ok().map(|index| self.nodes[index].clone());
+        self.log_node_error(node.as_ref(), &message);
 
-        // Clear the current value and publish the error.
-        let binding_error = ExpressionError::new(
-            BindingError::new(BindingChainError::with_expression(error, self.description(), error_point)),
-            BindingErrorType::Error,
-        );
-        self.convert_and_publish_value(Some(FerroProperty::unset_value()), Some(binding_error), false);
+        // Clear the current value and publish the error. There is no value to convert.
+        let error = HeldError::OfNode { message, node };
+        self.publish_converted(Some(FerroProperty::unset_value()), Some(error), false);
     }
 
     pub(crate) fn on_data_validation_error(&self, error: BindingError) {
@@ -404,25 +410,14 @@ impl BindingExpression {
         self.base.publish_value(Publish::Unchanged, Some(binding_error), false);
     }
 
-    fn calculate_error_point(&self, node_index: isize) -> String {
-        // A string describing the binding chain up to the node that errored.
-        let mut result = String::new();
-        if node_index >= 0 {
-            self.nodes[node_index as usize].build_string(&mut result);
-        } else {
-            result.push_str("(source)");
-        }
-        result
-    }
-
-    fn log_at(&self, target: &FerroObject, error: &str, error_point: &str, level: LogEventLevel) {
-        let Some(log) = Logger::try_get(level, LogArea::BINDING) else { return };
+    fn log_node_error(&self, node: Option<&Rc<dyn ExpressionNode>>, message: &str) {
+        let Some(log) = Logger::try_get(LogEventLevel::Warning, LogArea::BINDING) else { return };
+        let Some(target) = self.should_log_error() else { return };
         let property = self.base.target_property().map_or("(unknown)", |p| p.name());
-        let description = self.description();
         log.log_with_values(
-            Some(target as &dyn Any),
+            Some(&*target as &dyn Any),
             "An error occurred binding {Property} to {Expression} at {ExpressionErrorPoint}: {Message}",
-            &[&property, &description, &error_point, &error],
+            &[&property, &self.description(), &HeldError::point(node), &message],
         );
     }
 
@@ -434,13 +429,14 @@ impl BindingExpression {
     ) {
         let mut value = value;
         let mut error = error;
+        let mut kind = ValueKind::of(value.as_ref());
         let mut is_target_null_value = false;
         let target_type = self.base.target_type();
 
         // All values other than the unset and do-nothing markers are passed
         // to the converter.
         if let Some(converter) = self.converter() {
-            if !is_unset(&value) && !BindingOperations::is_do_nothing(value.as_ref()) {
+            if !matches!(kind, ValueKind::Unset | ValueKind::DoNothing) {
                 value = self.base.convert(
                     &|| self.should_log_error(),
                     &|| self.description(),
@@ -459,24 +455,28 @@ impl BindingExpression {
                     }
                     value = if n.has_value() { n.value() } else { Some(FerroProperty::unset_value()) };
                 }
+                kind = ValueKind::of(value.as_ref());
             }
         }
 
         // Check this here as the converter may return the do-nothing marker.
-        if BindingOperations::is_do_nothing(value.as_ref()) {
+        if kind == ValueKind::DoNothing {
             return;
         }
 
         // The target null value only applies when the value is null: the
         // unset marker indicates a binding error, for which it is not used.
-        let target_null_value = self.target_null_value();
-        if value.is_none() && !is_unset(&target_null_value) {
-            value = self.convert_fallback(target_null_value, "TargetNullValue");
-            is_target_null_value = true;
+        if kind == ValueKind::Null {
+            let target_null_value = self.target_null_value();
+            if !is_unset(&target_null_value) {
+                value = self.convert_fallback(target_null_value, "TargetNullValue");
+                kind = ValueKind::of(value.as_ref());
+                is_target_null_value = true;
+            }
         }
 
         // If we have a value, try to convert it to the target type.
-        if !is_unset(&value) {
+        if kind != ValueKind::Unset {
             match self.string_format() {
                 Some(string_format)
                     if (target_type.is_object() || target_type.is_string()) && !is_target_null_value =>
@@ -488,22 +488,29 @@ impl BindingExpression {
                         std::slice::from_ref(&value),
                         &self.converter_culture(),
                     ) {
-                        Ok(s) => self.convert_from(Some(Rc::new(s)), &mut error),
+                        Ok(s) => self.convert_from(Some(Rc::new(s)), ValueKind::Of(TypeId::of::<String>()), &mut error),
                         Err(e) => {
                             error = Some(ExpressionError::new(BindingError::new(e), BindingErrorType::Error));
                             Some(FerroProperty::unset_value())
                         }
                     };
                 }
-                _ => value = self.convert_from(value, &mut error),
+                _ => value = self.convert_from(value, kind, &mut error),
             }
         }
 
+        self.publish_converted(value, error.map(HeldError::Made), force_update);
+    }
+
+    /// Publishes a value that has the type of the target, or the unset marker for which the fallback value stands.
+    fn publish_converted(&self, mut value: Option<BoxedValue>, error: Option<HeldError>, force_update: bool) {
         // The fallback value applies if the result from the binding,
         // converter or target type converter is the unset marker.
-        let fallback_value = self.fallback_value();
-        if is_unset(&value) && !is_unset(&fallback_value) {
-            value = self.convert_fallback(fallback_value, "FallbackValue");
+        if is_unset(&value) {
+            let fallback_value = self.fallback_value();
+            if !is_unset(&fallback_value) {
+                value = self.convert_fallback(fallback_value, "FallbackValue");
+            }
         }
 
         let _publishing = SnapshotDirectionGuard::new(&self.publishing);
@@ -515,9 +522,9 @@ impl BindingExpression {
                 return;
             }
             let _guard = SnapshotDirectionGuard::new(&self.publishing_change_value_target);
-            self.base.publish_value(Publish::Value(value), error, force_update);
+            self.base.publish_held(Publish::Value(value), error, force_update);
         } else {
-            self.base.publish_value(Publish::Value(value), error, force_update);
+            self.base.publish_held(Publish::Value(value), error, force_update);
         }
     }
 
@@ -526,7 +533,14 @@ impl BindingExpression {
         if !self.base.is_running() {
             return false;
         }
-        self.base.has_unset_value() || self.target_value().is_some_and(|current| self.base.has_value(current.as_ref()))
+        if self.base.has_unset_value() {
+            return true;
+        }
+        let Some((target, property)) = self.base.try_get_target().zip(self.base.target_property()) else { return false };
+        // As the property has it: what was converted for a property that may be null is a nullable as well, which is not
+        // equal to the value in it. The value in it is compared for what was published as null.
+        target.with_value_untyped(property, |current| self.base.holds(current))
+            || self.target_value().is_some_and(|current| self.base.has_value(current.as_ref()))
     }
 
     /// The value of the target property, as the source is written with it; `None` without a
@@ -579,10 +593,19 @@ impl BindingExpression {
         Some(FerroProperty::unset_value())
     }
 
-    /// Converts a produced value to the target type. Without a target
+    /// Converts a produced value, which is a `kind`, to the target type. Without a target
     /// property (an expression observed directly) values pass through.
-    fn convert_from(&self, value: Option<BoxedValue>, error: &mut Option<ExpressionError>) -> Option<BoxedValue> {
+    fn convert_from(
+        &self,
+        value: Option<BoxedValue>,
+        kind: ValueKind,
+        error: &mut Option<ExpressionError>,
+    ) -> Option<BoxedValue> {
         let target_type = self.base.target_type();
+        // The identity, which comes first in every conversion: the culture of the binding is not read for it.
+        if kind == ValueKind::Of(target_type.id()) {
+            return value;
+        }
         if self.base.target_property().is_none() && target_type.is_object() {
             return value;
         }
@@ -777,13 +800,14 @@ impl UntypedBindingExpression for BindingExpression {
         }
 
         // A converter may return the do-nothing marker.
-        if BindingOperations::is_do_nothing(value.as_ref()) {
+        let kind = ValueKind::of(value.as_ref());
+        if kind == ValueKind::DoNothing {
             return true;
         }
 
         // Use the target type converter to convert the value to the source
         // type if necessary.
-        if let Some(converter) = &self.target_type_converter {
+        if let Some(converter) = self.target_type_converter.as_ref().filter(|_| kind != ValueKind::Of(type_.id())) {
             if let Some(converted) = converter.try_convert(value.as_ref(), type_, &self.converter_culture()) {
                 value = converted;
             } else if !is_unset(&self.fallback_value()) {
@@ -838,7 +862,7 @@ impl UntypedBindingExpression for BindingExpression {
         self.resolve_change_value_writeback();
         let source = self.source.as_ref().and_then(WeakValue::upgrade);
         let Some(source) = source else {
-            self.on_node_error(-1, "Binding Source is null.");
+            self.on_node_error(-1, Cow::Borrowed("Binding Source is null."));
             return;
         };
 
@@ -851,12 +875,9 @@ impl UntypedBindingExpression for BindingExpression {
             if let (Some(target), Some(property)) = (self.base.try_get_target(), self.base.target_property()) {
                 if self.update_source_trigger() == UpdateSourceTrigger::PropertyChanged {
                     let weak = self.this.clone();
-                    let id = property.id();
-                    let subscription = target.property_changed(move |e| {
-                        if e.property().id() == id {
-                            if let Some(this) = weak.upgrade() {
-                                this.on_target_property_changed(e);
-                            }
+                    let subscription = target.property_changed_for(property.id(), move |e| {
+                        if let Some(this) = weak.upgrade() {
+                            this.on_target_property_changed(e);
                         }
                     }).detach();
                     self.target_subscription.replace(Some(Subscription::new(subscription)));

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>FerroUI.Skia</AssemblyName>
+    <RootNamespace>FerroUI.Skia</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.DotNet.Interop/FerroUI.DotNet.Interop.csproj" />
+    <ProjectReference Include="../FerroUI.Base/FerroUI.Base.csproj" />
+    <ProjectReference Include="../FerroUI.Controls/FerroUI.Controls.csproj" />
+    <ProjectReference Include="../FerroUI.OpenGL/FerroUI.OpenGL.csproj" />
+    <ProjectReference Include="../FerroUI.Metal/FerroUI.Metal.csproj" />
+    <ProjectReference Include="../FerroUI.Vulkan/FerroUI.Vulkan.csproj" />
+    <ProjectReference Include="../../../skia/src/FerroUI.SkiaSharp.Interop/FerroUI.SkiaSharp.Interop.csproj" />
+    <ProjectReference Include="../../../skia/src/SkiaSharp/SkiaSharp.csproj" />
+  </ItemGroup>
+</Project>

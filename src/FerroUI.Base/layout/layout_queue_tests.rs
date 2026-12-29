@@ -1,6 +1,8 @@
 //! Port of `LayoutQueueTests.cs`.
 
-use super::layout_queue::LayoutQueue;
+use super::layout_queue::{ElementPlaces, LayoutQueue};
+use super::Layoutable;
+use crate::Ref;
 use std::collections::VecDeque;
 
 fn s(value: &str) -> String {
@@ -188,4 +190,31 @@ fn shouldnt_enqueue_when_condition_false_after_loop_when_limit_met() {
     target.end_loop();
 
     assert_eq!(0, target.count());
+}
+
+#[test]
+fn an_element_is_found_by_the_place_it_has_itself() {
+    let mut first = LayoutQueue::<Ref<Layoutable>, ElementPlaces<0>>::new(|_| true);
+    let mut second = LayoutQueue::<Ref<Layoutable>, ElementPlaces<0>>::new(|_| true);
+    let elements: Vec<_> = (0..70_000).map(|_| Layoutable::new()).collect();
+    first.begin_loop(2);
+    for element in &elements {
+        first.enqueue(element.clone());
+        first.enqueue(element.clone());
+    }
+    assert_eq!(first.count(), elements.len(), "one that waits is not queued again");
+    for element in &elements {
+        assert_eq!(first.dequeue(), *element);
+    }
+    first.enqueue(elements[69_999].clone());
+    first.dequeue();
+    first.enqueue(elements[69_999].clone());
+    assert_eq!(first.count(), 0, "twice in a loop is the most");
+    // In another queue it has no entry, whatever it says; and none in this one after the loop.
+    second.enqueue(elements[69_999].clone());
+    assert_eq!(second.count(), 1);
+    first.end_loop();
+    assert_eq!(first.dequeue(), elements[69_999], "what was stopped has one more attempt");
+    first.enqueue(elements[0].clone());
+    assert_eq!(first.dequeue(), elements[0]);
 }

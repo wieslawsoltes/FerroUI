@@ -20,14 +20,14 @@ use crate::{
     IMetalDevice, IMetalPlatformSurface, IMetalPlatformSurfaceRenderTarget,
     IMetalPlatformSurfaceRenderingSession,
 };
-use ferroui_base::platform::surfaces::{
+use ferroui_rendering_contracts::platform::surfaces::{
     IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget,
 };
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     IOptionalFeatureProvider, IPlatformGraphics, IPlatformGraphicsContext,
 };
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::reactive::IDisposable;
+use ferroui_rendering_contracts::PixelSize;
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2_metal::{

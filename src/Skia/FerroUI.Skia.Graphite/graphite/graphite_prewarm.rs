@@ -22,12 +22,15 @@
 //! (docs/porting/gpu-rendering.md, "Pipelines made ahead of their first
 //! draw").
 
-use ferroui_skia_core::gpu::{ISkiaGrContext, SkiaGpuBackend};
+use super::effect_entries::EffectEntries;
+use super::pipeline_gate::Gate;
+use ferroui_skia_core::gpu::{ISkiaGrContext, SkiaGpuBackend, Undisturbed};
 use skia_safe::gpu::graphite;
 use skia_safe::gpu::Mipmapped;
-use skia_safe::{Image, ImageInfo, Surface, SurfaceProps};
+use skia_safe::{Image, ImageInfo, RuntimeEffect, Surface, SurfaceProps};
 use std::any::Any;
 use std::cell::RefCell;
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 /// What a prewarm records into. The uploaded textures are declared first so
@@ -46,11 +49,16 @@ struct PrewarmState {
 /// [`finish`](Self::finish) compiles their pipelines on a thread of its own.
 pub struct GraphitePrewarmContext {
     state: RefCell<Option<PrewarmState>>,
+    /// Those of the context of the frames.
+    effects: Rc<EffectEntries>,
+    /// The gate of that context.
+    gate: &'static Gate,
 }
 
 impl GraphitePrewarmContext {
-    pub(crate) fn new(recorder: graphite::Recorder) -> Self {
-        Self { state: RefCell::new(Some(PrewarmState { uploads: Vec::new(), recorder, started: Instant::now() })) }
+    pub(super) fn new(recorder: graphite::Recorder, effects: Rc<EffectEntries>, gate: &'static Gate) -> Self {
+        let state = PrewarmState { uploads: Vec::new(), recorder, started: Instant::now() };
+        Self { state: RefCell::new(Some(state)), effects, gate }
     }
 
     /// Hands the recorder to a thread of its own, which snaps it (compiling
@@ -65,7 +73,7 @@ impl GraphitePrewarmContext {
     pub fn finish(&self) -> Option<std::thread::JoinHandle<bool>> {
         let PrewarmState { uploads, recorder, started } = self.state.borrow_mut().take()?;
         drop(uploads);
-        let compile = PrewarmCompile { recorder, recorded: started.elapsed() };
+        let compile = PrewarmCompile { recorder, gate: self.gate, recorded: started.elapsed() };
         std::thread::Builder::new()
             .name("ferroui-graphite-prewarm".to_owned())
             .spawn(move || compile.run())
@@ -125,6 +133,14 @@ impl ISkiaGrContext for GraphitePrewarmContext {
         drawable
     }
 
+    fn effect_comes(&self, effect: &RuntimeEffect) {
+        self.effects.comes(effect);
+    }
+
+    fn undisturbed(&self, waits: bool) -> Option<Undisturbed> {
+        self.effects.undisturbed(waits)
+    }
+
     fn is_lost(&self) -> bool {
         false
     }
@@ -137,6 +153,7 @@ impl ISkiaGrContext for GraphitePrewarmContext {
 /// A recorder on its way to the thread that compiles its pipelines.
 struct PrewarmCompile {
     recorder: graphite::Recorder,
+    gate: &'static Gate,
     /// How long the prewarm took to record, on the render thread.
     recorded: Duration,
 }
@@ -159,11 +176,11 @@ impl PrewarmCompile {
     /// recording uninserted and the recorder. Returns whether the recording
     /// was made.
     fn run(self) -> bool {
-        let PrewarmCompile { mut recorder, recorded } = self;
+        let PrewarmCompile { mut recorder, gate, recorded } = self;
         // The Metal objects Skia autoreleases on this thread (nothing on other backends).
         let pool = super::AutoReleasePool::new();
         let started = Instant::now();
-        let recording = recorder.snap();
+        let recording = gate.compiling(|| recorder.snap());
         let compiled = started.elapsed();
         let made = recording.is_some();
         drop(recording);
@@ -184,6 +201,6 @@ impl PrewarmCompile {
 /// Whether the environment asks for the measures of the frames
 /// (`FERROUI_FRAME_TIMES=1` or `FERROUI_SLOW_FRAME_MS`), which the time of
 /// the prewarm goes with.
-fn report_prewarm() -> bool {
+pub(super) fn report_prewarm() -> bool {
     std::env::var("FERROUI_FRAME_TIMES").is_ok_and(|value| value == "1") || std::env::var_os("FERROUI_SLOW_FRAME_MS").is_some()
 }

@@ -9,10 +9,12 @@
 //! (compiled) bindings whose source and target types match never consult the
 //! table.
 
+use crate::stored_call::{Call1, Call2};
 use crate::utilities::CultureInfo;
 use icu_locale_core::Locale;
 use crate::{AnyValue, BoxedValue, FerroObject, ObjectType, PropertyValue, Ref, StyledElement, TypeInfo, Upcast};
 use std::any::TypeId;
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fmt;
@@ -31,7 +33,7 @@ impl ValueType {
     /// The value type of `T`.
     #[inline]
     pub fn of<T: 'static>() -> Self {
-        Self { id: TypeId::of::<T>(), name: std::any::type_name::<T>() }
+        Self { id: TypeId::of::<T>(), name: crate::type_names::stored_name::<T>() }
     }
 
     /// Creates a value type from its parts.
@@ -43,7 +45,7 @@ impl ValueType {
     /// The value type of the contents of an untyped value.
     #[inline]
     pub fn of_value(value: &dyn AnyValue) -> Self {
-        Self { id: value_type_id(&*value), name: value.type_name() }
+        Self { id: value_type_id(&*value), name: value.any_value_type_name() }
     }
 
     /// The "any value" type: the type of targets that accept every value
@@ -60,7 +62,7 @@ impl ValueType {
 
     #[inline]
     pub fn name(&self) -> &'static str {
-        self.name
+        crate::type_names::name_of(self.id, self.name)
     }
 
     #[inline]
@@ -93,13 +95,13 @@ impl Eq for ValueType {}
 
 impl fmt::Debug for ValueType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.name)
+        f.write_str(self.name())
     }
 }
 
 impl fmt::Display for ValueType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.name)
+        f.write_str(self.name())
     }
 }
 
@@ -146,9 +148,9 @@ enum ErasedConversion {
     /// One of the casts between the forms of a reference type ([`ValueTypes::register_reference`]).
     Reference(fn(ReferenceCastKind, &BoxedValue) -> Option<BoxedValue>, ReferenceCastKind),
     /// A closure of a borrowed value.
-    AnyClosure(Rc<dyn Fn(&dyn std::any::Any) -> Option<BoxedValue>>),
+    AnyClosure(AnyClosure),
     /// A closure that needs the shared box itself ([`ValueTypes::register_boxed_cast`]).
-    BoxedClosure(Rc<dyn Fn(&BoxedValue) -> Option<BoxedValue>>),
+    BoxedClosure(BoxedClosure),
 }
 
 impl ErasedConversion {
@@ -158,8 +160,8 @@ impl ErasedConversion {
             ErasedConversion::Typed(typed) => typed.apply(value.as_any()),
             ErasedConversion::Nullable(operation) => operation(NullableRequest::Wrap(value.as_any())),
             ErasedConversion::Reference(cast, kind) => cast(*kind, value),
-            ErasedConversion::AnyClosure(convert) => convert(value.as_any()),
-            ErasedConversion::BoxedClosure(convert) => convert(value),
+            ErasedConversion::AnyClosure(convert) => convert.run(value.as_any()),
+            ErasedConversion::BoxedClosure(convert) => convert.run(value),
         }
     }
 
@@ -169,7 +171,7 @@ impl ErasedConversion {
         match self {
             ErasedConversion::Typed(typed) => typed.apply(value),
             ErasedConversion::Nullable(operation) => operation(NullableRequest::Wrap(value)),
-            ErasedConversion::AnyClosure(convert) => convert(value),
+            ErasedConversion::AnyClosure(convert) => convert.run(value),
             ErasedConversion::Reference(..) | ErasedConversion::BoxedClosure(_) => None,
         }
     }
@@ -309,6 +311,86 @@ fn nullable_operation<T: PropertyValue>(request: NullableRequest<'_>) -> Option<
         }
     }
 }
+
+/// What the handle types `Ref<T>` and `Option<Ref<T>>` of a class differ in from those of another class. The handles of all classes have one
+/// layout, so the code that makes, reads and converts them is one, and a class adds this row and the two functions that name its types.
+struct HandleForm {
+    class: &'static TypeInfo,
+    identity: &'static crate::type_system::TypeIdentity,
+    /// The numbers of `Ref<T>` and `Option<Ref<T>>`.
+    ids: fn() -> [TypeId; 2],
+    name: fn() -> &'static str,
+    from_object: FromObjectFn,
+    nullable: NullableOperation,
+    boxed: fn(Rc<Ref<FerroObject>>) -> BoxedValue,
+    boxed_nullable: fn(Rc<Option<Ref<FerroObject>>>) -> BoxedValue,
+}
+
+impl HandleForm {
+    const fn of<T: ObjectType>() -> Self {
+        fn boxed<T: ObjectType>(value: Rc<Ref<FerroObject>>) -> BoxedValue {
+            // SAFETY: `Ref` is transparent over a pointer whose type does not name the class, and who boxes has a handle of a `T`.
+            unsafe { Rc::from_raw(Rc::into_raw(value).cast::<Ref<T>>()) }
+        }
+        fn boxed_nullable<T: ObjectType>(value: Rc<Option<Ref<FerroObject>>>) -> BoxedValue {
+            // SAFETY: as above; so have the nullable forms one layout.
+            unsafe { Rc::from_raw(Rc::into_raw(value).cast::<Option<Ref<T>>>()) }
+        }
+        fn from_object<T: ObjectType>(value: Ref<FerroObject>) -> Option<BoxedValue> {
+            handle_from_object(const { &HandleForm::of::<T>() }, value)
+        }
+        fn nullable<T: ObjectType>(request: NullableRequest<'_>) -> Option<BoxedValue> {
+            handle_nullable_operation(const { &HandleForm::of::<T>() }, request)
+        }
+        Self {
+            class: T::TYPE,
+            identity: T::IDENTITY,
+            ids: || [TypeId::of::<Ref<T>>(), TypeId::of::<Option<Ref<T>>>()],
+            name: crate::type_names::stored_name::<Ref<T>>,
+            from_object: from_object::<T>,
+            nullable: nullable::<T>,
+            boxed: boxed::<T>,
+            boxed_nullable: boxed_nullable::<T>,
+        }
+    }
+}
+
+/// The object in a boxed handle of any class.
+///
+/// # Safety
+/// `value` is a `Ref<T>`: the registry has its type among those of handles.
+unsafe fn handle_in(value: &dyn std::any::Any) -> &Ref<FerroObject> {
+    // SAFETY: the caller's; `Ref` is transparent over a pointer whose type does not name the class.
+    unsafe { &*std::ptr::from_ref(value).cast::<Ref<FerroObject>>() }
+}
+
+fn handle_as_object(value: &dyn AnyValue) -> Option<Ref<FerroObject>> {
+    // SAFETY: `ValueTypes::as_object` finds this function by the type of the value.
+    Some(unsafe { handle_in(value.as_any()) }.clone())
+}
+
+#[inline(never)]
+fn handle_from_object(form: &'static HandleForm, value: Ref<FerroObject>) -> Option<BoxedValue> {
+    (*value).get_type().derives_from(form.identity).then(|| (form.boxed)(Rc::new(value)))
+}
+
+/// [`nullable_operation`] of the handles of a class. Who has the operation found it by the type of the value it gives.
+#[inline(never)]
+fn handle_nullable_operation(form: &'static HandleForm, request: NullableRequest<'_>) -> Option<BoxedValue> {
+    match request {
+        NullableRequest::Unwrap(value) => {
+            // SAFETY: the registry has the operation for the type `Option<Ref<T>>` of the value, whose layout is one for all classes.
+            let value = unsafe { &*std::ptr::from_ref(value.as_any()).cast::<Option<Ref<FerroObject>>>() };
+            value.clone().map(|value| (form.boxed)(Rc::new(value)))
+        }
+        NullableRequest::Null => Some((form.boxed_nullable)(Rc::new(None))),
+        NullableRequest::Wrap(value) => {
+            // SAFETY: the registry has the operation for the type `Ref<T>` of the value.
+            Some((form.boxed_nullable)(Rc::new(Some(unsafe { handle_in(value) }.clone()))))
+        }
+    }
+}
+
 /// The operation of the nullable form of an enumeration with tables
 /// ([`ValueTypes::register_nullable_enum`]): its two tables, and the code that every enumeration
 /// shares.
@@ -340,11 +422,37 @@ fn nullable_enum_member(
 
 type ObjectFn = fn(&dyn AnyValue) -> Option<Ref<FerroObject>>;
 type FromObjectFn = fn(Ref<FerroObject>) -> Option<BoxedValue>;
-type InterfaceFn = Rc<dyn Fn(&Ref<FerroObject>) -> Option<BoxedValue>>;
-type ReferenceIdentityFn = Rc<dyn Fn(&dyn AnyValue) -> Option<*const ()>>;
-type InterfaceObjectFn = Rc<dyn Fn(&dyn AnyValue) -> Option<Ref<FerroObject>>>;
-type OrderingFn = Rc<dyn Fn(&dyn AnyValue, &dyn AnyValue) -> Option<std::cmp::Ordering>>;
+type AnyClosure = Rc<dyn for<'a> Call1<&'a dyn std::any::Any, Option<BoxedValue>>>;
+type BoxedClosure = Rc<dyn for<'a> Call1<&'a BoxedValue, Option<BoxedValue>>>;
+type ReferenceIdentityFn = Rc<dyn for<'a> Call1<&'a dyn AnyValue, Option<*const ()>>>;
+type InterfaceObjectFn = Rc<dyn for<'a> Call1<&'a dyn AnyValue, Option<Ref<FerroObject>>>>;
+type OrderingFn = Rc<dyn for<'a, 'b> Call2<&'a dyn AnyValue, &'b dyn AnyValue, Option<std::cmp::Ordering>>>;
 type ReferenceViewFn = Rc<dyn Fn(&BoxedValue) -> Option<BoxedValue>>;
+
+/// The cast of an object to the handle of an interface its class declares, with its types erased as in [`TypedConvert`].
+#[derive(Clone, Copy)]
+struct InterfaceFn {
+    adapter: unsafe fn(*const (), &Ref<FerroObject>) -> Option<BoxedValue>,
+    typed: *const (),
+}
+
+impl InterfaceFn {
+    fn of<T: ObjectType, I: PropertyValue>(cast: fn(Ref<T>) -> I) -> Self {
+        /// # Safety
+        /// `typed` is a `fn(Ref<T>) -> I`.
+        unsafe fn adapter<T: ObjectType, I: PropertyValue>(typed: *const (), object: &Ref<FerroObject>) -> Option<BoxedValue> {
+            // SAFETY: the constructor stored a function of this type.
+            let cast = unsafe { std::mem::transmute::<*const (), fn(Ref<T>) -> I>(typed) };
+            object.cast::<T>().map(|object| Rc::new(cast(object)) as BoxedValue)
+        }
+        Self { adapter: adapter::<T, I>, typed: cast as *const () }
+    }
+
+    fn apply(self, object: &Ref<FerroObject>) -> Option<BoxedValue> {
+        // SAFETY: `adapter` was made for `typed` by the constructor that paired them.
+        unsafe { (self.adapter)(self.typed, object) }
+    }
+}
 
 /// The registrations that recover values from `Rc<dyn Any>` (the erased boxers and the reference
 /// views), apart from the table: only an application that makes one links them and their maps.
@@ -653,10 +761,13 @@ impl Conversion {
     }
 }
 
-fn insert_object(id: TypeId, as_object: ObjectFn, from_object: FromObjectFn, class: &'static TypeInfo) {
+#[inline(never)]
+fn insert_object(form: &'static HandleForm) {
+    let [id, nullable] = (form.ids)();
     with_registry(|r| {
-        r.objects.insert(id, (as_object, from_object, class));
+        r.objects.insert(id, (handle_as_object, form.from_object, form.class));
     });
+    insert_nullable(nullable, ValueType::new(id, (form.name)()), form.nullable);
 }
 
 fn insert_interface(interface: TypeId, class: &'static TypeInfo, convert: InterfaceFn) {
@@ -828,6 +939,8 @@ impl ValueTypes {
     /// now if the table is in use on the thread, and otherwise when it is
     /// first used. This is how classes register their handle types: a
     /// thread that never converts untyped values does not build the table.
+    // Not copied into the initialisation of each class, which calls it once for each thread (docs/binary-size.md, section 4.44).
+    #[inline(never)]
     pub fn register_deferred(register: fn()) {
         if REGISTRY.with(|r| r.borrow().is_some()) {
             register();
@@ -869,6 +982,15 @@ impl ValueTypes {
     #[cfg(ferroui_no_reflection)]
     #[inline(always)]
     pub fn register_used<T: ?Sized + ValueTypeRegistration>() {}
+
+    /// What [`register_used`](Self::register_used) registers for `T`, for a caller that does it for many types; `None` where it does nothing.
+    #[inline(always)]
+    pub(crate) fn used<T: ?Sized + ValueTypeRegistration>() -> Option<fn()> {
+        #[cfg(not(ferroui_no_reflection))]
+        return Some(<T as ValueTypeRegistration>::register_value_conversions);
+        #[cfg(ferroui_no_reflection)]
+        return None;
+    }
 
     /// Whether the tables of types are kept: the feature `full-reflection` of this crate (and its
     /// own unit tests), decided where this crate is built, whatever crate asks.
@@ -943,7 +1065,7 @@ impl ValueTypes {
     /// Registers an assignability cast as [`register_cast`](Self::register_cast) does, with a
     /// cast that captures state: a closure stored for the pair of types.
     pub fn register_cast_with<TFrom: 'static, TTo: PropertyValue>(cast: impl Fn(&TFrom) -> TTo + 'static) {
-        let convert: Rc<dyn Fn(&dyn std::any::Any) -> Option<BoxedValue>> =
+        let convert: AnyClosure =
             Rc::new(move |v: &dyn std::any::Any| v.downcast_ref::<TFrom>().map(|v| Rc::new(cast(v)) as BoxedValue));
         insert_any_cast((TypeId::of::<TFrom>(), TypeId::of::<TTo>()), ErasedConversion::AnyClosure(convert));
     }
@@ -1052,7 +1174,7 @@ impl ValueTypes {
     pub fn register_conversion_with<TFrom: 'static, TTo: PropertyValue>(
         convert: impl Fn(&TFrom) -> Option<TTo> + 'static,
     ) {
-        let convert: Rc<dyn Fn(&dyn std::any::Any) -> Option<BoxedValue>> = Rc::new(move |v: &dyn std::any::Any| {
+        let convert: AnyClosure = Rc::new(move |v: &dyn std::any::Any| {
             v.downcast_ref::<TFrom>().and_then(&convert).map(|v| Rc::new(v) as BoxedValue)
         });
         insert_conversion((TypeId::of::<TFrom>(), TypeId::of::<TTo>()), ErasedConversion::AnyClosure(convert));
@@ -1068,18 +1190,7 @@ impl ValueTypes {
     /// bindings recognise values of it as objects with registered properties
     /// and can convert them to base class handles and nullable handles.
     pub fn register_object<T: ObjectType>() {
-        fn as_object<T: ObjectType>(value: &dyn AnyValue) -> Option<Ref<FerroObject>> {
-            let ptr = downcast_any_data(value.as_any(), TypeId::of::<Ref<T>>())?;
-            // SAFETY: `downcast_any_data` verified the runtime type is `Ref<T>`.
-            Some(unsafe { ptr.cast::<Ref<T>>().as_ref() }.clone().upcast::<FerroObject>())
-        }
-        fn from_object<T: ObjectType>(value: Ref<FerroObject>) -> Option<BoxedValue> {
-            let ptr = value.clone_if_derives(T::IDENTITY)?;
-            // SAFETY: `clone_if_derives` verified the runtime class derives from `T`.
-            Some(Rc::new(unsafe { Ref::<T>::from_checked_ptr(ptr) }) as BoxedValue)
-        }
-        insert_object(TypeId::of::<Ref<T>>(), as_object::<T>, from_object::<T>, T::TYPE);
-        Self::register_nullable::<Ref<T>>();
+        insert_object(const { &HandleForm::of::<T>() });
         // The conversions of the root handle to `Ref<T>` and `Option<Ref<T>>` are derived from
         // this entry when they are looked up (`Conversion::find`): no code per class.
     }
@@ -1167,9 +1278,7 @@ impl ValueTypes {
     /// this when the class is initialised. When several classes of a chain
     /// register the same interface, the most derived one converts.
     pub fn register_interface<T: ObjectType, I: PropertyValue>(cast: fn(Ref<T>) -> I) {
-        let convert: InterfaceFn =
-            Rc::new(move |o: &Ref<FerroObject>| o.cast::<T>().map(|o| Rc::new(cast(o)) as BoxedValue));
-        insert_interface(TypeId::of::<I>(), T::TYPE, convert);
+        insert_interface(TypeId::of::<I>(), T::TYPE, InterfaceFn::of(cast));
         Self::register_nullable::<I>();
     }
 
@@ -1183,14 +1292,14 @@ impl ValueTypes {
         let class = object.get_type();
         let (cast, wrap) = with_registry(|r| {
             if let Some(cast) = r.interface_cast(target, class) {
-                return (Some(cast.clone()), None);
+                return (Some(*cast), None);
             }
             let Some(inner) = r.nullable_inner.get(&target) else {
                 return (None, None);
             };
-            (r.interface_cast(inner.id(), class).cloned(), r.casts.get(&(inner.id(), target)).cloned())
+            (r.interface_cast(inner.id(), class).copied(), r.casts.get(&(inner.id(), target)).cloned())
         });
-        let value = cast?(object)?;
+        let value = cast?.apply(object)?;
         match wrap {
             Some(wrap) => wrap.apply(&value),
             None if value_type_id(&*value) == target => Some(value),
@@ -1219,6 +1328,22 @@ impl ValueTypes {
         Self::normalize_nullable(value)
     }
 
+    /// Whether `id` is a type for values of any type, whose contents are what a binding passes on.
+    #[inline]
+    pub(crate) fn is_untyped(id: TypeId) -> bool {
+        is_untyped_wrapper(id)
+    }
+
+    /// Whether a binding passes `value` on as it is: it is neither a nullable or an untyped wrapper, which
+    /// [`normalize`](Self::normalize) opens, nor one of the marks that say something to a binding.
+    pub(crate) fn is_plain(value: &BoxedValue) -> bool {
+        let id = value_type_id(&**value);
+        id != TypeId::of::<crate::UnsetValueType>()
+            && id != TypeId::of::<crate::DoNothingType>()
+            && !is_untyped_wrapper(id)
+            && !with_registry(|r| r.nullable.contains_key(&id))
+    }
+
     /// [`normalize`](Self::normalize) of a value that is a nullable or an untyped wrapper.
     #[inline(never)]
     fn normalize_nullable(value: BoxedValue) -> Option<BoxedValue> {
@@ -1245,6 +1370,18 @@ impl ValueTypes {
                 None => Some(value),
             };
         }
+    }
+
+    /// The text a value is, `None` for one that is no text. An object of the binding of another language is asked: it has a text of its own.
+    pub fn text_of(value: &dyn AnyValue) -> Option<Cow<'_, str>> {
+        if let Some(text) = value.downcast_ref::<String>() {
+            return Some(Cow::Borrowed(text));
+        }
+        #[cfg(feature = "language-binding")]
+        let text = crate::language_binding::text_of(value).map(Cow::Owned);
+        #[cfg(not(feature = "language-binding"))]
+        let text = None;
+        text
     }
 
     /// The text form of a value (its `ToString()`): its registered display
@@ -1320,7 +1457,9 @@ impl ValueTypes {
                 format!("System.Nullable`1[{}]", Self::type_full_name(inner))
             }
             Some(inner) => Self::type_full_name(inner),
-            None => type_.name().to_string(),
+            // With `original-names` there is no name of a Rust type.
+            None if type_.name.is_empty() => format!("{:?}", type_.id),
+            None => type_.name.to_string(),
         }
     }
 
@@ -1418,7 +1557,7 @@ impl ValueTypes {
     /// never a temporary adapter or a value-derived hash. The address is only
     /// compared, never dereferenced. Registration does not change conversions.
     pub fn register_reference_identity<T: 'static>(identity: fn(&T) -> *const ()) {
-        let identity: ReferenceIdentityFn = Rc::new(move |value| value.downcast_ref::<T>().map(identity));
+        let identity: ReferenceIdentityFn = Rc::new(move |value: &dyn AnyValue| value.downcast_ref::<T>().map(identity));
         with_registry(|r| { r.reference_identities.insert(TypeId::of::<T>(), identity); });
     }
 
@@ -1434,7 +1573,7 @@ impl ValueTypes {
 
     fn boxed_reference_identity(value: &BoxedValue) -> *const () {
         let identity = with_registry(|r| r.reference_identities.get(&value_type_id(&**value)).cloned());
-        if let Some(identity) = identity.and_then(|identity| identity(&**value)) {
+        if let Some(identity) = identity.and_then(|identity| identity.run(&**value)) {
             return identity;
         }
         let object = Self::reference_object(value).unwrap_or_else(|| value.clone());
@@ -1474,10 +1613,28 @@ impl ValueTypes {
     /// is viewed as the element it refers to while that is alive: a value that is one (a `DataContext`
     /// that is an ancestor of its element) is the element to a binding.
     pub fn as_object(value: &dyn AnyValue) -> Option<Ref<FerroObject>> {
-        if let Some(o) = value.downcast_ref::<Ref<FerroObject>>() {
-            return Some(o.clone());
+        let any = value.as_any();
+        let id = <dyn std::any::Any>::type_id(any);
+        if id == TypeId::of::<Ref<FerroObject>>() {
+            // SAFETY: `id == TypeId::of::<Ref<FerroObject>>()` just verified the concrete type of `any`.
+            return Some(unsafe { &*(any as *const dyn std::any::Any as *const Ref<FerroObject>) }.clone());
         }
-        let id = value_type_id(&*value);
+        Self::object_of_type(value, id)
+    }
+
+    /// [`as_object`](Self::as_object) for whoever has asked `value` for its type already: `id` is that type. To ask takes two calls through the
+    /// table of the value, and a value may stand for another one.
+    #[inline]
+    pub(crate) fn object_of_type(value: &dyn AnyValue, id: TypeId) -> Option<Ref<FerroObject>> {
+        debug_assert_eq!(id, value_type_id(value), "the type is that of the value");
+        if id == TypeId::of::<Ref<FerroObject>>() {
+            // SAFETY: `id` is the concrete `TypeId` of `value.as_any()`.
+            return Some(unsafe { &*(value.as_any() as *const dyn std::any::Any as *const Ref<FerroObject>) }.clone());
+        }
+        Self::object_of_registered_type(value, id)
+    }
+
+    fn object_of_registered_type(value: &dyn AnyValue, id: TypeId) -> Option<Ref<FerroObject>> {
         // A type is in one of the three tables: the first that has it answers, and the
         // tables after it are not asked.
         let (f, interface) = with_registry(|r| {
@@ -1488,7 +1645,7 @@ impl ValueTypes {
         });
         match f {
             Some(f) => f(value),
-            None => interface.and_then(|f| f(value)),
+            None => interface.and_then(|f| f.run(value)),
         }
     }
 
@@ -1890,6 +2047,31 @@ impl ValueTypes {
         }
     }
 
+    /// What a cast to the "any value" type ([`ValueType::object`]) holds: null or the contents of
+    /// a nullable, and the object itself for a model handle. Without the box of the cast, for one
+    /// who takes the contents out of it at once.
+    pub fn untyped_contents(value: &BoxedValue) -> Option<BoxedValue> {
+        Self::unwrapped(value.clone())
+    }
+
+    /// [`untyped_contents`](Self::untyped_contents) of a box that is of no use after that: each getter of a declaration boxes its value and ends with this, so
+    /// this is one function that drops the box, and they have the box alone (docs/binary-size.md, section 4.44).
+    #[inline(never)]
+    pub(crate) fn unwrapped(value: BoxedValue) -> Option<BoxedValue> {
+        let held = value.as_any();
+        let id = held.type_id();
+        if id == TypeId::of::<Option<BoxedValue>>() {
+            return held.downcast_ref::<Option<BoxedValue>>().cloned().flatten();
+        }
+        // A value that is none of these is its own untyped form, which one registry
+        // access says (the boxing of every item of a source comes here).
+        if !is_untyped_wrapper(id) && with_registry(|r| r.is_own_untyped_form(id)) {
+            Some(value)
+        } else {
+            Self::untyped_object_form(&value)
+        }
+    }
+
     /// Casts a value to exactly `target`, performing only the casts that
     /// [`is_assignable`](Self::is_assignable) describes. Returns `None` if
     /// the type of the value is not assignable to `target`, or if the value
@@ -1900,15 +2082,7 @@ impl ValueTypes {
             return Some(value.clone());
         }
         if target.is_object() {
-            // The untyped form of the value: null or the contents of a
-            // nullable, and the object itself for a model handle. A value that
-            // is none of these is its own untyped form, which one registry
-            // access says (the boxing of every item of a source comes here).
-            let untyped = if !is_untyped_wrapper(id) && with_registry(|r| r.is_own_untyped_form(id)) {
-                Some(value.clone())
-            } else {
-                Self::untyped_object_form(value)
-            };
+            let untyped = Self::untyped_contents(value);
             return if target.is::<Option<BoxedValue>>() {
                 Some(Rc::new(untyped))
             } else {
@@ -2048,13 +2222,13 @@ impl ValueTypes {
             with_registry(|r| (r.orderings.get(&a_id).cloned(), r.orderings.contains_key(&b_id)));
         let compare = compare?;
         if a_id == b_id {
-            return compare(&*a, &*b);
+            return compare.run(&*a, &*b);
         }
         if !right_is_ordered && !Self::is_enumeration(b_id) {
             return None;
         }
         match Self::try_convert(Some(&b), ValueType::of_value(&*a)) {
-            Some(Some(converted)) => compare(&*a, &*converted),
+            Some(Some(converted)) => compare.run(&*a, &*converted),
             _ => Some(float_order(number_as_f64(&*a)?, number_as_f64(&*b)?)),
         }
     }
@@ -2516,7 +2690,7 @@ fn register_defaults() {
     ValueTypes::register_nullable::<Rc<dyn crate::input::ICommand>>();
     ValueTypes::register_nullable::<crate::data::core::plugins::ObservableValue>();
 
-    crate::utilities::Decimal::register_value_type();
+    crate::markup_types::register_decimal_value_type();
 
     // The order of the values of the primitive types and of the dates (`IComparable`).
     macro_rules! orderings {
@@ -2635,7 +2809,7 @@ impl ValueTypes {
     /// object to the handle of a contract it implements). A cast is also a
     /// conversion.
     pub fn register_boxed_cast<TFrom: 'static, TTo: PropertyValue>(cast: impl Fn(&BoxedValue) -> Option<TTo> + 'static) {
-        let cast: Rc<dyn Fn(&BoxedValue) -> Option<BoxedValue>> = Rc::new(move |v: &BoxedValue| cast(v).map(|v| Rc::new(v) as BoxedValue));
+        let cast: BoxedClosure = Rc::new(move |v: &BoxedValue| cast(v).map(|v| Rc::new(v) as BoxedValue));
         insert_cast((TypeId::of::<TFrom>(), TypeId::of::<TTo>()), ErasedConversion::BoxedClosure(cast));
     }
 
@@ -2747,6 +2921,43 @@ mod tests {
             return shape.sides();
         }
         panic!("unexpected type {}", (**value).type_name());
+    }
+
+    /// What is asked of nearly every value a binding or a template passes on, against the same with a question for each type.
+    #[test]
+    fn what_most_values_are_is_said_by_their_type_alone() {
+        use crate::ferro_property::PLACES_ASKED;
+        let asked = |run: &dyn Fn()| {
+            let before = PLACES_ASKED.get();
+            run();
+            PLACES_ASKED.get() - before
+        };
+        let object = crate::styling::test_support::Class1::new();
+        let root: Ref<FerroObject> = object.clone().upcast();
+        let inner: BoxedValue = Rc::new(5.0f64);
+        let plain: [BoxedValue; 5] = [Rc::new(5i32), Rc::new(5.0f64), Rc::new(true), Rc::new("text".to_string()), Rc::new(Some(5i32))];
+        for value in &plain {
+            assert_eq!(asked(&|| assert!(ValueTypes::as_object(&**value).is_none())), 0, "{value:?}");
+        }
+        for value in &plain[..4] {
+            assert_eq!(asked(&|| assert!(Rc::ptr_eq(&ValueTypes::unwrapped(value.clone()).unwrap(), value))), 0, "{value:?}");
+        }
+        // An object in the form of all objects and in that of its class. One that may be none is not looked into.
+        let objects: [BoxedValue; 2] = [Rc::new(root.clone()), Rc::new(object.clone())];
+        for value in [Rc::new(Some(root.clone())) as BoxedValue, Rc::new(Some(object.clone()))] {
+            assert!(ValueTypes::as_object(&*value).is_none(), "{value:?}");
+        }
+        for value in &objects {
+            assert!(ValueTypes::as_object(&**value).is_some_and(|found| found == root), "{value:?}");
+        }
+        assert_eq!(asked(&|| assert!(ValueTypes::as_object(&*objects[0]).is_some())), 0);
+        let none: BoxedValue = Rc::new(None::<Ref<FerroObject>>);
+        assert!(ValueTypes::as_object(&*none).is_none());
+        // What a value for any holds, however often it is in one.
+        let held: BoxedValue = Rc::new(Some(inner.clone()));
+        assert!(Rc::ptr_eq(&ValueTypes::unwrapped(held).unwrap(), &inner));
+        assert!(ValueTypes::unwrapped(Rc::new(None::<BoxedValue>)).is_none());
+        assert!(Rc::ptr_eq(&ValueTypes::unwrapped(Rc::new(inner.clone())).unwrap(), &inner));
     }
 
     #[test]
@@ -2897,6 +3108,114 @@ mod tests {
     }
 
     ferro_markup_enum!(TableMode { Low, High }, { namespace: "Tests.Display" });
+
+    /// A value that stands for another one, as a member of an enumeration and a resource of another language do, and counts how often it is asked
+    /// for it.
+    struct StandsFor(BoxedValue, std::cell::Cell<u32>);
+
+    impl AnyValue for StandsFor {
+        fn any_value_held(&self) -> Option<&dyn std::any::Any> {
+            self.1.set(self.1.get() + 1);
+            Some(self.0.as_any())
+        }
+
+        fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
+            self.0.value_eq(other)
+        }
+
+        fn any_value_type_name(&self) -> &'static str {
+            "stands for"
+        }
+    }
+
+    trait IHasObject {
+        fn object(&self) -> Option<Ref<FerroObject>>;
+    }
+
+    impl PartialEq for dyn IHasObject {
+        fn eq(&self, other: &Self) -> bool {
+            std::ptr::addr_eq(self as *const Self, other as *const Self)
+        }
+    }
+
+    struct HasObject(Option<Ref<FerroObject>>);
+
+    impl IHasObject for HasObject {
+        fn object(&self) -> Option<Ref<FerroObject>> {
+            self.0.clone()
+        }
+    }
+
+    /// Whatever the type of a value is, and whether the value is there itself or another one stands for it: the object is the same one, and so are
+    /// the types whose members it has.
+    #[test]
+    fn the_object_of_a_value_is_found_through_whatever_stands_for_it() {
+        register_named();
+        ValueTypes::register_object::<StyledElement>();
+        ValueTypes::register_element_ref::<StyledElement>();
+        ValueTypes::register_interface_object::<Rc<dyn IHasObject>>(|handle| handle.object());
+        ValueTypes::register_nullable_enum::<NamedMode>();
+        let element = StyledElement::new();
+        let object = FerroObject::to_ref(&element);
+        let gone = crate::ElementRef::of(&StyledElement::new());
+        let member = <NamedMode as MarkupTyped>::MARKUP.enum_from_value(1).expect("the member");
+        assert_eq!(member.downcast_ref::<NamedMode>(), Some(&NamedMode::Second));
+        let nullable_member =
+            ValueTypes::try_convert(Some(&member), ValueType::of::<Option<NamedMode>>()).flatten().expect("the nullable member");
+        let with_object = |value: BoxedValue| (value, true);
+        let without = |value: BoxedValue| (value, false);
+        let values = [
+            with_object(Rc::new(object.clone())),
+            with_object(Rc::new(element.clone())),
+            with_object(Rc::new(crate::ElementRef::of(&element))),
+            with_object(Rc::new(Rc::new(HasObject(Some(object.clone()))) as Rc<dyn IHasObject>)),
+            // The nullable form of a handle is in no table: it is unwrapped before.
+            without(Rc::new(Some(element.clone()))),
+            without(Rc::new(None::<Ref<StyledElement>>)),
+            without(Rc::new(gone)),
+            without(Rc::new(Rc::new(HasObject(None)) as Rc<dyn IHasObject>)),
+            without(member),
+            without(nullable_member),
+            without(Rc::new(NamedSize(3))),
+            without(Rc::new(Rc::new(NamedVm))),
+            without(Rc::new(5i32)),
+            without(Rc::new("text".to_string())),
+        ];
+        for (value, is_object) in values {
+            let type_ = ValueType::of_value(&*value);
+            assert_eq!(ValueTypes::as_object(&*value), is_object.then(|| object.clone()), "{type_}");
+            let stands: BoxedValue = Rc::new(StandsFor(value.clone(), std::cell::Cell::new(0)));
+            assert_eq!(ValueType::of_value(&*stands), type_);
+            assert_eq!(ValueTypes::as_object(&*stands), ValueTypes::as_object(&*value), "{type_}");
+            // One that stands for one that stands for it.
+            let twice: BoxedValue = Rc::new(StandsFor(stands.clone(), std::cell::Cell::new(0)));
+            assert_eq!(ValueTypes::as_object(&*twice), ValueTypes::as_object(&*value), "{type_}");
+            let types = |value: &BoxedValue| {
+                crate::metadata::markup_types_of(&**value).into_iter().map(std::ptr::from_ref).collect::<Vec<_>>()
+            };
+            assert_eq!(types(&stands), types(&value), "{type_}");
+            assert_eq!(types(&value).is_empty(), !is_object && crate::metadata::MarkupType::find_by_handle(value.value_type_id()).is_none(), "{type_}");
+            // The same object is one whatever holds it; any other value is itself alone.
+            assert_eq!(ValueTypes::reference_equals(&value, &(Rc::new(object.clone()) as BoxedValue)), is_object, "{type_}");
+            assert_eq!(ValueTypes::reference_equals(&stands, &(Rc::new(object.clone()) as BoxedValue)), is_object, "{type_}");
+        }
+    }
+
+    /// To ask a value for its type may be a call into another language, and is two calls through its table: once is enough for its object, and once
+    /// for its object and the types of its members.
+    #[test]
+    fn a_value_is_asked_for_its_type_once() {
+        register_named();
+        // The function that is given the type asks again to compare, where such checks are on.
+        let compared = u32::from(cfg!(debug_assertions));
+        for value in [Rc::new(NamedSize(3)) as BoxedValue, Rc::new(5i32), Rc::new(Rc::new(NamedVm))] {
+            let stands = StandsFor(value, std::cell::Cell::new(0));
+            assert_eq!(ValueTypes::as_object(&stands), None);
+            assert_eq!(stands.1.replace(0), 1 + compared, "for its object");
+            crate::metadata::markup_types_of(&stands);
+            assert_eq!(stands.1.replace(0), 1 + compared, "for the types of its members");
+        }
+    }
 
     /// The nullable form of an enumeration registered with its tables: a member wraps into a box
     /// of a static value of the nullable form, a null is one too, and a nullable member (whichever

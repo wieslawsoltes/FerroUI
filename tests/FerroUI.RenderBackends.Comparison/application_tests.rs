@@ -17,13 +17,13 @@ use ferroui_base::{ferro_class, ferro_impl_classes, instantiate, BoxedValue, Fer
 use ferroui_controls::{
     AppBuilder, Application, ApplicationImpl, Button, Control, NewApplication, StackPanel, TextBlock, TextBox, Window,
 };
-use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
-use ferroui_headless::{
+use ferroui_platform_integration::HarfBuzzApplicationExtensions;
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession, HeadlessWindowExtensions,
 };
-use ferroui_skia::SkiaApplicationExtensions;
+use ferroui_platform_integration::SkiaApplicationExtensions;
 use ferroui_themes_fluent::FluentTheme;
-use ferroui_vello::VelloApplicationExtensions;
+use ferroui_platform_integration::VelloApplicationExtensions;
 use std::rc::Rc;
 use std::sync::Mutex;
 

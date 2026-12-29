@@ -30,7 +30,12 @@
 //! - the invisible group of a macro fragment is removed where it holds one identifier,
 //!   path, literal or lifetime (not inside an attribute), and next to a `::`.
 //!
+//! [`macro@constructor`] and [`instantiate!`] are the other macros of the type system that need the tokens
+//! of what they are given: they make an object where it stays.
+//!
 //! The crate has no dependencies.
+
+mod in_place;
 
 use proc_macro::{Delimiter, Group, Ident, Literal, Punct, Spacing, Span, TokenStream, TokenTree};
 
@@ -43,6 +48,42 @@ pub fn ferro_idents(input: TokenStream) -> TokenStream {
         Ok(None) => input,
         Err(failure) => failure.into_tokens(),
     }
+}
+
+/// Writes `construct_in` beside the function `construct` of a class, which creates its data:
+///
+/// ```ignore
+/// #[ferroui_base::constructor]
+/// pub fn construct() -> Self {
+///     Self { base: Control::construct(), child: RefCell::new(None) }
+/// }
+/// ```
+///
+/// An element is about a kilobyte. `construct` makes it on the stack, each base class within a copy of the
+/// next one; `construct_in` writes the same values, in the same order, to where the object stays, and
+/// [`instantiate!`] calls it. The function may have arguments and another name (`construct_with`), and
+/// statements before the value it ends with. That value names every field, `base` first, or is a call of
+/// another constructor. The base class has the attribute, too.
+///
+/// `construct` alone is a constructor as well: a class of an application needs no attribute and is given
+/// to the function `instantiate`.
+///
+/// It is there with the feature `language-binding` of `ferroui-base`, whose applications make their elements
+/// one by one. Without it the function stays as it is and [`instantiate!`] calls it.
+#[proc_macro_attribute]
+pub fn constructor(attribute: TokenStream, function: TokenStream) -> TokenStream {
+    if let Some(token) = attribute.into_iter().next() {
+        return Failure::new("the attribute has no arguments", token.span()).into_tokens();
+    }
+    in_place::constructor(function).unwrap_or_else(Failure::into_tokens)
+}
+
+/// Makes an object where it stays: `instantiate!(Self::construct(owner))` for a class with
+/// [`macro@constructor`], or `instantiate!(Self { base: Canvas::construct(), size })` where the base class has
+/// it. The function `instantiate` does the same with a value that is there already, which it copies.
+#[proc_macro]
+pub fn instantiate(value: TokenStream) -> TokenStream {
+    in_place::instantiate(value).unwrap_or_else(Failure::into_tokens)
 }
 
 /// A message for `compile_error!` and where it applies.

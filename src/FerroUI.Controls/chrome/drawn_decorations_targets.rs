@@ -83,7 +83,7 @@ mod tests {
         let stand_ins = [
             // This file, which names the method it searches for.
             "FerroUI.Controls/chrome/drawn_decorations_targets.rs",
-            "FerroUI.Controls/platform/i_window_impl.rs",
+            "FerroUI.Windowing.Contracts/platform/i_window_impl.rs",
             "FerroUI.Controls/platform/platform_manager_tests.rs",
             "FerroUI.Controls/testing/mock_window_impl.rs",
             "FerroUI.DesignerSupport/remote/previewer_window_impl.rs",

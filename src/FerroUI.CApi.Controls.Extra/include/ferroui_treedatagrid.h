@@ -118,6 +118,10 @@ FerroStatus ferro_treedatagrid_i_column_header(FerroHandle this, FerroHandle* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_treedatagrid_i_column_width(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_controls_treedatagrid::models::IColumn::width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_treedatagrid_i_column_width_by_value(FerroHandle this, FerroControlsGridLength* out);
+
 // Calls `ferroui_controls_treedatagrid::models::IColumn::sort_direction`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_treedatagrid_i_column_sort_direction(FerroHandle this, int32_t* out, bool* present);
@@ -178,6 +182,10 @@ FerroStatus ferro_i_update_column_layout_commit_actual_width(FerroHandle this, b
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_update_column_layout_set_width(FerroHandle this, FerroHandle width);
 
+// Calls `ferroui_controls_treedatagrid::models::IUpdateColumnLayout::set_width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_update_column_layout_set_width_by_value(FerroHandle this, FerroControlsGridLength width);
+
 // Calls `ferroui_controls_treedatagrid::models::IColumns::count`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_columns_count(FerroHandle this, int64_t* out);
@@ -201,6 +209,10 @@ FerroStatus ferro_i_columns_commit_actual_widths(FerroHandle this);
 // Calls `ferroui_controls_treedatagrid::models::IColumns::set_column_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_columns_set_column_width(FerroHandle this, int32_t column_index, FerroHandle width);
+
+// Calls `ferroui_controls_treedatagrid::models::IColumns::set_column_width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_columns_set_column_width_by_value(FerroHandle this, int32_t column_index, FerroControlsGridLength width);
 
 // Calls `ferroui_controls_treedatagrid::models::IColumns::viewport_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -333,6 +345,10 @@ FerroStatus ferro_tree_data_grid_presentation_add_sorted(FerroHandle this, void 
 // Calls `ferroui_controls_treedatagrid::presentation::TreeDataGridPresentation::remove_sorted`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_data_grid_presentation_remove_sorted(FerroHandle this, uint64_t token);
+
+// Calls `ferroui_controls_treedatagrid::presentation::TreeDataGridPresentation::move_rows`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_tree_data_grid_presentation_move_rows(FerroHandle this, const FerroHandle* indexes, int64_t indexes_count, FerroHandle target_, int32_t position, int32_t effects);
 
 // Calls `ferroui_controls_treedatagrid::presentation::TreeDataGridPresentation::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -814,6 +830,10 @@ FerroStatus ferro_column_list_base_commit_actual_widths(FerroHandle this);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_column_list_base_set_column_width(FerroHandle this, int32_t column_index, FerroHandle width);
 
+// Calls `ferroui_controls_treedatagrid::models::ColumnListBase::set_column_width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_column_list_base_set_column_width_by_value(FerroHandle this, int32_t column_index, FerroControlsGridLength width);
+
 // Calls `ferroui_controls_treedatagrid::models::ColumnListBase::viewport_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_column_list_base_viewport_changed(FerroHandle this, FerroBaseRect viewport);
@@ -870,6 +890,10 @@ FerroStatus ferro_core_check_box_column_is_three_state(FerroHandle this, bool* o
 // ferro_last_error(). Any thread.
 FerroStatus ferro_cell_column_base_new(FerroHandle header, FerroHandle width, FerroHandle options, FerroHandle* out);
 
+// Calls `ferroui_controls_treedatagrid::presentation::CellColumnBase::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_cell_column_base_new_by_value(FerroHandle header, bool has_width, FerroControlsGridLength width, FerroHandle options, FerroHandle* out);
+
 // Calls `ferroui_controls_treedatagrid::presentation::CellColumnBase::options`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_cell_column_base_options(FerroHandle this, FerroHandle* out);
@@ -881,6 +905,10 @@ FerroStatus ferro_cell_column_base_actual_width(FerroHandle this, double* out);
 // Calls `ferroui_controls_treedatagrid::presentation::CellColumnBase::width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_cell_column_base_width(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_controls_treedatagrid::presentation::CellColumnBase::width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_cell_column_base_width_by_value(FerroHandle this, FerroControlsGridLength* out);
 
 // Calls `ferroui_controls_treedatagrid::presentation::CellColumnBase::header`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -941,6 +969,10 @@ FerroStatus ferro_cell_column_base_commit_actual_width(FerroHandle this, bool* o
 // Calls `ferroui_controls_treedatagrid::presentation::CellColumnBase::set_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_cell_column_base_set_width(FerroHandle this, FerroHandle width);
+
+// Calls `ferroui_controls_treedatagrid::presentation::CellColumnBase::set_width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_cell_column_base_set_width_by_value(FerroHandle this, FerroControlsGridLength width);
 
 // Calls `ferroui_controls_treedatagrid::presentation::CellColumnFactory::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1027,6 +1059,10 @@ FerroStatus ferro_presentation_columns_list(FerroHandle this, FerroHandle* out);
 // Calls `ferroui_controls_treedatagrid::presentation::PresentationColumns::set_column_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_presentation_columns_set_column_width(FerroHandle this, int32_t index, FerroHandle width);
+
+// Calls `ferroui_controls_treedatagrid::presentation::PresentationColumns::set_column_width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_presentation_columns_set_column_width_by_value(FerroHandle this, int32_t index, FerroControlsGridLength width);
 
 // Calls `ferroui_controls_treedatagrid::presentation::TreeDataGridPresentationOptions::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1578,6 +1614,10 @@ FerroStatus ferro_tree_data_grid_row_finalize_unrealize(FerroHandle object);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_data_grid_row_update_selection(FerroHandle object, FerroHandle selection);
 
+// Calls `ferroui_controls_treedatagrid::primitives::TreeDataGridRowUnrealizeReason::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_tree_data_grid_row_unrealize_reason_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls_treedatagrid::primitives::TreeDataGridRowsPresenter::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_data_grid_rows_presenter_new(FerroHandle* out);
@@ -1697,6 +1737,12 @@ FerroStatus ferro_tree_data_grid_text_cell_text_alignment(FerroHandle object, in
 // Calls `ferroui_controls_treedatagrid::primitives::TreeDataGridTextCell::set_text_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_data_grid_text_cell_set_text_alignment(FerroHandle object, int32_t value);
+
+// The named parts expected in the control template. Any thread.
+//
+// Calls `ferroui_controls_treedatagrid::TreeDataGrid::TEMPLATE_PARTS`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_tree_data_grid_template_parts(FerroHandle* buffer, int64_t capacity, int64_t* count);
 
 // Calls `ferroui_controls_treedatagrid::TreeDataGrid::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -1982,9 +2028,17 @@ FerroStatus ferro_tree_data_grid_column_base_set_header_text(FerroHandle this, c
 // ferro_last_error(). Any thread.
 FerroStatus ferro_tree_data_grid_column_base_width(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_controls_treedatagrid::TreeDataGridColumnBase::width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_tree_data_grid_column_base_width_by_value(FerroHandle this, FerroControlsGridLength* out);
+
 // Calls `ferroui_controls_treedatagrid::TreeDataGridColumnBase::set_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_tree_data_grid_column_base_set_width(FerroHandle this, FerroHandle value);
+
+// Calls `ferroui_controls_treedatagrid::TreeDataGridColumnBase::set_width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_tree_data_grid_column_base_set_width_by_value(FerroHandle this, FerroControlsGridLength value);
 
 // Calls `ferroui_controls_treedatagrid::TreeDataGridColumnBase::can_user_resize`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -2014,17 +2068,33 @@ FerroStatus ferro_tree_data_grid_column_base_set_allow_tri_state_sorting(FerroHa
 // ferro_last_error(). Any thread.
 FerroStatus ferro_tree_data_grid_column_base_min_width(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_controls_treedatagrid::TreeDataGridColumnBase::min_width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_tree_data_grid_column_base_min_width_by_value(FerroHandle this, FerroControlsGridLength* out);
+
 // Calls `ferroui_controls_treedatagrid::TreeDataGridColumnBase::set_min_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_tree_data_grid_column_base_set_min_width(FerroHandle this, FerroHandle value);
+
+// Calls `ferroui_controls_treedatagrid::TreeDataGridColumnBase::set_min_width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_tree_data_grid_column_base_set_min_width_by_value(FerroHandle this, FerroControlsGridLength value);
 
 // Calls `ferroui_controls_treedatagrid::TreeDataGridColumnBase::max_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_tree_data_grid_column_base_max_width(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_controls_treedatagrid::TreeDataGridColumnBase::max_width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_tree_data_grid_column_base_max_width_by_value(FerroHandle this, FerroControlsGridLength* out, bool* present);
+
 // Calls `ferroui_controls_treedatagrid::TreeDataGridColumnBase::set_max_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_tree_data_grid_column_base_set_max_width(FerroHandle this, FerroHandle value);
+
+// Calls `ferroui_controls_treedatagrid::TreeDataGridColumnBase::set_max_width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_tree_data_grid_column_base_set_max_width_by_value(FerroHandle this, bool has_value, FerroControlsGridLength value);
 
 // Calls `ferroui_controls_treedatagrid::TreeDataGridColumnBase::begin_edit_gestures`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -2230,9 +2300,21 @@ FerroStatus ferro_tree_data_grid_row_drag_event_args_position(FerroHandle this, 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_tree_data_grid_row_drag_event_args_set_position(FerroHandle this, int32_t value);
 
+// Calls `ferroui_controls_treedatagrid::TreeDataGridRowDragStartedEventArgs::allowed_effects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_tree_data_grid_row_drag_started_event_args_allowed_effects(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_controls_treedatagrid::TreeDataGridRowDragStartedEventArgs::set_allowed_effects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_tree_data_grid_row_drag_started_event_args_set_allowed_effects(FerroHandle this, int32_t value);
+
 // Calls `ferroui_controls_treedatagrid::TreeDataGridRowDragStartedEventArgs::data_transfer`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_tree_data_grid_row_drag_started_event_args_data_transfer(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_controls_treedatagrid::TreeDataGridRowDragStartedEventArgs::key_modifiers`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_tree_data_grid_row_drag_started_event_args_key_modifiers(FerroHandle this, int32_t* out);
 
 // Calls `ferroui_controls_treedatagrid::TreeDataGridRowEventArgs::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -2319,6 +2401,10 @@ FerroStatus ferro_tree_data_grid_selection_mode_intersects(const FerroTreedatagr
 // Calls `ferroui_controls_treedatagrid::TreeDataGridSelectionMode::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_tree_data_grid_selection_mode_parse(const char* text, int64_t text_length, FerroTreedatagridTreeDataGridSelectionMode* out, bool* present);
+
+// Calls `ferroui_controls_treedatagrid::TreeDataGridSelectionMode::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_tree_data_grid_selection_mode_to_string(const FerroTreedatagridTreeDataGridSelectionMode* this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_controls_treedatagrid::selection::TreeDataGridCellSelectionInteraction::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

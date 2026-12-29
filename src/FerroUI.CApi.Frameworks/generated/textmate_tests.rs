@@ -30,6 +30,8 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_i_theme_provider_theme(0, std::ptr::null_mut()) } < 0, "ferro_i_theme_provider_theme");
     assert!(unsafe { ferro_language_configuration_line_comment(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_language_configuration_line_comment");
     assert!(unsafe { ferro_language_configuration_word_pattern(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_language_configuration_word_pattern");
+    assert!(unsafe { ferro_language_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_language_to_string");
+    assert!(unsafe { ferro_theme_name_all(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_theme_name_all");
     assert!(unsafe { ferro_theme_name_resource_name(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_theme_name_resource_name");
     assert!(unsafe { ferro_bundled_catalog_languages(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_bundled_catalog_languages");
     assert!(unsafe { ferro_bundled_catalog_grammar_contributions(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_bundled_catalog_grammar_contributions");
@@ -44,6 +46,8 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_color_map_get_color(0, 0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_color_map_get_color");
     assert!(unsafe { ferro_color_map_colors(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_color_map_colors");
     assert!(unsafe { ferro_color_map_colors_view(0, std::ptr::null_mut()) } < 0, "ferro_color_map_colors_view");
+    assert!(unsafe { ferro_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_error_to_string");
+    assert!(unsafe { ferro_filename_glob_error_to_string(std::ptr::null(), std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_filename_glob_error_to_string");
     assert!(unsafe { ferro_filename_glob_new(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_filename_glob_new");
     assert!(unsafe { ferro_filename_glob_pattern(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_filename_glob_pattern");
     assert!(unsafe { ferro_filename_glob_has_path_separator(0, std::ptr::null_mut()) } < 0, "ferro_filename_glob_has_path_separator");
@@ -77,14 +81,14 @@ fn generated_functions_0() {
     assert!(ferro_tokenization_model_set_grammar(0, 0) < 0, "ferro_tokenization_model_set_grammar");
     assert!(ferro_tokenization_model_clear_grammar(0) < 0, "ferro_tokenization_model_clear_grammar");
     assert!(unsafe { ferro_tokenization_model_line_count(0, std::ptr::null_mut()) } < 0, "ferro_tokenization_model_line_count");
-    assert!(unsafe { ferro_tokenization_model_line(0, 0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_tokenization_model_line");
-    assert!(unsafe { ferro_tokenization_model_is_line_invalid(0, 0, std::ptr::null_mut()) } < 0, "ferro_tokenization_model_is_line_invalid");
-    assert!(unsafe { ferro_tokenization_model_pending_line(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_tokenization_model_pending_line");
-    assert!(unsafe { ferro_tokenization_model_tokens(0, 0, std::ptr::null_mut()) } < 0, "ferro_tokenization_model_tokens");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_tokenization_model_line(0, 0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_tokenization_model_line");
+    assert!(unsafe { ferro_tokenization_model_is_line_invalid(0, 0, std::ptr::null_mut()) } < 0, "ferro_tokenization_model_is_line_invalid");
+    assert!(unsafe { ferro_tokenization_model_pending_line(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_tokenization_model_pending_line");
+    assert!(unsafe { ferro_tokenization_model_tokens(0, 0, std::ptr::null_mut()) } < 0, "ferro_tokenization_model_tokens");
     assert!(unsafe { ferro_tokenization_model_set_text(0, std::ptr::null(), 1) } < 0, "ferro_tokenization_model_set_text");
     assert!(unsafe { ferro_registry_new(std::ptr::null_mut()) } < 0, "ferro_registry_new");
     assert!(unsafe { ferro_registry_options(0, std::ptr::null_mut()) } < 0, "ferro_registry_options");
@@ -103,5 +107,8 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_font_style_contains(std::ptr::null(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_font_style_contains");
     assert!(unsafe { ferro_font_style_parse(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_font_style_parse");
     assert!(unsafe { ferro_theme_defaults(0, std::ptr::null_mut()) } < 0, "ferro_theme_defaults");
+    assert!(unsafe { ferro_regex_pattern_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_regex_pattern_value_equals");
+    assert!(unsafe { ferro_regex_pattern_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_regex_pattern_value_hash");
+    assert!(unsafe { ferro_regex_pattern_value_default(std::ptr::null_mut()) } < 0, "ferro_regex_pattern_value_default");
 }
 

@@ -68,6 +68,10 @@ FerroStatus ferro_control_state_adapter_capture(FerroHandle this, FerroHandle co
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hot_reload_key_namespace(char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_hot_reload::ReloadError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_reload_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_hot_reload::HotReloadSession::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hot_reload_session_new(FerroHandle* out);

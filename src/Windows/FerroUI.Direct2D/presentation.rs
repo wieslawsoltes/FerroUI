@@ -2,11 +2,10 @@ use crate::{
     bitmap::Bitmap,
     ffi::{self, Owned},
 };
-use ferroui_base::{
+use ferroui_rendering_contracts::{
     platform::{surfaces::IPlatformRenderSurface, *},
     PixelSize, RenderTargetCorruptedError, RenderTargetNotReadyError, Vector,
 };
-use ferroui_controls::platform::INativePlatformHandleSurface;
 use std::{
     any::{Any, TypeId},
     cell::RefCell,
@@ -93,6 +92,8 @@ impl IPlatformRenderInterfaceContext for Context {
         if matches!(level, MemoryTrimLevel::Background | MemoryTrimLevel::Critical) {
             crate::drawing::trim_path_cache();
             crate::fonts::trim_font_caches();
+            #[cfg(feature = "media3d")]
+            crate::scene3d::trim_caches();
         }
         let native_level = match level {
             MemoryTrimLevel::Idle => 0,
@@ -231,7 +232,7 @@ impl IRenderTarget for Target {
 #[cfg(test)]
 mod tests {
     use super::scene_fits_window;
-    use ferroui_base::PixelSize;
+    use ferroui_rendering_contracts::PixelSize;
 
     #[test]
     fn scene_fits_window_allows_rounding_and_rejects_stale_resize_sizes() {

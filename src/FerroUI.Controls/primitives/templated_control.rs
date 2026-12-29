@@ -27,6 +27,11 @@ pub struct TemplatedControl {
     applied_template: OptionCell<Rc<dyn IControlTemplate>>,
 }
 
+impl TemplatedControl {
+    #[doc(hidden)]
+    pub const __KIND: u16 = ferroui_base::type_kinds::TEMPLATED_CONTROL;
+}
+
 ferro_class! {
     TemplatedControl: Control, virtuals TemplatedControlImpl: ControlImpl {
         /// Called when the control's template is applied.
@@ -44,7 +49,7 @@ ferro_impl_classes!(TemplatedControl: VisualImpl, InteractiveImpl, InputElementI
 
 ferroui_base::ferro_impl_classes!(TemplatedControl: FerroObjectImpl);
 
-impl StyledElementImpl for TemplatedControl {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TemplatedControl {
     fn notify_child_resources_changed(this: &Self, e: ResourcesChangedEventArgs) {
         if let Some(children) = this.visual_children_snapshot() {
             for child in children.iter() {
@@ -53,6 +58,10 @@ impl StyledElementImpl for TemplatedControl {
         }
 
         Self::parent_notify_child_resources_changed(this, e);
+    }
+
+    fn tells_only_children_of_resources(this: &Self) -> bool {
+        Self::parent_tells_only_children_of_resources(this)
     }
 
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
@@ -83,7 +92,7 @@ impl StyledElementImpl for TemplatedControl {
             }
         }
     }
-}
+} }
 
 impl LayoutableImpl for TemplatedControl {
     fn apply_template(this: &Self) {
@@ -131,6 +140,8 @@ impl LayoutableImpl for TemplatedControl {
 
 impl ControlImpl for TemplatedControl {
     fn get_template_focus_target(this: &Self) -> Option<Ref<Control>> {
+        #[cfg(test)]
+        FOCUS_TARGETS_LOOKED_FOR.set(FOCUS_TARGETS_LOOKED_FOR.get() + 1);
         for child in this.get_template_descendants() {
             if let Some(control) = child.cast::<Control>() {
                 if Self::get_is_template_focus_target(&control) {
@@ -141,6 +152,12 @@ impl ControlImpl for TemplatedControl {
 
         Some(this.to_ref().upcast())
     }
+}
+
+#[cfg(test)]
+ferroui_base::ferro_thread_local! {
+    /// How often a template was looked through for the element its focus visual adorns.
+    pub(crate) static FOCUS_TARGETS_LOOKED_FOR: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 impl TemplatedControlImpl for TemplatedControl {
@@ -313,13 +330,10 @@ impl TemplatedControl {
         Self::template_property().changed().add_class_handler::<TemplatedControl>(|x, e| x.on_template_changed(e)).detach();
     }
 
-    /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
-    pub fn construct() -> Self {
-        Self { base: Control::construct(), applied_template: OptionCell::new() }
-    }
+    ferroui_base::ferro_construct!(TemplatedControl { base: Control::construct(), applied_template: OptionCell::new() });
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Raised when the control's template is applied.

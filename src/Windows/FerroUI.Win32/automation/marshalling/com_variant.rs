@@ -7,11 +7,10 @@
 
 use super::ole_aut;
 use super::safe_array_ref::{SafeArrayElement, SafeArrayLockError, SafeArrayRef};
-use ferroui_base::utilities::Decimal;
-use ferroui_base::AnyValue;
-use ferroui_controls::automation::provider::ToggleState;
-use ferroui_controls::automation::AutomationLiveSetting;
+use ferroui_accessibility_contracts::{AutomationLiveSetting, ToggleState};
 use ferroui_microcom::{ComPtr, IUnknown};
+use ferroui_platform_core::utilities::Decimal;
+use ferroui_platform_core::AnyValue;
 use std::ffi::c_void;
 
 /// The type of the value of a variant (`VARENUM` of the system: the members

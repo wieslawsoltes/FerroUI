@@ -270,14 +270,11 @@ impl IPropertyAccessor for InpcPropertyAccessor {
                 if let Some(property) =
                     crate::FerroPropertyRegistry::instance().find_registered_for(&target, self.property.name())
                 {
-                    let id = property.id();
                     let weak = self.this.clone();
-                    let subscription = target.property_changed(move |e| {
-                        if e.property().id() == id {
-                            if let Some(this) = weak.upgrade() {
-                                this.event_raised.set(true);
-                                this.send_current_value();
-                            }
+                    let subscription = target.property_changed_for(property.id(), move |_| {
+                        if let Some(this) = weak.upgrade() {
+                            this.event_raised.set(true);
+                            this.send_current_value();
                         }
                     }).detach();
                     self.native_subscription.replace(Some(subscription));

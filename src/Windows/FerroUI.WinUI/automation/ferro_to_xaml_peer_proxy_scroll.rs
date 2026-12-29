@@ -1,5 +1,5 @@
 use crate::interop::ScrollAmount;
-use ferroui_controls::automation::provider::ScrollAmount as FerroScrollAmount;
+use ferroui_accessibility_contracts::ScrollAmount as FerroScrollAmount;
 
 fn to_ferro(amount: ScrollAmount) -> FerroScrollAmount {
     match amount {
@@ -17,43 +17,42 @@ mod imp {
     use super::to_ferro;
     use crate::interop::win_rt::to_abi;
     use crate::interop::{IScrollItemProviderImpl, IScrollProviderImpl, ScrollAmount};
-    use ferroui_controls::automation::provider::IScrollProvider as FerroScroll;
     use ferroui_microcom::HResult;
 
     impl IScrollProviderImpl for FerroToXamlPeerProxy {
         fn horizontally_scrollable(&self) -> Result<u8, HResult> {
-            Ok(to_abi(self.peer.get_provider::<dyn FerroScroll>().is_some_and(|p| p.horizontally_scrollable())))
+            Ok(to_abi(self.node.as_scroll().is_some_and(|p| p.horizontally_scrollable())))
         }
 
         fn horizontal_scroll_percent(&self) -> Result<f64, HResult> {
-            Ok(self.peer.get_provider::<dyn FerroScroll>().map_or(-1.0, |p| p.horizontal_scroll_percent()))
+            Ok(self.node.as_scroll().map_or(-1.0, |p| p.horizontal_scroll_percent()))
         }
 
         fn horizontal_view_size(&self) -> Result<f64, HResult> {
-            Ok(self.peer.get_provider::<dyn FerroScroll>().map_or(100.0, |p| p.horizontal_view_size()))
+            Ok(self.node.as_scroll().map_or(100.0, |p| p.horizontal_view_size()))
         }
 
         fn vertically_scrollable(&self) -> Result<u8, HResult> {
-            Ok(to_abi(self.peer.get_provider::<dyn FerroScroll>().is_some_and(|p| p.vertically_scrollable())))
+            Ok(to_abi(self.node.as_scroll().is_some_and(|p| p.vertically_scrollable())))
         }
 
         fn vertical_scroll_percent(&self) -> Result<f64, HResult> {
-            Ok(self.peer.get_provider::<dyn FerroScroll>().map_or(-1.0, |p| p.vertical_scroll_percent()))
+            Ok(self.node.as_scroll().map_or(-1.0, |p| p.vertical_scroll_percent()))
         }
 
         fn vertical_view_size(&self) -> Result<f64, HResult> {
-            Ok(self.peer.get_provider::<dyn FerroScroll>().map_or(100.0, |p| p.vertical_view_size()))
+            Ok(self.node.as_scroll().map_or(100.0, |p| p.vertical_view_size()))
         }
 
         fn scroll(&self, horizontal_amount: ScrollAmount, vertical_amount: ScrollAmount) -> Result<(), HResult> {
-            if let Some(provider) = self.peer.get_provider::<dyn FerroScroll>() {
+            if let Some(provider) = self.node.as_scroll() {
                 super::super::enabled(provider.scroll(to_ferro(horizontal_amount), to_ferro(vertical_amount)))?;
             }
             Ok(())
         }
 
         fn set_scroll_percent(&self, horizontal_percent: f64, vertical_percent: f64) -> Result<(), HResult> {
-            if let Some(provider) = self.peer.get_provider::<dyn FerroScroll>() {
+            if let Some(provider) = self.node.as_scroll() {
                 super::super::enabled(provider.set_scroll_percent(horizontal_percent, vertical_percent))?;
             }
             Ok(())
@@ -62,7 +61,7 @@ mod imp {
 
     impl IScrollItemProviderImpl for FerroToXamlPeerProxy {
         fn scroll_into_view(&self) -> Result<(), HResult> {
-            self.peer.bring_into_view();
+            self.node.bring_into_view();
             Ok(())
         }
     }

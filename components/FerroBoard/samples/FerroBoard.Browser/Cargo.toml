@@ -17,6 +17,7 @@ ferroui-controls = { path = "../../../../src/FerroUI.Controls" }
 
 [target.'cfg(target_os = "emscripten")'.dependencies]
 ferroui-browser = { path = "../../../../src/Browser/FerroUI.Browser" }
+ferroui-platform-integration = { path = "../../../../src/FerroUI.Platform.Integration", features = ["browser-skia"] }
 ferroui-fonts-inter = { path = "../../../../src/FerroUI.Fonts.Inter" }
 wasm-bindgen = "=0.2.129"
 web-sys = { version = "=0.3.106", features = ["Window", "Storage", "console"] }

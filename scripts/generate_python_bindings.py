@@ -142,7 +142,15 @@ class _LazyFn:
 
 
 def _fn(name, result, *arguments):
+    fn = getattr(_lib, name, None)
+    if fn is not None:
+        fn.restype = result
+        fn.argtypes = arguments
+        return fn
     return _LazyFn(name, result, arguments)
+
+
+_BYTE1 = _c.c_ubyte * 1
 
 
 def has_symbol(name):
@@ -180,6 +188,7 @@ _get_handle_raw = _fn("ferro_get_handle", _S, _H, _I, _c.POINTER(_H))
 _get_str_raw = _fn("ferro_get_str", _S, _H, _I, _c.c_char_p, _I, _c.POINTER(_I))
 _property_id = _fn("ferro_property_id", _I, _c.c_char_p, _I)
 _event_id = _fn("ferro_event_id", _I, _c.c_char_p, _I)
+_type_id = _fn("ferro_type_id", _I, _c.c_char_p, _I)
 _subscribe_data = _fn("ferro_subscribe_data", _I, _H, _I, _EVENT, _c.c_void_p, _RELEASE)
 _unsubscribe = _fn("ferro_unsubscribe", _S, _I)
 _app_run = _fn("ferro_app_run", _S, _c.c_void_p, _START, _I)
@@ -223,7 +232,12 @@ def _set_object(handle, prop, value):
 
 
 def _set_str(handle, prop, value):
-    data = str(value).encode("utf-8")
+    if isinstance(value, bytes):
+        data = value
+    elif isinstance(value, str):
+        data = value.encode("utf-8")
+    else:
+        data = str(value).encode("utf-8")
     _check(_set_str_raw(handle, prop, data, len(data)))
 
 
@@ -399,6 +413,12 @@ def event_id(name):
     return _event_id(data, len(data))
 
 
+def type_id(name):
+    """The ID of a type name."""
+    data = name.encode("utf-8")
+    return _type_id(data, len(data))
+
+
 def raise_event(target, event):
     """Raises a routed event on the object, as the control does (for tests and scripts)."""
     _check(_raise(target.handle, event))
@@ -447,6 +467,10 @@ class _Record(_c.Structure):
 _functions = {}
 
 
+class FerroColor(int):
+    """Tagged ARGB color value (`FERRO_VALUE_COLOR`, kind=6) for `set_values`/`ValueBatch`."""
+
+
 def _optional(name, result, *arguments):
     """A call of an optional group, resolved lazily on first use: a trimmed library for one
     application has it only when its manifest (`ferroui.json`) names the group or function."""
@@ -454,7 +478,7 @@ def _optional(name, result, *arguments):
     if function is None:
         function = _fn(name, result, *arguments)
         _functions[name] = function
-    return function.resolve()
+    return function.resolve() if isinstance(function, _LazyFn) else function
 
 
 def _value_of(value, kept):
@@ -463,6 +487,8 @@ def _value_of(value, kept):
         item.kind = 0
     elif isinstance(value, bool):
         item.kind, item.data.integer = 1, int(value)
+    elif isinstance(value, FerroColor):
+        item.kind, item.data.integer = 6, int(value)
     elif isinstance(value, _enum.Enum):
         item.kind, item.data.integer = 11, int(value.value)
     elif isinstance(value, int):
@@ -1089,8 +1115,11 @@ class Bitmap(FerroObject):
 
     def read_pixels(self, x, y, width, height, stride):
         """A copy of the pixels of a rectangle, rows `stride` bytes apart."""
-        out = (_c.c_ubyte * (stride * height))()
-        _check(_buffer_read(self.handle, x, y, width, height, stride, out, len(out)))
+        n = stride * height
+        if n <= 0:
+            return b""
+        out = bytearray(n)
+        _check(_buffer_read(self.handle, x, y, width, height, stride, _c.byref(_BYTE1.from_buffer(out)), n))
         return bytes(out)
 '''
 
@@ -1215,6 +1244,7 @@ _signal_new_raw = _fn("ferro_signal_new", _I, _S)
 _signal_free_raw = _fn("ferro_signal_free", _S, _I)
 _signal_bind_raw = _fn("ferro_signal_bind", _I, _I, _H, _I)
 _signal_unbind_raw = _fn("ferro_signal_unbind", _S, _I)
+_signal_set_str_raw = _fn("ferro_signal_set_str", _S, _I, _c.c_char_p, _I)
 _signals_apply_raw = _fn("ferro_signals_apply", _I)
 _frame_commit_bytes_raw = _fn("ferro_frame_commit_bytes", _S, _H, _c.c_void_p, _I)
 _frame_find_raw = _fn("ferro_frame_find", _H, _H, _I)
@@ -1223,7 +1253,20 @@ _frame_clear_raw = _fn("ferro_frame_clear", _S, _H)
 _SIGNAL_I64 = 1
 _SIGNAL_F64 = 2
 _SIGNAL_BOOL = 3
+_SIGNAL_TEXT = 5
 _batch_depth = [0]
+
+_ST_OPEN = _struct.Struct("<IIqq").pack
+_ST_CLOSE = _struct.Struct("<II").pack(2, 8)
+_ST_STR = _struct.Struct("<IIqq").pack
+_ST_F64 = _struct.Struct("<IIqd").pack
+_ST_I64 = _struct.Struct("<IIqq").pack
+_ST_ON = _struct.Struct("<IIqqq").pack
+_ST_KEY = _struct.Struct("<IIq").pack
+_ST_MEMO = _struct.Struct("<IIqq").pack
+_ST_REUSE = _struct.Struct("<IIqqq").pack
+_ST_BIND = _struct.Struct("<IIqq").pack
+_PAD_BYTES = tuple(b"\x00" * i for i in range(8))
 
 
 class BatchScope:
@@ -1242,47 +1285,45 @@ class BatchScope:
 
 
 class Signal:
-    """Shared-memory signal slot (0 FFI calls per read/write; equality short-circuiting)."""
+    """Shared-memory signal slot (0 FFI calls per read/write; direct memoryview access)."""
 
-    __slots__ = ("_table", "slot", "_kind")
+    __slots__ = ("_view", "_dirty", "slot", "_kind", "_word", "_mask")
 
-    def __init__(self, table, slot, kind):
-        self._table = table
+    def __init__(self, view, dirty, slot, kind):
+        self._view = view
+        self._dirty = dirty
         self.slot = int(slot)
         self._kind = kind
+        self._word = self.slot >> 6
+        self._mask = 1 << (self.slot & 63)
 
     def get(self):
-        bits = self._table.values[self.slot]
-        if self._kind == _SIGNAL_F64:
-            return _struct.unpack("<d", _struct.pack("<Q", bits))[0]
         if self._kind == _SIGNAL_BOOL:
-            return bits != 0
-        return _struct.unpack("<q", _struct.pack("<Q", bits))[0]
-
-    def _encode(self, value):
-        if self._kind == _SIGNAL_F64:
-            return _struct.unpack("<Q", _struct.pack("<d", float(value)))[0]
-        if self._kind == _SIGNAL_BOOL:
-            return 1 if value else 0
-        return _struct.unpack("<Q", _struct.pack("<q", int(value)))[0]
+            return self._view[self.slot] != 0
+        return self._view[self.slot]
 
     def set(self, value):
-        bits = self._encode(value)
-        self._table.values[self.slot] = bits
-        word = self.slot >> 6
-        self._table.dirty[word] = self._table.dirty[word] | (1 << (self.slot & 63))
+        if self._kind == _SIGNAL_TEXT:
+            data = value if isinstance(value, bytes) else str(value).encode("utf-8")
+            _check(_signal_set_str_raw(self.slot, data, len(data)))
+            return
+        self._view[self.slot] = (1 if value else 0) if self._kind == _SIGNAL_BOOL else value
+        self._dirty[self._word] |= self._mask
 
     def set_if_changed(self, value):
-        bits = self._encode(value)
-        if self._table.values[self.slot] == bits:
+        if self._kind == _SIGNAL_TEXT:
+            self.set(value)
+            return True
+        v = (1 if value else 0) if self._kind == _SIGNAL_BOOL else value
+        if self._view[self.slot] == v:
             return False
-        self._table.values[self.slot] = bits
-        word = self.slot >> 6
-        self._table.dirty[word] = self._table.dirty[word] | (1 << (self.slot & 63))
+        self._view[self.slot] = v
+        self._dirty[self._word] |= self._mask
         return True
 
     def bind(self, element, prop_id):
-        binding = _signal_bind_raw(self.slot, element.handle, int(prop_id))
+        handle = element.handle if hasattr(element, "handle") else int(element)
+        binding = _signal_bind_raw(self.slot, handle, int(prop_id))
         if binding <= 0:
             raise FerroError(binding, _error_text())
         return binding
@@ -1301,34 +1342,47 @@ class Signal:
 class SignalTable:
     """Process-wide shared-memory signal table."""
 
-    __slots__ = ("_table",)
+    __slots__ = ("_table", "_raw_vals", "_raw_dirty", "_f64", "_i64", "_u64", "_dirty")
 
     def __init__(self, capacity=256):
         ptr = _signal_table_raw(int(capacity))
         if not ptr:
             raise FerroError(-1, _error_text())
-        self._table = ptr.contents
+        tbl = ptr.contents
+        self._table = tbl
+        cap = int(tbl.capacity)
+        dirty_words = max(1, (cap + 63) // 64)
+        self._raw_vals = (_c.c_ubyte * (cap * 8)).from_address(_c.addressof(tbl.values.contents))
+        self._raw_dirty = (_c.c_ubyte * (dirty_words * 8)).from_address(_c.addressof(tbl.dirty.contents))
+        mv = memoryview(self._raw_vals).cast("B")
+        self._f64 = mv.cast("d")
+        self._i64 = mv.cast("q")
+        self._u64 = mv.cast("Q")
+        self._dirty = memoryview(self._raw_dirty).cast("B").cast("Q")
 
     @property
     def capacity(self):
         return self._table.capacity
 
-    def _create(self, kind, initial):
+    def _create(self, kind, view, initial):
         slot = _signal_new_raw(kind)
         if slot < 0:
             raise FerroError(slot, _error_text())
-        sig = Signal(self._table, slot, kind)
+        sig = Signal(view, self._dirty, slot, kind)
         sig.set(initial)
         return sig
 
     def create_f64(self, initial=0.0):
-        return self._create(_SIGNAL_F64, initial)
+        return self._create(_SIGNAL_F64, self._f64, float(initial))
 
     def create_i64(self, initial=0):
-        return self._create(_SIGNAL_I64, initial)
+        return self._create(_SIGNAL_I64, self._i64, int(initial))
 
     def create_bool(self, initial=False):
-        return self._create(_SIGNAL_BOOL, initial)
+        return self._create(_SIGNAL_BOOL, self._u64, bool(initial))
+
+    def create_text(self, initial=""):
+        return self._create(_SIGNAL_TEXT, None, initial)
 
     def apply(self):
         if _batch_depth[0] == 0:
@@ -1355,71 +1409,91 @@ class FrameEncoder:
         return len(self._buf)
 
     def open(self, type_id, key=0):
-        self._buf += _struct.pack("<IIqq", 1, 24, int(type_id), int(key))
+        self._buf += _ST_OPEN(1, 24, type_id, key)
         return self
 
     def close(self):
-        self._buf += _struct.pack("<II", 2, 8)
+        self._buf += _ST_CLOSE
         return self
 
     def str(self, prop_id, value):
-        raw = str(value).encode("utf-8")
-        padded = (len(raw) + 7) & ~7
-        self._buf += _struct.pack("<IIqq", 3, 24 + padded, int(prop_id), len(raw))
-        self._buf += raw
-        if padded > len(raw):
-            self._buf += b"\x00" * (padded - len(raw))
+        raw = value if isinstance(value, bytes) else (value.encode("utf-8") if isinstance(value, str) else str(value).encode("utf-8"))
+        n = len(raw)
+        padded = (n + 7) & ~7
+        buf = self._buf
+        buf += _ST_STR(3, 24 + padded, prop_id, n)
+        buf += raw
+        if padded > n:
+            buf += _PAD_BYTES[padded - n]
+        return self
+
+    def str_bytes(self, prop_id, raw):
+        n = len(raw)
+        padded = (n + 7) & ~7
+        buf = self._buf
+        buf += _ST_STR(3, 24 + padded, prop_id, n)
+        buf += raw
+        if padded > n:
+            buf += _PAD_BYTES[padded - n]
         return self
 
     def f64(self, prop_id, value):
-        self._buf += _struct.pack("<IIqd", 4, 24, int(prop_id), float(value))
+        self._buf += _ST_F64(4, 24, prop_id, value)
         return self
 
     def i64(self, prop_id, value):
-        self._buf += _struct.pack("<IIqq", 5, 24, int(prop_id), int(value))
+        self._buf += _ST_I64(5, 24, prop_id, value)
         return self
 
     def bool_(self, prop_id, value):
-        self._buf += _struct.pack("<IIqq", 6, 24, int(prop_id), 1 if value else 0)
+        self._buf += _ST_I64(6, 24, prop_id, 1 if value else 0)
         return self
 
     def on(self, event_id, tag, value_prop=0):
-        self._buf += _struct.pack("<IIqqq", 7, 32, int(event_id), int(tag), int(value_prop))
+        self._buf += _ST_ON(7, 32, event_id, tag, value_prop)
         return self
 
     def key_str(self, key):
-        raw = str(key).encode("utf-8")
-        padded = (len(raw) + 7) & ~7
-        self._buf += _struct.pack("<IIq", 9, 16 + padded, len(raw))
-        self._buf += raw
-        if padded > len(raw):
-            self._buf += b"\x00" * (padded - len(raw))
+        raw = key if isinstance(key, bytes) else str(key).encode("utf-8")
+        n = len(raw)
+        padded = (n + 7) & ~7
+        buf = self._buf
+        buf += _ST_KEY(9, 16 + padded, n)
+        buf += raw
+        if padded > n:
+            buf += _PAD_BYTES[padded - n]
         return self
 
     def memo(self, version, tag_base=0):
-        self._buf += _struct.pack("<IIqq", 10, 24, int(version), int(tag_base))
+        self._buf += _ST_MEMO(10, 24, version, tag_base)
         return self
 
     def reuse(self, key, version, tag_base=0):
-        self._buf += _struct.pack("<IIqqq", 11, 32, int(key), int(version), int(tag_base))
+        self._buf += _ST_REUSE(11, 32, key, version, tag_base)
         return self
 
     def bind(self, prop_id, slot):
-        self._buf += _struct.pack("<IIqq", 12, 24, int(prop_id), int(slot))
+        self._buf += _ST_BIND(12, 24, prop_id, slot)
         return self
 
     def commit(self, root):
-        arr = (_c.c_ubyte * len(self._buf)).from_buffer(self._buf)
-        _check(_frame_commit_bytes_raw(root.handle, arr, len(self._buf)))
+        handle = root.handle if hasattr(root, "handle") else int(root)
+        n = len(self._buf)
+        if n == 0:
+            _check(_frame_commit_bytes_raw(handle, None, 0))
+            return
+        _check(_frame_commit_bytes_raw(handle, _c.byref(_BYTE1.from_buffer(self._buf)), n))
 
     @staticmethod
     def find(root, key):
-        h = _frame_find_raw(root.handle, int(key))
+        handle = root.handle if hasattr(root, "handle") else int(root)
+        h = _frame_find_raw(handle, int(key))
         return FerroObject(h) if h else None
 
     @staticmethod
     def clear(root):
-        _check(_frame_clear_raw(root.handle))
+        handle = root.handle if hasattr(root, "handle") else int(root)
+        _check(_frame_clear_raw(handle))
 
 
 class SliceView:

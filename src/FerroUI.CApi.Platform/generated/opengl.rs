@@ -29,28 +29,6 @@ pub mod enums {
 
 }
 
-/// `ferroui_opengl::composition::CompositionGlTextureInfo` as a C struct.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct FerroOpenglCompositionGlTextureInfo {
-    pub texture_id: i32,
-    pub target: i32,
-    pub internal_format: i32,
-    pub size: ::ferroui_capi_base::FerroBasePixelSize,
-}
-
-impl FerroOpenglCompositionGlTextureInfo {
-    /// The struct of the framework.
-    pub fn into_rust(self) -> shim::Outcome<::ferroui_opengl::composition::CompositionGlTextureInfo> {
-        Ok(::ferroui_opengl::composition::CompositionGlTextureInfo { texture_id: self.texture_id, target: self.target, internal_format: self.internal_format, size: self.size.into_rust()? })
-    }
-
-    /// The C struct of a struct of the framework.
-    pub fn from_rust(value: &::ferroui_opengl::composition::CompositionGlTextureInfo) -> Self {
-        Self { texture_id: value.texture_id, target: value.target, internal_format: value.internal_format, size: ::ferroui_capi_base::FerroBasePixelSize::from_rust(&value.size) }
-    }
-}
-
 /// `ferroui_opengl::egl::EglPartialPresentationSupport` as a C struct.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -73,127 +51,26 @@ impl FerroOpenglEglPartialPresentationSupport {
     }
 }
 
-/// Calls `ferroui_opengl::composition::ICompositionGlContext::compositor` (generated; see `include/ferroui_opengl.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_i_composition_gl_context_compositor(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        shim::ui()?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::composition::ICompositionGlContext, _>(this, |receiver| {
-            let result = ::ferroui_opengl::composition::ICompositionGlContext::compositor(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_base::rendering::composition::Compositor>(result));
-            Ok(())
-        })?;
-        Ok(())
-    })
+/// `ferroui_opengl::GlVersion` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroOpenglGlVersion {
+    pub type_: i32,
+    pub major: i32,
+    pub minor: i32,
+    pub is_compatibility_profile: bool,
 }
 
-/// Calls `ferroui_opengl::composition::ICompositionGlContext::gl_context` (generated; see `include/ferroui_opengl.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_i_composition_gl_context_gl_context(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        shim::ui()?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::composition::ICompositionGlContext, _>(this, |receiver| {
-            let result = ::ferroui_opengl::composition::ICompositionGlContext::gl_context(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_opengl::IGlContext>(result));
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
+impl FerroOpenglGlVersion {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_opengl::GlVersion> {
+        Ok(::ferroui_opengl::GlVersion::with_compatibility_profile(crate::opengl::enums::gl_profile_type_from(self.type_)?, self.major, self.minor, self.is_compatibility_profile))
+    }
 
-/// Calls `ferroui_opengl::composition::ICompositionGlContext::is_valid_for_interop` (generated; see `include/ferroui_opengl.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_i_composition_gl_context_is_valid_for_interop(this: FerroHandle, out: *mut bool) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        shim::ui()?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::composition::ICompositionGlContext, _>(this, |receiver| {
-            let result = ::ferroui_opengl::composition::ICompositionGlContext::is_valid_for_interop(receiver);
-            out.set(result);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_opengl::composition::ICompositionGlContext::create_texture` (generated; see `include/ferroui_opengl.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_i_composition_gl_context_create_texture(this: FerroHandle, surface: FerroHandle, size: ::ferroui_capi_base::FerroBasePixelSize, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        shim::ui()?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::composition::ICompositionGlContext, _>(this, |receiver| {
-            ::ferroui_capi_base::opaque::with::<::ferroui_base::rendering::composition::CompositionDrawingSurface, _>(surface, |surface| {
-                let result = ::ferroui_opengl::composition::ICompositionGlContext::create_texture(receiver, surface, size.into_rust()?);
-                out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_opengl::composition::ICompositionGlTexture>(result));
-                Ok(())
-            })?;
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_opengl::composition::ICompositionGlTexture::size` (generated; see `include/ferroui_opengl.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_i_composition_gl_texture_size(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBasePixelSize) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        shim::ui()?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::composition::ICompositionGlTexture, _>(this, |receiver| {
-            let result = ::ferroui_opengl::composition::ICompositionGlTexture::size(receiver);
-            out.set(::ferroui_capi_base::FerroBasePixelSize::from_rust(&result));
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_opengl::composition::ICompositionGlTexture::is_ready_for_draw` (generated; see `include/ferroui_opengl.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_i_composition_gl_texture_is_ready_for_draw(this: FerroHandle, out: *mut bool) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        shim::ui()?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::composition::ICompositionGlTexture, _>(this, |receiver| {
-            let result = ::ferroui_opengl::composition::ICompositionGlTexture::is_ready_for_draw(receiver);
-            out.set(result);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_opengl::composition::ICompositionGlTexture::begin_draw` (generated; see `include/ferroui_opengl.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_i_composition_gl_texture_begin_draw(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        shim::ui()?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::composition::ICompositionGlTexture, _>(this, |receiver| {
-            let result = ::ferroui_opengl::composition::ICompositionGlTexture::begin_draw(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_opengl::composition::ICompositionGlTextureLease>(result));
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_opengl::composition::ICompositionGlTextureLease::texture_info` (generated; see `include/ferroui_opengl.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_i_composition_gl_texture_lease_texture_info(this: FerroHandle, out: *mut crate::opengl::FerroOpenglCompositionGlTextureInfo) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        shim::ui()?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::composition::ICompositionGlTextureLease, _>(this, |receiver| {
-            let result = ::ferroui_opengl::composition::ICompositionGlTextureLease::texture_info(receiver);
-            out.set(crate::opengl::FerroOpenglCompositionGlTextureInfo::from_rust(&result));
-            Ok(())
-        })?;
-        Ok(())
-    })
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_opengl::GlVersion) -> Self {
+        Self { type_: crate::opengl::enums::gl_profile_type_to(value.type_()), major: value.major(), minor: value.minor(), is_compatibility_profile: value.is_compatibility_profile() }
+    }
 }
 
 /// Calls `ferroui_opengl::egl::egl_consts::EGL_ALPHA_SIZE` (generated; see `include/ferroui_opengl.h`). Any thread.
@@ -873,6 +750,17 @@ pub unsafe extern "C" fn ferro_opengl_egl_image_preserved_khr(out: *mut i32) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_opengl::egl::egl_consts::EGL_IMAGE_PRESERVED_KHR;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::egl::egl_consts::EGL_NATIVE_BUFFER_ANDROID` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_opengl_egl_native_buffer_android(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_opengl::egl::egl_consts::EGL_NATIVE_BUFFER_ANDROID;
         out.set(result);
         Ok(())
     })
@@ -1633,6 +1521,21 @@ pub unsafe extern "C" fn ferro_egl_platform_surface_render_target_is_corrupted(t
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::egl::EglPlatformSurfaceRenderTarget, _>(this, |receiver| {
             let result = ::ferroui_opengl::egl::EglPlatformSurfaceRenderTarget::is_corrupted(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::features::IGlSkiaSpecificOptionsFeature::use_native_skia_gr_gl_interface` (generated; see `include/ferroui_opengl.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_gl_skia_specific_options_feature_use_native_skia_gr_gl_interface(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::features::IGlSkiaSpecificOptionsFeature, _>(this, |receiver| {
+            let result = ::ferroui_opengl::features::IGlSkiaSpecificOptionsFeature::use_native_skia_gr_gl_interface(receiver);
             out.set(result);
             Ok(())
         })?;
@@ -2542,6 +2445,17 @@ pub unsafe extern "C" fn ferro_opengl_gl_device_uuid_ext(out: *mut i32) -> Ferro
     })
 }
 
+/// Calls `ferroui_opengl::gl_consts::GL_DEDICATED_MEMORY_OBJECT_EXT` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_opengl_gl_dedicated_memory_object_ext(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_opengl::gl_consts::GL_DEDICATED_MEMORY_OBJECT_EXT;
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_opengl::gl_consts::GL_HANDLE_TYPE_OPAQUE_FD_EXT` (generated; see `include/ferroui_opengl.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_opengl_gl_handle_type_opaque_fd_ext(out: *mut i32) -> FerroStatus {
@@ -2959,7 +2873,22 @@ pub unsafe extern "C" fn ferro_i_gl_context_version(this: FerroHandle, out: *mut
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::IGlContext, _>(this, |receiver| {
             let result = ::ferroui_opengl::IGlContext::version(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::GlVersion>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_opengl::GlVersion>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::IGlContext::version` (generated; see `include/ferroui_opengl.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_gl_context_version_by_value(this: FerroHandle, out: *mut crate::opengl::FerroOpenglGlVersion) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::IGlContext, _>(this, |receiver| {
+            let result = ::ferroui_opengl::IGlContext::version(receiver);
+            out.set(crate::opengl::FerroOpenglGlVersion::from_rust(&result));
             Ok(())
         })?;
         Ok(())
@@ -3222,6 +3151,22 @@ pub unsafe extern "C" fn ferro_i_gl_context_external_objects_feature_import_sema
     })
 }
 
+/// Calls `ferroui_opengl::IGlContextExternalObjectsFeature::get_synchronization_capabilities` (generated; see `include/ferroui_opengl.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_gl_context_external_objects_feature_get_synchronization_capabilities(this: FerroHandle, image_handle_type: *const c_char, image_handle_type_length: i64, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let image_handle_type = unsafe { shim::text(image_handle_type, image_handle_type_length) }?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::IGlContextExternalObjectsFeature, _>(this, |receiver| {
+            let result = ::ferroui_opengl::IGlContextExternalObjectsFeature::get_synchronization_capabilities(receiver, image_handle_type);
+            out.set(::ferroui_capi_base::enums::composition_gpu_imported_image_synchronization_capabilities_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_opengl::IGlExternalSemaphore::wait_semaphore` (generated; see `include/ferroui_opengl.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_i_gl_external_semaphore_wait_semaphore(this: FerroHandle, texture: FerroHandle) -> FerroStatus {
@@ -3412,7 +3357,7 @@ pub unsafe extern "C" fn ferro_i_gl_external_image_texture_properties(this: Ferr
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_opengl::IGlExternalImageTexture, _>(this, |receiver| {
             let result = ::ferroui_opengl::IGlExternalImageTexture::properties(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::platform::PlatformGraphicsExternalImageProperties>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::platform::PlatformGraphicsExternalImageProperties>(result));
             Ok(())
         })?;
         Ok(())
@@ -3523,60 +3468,6 @@ pub unsafe extern "C" fn ferro_i_composition_importable_open_gl_shared_texture_s
     })
 }
 
-/// Calls `ferroui_opengl::register_types` (generated; see `include/ferroui_opengl.h`). UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_opengl_register_types() -> FerroStatus {
-    shim::run(|| {
-        shim::ui()?;
-        ::ferroui_opengl::register_types();
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_opengl::composition::CompositionGlContextOptions::new` (generated; see `include/ferroui_opengl.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_composition_gl_context_options_new(out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let result = ::ferroui_opengl::composition::CompositionGlContextOptions::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::composition::CompositionGlContextOptions>(result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_opengl::composition::CompositionGlTextureInfo::new` (generated; see `include/ferroui_opengl.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_composition_gl_texture_info_new(texture_id: i32, target_: i32, internal_format: i32, size: ::ferroui_capi_base::FerroBasePixelSize, out: *mut crate::opengl::FerroOpenglCompositionGlTextureInfo) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let result = ::ferroui_opengl::composition::CompositionGlTextureInfo::new(texture_id, target_, internal_format, size.into_rust()?);
-        out.set(crate::opengl::FerroOpenglCompositionGlTextureInfo::from_rust(&result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_opengl::controls::OpenGlControlBase::gl_version` (generated; see `include/ferroui_opengl.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_open_gl_control_base_gl_version(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_opengl::controls::OpenGlControlBase>(object)?;
-        let result = ::ferroui_opengl::controls::OpenGlControlBase::gl_version(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_opengl::GlVersion>(result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_opengl::controls::OpenGlControlBase::request_next_frame_rendering` (generated; see `include/ferroui_opengl.h`). UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_open_gl_control_base_request_next_frame_rendering(object: FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let receiver = shim::object::<::ferroui_opengl::controls::OpenGlControlBase>(object)?;
-        ::ferroui_opengl::controls::OpenGlControlBase::request_next_frame_rendering(&receiver);
-        Ok(())
-    })
-}
-
 /// Calls `ferroui_opengl::egl::EglContext::context` (generated; see `include/ferroui_opengl.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_egl_context_context(this: FerroHandle, out: *mut i64) -> FerroStatus {
@@ -3667,6 +3558,20 @@ pub unsafe extern "C" fn ferro_egl_context_is_current(this: FerroHandle, out: *m
         ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::EglContext, _>(this, |receiver| {
             let result = ::ferroui_opengl::egl::EglContext::is_current(receiver);
             out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::egl::MakeCurrentError::to_string` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_make_current_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::MakeCurrentError, _>(this, |receiver| {
+            let result = ::ferroui_opengl::egl::MakeCurrentError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -3874,6 +3779,20 @@ pub unsafe extern "C" fn ferro_egl_display_lock(this: FerroHandle, out: *mut Fer
         ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::EglDisplay, _>(this, |receiver| {
             let result = ::ferroui_opengl::egl::EglDisplay::lock(receiver);
             out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_system::IDisposable>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::egl::BeginImageDrawError::to_string` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_begin_image_draw_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::BeginImageDrawError, _>(this, |receiver| {
+            let result = ::ferroui_opengl::egl::BeginImageDrawError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -4333,6 +4252,20 @@ pub unsafe extern "C" fn ferro_egl_interface_is_destroy_image_khr_available(this
     })
 }
 
+/// Calls `ferroui_opengl::egl::EglInterface::is_get_native_client_buffer_android_available` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_egl_interface_is_get_native_client_buffer_android_available(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::EglInterface, _>(this, |receiver| {
+            let result = ::ferroui_opengl::egl::EglInterface::is_get_native_client_buffer_android_available(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_opengl::egl::EglInterface::is_query_dma_buf_formats_ext_available` (generated; see `include/ferroui_opengl.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_egl_interface_is_query_dma_buf_formats_ext_available(this: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -4639,7 +4572,21 @@ pub unsafe extern "C" fn ferro_gl_context_info_version(this: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_opengl::GlContextInfo, _>(this, |receiver| {
             let result = ::ferroui_opengl::GlContextInfo::version(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::GlVersion>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_opengl::GlVersion>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::GlContextInfo::version` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_gl_context_info_version_by_value(this: FerroHandle, out: *mut crate::opengl::FerroOpenglGlVersion) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_opengl::GlContextInfo, _>(this, |receiver| {
+            let result = ::ferroui_opengl::GlContextInfo::version(receiver);
+            out.set(crate::opengl::FerroOpenglGlVersion::from_rust(&result));
             Ok(())
         })?;
         Ok(())
@@ -4955,7 +4902,18 @@ pub unsafe extern "C" fn ferro_gl_version_new(type_: i32, major: i32, minor: i32
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_opengl::GlVersion::new(crate::opengl::enums::gl_profile_type_from(type_)?, major, minor);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::GlVersion>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_opengl::GlVersion>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::GlVersion::new` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_gl_version_new_by_value(type_: i32, major: i32, minor: i32, out: *mut crate::opengl::FerroOpenglGlVersion) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_opengl::GlVersion::new(crate::opengl::enums::gl_profile_type_from(type_)?, major, minor);
+        out.set(crate::opengl::FerroOpenglGlVersion::from_rust(&result));
         Ok(())
     })
 }
@@ -4966,7 +4924,18 @@ pub unsafe extern "C" fn ferro_gl_version_with_compatibility_profile(type_: i32,
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_opengl::GlVersion::with_compatibility_profile(crate::opengl::enums::gl_profile_type_from(type_)?, major, minor, is_compatibility_profile);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::GlVersion>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_opengl::GlVersion>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::GlVersion::with_compatibility_profile` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_gl_version_with_compatibility_profile_by_value(type_: i32, major: i32, minor: i32, is_compatibility_profile: bool, out: *mut crate::opengl::FerroOpenglGlVersion) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_opengl::GlVersion::with_compatibility_profile(crate::opengl::enums::gl_profile_type_from(type_)?, major, minor, is_compatibility_profile);
+        out.set(crate::opengl::FerroOpenglGlVersion::from_rust(&result));
         Ok(())
     })
 }
@@ -4985,6 +4954,18 @@ pub unsafe extern "C" fn ferro_gl_version_type(this: FerroHandle, out: *mut i32)
     })
 }
 
+/// Calls `ferroui_opengl::GlVersion::type_` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_gl_version_type_by_value(this: *const crate::opengl::FerroOpenglGlVersion, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_opengl::GlVersion::type_(&receiver);
+        out.set(crate::opengl::enums::gl_profile_type_to(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_opengl::GlVersion::major` (generated; see `include/ferroui_opengl.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_gl_version_major(this: FerroHandle, out: *mut i32) -> FerroStatus {
@@ -4995,6 +4976,18 @@ pub unsafe extern "C" fn ferro_gl_version_major(this: FerroHandle, out: *mut i32
             out.set(result);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::GlVersion::major` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_gl_version_major_by_value(this: *const crate::opengl::FerroOpenglGlVersion, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_opengl::GlVersion::major(&receiver);
+        out.set(result);
         Ok(())
     })
 }
@@ -5013,6 +5006,18 @@ pub unsafe extern "C" fn ferro_gl_version_minor(this: FerroHandle, out: *mut i32
     })
 }
 
+/// Calls `ferroui_opengl::GlVersion::minor` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_gl_version_minor_by_value(this: *const crate::opengl::FerroOpenglGlVersion, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_opengl::GlVersion::minor(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_opengl::GlVersion::is_compatibility_profile` (generated; see `include/ferroui_opengl.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_gl_version_is_compatibility_profile(this: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -5027,6 +5032,18 @@ pub unsafe extern "C" fn ferro_gl_version_is_compatibility_profile(this: FerroHa
     })
 }
 
+/// Calls `ferroui_opengl::GlVersion::is_compatibility_profile` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_gl_version_is_compatibility_profile_by_value(this: *const crate::opengl::FerroOpenglGlVersion, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_opengl::GlVersion::is_compatibility_profile(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_opengl::OpenGlError::new` (generated; see `include/ferroui_opengl.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_open_gl_error_new(message: *const c_char, message_length: i64, out: *mut FerroHandle) -> FerroStatus {
@@ -5034,7 +5051,7 @@ pub unsafe extern "C" fn ferro_open_gl_error_new(message: *const c_char, message
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_opengl::OpenGlError::new(message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::OpenGlError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_opengl::OpenGlError>(result));
         Ok(())
     })
 }
@@ -5076,7 +5093,7 @@ pub unsafe extern "C" fn ferro_open_gl_error_get_formatted_exception(func_name: 
         let func_name = unsafe { shim::text(func_name, func_name_length) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_opengl::GlInterface, _>(gl, |gl| {
             let result = ::ferroui_opengl::OpenGlError::get_formatted_exception(func_name, gl);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::OpenGlError>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_opengl::OpenGlError>(result));
             Ok(())
         })?;
         Ok(())
@@ -5091,7 +5108,7 @@ pub unsafe extern "C" fn ferro_open_gl_error_get_formatted_exception_for_egl(fun
         let func_name = unsafe { shim::text(func_name, func_name_length) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::EglInterface, _>(egl, |egl| {
             let result = ::ferroui_opengl::OpenGlError::get_formatted_exception_for_egl(func_name, egl);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::OpenGlError>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_opengl::OpenGlError>(result));
             Ok(())
         })?;
         Ok(())
@@ -5105,7 +5122,7 @@ pub unsafe extern "C" fn ferro_open_gl_error_get_formatted_egl_exception(func_na
         let out = unsafe { shim::out(out) }?;
         let func_name = unsafe { shim::text(func_name, func_name_length) }?;
         let result = ::ferroui_opengl::OpenGlError::get_formatted_egl_exception(func_name, error_code);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::OpenGlError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_opengl::OpenGlError>(result));
         Ok(())
     })
 }
@@ -5117,7 +5134,21 @@ pub unsafe extern "C" fn ferro_open_gl_error_get_formatted_exception_for_code(fu
         let out = unsafe { shim::out(out) }?;
         let func_name = unsafe { shim::text(func_name, func_name_length) }?;
         let result = ::ferroui_opengl::OpenGlError::get_formatted_exception_for_code(func_name, error_code);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::OpenGlError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_opengl::OpenGlError>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::OpenGlError::to_string` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_open_gl_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_opengl::OpenGlError, _>(this, |receiver| {
+            let result = ::ferroui_opengl::OpenGlError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -5247,6 +5278,62 @@ pub unsafe extern "C" fn ferro_shared_frame_texture_handle(frame: FerroHandle, o
             out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::IPlatformHandle>(result));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::GlVersion::value_equals` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_gl_version_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_opengl::GlVersion, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_opengl::GlVersion, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::GlVersion::value_equals` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_gl_version_value_equals_by_value(this: *const crate::opengl::FerroOpenglGlVersion, other: *const crate::opengl::FerroOpenglGlVersion, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let other = unsafe { shim::value(other) }?.into_rust()?;
+        let result = ::std::cmp::PartialEq::eq(&receiver, &other);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::GlVersion::value_hash` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_gl_version_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_opengl::GlVersion, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::GlVersion::value_hash` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_gl_version_value_hash_by_value(this: *const crate::opengl::FerroOpenglGlVersion, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = shim::hash(&receiver);
+        out.set(result);
         Ok(())
     })
 }

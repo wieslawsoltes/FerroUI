@@ -144,7 +144,7 @@ fn typed_rich_edit_event_args<T: IRoutedEventArgs, R>(
 ) -> Result<R, String> {
     args.downcast_ref::<T>()
         .map(read)
-        .ok_or_else(|| format!("The arguments are not {}.", std::any::type_name::<T>()))
+        .ok_or_else(|| format!("The arguments are not {}.", ferroui_base::type_names::type_name::<T>()))
 }
 
 ferroui_base::ferro_markup_type!(class RichEditCompositionEventArgs {
@@ -875,6 +875,7 @@ impl RichEditBox {
             },
         ).detach();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -916,7 +917,7 @@ impl RichEditBox {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub const TEMPLATE_PARTS: &'static [TemplatePartAttribute] = &[
@@ -1405,8 +1406,8 @@ impl RichEditBox {
     pub fn input_scope(&self) -> Option<Ref<InputScope>> {
         self.get_value(Self::input_scope_property())
     }
-    pub fn set_input_scope(&self, value: impl Into<Option<Ref<InputScope>>>) {
-        self.set_value(Self::input_scope_property(), value.into());
+    pub fn set_input_scope(&self, value: impl ferroui_base::input::IntoInputScope) {
+        self.set_value(Self::input_scope_property(), value.into_input_scope());
     }
     pub fn placeholder_text(&self) -> String {
         self.get_value(Self::placeholder_text_property())
@@ -2692,10 +2693,4 @@ impl ferroui_base::data::core::ValueTypeRegistration for DisabledFormattingAccel
     }
 }
 
-impl ferroui_base::data::core::ValueTypeRegistration for crate::automation::provider::TextEditChangeType {
-    fn register_value_conversions() {
-        use ferroui_base::data::core::ValueTypes;
-        ValueTypes::register_nullable_enum::<crate::automation::provider::TextEditChangeType>();
-    }
-}
 

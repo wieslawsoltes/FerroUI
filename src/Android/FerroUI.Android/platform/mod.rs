@@ -21,6 +21,7 @@ pub(crate) mod android_insets_manager;
 pub(crate) mod android_launcher;
 #[cfg(target_os = "android")]
 pub(crate) mod android_native_control_host_impl;
+pub mod overlay_surface_provider;
 #[cfg(feature = "alerts")]
 pub(crate) mod android_platform_dialog;
 pub(crate) mod android_platform_feedback;
@@ -30,8 +31,6 @@ pub(crate) mod android_platform_pickers;
 pub(crate) mod android_text_magnifier;
 pub(crate) mod android_text_menu;
 pub(crate) mod android_platform_settings;
-#[cfg(feature = "printing")]
-pub(crate) mod android_print_provider;
 #[cfg(feature = "share")]
 pub(crate) mod android_share;
 pub(crate) mod android_screens;
@@ -62,9 +61,18 @@ pub use android_jump_list::AndroidJumpList;
 pub use android_insets_manager::AndroidInsetsManager;
 #[cfg(target_os = "android")]
 pub use android_native_control_host_impl::AndroidNativeControlHostImpl;
-pub use android_platform_settings::AndroidPlatformSettings;
+pub use android_platform_menu::KeyboardShortcut;
+pub use android_platform_settings::{AndroidOverscrollEffect, AndroidPlatformSettings, AndroidScrollingInfo};
+pub use overlay_surface_provider::{
+    select_android_overlay_backend, AndroidOverlayBackend, AndroidOverlayLayoutParams,
+    AndroidOverlaySurfaceProvider, AndroidOverlaySurfaceTile, ANDROID_SURFACE_CONTROL_MIN_API,
+};
 pub use android_screens::{AndroidScreen, AndroidScreens};
 pub use android_system_navigation_manager::AndroidSystemNavigationManagerImpl;
 pub use input::android_keyboard_device::AndroidKeyboardDevice;
 #[cfg(target_os = "android")]
-pub use skia_platform::TopLevelImpl;
+pub use skia_platform::{
+    clear_android_extra_feature_providers, register_android_extra_feature_provider,
+    register_android_move_focus_next_hook, register_android_redraw_needed_async_hook, AndroidExtraFeatureProvider,
+    AndroidMoveFocusNextHook, AndroidRedrawNeededAsyncHook, TopLevelImpl,
+};

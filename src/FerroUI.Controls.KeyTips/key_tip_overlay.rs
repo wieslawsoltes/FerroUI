@@ -51,6 +51,7 @@ ferro_impl_classes!(
 );
 
 impl KeyTipOverlay {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -59,7 +60,7 @@ impl KeyTipOverlay {
     }
 
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self::construct());
+        let this = instantiate!(Self::construct());
         this.set_is_hit_test_visible(false);
         this
     }

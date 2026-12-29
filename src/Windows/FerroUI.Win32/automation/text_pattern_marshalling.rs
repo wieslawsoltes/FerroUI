@@ -6,9 +6,8 @@
 use super::automation_node::{automation_error_code, ELEMENT_NOT_AVAILABLE, ELEMENT_NOT_ENABLED, NOT_SUPPORTED};
 use super::interop::{TextPatternRangeEndpoint, TextUnit, UiaCoreTypesApi};
 use super::marshalling::{ComVariant, VariantValue};
-use ferroui_base::media::Color;
-use ferroui_controls::automation::provider::{self as portable, TextAttribute, TextAttributeValue};
-use ferroui_controls::automation::{AutomationError, ElementNotEnabledError};
+use ferroui_accessibility_contracts::{self as portable, AutomationError, ElementNotEnabledError, TextAttribute, TextAttributeValue};
+use ferroui_graphics_contracts::Color;
 use ferroui_microcom::{ComPtr, HResult, IUnknown, COR_E_INVALIDOPERATION, E_FAIL, E_INVALIDARG};
 
 pub(crate) fn provider_error(error: portable::ProviderError) -> HResult {

@@ -1,6 +1,7 @@
 //! A structured rich-text view using the framework property system, text
 //! formatter, drawing context, input routing and overflow continuations.
 
+use ferroui_base::utilities::SharedSort;
 use crate::documents::{
     Block, BlockCollection, Hyperlink, IInlineHost, LineStackingStrategy, Paragraph,
     RichTextDocument, Span, TextElement, TextGravity, TextHighlightRegion,
@@ -36,7 +37,8 @@ use ferroui_base::{
     Size, StyledElementImpl, StyledProperty, StyledPropertyMetadata, StyledPropertyOptions,
     Thickness, Vector, Visual, VisualImpl, VisualImplExt, WeakRef,
 };
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::ops::Range;
 use std::rc::Rc;
 
@@ -94,6 +96,8 @@ pub struct RichTextBlock {
     /// Set by an editable presenter derived from this view: its editor owns the
     /// context requests and the context-menu event.
     delegates_context_requests: Cell<bool>,
+    /// Whether an element of the document has lost its styles, which the next measure applies again.
+    styles_left: Cell<bool>,
 }
 
 ferro_class! {
@@ -341,6 +345,9 @@ impl RichTextBlockImpl for RichTextBlock {
 
 impl LayoutableImpl for RichTextBlock {
     fn measure_override(this: &Self, available_size: Size) -> Size {
+        if this.styles_left.replace(false) {
+            TextElement::apply_styles_below(this);
+        }
         let inner = this.text_layout_constraint(available_size);
         if this.constraint.replace(inner) != inner {
             this.clear_page_layout();
@@ -987,6 +994,7 @@ impl RichTextBlock {
         ]);
     }
 
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -1008,6 +1016,7 @@ impl RichTextBlock {
             context_menu_request_generation: Cell::new(0),
             context_menu_key_request: RefCell::new(None),
             delegates_context_requests: Cell::new(false),
+            styles_left: Cell::new(false),
             hovered_link: RefCell::new(None),
             pressed_link: RefCell::new(None),
             focused_link: RefCell::new(None),
@@ -1024,7 +1033,7 @@ impl RichTextBlock {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn refresh_font_features_subscription(&self) {
@@ -1466,7 +1475,7 @@ impl RichTextBlock {
         for paragraph in self.document().paragraphs() {
             collect(&paragraph.inlines(), &mut links);
         }
-        links.sort_by_key(|link| link.tab_index());
+        links.sort_shared_by_key(|link| link.tab_index());
         let current = self
             .focused_link
             .borrow()
@@ -2069,6 +2078,12 @@ impl IInlineHost for RichBlockInlineHost {
     fn invalidate(&self) {
         if let Some(this) = self.0.upgrade() {
             this.invalidate_changed_paragraphs();
+        }
+    }
+    fn invalidate_styles(&self) {
+        if let Some(this) = self.0.upgrade() {
+            this.styles_left.set(true);
+            this.invalidate_measure();
         }
     }
     fn invalidate_render(&self) {

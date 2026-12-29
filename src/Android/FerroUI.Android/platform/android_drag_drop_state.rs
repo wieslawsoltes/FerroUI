@@ -2,9 +2,9 @@
 //! `AndroidDragDrop` of the reference that is a function of values, so the
 //! host tests run it.
 
-use ferroui_base::input::raw::RawDragEventType;
-use ferroui_base::input::DragDropEffects;
-use ferroui_base::Point;
+use ferroui_windowing_contracts::input::raw::RawDragEventType;
+use ferroui_windowing_contracts::input::DragDropEffects;
+use ferroui_geometry::Point;
 
 /// `DragEvent.ACTION_DRAG_STARTED`.
 #[cfg(test)]

@@ -22,9 +22,9 @@ fn main() {
 
 #[cfg(target_os = "macos")]
 fn main() -> std::process::ExitCode {
-    use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
-    use ferroui_native::FerroNativePlatformExtensions;
-    use ferroui_skia::SkiaApplicationExtensions;
+    use ferroui_platform_integration::HarfBuzzApplicationExtensions;
+    use ferroui_platform_integration::FerroNativePlatformExtensions;
+    use ferroui_platform_integration::SkiaApplicationExtensions;
 
     let args: Vec<String> = std::env::args().skip(1).collect();
     let exit_code = single_project_sandbox::App::build_ferro_app()

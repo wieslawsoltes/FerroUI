@@ -619,7 +619,7 @@ fn items_control_presenters_use_scoped_time_budget_and_native_containers() {
 fn original_reveal_updates_content_and_completes_on_native_render_ticks() {
     use crate::controls::deferred_content_control::timeline_tests::{dispatcher_delay, ASSEMBLY};
     use ferroui_base::threading::CancellationToken;
-    use ferroui_headless::{FerroHeadlessPlatform, HeadlessUnitTestSession};
+    use ferroui_platform_integration::headless::{FerroHeadlessPlatform, HeadlessUnitTestSession};
     use std::time::{Duration, Instant};
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch_task(

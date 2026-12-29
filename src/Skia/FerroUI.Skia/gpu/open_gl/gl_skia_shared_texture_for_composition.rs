@@ -1,6 +1,6 @@
-use ferroui_base::rendering::composition::ICompositionImportableSharedGpuContextImage;
-use ferroui_base::utilities::ThreadBound;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::rendering::composition::ICompositionImportableSharedGpuContextImage;
+use ferroui_rendering_contracts::utilities::ThreadBound;
+use ferroui_rendering_contracts::PixelSize;
 use ferroui_opengl::{ICompositionImportableOpenGlSharedTexture, IGlContext};
 use std::any::Any;
 use std::rc::Rc;
@@ -56,15 +56,19 @@ impl GlSkiaSharedTextureForComposition {
 
     /// Deletes the texture with `context`, a context of the share group that
     /// belongs to the calling thread (`Dispose(IGlContext)`).
+    ///
+    /// Nothing is deleted with a context that cannot be made current: it is
+    /// lost, and its textures with it.
     pub fn dispose_with(&self, context: &dyn IGlContext) {
         let texture_id = self.texture_id.swap(0, Ordering::SeqCst);
         if texture_id == 0 {
             return;
         }
 
-        let current = context.ensure_current();
-        context.gl_interface().delete_texture(texture_id);
-        current.dispose();
+        if let Ok(current) = context.try_ensure_current() {
+            context.gl_interface().delete_texture(texture_id);
+            current.dispose();
+        }
     }
 }
 

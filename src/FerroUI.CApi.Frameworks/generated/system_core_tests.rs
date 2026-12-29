@@ -24,6 +24,8 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_system_core_try_parse_uint(std::ptr::null(), 1, 0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_system_core_try_parse_uint");
     assert!(unsafe { ferro_system_core_try_parse_int(std::ptr::null(), 1, 0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_system_core_try_parse_int");
     assert!(unsafe { ferro_system_core_try_parse_byte(std::ptr::null(), 1, 0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_system_core_try_parse_byte");
+    assert!(unsafe { ferro_system_core_largest(std::ptr::null_mut()) } < 0, "ferro_system_core_largest");
+    assert!(unsafe { ferro_system_core_limit(std::ptr::null_mut()) } < 0, "ferro_system_core_limit");
     assert!(ferro_i_disposable_dispose(0) < 0, "ferro_i_disposable_dispose");
     assert!(unsafe { ferro_system_core_try_id(std::ptr::null_mut()) } < 0, "ferro_system_core_try_id");
     assert!(unsafe { ferro_system_core_poll_now(0, std::ptr::null_mut()) } < 0, "ferro_system_core_poll_now");
@@ -33,29 +35,32 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_system_core_set_current_schedule(0, std::ptr::null_mut()) } < 0, "ferro_system_core_set_current_schedule");
     assert!(unsafe { ferro_system_core_is_current_schedule(0, std::ptr::null_mut()) } < 0, "ferro_system_core_is_current_schedule");
     assert!(unsafe { ferro_system_core_run_pending(std::ptr::null_mut()) } < 0, "ferro_system_core_run_pending");
+    assert!(ferro_schedule_schedule_runnable(0, 0) < 0, "ferro_schedule_schedule_runnable");
     assert!(ferro_schedule_spawned(0, 0) < 0, "ferro_schedule_spawned");
     assert!(unsafe { ferro_schedule_schedule_local(0, None, std::ptr::null_mut(), None) } < 0, "ferro_schedule_schedule_local");
     assert!(unsafe { ferro_system_core_xml_nesting_is_within(std::ptr::null(), 1, 0, std::ptr::null_mut()) } < 0, "ferro_system_core_xml_nesting_is_within");
     assert!(unsafe { ferro_property_owner_same_object(0, 0, std::ptr::null_mut()) } < 0, "ferro_property_owner_same_object");
     assert!(unsafe { ferro_data_errors_changed_event_args_new(false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_data_errors_changed_event_args_new");
     assert!(unsafe { ferro_data_errors_changed_event_args_property_name(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_data_errors_changed_event_args_property_name");
-    assert!(unsafe { ferro_number_parse_flags_none(std::ptr::null_mut()) } < 0, "ferro_number_parse_flags_none");
-    assert!(unsafe { ferro_number_parse_flags_allow_leading_white(std::ptr::null_mut()) } < 0, "ferro_number_parse_flags_allow_leading_white");
-    assert!(unsafe { ferro_number_parse_flags_allow_trailing_white(std::ptr::null_mut()) } < 0, "ferro_number_parse_flags_allow_trailing_white");
-    assert!(unsafe { ferro_number_parse_flags_allow_leading_sign(std::ptr::null_mut()) } < 0, "ferro_number_parse_flags_allow_leading_sign");
-    assert!(unsafe { ferro_number_parse_flags_allow_trailing_sign(std::ptr::null_mut()) } < 0, "ferro_number_parse_flags_allow_trailing_sign");
-    assert!(unsafe { ferro_number_parse_flags_allow_decimal_point(std::ptr::null_mut()) } < 0, "ferro_number_parse_flags_allow_decimal_point");
-    assert!(unsafe { ferro_number_parse_flags_allow_thousands(std::ptr::null_mut()) } < 0, "ferro_number_parse_flags_allow_thousands");
-    assert!(unsafe { ferro_number_parse_flags_allow_exponent(std::ptr::null_mut()) } < 0, "ferro_number_parse_flags_allow_exponent");
-    assert!(unsafe { ferro_number_parse_flags_allow_hex_specifier(std::ptr::null_mut()) } < 0, "ferro_number_parse_flags_allow_hex_specifier");
-    assert!(unsafe { ferro_number_parse_flags_integer(std::ptr::null_mut()) } < 0, "ferro_number_parse_flags_integer");
-    assert!(unsafe { ferro_number_parse_flags_number(std::ptr::null_mut()) } < 0, "ferro_number_parse_flags_number");
-    assert!(unsafe { ferro_number_parse_flags_float(std::ptr::null_mut()) } < 0, "ferro_number_parse_flags_float");
-    assert!(unsafe { ferro_number_parse_flags_float_thousands(std::ptr::null_mut()) } < 0, "ferro_number_parse_flags_float_thousands");
-    assert!(unsafe { ferro_number_parse_flags_hex_number(std::ptr::null_mut()) } < 0, "ferro_number_parse_flags_hex_number");
-    assert!(unsafe { ferro_number_parse_flags_bits(0, std::ptr::null_mut()) } < 0, "ferro_number_parse_flags_bits");
-    assert!(unsafe { ferro_number_parse_flags_contains(0, 0, std::ptr::null_mut()) } < 0, "ferro_number_parse_flags_contains");
-    assert!(unsafe { ferro_number_parse_flags_union(0, 0, std::ptr::null_mut()) } < 0, "ferro_number_parse_flags_union");
+    assert!(unsafe { ferro_system_core_number_parse_flags_none(std::ptr::null_mut()) } < 0, "ferro_system_core_number_parse_flags_none");
+    assert!(unsafe { ferro_system_core_number_parse_flags_allow_leading_white(std::ptr::null_mut()) } < 0, "ferro_system_core_number_parse_flags_allow_leading_white");
+    assert!(unsafe { ferro_system_core_number_parse_flags_allow_trailing_white(std::ptr::null_mut()) } < 0, "ferro_system_core_number_parse_flags_allow_trailing_white");
+    assert!(unsafe { ferro_system_core_number_parse_flags_allow_leading_sign(std::ptr::null_mut()) } < 0, "ferro_system_core_number_parse_flags_allow_leading_sign");
+    assert!(unsafe { ferro_system_core_number_parse_flags_allow_trailing_sign(std::ptr::null_mut()) } < 0, "ferro_system_core_number_parse_flags_allow_trailing_sign");
+    assert!(unsafe { ferro_system_core_number_parse_flags_allow_decimal_point(std::ptr::null_mut()) } < 0, "ferro_system_core_number_parse_flags_allow_decimal_point");
+    assert!(unsafe { ferro_system_core_number_parse_flags_allow_thousands(std::ptr::null_mut()) } < 0, "ferro_system_core_number_parse_flags_allow_thousands");
+    assert!(unsafe { ferro_system_core_number_parse_flags_allow_exponent(std::ptr::null_mut()) } < 0, "ferro_system_core_number_parse_flags_allow_exponent");
+    assert!(unsafe { ferro_system_core_number_parse_flags_allow_hex_specifier(std::ptr::null_mut()) } < 0, "ferro_system_core_number_parse_flags_allow_hex_specifier");
+    assert!(unsafe { ferro_system_core_number_parse_flags_integer(std::ptr::null_mut()) } < 0, "ferro_system_core_number_parse_flags_integer");
+    assert!(unsafe { ferro_system_core_number_parse_flags_number(std::ptr::null_mut()) } < 0, "ferro_system_core_number_parse_flags_number");
+    assert!(unsafe { ferro_system_core_number_parse_flags_float(std::ptr::null_mut()) } < 0, "ferro_system_core_number_parse_flags_float");
+    assert!(unsafe { ferro_system_core_number_parse_flags_float_thousands(std::ptr::null_mut()) } < 0, "ferro_system_core_number_parse_flags_float_thousands");
+    assert!(unsafe { ferro_system_core_number_parse_flags_hex_number(std::ptr::null_mut()) } < 0, "ferro_system_core_number_parse_flags_hex_number");
+    assert!(unsafe { ferro_system_core_number_parse_flags_bits(0, std::ptr::null_mut()) } < 0, "ferro_system_core_number_parse_flags_bits");
+    assert!(unsafe { ferro_system_core_number_parse_flags_contains(0, 0, std::ptr::null_mut()) } < 0, "ferro_system_core_number_parse_flags_contains");
+    assert!(unsafe { ferro_system_core_number_parse_flags_union(0, 0, std::ptr::null_mut()) } < 0, "ferro_system_core_number_parse_flags_union");
+    assert!(unsafe { ferro_system_core_invariant_f64_to_string(std::ptr::null(), std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_system_core_invariant_f64_to_string");
+    assert!(unsafe { ferro_system_core_fixed_f2_to_string(std::ptr::null(), std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_system_core_fixed_f2_to_string");
     assert!(unsafe { ferro_subscription_new(0, std::ptr::null_mut()) } < 0, "ferro_subscription_new");
     assert!(ferro_subscription_dispose(0) < 0, "ferro_subscription_dispose");
     assert!(unsafe { ferro_subscription_detach(0, std::ptr::null_mut()) } < 0, "ferro_subscription_detach");
@@ -66,11 +71,24 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_enum_members_type_name(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_enum_members_type_name");
     assert!(unsafe { ferro_enum_members_number(0, 0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_enum_members_number");
     assert!(unsafe { ferro_enum_members_index_of(0, 0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_enum_members_index_of");
+    assert!(unsafe { ferro_enum_members_count_in_order(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_enum_members_count_in_order");
+    assert!(unsafe { ferro_canceled_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_canceled_to_string");
+    assert!(unsafe { ferro_foreground_executor_new(0, std::ptr::null_mut()) } < 0, "ferro_foreground_executor_new");
+    assert!(ferro_foreground_executor_schedule_runnable(0, 0) < 0, "ferro_foreground_executor_schedule_runnable");
+    assert!(unsafe { ferro_background_executor_new(std::ptr::null_mut()) } < 0, "ferro_background_executor_new");
+    assert!(ferro_background_executor_schedule_runnable(0, 0) < 0, "ferro_background_executor_schedule_runnable");
+    assert!(unsafe { ferro_id_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_id_to_string");
     assert!(unsafe { ferro_abort_handle_id(0, std::ptr::null_mut()) } < 0, "ferro_abort_handle_id");
     assert!(unsafe { ferro_abort_handle_is_finished(0, std::ptr::null_mut()) } < 0, "ferro_abort_handle_is_finished");
     assert!(ferro_abort_handle_abort(0) < 0, "ferro_abort_handle_abort");
+}
+
+#[test]
+fn generated_functions_1() {
     assert!(unsafe { ferro_join_error_is_canceled(0, std::ptr::null_mut()) } < 0, "ferro_join_error_is_canceled");
     assert!(unsafe { ferro_join_error_is_panic(0, std::ptr::null_mut()) } < 0, "ferro_join_error_is_panic");
+    assert!(unsafe { ferro_join_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_join_error_to_string");
+    assert!(ferro_runnable_run(0) < 0, "ferro_runnable_run");
     assert!(unsafe { ferro_cancellation_token_new(std::ptr::null_mut()) } < 0, "ferro_cancellation_token_new");
     assert!(unsafe { ferro_cancellation_token_none(std::ptr::null_mut()) } < 0, "ferro_cancellation_token_none");
     assert!(unsafe { ferro_cancellation_token_can_be_cancelled(0, std::ptr::null_mut()) } < 0, "ferro_cancellation_token_can_be_cancelled");
@@ -81,11 +99,19 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_cancellation_token_drop_guard(0, std::ptr::null_mut()) } < 0, "ferro_cancellation_token_drop_guard");
     assert!(unsafe { ferro_cancellation_token_register_local(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_cancellation_token_register_local");
     assert!(ferro_cancellation_guard_dispose(0) < 0, "ferro_cancellation_guard_dispose");
-}
-
-#[test]
-fn generated_functions_1() {
     assert!(ferro_cancellation_guard_detach(0) < 0, "ferro_cancellation_guard_detach");
     assert!(unsafe { ferro_drop_guard_disarm(0, std::ptr::null_mut()) } < 0, "ferro_drop_guard_disarm");
+    assert!(unsafe { ferro_task_work_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_task_work_error_to_string");
+    assert!(unsafe { ferro_data_errors_changed_event_args_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_data_errors_changed_event_args_value_equals");
+    assert!(unsafe { ferro_data_errors_changed_event_args_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_data_errors_changed_event_args_value_hash");
+    assert!(unsafe { ferro_enum_value_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_enum_value_value_equals");
+    assert!(unsafe { ferro_enum_value_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_enum_value_value_hash");
+    assert!(unsafe { ferro_canceled_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_canceled_value_equals");
+    assert!(unsafe { ferro_canceled_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_canceled_value_hash");
+    assert!(unsafe { ferro_canceled_value_default(std::ptr::null_mut()) } < 0, "ferro_canceled_value_default");
+    assert!(unsafe { ferro_id_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_id_value_equals");
+    assert!(unsafe { ferro_id_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_id_value_hash");
+    assert!(unsafe { ferro_on_finished_id_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_on_finished_id_value_equals");
+    assert!(unsafe { ferro_on_finished_id_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_on_finished_id_value_hash");
 }
 

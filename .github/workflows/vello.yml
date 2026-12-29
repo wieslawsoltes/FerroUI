@@ -105,3 +105,43 @@ jobs:
       # docs/porting/vello-backend.md, section 13.1, C9). The waits no longer block in wgpu, so one run decides.
       - name: Test (the Vello backend and the render backends compared)
         run: cargo test --locked -p ferroui-vello -p ferroui-render-backends-comparison --no-fail-fast --lib --tests
+
+  # Linux Google VROOOM software Vulkan 1.4 ICD verification for ferroui-vello (Hybrid & GPU),
+  # ferroui-render3d (Tier-2 Software GPU), and ferroui-physics compute shaders (#2484).
+  # Eliminates Mesa Lavapipe exit -11 SIGSEGV flakes (#2296) while enforcing ci-fast 72.25 MiB caps.
+  linux-vrooom:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    name: Build and test (Linux, Vello + Rendering3D + Physics on Google VROOOM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+      FERROUI_VELLO_ALLOW_SOFTWARE_ADAPTER: 1
+      FERROUI_VULKAN_SOFTWARE_DRIVER: vrooom
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
+      - uses: ./.github/actions/setup-ferro
+        with:
+          target: test
+          cache-key: vello-vrooom
+          apt-packages: "fonts-tlwg-loma-otf fonts-noto-cjk fonts-noto-color-emoji"
+          vrooom: "true"
+          vrooom-profile: ci-fast
+      - name: Test ferroui-render3d Tier-2 VROOOM SIMD execution (release & hardened)
+        run: |
+          cargo test --locked -p ferroui-render3d --features wgpu,wgpu/vulkan,wgpu31,wgpu31/vulkan -- --test-threads=1
+          VK_DRIVER_FILES="$FERROUI_VROOOM_ICD_HARDENED" VROOOM_VERIFY_IR=1 \
+            cargo test --locked -p ferroui-render3d --features wgpu,wgpu/vulkan,wgpu31,wgpu31/vulkan -- --test-threads=1
+      - name: Test ferroui-physics wgpu compute shaders on VROOOM (release & hardened)
+        run: |
+          cargo test --locked -p ferroui-physics --features gpu -- --test-threads=1
+          VK_DRIVER_FILES="$FERROUI_VROOOM_ICD_HARDENED" VROOOM_VERIFY_IR=1 \
+            cargo test --locked -p ferroui-physics --features gpu -- --test-threads=1
+      - name: Test ferroui-vello Hybrid & GPU modes and custom effects on VROOOM
+        run: |
+          cargo test --locked -p ferroui-vello --features hybrid,gpu,media3d --lib -- --test-threads=1
+          cargo test --locked -p ferroui-render-backends-comparison --lib custom_effect_tests -- --test-threads=1

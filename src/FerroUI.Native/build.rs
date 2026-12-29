@@ -142,6 +142,11 @@ fn main() {
         if env::var_os("CARGO_FEATURE_TEXT_EDITOR").is_some() {
             b.define("FRN_TEXT_EDITOR", "1");
         }
+        // The device made ahead of the first window and the time of its first frame, of the
+        // `language-binding` feature (metal.mm).
+        if env::var_os("CARGO_FEATURE_LANGUAGE_BINDING").is_some() {
+            b.define("FRN_START", "1");
+        }
         // The alert sheets of the `alerts` feature (FrnAlerts.mm and the IFrnAlerts of the
         // top-level).
         if env::var_os("CARGO_FEATURE_ALERTS").is_some() {

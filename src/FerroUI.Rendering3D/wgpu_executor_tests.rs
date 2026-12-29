@@ -1,7 +1,7 @@
 use super::*;
 use crate::test_scenes::{diffuse, emissive, model, orthographic, quad, snapshot, white_ambient};
-use ferroui_base::media::Color;
-use ferroui_base::numerics::{Matrix4x4, Vector3};
+use ferroui_rendering_contracts::media::Color;
+use ferroui_rendering_contracts::numerics::{Matrix4x4, Vector3};
 use std::collections::HashSet;
 
 #[test]
@@ -56,14 +56,42 @@ fn lock_gpu_test() -> std::sync::MutexGuard<'static, ()> {
     GPU_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// A device of the default adapter without a surface, or `None` on a machine without one (the
-/// tests that need it then check nothing).
+/// A device of the best adapter without a surface (hardware first, then Tier-2 software GPU
+/// preferring Google VROOOM over Lavapipe), or `None` on a machine without one.
 fn device() -> Option<(wgpu::Device, wgpu::Queue)> {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-    let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default())).ok()?;
+    if wgpu::Instance::enabled_backend_features().is_empty() {
+        return None;
+    }
+    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+        flags: wgpu::InstanceFlags::ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER,
+        ..wgpu::InstanceDescriptor::new_without_display_handle()
+    });
+    let adapters = block_on(instance.enumerate_adapters(wgpu::Backends::all()));
+    let adapter = adapters
+        .into_iter()
+        .min_by_key(|a| {
+            let info = a.get_info();
+            let tier = match info.device_type {
+                wgpu::DeviceType::DiscreteGpu => 0u8,
+                wgpu::DeviceType::IntegratedGpu => 1,
+                wgpu::DeviceType::VirtualGpu => 2,
+                wgpu::DeviceType::Other => 3,
+                wgpu::DeviceType::Cpu => 4,
+            };
+            let sw = if info.device_type == wgpu::DeviceType::Cpu {
+                if info.name.to_ascii_lowercase().contains("vrooom") { 0u8 } else { 1u8 }
+            } else {
+                0u8
+            };
+            (tier, sw)
+        })?;
+    let info = adapter.get_info();
+    let (tier, _) =
+        crate::classify_scene3d_adapter(info.device_type == wgpu::DeviceType::Cpu, &info.name, &info.driver);
+    assert!(!crate::counts_as_cpu_fallback(tier), "wgpu executor must run on Tier-1 or Tier-2 GPU, not Tier-3 CPU");
     let descriptor = wgpu::DeviceDescriptor {
         label: Some("FerroUI 3D executor tests"),
-        required_limits: wgpu::Limits::downlevel_webgl2_defaults(),
+        required_limits: wgpu::Limits::downlevel_webgl2_defaults().using_resolution(adapter.limits()),
         ..wgpu::DeviceDescriptor::default()
     };
     block_on(adapter.request_device(&descriptor)).ok()
@@ -165,8 +193,8 @@ fn the_brush_stride_follows_the_alignment_of_the_device() {
 }
 
 /// A gradient of `stops` stops from red to `last` across the box of the texture coordinates.
-fn gradient(stops: usize, last: Color) -> ferroui_base::media::immutable::ImmutableLinearGradientBrush {
-    use ferroui_base::media::immutable::{ImmutableGradientStop, ImmutableLinearGradientBrush};
+fn gradient(stops: usize, last: Color) -> ferroui_rendering_contracts::media::immutable::ImmutableLinearGradientBrush {
+    use ferroui_rendering_contracts::media::immutable::{ImmutableGradientStop, ImmutableLinearGradientBrush};
     let stops: Vec<ImmutableGradientStop> = (0..stops)
         .map(|index| {
             let color = if index + 1 == stops { last } else { Color::from_argb(255, 255, 0, 0) };
@@ -184,9 +212,9 @@ fn brush_scene(
     last: Color,
 ) -> std::sync::Arc<Scene3DSnapshot> {
     use crate::test_scenes::{brush_layer, image_brush};
-    use ferroui_base::media::{Stretch, TileMode};
-    use ferroui_base::rendering::scene3d::Scene3DMaterialKind;
-    use ferroui_base::RelativeRect;
+    use ferroui_rendering_contracts::media::{Stretch, TileMode};
+    use ferroui_rendering_contracts::rendering::scene3d::Scene3DMaterialKind;
+    use ferroui_rendering_contracts::RelativeRect;
     let image = image_brush(bitmap, Stretch::Fill, TileMode::None, RelativeRect::FILL, RelativeRect::FILL);
     let models = vec![
         model(quad(7_101, -1.0, -1.0, -0.4, 1.0, 0.0), vec![brush_layer(Scene3DMaterialKind::Diffuse, &image)], vec![]),
@@ -273,13 +301,13 @@ fn a_change_of_a_brush_writes_only_the_uniforms_of_its_draw() {
 /// A bitmap without pixels to read: a frame that exists as a texture of the device.
 struct DeviceBitmap;
 
-impl ferroui_base::platform::IBitmapImpl for DeviceBitmap {
-    fn dpi(&self) -> ferroui_base::Vector {
-        ferroui_base::Vector::new(96.0, 96.0)
+impl ferroui_rendering_contracts::platform::IBitmapImpl for DeviceBitmap {
+    fn dpi(&self) -> ferroui_rendering_contracts::Vector {
+        ferroui_rendering_contracts::Vector::new(96.0, 96.0)
     }
 
-    fn pixel_size(&self) -> ferroui_base::PixelSize {
-        ferroui_base::PixelSize::new(2, 2)
+    fn pixel_size(&self) -> ferroui_rendering_contracts::PixelSize {
+        ferroui_rendering_contracts::PixelSize::new(2, 2)
     }
 
     fn version(&self) -> i32 {
@@ -289,7 +317,7 @@ impl ferroui_base::platform::IBitmapImpl for DeviceBitmap {
     fn save(
         &self,
         _: &mut dyn std::io::Write,
-        _: &ferroui_base::media::imaging::BitmapEncoderOptions,
+        _: &ferroui_rendering_contracts::media::imaging::BitmapEncoderOptions,
     ) -> std::io::Result<()> {
         Err(std::io::Error::from(std::io::ErrorKind::Unsupported))
     }
@@ -339,9 +367,9 @@ fn device_textures(device: &wgpu::Device, format: wgpu::TextureFormat) -> TestDe
 /// A quad over the viewport with an image brush of `bitmap`.
 fn device_bitmap_scene(bitmap: &std::sync::Arc<SharedBitmapImpl>) -> std::sync::Arc<Scene3DSnapshot> {
     use crate::test_scenes::{brush_layer, image_brush_of};
-    use ferroui_base::media::{Stretch, TileMode};
-    use ferroui_base::rendering::scene3d::Scene3DMaterialKind;
-    use ferroui_base::RelativeRect;
+    use ferroui_rendering_contracts::media::{Stretch, TileMode};
+    use ferroui_rendering_contracts::rendering::scene3d::Scene3DMaterialKind;
+    use ferroui_rendering_contracts::RelativeRect;
     let brush = image_brush_of(bitmap.clone(), Stretch::Fill, TileMode::None, RelativeRect::FILL, RelativeRect::FILL);
     let layers = vec![brush_layer(Scene3DMaterialKind::Diffuse, &brush)];
     snapshot(orthographic(), vec![model(quad(7_201, -1.0, -1.0, 1.0, 1.0, 0.0), layers, vec![])], vec![white_ambient()])

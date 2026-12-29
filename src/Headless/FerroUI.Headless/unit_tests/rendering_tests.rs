@@ -3,16 +3,21 @@
 
 use super::oneshot;
 use super::test_application::ferro_fact;
-use crate::HeadlessWindowExtensions;
+use ferroui_headless::FerroHeadlessPlatform;
+use ferroui_base::animation::{DoubleTransition, ITransition, Transitions};
+use ferroui_platform_integration::headless::HeadlessWindowExtensions;
+use ferroui_base::input::InputElement;
 use ferroui_base::layout::{HorizontalAlignment, VerticalAlignment};
 use ferroui_base::media::{
     Brushes, CombinedGeometry, Geometry, GeometryCollection, GeometryCombineMode, GeometryGroup, RectangleGeometry,
     StreamGeometry,
 };
 use ferroui_base::rendering::composition::ElementComposition;
-use ferroui_base::threading::Dispatcher;
-use ferroui_base::{Rect, Ref, Thickness};
+use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+use ferroui_base::{Point, Rect, Ref, Thickness, Visual};
 use ferroui_controls::{Border, ContentControl, Control, ItemsSource, ListBox, PathIcon, SizeToContent, Window};
+use std::rc::Rc;
+use std::time::Duration;
 
 /// The window of the first four tests: a content control around `content`,
 /// sized to it.
@@ -166,3 +171,67 @@ fn should_keep_client_size_after_scaling_change() {
     assert_eq!(client_size_before.height, window.client_size().height);
 }
 ferro_fact!(should_keep_client_size_after_scaling_change);
+
+/// Not from upstream. Input of a window is hit from the root of its visual tree, from what the last frame drew: there
+/// is no target before the first frame. An element without a composition visual, as the window is here, answers from
+/// its layout as soon as its drawing is recorded (docs/porting/desktop-performance.md, sections 9.42 and 9.115), so
+/// that asking it does not say that input has a target yet: a render thread may still be drawing the first frame.
+fn input_has_a_target_from_the_first_frame_on() {
+    let border = Border::new();
+    border.set_background(Some(Brushes::white()));
+    let window = Window::new();
+    window.set_width(200.0);
+    window.set_height(150.0);
+    window.set_content(Some(Control::boxed(border.clone())));
+    window.show();
+    // Records the drawing and commits it. The render timer is due by now, as on a slow machine: its tick would draw the
+    // first frame, and has a lower priority than the render pass.
+    std::thread::sleep(std::time::Duration::from_millis(40));
+    Dispatcher::ui_thread().run_jobs(Some(DispatcherPriority::RENDER));
+
+    let root = window.presentation_source().root_visual().expect("the root of the shown window");
+    let point = Point::new(50.0, 50.0);
+    let is_target = |from: &Ref<InputElement>| from.input_hit_test(point).is_some_and(|hit| hit == border);
+    println!("before the first frame: window {}, root {}", is_target(&window.clone().upcast()), is_target(&root));
+    assert!(!is_target(&root), "input has a target before the first frame");
+
+    window.capture_rendered_frame();
+
+    assert!(is_target(&window.clone().upcast()));
+    assert!(is_target(&root));
+}
+ferro_fact!(input_has_a_target_from_the_first_frame_on);
+
+/// A transition goes on with frames that are played by hand, also where the value it begins with is shown already, so that
+/// nothing is to be drawn. It waited for a timer that only a running loop hears (not from upstream).
+fn a_transition_goes_on_with_frames_played_by_hand() {
+    let border = Border::new();
+    border.set_width(20.0);
+    border.set_height(20.0);
+    let window = window_with_content(border.clone().upcast(), 0.0);
+    window.show();
+    let frame = || {
+        Dispatcher::ui_thread().run_jobs(None);
+        FerroHeadlessPlatform::force_render_timer_tick(1);
+    };
+    frame();
+
+    let transition = DoubleTransition::new();
+    transition.set_property(Some(Visual::opacity_property().as_property()));
+    transition.set_duration(Duration::from_secs(3600).into());
+    let transition: Rc<dyn ITransition> = transition.into();
+    border.set_transitions(Some(Transitions::from_items([transition])));
+    border.set_opacity(0.0);
+
+    let mut seen = Vec::new();
+    for _ in 0..4 {
+        frame();
+        seen.push(border.opacity());
+        std::thread::sleep(Duration::from_millis(20));
+    }
+
+    assert_eq!(seen[0], 1.0, "the transition begins with what was shown");
+    assert!(seen.windows(2).all(|two| two[1] < two[0]), "each frame goes on: {seen:?}");
+    window.close();
+}
+ferro_fact!(a_transition_goes_on_with_frames_played_by_hand);

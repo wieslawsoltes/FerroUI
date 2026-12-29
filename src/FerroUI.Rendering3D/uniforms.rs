@@ -15,9 +15,9 @@
 //! first), so the shader writes `frame.view_projection * (draw.world * vec4(position, 1.0))`.
 
 use crate::math::{normalize, Float3, Float4};
-use ferroui_base::media::{Color, IBrush};
-use ferroui_base::numerics::Matrix4x4;
-use ferroui_base::rendering::scene3d::{
+use ferroui_rendering_contracts::media::{Color, IBrush};
+use ferroui_rendering_contracts::numerics::Matrix4x4;
+use ferroui_rendering_contracts::rendering::scene3d::{
     Scene3DCameraKind, Scene3DLight, Scene3DMaterialKind, Scene3DMaterialLayer, Scene3DModel, Scene3DSnapshot,
 };
 

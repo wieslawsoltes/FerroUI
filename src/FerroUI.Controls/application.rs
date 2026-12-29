@@ -3,7 +3,7 @@ use crate::templates::{DataTemplates, IDataTemplateHost};
 use crate::IGlobalDataTemplates;
 use ferroui_base::animation::IGlobalClock;
 use ferroui_base::controls::{
-    IResourceHost, IResourceNode, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceValue,
+    resource_answers_version, IResourceHost, IResourceNode, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceValue,
     ResourcesChangedEventArgs,
 };
 use ferroui_base::input::raw::IDragDropDevice;
@@ -287,6 +287,9 @@ impl Application {
     /// Registers `application` with the current service locator as the
     /// application returned by [`current`](Self::current).
     pub fn bind_current(application: Ref<Application>) {
+        ferroui_base::platform::register_application_name_provider(|| {
+            Application::current().and_then(|app| app.name())
+        });
         FerroLocator::current_mutable().bind_to_self(Rc::new(application));
     }
 
@@ -350,7 +353,7 @@ impl Application {
     /// Panics when the application has already been initialized.
     pub fn set_application_lifetime(&self, value: Option<Rc<dyn IApplicationLifetime>>) {
         if self.setup_completed.get() {
-            panic!("It's not possible to change ApplicationLifetime after Application was initialized.");
+            ferroui_base::refuse!(State, return, "It's not possible to change ApplicationLifetime after Application was initialized.");
         }
 
         *self.application_lifetime.borrow_mut() = value;
@@ -598,13 +601,17 @@ impl ApplicationHost {
                     .type_lookups
                     .borrow()
                     .get(&id)
-                    .and_then(|results| results.iter().find(|(variant, _)| variant.as_ref() == theme).map(|(_, found)| found.clone()));
+                    .and_then(|results| results.iter().find(|(variant, _)| ThemeVariant::both_find_the_same(variant.as_ref(), theme)).map(|(_, found)| found.clone()));
                 if let Some(found) = known {
                     return found;
                 }
                 // Not borrowed while looking: a lookup may load a style include, which notifies.
+                let before = resource_answers_version();
                 let found = self.find_resource(key, theme);
-                self.type_lookups.borrow_mut().entry(id).or_default().push((theme.cloned(), found.clone()));
+                // Nor kept where the next question may have another answer: the resource is being built, or made for each question.
+                if resource_answers_version() == before {
+                    self.type_lookups.borrow_mut().entry(id).or_default().push((theme.cloned(), found.clone()));
+                }
                 found
             }
             ResourceKey::String(_) => self.try_get_string_with_variance(key, theme).map(|(value, _)| value),
@@ -622,19 +629,22 @@ impl ApplicationHost {
         }
         let name = key.as_str()?;
         let known = self.string_lookups.borrow().get(name).and_then(|entry| {
-            entry.raw.iter().find(|(variant, _)| variant.as_ref() == theme).map(|(_, found)| found.clone())
+            entry.raw.iter().find(|(variant, _)| ThemeVariant::both_find_the_same(variant.as_ref(), theme)).map(|(_, found)| found.clone())
         });
         if let Some(found) = known {
             return found;
         }
         // Not borrowed while looking: resolving a deferred resource may notify or touch resources.
+        let before = resource_answers_version();
         let found = self.find_resource_with_variance(key, theme);
-        self.string_lookups
-            .borrow_mut()
-            .entry(name.to_owned())
-            .or_default()
-            .raw
-            .push((theme.cloned(), found.clone()));
+        if resource_answers_version() == before {
+            self.string_lookups
+                .borrow_mut()
+                .entry(name.to_owned())
+                .or_default()
+                .raw
+                .push((theme.cloned(), found.clone()));
+        }
         found
     }
 
@@ -648,7 +658,7 @@ impl ApplicationHost {
         if ferroui_base::controls::resource_preview::is_active() {
             let (raw_value, inv) = self.find_resource_with_variance(key, theme)?;
             let value = convert_color_to_brush(raw_value);
-            return Some((convert_cached_target_value(value, target_type), inv));
+            return Some((ferroui_base::controls::convert_for_target(value, target_type), inv));
         }
         let name = key.as_str()?;
         let target_id = target_type.id();
@@ -656,22 +666,25 @@ impl ApplicationHost {
             entry
                 .cast
                 .iter()
-                .find(|(variant, tid, _, _)| *tid == target_id && variant.as_ref() == theme)
+                .find(|(variant, tid, _, _)| *tid == target_id && ThemeVariant::both_find_the_same(variant.as_ref(), theme))
                 .map(|(_, _, val, inv)| (val.clone(), *inv))
         });
         if let Some(hit) = known {
             return Some(hit);
         }
 
+        let before = resource_answers_version();
         let (raw_value, inv) = self.try_get_string_with_variance(key, theme)?;
         let value = convert_color_to_brush(raw_value);
-        let converted = convert_cached_target_value(value, target_type);
-        self.string_lookups
-            .borrow_mut()
-            .entry(name.to_owned())
-            .or_default()
-            .cast
-            .push((theme.cloned(), target_id, converted.clone(), inv));
+        let converted = ferroui_base::controls::convert_for_target(value, target_type);
+        if resource_answers_version() == before {
+            self.string_lookups
+                .borrow_mut()
+                .entry(name.to_owned())
+                .or_default()
+                .cast
+                .push((theme.cloned(), target_id, converted.clone(), inv));
+        }
         Some((converted, inv))
     }
 
@@ -782,25 +795,6 @@ impl IResourceNode for ApplicationHost {
     }
 }
 
-fn convert_cached_target_value(
-    value: Option<BoxedValue>,
-    target_type: ferroui_base::data::core::ValueType,
-) -> Option<BoxedValue> {
-    if value.as_ref().is_some_and(|v| v.is::<ferroui_base::UnsetValueType>() || v.is::<ferroui_base::DoNothingType>()) {
-        return value;
-    }
-    if let Some(cast) = value.as_ref().and_then(|v| ferroui_base::data::core::ValueTypes::try_cast(v, target_type)) {
-        return Some(cast);
-    }
-    if target_type.is::<String>() || target_type.is::<Option<String>>() {
-        return value;
-    }
-    match ferroui_base::data::core::ValueTypes::try_convert(value.as_ref(), target_type) {
-        Some(converted) => converted,
-        None => value,
-    }
-}
-
 impl IResourceHost for ApplicationHost {
     fn resources_changed(&self, handler: Rc<dyn Fn(&ResourcesChangedEventArgs)>) -> Rc<dyn IDisposable> {
         self.subscribe(|host| &host.resources_changed, handler)
@@ -808,6 +802,8 @@ impl IResourceHost for ApplicationHost {
 
     fn notify_hosted_resources_changed(&self, e: ResourcesChangedEventArgs) {
         self.clear_resource_caches();
+        #[cfg(feature = "language-binding")]
+        ferroui_base::controls::resource_answers_changed();
         for (_, handler) in self.resources_changed.snapshot().iter() {
             handler(&e);
         }

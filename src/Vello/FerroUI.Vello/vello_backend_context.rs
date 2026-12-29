@@ -1,13 +1,13 @@
 use crate::framebuffer_render_target::FramebufferRenderTarget;
 use crate::surface_render_target::{SurfaceRenderTarget, SurfaceRenderTargetCreateInfo};
 use crate::vello_options::VelloRenderingMode;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::{
     IDrawingContextLayerImpl, IExternalObjectsHandleWrapRenderInterfaceContextFeature,
     IExternalObjectsRenderInterfaceContextFeature, IOptionalFeatureProvider, IPlatformRenderInterfaceContext, IRenderTarget,
     MemoryTrimLevel,
 };
-use ferroui_base::{PixelSize, Vector};
+use ferroui_rendering_contracts::{PixelSize, Vector};
 use std::any::{Any, TypeId};
 use std::rc::Rc;
 
@@ -238,6 +238,7 @@ impl IPlatformRenderInterfaceContext for VelloContext {
     }
 
     fn trim_memory(&self, level: MemoryTrimLevel) {
+        crate::helpers::flattened_cache::trim_memory(level);
         if matches!(level, MemoryTrimLevel::Background | MemoryTrimLevel::Critical) {
             crate::helpers::mipmap_helper::clear_cache();
         }
@@ -252,6 +253,8 @@ impl IPlatformRenderInterfaceContext for VelloContext {
                 .map(|gpu| gpu.device().clone())
                 .or_else(|| crate::gpu::VelloWgpuDevice::shared().ok());
             if let Some(device) = device {
+                #[cfg(not(target_arch = "wasm32"))]
+                device.persist_pipeline_cache();
                 #[cfg(feature = "gpu")]
                 crate::scene::trim_gpu_renderer_state(&device, level);
                 #[cfg(feature = "hybrid")]

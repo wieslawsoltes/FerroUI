@@ -23,6 +23,7 @@ path = "lib.rs"
 dawn = ["dep:ferroui-dawn", "ferroui-win32/dawn"]
 
 [dependencies]
+ferroui-accessibility-contracts.workspace = true
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
 # The swap chain surface and the top-level of a host, the cursors, the key tables and the string

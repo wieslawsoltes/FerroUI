@@ -16,13 +16,13 @@ use ferroui_skia_core::gpu::{
     ScopedGrContext, SkiaSurfaceOrigin,
 };
 use ferroui_skia_core::{SkiaFramePipelining, SkiaGpuBackendPreference};
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::{
     IExternalObjectsRenderInterfaceContextFeature, IOptionalFeatureProvider, IPlatformGraphicsContext,
     PlatformRenderTargetState, RenderTargetError, RenderTargetSceneInfo,
 };
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::reactive::IDisposable;
+use ferroui_rendering_contracts::PixelSize;
 use ferroui_vulkan::ash::vk;
 use ferroui_vulkan::{
     IVulkanContextExternalObjectsFeature, IVulkanPlatformGraphicsContext, IVulkanRenderSession, IVulkanRenderTarget,
@@ -62,6 +62,7 @@ pub struct GraphiteVulkanSkiaGpu {
     vulkan: Rc<dyn IVulkanPlatformGraphicsContext>,
     gr_context: Rc<GraphiteGrContext>,
     external_objects: Option<Rc<GraphiteVulkanExternalObjectsFeature>>,
+    completions: Rc<ferroui_vulkan::VulkanFrameCompletionQueue>,
 }
 
 impl GraphiteVulkanSkiaGpu {
@@ -78,12 +79,23 @@ impl GraphiteVulkanSkiaGpu {
         let gr_context = super::graphite_vulkan::make_context_with_budget(&*vulkan, gpu_budget)
             .and_then(|context| GraphiteGrContext::on_vulkan_with_budget(context, gpu_budget));
         current.dispose();
-        let gr_context = Rc::new(gr_context?);
+        let gr_context = gr_context?.into_shared();
+        let completions = Rc::new(ferroui_vulkan::VulkanFrameCompletionQueue::new(vulkan.clone()));
+        {
+            let queue = completions.clone();
+            gr_context.set_frame_completion_handler(Box::new(move |completion| {
+                queue.schedule(completion);
+            }));
+        }
         let features: &dyn IOptionalFeatureProvider = &*vulkan;
-        let external_objects = features
-            .try_get::<dyn IVulkanContextExternalObjectsFeature>()
-            .map(|feature| Rc::new(GraphiteVulkanExternalObjectsFeature::new(gr_context.clone(), vulkan.clone(), feature)));
-        Some(Rc::new(Self { vulkan, gr_context, external_objects }))
+        let external_objects = GraphiteVulkanExternalObjectsFeature::try_new_with_closed(
+            gr_context.clone(),
+            vulkan.clone(),
+            features.try_get::<dyn IVulkanContextExternalObjectsFeature>(),
+            completions.closed_flag(),
+        )
+        .map(Rc::new);
+        Some(Rc::new(Self { vulkan, gr_context, external_objects, completions }))
     }
 
     /// The Vulkan context the GPU renders with.
@@ -134,10 +146,19 @@ impl IPlatformGraphicsContext for GraphiteVulkanSkiaGpu {
         self.vulkan.ensure_current()
     }
 
+    fn poll_pending_gpu_work(&self) -> bool {
+        self.completions.poll()
+    }
+
     fn dispose(&self) {
+        let lost = self.vulkan.is_lost() || self.gr_context.is_lost();
         // The disposal waits for the GPU and destroys API objects, both of which need the device lock.
         let current = self.vulkan.ensure_current();
         self.gr_context.dispose();
+        self.completions.release_all(lost);
+        if let Some(external_objects) = &self.external_objects {
+            external_objects.release_frames(lost);
+        }
         current.dispose();
         self.vulkan.dispose();
     }
@@ -204,7 +225,7 @@ impl ISkiaGpu for GraphiteVulkanSkiaGpu {
     fn draw_scene_3d(
         &self,
         gr_context: &Rc<dyn ISkiaGrContext>,
-        scene: &Arc<ferroui_base::rendering::scene3d::Scene3DSnapshot>,
+        scene: &Arc<ferroui_rendering_contracts::rendering::scene3d::Scene3DSnapshot>,
         size: PixelSize,
         scale: f64,
         antialiased: bool,
@@ -305,7 +326,7 @@ impl ISkiaGpuRenderTarget for GraphiteVulkanRenderTarget {
         let size = session.size();
         let scaling = session.scaling();
         if size.width <= 0 || size.height <= 0 || scaling <= 0.0 {
-            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+            return Err(ferroui_rendering_contracts::RenderTargetNotReadyError::new().into());
         }
         // Graphite draws with the first row at the top only.
         if !session.is_y_flipped() {

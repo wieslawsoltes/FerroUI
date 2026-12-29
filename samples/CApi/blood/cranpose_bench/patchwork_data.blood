@@ -1,0 +1,375 @@
+// Patchwork & Chat deterministic data ported bit-for-bit from
+// `samples/GauntletBenchmark/patchwork_data.rs` and `chat_data.rs`.
+
+namespace cranpose_bench
+
+pub const PW_GAP: f64 = 1.0
+pub const PW_PATCH_COLUMNS: i32 = 3i32
+pub const PW_PATCH_ROWS: i32 = 3i32
+pub const PW_JUMP: i64 = 37i64
+pub const PW_CHART_POINTS: i32 = 512i32
+pub const PW_CHART_STROKE: f64 = 1.0
+pub const PW_CARD_FRAMES: i32 = 32i32
+pub const PW_DEPTH: i32 = 12i32
+pub const PW_PILE_ALPHA: i64 = 0x99i64
+pub const PW_PILE_OPAQUE_ARGB: i64 = 0xFF000000i64
+
+pub const CHAT_WIDTH: f64 = 320.0
+pub const CHAT_TOKENS_PER_FRAME: i32 = 4i32
+pub const CHAT_TOKEN_CHARS: i32 = 6i32
+pub const CHAT_GIF_HOLD: i32 = 2i32
+pub const CHAT_STATUS_HEIGHT: f64 = 28.0
+pub const CHAT_SPINNER_SIZE: f64 = 16.0
+pub const CHAT_SPIN_DEGREES: f64 = 12.0
+pub const CHAT_GIF_SIZE: f64 = 64.0
+pub const CHAT_TEXT: f64 = 12.0
+pub const CHAT_HEADING_TEXT: f64 = 14.0
+pub const CHAT_CODE_TEXT: f64 = 11.0
+pub const CHAT_BG_ARGB: i64 = 0xFF14182Bi64
+pub const CHAT_USER_ARGB: i64 = 0xFF2B3A67i64
+pub const CHAT_PANEL_ARGB: i64 = 0xFF0B0E1Ai64
+pub const CHAT_TURN_LEN: i32 = 15i32
+
+@derive(Copy, Eq)
+pub struct InTurn {
+    pub columns: i32
+    pub rows: i32
+}
+
+pub fn InTurn.step(t: InTurn, index: i32, frame: i32) -> i32 {
+    let c = if t.columns < 1i32 { 1i32 } else { t.columns }
+    let r = if t.rows < 1i32 { 1i32 } else { t.rows }
+    (index / c + frame) / r
+}
+
+pub fn InTurn.changed_row(t: InTurn, frame: i32) -> i32 {
+    (t.rows - (frame % t.rows)) % t.rows
+}
+
+@derive(Copy, Eq)
+pub struct PatchTiles {
+    pub columns: i32
+    pub rows: i32
+    pub width: f64
+    pub height: f64
+}
+
+pub fn PatchTiles.count(pt: PatchTiles) -> i32 {
+    pt.columns * pt.rows
+}
+
+pub fn PatchTiles.in_turn(pt: PatchTiles) -> InTurn {
+    InTurn { columns: pt.columns, rows: pt.rows }
+}
+
+pub fn pw_tiles(tw: f64, th: f64, pw: f64, ph: f64) -> PatchTiles {
+    let cols_raw = std.f64.floor((pw - PW_GAP) / (tw + PW_GAP)).to_i32()
+    let rows_raw = std.f64.floor((ph - PW_GAP) / (th + PW_GAP)).to_i32()
+    PatchTiles {
+        columns: if cols_raw < 1i32 { 1i32 } else { cols_raw },
+        rows: if rows_raw < 1i32 { 1i32 } else { rows_raw },
+        width: tw,
+        height: th,
+    }
+}
+
+@derive(Copy, Eq)
+pub struct CardPlace {
+    pub id: i32
+    pub top: f64
+}
+
+@derive(Copy, Eq)
+pub struct CardsSpec {
+    pub columns: i32
+    pub rows: i32
+    pub height: f64
+    pub slots: i32
+}
+
+pub fn CardsSpec.of(columns: i32, rows: i32, tile_height: f64, patch_height: f64) -> CardsSpec {
+    let card_rows = if rows / 4i32 < 1i32 { 1i32 } else { rows / 4i32 }
+    let height = tile_height + card_rows.to_f64() * (tile_height + PW_GAP)
+    let slots_raw = ((patch_height - PW_GAP) / (height + PW_GAP)).to_i32()
+    CardsSpec {
+        columns,
+        rows: card_rows,
+        height,
+        slots: if slots_raw < 1i32 { 1i32 } else { slots_raw },
+    }
+}
+
+pub fn CardsSpec.places(c: CardsSpec) -> i32 { c.slots + 1i32 }
+pub fn CardsSpec.tiles(c: CardsSpec) -> i32 { c.columns * c.rows }
+
+pub fn CardsSpec.place(c: CardsSpec, place: i32, frame: i32) -> Option<CardPlace> {
+    let moves = frame / PW_CARD_FRAMES
+    let along = (frame % PW_CARD_FRAMES).to_f64() / PW_CARD_FRAMES.to_f64()
+    let pitch = c.height + PW_GAP
+    let came = (moves + 1i32) / 2i32 + (moves + 1i32) % 2i32
+    if moves % 2i32 == 0i32 {
+        let id = came + c.slots - 1i32 - place
+        if id < 0i32 { return .None }
+        return .Some(CardPlace { id, top: PW_GAP + (place.to_f64() - 1.0 + along) * pitch })
+    }
+    if place >= c.slots { return .None }
+    let other = if 2i32 < c.slots - 1i32 { 2i32 } else { c.slots - 1i32 }
+    let t = 2.0 * along - 1.0
+    let abs_t = if t < 0.0 { 0.0 - t } else { t }
+    let reach = other.to_f64() * pitch * (1.0 - abs_t)
+    let moved = if place == 0i32 { reach } else if place == other { 0.0 - reach } else { 0.0 }
+    .Some(CardPlace {
+        id: came + c.slots - 1i32 - place,
+        top: PW_GAP + place.to_f64() * pitch + moved,
+    })
+}
+
+pub fn chart_value(index: i32, point: i32) -> f64 {
+    let at = point.to_f64() * 0.125
+    0.5 + 0.38 * std.f64.sin(at * 0.32 + index.to_f64() * 0.77) + 0.08 * std.f64.sin(at * 1.7 + index.to_f64())
+}
+
+pub fn chart_color(index: i32) -> u64 {
+    (index % 8i32).to_u64()
+}
+
+pub fn recolor_color(index: i32, frame: i32, turn: InTurn) -> u64 {
+    ((index + turn.step(index, frame)) % 8i32).to_u64()
+}
+
+pub fn card_title(id: i32) -> str {
+    let p = fmt_pad(id % 100000i32, 5i32)
+    "Group $p"
+}
+
+pub fn card_tile(id: i32, tile: i32, tiles: i32) -> i32 {
+    ((id.to_i64() * tiles.to_i64() + tile.to_i64()) % 100000i64).to_i32()
+}
+
+pub fn reorder_count(tiles: i32) -> i32 {
+    let n = tiles * 2i32 / 5i32
+    if n < 1i32 { 1i32 } else { n }
+}
+
+pub fn reorder_swap(frame: i32, count: i32) -> i32 {
+    let denom = if count - 1i32 < 1i32 { 1i64 } else { (count - 1i32).to_i64() }
+    ((frame.to_i64() * PW_JUMP) % denom).to_i32()
+}
+
+pub fn reorder_units(item: i32) -> i32 {
+    let u = item.to_i64().to_u64() & 0xFFFFFFFFu64
+    let h = ((u * 2654435761u64) & 0xFFFFFFFFu64) >> 22u64
+    (h % 3u64).to_i32() + 1i32
+}
+
+pub fn reorder_width(units: i32, tile_width: f64) -> f64 {
+    units.to_f64() * tile_width + (units - 1i32).to_f64() * PW_GAP
+}
+
+pub fn pw_pairs(columns: i32, rows: i32) -> (i32, i32) {
+    let c = if columns / 2i32 < 1i32 { 1i32 } else { columns / 2i32 }
+    let r = if rows / 2i32 < 1i32 { 1i32 } else { rows / 2i32 }
+    (c, r)
+}
+
+pub fn pw_double(tile: f64) -> f64 {
+    2.0 * tile + PW_GAP
+}
+
+pub fn deep_color(index: i32, level: i32) -> u64 {
+    ((index + level) % 8i32).to_u64()
+}
+
+pub fn deep_number(index: i32, frame: i32, turn: InTurn) -> i32 {
+    (index * 7i32 + turn.step(index, frame)) % 1000i32
+}
+
+pub fn scroll_rows(columns: i32) -> i32 {
+    let c = if columns < 1i32 { 1i32 } else { columns }
+    100000i32 / c
+}
+
+pub fn scroll_first(frame: i32, total: i32, visible: i32) -> i32 {
+    let span = if total - visible < 0i32 { 0i32 } else { total - visible }
+    frame % (span + 1i32)
+}
+
+pub fn paragraph_words(tiles: i32) -> i32 {
+    tiles * 3i32
+}
+
+pub fn paragraph_changed(frame: i32, words: i32) -> i32 {
+    let w = if words < 1i32 { 1i64 } else { words.to_i64() }
+    ((frame.to_i64() * PW_JUMP) % w).to_i32()
+}
+
+pub fn paragraph_init_bytes(frame: i32, words: i32) -> std.bytes.Bytes {
+    let changed = paragraph_changed(frame, words)
+    let cap = if words > 0i32 { (words * 6i32).to_u64() } else { 0u64 }
+    let buf = std.bytes.Bytes.with_capacity(cap)
+    for word in 0i32..words {
+        if word > 0i32 { buf.push_byte(32u8) }
+        let num = if word == changed { frame % 100000i32 } else { word }
+        let n = num
+        let d4 = (n % 10i32).to_u8() + 48u8
+        let d3 = ((n / 10i32) % 10i32).to_u8() + 48u8
+        let d2 = ((n / 100i32) % 10i32).to_u8() + 48u8
+        let d1 = ((n / 1000i32) % 10i32).to_u8() + 48u8
+        let d0 = ((n / 10000i32) % 10i32).to_u8() + 48u8
+        buf.push_byte(d0)
+        buf.push_byte(d1)
+        buf.push_byte(d2)
+        buf.push_byte(d3)
+        buf.push_byte(d4)
+    }
+    buf
+}
+
+pub fn paragraph_patch_word(mut buf: std.bytes.Bytes, word: i32, number: i32) {
+    if number < 0i32 || number >= 100000i32 { return }
+    let start = (word * 6i32).to_u64()
+    let sl = buf.slice_mut(start, start + 5u64)
+    let rest = number
+    sl[4u64] = (rest % 10i32).to_u8() + 48u8
+    rest = rest / 10i32
+    sl[3u64] = (rest % 10i32).to_u8() + 48u8
+    rest = rest / 10i32
+    sl[2u64] = (rest % 10i32).to_u8() + 48u8
+    rest = rest / 10i32
+    sl[1u64] = (rest % 10i32).to_u8() + 48u8
+    rest = rest / 10i32
+    sl[0u64] = (rest % 10i32).to_u8() + 48u8
+}
+
+pub fn pile_grid(columns: i32, rows: i32) -> (i32, i32) {
+    let c = if columns - 1i32 < 1i32 { 1i32 } else { columns - 1i32 }
+    let r = if rows - 1i32 < 1i32 { 1i32 } else { rows - 1i32 }
+    (c, r)
+}
+
+pub fn pile_opaque(frame: i32, tiles: i32) -> i32 {
+    let t = if tiles < 1i32 { 1i64 } else { tiles.to_i64() }
+    ((frame.to_i64() * PW_JUMP) % t).to_i32()
+}
+
+pub fn pw_cell(index: i32, columns: i32, w: f64, h: f64) -> (f64, f64) {
+    (
+        PW_GAP + (index % columns).to_f64() * (w + PW_GAP),
+        PW_GAP + (index / columns).to_f64() * (h + PW_GAP),
+    )
+}
+
+// --- Chat data (bit-for-bit match to `chat_data.rs`) ---
+
+pub const CHAT_KIND_USER: i32 = 0i32
+pub const CHAT_KIND_HEADING: i32 = 1i32
+pub const CHAT_KIND_PARAGRAPH: i32 = 2i32
+pub const CHAT_KIND_CODE: i32 = 3i32
+pub const CHAT_KIND_TABLE: i32 = 4i32
+pub const CHAT_KIND_GIF: i32 = 5i32
+pub const CHAT_KIND_BUTTONS: i32 = 6i32
+
+@derive(Copy, Eq)
+pub struct ChatToken {
+    pub count: i32
+    pub block: i32
+    pub shown: i32
+}
+
+pub fn chat_block_kind(slot: i32) -> i32 {
+    let s = slot % CHAT_TURN_LEN
+    if s == 0i32 { CHAT_KIND_USER }
+    else if s == 1i32 || s == 4i32 { CHAT_KIND_HEADING }
+    else if s == 8i32 { CHAT_KIND_CODE }
+    else if s == 10i32 { CHAT_KIND_TABLE }
+    else if s == 11i32 { CHAT_KIND_GIF }
+    else if s == 13i32 { CHAT_KIND_BUTTONS }
+    else { CHAT_KIND_PARAGRAPH }
+}
+
+pub fn chat_block_text(slot: i32) -> str {
+    let s = slot % CHAT_TURN_LEN
+    if s == 0i32 { "Why does the list stutter when one row changes?" }
+    else if s == 1i32 { "What happens in a frame" }
+    else if s == 2i32 { "The list stutters because a small change starts a large amount of work. The row that changed shows a counter, and the counter gets a new value on every frame. The row measures its text again, which is right, because the text is new. The row then tells its parent that its size may have changed. The parent does not check whether the size really changed. It measures and places every one of its children again, the ones on the screen and the ones kept ready beyond its edges. Each child measures its own text again, although none of that text changed. A frame that should cost one row costs the whole list, and the cost grows with the number of rows, not with the size of the change." }
+    else if s == 3i32 { "The profile shows the same thing from the other side. Most of the frame goes to text shaping, and nearly all of the shaped strings are equal to the strings of the frame before. The cache of shaped text does not help, because the list asks for each string at a width that differs by a fraction of a point from the width of the last frame, so every lookup misses. Drawing takes a small part of the frame and does not change, because the picture is almost the same." }
+    else if s == 4i32 { "Three things to change" }
+    else if s == 5i32 { "- Give the row a fixed height. A row whose size cannot change needs no new layout of its parent, so the work stops at the row." }
+    else if s == 6i32 { "- Round the width that the list passes to its rows to whole points. Equal strings then meet equal widths, and the cache of shaped text answers." }
+    else if s == 7i32 { "- Read the counter in the draw phase where the toolkit allows it. A value that changes only what is drawn should not start composition or layout." }
+    else if s == 8i32 { "// Measure only the row that changed.\nfn relayout(rows: &mut [Row], dirty: usize) -> f32 {\n    let row = &mut rows[dirty];\n    if row.width == 320.0 {\n        return row.height;\n    }\n    row.label = \"measured\";\n    row.height = row.measure(320.0);\n    row.height\n}\n\n// A row of fixed height ends the pass.\nfn place(rows: &mut [Row], first: usize) {\n    let mut top = 0.0;\n    for row in &mut rows[first..] {\n        row.top = top;\n        top = top + row.height;\n    }\n}\n" }
+    else if s == 9i32 { "With the boundary in place the frame lays out one row and leaves the others alone. I ran the list of two thousand rows before and after the change, on the same device and at the same scroll position. These are the passes of one frame, as the median of three hundred frames:" }
+    else if s == 12i32 { "Drawing is now the largest pass, and it did not move. The next step is to keep the drawing of the rows that did not change and to draw only the row with the counter. That needs a look at how the list records its rows, which I have not read yet. The picture above turns while the benchmark runs; it stops when the run ends. Tell me whether to apply the three changes, or to show the diff first." }
+    else if s == 14i32 { "Waiting for your answer." }
+    else { "" }
+}
+
+pub fn chat_block_tokens(slot: i32) -> i32 {
+    let kind = chat_block_kind(slot)
+    if kind == CHAT_KIND_HEADING || kind == CHAT_KIND_PARAGRAPH || kind == CHAT_KIND_CODE {
+        let n = chat_block_text(slot).len().to_i32()
+        (n + CHAT_TOKEN_CHARS - 1i32) / CHAT_TOKEN_CHARS
+    } else if kind == CHAT_KIND_TABLE {
+        6i32
+    } else {
+        1i32
+    }
+}
+
+pub fn chat_doing(slot: i32) -> str {
+    let kind = chat_block_kind(slot)
+    if kind == CHAT_KIND_USER { "Reading" }
+    else if kind == CHAT_KIND_HEADING || kind == CHAT_KIND_PARAGRAPH { "Writing" }
+    else if kind == CHAT_KIND_CODE { "Writing code" }
+    else if kind == CHAT_KIND_TABLE { "Filling the table" }
+    else if kind == CHAT_KIND_GIF { "Drawing" }
+    else { "Waiting" }
+}
+
+pub fn chat_token_after(count_in: i32) -> ChatToken {
+    let count = if count_in < 1i32 { 1i32 } else { count_in }
+    let starts: Vec<i32> = []
+    let total = 0i32
+    for i in 0i32..CHAT_TURN_LEN {
+        starts.push(total)
+        total += chat_block_tokens(i)
+    }
+    let idx = count - 1i32
+    let turn = idx / total
+    let within = idx % total
+    let b = CHAT_TURN_LEN - 1i32
+    while starts[b.to_u64()] > within {
+        b -= 1i32
+    }
+    ChatToken {
+        count,
+        block: turn * CHAT_TURN_LEN + b,
+        shown: within - starts[b.to_u64()] + 1i32,
+    }
+}
+
+pub fn chat_shown_chars(text: str, shown: i32) -> u64 {
+    let len = text.len().to_i32()
+    if shown >= len {
+        len.to_u64()
+    } else {
+        let p = shown * CHAT_TOKEN_CHARS
+        if p > len { len.to_u64() } else { p.to_u64() }
+    }
+}
+
+pub fn chat_turn_label(turn: i32) -> str {
+    let p = fmt_pad(turn % 100000i32, 5i32)
+    "#$p"
+}
+
+pub fn chat_status(tok: ChatToken) -> str {
+    let doing = chat_doing(tok.block % CHAT_TURN_LEN)
+    let cnt = fmt_pad(tok.count % 1000000i32, 6i32)
+    "$doing... ($cnt tokens)"
+}
+
+pub fn chat_gif_frame(frame: i32, frames: i32) -> i32 {
+    let f = if frames < 1i32 { 1i32 } else { frames }
+    (frame / CHAT_GIF_HOLD) % f
+}

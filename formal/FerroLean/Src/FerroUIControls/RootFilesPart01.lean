@@ -6,14 +6,6 @@ import FerroLean.Core.Models.FileInvariants
 
 namespace FerroLean.Src.FerroUIControls.RootFilesPart01
 
-/-- `src/FerroUI.Controls/acrylic_platform_compensation_levels.rs` (L4-L29): acrylic_platform_compensation_levels.rs (`AcrylicPlatformCompensationLevels` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem acrylic_platform_compensation_levels_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [773383449] = true ∧
-    ([773383449] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
 /-- `src/FerroUI.Controls/app_builder.rs` (L22-L47): app_builder.rs (`AppBuilder` + 1 more): 2 distinct declared types satisfy PropSlot state-update & reset laws. -/
 theorem app_builder_app_builder_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [456432901, 396915440] = true ∧

@@ -26,11 +26,11 @@ ferro_class_info!(DockAdornerWindow {
     new: DockAdornerWindow::new
 });
 ferro_impl_classes!(DockAdornerWindow:FerroObjectImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,TemplatedControlImpl,ContentControlImpl,TopLevelImpl,WindowBaseImpl,WindowImpl);
-impl StyledElementImpl for DockAdornerWindow {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for DockAdornerWindow {
     fn style_key_override(_this: &Self) -> &'static ferroui_base::TypeInfo {
         <Self as ferroui_base::StaticType>::TYPE
     }
-}
+} }
 impl ControlImpl for DockAdornerWindow {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         DockAdornerWindowAutomationPeer::new(this).upcast()
@@ -42,6 +42,7 @@ ferro_properties! {impl DockAdornerWindow {
 }}
 impl DockAdornerWindow {
     /// Constructs the original native window base.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Window::construct(ferroui_controls::platform::PlatformManager::create_window()),
@@ -49,7 +50,7 @@ impl DockAdornerWindow {
     }
     /// Creates an unshown adorner host.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets the factory inherited by a visual scope.
     pub fn get_factory(element: &StyledElement) -> Option<Rc<dyn IDockAdornerWindowFactory>> {

@@ -76,16 +76,23 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_regex_options_contains(std::ptr::null(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_regex_options_contains");
     assert!(unsafe { ferro_regex_new(std::ptr::null(), 1, zeroed(), std::ptr::null_mut()) } < 0, "ferro_regex_new");
     assert!(unsafe { ferro_regex_options(0, std::ptr::null_mut()) } < 0, "ferro_regex_options");
+    assert!(unsafe { ferro_regex_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_regex_to_string");
     assert!(unsafe { ferro_date_time_from_unix_ticks(0, std::ptr::null_mut()) } < 0, "ferro_date_time_from_unix_ticks");
+    assert!(unsafe { ferro_date_time_from_unix_ticks_by_value(0, std::ptr::null_mut()) } < 0, "ferro_date_time_from_unix_ticks_by_value");
     assert!(unsafe { ferro_date_time_from_unix_milliseconds(0, std::ptr::null_mut()) } < 0, "ferro_date_time_from_unix_milliseconds");
-    assert!(unsafe { ferro_remote_protocol_date_time_utc_now(std::ptr::null_mut()) } < 0, "ferro_remote_protocol_date_time_utc_now");
-    assert!(unsafe { ferro_date_time_unix_ticks(0, std::ptr::null_mut()) } < 0, "ferro_date_time_unix_ticks");
-    assert!(unsafe { ferro_date_time_unix_milliseconds(0, std::ptr::null_mut()) } < 0, "ferro_date_time_unix_milliseconds");
+    assert!(unsafe { ferro_date_time_from_unix_milliseconds_by_value(0, std::ptr::null_mut()) } < 0, "ferro_date_time_from_unix_milliseconds_by_value");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_remote_protocol_date_time_utc_now(std::ptr::null_mut()) } < 0, "ferro_remote_protocol_date_time_utc_now");
+    assert!(unsafe { ferro_remote_protocol_date_time_utc_now_by_value(std::ptr::null_mut()) } < 0, "ferro_remote_protocol_date_time_utc_now_by_value");
+    assert!(unsafe { ferro_date_time_unix_ticks(0, std::ptr::null_mut()) } < 0, "ferro_date_time_unix_ticks");
+    assert!(unsafe { ferro_date_time_unix_ticks_by_value(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_date_time_unix_ticks_by_value");
+    assert!(unsafe { ferro_date_time_unix_milliseconds(0, std::ptr::null_mut()) } < 0, "ferro_date_time_unix_milliseconds");
+    assert!(unsafe { ferro_date_time_unix_milliseconds_by_value(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_date_time_unix_milliseconds_by_value");
     assert!(unsafe { ferro_date_time_to_sortable_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_date_time_to_sortable_string");
+    assert!(unsafe { ferro_date_time_to_sortable_string_by_value(std::ptr::null(), std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_date_time_to_sortable_string_by_value");
     assert!(unsafe { ferro_dictionary_new(std::ptr::null_mut()) } < 0, "ferro_dictionary_new");
     assert!(unsafe { ferro_dictionary_len(0, std::ptr::null_mut()) } < 0, "ferro_dictionary_len");
     assert!(unsafe { ferro_dictionary_is_empty(0, std::ptr::null_mut()) } < 0, "ferro_dictionary_is_empty");
@@ -105,6 +112,7 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_object_id_try_parse(false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_object_id_try_parse");
     assert!(unsafe { ferro_object_id_decode_hex(std::ptr::null(), 1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_object_id_decode_hex");
     assert!(unsafe { ferro_object_id_decode_hex_view(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_object_id_decode_hex_view");
+    assert!(unsafe { ferro_object_id_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_object_id_to_string");
     assert!(unsafe { ferro_magic_property_new(0, 0, std::ptr::null(), 1, false, false, std::ptr::null_mut()) } < 0, "ferro_magic_property_new");
     assert!(unsafe { ferro_magic_property_property_type(0, std::ptr::null_mut()) } < 0, "ferro_magic_property_property_type");
     assert!(unsafe { ferro_magic_property_name(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_magic_property_name");
@@ -122,13 +130,16 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_list_helper_get_dictionary_value_type(0, std::ptr::null_mut()) } < 0, "ferro_list_helper_get_dictionary_value_type");
     assert!(unsafe { ferro_list_helper_create_dictionary(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_list_helper_create_dictionary");
     assert!(unsafe { ferro_helper_epoch(std::ptr::null_mut()) } < 0, "ferro_helper_epoch");
+    assert!(unsafe { ferro_helper_epoch_by_value(std::ptr::null_mut()) } < 0, "ferro_helper_epoch_by_value");
     assert!(unsafe { ferro_bson_error_new(std::ptr::null_mut()) } < 0, "ferro_bson_error_new");
     assert!(unsafe { ferro_bson_error_with_message(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_bson_error_with_message");
     assert!(unsafe { ferro_bson_error_message(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_bson_error_message");
+    assert!(unsafe { ferro_bson_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_bson_error_to_string");
     assert!(unsafe { ferro_bson_configuration_instance(std::ptr::null_mut()) } < 0, "ferro_bson_configuration_instance");
     assert!(unsafe { ferro_bson_tcp_transport_new(0, std::ptr::null_mut()) } < 0, "ferro_bson_tcp_transport_new");
     assert!(unsafe { ferro_bson_tcp_transport_empty(std::ptr::null_mut()) } < 0, "ferro_bson_tcp_transport_empty");
     assert!(unsafe { ferro_exception_details_new(std::ptr::null_mut()) } < 0, "ferro_exception_details_new");
+    assert!(unsafe { ferro_remote_protocol_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_remote_protocol_error_to_string");
     assert!(unsafe { ferro_ferro_remote_message_guid_attribute_new(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_ferro_remote_message_guid_attribute_new");
     assert!(unsafe { ferro_input_modifiers_from_value(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_input_modifiers_from_value");
     assert!(unsafe { ferro_mouse_button_from_value(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_mouse_button_from_value");
@@ -138,21 +149,22 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_task_completion_source_new(std::ptr::null_mut()) } < 0, "ferro_task_completion_source_new");
     assert!(unsafe { ferro_task_completion_source_task(0, std::ptr::null_mut()) } < 0, "ferro_task_completion_source_task");
     assert!(unsafe { ferro_task_completion_source_try_set_result(0, std::ptr::null_mut()) } < 0, "ferro_task_completion_source_try_set_result");
+}
+
+#[test]
+fn generated_functions_2() {
     assert!(unsafe { ferro_task_completion_source_try_set_exception(0, 0, std::ptr::null_mut()) } < 0, "ferro_task_completion_source_try_set_exception");
     assert!(ferro_disposable_server_dispose(0) < 0, "ferro_disposable_server_dispose");
     assert!(unsafe { ferro_transport_connection_wrapper_new(0, std::ptr::null_mut()) } < 0, "ferro_transport_connection_wrapper_new");
     assert!(unsafe { ferro_pixel_format_max_value(std::ptr::null_mut()) } < 0, "ferro_pixel_format_max_value");
     assert!(unsafe { ferro_pixel_format_from_value(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_pixel_format_from_value");
+    assert!(unsafe { ferro_remote_protocol_parse_key_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_remote_protocol_parse_key_error_to_string");
     assert!(unsafe { ferro_remote_protocol_key_enter(std::ptr::null_mut()) } < 0, "ferro_remote_protocol_key_enter");
     assert!(unsafe { ferro_remote_protocol_key_capital(std::ptr::null_mut()) } < 0, "ferro_remote_protocol_key_capital");
     assert!(unsafe { ferro_remote_protocol_key_kana_mode(std::ptr::null_mut()) } < 0, "ferro_remote_protocol_key_kana_mode");
     assert!(unsafe { ferro_remote_protocol_key_hanja_mode(std::ptr::null_mut()) } < 0, "ferro_remote_protocol_key_hanja_mode");
     assert!(unsafe { ferro_remote_protocol_key_prior(std::ptr::null_mut()) } < 0, "ferro_remote_protocol_key_prior");
     assert!(unsafe { ferro_remote_protocol_key_next(std::ptr::null_mut()) } < 0, "ferro_remote_protocol_key_next");
-}
-
-#[test]
-fn generated_functions_2() {
     assert!(unsafe { ferro_remote_protocol_key_print_screen(std::ptr::null_mut()) } < 0, "ferro_remote_protocol_key_print_screen");
     assert!(unsafe { ferro_remote_protocol_key_oem1(std::ptr::null_mut()) } < 0, "ferro_remote_protocol_key_oem1");
     assert!(unsafe { ferro_remote_protocol_key_oem2(std::ptr::null_mut()) } < 0, "ferro_remote_protocol_key_oem2");
@@ -180,9 +192,25 @@ fn generated_functions_2() {
     assert!(unsafe { ferro_remote_protocol_key_from_value(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_remote_protocol_key_from_value");
     assert!(unsafe { ferro_remote_protocol_key_name(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_remote_protocol_key_name");
     assert!(unsafe { ferro_remote_protocol_key_parse(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_remote_protocol_key_parse");
+    assert!(unsafe { ferro_remote_protocol_key_to_string(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_remote_protocol_key_to_string");
+    assert!(unsafe { ferro_remote_protocol_parse_physical_key_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_remote_protocol_parse_physical_key_error_to_string");
     assert!(unsafe { ferro_remote_protocol_physical_key_value(-1, std::ptr::null_mut()) } < 0, "ferro_remote_protocol_physical_key_value");
     assert!(unsafe { ferro_remote_protocol_physical_key_from_value(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_remote_protocol_physical_key_from_value");
     assert!(unsafe { ferro_remote_protocol_physical_key_name(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_remote_protocol_physical_key_name");
     assert!(unsafe { ferro_remote_protocol_physical_key_parse(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_remote_protocol_physical_key_parse");
+    assert!(unsafe { ferro_remote_protocol_physical_key_to_string(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_remote_protocol_physical_key_to_string");
+    assert!(unsafe { ferro_remote_protocol_date_time_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_remote_protocol_date_time_value_equals");
+    assert!(unsafe { ferro_remote_protocol_date_time_value_equals_by_value(std::ptr::null(), std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_remote_protocol_date_time_value_equals_by_value");
+    assert!(unsafe { ferro_remote_protocol_date_time_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_remote_protocol_date_time_value_hash");
+    assert!(unsafe { ferro_remote_protocol_date_time_value_hash_by_value(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_remote_protocol_date_time_value_hash_by_value");
+    assert!(unsafe { ferro_remote_protocol_date_time_value_default(std::ptr::null_mut()) } < 0, "ferro_remote_protocol_date_time_value_default");
+    assert!(unsafe { ferro_remote_protocol_date_time_value_default_by_value(std::ptr::null_mut()) } < 0, "ferro_remote_protocol_date_time_value_default_by_value");
+    assert!(unsafe { ferro_object_id_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_object_id_value_equals");
+    assert!(unsafe { ferro_object_id_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_object_id_value_hash");
+    assert!(unsafe { ferro_object_id_value_default(std::ptr::null_mut()) } < 0, "ferro_object_id_value_default");
+    assert!(unsafe { ferro_ferro_remote_message_guid_attribute_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_ferro_remote_message_guid_attribute_value_equals");
+    assert!(unsafe { ferro_ferro_remote_message_guid_attribute_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_ferro_remote_message_guid_attribute_value_hash");
+    assert!(unsafe { ferro_handler_token_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_handler_token_value_equals");
+    assert!(unsafe { ferro_handler_token_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_handler_token_value_hash");
 }
 

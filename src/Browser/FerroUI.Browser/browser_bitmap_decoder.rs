@@ -11,9 +11,10 @@
 //! without `OffscreenCanvas` in workers, a format the browser does not read, a canvas over the
 //! browser's size limit).
 
-use ferroui_base::media::imaging::BitmapInterpolationMode;
-use ferroui_base::platform::{AlphaFormat, DecodedImage, DecodedImageFuture, IAsyncBitmapDecoder, PixelFormats};
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode;
+use ferroui_graphics_contracts::platform::{AlphaFormat, PixelFormats};
+use ferroui_rendering_contracts::platform::{DecodedImage, DecodedImageFuture, IAsyncBitmapDecoder};
+use ferroui_geometry::PixelSize;
 
 /// The decoder of the browser, in a web worker.
 #[derive(Default)]

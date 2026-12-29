@@ -13,7 +13,7 @@ use ferroui_base::{
     BoxedValue, FerroObject, FerroProperty, Ref,
 };
 use ferroui_controls::{AppBuilder, Application, Border, Control, Grid, TextBlock, Window};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

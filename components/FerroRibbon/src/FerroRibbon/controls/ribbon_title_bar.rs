@@ -109,6 +109,7 @@ impl RibbonTitleBar {
             .add_class_handler::<Self>(|c, _| c.update_adaptive())
             .detach();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -129,7 +130,7 @@ impl RibbonTitleBar {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn ribbon(&self) -> Option<Ref<Ribbon>> {
         ElementRef::resolve(&self.get_value(Self::ribbon_property()))

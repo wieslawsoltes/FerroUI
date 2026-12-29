@@ -7,10 +7,12 @@ use super::fcitx_ic_wrapper::{FcitxICWrapper, FormattedPreedit};
 use crate::dbus_call_queue::DBusResult;
 use crate::dbus_ime::dbus_text_input_method_base::{DBusTextInputMethodBase, DBusTextInputMethodCore};
 use crate::ix11_input_method::X11InputMethodForwardedKey;
-use ferroui_base::input::raw::{IRawInputEventArgs, RawKeyEventArgs, RawKeyEventType};
-use ferroui_base::input::text_input::{TextInputContentType, TextInputOptions};
-use ferroui_base::input::{InputScopeNameValue, KeyModifiers, LocalBoxFuture, RawInputModifiers};
-use ferroui_base::PixelRect;
+use ferroui_geometry::PixelRect;
+use ferroui_windowing_contracts::input::text_input::{TextInputContentType, TextInputOptionsData};
+use ferroui_windowing_contracts::input::{
+    InputScopeNameValue, KeyModifiers, LocalBoxFuture, PlatformRawInputEvent, PlatformRawInputEventKind,
+    RawInputModifiers, RawKeyEventType,
+};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use zbus::proxy::CacheProperties;
@@ -51,7 +53,7 @@ pub(crate) fn preedit_from_parts(str: &FormattedPreedit, cursorpos: i32) -> (Opt
 /// The capability flags of the options of a text input
 /// (`UpdateOptionsField`), without an input scope.
 #[cfg(test)]
-pub(crate) fn option_flags(options: &TextInputOptions) -> FcitxCapabilityFlags {
+pub(crate) fn option_flags(options: &TextInputOptionsData) -> FcitxCapabilityFlags {
     option_flags_with_input_scope(options, None)
 }
 
@@ -60,7 +62,7 @@ pub(crate) fn option_flags(options: &TextInputOptions) -> FcitxCapabilityFlags {
 /// type (not in the reference; decisions D5 and D8 of `docs/porting/winui-rich-text.md`). Without
 /// a scope the flags are those of the reference.
 pub(crate) fn option_flags_with_input_scope(
-    options: &TextInputOptions,
+    options: &TextInputOptionsData,
     scope: Option<InputScopeNameValue>,
 ) -> FcitxCapabilityFlags {
     let mut flags = FcitxCapabilityFlags::empty();
@@ -215,7 +217,7 @@ impl FcitxX11TextInputMethod {
         }
     }
 
-    fn update_options_field(&self, options: &TextInputOptions) {
+    fn update_options_field(&self, options: &TextInputOptionsData) {
         // The input scope of the owner of a client of the exact-edit connection (D5, D8; not in
         // the reference). The options are set before the client, so the client is read here,
         // when the queued call runs, after the client was set.
@@ -402,18 +404,18 @@ impl DBusTextInputMethodCore for FcitxX11TextInputMethod {
 
     fn handle_key_core(
         &self,
-        args: Rc<dyn IRawInputEventArgs>,
+        args: Rc<PlatformRawInputEvent>,
         key_val: i32,
         key_code: i32,
     ) -> LocalBoxFuture<DBusResult<bool>> {
         let context = self.context();
         Box::pin(async move {
-            let Some(key) = args.downcast_ref::<RawKeyEventArgs>() else {
+            let PlatformRawInputEventKind::Key(key) = args.kind() else {
                 return Ok(false);
             };
-            let state = fcitx_state(key.modifiers());
+            let state = fcitx_state(key.modifiers);
 
-            let type_ = if key.type_() == RawKeyEventType::KeyDown {
+            let type_ = if key.event_type == RawKeyEventType::KeyDown {
                 FcitxKeyEventType::FcitxPressKey
             } else {
                 FcitxKeyEventType::FcitxReleaseKey
@@ -453,7 +455,7 @@ impl DBusTextInputMethodCore for FcitxX11TextInputMethod {
         })
     }
 
-    fn set_options(&self, options: &TextInputOptions) {
+    fn set_options(&self, options: &TextInputOptionsData) {
         let Some(base) = self.base.upgrade() else {
             return;
         };
@@ -494,7 +496,7 @@ mod tests {
 
     #[test]
     fn the_options_of_a_text_input_become_capability_flags() {
-        let mut options = TextInputOptions::default_options();
+        let mut options = TextInputOptionsData::default_options();
         options.auto_capitalization = true;
         assert_eq!(option_flags(&options), FcitxCapabilityFlags::empty());
 
@@ -525,7 +527,7 @@ mod tests {
     #[test]
     fn an_input_scope_keeps_the_password_capability_of_a_password_content_type() {
         use FcitxCapabilityFlags as Flags;
-        let options = TextInputOptions {
+        let options = TextInputOptionsData {
             content_type: TextInputContentType::Password,
             auto_capitalization: true,
             ..Default::default()
@@ -565,7 +567,7 @@ mod tests {
             (Scope::Password, Flags::CAPACITY_PASSWORD),
         ];
         for (scope, expected) in cases {
-            let options = TextInputOptions {
+            let options = TextInputOptionsData {
                 content_type: TextInputContentType::Url,
                 uppercase: true,
                 auto_capitalization: true,
@@ -577,7 +579,7 @@ mod tests {
 
     #[test]
     fn without_an_input_scope_the_flags_are_those_of_the_content_type_as_upstream() {
-        let options = TextInputOptions {
+        let options = TextInputOptionsData {
             content_type: TextInputContentType::Digits,
             auto_capitalization: true,
             ..Default::default()

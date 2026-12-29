@@ -31,12 +31,10 @@ impl FinderNode {
         // The element owns the node through its change handler; the node
         // refers back to the element weakly.
         let this = self.clone();
-        let subscription = control.property_changed(move |e| {
-            if e.property() == property {
-                this.on_value_changed(e.get_new_value::<Option<Ref<StyledElement>>>());
-            }
-        }).detach();
-        *self.disposable.borrow_mut() = Some(Subscription::new(subscription));
+        let subscription = control.property_changed_for(property.id(), move |e| {
+            this.on_value_changed(e.get_new_value::<Option<Ref<StyledElement>>>());
+        });
+        *self.disposable.borrow_mut() = Some(subscription);
         self.on_value_changed(control.parent());
     }
 

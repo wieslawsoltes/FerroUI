@@ -143,7 +143,7 @@ fn nonblank(value: Option<String>) -> Option<String> {
 
 // The source's explicit Enum branch precedes general object formatting.
 fn enum_name(value: &BoxedValue) -> Option<String> {
-    let metadata = MarkupType::find_by_handle((**value).any_value_as_any().type_id())?;
+    let metadata = MarkupType::find_by_handle((**value).value_type_id())?;
     if metadata.kind != MarkupTypeKind::Enum {
         return None;
     }

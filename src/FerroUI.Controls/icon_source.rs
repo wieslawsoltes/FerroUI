@@ -69,7 +69,7 @@ impl FerroObjectImpl for IconSource {
             // notification.
             let value = this.get_value_untyped(change.property());
             if target.property_type() == change.property().property_type() {
-                element.set_value_untyped(target, &*value, BindingPriority::LocalValue);
+                element.set_value_untyped(target, (*value).as_any(), BindingPriority::LocalValue);
             } else {
                 // A source property of a nullable type for a property of the element that is not
                 // (FontIconSource.FontFamily): no value leaves the element's own.

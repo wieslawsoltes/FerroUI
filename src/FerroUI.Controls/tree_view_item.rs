@@ -46,6 +46,8 @@ pub struct TreeViewItem {
     items_panel_pointer_pressed: Cell<bool>,
 }
 
+ferroui_base::ferro_cells!(TreeViewItem { level });
+
 ferro_class! {
     TreeViewItem: HeaderedItemsControl, virtuals TreeViewItemImpl: HeaderedItemsControlImpl {
         /// Called when a request to bring a control into view reaches the
@@ -72,7 +74,7 @@ impl ControlImpl for TreeViewItem {
 
 ferroui_base::ferro_impl_classes!(TreeViewItem: FerroObjectImpl);
 
-impl StyledElementImpl for TreeViewItem {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TreeViewItem {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_logical_tree(this, e);
 
@@ -104,7 +106,7 @@ impl StyledElementImpl for TreeViewItem {
             }
         }
     }
-}
+} }
 
 impl InputElementImpl for TreeViewItem {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
@@ -449,6 +451,7 @@ impl TreeViewItem {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: HeaderedItemsControl::construct(),
@@ -464,7 +467,7 @@ impl TreeViewItem {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn on_is_expanded_changed(&self, args: &FerroPropertyChangedEventArgs<'_>) {

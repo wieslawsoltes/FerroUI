@@ -306,6 +306,7 @@ impl VariableSizedWrapGrid {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -317,7 +318,7 @@ impl VariableSizedWrapGrid {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The row and column spans of a child, at least one each (`GetRowAndColumnSpan`).

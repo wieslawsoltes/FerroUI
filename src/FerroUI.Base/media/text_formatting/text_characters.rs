@@ -26,6 +26,8 @@ crate::ferro_thread_local! {
     /// Off: the shapeable length is found one grapheme cluster at a time for every character, as
     /// upstream does (the tests compare).
     pub(crate) static ASCII_CLUSTERS: std::cell::Cell<bool> = std::cell::Cell::new(true);
+    /// How many printable ASCII characters were looked up one at a time.
+    pub(crate) static ASCII_LOOKED_UP: std::cell::Cell<usize> = std::cell::Cell::new(0);
 }
 
 /// What the itemization asks of a character, for the code points below U+0080.
@@ -62,6 +64,27 @@ fn is_ascii_cluster(text: &[u16], at: usize) -> bool {
     (0x20..=0x7E).contains(&text[at]) && text.get(at + 1).is_none_or(|&next| next < 0x80)
 }
 
+/// How many characters `text` starts with that are clusters of their own ([`is_ascii_cluster`]).
+/// Read in chunks, so that the comparison of a chunk is vectorized.
+fn ascii_stretch(text: &[u16]) -> usize {
+    const FIRST: u16 = 0x20;
+    const LAST: u16 = 0x7E - FIRST;
+    let whole = |chunk: &&[u16]| chunk.iter().fold(0, |highest, unit| highest.max(unit.wrapping_sub(FIRST))) <= LAST;
+    let chunks = text.chunks(ASCII_CHUNK).take_while(whole).map(<[u16]>::len).sum::<usize>();
+    let at = chunks + text[chunks..].iter().take_while(|unit| unit.wrapping_sub(FIRST) <= LAST).count();
+    // What follows the last one can belong to its cluster.
+    at - usize::from(at > 0 && text.get(at).is_some_and(|&next| next >= 0x80))
+}
+
+/// Whether there is an ASCII letter in `text`: of the printable ASCII characters the letters are
+/// of the Latin script and all others of the common one.
+fn has_ascii_letter(text: &[u16]) -> bool {
+    let is_letter = |unit: u16| (unit | 0x20).wrapping_sub(0x61) < 26;
+    text.chunks(ASCII_CHUNK).any(|chunk| chunk.iter().fold(false, |found, &unit| found | is_letter(unit)))
+}
+
+const ASCII_CHUNK: usize = 32;
+
 /// A text run that holds text characters.
 pub struct TextCharacters {
     text: ReadOnlyMemory<u16>,
@@ -81,7 +104,9 @@ impl TextCharacters {
     /// Panics when the font rendering em size of the properties is not positive.
     pub fn new(text: ReadOnlyMemory<u16>, text_run_properties: Rc<dyn TextRunProperties>) -> Self {
         if text_run_properties.font_rendering_em_size() <= 0.0 {
-            panic!(
+            crate::refuse!(
+                Argument,
+                (),
                 "Invalid FontRenderingEmSize (Parameter 'textRunProperties')\nActual value was {}.",
                 text_run_properties.font_rendering_em_size()
             );
@@ -485,10 +510,26 @@ impl TextCharacters {
         #[cfg(not(test))]
         let ascii_clusters = true;
         let ascii = ascii_characters();
+        // With no typeface to go back to and a glyph for each of them, only the script can end the
+        // run at a printable ASCII character: a stretch of them is taken at once.
+        let takes_stretches = default_glyph_typeface.is_none() && glyph_typeface.covers_printable_ascii();
         let mut at = 0usize;
 
         'text: while at < text.len() {
             if ascii_clusters && is_ascii_cluster(text, at) {
+                if takes_stretches && matches!(script, Script::Unknown | Script::Common | Script::Latin) {
+                    let stretch = ascii_stretch(&text[at..]);
+                    if script != Script::Latin {
+                        let latin = has_ascii_letter(&text[at..at + stretch]);
+                        script = if latin { Script::Latin } else { Script::Common };
+                    }
+                    length += stretch;
+                    at += stretch;
+                    continue;
+                }
+
+                #[cfg(test)]
+                ASCII_LOOKED_UP.with(|count| count.set(count.get() + 1));
                 let unit = text[at];
                 let character = &ascii[usize::from(unit)];
 

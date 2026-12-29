@@ -1,9 +1,9 @@
 use crate::geometry_impl::{
     impl_geometry_impl, register, try_get_geometry_impl, FillPath, GeometryImpl, GeometryImplBase, VelloPath,
 };
-use ferroui_base::media::FillRule;
-use ferroui_base::platform::IGeometryImpl;
-use ferroui_base::Rect;
+use ferroui_rendering_contracts::media::FillRule;
+use ferroui_rendering_contracts::platform::IGeometryImpl;
+use ferroui_rendering_contracts::Rect;
 use kurbo::BezPath;
 use std::sync::Arc;
 

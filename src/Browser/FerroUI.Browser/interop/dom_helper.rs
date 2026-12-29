@@ -2,7 +2,7 @@ use super::{non_null, JsObject};
 use crate::browser_activatable_lifetime::BrowserActivatableLifetime;
 use crate::browser_platform_settings::BrowserPlatformSettings;
 use crate::browser_screens::BrowserScreens;
-use ferroui_base::{FerroLocator, LocatorExtensions};
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen(raw_module = "./ferroui.js")]
@@ -95,6 +95,14 @@ impl HostContent {
 /// The element with the given id in the document of `parent`.
 pub fn get_element_by_id(id: &str, parent: &JsObject) -> Option<JsObject> {
     non_null(get_first_element_by_id(id, parent))
+}
+
+/// The object of the page that another runtime in it hands over by a number: a value of one module is none to another. That runtime keeps the object
+/// at the global object of the page, as `ferroui-object-<number>`, while the number is in use.
+///
+/// Not in the original, whose objects of the page are those of one runtime.
+pub fn object_of_host(number: isize) -> Option<JsObject> {
+    non_null(js_sys::Reflect::get(&get_global_this(), &JsValue::from_str(&format!("ferroui-object-{number}"))).ok()?)
 }
 
 /// The first element with the given class under `parent`.

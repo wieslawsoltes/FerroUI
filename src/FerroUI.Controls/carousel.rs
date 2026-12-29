@@ -27,6 +27,8 @@ pub struct Carousel {
     is_swiping: Cell<bool>,
 }
 
+ferroui_base::ferro_cells!(Carousel { is_swiping });
+
 ferro_class!(Carousel: SelectingItemsControl);
 ferroui_base::ferro_class_info!(Carousel { new: Carousel::new });
 ferro_impl_classes!(
@@ -127,15 +129,14 @@ impl TemplatedControlImpl for Carousel {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
 
-        let scroller = e.name_scope().find("PART_ScrollViewer").map(|found| {
-            match found.cast::<InputElement>().filter(|element| element.as_scrollable().is_some()) {
-                Some(scroller) => scroller,
-                None => panic!(
-                    "Expected control 'PART_ScrollViewer' to be 'IScrollable' but it was '{}'.",
-                    found.get_type().name()
-                ),
-            }
-        });
+        let found = e.name_scope().find("PART_ScrollViewer");
+        let scroller = found.as_ref().and_then(|found| found.cast::<InputElement>()).filter(|element| element.as_scrollable().is_some());
+        if let (Some(found), None) = (&found, &scroller) {
+            ferroui_base::refuse!(State, return,
+                "Expected control 'PART_ScrollViewer' to be 'IScrollable' but it was '{}'.",
+                found.get_type().name()
+            );
+        }
         *this.scroller.borrow_mut() = scroller;
 
         if let Some(panel) = this.carousel_panel() {
@@ -191,12 +192,13 @@ impl Carousel {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: SelectingItemsControl::construct(), scroller: RefCell::new(None), is_swiping: Cell::new(false) }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the transition to use when moving between pages.

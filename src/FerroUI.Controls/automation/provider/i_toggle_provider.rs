@@ -2,19 +2,7 @@ use crate::automation::peers::AutomationPeer;
 use ferroui_base::Ref;
 use crate::automation::AutomationError;
 
-/// Contains values that specify the toggle state of a UI Automation element.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[repr(i32)]
-pub enum ToggleState {
-    /// The UI Automation element is not selected, checked, marked or otherwise activated.
-    Off,
-
-    /// The UI Automation element is selected, checked, marked or otherwise activated.
-    On,
-
-    /// The UI Automation element is in an indeterminate state.
-    Indeterminate,
-}
+pub use ferroui_accessibility_contracts::ToggleState;
 
 /// Exposes methods and properties to support UI Automation client access to controls that can
 /// cycle through a set of states and maintain a particular state.
@@ -36,6 +24,14 @@ pub trait IToggleProvider {
     /// An [`AutomationError`] when the state of the element refuses the call
     /// (the exception the member throws in the original).
     fn toggle(&self) -> Result<(), AutomationError>;
+
+    #[doc(hidden)]
+    fn to_accessibility_toggle_pattern(
+        &self,
+        provider: std::rc::Rc<dyn IToggleProvider>,
+    ) -> std::rc::Rc<dyn ferroui_accessibility_contracts::ITogglePattern> {
+        crate::automation::accessibility_adapter::wrap_toggle_provider(provider)
+    }
 }
 
 impl PartialEq for dyn IToggleProvider {

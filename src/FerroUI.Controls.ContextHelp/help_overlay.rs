@@ -288,6 +288,7 @@ impl HelpOverlay {
     );
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -305,7 +306,7 @@ impl HelpOverlay {
 
     /// Creates an overlay without a card or a target.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The card the overlay places.

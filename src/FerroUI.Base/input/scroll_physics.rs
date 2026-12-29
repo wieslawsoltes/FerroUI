@@ -304,28 +304,7 @@ pub trait ScrollPhysics: Debug {
     fn overscroll_step(&self, motion: OverscrollMotion, frame: Duration, viewport: f64) -> OverscrollMotion;
 }
 
-/// The rubber band of a pull past an edge: `(1 - 1 / (pull * 0.55 / dimension + 1)) * dimension`,
-/// the distance shown for a pull, which approaches `dimension`. The rubber band of the scroll
-/// views of iOS and macOS with the viewport as the dimension, and of the composition
-/// `InteractionTracker` with its overpan limit.
-pub fn rubber_band_distance(pull: f64, dimension: f64) -> f64 {
-    if pull <= 0.0 || dimension <= 0.0 {
-        return 0.0;
-    }
-    (1.0 - 1.0 / (pull * RUBBER_BAND_CONSTANT / dimension + 1.0)) * dimension
-}
-
-/// The inverse of [`rubber_band_distance`].
-pub fn rubber_band_pull(distance: f64, dimension: f64) -> f64 {
-    if distance <= 0.0 || dimension <= 0.0 {
-        return 0.0;
-    }
-    let share = (distance / dimension).min(0.999);
-    dimension / RUBBER_BAND_CONSTANT * (1.0 / (1.0 - share) - 1.0)
-}
-
-/// The constant of the rubber band.
-const RUBBER_BAND_CONSTANT: f64 = 0.55;
+pub use ferroui_platform_core::utilities::{rubber_band_distance, rubber_band_pull};
 
 /// The overpan limit of the standard physics: that of the composition `InteractionTracker`.
 const STANDARD_OVERSCROLL_LIMIT: f64 = 120.0;

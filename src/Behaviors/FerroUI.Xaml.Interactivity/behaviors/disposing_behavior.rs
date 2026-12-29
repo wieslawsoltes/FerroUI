@@ -62,6 +62,7 @@ ferroui_base::ferro_overrides! {
 impl DisposingBehavior {
     /// Creates the class data for behaviors attached to objects of `associated_type`; see
     /// [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct(associated_type: &'static TypeInfo) -> Self {
         Self { base: StyledElementBehaviorOfT::construct(associated_type), disposable: RefCell::new(None) }
     }

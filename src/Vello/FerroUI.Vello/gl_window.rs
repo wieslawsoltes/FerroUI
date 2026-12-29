@@ -19,12 +19,12 @@ use crate::i_drawable_bitmap_impl::IDrawableBitmapImpl;
 use crate::surface_render_target::{SurfaceChange, SurfaceRenderTarget, SurfaceRenderTargetCreateInfo};
 use crate::vello_options::VelloRenderingMode;
 use crate::vello_platform::VelloPlatform;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::{
     IBitmapImpl, IDrawingContextImpl, IOptionalFeatureProvider, IPlatformGraphicsContext, IRenderTarget,
     PlatformRenderTargetState, RenderTargetDrawingContextProperties, RenderTargetProperties, RenderTargetSceneInfo,
 };
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::PixelSize;
 use ferroui_opengl::gl_consts::{
     GL_COLOR_ATTACHMENT0, GL_COLOR_BUFFER_BIT, GL_DRAW_FRAMEBUFFER, GL_FRAMEBUFFER, GL_FRAMEBUFFER_BINDING, GL_NEAREST,
     GL_READ_FRAMEBUFFER, GL_RGBA, GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_TEXTURE_MIN_FILTER, GL_UNPACK_ALIGNMENT,
@@ -85,7 +85,7 @@ pub(crate) fn gl_render_target(
 }
 
 /// Whether a context of OpenGL has a surface among `surfaces` to render to.
-#[cfg(all(any(feature = "hybrid", feature = "gpu"), any(target_os = "linux", windows)))]
+#[cfg(all(any(feature = "hybrid", feature = "gpu"), any(target_os = "linux", target_os = "android", windows)))]
 pub(crate) fn has_gl_surface(gl_context: &Rc<dyn IGlContext>, surfaces: &[Arc<dyn IPlatformRenderSurface>]) -> Option<bool> {
     let features: &dyn IOptionalFeatureProvider = &**gl_context;
     let factory = features.try_get::<dyn IGlPlatformSurfaceRenderTargetFactory>();
@@ -163,7 +163,7 @@ impl VelloGlRenderTarget {
 
     /// The frame of the window for a framebuffer of `size` at `dpi`: the one
     /// of the frame before when it still fits, a new one otherwise.
-    fn frame_for(&self, size: PixelSize, dpi: ferroui_base::Vector) -> Rc<SurfaceRenderTarget> {
+    fn frame_for(&self, size: PixelSize, dpi: ferroui_rendering_contracts::Vector) -> Rc<SurfaceRenderTarget> {
         let mut frame = self.frame.borrow_mut();
         let fits = frame.as_ref().is_some_and(|frame| frame.pixel_size() == size && frame.dpi() == dpi);
         if !fits {
@@ -304,7 +304,7 @@ impl IRenderTarget for VelloGlRenderTarget {
         }
     }
 
-    fn required_rotation_for_orientation(&self) -> ferroui_base::platform::SurfaceOrientation {
+    fn required_rotation_for_orientation(&self) -> ferroui_rendering_contracts::platform::SurfaceOrientation {
         // The rotation of a surface mounted in another orientation (a DRM output) is drawn by
         // the compositor (upstream 9b3e9c881b).
         let target = self.target.borrow();

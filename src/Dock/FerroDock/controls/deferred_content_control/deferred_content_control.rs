@@ -132,6 +132,7 @@ impl DeferredContentControl {
         );
     }
     /// Constructs this or a derived native deferred control with source defaults.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ContentControl::construct(),
@@ -145,7 +146,7 @@ impl DeferredContentControl {
     }
     /// Creates a native deferred content control.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Releases materialized content and cancels queued work while preserving
     /// Content and ContentTemplate. Property change or reattachment realizes it again.

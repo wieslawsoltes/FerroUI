@@ -48,10 +48,10 @@ mod imp {
         AsyncStatus, DispatcherQueueOptions, IAsyncAction, IAsyncActionCompletedHandler, IAsyncActionCompletedHandlerImpl,
         ICompositor, NativeWinRTMethods, DISPATCHERQUEUE_THREAD_APARTMENTTYPE, DISPATCHERQUEUE_THREAD_TYPE,
     };
-    use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-    use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-    use ferroui_base::rendering::{IRenderLoop, IRenderTimer, RenderLoop, RenderTimerTick};
-    use ferroui_base::FerroLocator;
+    use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+    use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+    use ferroui_platform_core::rendering::{IRenderLoop, IRenderTimer, RenderLoop, RenderTimerTick};
+    use ferroui_platform_core::FerroLocator;
     use ferroui_microcom::{ComPtr, HResult};
     use ferroui_opengl::egl::IEglWindowGlPlatformSurfaceInfo;
     use std::cell::{Cell, RefCell};

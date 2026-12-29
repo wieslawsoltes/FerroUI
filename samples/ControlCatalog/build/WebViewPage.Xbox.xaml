@@ -1,0 +1,6 @@
+<ContentPage Theme="{StaticResource ScrollPage}" xmlns="https://github.com/ferroui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Header="WebView2"
+             x:Class="ControlCatalog.Pages.WebViewPage">
+  <TextBlock Text="WebView2 is not available on the Xbox UWP CoreWindow host yet." TextWrapping="Wrap" />
+</ContentPage>

@@ -1,7 +1,7 @@
 //! The back button of an activity, as a service: who raises the request,
 //! and the arguments of it.
 
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_platform_core::{Disposable, IDisposable};
 use std::cell::Cell;
 use std::rc::Rc;
 

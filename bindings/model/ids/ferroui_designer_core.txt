@@ -81,3 +81,4 @@
 80	method ferroui_designer_core::SourceAnchor::resolve
 81	method ferroui_designer_core::SourceAnchor::validate
 82	method ferroui_designer_core::SourceAnchor::text_size
+83	method ferroui_designer_core::DesignerError::to_string

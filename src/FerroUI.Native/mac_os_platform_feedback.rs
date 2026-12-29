@@ -6,7 +6,7 @@
 //! (a toggle, a confirmation, a long press, a pull past its threshold): those perform nothing.
 
 use crate::interop::*;
-use ferroui_controls::platform::{FeedbackAction, FeedbackType, IPlatformFeedback};
+use ferroui_windowing_contracts::platform::{FeedbackAction, FeedbackType, IPlatformFeedback};
 use ferroui_microcom::ComPtr;
 
 /// The pattern of the trackpad that plays `feedback` of `type_`, if one does.

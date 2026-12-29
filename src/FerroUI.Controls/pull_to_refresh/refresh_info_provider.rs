@@ -105,6 +105,7 @@ impl RefreshInfoProvider {
     );
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct(
         refresh_pull_direction: PullDirection,
         refresh_visualizer_size: Option<Size>,
@@ -127,7 +128,7 @@ impl RefreshInfoProvider {
         refresh_visualizer_size: Option<Size>,
         visual: Option<Rc<CompositionVisual>>,
     ) -> Ref<Self> {
-        instantiate(Self::construct(refresh_pull_direction, refresh_visualizer_size, visual))
+        instantiate!(Self::construct(refresh_pull_direction, refresh_visualizer_size, visual))
     }
 
     pub fn peeking_mode(&self) -> bool {

@@ -1,6 +1,6 @@
 //! The Vello rendering backend.
 //!
-//! Implements the render contracts of `ferroui_base::platform` on top of
+//! Implements the render contracts of `ferroui_rendering_contracts::platform` on top of
 //! the crates of the Vello project: geometries on `kurbo`, brushes and
 //! blending on `peniko`, and the drawing context on a scene that one of the
 //! renderers of the project draws ([`scene::IVelloSceneSink`]): `vello_cpu`
@@ -16,6 +16,7 @@
 //! two stay comparable. The design, the facts about the renderers it rests
 //! on and what is built are in `docs/porting/vello-backend.md`.
 
+pub mod active_tile_region;
 #[cfg(any(feature = "hybrid", feature = "gpu", feature = "hybrid-webgl", test))]
 mod effect_uniforms;
 #[cfg(any(feature = "hybrid", feature = "gpu"))]
@@ -49,7 +50,6 @@ mod simple_geometry_impl;
 mod stream_geometry_builder;
 mod surface_render_target;
 mod transformed_geometry_impl;
-mod vello_application_extensions;
 mod vello_backend_context;
 mod vello_options;
 mod vello_platform;
@@ -57,6 +57,9 @@ mod vello_region_impl;
 mod vello_typeface;
 mod writeable_bitmap_impl;
 
+pub use active_tile_region::{
+    debanded_clear_rects, dirty_tile_clusters, pixel_region_from_scene_rects, VelloActiveTileMask, VELLO_TILE_SIZE,
+};
 pub use combined_geometry_impl::CombinedGeometryImpl;
 pub use drawing_context_impl::{CreateInfo, DrawingContextImpl, VelloBackdrop};
 pub use ellipse_geometry_impl::EllipseGeometryImpl;
@@ -69,13 +72,14 @@ pub use i_drawable_bitmap_impl::{try_get_drawable_bitmap, IDrawableBitmapImpl};
 pub use immutable_bitmap::ImmutableBitmap;
 pub use line_geometry_impl::LineGeometryImpl;
 pub use platform_render_interface::PlatformRenderInterface;
+/// Zero-locator alias for [`PlatformRenderInterface`].
+pub type VelloRenderInterface = PlatformRenderInterface;
 pub use rectangle_geometry_impl::RectangleGeometryImpl;
 pub use render_target_bitmap_impl::RenderTargetBitmapImpl;
 pub use simple_geometry_impl::SimpleGeometryImpl;
 pub use stream_geometry_builder::StreamGeometryBuilder;
 pub use surface_render_target::{SurfaceRenderTarget, SurfaceRenderTargetCreateInfo};
 pub use transformed_geometry_impl::TransformedGeometryImpl;
-pub use vello_application_extensions::VelloApplicationExtensions;
 pub use vello_backend_context::VelloContext;
 pub use vello_options::{DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES, VelloOptions, VelloRenderingMode};
 pub use vello_platform::VelloPlatform;

@@ -828,6 +828,7 @@ impl TextArea {
             },
         ).detach();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -883,7 +884,7 @@ impl TextArea {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub(crate) fn set_editor(&self, editor: WeakRef<TextEditor>) {
         *self.editor.borrow_mut() = Some(editor);

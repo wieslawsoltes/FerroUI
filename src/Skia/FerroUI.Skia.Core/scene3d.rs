@@ -10,15 +10,15 @@
 use crate::gpu::{ISkiaGpu, ISkiaGrContext};
 use crate::sk_paint_cache::SkPaintCache;
 use crate::skia_sharp_extensions::to_sk_rect;
-use ferroui_base::rendering::scene3d::Scene3DFrame;
-use ferroui_base::Matrix;
+use ferroui_rendering_contracts::rendering::scene3d::Scene3DFrame;
+use ferroui_rendering_contracts::Matrix;
 use ferroui_render3d::{report_scene_drawn_on_cpu, scene_pixel_size, CpuRenderOptions, Scene3DOutputCache};
 use skia_safe as sk;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::{Mutex, PoisonError};
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     /// The images of the scenes drawn recently on this thread by the CPU reference.
     static OUTPUTS: RefCell<Scene3DOutputCache<sk::Image>> = RefCell::new(Scene3DOutputCache::new());
     static COUNTERS: Cell<FrameCounters> = const { Cell::new(FrameCounters::ZERO) };

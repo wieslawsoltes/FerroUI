@@ -316,7 +316,7 @@ Most likely first.
 
 1. Nothing was built or run. The macros were written against the grammar by hand, and the
    sequences the new tests assert were derived by reading `raise_property_changed`,
-   `EffectiveValue::notify_value_changed` and `ValueStore::on_ancestor_inherited_value_changed`.
+   `EffectiveValue::notify_value_changed` and `InheritedChange::reaches`.
 2. The gain may be small: the overrides and the handlers do the work they did, and a forwarding
    call is a few instructions on the desktop. The browser, where the profile was taken, is where
    it should show.

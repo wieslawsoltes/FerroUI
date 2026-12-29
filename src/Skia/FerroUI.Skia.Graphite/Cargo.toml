@@ -16,8 +16,7 @@ build = "build.rs"
 path = "lib.rs"
 
 [dependencies]
-ferroui-base.workspace = true
-ferroui-controls.workspace = true
+ferroui-rendering-contracts.workspace = true
 ferroui-skia-core.workspace = true
 skia-safe = { workspace = true, features = ["graphite"] }
 # Direct native Graphite options & backend texture helpers (matching FerroUI's patched binding).
@@ -27,10 +26,14 @@ ferroui-vulkan = { workspace = true, optional = true }
 ferroui-render3d = { workspace = true, optional = true }
 
 [dev-dependencies]
-ferroui-base = { workspace = true, features = ["memory-diagnostics"] }
-ferroui-controls = { workspace = true, features = ["testing"] }
-ferroui-fonts-inter.workspace = true
+ferroui-base = { path = "../../FerroUI.Base", features = ["memory-diagnostics"] }
+ferroui-controls = { path = "../../FerroUI.Controls", features = ["testing"] }
+ferroui-fonts-inter = { path = "../../FerroUI.Fonts.Inter" }
 ferroui-harfbuzz.workspace = true
+
+# The surface of a window that is not on screen, for the tests of what a window shows.
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+ferroui-metal = { workspace = true, features = ["offscreen"] }
 
 [build-dependencies]
 cc.workspace = true
@@ -51,6 +54,9 @@ vulkan = ["dep:ferroui-vulkan", "skia-safe/vulkan"]
 media3d = ["ferroui-skia-core/media3d", "dep:ferroui-render3d", "ferroui-metal?/scene3d", "ferroui-vulkan?/scene3d"]
 # Development-only independent native GPU fixtures.
 native-frame-tests = []
+# What only the binding of another language asks for: the context of the first Metal window can be made
+# by a thread while the application starts (`metal/context_ahead.rs`).
+language-binding = []
 
 [package.metadata.release]
 group = "rendering"

@@ -18,7 +18,8 @@ pub struct TransformTrackingHelper {
     visual: RefCell<Option<WeakRef<Visual>>>,
     queued_for_update: Cell<bool>,
     attachment_subscriptions: RefCell<Vec<Subscription>>,
-    property_changed_subscriptions: RefCell<Vec<Subscription>>,
+    /// The visual and its ancestors, each with the token of the handler that hears its bounds.
+    heard: RefCell<Vec<(WeakRef<Visual>, u64)>>,
     matrix: Cell<Option<Matrix>>,
     matrix_changed: HandlerList<dyn Fn()>,
 }
@@ -34,7 +35,7 @@ impl TransformTrackingHelper {
             visual: RefCell::new(None),
             queued_for_update: Cell::new(false),
             attachment_subscriptions: RefCell::new(Vec::new()),
-            property_changed_subscriptions: RefCell::new(Vec::new()),
+            heard: RefCell::new(Vec::new()),
             matrix: Cell::new(None),
             matrix_changed: HandlerList::new(),
         })
@@ -102,18 +103,24 @@ impl TransformTrackingHelper {
     }
 
     fn subscribe_to_parents(&self) {
+        let bounds = Visual::bounds_property().as_property().id();
+        let this = self.strong();
+        let handler: Rc<dyn Fn(&FerroPropertyChangedEventArgs<'_>)> = Rc::new(move |_| this.enqueue_for_update());
+        let mut heard = self.heard.borrow_mut();
         let mut visual = self.visual();
 
         while let Some(v) = visual {
-            let this = self.strong();
-            let subscription = v.property_changed(move |e| this.property_changed_handler(e)).detach();
-            self.property_changed_subscriptions.borrow_mut().push(Subscription::new(subscription));
+            heard.push((v.downgrade(), v.add_property_changed_handler_for(bounds, handler.clone())));
             visual = v.visual_parent();
         }
     }
 
     fn unsubscribe_from_parents(&self) {
-        drop(self.property_changed_subscriptions.take());
+        for (visual, token) in self.heard.take() {
+            if let Some(visual) = visual.upgrade() {
+                visual.remove_property_changed_handler(token);
+            }
+        }
     }
 
     fn update_matrix(&self) {
@@ -153,12 +160,6 @@ impl TransformTrackingHelper {
             Dispatcher::ui_thread().post_local(move || this.update_matrix(), DispatcherPriority::AFTER_RENDER);
         } else {
             MediaContext::instance().begin_invoke_on_render(Rc::new(move || this.update_matrix()));
-        }
-    }
-
-    fn property_changed_handler(&self, e: &FerroPropertyChangedEventArgs<'_>) {
-        if e.is_effective_value_change() && e.property() == Visual::bounds_property().as_property() {
-            self.enqueue_for_update();
         }
     }
 

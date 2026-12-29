@@ -3,9 +3,10 @@
 use super::glx::{GlxContextHandle, GlxInterface};
 use super::glx_display::GlxDisplay;
 use crate::xlib::{XDisplay, XID};
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::platform::{IOptionalFeatureProvider, IPlatformGraphicsContext};
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
+use ferroui_graphics_contracts::platform::IPlatformGraphicsContext;
+use ferroui_platform_core::platform::IOptionalFeatureProvider;
+use ferroui_platform_core::{Disposable, IDisposable};
 use ferroui_opengl::features::ExternalObjectsOpenGlExtensionFeature;
 use ferroui_opengl::{
     GetProcAddress, GlInterface, GlVersion, IGlContext, IGlContextExternalObjectsFeature, OpenGlError,

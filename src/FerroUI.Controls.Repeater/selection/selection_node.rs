@@ -7,6 +7,12 @@ use ferroui_controls::selection::IndexRange;
 use ferroui_base::collections::NotifyCollectionChangedAction;
 use std::{cell::{Cell, RefCell}, rc::{Rc, Weak}};
 
+#[cfg(test)]
+ferroui_base::ferro_thread_local! {
+    /// How often a node was asked for the state of one of its items.
+    pub(crate) static ITEMS_ASKED: Cell<usize> = const { Cell::new(0) };
+}
+
 /// The shared leaf sentinel of the upstream tree is an enum variant: it has no owned state.
 #[derive(Clone, Default)]
 pub(crate) enum Child { #[default] Unrealized, Leaf, Branch(Rc<SelectionNode>) }
@@ -18,6 +24,8 @@ pub(crate) struct SelectionNode {
     source: RefCell<Option<ItemsSource>>,
     subscription: Cell<Option<u64>>,
     children: RefCell<Vec<Child>>,
+    /// How many of the children have items of their own.
+    branches: Cell<usize>,
     ranges: RefCell<Vec<IndexRange>>,
     anchor: Cell<i32>,
     data_count: Cell<usize>,
@@ -27,7 +35,8 @@ impl SelectionNode {
     pub fn new(manager: Weak<SelectionModel>, parent: Weak<Self>) -> Rc<Self> {
         Rc::new_cyclic(|this| Self {
             manager, parent, this: this.clone(), source: RefCell::new(None), subscription: Cell::new(None),
-            children: RefCell::new(Vec::new()), ranges: RefCell::new(Vec::new()), anchor: Cell::new(-1), data_count: Cell::new(0),
+            children: RefCell::new(Vec::new()), branches: Cell::new(0), ranges: RefCell::new(Vec::new()), anchor: Cell::new(-1),
+            data_count: Cell::new(0),
         })
     }
     pub fn source(&self) -> Option<ItemsSource> { self.source.borrow().clone() }
@@ -85,7 +94,10 @@ impl SelectionNode {
             let mut children = self.children.borrow_mut();
             if children.is_empty() { children.resize(count, Child::Unrealized); }
             if index >= children.len() { return Err(SelectionError::SelectionChanged); }
-            if matches!(children[index], Child::Unrealized) { children[index] = child.clone(); }
+            if matches!(children[index], Child::Unrealized) {
+                self.branches.set(self.branches.get() + usize::from(matches!(child, Child::Branch(_))));
+                children[index] = child.clone();
+            }
             children[index].clone()
         };
         Ok(installed)
@@ -116,11 +128,14 @@ impl SelectionNode {
     }
     pub fn is_selected(&self, index: i32) -> bool { self.ranges.borrow().iter().any(|range| range.contains(index)) }
     pub fn is_selected_with_partial(&self, index: i32) -> Option<bool> {
+        #[cfg(test)]
+        ITEMS_ASKED.set(ITEMS_ASKED.get() + 1);
         let child = self.children.borrow().get(index as usize).cloned();
         match child { Some(Child::Branch(node)) => node.evaluate(), _ => Some(self.is_selected(index)) }
     }
     pub fn evaluate(&self) -> Option<bool> {
-        if self.children.borrow().is_empty() {
+        // The ranges say it all for items that have none of their own.
+        if self.branches.get() == 0 {
             let count = self.selected_count();
             return if count == 0 { Some(false) } else if count == self.data_count() { Some(true) } else { None };
         }
@@ -155,6 +170,7 @@ impl SelectionNode {
     pub fn clear(&self) {
         self.ranges.borrow_mut().clear();
         self.anchor.set(-1);
+        self.branches.set(0);
         let children = std::mem::take(&mut *self.children.borrow_mut());
         drop(children);
     }
@@ -213,7 +229,10 @@ impl SelectionNode {
             let mut children = self.children.borrow_mut();
             if !children.is_empty() && (index + count) as usize <= children.len() {
                 changed = true;
-                children.drain(index as usize..(index + count) as usize).collect::<Vec<_>>()
+                let removed = children.drain(index as usize..(index + count) as usize).collect::<Vec<_>>();
+                let branches = removed.iter().filter(|child| matches!(child, Child::Branch(_))).count();
+                self.branches.set(self.branches.get() - branches);
+                removed
             } else { Vec::new() }
         };
         drop(removed);

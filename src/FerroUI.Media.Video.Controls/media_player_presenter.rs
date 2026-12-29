@@ -17,12 +17,13 @@ ferro_class_info!(MediaPlayerPresenter {
 });
 ferro_impl_classes!(MediaPlayerPresenter:FerroObjectImpl,StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl);
 impl MediaPlayerPresenter {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TexturePresenter::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }

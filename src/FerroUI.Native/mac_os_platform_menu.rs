@@ -11,11 +11,11 @@ use crate::frn_menu_item::to_native_gesture;
 use crate::frn_string::to_c_string;
 use crate::helpers::to_frn_rect;
 use crate::interop::*;
-use ferroui_base::platform::{
+use ferroui_windowing_contracts::platform::{
     IPlatformMenuIcon, IPlatformMenuImpl, PlatformMenuEntry, PlatformMenuImage, PlatformMenuItem,
     PlatformMenuRequest, PlatformMenuToggleType,
 };
-use ferroui_base::{Rect, Size};
+use ferroui_geometry::{Rect, Size};
 use ferroui_microcom::ComPtr;
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;

@@ -2,12 +2,11 @@ use super::web_render_target::{present, update_size};
 use super::{BrowserSharedRenderLoop, BrowserSurfaceShared, RenderStatistics};
 use crate::interop::canvas_helper::RENDER_TARGET_KIND_DAWN_WEB_GPU;
 use crate::interop::{thread_proxy, JsObject};
-use ferroui_base::platform::surfaces::IPlatformRenderSurfaceRenderTarget;
-use ferroui_base::platform::{
-    IOptionalFeatureProvider, IPlatformGraphicsContext, PlatformRenderTargetState,
-};
-use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::PixelSize;
+use ferroui_geometry::PixelSize;
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurfaceRenderTarget;
+use ferroui_graphics_contracts::platform::{IPlatformGraphicsContext, PlatformRenderTargetState};
+use ferroui_platform_core::platform::IOptionalFeatureProvider;
+use ferroui_platform_core::{Disposable, IDisposable};
 use ferroui_dawn::{
     try_get_dawn_platform_surface, try_get_dawn_render_target_surface, DawnAdapterInfo,
     DawnBackendType, DawnCompositeAlphaMode, DawnError, DawnLimits, DawnPresentMode,
@@ -458,7 +457,7 @@ impl IDawnPlatformGraphicsContext for SkiaWebGpuContext {
 
     fn create_render_target(
         &self,
-        surfaces: &[Arc<dyn ferroui_base::platform::surfaces::IPlatformRenderSurface>],
+        surfaces: &[Arc<dyn ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface>],
     ) -> Rc<dyn IDawnRenderTarget> {
         let this = self.this();
         for surf in surfaces {

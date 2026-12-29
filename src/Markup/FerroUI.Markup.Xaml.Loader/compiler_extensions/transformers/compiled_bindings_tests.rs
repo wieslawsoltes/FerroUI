@@ -811,6 +811,10 @@ fn long_form_sources_are_inserted_after_the_transform_nodes() {
         ["VisualAncestor(Window;0) Title"]
     );
     assert_eq!(
+        parsed("{CompiledBinding Title, RelativeSource={RelativeSource AncestorType=Window, AncestorLevel=2}}"),
+        ["VisualAncestor(Window;1) Title"]
+    );
+    assert_eq!(
         parsed("{CompiledBinding Name, RelativeSource={RelativeSource Mode=FindAncestor, Tree=Logical, AncestorType=StackPanel}}"),
         ["LogicalAncestor(StackPanel;0) Name"]
     );
@@ -862,6 +866,18 @@ fn reports_invalid_long_form_sources() {
         (
             "{CompiledBinding Title, RelativeSource={RelativeSource AncestorType=Window, Tree=Sideways}}",
             "Unknown tree type 'Sideways'.",
+        ),
+        (
+            "{CompiledBinding Title, RelativeSource={RelativeSource AncestorType=Window, AncestorLevel=0}}",
+            "Invalid AncestorLevel '0'. AncestorLevel must be an integer greater than or equal to 1.",
+        ),
+        (
+            "{CompiledBinding Title, RelativeSource={RelativeSource AncestorType=Window, AncestorLevel=x}}",
+            "Invalid AncestorLevel 'x'. AncestorLevel must be an integer greater than or equal to 1.",
+        ),
+        (
+            "{CompiledBinding Title, RelativeSource={RelativeSource AncestorType=Window, AncestorLevel={x:Type Window}}}",
+            "Unsupported node for AncestorLevel property",
         ),
         (
             "{CompiledBinding StringProperty, ElementName={x:Type Window}}",

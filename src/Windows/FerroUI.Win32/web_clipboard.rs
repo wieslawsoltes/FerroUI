@@ -2,14 +2,14 @@
 
 use crate::ole_data_object_helper;
 use crate::win32_com::IDataObject;
-use ferroui_base::input::platform::chromium_clipboard::{
+use ferroui_windowing_contracts::input::platform::chromium_clipboard::{
     ChromiumClipboard, FormatAlias, MAX_MAP_BYTES,
 };
-use ferroui_base::input::platform::ClipboardError;
-use ferroui_base::input::{
+use ferroui_windowing_contracts::input::platform::ClipboardError;
+use ferroui_windowing_contracts::input::{
     DataFormat, DataTransferExtensions, DataTransferItem, IDataTransfer, IDataTransferItem,
 };
-use ferroui_base::reactive::IDisposable;
+use ferroui_platform_core::IDisposable;
 use std::any::Any;
 use std::rc::Rc;
 

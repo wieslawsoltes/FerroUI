@@ -1,6 +1,7 @@
 //! Observable visual range formatting from WinUI TextHighlighter.cpp.
 //! Copyright (c) Microsoft Corporation. See NOTICE.md for source and license.
 
+use ferroui_base::media::MediaObjectExt;
 use super::{TextHighlightError, TextHighlightRange, TextRangeCollection};
 use ferroui_base::media::{IBrush, subscribe_invalidated};
 use ferroui_base::metadata::IAddChild;

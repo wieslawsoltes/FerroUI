@@ -3,16 +3,16 @@
 
 use crate::selections::drag_drop::drag_drop_data_reader::IDragDropItemsSource;
 use crate::xlib::{Time, XID};
-use ferroui_base::input::platform::{
+use ferroui_geometry::Point;
+use ferroui_platform_core::IDisposable;
+use ferroui_windowing_contracts::input::platform::{
     ClipboardError, PlatformDataTransfer, PlatformDataTransferImpl, PlatformDataTransferItem,
 };
-use ferroui_base::input::{DataFormat, DragDropEffects, IDataTransfer, IInputRoot};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::Point;
+use ferroui_windowing_contracts::input::{DataFormat, DragDropEffects, IDataTransfer};
 use std::cell::Cell;
 use std::rc::Rc;
 
-/// The data transfer of the base library over the reader of the drag.
+/// The data transfer over the reader of the drag.
 struct Transfer {
     reader: Rc<dyn IDragDropItemsSource>,
     data_formats: Vec<DataFormat>,
@@ -32,16 +32,11 @@ impl PlatformDataTransferImpl for Transfer {
     }
 }
 
-/// Implementation of the data transfer for data being dragged into a window of the framework via Xdnd.
-///
-/// The reference class derives from the data transfer of the base
-/// library; here it holds one (`data_transfer`), which is what the drag
-/// events carry.
+/// Implementation of the data transfer for data being dragged into a window via Xdnd.
 pub struct DragDropDataTransfer {
     data_transfer: Rc<PlatformDataTransfer>,
     source_window: XID,
     target_window: XID,
-    input_root: Rc<dyn IInputRoot>,
     last_position: Cell<Option<Point>>,
     last_timestamp: Cell<Time>,
     result_effects: Cell<DragDropEffects>,
@@ -54,13 +49,11 @@ impl DragDropDataTransfer {
         data_formats: Vec<DataFormat>,
         source_window: XID,
         target_window: XID,
-        input_root: Rc<dyn IInputRoot>,
     ) -> Self {
         Self {
             data_transfer: PlatformDataTransfer::new(Transfer { reader, data_formats }),
             source_window,
             target_window,
-            input_root,
             last_position: Cell::new(None),
             last_timestamp: Cell::new(0),
             result_effects: Cell::new(DragDropEffects::NONE),
@@ -79,10 +72,6 @@ impl DragDropDataTransfer {
 
     pub fn target_window(&self) -> XID {
         self.target_window
-    }
-
-    pub fn input_root(&self) -> &Rc<dyn IInputRoot> {
-        &self.input_root
     }
 
     pub fn last_position(&self) -> Option<Point> {

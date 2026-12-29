@@ -50,6 +50,22 @@ impl StyleActivator for OrActivator {
         sources.iter().any(|source| source.get_is_active())
     }
 
+    fn look_at_sources(&self) -> Option<bool> {
+        // Every source is looked at; the value is that of `evaluate_is_active`, true for none.
+        let sources = self.sources.borrow();
+        let mut result = sources.is_empty();
+        for source in sources.iter() {
+            if source.look() {
+                result = true;
+            }
+        }
+        Some(result)
+    }
+
+    fn hears_every_change(&self) -> bool {
+        self.sources.borrow().iter().all(|source| source.kept().is_some())
+    }
+
     fn initialize(&self) {
         for source in self.sources.borrow().iter() {
             source.subscribe(self.sink());

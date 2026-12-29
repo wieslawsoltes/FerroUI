@@ -287,6 +287,10 @@ FerroStatus ferro_animated_visual_player_stop(FerroHandle object);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_animated_visual_player_set_progress(FerroHandle object, double progress);
 
+// Calls `ferroui_animated_visuals::LottieError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_lottie_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_animated_visuals::LottieVisualSource::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_lottie_visual_source_new(FerroHandle* out);

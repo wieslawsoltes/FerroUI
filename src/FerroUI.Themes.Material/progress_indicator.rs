@@ -6,6 +6,7 @@
 //! Copyright The Android Open Source Project,
 //! Apache-2.0. This implementation uses FerroUI drawing and its UI clock.
 
+use ferroui_base::utilities::SharedSort;
 use crate::motion::animations_enabled;
 use ferroui_base::animation::{IGlobalClock, SignedDuration};
 use ferroui_base::input::InputElementImpl;
@@ -210,6 +211,7 @@ impl MaterialProgressIndicator {
             Self::track_brush_property().as_property(),
         ]);
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -225,7 +227,7 @@ impl MaterialProgressIndicator {
         }
     }
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self::construct());
+        let this = instantiate!(Self::construct());
         this.set_is_hit_test_visible(false);
         this
     }
@@ -417,7 +419,7 @@ impl MaterialProgressIndicator {
             vec![(0.0, self.normalized_progress())]
         };
         segments.retain(|(start, end)| end > start);
-        segments.sort_by(|a, b| a.0.total_cmp(&b.0));
+        segments.sort_shared_by(|a, b| a.0.total_cmp(&b.0));
         // Subtract active segments and the gap from the inactive track, rather
         // than painting a fake gap in the application's background color.
         let mut cursor: f64 = 0.0;

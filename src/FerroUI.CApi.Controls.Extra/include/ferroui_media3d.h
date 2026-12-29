@@ -14,6 +14,13 @@
 #include "ferroui_controls.h"
 #include "ferroui_render3d.h"
 
+/* The members of `ferroui_media3d::DiegeticPointerKind`. */
+#define FERRO_MEDIA3D_DIEGETIC_POINTER_KIND_MOVE 0
+#define FERRO_MEDIA3D_DIEGETIC_POINTER_KIND_PRESS 1
+#define FERRO_MEDIA3D_DIEGETIC_POINTER_KIND_RELEASE 2
+#define FERRO_MEDIA3D_DIEGETIC_POINTER_KIND_SCROLL 3
+#define FERRO_MEDIA3D_DIEGETIC_POINTER_KIND_FOCUS 4
+
 /* The members of `ferroui_media3d::HitTestFilterBehavior`. */
 #define FERRO_MEDIA3D_HIT_TEST_FILTER_BEHAVIOR_CONTINUE_SKIP_SELF_AND_CHILDREN 0
 #define FERRO_MEDIA3D_HIT_TEST_FILTER_BEHAVIOR_CONTINUE_SKIP_CHILDREN 1
@@ -40,6 +47,14 @@
 /* The members of `ferroui_media3d::Size3DError`. */
 #define FERRO_MEDIA3D_SIZE3_D_ERROR_NEGATIVE_DIMENSION 0
 #define FERRO_MEDIA3D_SIZE3_D_ERROR_MODIFIES_EMPTY 1
+
+/* `ferroui_media3d::DiegeticHitSample` as a C struct. */
+typedef struct FerroMedia3dDiegeticHitSample {
+    FerroBasePoint uv;
+    FerroBasePoint local_2d;
+    double distance;
+    bool front_face;
+} FerroMedia3dDiegeticHitSample;
 
 /* `ferroui_media3d::Matrix3D` as a C struct. */
 typedef struct FerroMedia3dMatrix3D {
@@ -83,6 +98,12 @@ typedef struct FerroMedia3dQuaternion {
     double z;
     double w;
 } FerroMedia3dQuaternion;
+
+/* `ferroui_media3d::RayHitTestParameters` as a C struct. */
+typedef struct FerroMedia3dRayHitTestParameters {
+    FerroMedia3dPoint3D origin;
+    FerroBaseVector3D direction;
+} FerroMedia3dRayHitTestParameters;
 
 #ifdef __cplusplus
 extern "C" {
@@ -244,9 +265,21 @@ FerroStatus ferro_viewport3_d_snapshot(FerroHandle object, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_viewport3_d_scene_changed(FerroHandle object, void (*handler)(void*, int32_t), void* handler_data, FerroReleaseFn handler_release, FerroHandle* out);
 
+// Calls `ferroui_media3d::Matrix3DError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_matrix3_d_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_media3d::QuaternionError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_quaternion_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_media3d::Size3DError::message`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_size3_d_error_message(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_media3d::Size3DError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_size3_d_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_media3d::Geometry3D::changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -264,6 +297,14 @@ FerroStatus ferro_mesh_geometry3_d_id(FerroHandle object, uint64_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_mesh_geometry3_d_version(FerroHandle object, uint64_t* out);
 
+// Calls `ferroui_media3d::MeshGeometry3D::texture_coordinates`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_mesh_geometry3_d_texture_coordinates(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_media3d::MeshGeometry3D::set_texture_coordinates`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_mesh_geometry3_d_set_texture_coordinates(FerroHandle object, FerroHandle value);
+
 // Calls `ferroui_media3d::MeshGeometry3D::mesh_data`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_mesh_geometry3_d_mesh_data(FerroHandle object, FerroHandle* out);
@@ -272,13 +313,25 @@ FerroStatus ferro_mesh_geometry3_d_mesh_data(FerroHandle object, FerroHandle* ou
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ray_hit_test_parameters_new(FerroMedia3dPoint3D origin, FerroBaseVector3D direction, FerroHandle* out);
 
+// Calls `ferroui_media3d::RayHitTestParameters::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ray_hit_test_parameters_new_by_value(FerroMedia3dPoint3D origin, FerroBaseVector3D direction, FerroMedia3dRayHitTestParameters* out);
+
 // Calls `ferroui_media3d::RayHitTestParameters::origin`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ray_hit_test_parameters_origin(FerroHandle this, FerroMedia3dPoint3D* out);
 
+// Calls `ferroui_media3d::RayHitTestParameters::origin`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ray_hit_test_parameters_origin_by_value(const FerroMedia3dRayHitTestParameters* this, FerroMedia3dPoint3D* out);
+
 // Calls `ferroui_media3d::RayHitTestParameters::direction`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ray_hit_test_parameters_direction(FerroHandle this, FerroBaseVector3D* out);
+
+// Calls `ferroui_media3d::RayHitTestParameters::direction`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ray_hit_test_parameters_direction_by_value(const FerroMedia3dRayHitTestParameters* this, FerroBaseVector3D* out);
 
 // Calls `ferroui_media3d::RayMeshGeometry3DHitTestResult::visual_hit`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -634,6 +687,14 @@ FerroStatus ferro_matrix3_d_transform_point4d(const FerroMedia3dMatrix3D* this, 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix3_d_parse(const char* text, int64_t text_length, FerroMedia3dMatrix3D* out);
 
+// Calls `ferroui_media3d::Matrix3D::operator_mul`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_matrix3_d_operator_mul(const FerroMedia3dMatrix3D* this, FerroMedia3dMatrix3D rhs, FerroMedia3dMatrix3D* out);
+
+// Calls `ferroui_media3d::Matrix3D::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_matrix3_d_to_string(const FerroMedia3dMatrix3D* this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_media3d::Model3D::transform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_model3_d_transform(FerroHandle object, FerroHandle* out);
@@ -698,6 +759,26 @@ FerroStatus ferro_point3_d_offset(FerroMedia3dPoint3D* this, double offset_x, do
 // ferro_last_error(). Any thread.
 FerroStatus ferro_point3_d_parse(const char* text, int64_t text_length, FerroMedia3dPoint3D* out);
 
+// Calls `ferroui_media3d::Point3D::operator_add_vector3_d`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_point3_d_operator_add_vector3_d(const FerroMedia3dPoint3D* this, FerroBaseVector3D rhs, FerroMedia3dPoint3D* out);
+
+// Calls `ferroui_media3d::Point3D::operator_sub_vector3_d`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_point3_d_operator_sub_vector3_d(const FerroMedia3dPoint3D* this, FerroBaseVector3D rhs, FerroMedia3dPoint3D* out);
+
+// Calls `ferroui_media3d::Point3D::operator_sub`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_point3_d_operator_sub(const FerroMedia3dPoint3D* this, FerroMedia3dPoint3D rhs, FerroBaseVector3D* out);
+
+// Calls `ferroui_media3d::Point3D::operator_mul_matrix3_d`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_point3_d_operator_mul_matrix3_d(const FerroMedia3dPoint3D* this, FerroMedia3dMatrix3D rhs, FerroMedia3dPoint3D* out);
+
+// Calls `ferroui_media3d::Point3D::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_point3_d_to_string(const FerroMedia3dPoint3D* this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_media3d::Point4D::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_point4_d_new(double x, double y, double z, double w, FerroMedia3dPoint4D* out);
@@ -709,6 +790,22 @@ FerroStatus ferro_point4_d_offset(FerroMedia3dPoint4D* this, double delta_x, dou
 // Calls `ferroui_media3d::Point4D::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_point4_d_parse(const char* text, int64_t text_length, FerroMedia3dPoint4D* out);
+
+// Calls `ferroui_media3d::Point4D::operator_add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_point4_d_operator_add(const FerroMedia3dPoint4D* this, FerroMedia3dPoint4D rhs, FerroMedia3dPoint4D* out);
+
+// Calls `ferroui_media3d::Point4D::operator_sub`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_point4_d_operator_sub(const FerroMedia3dPoint4D* this, FerroMedia3dPoint4D rhs, FerroMedia3dPoint4D* out);
+
+// Calls `ferroui_media3d::Point4D::operator_mul_matrix3_d`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_point4_d_operator_mul_matrix3_d(const FerroMedia3dPoint4D* this, FerroMedia3dMatrix3D rhs, FerroMedia3dPoint4D* out);
+
+// Calls `ferroui_media3d::Point4D::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_point4_d_to_string(const FerroMedia3dPoint4D* this, char* buffer, int64_t capacity, int64_t* length);
 
 // The rotation by no angle (WPF's `Quaternion.Identity`): `(0, 0, 0, 1)`. Any thread.
 //
@@ -763,6 +860,22 @@ FerroStatus ferro_quaternion_slerp_with_path(FerroMedia3dQuaternion from, FerroM
 // Calls `ferroui_media3d::Quaternion::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_quaternion_parse(const char* text, int64_t text_length, FerroMedia3dQuaternion* out);
+
+// Calls `ferroui_media3d::Quaternion::operator_add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_media3d_quaternion_operator_add(const FerroMedia3dQuaternion* this, FerroMedia3dQuaternion rhs, FerroMedia3dQuaternion* out);
+
+// Calls `ferroui_media3d::Quaternion::operator_sub`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_media3d_quaternion_operator_sub(const FerroMedia3dQuaternion* this, FerroMedia3dQuaternion rhs, FerroMedia3dQuaternion* out);
+
+// Calls `ferroui_media3d::Quaternion::operator_mul`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_media3d_quaternion_operator_mul(const FerroMedia3dQuaternion* this, FerroMedia3dQuaternion rhs, FerroMedia3dQuaternion* out);
+
+// Calls `ferroui_media3d::Quaternion::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_media3d_quaternion_to_string(const FerroMedia3dQuaternion* this, char* buffer, int64_t capacity, int64_t* length);
 
 // The box of nothing (WPF's `Rect3D.Empty`). Any thread.
 //
@@ -902,6 +1015,10 @@ FerroStatus ferro_rect3_d_offset_rect(FerroHandle rect, FerroBaseVector3D offset
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect3_d_parse(const char* text, int64_t text_length, FerroHandle* out);
 
+// Calls `ferroui_media3d::Rect3D::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_rect3_d_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_media3d::Rotation3D::identity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rotation3_d_identity(FerroHandle* out);
@@ -991,6 +1108,10 @@ FerroStatus ferro_size3_d_set_z(FerroHandle this, double value);
 // Calls `ferroui_media3d::Size3D::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_size3_d_parse(const char* text, int64_t text_length, FerroHandle* out);
+
+// Calls `ferroui_media3d::Size3D::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_size3_d_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_media3d::Transform3D::identity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -1227,6 +1348,102 @@ FerroStatus ferro_model_ui_element3_d_set_model(FerroHandle object, FerroHandle 
 // Calls `ferroui_media3d::ContainerUIElement3D::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_container_ui_element3_d_new(FerroHandle* out);
+
+// Calls `ferroui_media3d::Viewport2DVisual3D::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_viewport2_d_visual3_d_new(FerroHandle* out);
+
+// Calls `ferroui_media3d::Viewport2DVisual3D::get_is_visual_host_material`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_viewport2_d_visual3_d_get_is_visual_host_material(FerroHandle material, bool* out);
+
+// Calls `ferroui_media3d::Viewport2DVisual3D::set_is_visual_host_material`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_viewport2_d_visual3_d_set_is_visual_host_material(FerroHandle material, bool value);
+
+// Calls `ferroui_media3d::Viewport2DVisual3D::geometry`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_viewport2_d_visual3_d_geometry(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_media3d::Viewport2DVisual3D::set_geometry`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_viewport2_d_visual3_d_set_geometry(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_media3d::Viewport2DVisual3D::material`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_viewport2_d_visual3_d_material(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_media3d::Viewport2DVisual3D::set_material`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_viewport2_d_visual3_d_set_material(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_media3d::Viewport2DVisual3D::visual`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_viewport2_d_visual3_d_visual(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_media3d::Viewport2DVisual3D::set_visual`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_viewport2_d_visual3_d_set_visual(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_media3d::Viewport2DVisual3D::surface_width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_viewport2_d_visual3_d_surface_width(FerroHandle object, double* out);
+
+// Calls `ferroui_media3d::Viewport2DVisual3D::set_surface_width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_viewport2_d_visual3_d_set_surface_width(FerroHandle object, double value);
+
+// Calls `ferroui_media3d::Viewport2DVisual3D::surface_height`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_viewport2_d_visual3_d_surface_height(FerroHandle object, double* out);
+
+// Calls `ferroui_media3d::Viewport2DVisual3D::set_surface_height`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_viewport2_d_visual3_d_set_surface_height(FerroHandle object, double value);
+
+// Calls `ferroui_media3d::Viewport2DVisual3D::is_interactive`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_viewport2_d_visual3_d_is_interactive(FerroHandle object, bool* out);
+
+// Calls `ferroui_media3d::Viewport2DVisual3D::set_is_interactive`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_viewport2_d_visual3_d_set_is_interactive(FerroHandle object, bool value);
+
+// Calls `ferroui_media3d::Viewport2DVisual3D::last_uv`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_viewport2_d_visual3_d_last_uv(FerroHandle object, FerroBasePoint* out, bool* present);
+
+// Calls `ferroui_media3d::Viewport2DVisual3D::last_local_2d`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_viewport2_d_visual3_d_last_local_2d(FerroHandle object, FerroBasePoint* out, bool* present);
+
+// Calls `ferroui_media3d::Viewport2DVisual3D::is_pointer_pressed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_viewport2_d_visual3_d_is_pointer_pressed(FerroHandle object, bool* out);
+
+// Calls `ferroui_media3d::Viewport2DVisual3D::routed_event_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_viewport2_d_visual3_d_routed_event_count(FerroHandle object, uint64_t* out);
+
+// Calls `ferroui_media3d::Viewport2DVisual3D::interpolate_hit_uv`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_viewport2_d_visual3_d_interpolate_hit_uv(FerroHandle hit, FerroBasePoint* out, bool* present);
+
+// Calls `ferroui_media3d::Viewport2DVisual3D::project_uv_to_2d`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_viewport2_d_visual3_d_project_uv_to_2d(FerroHandle object, double u, double v, FerroBasePoint* out, bool* present);
+
+// Calls `ferroui_media3d::Viewport2DVisual3D::project_hit`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_viewport2_d_visual3_d_project_hit(FerroHandle object, FerroHandle hit, FerroMedia3dDiegeticHitSample* out, bool* present);
+
+// Calls `ferroui_media3d::Viewport2DVisual3D::dispatch_projected_pointer`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_viewport2_d_visual3_d_dispatch_projected_pointer(FerroHandle object, FerroBasePoint uv, int32_t kind, FerroBasePoint* out, bool* present);
+
+// Calls `ferroui_media3d::Viewport2DVisual3D::create_curved_panel_mesh`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_viewport2_d_visual3_d_create_curved_panel_mesh(double radius, double arc_degrees, double height, int32_t segments, FerroHandle* out);
 
 // Calls `ferroui_media3d::Viewport3DVisual::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

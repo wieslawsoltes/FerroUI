@@ -333,6 +333,7 @@ impl Ribbon {
             application_button_content_property
         );
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         let strip = StackPanel::new();
         strip.set_orientation(Orientation::Horizontal);
@@ -373,7 +374,7 @@ impl Ribbon {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn search_engine(&self) -> Rc<ferroribbon_core::search::RibbonSearchEngine> {
         self.search_engine.clone()

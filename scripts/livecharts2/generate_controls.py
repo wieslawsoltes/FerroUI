@@ -187,7 +187,7 @@ series_extra_props = [('data_labels_max_width','DataLabelsMaxWidth','f64','170.0
  ('y_tool_tip_label_formatter','YToolTipLabelFormatter','Option<ChartPointFormatter>','None')]
 series = HEADER + IMPORTS + '''use crate::{ChartPoints, ChartPoint};
 use ferroui_base::{FerroObjectImplExt,FerroPropertyChangedEventArgs,Point};
-use ferroui_base::media::{Color,IBrush,PenLineCap,PenLineJoin};
+use ferroui_base::media::{Color,IBrush,MediaObjectExt,PenLineCap,PenLineJoin};
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::utilities::HandlerList;
 use ferroui_livecharts::{Series as SeriesSnapshot, SeriesKind, BrushSpace,ChartPointFormatter,RadialAlignment,PolarLabelsPosition};
@@ -374,7 +374,7 @@ for name,typ in [('ChartPoints','ChartPoint'),('LiveChartSeriesCollection','Char
     collections += f'''
 #[derive(Clone,Debug,PartialEq)]
 pub struct {name}(FerroList<Ref<{typ}>>);
-ferroui_base::styled_value!({name});
+ferroui_base::styled_value!(shared {name});
 impl {name} {{
     pub fn new()->Self{{Self(FerroList::new())}}
     pub fn from_items(items:impl IntoIterator<Item=Ref<{typ}>>)->Self{{Self(FerroList::from_items(items))}}
@@ -476,8 +476,9 @@ impl FerroObjectImpl for {cls}{{
 }}
 impl {cls}{{
     {static}
+    #[ferroui_base::constructor]
     pub fn construct()->Self{{Self{{base:LiveChart::construct()}}}}
-    pub fn new()->Ref<Self>{{instantiate(Self::construct())}}
+    pub fn new()->Ref<Self>{{instantiate!(Self::construct())}}
 }}
 '''
 

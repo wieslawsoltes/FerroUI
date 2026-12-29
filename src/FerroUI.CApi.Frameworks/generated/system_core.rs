@@ -50,6 +50,23 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_system::task::TryRecvError` with the value `value`.
+    pub fn try_recv_error_from(value: i32) -> Outcome<::ferroui_system::task::TryRecvError> {
+        match value {
+            0 => Ok(::ferroui_system::task::TryRecvError::Empty),
+            1 => Ok(::ferroui_system::task::TryRecvError::Closed),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_system::task::TryRecvError`.
+    pub fn try_recv_error_to(value: ::ferroui_system::task::TryRecvError) -> i32 {
+        match value {
+            ::ferroui_system::task::TryRecvError::Empty => 0,
+            ::ferroui_system::task::TryRecvError::Closed => 1,
+        }
+    }
+
 }
 
 /// `ferroui_system::collections::specialized::CollectionChange` as a C struct.
@@ -215,6 +232,28 @@ pub unsafe extern "C" fn ferro_system_core_try_parse_byte(s: *const c_char, s_le
     })
 }
 
+/// Calls `ferroui_system::memory::LARGEST` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_system_core_largest(out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_system::memory::LARGEST;
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::memory::LIMIT` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_system_core_limit(out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_system::memory::LIMIT;
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_system::IDisposable::dispose` (generated; see `include/ferroui_system_core.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_i_disposable_dispose(this: FerroHandle) -> FerroStatus {
@@ -235,7 +274,7 @@ pub unsafe extern "C" fn ferro_system_core_try_id(out: *mut FerroHandle) -> Ferr
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
         let result = ::ferroui_system::task::try_id();
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_system::task::Id>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_system::task::Id>(result));
         Ok(())
     })
 }
@@ -322,6 +361,20 @@ pub unsafe extern "C" fn ferro_system_core_run_pending(out: *mut bool) -> FerroS
         shim::ui()?;
         let result = ::ferroui_system::task::run_pending();
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::task::Schedule::schedule_runnable` (generated; see `include/ferroui_system_core.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_schedule_schedule_runnable(this: FerroHandle, runnable: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let runnable = ::ferroui_capi_base::opaque::take::<::ferroui_system::task::Runnable>(runnable)?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_system::task::Schedule, _>(this, |receiver| {
+            ::ferroui_system::task::Schedule::schedule_runnable(receiver, runnable);
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -417,161 +470,161 @@ pub unsafe extern "C" fn ferro_data_errors_changed_event_args_property_name(this
 
 /// Calls `ferroui_system::invariant_numbers::NumberParseFlags::NONE` (generated; see `include/ferroui_system_core.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_number_parse_flags_none(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_system_core_number_parse_flags_none(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_system::invariant_numbers::NumberParseFlags::NONE;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
         Ok(())
     })
 }
 
 /// Calls `ferroui_system::invariant_numbers::NumberParseFlags::ALLOW_LEADING_WHITE` (generated; see `include/ferroui_system_core.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_number_parse_flags_allow_leading_white(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_system_core_number_parse_flags_allow_leading_white(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_system::invariant_numbers::NumberParseFlags::ALLOW_LEADING_WHITE;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
         Ok(())
     })
 }
 
 /// Calls `ferroui_system::invariant_numbers::NumberParseFlags::ALLOW_TRAILING_WHITE` (generated; see `include/ferroui_system_core.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_number_parse_flags_allow_trailing_white(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_system_core_number_parse_flags_allow_trailing_white(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_system::invariant_numbers::NumberParseFlags::ALLOW_TRAILING_WHITE;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
         Ok(())
     })
 }
 
 /// Calls `ferroui_system::invariant_numbers::NumberParseFlags::ALLOW_LEADING_SIGN` (generated; see `include/ferroui_system_core.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_number_parse_flags_allow_leading_sign(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_system_core_number_parse_flags_allow_leading_sign(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_system::invariant_numbers::NumberParseFlags::ALLOW_LEADING_SIGN;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
         Ok(())
     })
 }
 
 /// Calls `ferroui_system::invariant_numbers::NumberParseFlags::ALLOW_TRAILING_SIGN` (generated; see `include/ferroui_system_core.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_number_parse_flags_allow_trailing_sign(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_system_core_number_parse_flags_allow_trailing_sign(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_system::invariant_numbers::NumberParseFlags::ALLOW_TRAILING_SIGN;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
         Ok(())
     })
 }
 
 /// Calls `ferroui_system::invariant_numbers::NumberParseFlags::ALLOW_DECIMAL_POINT` (generated; see `include/ferroui_system_core.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_number_parse_flags_allow_decimal_point(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_system_core_number_parse_flags_allow_decimal_point(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_system::invariant_numbers::NumberParseFlags::ALLOW_DECIMAL_POINT;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
         Ok(())
     })
 }
 
 /// Calls `ferroui_system::invariant_numbers::NumberParseFlags::ALLOW_THOUSANDS` (generated; see `include/ferroui_system_core.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_number_parse_flags_allow_thousands(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_system_core_number_parse_flags_allow_thousands(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_system::invariant_numbers::NumberParseFlags::ALLOW_THOUSANDS;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
         Ok(())
     })
 }
 
 /// Calls `ferroui_system::invariant_numbers::NumberParseFlags::ALLOW_EXPONENT` (generated; see `include/ferroui_system_core.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_number_parse_flags_allow_exponent(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_system_core_number_parse_flags_allow_exponent(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_system::invariant_numbers::NumberParseFlags::ALLOW_EXPONENT;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
         Ok(())
     })
 }
 
 /// Calls `ferroui_system::invariant_numbers::NumberParseFlags::ALLOW_HEX_SPECIFIER` (generated; see `include/ferroui_system_core.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_number_parse_flags_allow_hex_specifier(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_system_core_number_parse_flags_allow_hex_specifier(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_system::invariant_numbers::NumberParseFlags::ALLOW_HEX_SPECIFIER;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
         Ok(())
     })
 }
 
 /// Calls `ferroui_system::invariant_numbers::NumberParseFlags::INTEGER` (generated; see `include/ferroui_system_core.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_number_parse_flags_integer(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_system_core_number_parse_flags_integer(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_system::invariant_numbers::NumberParseFlags::INTEGER;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
         Ok(())
     })
 }
 
 /// Calls `ferroui_system::invariant_numbers::NumberParseFlags::NUMBER` (generated; see `include/ferroui_system_core.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_number_parse_flags_number(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_system_core_number_parse_flags_number(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_system::invariant_numbers::NumberParseFlags::NUMBER;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
         Ok(())
     })
 }
 
 /// Calls `ferroui_system::invariant_numbers::NumberParseFlags::FLOAT` (generated; see `include/ferroui_system_core.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_number_parse_flags_float(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_system_core_number_parse_flags_float(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_system::invariant_numbers::NumberParseFlags::FLOAT;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
         Ok(())
     })
 }
 
 /// Calls `ferroui_system::invariant_numbers::NumberParseFlags::FLOAT_THOUSANDS` (generated; see `include/ferroui_system_core.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_number_parse_flags_float_thousands(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_system_core_number_parse_flags_float_thousands(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_system::invariant_numbers::NumberParseFlags::FLOAT_THOUSANDS;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
         Ok(())
     })
 }
 
 /// Calls `ferroui_system::invariant_numbers::NumberParseFlags::HEX_NUMBER` (generated; see `include/ferroui_system_core.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_number_parse_flags_hex_number(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_system_core_number_parse_flags_hex_number(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_system::invariant_numbers::NumberParseFlags::HEX_NUMBER;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
         Ok(())
     })
 }
 
 /// Calls `ferroui_system::invariant_numbers::NumberParseFlags::bits` (generated; see `include/ferroui_system_core.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_number_parse_flags_bits(this: FerroHandle, out: *mut u32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_system_core_number_parse_flags_bits(this: FerroHandle, out: *mut u32) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_system::invariant_numbers::NumberParseFlags>(this)?;
@@ -583,7 +636,7 @@ pub unsafe extern "C" fn ferro_number_parse_flags_bits(this: FerroHandle, out: *
 
 /// Calls `ferroui_system::invariant_numbers::NumberParseFlags::contains` (generated; see `include/ferroui_system_core.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_number_parse_flags_contains(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_system_core_number_parse_flags_contains(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_system::invariant_numbers::NumberParseFlags>(this)?;
@@ -596,13 +649,37 @@ pub unsafe extern "C" fn ferro_number_parse_flags_contains(this: FerroHandle, ot
 
 /// Calls `ferroui_system::invariant_numbers::NumberParseFlags::union` (generated; see `include/ferroui_system_core.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_number_parse_flags_union(this: FerroHandle, other: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_system_core_number_parse_flags_union(this: FerroHandle, other: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_system::invariant_numbers::NumberParseFlags>(this)?;
         let other = ::ferroui_capi_base::opaque::clone_value::<::ferroui_system::invariant_numbers::NumberParseFlags>(other)?;
         let result = ::ferroui_system::invariant_numbers::NumberParseFlags::union(receiver, other);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_system::invariant_numbers::NumberParseFlags>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::invariant_numbers::InvariantF64::to_string` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_system_core_invariant_f64_to_string(this: *const crate::system_core::FerroSystemCoreInvariantF64, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_system::invariant_numbers::InvariantF64::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::invariant_numbers::FixedF2::to_string` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_system_core_fixed_f2_to_string(this: *const crate::system_core::FerroSystemCoreFixedF2, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_system::invariant_numbers::FixedF2::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -647,7 +724,7 @@ pub unsafe extern "C" fn ferro_enum_value_new(value: i64, out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_system::EnumValue::new(value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_system::EnumValue>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_system::EnumValue>(result));
         Ok(())
     })
 }
@@ -736,6 +813,98 @@ pub unsafe extern "C" fn ferro_enum_members_index_of(this: FerroHandle, number: 
     })
 }
 
+/// Calls `ferroui_system::EnumMembers::count_in_order` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_enum_members_count_in_order(this: FerroHandle, out: *mut u16, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::EnumMembers, _>(this, |receiver| {
+            let result = ::ferroui_system::EnumMembers::count_in_order(receiver);
+            match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::task::Canceled::to_string` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_canceled_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::task::Canceled, _>(this, |receiver| {
+            let result = ::ferroui_system::task::Canceled::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::task::ForegroundExecutor::new` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_foreground_executor_new(schedule: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let schedule = ::ferroui_capi_base::opaque::get_arc_dyn::<dyn ::ferroui_system::task::Schedule>(schedule)?;
+        let result = ::ferroui_system::task::ForegroundExecutor::new(schedule);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_system::task::ForegroundExecutor>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::task::ForegroundExecutor::schedule_runnable` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_foreground_executor_schedule_runnable(this: FerroHandle, runnable: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let runnable = ::ferroui_capi_base::opaque::take::<::ferroui_system::task::Runnable>(runnable)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::task::ForegroundExecutor, _>(this, |receiver| {
+            ::ferroui_system::task::ForegroundExecutor::schedule_runnable(receiver, runnable);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::task::BackgroundExecutor::new` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_background_executor_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_system::task::BackgroundExecutor::new();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_system::task::BackgroundExecutor>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::task::BackgroundExecutor::schedule_runnable` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_background_executor_schedule_runnable(this: FerroHandle, runnable: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let runnable = ::ferroui_capi_base::opaque::take::<::ferroui_system::task::Runnable>(runnable)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::task::BackgroundExecutor, _>(this, |receiver| {
+            ::ferroui_system::task::BackgroundExecutor::schedule_runnable(receiver, runnable);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::task::Id::to_string` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_id_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::task::Id, _>(this, |receiver| {
+            let result = ::ferroui_system::task::Id::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_system::task::AbortHandle::id` (generated; see `include/ferroui_system_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_abort_handle_id(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -743,7 +912,7 @@ pub unsafe extern "C" fn ferro_abort_handle_id(this: FerroHandle, out: *mut Ferr
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_system::task::AbortHandle, _>(this, |receiver| {
             let result = ::ferroui_system::task::AbortHandle::id(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_system::task::Id>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_system::task::Id>(result));
             Ok(())
         })?;
         Ok(())
@@ -800,6 +969,30 @@ pub unsafe extern "C" fn ferro_join_error_is_panic(this: FerroHandle, out: *mut 
             out.set(result);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::task::JoinError::to_string` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_join_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::task::JoinError, _>(this, |receiver| {
+            let result = ::ferroui_system::task::JoinError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::task::Runnable::run` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_runnable_run(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_system::task::Runnable>(this)?;
+        ::ferroui_system::task::Runnable::run(receiver);
         Ok(())
     })
 }
@@ -953,6 +1146,186 @@ pub unsafe extern "C" fn ferro_drop_guard_disarm(this: FerroHandle, out: *mut Fe
         let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_system::threading::DropGuard>(this)?;
         let result = ::ferroui_system::threading::DropGuard::disarm(receiver);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_system::threading::CancellationToken>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::threading::tasks::TaskWorkError::to_string` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_task_work_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::threading::tasks::TaskWorkError, _>(this, |receiver| {
+            let result = ::ferroui_system::threading::tasks::TaskWorkError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::component_model::DataErrorsChangedEventArgs::value_equals` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_errors_changed_event_args_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::component_model::DataErrorsChangedEventArgs, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_system::component_model::DataErrorsChangedEventArgs, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::component_model::DataErrorsChangedEventArgs::value_hash` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_errors_changed_event_args_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::component_model::DataErrorsChangedEventArgs, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::EnumValue::value_equals` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_enum_value_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::EnumValue, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_system::EnumValue, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::EnumValue::value_hash` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_enum_value_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::EnumValue, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::task::Canceled::value_equals` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_canceled_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::task::Canceled, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_system::task::Canceled, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::task::Canceled::value_hash` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_canceled_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::task::Canceled, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::task::Canceled::value_default` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_canceled_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_system::task::Canceled>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::task::Id::value_equals` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_id_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::task::Id, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_system::task::Id, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::task::Id::value_hash` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_id_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::task::Id, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::task::OnFinishedId::value_equals` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_on_finished_id_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::task::OnFinishedId, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_system::task::OnFinishedId, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::task::OnFinishedId::value_hash` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_on_finished_id_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::task::OnFinishedId, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
         Ok(())
     })
 }

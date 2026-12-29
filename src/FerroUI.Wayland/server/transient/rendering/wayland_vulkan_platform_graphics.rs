@@ -5,14 +5,23 @@
 //! on every host. The live [`WaylandVulkanPlatformGraphics`] backend talking to
 //! `wl_display` / `wl_surface` compiles on Linux only (`#[cfg(target_os = "linux")]`).
 
-use ferroui_base::platform::RenderTargetSceneInfo;
-use ferroui_base::rendering::composition::CompositionTransparencyLevel;
-use ferroui_base::{PixelSize, Size};
+use ferroui_geometry::{PixelSize, Size};
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_graphics_contracts::platform::{
+    CompositionTransparencyLevel, INativePlatformHandleSurface, RenderTargetSceneInfo,
+};
+use ferroui_platform_core::platform::raw_window_handle::{
+    RawDisplayHandle, RawWindowHandle, WaylandDisplayHandle, WaylandWindowHandle,
+};
+use ferroui_platform_core::platform::IPlatformHandle;
 use ferroui_vulkan::ash::{self, vk};
 use ferroui_vulkan::{IVulkanInstance, VulkanOptions};
+use std::any::{Any, TypeId};
 use std::ffi::{c_void, CStr};
-use std::ptr;
-use std::sync::{Mutex, PoisonError};
+use std::ptr::{self, NonNull};
+use std::rc::Rc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 
 /// The Vulkan instance extension for Wayland surfaces.
 pub const VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME: &str = "VK_KHR_wayland_surface";
@@ -106,6 +115,74 @@ pub fn prepare_wayland_vulkan_options(
     options
 }
 
+/// Transport path selected by Google VROOOM / Wayland Vulkan WSI (#2486).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum WaylandWsiTransportMode {
+    /// Zero-copy `zwp_linux_dmabuf_v1` (v4) swapchain presentation with `DMA_BUF_IOCTL_SYNC`.
+    DmaBufV1,
+    /// Shared-memory `wl_shm` fallback (`VROOOM_WSI_SHM=1` or compositor without `zwp_linux_dmabuf_v1`).
+    WlShmFallback,
+}
+
+/// Resolves the Wayland WSI transport mode given compositor `zwp_linux_dmabuf_v1` availability
+/// and the `VROOOM_WSI_SHM=1` override.
+pub const fn select_wayland_wsi_transport(has_linux_dmabuf: bool, force_wsi_shm: bool) -> WaylandWsiTransportMode {
+    if !force_wsi_shm && has_linux_dmabuf {
+        WaylandWsiTransportMode::DmaBufV1
+    } else {
+        WaylandWsiTransportMode::WlShmFallback
+    }
+}
+
+/// Lifecycle state machine for a Wayland `VkSurfaceKHR` bound on the dedicated Wayland worker thread (#2486).
+///
+/// Enforces the Khronos `VK_KHR_wayland_surface` specification invariant across compositor
+/// disconnects and reconnects (`Server/Persistent` vs `Server/Transient`):
+/// - A Vulkan swapchain and `VkSurfaceKHR` MUST be disposed (`dispose_vulkan`) strictly BEFORE
+///   `wl_surface.destroy` (`destroy_wl_surface`) is permitted.
+/// - Surfaces bound to connection generation `g` are rejected for presentation on any new
+///   connection generation `g' != g` after compositor restart.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum WaylandVulkanSurfaceLifecycle {
+    /// No active `wl_surface` or `VkSurfaceKHR` bound.
+    Detached,
+    /// Active `wl_surface` + `VkSurfaceKHR` owned by the Wayland worker thread for `connection_gen`.
+    Bound { connection_gen: u64 },
+    /// `VkSurfaceKHR` and swapchain have been disposed; `wl_surface.destroy` is now safe.
+    VulkanDisposed { connection_gen: u64 },
+}
+
+impl WaylandVulkanSurfaceLifecycle {
+    /// Binds a fresh `wl_surface` + `VkSurfaceKHR` for connection generation `connection_gen`.
+    pub const fn bind(self, connection_gen: u64) -> Option<Self> {
+        match self {
+            Self::Detached => Some(Self::Bound { connection_gen }),
+            Self::Bound { .. } | Self::VulkanDisposed { .. } => None,
+        }
+    }
+
+    /// Whether presenting on `active_connection_gen` is allowed for this surface.
+    pub const fn can_present_on(self, active_connection_gen: u64) -> bool {
+        matches!(self, Self::Bound { connection_gen } if connection_gen == active_connection_gen)
+    }
+
+    /// Disposes Vulkan swapchain and `VkSurfaceKHR` handles before destroying `wl_surface`.
+    pub const fn dispose_vulkan(self) -> Option<Self> {
+        match self {
+            Self::Bound { connection_gen } => Some(Self::VulkanDisposed { connection_gen }),
+            Self::Detached | Self::VulkanDisposed { .. } => None,
+        }
+    }
+
+    /// Destroys the underlying `wl_surface` ONLY after Vulkan handles have been disposed.
+    pub const fn destroy_wl_surface(self) -> Option<Self> {
+        match self {
+            Self::VulkanDisposed { .. } => Some(Self::Detached),
+            Self::Detached | Self::Bound { .. } => None,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 struct SurfaceMetricsState {
     logical_size: Size,
@@ -123,8 +200,8 @@ impl Default for SurfaceMetricsState {
     }
 }
 
-/// Thread-safe window/popup surface geometry shared between the UI thread (`WindowBaseImpl`)
-/// and the Wayland worker's Vulkan render target.
+/// Thread-safe window/popup surface geometry and native Wayland handle snapshot shared between
+/// the UI thread (`WindowBaseImpl`) and the Wayland worker's surfaces and render targets.
 ///
 /// Because `IVulkanRenderTarget::begin_draw` queries `size()` and `scaling()` from the
 /// platform surface rather than receiving `RenderTargetSceneInfo`, this state keeps the
@@ -132,11 +209,30 @@ impl Default for SurfaceMetricsState {
 /// destination synchronized across resizes and scale changes.
 pub struct WaylandVulkanSurfaceMetrics {
     state: Mutex<SurfaceMetricsState>,
+    display_ptr: AtomicUsize,
+    surface_ptr: AtomicUsize,
 }
 
 impl WaylandVulkanSurfaceMetrics {
     pub fn new() -> Self {
-        Self { state: Mutex::new(SurfaceMetricsState::default()) }
+        Self {
+            state: Mutex::new(SurfaceMetricsState::default()),
+            display_ptr: AtomicUsize::new(0),
+            surface_ptr: AtomicUsize::new(0),
+        }
+    }
+
+    pub fn set_native_handles(&self, display_ptr: usize, surface_ptr: usize) {
+        self.display_ptr.store(display_ptr, Ordering::Release);
+        self.surface_ptr.store(surface_ptr, Ordering::Release);
+    }
+
+    pub fn display_ptr(&self) -> usize {
+        self.display_ptr.load(Ordering::Acquire)
+    }
+
+    pub fn surface_ptr(&self) -> usize {
+        self.surface_ptr.load(Ordering::Acquire)
     }
 
     pub fn set_logical_size(&self, logical_size: Size) {
@@ -187,6 +283,75 @@ impl Default for WaylandVulkanSurfaceMetrics {
     }
 }
 
+/// Platform handle and native render-surface adapter exposing the live `wl_display` and
+/// `wl_surface` pointers through [`IPlatformHandle`] (`raw-window-handle` 0.6) and
+/// [`INativePlatformHandleSurface`].
+#[derive(Clone)]
+pub struct WaylandPlatformHandle {
+    metrics: Arc<WaylandVulkanSurfaceMetrics>,
+}
+
+impl WaylandPlatformHandle {
+    pub fn new(metrics: Arc<WaylandVulkanSurfaceMetrics>) -> Self {
+        Self { metrics }
+    }
+}
+
+impl IPlatformHandle for WaylandPlatformHandle {
+    fn handle(&self) -> isize {
+        self.metrics.surface_ptr() as isize
+    }
+
+    fn handle_descriptor(&self) -> Option<&str> {
+        Some("wl_surface")
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn equals(&self, other: &dyn IPlatformHandle) -> bool {
+        self.handle() == other.handle() && self.handle_descriptor() == other.handle_descriptor()
+    }
+
+    fn raw_window_handle(&self) -> Option<RawWindowHandle> {
+        let surface = NonNull::new(self.metrics.surface_ptr() as *mut c_void)?;
+        Some(RawWindowHandle::Wayland(WaylandWindowHandle::new(surface)))
+    }
+
+    fn raw_display_handle(&self) -> Option<RawDisplayHandle> {
+        let display = NonNull::new(self.metrics.display_ptr() as *mut c_void)?;
+        Some(RawDisplayHandle::Wayland(WaylandDisplayHandle::new(display)))
+    }
+}
+
+impl IPlatformRenderSurface for WaylandPlatformHandle {
+    fn is_ready(&self) -> bool {
+        self.metrics.display_ptr() != 0 && self.metrics.surface_ptr() != 0
+    }
+
+    fn try_get_surface_kind(&self, kind: TypeId) -> Option<Rc<dyn Any>> {
+        (kind == TypeId::of::<dyn INativePlatformHandleSurface>()).then(|| {
+            let handle: Rc<dyn INativePlatformHandleSurface> = Rc::new(self.clone());
+            Rc::new(handle) as Rc<dyn Any>
+        })
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl INativePlatformHandleSurface for WaylandPlatformHandle {
+    fn size(&self) -> PixelSize {
+        self.metrics.pixel_size()
+    }
+
+    fn scaling(&self) -> f64 {
+        self.metrics.scaling()
+    }
+}
+
 /// Computes the Vulkan swapchain pixel extent for a Wayland surface's logical size and scale.
 ///
 /// Mirrors `ServerCompositionTarget::pixel_size()` (`PixelSize::from_size_ceiling`) and
@@ -215,8 +380,8 @@ mod imp {
     use crate::server::transient::rendering::wayland_vulkan_surface::WaylandVulkanSurfaceFactory;
     use crate::server::transient::wayland_globals::WaylandGlobals;
     use crate::server::wayland_platform_graphics::{IWaylandGraphics, WaylandPlatformGraphics};
-    use ferroui_base::logging::{LogEventLevel, Logger};
-    use ferroui_base::platform::{IPlatformGraphics, IPlatformGraphicsContext};
+    use ferroui_graphics_contracts::platform::{IPlatformGraphics, IPlatformGraphicsContext};
+    use ferroui_platform_core::logging::{LogEventLevel, Logger};
     use ferroui_vulkan::unmanaged_interop::VulkanInstanceApi;
     use ferroui_vulkan::{
         VkGetInstanceProcAddressDelegate, VulkanError, VulkanPlatformGraphics, VulkanPlatformSpecificOptions,
@@ -521,5 +686,115 @@ mod tests {
     fn surface_metrics_are_send_and_sync() {
         fn assert_send_sync<T: Send + Sync>() {}
         assert_send_sync::<WaylandVulkanSurfaceMetrics>();
+    }
+
+    #[test]
+    fn wayland_vulkan_surface_lifecycle_enforces_vulkan_disposal_before_wl_surface_destroy() {
+        let state = WaylandVulkanSurfaceLifecycle::Detached;
+        assert!(!state.can_present_on(1));
+        assert_eq!(state.destroy_wl_surface(), None);
+        assert_eq!(state.dispose_vulkan(), None);
+
+        let bound = state.bind(1).expect("Detached -> Bound(1)");
+        assert!(bound.can_present_on(1));
+        assert!(!bound.can_present_on(2), "stale connection generation must be rejected");
+        assert_eq!(bound.destroy_wl_surface(), None, "wl_surface.destroy must fail before VkSurfaceKHR disposal");
+
+        let disposed = bound.dispose_vulkan().expect("Bound(1) -> VulkanDisposed(1)");
+        assert!(!disposed.can_present_on(1));
+        assert_eq!(disposed.bind(2), None);
+
+        let detached = disposed.destroy_wl_surface().expect("VulkanDisposed -> Detached");
+        assert_eq!(detached, WaylandVulkanSurfaceLifecycle::Detached);
+        assert!(detached.bind(2).expect("rebind on reconnect gen 2").can_present_on(2));
+    }
+
+    #[test]
+    fn wayland_wsi_transport_selects_dmabuf_or_wl_shm_fallback() {
+        assert_eq!(select_wayland_wsi_transport(true, false), WaylandWsiTransportMode::DmaBufV1);
+        assert_eq!(select_wayland_wsi_transport(true, true), WaylandWsiTransportMode::WlShmFallback);
+        assert_eq!(select_wayland_wsi_transport(false, false), WaylandWsiTransportMode::WlShmFallback);
+        assert_eq!(select_wayland_wsi_transport(false, true), WaylandWsiTransportMode::WlShmFallback);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn live_wayland_vulkan_wsi_creates_surface_on_compositor() {
+        if std::env::var("FERROUI_WAYLAND_VULKAN_LIVE").ok().as_deref() != Some("1") {
+            return;
+        }
+        use crate::server::persistent::w_surface::WlSurfaceData;
+        use crate::server::wayland_platform_graphics::IWaylandGraphics;
+        use crate::server::wayland_worker::WaylandWorker;
+        use crate::wayland_platform_options::{WaylandPlatformOptions, WaylandRenderingMode};
+        use ferroui_vulkan::unmanaged_interop::VulkanInstanceApi;
+        use ferroui_vulkan::IVulkanPlatformGraphicsContext;
+        use std::any::TypeId;
+        use std::sync::mpsc::channel;
+        use std::time::Duration;
+        use wayland_client::Proxy;
+
+        let mut platform_opts = WaylandPlatformOptions::new();
+        platform_opts.rendering_mode = vec![WaylandRenderingMode::Vulkan];
+        platform_opts.gl_profiles = Vec::new();
+        let options = platform_opts.for_worker();
+        let connection = WaylandWorker::probe(&options).expect("connect to live Wayland compositor");
+        let worker = WaylandWorker::new().expect("create WaylandWorker");
+        let (tx, rx) = channel();
+        worker.start(options, connection, None, tx).expect("start WaylandWorker");
+        let init_err = rx.recv_timeout(Duration::from_secs(15)).expect("WaylandWorker init timeout");
+        assert!(init_err.is_none(), "WaylandWorker init failed: {init_err:?}");
+
+        let (is_vulkan, has_dmabuf, surface_ok, device_name) = worker
+            .invoke_oob(|thread| {
+                let is_vulkan = WaylandVulkanPlatformGraphics::is_current(thread.state.worker.platform_graphics());
+                let has_dmabuf = thread.state.globals.as_ref().is_some_and(|g| g.linux_dmabuf.is_some());
+                let (surface_ok, device_name) = if let Some(current) = thread.state.worker.platform_graphics().current_graphics() {
+                    if let Some(vk_gfx) = current.as_any().downcast_ref::<WaylandVulkanPlatformGraphics>() {
+                        let globals = thread.state.globals.as_ref().expect("globals present");
+                        let test_wl_surface = globals.wl_compositor.create_surface(globals.queue_handle(), WlSurfaceData::Cursor);
+                        let test_ptr = test_wl_surface.id().as_ptr().cast::<c_void>();
+                        let ctx = vk_gfx.create_context();
+                        let vk_ctx_any = ctx
+                            .try_get_feature(TypeId::of::<dyn IVulkanPlatformGraphicsContext>())
+                            .expect("IVulkanPlatformGraphicsContext feature");
+                        let vk_ctx = vk_ctx_any
+                            .downcast_ref::<std::rc::Rc<dyn IVulkanPlatformGraphicsContext>>()
+                            .expect("Rc<dyn IVulkanPlatformGraphicsContext>");
+                        let instance = vk_ctx.device().instance();
+                        let raw_surface = WaylandVulkanPlatformGraphics::create_wayland_surface(
+                            vk_gfx.display_ptr(),
+                            test_ptr,
+                            &*instance,
+                        )
+                        .expect("vkCreateWaylandSurfaceKHR must succeed on live Wayland compositor");
+                        assert_ne!(raw_surface, 0, "VkSurfaceKHR handle must be non-null");
+                        let telemetry = vk_ctx.device().adapter_telemetry();
+                        // Dispose VkSurfaceKHR strictly BEFORE wl_surface.destroy per spec.
+                        let api = VulkanInstanceApi::new(instance.clone());
+                        api.destroy_surface_khr(
+                            vk::Handle::from_raw(instance.handle() as u64),
+                            vk::Handle::from_raw(raw_surface),
+                        );
+                        test_wl_surface.destroy();
+                        (true, format!("{telemetry:?}"))
+                    } else {
+                        (false, String::new())
+                    }
+                } else {
+                    (false, String::new())
+                };
+                (is_vulkan, has_dmabuf, surface_ok, device_name)
+            })
+            .recv_timeout(Duration::from_secs(15))
+            .expect("invoke_oob timeout");
+
+        let force_shm = std::env::var("VROOOM_WSI_SHM").ok().as_deref() == Some("1");
+        let transport = select_wayland_wsi_transport(has_dmabuf, force_shm);
+        eprintln!(
+            "live Wayland Vulkan WSI OK: is_vulkan={is_vulkan} has_dmabuf={has_dmabuf} transport={transport:?} device={device_name}"
+        );
+        assert!(is_vulkan, "WaylandVulkanPlatformGraphics must be active");
+        assert!(surface_ok, "vkCreateWaylandSurfaceKHR must create and destroy a valid VkSurfaceKHR");
     }
 }

@@ -14,7 +14,7 @@ use ferroui_base::{
 use ferroui_controls::primitives::{TemplateAppliedEventArgs, TemplatedControlImpl};
 use ferroui_controls::{Button, ContentControl, ContentControlImpl, ControlImpl};
 
-ferroui_base::styled_value!(WizardSession);
+ferroui_base::styled_value!(shared WizardSession);
 
 /// A guided workflow over the host's own feature controls (its [`content`](ContentControl::content)):
 /// a header with the title and the progress of the guide
@@ -105,13 +105,14 @@ impl Wizard {
     );
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: ContentControl::construct() }
     }
 
     /// Creates a wizard without a session.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The session the wizard shows.

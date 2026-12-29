@@ -140,6 +140,7 @@ impl Viewport3D {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -151,7 +152,7 @@ impl Viewport3D {
 
     /// An empty viewport without a camera.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The camera of the scene.

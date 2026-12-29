@@ -115,3 +115,9 @@
 114	method ferroui_reactive::linq::ArgumentOutOfRangeError::param_name
 115	method ferroui_reactive::linq::SequenceError::is_invalid_operation
 116	method ferroui_reactive::linq::InvalidCastError::target_type
+117	assoc_const ferroui_reactive::concurrency::SchedulerOptimization::ALL
+118	method ferroui_reactive::disposables::CompositeDisposable::to_vec
+119	method ferroui_reactive::linq::TimeoutError::to_string
+120	method ferroui_reactive::linq::ArgumentOutOfRangeError::to_string
+121	method ferroui_reactive::linq::SequenceError::to_string
+122	method ferroui_reactive::linq::InvalidCastError::to_string

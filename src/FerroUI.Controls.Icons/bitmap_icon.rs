@@ -130,6 +130,7 @@ impl BitmapIcon {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: IconElement::construct(),
@@ -149,7 +150,7 @@ impl BitmapIcon {
 
     /// Creates an icon without a bitmap.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The bitmap of the icon.

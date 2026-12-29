@@ -102,6 +102,7 @@ fn generated_functions_1() {
     assert!(ferro_motion_editor_session_apply_popup_scroll(0, 0) < 0, "ferro_motion_editor_session_apply_popup_scroll");
     assert!(unsafe { ferro_motion_editor_session_copy_active_parameters(0, std::ptr::null_mut()) } < 0, "ferro_motion_editor_session_copy_active_parameters");
     assert!(unsafe { ferro_motion_editor_session_paste_parameters(0, std::ptr::null_mut()) } < 0, "ferro_motion_editor_session_paste_parameters");
+    assert!(unsafe { ferro_motion_editor_session_handle_key(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_motion_editor_session_handle_key");
     assert!(unsafe { ferro_motion_timeline_canvas_new(std::ptr::null_mut()) } < 0, "ferro_motion_timeline_canvas_new");
     assert!(ferro_motion_timeline_canvas_set_viewport(0, 0.0, 0.0, 0.0) < 0, "ferro_motion_timeline_canvas_set_viewport");
     assert!(ferro_motion_timeline_canvas_set_snap_step(0, false, 0.0) < 0, "ferro_motion_timeline_canvas_set_snap_step");

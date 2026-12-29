@@ -2,7 +2,8 @@ use super::web_render_target::{get_render_target, present, update_size, BrowserR
 use super::{BrowserSurfaceShared, RenderStatistics};
 use crate::interop::canvas_helper::RENDER_TARGET_KIND_WEB_GPU;
 use crate::interop::thread_proxy;
-use ferroui_base::platform::surfaces::{
+use ferroui_geometry::PixelSize;
+use ferroui_graphics_contracts::platform::surfaces::{
     IBrowserWebGpuPlatformSurface, IFramebufferPlatformSurface, IFramebufferRenderTarget, IPlatformRenderSurface,
     PlatformTextRenderingParameters, SubpixelGeometry,
 };
@@ -174,7 +175,7 @@ impl IBrowserWebGpuPlatformSurface for BrowserRenderSurface {
         self.shared.target_id().max(0) as u32
     }
 
-    fn current_size(&self) -> (ferroui_base::PixelSize, f64) {
+    fn current_size(&self) -> (PixelSize, f64) {
         self.shared.size()
     }
 
@@ -182,13 +183,13 @@ impl IBrowserWebGpuPlatformSurface for BrowserRenderSurface {
         self.shared.is_ready()
     }
 
-    fn update_canvas_size(&self, size: ferroui_base::PixelSize) {
+    fn update_canvas_size(&self, size: PixelSize) {
         if let Some(BrowserRenderTarget::WebGpu(target)) = self.target() {
             update_size(target.js(), size);
         }
     }
 
-    fn on_frame_presented(&self, size: ferroui_base::PixelSize, scaling: f64) {
+    fn on_frame_presented(&self, size: PixelSize, scaling: f64) {
         if super::BrowserSharedRenderLoop::renders_on_render_thread() {
             if let Some(BrowserRenderTarget::WebGpu(target)) = self.target() {
                 present(target.js(), size, scaling);
@@ -340,7 +341,7 @@ mod tests {
     fn a_dawn_webgpu_target_exposes_dawn_render_target_surface_and_not_progpu_bridge() {
         use crate::interop::canvas_helper::RENDER_TARGET_KIND_DAWN_WEB_GPU;
         use crate::rendering::{SkiaWebGpuHandles, SkiaWebGpuRenderTarget, SkiaWebGpuRuntimeBridge};
-        use ferroui_base::PixelSize;
+        use ferroui_geometry::PixelSize;
         use ferroui_dawn::{try_get_dawn_render_target_surface, DawnError, DawnTextureFormat};
 
         struct StubBridge;

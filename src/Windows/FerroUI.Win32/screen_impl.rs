@@ -5,8 +5,8 @@ use crate::interop::unmanaged_methods::{
     MONITOR, POINT, RECT,
 };
 use crate::win_screen::WinScreen;
-use ferroui_base::{PixelPoint, PixelRect};
-use ferroui_controls::platform::{ITopLevelImpl, Screen, ScreensBase, ScreensBaseImpl, ScreensBaseImplExt};
+use ferroui_geometry::{PixelPoint, PixelRect};
+use ferroui_windowing_contracts::platform::{ITopLevelImpl, Screen, ScreensBase, ScreensBaseImpl, ScreensBaseImplExt};
 use std::rc::Rc;
 
 /// The screens implementation of the Windows backend.

@@ -75,4 +75,22 @@ impl RawMouseWheelEventArgs {
         self
     }
 
+    /// Copies the optional trackpad scroll gesture from a [`PlatformRawWheelEvent`](super::PlatformRawWheelEvent)
+    /// when `trackpad-scroll` is enabled; no-op otherwise.
+    #[inline]
+    pub fn with_platform_wheel_gesture(self, wheel: &super::PlatformRawWheelEvent) -> Self {
+        #[cfg(feature = "trackpad-scroll")]
+        {
+            let mut this = self;
+            if let Some(gesture) = wheel.gesture {
+                this.gesture = Some(gesture);
+            }
+            this
+        }
+        #[cfg(not(feature = "trackpad-scroll"))]
+        {
+            let _ = wheel;
+            self
+        }
+    }
 }

@@ -74,7 +74,7 @@ pub const VERTEX_ATTRIBUTE_OFFSETS: [usize; 3] = [0, 12, 24];
 /// order of the machine), with the normal and texture coordinate the CPU reference takes for a
 /// vertex that has none (zero), and its triangles to `indices`: those whose three indices name a
 /// vertex, as the CPU reference draws them. Returns the number of indices appended.
-pub fn write_mesh(mesh: &ferroui_base::rendering::scene3d::MeshData, out: &mut Vec<u8>, indices: &mut Vec<u32>) -> usize {
+pub fn write_mesh(mesh: &ferroui_rendering_contracts::rendering::scene3d::MeshData, out: &mut Vec<u8>, indices: &mut Vec<u32>) -> usize {
     out.reserve(mesh.positions.len() * VERTEX_STRIDE);
     for (index, position) in mesh.positions.iter().enumerate() {
         let normal = mesh.normals.get(index).map_or([0.0; 3], |n| [n.x, n.y, n.z]);
@@ -184,6 +184,31 @@ pub mod spirv {
             BrushShader::Gradient => (GRADIENT_FRAGMENT, c"fs_gradient"),
             BrushShader::GradientTexture => (GRADIENT_TEXTURE_FRAGMENT, c"fs_gradient_texture"),
             BrushShader::Image => (IMAGE_FRAGMENT, c"fs_image"),
+        }
+    }
+}
+
+/// The shader in HLSL Shader Model 5.0 (feature `hlsl`, #2327): [`SCENE3D_WGSL`] translated by
+/// naga at build time (`build.rs`), for the Direct3D 11 executor of `ferroui-direct2d`. Nothing of
+/// naga is linked.
+///
+/// Every entry point binds its resources at fixed Direct3D 11 slots: constant buffers at
+/// `b0` ([`hlsl::FRAME_BUFFER_SLOT`]), `b1` ([`hlsl::DRAW_BUFFER_SLOT`]), and `b2`
+/// ([`hlsl::BRUSH_BUFFER_SLOT`]), textures at `t0` ([`hlsl::BRUSH_TEXTURE_SLOT`]) and `t1`
+/// ([`hlsl::RESOLVED_TEXTURE_SLOT`]), and the brush sampler at `s0` ([`hlsl::BRUSH_SAMPLER_SLOT`]).
+#[cfg(feature = "hlsl")]
+pub mod hlsl {
+    use crate::brush::BrushShader;
+
+    include!(concat!(env!("OUT_DIR"), "/scene3d_hlsl.rs"));
+
+    /// The fragment function of the draws of a brush shader.
+    pub fn fragment_function(shader: BrushShader) -> &'static str {
+        match shader {
+            BrushShader::Solid => FRAGMENT_FUNCTION,
+            BrushShader::Gradient => GRADIENT_FRAGMENT_FUNCTION,
+            BrushShader::GradientTexture => GRADIENT_TEXTURE_FRAGMENT_FUNCTION,
+            BrushShader::Image => IMAGE_FRAGMENT_FUNCTION,
         }
     }
 }

@@ -263,7 +263,7 @@ mod tests {
         use ferroui_base::threading::CancellationToken;
         use ferroui_controls::{AppBuilder, Application};
         use ferroui_desktop::AppBuilderDesktopExtensions;
-        use ferroui_headless::{
+        use ferroui_platform_integration::headless::{
             FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
         };
         use std::{io, rc::Rc};

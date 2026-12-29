@@ -15,7 +15,7 @@ use std::rc::{Rc, Weak};
 #[derive(Clone)]
 struct OriginTemplate(Rc<OriginTemplateData>);
 
-ferroui_base::styled_value!(OriginTemplate);
+ferroui_base::styled_value!(shared OriginTemplate);
 struct OriginTemplateData {
     weak: Weak<dyn IDataTemplate>,
     retained: RefCell<Option<Rc<dyn IDataTemplate>>>,

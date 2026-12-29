@@ -7,10 +7,10 @@
 //! subtables, plus AAT Lookup Table formats 0, 2, 4, 6, 8, and 10) with strict bounds checking,
 //! bounded state-machine step budgets, and monotone UTF-16 cluster preservation.
 
-use ferroui_base::media::text_formatting::{GlyphInfo, ShapedBuffer, TextShaperOptions};
-use ferroui_base::media::text_formatting::unicode::Codepoint;
-use ferroui_base::utilities::ReadOnlyMemory;
-use ferroui_base::Vector;
+use ferroui_rendering_contracts::media::text_formatting::{GlyphInfo, ShapedBuffer, TextShaperOptions};
+use ferroui_rendering_contracts::media::text_formatting::unicode::Codepoint;
+use ferroui_rendering_contracts::utilities::ReadOnlyMemory;
+use ferroui_rendering_contracts::Vector;
 use std::rc::Rc;
 
 const DELETED_GLYPH: u16 = 0xFFFF;

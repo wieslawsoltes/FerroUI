@@ -157,7 +157,7 @@ fn only_an_object_with_a_local_value_binding_keeps_the_lists_of_them() {
     target.set_value(property, s("set"));
     target.bind_value(property, style.observable(), BindingPriority::Style);
     assert!(!target.values().has_local_value_binding(property));
-    let _ = target.values().get_expression(property);
+    let _ = target.values().get_expression(&target, property);
     target.clear_value(property);
     assert_eq!("style", target.get_value(property));
     assert!(!target.values().has_local_bindings());
@@ -346,6 +346,33 @@ fn setting_style_value_overrides_binding_permanently() {
     assert_eq!("bar", target.get_value(Class1::foo_property()));
 }
 
+/// Not a port: a source that gives the same value again tells its target nothing, a value that is not a number (a `Width` that is not set) included. A value set
+/// over that of the binding stays therefore, until the source has another one.
+#[test]
+fn a_source_that_gives_its_value_again_tells_the_target_nothing() {
+    for value in [1.0, f64::NAN] {
+        let (target, source, boxed_source): (_, Subject<f64>, Subject<BoxedValue>) = (Class1::new(), Subject::new(), Subject::new());
+        target.bind(Class1::qux_property(), source.observable(), BindingPriority::Style);
+        target.bind_untyped(Class1::double_value_property(), boxed_source.observable(), BindingPriority::Style);
+        let give = |value: f64| {
+            source.on_next(value);
+            boxed_source.on_next(boxed(value));
+        };
+        give(value);
+        for property in [Class1::qux_property(), Class1::double_value_property()] {
+            target.set_current_value(property, 2.0);
+        }
+        give(value);
+        for property in [Class1::qux_property(), Class1::double_value_property()] {
+            assert_eq!(target.get_value(property), 2.0, "{} after {value} twice", property.name());
+        }
+        give(3.0);
+        for property in [Class1::qux_property(), Class1::double_value_property()] {
+            assert_eq!(target.get_value(property), 3.0, "{} after {value}", property.name());
+        }
+    }
+}
+
 #[test]
 fn second_local_value_binding_unsubscribes_first() {
     let property = Class1::foo_property();
@@ -415,6 +442,37 @@ fn bind_non_generic_sets_current_value() {
     );
 
     assert_eq!("initial", target.get_value(Class1::foo_property()));
+}
+
+// Not upstream: a value that stands for another, as an object of another language does, is asked for that one once, whatever the way it takes
+// to the property. To ask it may be a call into that language.
+#[test]
+fn a_boxed_value_that_stands_for_another_is_asked_for_it_once() {
+    use std::cell::Cell;
+    struct Holder(f64, Cell<u32>);
+    impl AnyValue for Holder {
+        fn any_value_held(&self) -> Option<&dyn std::any::Any> {
+            self.1.set(self.1.get() + 1);
+            Some(&self.0)
+        }
+        fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
+            other.downcast_ref::<f64>() == Some(&self.0)
+        }
+        fn any_value_type_name(&self) -> &'static str {
+            "holder"
+        }
+    }
+
+    for priority in [LOCAL, BindingPriority::Style] {
+        let target = Class1::new();
+        let source: Subject<BoxedValue> = Subject::new();
+        target.bind_property_untyped(Class1::qux_property(), source.observable(), priority);
+        let holder = Rc::new(Holder(6.7, Cell::new(0)));
+        source.on_next(holder.clone());
+
+        assert_eq!(6.7, target.get_value(Class1::qux_property()));
+        assert_eq!(1, holder.1.get(), "{priority:?}");
+    }
 }
 
 // Upstream binds `null` to a string property. Strings are not nullable here,

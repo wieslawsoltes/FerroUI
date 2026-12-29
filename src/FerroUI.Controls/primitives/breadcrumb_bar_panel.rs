@@ -132,6 +132,7 @@ impl LayoutableImpl for BreadcrumbBarPanel {
 
 impl BreadcrumbBarPanel {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -144,7 +145,7 @@ impl BreadcrumbBarPanel {
 
     /// Creates a breadcrumb bar panel.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Whether the last arrange showed the ellipsis item (`EllipsisIsRendered`).

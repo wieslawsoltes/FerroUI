@@ -192,7 +192,7 @@ impl FerroListExtensions {
                     }
                 }
             },
-            || panic!("Collection reset not supported."),
+            || crate::refuse!(NotSupported, (), "Collection reset not supported."),
             false,
         );
 

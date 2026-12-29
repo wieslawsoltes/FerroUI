@@ -1,6 +1,6 @@
 use super::{IHitTester, IRenderer};
 use crate::input::IInputRoot;
-use crate::layout::ILayoutRoot;
+use crate::layout::{ILayoutRoot, LayoutManager};
 use crate::platform::IPlatformSettings;
 use crate::{Matrix, PixelPoint, Point, Ref, Size, Visual};
 use std::rc::Rc;
@@ -19,6 +19,14 @@ pub trait IPresentationSource {
 
     /// The layout root of the tree.
     fn layout_root(&self) -> Rc<dyn ILayoutRoot>;
+
+    /// The layout manager of the layout root and the renderer, lent: each element that becomes invalid tells both. For a source that is its own
+    /// layout root and the owner of the layout manager; another one answers `None`, and is asked for them (FerroUI addition,
+    /// desktop-performance.md, section 9.118).
+    #[doc(hidden)]
+    fn layout_and_renderer(&self) -> Option<(&LayoutManager, &dyn IRenderer)> {
+        None
+    }
 
     /// The layout scaling of the layout root of the tree
     /// (`layout_root().layout_scaling()`). Layout reads it for every element
@@ -60,6 +68,11 @@ pub trait IPresentationSource {
     /// Converts a point from screen to client coordinates, if the host is
     /// on a screen.
     fn point_to_client(&self, _point: PixelPoint) -> Option<Point> {
+        None
+    }
+
+    /// Returns the underlying platform top-level implementation hosting this tree, if any.
+    fn platform_top_level_impl(&self) -> Option<Rc<dyn ferroui_windowing_contracts::platform::ITopLevelImpl>> {
         None
     }
 }

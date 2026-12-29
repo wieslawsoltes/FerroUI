@@ -74,13 +74,14 @@ impl StyledElementActionImpl for NavigateToAndResetAction {
 impl NavigateToAndResetAction {
     /// Creates the class data for an action that navigates to view models of `view_model_type`
     /// (the `TViewModel` of the reference); see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct(view_model_type: RoutableViewModelType) -> Self {
         Self { base: StyledElementAction::construct(), view_model_type }
     }
 
     /// Creates an action that navigates to view models of type `VM`.
     pub fn new<VM: IRoutableViewModel + 'static>() -> Ref<Self> {
-        instantiate(Self::construct(RoutableViewModelType::of::<VM>()))
+        instantiate!(Self::construct(RoutableViewModelType::of::<VM>()))
     }
 
     /// The view model type the action navigates to (the `TViewModel` of the reference).

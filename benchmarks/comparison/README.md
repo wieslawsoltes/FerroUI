@@ -49,6 +49,20 @@ To move the comparison's sources forward, check out the wanted commit in `upstre
 the submodule; when the comparison's manifest changes its dependencies, `ferroui-local/Cargo.toml`
 follows it by hand.
 
+## The launches over time
+
+`run` gives one number for a whole launch. `scripts/perf/timeline_report.py` draws the launch
+itself from the reports the harness writes, as one HTML file that needs no network: the frames of
+each second, the time of every frame with a lane for each application, the CPU time per frame and
+the memory.
+
+```sh
+python3 scripts/perf/timeline_report.py --out timelines.html round-1/report.json round-2/report.json
+```
+
+Each report is a round. The page shows the median launch of an application, or the launch of the
+round that is picked, and a table of every second.
+
 ## Proposals for the comparison's program (#822)
 
 `proposals/` holds three changes of the comparison's program that cost time no change of the

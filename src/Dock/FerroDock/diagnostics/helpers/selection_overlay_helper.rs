@@ -136,11 +136,11 @@ impl SelectionOverlayHelper {
 
 struct ReferenceProbe(ferrodock_model::BoxedValue);
 impl AnyValue for ReferenceProbe {
-    fn any_value_as_any(&self) -> &dyn std::any::Any {
-        self.0.as_ref()
+    fn any_value_held(&self) -> Option<&dyn std::any::Any> {
+        Some(self.0.as_ref())
     }
     fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
-        std::ptr::addr_eq(self.0.as_ref(), other.any_value_as_any())
+        std::ptr::addr_eq(self.0.as_ref(), other.as_any())
     }
     fn any_value_type_name(&self) -> &'static str {
         "source control projection"

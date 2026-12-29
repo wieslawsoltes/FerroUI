@@ -5,7 +5,7 @@
 //! Positions are UTF-16 code units, in the text of the framework as in the
 //! input method of the system.
 
-use ferroui_base::input::text_input::{TextInputMethodClient, TextSelection};
+use ferroui_windowing_contracts::input::text_input::{ITextInputMethodClient, TextSelection};
 use std::any::Any;
 use std::cell::Cell;
 use std::rc::{Rc, Weak};
@@ -59,7 +59,7 @@ pub(crate) struct ExtractedText {
 /// through its `View` and its `IMM` members, the calls it makes on them are
 /// members here.
 pub(crate) trait IAndroidInputMethod {
-    fn client(&self) -> Option<Rc<dyn TextInputMethodClient>>;
+    fn client(&self) -> Option<Rc<dyn ITextInputMethodClient>>;
 
     fn is_active(&self) -> bool {
         self.client().is_some()
@@ -122,7 +122,7 @@ impl TextEditBuffer {
         Self { text_input_method, top_level, composition: Cell::new(None) }
     }
 
-    fn client(&self) -> Option<Rc<dyn TextInputMethodClient>> {
+    fn client(&self) -> Option<Rc<dyn ITextInputMethodClient>> {
         self.text_input_method.upgrade().and_then(|input_method| input_method.client())
     }
 
@@ -258,10 +258,11 @@ impl TextEditBuffer {
 #[cfg(test)]
 pub(crate) mod test_support {
     use super::*;
-    use ferroui_base::input::text_input::{
-        ContextMenuAction, TextInputMethodClientEvents, TextInputMethodEditing, TextInputMethodError,
+    use ferroui_geometry::Rect;
+    use ferroui_windowing_contracts::input::text_input::{
+        ContextMenuAction, ITextInputMethodClient, TextInputMethodClientEvents, TextInputMethodEditing,
+        TextInputMethodError,
     };
-    use ferroui_base::{Rect, Ref, Visual};
     use std::cell::RefCell;
 
     pub(crate) struct TestClient {
@@ -347,17 +348,17 @@ pub(crate) mod test_support {
         }
     }
 
-    impl TextInputMethodClient for TestClient {
+    impl ITextInputMethodClient for TestClient {
+        fn as_any(&self) -> &dyn std::any::Any {
+            self
+        }
+
         fn events(&self) -> &TextInputMethodClientEvents {
             &self.events
         }
 
         fn input_method_editing(&self) -> Option<&dyn TextInputMethodEditing> {
             self.editing.then_some(self as &dyn TextInputMethodEditing)
-        }
-
-        fn text_view_visual(&self) -> Option<Ref<Visual>> {
-            None
         }
 
         fn supports_preedit(&self) -> bool {
@@ -418,8 +419,8 @@ pub(crate) mod test_support {
     }
 
     impl IAndroidInputMethod for TestInputMethod {
-        fn client(&self) -> Option<Rc<dyn TextInputMethodClient>> {
-            self.client.borrow().clone().map(|client| client as Rc<dyn TextInputMethodClient>)
+        fn client(&self) -> Option<Rc<dyn ITextInputMethodClient>> {
+            self.client.borrow().clone().map(|client| client as Rc<dyn ITextInputMethodClient>)
         }
 
         fn dispatch_key_event(&self, key_event: &KeyEventToDispatch) {

@@ -1,3 +1,4 @@
+use ferroui_base::utilities::SharedSort;
 use super::{
     BclMountedVolumeInfoProvider, FerroDialogsInternalViewModelBase, ManagedFileChooserFilterViewModel,
     ManagedFileChooserItemType, ManagedFileChooserItemViewModel, ManagedFileChooserSources,
@@ -190,7 +191,17 @@ impl ManagedFileChooserViewModel {
         let sub1 = FerroLocator::current()
             .get_service::<dyn IMountedVolumeInfoProvider>()
             .unwrap_or_else(|| Rc::new(BclMountedVolumeInfoProvider))
-            .listen(ManagedFileChooserSources::mounted_volumes());
+            .listen(Rc::new({
+                let mounted_volumes = ManagedFileChooserSources::mounted_volumes();
+                move |volumes| {
+                    if mounted_volumes.to_vec() != volumes {
+                        mounted_volumes.clear();
+                        for volume in volumes {
+                            mounted_volumes.add(volume);
+                        }
+                    }
+                }
+            }));
 
         // Holds the view model weakly, as the weak collection change
         // subscription of the original.
@@ -572,7 +583,7 @@ impl ManagedFileChooserViewModel {
     /// original); see [`try_navigate`](Self::try_navigate).
     pub fn navigate(&self, path: Option<&str>, initial_selection_name: Option<&str>) {
         if let Err(error) = self.try_navigate(path, initial_selection_name) {
-            panic!("{}: {error}", path.unwrap_or_default());
+            ferroui_base::refuse!(State, return, "{}: {error}", path.unwrap_or_default());
         }
     }
 
@@ -626,7 +637,7 @@ impl ManagedFileChooserViewModel {
                 })
                 .collect();
             // Folders first, then by name; the sort is stable.
-            items.sort_by(|a, b| {
+            items.sort_shared_by(|a, b| {
                 let a_folder = a.item_type() == ManagedFileChooserItemType::Folder;
                 let b_folder = b.item_type() == ManagedFileChooserItemType::Folder;
                 b_folder.cmp(&a_folder).then_with(|| {

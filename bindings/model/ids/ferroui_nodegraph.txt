@@ -191,3 +191,11 @@
 190	method ferroui_nodegraph::GraphValidationReport::is_valid
 191	method ferroui_nodegraph::GraphValidationReport::len
 192	method ferroui_nodegraph::GraphValidationReport::is_empty
+193	method ferroui_nodegraph::DataPath::to_string
+194	assoc_const ferroui_nodegraph::GraphExampleKind::ALL
+195	method ferroui_nodegraph::GraphRuntimeError::to_string
+196	method ferroui_nodegraph::NodeId::to_string
+197	assoc_const ferroui_nodegraph::GraphCurveKind::ALL
+198	method ferroui_nodegraph::GraphValidationReport::to_string
+199	method ferroui_nodegraph::DataPath::value_equals
+200	method ferroui_nodegraph::DataPath::value_hash

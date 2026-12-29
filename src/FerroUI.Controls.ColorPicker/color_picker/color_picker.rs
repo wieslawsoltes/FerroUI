@@ -190,13 +190,14 @@ impl TemplatedControlImpl for ColorPicker {
 
 impl ColorPicker {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: ColorView::construct(), inline_parts: RefCell::new(InlineParts::default()) }
     }
 
     /// Initializes a new instance of the [`ColorPicker`] class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets any content displayed in the ColorPicker's preview content area.

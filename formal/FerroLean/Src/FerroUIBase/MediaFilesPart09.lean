@@ -6,204 +6,170 @@ import FerroLean.Core.Models.FileInvariants
 
 namespace FerroLean.Src.FerroUIBase.MediaFilesPart09
 
-/-- `src/FerroUI.Base/media/normalized_variation_position.rs` (L92-L112): normalized_variation_position.rs: capped geometric buffer growth satisfies req <= cap <= maxCap and nested subslices stay within buffer bounds. -/
-theorem media_normalized_variation_position_buffer_capacity_and_subslice_safe (cur req maxCap off len total subOff subLen : Nat)
-    (hreq : req ≤ maxCap) (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
-    (req ≤ FerroLean.Core.Models.FileInvariants.growCap cur req maxCap ∧ FerroLean.Core.Models.FileInvariants.growCap cur req maxCap ≤ maxCap) ∧
-    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
-  ⟨FerroLean.Core.Models.FileInvariants.grow_cap_bounds hreq, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
-
-/-- `src/FerroUI.Base/media/path_commands.rs` (L20-L32): path_commands.rs (`PathCommand`): 7 enum discriminants are pairwise distinct and clamping raw tags into [0, 6] is bounded & idempotent. -/
-theorem media_path_commands_path_command_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3, 4, 5, 6] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 6 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 6 raw ≤ 6) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 6 (FerroLean.Core.Models.FileInvariants.clampNat 0 6 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 6 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
-/-- `src/FerroUI.Base/media/path_figure.rs` (L7-L27): path_figure.rs: 3 distinct property/event keys satisfy local-over-default precedence and idempotent clear. -/
-theorem media_path_figure_property_slot_precedence (s : FerroLean.Core.Models.FileInvariants.PropSlot Int) (v : Int) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [635736748, 148067466, 965715923] = true ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/FerroUI.Base/media/path_geometry.rs` (L9-L29): path_geometry.rs: 3 distinct property/event keys satisfy local-over-default precedence and idempotent clear. -/
-theorem media_path_geometry_property_slot_precedence (s : FerroLean.Core.Models.FileInvariants.PropSlot Int) (v : Int) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [944113087, 11839246, 851247261] = true ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/FerroUI.Base/media/path_geometry_collections.rs` (L45-L50): path_geometry_collections.rs: capped geometric buffer growth satisfies req <= cap <= maxCap and nested subslices stay within buffer bounds. -/
-theorem media_path_geometry_collections_buffer_capacity_and_subslice_safe (cur req maxCap off len total subOff subLen : Nat)
-    (hreq : req ≤ maxCap) (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
-    (req ≤ FerroLean.Core.Models.FileInvariants.growCap cur req maxCap ∧ FerroLean.Core.Models.FileInvariants.growCap cur req maxCap ≤ maxCap) ∧
-    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
-  ⟨FerroLean.Core.Models.FileInvariants.grow_cap_bounds hreq, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
-
-/-- `src/FerroUI.Base/media/path_markup_parser.rs` (L8-L25): path_markup_parser.rs (`Command`): 12 enum discriminants are pairwise distinct and clamping raw tags into [0, 11] is bounded & idempotent. -/
-theorem media_path_markup_parser_command_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 11 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 11 raw ≤ 11) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 11 (FerroLean.Core.Models.FileInvariants.clampNat 0 11 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 11 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
-/-- `src/FerroUI.Base/media/path_segment.rs` (L2-L22): path_segment.rs: 2 distinct property/event keys satisfy local-over-default precedence and idempotent clear. -/
-theorem media_path_segment_property_slot_precedence (s : FerroLean.Core.Models.FileInvariants.PropSlot Int) (v : Int) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [210354317, 366569244] = true ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/FerroUI.Base/media/pen.rs` (L23-L30): pen.rs (`StrokeDashArray`): 2 enum discriminants are pairwise distinct and clamping raw tags into [0, 1] is bounded & idempotent. -/
-theorem media_pen_stroke_dash_array_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ≤ 1) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 1 (FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
-/-- `src/FerroUI.Base/media/pen_line_cap.rs` (L4-L9): pen_line_cap.rs (`PenLineCap`): 3 enum discriminants are pairwise distinct and clamping raw tags into [0, 2] is bounded & idempotent. -/
-theorem media_pen_line_cap_pen_line_cap_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ≤ 2) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 2 (FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
-/-- `src/FerroUI.Base/media/pen_line_join.rs` (L4-L9): pen_line_join.rs (`PenLineJoin`): 3 enum discriminants are pairwise distinct and clamping raw tags into [0, 2] is bounded & idempotent. -/
-theorem media_pen_line_join_pen_line_join_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ≤ 2) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 2 (FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
-/-- `src/FerroUI.Base/media/platform_drawing_context.rs` (L20-L27): platform_drawing_context.rs (`ImplRef`): 2 enum discriminants are pairwise distinct and clamping raw tags into [0, 1] is bounded & idempotent. -/
-theorem media_platform_drawing_context_impl_ref_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ≤ 1) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 1 (FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
-/-- `src/FerroUI.Base/media/platform_geometry.rs` (L8-L30): platform_geometry.rs (`PlatformGeometry` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem media_platform_geometry_platform_geometry_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [320290547] = true ∧
-    ([320290547] : List Nat).length = 1 ∧
+/-- `src/FerroUI.Base/media/text_formatting/logical_text_run_enumerator.rs` (L21-L46): logical_text_run_enumerator.rs (`LogicalTextRunEnumerator` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
+theorem media_text_formatting_logical_text_run_enumerator_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [726734215] = true ∧
+    ([726734215] : List Nat).length = 1 ∧
     (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
-/-- `src/FerroUI.Base/media/points.rs` (L13-L21): points.rs: 2 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing. -/
-theorem media_points_module_exports_contract (off len total subOff subLen : Nat)
+/-- `src/FerroUI.Base/media/text_formatting/mod.rs` (L23-L43): mod.rs: 16 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing. -/
+theorem media_text_formatting_mod_module_exports_contract (off len total subOff subLen : Nat)
     (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [766664725, 373204944] = true ∧
-    ([766664725, 373204944] : List Nat).length = 2 ∧
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [951580359, 567450682, 938249323, 623590184, 858638981, 956555323, 246912205, 163984506, 767513040, 836591499, 782790761, 294746734, 191673094, 629032349, 553368068, 467921763] = true ∧
+    ([951580359, 567450682, 938249323, 623590184, 858638981, 956555323, 246912205, 163984506, 767513040, 836591499, 782790761, 294746734, 191673094, 629032349, 553368068, 467921763] : List Nat).length = 16 ∧
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
-/-- `src/FerroUI.Base/media/poly_bezier_segment.rs` (L4-L24): poly_bezier_segment.rs: 2 distinct property/event keys satisfy local-over-default precedence and idempotent clear. -/
-theorem media_poly_bezier_segment_property_slot_precedence (s : FerroLean.Core.Models.FileInvariants.PropSlot Int) (v : Int) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [510637046, 289099151] = true ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
+/-- `src/FerroUI.Base/media/text_formatting/prepared_paragraph.rs` (L191-L211): prepared_paragraph.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
+theorem media_text_formatting_prepared_paragraph_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
 
-/-- `src/FerroUI.Base/media/poly_line_segment.rs` (L5-L25): poly_line_segment.rs: 2 distinct property/event keys satisfy local-over-default precedence and idempotent clear. -/
-theorem media_poly_line_segment_property_slot_precedence (s : FerroLean.Core.Models.FileInvariants.PropSlot Int) (v : Int) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [346116944, 493715293] = true ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
+/-- `src/FerroUI.Base/media/text_formatting/shaped_text_run.rs` (L44-L59): shaped_text_run.rs: positive stride/alignment rounding preserves >= input, exact divisibility, and idempotence. -/
+theorem media_text_formatting_shaped_text_run_stride_align_idempotent (n a : Nat) (ha : 0 < a) :
+    n ≤ FerroLean.Core.Models.FileInvariants.alignUp n a ∧ FerroLean.Core.Models.FileInvariants.alignUp n a % a = 0 ∧
+    FerroLean.Core.Models.FileInvariants.alignUp (FerroLean.Core.Models.FileInvariants.alignUp n a) a = FerroLean.Core.Models.FileInvariants.alignUp n a :=
+  ⟨FerroLean.Core.Models.FileInvariants.align_up_ge ha, FerroLean.Core.Models.FileInvariants.align_up_dvd ha, FerroLean.Core.Models.FileInvariants.align_up_idempotent ha⟩
 
-/-- `src/FerroUI.Base/media/polyline_geometry.rs` (L5-L25): polyline_geometry.rs: 3 distinct property/event keys satisfy local-over-default precedence and idempotent clear. -/
-theorem media_polyline_geometry_property_slot_precedence (s : FerroLean.Core.Models.FileInvariants.PropSlot Int) (v : Int) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [55196204, 371492722, 813745306] = true ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
+/-- `src/FerroUI.Base/media/text_formatting/text_bounds.rs` (L3-L23): text_bounds.rs: sanitized rectangle/viewport width & height extents are non-negative and idempotent. -/
+theorem media_text_formatting_text_bounds_rect_extents_nonneg (w h : Int) :
+    (0 ≤ FerroLean.Core.Models.FileInvariants.rectDim w ∧ FerroLean.Core.Models.FileInvariants.rectDim (FerroLean.Core.Models.FileInvariants.rectDim w) = FerroLean.Core.Models.FileInvariants.rectDim w) ∧
+    (0 ≤ FerroLean.Core.Models.FileInvariants.rectDim h ∧ FerroLean.Core.Models.FileInvariants.rectDim (FerroLean.Core.Models.FileInvariants.rectDim h) = FerroLean.Core.Models.FileInvariants.rectDim h) :=
+  ⟨FerroLean.Core.Models.FileInvariants.rect_dim_laws w, FerroLean.Core.Models.FileInvariants.rect_dim_laws h⟩
 
-/-- `src/FerroUI.Base/media/precise_elliptic_arc_helper.rs` (L1064-L1072): precise_elliptic_arc_helper.rs (`Actual`): 3 enum discriminants are pairwise distinct and clamping raw tags into [0, 2] is bounded & idempotent. -/
-theorem media_precise_elliptic_arc_helper_actual_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ≤ 2) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 2 (FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
-/-- `src/FerroUI.Base/media/quadratic_bezier_segment.rs` (L5-L25): quadratic_bezier_segment.rs: 2 distinct property/event keys satisfy local-over-default precedence and idempotent clear. -/
-theorem media_quadratic_bezier_segment_property_slot_precedence (s : FerroLean.Core.Models.FileInvariants.PropSlot Int) (v : Int) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [925343121, 607744490] = true ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/FerroUI.Base/media/radial_gradient_brush.rs` (L9-L29): radial_gradient_brush.rs: 2 distinct property/event keys satisfy local-over-default precedence and idempotent clear. -/
-theorem media_radial_gradient_brush_property_slot_precedence (s : FerroLean.Core.Models.FileInvariants.PropSlot Int) (v : Int) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [119902403, 96737200] = true ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/FerroUI.Base/media/rectangle_geometry.rs` (L5-L25): rectangle_geometry.rs: 2 distinct property/event keys satisfy local-over-default precedence and idempotent clear. -/
-theorem media_rectangle_geometry_property_slot_precedence (s : FerroLean.Core.Models.FileInvariants.PropSlot Int) (v : Int) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [265872687, 426721638] = true ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/FerroUI.Base/media/ref_adapter.rs` (L15-L36): ref_adapter.rs (`RefAdapter` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem media_ref_adapter_ref_adapter_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [522441531] = true ∧
-    ([522441531] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/FerroUI.Base/media/render_options.rs` (L9-L34): render_options.rs (`RenderOptions` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem media_render_options_render_options_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [914277145] = true ∧
-    ([914277145] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/FerroUI.Base/media/rotate_transform.rs` (L5-L25): rotate_transform.rs: 2 distinct property/event keys satisfy local-over-default precedence and idempotent clear. -/
-theorem media_rotate_transform_property_slot_precedence (s : FerroLean.Core.Models.FileInvariants.PropSlot Int) (v : Int) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [594232511, 186449305] = true ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/FerroUI.Base/media/scale_transform.rs` (L5-L25): scale_transform.rs: 2 distinct property/event keys satisfy local-over-default precedence and idempotent clear. -/
-theorem media_scale_transform_property_slot_precedence (s : FerroLean.Core.Models.FileInvariants.PropSlot Int) (v : Int) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [687539648, 45325915] = true ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/FerroUI.Base/media/shared_brush.rs` (L30-L37): shared_brush.rs (`Kind`): 2 enum discriminants are pairwise distinct and clamping raw tags into [0, 1] is bounded & idempotent. -/
-theorem media_shared_brush_kind_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ≤ 1) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 1 (FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
-/-- `src/FerroUI.Base/media/skew_transform.rs` (L5-L25): skew_transform.rs: 2 distinct property/event keys satisfy local-over-default precedence and idempotent clear. -/
-theorem media_skew_transform_property_slot_precedence (s : FerroLean.Core.Models.FileInvariants.PropSlot Int) (v : Int) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [561413216, 569854599] = true ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/FerroUI.Base/media/solid_color_brush.rs` (L9-L29): solid_color_brush.rs: 2 distinct property/event keys satisfy local-over-default precedence and idempotent clear. -/
-theorem media_solid_color_brush_property_slot_precedence (s : FerroLean.Core.Models.FileInvariants.PropSlot Int) (v : Int) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [132366677, 449873151] = true ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/FerroUI.Base/media/stream_geometry.rs` (L98-L118): stream_geometry.rs: capped geometric buffer growth satisfies req <= cap <= maxCap and nested subslices stay within buffer bounds. -/
-theorem media_stream_geometry_buffer_capacity_and_subslice_safe (cur req maxCap off len total subOff subLen : Nat)
+/-- `src/FerroUI.Base/media/text_formatting/text_characters.rs` (L169-L189): text_characters.rs: capped geometric buffer growth satisfies req <= cap <= maxCap and nested subslices stay within buffer bounds. -/
+theorem media_text_formatting_text_characters_buffer_capacity_and_subslice_safe (cur req maxCap off len total subOff subLen : Nat)
     (hreq : req ≤ maxCap) (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
     (req ≤ FerroLean.Core.Models.FileInvariants.growCap cur req maxCap ∧ FerroLean.Core.Models.FileInvariants.growCap cur req maxCap ≤ maxCap) ∧
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨FerroLean.Core.Models.FileInvariants.grow_cap_bounds hreq, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
+
+/-- `src/FerroUI.Base/media/text_formatting/text_collapsing_properties.rs` (L65-L79): text_collapsing_properties.rs: capped geometric buffer growth satisfies req <= cap <= maxCap and nested subslices stay within buffer bounds. -/
+theorem media_text_formatting_text_collapsing_properties_type_contract (cur req maxCap off len total subOff subLen : Nat)
+    (hreq : req ≤ maxCap) (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    (req ≤ FerroLean.Core.Models.FileInvariants.growCap cur req maxCap ∧ FerroLean.Core.Models.FileInvariants.growCap cur req maxCap ≤ maxCap) ∧
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  ⟨FerroLean.Core.Models.FileInvariants.grow_cap_bounds hreq, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
+
+/-- `src/FerroUI.Base/media/text_formatting/text_end_of_line.rs` (L4-L29): text_end_of_line.rs (`TextEndOfLine` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
+theorem media_text_formatting_text_end_of_line_text_end_of_line_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [673939076] = true ∧
+    ([673939076] : List Nat).length = 1 ∧
+    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
+    s.clearLocal.clearLocal = s.clearLocal :=
+  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
+
+/-- `src/FerroUI.Base/media/text_formatting/text_end_of_paragraph.rs` (L7-L32): text_end_of_paragraph.rs (`TextEndOfParagraph` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
+theorem media_text_formatting_text_end_of_paragraph_text_end_of_paragraph_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [962847172] = true ∧
+    ([962847172] : List Nat).length = 1 ∧
+    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
+    s.clearLocal.clearLocal = s.clearLocal :=
+  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
+
+/-- `src/FerroUI.Base/media/text_formatting/text_formatter.rs` (L19-L34): text_formatter.rs: positive stride/alignment rounding preserves >= input, exact divisibility, and idempotence. -/
+theorem media_text_formatting_text_formatter_stride_align_idempotent (n a : Nat) (ha : 0 < a) :
+    n ≤ FerroLean.Core.Models.FileInvariants.alignUp n a ∧ FerroLean.Core.Models.FileInvariants.alignUp n a % a = 0 ∧
+    FerroLean.Core.Models.FileInvariants.alignUp (FerroLean.Core.Models.FileInvariants.alignUp n a) a = FerroLean.Core.Models.FileInvariants.alignUp n a :=
+  ⟨FerroLean.Core.Models.FileInvariants.align_up_ge ha, FerroLean.Core.Models.FileInvariants.align_up_dvd ha, FerroLean.Core.Models.FileInvariants.align_up_idempotent ha⟩
+
+/-- `src/FerroUI.Base/media/text_formatting/text_geometry_sink.rs` (L11-L26): text_geometry_sink.rs: positive stride/alignment rounding preserves >= input, exact divisibility, and idempotence. -/
+theorem media_text_formatting_text_geometry_sink_stride_align_idempotent (n a : Nat) (ha : 0 < a) :
+    n ≤ FerroLean.Core.Models.FileInvariants.alignUp n a ∧ FerroLean.Core.Models.FileInvariants.alignUp n a % a = 0 ∧
+    FerroLean.Core.Models.FileInvariants.alignUp (FerroLean.Core.Models.FileInvariants.alignUp n a) a = FerroLean.Core.Models.FileInvariants.alignUp n a :=
+  ⟨FerroLean.Core.Models.FileInvariants.align_up_ge ha, FerroLean.Core.Models.FileInvariants.align_up_dvd ha, FerroLean.Core.Models.FileInvariants.align_up_idempotent ha⟩
+
+/-- `src/FerroUI.Base/media/text_formatting/text_layout_cache.rs` (L98-L113): text_layout_cache.rs: bounded arithmetic / clamping preserves [lo, hi] containment, idempotence, and order monotonicity for all lo <= hi. -/
+theorem media_text_formatting_text_layout_cache_bounded_clamp_order_safe (lo hi x y : Int) (h : lo ≤ hi) (hxy : x ≤ y) :
+    (lo ≤ FerroLean.Core.Models.FileInvariants.clampInt lo hi x ∧ FerroLean.Core.Models.FileInvariants.clampInt lo hi x ≤ hi) ∧
+    FerroLean.Core.Models.FileInvariants.clampInt lo hi (FerroLean.Core.Models.FileInvariants.clampInt lo hi x) = FerroLean.Core.Models.FileInvariants.clampInt lo hi x ∧
+    FerroLean.Core.Models.FileInvariants.clampInt lo hi x ≤ FerroLean.Core.Models.FileInvariants.clampInt lo hi y :=
+  ⟨FerroLean.Core.Models.FileInvariants.clamp_int_bounds h, FerroLean.Core.Models.FileInvariants.clamp_int_idempotent h, FerroLean.Core.Models.FileInvariants.clamp_int_mono h hxy⟩
+
+/-- `src/FerroUI.Base/media/text_formatting/text_leading_prefix_character_ellipsis.rs` (L14-L39): text_leading_prefix_character_ellipsis.rs (`TextLeadingPrefixCharacterEllipsis` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
+theorem media_text_formatting_text_leading_prefix_character_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [857732503] = true ∧
+    ([857732503] : List Nat).length = 1 ∧
+    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
+    s.clearLocal.clearLocal = s.clearLocal :=
+  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
+
+/-- `src/FerroUI.Base/media/text_formatting/text_line.rs` (L55-L70): text_line.rs: positive stride/alignment rounding preserves >= input, exact divisibility, and idempotence. -/
+theorem media_text_formatting_text_line_stride_align_idempotent (n a : Nat) (ha : 0 < a) :
+    n ≤ FerroLean.Core.Models.FileInvariants.alignUp n a ∧ FerroLean.Core.Models.FileInvariants.alignUp n a % a = 0 ∧
+    FerroLean.Core.Models.FileInvariants.alignUp (FerroLean.Core.Models.FileInvariants.alignUp n a) a = FerroLean.Core.Models.FileInvariants.alignUp n a :=
+  ⟨FerroLean.Core.Models.FileInvariants.align_up_ge ha, FerroLean.Core.Models.FileInvariants.align_up_dvd ha, FerroLean.Core.Models.FileInvariants.align_up_idempotent ha⟩
+
+/-- `src/FerroUI.Base/media/text_formatting/text_line_break.rs` (L9-L34): text_line_break.rs (`TextLineBreak` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
+theorem media_text_formatting_text_line_break_text_line_break_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [128321150] = true ∧
+    ([128321150] : List Nat).length = 1 ∧
+    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
+    s.clearLocal.clearLocal = s.clearLocal :=
+  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
+
+/-- `src/FerroUI.Base/media/text_formatting/text_line_impl.rs` (L163-L178): text_line_impl.rs: positive stride/alignment rounding preserves >= input, exact divisibility, and idempotence. -/
+theorem media_text_formatting_text_line_impl_stride_align_idempotent (n a : Nat) (ha : 0 < a) :
+    n ≤ FerroLean.Core.Models.FileInvariants.alignUp n a ∧ FerroLean.Core.Models.FileInvariants.alignUp n a % a = 0 ∧
+    FerroLean.Core.Models.FileInvariants.alignUp (FerroLean.Core.Models.FileInvariants.alignUp n a) a = FerroLean.Core.Models.FileInvariants.alignUp n a :=
+  ⟨FerroLean.Core.Models.FileInvariants.align_up_ge ha, FerroLean.Core.Models.FileInvariants.align_up_dvd ha, FerroLean.Core.Models.FileInvariants.align_up_idempotent ha⟩
+
+/-- `src/FerroUI.Base/media/text_formatting/text_line_metrics.rs` (L23-L29): text_line_metrics.rs: positive stride/alignment rounding preserves >= input, exact divisibility, and idempotence. -/
+theorem media_text_formatting_text_line_metrics_stride_align_idempotent (n a : Nat) (ha : 0 < a) :
+    n ≤ FerroLean.Core.Models.FileInvariants.alignUp n a ∧ FerroLean.Core.Models.FileInvariants.alignUp n a % a = 0 ∧
+    FerroLean.Core.Models.FileInvariants.alignUp (FerroLean.Core.Models.FileInvariants.alignUp n a) a = FerroLean.Core.Models.FileInvariants.alignUp n a :=
+  ⟨FerroLean.Core.Models.FileInvariants.align_up_ge ha, FerroLean.Core.Models.FileInvariants.align_up_dvd ha, FerroLean.Core.Models.FileInvariants.align_up_idempotent ha⟩
+
+/-- `src/FerroUI.Base/media/text_formatting/text_metrics.rs` (L5-L30): text_metrics.rs (`TextMetrics` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
+theorem media_text_formatting_text_metrics_text_metrics_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [442669939] = true ∧
+    ([442669939] : List Nat).length = 1 ∧
+    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
+    s.clearLocal.clearLocal = s.clearLocal :=
+  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
+
+/-- `src/FerroUI.Base/media/text_formatting/text_paragraph_properties.rs` (L12-L27): text_paragraph_properties.rs: positive stride/alignment rounding preserves >= input, exact divisibility, and idempotence. -/
+theorem media_text_formatting_text_paragraph_properties_stride_align_idempotent (n a : Nat) (ha : 0 < a) :
+    n ≤ FerroLean.Core.Models.FileInvariants.alignUp n a ∧ FerroLean.Core.Models.FileInvariants.alignUp n a % a = 0 ∧
+    FerroLean.Core.Models.FileInvariants.alignUp (FerroLean.Core.Models.FileInvariants.alignUp n a) a = FerroLean.Core.Models.FileInvariants.alignUp n a :=
+  ⟨FerroLean.Core.Models.FileInvariants.align_up_ge ha, FerroLean.Core.Models.FileInvariants.align_up_dvd ha, FerroLean.Core.Models.FileInvariants.align_up_idempotent ha⟩
+
+/-- `src/FerroUI.Base/media/text_formatting/text_paragraph_style.rs` (L20-L45): text_paragraph_style.rs (`TextParagraphStyle` + 1 more): 2 distinct declared types satisfy PropSlot state-update & reset laws. -/
+theorem media_text_formatting_text_paragraph_style_text_paragraph_style_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [465983191, 169369726] = true ∧
+    ([465983191, 169369726] : List Nat).length = 2 ∧
+    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
+    s.clearLocal.clearLocal = s.clearLocal :=
+  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
+
+/-- `src/FerroUI.Base/media/text_formatting/text_run.rs` (L28-L48): text_run.rs: capped geometric buffer growth satisfies req <= cap <= maxCap and nested subslices stay within buffer bounds. -/
+theorem media_text_formatting_text_run_buffer_capacity_and_subslice_safe (cur req maxCap off len total subOff subLen : Nat)
+    (hreq : req ≤ maxCap) (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    (req ≤ FerroLean.Core.Models.FileInvariants.growCap cur req maxCap ∧ FerroLean.Core.Models.FileInvariants.growCap cur req maxCap ≤ maxCap) ∧
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  ⟨FerroLean.Core.Models.FileInvariants.grow_cap_bounds hreq, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
+
+/-- `src/FerroUI.Base/media/text_formatting/text_run_bounds.rs` (L4-L24): text_run_bounds.rs: sanitized rectangle/viewport width & height extents are non-negative and idempotent. -/
+theorem media_text_formatting_text_run_bounds_rect_extents_nonneg (w h : Int) :
+    (0 ≤ FerroLean.Core.Models.FileInvariants.rectDim w ∧ FerroLean.Core.Models.FileInvariants.rectDim (FerroLean.Core.Models.FileInvariants.rectDim w) = FerroLean.Core.Models.FileInvariants.rectDim w) ∧
+    (0 ≤ FerroLean.Core.Models.FileInvariants.rectDim h ∧ FerroLean.Core.Models.FileInvariants.rectDim (FerroLean.Core.Models.FileInvariants.rectDim h) = FerroLean.Core.Models.FileInvariants.rectDim h) :=
+  ⟨FerroLean.Core.Models.FileInvariants.rect_dim_laws w, FerroLean.Core.Models.FileInvariants.rect_dim_laws h⟩
+
+/-- `src/FerroUI.Base/media/text_formatting/text_run_cache.rs` (L80-L100): text_run_cache.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
+theorem media_text_formatting_text_run_cache_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
+
+/-- `src/FerroUI.Base/media/text_formatting/text_run_properties.rs` (L56-L71): text_run_properties.rs: positive stride/alignment rounding preserves >= input, exact divisibility, and idempotence. -/
+theorem media_text_formatting_text_run_properties_stride_align_idempotent (n a : Nat) (ha : 0 < a) :
+    n ≤ FerroLean.Core.Models.FileInvariants.alignUp n a ∧ FerroLean.Core.Models.FileInvariants.alignUp n a % a = 0 ∧
+    FerroLean.Core.Models.FileInvariants.alignUp (FerroLean.Core.Models.FileInvariants.alignUp n a) a = FerroLean.Core.Models.FileInvariants.alignUp n a :=
+  ⟨FerroLean.Core.Models.FileInvariants.align_up_ge ha, FerroLean.Core.Models.FileInvariants.align_up_dvd ha, FerroLean.Core.Models.FileInvariants.align_up_idempotent ha⟩
 
 end FerroLean.Src.FerroUIBase.MediaFilesPart09

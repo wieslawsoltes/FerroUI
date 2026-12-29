@@ -10,7 +10,7 @@
 use super::wayland_data_offer;
 use crate::server::cross_thread_result::CrossThreadResult;
 use crate::server::wayland_worker::WaylandWorker;
-use ferroui_base::input::DragDropEffects;
+use ferroui_windowing_contracts::input::DragDropEffects;
 use std::os::fd::OwnedFd;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;

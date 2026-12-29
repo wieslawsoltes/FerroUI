@@ -2,8 +2,8 @@ use crate::{
     DawnCompositeAlphaMode, DawnError, DawnPresentMode, DawnTextureFormat, DawnTextureInfo,
     DawnTextureUsage, IDawnPlatformGraphicsContext, IDawnRenderTarget,
 };
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::PixelSize;
 use std::any::TypeId;
 use std::ffi::c_void;
 use std::fmt;

@@ -54,12 +54,27 @@ fn round_trip_preserves_resource_references() {
     let shared = brush.to_shared().expect("an immutable brush has a shared form");
     for result in [&result, &round_trip(&source)] {
         match result.get_resource(0) {
-            Some(RenderDataResource::Brush(replayed)) => {
+            Some(RenderDataResource::SharedBrush(replayed)) => {
                 assert_eq!(IBrush::reference_id(&shared), replayed.reference_id());
                 assert!(replayed.equals(&shared));
             }
             _ => panic!("the brush did not survive the round trip"),
         }
+    }
+}
+
+/// Not from upstream: how many resources come is sent before them.
+#[test]
+fn what_is_received_has_room_for_what_was_sent() {
+    for count in 0..12 {
+        let mut source = RenderDataStream::new();
+        for at in 0..count {
+            let brush: Rc<dyn IBrush> = Rc::new(ImmutableSolidColorBrush::new(crate::media::Color::from_rgb(1, 1, at)));
+            source.draw_rectangle(b(&brush), None, None, rrect(0.0, 0.0, 10.0, 10.0), &BoxShadows::default());
+        }
+        let result = round_trip(&source);
+        let resources = result.resources_table();
+        assert_eq!((count as usize, (count as usize).max(2)), (resources.count(), resources.room()));
     }
 }
 

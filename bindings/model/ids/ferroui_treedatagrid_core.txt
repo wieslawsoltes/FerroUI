@@ -165,3 +165,15 @@
 164	method ferroui_treedatagrid_core::selection::TreeSelectionModelIndexesChangedEventArgs::delta
 165	constructor ferroui_treedatagrid_core::selection::TreeSelectionModelSourceResetEventArgs::new
 166	method ferroui_treedatagrid_core::selection::TreeSelectionModelSourceResetEventArgs::parent_index
+167	trait_method ferroui_treedatagrid_core::ITreeDataGridSource::columns_untyped
+168	method ferroui_treedatagrid_core::GridLength::to_string
+169	method ferroui_treedatagrid_core::IndexPath::to_string
+170	method ferroui_treedatagrid_core::selection::IndexRange::to_string
+171	method ferroui_treedatagrid_core::CellIndex::value_equals
+172	method ferroui_treedatagrid_core::CellIndex::value_hash
+173	constructor ferroui_treedatagrid_core::CellIndex::value_default
+174	method ferroui_treedatagrid_core::IndexPath::value_equals
+175	method ferroui_treedatagrid_core::IndexPath::value_hash
+176	constructor ferroui_treedatagrid_core::IndexPath::value_default
+177	method ferroui_treedatagrid_core::selection::IndexRange::value_equals
+178	method ferroui_treedatagrid_core::selection::IndexRange::value_hash

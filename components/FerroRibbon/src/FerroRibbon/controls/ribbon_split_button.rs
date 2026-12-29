@@ -89,6 +89,7 @@ impl RibbonSplitButton {
             })
             .detach();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: RibbonControlBase::construct(),
@@ -100,7 +101,7 @@ impl RibbonSplitButton {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn flyout(&self) -> Option<Ref<FlyoutBase>> {
         self.get_value(Self::flyout_property())

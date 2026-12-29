@@ -124,6 +124,10 @@ FerroStatus ferro_culture_flow_direction(FerroHandle this, int32_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_culture_region_code(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_protranslate_core::Culture::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_culture_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_protranslate_core::CultureService::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_culture_service_new(FerroHandle culture, FerroHandle* out);
@@ -171,6 +175,10 @@ FerroStatus ferro_localized_naive_date_time_is_utc(FerroHandle this, bool* out);
 // Calls `ferroui_protranslate_core::LocalizedNaiveDateTime::format`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_localized_naive_date_time_format(FerroHandle this, const char* format, int64_t format_length, FerroHandle culture, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_protranslate_core::TranslationError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_translation_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_protranslate_core::FormatArgument::decimal`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -260,6 +268,10 @@ FerroStatus ferro_localized_string_found(const char* key, int64_t key_length, co
 // ferro_last_error(). Any thread.
 FerroStatus ferro_localized_string_missing(const char* key, int64_t key_length, FerroHandle culture, const char* provider_name, int64_t provider_name_length, FerroHandle* out);
 
+// Calls `ferroui_protranslate_core::LocalizedString::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_localized_string_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_protranslate_core::InMemoryTranslationProvider::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_in_memory_translation_provider_new(const char* name, int64_t name_length, FerroHandle* out);
@@ -295,6 +307,10 @@ FerroStatus ferro_in_memory_translation_provider_clear(FerroHandle this);
 // Calls `ferroui_protranslate_core::CompositeTranslationProvider::with_failure_behavior`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_composite_translation_provider_with_failure_behavior(FerroHandle this, int32_t behavior, FerroHandle* out);
+
+// Calls `ferroui_protranslate_core::CompositeTranslationProvider::providers`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composite_translation_provider_providers(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
 // Calls `ferroui_protranslate_core::RegionProfile::for_culture`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -403,6 +419,18 @@ FerroStatus ferro_observable_localized_string_is_disposed(FerroHandle this, bool
 // Calls `ferroui_protranslate_core::ObservableLocalizedString::refresh`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_observable_localized_string_refresh(FerroHandle this);
+
+// Calls `ferroui_protranslate_core::Culture::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_culture_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_protranslate_core::Culture::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_culture_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_protranslate_core::Culture::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_culture_value_default(FerroHandle* out);
 
 #ifdef __cplusplus
 }

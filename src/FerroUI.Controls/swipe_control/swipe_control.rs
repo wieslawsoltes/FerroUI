@@ -30,7 +30,8 @@ use ferroui_base::{
     FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledElementImpl, StyledProperty,
     VisualImpl, WeakRef,
 };
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::rc::Rc;
 
 /// WinUI's `c_epsilon`.
@@ -226,6 +227,7 @@ impl InputElementImpl for SwipeControl {
 }
 
 impl SwipeControl {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ContentControl::construct(),
@@ -238,7 +240,7 @@ impl SwipeControl {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub fn left_items(&self) -> Option<Ref<SwipeItems>> {

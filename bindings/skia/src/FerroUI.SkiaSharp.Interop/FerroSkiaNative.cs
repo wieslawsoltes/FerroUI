@@ -658,10 +658,10 @@ public unsafe struct FerroSkiaApiTableNative
 
 /// <summary>
 /// Resolves and caches the process-wide `FerroSkiaApiTableNative*`.
-/// Prefers the unified `ferro_skia_api_table` exported by `libferroui_avalonia.so`
-/// when FerroUI.Avalonia is present in-process so Avalonia + SkiaSharp share ONE
+/// Prefers the unified `ferro_skia_api_table` exported by `libferroui_dotnet.so`
+/// when FerroUI.DotNet is present in-process so FerroUI.DotNet + SkiaSharp share ONE
 /// single Skia C++ build and live `skia_safe::Canvas*` pointers; falls back to
-/// standalone `libferroui_skia_capi.so` when used without Avalonia.
+/// standalone `libferroui_skia_capi.so` when used standalone.
 /// </summary>
 public static unsafe class FerroSkiaNative
 {
@@ -698,8 +698,20 @@ public static unsafe class FerroSkiaNative
         }
     }
 
-    private static readonly uint s_v3BaseSize =
-        (uint)Marshal.OffsetOf<FerroSkiaApiTableNative>(nameof(FerroSkiaApiTableNative.GraphiteContextMakeDawn));
+    /// <summary>The size of the table before the functions of Dawn.</summary>
+    private static readonly uint s_v3BaseSize = ComputeV3BaseSize();
+
+    private static uint ComputeV3BaseSize()
+    {
+        FerroSkiaApiTableNative table = default;
+        return (uint)((byte*)&table.GraphiteContextMakeDawn - (byte*)&table);
+    }
+
+    private static uint V3BaseSize
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => s_v3BaseSize;
+    }
 
     public static bool HasV3
     {
@@ -707,7 +719,7 @@ public static unsafe class FerroSkiaNative
         get
         {
             var api = Api;
-            return api->Version >= 3 && api->StructSize >= s_v3BaseSize;
+            return api->Version >= 3 && api->StructSize >= V3BaseSize;
         }
     }
 
@@ -766,8 +778,8 @@ public static unsafe class FerroSkiaNative
             {
                 var rid = CurrentPortableRid;
                 throw new DllNotFoundException(
-                    $"Unable to load FerroUI Skia C ABI v3 (libferroui_avalonia or libferroui_skia_capi) for RID '{rid}'. " +
-                    $"Install NuGet package 'FerroUI.SkiaSharp.Native.{rid}' (or umbrella 'FerroUI.SkiaSharp.Native' / 'FerroUI.Avalonia.Native.{rid}') " +
+                    $"Unable to load FerroUI Skia C ABI v3 (libferroui_dotnet or libferroui_skia_capi) for RID '{rid}'. " +
+                    $"Install NuGet package 'FerroUI.SkiaSharp.Native.{rid}' (or umbrella 'FerroUI.SkiaSharp.Native' / 'FerroUI.DotNet.Native.{rid}') " +
                     $"or set FERROUI_SKIA_LIBRARY.");
             }
             return (FerroSkiaApiTableNative*)p;
@@ -784,7 +796,7 @@ public static unsafe class FerroSkiaNative
             var t = (FerroSkiaApiTableNative*)tablePtr;
             if (t->Version < 3 || t->StructSize < (uint)sizeof(FerroSkiaApiTableNative))
                 return false;
-            s_loadedPath = sourceDescription ?? "unified:ferroui_avalonia";
+            s_loadedPath = sourceDescription ?? "unified:ferroui_dotnet";
             Volatile.Write(ref s_apiPtr, tablePtr);
             s_probed = true;
             return true;
@@ -799,31 +811,39 @@ public static unsafe class FerroSkiaNative
             if (s_probed) return;
             try
             {
+                if (IsLinked)
+                {
+                    BindApiTable((IntPtr)ferro_skia_api_table(), "__Internal");
+                    return;
+                }
+                // FerroUI.DotNet in this process says where the table of its Skia is.
+                if (AppContext.GetData("FerroUI.SkiaApiTable") is nint shared && BindApiTable(shared, "unified:libferroui_dotnet")) return;
+
                 var ext = OperatingSystem.IsWindows() ? ".dll" : OperatingSystem.IsMacOS() ? ".dylib" : ".so";
                 var prefix = OperatingSystem.IsWindows() ? "" : "lib";
                 var runtimeRid = RuntimeInformation.RuntimeIdentifier;
                 var portableRid = CurrentPortableRid;
 
-                string avaloniaLib = $"{prefix}ferroui_avalonia{ext}";
+                string dotnetLib = $"{prefix}ferroui_dotnet{ext}";
                 string skiaLib = $"{prefix}ferroui_skia_capi{ext}";
 
                 var envSkia = Environment.GetEnvironmentVariable("FERROUI_SKIA_LIBRARY");
                 if (!string.IsNullOrEmpty(envSkia) && TryLoad(envSkia)) return;
 
-                var envAvalonia = Environment.GetEnvironmentVariable("FERROUI_AVALONIA_LIBRARY");
-                if (!string.IsNullOrEmpty(envAvalonia) && TryLoad(envAvalonia)) return;
+                var envDotNet = Environment.GetEnvironmentVariable("FERROUI_DOTNET_LIBRARY");
+                if (!string.IsNullOrEmpty(envDotNet) && TryLoad(envDotNet)) return;
 
                 if (TryLoadMainProgram()) return;
 
                 var baseDir = AppContext.BaseDirectory;
-                var macAvFw = OperatingSystem.IsMacOS() ? Path.GetFullPath(Path.Combine(baseDir, "..", "Frameworks", avaloniaLib)) : string.Empty;
+                var macDnFw = OperatingSystem.IsMacOS() ? Path.GetFullPath(Path.Combine(baseDir, "..", "Frameworks", dotnetLib)) : string.Empty;
                 var macSkFw = OperatingSystem.IsMacOS() ? Path.GetFullPath(Path.Combine(baseDir, "..", "Frameworks", skiaLib)) : string.Empty;
                 string[] candidates =
                 [
-                    Path.Combine(baseDir, avaloniaLib),
-                    Path.Combine(baseDir, "runtimes", runtimeRid, "native", avaloniaLib),
-                    Path.Combine(baseDir, "runtimes", portableRid, "native", avaloniaLib),
-                    macAvFw,
+                    Path.Combine(baseDir, dotnetLib),
+                    Path.Combine(baseDir, "runtimes", runtimeRid, "native", dotnetLib),
+                    Path.Combine(baseDir, "runtimes", portableRid, "native", dotnetLib),
+                    macDnFw,
                     Path.Combine(baseDir, skiaLib),
                     Path.Combine(baseDir, "runtimes", runtimeRid, "native", skiaLib),
                     Path.Combine(baseDir, "runtimes", portableRid, "native", skiaLib),
@@ -832,7 +852,7 @@ public static unsafe class FerroSkiaNative
                 foreach (var c in candidates)
                     if (!string.IsNullOrEmpty(c) && TryLoad(c)) return;
 
-                if (TryLoad(avaloniaLib)) return;
+                if (TryLoad(dotnetLib)) return;
                 if (TryLoad(skiaLib)) return;
 
                 var dir = new DirectoryInfo(baseDir);
@@ -840,7 +860,7 @@ public static unsafe class FerroSkiaNative
                 {
                     foreach (var profile in new[] { "release-unwind", "release", "dist", "debug" })
                     {
-                        if (TryLoad(Path.Combine(dir.FullName, "target", profile, avaloniaLib))) return;
+                        if (TryLoad(Path.Combine(dir.FullName, "target", profile, dotnetLib))) return;
                         if (TryLoad(Path.Combine(dir.FullName, "target", profile, skiaLib))) return;
                     }
                 }
@@ -851,6 +871,14 @@ public static unsafe class FerroSkiaNative
             }
         }
     }
+
+    /// <summary>Whether the library of FerroUI.DotNet is linked into the program (`FerroUI.DotNet.Deploy.targets`): what compiles
+    /// the program ahead of time puts the value in place of this.</summary>
+    [System.Diagnostics.CodeAnalysis.FeatureSwitchDefinition("FerroUI.DotNet.IsLinked")]
+    private static bool IsLinked => false;
+
+    [DllImport("ferroui_dotnet", ExactSpelling = true)]
+    private static extern FerroSkiaApiTableNative* ferro_skia_api_table();
 
     private static bool TryLoadMainProgram()
     {

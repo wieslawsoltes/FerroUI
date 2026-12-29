@@ -1,4 +1,4 @@
-use ferroui_base::media::Color;
+use ferroui_graphics_contracts::Color;
 
 /// A colour of the Windows Runtime (`Windows.UI.Color`): four bytes, alpha
 /// first.

@@ -9,10 +9,10 @@
 //! device, the bitmap draws nothing: there is no path through memory.
 
 use crate::gpu::{VelloDeviceTexture, VelloWgpuDevice};
-use ferroui_base::media::imaging::BitmapEncoderOptions;
-use ferroui_base::platform::IBitmapImpl;
-use ferroui_base::rendering::composition::frames::{FrameColor, FrameFormat, FrameLease, GpuCompletion, GpuTransferReason};
-use ferroui_base::{PixelSize, Vector};
+use ferroui_rendering_contracts::media::imaging::BitmapEncoderOptions;
+use ferroui_rendering_contracts::platform::IBitmapImpl;
+use ferroui_rendering_contracts::rendering::composition::frames::{FrameColor, FrameFormat, FrameLease, GpuCompletion, GpuTransferReason};
+use ferroui_rendering_contracts::{PixelSize, Vector};
 use std::any::Any;
 use std::io::{self, Write};
 use std::sync::{Arc, Mutex};
@@ -58,7 +58,7 @@ impl VelloSharedFrameBitmap {
             pixel_size: PixelSize::new(metadata.width as i32, metadata.height as i32),
             rec709,
             bottom_up: !metadata.top_left_origin,
-            opaque: metadata.alpha == ferroui_base::rendering::composition::frames::FrameAlpha::Opaque,
+            opaque: metadata.alpha == ferroui_rendering_contracts::rendering::composition::frames::FrameAlpha::Opaque,
             conversion,
             limited_range: false,
             state: Mutex::new(State { source: Some(source), chroma: None, frame: Some(frame), converted: None }),
@@ -77,6 +77,28 @@ impl VelloSharedFrameBitmap {
             conversion: GpuTransferReason::PixelFormatConversion,
             limited_range: metadata.color == FrameColor::Rec709Limited,
             state: Mutex::new(State { source: Some(luma), chroma: Some(chroma), frame: Some(frame), converted: None }),
+        }
+    }
+
+    /// Wraps an already-converted premultiplied RGBA GPU texture as a bitmap (`#1759`
+    /// automatic-sync external image snapshots).
+    #[allow(dead_code)]
+    pub fn from_converted_texture(converted: Arc<VelloDeviceTexture>) -> Self {
+        let pixel_size = PixelSize::new(converted.width() as i32, converted.height() as i32);
+        Self {
+            device: converted.device().clone(),
+            pixel_size,
+            rec709: false,
+            bottom_up: false,
+            opaque: false,
+            conversion: GpuTransferReason::DeviceCompatibility,
+            limited_range: false,
+            state: Mutex::new(State {
+                source: None,
+                chroma: None,
+                frame: None,
+                converted: Some(converted),
+            }),
         }
     }
 

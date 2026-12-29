@@ -180,11 +180,19 @@ impl Hyperlink {
         ));
     }
 
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
+        Self::construct_with(&HyperlinkBehavior::default())
+    }
+
+    /// Creates the class data of a hyperlink that calls the handlers of `behavior`.
+    #[ferroui_base::constructor]
+    fn construct_with(behavior: &HyperlinkBehavior) -> Self {
+        let (click_handlers, navigation_handlers) = behavior.handlers.clone().unwrap_or_default();
         Self {
             base: Span::construct(),
-            click_handlers: Rc::new(HandlerList::new()),
-            navigation_handlers: Rc::new(HandlerList::new()),
+            click_handlers,
+            navigation_handlers,
             is_pointer_over: Cell::new(false),
             is_pressed: Cell::new(false),
             is_focused: Cell::new(false),
@@ -193,7 +201,7 @@ impl Hyperlink {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub(crate) fn field_id(&self) -> Option<u64> {
@@ -214,12 +222,7 @@ impl Hyperlink {
     }
 
     pub(crate) fn with_snapshot_behavior(behavior: &HyperlinkBehavior) -> Ref<Self> {
-        let mut value = Self::construct();
-        if let Some((click, navigation)) = &behavior.handlers {
-            value.click_handlers = click.clone();
-            value.navigation_handlers = navigation.clone();
-        }
-        instantiate(value)
+        instantiate!(Self::construct_with(behavior))
     }
 
     pub fn with_text(text: &str, navigate_uri: Option<&str>) -> Ref<Self> {

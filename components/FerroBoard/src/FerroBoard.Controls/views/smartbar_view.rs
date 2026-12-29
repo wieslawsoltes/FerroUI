@@ -175,6 +175,7 @@ fn horizontal_scroll(s: &ScrollViewer) {
     s.set_is_tab_stop(false);
 }
 impl SmartbarView {
+    #[ferroui_base::constructor]
     pub fn construct(engine: Rc<KeyboardEngine>, scheduler: Rc<dyn IKeyboardScheduler>) -> Self {
         Self {
             base: Grid::construct(),
@@ -197,7 +198,7 @@ impl SmartbarView {
         }
     }
     pub fn new(engine: Rc<KeyboardEngine>, scheduler: Rc<dyn IKeyboardScheduler>) -> Ref<Self> {
-        instantiate(Self::construct(engine, scheduler))
+        instantiate!(Self::construct(engine, scheduler))
     }
     /// Rust owner cleanup for source GC-collectible child callback cycles. Does not change
     /// engine subscriptions or external old-button lifetimes; no automatic Unloaded policy.

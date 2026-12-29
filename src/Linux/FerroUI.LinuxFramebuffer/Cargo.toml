@@ -15,8 +15,13 @@ categories.workspace = true
 path = "lib.rs"
 
 [dependencies]
-ferroui-base.workspace = true
-ferroui-controls.workspace = true
+ferroui-geometry.workspace = true
+ferroui-graphics-contracts.workspace = true
+ferroui-linux-common.workspace = true
+ferroui-platform-core.workspace = true
+ferroui-rendering-contracts.workspace = true
+ferroui-system.workspace = true
+ferroui-windowing-contracts.workspace = true
 # The EGL display, contexts and surfaces of the DRM output.
 ferroui-opengl.workspace = true
 # Optional Vulkan DRM/KMS output backend (#2408). Off by default so fbdev and EGL/GBM builds
@@ -25,19 +30,23 @@ ferroui-vulkan = { workspace = true, optional = true }
 # Opt-in Dawn (WebGPU) platform contracts for DRM/KMS DMA-BUF output (feature `dawn`, #2420).
 ferroui-dawn = { workspace = true, optional = true }
 
-# The example draws real frames, which needs a renderer, a text shaper and
-# a theme. They are optional so that the crate and its tests build without
-# the native libraries of Skia and HarfBuzz
-# (docs/porting/linux-framebuffer-platform.md, section 1).
-ferroui-harfbuzz = { workspace = true, optional = true }
-ferroui-skia = { workspace = true, optional = true }
-ferroui-themes-simple = { workspace = true, optional = true }
-
 [target.'cfg(unix)'.dependencies]
 libc.workspace = true
 
+[dev-dependencies]
+# Path-only dev-dependencies for `examples/linuxfb_smoke.rs` so normal/build dependencies remain
+# completely free of `ferroui-base`, `ferroui-controls`, `ferroui-skia`, `ferroui-harfbuzz`, and themes.
+ferroui-base = { path = "../../FerroUI.Base" }
+ferroui-controls = { path = "../../FerroUI.Controls" }
+ferroui-harfbuzz = { path = "../../HarfBuzz/FerroUI.HarfBuzz" }
+ferroui-skia = { path = "../../Skia/FerroUI.Skia" }
+ferroui-platform-integration = { path = "../../FerroUI.Platform.Integration", features = ["harfbuzz", "skia", "linuxframebuffer"] }
+ferroui-themes-simple = { path = "../../FerroUI.Themes.Simple" }
+
 [features]
-example = ["dep:ferroui-harfbuzz", "dep:ferroui-skia", "dep:ferroui-themes-simple"]
+# Kept as an opt-in marker for `examples/linuxfb_smoke.rs` (whose UI/render crates live in
+# path-only `[dev-dependencies]`, never in `[dependencies]`).
+example = []
 # Enables the optional Vulkan DRM/KMS output backend (`VulkanDrmOutput`: VK_KHR_display
 # direct-to-display swapchain and Vulkan-to-DRM/KMS DMA-BUF scanout).
 vulkan = ["dep:ferroui-vulkan"]

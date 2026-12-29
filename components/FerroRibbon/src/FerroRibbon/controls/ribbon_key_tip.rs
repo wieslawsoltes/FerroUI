@@ -28,6 +28,7 @@ ferro_properties! {impl RibbonKeyTip {
     pub fn key_tip_property()->AttachedProperty<Option<String>> {FerroProperty::register_attached::<RibbonKeyTip,FerroObject,_>("KeyTip",None)}
 }}
 impl RibbonKeyTip {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -35,7 +36,7 @@ impl RibbonKeyTip {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn text(&self) -> Option<String> {
         self.get_value(Self::text_property())

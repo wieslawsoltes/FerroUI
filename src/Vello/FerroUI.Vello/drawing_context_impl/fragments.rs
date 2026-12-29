@@ -16,8 +16,8 @@
 
 use super::DrawingContextImpl;
 use crate::vello_options::VelloRenderingMode;
-use ferroui_base::media::{RenderOptions, TextOptions};
-use ferroui_base::platform::{IDrawingContextImplWithFragments, IDrawingFragment};
+use ferroui_rendering_contracts::media::{RenderOptions, TextOptions};
+use ferroui_rendering_contracts::platform::{IDrawingContextImplWithFragments, IDrawingFragment};
 use std::any::Any;
 use std::rc::Rc;
 

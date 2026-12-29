@@ -68,13 +68,14 @@ ferroui_base::ferro_properties! { impl Run {
 
 impl Run {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Inline::construct() }
     }
 
     /// Initializes an instance of the `Run` class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Initializes an instance of the `Run` class specifying its text

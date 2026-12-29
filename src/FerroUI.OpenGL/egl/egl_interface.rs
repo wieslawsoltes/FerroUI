@@ -9,7 +9,9 @@ use std::rc::Rc;
 /// The interface is built from a loader of entry points
 /// ([`EglInterface::new`]), or from the EGL library of the system, loaded by
 /// name, whose `eglGetProcAddress` resolves them
-/// ([`EglInterface::from_library`], [`EglInterface::new_default`]).
+/// ([`EglInterface::from_library`], [`EglInterface::new_default`]). It is
+/// their addresses, for any thread.
+#[derive(Clone)]
 pub struct EglInterface {
     egl: EglEntryPoints,
 }
@@ -137,6 +139,10 @@ gl_entry_points! {
     ) -> isize = get("eglCreateImageKHR");
 
     optional safe pub(crate) fn destroy_image_khr_native(display: isize, image: isize) -> u32 = get("eglDestroyImageKHR");
+
+    // EGL_ANDROID_get_native_client_buffer
+    optional unsafe pub fn get_native_client_buffer_android_native(buffer: *const c_void) -> isize
+        = get("eglGetNativeClientBufferANDROID");
 
     // EGL_EXT_image_dma_buf_import_modifiers
     optional unsafe pub fn query_dma_buf_formats_ext_native(
@@ -567,6 +573,20 @@ impl EglInterface {
     /// Whether the library has `eglDestroyImageKHR`.
     pub fn is_destroy_image_khr_available(&self) -> bool {
         self.is_destroy_image_khr_native_available()
+    }
+
+    /// `eglGetNativeClientBufferANDROID`: wraps an `AHardwareBuffer*` as an `EGLClientBuffer`.
+    ///
+    /// # Safety
+    /// `buffer` must be a valid non-null `AHardwareBuffer*` pointer alive for the call.
+    pub unsafe fn get_native_client_buffer_android(&self, buffer: *const c_void) -> isize {
+        // SAFETY: caller upholds pointer validity.
+        unsafe { self.get_native_client_buffer_android_native(buffer) }
+    }
+
+    /// Whether the library has `eglGetNativeClientBufferANDROID`.
+    pub fn is_get_native_client_buffer_android_available(&self) -> bool {
+        self.is_get_native_client_buffer_android_native_available()
     }
 
     /// `eglQueryDmaBufFormatsEXT`: the number of formats is written to

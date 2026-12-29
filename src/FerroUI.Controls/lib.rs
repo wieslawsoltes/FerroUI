@@ -13,6 +13,8 @@ pub mod chrome;
 pub mod diagnostics;
 pub mod embedding;
 pub mod hosting;
+#[cfg(feature = "language-binding")]
+pub mod language_binding;
 pub mod media;
 pub mod converters;
 pub mod metadata;
@@ -26,7 +28,6 @@ pub mod shapes;
 pub mod templates;
 pub mod utils;
 
-mod acrylic_platform_compensation_levels;
 mod back_navigation;
 mod border;
 mod canvas;
@@ -70,16 +71,8 @@ mod top_level_host_peers;
 mod window_base;
 mod stack_panel;
 mod viewbox;
-mod window_closing_event_args;
-mod window_decorations;
-mod window_edge;
-mod window_resized_event_args;
-mod window_startup_location;
-mod window_state;
-mod window_transparency_level;
 mod wrap_panel;
 
-pub use acrylic_platform_compensation_levels::AcrylicPlatformCompensationLevels;
 pub use back_navigation::SystemNavigationManager;
 pub use border::Border;
 pub use canvas::{Canvas, CanvasImpl, CanvasImplExt, CanvasVTable};
@@ -94,6 +87,11 @@ pub use definition_base::{DefinitionBase, DefinitionBaseImpl, DefinitionBaseImpl
 pub use definition_list::DefinitionList;
 pub use dispatcher_timer_extensions::DispatcherTimerExtensions;
 pub use dock_panel::{Dock, DockPanel};
+pub use ferroui_windowing_contracts::platform::{
+    AcrylicPlatformCompensationLevels, WindowCloseReason, WindowClosingEventArgs, WindowDecorations, WindowEdge,
+    WindowResizeReason, WindowResizedEventArgs, WindowStartupLocation, WindowState, WindowTransparencyLevel,
+    WindowTransparencyLevelCollection,
+};
 pub use grid::Grid;
 pub use grid_length::{GridLength, GridUnitType};
 pub use i_global_data_templates::IGlobalDataTemplates;
@@ -121,13 +119,6 @@ pub use window_base::{IgnoreVisibilityChangesGuard, WindowBase, WindowBaseImpl, 
 pub use stack_panel::{StackPanel, StackPanelImpl, StackPanelImplExt, StackPanelVTable};
 pub use templates::ITemplateOf;
 pub use viewbox::Viewbox;
-pub use window_closing_event_args::{WindowCloseReason, WindowClosingEventArgs};
-pub use window_decorations::WindowDecorations;
-pub use window_edge::WindowEdge;
-pub use window_resized_event_args::{WindowResizeReason, WindowResizedEventArgs};
-pub use window_startup_location::WindowStartupLocation;
-pub use window_state::WindowState;
-pub use window_transparency_level::{WindowTransparencyLevel, WindowTransparencyLevelCollection};
 mod system_backdrop_element;
 pub use system_backdrop_element::SystemBackdropElement;
 pub use wrap_panel::{WrapPanel, WrapPanelItemsAlignment, WrapPanelItemsStretch};
@@ -153,7 +144,6 @@ mod menu;
 mod menu_base;
 mod menu_item;
 mod menu_item_access_key_handler;
-mod menu_item_toggle_type;
 mod modal_surfaces;
 mod i_native_menu_exporter_events_impl_bridge;
 mod i_native_menu_item_exporter_events_impl_bridge;
@@ -203,11 +193,11 @@ pub use context_menu::ContextMenu;
 pub use menu::Menu;
 pub use menu_base::{MenuBase, MenuBaseImpl, MenuBaseImplExt, MenuBaseVTable};
 pub use menu_item::{MenuItem, MenuItemImpl, MenuItemImplExt, MenuItemVTable};
-pub use menu_item_toggle_type::MenuItemToggleType;
+pub use ferroui_windowing_contracts::menu::MenuItemToggleType;
 pub use i_native_menu_exporter_events_impl_bridge::INativeMenuExporterEventsImplBridge;
 pub use i_native_menu_item_exporter_events_impl_bridge::INativeMenuItemExporterEventsImplBridge;
 pub use native_dock::NativeDock;
-pub use native_menu::NativeMenu;
+pub use native_menu::{native_menu_from_model, register_services_submenu_predicate, NativeMenu};
 pub use native_menu_bar::NativeMenuBar;
 #[doc(hidden)]
 pub use native_menu_bar_presenter::create_container_for_native_item;
@@ -540,6 +530,8 @@ mod border_tests;
 #[cfg(test)]
 mod element_size_tests;
 #[cfg(test)]
+mod stated_reactions_tests;
+#[cfg(test)]
 mod kept_value_tests;
 #[cfg(test)]
 mod canvas_tests;
@@ -720,6 +712,8 @@ mod text_menu_tests;
 mod autofill_tests;
 #[cfg(test)]
 mod text_box_spell_check_tests;
+#[cfg(all(test, feature = "perf-counters"))]
+mod layout_work_tests;
 
 mod masked_text_box;
 pub use masked_text_box::MaskedTextBox;

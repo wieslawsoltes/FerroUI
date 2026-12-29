@@ -17,7 +17,7 @@ pub unsafe extern "system" fn JNI_OnLoad(
         return jni_sys::JNI_ERR;
     }
     // SAFETY: forward the same VM to the selected framework's real application bootstrap.
-    unsafe { ferroui_android::on_load(vm, host::build) }
+    unsafe { ferroui_platform_integration::android::on_load(vm, host::build) }
 }
 
 /// Persist active sessions before Android backgrounds the activity.

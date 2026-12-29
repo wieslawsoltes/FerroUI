@@ -326,7 +326,8 @@ fn a_buffer_commits_as_the_writer_does() {
 
 #[test]
 fn the_ids_of_the_model_are_the_ids_of_the_library() {
-    for (index, name) in crate::api_ids::PROPERTY_NAMES.iter().enumerate().step_by(97) {
+    assert_eq!(crate::api_ids::PROPERTY_NAMES_PACKED.split('\n').count(), crate::api_ids::PROPERTY_COUNT);
+    for (index, name) in crate::api_ids::PROPERTY_NAMES_PACKED.split('\n').enumerate().step_by(97) {
         assert_eq!(property_id(name), index as i64 + 1, "{name}");
     }
     let event_names: Vec<&str> = crate::api_ids::EVENT_NAMES_PACKED.split('\n').collect();

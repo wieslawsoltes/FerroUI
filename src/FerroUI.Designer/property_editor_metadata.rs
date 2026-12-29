@@ -287,6 +287,7 @@ pub fn resolve_property_editor_metadata(
             let identity = type_identity(runtime_type);
             !identity.contains("::")
                 || identity.starts_with("ferroui_base::")
+                || identity.starts_with("ferroui_geometry::")
                 || identity.starts_with("ferroui_controls::")
         },
         framework_type,
@@ -482,6 +483,7 @@ fn type_identity(mut value: &str) -> &str {
                     | "std::option::Option"
                     | "Rc"
                     | "alloc::rc::Rc"
+                    | "alloc::rcs::rc::Rc"
                     | "std::rc::Rc"
                     | "Arc"
                     | "alloc::sync::Arc"
@@ -510,6 +512,7 @@ pub(crate) fn property_component_shape(runtime_type: &str) -> Option<PropertyCom
 
 fn framework_type(metadata: &MarkupType) -> bool {
     metadata.module_path.starts_with("ferroui_base::")
+        || metadata.module_path.starts_with("ferroui_geometry::")
         || metadata.module_path.starts_with("ferroui_controls::")
 }
 

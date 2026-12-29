@@ -4,6 +4,8 @@ namespace FerroLean.Registry.DockAndGridPart02
 open FerroLean.Core.LawEntry
 
 def laws : List LawEntry := [
+  LawEntry.mk "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_i_host_overlay_services_ihost_overlay_services_type_contract" "dockAndGrid" "src/Dock/FerroDock.Model/services/i_host_overlay_services.rs" "L6-L25" "i_host_overlay_services.rs (`IHostOverlayServices` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws.",
+  LawEntry.mk "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_i_reloadable_ireloadable_type_contract" "dockAndGrid" "src/Dock/FerroDock.Model/services/i_reloadable.rs" "L6-L9" "i_reloadable.rs (`IReloadable` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws.",
   LawEntry.mk "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_i_visual_tree_lifecycle_ivisual_tree_lifecycle_type_contract" "dockAndGrid" "src/Dock/FerroDock.Model/services/i_visual_tree_lifecycle.rs" "L4-L14" "i_visual_tree_lifecycle.rs (`IVisualTreeLifecycle` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws.",
   LawEntry.mk "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_i_window_lifecycle_service_iwindow_lifecycle_service_type_contract" "dockAndGrid" "src/Dock/FerroDock.Model/services/i_window_lifecycle_service.rs" "L8-L19" "i_window_lifecycle_service.rs (`IWindowLifecycleService` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws.",
   LawEntry.mk "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_mod_module_exports_contract" "dockAndGrid" "src/Dock/FerroDock.Model/services/mod.rs" "L2-L22" "mod.rs: 16 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing.",
@@ -311,9 +313,7 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.Dock.FerroDock.RootFilesPart01.lib_module_exports_contract" "dockAndGrid" "src/Dock/FerroDock/lib.rs" "L2-L22" "lib.rs: 16 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing.",
   LawEntry.mk "FerroLean.Src.Dock.FerroDock.RootFilesPart01.local_target_metadata_module_exports_contract" "dockAndGrid" "src/Dock/FerroDock/local_target_metadata.rs" "L7-L11" "local_target_metadata.rs: 1 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing.",
   LawEntry.mk "FerroLean.Src.Dock.FerroDock.Mdi.dock_ferro_mdi_clamp_contained" "Dock/Ferro" "src/Dock/FerroDock/mdi/classic_mdi_layout_manager.rs" "L218-L289" "ClassicMdiLayoutManager clamp_bounds contains every MDI window within [0, available].",
-  LawEntry.mk "FerroLean.Src.Dock.FerroDock.MdiFiles.mdi_classic_mdi_layout_manager_module_exports_contract" "dockAndGrid" "src/Dock/FerroDock/mdi/classic_mdi_layout_manager.rs" "L13-L28" "classic_mdi_layout_manager.rs: exported module/API symbols have pairwise-distinct registry IDs and safe slice-range indexing.",
-  LawEntry.mk "FerroLean.Src.Dock.FerroDock.MdiFiles.mdi_i_mdi_layout_manager_rect_extents_nonneg" "dockAndGrid" "src/Dock/FerroDock/mdi/i_mdi_layout_manager.rs" "L5-L25" "i_mdi_layout_manager.rs: sanitized rectangle/viewport width & height extents are non-negative and idempotent.",
-  LawEntry.mk "FerroLean.Src.Dock.FerroDock.MdiFiles.mdi_mdi_layout_entry_mdi_layout_entry_type_contract" "dockAndGrid" "src/Dock/FerroDock/mdi/mdi_layout_entry.rs" "L9-L34" "mdi_layout_entry.rs (`MdiLayoutEntry` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws."
+  LawEntry.mk "FerroLean.Src.Dock.FerroDock.MdiFiles.mdi_classic_mdi_layout_manager_module_exports_contract" "dockAndGrid" "src/Dock/FerroDock/mdi/classic_mdi_layout_manager.rs" "L13-L28" "classic_mdi_layout_manager.rs: exported module/API symbols have pairwise-distinct registry IDs and safe slice-range indexing."
 ]
 
 end FerroLean.Registry.DockAndGridPart02

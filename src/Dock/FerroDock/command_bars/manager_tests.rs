@@ -9,7 +9,7 @@ use ferrodock_model_reactiveui::{
 };
 use ferroui_base::threading::CancellationToken;
 use ferroui_controls::{AppBuilder, Application};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };
@@ -464,7 +464,7 @@ fn native_host_peer_and_model_metadata_preserve_original_members_and_event_dispo
         match ferroui_base::metadata::MarkupEvent::subscription_of(&result) {
             Some(subscription) => subscription.dispose(),
             None => {
-                let token = provider.changed.snapshot().iter().next().unwrap().0;
+                let token = *provider.changed.snapshot().iter().next().unwrap().0;
                 provider.changed.remove(token);
             }
         }

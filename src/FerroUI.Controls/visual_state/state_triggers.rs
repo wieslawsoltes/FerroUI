@@ -10,11 +10,14 @@
 //! changes.
 
 use super::{StateTriggerBase, TriggerRank, VisualState, VisualStateGroup, VisualStateGroupCollection, VisualStateManager};
+use crate::utils::HeardProperties;
 use crate::Control;
 use ferroui_base::collections::{CollectionChangedHandler, NotifyCollectionChangedEventArgs};
 use ferroui_base::layout::Layoutable;
 use ferroui_base::reactive::{Disposable, Subscription};
-use ferroui_base::{ferro_properties, ferro_static_type, AttachedProperty, FerroProperty, Ref, Size, Visual, WeakRef};
+use ferroui_base::{
+    ferro_properties, ferro_static_type, AttachedProperty, FerroProperty, FerroPropertyChangedEventArgs, Ref, Size, Visual, WeakRef,
+};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -25,14 +28,14 @@ pub(crate) struct TriggerHost {
     // Attached and detached, and the changes of the collection.
     element_subscriptions: RefCell<Vec<Subscription>>,
     // The size changes of the root of the tree, while the element is in one.
-    root_subscription: RefCell<Option<Subscription>>,
+    root_subscription: RefCell<Option<HeardProperties>>,
 }
 
 /// The value of the private attached property that keeps a [`TriggerHost`] with its element.
 #[derive(Clone)]
 pub(crate) struct TriggerHostRef(Rc<TriggerHost>);
 
-ferroui_base::styled_value!(TriggerHostRef);
+ferroui_base::styled_value!(shared TriggerHostRef);
 
 impl PartialEq for TriggerHostRef {
     fn eq(&self, other: &Self) -> bool {
@@ -149,23 +152,21 @@ impl TriggerHost {
             let is_preview = scope.is_some();
             if let Some(root) = scope.or_else(|| element.visual_root()) {
                 let weak = Rc::downgrade(self);
-                let subscription = root.property_changed(move |change| {
-                    let property = change.property();
-                    let size_changed = if is_preview {
-                        property == StateTriggerHosts::preview_viewport_property().as_property()
-                    } else {
-                        property == Visual::bounds_property().as_property()
-                            || property == crate::TopLevel::client_size_property().as_property()
-                            || property == Layoutable::width_property().as_property()
-                            || property == Layoutable::height_property().as_property()
-                    };
-                    if size_changed {
-                        if let Some(host) = weak.upgrade() {
-                            host.evaluate();
-                        }
+                let handler: Rc<dyn Fn(&FerroPropertyChangedEventArgs<'_>)> = Rc::new(move |_| {
+                    if let Some(host) = weak.upgrade() {
+                        host.evaluate();
                     }
-                }).detach();
-                *self.root_subscription.borrow_mut() = Some(Subscription::new(subscription));
+                });
+                let size = [
+                    Visual::bounds_property().as_property(),
+                    crate::TopLevel::client_size_property().as_property(),
+                    Layoutable::width_property().as_property(),
+                    Layoutable::height_property().as_property(),
+                ];
+                let previewed = [StateTriggerHosts::preview_viewport_property().as_property()];
+                let mut heard = HeardProperties::default();
+                heard.hear(&root, if is_preview { &previewed } else { &size }, &handler);
+                self.root_subscription.replace(Some(heard));
             }
         }
         self.evaluate();
@@ -174,9 +175,7 @@ impl TriggerHost {
     /// The element left its tree: the size of the root is no longer followed and the triggers
     /// no longer select states (the groups keep their states, as WinUI's do).
     fn detach(&self) {
-        if let Some(subscription) = self.root_subscription.borrow_mut().take() {
-            subscription.dispose();
-        }
+        drop(self.root_subscription.take());
         for group in self.groups.snapshot().iter() {
             group.set_trigger_root(None);
             for state in group.states().snapshot().iter() {

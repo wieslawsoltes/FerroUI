@@ -7,7 +7,7 @@ use ferroui_base::media::imaging::Bitmap;
 use ferroui_base::media::immutable::{
     ImmutableGradientStop, ImmutableImageBrush, ImmutableLinearGradientBrush, ImmutableTransform,
 };
-use ferroui_base::media::{AlignmentX, AlignmentY, GradientSpreadMethod, Stretch, TileMode};
+use ferroui_base::media::{AlignmentX, AlignmentY, GlyphRunGeometryExt, GradientSpreadMethod, Stretch, TileMode};
 use ferroui_base::platform::AlphaFormat;
 use ferroui_base::{RelativePoint, RelativeUnit};
 use kurbo::{Affine, BezPath, Shape, Stroke};

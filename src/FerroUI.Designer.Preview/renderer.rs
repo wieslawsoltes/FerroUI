@@ -12,12 +12,12 @@ use ferroui_designer::{
 };
 use ferroui_designer_core::NodeId;
 use ferroui_designer_project::RustModuleSources;
-use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
-use ferroui_headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
+use ferroui_platform_integration::HarfBuzzApplicationExtensions;
+use ferroui_platform_integration::headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
 use ferroui_inspect::TreeKind;
 use ferroui_markup_xaml::source_overlay::SourceSnapshot;
 use ferroui_markup_xaml::styling::StyleInclude;
-use ferroui_vello::VelloApplicationExtensions;
+use ferroui_platform_integration::VelloApplicationExtensions;
 use serde::Serialize;
 use std::collections::BTreeMap;
 use std::cell::RefCell;

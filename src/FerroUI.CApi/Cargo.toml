@@ -37,7 +37,7 @@ type-tables = ["ferroui-base/full-reflection", "ferroui-desktop?/image-fetcher",
 # The areas of the ABI beyond the core (docs/c-abi.md, section 17; #2081): each a feature, all of
 # them on by default. A library built by use (`--no-default-features --features desktop`) names
 # the areas it needs, so that a C program that does not use an area links nothing of it.
-areas = ["operations", "services", "collections", "theming", "system", "diagnostics", "values", "api-table", "lifetimes", "assets", "host-frames", "compiled-markup", "images", "drawing", "input", "accessibility", "animations", "transitions", "composition-animations", "app-name", "native-menus"]
+areas = ["operations", "services", "collections", "theming", "system", "diagnostics", "values", "api-table", "lifetimes", "assets", "host-frames", "compiled-markup", "images", "drawing", "input", "engine-host", "accessibility", "animations", "transitions", "composition-animations", "app-name", "native-menus"]
 # `ferro_app_set_name`: the name of the application (section 5).
 app-name = []
 # The items of a native menu as children of a `NativeMenu` in `ferro_add_child` and `ferro_remove_child`
@@ -67,6 +67,9 @@ drawing = []
 # The data of input events for handlers and controls written in another language, routes and
 # the handled flag, pointer capture, focus moves and text input from an input method (section 34).
 input = []
+# Windowless split-thread game engine host API (#1731 Epics E4.1 & E4.2): external DX12/Vulkan/
+# Metal/wgpu/offscreen views, atomic frame tokens, and consumed-bitmask input injection.
+engine-host = ["input"]
 # The automation peers of controls written in another language: names, roles, patterns, change
 # notifications and announcements for screen readers (section 35).
 accessibility = []
@@ -86,11 +89,15 @@ composition-animations = []
 # Linux), and places views in windows of the host.
 desktop = [
     "dep:ferroui-desktop",
-    "dep:ferroui-themes-fluent",
-    "dep:ferroui-markup-xaml",
+    "theme-units",
     "dep:ferroui-native",
     "dep:ferroui-x11",
 ]
+# The entries of the classes record the units of the Fluent theme their classes need (docs/c-abi.md, section 16), and
+# `register_theme_units` has the theme apply those: for a library that makes the theme itself, with a platform of its own.
+theme-units = ["dep:ferroui-themes-fluent", "dep:ferroui-markup-xaml"]
+# The benchmarks of elements as in a library whose elements another language has (`ferroui-dotnet-native`).
+language-binding = ["ferroui-base/language-binding", "ferroui-controls/language-binding", "ferroui-themes-fluent?/language-binding"]
 # The text menus of the platform on the desktop (`ferroui-desktop/text-menu`): the context menu of a
 # text view on macOS and of an edit control on Windows for the text controls, chosen at run time by
 # `TextMenu.UseSystemMenu`. Opt-in; with `desktop`.
@@ -103,7 +110,7 @@ platform-menu = ["ferroui-desktop?/platform-menu"]
 # application class of `ferroui-android` loads it and sets the platform up; the host then calls
 # `ferro_app_init_hosted` and shows content in a `FerroView` it creates (`ferro_view_create` with
 # `FERRO_VIEW_ANDROID`).
-android = ["desktop", "dep:ferroui-android"]
+android = ["desktop", "dep:ferroui-android", "dep:ferroui-platform-integration", "ferroui-platform-integration/android-skia"]
 # `FERROUI_HEADLESS=1` and `ferro_window_capture_png` (docs/c-abi.md, section 37): the headless platform,
 # Skia on the CPU and the embedded Inter family. In the full library (a default feature); the by-use and
 # per-application libraries (`--no-default-features --features desktop`) leave it out, so an application
@@ -113,7 +120,38 @@ android = ["desktop", "dep:ferroui-android"]
 # (docs/c-abi.md, section 17.1); not one of `areas`, whose builds have no renderer. Its frames are bitmaps
 # shared as buffers (the area `images`, section 32) and its input has the codes of the area `input`
 # (section 34); it brings both.
-headless = ["desktop", "images", "input", "dep:ferroui-headless", "dep:ferroui-skia", "ferroui-skia/outline-text", "dep:ferroui-fonts-inter"]
+headless-core = [
+    "images",
+    "input",
+    "theme-units",
+    "dep:ferroui-headless",
+    "dep:ferroui-platform-integration",
+    "ferroui-platform-integration/headless",
+    "ferroui-platform-integration/headless-harfbuzz",
+    "dep:ferroui-fonts-inter",
+]
+headless = [
+    "desktop",
+    "headless-core",
+    "dep:ferroui-skia",
+    "ferroui-platform-integration/skia",
+    "ferroui-skia/outline-text",
+]
+# Opt-in macOS Quartz (CoreGraphics + CoreText) headless backend without Skia.
+headless-quartz = [
+    "headless-core",
+    "dep:ferroui-quartz",
+    "ferroui-platform-integration/quartz",
+]
+# Opt-in macOS Quartz-Metal GPU headless backend (Apple Silicon / macOS Metal without Skia, #2529).
+headless-quartz-metal = [
+    "headless-core",
+    "ferroui-headless/metal",
+    "ferroui-platform-integration/headless-metal",
+    "dep:ferroui-quartz",
+    "ferroui-quartz/metal",
+    "ferroui-platform-integration/quartz",
+]
 # `ferro_window_capture_png` for a shown window on the platform of the operating system (#2257,
 # docs/c-abi.md, section 37.11): the frame read back from the renderer that drew it, on the GPU of a
 # GPU backend (`CompositionTarget::capture_frame`, the feature `frame-capture` of `ferroui-base`). In
@@ -125,8 +163,10 @@ headless = ["desktop", "images", "input", "dep:ferroui-headless", "dep:ferroui-s
 capture = ["desktop", "ferroui-desktop/frame-capture"]
 # `ferro_markup_load` and `ferro_markup_find` (#1490, docs/c-abi.md, section 18): XAML loaded at run
 # time with the run-time loader. Off by default, so a library of controls built in code does not
-# carry the XAML compiler; without it both functions return `FERRO_NOT_SUPPORTED`.
-markup = ["dep:ferroui-markup-xaml-loader"]
+# carry the XAML compiler; without it both functions return `FERRO_NOT_SUPPORTED`. It is `runtime` of the
+# loader without `ferroui-base/typed-path-metadata` (0.9 MB): a binding to one plain property of a shared Rust type is evaluated with a box,
+# to the same values, and the data of a program in another language is of no such type.
+markup = ["dep:ferroui-markup-xaml-loader", "ferroui-base/full-themes"]
 # Tagged values (#2110, docs/c-abi.md, section 27): `ferro_set_values`, `ferro_get_values`, the
 # one-value forms and handlers that receive the values of an event. In the full library; a library
 # for one application (section 17) has them when its manifest names the group `values`. The
@@ -155,11 +195,11 @@ compiled-markup = ["dep:ferroui-markup-xaml"]
 # The host-driven mode on iOS (#2113, section 30): the platform of `ferroui-ios` set up without an
 # The host-driven mode on iOS (#2113, section 30): the platform of `ferroui-ios` set up without an
 # application delegate, and views (`FERRO_VIEW_UIVIEW`) in the host's view hierarchy.
-ios = ["desktop", "dep:ferroui-ios", "dep:objc2"]
+ios = ["desktop", "dep:ferroui-ios", "dep:ferroui-platform-integration", "ferroui-platform-integration/ios-skia", "dep:objc2"]
 # The host-driven mode in the browser (#2113, section 30): the platform of `ferroui-browser` set up
 # without a view, embedded Inter fonts as the default font family (since browsers expose no system
 # fonts to WASM; #2371), and views (`FERRO_VIEW_BROWSER`) over elements of the page.
-browser = ["desktop", "dep:ferroui-browser", "dep:ferroui-fonts-inter"]
+browser = ["desktop", "dep:ferroui-browser", "dep:ferroui-platform-integration", "ferroui-platform-integration/browser-skia", "dep:ferroui-fonts-inter"]
 # `ferro_last_error_location` (#2079, docs/c-abi.md, section 26): each failure remembers where in
 # the library it was detected. Off by default, so that no call site of an error carries it; a build
 # for development turns it on.
@@ -187,32 +227,34 @@ ferroui-diagnostics = { workspace = true, optional = true }
 # embedded Inter family, and `ferro_window_capture_png` (docs/c-abi.md, section 37).
 ferroui-headless = { workspace = true, optional = true }
 ferroui-skia = { path = "../Skia/FerroUI.Skia", version = "=0.7.0-preview.1", optional = true, default-features = false, features = ["opengl", "metal", "vulkan-interop"] }
+ferroui-platform-integration = { workspace = true, optional = true }
 ferroui-fonts-inter = { workspace = true, optional = true }
 ferroui-themes-fluent = { workspace = true, optional = true }
 # The units of the Fluent theme the class entries name (`api_types.rs`), and the parts table the
 # theme is constructed with in the by-use mode.
 ferroui-markup-xaml = { workspace = true, optional = true }
 # The run-time XAML loader of `ferro_markup_load` (feature `markup`).
-ferroui-markup-xaml-loader = { workspace = true, optional = true, features = ["runtime"] }
+ferroui-markup-xaml-loader = { workspace = true, optional = true, features = ["loader"] }
 
 # The platform options of the host-driven mode, and the views placed in windows of a host.
 [target.'cfg(target_os = "macos")'.dependencies]
 ferroui-native = { workspace = true, optional = true }
+ferroui-quartz = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 ferroui-x11 = { workspace = true, optional = true }
 
 # The host-driven mode on iOS (feature `ios`).
 [target.'cfg(target_os = "ios")'.dependencies]
-ferroui-ios = { workspace = true, optional = true, features = ["skia"] }
+ferroui-ios = { workspace = true, optional = true }
 objc2 = { version = "=0.6.5", optional = true }
 
 # The host-driven mode in the browser (feature `browser`).
 [target.'cfg(target_family = "wasm")'.dependencies]
-ferroui-browser = { workspace = true, optional = true, features = ["skia"] }
+ferroui-browser = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "android")'.dependencies]
-ferroui-android = { workspace = true, optional = true, features = ["skia"] }
+ferroui-android = { workspace = true, optional = true }
 
 [dev-dependencies]
 # The C header is generated from the sources of this crate (`include/ferroui.h`); a unit test
@@ -227,6 +269,9 @@ serde_json = { workspace = true }
 # The unit tests look types up by name, as the full mode does, and measure text and build geometries
 # with the test fonts and the render interface of the framework's tests (`testing`).
 ferroui-base = { workspace = true, features = ["full-reflection", "testing"] }
+# The memory benchmark runs on the headless platform with its drawing that draws nothing: no renderer.
+ferroui-headless = { workspace = true }
+ferroui-platform-integration = { workspace = true, features = ["headless", "headless-harfbuzz"] }
 
 # The cost of a call through the ABI against the same operation in Rust (docs/c-abi.md, section 8).
 [[bench]]
@@ -248,6 +293,20 @@ name = "headless"
 path = "benches/headless.rs"
 harness = false
 required-features = ["headless"]
+
+# The bytes and the allocations of an element (docs/element-memory.md): alone, in a tree, styled, laid out, drawn.
+[[bench]]
+name = "memory"
+path = "benches/memory.rs"
+harness = false
+required-features = ["theme-units"]
+
+# The time of an element's life, step by step (docs/element-memory.md): made, attached, laid out, dropped.
+[[bench]]
+name = "making"
+path = "benches/making.rs"
+harness = false
+required-features = ["theme-units"]
 
 [package.metadata.release]
 group = "tools"

@@ -1,11 +1,12 @@
 //! The services of a windowing platform iOS has no counterpart for:
 //! cursors, windows and window icons.
 
-use ferroui_base::input::StandardCursorType;
-use ferroui_base::media::imaging::{Bitmap, BitmapEncoderOptions, PngBitmapEncoderOptions};
-use ferroui_base::platform::{ICursorFactory, ICursorImpl, SharedBitmapImpl};
-use ferroui_base::PixelPoint;
-use ferroui_controls::platform::{
+use ferroui_windowing_contracts::input::StandardCursorType;
+use ferroui_rendering_contracts::media::imaging::{Bitmap, BitmapEncoderOptions, PngBitmapEncoderOptions};
+use ferroui_rendering_contracts::platform::SharedBitmapImpl;
+use ferroui_windowing_contracts::platform::{ICursorFactory, ICursorImpl};
+use ferroui_geometry::PixelPoint;
+use ferroui_windowing_contracts::platform::{
     IPlatformIconLoader, ITopLevelImpl, ITrayIconImpl, IWindowIconImpl, IWindowImpl, IWindowingPlatform,
 };
 use std::any::Any;

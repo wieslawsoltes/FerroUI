@@ -136,7 +136,7 @@ impl FerroObjectImpl for SplitButton {
     }
 }
 
-impl StyledElementImpl for SplitButton {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for SplitButton {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_logical_tree(this, e);
 
@@ -166,7 +166,7 @@ impl StyledElementImpl for SplitButton {
 
         this.is_attached_to_logical_tree.set(false);
     }
-}
+} }
 
 impl InputElementImpl for SplitButton {
     fn is_enabled_core(this: &Self) -> bool {
@@ -407,6 +407,7 @@ impl SplitButton {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ContentControl::construct(),
@@ -426,7 +427,7 @@ impl SplitButton {
 
     /// Creates a split button.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Raised when the user presses the primary part of the split button.

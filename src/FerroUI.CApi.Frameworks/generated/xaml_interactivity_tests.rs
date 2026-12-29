@@ -62,6 +62,8 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_invoke_command_action_base_pass_event_args_to_command(0, std::ptr::null_mut()) } < 0, "ferro_invoke_command_action_base_pass_event_args_to_command");
     assert!(ferro_invoke_command_action_base_set_pass_event_args_to_command(0, false) < 0, "ferro_invoke_command_action_base_set_pass_event_args_to_command");
     assert!(unsafe { ferro_invoke_command_action_base_resolve_parameter(0, 0, std::ptr::null_mut()) } < 0, "ferro_invoke_command_action_base_resolve_parameter");
+    assert!(unsafe { ferro_interactive_behavior_base_routing_strategies(0, std::ptr::null_mut()) } < 0, "ferro_interactive_behavior_base_routing_strategies");
+    assert!(ferro_interactive_behavior_base_set_routing_strategies(0, 0) < 0, "ferro_interactive_behavior_base_set_routing_strategies");
     assert!(unsafe { ferro_invoke_command_behavior_base_command(0, std::ptr::null_mut()) } < 0, "ferro_invoke_command_behavior_base_command");
     assert!(ferro_invoke_command_behavior_base_set_command(0, 0) < 0, "ferro_invoke_command_behavior_base_set_command");
     assert!(unsafe { ferro_invoke_command_behavior_base_can_execute_command(0, std::ptr::null_mut()) } < 0, "ferro_invoke_command_behavior_base_can_execute_command");
@@ -79,15 +81,16 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_invoke_command_behavior_base_set_input_converter_language(0, false, std::ptr::null(), 0) } < 0, "ferro_invoke_command_behavior_base_set_input_converter_language");
     assert!(unsafe { ferro_invoke_command_behavior_base_pass_event_args_to_command(0, std::ptr::null_mut()) } < 0, "ferro_invoke_command_behavior_base_pass_event_args_to_command");
     assert!(ferro_invoke_command_behavior_base_set_pass_event_args_to_command(0, false) < 0, "ferro_invoke_command_behavior_base_set_pass_event_args_to_command");
-    assert!(unsafe { ferro_invoke_command_behavior_base_resolve_parameter(0, 0, std::ptr::null_mut()) } < 0, "ferro_invoke_command_behavior_base_resolve_parameter");
-    assert!(unsafe { ferro_action_collection_new(std::ptr::null_mut()) } < 0, "ferro_action_collection_new");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_invoke_command_behavior_base_resolve_parameter(0, 0, std::ptr::null_mut()) } < 0, "ferro_invoke_command_behavior_base_resolve_parameter");
+    assert!(unsafe { ferro_action_collection_new(std::ptr::null_mut()) } < 0, "ferro_action_collection_new");
     assert!(unsafe { ferro_behavior_collection_new(std::ptr::null_mut()) } < 0, "ferro_behavior_collection_new");
     assert!(unsafe { ferro_behavior_collection_associated_object(0, std::ptr::null_mut()) } < 0, "ferro_behavior_collection_associated_object");
     assert!(ferro_behavior_collection_detach(0) < 0, "ferro_behavior_collection_detach");
+    assert!(unsafe { ferro_comparison_condition_type_to_string(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_comparison_condition_type_to_string");
     assert!(unsafe { ferro_condition_new(std::ptr::null_mut()) } < 0, "ferro_condition_new");
     assert!(unsafe { ferro_condition_binding(0, std::ptr::null_mut()) } < 0, "ferro_condition_binding");
     assert!(ferro_condition_set_binding(0, 0) < 0, "ferro_condition_set_binding");
@@ -142,17 +145,18 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_untyped_reversible_property_change_new(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_untyped_reversible_property_change_new");
     assert!(unsafe { ferro_untyped_reversible_property_change_revert(0, std::ptr::null_mut()) } < 0, "ferro_untyped_reversible_property_change_revert");
     assert!(ferro_templated_parent_helper_set_templated_parent(0, 0) < 0, "ferro_templated_parent_helper_set_templated_parent");
+    assert!(unsafe { ferro_conversion_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_conversion_error_to_string");
     assert!(unsafe { ferro_type_converter_helper_convert(std::ptr::null(), 1, 0, std::ptr::null_mut()) } < 0, "ferro_type_converter_helper_convert");
     assert!(unsafe { ferro_interaction_get_behaviors(0, std::ptr::null_mut()) } < 0, "ferro_interaction_get_behaviors");
     assert!(ferro_interaction_set_behaviors(0, 0) < 0, "ferro_interaction_set_behaviors");
-    assert!(unsafe { ferro_styled_element_action_is_enabled(0, std::ptr::null_mut()) } < 0, "ferro_styled_element_action_is_enabled");
-    assert!(ferro_styled_element_action_set_is_enabled(0, false) < 0, "ferro_styled_element_action_set_is_enabled");
-    assert!(unsafe { ferro_styled_element_behavior_associated_object(0, std::ptr::null_mut()) } < 0, "ferro_styled_element_behavior_associated_object");
-    assert!(unsafe { ferro_styled_element_behavior_associated_styled_element(0, std::ptr::null_mut()) } < 0, "ferro_styled_element_behavior_associated_styled_element");
 }
 
 #[test]
 fn generated_functions_2() {
+    assert!(unsafe { ferro_styled_element_action_is_enabled(0, std::ptr::null_mut()) } < 0, "ferro_styled_element_action_is_enabled");
+    assert!(ferro_styled_element_action_set_is_enabled(0, false) < 0, "ferro_styled_element_action_set_is_enabled");
+    assert!(unsafe { ferro_styled_element_behavior_associated_object(0, std::ptr::null_mut()) } < 0, "ferro_styled_element_behavior_associated_object");
+    assert!(unsafe { ferro_styled_element_behavior_associated_styled_element(0, std::ptr::null_mut()) } < 0, "ferro_styled_element_behavior_associated_styled_element");
     assert!(unsafe { ferro_styled_element_behavior_is_enabled(0, std::ptr::null_mut()) } < 0, "ferro_styled_element_behavior_is_enabled");
     assert!(ferro_styled_element_behavior_set_is_enabled(0, false) < 0, "ferro_styled_element_behavior_set_is_enabled");
     assert!(ferro_styled_element_behavior_detach(0) < 0, "ferro_styled_element_behavior_detach");
@@ -181,6 +185,8 @@ fn generated_functions_2() {
     assert!(unsafe { ferro_event_trigger_base_source_object(0, std::ptr::null_mut()) } < 0, "ferro_event_trigger_base_source_object");
     assert!(ferro_event_trigger_base_set_source_object(0, 0) < 0, "ferro_event_trigger_base_set_source_object");
     assert!(unsafe { ferro_event_trigger_base_resolved_source(0, std::ptr::null_mut()) } < 0, "ferro_event_trigger_base_resolved_source");
+    assert!(unsafe { ferro_interactive_trigger_base_routing_strategies(0, std::ptr::null_mut()) } < 0, "ferro_interactive_trigger_base_routing_strategies");
+    assert!(ferro_interactive_trigger_base_set_routing_strategies(0, 0) < 0, "ferro_interactive_trigger_base_set_routing_strategies");
     assert!(ferro_interactive_trigger_base_execute(0, 0) < 0, "ferro_interactive_trigger_base_execute");
 }
 

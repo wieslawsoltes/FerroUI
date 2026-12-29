@@ -13,7 +13,8 @@ use ferroui_controls::{
     WindowTransparencyLevel, WindowTransparencyLevelCollection,
 };
 use ferroui_view::prelude::*;
-use ferroui_wayland::layer_shell::{LayerConfig, LayerWindow};
+use ferroui_platform_integration::wayland::layer_shell::LayerWindow;
+use ferroui_wayland::layer_shell::LayerConfig;
 use std::{
     cell::{Cell, RefCell},
     collections::BTreeMap,

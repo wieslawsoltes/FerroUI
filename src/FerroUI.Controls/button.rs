@@ -19,15 +19,15 @@ use ferroui_base::interactivity::{
 };
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::logical_tree::LogicalTreeAttachmentEventArgs;
-use ferroui_base::utilities::WeakEvents;
+use ferroui_base::utilities::{RareCell, WeakEvents};
 use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::{
-    ferro_class, ferro_impl_classes, ferro_property, ferro_routed_event, instantiate, BoxedValue, DirectProperty,
+    ferro_class, ferro_impl_classes, ferro_property, ferro_routed_event, BoxedValue, DirectProperty,
     FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Nullable, Ref, StyledElementImpl,
     StyledElementImplExt, StyledProperty, StyledPropertyOptions, Visual, VisualImpl, VisualImplExt,
     VisualTreeAttachmentEventArgs,
 };
-use std::cell::{Cell, OnceCell, RefCell};
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 /// Defines how a [`Button`] reacts to clicks.
@@ -59,13 +59,15 @@ pub struct Button {
     // Not upstream (docs/porting/desktop-performance.md, section 9.107): what a button with a
     // command, a flyout or `IsDefault` / `IsCancel` keeps, made with the first of it. Most
     // buttons have none of it, and it was 144 bytes of every button.
-    rare: OnceCell<Box<ButtonRare>>,
+    rare: RareCell<ButtonRare>,
     is_subscribed_to_command: Cell<bool>,
     command_can_execute: Cell<bool>,
     is_flyout_open: Cell<bool>,
     is_pressed: Cell<bool>,
     space_pressed: Cell<bool>,
 }
+
+ferroui_base::ferro_cells!(Button { is_pressed });
 
 /// What few buttons keep (`Button::rare`).
 #[derive(Default)]
@@ -108,7 +110,18 @@ impl ControlImpl for Button {
     }
 }
 
-impl FerroObjectImpl for Button {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for Button {
+    // What the handler below compares with. A name added to the handler is added here.
+    inherited_reactions: ferroui_base::InheritedReactions::NONE;
+    binding_reactions: |property| {
+        matches!(
+            property.name(),
+            "Command" | "CommandParameter" | "IsCancel" | "IsDefault" | "IsPressed" | "Flyout"
+                | "IsEffectivelyEnabled"
+        )
+        .into()
+    };
+
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
 
@@ -207,9 +220,9 @@ impl FerroObjectImpl for Button {
             this.update_is_effectively_enabled();
         }
     }
-}
+} }
 
-impl StyledElementImpl for Button {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for Button {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         // Control attached again, set the hot key to create a hot key
         // manager for this control.
@@ -246,7 +259,7 @@ impl StyledElementImpl for Button {
 
         this.is_subscribed_to_command.set(false);
     }
-}
+} }
 
 impl VisualImpl for Button {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -602,23 +615,20 @@ impl Button {
         AccessKeyHandler::access_key_pressed_event().add_class_handler::<Button>(Self::on_access_key_pressed).detach();
     }
 
-    /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
-    pub fn construct() -> Self {
-        Self {
-            base: ContentControl::construct(),
-            hotkey: Cell::new(None),
-            rare: OnceCell::new(),
-            is_subscribed_to_command: Cell::new(false),
-            command_can_execute: Cell::new(true),
-            is_flyout_open: Cell::new(false),
-            is_pressed: Cell::new(false),
-            space_pressed: Cell::new(false),
-        }
-    }
+    ferroui_base::ferro_construct!(Button {
+        base: ContentControl::construct(),
+        hotkey: Cell::new(None),
+        rare: RareCell::new(),
+        is_subscribed_to_command: Cell::new(false),
+        command_can_execute: Cell::new(true),
+        is_flyout_open: Cell::new(false),
+        is_pressed: Cell::new(false),
+        space_pressed: Cell::new(false),
+    });
 
     /// Creates a button.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        ferroui_base::instantiate!(Self::construct())
     }
 
     /// Raised when the user clicks the button.

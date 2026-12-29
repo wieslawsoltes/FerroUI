@@ -47,8 +47,10 @@ impl dyn IResourceHost + '_ {
         let mut current = self.as_style_host().and_then(|h| h.styling_parent());
         while let Some(host) = current {
             crate::perf_count!(ResourceHostsProbed);
-            if let Some(value) = host.try_get_resource(key, theme) {
-                return Some(value);
+            if host.may_have_resources() {
+                if let Some(value) = host.try_get_resource(key, theme) {
+                    return Some(value);
+                }
             }
             current = host.styling_parent();
         }
@@ -65,13 +67,12 @@ impl dyn IResourceHost + '_ {
         self_ref: &ResourceHostRef,
         key: &ResourceKey,
         theme: Option<&ThemeVariant>,
-        target_type: crate::data::core::ValueType,
-        convert_color_to_brush: fn(Option<BoxedValue>) -> Option<BoxedValue>,
+        target: Option<(crate::data::core::ValueType, fn(Option<BoxedValue>) -> Option<BoxedValue>)>,
     ) -> (Option<Option<BoxedValue>>, Option<ResourceHostRef>, bool, bool, bool) {
         crate::perf_count!(ResourceLookups);
         crate::perf_count!(ResourceHostsProbed);
         if let Some((converted, inv)) =
-            self.try_get_cached_resource_for_target(key, theme, target_type, convert_color_to_brush)
+            target.and_then(|(target_type, convert)| self.try_get_cached_resource_for_target(key, theme, target_type, convert))
         {
             return (Some(converted), Some(self_ref.clone()), true, inv, true);
         }
@@ -83,8 +84,13 @@ impl dyn IResourceHost + '_ {
         let mut current = self.as_style_host().and_then(|h| h.styling_parent());
         while let Some(host) = current {
             crate::perf_count!(ResourceHostsProbed);
+            // Most elements on the way have neither a dictionary nor styles, and answer nothing of all that is asked here.
+            if !host.may_have_resources() {
+                current = host.styling_parent();
+                continue;
+            }
             if let Some((converted, inv)) =
-                host.try_get_cached_resource_for_target(key, theme, target_type, convert_color_to_brush)
+                target.and_then(|(target_type, convert)| host.try_get_cached_resource_for_target(key, theme, target_type, convert))
             {
                 let host_ref = host.to_resource_host();
                 return (Some(converted), Some(host_ref), no_closer_theme_dicts, inv && no_closer_theme_dicts, true);

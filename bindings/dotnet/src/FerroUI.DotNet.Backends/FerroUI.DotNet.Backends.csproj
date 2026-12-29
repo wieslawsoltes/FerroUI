@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>FerroUI.DotNet.Backends</AssemblyName>
+    <RootNamespace>FerroUI.DotNet.Backends</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.DotNet.Interop/FerroUI.DotNet.Interop.csproj" />
+    <ProjectReference Include="../FerroUI.Base/FerroUI.Base.csproj" />
+    <ProjectReference Include="../FerroUI.Controls/FerroUI.Controls.csproj" />
+    <ProjectReference Include="../FerroUI.Skia/FerroUI.Skia.csproj" />
+    <ProjectReference Include="../FerroUI.Headless/FerroUI.Headless.csproj" />
+    <ProjectReference Include="../FerroUI.Desktop/FerroUI.Desktop.csproj" />
+    <ProjectReference Include="../FerroUI.LinuxFramebuffer/FerroUI.LinuxFramebuffer.csproj" />
+    <ProjectReference Include="../FerroUI.Browser/FerroUI.Browser.csproj" />
+  </ItemGroup>
+</Project>

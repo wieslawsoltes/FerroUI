@@ -3,11 +3,10 @@ use crate::helpers::{pen_helper, sk_path_helper};
 use crate::skia_sharp_extensions::{to_rect, to_sk_point};
 use crate::simple_geometry_impl::SimpleGeometryImpl;
 use crate::transformed_geometry_impl::TransformedGeometryImpl;
-use ferroui_base::media::{GeometryCombineMode, IPen, IntersectionResult, PenLineCap, PenLineJoin};
-use ferroui_base::platform::{IGeometryImpl, ITransformedGeometryImpl};
-use ferroui_base::{Matrix, Point, Rect};
-use skia_safe::path::Verb;
-use skia_safe::{Path, PathBuilder, PathMeasure, PathSegmentMask, Region, RoundOut};
+use ferroui_rendering_contracts::media::{GeometryCombineMode, IPen, IntersectionResult, PenLineCap, PenLineJoin};
+use ferroui_rendering_contracts::platform::{IGeometryImpl, ITransformedGeometryImpl};
+use ferroui_rendering_contracts::{Matrix, Point, Rect};
+use skia_safe::{Path, PathBuilder, PathMeasure, PathSegmentMask, PathVerb, Region, RoundOut};
 use std::sync::{Arc, Mutex, Weak};
 
 /// Reads the bounds of `path`, which Skia caches lazily, even for read-only calls such as
@@ -90,11 +89,6 @@ impl<T: Clone> Shared<T> {
     /// A copy of the value.
     pub fn get(&self) -> T {
         self.0.lock().unwrap().clone()
-    }
-
-    /// Replaces the value.
-    pub fn set(&self, value: T) {
-        *self.0.lock().unwrap() = value;
     }
 }
 
@@ -267,16 +261,16 @@ pub(crate) fn try_get_segment(
 /// vector output of printing reads them). A conic becomes the cubic that approximates it. With the
 /// feature `printing` only, so that an application that does not print links none of it.
 #[cfg(feature = "printing")]
-pub(crate) fn path_data(geometry: &dyn GeometryImpl) -> ferroui_base::media::GeometryPathData {
-    ferroui_base::media::GeometryPathData {
+pub(crate) fn path_data(geometry: &dyn GeometryImpl) -> ferroui_rendering_contracts::media::GeometryPathData {
+    ferroui_rendering_contracts::media::GeometryPathData {
         fill: geometry.fill_path().as_ref().map(geometry_path),
         stroke: geometry.stroke_path().as_ref().map(geometry_path),
     }
 }
 
 #[cfg(feature = "printing")]
-fn geometry_path(path: &Path) -> ferroui_base::media::GeometryPath {
-    use ferroui_base::media::{FillRule, GeometryPathSegment};
+fn geometry_path(path: &Path) -> ferroui_rendering_contracts::media::GeometryPath {
+    use ferroui_rendering_contracts::media::{FillRule, GeometryPathSegment};
 
     let point = |p: skia_safe::Point| Point::new(f64::from(p.x), f64::from(p.y));
     let fill_rule = match path.fill_type() {
@@ -284,15 +278,13 @@ fn geometry_path(path: &Path) -> ferroui_base::media::GeometryPath {
         _ => FillRule::NonZero,
     };
     let mut segments = Vec::new();
-    // Conic weights are stored in verb order.
-    let mut weights = path.conic_weights().iter();
-    for (verb, points) in skia_safe::path::Iter::new(path, false) {
+    sk_path_helper::for_each_segment(path, false, |verb, points, weight| {
         match verb {
-            Verb::Move => segments.push(GeometryPathSegment::MoveTo(point(points[0]))),
-            Verb::Line => segments.push(GeometryPathSegment::LineTo(point(points[1]))),
-            Verb::Quad => segments.push(GeometryPathSegment::QuadraticTo { control: point(points[1]), point: point(points[2]) }),
-            Verb::Conic => {
-                let weight = f64::from(weights.next().copied().unwrap_or(1.0));
+            PathVerb::Move => segments.push(GeometryPathSegment::MoveTo(point(points[0]))),
+            PathVerb::Line => segments.push(GeometryPathSegment::LineTo(point(points[1]))),
+            PathVerb::Quad => segments.push(GeometryPathSegment::QuadraticTo { control: point(points[1]), point: point(points[2]) }),
+            PathVerb::Conic => {
+                let weight = f64::from(weight);
                 let (p0, p1, p2) = (point(points[0]), point(points[1]), point(points[2]));
                 // The cubic through the ends whose handles point at the control point: exact for a
                 // weight of 1 (a quadratic), within a fraction of a pixel for the arcs of
@@ -304,16 +296,15 @@ fn geometry_path(path: &Path) -> ferroui_base::media::GeometryPath {
                     point: p2,
                 });
             }
-            Verb::Cubic => segments.push(GeometryPathSegment::CubicTo {
+            PathVerb::Cubic => segments.push(GeometryPathSegment::CubicTo {
                 control1: point(points[1]),
                 control2: point(points[2]),
                 point: point(points[3]),
             }),
-            Verb::Close => segments.push(GeometryPathSegment::Close),
-            _ => {}
+            PathVerb::Close => segments.push(GeometryPathSegment::Close),
         }
-    }
-    ferroui_base::media::GeometryPath { fill_rule, segments }
+    });
+    ferroui_rendering_contracts::media::GeometryPath { fill_rule, segments }
 }
 
 pub(crate) fn get_fill_intersection_result(
@@ -522,29 +513,42 @@ fn fast_skia_line_stroke_bounds(path: &Path, pen: &dyn IPen) -> Option<Rect> {
         }
     };
 
-    let iter = skia_safe::path::Iter::new(path, false);
-    for (verb, pts) in iter {
+    // A path of lines has one point for each move and each line, in their order, and they are read where they are: this is asked for every line that
+    // changed in a frame, and `skia_safe::path::Iter` makes a list of the points of each segment.
+    let verbs = match path.verbs() {
+        // A move that nothing follows is not a part of the stroke.
+        [verbs @ .., PathVerb::Move] => verbs,
+        verbs => verbs,
+    };
+    let mut points = path.points().iter().map(|point| (f64::from(point.x), f64::from(point.y)));
+    let (mut contour_start, mut last) = ((0.0, 0.0), (0.0, 0.0));
+    for verb in verbs {
         match verb {
-            Verb::Move => {
+            PathVerb::Move => {
                 if contour_open && !finish_open(&mut acc, &mut first_tangent, &mut prev_tangent, &mut start_pt, &mut end_pt) {
                     return None;
                 }
                 contour_open = true;
+                contour_start = points.next()?;
+                last = contour_start;
             }
-            Verb::Line => {
-                let (ax, ay) = (f64::from(pts[0].x), f64::from(pts[0].y));
-                let (bx, by) = (f64::from(pts[1].x), f64::from(pts[1].y));
+            PathVerb::Line => {
+                let ((ax, ay), (bx, by)) = (last, points.next()?);
+                last = (bx, by);
                 if !push_segment(&mut acc, ax, ay, bx, by, &mut first_tangent, &mut prev_tangent, &mut start_pt, &mut end_pt) {
                     return None;
                 }
             }
-            Verb::Close => {
-                if let (Some((sx, sy)), Some((ex, ey))) = (start_pt, end_pt) {
-                    if (ex - sx).abs() > 1e-4 || (ey - sy).abs() > 1e-4 {
-                        if !push_segment(&mut acc, ex, ey, sx, sy, &mut first_tangent, &mut prev_tangent, &mut start_pt, &mut end_pt) {
-                            return None;
-                        }
-                    }
+            PathVerb::Close => {
+                // A contour that does not end where it began has a line to there.
+                let ((ex, ey), (sx, sy)) = (last, contour_start);
+                if last != contour_start
+                    && !push_segment(&mut acc, ex, ey, sx, sy, &mut first_tangent, &mut prev_tangent, &mut start_pt, &mut end_pt)
+                {
+                    return None;
+                }
+                last = contour_start;
+                if let Some((sx, sy)) = start_pt {
                     if let (Some((ftx, fty, _, _)), Some((ltx, lty, _, _))) = (first_tangent.take(), prev_tangent.take()) {
                         include_join(&mut acc, sx, sy, (ltx, lty), (ftx, fty));
                     }
@@ -555,8 +559,7 @@ fn fast_skia_line_stroke_bounds(path: &Path, pen: &dyn IPen) -> Option<Rect> {
                 end_pt = None;
                 contour_open = false;
             }
-            Verb::Done => break,
-            _ => return None,
+            PathVerb::Quad | PathVerb::Conic | PathVerb::Cubic => return None,
         }
     }
     if contour_open && !finish_open(&mut acc, &mut first_tangent, &mut prev_tangent, &mut start_pt, &mut end_pt) {
@@ -662,8 +665,8 @@ macro_rules! impl_geometry_impl {
         $crate::geometry_impl::impl_geometry_impl!($ty, {});
     };
     ($ty:ty, { $($extra:tt)* }) => {
-        impl ferroui_base::platform::IGeometryImpl for $ty {
-            fn bounds(&self) -> ferroui_base::Rect {
+        impl ferroui_rendering_contracts::platform::IGeometryImpl for $ty {
+            fn bounds(&self) -> ferroui_rendering_contracts::Rect {
                 self.geometry_bounds()
             }
 
@@ -672,7 +675,7 @@ macro_rules! impl_geometry_impl {
             }
 
             #[cfg(feature = "printing")]
-            fn try_get_path_data(&self) -> Option<ferroui_base::media::GeometryPathData> {
+            fn try_get_path_data(&self) -> Option<ferroui_rendering_contracts::media::GeometryPathData> {
                 Some($crate::geometry_impl::path_data(self))
             }
 
@@ -680,58 +683,58 @@ macro_rules! impl_geometry_impl {
                 $crate::geometry_impl::contour_length(self)
             }
 
-            fn get_render_bounds(&self, pen: Option<&dyn ferroui_base::media::IPen>) -> ferroui_base::Rect {
+            fn get_render_bounds(&self, pen: Option<&dyn ferroui_rendering_contracts::media::IPen>) -> ferroui_rendering_contracts::Rect {
                 $crate::geometry_impl::get_render_bounds(self, pen)
             }
 
             fn get_widened_geometry(
                 &self,
-                pen: &dyn ferroui_base::media::IPen,
-            ) -> std::sync::Arc<dyn ferroui_base::platform::IGeometryImpl> {
+                pen: &dyn ferroui_rendering_contracts::media::IPen,
+            ) -> std::sync::Arc<dyn ferroui_rendering_contracts::platform::IGeometryImpl> {
                 $crate::geometry_impl::get_widened_geometry(self, pen)
             }
 
-            fn fill_contains(&self, point: ferroui_base::Point) -> bool {
+            fn fill_contains(&self, point: ferroui_rendering_contracts::Point) -> bool {
                 $crate::geometry_impl::fill_contains(self, point)
             }
 
             fn get_fill_intersection_result(
                 &self,
-                geometry: &dyn ferroui_base::platform::IGeometryImpl,
-            ) -> ferroui_base::media::IntersectionResult {
+                geometry: &dyn ferroui_rendering_contracts::platform::IGeometryImpl,
+            ) -> ferroui_rendering_contracts::media::IntersectionResult {
                 $crate::geometry_impl::get_fill_intersection_result(self, geometry)
             }
 
             fn intersect(
                 &self,
-                geometry: &dyn ferroui_base::platform::IGeometryImpl,
-            ) -> Option<std::sync::Arc<dyn ferroui_base::platform::IGeometryImpl>> {
+                geometry: &dyn ferroui_rendering_contracts::platform::IGeometryImpl,
+            ) -> Option<std::sync::Arc<dyn ferroui_rendering_contracts::platform::IGeometryImpl>> {
                 $crate::geometry_impl::intersect(self, geometry)
             }
 
             fn stroke_contains(
                 &self,
-                pen: Option<&dyn ferroui_base::media::IPen>,
-                point: ferroui_base::Point,
+                pen: Option<&dyn ferroui_rendering_contracts::media::IPen>,
+                point: ferroui_rendering_contracts::Point,
             ) -> bool {
                 $crate::geometry_impl::stroke_contains(self, pen, point)
             }
 
             fn with_transform(
                 &self,
-                transform: ferroui_base::Matrix,
-            ) -> std::sync::Arc<dyn ferroui_base::platform::ITransformedGeometryImpl> {
+                transform: ferroui_rendering_contracts::Matrix,
+            ) -> std::sync::Arc<dyn ferroui_rendering_contracts::platform::ITransformedGeometryImpl> {
                 $crate::geometry_impl::with_transform(self, transform)
             }
 
-            fn try_get_point_at_distance(&self, distance: f64) -> Option<ferroui_base::Point> {
+            fn try_get_point_at_distance(&self, distance: f64) -> Option<ferroui_rendering_contracts::Point> {
                 $crate::geometry_impl::try_get_point_at_distance(self, distance)
             }
 
             fn try_get_point_and_tangent_at_distance(
                 &self,
                 distance: f64,
-            ) -> Option<(ferroui_base::Point, ferroui_base::Point)> {
+            ) -> Option<(ferroui_rendering_contracts::Point, ferroui_rendering_contracts::Point)> {
                 $crate::geometry_impl::try_get_point_and_tangent_at_distance(self, distance)
             }
 
@@ -740,7 +743,7 @@ macro_rules! impl_geometry_impl {
                 start_distance: f64,
                 stop_distance: f64,
                 start_on_begin_figure: bool,
-            ) -> Option<std::sync::Arc<dyn ferroui_base::platform::IGeometryImpl>> {
+            ) -> Option<std::sync::Arc<dyn ferroui_rendering_contracts::platform::IGeometryImpl>> {
                 $crate::geometry_impl::try_get_segment(self, start_distance, stop_distance, start_on_begin_figure)
             }
 

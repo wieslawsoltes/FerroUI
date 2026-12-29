@@ -24,7 +24,7 @@ use std::rc::Rc;
 #[derive(Clone)]
 pub struct ErrorConverter(Rc<dyn Fn(&BoxedValue) -> Option<BoxedValue>>);
 
-ferroui_base::styled_value!(ErrorConverter);
+ferroui_base::styled_value!(shared ErrorConverter);
 
 impl ErrorConverter {
     pub fn new(convert: impl Fn(&BoxedValue) -> Option<BoxedValue> + 'static) -> Self {
@@ -163,13 +163,14 @@ impl DataValidationErrors {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: ContentControl::construct(), owner: RefCell::new(None) }
     }
 
     /// Initializes a new instance of the `DataValidationErrors` class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The control whose errors are displayed.
@@ -187,10 +188,12 @@ impl DataValidationErrors {
     ///
     /// When the sender is not a control: the attached properties are
     /// defined for controls.
-    fn sender_control(e: &FerroPropertyChangedEventArgs<'_>) -> Ref<Control> {
+    fn sender_control(e: &FerroPropertyChangedEventArgs<'_>) -> Option<Ref<Control>> {
         match e.sender().downcast_ref::<Control>() {
-            Some(control) => control.to_ref(),
-            None => panic!(
+            Some(control) => Some(control.to_ref()),
+            None => ferroui_base::refuse!(
+                Argument,
+                None,
                 "Unable to cast object of type '{}' to type 'Control'.",
                 e.sender().get_type().name()
             ),
@@ -198,7 +201,9 @@ impl DataValidationErrors {
     }
 
     fn on_error_converter_changed(e: &FerroPropertyChangedEventArgs<'_>) {
-        Self::on_errors_or_converter_changed(&Self::sender_control(e));
+        if let Some(control) = Self::sender_control(e) {
+            Self::on_errors_or_converter_changed(&control);
+        }
     }
 
     fn on_templated_parent_change(&self, e: &FerroPropertyChangedEventArgs<'_>) {
@@ -218,7 +223,7 @@ impl DataValidationErrors {
     }
 
     fn errors_changed(e: &FerroPropertyChangedEventArgs<'_>) {
-        let control = Self::sender_control(e);
+        let Some(control) = Self::sender_control(e) else { return };
 
         if control.get_value(Self::overriding_errors_internally_property()) {
             return;
@@ -233,7 +238,7 @@ impl DataValidationErrors {
     }
 
     fn has_errors_changed(e: &FerroPropertyChangedEventArgs<'_>) {
-        let control = Self::sender_control(e);
+        let Some(control) = Self::sender_control(e) else { return };
         control.pseudo_classes().set(":error", e.get_new_value::<bool>());
     }
 

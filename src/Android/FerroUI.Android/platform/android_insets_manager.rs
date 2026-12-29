@@ -7,11 +7,11 @@
 //! (docs/porting/android-platform.md, section 3.3) and the tests with a
 //! fake; the logic of the manager is the same on both.
 
-use ferroui_base::animation::easings::IEasing;
-use ferroui_base::media::{Color, Colors};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::{Rect, Size, Thickness};
-use ferroui_controls::platform::{
+use ferroui_windowing_contracts::IEasing;
+use ferroui_graphics_contracts::{Color, Colors};
+use ferroui_platform_core::IDisposable;
+use ferroui_geometry::{Rect, Size, Thickness};
+use ferroui_windowing_contracts::platform::{
     IInputPane, IInsetsManager, InputPaneBase, InputPaneState, InputPaneStateEventArgs, InsetsManagerBase,
     SafeAreaChangedArgs, SystemBarTheme,
 };
@@ -535,8 +535,8 @@ mod imp {
         JavaValue,
     };
     use crate::interop::natives::{sdk_int, PLATFORM_HELPER};
-    use ferroui_base::animation::easings::{IEasing, SharedEasing};
-    use ferroui_base::media::Color;
+    use ferroui_windowing_contracts::{IEasing, SharedEasing};
+    use ferroui_graphics_contracts::Color;
     use std::sync::Arc;
 
     /// The interpolator of an animation of the system as an easing
@@ -930,7 +930,7 @@ mod tests {
 
     #[test]
     fn applied_insets_report_the_safe_area_and_the_state_of_the_input_pane() {
-        let _scope = ferroui_base::threading::Dispatcher::unit_test_scope();
+        let _scope = ferroui_platform_core::threading::Dispatcher::unit_test_scope();
         // Android 10: the state of the input pane is reported when it changes.
         let (manager, state, _top_level) = manager(29, false);
         manager.set_display_edge_to_edge_preference(true);
@@ -964,7 +964,7 @@ mod tests {
 
     #[test]
     fn on_android_11_a_change_of_the_inset_of_the_input_method_is_reported() {
-        let _scope = ferroui_base::threading::Dispatcher::unit_test_scope();
+        let _scope = ferroui_platform_core::threading::Dispatcher::unit_test_scope();
         let (manager, state, _top_level) = manager(30, false);
         state.insets.set(Some(BARS));
         let states = Rc::new(RefCell::new(Vec::new()));
@@ -1104,7 +1104,7 @@ mod input_pane_tests {
 
     #[test]
     fn from_api_30_the_animation_of_the_insets_reports_the_input_pane() {
-        let _scope = ferroui_base::threading::Dispatcher::unit_test_scope();
+        let _scope = ferroui_platform_core::threading::Dispatcher::unit_test_scope();
         let (manager, insets, seen, _top_level) = manager(36);
 
         // The insets with the input method are applied first: the state opens, silently.
@@ -1148,7 +1148,7 @@ mod input_pane_tests {
 
     #[test]
     fn below_api_30_the_global_layout_reports_the_input_pane_at_once() {
-        let _scope = ferroui_base::threading::Dispatcher::unit_test_scope();
+        let _scope = ferroui_platform_core::threading::Dispatcher::unit_test_scope();
         let (manager, insets, seen, _top_level) = manager(29);
 
         manager.on_global_layout();
@@ -1168,7 +1168,7 @@ mod input_pane_tests {
 
     #[test]
     fn from_api_30_the_global_layout_does_not_touch_the_state() {
-        let _scope = ferroui_base::threading::Dispatcher::unit_test_scope();
+        let _scope = ferroui_platform_core::threading::Dispatcher::unit_test_scope();
         let (manager, insets, seen, _top_level) = manager(36);
         insets.set(Some(bars(848, true)));
         manager.on_global_layout();

@@ -62,6 +62,7 @@ impl FerroObjectImpl for OverloadViewer {
     }
 }
 impl OverloadViewer {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ContentControl::construct(),
@@ -74,7 +75,7 @@ impl OverloadViewer {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn provider(&self) -> Option<Rc<dyn IOverloadProvider>> {
         self.get_value(Self::provider_property())

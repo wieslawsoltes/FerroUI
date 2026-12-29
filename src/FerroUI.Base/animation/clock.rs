@@ -2,7 +2,7 @@ use crate::animation::{ClockBase, IClock, IGlobalClock, PlayState, SignedDuratio
 use crate::reactive::{IDisposable, IObservable, IObserver, ObservableError, Subscription};
 use crate::{FerroLocator, LocatorExtensions};
 use std::cell::RefCell;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 /// A clock that runs on another clock: its time starts at zero on the first
 /// tick of the parent after it was created, and stands still while it is
@@ -13,6 +13,7 @@ use std::rc::Rc;
 /// its play state was set to [`PlayState::Stop`].
 pub struct Clock {
     base: ClockBase,
+    parent: Weak<dyn IClock>,
     parent_subscription: RefCell<Option<Subscription>>,
 }
 
@@ -44,7 +45,11 @@ impl Clock {
 
     /// Creates a clock that runs on `parent`.
     pub fn with_parent(parent: &Rc<dyn IClock>) -> Rc<Clock> {
-        let clock = Rc::new(Clock { base: ClockBase::new(), parent_subscription: RefCell::new(None) });
+        let clock = Rc::new(Clock {
+            base: ClockBase::new(),
+            parent: Rc::downgrade(parent),
+            parent_subscription: RefCell::new(None),
+        });
         let subscription = parent.subscribe(Rc::new(ParentObserver(clock.clone())));
         *clock.parent_subscription.borrow_mut() = Some(Subscription::new(subscription));
         clock
@@ -70,6 +75,18 @@ impl IClock for Clock {
     }
 
     fn set_play_state(&self, value: PlayState) {
-        self.base.set_play_state(value)
+        let was_paused = self.base.play_state() == PlayState::Pause;
+        self.base.set_play_state(value);
+        let is_paused = value == PlayState::Pause;
+        // A clock that stopped left its parent: there is nothing to say about it any more.
+        if is_paused == was_paused || self.parent_subscription.borrow().is_none() {
+            return;
+        }
+        let Some(parent) = self.parent.upgrade() else { return };
+        if is_paused {
+            parent.subscriber_rests();
+        } else if let Some(time) = parent.subscriber_goes_on() {
+            self.base.leave_out_up_to(time);
+        }
     }
 }

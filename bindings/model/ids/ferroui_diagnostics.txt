@@ -557,3 +557,5 @@
 556	method ferroui_diagnostics::diagnostics::views::MemoryPage::view
 557	method ferroui_diagnostics::diagnostics::views::MemoryPage::refresh
 558	static_method ferroui_diagnostics::diagnostics::views::MemoryPage::report
+559	constructor ferroui_diagnostics::diagnostics::models::EventChainLink::new
+560	method ferroui_diagnostics::diagnostics::models::EventChainLink::route

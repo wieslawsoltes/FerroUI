@@ -13,6 +13,18 @@ pub mod enums {
 
 }
 
+/// Calls `ferroui_designer_support::remote::usage` (generated; see `include/ferroui_designer_support.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_designer_support_usage(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        shim::ui()?;
+        let result = ::ferroui_designer_support::remote::usage();
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_designer_support::remote::methods::FERRO_REMOTE` (generated; see `include/ferroui_designer_support.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_designer_support_ferro_remote(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -76,6 +88,57 @@ pub unsafe extern "C" fn ferro_design_window_loader_load_designer_window_with_sc
             Err(error) => return Err(shim::failed_display(&error)),
         };
         out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_support::remote::CommandLineArgs::connect` (generated; see `include/ferroui_designer_support.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_command_line_args_connect(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_designer_support::remote::CommandLineArgs, _>(this, |receiver| {
+            let result = match ::ferroui_designer_support::remote::CommandLineArgs::connect(receiver) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_debug(&error)),
+        };
+            out.set(::ferroui_capi_base::opaque::insert_arc_dyn::<dyn ::ferroui_remote_protocol::IFerroRemoteTransportConnection>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_support::remote::CommandLineArgs::html_transport` (generated; see `include/ferroui_designer_support.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_command_line_args_html_transport(this: FerroHandle, transport: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let transport = ::ferroui_capi_base::opaque::get_arc_dyn::<dyn ::ferroui_remote_protocol::IFerroRemoteTransportConnection>(transport)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_designer_support::remote::CommandLineArgs, _>(this, |receiver| {
+            let result = match ::ferroui_designer_support::remote::CommandLineArgs::html_transport(receiver, transport) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            out.set(::ferroui_capi_base::opaque::insert_arc_dyn::<dyn ::ferroui_remote_protocol::IFerroRemoteTransportConnection>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_support::remote::html_transport::HtmlWebSocketTransport::new` (generated; see `include/ferroui_designer_support.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_html_web_socket_transport_new(signal_transport: FerroHandle, listen_uri: *const c_char, listen_uri_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let signal_transport = ::ferroui_capi_base::opaque::get_arc_dyn::<dyn ::ferroui_remote_protocol::IFerroRemoteTransportConnection>(signal_transport)?;
+        let listen_uri = shim::parsed(unsafe { shim::text(listen_uri, listen_uri_length) }?)?;
+        let result = match ::ferroui_designer_support::remote::html_transport::HtmlWebSocketTransport::new(signal_transport, &listen_uri) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(::ferroui_capi_base::opaque::insert_arc::<::ferroui_designer_support::remote::html_transport::HtmlWebSocketTransport>(result));
         Ok(())
     })
 }
@@ -249,7 +312,7 @@ pub unsafe extern "C" fn ferro_simple_web_socket_receive_message(this: FerroHand
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_designer_support::remote::html_transport::SimpleWebSocketMessage>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_designer_support::remote::html_transport::SimpleWebSocketMessage>(result));
             Ok(())
         })?;
         Ok(())
@@ -266,6 +329,16 @@ pub unsafe extern "C" fn ferro_simple_web_socket_message_as_string(this: FerroHa
             buffer.set(&result)?;
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_support::remote::PreviewerWindowingPlatform::initialize` (generated; see `include/ferroui_designer_support.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_previewer_windowing_platform_initialize(transport: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let transport = ::ferroui_capi_base::opaque::get_arc_dyn::<dyn ::ferroui_remote_protocol::IFerroRemoteTransportConnection>(transport)?;
+        ::ferroui_designer_support::remote::PreviewerWindowingPlatform::initialize(transport);
         Ok(())
     })
 }

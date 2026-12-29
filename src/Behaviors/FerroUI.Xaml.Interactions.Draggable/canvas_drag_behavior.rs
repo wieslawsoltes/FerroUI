@@ -98,6 +98,7 @@ ferroui_base::ferro_overrides! {
 
 impl CanvasDragBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: StyledElementBehaviorOfT::construct(<Control as StaticType>::TYPE),
@@ -113,7 +114,7 @@ impl CanvasDragBehavior {
 
     /// Creates the behavior.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Shows the selection adorner over `control` (not used by the reference: its call is

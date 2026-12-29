@@ -54,6 +54,7 @@ ferro_properties! {
 
 impl RoutedEventTriggerBase {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: AttachedToVisualTreeTriggerBase::construct(<Visual as StaticType>::TYPE), mark_as_handled: Cell::new(false) }
     }

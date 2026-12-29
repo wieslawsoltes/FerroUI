@@ -750,7 +750,9 @@ impl Key {
     }
 
     /// The name of the member. For values with several names this is the
-    /// first one declared.
+    /// one the original prints: .NET looks for the value by halving its
+    /// sorted table, and takes the name where it meets it, which is not
+    /// always the first one declared.
     pub fn name(self) -> &'static str {
         match self {
             Key::None => "None",
@@ -765,7 +767,7 @@ impl Key {
             Key::HangulMode => "HangulMode",
             Key::JunjaMode => "JunjaMode",
             Key::FinalMode => "FinalMode",
-            Key::KanjiMode => "KanjiMode",
+            Key::KanjiMode => "HanjaMode",
             Key::Escape => "Escape",
             Key::ImeConvert => "ImeConvert",
             Key::ImeNonConvert => "ImeNonConvert",
@@ -783,7 +785,7 @@ impl Key {
             Key::Select => "Select",
             Key::Print => "Print",
             Key::Execute => "Execute",
-            Key::Snapshot => "Snapshot",
+            Key::Snapshot => "PrintScreen",
             Key::Insert => "Insert",
             Key::Delete => "Delete",
             Key::Help => "Help",
@@ -899,10 +901,10 @@ impl Key {
             Key::OemMinus => "OemMinus",
             Key::OemPeriod => "OemPeriod",
             Key::OemQuestion => "OemQuestion",
-            Key::OemTilde => "OemTilde",
+            Key::OemTilde => "Oem3",
             Key::AbntC1 => "AbntC1",
             Key::AbntC2 => "AbntC2",
-            Key::OemOpenBrackets => "OemOpenBrackets",
+            Key::OemOpenBrackets => "Oem4",
             Key::OemPipe => "OemPipe",
             Key::OemCloseBrackets => "OemCloseBrackets",
             Key::OemQuotes => "OemQuotes",
@@ -912,16 +914,16 @@ impl Key {
             Key::System => "System",
             Key::OemAttn => "OemAttn",
             Key::OemFinish => "OemFinish",
-            Key::DbeHiragana => "DbeHiragana",
-            Key::DbeSbcsChar => "DbeSbcsChar",
-            Key::DbeDbcsChar => "DbeDbcsChar",
+            Key::DbeHiragana => "OemCopy",
+            Key::DbeSbcsChar => "OemAuto",
+            Key::DbeDbcsChar => "OemEnlw",
             Key::OemBackTab => "OemBackTab",
             Key::DbeNoRoman => "DbeNoRoman",
             Key::CrSel => "CrSel",
             Key::ExSel => "ExSel",
-            Key::EraseEof => "EraseEof",
-            Key::Play => "Play",
-            Key::DbeNoCodeInput => "DbeNoCodeInput",
+            Key::EraseEof => "DbeFlushString",
+            Key::Play => "DbeCodeInput",
+            Key::DbeNoCodeInput => "Zoom",
             Key::NoName => "NoName",
             Key::DbeEnterDialogConversionMode => "DbeEnterDialogConversionMode",
             Key::OemClear => "OemClear",
@@ -992,6 +994,25 @@ mod tests {
         assert_eq!(Key::Enter.value(), 6);
         assert_eq!(Key::parse("enter"), Ok(Key::Return));
         assert_eq!(Key::parse("ENTER"), Ok(Key::Enter));
+    }
+
+    /// The names of the values that have several, as .NET prints them.
+    #[test]
+    fn a_value_with_several_names_has_the_one_of_the_original() {
+        let printed = [
+            "Return", "CapsLock", "HangulMode", "HanjaMode", "PageUp",
+            "PageDown", "PrintScreen", "OemSemicolon", "OemQuestion",
+            "Oem3", "Oem4", "OemPipe", "OemCloseBrackets", "OemQuotes",
+            "OemBackslash", "OemAttn", "OemFinish", "OemCopy", "OemAuto",
+            "OemEnlw", "OemBackTab", "DbeNoRoman", "CrSel", "ExSel",
+            "DbeFlushString", "DbeCodeInput", "Zoom", "NoName",
+            "DbeEnterDialogConversionMode",
+        ];
+        for name in printed {
+            assert_eq!(Key::parse(name).unwrap().name(), name);
+        }
+        let several = NAMES.iter().filter(|(name, key)| *name != key.name());
+        assert_eq!(several.count(), printed.len());
     }
 
     #[test]

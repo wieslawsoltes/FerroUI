@@ -28,6 +28,10 @@
 
 #if defined(__APPLE__) && defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
 
+/* The members of `ferroui_ios::IosOverlayLayerKind`. */
+#define FERRO_IOS_IOS_OVERLAY_LAYER_KIND_CA_METAL_LAYER 0
+#define FERRO_IOS_IOS_OVERLAY_LAYER_KIND_CA_LAYER 1
+
 /* The members of `ferroui_ios::IosRenderingMode`. */
 #define FERRO_IOS_IOS_RENDERING_MODE_OPEN_GL 1
 #define FERRO_IOS_IOS_RENDERING_MODE_METAL 2
@@ -170,14 +174,6 @@ FerroStatus ferro_ios_color_components(FerroBaseColor color, float* buffer, int6
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ios_color_components_view(FerroBaseColor color, FerroSlice* out);
 
-// Calls `ferroui_ios::FerroApplicationDelegate::create_app_builder`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_ferro_application_delegate_create_app_builder(FerroHandle this, FerroHandle app_delegate, FerroHandle* out);
-
-// Calls `ferroui_ios::FerroApplicationDelegate::customize_app_builder`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_ferro_application_delegate_customize_app_builder(FerroHandle this, FerroHandle builder, FerroHandle* out);
-
 // The type of the user activity of browsing the web
 // (`NSUserActivityTypeBrowsingWeb`). Any thread.
 //
@@ -212,6 +208,10 @@ FerroStatus ferro_ios_pointer_event_type(int32_t device, int64_t phase, bool is_
 // Calls `ferroui_ios::input_handler::pressure`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ios_pressure(double force, double maximum_possible_force, float* out);
+
+// Calls `ferroui_ios::input_handler::convert_modifier_keys`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_convert_modifier_keys(bool has_ui_modifier, int64_t ui_modifier, int32_t* out);
 
 // Calls `ferroui_ios::input_handler::ts`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -450,6 +450,10 @@ FerroStatus ferro_ios_hidden_frame(FerroBaseSize size, FerroBaseRect* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ios_shown_frame(FerroBaseRect bounds, FerroBaseRect* out);
 
+// Calls `ferroui_ios::ios_overlay_view_metrics`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_ios_overlay_view_metrics(FerroBasePixelRect bounds, double render_scaling, bool has_hit_test_region, FerroHandle* out);
+
 // The identifier of the system sound of a click. Any thread.
 //
 // Calls `ferroui_ios::ios_platform_feedback::DEFAULT_SOUND`. Returns FERRO_OK, or a negative status with the message in
@@ -471,6 +475,14 @@ FerroStatus ferro_ios_feedback_to_haptic(FerroHandle feedback, FerroHandle* out)
 // Calls `ferroui_ios::ios_platform_menu::key_input`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ios_key_input(int32_t key, FerroHandle* out);
+
+// Calls `ferroui_ios::ios_platform_menu::modifier_flags`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_modifier_flags(int32_t modifiers, int64_t* out);
+
+// Calls `ferroui_ios::ios_platform_menu::is_reserved_shortcut`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_is_reserved_shortcut(FerroHandle input, int32_t modifiers, bool* out);
 
 // Calls `ferroui_ios::ios_platform_menu::menu_title`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -872,19 +884,19 @@ FerroStatus ferro_activatable_lifetime_new(FerroHandle app_delegate, FerroHandle
 // ferro_last_error(). Any thread.
 FerroStatus ferro_accessibility_scroll_direction_from_native(int64_t value, int32_t* out, bool* present);
 
-// Calls `ferroui_ios::ferro_app_delegate::AppDelegateEvents::new`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_ios::AppDelegateEvents::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_delegate_events_new(FerroHandle* out);
 
-// Calls `ferroui_ios::ferro_app_delegate::AppDelegateEvents::on_activated`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_ios::AppDelegateEvents::on_activated`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_delegate_events_on_activated(FerroHandle this, FerroHandle args);
 
-// Calls `ferroui_ios::ferro_app_delegate::AppDelegateEvents::on_deactivated`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_ios::AppDelegateEvents::on_deactivated`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_delegate_events_on_deactivated(FerroHandle this, FerroHandle args);
 
-// Calls `ferroui_ios::ferro_app_delegate::AppDelegateEvents::continue_user_activity`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_ios::AppDelegateEvents::continue_user_activity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_delegate_events_continue_user_activity(FerroHandle this, const char* activity_type, int64_t activity_type_length, bool has_web_page_url, const char* web_page_url, int64_t web_page_url_length, bool* out);
 
@@ -940,6 +952,53 @@ FerroStatus ferro_insets_manager_new(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_insets_manager_display_edge_to_edge_changed(FerroHandle this, void (*handler)(void*, bool), void* handler_data, FerroReleaseFn handler_release, FerroHandle* out);
 
+// Calls `ferroui_ios::FerroOverlayUIViewSlot::layer_kind`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_overlay_ui_view_slot_layer_kind(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_ios::FerroOverlayUIViewSlot::metrics`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_overlay_ui_view_slot_metrics(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_ios::FerroOverlayUIViewSlot::is_visible`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_overlay_ui_view_slot_is_visible(FerroHandle this, bool* out);
+
+// Calls `ferroui_ios::FerroOverlayUIViewSlot::recycle_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_overlay_ui_view_slot_recycle_count(FerroHandle this, uint64_t* out);
+
+// Calls `ferroui_ios::FerroOverlayUIViewSlot::point_inside_local_points`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_overlay_ui_view_slot_point_inside_local_points(FerroHandle this, double local_x_pts, double local_y_pts, bool* out);
+
+// Calls `ferroui_ios::FerroOverlayUIViewSlot::contains_window_pixel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_overlay_ui_view_slot_contains_window_pixel(FerroHandle this, FerroBasePixelPoint pt, bool* out);
+
+// Calls `ferroui_ios::IosOverlaySurfaceProvider::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_overlay_surface_provider_new(int32_t layer_kind, FerroHandle* out);
+
+// Calls `ferroui_ios::IosOverlaySurfaceProvider::active_tile_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_overlay_surface_provider_active_tile_count(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_ios::IosOverlaySurfaceProvider::pooled_slot_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_overlay_surface_provider_pooled_slot_count(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_ios::IosOverlaySurfaceProvider::hit_test_points`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_overlay_surface_provider_hit_test_points(FerroHandle this, double x_pts, double y_pts, bool* out);
+
+// Every style, in the order of its value: the index of the generator
+// of a style. Any thread.
+//
+// Calls `ferroui_ios::ios_platform_feedback::ImpactStyle::ALL`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_impact_style_all(int32_t* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_ios::ios_platform_menu::MenuState::presentation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_menu_state_presentation(FerroHandle this, int32_t* out);
@@ -979,6 +1038,10 @@ FerroStatus ferro_menu_state_await_elapsed(FerroHandle this, uint64_t generation
 // Calls `ferroui_ios::ios_platform_menu::MenuState::hide`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_menu_state_hide(FerroHandle this, int32_t* out, bool* present);
+
+// Calls `ferroui_ios::IosRenderingMode::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_rendering_mode_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_ios::platform_settings::TextScaleCurve::is_identity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

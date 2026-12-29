@@ -37,6 +37,7 @@ impl RibbonTextBox {
             .add_class_handler::<Self>(|this, _| this.on_text_changed())
             .detach();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: RibbonInputBase::construct(),
@@ -46,7 +47,7 @@ impl RibbonTextBox {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn text(&self) -> Option<String> {
         self.get_value(Self::text_property())

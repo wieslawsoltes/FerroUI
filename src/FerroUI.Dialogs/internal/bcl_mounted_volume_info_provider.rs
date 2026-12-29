@@ -1,4 +1,3 @@
-use ferroui_base::collections::FerroList;
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_controls::platform::{IMountedVolumeInfoProvider, MountedVolumeInfo};
 use std::rc::Rc;
@@ -60,7 +59,8 @@ impl DriveInfo {
 pub struct BclMountedVolumeInfoProvider;
 
 impl IMountedVolumeInfoProvider for BclMountedVolumeInfoProvider {
-    fn listen(&self, mounted_drives: FerroList<MountedVolumeInfo>) -> Rc<dyn IDisposable> {
+    fn listen(&self, on_volumes: Rc<dyn Fn(Vec<MountedVolumeInfo>)>) -> Rc<dyn IDisposable> {
+        let mut volumes = Vec::new();
         for drive in DriveInfo::get_drives() {
             if !drive.is_ready() {
                 continue;
@@ -73,12 +73,13 @@ impl IMountedVolumeInfoProvider for BclMountedVolumeInfoProvider {
                 continue;
             }
 
-            mounted_drives.add(MountedVolumeInfo {
+            volumes.push(MountedVolumeInfo {
                 volume_label: Some(if drive.volume_label.trim().is_empty() { directory.clone() } else { drive.volume_label }),
                 volume_path: Some(directory),
                 volume_size_bytes: total_size,
             });
         }
+        on_volumes(volumes);
         Disposable::empty()
     }
 }
@@ -87,13 +88,17 @@ impl IMountedVolumeInfoProvider for BclMountedVolumeInfoProvider {
 mod tests {
     // Not from upstream: the upstream project has no tests.
     use super::*;
+    use std::cell::RefCell;
 
     #[test]
     fn adds_readable_volumes_with_a_label_and_a_path() {
-        let volumes = FerroList::new();
-        BclMountedVolumeInfoProvider.listen(volumes.clone()).dispose();
+        let volumes = Rc::new(RefCell::new(Vec::new()));
+        let captured = volumes.clone();
+        BclMountedVolumeInfoProvider
+            .listen(Rc::new(move |list| *captured.borrow_mut() = list))
+            .dispose();
 
-        for volume in volumes.to_vec() {
+        for volume in volumes.borrow().iter().cloned() {
             let path = volume.volume_path.expect("a path");
             assert!(std::path::Path::new(&path).is_dir(), "{path}");
             assert!(!volume.volume_label.expect("a label").trim().is_empty());

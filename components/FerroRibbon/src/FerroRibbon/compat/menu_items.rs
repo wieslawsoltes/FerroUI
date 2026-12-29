@@ -39,6 +39,7 @@ ferro_properties! {impl MenuFlyoutItem{
  pub fn keyboard_accelerator_text_override_property()->StyledProperty<Option<String>>{FerroProperty::register::<Self,_>("KeyboardAcceleratorTextOverride",None)}
 }}
 impl MenuFlyoutItem {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: MenuItem::construct(),
@@ -49,7 +50,7 @@ impl MenuFlyoutItem {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn text(&self) -> Option<String> {
         self.get_value(Self::text_property())
@@ -169,13 +170,14 @@ ferro_class!(ToggleMenuFlyoutItem:MenuFlyoutItem);
 ferro_class_info!(ToggleMenuFlyoutItem{new:ToggleMenuFlyoutItem::new,markup:{namespace:"FerroRibbon.Compatibility"}});
 ferro_impl_classes!(ToggleMenuFlyoutItem:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl,ItemsControlImpl,SelectingItemsControlImpl,HeaderedSelectingItemsControlImpl,MenuItemImpl);
 impl ToggleMenuFlyoutItem {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: MenuFlyoutItem::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }
 impl FerroObjectImpl for ToggleMenuFlyoutItem {
@@ -203,7 +205,7 @@ ferro_impl_classes!(MenuFlyoutSubItem:VisualImpl,LayoutableImpl,InteractiveImpl,
 ferro_properties! {impl MenuFlyoutSubItem{pub fn text_property()->StyledProperty<Option<String>>{FerroProperty::register::<Self,_>("Text",Some(String::new()))}}}
 impl MenuFlyoutSubItem {
     pub fn new() -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: MenuItem::construct(),
             label: TextBlock::new(),
             items: crate::metadata::control_items::RibbonControlItems::new(),
@@ -324,7 +326,7 @@ ferro_class_info!(MenuFlyoutSeparator{new:MenuFlyoutSeparator::new,markup:{names
 ferro_impl_classes!(MenuFlyoutSeparator:FerroObjectImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl);
 impl MenuFlyoutSeparator {
     pub fn new() -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: Separator::construct(),
         })
     }

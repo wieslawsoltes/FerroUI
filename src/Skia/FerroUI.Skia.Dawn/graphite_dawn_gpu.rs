@@ -15,13 +15,13 @@ use ferroui_skia_graphite::{
     default_graphite_gpu_budget, GraphiteGrContext, IPipelinedLayerTexture, LayerTexture,
     PipelinedLayerSurface, SharedContext,
 };
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::{
     IExternalObjectsRenderInterfaceContextFeature, IOptionalFeatureProvider,
     IPlatformGraphicsContext, PlatformRenderTargetState, RenderTargetError, RenderTargetSceneInfo,
 };
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::{PixelSize, RenderTargetCorruptedError, RenderTargetNotReadyError};
+use ferroui_rendering_contracts::reactive::IDisposable;
+use ferroui_rendering_contracts::{PixelSize, RenderTargetCorruptedError, RenderTargetNotReadyError};
 use ferroui_dawn::{
     try_get_dawn_platform_surface, try_get_dawn_render_target_surface, DawnTextureUsage,
     IDawnContextExternalObjectsFeature, IDawnPlatformGraphicsContext, IDawnRenderSession,
@@ -121,6 +121,8 @@ pub fn readback_shared_dawn_texture(info: &ferroui_dawn::DawnTextureInfo) -> Opt
         })?
     };
 
+    // The read makes a recording of its own and inserts it.
+    let compiling = shared.gate().hold_to_compile();
     let mut context = shared.lock();
     if context.is_device_lost() {
         return None;
@@ -148,6 +150,7 @@ pub fn readback_shared_dawn_texture(info: &ferroui_dawn::DawnTextureInfo) -> Opt
     super::context_async_read_pixels(&mut context, &mut surface, &dst_info, (0, 0), move |result| {
         *slot_cb.lock().unwrap_or_else(|e| e.into_inner()) = Some(result);
     });
+    drop(compiling);
     let _ = context.submit(None);
 
     let readback = (|| {
@@ -260,7 +263,7 @@ impl GraphiteDawnSkiaGpu {
         let gr_context = make_context_with_budget(&*dawn, gpu_budget)
             .and_then(|context| GraphiteGrContext::on_dawn_with_budget(context, gpu_budget, is_yielding));
         current.dispose();
-        let gr_context = Rc::new(gr_context?);
+        let gr_context = gr_context?.into_shared();
         #[cfg(not(target_os = "emscripten"))]
         if is_yielding {
             if let Some(shared) = gr_context.shared_context() {
@@ -441,7 +444,7 @@ impl ISkiaGpu for GraphiteDawnSkiaGpu {
     fn draw_scene_3d(
         &self,
         gr_context: &Rc<dyn ISkiaGrContext>,
-        scene: &Arc<ferroui_base::rendering::scene3d::Scene3DSnapshot>,
+        scene: &Arc<ferroui_rendering_contracts::rendering::scene3d::Scene3DSnapshot>,
         size: PixelSize,
         _scale: f64,
         antialiased: bool,
