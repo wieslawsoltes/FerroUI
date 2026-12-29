@@ -84,6 +84,28 @@ fn native_handle(surface: &dyn IPlatformRenderSurface) -> Option<Rc<dyn INativeP
     (WINDOW_HANDLE_DESCRIPTORS.contains(&desc) && handle.handle() != 0).then_some(handle)
 }
 
+fn select_window_surface(
+    surfaces: &[Arc<dyn IPlatformRenderSurface>],
+) -> Option<&Arc<dyn IPlatformRenderSurface>> {
+    // FerroUI.Wayland supplies configure-gated window surfaces alongside `WaylandPlatformHandle`.
+    // Only bind a raw wgpu surface directly to `wl_surface` when the caller supplied a standalone
+    // pre-configured external handle (single handle surface with no framebuffer surface).
+    let allow_raw_wayland =
+        surfaces.len() == 1 && surfaces.iter().all(|s| s.as_framebuffer_surface().is_none());
+    surfaces.iter().find(|surface| {
+        let Some(handle) = native_handle(&***surface) else {
+            return false;
+        };
+        if cfg!(target_os = "linux")
+            && handle.handle_descriptor() == Some("wl_surface")
+            && !allow_raw_wayland
+        {
+            return false;
+        }
+        true
+    })
+}
+
 /// Minimal marker graphics context used when `VelloSurfaceGpu` owns its own DX12/Vulkan
 /// `wgpu` device without a backing ANGLE/GL/Vulkan `IPlatformGraphicsContext`.
 pub(crate) struct StandaloneSurfaceGraphicsContext;
@@ -407,12 +429,12 @@ impl IVelloGpu for VelloSurfaceGpu {
         surfaces: &[Arc<dyn IPlatformRenderSurface>],
         rendering_modes: &[VelloRenderingMode],
     ) -> Option<Rc<dyn IRenderTarget>> {
-        let surface = surfaces.iter().find(|surface| native_handle(&***surface).is_some())?;
+        let surface = select_window_surface(surfaces)?;
         Some(Rc::new(VelloSurfaceRenderTarget::new(self, surface.clone(), rendering_modes.to_vec())))
     }
 
     fn is_ready_to_create_render_target(&self, surfaces: &[Arc<dyn IPlatformRenderSurface>]) -> bool {
-        surfaces.iter().find(|surface| native_handle(&***surface).is_some()).is_some_and(|surface| surface.is_ready())
+        select_window_surface(surfaces).is_some_and(|surface| surface.is_ready())
     }
 
     fn dispose(&self) {

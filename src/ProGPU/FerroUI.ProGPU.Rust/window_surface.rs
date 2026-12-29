@@ -42,8 +42,30 @@ fn native_handle(
     (WINDOW_HANDLE_DESCRIPTORS.contains(&desc) && handle.handle() != 0).then_some(handle)
 }
 
+fn select_window_surface(
+    surfaces: &[Arc<dyn IPlatformRenderSurface>],
+) -> Option<&Arc<dyn IPlatformRenderSurface>> {
+    // FerroUI.Wayland supplies configure-gated window surfaces alongside `WaylandPlatformHandle`.
+    // Only bind a raw wgpu surface directly to `wl_surface` when the caller supplied a standalone
+    // pre-configured external handle (single handle surface with no framebuffer surface).
+    let allow_raw_wayland =
+        surfaces.len() == 1 && surfaces.iter().all(|s| s.as_framebuffer_surface().is_none());
+    surfaces.iter().find(|surface| {
+        let Some(handle) = native_handle(&***surface) else {
+            return false;
+        };
+        if cfg!(target_os = "linux")
+            && handle.handle_descriptor() == Some("wl_surface")
+            && !allow_raw_wayland
+        {
+            return false;
+        }
+        true
+    })
+}
+
 pub(crate) fn has_window(surfaces: &[Arc<dyn IPlatformRenderSurface>]) -> bool {
-    surfaces.iter().any(|surface| native_handle(&**surface).is_some())
+    select_window_surface(surfaces).is_some()
 }
 
 fn scene_fits_window(scene: PixelSize, window: PixelSize) -> bool {
@@ -600,9 +622,7 @@ impl WindowRenderTarget {
         display: &Rc<WindowDisplay>,
         surfaces: &[Arc<dyn IPlatformRenderSurface>],
     ) -> Option<Self> {
-        let surface = surfaces
-            .iter()
-            .find(|surface| native_handle(&***surface).is_some())?;
+        let surface = select_window_surface(surfaces)?;
         Some(Self {
             state: Rc::new(WindowState {
                 gpu: gpu.clone(),
