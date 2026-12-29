@@ -122,6 +122,8 @@ pub fn input_pane_transition(
 }
 
 #[cfg(windows)]
+pub(crate) use imp::UwpInputPaneFeatureProvider;
+#[cfg(windows)]
 pub use imp::{UwpInputPane, UwpTextInputMethod};
 
 #[cfg(windows)]
@@ -136,14 +138,17 @@ mod imp {
     use crate::uwp_input::timestamp_ms;
     use crate::uwp_log;
     use ferroui_base::input::raw::{
-        IRawInputEventArgs, RawKeyEventArgs, RawKeyEventType, RawTextInputEventArgs,
+        dispatch_legacy_raw_input_event, IRawInputEventArgs, RawKeyEventArgs, RawKeyEventType,
+        RawTextInputEventArgs,
     };
     use ferroui_base::input::text_input::{
-        ITextInputMethodImpl, TextInputMethodClient, TextInputOptions, TextSelection,
+        ITextInputMethodClient, ITextInputMethodImpl, TextInputOptionsData, TextSelection,
     };
     use ferroui_base::input::{
-        IInputDevice, IKeyboardDevice, Key, KeyDeviceType, PhysicalKey, RawInputModifiers,
+        IInputDevice, IInputRoot, IKeyboardDevice, Key, KeyDeviceType, PhysicalKey,
+        RawInputModifiers,
     };
+    use ferroui_base::platform::IOptionalFeatureProvider;
     use ferroui_base::reactive::{IDisposable, Subscription};
     use ferroui_base::{FerroLocator, LocatorExtensions, Rect as FerroRect};
     use ferroui_controls::platform::{
@@ -152,6 +157,7 @@ mod imp {
     use ferroui_microcom::{ComPtr, HResult};
     use ferroui_win32::win_rt::HStringInterop;
     use ferroui_win32::SwapChainTopLevelImpl;
+    use std::any::{Any, TypeId};
     use std::cell::{Cell, RefCell};
     use std::rc::{Rc, Weak};
 
@@ -322,18 +328,38 @@ mod imp {
         }
     }
 
+    /// Exposes [`UwpInputPane`] as `dyn IInputPane` through `SwapChainTopLevelImpl::set_extra_feature_provider`.
+    pub(crate) struct UwpInputPaneFeatureProvider(Rc<UwpInputPane>);
+
+    impl UwpInputPaneFeatureProvider {
+        pub(crate) fn new(pane: Rc<UwpInputPane>) -> Self {
+            Self(pane)
+        }
+    }
+
+    impl IOptionalFeatureProvider for UwpInputPaneFeatureProvider {
+        fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
+            if feature_type == TypeId::of::<dyn IInputPane>() {
+                let pane: Rc<dyn IInputPane> = self.0.clone();
+                return Some(Rc::new(pane) as Rc<dyn Any>);
+            }
+            None
+        }
+    }
+
     /// Bridges FerroUI's [`ITextInputMethodImpl`] to WinRT's `CoreTextEditContext`
     /// and coordinates with [`UwpInputPane`] so Xbox / UWP on-screen keyboards
     /// and IMEs work seamlessly on `CoreWindow`.
     pub struct UwpTextInputMethod {
         this: Weak<UwpTextInputMethod>,
         top_level: Weak<SwapChainTopLevelImpl>,
+        input_root_getter: Box<dyn Fn() -> Option<Rc<dyn IInputRoot>>>,
         window: Weak<ComPtr<ICoreWindow>>,
         input_pane: Option<Rc<UwpInputPane>>,
 
         edit_context: RefCell<Option<ComPtr<ICoreTextEditContext>>>,
         context_subscriptions: RefCell<Vec<Box<dyn FnOnce()>>>,
-        client: RefCell<Option<Rc<dyn TextInputMethodClient>>>,
+        client: RefCell<Option<Rc<dyn ITextInputMethodClient>>>,
         client_events: RefCell<Vec<Subscription>>,
 
         window_has_focus: Cell<bool>,
@@ -351,12 +377,14 @@ mod imp {
     impl UwpTextInputMethod {
         pub(crate) fn new(
             top_level: Weak<SwapChainTopLevelImpl>,
+            input_root_getter: Box<dyn Fn() -> Option<Rc<dyn IInputRoot>>>,
             window: Weak<ComPtr<ICoreWindow>>,
             input_pane: Option<Rc<UwpInputPane>>,
         ) -> Rc<UwpTextInputMethod> {
             let method = Rc::new_cyclic(|this| UwpTextInputMethod {
                 this: this.clone(),
                 top_level,
+                input_root_getter,
                 window,
                 input_pane,
                 edit_context: RefCell::new(None),
@@ -708,13 +736,14 @@ mod imp {
 
         fn dispatch_key_press(&self, key: Key, physical_key: PhysicalKey) {
             let Some(top_level) = self.top_level.upgrade() else { return };
-            let (Some(input), Some(input_root)) = (top_level.input(), top_level.input_root()) else { return };
+            let (Some(input), Some(input_root)) = (top_level.input(), (self.input_root_getter)()) else { return };
             let Some(keyboard) = FerroLocator::current().get_service::<dyn IKeyboardDevice>() else { return };
             let device: Rc<dyn IInputDevice> = keyboard;
+            let window_id = top_level.window_id();
             self.suppress_client_echo.set(true);
             let ts = timestamp_ms();
             for event_type in [RawKeyEventType::KeyDown, RawKeyEventType::KeyUp] {
-                input(Rc::new(RawKeyEventArgs::new(
+                let args: Rc<dyn IRawInputEventArgs> = Rc::new(RawKeyEventArgs::new(
                     device.clone(),
                     ts,
                     input_root.clone(),
@@ -724,29 +753,31 @@ mod imp {
                     physical_key,
                     None,
                     KeyDeviceType::Keyboard,
-                )));
+                ));
+                dispatch_legacy_raw_input_event(&*input, window_id, &args);
             }
             self.suppress_client_echo.set(false);
         }
 
         fn dispatch_raw_text(&self, text: &str, notify_server: bool) {
             let Some(top_level) = self.top_level.upgrade() else { return };
-            let (Some(input), Some(input_root)) = (top_level.input(), top_level.input_root()) else { return };
+            let (Some(input), Some(input_root)) = (top_level.input(), (self.input_root_getter)()) else { return };
             let Some(keyboard) = FerroLocator::current().get_service::<dyn IKeyboardDevice>() else { return };
             let device: Rc<dyn IInputDevice> = keyboard;
+            let window_id = top_level.window_id();
             self.suppress_client_echo.set(true);
             let args: Rc<dyn IRawInputEventArgs> = Rc::new(
                 RawTextInputEventArgs::new(device, timestamp_ms(), input_root, text)
                     .with_input_method_origin(),
             );
-            input(args);
+            dispatch_legacy_raw_input_event(&*input, window_id, &args);
             self.suppress_client_echo.set(false);
             self.sync_from_client(notify_server);
         }
     }
 
     impl ITextInputMethodImpl for UwpTextInputMethod {
-        fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
+        fn set_client(&self, client: Option<Rc<dyn ITextInputMethodClient>>) {
             if self.disposed.get() {
                 return;
             }
@@ -800,7 +831,7 @@ mod imp {
             }
         }
 
-        fn set_options(&self, options: &TextInputOptions) {
+        fn set_options(&self, options: &TextInputOptionsData) {
             let scope = core_text_scope_for_content_type(options.content_type);
             self.input_scope.set(scope);
             if let Some(ctx) = self.edit_context.borrow().clone() {

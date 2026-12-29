@@ -1,0 +1,22 @@
+[package]
+name = "standalone-headless-png"
+description = "Standalone sample: renders 2D vector graphics + HarfBuzz text to PNG via ferroui-render with ZERO windowing backend and ZERO UI framework dependencies"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "standalone-headless-png"
+path = "main.rs"
+
+[features]
+default = ["vello"]
+vello = ["ferroui-render/vello-cpu", "ferroui-render/harfbuzz"]
+skia = ["ferroui-render/skia", "ferroui-render/harfbuzz"]
+quartz = ["ferroui-render/quartz"]
+direct2d = ["ferroui-render/direct2d"]
+
+[dependencies]
+ferroui-render.workspace = true

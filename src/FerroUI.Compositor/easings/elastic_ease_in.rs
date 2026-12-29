@@ -1,0 +1,23 @@
+use crate::easings::IEasing;
+use ferroui_platform_core::animation::EasingUtils;
+
+/// Eases in a value using a damped sine function.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ElasticEaseIn;
+
+impl ElasticEaseIn {
+    pub fn new() -> Self {
+        Self
+    }
+}
+
+impl IEasing for ElasticEaseIn {
+    fn to_shared(&self) -> std::sync::Arc<crate::easings::SharedEasing> {
+        std::sync::Arc::new(*self)
+    }
+
+    fn ease(&self, progress: f64) -> f64 {
+        let p = progress;
+        (13.0 * EasingUtils::HALFPI * p).sin() * 2.0_f64.powf(10.0 * (p - 1.0))
+    }
+}

@@ -6,7 +6,7 @@
 //! order of events and the single post per burst are the reference's.
 
 use crate::raw_event_grouping::{RawEvent, RawEventGrouper};
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::rc::Rc;

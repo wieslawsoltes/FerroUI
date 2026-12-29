@@ -12,7 +12,7 @@ use ferroui_base::{
     Point, Thickness,
 };
 use ferroui_controls::{AppBuilder, Application, Border, ItemsControl, WindowDecorations};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession, HeadlessWindowExtensions,
 };

@@ -65,7 +65,7 @@ mod imp {
     use crate::uwp_input::{self, KeyOutcome, WindowKey};
     use crate::uwp_log;
     use crate::uwp_platform::{initialize_platform, UwpLifetime};
-    use crate::uwp_text_input::{UwpInputPane, UwpTextInputMethod};
+    use crate::uwp_text_input::{UwpInputPane, UwpInputPaneFeatureProvider, UwpTextInputMethod};
     use ferroui_base::Ref;
     use ferroui_base::Size as FerroSize;
     use ferroui_controls::application_lifetimes::{
@@ -753,7 +753,9 @@ mod imp {
                 if let Some(host) = host_weak.upgrade() {
                     let input_pane = UwpInputPane::try_create();
                     if let Some(pane) = &input_pane {
-                        top_level_impl.set_input_pane(Some(pane.clone()));
+                        top_level_impl.set_extra_feature_provider(Some(Rc::new(
+                            UwpInputPaneFeatureProvider::new(pane.clone()),
+                        )));
                     }
                     let window_weak = host
                         .window
@@ -761,8 +763,14 @@ mod imp {
                         .as_ref()
                         .map(Rc::downgrade)
                         .unwrap_or_default();
+                    let host_for_root = host_weak.clone();
                     let text_input = UwpTextInputMethod::new(
                         Rc::downgrade(&top_level_impl),
+                        Box::new(move || {
+                            host_for_root
+                                .upgrade()
+                                .and_then(|host| host.lifetime()?.input_root())
+                        }),
                         window_weak,
                         input_pane.clone(),
                     );
@@ -954,8 +962,14 @@ mod imp {
                 return;
             };
             let top_level_impl = lifetime.top_level_impl();
+            let input_root = lifetime.input_root();
             let mut pending = self.pending_high_surrogate.get();
-            uwp_input::dispatch_character(args, &mut pending, top_level_impl.as_deref());
+            uwp_input::dispatch_character(
+                args,
+                &mut pending,
+                top_level_impl.as_deref(),
+                input_root,
+            );
             self.pending_high_surrogate.set(pending);
         }
 
@@ -1026,8 +1040,15 @@ mod imp {
                 return;
             };
             let top_level_impl = lifetime.top_level_impl();
+            let input_root = lifetime.input_root();
             let window = self.window();
-            match uwp_input::dispatch_key(down, window.as_deref(), key, top_level_impl.as_deref()) {
+            match uwp_input::dispatch_key(
+                down,
+                window.as_deref(),
+                key,
+                top_level_impl.as_deref(),
+                input_root,
+            ) {
                 KeyOutcome::Shutdown => self.shut_down(0),
                 KeyOutcome::Input(input) => lifetime.raise_key_input(&input),
             }

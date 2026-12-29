@@ -1,82 +1,13 @@
 use super::{
-    TextInputMethodClient, TextInputMethodClientEvents, TextInputMethodEdit, TextInputMethodState,
+    ITextInputMethodComposition, ITextInputMethodConnection, TextInputMethodClient, TextInputMethodEdit,
+    TextInputMethodEditing, TextInputMethodError, TextInputMethodState,
 };
 use crate::input::raw::RawTextInputEventArgs;
 use crate::input::{IInputDevice, InputElement, InputManager, InputMethod, KeyboardDevice};
 use crate::{Ref, WeakRef};
+use std::any::Any;
 use std::cell::Cell;
-use std::fmt;
 use std::rc::{Rc, Weak};
-
-/// Failure of a platform input operation. A rejected commit retains its
-/// accepted preview so that the platform can retry or explicitly cancel it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum TextInputMethodError {
-    Unavailable,
-    Unsupported,
-    StaleConnection,
-    StateChanged,
-    ReadOnly,
-    ReentrantEdit,
-    Rejected,
-    Intercepted,
-    InvalidRange,
-}
-
-impl fmt::Display for TextInputMethodError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Self::Unavailable => "The input owner or input services are unavailable.",
-            Self::Unsupported => "The input client does not support this operation.",
-            Self::StaleConnection => "The input connection or composition has been superseded.",
-            Self::StateChanged => "The input client's captured state is no longer current.",
-            Self::ReadOnly => "The input client is read-only.",
-            Self::ReentrantEdit => "An input edit is already being published.",
-            Self::Rejected => "The input client rejected the edit.",
-            Self::Intercepted => "The input event was intercepted before its owner accepted it.",
-            Self::InvalidRange => {
-                "An input range is outside the text or splits a UTF-16 surrogate pair."
-            }
-        })
-    }
-}
-
-impl std::error::Error for TextInputMethodError {}
-
-/// Optional atomic composition capability of a text input client. Starting a
-/// composition preserves selected text; only an accepted update creates a
-/// preview. Commits use the normal raw and routed text-input pipeline.
-pub trait TextInputMethodEditing {
-    fn begin_composition(&self) -> Result<(), TextInputMethodError>;
-    fn update_composition(
-        &self,
-        text: &str,
-        cursor: Option<i32>,
-    ) -> Result<(), TextInputMethodError>;
-    fn cancel_composition(&self) -> Result<bool, TextInputMethodError>;
-
-    /// Exact range edits are optional; legacy preedit clients remain supported.
-    fn supports_exact_edits(&self) -> bool {
-        false
-    }
-    fn edit_state(&self) -> Result<TextInputMethodState, TextInputMethodError> {
-        Err(TextInputMethodError::Unsupported)
-    }
-    fn apply_edit(
-        &self,
-        _edit: &TextInputMethodEdit,
-        _composing: bool,
-    ) -> Result<bool, TextInputMethodError> {
-        Err(TextInputMethodError::Unsupported)
-    }
-    fn complete_composition(&self) -> Result<bool, TextInputMethodError> {
-        Err(TextInputMethodError::Unsupported)
-    }
-    fn select_exact(&self, _selection: super::TextSelection) -> Result<(), TextInputMethodError> {
-        Err(TextInputMethodError::Unsupported)
-    }
-}
 
 /// A manager-owned connection to one semantic input owner. Platform adapters
 /// capture it when the client is installed. It never redirects to a newer
@@ -86,6 +17,7 @@ pub trait TextInputMethodEditing {
 /// or contextual replacement. Platforms query the connection for the editing
 /// capability they use.
 pub struct TextInputMethodConnection {
+    this: Weak<TextInputMethodConnection>,
     owner: WeakRef<InputElement>,
     client: Weak<dyn TextInputMethodClient>,
     active: Cell<bool>,
@@ -104,7 +36,8 @@ impl TextInputMethodConnection {
         owner: &Ref<InputElement>,
         client: &Rc<dyn TextInputMethodClient>,
     ) -> Rc<Self> {
-        Rc::new(Self {
+        Rc::new_cyclic(|this| Self {
+            this: this.clone(),
             owner: owner.downgrade(),
             client: Rc::downgrade(client),
             active: Cell::new(true),
@@ -148,7 +81,7 @@ impl TextInputMethodConnection {
 
     /// The content type that best matches the first input scope of the owner, or
     /// `options.content_type` without one.
-    pub fn effective_content_type(&self, options: &super::TextInputOptions) -> super::TextInputContentType {
+    pub fn effective_content_type(&self, options: &super::TextInputOptionsData) -> super::TextInputContentType {
         self.effective_input_scope()
             .map_or(options.content_type, crate::input::InputScopeNameValue::content_type)
     }
@@ -565,12 +498,102 @@ impl TextInputMethodComposition {
     }
 }
 
-impl TextInputMethodClientEvents {
-    pub(crate) fn set_connection(&self, connection: Option<&Rc<TextInputMethodConnection>>) {
-        *self.connection.borrow_mut() = connection.map(Rc::downgrade);
+impl ITextInputMethodComposition for TextInputMethodComposition {
+    fn is_current(&self) -> bool {
+        TextInputMethodComposition::is_current(self)
     }
 
-    pub(crate) fn connection(&self) -> Option<Rc<TextInputMethodConnection>> {
-        self.connection.borrow().as_ref().and_then(Weak::upgrade)
+    fn update(&self, text: &str, cursor: Option<i32>) -> Result<(), TextInputMethodError> {
+        TextInputMethodComposition::update(self, text, cursor)
+    }
+
+    fn apply_edit(&self, edit: &TextInputMethodEdit) -> Result<bool, TextInputMethodError> {
+        TextInputMethodComposition::apply_edit(self, edit)
+    }
+
+    fn select_exact(&self, selection: super::TextSelection) -> Result<(), TextInputMethodError> {
+        TextInputMethodComposition::select_exact(self, selection)
+    }
+
+    fn complete(&self, timestamp: u64) -> Result<bool, TextInputMethodError> {
+        TextInputMethodComposition::complete(self, timestamp)
+    }
+
+    fn commit(&self, text: &str, timestamp: u64) -> Result<bool, TextInputMethodError> {
+        TextInputMethodComposition::commit(self, text, timestamp)
+    }
+
+    fn cancel(&self) -> Result<bool, TextInputMethodError> {
+        TextInputMethodComposition::cancel(self)
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl ITextInputMethodConnection for TextInputMethodConnection {
+    fn is_current(&self) -> bool {
+        TextInputMethodConnection::is_current(self)
+    }
+
+    fn input_scope_names(&self) -> Option<Rc<[crate::input::InputScopeNameValue]>> {
+        TextInputMethodConnection::input_scope_names(self)
+    }
+
+    fn supports_composition(&self) -> bool {
+        TextInputMethodConnection::supports_composition(self)
+    }
+
+    fn supports_exact_edits(&self) -> bool {
+        TextInputMethodConnection::supports_exact_edits(self)
+    }
+
+    fn edit_state(&self) -> Result<TextInputMethodState, TextInputMethodError> {
+        TextInputMethodConnection::edit_state(self)
+    }
+
+    fn apply_edit(&self, edit: &TextInputMethodEdit, timestamp: u64) -> Result<bool, TextInputMethodError> {
+        let this = self.this.upgrade().ok_or(TextInputMethodError::StaleConnection)?;
+        TextInputMethodConnection::apply_edit(&this, edit, timestamp)
+    }
+
+    fn select_exact(&self, selection: super::TextSelection) -> Result<(), TextInputMethodError> {
+        TextInputMethodConnection::select_exact(self, selection)
+    }
+
+    fn replace_surrounding_text(
+        &self,
+        before: usize,
+        after: usize,
+        text: &str,
+        timestamp: u64,
+    ) -> Result<bool, TextInputMethodError> {
+        let this = self.this.upgrade().ok_or(TextInputMethodError::StaleConnection)?;
+        TextInputMethodConnection::replace_surrounding_text(&this, before, after, text, timestamp)
+    }
+
+    fn apply_surrounding_text_edit(
+        &self,
+        edit: &TextInputMethodEdit,
+        timestamp: u64,
+    ) -> Result<bool, TextInputMethodError> {
+        let this = self.this.upgrade().ok_or(TextInputMethodError::StaleConnection)?;
+        TextInputMethodConnection::apply_surrounding_text_edit(&this, edit, timestamp)
+    }
+
+    fn begin_composition(&self) -> Result<Rc<dyn ITextInputMethodComposition>, TextInputMethodError> {
+        let this = self.this.upgrade().ok_or(TextInputMethodError::StaleConnection)?;
+        let composition = TextInputMethodConnection::begin_composition(&this)?;
+        Ok(Rc::new(composition))
+    }
+
+    fn commit_text(&self, text: &str, timestamp: u64) -> Result<bool, TextInputMethodError> {
+        let this = self.this.upgrade().ok_or(TextInputMethodError::StaleConnection)?;
+        TextInputMethodConnection::commit_text(&this, text, timestamp)
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
     }
 }

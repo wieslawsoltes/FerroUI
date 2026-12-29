@@ -22,5 +22,6 @@ crate-type = ["cdylib"]
 [dependencies]
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
-ferroui-android = { workspace = true, features = ["skia"] }
+ferroui-android = { workspace = true }
+ferroui-platform-integration = { workspace = true, features = ["android-skia"] }
 safe-area-demo = { path = "../SafeAreaDemo" }

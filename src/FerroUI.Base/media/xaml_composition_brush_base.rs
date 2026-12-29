@@ -2,6 +2,7 @@
 //! of the brushes of the object model that paint with a composition brush,
 //! such as [`AcrylicBrush`](super::AcrylicBrush) (winui-materials.md).
 
+use crate::media::MediaObjectExt;
 use crate::media::ref_adapter::RefAdapter;
 use crate::media::{Brush, BrushImpl, BrushImplExt, Color, IBrush, ServerBrushFactory};
 use crate::rendering::composition::brushes::ServerXamlCompositionBrush;
@@ -11,15 +12,7 @@ use crate::{ferro_class, ferro_property, FerroObjectImpl, FerroProperty, Ref, St
 use std::cell::RefCell;
 use std::rc::Rc;
 
-/// What a XAML composition brush sends to its server side with each batch:
-/// its fallback colour, the composition brush it paints with and the ids of
-/// the XAML lights that target it.
-pub(crate) struct XamlBrushChanges {
-    pub(crate) fallback_color: Color,
-    pub(crate) composition_brush: Option<crate::rendering::composition::server::ServerObjectId>,
-    pub(crate) light_target_ids: Vec<String>,
-    pub(crate) needs_transparent_window: bool,
-}
+pub(crate) use ferroui_compositor::brushes::XamlBrushChanges;
 
 #[derive(Default)]
 struct XamlBrushState {

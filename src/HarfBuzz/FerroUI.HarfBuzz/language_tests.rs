@@ -8,7 +8,7 @@ use ferroui_base::utilities::{Locale, ReadOnlyMemory};
 use ferroui_controls::testing::{TestServices, UnitTestApplication};
 use std::rc::Rc;
 
-const INTER_FONT: &[u8] = include_bytes!("../../FerroUI.Base/test_assets/fonts/Inter-Regular.ttf");
+const INTER_FONT: &[u8] = include_bytes!("../../FerroUI.Rendering.Contracts/test_assets/fonts/Inter-Regular.ttf");
 
 fn be16(output: &mut Vec<u8>, values: &[u16]) {
     values.iter().for_each(|value| output.extend_from_slice(&value.to_be_bytes()));

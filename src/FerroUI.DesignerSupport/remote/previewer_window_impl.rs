@@ -1,10 +1,7 @@
 use crate::remote::stubs::try_get_stub_feature;
-use ferroui_base::input::raw::IRawInputEventArgs;
-use ferroui_base::input::{IInputRoot, PointerPressedEventArgs};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider};
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::rendering::composition::Compositor;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::{PixelPoint, Point, Rect, Size, Thickness};
 use ferroui_controls::platform::{
@@ -138,6 +135,10 @@ impl IDisposable for PreviewerWindowImpl {
 
 // The members of the top-level are the ones of the base class.
 impl ITopLevelImpl for PreviewerWindowImpl {
+    fn window_id(&self) -> ferroui_base::input::raw::WindowId {
+        self.top_level_impl().window_id()
+    }
+
     fn desktop_scaling(&self) -> f64 {
         self.top_level_impl().desktop_scaling()
     }
@@ -158,15 +159,11 @@ impl ITopLevelImpl for PreviewerWindowImpl {
         self.top_level_impl().surfaces()
     }
 
-    fn compositor(&self) -> Option<Rc<Compositor>> {
-        self.top_level_impl().compositor()
-    }
-
-    fn input(&self) -> Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>> {
+    fn input(&self) -> Option<Rc<dyn Fn(Rc<ferroui_base::input::raw::PlatformRawInputEvent>)>> {
         self.top_level_impl().input()
     }
 
-    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>>) {
+    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<ferroui_base::input::raw::PlatformRawInputEvent>)>>) {
         self.top_level_impl().set_input(value)
     }
 
@@ -200,10 +197,6 @@ impl ITopLevelImpl for PreviewerWindowImpl {
 
     fn set_transparency_level_changed(&self, value: Option<Rc<dyn Fn(WindowTransparencyLevel)>>) {
         self.top_level_impl().set_transparency_level_changed(value)
-    }
-
-    fn set_input_root(&self, input_root: Rc<dyn IInputRoot>) {
-        self.top_level_impl().set_input_root(input_root)
     }
 
     fn point_to_client(&self, point: PixelPoint) -> Point {
@@ -396,9 +389,9 @@ impl IWindowImpl for PreviewerWindowImpl {
         Thickness::default()
     }
 
-    fn begin_move_drag(&self, _e: &PointerPressedEventArgs) {}
+    fn begin_move_drag(&self, _e: &ferroui_base::input::WindowDragTrigger) {}
 
-    fn begin_resize_drag(&self, _edge: WindowEdge, _e: &PointerPressedEventArgs) {}
+    fn begin_resize_drag(&self, _edge: WindowEdge, _e: &ferroui_base::input::WindowDragTrigger) {}
 
     fn resize(&self, client_size: Size, _reason: WindowResizeReason) {
         // Don't let it clientSize be unconstrained or risk running Out Of Memory

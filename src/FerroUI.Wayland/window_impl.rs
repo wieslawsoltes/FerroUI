@@ -6,41 +6,48 @@
 //! The first storage provider is the file chooser of the desktop portal with
 //! a parent handle from `xdg-foreign`.
 
+use crate::i_wayland_xdg_top_level_export::IWaylandXdgTopLevelExport;
+use crate::popup_impl::{IPopupParent, PopupImpl};
 use crate::server::persistent::decoration_mode::DecorationMode;
 use crate::server::persistent::i_w_surface::IWSurface;
 use crate::server::persistent::i_w_surface_event_sink::PlatformInputEventCookie;
-use crate::popup_impl::{IPopupParent, PopupImpl};
-use crate::server::persistent::i_w_xdg_top_level::{IWXdgShellSurface, IWXdgTopLevel, WXdgShellSurfaceProxy, WXdgTopLevelProxy};
+use crate::server::persistent::i_w_xdg_top_level::{
+    IWXdgShellSurface, IWXdgTopLevel, WXdgShellSurfaceProxy, WXdgTopLevelProxy,
+};
 use crate::server::persistent::xdg_configure_batch::{XdgConfigureBatch, XdgToplevelStates};
+use crate::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandPlatformHandle;
 use crate::server::wayland_dispatch_priority::WaylandDispatchPriority;
 use crate::server::wayland_worker_client::WaylandWorkerClient;
 use crate::window_impl_base::{get, set, Callback, ISinkOwner, RawEvent, WindowBaseImpl};
-use crate::i_wayland_xdg_top_level_export::IWaylandXdgTopLevelExport;
 use crate::window_impl_sink::WindowImplSink;
-use ferroui_base::input::LocalBoxFuture;
+use crate::window_impl_text_input::WaylandTextInputMethod;
+use ferroui_accessibility_contracts::IAccessibilityNode;
 use ferroui_freedesktop::dbus_system_dialog::{DBusSystemDialog, ParentLeaseProvider};
 use ferroui_freedesktop::i_portal_parent_lease::IPortalParentLease;
-use crate::window_impl_text_input::WaylandTextInputMethod;
-use ferroui_base::input::platform::IClipboard;
-use ferroui_base::input::text_input::ITextInputMethodImpl;
-use ferroui_base::input::raw::{IRawInputEventArgs, RawPointerEventArgs, RawPointerEventType};
-use ferroui_base::input::{IInputRoot, KeyboardDevice, PointerPressedEventArgs, WindowDecorationsElementRole};
-use ferroui_base::platform::storage::file_io::BclLauncher;
-use ferroui_base::platform::storage::{FallbackStorageProvider, ILauncher, IStorageProvider, StorageProviderFactory};
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider, PlatformThemeVariant};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::rendering::composition::Compositor;
-use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, PixelSize, Point, Rect, Size, Thickness};
-use ferroui_controls::platform::{
-    IPlatformHandle, IPopupImpl, IScreenImpl, ITopLevelImpl, IWaylandOptionsToplevelImplFeature, IWindowBaseImpl,
-    IWindowIconImpl, IWindowImpl, PlatformRequestedDrawnDecoration,
+use ferroui_geometry::{Matrix, PixelPoint, PixelSize, Point, Rect, Size, Thickness};
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_platform_core::platform::{IOptionalFeatureProvider, IPlatformHandle};
+use ferroui_rendering_contracts::platform::MemoryTrimLevel;
+use ferroui_platform_core::IDisposable;
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
+use ferroui_windowing_contracts::input::LocalBoxFuture;
+use ferroui_windowing_contracts::input::platform::IClipboard;
+use ferroui_windowing_contracts::input::raw::{
+    PlatformRawInputEvent, PlatformRawInputEventKind, RawPointerEventType, WindowDragTrigger, WindowId,
 };
-use ferroui_controls::{
-    AcrylicPlatformCompensationLevels, TopLevel, WindowCloseReason, WindowDecorations, WindowEdge, WindowResizeReason,
+use ferroui_windowing_contracts::input::text_input::ITextInputMethodImpl;
+use ferroui_windowing_contracts::input::WindowDecorationsElementRole;
+use ferroui_windowing_contracts::storage::file_io::BclLauncher;
+use ferroui_windowing_contracts::storage::{
+    FallbackStorageProvider, ILauncher, IStorageProvider, StorageProviderFactory,
+};
+use ferroui_windowing_contracts::platform::{
+    AcrylicPlatformCompensationLevels, ICursorImpl, INativeControlHostImpl, IPopupImpl, IScreenImpl, ITopLevelImpl,
+    IWaylandOptionsToplevelImplFeature, IWindowBaseImpl, IWindowIconImpl, IWindowImpl,
+    PlatformRequestedDrawnDecoration, PlatformThemeVariant, WindowCloseReason, WindowDecorations, WindowEdge, WindowResizeReason,
     WindowState, WindowTransparencyLevel,
 };
-use ferroui_controls::platform::managed_storage_fallback;
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -200,16 +207,18 @@ pub(crate) fn worker_cookie(cookie: Option<&Rc<dyn Any>>) -> Option<PlatformInpu
 impl WindowImpl {
     /// A window with its top-level on the compositor: the constructor waits for the first
     /// configure of the compositor.
-    pub fn new(client: Rc<WaylandWorkerClient>, keyboard: Rc<KeyboardDevice>) -> Rc<Self> {
-        Self::try_new(client, keyboard, None).unwrap_or_else(|error| crate::FerroWaylandError::new(error).throw())
+    pub fn new(client: Rc<WaylandWorkerClient>) -> Rc<Self> {
+        Self::try_new(client, None).unwrap_or_else(|error| crate::FerroWaylandError::new(error).throw())
     }
 
-    pub(crate) fn try_new(client: Rc<WaylandWorkerClient>, keyboard: Rc<KeyboardDevice>,
-        role: Option<crate::layer_shell::LayerRole>) -> Result<Rc<Self>, String> {
+    pub(crate) fn try_new(
+        client: Rc<WaylandWorkerClient>,
+        role: Option<crate::layer_shell::LayerRole>,
+    ) -> Result<Rc<Self>, String> {
         let window = Rc::new_cyclic(|this| Self {
             layer_role: RefCell::new(role),
             this: this.clone(),
-            base: WindowBaseImpl::new(client, keyboard),
+            base: WindowBaseImpl::new(client),
             current_sink: RefCell::new(None),
             surfaces: Arc::new(Mutex::new(Vec::new())),
             surface_proxy: RefCell::new(None),
@@ -247,13 +256,23 @@ impl WindowImpl {
     pub(crate) fn configure_layer(&self, config: crate::layer_shell::LayerConfig) -> Result<(), String> {
         let mut role = self.layer_role.borrow_mut();
         let role = role.as_mut().ok_or("This window has an xdg role")?;
-        if role.config == config { return Ok(()); }
+        if role.config == config {
+            return Ok(());
+        }
         if let Some(proxy) = self.surface_proxy() {
             let id = proxy.id();
-            self.base.client().invoke_oob(move |worker| {
-                worker.state.top_levels.get_mut(&id).ok_or("The layer surface has closed".to_string())?
-                    .configure_layer(config)
-            }).recv().map_err(|_| "The Wayland worker stopped")??;
+            self.base
+                .client()
+                .invoke_oob(move |worker| {
+                    worker
+                        .state
+                        .top_levels
+                        .get_mut(&id)
+                        .ok_or("The layer surface has closed".to_string())?
+                        .configure_layer(config)
+                })
+                .recv()
+                .map_err(|_| "The Wayland worker stopped")??;
         }
         role.config = config;
         Ok(())
@@ -340,7 +359,7 @@ impl WindowImpl {
         let is_suspended = batch.states.contains(XdgToplevelStates::SUSPENDED);
         let was_suspended = self.is_suspended.replace(is_suspended);
         if is_suspended && !was_suspended {
-            Compositor::request_memory_trim(ferroui_base::platform::MemoryTrimLevel::Background);
+            ferroui_rendering_contracts::platform::request_memory_trim(MemoryTrimLevel::Background);
         }
 
         if let Some(new_client_size) = outcome.client_size {
@@ -352,7 +371,9 @@ impl WindowImpl {
     }
 
     fn update_activation(&self, active: bool) {
-        if self.is_activated.replace(active) == active { return; }
+        if self.is_activated.replace(active) == active {
+            return;
+        }
         if let Some(notify) = get(if active { &self.base.activated } else { &self.base.deactivated }) {
             notify();
         }
@@ -366,15 +387,14 @@ impl WindowImpl {
 
     /// The storage providers of the window, in the order of the reference.
     fn build_storage_factories(&self) -> Vec<StorageProviderFactory> {
-        let window = self.this.clone();
         let portal_window = self.this.clone();
         // Probe xdg-foreign-v2 export at factory-eval time. The DBus portal is only
         // useful with a real wayland: parent_window — exposing the dialog as a
         // floating, unparented window is worse UX than a managed in-process picker.
         // If the probe fails (no exporter global, surface not mapped, or compositor
         // never delivers the handle), return None and let FallbackStorageProvider
-        // move on to the managed chooser of the theme. The factory is re-evaluated on every
-        // (re)connect via FallbackStorageProvider::reset.
+        // move on to the injected fallback storage provider factory (if any). The
+        // factory is re-evaluated on every (re)connect via FallbackStorageProvider::reset.
         let portal: StorageProviderFactory = Rc::new(move || {
             let window = portal_window.clone();
             Box::pin(async move {
@@ -385,15 +405,16 @@ impl WindowImpl {
                 DBusSystemDialog::try_create_async(Some(provider)).await
             })
         });
-        vec![portal, Rc::new(move || {
-            // HACK: relies on focus root being TopLevel which currently is true
-            let provider: Option<Rc<dyn IStorageProvider>> = window
-                .upgrade()
-                .and_then(|window| window.base.input_root())
-                .and_then(|input_root| input_root.focus_root().cast::<TopLevel>())
-                .map(|tl| managed_storage_fallback(&tl));
-            Box::pin(std::future::ready(provider))
-        })]
+        let mut factories = vec![portal];
+        if let Some(fallback_factory) = self.base.client().fallback_storage_provider_factory() {
+            let window = self.this.clone();
+            factories.push(Rc::new(move || {
+                let provider: Option<Rc<dyn IStorageProvider>> =
+                    window.upgrade().map(|window| fallback_factory.create_provider(&*window));
+                Box::pin(std::future::ready(provider))
+            }));
+        }
+        factories
     }
 
     /// The parent handle of a portal dialog of this window (`wayland:<handle>`), `None` on a
@@ -509,22 +530,25 @@ impl ISinkOwner for WindowImpl {
 
     // Title-bar move and edge-resize chrome dispatch is xdg_toplevel-specific.
     fn handle_surface_specific_dispatch(&self, args: &RawEvent) -> bool {
-        // TODO: We need to properly check if touch contact is primary, but it's tracked in TouchDevice,
-        // so we might want to move that handling to x-plat part of the codebase
-        // another point is that we generally need to cancel implicit capture if pointer gesture started
-        // with right mouse button
-        let (Some(input_root), Some(mouse)) = (self.base.input_root(), args.downcast_ref::<RawPointerEventArgs>()) else {
+        let (position, cookie) = match args.kind() {
+            PlatformRawInputEventKind::Pointer(pointer)
+                if matches!(pointer.event_type, RawPointerEventType::LeftButtonDown | RawPointerEventType::TouchBegin) =>
+            {
+                (pointer.point.position, worker_cookie(pointer.platform_cookie_data.as_ref()))
+            }
+            PlatformRawInputEventKind::Touch(touch) if touch.event_type == RawPointerEventType::TouchBegin => {
+                (touch.point.position, worker_cookie(touch.platform_cookie_data.as_ref()))
+            }
+            _ => return false,
+        };
+
+        let Some(chrome_hit_test) = get(&self.base.chrome_hit_test) else {
             return false;
         };
-        if !matches!(mouse.type_(), RawPointerEventType::LeftButtonDown | RawPointerEventType::TouchBegin) {
-            return false;
-        }
-
-        let Some(chrome_role) = input_root.hit_test_chrome_element(mouse.position()) else {
+        let Some(chrome_role) = chrome_hit_test(position) else {
             return false;
         };
         let proxy = self.surface_proxy();
-        let cookie = worker_cookie(mouse.platform_input_event_cookie().as_ref());
         if chrome_role == WindowDecorationsElementRole::TitleBar {
             if let Some(proxy) = proxy {
                 proxy.move_(cookie, WaylandDispatchPriority::Oob);
@@ -545,13 +569,10 @@ impl ISinkOwner for WindowImpl {
     }
 }
 
-/// The parent of the portal dialogs of a Wayland window: an export of its surface through
-/// `zxdg_exporter_v2` (`wayland:HANDLE`), made for each lease, for the print portal (#1891, the
-/// feature `printing`).
-#[cfg(feature = "printing")]
+/// The parent of portal dialogs for a Wayland window: an export of its surface through
+/// `zxdg_exporter_v2` (`wayland:HANDLE`), made for each lease.
 struct WaylandPortalParentWindow(Weak<WindowImpl>);
 
-#[cfg(feature = "printing")]
 impl ferroui_freedesktop::IPortalParentWindow for WaylandPortalParentWindow {
     fn acquire_portal_parent_lease(&self) -> LocalBoxFuture<Option<Rc<dyn IPortalParentLease>>> {
         WindowImpl::acquire_portal_parent_lease_async(self.0.clone())
@@ -583,10 +604,10 @@ impl IOptionalFeatureProvider for WindowImpl {
             return Some(Rc::new(storage_provider));
         }
 
-        if feature_type == TypeId::of::<dyn ferroui_controls::platform::INativeControlHostImpl>() {
+        if feature_type == TypeId::of::<dyn INativeControlHostImpl>() {
             // Controls drawn from frames (a web view in the frame modes) start from the window;
             // nothing is embedded (#1753).
-            let host: Rc<dyn ferroui_controls::platform::INativeControlHostImpl> = self
+            let host: Rc<dyn INativeControlHostImpl> = self
                 .native_control_host
                 .borrow_mut()
                 .get_or_insert_with(crate::wayland_native_control_host::WaylandNativeControlHost::new)
@@ -594,8 +615,8 @@ impl IOptionalFeatureProvider for WindowImpl {
             return Some(Rc::new(host));
         }
 
-        if feature_type == TypeId::of::<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider>() {
-            let provider: Rc<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider> = self
+        if feature_type == TypeId::of::<dyn ferroui_rendering_contracts::rendering::composition::INativeOverlaySurfaceProvider>() {
+            let provider: Rc<dyn ferroui_rendering_contracts::rendering::composition::INativeOverlaySurfaceProvider> = self
                 .overlay_surface_provider
                 .borrow_mut()
                 .get_or_insert_with(crate::overlay_surface_provider::WaylandOverlaySurfaceProvider::new)
@@ -608,18 +629,10 @@ impl IOptionalFeatureProvider for WindowImpl {
             return Some(Rc::new(this));
         }
 
-        // Printing (#1891, the feature `printing`): the desktop's print dialog through the print
-        // portal of `ferroui-freedesktop`, parented by an export of this window's surface; created
-        // when the print provider of the top level is first asked for. The provider keeps the top
-        // level (the focus root of the input root) for its managed parts.
-        #[cfg(feature = "printing")]
-        if feature_type == TypeId::of::<dyn ferroui_printing::IPrintProvider>() {
-            let top_level = self.base.input_root()?.focus_root().cast::<TopLevel>()?;
+        if feature_type == TypeId::of::<dyn ferroui_freedesktop::IPortalParentWindow>() {
             let parent: Rc<dyn ferroui_freedesktop::IPortalParentWindow> =
                 Rc::new(WaylandPortalParentWindow(self.this.clone()));
-            let provider: Rc<dyn ferroui_printing::IPrintProvider> =
-                Rc::new(ferroui_freedesktop::PortalPrintProvider::new(&top_level, parent));
-            return Some(Rc::new(provider));
+            return Some(Rc::new(parent));
         }
 
         if feature_type == TypeId::of::<dyn IScreenImpl>() {
@@ -658,12 +671,16 @@ impl IDisposable for WindowImpl {
 }
 
 impl ITopLevelImpl for WindowImpl {
+    fn window_id(&self) -> WindowId {
+        self.base.window_id
+    }
+
     fn desktop_scaling(&self) -> f64 {
         1.0
     }
 
     fn handle(&self) -> Option<Rc<dyn IPlatformHandle>> {
-        None
+        Some(Rc::new(WaylandPlatformHandle::new(self.base.surface_metrics())))
     }
 
     fn client_size(&self) -> Size {
@@ -685,16 +702,28 @@ impl ITopLevelImpl for WindowImpl {
         Arc::new(move || surfaces.lock().unwrap_or_else(PoisonError::into_inner).clone())
     }
 
-    fn compositor(&self) -> Option<Rc<Compositor>> {
-        Some(self.base.client().compositor().clone())
-    }
-
-    fn input(&self) -> Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>> {
+    fn input(&self) -> Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>> {
         get(&self.base.input)
     }
 
-    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>>) {
+    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>>) {
         set(&self.base.input, value);
+    }
+
+    fn chrome_hit_test(&self) -> Option<Rc<dyn Fn(Point) -> Option<WindowDecorationsElementRole>>> {
+        get(&self.base.chrome_hit_test)
+    }
+
+    fn set_chrome_hit_test(&self, value: Option<Rc<dyn Fn(Point) -> Option<WindowDecorationsElementRole>>>) {
+        set(&self.base.chrome_hit_test, value);
+    }
+
+    fn accessibility_root(&self) -> Option<Rc<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>> {
+        get(&self.base.accessibility_root)
+    }
+
+    fn set_accessibility_root(&self, value: Option<Rc<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>>) {
+        set(&self.base.accessibility_root, value);
     }
 
     fn paint(&self) -> Option<Rc<dyn Fn(Rect)>> {
@@ -729,10 +758,6 @@ impl ITopLevelImpl for WindowImpl {
         set(&self.base.transparency_level_changed, value);
     }
 
-    fn set_input_root(&self, input_root: Rc<dyn IInputRoot>) {
-        self.base.set_input_root(input_root);
-    }
-
     fn point_to_client(&self, point: PixelPoint) -> Point {
         self.base.point_to_client(point)
     }
@@ -741,9 +766,9 @@ impl ITopLevelImpl for WindowImpl {
         self.base.point_to_screen(point)
     }
 
-    fn client_to_screen_transform(&self) -> Option<ferroui_base::Matrix> {
+    fn client_to_screen_transform(&self) -> Option<Matrix> {
         let origin = self.base.point_to_screen(Point::default());
-        Some(ferroui_base::Matrix::new(1.0, 0.0, 0.0, 1.0, f64::from(origin.x), f64::from(origin.y)))
+        Some(Matrix::new(1.0, 0.0, 0.0, 1.0, f64::from(origin.x), f64::from(origin.y)))
     }
 
     fn set_cursor(&self, cursor: Option<Rc<dyn ICursorImpl>>) {
@@ -818,7 +843,6 @@ impl IWindowBaseImpl for WindowImpl {
                     Err(_) if self.layer_role.borrow().is_some() => {
                         // A named output may disappear while this window is hidden. The framework
                         // is still inside show_core; deliver Closed after it finishes mapping.
-                        use ferroui_base::threading::{Dispatcher, DispatcherPriority};
                         Dispatcher::ui_thread().post_local(move || this.dispose(), DispatcherPriority::NORMAL);
                         return;
                     }
@@ -909,9 +933,7 @@ impl IWindowImpl for WindowImpl {
             }
             WindowState::Minimized => {
                 proxy.set_minimized();
-                ferroui_base::rendering::composition::Compositor::request_memory_trim(
-                    ferroui_base::platform::MemoryTrimLevel::Background,
-                );
+                ferroui_rendering_contracts::platform::request_memory_trim(MemoryTrimLevel::Background);
             }
         }
     }
@@ -1037,18 +1059,16 @@ impl IWindowImpl for WindowImpl {
         Thickness::default()
     }
 
-    fn begin_move_drag(&self, e: &PointerPressedEventArgs) {
-        let cookie = worker_cookie(e.platform_input_event_cookie());
-        e.pointer().capture(None);
+    fn begin_move_drag(&self, trigger: &WindowDragTrigger) {
+        let cookie = worker_cookie(trigger.platform_cookie_data.as_ref());
         if let Some(proxy) = self.surface_proxy() {
             proxy.move_(cookie, WaylandDispatchPriority::Oob);
         }
     }
 
-    fn begin_resize_drag(&self, edge: WindowEdge, e: &PointerPressedEventArgs) {
+    fn begin_resize_drag(&self, edge: WindowEdge, trigger: &WindowDragTrigger) {
         let resize_edge = resize_edge_of_window_edge(edge);
-        let cookie = worker_cookie(e.platform_input_event_cookie());
-        e.pointer().capture(None);
+        let cookie = worker_cookie(trigger.platform_cookie_data.as_ref());
         if let Some(proxy) = self.surface_proxy() {
             proxy.resize(cookie, resize_edge, WaylandDispatchPriority::Oob);
         }

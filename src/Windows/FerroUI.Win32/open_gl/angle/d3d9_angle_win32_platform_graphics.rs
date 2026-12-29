@@ -3,10 +3,10 @@
 
 use super::d3d11_angle_win32_platform_graphics::probe_display;
 use super::{AngleWin32EglDisplay, Win32AngleEglInterface};
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::platform::{IPlatformGraphics, IPlatformGraphicsContext};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::utilities::ThreadBound;
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
+use ferroui_graphics_contracts::platform::{IPlatformGraphics, IPlatformGraphicsContext};
+use ferroui_platform_core::IDisposable;
+use ferroui_platform_core::utilities::ThreadBound;
 use ferroui_opengl::egl::{EglContext, EglContextOptions};
 use std::cell::RefCell;
 use std::rc::Rc;

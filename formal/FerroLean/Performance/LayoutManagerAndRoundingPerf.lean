@@ -152,28 +152,4 @@ theorem round_up_grid_ge_and_monotone (v1 v2 q : Nat) (hq : 0 < q) (hle : v1 ≤
   have hmul : (v1 + q - 1) / q * q ≤ (v2 + q - 1) / q * q := Nat.mul_le_mul_right q hdiv
   exact ⟨by omega, by omega, hmul⟩
 
-/-- **Verified Bug Witness & Fix (`server_composition_visual_cache.rs:128,135,198`)**:
-    In scaled integer tenths (`10 = 1.0 px`), the buggy tautology `is_close_real(f, f)` ALWAYS skips `+1`,
-    truncating `5` (`0.5 px`) to `0 px` (dropping rendering completely!). Comparing against `u * 10`
-    (`is_close_real(f, u as f64)`) rounds every fractional positive extent up to `≥ 1 px` with zero clipping. -/
-def cachePixelDimBuggy (scaledTenths : Nat) : Nat :=
-  let u := scaledTenths / 10
-  if scaledTenths = scaledTenths then u else u + 1
-
-def cachePixelDimFixed (scaledTenths : Nat) : Nat :=
-  let u := scaledTenths / 10
-  if scaledTenths = u * 10 then u else u + 1
-
-theorem visual_cache_rounding_bug_witness_and_fix (scaledTenths : Nat) :
-    cachePixelDimBuggy 5 = 0 ∧
-    cachePixelDimFixed 5 = 1 ∧
-    scaledTenths ≤ cachePixelDimFixed scaledTenths * 10 ∧
-    (0 < scaledTenths → 1 ≤ cachePixelDimFixed scaledTenths) := by
-  refine ⟨by decide, by decide, ?_, ?_⟩
-  · dsimp only [cachePixelDimFixed]
-    split <;> omega
-  · intro hpos
-    dsimp only [cachePixelDimFixed]
-    split <;> omega
-
 end FerroLean.Performance.LayoutManagerAndRoundingPerf

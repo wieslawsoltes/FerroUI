@@ -1,13 +1,13 @@
 use super::{AutoReleasePool, GaneshMetalExternalObjectsFeature};
 use crate::GaneshGrContext;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::{
     IExternalObjectsHandleWrapRenderInterfaceContextFeature,
     IExternalObjectsRenderInterfaceContextFeature, IOptionalFeatureProvider,
     IPlatformGraphicsContext, PlatformRenderTargetState, RenderTargetSceneInfo,
 };
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::reactive::IDisposable;
+use ferroui_rendering_contracts::PixelSize;
 use ferroui_metal::{
     try_get_metal_surface, IMetalDevice, IMetalExternalObjectsFeature,
     IMetalPlatformSurfaceRenderTarget, IMetalPlatformSurfaceRenderingSession,
@@ -205,25 +205,25 @@ impl ISkiaGpuRenderTarget for GaneshMetalRenderTarget {
         &self,
         _scene_info: &RenderTargetSceneInfo,
         surface_props: &skia_safe::SurfaceProps,
-    ) -> Result<Rc<dyn ISkiaGpuRenderSession>, ferroui_base::platform::RenderTargetError> {
+    ) -> Result<Rc<dyn ISkiaGpuRenderSession>, ferroui_rendering_contracts::platform::RenderTargetError> {
         let Some(target) = self.target.borrow().clone() else {
-            return Err(ferroui_base::RenderTargetCorruptedError::new_with_message(
+            return Err(ferroui_rendering_contracts::RenderTargetCorruptedError::new_with_message(
                 "GaneshMetalRenderTarget has been disposed",
             )
             .into());
         };
         let Some(context) = self.context.borrow().clone() else {
-            return Err(ferroui_base::RenderTargetCorruptedError::new_with_message(
+            return Err(ferroui_rendering_contracts::RenderTargetCorruptedError::new_with_message(
                 "GaneshMetalSkiaGpu has been disposed",
             )
             .into());
         };
         let state = target.state();
         if state.is_corrupted {
-            return Err(ferroui_base::RenderTargetCorruptedError::new().into());
+            return Err(ferroui_rendering_contracts::RenderTargetCorruptedError::new().into());
         }
         if !state.is_ready {
-            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+            return Err(ferroui_rendering_contracts::RenderTargetNotReadyError::new().into());
         }
 
         let auto_release_pool = AutoReleasePool::new();
@@ -233,7 +233,7 @@ impl ISkiaGpuRenderTarget for GaneshMetalRenderTarget {
         if raw_texture.is_null() || size.width <= 0 || size.height <= 0 {
             session.dispose();
             auto_release_pool.dispose();
-            return Err(ferroui_base::RenderTargetNotReadyError::new_with_message(
+            return Err(ferroui_rendering_contracts::RenderTargetNotReadyError::new_with_message(
                 "The Metal surface has no drawable.",
             )
             .into());
@@ -263,7 +263,7 @@ impl ISkiaGpuRenderTarget for GaneshMetalRenderTarget {
             drop(backend_target);
             session.dispose();
             auto_release_pool.dispose();
-            return Err(ferroui_base::RenderTargetCorruptedError::new_with_message(
+            return Err(ferroui_rendering_contracts::RenderTargetCorruptedError::new_with_message(
                 "Unable to create a Skia surface for the Metal texture.",
             )
             .into());
@@ -363,12 +363,12 @@ impl ISkiaGpuRenderSession for GaneshMetalRenderSession {
 #[cfg(all(test, target_os = "macos"))]
 pub(super) mod tests {
     use super::*;
-    use ferroui_base::media::Colors;
-    use ferroui_base::platform::{
+    use ferroui_rendering_contracts::media::Colors;
+    use ferroui_rendering_contracts::platform::{
         IPlatformRenderInterface,
     };
-    use ferroui_base::reactive::Disposable;
-    use ferroui_base::Vector;
+    use ferroui_rendering_contracts::reactive::Disposable;
+    use ferroui_rendering_contracts::Vector;
     use ferroui_skia_core::gpu::SkiaGpuBackend;
     use ferroui_skia_core::{ImmutableBitmap, PlatformRenderInterface, SurfaceRenderTarget};
     use std::ffi::c_void;

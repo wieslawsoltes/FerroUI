@@ -1,13 +1,13 @@
 //! GPU filter layers. No effect reads canvas pixels back to the CPU.
 use super::*;
-use ferroui_base::media::{effects::IEffect, ColorMatrix, ColorMatrixAlphaMode, ConvolveMatrix};
-use ferroui_base::rendering::composition::server::{LightSource, LIGHT_MAP_MAX_SCALE};
+use ferroui_rendering_contracts::media::{effects::IEffect, ColorMatrix, ColorMatrixAlphaMode, ConvolveMatrix};
+use ferroui_rendering_contracts::rendering::composition::server::{LightSource, LIGHT_MAP_MAX_SCALE};
 
 pub(super) enum Filter {
     None,
     #[cfg(feature = "runtime-shaders")]
     Custom {
-        effect: ferroui_base::media::effects::ImmutableCustomEffect,
+        effect: ferroui_rendering_contracts::media::effects::ImmutableCustomEffect,
         area: Rect,
         scale: f32,
     },
@@ -709,13 +709,13 @@ impl IDrawingContextWithAcrylicLikeSupport for DrawingContext {
         }
         // The noise texture the materials share. WIC decodes it once for a device; a texture that
         // was lost with its device is decoded again.
-        ferroui_base::ferro_thread_local! {
+        ferroui_rendering_contracts::ferro_thread_local! {
             static NOISE: RefCell<Option<Bitmap>> = RefCell::new(None);
         }
         let source = NOISE.with_borrow_mut(|noise| {
             if noise.as_ref().is_none_or(|bitmap| bitmap.is_corrupted()) {
                 *noise = Bitmap::decode(&mut std::io::Cursor::new(
-                    ferroui_base::media::NOISE_ASSET_PNG,
+                    ferroui_rendering_contracts::media::NOISE_ASSET_PNG,
                 ))
                 .ok();
             }

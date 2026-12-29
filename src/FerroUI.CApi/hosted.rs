@@ -340,7 +340,7 @@ mod platform {
     pub(super) fn set_up(_flags: i64) -> Result<()> {
         use crate::error::Error;
         use ferroui_controls::{AppBuilder, Application};
-        use ferroui_ios::platform::IosApplicationExtensions;
+        use ferroui_platform_integration::ios::IosApplicationExtensions;
 
         let builder = AppBuilder::configure::<Application>().use_ios().setup_without_starting();
         let application = builder
@@ -358,7 +358,8 @@ mod platform {
     pub(super) fn set_up(flags: i64) -> Result<()> {
         use crate::error::Error;
         use ferroui_base::media::FontManagerOptions;
-        use ferroui_browser::{BrowserAccessibilityMode, BrowserAppBuilder, BrowserPlatformOptions};
+        use ferroui_browser::{BrowserAccessibilityMode, BrowserPlatformOptions};
+        use ferroui_platform_integration::browser::BrowserAppBuilder;
         use ferroui_controls::{AppBuilder, Application};
         use ferroui_fonts_inter::AppBuilderExtension;
 
@@ -399,7 +400,7 @@ mod platform {
     /// The builder the application class of the system calls when it loads the library.
     #[cfg(all(feature = "android", target_os = "android"))]
     fn android_builder() -> ferroui_controls::AppBuilder {
-        use ferroui_android::AndroidApplicationExtensions;
+        use ferroui_platform_integration::android::AndroidApplicationExtensions;
         #[cfg(feature = "host-frames")]
         let host_setup = std::rc::Rc::new(std::cell::RefCell::new(crate::host_frames::begin_platform_setup()));
         let builder = ferroui_controls::AppBuilder::configure::<ferroui_controls::Application>().use_android();
@@ -415,7 +416,7 @@ mod platform {
     }
 
     #[cfg(all(feature = "android", target_os = "android"))]
-    ferroui_android::android_application!(android_builder);
+    ferroui_platform_integration::android_application!(android_builder);
 }
 
 /// The views placed in windows of the host, per platform.
@@ -439,7 +440,7 @@ mod views {
         Embedded(Ref<ferroui_controls::embedding::EmbeddableControlRoot>),
         /// An XEmbed plug (Linux).
         #[cfg(all(feature = "desktop", target_os = "linux"))]
-        Plug(ferroui_x11::XEmbedPlug),
+        Plug(ferroui_desktop::XEmbedPlug),
         /// A view the host created (Android).
         #[cfg(all(feature = "android", target_os = "android"))]
         Android(std::rc::Rc<ferroui_android::FerroView>),
@@ -448,7 +449,7 @@ mod views {
         Ios(objc2::rc::Retained<ferroui_ios::FerroView>),
         /// A view over an element of the page (the browser).
         #[cfg(all(feature = "browser", target_family = "wasm"))]
-        Browser(std::rc::Rc<ferroui_browser::FerroView>),
+        Browser(std::rc::Rc<ferroui_platform_integration::browser::FerroView>),
     }
 
     impl HostView {
@@ -585,15 +586,16 @@ mod views {
         #[cfg(all(feature = "desktop", target_os = "linux"))]
         if kind == crate::FERRO_VIEW_DETACHED || kind == crate::FERRO_VIEW_X11 {
             let plug = if parent.is_null() {
-                ferroui_x11::XEmbedPlug::create()
+                ferroui_desktop::XEmbedPlug::create()
             } else {
-                ferroui_x11::XEmbedPlug::create_in(parent as usize as _)
+                ferroui_desktop::XEmbedPlug::create_in(parent as usize as _)
             };
             let native = plug.handle() as usize;
             return Ok(HostView { root: plug.root().upcast(), native, kind: Kind::Plug(plug) });
         }
         #[cfg(all(feature = "android", target_os = "android"))]
         if kind == crate::FERRO_VIEW_ANDROID {
+            use ferroui_platform_integration::android::FerroViewExt;
             let view = ferroui_android::FerroView::from_native_handle(parent as usize as i64)
                 .ok_or_else(|| Error::new(crate::FERRO_NOT_FOUND, "no FerroView has this native handle"))?;
             let root = view
@@ -603,9 +605,10 @@ mod views {
         }
         #[cfg(all(feature = "ios", target_os = "ios"))]
         if kind == crate::FERRO_VIEW_DETACHED || kind == crate::FERRO_VIEW_UIVIEW {
+            use ferroui_platform_integration::ios::{create_hosted_ios_view, FerroViewExt};
             let main_thread = objc2::MainThreadMarker::new()
                 .ok_or_else(|| Error::new(crate::FERRO_WRONG_THREAD, "a UIView is made on the main thread"))?;
-            let view = ferroui_ios::FerroView::new(main_thread);
+            let view = create_hosted_ios_view(main_thread);
             let native = objc2::rc::Retained::as_ptr(&view) as usize;
             if !parent.is_null() {
                 // SAFETY: the caller gives a `UIView *` of the host, on the main thread.
@@ -623,7 +626,7 @@ mod views {
                 .map_err(|_| Error::new(crate::FERRO_INVALID_UTF8, "the ID of the element is not UTF-8"))?;
             let host = dom_helper::get_element_by_id(id, &BrowserWindowingPlatform::global_this())
                 .ok_or_else(|| Error::new(crate::FERRO_NOT_FOUND, format!("the page has no element {id}")))?;
-            let view = ferroui_browser::FerroView::with_host(host);
+            let view = ferroui_platform_integration::browser::FerroView::with_host(host);
             return Ok(HostView { root: view.top_level(), native: parent as usize, kind: Kind::Browser(view) });
         }
         Err(Error::new(

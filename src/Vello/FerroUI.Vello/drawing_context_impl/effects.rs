@@ -56,18 +56,18 @@ use super::{DrawingContextImpl, SavedKind};
 use crate::helpers::pixel_format_helper::to_image;
 use crate::scene::{IVelloSceneSink, VelloCpuSceneSink, VelloSceneBrush, VelloSceneFilter, VelloSceneImage};
 use crate::vello_extensions::rect_path;
-use ferroui_base::media::effects::{IEffect, ImmutableCustomEffect};
-use ferroui_base::media::{ColorMatrix, ColorMatrixAlphaMode, ConvolveMatrix};
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::media::effects::{IEffect, ImmutableCustomEffect};
+use ferroui_rendering_contracts::media::{ColorMatrix, ColorMatrixAlphaMode, ConvolveMatrix};
+use ferroui_rendering_contracts::platform::{
     IDrawingContextImpl, IDrawingContextImplWithEffects, LightingParameters, MultiplyLayerFactors, PixelOperation,
 };
-use ferroui_base::{PixelSize, Rect};
+use ferroui_rendering_contracts::{PixelSize, Rect};
 use kurbo::{Affine, Shape, Vec2};
 use peniko::color::AlphaColor;
 use peniko::BlendMode;
 use std::cell::Cell;
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static CPU_LAYERS: Cell<u64> = Cell::new(0);
 }
 
@@ -766,7 +766,7 @@ impl IDrawingContextImplWithEffects for DrawingContextImpl {
         // the colour matrix pass on the device in a GPU mode and on the
         // WebGL2 context of the canvas in the hybrid mode of a web page, in a
         // scene of the processor otherwise.
-        if effect.as_any().is::<ferroui_base::media::ImmutableLuminanceToAlphaEffect>() {
+        if effect.as_any().is::<ferroui_rendering_contracts::media::ImmutableLuminanceToAlphaEffect>() {
             #[cfg(any(feature = "hybrid", feature = "gpu"))]
             if let Some(layer) = self.device_layer(clip_rect) {
                 let outer = self.enter_device_scene(&layer);
@@ -1243,7 +1243,7 @@ impl DrawingContextImpl {
     /// bitmap blending mode in effect. `false` leaves it to the compositor's light map: a scene
     /// that is not the canvas's, more lights than the program holds, or a program that did not
     /// compile.
-    fn draw_lighting_on_web_gl(&mut self, rect: Rect, lighting: &ferroui_base::platform::LightingParameters) -> bool {
+    fn draw_lighting_on_web_gl(&mut self, rect: Rect, lighting: &ferroui_rendering_contracts::platform::LightingParameters) -> bool {
         use crate::effect_uniforms::{self as blocks, LightingOutput};
         use crate::web_gl::LayerProgram;
         let Some(gpu) = self.scene().web_gl_gpu() else {
@@ -1256,9 +1256,9 @@ impl DrawingContextImpl {
         }
         let transform = self.device_transform();
         let m = transform.as_coeffs();
-        let matrix = ferroui_base::Matrix::new(m[0], m[1], m[2], m[3], m[4], m[5]);
+        let matrix = ferroui_rendering_contracts::Matrix::new(m[0], m[1], m[2], m[3], m[4], m[5]);
         let viewport = PixelSize::new(self.scene().width() as i32, self.scene().height() as i32);
-        let Some(region) = ferroui_base::platform::EffectRasterRegion::new(rect, matrix, viewport) else {
+        let Some(region) = ferroui_rendering_contracts::platform::EffectRasterRegion::new(rect, matrix, viewport) else {
             return true;
         };
         let (x0, y0) = (region.origin.x as f64, region.origin.y as f64);
@@ -1715,8 +1715,8 @@ impl DrawingContextImpl {
     }
 }
 
-impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingContextImpl {
-    fn push_blend_layer(&mut self, _bounds: Rect, mode: ferroui_base::media::imaging::BitmapBlendingMode) {
+impl ferroui_rendering_contracts::platform::IDrawingContextImplWithLayerEffects for DrawingContextImpl {
+    fn push_blend_layer(&mut self, _bounds: Rect, mode: ferroui_rendering_contracts::media::imaging::BitmapBlendingMode) {
         let blend =
             if self.sink().capabilities().blend_layers { crate::vello_extensions::to_blend_mode(mode) } else { BlendMode::default() };
         self.sink().push_layer(blend, 1.0);
@@ -1960,7 +1960,7 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
 
     /// On the WebGL2 context of the canvas, by the lighting fill program.
     #[cfg(all(feature = "hybrid-webgl", not(any(feature = "hybrid", feature = "gpu"))))]
-    fn draw_lighting(&mut self, rect: Rect, lighting: &ferroui_base::platform::LightingParameters) -> bool {
+    fn draw_lighting(&mut self, rect: Rect, lighting: &ferroui_rendering_contracts::platform::LightingParameters) -> bool {
         count_lighting(self.draw_lighting_on_web_gl(rect, lighting), lighting)
     }
 
@@ -1970,17 +1970,17 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
     /// scene of the CPU renderer (inside a layer drawn on the processor) leave it to the
     /// compositor's light map.
     #[cfg(any(feature = "hybrid", feature = "gpu"))]
-    fn draw_lighting(&mut self, rect: Rect, lighting: &ferroui_base::platform::LightingParameters) -> bool {
+    fn draw_lighting(&mut self, rect: Rect, lighting: &ferroui_rendering_contracts::platform::LightingParameters) -> bool {
         let drawn = self.draw_lighting_on_device(rect, lighting);
         count_lighting(drawn, lighting)
     }
 }
 
 /// Scene lighting on the device or the WebGL2 context of the canvas, for the counting
-/// [`draw_lighting`](ferroui_base::platform::IDrawingContextImplWithLayerEffects::draw_lighting).
+/// [`draw_lighting`](ferroui_rendering_contracts::platform::IDrawingContextImplWithLayerEffects::draw_lighting).
 impl DrawingContextImpl {
     #[cfg(any(feature = "hybrid", feature = "gpu"))]
-    fn draw_lighting_on_device(&mut self, rect: Rect, lighting: &ferroui_base::platform::LightingParameters) -> bool {
+    fn draw_lighting_on_device(&mut self, rect: Rect, lighting: &ferroui_rendering_contracts::platform::LightingParameters) -> bool {
         #[cfg(feature = "hybrid-webgl")]
         if self.scene().web_gl_gpu().is_some() {
             return self.draw_lighting_on_web_gl(rect, lighting);
@@ -2001,9 +2001,9 @@ impl DrawingContextImpl {
         }
         let transform = self.device_transform();
         let m=transform.as_coeffs();
-        let matrix=ferroui_base::Matrix::new(m[0],m[1],m[2],m[3],m[4],m[5]);
+        let matrix=ferroui_rendering_contracts::Matrix::new(m[0],m[1],m[2],m[3],m[4],m[5]);
         let viewport=PixelSize::new(self.scene().width() as i32,self.scene().height() as i32);
-        let Some(region)=ferroui_base::platform::EffectRasterRegion::new(rect,matrix,viewport) else {return true;};
+        let Some(region)=ferroui_rendering_contracts::platform::EffectRasterRegion::new(rect,matrix,viewport) else {return true;};
         let (x0,y0)=(region.origin.x as f64,region.origin.y as f64);
         let Some(texture) = crate::gpu::effect_passes::lighting_texture(
             &device,

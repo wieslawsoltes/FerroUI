@@ -6,7 +6,8 @@ use crate::interop::unmanaged_methods::{
     screen_dpi_from_device_caps, MONITOR_DPI_TYPE,
 };
 use crate::win32_type_extensions::Win32TypeExtensions;
-use ferroui_controls::platform::{PlatformHandle, PlatformScreen, ScreenOrientation};
+use ferroui_platform_core::PlatformHandle;
+use ferroui_windowing_contracts::platform::{PlatformScreen, ScreenOrientation};
 use std::cell::Cell;
 use std::rc::Rc;
 

@@ -59,8 +59,8 @@
 //! the manifest, the removals, the setting and the times) builds on every system, and its tests run
 //! on the development machine.
 
-use ferroui_base::platform::notifications::AppNotificationSetting;
-use ferroui_base::utilities::{DateTime, Uri};
+use ferroui_windowing_contracts::platform::notifications::AppNotificationSetting;
+use ferroui_platform_core::utilities::{DateTime, Uri};
 use ferroui_microcom::Guid;
 use std::collections::BTreeMap;
 
@@ -461,12 +461,12 @@ mod imp {
         IToastNotificationHistory, IToastNotificationManagerStatics, IToastNotificationManagerStatics2, IToastNotifier,
         IXmlDocument, IXmlDocumentIO, NativeWinRTMethods,
     };
-    use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-    use ferroui_base::platform::notifications::{
+    use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+    use ferroui_windowing_contracts::platform::notifications::{
         AppNotification, AppNotificationActivatedEventArgs, AppNotificationError, AppNotificationManager,
         AppNotificationPriority, IAppNotificationManagerImpl,
     };
-    use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+    use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
     use ferroui_microcom::{make_com, make_com_with, ComPtr, HResult, InterfaceEntry, RawHResult};
     use std::cell::{Cell, RefCell};
     use std::collections::VecDeque;
@@ -779,7 +779,7 @@ mod imp {
         /// Registers the toast notifications of the process as the notification service of the
         /// application.
         pub fn register() {
-            ferroui_base::platform::notifications::register_app_notification_manager_impl(std::rc::Rc::new(Self::new()));
+            ferroui_windowing_contracts::platform::notifications::register_app_notification_manager_impl(std::rc::Rc::new(Self::new()));
         }
 
         fn identity(&self) -> Option<Identity> {
@@ -1346,7 +1346,7 @@ mod imp {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::utilities::DateTimeKind;
+    use ferroui_platform_core::utilities::DateTimeKind;
 
     fn entry(id: u32, tag: &str, group: &str) -> Entry {
         Entry { id, tag: tag.to_string(), group: group.to_string() }
@@ -1591,12 +1591,12 @@ mod tests {
     #[test]
     fn the_toast_xml_is_well_formed_for_the_system() {
         use crate::win_rt::{HStringInterop, IXmlDocumentIO, NativeWinRTMethods};
-        use ferroui_base::platform::notifications::{AppNotificationBuilder, AppNotificationButton, AppNotificationImageCrop};
+        use ferroui_windowing_contracts::platform::notifications::{AppNotificationBuilder, AppNotificationButton, AppNotificationImageCrop};
         // The first activation of the Windows Runtime on a thread without COM asks whether it is
         // the UI thread, which creates the dispatcher of the thread. Outside of a scope of its
         // own, the test thread would become the UI thread of the process, and the tests of the
         // crate that are the UI thread on their own thread would fail.
-        let _scope = ferroui_base::threading::Dispatcher::unit_test_scope();
+        let _scope = ferroui_platform_core::threading::Dispatcher::unit_test_scope();
         let image = "file:///C:/Windows/Web/Screen/img100.jpg";
         let notification = AppNotificationBuilder::new()
             .add_argument("a", "1;2=3%")

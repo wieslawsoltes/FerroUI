@@ -2,8 +2,8 @@
 
 use super::glx_display::GlxDisplay;
 use crate::x11_info::X11Info;
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::platform::{IPlatformGraphics, IPlatformGraphicsContext};
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
+use ferroui_graphics_contracts::platform::{IPlatformGraphics, IPlatformGraphicsContext};
 use ferroui_opengl::GlVersion;
 use std::rc::Rc;
 use std::sync::Arc;

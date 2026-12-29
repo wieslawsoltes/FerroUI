@@ -4,8 +4,8 @@
 use super::x11_shm_framebuffer_render_target::X11ShmFramebufferRenderTarget;
 use crate::x11_deferred_display_dispatcher::X11DeferredDisplayDispatcher;
 use crate::xlib::{VisualPointer, XDisplay, XID};
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::platform::surfaces::{IFramebufferPlatformSurface, IFramebufferRenderTarget, IPlatformRenderSurface};
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_graphics_contracts::platform::surfaces::{IFramebufferPlatformSurface, IFramebufferRenderTarget, IPlatformRenderSurface};
 use std::any::Any;
 use std::rc::Rc;
 

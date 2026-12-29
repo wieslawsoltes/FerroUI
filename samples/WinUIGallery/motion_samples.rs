@@ -1,5 +1,6 @@
 //! The code behind of the motion pages of the gallery, in Rust.
 
+use ferroui_base::media::MediaObjectExt;
 use ferroui_base::controls::ResourceKey;
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};

@@ -47,8 +47,8 @@ use super::i_wayland_text_input_v3_events::IWaylandTextInputV3Events;
 use crate::server::persistent::w_surface::WSurfaceId;
 use crate::text_input_options_converter::{ContentHint, ContentPurpose};
 use crate::wayland_text_utils;
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::{Rect, Thickness};
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
+use ferroui_geometry::{Rect, Thickness};
 use std::collections::{BTreeMap, HashMap};
 
 /// `zwp_text_input_v3.change_cause`.

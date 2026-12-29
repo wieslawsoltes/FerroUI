@@ -65,7 +65,7 @@
 //! and its tests run on the development machine. The macOS platform (`ferroui-native`) has a
 //! service of the same design, which the two platform crates do not share a crate for.
 
-use ferroui_base::platform::notifications::{
+use ferroui_windowing_contracts::platform::notifications::{
     AppNotification, AppNotificationActivatedEventArgs, AppNotificationButtonStyle, AppNotificationPriority,
     AppNotificationScenario, AppNotificationSetting, AppNotificationTextBox,
 };
@@ -368,10 +368,10 @@ impl RemovalPlan {
 mod uikit {
     use super::*;
     use block2::RcBlock;
-    use ferroui_base::platform::notifications::{
+    use ferroui_windowing_contracts::platform::notifications::{
         AppNotificationError, AppNotificationManager, IAppNotificationManagerImpl,
     };
-    use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+    use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
     use ferroui_system::task::oneshot;
     use objc2::rc::Retained;
     use objc2::runtime::{AnyClass, AnyObject, Bool, NSObject};
@@ -444,7 +444,7 @@ mod uikit {
         launch_activation: Option<AppNotificationActivatedEventArgs>,
     }
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         static STATE: RefCell<State> = RefCell::new(State::default());
     }
 
@@ -726,7 +726,7 @@ mod uikit {
 
         /// Registers the notification center as the notification service of the application.
         pub fn register() {
-            ferroui_base::platform::notifications::register_app_notification_manager_impl(Rc::new(Self::new()));
+            ferroui_windowing_contracts::platform::notifications::register_app_notification_manager_impl(Rc::new(Self::new()));
         }
 
         /// The identifier of the category of `actions`, registered with the center when it is new;
@@ -1024,7 +1024,7 @@ mod uikit {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::platform::notifications::{
+    use ferroui_windowing_contracts::platform::notifications::{
         AppNotificationBuilder, AppNotificationButton, AppNotificationProgressBar,
     };
 
@@ -1234,7 +1234,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn only_images_of_the_local_file_system_are_attached_as_copies() {
-        use ferroui_base::platform::notifications::AppNotificationImageCrop;
+        use ferroui_windowing_contracts::platform::notifications::AppNotificationImageCrop;
 
         let notification = AppNotificationBuilder::new()
             .add_text("Photo")

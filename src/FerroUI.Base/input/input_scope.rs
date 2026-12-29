@@ -190,16 +190,36 @@ impl Drop for InputScope {
     }
 }
 
-// Preserve the former Rust convenience setter while exposing the native object
-// property and full collection. Callers can also pass a Ref<InputScope> or None.
-impl From<TextInputContentType> for Option<Ref<InputScope>> {
-    fn from(value: TextInputContentType) -> Self {
-        Some(InputScope::with_name_value(value.into()))
+/// Conversions accepted by `RichEditBox::set_input_scope` and similar APIs.
+///
+/// Preserves the convenience setter while exposing the native object property
+/// and full collection: callers can pass `None`, `Some(Ref<InputScope>)`,
+/// `Ref<InputScope>`, [`TextInputContentType`], or [`InputScopeNameValue`].
+pub trait IntoInputScope {
+    fn into_input_scope(self) -> Option<Ref<InputScope>>;
+}
+
+impl IntoInputScope for Option<Ref<InputScope>> {
+    fn into_input_scope(self) -> Option<Ref<InputScope>> {
+        self
     }
 }
-impl From<InputScopeNameValue> for Option<Ref<InputScope>> {
-    fn from(value: InputScopeNameValue) -> Self {
-        Some(InputScope::with_name_value(value))
+
+impl IntoInputScope for Ref<InputScope> {
+    fn into_input_scope(self) -> Option<Ref<InputScope>> {
+        Some(self)
+    }
+}
+
+impl IntoInputScope for TextInputContentType {
+    fn into_input_scope(self) -> Option<Ref<InputScope>> {
+        Some(InputScope::with_name_value(self.into()))
+    }
+}
+
+impl IntoInputScope for InputScopeNameValue {
+    fn into_input_scope(self) -> Option<Ref<InputScope>> {
+        Some(InputScope::with_name_value(self))
     }
 }
 

@@ -1,0 +1,61 @@
+[package]
+name = "ferroui-host-capi"
+description = "Standalone ADR-1 C ABI for FerroUI windowing, retained composition, multi-backend 2D rendering, and zero-allocation binary command/event rings"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+publish = false
+
+[lib]
+name = "ferroui_host_capi"
+path = "src/lib.rs"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[features]
+# Default profile compiles fast everywhere with zero OS GUI dependencies.
+default = ["headless", "vello-cpu"]
+
+# Windowing backends (forwarded to `ferroui-window`, strictly ADR-1 Layer 3).
+headless = ["ferroui-window/headless"]
+x11 = ["ferroui-window/x11"]
+wayland = ["ferroui-window/wayland"]
+win32 = ["ferroui-window/win32"]
+macos = ["ferroui-window/macos"]
+vnc = ["headless", "ferroui-window/vnc"]
+
+# Rendering & text-shaping backends (strictly ADR-1 Layer 2-3).
+vello-cpu = ["ferroui-render/vello-cpu"]
+vello-hybrid = ["vello-cpu", "ferroui-render/vello-hybrid"]
+vello-gpu = ["vello-cpu", "ferroui-render/vello-gpu"]
+skia = ["ferroui-render/skia"]
+direct2d = ["ferroui-render/direct2d"]
+quartz = ["ferroui-render/quartz"]
+harfbuzz = ["ferroui-render/harfbuzz"]
+progpu = ["dep:ferroui-progpu"]
+progpu-rust = ["dep:ferroui-progpu-rust"]
+
+[dependencies]
+ferroui-system.workspace = true
+ferroui-geometry.workspace = true
+ferroui-platform-core.workspace = true
+ferroui-graphics-contracts.workspace = true
+ferroui-rendering-contracts.workspace = true
+ferroui-windowing-contracts.workspace = true
+ferroui-compositor.workspace = true
+ferroui-window = { workspace = true, default-features = false }
+ferroui-render = { workspace = true, default-features = false }
+raw-window-handle.workspace = true
+rustc-hash.workspace = true
+smallvec.workspace = true
+futures-executor.workspace = true
+ferroui-progpu = { workspace = true, optional = true }
+ferroui-progpu-rust = { workspace = true, optional = true }
+
+[package.metadata.release]
+publish = false

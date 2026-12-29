@@ -3,8 +3,8 @@
 
 use crate::selections::clipboard::clipboard_data_reader::ClipboardDataReader;
 use crate::selections::selection_data_reader::ISelectionDataReader;
-use ferroui_base::input::platform::{ClipboardError, PlatformAsyncDataTransferItem, PlatformAsyncDataTransferItemImpl};
-use ferroui_base::input::{DataFormat, LocalBoxFuture};
+use ferroui_windowing_contracts::input::platform::{ClipboardError, PlatformAsyncDataTransferItem, PlatformAsyncDataTransferItemImpl};
+use ferroui_windowing_contracts::input::{DataFormat, LocalBoxFuture};
 use std::any::Any;
 use std::rc::Rc;
 

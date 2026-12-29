@@ -1,5 +1,6 @@
 //! Port of `MouseDragElementBehavior.cs`.
 
+use ferroui_base::media::MediaObjectExt;
 use crate::routed_handlers::RoutedHandlers;
 use ferroui_base::input::{
     InputElement, MouseButton, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs,

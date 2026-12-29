@@ -1070,6 +1070,7 @@ fn native_shader_passes_match_pixel_references_at_translated_bounds() {
 }
 #[test]
 fn direct_custom_effect_graphs_use_the_shared_gpu_painter() {
+    ferroui_base::register_types();
     use ferroui_base::media::effects::{library::*, ImmutableCustomEffect};
     for effect in [
         ImmutableCustomEffect::new(InvertEffect::default()),

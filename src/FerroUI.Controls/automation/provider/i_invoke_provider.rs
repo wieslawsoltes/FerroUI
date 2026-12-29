@@ -13,6 +13,14 @@ pub trait IInvokeProvider {
     ///
     /// Windows: `IInvokeProvider.Invoke`. macOS: `NSAccessibilityProtocol.accessibilityPerformPress`.
     fn invoke(&self) -> Result<(), ElementNotEnabledError>;
+
+    #[doc(hidden)]
+    fn to_accessibility_invoke_pattern(
+        &self,
+        provider: std::rc::Rc<dyn IInvokeProvider>,
+    ) -> std::rc::Rc<dyn ferroui_accessibility_contracts::IInvokePattern> {
+        crate::automation::accessibility_adapter::wrap_invoke_provider(provider)
+    }
 }
 
 impl PartialEq for dyn IInvokeProvider {

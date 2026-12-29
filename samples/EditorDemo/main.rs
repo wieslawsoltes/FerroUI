@@ -2,7 +2,7 @@ use editor_demo::App;
 use ferroui_base::logging::LogEventLevel;
 use ferroui_controls::AppBuilder;
 #[cfg(feature = "headless")]
-use ferroui_headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
+use ferroui_platform_integration::headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
 
 #[cfg(any(feature = "desktop", feature = "direct2d", feature = "headless", all(target_os = "linux", feature = "wayland")))]
 fn main() -> std::process::ExitCode {
@@ -12,9 +12,10 @@ fn main() -> std::process::ExitCode {
     let builder = builder.use_headless(FerroHeadlessPlatformOptions::default());
     #[cfg(all(target_os = "linux", feature = "wayland", not(feature = "headless")))]
     let builder = {
-        use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
-        use ferroui_skia::SkiaApplicationExtensions;
-        use ferroui_wayland::{FerroWaylandPlatformExtensions, WaylandPlatformOptions};
+        use ferroui_platform_integration::{
+            FerroWaylandPlatformExtensions, HarfBuzzApplicationExtensions, SkiaApplicationExtensions,
+        };
+        use ferroui_wayland::WaylandPlatformOptions;
         let mut options = WaylandPlatformOptions::new();
         options.app_id = Some("org.ferroui.EditorDemo".to_owned());
         builder.with(std::rc::Rc::new(options)).use_harfbuzz().use_skia().use_wayland()

@@ -7,10 +7,10 @@ use crate::selections::uri_list_helper;
 use crate::x11_atoms::X11Atoms;
 use crate::x11_info::X11Info;
 use crate::xlib::Atom;
-use ferroui_base::input::platform::{ClipboardError, PlatformDataTransferItem};
-use ferroui_base::input::{DataFormat, LocalBoxFuture};
-use ferroui_base::media::imaging::Bitmap;
-use ferroui_base::platform::storage::IStorageItem;
+use ferroui_windowing_contracts::input::platform::{ClipboardError, PlatformDataTransferItem};
+use ferroui_windowing_contracts::input::{DataFormat, LocalBoxFuture};
+use ferroui_rendering_contracts::media::imaging::Bitmap;
+use ferroui_windowing_contracts::storage::IStorageItem;
 use std::any::Any;
 use std::rc::Rc;
 

@@ -2,13 +2,14 @@
 //! kept in it ([`LocalKey`]): what `ferro_thread_local!` declares on Android
 //! (see the parent module).
 
+use std::alloc::{handle_alloc_error, GlobalAlloc, Layout, System};
 use std::any::type_name;
 use std::cell::{Cell, RefCell, UnsafeCell};
 use std::error::Error;
 use std::ffi::c_void;
 use std::fmt;
-use std::mem::needs_drop;
-use std::ptr;
+use std::mem::{needs_drop, size_of};
+use std::ptr::{self, NonNull};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// A thread-local variable kept in the table of the thread: what
@@ -136,7 +137,7 @@ impl<T: 'static> LocalKey<T> {
         // No borrow of the table is held while the initialiser runs: it may use other
         // variables, which may grow the table.
         let value = provided.and_then(Option::take).unwrap_or_else(state.init);
-        let value = Box::into_raw(Box::new(value));
+        let value = alloc_system(value);
         let slot = Slot { value: value.cast(), free: free_value::<T>, needs_drop: needs_drop::<T>() };
         match table.store(index, slot) {
             Stored::New => value,
@@ -300,12 +301,128 @@ struct Slot {
     needs_drop: bool,
 }
 
-/// Drops a box made by `LocalKey::<T>::get_or_create`.
+/// Allocates `value` directly via `std::alloc::System` so thread-local storage
+/// bypasses any custom `#[global_allocator]` (matching native TLS).
+fn alloc_system<T>(value: T) -> *mut T {
+    let layout = Layout::new::<T>();
+    if layout.size() == 0 {
+        std::mem::forget(value);
+        return NonNull::<T>::dangling().as_ptr();
+    }
+    // SAFETY: `layout.size() > 0`.
+    let ptr = unsafe { System.alloc(layout) }.cast::<T>();
+    if ptr.is_null() {
+        handle_alloc_error(layout);
+    }
+    // SAFETY: `ptr` is valid, aligned, and newly allocated for `T`.
+    unsafe { ptr.write(value) };
+    ptr
+}
+
+/// Drops and frees a value allocated by [`alloc_system`].
 ///
 /// # Safety
-/// `value` is a `Box<T>` turned into a pointer, owned by the caller.
+/// `ptr` was returned by `alloc_system::<T>` and is owned by the caller.
+unsafe fn free_system<T>(ptr: *mut T) {
+    // SAFETY: caller owns the initialized `T` at `ptr`.
+    unsafe { ptr::drop_in_place(ptr) };
+    let layout = Layout::new::<T>();
+    if layout.size() != 0 {
+        // SAFETY: `ptr` was allocated via `System.alloc(layout)`.
+        unsafe { System.dealloc(ptr.cast(), layout) };
+    }
+}
+
+/// Growable array backed directly by `std::alloc::System` so thread-local table
+/// growth never routes through a custom `#[global_allocator]`.
+struct SystemVec<T: Copy> {
+    ptr: NonNull<T>,
+    len: usize,
+    cap: usize,
+}
+
+impl<T: Copy> SystemVec<T> {
+    const fn new() -> Self {
+        Self { ptr: NonNull::dangling(), len: 0, cap: 0 }
+    }
+
+    fn as_slice(&self) -> &[T] {
+        // SAFETY: `ptr` holds `len` initialized elements (or is dangling when `len == 0`).
+        unsafe { std::slice::from_raw_parts(self.ptr.as_ptr(), self.len) }
+    }
+
+    fn as_mut_slice(&mut self) -> &mut [T] {
+        // SAFETY: unique access to `len` initialized elements.
+        unsafe { std::slice::from_raw_parts_mut(self.ptr.as_ptr(), self.len) }
+    }
+
+    fn reserve(&mut self, needed: usize) {
+        if needed <= self.cap || size_of::<T>() == 0 {
+            return;
+        }
+        let new_cap = needed.max(self.cap.saturating_mul(2)).max(4);
+        let new_layout = Layout::array::<T>(new_cap).expect("TLS table layout overflow");
+        let new_ptr = if self.cap == 0 {
+            // SAFETY: `new_layout.size() > 0`.
+            unsafe { System.alloc(new_layout) }
+        } else {
+            let old_layout = Layout::array::<T>(self.cap).expect("valid previous TLS table layout");
+            // SAFETY: `self.ptr` was allocated with `old_layout` via `System`.
+            unsafe { System.realloc(self.ptr.as_ptr().cast(), old_layout, new_layout.size()) }
+        };
+        let Some(non_null) = NonNull::new(new_ptr.cast::<T>()) else {
+            handle_alloc_error(new_layout);
+        };
+        self.ptr = non_null;
+        self.cap = new_cap;
+    }
+
+    fn push(&mut self, value: T) {
+        self.reserve(self.len + 1);
+        // SAFETY: `self.len < self.cap`.
+        unsafe { self.ptr.as_ptr().add(self.len).write(value) };
+        self.len += 1;
+    }
+
+    fn pop(&mut self) -> Option<T> {
+        if self.len == 0 {
+            return None;
+        }
+        self.len -= 1;
+        // SAFETY: `self.len` was in bounds before decrementing.
+        Some(unsafe { self.ptr.as_ptr().add(self.len).read() })
+    }
+
+    fn resize(&mut self, new_len: usize, fill: T) {
+        if new_len <= self.len {
+            self.len = new_len;
+            return;
+        }
+        self.reserve(new_len);
+        for index in self.len..new_len {
+            // SAFETY: `index < new_len <= self.cap`.
+            unsafe { self.ptr.as_ptr().add(index).write(fill) };
+        }
+        self.len = new_len;
+    }
+}
+
+impl<T: Copy> Drop for SystemVec<T> {
+    fn drop(&mut self) {
+        if self.cap != 0 && size_of::<T>() != 0 {
+            let layout = Layout::array::<T>(self.cap).expect("valid TLS table layout");
+            // SAFETY: `self.ptr` was allocated with `layout` via `System`.
+            unsafe { System.dealloc(self.ptr.as_ptr().cast(), layout) };
+        }
+    }
+}
+
+/// Drops a value made by `LocalKey::<T>::get_or_create`.
+///
+/// # Safety
+/// `value` was allocated by `alloc_system::<T>` and is owned by the caller.
 unsafe fn free_value<T>(value: *mut u8) {
-    drop(unsafe { Box::from_raw(value.cast::<T>()) });
+    unsafe { free_system(value.cast::<T>()) };
 }
 
 #[derive(Clone, Copy)]
@@ -330,20 +447,20 @@ enum Stored {
 /// The table of a thread. Its methods are short and run no code of a value,
 /// so the cells are never borrowed while an initialiser or a destructor runs.
 struct Table {
-    slots: UnsafeCell<Vec<State>>,
+    slots: UnsafeCell<SystemVec<State>>,
     /// The indices of the values that have a destructor, in the order they
     /// were created.
-    created: UnsafeCell<Vec<usize>>,
+    created: UnsafeCell<SystemVec<usize>>,
 }
 
 impl Table {
     fn new() -> Self {
-        Self { slots: UnsafeCell::new(Vec::new()), created: UnsafeCell::new(Vec::new()) }
+        Self { slots: UnsafeCell::new(SystemVec::new()), created: UnsafeCell::new(SystemVec::new()) }
     }
 
     fn lookup(&self, index: usize) -> Lookup {
         // SAFETY: the borrow ends in this function, which calls nothing of a value.
-        let slots = unsafe { &*self.slots.get() };
+        let slots = unsafe { (&*self.slots.get()).as_slice() };
         match slots.get(index) {
             None | Some(State::Empty) => Lookup::Empty,
             Some(State::Alive(slot)) => Lookup::Alive(slot.value),
@@ -354,12 +471,13 @@ impl Table {
     fn store(&self, index: usize, slot: Slot) -> Stored {
         // SAFETY: as in `lookup`.
         let slots = unsafe { &mut *self.slots.get() };
-        if slots.len() <= index {
+        if slots.len <= index {
             slots.resize(index + 1, State::Empty);
         }
-        match slots[index] {
+        let slice = slots.as_mut_slice();
+        match slice[index] {
             State::Empty => {
-                slots[index] = State::Alive(slot);
+                slice[index] = State::Alive(slot);
                 if slot.needs_drop {
                     // SAFETY: as in `lookup`; the other cell.
                     unsafe { &mut *self.created.get() }.push(index);
@@ -367,7 +485,7 @@ impl Table {
                 Stored::New
             }
             State::Alive(previous) => {
-                slots[index] = State::Alive(slot);
+                slice[index] = State::Alive(slot);
                 Stored::Replaced(previous)
             }
             State::Destroyed => Stored::Refused,
@@ -379,7 +497,7 @@ impl Table {
     fn take_last_created(&self) -> Option<Slot> {
         // SAFETY: as in `lookup`.
         let created = unsafe { &mut *self.created.get() };
-        let slots = unsafe { &mut *self.slots.get() };
+        let slots = unsafe { (&mut *self.slots.get()).as_mut_slice() };
         while let Some(index) = created.pop() {
             if let State::Alive(slot) = std::mem::replace(&mut slots[index], State::Destroyed) {
                 return Some(slot);
@@ -393,7 +511,9 @@ impl Drop for Table {
     /// Frees what is left: values without a destructor (and, for a table that
     /// was not destroyed through its key, any other).
     fn drop(&mut self) {
-        for state in self.slots.get_mut().drain(..) {
+        let slots = self.slots.get_mut();
+        for index in 0..slots.len {
+            let state = std::mem::replace(&mut slots.as_mut_slice()[index], State::Empty);
             if let State::Alive(slot) = state {
                 // SAFETY: the table owns the value.
                 unsafe { (slot.free)(slot.value) };
@@ -441,7 +561,7 @@ fn alive_value(index: usize) -> *mut u8 {
     }
     // SAFETY: the key holds a table of this thread until it is destroyed; the borrow ends
     // here and calls nothing of a value.
-    let slots = unsafe { &*(*table.cast::<Table>()).slots.get() };
+    let slots = unsafe { (&*(*table.cast::<Table>()).slots.get()).as_slice() };
     match slots.get(index) {
         Some(State::Alive(slot)) => slot.value,
         _ => ptr::null_mut(),
@@ -492,7 +612,7 @@ unsafe fn current_table() -> Option<&'static Table> {
         // SAFETY: the key holds a table of this thread until it is destroyed.
         return Some(unsafe { &*table.cast::<Table>() });
     }
-    let table = Box::into_raw(Box::new(Table::new()));
+    let table = alloc_system(Table::new());
     // SAFETY: the key of this module, and a pointer the destructor frees.
     if unsafe { pthread_setspecific(key, table.cast_const().cast()) } != 0 {
         std::process::abort();
@@ -533,6 +653,6 @@ unsafe fn destroy_table_of_thread(table: *mut Table) {
         while let Some(slot) = shared.take_last_created() {
             (slot.free)(slot.value);
         }
-        drop(Box::from_raw(table));
+        free_system(table);
     }
 }

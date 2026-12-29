@@ -4,7 +4,7 @@ use ferroribbon::primitives::RibbonIconPresenter;
 use ferroribbon_core::model::RibbonIcon;
 use ferroui_base::{data::core::ValueTypes, threading::CancellationToken};
 use ferroui_controls::{AppBuilder, Application, StackPanel, TextBlock, Viewbox};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
 };
 fn build() -> AppBuilder {

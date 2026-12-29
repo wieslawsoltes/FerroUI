@@ -59,6 +59,9 @@
 
 #![cfg_attr(target_os = "emscripten", no_main)]
 
+#[cfg(target_arch = "wasm32")]
+mod app {
+
 use ferroui_base::platform::surfaces::{IFramebufferRenderTarget, IPlatformRenderSurface};
 use ferroui_base::platform::RenderTargetSceneInfo;
 use ferroui_base::rendering::composition::CompositionTransparencyLevel;
@@ -645,6 +648,8 @@ pub fn render_worker_clear_state() -> String {
         ),
     }
 }
+
+} // mod app
 
 /// Outside a web page there is no canvas and no worker to hand it to.
 #[cfg(not(target_os = "emscripten"))]

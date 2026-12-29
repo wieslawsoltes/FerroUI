@@ -9,17 +9,22 @@
 use crate::screens::wayland_output_snapshot::WaylandOutputId;
 use crate::server::persistent::i_w_surface::IWSurface;
 use crate::server::persistent::i_w_xdg_top_level::WXdgShellSurfaceProxy;
+use crate::server::persistent::wayland_key_info::WaylandKeyInfo;
+use crate::server::transient::clipboard::wayland_offer_cookie::WaylandOfferCookie;
 use crate::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics;
 use crate::server::wayland_worker_client::WaylandWorkerClient;
 use crate::wayland_cursor_factory::WaylandCursorImpl;
-use crate::window_impl_base_drag_drop::DragDropState;
+use crate::window_impl_base_drag_drop::{DragDropState, WaylandDragMotionState};
 use crate::window_impl_base_keyboard::KeyRepeat;
-use ferroui_base::input::raw::{IRawInputEventArgs, RawKeyEventArgs, RawKeyEventType, RawTextInputEventArgs};
-use ferroui_base::input::{IInputDevice, IInputRoot, KeyboardDevice, MouseDevice, TouchDevice};
-use ferroui_base::platform::ICursorImpl;
-use ferroui_base::{PixelPoint, Point, Rect, Size};
-use ferroui_controls::{WindowResizeReason, WindowTransparencyLevel};
+use ferroui_accessibility_contracts::IAccessibilityNode;
+use ferroui_geometry::{PixelPoint, Point, Rect, Size};
 use ferroui_linux_common::raw_event_grouping::RawEventGrouper;
+use ferroui_windowing_contracts::input::raw::{
+    InputDeviceId, InputDeviceKind, PlatformRawInputEvent, PlatformRawInputEventKind, PlatformRawTextEvent,
+    RawKeyEventType, WindowId,
+};
+use ferroui_windowing_contracts::input::{RawInputModifiers, WindowDecorationsElementRole};
+use ferroui_windowing_contracts::platform::{ICursorImpl, WindowResizeReason, WindowTransparencyLevel};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
@@ -35,16 +40,22 @@ pub(crate) fn set<F: ?Sized>(callback: &Callback<F>, value: Option<Rc<F>>) {
     drop(old);
 }
 
-/// A raw input event.
-pub(crate) type RawEvent = Rc<dyn IRawInputEventArgs>;
+/// A standalone raw input event queued through [`RawEventGrouper`].
+pub(crate) type RawEvent = Rc<PlatformRawInputEvent>;
+
+/// Wayland-internal sentinel metadata attached to queued [`PlatformRawInputEvent`] items via
+/// `device_hint` so FIFO ordering through [`RawEventGrouper`] is preserved without requiring
+/// UI-layer `IRawInputEventArgs` subclasses.
+pub(crate) enum WaylandInternalEvent {
+    KeyboardLeave,
+    HeldKeyChanged { modifiers: RawInputModifiers, key: WaylandKeyInfo },
+    DragMotion(Rc<WaylandDragMotionState>),
+    DragOffer(Arc<WaylandOfferCookie>),
+}
 
 /// The state every window of the backend has.
 pub struct WindowBaseImpl {
     client: Rc<WaylandWorkerClient>,
-    input_root: RefCell<Option<Rc<dyn IInputRoot>>>,
-    mouse: Rc<MouseDevice>,
-    touch: Rc<TouchDevice>,
-    keyboard: Rc<KeyboardDevice>,
     render_scaling: Cell<f64>,
     current_cursor: RefCell<Option<Rc<dyn ICursorImpl>>>,
     is_enabled: Cell<bool>,
@@ -55,26 +66,26 @@ pub struct WindowBaseImpl {
     position: Cell<PixelPoint>,
     child_positions_invalidated: RefCell<Vec<Rc<dyn Fn()>>>,
 
+    pub(crate) window_id: WindowId,
     pub(crate) closed: Callback<dyn Fn()>,
     pub(crate) lost_focus: Callback<dyn Fn()>,
     pub(crate) position_changed: Callback<dyn Fn(PixelPoint)>,
     pub(crate) activated: Callback<dyn Fn()>,
     pub(crate) deactivated: Callback<dyn Fn()>,
-    pub(crate) input: Callback<dyn Fn(RawEvent)>,
+    pub(crate) input: Callback<dyn Fn(Rc<PlatformRawInputEvent>)>,
     pub(crate) paint: Callback<dyn Fn(Rect)>,
     pub(crate) resized: Callback<dyn Fn(Size, WindowResizeReason)>,
     pub(crate) scaling_changed: Callback<dyn Fn(f64)>,
     pub(crate) transparency_level_changed: Callback<dyn Fn(WindowTransparencyLevel)>,
+    pub(crate) chrome_hit_test: Callback<dyn Fn(Point) -> Option<WindowDecorationsElementRole>>,
+    pub(crate) accessibility_root: Callback<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>,
 }
 
 impl WindowBaseImpl {
-    pub(crate) fn new(client: Rc<WaylandWorkerClient>, keyboard: Rc<KeyboardDevice>) -> Self {
+    pub(crate) fn new(client: Rc<WaylandWorkerClient>) -> Self {
         Self {
+            window_id: WindowId::next(),
             client,
-            input_root: RefCell::new(None),
-            mouse: MouseDevice::primary(),
-            touch: TouchDevice::new(),
-            keyboard,
             render_scaling: Cell::new(1.0),
             current_cursor: RefCell::new(None),
             is_enabled: Cell::new(true),
@@ -94,31 +105,13 @@ impl WindowBaseImpl {
             resized: RefCell::new(None),
             scaling_changed: RefCell::new(None),
             transparency_level_changed: RefCell::new(None),
+            chrome_hit_test: RefCell::new(None),
+            accessibility_root: RefCell::new(None),
         }
     }
 
     pub(crate) fn client(&self) -> &Rc<WaylandWorkerClient> {
         &self.client
-    }
-
-    pub(crate) fn input_root(&self) -> Option<Rc<dyn IInputRoot>> {
-        self.input_root.borrow().clone()
-    }
-
-    pub(crate) fn set_input_root(&self, input_root: Rc<dyn IInputRoot>) {
-        *self.input_root.borrow_mut() = Some(input_root);
-    }
-
-    pub(crate) fn mouse(&self) -> Rc<dyn IInputDevice> {
-        self.mouse.clone()
-    }
-
-    pub(crate) fn touch(&self) -> Rc<dyn IInputDevice> {
-        self.touch.clone()
-    }
-
-    pub(crate) fn keyboard(&self) -> Rc<dyn IInputDevice> {
-        self.keyboard.clone()
     }
 
     pub fn render_scaling(&self) -> f64 {
@@ -132,14 +125,9 @@ impl WindowBaseImpl {
         self.surface_metrics.set_scaling(value);
     }
 
-    /// Thread-safe surface geometry shared with the Vulkan render surface on the worker thread.
+    /// Thread-safe surface geometry shared with the Vulkan render surface and native handle.
     pub(crate) fn surface_metrics(&self) -> Arc<WaylandVulkanSurfaceMetrics> {
         self.surface_metrics.clone()
-    }
-
-    /// The keyboard device as its type: a popup is made with the device of its parent.
-    pub(crate) fn keyboard_device(&self) -> Rc<KeyboardDevice> {
-        self.keyboard.clone()
     }
 
     pub(crate) fn is_enabled(&self) -> bool {
@@ -339,19 +327,12 @@ impl Sink {
         }
     }
 
-    pub(crate) fn input_root(&self) -> Option<Rc<dyn IInputRoot>> {
-        self.parent().and_then(|parent| parent.base().input_root())
-    }
-
     pub(crate) fn schedule_input(&self, args: RawEvent) {
         self.raw_event_grouper.handle_event(args);
     }
 
     fn dispatch_input(&self, args: RawEvent) {
         let Some(parent) = self.parent() else {
-            return;
-        };
-        let Some(input_root) = parent.base().input_root() else {
             return;
         };
         if self.is_disposed.get() {
@@ -367,7 +348,7 @@ impl Sink {
             return;
         }
 
-        if self.handle_drag_drop_dispatch(&args, &input_root) {
+        if self.handle_drag_drop_dispatch(&args) {
             return;
         }
 
@@ -384,17 +365,18 @@ impl Sink {
         if args.handled() {
             return;
         }
-        if let Some(key_args) = args.downcast_ref::<RawKeyEventArgs>() {
-            if key_args.type_() == RawKeyEventType::KeyDown {
+        if let PlatformRawInputEventKind::Key(key_args) = args.kind() {
+            if key_args.event_type == RawKeyEventType::KeyDown {
                 // XKB supplies control symbols for keys such as Backspace and
                 // Escape. They remain available to key handlers but an unhandled
                 // editing key (e.g. Backspace in an empty box) inserts no text.
-                if let Some(text) = key_args.key_symbol().filter(|text| !text.chars().any(char::is_control)) {
-                    parent.base().raise_input(Rc::new(RawTextInputEventArgs::new(
-                        parent.base().keyboard(),
+                if let Some(text) = key_args.key_symbol.as_ref().filter(|text| !text.chars().any(char::is_control)) {
+                    parent.base().raise_input(Rc::new(PlatformRawInputEvent::new(
+                        parent.base().window_id,
+                        InputDeviceId::PRIMARY,
+                        InputDeviceKind::Keyboard,
                         args.timestamp(),
-                        input_root,
-                        text,
+                        PlatformRawInputEventKind::Text(PlatformRawTextEvent::new(text.clone())),
                     )));
                 }
             }

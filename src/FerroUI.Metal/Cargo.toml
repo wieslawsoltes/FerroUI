@@ -24,7 +24,7 @@ offscreen = ["dep:objc2", "dep:objc2-metal"]
 scene3d = ["dep:ferroui-render3d", "ferroui-render3d?/msl", "dep:objc2", "dep:objc2-metal", "dep:objc2-foundation"]
 
 [dependencies]
-ferroui-base.workspace = true
+ferroui-rendering-contracts.workspace = true
 ferroui-render3d = { workspace = true, optional = true }
 
 [build-dependencies]

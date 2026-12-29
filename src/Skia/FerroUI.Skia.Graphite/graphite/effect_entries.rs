@@ -44,7 +44,7 @@ pub(super) struct Unseen {
 }
 
 #[cfg(all(test, target_os = "macos", feature = "metal"))]
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static LIVING: Cell<usize> = const { Cell::new(0) };
 }
 

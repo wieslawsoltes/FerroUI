@@ -3,11 +3,12 @@ use ferroboard_sample::{
     sample_storage::{FileSampleStoragePlatform, SampleStorage},
 };
 use ferroui_android::{
-    AndroidApplicationExtensions, FerroAndroidApplication,
+    FerroAndroidApplication,
     interop::java::{call_object, string_of},
 };
 use ferroui_base::utilities::CultureInfo;
 use ferroui_controls::AppBuilder;
+use ferroui_platform_integration::android::AndroidApplicationExtensions;
 use std::{path::PathBuf, rc::Rc};
 
 pub fn build() -> AppBuilder {

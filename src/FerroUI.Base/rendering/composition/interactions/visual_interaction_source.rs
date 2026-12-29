@@ -1,7 +1,7 @@
 //! `VisualInteractionSource`: the input of an element, redirected to the
 //! interaction trackers it is added to.
 
-use super::interaction_tracker::InteractionTracker;
+use super::{ICompositionInteractionSource, InteractionTracker};
 use crate::input::{
     IPointer, InputElement, KeyModifiers, PointerCaptureLostEventArgs, PointerEventArgs, PointerPoint,
     PointerPressedEventArgs, PointerReleasedEventArgs, PointerWheelEventArgs,
@@ -733,3 +733,18 @@ impl Drop for VisualInteractionSource {
         drop(self.manipulation.get_mut().take());
     }
 }
+
+impl ICompositionInteractionSource for VisualInteractionSource {
+    fn attach_tracker(&self, tracker: &Weak<InteractionTracker>) {
+        VisualInteractionSource::attach_tracker(self, tracker);
+    }
+
+    fn detach_tracker(&self, tracker: &Weak<InteractionTracker>) {
+        VisualInteractionSource::detach_tracker(self, tracker);
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+}
+

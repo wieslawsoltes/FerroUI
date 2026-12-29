@@ -1,8 +1,8 @@
 use super::*;
 use crate::brush::{BrushUniforms, BRUSH_WGSL_DECLARATIONS, GRADIENT_TEXTURE_WIDTH, MAX_INLINE_STOPS};
 use crate::uniforms::{DrawUniforms, FrameUniforms, LightUniforms, MAX_LIGHTS, WGSL_DECLARATIONS};
-use ferroui_base::numerics::{Vector2, Vector3};
-use ferroui_base::rendering::scene3d::MeshData;
+use ferroui_rendering_contracts::numerics::{Vector2, Vector3};
+use ferroui_rendering_contracts::rendering::scene3d::MeshData;
 use std::mem::{offset_of, size_of};
 
 /// The shader parsed and validated by naga, as wgpu validates it before it creates a module.

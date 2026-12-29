@@ -90,7 +90,7 @@ use ferroui_base::{
     threading::Dispatcher,
 };
 use ferroui_controls::{Border, Control, ScrollViewer, StackPanel, Window};
-use ferroui_headless::HeadlessWindowExtensions;
+use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use ferroui_system::IDisposable;
 use std::cell::{Cell, RefCell};
 #[derive(Default)]

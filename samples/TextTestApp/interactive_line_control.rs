@@ -185,8 +185,8 @@ impl FerroObjectImpl for InteractiveLineControl {
 
         let _ = this.text_source.set(Rc::new(TextSource::new(this.to_ref().downgrade())));
 
-        RenderOptions::set_edge_mode(this, EdgeMode::Aliased);
-        TextOptions::set_text_rendering_mode(this, TextRenderingMode::SubpixelAntialias);
+        RenderOptions::set_edge_mode(&this.to_ref(), EdgeMode::Aliased);
+        TextOptions::set_text_rendering_mode(&this.to_ref(), TextRenderingMode::SubpixelAntialias);
     }
 
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {

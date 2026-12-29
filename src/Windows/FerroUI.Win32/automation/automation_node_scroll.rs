@@ -3,7 +3,7 @@
 
 use super::automation_node::AutomationNode;
 use super::interop::{IScrollItemProviderImpl, IScrollProviderImpl};
-use ferroui_controls::automation::provider::{IScrollProvider, ScrollAmount};
+use ferroui_accessibility_contracts::{IScrollPattern, ScrollAmount};
 use ferroui_microcom::{HResult, E_INVALIDARG};
 use std::rc::Rc;
 
@@ -23,39 +23,39 @@ fn scroll_amount(amount: i32) -> Result<ScrollAmount, HResult> {
 impl IScrollProviderImpl for AutomationNode {
     fn scroll(&self, horizontal_amount: i32, vertical_amount: i32) -> Result<(), HResult> {
         let (horizontal_amount, vertical_amount) = (scroll_amount(horizontal_amount)?, scroll_amount(vertical_amount)?);
-        self.invoke_sync_provider(move |x: &Rc<dyn IScrollProvider>| {
+        self.invoke_sync_provider(move |x: &Rc<dyn IScrollPattern>| {
             Self::enabled(x.scroll(horizontal_amount, vertical_amount))
         })
     }
 
     fn set_scroll_percent(&self, horizontal_percent: f64, vertical_percent: f64) -> Result<(), HResult> {
-        self.invoke_sync_provider(move |x: &Rc<dyn IScrollProvider>| {
+        self.invoke_sync_provider(move |x: &Rc<dyn IScrollPattern>| {
             Self::enabled(x.set_scroll_percent(horizontal_percent, vertical_percent))
         })
     }
 
     fn get_horizontal_scroll_percent(&self) -> Result<f64, HResult> {
-        self.invoke_sync_provider(|x: &Rc<dyn IScrollProvider>| Ok(x.horizontal_scroll_percent()))
+        self.invoke_sync_provider(|x: &Rc<dyn IScrollPattern>| Ok(x.horizontal_scroll_percent()))
     }
 
     fn get_vertical_scroll_percent(&self) -> Result<f64, HResult> {
-        self.invoke_sync_provider(|x: &Rc<dyn IScrollProvider>| Ok(x.vertical_scroll_percent()))
+        self.invoke_sync_provider(|x: &Rc<dyn IScrollPattern>| Ok(x.vertical_scroll_percent()))
     }
 
     fn get_horizontal_view_size(&self) -> Result<f64, HResult> {
-        self.invoke_sync_provider(|x: &Rc<dyn IScrollProvider>| Ok(x.horizontal_view_size()))
+        self.invoke_sync_provider(|x: &Rc<dyn IScrollPattern>| Ok(x.horizontal_view_size()))
     }
 
     fn get_vertical_view_size(&self) -> Result<f64, HResult> {
-        self.invoke_sync_provider(|x: &Rc<dyn IScrollProvider>| Ok(x.vertical_view_size()))
+        self.invoke_sync_provider(|x: &Rc<dyn IScrollPattern>| Ok(x.vertical_view_size()))
     }
 
     fn get_horizontally_scrollable(&self) -> Result<i32, HResult> {
-        self.invoke_sync_provider(|x: &Rc<dyn IScrollProvider>| Ok(i32::from(x.horizontally_scrollable())))
+        self.invoke_sync_provider(|x: &Rc<dyn IScrollPattern>| Ok(i32::from(x.horizontally_scrollable())))
     }
 
     fn get_vertically_scrollable(&self) -> Result<i32, HResult> {
-        self.invoke_sync_provider(|x: &Rc<dyn IScrollProvider>| Ok(i32::from(x.vertically_scrollable())))
+        self.invoke_sync_provider(|x: &Rc<dyn IScrollPattern>| Ok(i32::from(x.vertically_scrollable())))
     }
 }
 

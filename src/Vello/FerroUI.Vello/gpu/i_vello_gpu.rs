@@ -1,8 +1,8 @@
 use crate::gpu::VelloWgpuDevice;
 use crate::scene::IVelloSceneSink;
 use crate::vello_options::VelloRenderingMode;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{IPlatformGraphicsContext, IRenderTarget};
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::{IPlatformGraphicsContext, IRenderTarget};
 use std::rc::Rc;
 use std::sync::Arc;
 

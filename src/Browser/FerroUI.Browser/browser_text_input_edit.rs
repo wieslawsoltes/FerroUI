@@ -1,4 +1,4 @@
-use ferroui_base::input::text_input::{
+use ferroui_windowing_contracts::input::text_input::{
     TextInputMethodEdit, TextInputMethodError, TextInputMethodState, TextSelection,
 };
 

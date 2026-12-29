@@ -513,7 +513,7 @@ mod android_importer {
             let enabled = device.enabled_extensions();
             if !enabled.iter().any(|found| found == REQUIRED_AHB_EXTENSION) {
                 if let Some(log) =
-                    ferroui_base::logging::Logger::try_get(ferroui_base::logging::LogEventLevel::Warning, "Vulkan")
+                    ferroui_rendering_contracts::logging::Logger::try_get(ferroui_rendering_contracts::logging::LogEventLevel::Warning, "Vulkan")
                 {
                     let count = enabled.len();
                     log.log_with_values(
@@ -537,7 +537,7 @@ mod android_importer {
             }
             if ahb_props_proc.is_null() || id_props_proc.is_null() {
                 if let Some(log) =
-                    ferroui_base::logging::Logger::try_get(ferroui_base::logging::LogEventLevel::Warning, "Vulkan")
+                    ferroui_rendering_contracts::logging::Logger::try_get(ferroui_rendering_contracts::logging::LogEventLevel::Warning, "Vulkan")
                 {
                     let has_ahb_fn = !ahb_props_proc.is_null();
                     let has_props_fn = !id_props_proc.is_null();

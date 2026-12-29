@@ -6,45 +6,6 @@ import FerroLean.Core.Models.FileInvariants
 
 namespace FerroLean.Src.FerroUIBase.InputFilesPart05
 
-/-- `src/FerroUI.Base/input/platform/platform_data_transfer.rs` (L3-L23): platform_data_transfer.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
-theorem input_platform_platform_data_transfer_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
-    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
-    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
-    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
-  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
-
-/-- `src/FerroUI.Base/input/platform/platform_data_transfer_item.rs` (L9-L34): platform_data_transfer_item.rs (`PlatformDataTransferItemImpl` + 2 more): 3 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem input_platform_platform_data_transfer_item_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [680173612, 753753882, 812257721] = true ∧
-    ([680173612, 753753882, 812257721] : List Nat).length = 3 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/FerroUI.Base/input/platform/platform_hotkey_configuration.rs` (L6-L31): platform_hotkey_configuration.rs (`PlatformHotkeyConfiguration` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem input_platform_platform_hotkey_configuration_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [593949018] = true ∧
-    ([593949018] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/FerroUI.Base/input/platform/web_clipboard_format.rs` (L13-L33): web_clipboard_format.rs: 2 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing. -/
-theorem input_platform_web_clipboard_format_module_exports_contract (off len total subOff subLen : Nat)
-    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [788280582, 552263907] = true ∧
-    ([788280582, 552263907] : List Nat).length = 2 ∧
-    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
-
-/-- `src/FerroUI.Base/input/platform_wheel_delta.rs` (L8-L15): platform_wheel_delta.rs (`PlatformWheelDelta` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem input_platform_wheel_delta_platform_wheel_delta_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [190146479] = true ∧
-    ([190146479] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
 /-- `src/FerroUI.Base/input/pointer_delta_event_args.rs` (L2-L22): pointer_delta_event_args.rs: 1 distinct property/event keys satisfy local-over-default precedence and idempotent clear. -/
 theorem input_pointer_delta_event_args_property_slot_precedence (s : FerroLean.Core.Models.FileInvariants.PropSlot Int) (v : Int) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [903016472] = true ∧
@@ -80,13 +41,6 @@ theorem input_pointer_wheel_event_args_pointer_wheel_event_args_type_contract (s
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
-/-- `src/FerroUI.Base/input/pointer_wheel_gesture.rs` (L7-L20): pointer_wheel_gesture.rs (`PointerWheelPhase`): 8 enum discriminants are pairwise distinct and clamping raw tags into [0, 7] is bounded & idempotent. -/
-theorem input_pointer_wheel_gesture_pointer_wheel_phase_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3, 4, 5, 6, 7] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 7 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 7 raw ≤ 7) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 7 (FerroLean.Core.Models.FileInvariants.clampNat 0 7 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 7 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
 /-- `src/FerroUI.Base/input/pull_gesture_event_args.rs` (L85-L90): pull_gesture_event_args.rs (`PullDirection`): 4 enum discriminants are pairwise distinct and clamping raw tags into [0, 3] is bounded & idempotent. -/
 theorem input_pull_gesture_event_args_pull_direction_discriminants_valid (raw : Nat) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3] = true ∧
@@ -117,13 +71,6 @@ theorem input_raw_raw_drag_event_raw_drag_event_type_contract (s : FerroLean.Cor
     (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/FerroUI.Base/input/raw/raw_drag_event_type.rs` (L4-L9): raw_drag_event_type.rs (`RawDragEventType`): 4 enum discriminants are pairwise distinct and clamping raw tags into [0, 3] is bounded & idempotent. -/
-theorem input_raw_raw_drag_event_type_raw_drag_event_type_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ≤ 3) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 3 (FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
 
 /-- `src/FerroUI.Base/input/raw/raw_input_event_args.rs` (L13-L38): raw_input_event_args.rs (`IRawInputEventArgs` + 1 more): 2 distinct declared types satisfy PropSlot state-update & reset laws. -/
 theorem input_raw_raw_input_event_args_iraw_input_event_args_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
@@ -170,12 +117,6 @@ theorem input_raw_raw_pointer_gesture_event_args_type_contract (s : FerroLean.Co
     (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/FerroUI.Base/input/raw/raw_size_event_args.rs` (L1-L21): raw_size_event_args.rs: sanitized rectangle/viewport width & height extents are non-negative and idempotent. -/
-theorem input_raw_raw_size_event_args_rect_extents_nonneg (w h : Int) :
-    (0 ≤ FerroLean.Core.Models.FileInvariants.rectDim w ∧ FerroLean.Core.Models.FileInvariants.rectDim (FerroLean.Core.Models.FileInvariants.rectDim w) = FerroLean.Core.Models.FileInvariants.rectDim w) ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.rectDim h ∧ FerroLean.Core.Models.FileInvariants.rectDim (FerroLean.Core.Models.FileInvariants.rectDim h) = FerroLean.Core.Models.FileInvariants.rectDim h) :=
-  ⟨FerroLean.Core.Models.FileInvariants.rect_dim_laws w, FerroLean.Core.Models.FileInvariants.rect_dim_laws h⟩
 
 /-- `src/FerroUI.Base/input/raw/raw_text_input_event_args.rs` (L8-L33): raw_text_input_event_args.rs (`RawTextInputEventArgs` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
 theorem input_raw_raw_text_input_event_args_raw_text_input_event_args_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :

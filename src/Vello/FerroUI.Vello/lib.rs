@@ -1,6 +1,6 @@
 //! The Vello rendering backend.
 //!
-//! Implements the render contracts of `ferroui_base::platform` on top of
+//! Implements the render contracts of `ferroui_rendering_contracts::platform` on top of
 //! the crates of the Vello project: geometries on `kurbo`, brushes and
 //! blending on `peniko`, and the drawing context on a scene that one of the
 //! renderers of the project draws ([`scene::IVelloSceneSink`]): `vello_cpu`
@@ -50,8 +50,6 @@ mod simple_geometry_impl;
 mod stream_geometry_builder;
 mod surface_render_target;
 mod transformed_geometry_impl;
-#[cfg(feature = "app-builder")]
-mod vello_application_extensions;
 mod vello_backend_context;
 mod vello_options;
 mod vello_platform;
@@ -82,8 +80,6 @@ pub use simple_geometry_impl::SimpleGeometryImpl;
 pub use stream_geometry_builder::StreamGeometryBuilder;
 pub use surface_render_target::{SurfaceRenderTarget, SurfaceRenderTargetCreateInfo};
 pub use transformed_geometry_impl::TransformedGeometryImpl;
-#[cfg(feature = "app-builder")]
-pub use vello_application_extensions::VelloApplicationExtensions;
 pub use vello_backend_context::VelloContext;
 pub use vello_options::{DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES, VelloOptions, VelloRenderingMode};
 pub use vello_platform::VelloPlatform;

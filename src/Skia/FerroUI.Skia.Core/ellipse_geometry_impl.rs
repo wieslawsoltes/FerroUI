@@ -1,6 +1,6 @@
 use crate::geometry_impl::{impl_geometry_impl, register, FillPath, GeometryImpl, GeometryImplBase, Shared};
 use crate::skia_sharp_extensions::to_sk_rect;
-use ferroui_base::Rect;
+use ferroui_rendering_contracts::Rect;
 use skia_safe::{Path, PathBuilder};
 use std::sync::Arc;
 

@@ -3,9 +3,9 @@
 //! XEmbed system tray protocol: this class logs that once and does
 //! nothing else.
 
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::reactive::IDisposable;
-use ferroui_controls::platform::{INativeMenuExporter, ITrayIconImpl, IWindowIconImpl};
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_platform_core::IDisposable;
+use ferroui_windowing_contracts::platform::{INativeMenuExporter, ITrayIconImpl, IWindowIconImpl};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 

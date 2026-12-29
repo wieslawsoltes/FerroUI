@@ -7,6 +7,7 @@
 //! continuations are jobs of the dispatcher of the test, so running its jobs
 //! stands for both steps.
 
+use ferroui_base::media::MediaObjectExt;
 use super::carousel_page_tests::{pages, simulate_key_down};
 use super::navigation_page_tests::same;
 use super::tabbed_page_tests::{header_of, hp, pages_of};

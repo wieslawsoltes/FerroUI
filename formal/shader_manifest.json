@@ -38,31 +38,31 @@
       "path": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/progpuWebGpuBridge.ts",
       "kind": "inline",
       "language": "wgsl",
-      "primaryLaw": "FerroLean.Src.FerroUIBase.MediaPart01.src_over_valid"
+      "primaryLaw": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart01.media_effects_custom_effect_shader_module_contract"
     },
     {
-      "path": "src/FerroUI.Base/media/effects/custom_effect_shader.rs",
+      "path": "src/FerroUI.Rendering.Contracts/media/effects/custom_effect_shader.rs",
       "kind": "inline",
       "language": "wgsl",
-      "primaryLaw": "FerroLean.Src.FerroUIBase.MediaPart01.custom_effect_overlay_bug_and_fix"
+      "primaryLaw": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart01.media_effects_custom_effect_shader_module_contract"
     },
     {
-      "path": "src/FerroUI.Base/media/effects/library/interactive.rs",
+      "path": "src/FerroUI.Rendering.Contracts/media/effects/library/interactive_shaders.rs",
       "kind": "inline",
       "language": "wgsl+sksl",
-      "primaryLaw": "FerroLean.Src.FerroUIBase.MediaPart01.blend_separable_bounded"
+      "primaryLaw": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart01.media_effects_library_shaders_module_contract"
     },
     {
-      "path": "src/FerroUI.Base/media/effects/library/shaders.rs",
+      "path": "src/FerroUI.Rendering.Contracts/media/effects/library/shaders.rs",
       "kind": "inline",
       "language": "wgsl+sksl",
-      "primaryLaw": "FerroLean.Src.FerroUIBase.MediaPart01.blend_separable_bounded"
+      "primaryLaw": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart01.media_effects_library_shaders_module_contract"
     },
     {
-      "path": "src/FerroUI.Base/media/effects/library/transitions.rs",
+      "path": "src/FerroUI.Rendering.Contracts/media/effects/library/transitions.rs",
       "kind": "inline",
       "language": "wgsl+sksl",
-      "primaryLaw": "FerroLean.Src.FerroUIBase.MediaPart01.src_over_valid"
+      "primaryLaw": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart01.media_effects_custom_effect_shader_module_contract"
     },
     {
       "path": "src/FerroUI.Media.Android/java/org/ferroui/media/SurfaceFrames.java",
@@ -92,7 +92,7 @@
       "path": "src/Linux/FerroUI.LinuxFramebuffer/output/drm_output.rs",
       "kind": "inline",
       "language": "glsl",
-      "primaryLaw": "FerroLean.Src.FerroUIBase.MediaPart01.src_over_valid"
+      "primaryLaw": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart01.media_effects_custom_effect_shader_module_contract"
     },
     {
       "path": "src/ProGPU/FerroUI.ProGPU/effects.rs",
@@ -116,7 +116,7 @@
       "path": "src/Skia/FerroUI.Skia.Core/custom_shader_effects.rs",
       "kind": "inline",
       "language": "sksl",
-      "primaryLaw": "FerroLean.Src.FerroUIBase.MediaPart01.src_over_valid"
+      "primaryLaw": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart01.media_effects_custom_effect_shader_module_contract"
     },
     {
       "path": "src/Skia/FerroUI.Skia.Core/leased_gpu_bitmap.rs",

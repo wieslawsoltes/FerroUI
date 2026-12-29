@@ -3,7 +3,7 @@ use ferrodock_model::services::IVisualTreeLifecycle;
 use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_base::Ref;
 use ferroui_controls::{AppBuilder, Application, ContentControl, Control, Window};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

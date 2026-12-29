@@ -2,11 +2,11 @@
 //! from the view controller of the view.
 
 use crate::view_controller::IFerroViewController;
-use ferroui_base::media::Color;
-use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::utilities::HandlerList;
-use ferroui_base::Thickness;
-use ferroui_controls::platform::{IInsetsManager, InsetsManagerBase, SafeAreaChangedArgs};
+use ferroui_rendering_contracts::media::Color;
+use ferroui_platform_core::{Disposable, IDisposable};
+use ferroui_platform_core::utilities::HandlerList;
+use ferroui_geometry::Thickness;
+use ferroui_windowing_contracts::platform::{IInsetsManager, InsetsManagerBase, SafeAreaChangedArgs};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
@@ -123,8 +123,8 @@ mod tests {
     // Not from the reference, which has no tests of this file.
     use super::*;
     use crate::view_controller::ViewControllerState;
-    use ferroui_base::threading::Dispatcher;
-    use ferroui_base::{Rect, Size};
+    use ferroui_platform_core::threading::Dispatcher;
+    use ferroui_geometry::{Rect, Size};
 
     fn manager() -> (Rc<InsetsManager>, Rc<ViewControllerState>) {
         let controller = ViewControllerState::new(Box::new(|| {}));

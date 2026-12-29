@@ -1,7 +1,7 @@
 //! An output as the UI thread sees it (the port of
 //! `WaylandOutputSnapshot.cs`).
 
-use ferroui_base::{PixelPoint, PixelSize};
+use ferroui_geometry::{PixelPoint, PixelSize};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 /// The identity of an output across snapshots. The reference uses a

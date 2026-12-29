@@ -1,25 +1,26 @@
 //! The one top-level of the platform (the port of
-//! `FramebufferToplevelImpl.cs`): it covers the output and has no handle,
-//! no frame, no cursor and no popups.
+//! `FramebufferToplevelImpl.cs`): it covers the output and has no frame,
+//! no cursor and no popups.
 
 use crate::input::{IInputBackend, IScreenInfoProvider};
 use crate::output::IOutputBackend;
 use crate::raw_event_grouping::{IRawEventGrouperDispatchQueue, RawEvent, RawEventGrouper};
-use ferroui_base::input::raw::IRawInputEventArgs;
-use ferroui_base::input::{IInputRoot, IMouseDevice, MouseDevice};
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider, ISurfaceOrientation, SurfaceOrientation};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::rendering::composition::Compositor;
-use ferroui_base::{PixelPoint, Point, Rect, Size};
-use ferroui_controls::platform::{IPlatformHandle, IPopupImpl, ITopLevelImpl, PlatformThemeVariant};
-use ferroui_controls::{AcrylicPlatformCompensationLevels, WindowResizeReason, WindowTransparencyLevel};
+use ferroui_geometry::{PixelPoint, Point, Rect, Size, SurfaceOrientation};
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_graphics_contracts::platform::ISurfaceOrientation;
+use ferroui_platform_core::platform::IOptionalFeatureProvider;
+use ferroui_platform_core::IDisposable;
+use ferroui_windowing_contracts::input::raw::{PlatformRawInputEvent, WindowId};
+use ferroui_windowing_contracts::platform::{
+    AcrylicPlatformCompensationLevels, ICursorImpl, IPlatformHandle, IPopupImpl, ITopLevelImpl, PlatformThemeVariant,
+    WindowResizeReason, WindowTransparencyLevel,
+};
 use std::any::{Any, TypeId};
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
-type InputCallback = Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>;
+type InputCallback = Rc<dyn Fn(Rc<PlatformRawInputEvent>)>;
 
 /// The callbacks of the top-level, which the input queue reaches too.
 #[derive(Default)]
@@ -34,25 +35,22 @@ struct Callbacks {
 }
 
 pub struct FramebufferToplevelImpl {
+    window_id: WindowId,
     output_backend: Arc<dyn IOutputBackend>,
     input_backend: Rc<dyn IInputBackend>,
     input_queue: Rc<RawEventGrouper>,
-    compositor: Option<Rc<Compositor>>,
-    input_root: RefCell<Option<Rc<dyn IInputRoot>>>,
-    mouse_device: Rc<MouseDevice>,
     callbacks: Rc<Callbacks>,
 }
 
 impl FramebufferToplevelImpl {
     /// Creates the top-level over an output and starts the input backend.
-    /// `queue` is the raw event queue of the platform and `compositor`
-    /// its compositor (statics of the platform in the reference).
+    /// `queue` is the raw event queue of the platform.
     pub fn new(
         output_backend: Arc<dyn IOutputBackend>,
         input_backend: Rc<dyn IInputBackend>,
         queue: Option<Rc<dyn IRawEventGrouperDispatchQueue>>,
-        compositor: Option<Rc<Compositor>>,
     ) -> Rc<Self> {
+        let window_id = WindowId::next();
         let callbacks = Rc::new(Callbacks::default());
         let input_queue = {
             let callbacks = callbacks.clone();
@@ -68,12 +66,10 @@ impl FramebufferToplevelImpl {
         };
 
         let this = Rc::new(Self {
+            window_id,
             output_backend,
             input_backend,
             input_queue,
-            compositor,
-            input_root: RefCell::new(None),
-            mouse_device: MouseDevice::new(),
             callbacks,
         });
 
@@ -83,14 +79,6 @@ impl FramebufferToplevelImpl {
         let screen: Rc<dyn IScreenInfoProvider> = this.clone();
         this.input_backend.initialize(screen, Rc::new(move |e: RawEvent| input_queue.handle_event(e)));
         this
-    }
-
-    pub fn input_root(&self) -> Option<Rc<dyn IInputRoot>> {
-        self.input_root.borrow().clone()
-    }
-
-    pub fn mouse_device(&self) -> Rc<dyn IMouseDevice> {
-        self.mouse_device.clone()
     }
 
     pub fn frame_size(&self) -> Option<Size> {
@@ -105,6 +93,10 @@ impl IScreenInfoProvider for FramebufferToplevelImpl {
 
     fn as_surface_orientation(&self) -> Option<&dyn ISurfaceOrientation> {
         Some(self)
+    }
+
+    fn window_id(&self) -> WindowId {
+        self.window_id
     }
 }
 
@@ -133,12 +125,16 @@ impl IDisposable for FramebufferToplevelImpl {
 }
 
 impl ITopLevelImpl for FramebufferToplevelImpl {
+    fn window_id(&self) -> WindowId {
+        self.window_id
+    }
+
     fn desktop_scaling(&self) -> f64 {
         1.0
     }
 
     fn handle(&self) -> Option<Rc<dyn IPlatformHandle>> {
-        None
+        self.output_backend.platform_handle()
     }
 
     fn client_size(&self) -> Size {
@@ -151,10 +147,6 @@ impl ITopLevelImpl for FramebufferToplevelImpl {
 
     fn surfaces(&self) -> Vec<Arc<dyn IPlatformRenderSurface>> {
         vec![self.output_backend.clone().as_render_surface()]
-    }
-
-    fn compositor(&self) -> Option<Rc<Compositor>> {
-        self.compositor.clone()
     }
 
     fn input(&self) -> Option<InputCallback> {
@@ -195,11 +187,6 @@ impl ITopLevelImpl for FramebufferToplevelImpl {
 
     fn set_transparency_level_changed(&self, value: Option<Rc<dyn Fn(WindowTransparencyLevel)>>) {
         *self.callbacks.transparency_level_changed.borrow_mut() = value;
-    }
-
-    fn set_input_root(&self, input_root: Rc<dyn IInputRoot>) {
-        *self.input_root.borrow_mut() = Some(input_root.clone());
-        self.input_backend.set_input_root(input_root);
     }
 
     fn point_to_client(&self, point: PixelPoint) -> Point {
@@ -264,7 +251,7 @@ mod tests {
         let device = FileFbDevice::create(&path.to_string_lossy(), var_info).unwrap();
         let options = FbDevOutputOptions { scaling: 2.0, ..Default::default() };
         let output = FbdevOutput::with_device(Box::new(device), options).unwrap();
-        let top_level = FramebufferToplevelImpl::new(output.clone(), Rc::new(NullInputBackend::new()), None, None);
+        let top_level = FramebufferToplevelImpl::new(output.clone(), Rc::new(NullInputBackend::new()), None);
 
         assert_eq!(top_level.render_scaling(), 2.0);
         assert_eq!(top_level.client_size(), Size::new(160.0, 120.0));

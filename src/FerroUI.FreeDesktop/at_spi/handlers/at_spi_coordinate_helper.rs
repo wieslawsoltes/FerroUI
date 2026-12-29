@@ -2,20 +2,20 @@
 
 use crate::at_spi::at_spi_coord_type::AtSpiCoordType;
 use crate::at_spi::at_spi_node::AtSpiNode;
-use ferroui_base::{PixelPoint, Point, Rect};
+use ferroui_accessibility_contracts::IAccessibilityNode;
+use ferroui_geometry::{PixelPoint, Point, Rect};
 use std::rc::Rc;
 
 pub(crate) struct AtSpiCoordinateHelper;
 
 impl AtSpiCoordinateHelper {
     /// The node of the window a peer is in, when it is attached.
-    fn root_node_of(node: &AtSpiNode, root: &ferroui_base::Ref<ferroui_controls::automation::peers::AutomationPeer>)
-        -> Option<Rc<AtSpiNode>> {
+    fn root_node_of(node: &AtSpiNode, root: &dyn IAccessibilityNode) -> Option<Rc<AtSpiNode>> {
         node.server()?.try_get_attached_node(Some(root)).filter(|root_node| root_node.as_root().is_some())
     }
 
     pub(crate) fn get_screen_extents(node: &AtSpiNode) -> Rect {
-        Self::to_screen(node, node.peer().get_bounding_rectangle())
+        Self::to_screen(node, node.peer().bounding_rectangle())
     }
 
     pub(crate) fn to_screen(node: &AtSpiNode, bounds: Rect) -> Rect {
@@ -23,8 +23,8 @@ impl AtSpiCoordinateHelper {
             return root.to_screen(bounds);
         }
 
-        let Some(root) = node.peer().get_visual_root() else { return bounds };
-        match Self::root_node_of(node, &root).as_deref().and_then(AtSpiNode::as_root) {
+        let Some(root) = node.peer().visual_root() else { return bounds };
+        match Self::root_node_of(node, &*root).as_deref().and_then(AtSpiNode::as_root) {
             Some(root_node) => root_node.to_screen(bounds),
             None => bounds,
         }
@@ -57,23 +57,23 @@ impl AtSpiCoordinateHelper {
         if let Some(root) = node.as_root() {
             return root.point_to_client(point);
         }
-        let root = Self::root_node_of(node, &node.peer().get_visual_root()?)?;
+        let root = Self::root_node_of(node, &*node.peer().visual_root()?)?;
         root.as_root()?.point_to_client(point)
     }
 
     pub(crate) fn get_window_rect(node: &AtSpiNode) -> Rect {
-        let Some(root) = node.peer().get_visual_root() else { return Rect::default() };
-        match Self::root_node_of(node, &root).as_deref().and_then(AtSpiNode::as_root) {
-            Some(root_node) => root_node.to_screen(root.get_bounding_rectangle()),
+        let Some(root) = node.peer().visual_root() else { return Rect::default() };
+        match Self::root_node_of(node, &*root).as_deref().and_then(AtSpiNode::as_root) {
+            Some(root_node) => root_node.to_screen(root.bounding_rectangle()),
             None => Rect::default(),
         }
     }
 
     pub(crate) fn get_parent_screen_rect(node: &AtSpiNode) -> Rect {
-        let Some(parent) = node.peer().get_parent() else { return Rect::default() };
-        let bounds = parent.get_bounding_rectangle();
-        let Some(root) = parent.get_visual_root() else { return bounds };
-        match Self::root_node_of(node, &root).as_deref().and_then(AtSpiNode::as_root) {
+        let Some(parent) = node.peer().parent() else { return Rect::default() };
+        let bounds = parent.bounding_rectangle();
+        let Some(root) = parent.visual_root() else { return bounds };
+        match Self::root_node_of(node, &*root).as_deref().and_then(AtSpiNode::as_root) {
             Some(root_node) => root_node.to_screen(bounds),
             None => bounds,
         }

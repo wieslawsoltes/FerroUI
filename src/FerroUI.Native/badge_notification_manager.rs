@@ -6,7 +6,7 @@
 //! the Dock tile: an application without a bundle has one too. An application that is not in the
 //! Dock (an accessory application) shows no badge.
 
-use ferroui_base::platform::notifications::{BadgeNotificationGlyph, IBadgeNotificationManagerImpl};
+use ferroui_windowing_contracts::platform::notifications::{BadgeNotificationGlyph, IBadgeNotificationManagerImpl};
 use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, AnyObject};
 use objc2::msg_send;
@@ -45,7 +45,7 @@ impl MacOSBadgeNotificationManager {
 
     /// Registers the Dock tile as the badge service of the application.
     pub fn register() {
-        ferroui_base::platform::notifications::register_badge_notification_manager_impl(std::rc::Rc::new(Self::new()));
+        ferroui_windowing_contracts::platform::notifications::register_badge_notification_manager_impl(std::rc::Rc::new(Self::new()));
     }
 
     fn dock_tile() -> Option<Retained<AnyObject>> {

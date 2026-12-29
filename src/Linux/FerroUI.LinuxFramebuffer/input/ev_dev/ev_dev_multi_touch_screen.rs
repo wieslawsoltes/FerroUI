@@ -8,8 +8,8 @@
 use super::ev_dev_touch_screen::touch_position;
 use super::{EvDevDeviceHandler, EvDevDeviceInfo, EvDevRawEvent};
 use crate::native_unsafe_methods::{abs_axis, ev_type, input_absinfo, input_event};
-use ferroui_base::input::raw::RawPointerEventType;
-use ferroui_base::{Matrix, Size};
+use ferroui_geometry::{Matrix, Size};
+use ferroui_windowing_contracts::input::RawPointerEventType;
 
 /// The description of a multi-touch screen:
 /// `(path):type=multitouch:[calibration=m11,m12,m21,m22,m31,m32]`.
@@ -178,7 +178,7 @@ mod tests {
     use super::super::ev_dev_touch_screen::tests::{ev, info, run, syn};
     use super::*;
     use crate::native_unsafe_methods::syn_code;
-    use ferroui_base::Point;
+    use ferroui_geometry::Point;
 
     fn abs(ms: i64, code: u16, value: i32) -> input_event {
         ev(ms, ev_type::EV_ABS, code, value)

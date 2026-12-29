@@ -1,7 +1,7 @@
 use crate::geometry_impl::{impl_geometry_impl, register, FillPath, GeometryImpl, GeometryImplBase, VelloPath};
 use crate::vello_extensions::ellipse_path;
-use ferroui_base::media::FillRule;
-use ferroui_base::Rect;
+use ferroui_rendering_contracts::media::FillRule;
+use ferroui_rendering_contracts::Rect;
 use std::sync::Arc;
 
 /// A kurbo implementation of an ellipse geometry.

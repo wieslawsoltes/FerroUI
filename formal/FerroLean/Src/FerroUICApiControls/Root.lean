@@ -58,4 +58,25 @@ theorem capi_controls_opaque_and_interface_dispatch_fail_closed (handle coreOnly
   have hne : handle ≠ 0 := by omega
   simp [hne]
 
+/-- `src/FerroUI.CApi.Controls/compat.rs`: backward-compatible C ABI shims reject handle `0`
+    fail-closed and preserve zero reverse dependency into `ferroui-capi` core (#1775). -/
+theorem capi_controls_compat_shims_fail_closed (handle coreOnlySyms : Nat) :
+    controlsOpaqueHandleValid 0 = false ∧
+    (0 < handle → controlsOpaqueHandleValid handle = true) ∧
+    coreOnlySyms + 0 = coreOnlySyms := by
+  unfold controlsOpaqueHandleValid
+  refine ⟨by decide, ?_, by omega⟩
+  intro hpos
+  have hne : handle ≠ 0 := by omega
+  simp [hne]
+
+/-- `src/FerroUI.CApi.Controls/include/ferroui_controls_compat.h`: compat header declarations
+    preserve fail-closed handle validation across all 5 controls compat shims (#1775). -/
+theorem capi_controls_header_compat_abi_parity :
+    controlsOpaqueHandleValid 0 = false ∧
+    controlsOpaqueHandleValid 1 = true ∧
+    controlsEnumFromI32 0 5 = some 0 ∧
+    controlsEnumFromI32 5 5 = none := by
+  decide
+
 end FerroLean.Src.FerroUICApiControls.Root

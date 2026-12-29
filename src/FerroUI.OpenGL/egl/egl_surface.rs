@@ -1,5 +1,5 @@
 use super::{EglDisplay, EglInterface};
-use ferroui_base::reactive::IDisposable;
+use ferroui_rendering_contracts::reactive::IDisposable;
 use std::cell::Cell;
 use std::rc::Rc;
 

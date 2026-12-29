@@ -174,14 +174,6 @@ FerroStatus ferro_ios_color_components(FerroBaseColor color, float* buffer, int6
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ios_color_components_view(FerroBaseColor color, FerroSlice* out);
 
-// Calls `ferroui_ios::FerroApplicationDelegate::create_app_builder`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_ferro_application_delegate_create_app_builder(FerroHandle this, FerroHandle app_delegate, FerroHandle* out);
-
-// Calls `ferroui_ios::FerroApplicationDelegate::customize_app_builder`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_ferro_application_delegate_customize_app_builder(FerroHandle this, FerroHandle builder, FerroHandle* out);
-
 // The type of the user activity of browsing the web
 // (`NSUserActivityTypeBrowsingWeb`). Any thread.
 //
@@ -892,19 +884,19 @@ FerroStatus ferro_activatable_lifetime_new(FerroHandle app_delegate, FerroHandle
 // ferro_last_error(). Any thread.
 FerroStatus ferro_accessibility_scroll_direction_from_native(int64_t value, int32_t* out, bool* present);
 
-// Calls `ferroui_ios::ferro_app_delegate::AppDelegateEvents::new`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_ios::AppDelegateEvents::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_delegate_events_new(FerroHandle* out);
 
-// Calls `ferroui_ios::ferro_app_delegate::AppDelegateEvents::on_activated`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_ios::AppDelegateEvents::on_activated`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_delegate_events_on_activated(FerroHandle this, FerroHandle args);
 
-// Calls `ferroui_ios::ferro_app_delegate::AppDelegateEvents::on_deactivated`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_ios::AppDelegateEvents::on_deactivated`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_delegate_events_on_deactivated(FerroHandle this, FerroHandle args);
 
-// Calls `ferroui_ios::ferro_app_delegate::AppDelegateEvents::continue_user_activity`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_ios::AppDelegateEvents::continue_user_activity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_delegate_events_continue_user_activity(FerroHandle this, const char* activity_type, int64_t activity_type_length, bool has_web_page_url, const char* web_page_url, int64_t web_page_url_length, bool* out);
 

@@ -1,4 +1,4 @@
-use ferroui_base::platform::RuntimePlatformInfo;
+use ferroui_platform_core::platform::RuntimePlatformInfo;
 
 /// The platform information for a device with the given system features.
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
@@ -14,12 +14,11 @@ mod imp {
     use super::runtime_info;
     use crate::ferro_android_application::FerroAndroidApplication;
     use crate::interop::java::{call_boolean, call_object, JavaObject, JavaValue};
-    use ferroui_base::platform::{
+    use ferroui_platform_core::platform::{
         AssetAssembly, IAssetLoader, IRuntimePlatform, RuntimePlatformInfo, StandardAssetLoader,
         StandardRuntimePlatform,
     };
-    use ferroui_base::FerroLocator;
-    use ferroui_controls::AppBuilder;
+    use ferroui_platform_core::FerroLocator;
     use std::rc::Rc;
     use std::sync::OnceLock;
     use std::time::SystemTime;
@@ -28,11 +27,6 @@ mod imp {
     pub struct AndroidRuntimePlatformServices;
 
     impl AndroidRuntimePlatformServices {
-        /// Selects the runtime platform of Android for the application.
-        pub fn use_android_runtime_platform_subsystem(builder: &AppBuilder) -> AppBuilder {
-            builder.use_runtime_platform_subsystem(|| Self::register(None), "AndroidRuntimePlatform")
-        }
-
         /// Registers the runtime platform and the asset loader with the
         /// current service locator. `assembly` is the default assembly of
         /// the asset loader.

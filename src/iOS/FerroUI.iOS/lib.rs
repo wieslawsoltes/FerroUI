@@ -79,20 +79,15 @@ pub mod ferro_view;
 mod ios_autofill;
 #[cfg(target_os = "ios")]
 pub mod ios_launcher;
-// Printing through the print sheet of the system (#1889), with the feature `printing`.
-#[cfg(feature = "printing")]
-pub(crate) mod ios_print_provider;
 // The edit menu calls UIKit only.
 #[cfg(target_os = "ios")]
 mod ios_text_menu;
 #[cfg(target_os = "ios")]
 pub mod metal;
 #[cfg(target_os = "ios")]
-pub mod single_view_lifetime;
-#[cfg(target_os = "ios")]
 mod spell_checker;
 
-pub use ferro_app_delegate::{FerroApplicationDelegate, IFerroAppDelegate};
+pub use ferro_app_delegate::{AppDelegateEvents, IFerroAppDelegate};
 pub use overlay_surface_provider::{
     ios_overlay_view_metrics, FerroOverlayUIViewSlot, IosOverlayLayerKind, IosOverlaySurfaceProvider,
     IosOverlayViewMetrics,
@@ -110,16 +105,31 @@ pub use app_notification_manager::IosAppNotificationManager;
 #[cfg(target_os = "ios")]
 pub use badge_notification_manager::IosBadgeNotificationManager;
 #[cfg(target_os = "ios")]
+pub use ferro_app_delegate::{run_application_standalone, FerroAppDelegate};
+#[cfg(target_os = "ios")]
+pub use ferro_scene_delegate::{init_standalone_window, register_scene_window_init_hook, SceneWindowInitHook};
+#[cfg(target_os = "ios")]
+pub use ferro_view::{
+    register_ios_extra_feature_provider, top_level_of, FerroView, IosExtraFeatureProvider, TopLevelImpl,
+};
+#[cfg(target_os = "ios")]
+pub use ios_platform_menu::{
+    register_ios_context_menu_hook, register_ios_scope_shortcuts_provider, IosContextMenuHook,
+    IosScopeShortcutsProvider,
+};
+#[cfg(target_os = "ios")]
+pub use ios_pointer_interaction::{register_ios_pointer_target_provider, IosPointerTargetProvider};
+#[cfg(target_os = "ios")]
 pub use jump_list::IosJumpList;
-#[cfg(target_os = "ios")]
-pub use ferro_app_delegate::{run_application, run_application_with, FerroAppDelegate};
-#[cfg(target_os = "ios")]
-pub use ferro_view::FerroView;
 #[cfg(target_os = "ios")]
 pub use native_control_host_impl::UIViewControlHandle;
 #[cfg(target_os = "ios")]
-pub use platform::{IosApplicationExtensions, Platform};
+pub use platform::{register_memory_trim_hook, IosPlatform, Platform};
 #[cfg(target_os = "ios")]
 pub use spell_checker::IosSpellChecker;
+#[cfg(target_os = "ios")]
+pub use text_input_responder::{
+    register_ios_move_focus_next_hook, register_ios_text_hit_test_hook, IosMoveFocusNextHook, IosTextHitTestHook,
+};
 #[cfg(target_os = "ios")]
 pub use view_controller::DefaultFerroViewController;

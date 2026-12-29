@@ -14,8 +14,8 @@
 //! it runs in tests without a connection.
 
 use super::server_signaler::{ServerSignaler, SignalJob};
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::rendering::{IRenderLoop, IRenderLoopTask};
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_rendering_contracts::rendering::{IRenderLoop, IRenderLoopTask};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};

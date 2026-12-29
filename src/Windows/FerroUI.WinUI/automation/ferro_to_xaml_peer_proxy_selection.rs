@@ -3,22 +3,21 @@ mod imp {
     use super::super::ferro_to_xaml_peer_proxy::FerroToXamlPeerProxy;
     use crate::interop::win_rt::to_abi;
     use crate::interop::{IIRawElementProviderSimple, ISelectionItemProviderImpl, ISelectionProviderImpl};
-    use ferroui_controls::automation::provider::{ISelectionItemProvider as FerroSelectionItem, ISelectionProvider as FerroSelection};
     use ferroui_microcom::{ComPtr, HResult};
     use windows_sys::Win32::System::Com::CoTaskMemAlloc;
 
     impl ISelectionProviderImpl for FerroToXamlPeerProxy {
         fn can_select_multiple(&self) -> Result<u8, HResult> {
-            Ok(to_abi(self.peer.get_provider::<dyn FerroSelection>().is_some_and(|p| p.can_select_multiple())))
+            Ok(to_abi(self.node.as_selection().is_some_and(|p| p.can_select_multiple())))
         }
 
         fn is_selection_required(&self) -> Result<u8, HResult> {
-            Ok(to_abi(self.peer.get_provider::<dyn FerroSelection>().is_some_and(|p| p.is_selection_required())))
+            Ok(to_abi(self.node.as_selection().is_some_and(|p| p.is_selection_required())))
         }
 
         fn get_selection(&self, result_size: *mut u32, result: *mut *mut *mut IIRawElementProviderSimple) -> Result<(), HResult> {
             let mut list: Vec<ComPtr<IIRawElementProviderSimple>> = Vec::new();
-            if let (Some(provider), Some(host)) = (self.peer.get_provider::<dyn FerroSelection>(), self.host.upgrade()) {
+            if let (Some(provider), Some(host)) = (self.node.as_selection(), self.host.upgrade()) {
                 for ferro_child in provider.get_selection() {
                     let proxy = FerroToXamlPeerProxy::get_or_create(&ferro_child, &host)?;
                     if let Some(simple) = self.provider_from_peer(&proxy) {
@@ -52,35 +51,34 @@ mod imp {
 
     impl ISelectionItemProviderImpl for FerroToXamlPeerProxy {
         fn is_selected(&self) -> Result<u8, HResult> {
-            Ok(to_abi(self.peer.get_provider::<dyn FerroSelectionItem>().is_some_and(|p| p.is_selected())))
+            Ok(to_abi(self.node.as_selection_item().is_some_and(|p| p.is_selected())))
         }
 
         fn selection_container(&self) -> Result<Option<ComPtr<IIRawElementProviderSimple>>, HResult> {
-            let container = self.peer.get_provider::<dyn FerroSelectionItem>().and_then(|p| p.selection_container_peer());
+            let container = self.node.as_selection_item().and_then(|p| p.selection_container_node());
             if let (Some(container), Some(host)) = (container, self.host.upgrade()) {
-                let container_peer = container;
-                let proxy = FerroToXamlPeerProxy::get_or_create(&container_peer, &host)?;
+                let proxy = FerroToXamlPeerProxy::get_or_create(&container, &host)?;
                 return Ok(self.provider_from_peer(&proxy));
             }
             Ok(None)
         }
 
         fn add_to_selection(&self) -> Result<(), HResult> {
-            if let Some(provider) = self.peer.get_provider::<dyn FerroSelectionItem>() {
+            if let Some(provider) = self.node.as_selection_item() {
                 super::super::enabled(provider.add_to_selection())?;
             }
             Ok(())
         }
 
         fn remove_from_selection(&self) -> Result<(), HResult> {
-            if let Some(provider) = self.peer.get_provider::<dyn FerroSelectionItem>() {
+            if let Some(provider) = self.node.as_selection_item() {
                 super::super::enabled(provider.remove_from_selection())?;
             }
             Ok(())
         }
 
         fn select(&self) -> Result<(), HResult> {
-            if let Some(provider) = self.peer.get_provider::<dyn FerroSelectionItem>() {
+            if let Some(provider) = self.node.as_selection_item() {
                 super::super::enabled(provider.select())?;
             }
             Ok(())

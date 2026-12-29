@@ -2,8 +2,8 @@ use crate::{
     DawnCompositeAlphaMode, DawnContext, DawnError, DawnOptions, DawnPlatformSpecificOptions,
     DawnPresentMode, IDawnDevice,
 };
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::platform::{IPlatformGraphics, IPlatformGraphicsContext};
+use ferroui_rendering_contracts::logging::{LogEventLevel, Logger};
+use ferroui_rendering_contracts::platform::{IPlatformGraphics, IPlatformGraphicsContext};
 use std::rc::Rc;
 use std::sync::Arc;
 

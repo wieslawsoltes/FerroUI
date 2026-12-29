@@ -25,7 +25,7 @@ fn main() {
 
 #[cfg(target_os = "ios")]
 fn main() {
-    ferroui_ios::run_application_with(std::rc::Rc::new(host::AppDelegate))
+    ferroui_platform_integration::ios::run_application_with(std::rc::Rc::new(host::AppDelegate))
 }
 
 #[cfg(target_os = "ios")]
@@ -33,7 +33,8 @@ mod host {
     use ferroui_base::logging::LogEventLevel;
     use ferroui_controls::AppBuilder;
     use ferroui_frame_benchmarks::App;
-    use ferroui_ios::{FerroApplicationDelegate, IFerroAppDelegate, IosApplicationExtensions};
+    use ferroui_ios::IFerroAppDelegate;
+    use ferroui_platform_integration::ios::{FerroApplicationDelegate, IosApplicationExtensions};
     use std::rc::Rc;
 
     /// The application delegate of the benchmark.
@@ -48,14 +49,14 @@ mod host {
             if matches!(requested, Some("progpu-rust"))
                 || (requested.is_none() && !cfg!(any(feature = "skia", feature = "quartz-metal", feature = "progpu")))
             {
-                use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+                use ferroui_progpu_integration::ProGpuRustApplicationExtensions;
                 return builder.use_progpu_rust();
             }
             #[cfg(feature = "progpu")]
             if matches!(requested, Some("progpu"))
                 || (requested.is_none() && !cfg!(any(feature = "skia", feature = "quartz-metal")))
             {
-                use ferroui_progpu::ProGpuApplicationExtensions;
+                use ferroui_progpu_integration::ProGpuApplicationExtensions;
                 return builder.use_progpu();
             }
             builder

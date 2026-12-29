@@ -1,136 +1,14 @@
 use super::ProviderError;
 use crate::automation::peers::AutomationPeer;
-use ferroui_base::media::Color;
-use ferroui_base::{Point, Rect, Ref};
+use ferroui_base::{Rect, Ref};
 use std::any::Any;
-use std::fmt;
 use std::ops::Range;
 use std::rc::Rc;
 
-/// Text-pattern movement units, in the order used when a provider promotes a
-/// unit that its content cannot represent to the next supported larger unit.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[repr(i32)]
-pub enum TextUnit {
-    Character = 0,
-    Format = 1,
-    Word = 2,
-    Line = 3,
-    Paragraph = 4,
-    Page = 5,
-    Document = 6,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[repr(i32)]
-pub enum TextPatternRangeEndpoint {
-    Start = 0,
-    End = 1,
-}
-
-/// Placement of a text range in its scrolling viewport. A point is in the
-/// visual root's coordinate space, like the rectangles returned by the range.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum TextScrollPlacement {
-    TopLeft,
-    BottomRight,
-    Top,
-    Bottom,
-    Left,
-    Right,
-    Nearest,
-    Point(Point),
-}
-
-/// Formatting attributes available through the portable text pattern. Font size
-/// and paragraph measurements are in typographic points (72 points per inch).
-/// Unknown native attributes retain their identifier and return `NotSupported`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum TextAttribute {
-    FontName,
-    FontSize,
-    FontWeight,
-    /// The native font slant, as `normal`, `italic`, or `oblique`.
-    FontStyle,
-    IsItalic,
-    IsReadOnly,
-    IsHidden,
-    ForegroundColor,
-    BackgroundColor,
-    UnderlineColor,
-    UnderlineStyle,
-    OverlineColor,
-    OverlineStyle,
-    StrikethroughColor,
-    StrikethroughStyle,
-    IsSubscript,
-    IsSuperscript,
-    HorizontalTextAlignment,
-    IndentationFirstLine,
-    IndentationLeading,
-    IndentationTrailing,
-    MarginTop,
-    MarginBottom,
-    MarginLeading,
-    MarginTrailing,
-    TextFlowDirections,
-    Unknown(i32),
-}
-
-/// `Mixed` and `NotSupported` are values, separate from provider errors. A native
-/// bridge maps them to its reserved automation attribute values.
-#[derive(Clone, Debug, PartialEq)]
-pub enum TextAttributeValue {
-    Bool(bool),
-    Integer(i32),
-    Number(f64),
-    String(String),
-    Color(Color),
-    Mixed,
-    NotSupported,
-}
-
-pub type TextAttributeSet = Vec<(TextAttribute, TextAttributeValue)>;
-
-/// Effective attributes and the half-open UTF-16 range over which they apply.
-#[derive(Clone, Debug, PartialEq)]
-pub struct TextAttributeRun {
-    pub range: Range<usize>,
-    pub attributes: TextAttributeSet,
-}
-
-/// Failures that a platform bridge can translate without parsing error strings.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TextProviderError {
-    ElementNotAvailable,
-    IncompatibleRange,
-    InvalidArgument,
-    UnsupportedAttribute,
-    SelectionNotSupported,
-    MultipleSelectionNotSupported,
-    GeometryUnavailable,
-}
-
-impl fmt::Display for TextProviderError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Self::ElementNotAvailable => {
-                "The text owner or the range's document is no longer available."
-            }
-            Self::IncompatibleRange => {
-                "Text ranges must belong to the same text provider and document."
-            }
-            Self::InvalidArgument => "The text-pattern argument is invalid.",
-            Self::UnsupportedAttribute => "The text provider does not support this attribute.",
-            Self::SelectionNotSupported => "Text selection is disabled for this control.",
-            Self::MultipleSelectionNotSupported => {
-                "The control supports one contiguous text selection."
-            }
-            Self::GeometryUnavailable => "The text control has no usable layout in a visual root.",
-        })
-    }
-}
-impl std::error::Error for TextProviderError {}
+pub use ferroui_accessibility_contracts::{
+    TextAttribute, TextAttributeRun, TextAttributeSet, TextAttributeValue, TextPatternRangeEndpoint, TextProviderError,
+    TextScrollPlacement, TextUnit,
+};
 
 /// A live range of text exposed to accessibility. Range operations change the
 /// range object; only selection methods change the control's selection. Ranges

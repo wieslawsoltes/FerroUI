@@ -49,21 +49,6 @@ theorem input_i_access_key_handler_iaccess_key_handler_type_contract (s : FerroL
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
-/-- `src/FerroUI.Base/input/i_async_data_transfer.rs` (L3-L23): i_async_data_transfer.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
-theorem input_i_async_data_transfer_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
-    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
-    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
-    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
-  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
-
-/-- `src/FerroUI.Base/input/i_async_data_transfer_item.rs` (L19-L44): i_async_data_transfer_item.rs (`IAsyncDataTransferItem` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem input_i_async_data_transfer_item_iasync_data_transfer_item_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [792029368] = true ∧
-    ([792029368] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
 /-- `src/FerroUI.Base/input/i_clickable_control.rs` (L2-L18): i_clickable_control.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
 theorem input_i_clickable_control_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
     (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
@@ -97,21 +82,6 @@ theorem input_i_command_source_icommand_source_type_contract (s : FerroLean.Core
 theorem input_i_custom_keyboard_navigation_icustom_keyboard_navigation_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [779869676] = true ∧
     ([779869676] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/FerroUI.Base/input/i_data_transfer.rs` (L2-L22): i_data_transfer.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
-theorem input_i_data_transfer_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
-    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
-    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
-    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
-  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
-
-/-- `src/FerroUI.Base/input/i_data_transfer_item.rs` (L11-L25): i_data_transfer_item.rs (`IDataTransferItem` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem input_i_data_transfer_item_idata_transfer_item_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [326010054] = true ∧
-    ([326010054] : List Nat).length = 1 ∧
     (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩

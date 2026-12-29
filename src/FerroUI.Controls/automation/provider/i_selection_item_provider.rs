@@ -47,6 +47,14 @@ pub trait ISelectionItemProvider {
     /// An [`AutomationError`] when the state of the element refuses the call
     /// (the exception the member throws in the original).
     fn select(&self) -> Result<(), AutomationError>;
+
+    #[doc(hidden)]
+    fn to_accessibility_selection_item_pattern(
+        &self,
+        provider: Rc<dyn ISelectionItemProvider>,
+    ) -> Rc<dyn ferroui_accessibility_contracts::ISelectionItemPattern> {
+        crate::automation::accessibility_adapter::wrap_selection_item_provider(provider)
+    }
 }
 
 impl PartialEq for dyn ISelectionItemProvider {

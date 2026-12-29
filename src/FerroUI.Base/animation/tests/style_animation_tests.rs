@@ -1,3 +1,4 @@
+use crate::media::MediaObjectExt;
 use super::*;
 use crate::animation::{Animation, FillMode, KeyFrame};
 use crate::controls::ResourceKey;

@@ -4,7 +4,7 @@ use crate::{
     fonts::{NativeFont, Typeface},
     geometry::{self, Geometry, NativePath},
 };
-use ferroui_base::{
+use ferroui_rendering_contracts::{
     media::{imaging::BitmapBlendingMode, *},
     platform::*,
     Matrix, PixelSize, Point, Rect, RoundedRect, Vector,
@@ -308,7 +308,7 @@ struct CachedRoundedPath {
     path: Arc<NativePath>,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static ROUNDED_PATHS: RefCell<Box<[Option<CachedRoundedPath>]>> =
         RefCell::new(std::iter::repeat_with(|| None).take(2048).collect());
 }
@@ -348,7 +348,7 @@ fn solid_color(brush: &dyn IBrush) -> Option<Color> {
     // composition graph. Use the brush's fallback color in that case.
     brush.as_solid_color_brush()
         .map(|solid| solid.color())
-        .or_else(|| XamlCompositionBrushBase::of(brush).map(|xaml| xaml.fallback_color()))
+        .or_else(|| brush.fallback_color())
 }
 fn blend(b: BitmapBlendingMode) -> Option<i32> {
     Some(match b {
@@ -668,11 +668,7 @@ impl DrawingContext {
         } else if let Some(scene) = brush.as_scene_brush() {
             self.scene_brush(scene, bounds);
         } else {
-            unsupported(
-                brush
-                    .as_object()
-                    .map_or("immutable brush", |object| object.get_type().name()),
-            )
+            unsupported(std::any::type_name_of_val(brush))
         }
         self.bitmap.context(|c| unsafe { ffi::d2_restore(c) });
     }
@@ -1099,9 +1095,9 @@ impl IDrawingContextImpl for DrawingContext {
     fn push_opacity_mask(&mut self, mask: &dyn IBrush, bounds: Rect) {
         self.push_layer(bounds);
         let mask = SharedBrush::from_brush(mask).or_else(|| {
-            XamlCompositionBrushBase::of(mask).and_then(|xaml| {
+            mask.fallback_color().and_then(|color| {
                 SharedBrush::from_brush(&immutable::ImmutableSolidColorBrush::with_opacity(
-                    xaml.fallback_color(),
+                    color,
                     mask.opacity(),
                 ))
             })
@@ -1169,8 +1165,8 @@ impl IDrawingContextImpl for DrawingContext {
     fn prefers_primitive_batches(&self) -> bool {
         true
     }
-    fn draw_primitive_batches(&mut self, batches: &[ferroui_base::rendering::UiPrimitiveBatch<'_>]) {
-        use ferroui_base::rendering::{
+    fn draw_primitive_batches(&mut self, batches: &[ferroui_rendering_contracts::rendering::UiPrimitiveBatch<'_>]) {
+        use ferroui_rendering_contracts::rendering::{
             rgba_f32_to_color, UiPrimitiveBatch, UI_QUAD_HAS_BORDER, UI_QUAD_HAS_FILL, UI_QUAD_IS_ROUNDED,
         };
 
@@ -1502,7 +1498,7 @@ impl Drop for DrawingContext {
 
 #[cfg(feature = "media3d")]
 impl IDrawingContextImplWithScene3D for DrawingContext {
-    fn draw_scene_3d(&mut self, frame: &ferroui_base::rendering::scene3d::Scene3DFrame) -> bool {
+    fn draw_scene_3d(&mut self, frame: &ferroui_rendering_contracts::rendering::scene3d::Scene3DFrame) -> bool {
         let bounds = frame.bounds;
         if !bounds.width.is_finite()
             || !bounds.height.is_finite()

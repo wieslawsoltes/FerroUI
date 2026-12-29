@@ -3,8 +3,8 @@
 
 use crate::platform_constants::{PlatformConstants, Version};
 use crate::win32_platform_options::Win32CompositionMode;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::PixelSize;
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_geometry::PixelSize;
 use ferroui_dawn::{
     DawnError, DawnOffscreenTexture, DawnStatus, DawnSurfaceAcquireError, DawnSurfaceConfiguration, DawnTextureFormat,
     DawnTextureInfo, IDawnPlatformGraphicsContext, IDawnPlatformSurface, IDawnSurfacePlatformSurfaceFactory,
@@ -581,7 +581,7 @@ impl Win32DawnSurfaceFactory {
 
 #[cfg(windows)]
 fn hwnd_handle(surface: &dyn IPlatformRenderSurface) -> Option<&crate::window_impl::WindowImplPlatformHandle> {
-    use ferroui_controls::platform::IPlatformHandle;
+    use ferroui_platform_core::IPlatformHandle;
 
     surface
         .as_any()
@@ -616,7 +616,8 @@ impl IDawnSurfacePlatformSurfaceFactory for Win32DawnSurfaceFactory {
         #[cfg(windows)]
         if let Some(handle) = hwnd_handle(&**surface) {
             use crate::interop::unmanaged_methods::get_module_handle;
-            use ferroui_controls::platform::{INativePlatformHandleSurface, IPlatformHandle};
+            use ferroui_graphics_contracts::platform::INativePlatformHandleSurface;
+use ferroui_platform_core::IPlatformHandle;
 
             let hwnd = IPlatformHandle::handle(handle) as usize;
             let hinstance = get_module_handle(None) as usize;
@@ -664,13 +665,13 @@ impl IDawnSurfacePlatformSurfaceFactory for Win32DawnSurfaceFactory {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::platform::IPlatformGraphics;
+    use ferroui_graphics_contracts::platform::IPlatformGraphics;
     use ferroui_dawn::{
         DawnBackendType, DawnCompositeAlphaMode, DawnOptions, DawnPlatformGraphics, DawnPlatformSpecificOptions,
         DawnPresentMode, DawnTextureUsage, IDawnDevice, IDawnDeviceFactory,
     };
-    use ferroui_base::platform::IOptionalFeatureProvider;
-    use ferroui_base::reactive::{Disposable, IDisposable};
+    use ferroui_platform_core::IOptionalFeatureProvider;
+    use ferroui_platform_core::{Disposable, IDisposable};
     use std::sync::atomic::AtomicBool;
 
     struct StubDevice {

@@ -1,7 +1,7 @@
 use super::*;
 use ferroui_base::threading::CancellationToken;
 use ferroui_controls::{AppBuilder, Application, Slider, TextBox};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

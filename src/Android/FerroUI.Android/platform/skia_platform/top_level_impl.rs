@@ -5,15 +5,37 @@ use super::framebuffer_manager::FramebufferManager;
 use super::invalidation_aware_surface_view::{
     InvalidationAwareSurfaceView, SurfaceProperties, SurfaceShared, SurfaceViewHandle,
 };
+#[cfg(feature = "autofill")]
 use crate::android_platform::AndroidPlatform;
 use crate::android_view_control_handle::AndroidViewControlHandle;
-use crate::interop::java::{call_static_int, call_static_long, call_static_void, is_instance_of, JavaClass, JavaObject, JavaValue};
+use crate::ferro_access_helper::FerroAccessHelper;
+use crate::ferro_activity::FerroActivity;
+use crate::i_android_navigation_service::IActivityNavigationService;
+use crate::i_init_editor_info::InitEditorInfo;
+use crate::interop::java::{
+    call_static_int, call_static_long, call_static_void, is_instance_of, JavaClass, JavaObject, JavaValue,
+};
 use crate::interop::natives::{next_handle, sdk_int, FERRO_ACTIVITY, PLATFORM_HELPER};
 use crate::interop::ndk::NativeWindow;
+#[cfg(feature = "autofill")]
+use crate::platform::android_autofill::{AndroidAutofill, ViewAutofill};
+#[cfg(feature = "passkeys")]
+use crate::platform::android_credentials::AndroidCredentials;
+use crate::platform::android_drag_drop::AndroidDragDrop;
 use crate::platform::android_insets_manager::{ActivityInsetsWindow, IInsetsTopLevel};
-use crate::i_init_editor_info::InitEditorInfo;
+use crate::platform::android_launcher::AndroidLauncher;
+#[cfg(feature = "alerts")]
+use crate::platform::android_platform_dialog::{AndroidPlatformDialog, ViewAlertHost};
+use crate::platform::android_platform_feedback::{AndroidPlatformFeedback, ViewFeedback};
+use crate::platform::android_platform_menu::{AndroidPlatformMenu, ViewMenuHost};
+#[cfg(feature = "system-pickers")]
+use crate::platform::android_platform_pickers::{AndroidPlatformPickers, ViewPickerHost};
+#[cfg(feature = "share")]
+use crate::platform::android_share::{ActivityShareHost, AndroidShare};
+use crate::platform::android_text_magnifier::{AndroidTextMagnifier, ViewMagnifier};
+use crate::platform::android_text_menu::{begin_process_text, AndroidTextMenu, ViewTextMenu};
+use crate::platform::clipboard_impl::ClipboardImpl;
 use crate::platform::input::android_input_method::{AndroidInputMethod, IInputMethodHost, ViewInputMethodHost};
-use crate::platform::input::android_keyboard_device::AndroidKeyboardDevice;
 use crate::platform::input::text_edit_buffer::IInputConnectionTopLevel;
 use crate::platform::specific::helpers::android_keyboard_events_helper::{
     AndroidKeyboardEventsHelper, IKeyboardEventsTopLevel,
@@ -21,63 +43,83 @@ use crate::platform::specific::helpers::android_keyboard_events_helper::{
 use crate::platform::specific::helpers::android_motion_events_helper::{
     AndroidMotionEventsHelper, IMotionEventsTopLevel,
 };
-use crate::ferro_activity::FerroActivity;
-use crate::i_android_navigation_service::IActivityNavigationService;
-#[cfg(feature = "passkeys")]
-use crate::platform::android_credentials::AndroidCredentials;
-use crate::platform::android_launcher::AndroidLauncher;
-#[cfg(feature = "alerts")]
-use crate::platform::android_platform_dialog::{AndroidPlatformDialog, ViewAlertHost};
-#[cfg(feature = "alerts")]
-use ferroui_controls::platform::IPlatformDialogImpl;
-use crate::platform::android_platform_feedback::{AndroidPlatformFeedback, ViewFeedback};
-use crate::platform::android_drag_drop::AndroidDragDrop;
-#[cfg(feature = "autofill")]
-use crate::platform::android_autofill::{AndroidAutofill, ViewAutofill};
-use crate::platform::android_platform_menu::{AndroidPlatformMenu, ViewMenuHost};
-#[cfg(feature = "share")]
-use crate::platform::android_share::{ActivityShareHost, AndroidShare};
-#[cfg(feature = "system-pickers")]
-use crate::platform::android_platform_pickers::{AndroidPlatformPickers, ViewPickerHost};
-#[cfg(feature = "system-pickers")]
-use ferroui_base::platform::IPlatformPickerImpl;
-use crate::platform::android_text_magnifier::{AndroidTextMagnifier, ViewMagnifier};
-use crate::platform::android_text_menu::{begin_process_text, AndroidTextMenu, ViewTextMenu};
-use crate::platform::clipboard_impl::ClipboardImpl;
 use crate::platform::storage::android_storage_provider::AndroidStorageProvider;
-use ferroui_base::input::platform::{Clipboard, IClipboard};
-use ferroui_base::platform::storage::{ILauncher, IStorageProvider};
 use crate::platform::{
     AndroidInsetsManager, AndroidNativeControlHostImpl, AndroidScreens, AndroidSystemNavigationManagerImpl,
 };
-use ferroui_base::input::raw::{IRawInputEventArgs, RawTextInputEventArgs};
-use ferroui_base::input::text_input::ITextInputMethodImpl;
-use ferroui_base::input::{IInputDevice, IInputRoot, NavigationDirection};
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{
-    ICursorImpl, IOptionalFeatureProvider, IPlatformMenuImpl, ISystemNavigationManagerImpl, ITextMagnifierImpl,
-    ITextMenuImpl, PlatformThemeVariant,
-};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::rendering::composition::Compositor;
-use ferroui_base::{PixelPoint, PixelSize, Point, Rect, Size};
-use ferroui_controls::platform::{
-    IInputPane, IInsetsManager, INativeControlHostImpl, IPlatformFeedback, IPlatformHandle, IPopupImpl, IScreenImpl,
-    ITopLevelImpl, SystemBarTheme,
-};
-use ferroui_controls::{AcrylicPlatformCompensationLevels, WindowResizeReason, WindowTransparencyLevel};
+use ferroui_accessibility_contracts::IAccessibilityNode;
+use ferroui_geometry::{PixelPoint, PixelSize, Point, Rect, Size};
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
 use ferroui_opengl::egl::{
     EglGlPlatformSurface, IEglWindowGlPlatformSurfaceInfo, IEglWindowGlPlatformSurfaceInfoWithWaitPolicy,
+};
+use ferroui_platform_core::{FerroLocator, IDisposable, IOptionalFeatureProvider, IPlatformHandle, LocatorExtensions};
+use ferroui_windowing_contracts::input::platform::{Clipboard, IClipboard};
+use ferroui_windowing_contracts::input::text_input::ITextInputMethodImpl;
+use ferroui_windowing_contracts::input::{
+    InputDeviceId, InputDeviceKind, PlatformRawInputEvent, PlatformRawInputEventKind, PlatformRawTextEvent, WindowId,
+};
+#[cfg(feature = "alerts")]
+use ferroui_windowing_contracts::platform::IPlatformDialogImpl;
+#[cfg(feature = "system-pickers")]
+use ferroui_windowing_contracts::platform::IPlatformPickerImpl;
+use ferroui_windowing_contracts::platform::{
+    AcrylicPlatformCompensationLevels, ICursorImpl, IInputPane, IInsetsManager, INativeControlHostImpl,
+    IPlatformFeedback, IPlatformMenuImpl, IPlatformSettings, IPopupImpl, IScreenImpl, ISystemNavigationManagerImpl,
+    ITextMagnifierImpl, ITextMenuImpl, ITopLevelImpl, PlatformThemeVariant, SystemBarTheme, WindowResizeReason,
+    WindowTransparencyLevel,
+};
+use ferroui_windowing_contracts::storage::{ILauncher, IStorageProvider};
+use raw_window_handle::{
+    AndroidDisplayHandle, AndroidNdkWindowHandle, DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle,
+    RawDisplayHandle, RawWindowHandle, WindowHandle,
 };
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
+use std::ffi::c_void;
+use std::ptr::NonNull;
 use std::rc::{Rc, Weak};
 use std::sync::{Arc, Mutex, PoisonError};
 
-ferroui_base::ferro_thread_local! {
+/// Extra feature provider hook for [`TopLevelImpl::try_get_feature`] (used by
+/// `ferroui-platform-integration::android` to expose `Compositor` and `IPrintProvider`).
+pub type AndroidExtraFeatureProvider = Rc<dyn Fn(&TopLevelImpl, TypeId) -> Option<Rc<dyn Any>>>;
+
+/// Hook invoked by [`TopLevelImpl::on_surface_redraw_needed_async`] to synchronize async
+/// surface redraw completion with a compositor commit. Returns `true` if handled (the hook
+/// takes responsibility for invoking `drawing_finished`).
+pub type AndroidRedrawNeededAsyncHook = Rc<dyn Fn(&TopLevelImpl, Box<dyn FnOnce() + Send>) -> bool>;
+
+/// Hook invoked when the Android IME requests `IME_ACTION_NEXT` focus advancement on a window.
+pub type AndroidMoveFocusNextHook = Rc<dyn Fn(WindowId)>;
+
+ferroui_platform_core::ferro_thread_local! {
     static TOP_LEVELS: RefCell<HashMap<i64, Weak<TopLevelImpl>>> = RefCell::new(HashMap::new());
     static INSETS_MANAGERS: RefCell<HashMap<i64, Weak<AndroidInsetsManager>>> = RefCell::new(HashMap::new());
+    static EXTRA_FEATURE_PROVIDERS: RefCell<Vec<AndroidExtraFeatureProvider>> = const { RefCell::new(Vec::new()) };
+    static REDRAW_NEEDED_ASYNC_HOOK: RefCell<Option<AndroidRedrawNeededAsyncHook>> = const { RefCell::new(None) };
+    static MOVE_FOCUS_NEXT_HOOK: RefCell<Option<AndroidMoveFocusNextHook>> = const { RefCell::new(None) };
+}
+
+/// Registers an extra feature provider consulted by [`TopLevelImpl::try_get_feature`].
+pub fn register_android_extra_feature_provider(provider: AndroidExtraFeatureProvider) {
+    EXTRA_FEATURE_PROVIDERS.with(|providers| providers.borrow_mut().push(provider));
+}
+
+/// Clears all registered extra feature providers.
+pub fn clear_android_extra_feature_providers() {
+    EXTRA_FEATURE_PROVIDERS.with(|providers| providers.borrow_mut().clear());
+}
+
+/// Registers (or clears) the hook handling `SurfaceHolder.Callback2.surfaceRedrawNeededAsync`.
+pub fn register_android_redraw_needed_async_hook(hook: Option<AndroidRedrawNeededAsyncHook>) {
+    REDRAW_NEEDED_ASYNC_HOOK.with(|slot| *slot.borrow_mut() = hook);
+}
+
+/// Registers (or clears) the hook invoked when `IME_ACTION_NEXT` asks to move focus forward.
+pub fn register_android_move_focus_next_hook(hook: Option<AndroidMoveFocusNextHook>) {
+    MOVE_FOCUS_NEXT_HOOK.with(|slot| *slot.borrow_mut() = hook);
 }
 
 type Callback<T> = RefCell<Option<Rc<T>>>;
@@ -157,6 +199,8 @@ impl IPlatformRenderSurface for EglWindowSurface {
 }
 
 pub struct TopLevelImpl {
+    window_id: WindowId,
+    text_device_id: InputDeviceId,
     id: i64,
     context: JavaObject,
     keyboard_helper: AndroidKeyboardEventsHelper,
@@ -202,7 +246,8 @@ pub struct TopLevelImpl {
     transparency_level: Cell<WindowTransparencyLevel>,
     surfaces: Vec<Arc<dyn IPlatformRenderSurface>>,
     handle: Rc<dyn IPlatformHandle>,
-    input_root: RefCell<Option<Rc<dyn IInputRoot>>>,
+    access_helper: RefCell<Option<Weak<FerroAccessHelper>>>,
+    accessibility_root: Callback<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>,
     /// Where the view is on the screen, in pixels, from its last layout.
     position: Cell<PixelPoint>,
     // The two fields of the surface view class of the reference.
@@ -210,7 +255,7 @@ pub struct TopLevelImpl {
     old_scaling: Cell<f64>,
     focus_change: Callback<dyn Fn(bool)>,
 
-    input: Callback<dyn Fn(Rc<dyn IRawInputEventArgs>)>,
+    input: Callback<dyn Fn(Rc<PlatformRawInputEvent>)>,
     paint: Callback<dyn Fn(Rect)>,
     resized: Callback<dyn Fn(Size, WindowResizeReason)>,
     scaling_changed: Callback<dyn Fn(f64)>,
@@ -220,6 +265,21 @@ pub struct TopLevelImpl {
 }
 
 impl TopLevelImpl {
+    /// The Android `Context` associated with this top-level.
+    pub fn context(&self) -> &JavaObject {
+        &self.context
+    }
+
+    /// The Java `FerroView` associated with this top-level.
+    pub fn ferro_view(&self) -> &JavaObject {
+        &self.ferro_view
+    }
+
+    /// Wires the view's accessibility helper so [`ITopLevelImpl::set_accessibility_root`] updates it.
+    pub(crate) fn set_access_helper(&self, helper: Weak<FerroAccessHelper>) {
+        *self.access_helper.borrow_mut() = Some(helper);
+    }
+
     /// The view was laid out at `position` on the screen (`getLocationOnScreen`), which the
     /// conversions between the screen and the client area use.
     pub(crate) fn set_position_on_screen(&self, position: PixelPoint) {
@@ -317,8 +377,9 @@ impl TopLevelImpl {
             let framebuffer: Arc<dyn IPlatformRenderSurface> = Arc::new(FramebufferManager::new(shared.clone()));
             let native_window: Arc<dyn IPlatformRenderSurface> = Arc::new(SurfaceViewHandle::new(shared.clone()));
 
-            ferroui_controls::PlatformMenu::enable();
             TopLevelImpl {
+                window_id: WindowId::next(),
+                text_device_id: InputDeviceId::PRIMARY,
                 id,
                 context: context.clone(),
                 keyboard_helper: AndroidKeyboardEventsHelper::new(keyboard_top_level, sdk_int()),
@@ -352,7 +413,8 @@ impl TopLevelImpl {
                 view: RefCell::new(Some(view)),
                 transparency_level: Cell::new(WindowTransparencyLevel::none()),
                 surfaces: vec![gl, framebuffer, native_window],
-                input_root: RefCell::new(None),
+                access_helper: RefCell::new(None),
+                accessibility_root: RefCell::new(None),
                 position: Cell::new(PixelPoint::default()),
                 old_size: Cell::new(Size::default()),
                 old_scaling: Cell::new(0.0),
@@ -386,10 +448,6 @@ impl TopLevelImpl {
     /// The insets manager the window reports applied insets to with `handle`.
     pub(crate) fn insets_manager_from_handle(handle: i64) -> Option<Rc<AndroidInsetsManager>> {
         INSETS_MANAGERS.with(|managers| managers.borrow().get(&handle).and_then(Weak::upgrade))
-    }
-
-    pub fn input_root(&self) -> Option<Rc<dyn IInputRoot>> {
-        self.input_root.borrow().clone()
     }
 
     /// The Java surface view; `None` once the top-level is disposed.
@@ -494,25 +552,25 @@ impl TopLevelImpl {
 
     /// `drawing_finished` is the `java.lang.Runnable` the system waits for: until it runs, the
     /// system keeps showing the surface as it was (the frame of the old size, after a resize).
-    ///
-    /// Upstream runs it from `Compositor.RequestCompositionUpdate`, which calls its action before
-    /// the next batch is committed, so the system was told the drawing was finished before the
-    /// frame of the new size was rendered, and showed the old frame stretched or cropped to the new
-    /// size. Here it runs when the batch of the next commit (the one with the new layout, which
-    /// `surfaceChanged` ran) has been rendered, on the thread that rendered it; the render loop is
-    /// asked for that frame out of turn instead of at its next vsync. The thread of the user
-    /// interface does not wait.
     pub(crate) fn on_surface_redraw_needed_async(&self, drawing_finished: JavaObject) {
         let Some(view) = self.internal_view() else {
             crate::interop::java::call_void(&drawing_finished, "run", "()V", &[]);
             return;
         };
-        let compositor = self.required_compositor();
-        compositor
-            .request_commit_async()
-            .rendered()
-            .on_completed(move || crate::interop::java::call_void(&drawing_finished, "run", "()V", &[]));
-        compositor.render_loop().request_frame_out_of_turn();
+        let hook = REDRAW_NEEDED_ASYNC_HOOK.with(|slot| slot.borrow().clone());
+        let handled = if let Some(hook) = hook {
+            let runnable = drawing_finished.clone();
+            hook(self, Box::new(move || crate::interop::java::call_void(&runnable, "run", "()V", &[])))
+        } else {
+            false
+        };
+        if !handled {
+            let paint = self.paint.borrow().clone();
+            if let Some(paint) = paint {
+                paint(Rect::from_position_size(Point::default(), view.size().to_size(view.scaling())));
+            }
+            crate::interop::java::call_void(&drawing_finished, "run", "()V", &[]);
+        }
         view.surface_redraw_needed_async();
     }
 
@@ -520,13 +578,6 @@ impl TopLevelImpl {
         let focus_change = self.focus_change.borrow().clone();
         if let Some(focus_change) = focus_change {
             focus_change(has_focus);
-        }
-    }
-
-    fn required_compositor(&self) -> Rc<Compositor> {
-        match AndroidPlatform::compositor() {
-            Some(compositor) => compositor,
-            None => panic!("Android backend wasn't initialized. Make sure use_android() was executed."),
         }
     }
 
@@ -569,16 +620,20 @@ impl TopLevelImpl {
     pub(crate) fn text_input(&self, text: &str) {
         let input = self.input.borrow().clone();
         if let Some(input) = input {
-            let (Some(device), Some(input_root)) = (AndroidKeyboardDevice::instance(), self.input_root()) else {
-                panic!("Text was input before the top-level had an input root, or without the keyboard device.");
-            };
-            let device: Rc<dyn IInputDevice> = device;
             let uptime_millis =
                 call_static_long(&JavaClass::find("android/os/SystemClock"), "uptimeMillis", "()J", &[]);
-            let args = RawTextInputEventArgs::new(device, uptime_millis as u64, input_root, text)
-                .with_input_method_origin();
-
-            input(Rc::new(args));
+            let event = Rc::new(PlatformRawInputEvent::new(
+                self.window_id,
+                self.text_device_id,
+                InputDeviceKind::Keyboard,
+                uptime_millis as u64,
+                PlatformRawInputEventKind::Text(PlatformRawTextEvent {
+                    text: text.to_string(),
+                    from_input_method: true,
+                    input_method_commit: None,
+                }),
+            ));
+            input(event);
         }
     }
 
@@ -595,15 +650,40 @@ impl TopLevelImpl {
     }
 }
 
+impl HasDisplayHandle for TopLevelImpl {
+    fn display_handle(&self) -> Result<DisplayHandle<'_>, HandleError> {
+        let raw = RawDisplayHandle::Android(AndroidDisplayHandle::new());
+        // SAFETY: `AndroidDisplayHandle` is an empty marker handle valid for the borrow lifetime.
+        Ok(unsafe { DisplayHandle::borrow_raw(raw) })
+    }
+}
+
+impl HasWindowHandle for TopLevelImpl {
+    fn window_handle(&self) -> Result<WindowHandle<'_>, HandleError> {
+        let native_window = self
+            .internal_view()
+            .and_then(|view| view.shared().native_window())
+            .ok_or(HandleError::Unavailable)?;
+        let ptr = NonNull::new(native_window.handle() as *mut c_void).ok_or(HandleError::Unavailable)?;
+        let raw = RawWindowHandle::AndroidNdk(AndroidNdkWindowHandle::new(ptr));
+        // SAFETY: `ptr` is a non-null `ANativeWindow*` owned by the live surface while borrowed.
+        Ok(unsafe { WindowHandle::borrow_raw(raw) })
+    }
+}
+
 impl IMotionEventsTopLevel for TopLevelImpl {
-    fn motion_input_root(&self) -> Option<Rc<dyn IInputRoot>> {
-        self.input_root()
+    fn motion_window_id(&self) -> WindowId {
+        self.window_id
     }
 
-    fn dispatch_input(&self, args: Rc<dyn IRawInputEventArgs>) {
+    fn motion_has_input(&self) -> bool {
+        self.input.borrow().is_some()
+    }
+
+    fn dispatch_input(&self, event: Rc<PlatformRawInputEvent>) {
         let input = self.input.borrow().clone();
         if let Some(input) = input {
-            input(args);
+            input(event);
         }
     }
 
@@ -613,14 +693,18 @@ impl IMotionEventsTopLevel for TopLevelImpl {
 }
 
 impl IKeyboardEventsTopLevel for TopLevelImpl {
-    fn key_input_root(&self) -> Option<Rc<dyn IInputRoot>> {
-        self.input_root()
+    fn key_window_id(&self) -> WindowId {
+        self.window_id
     }
 
-    fn dispatch_key_input(&self, args: Rc<dyn IRawInputEventArgs>) {
+    fn key_has_input(&self) -> bool {
+        self.input.borrow().is_some()
+    }
+
+    fn dispatch_key_input(&self, event: Rc<PlatformRawInputEvent>) {
         let input = self.input.borrow().clone();
         if let Some(input) = input {
-            input(args);
+            input(event);
         }
     }
 }
@@ -631,8 +715,8 @@ impl IInputConnectionTopLevel for TopLevelImpl {
     }
 
     fn try_move_focus_next(&self) {
-        if let Some(focus_manager) = self.input_root().and_then(|input_root| input_root.focus_manager()) {
-            focus_manager.try_move_focus(NavigationDirection::Next, None);
+        if let Some(hook) = MOVE_FOCUS_NEXT_HOOK.with(|slot| slot.borrow().clone()) {
+            hook(self.window_id);
         }
     }
 
@@ -720,8 +804,8 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             return Some(Rc::new(native_control_host));
         }
 
-        if feature_type == TypeId::of::<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider>() {
-            let provider: Rc<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider> = self
+        if feature_type == TypeId::of::<dyn ferroui_rendering_contracts::rendering::composition::INativeOverlaySurfaceProvider>() {
+            let provider: Rc<dyn ferroui_rendering_contracts::rendering::composition::INativeOverlaySurfaceProvider> = self
                 .overlay_surface_provider
                 .borrow_mut()
                 .get_or_insert_with(|| crate::platform::AndroidOverlaySurfaceProvider::for_api_level(sdk_int()))
@@ -737,8 +821,8 @@ impl IOptionalFeatureProvider for TopLevelImpl {
         // The autofill framework with the `autofill` feature only: this arm names the autofill,
         // so an application built without the feature links none of it.
         #[cfg(feature = "autofill")]
-        if feature_type == TypeId::of::<dyn ferroui_base::platform::IAutofillImpl>() {
-            let autofill: Rc<dyn ferroui_base::platform::IAutofillImpl> = self.autofill_service()?.clone();
+        if feature_type == TypeId::of::<dyn ferroui_windowing_contracts::platform::IAutofillImpl>() {
+            let autofill: Rc<dyn ferroui_windowing_contracts::platform::IAutofillImpl> = self.autofill_service()?.clone();
             return Some(Rc::new(autofill));
         }
 
@@ -762,29 +846,16 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             return Some(Rc::new(input_pane));
         }
 
-        // Printing (#1890, the feature `printing`): the print UI of the system shows over an
-        // activity; created when the print provider of the top level is first asked for.
-        #[cfg(feature = "printing")]
-        if feature_type == TypeId::of::<dyn ferroui_printing::IPrintProvider>() {
-            if !is_instance_of(&self.context, "android/app/Activity") {
-                return None;
-            }
-            let provider: Rc<dyn ferroui_printing::IPrintProvider> = Rc::new(
-                crate::platform::android_print_provider::AndroidPrintProvider::new(self.context.clone()),
-            );
-            return Some(Rc::new(provider));
-        }
-
         // Passkeys (#1821) with the `passkeys` feature only: this arm names the credential
         // manager, so an application built without the feature links none of it.
         #[cfg(feature = "passkeys")]
-        if feature_type == TypeId::of::<dyn ferroui_base::platform::ICredentialImpl>() {
+        if feature_type == TypeId::of::<dyn ferroui_windowing_contracts::platform::ICredentialImpl>() {
             // The credential manager of the system shows its UI over an activity; created when it
             // is asked for.
             if !is_instance_of(&self.context, "android/app/Activity") {
                 return None;
             }
-            let credentials: Rc<dyn ferroui_base::platform::ICredentialImpl> =
+            let credentials: Rc<dyn ferroui_windowing_contracts::platform::ICredentialImpl> =
                 Rc::new(AndroidCredentials::new(self.context.clone()));
             return Some(Rc::new(credentials));
         }
@@ -797,8 +868,8 @@ impl IOptionalFeatureProvider for TopLevelImpl {
         // The AlertDialog with the `alerts` feature only: this arm names the dialogs, so an
         // application built without the feature links none of it.
         #[cfg(feature = "alerts")]
-        if feature_type == TypeId::of::<dyn ferroui_controls::platform::IPlatformDialogImpl>() {
-            let dialog: Rc<dyn ferroui_controls::platform::IPlatformDialogImpl> =
+        if feature_type == TypeId::of::<dyn IPlatformDialogImpl>() {
+            let dialog: Rc<dyn IPlatformDialogImpl> =
                 self.platform_dialog.get_or_init(|| self.create_platform_dialog()).clone();
             return Some(Rc::new(dialog));
         }
@@ -812,8 +883,8 @@ impl IOptionalFeatureProvider for TopLevelImpl {
         // The Sharesheet with the `share` feature only: this arm names the share, so an
         // application built without the feature links none of it.
         #[cfg(feature = "share")]
-        if feature_type == TypeId::of::<dyn ferroui_base::platform::IShareImpl>() {
-            let share: Rc<dyn ferroui_base::platform::IShareImpl> = self
+        if feature_type == TypeId::of::<dyn ferroui_windowing_contracts::platform::IShareImpl>() {
+            let share: Rc<dyn ferroui_windowing_contracts::platform::IShareImpl> = self
                 .share
                 .get_or_init(|| AndroidShare::new(Box::new(ActivityShareHost::new(self.context.clone()))))
                 .clone();
@@ -823,10 +894,17 @@ impl IOptionalFeatureProvider for TopLevelImpl {
         // The pickers with the `system-pickers` feature only: this arm names them, so an
         // application built without the feature links none of them.
         #[cfg(feature = "system-pickers")]
-        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPlatformPickerImpl>() {
-            let pickers: Rc<dyn ferroui_base::platform::IPlatformPickerImpl> =
+        if feature_type == TypeId::of::<dyn IPlatformPickerImpl>() {
+            let pickers: Rc<dyn IPlatformPickerImpl> =
                 self.pickers.get_or_init(|| self.create_pickers()).clone();
             return Some(Rc::new(pickers));
+        }
+
+        let providers = EXTRA_FEATURE_PROVIDERS.with(|providers| providers.borrow().clone());
+        for provider in providers {
+            if let Some(feature) = provider(self, feature_type) {
+                return Some(feature);
+            }
         }
 
         None
@@ -873,17 +951,19 @@ impl TopLevelImpl {
 /// Whether the frame shows a dark theme: the variant the application asked for, else the night
 /// mode of the system.
 fn is_dark_theme(frame_theme_variant: Option<PlatformThemeVariant>) -> bool {
-    use ferroui_base::{FerroLocator, LocatorExtensions};
-
     let variant = frame_theme_variant.or_else(|| {
         FerroLocator::current()
-            .get_service::<dyn ferroui_base::platform::IPlatformSettings>()
+            .get_service::<dyn IPlatformSettings>()
             .map(|settings| settings.get_color_values().theme_variant())
     });
     variant == Some(PlatformThemeVariant::Dark)
 }
 
 impl ITopLevelImpl for TopLevelImpl {
+    fn window_id(&self) -> WindowId {
+        self.window_id
+    }
+
     fn desktop_scaling(&self) -> f64 {
         self.render_scaling()
     }
@@ -904,16 +984,24 @@ impl ITopLevelImpl for TopLevelImpl {
         self.surfaces.clone()
     }
 
-    fn compositor(&self) -> Option<Rc<Compositor>> {
-        Some(self.required_compositor())
-    }
-
-    fn input(&self) -> Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>> {
+    fn input(&self) -> Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>> {
         self.input.borrow().clone()
     }
 
-    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>>) {
+    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>>) {
         *self.input.borrow_mut() = value;
+    }
+
+    fn accessibility_root(&self) -> Option<Rc<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>> {
+        self.accessibility_root.borrow().clone()
+    }
+
+    fn set_accessibility_root(&self, value: Option<Rc<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>>) {
+        let root_node = value.as_ref().and_then(|provider| provider());
+        *self.accessibility_root.borrow_mut() = value;
+        if let Some(helper) = self.access_helper.borrow().as_ref().and_then(Weak::upgrade) {
+            helper.set_root_node(root_node);
+        }
     }
 
     fn paint(&self) -> Option<Rc<dyn Fn(Rect)>> {
@@ -946,10 +1034,6 @@ impl ITopLevelImpl for TopLevelImpl {
 
     fn set_transparency_level_changed(&self, value: Option<Rc<dyn Fn(WindowTransparencyLevel)>>) {
         *self.transparency_level_changed.borrow_mut() = value;
-    }
-
-    fn set_input_root(&self, input_root: Rc<dyn IInputRoot>) {
-        *self.input_root.borrow_mut() = Some(input_root);
     }
 
     fn point_to_client(&self, point: PixelPoint) -> Point {

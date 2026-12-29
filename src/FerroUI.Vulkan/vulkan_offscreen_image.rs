@@ -4,7 +4,7 @@ use crate::{
     VulkanResultExtensions,
 };
 use ash::vk;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::PixelSize;
 use std::sync::Arc;
 
 /// An image of the device of a context and its memory, for a renderer that draws on it from several

@@ -25,7 +25,8 @@
 //!   scope of the application holds the unit test scope of the dispatcher
 //!   of its thread, so that the tests can run in parallel.
 
-use crate::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
+use ferroui_headless::FerroHeadlessPlatformOptions;
+use ferroui_platform_integration::headless::FerroHeadlessPlatformExtensions;
 use ferroui_base::media::FontManager;
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority, UnitTestDispatcherScope};

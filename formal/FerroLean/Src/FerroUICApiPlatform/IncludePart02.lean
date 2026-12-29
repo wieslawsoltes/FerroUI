@@ -111,4 +111,11 @@ theorem capi_platform_header_winui_contract :
 theorem capi_platform_header_x11_contract :
     platformHeaderValid 63 = true ∧ platformHandleNonZero 0 = false ∧ platformEnumInRange (-1) 1 = false := by decide
 
+theorem capi_platform_header_compat_contract :
+    platformHandleNonZero 0 = false ∧
+    platformEnumInRange (-1) 2 = false ∧
+    platformEnumInRange 0 2 = true ∧
+    platformEnumInRange 1 2 = true ∧
+    platformEnumInRange 2 2 = false := by decide
+
 end FerroLean.Src.FerroUICApiPlatform.IncludePart02

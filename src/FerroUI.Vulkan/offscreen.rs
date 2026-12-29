@@ -21,10 +21,10 @@ use crate::{
     VulkanPlatformSpecificOptions, VulkanResultExtensions,
 };
 use ash::vk;
-use ferroui_base::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
-use ferroui_base::platform::{IPlatformGraphics, IPlatformGraphicsContext, PlatformRenderTargetState};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
+use ferroui_rendering_contracts::platform::{IPlatformGraphics, IPlatformGraphicsContext, PlatformRenderTargetState};
+use ferroui_rendering_contracts::reactive::IDisposable;
+use ferroui_rendering_contracts::PixelSize;
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::ffi::{c_void, CStr, CString};
@@ -1145,8 +1145,8 @@ impl IVulkanKhrSurfacePlatformSurfaceFactory for OffscreenVulkanSurfaceFactory {
 mod tests {
     use super::*;
     use crate::{try_get_vulkan_khr_surface, IVulkanDevice};
-    use ferroui_base::platform::IOptionalFeatureProvider;
-    use ferroui_base::reactive::{Disposable, IDisposable};
+    use ferroui_rendering_contracts::platform::IOptionalFeatureProvider;
+    use ferroui_rendering_contracts::reactive::{Disposable, IDisposable};
 
     struct DummyInstance;
 

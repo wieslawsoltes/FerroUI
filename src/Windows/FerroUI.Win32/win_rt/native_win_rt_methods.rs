@@ -3,7 +3,7 @@
 //! controller.
 
 use crate::interop::unmanaged_methods::{co_get_apartment_type, APTTYPE_MAINSTA, APTTYPE_STA};
-use ferroui_base::threading::Dispatcher;
+use ferroui_platform_core::threading::Dispatcher;
 use ferroui_microcom::{ComPtr, Guid, HResult, IUnknown, Interface};
 use std::ffi::c_void;
 use std::cell::Cell;
@@ -70,7 +70,7 @@ pub(crate) enum RO_INIT_TYPE {
     RO_INIT_MULTITHREADED = 1,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     // The reference has one flag for the process: its runtime initialises
     // COM on every thread it starts, so only the first activation has
     // anything to do. A thread of the port has no apartment until this

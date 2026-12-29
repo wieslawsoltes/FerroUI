@@ -34,8 +34,9 @@ use ferroui_base::{FerroLocator, Ref};
 use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::testing::top_level_template;
 use ferroui_controls::{AppBuilder, Application, Button, CheckBox, Control, Slider, StackPanel, TextBox, Window};
-use ferroui_vello::{VelloApplicationExtensions, VelloOptions, VelloRenderingMode};
-use ferroui_win32::{Win32ApplicationExtensions, Win32PlatformOptions, Win32RenderingMode};
+use ferroui_platform_integration::{VelloApplicationExtensions, Win32ApplicationExtensions};
+use ferroui_vello::{VelloOptions, VelloRenderingMode};
+use ferroui_win32::{Win32PlatformOptions, Win32RenderingMode};
 use std::process::ExitCode;
 use ferroui_win32::automation::testing::{
     control_type_name, count_by_control_type, foreground_window, uninitialize_com, Element, ElementInfo, FocusLog, UiaClient,

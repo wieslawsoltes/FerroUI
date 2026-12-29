@@ -13,14 +13,6 @@ theorem ferro_wayland_exception_ferro_wayland_error_kind_discriminants_valid (ra
     FerroLean.Core.Models.FileInvariants.clampNat 0 5 (FerroLean.Core.Models.FileInvariants.clampNat 0 5 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 5 raw :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
 
-/-- `src/FerroUI.Wayland/ferro_wayland_platform_extensions.rs` (L7-L32): ferro_wayland_platform_extensions.rs (`FerroWaylandPlatformExtensions` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem ferro_wayland_platform_extensions_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [813796688] = true ∧
-    ([813796688] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
 /-- `src/FerroUI.Wayland/i_wayland_xdg_top_level_export.rs` (L8-L17): i_wayland_xdg_top_level_export.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
 theorem i_wayland_xdg_top_level_export_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
     (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧

@@ -17,13 +17,11 @@ use crate::property_store::{BoxedBindingEntry, BoxedSource, IValueEntry, Immedia
 use crate::styling::engine::Change;
 use crate::type_system::{ChangeHandlerLayer, InheritedReaction};
 use crate::{AnyValue, BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, ObjectType, Ref, StyledElement, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
-use ferroui_system::task::{self, FirstPoll, JoinHandle};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
-use std::future::Future;
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::{Arc, OnceLock};
+use std::sync::OnceLock;
 
 /// What is different in the classes a host language has for an element (`Classes::change_to`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -312,6 +310,7 @@ static ASSET_SCHEME: OnceLock<&'static str> = OnceLock::new();
 
 /// Sets the scheme of the addresses of the binding's assets, once for the process: they are read as those of the crates.
 pub fn set_asset_scheme(scheme: &'static str) {
+    crate::ensure_platform_core_hooks();
     let _ = ASSET_SCHEME.set(scheme);
 }
 
@@ -333,6 +332,7 @@ pub mod assets {
     impl Question {
         /// With the assembly that is meant where the address of a resource names none.
         pub fn new(resolver: Box<dyn IAssemblyDescriptorResolver>, default: Option<Rc<dyn IAssemblyDescriptor>>) -> Self {
+            crate::ensure_platform_core_hooks();
             Self(StandardAssetLoader::with_resolver(resolver, default))
         }
 
@@ -364,7 +364,6 @@ struct BindingTls {
     after_handlers: Cell<Option<Handler>>,
     above: Cell<*const FerroObject>,
     moves: Cell<Option<Moved>>,
-    formats: Cell<Option<fn()>>,
     takes: Cell<Option<TakesInherited>>,
     waits: Cell<Option<fn(usize)>>,
     looks: Cell<usize>,
@@ -377,14 +376,11 @@ crate::ferro_thread_local! {
             after_handlers: Cell::new(None),
             above: Cell::new(std::ptr::null()),
             moves: Cell::new(None),
-            formats: Cell::new(None),
             takes: Cell::new(None),
             waits: Cell::new(None),
             looks: Cell::new(0),
         }
     };
-    /// The polls of the tasks that a call of [`go_on`] woke, while it wakes.
-    static WOKEN: RefCell<Option<Vec<Turn>>> = const { RefCell::new(None) };
 }
 
 #[inline(always)]
@@ -408,8 +404,6 @@ pub(crate) fn run_key_bindings(element: &Ref<InputElement>, args: &KeyEventArgs)
     }
 }
 
-/// A poll of a task that waits for its turn.
-type Turn = Box<dyn FnOnce() + Send>;
 
 /// Has `tell` run after the handlers of the property whose change is raised now, and before those who listen to the object. Upstream the handlers a class
 /// adds to its properties are there before anybody else's, so who listens finds done what they do. It is the last thing a change handler of a class of
@@ -424,43 +418,11 @@ pub(crate) fn take_after_handlers(property: &'static FerroProperty) -> Option<Ha
     if property.changed().has_observers() { tls().after_handlers.take() } else { None }
 }
 
-/// Runs `wake`, and then within this call the tasks of the dispatcher of this thread it woke. A binding calls it where its own scheduler
-/// has given the turn to what goes on after a task of its own (a `TaskScheduler` of .NET): a job of the dispatcher would be a second turn,
-/// after what that scheduler does next. What these tasks wake themselves has jobs, as ever.
-pub fn go_on(wake: impl FnOnce()) {
-    /// Has the wakes from before this call their place again, also when `wake` panics.
-    struct Above(Option<Vec<Turn>>);
-    impl Drop for Above {
-        fn drop(&mut self) {
-            WOKEN.with(|woken| woken.replace(self.0.take()));
-        }
-    }
-    let above = Above(WOKEN.with(|woken| woken.replace(Some(Vec::new()))));
-    wake();
-    let woken = WOKEN.with(RefCell::take);
-    drop(above);
-    woken.into_iter().flatten().for_each(|poll| poll());
-}
-
-/// Starts a task that goes on inside the call that wakes it: one that has no more to do then than to end, so that who waits for it is woken
-/// there ([`go_on`]). UI thread only.
-pub fn start_at_once<F: Future<Output: 'static> + 'static>(future: F) -> JoinHandle<F::Output> {
-    task::spawn_local_on(future, Arc::new(|poll: Turn| poll()), FirstPoll::Now)
-}
-
-/// Takes the poll of a task of this thread that is woken in a call of [`go_on`], or gives it back.
-pub(crate) fn woken(poll: Turn) -> Option<Turn> {
-    WOKEN.with(|woken| match &mut *woken.borrow_mut() {
-        Some(woken) => {
-            woken.push(poll);
-            None
-        }
-        None => Some(poll),
-    })
-}
+pub use ferroui_platform_core::threading::task_wake::{go_on, start_at_once};
 
 /// Sets the functions of the binding of this thread.
 pub fn set_hooks(hooks: &'static Hooks) {
+    crate::ensure_platform_core_hooks();
     tls().hooks.set(Some(hooks));
 }
 
@@ -1253,16 +1215,7 @@ impl Drop for Below {
 /// Has the current thread call `ask` before anything formats or reads with its culture ([`current_formatting`](crate::utilities::CultureInfo::current_formatting)):
 /// where the program sets the culture in another language, it may be another one since that language told of it, and `ask` sets that one here then. The locale of
 /// the thread is not asked for: the layout of every text reads [`current_locale`](fn@crate::utilities::current_locale), which stays the one that was told.
-pub fn ask_before_formatting(ask: Option<fn()>) {
-    tls().formats.set(ask);
-}
-
-#[inline]
-pub(crate) fn culture_is_used() {
-    if let Some(ask) = tls().formats.get() {
-        ask();
-    }
-}
+pub use ferroui_platform_core::utilities::ask_before_formatting;
 
 /// The change of a value that others inherit, on its way down to them.
 pub struct InheritedChange<'a> {

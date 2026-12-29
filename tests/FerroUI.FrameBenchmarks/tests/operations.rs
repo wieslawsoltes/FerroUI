@@ -421,7 +421,8 @@ impl Place {
 
     fn input(&self, args: Rc<dyn IRawInputEventArgs>) {
         let input = ITopLevelImpl::input(&*self.shown.window_impl).expect("the window has input");
-        input(args);
+        let window_id = ITopLevelImpl::window_id(&*self.shown.window_impl);
+        ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, window_id, &args);
     }
 
     fn pointer(&self, type_: RawPointerEventType, position: Point) {
@@ -511,10 +512,11 @@ impl Shown {
         window_impl.setup_surfaces(surface(frames, pictures));
         // A popup is a window of its own, as on a desktop, and is drawn as the window is.
         let parent = Rc::downgrade(&window_impl);
+        let popup_compositor = compositor.clone();
         let (frames, pictures) = (frames.clone(), pictures.clone());
         window_impl.setup_create_popup(move |_| {
             let popup = MockWindowingPlatform::create_popup_mock(parent.upgrade()?);
-            popup.setup_compositor(parent.upgrade()?.compositor());
+            popup.setup_compositor(Some(popup_compositor.clone()));
             popup.setup_surfaces(surface(&frames, &pictures));
             Some(popup)
         });

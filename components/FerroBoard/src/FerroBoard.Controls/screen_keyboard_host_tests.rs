@@ -253,7 +253,7 @@ fn source_host_visibility_floating_geometry_content_and_ancestry() {
 fn native_host_focus_deferred_close_and_same_field_reopen() {
     crate::test_support::run(|| {
         use ferroui_base::input::{MouseButton, RawInputModifiers};
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         let f = Fixture::new();
         let h = &f.host;
         h.set_is_animated(false);
@@ -401,7 +401,7 @@ fn native_host_floating_drag_clamps_restores_parent_and_preserves_viewport() {
             IPointer, KeyModifiers, MouseButton, Pointer, PointerPointProperties,
             PointerPressedEventArgs, PointerType, RawInputModifiers,
         };
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         let f = Fixture::new();
         let h = &f.host;
         h.set_is_animated(false);
@@ -495,7 +495,7 @@ fn native_docked_resize_keeps_press_coordinate_space_during_live_layout() {
             input::{MouseButton, RawInputModifiers},
             media::ScaleTransform,
         };
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         for visual_scale in [1.0, 1.5] {
             let f = Fixture::new();
             f.host.set_is_animated(false);
@@ -548,7 +548,7 @@ fn native_resize_retains_press_units_when_ancestor_transform_changes() {
             input::{MouseButton, RawInputModifiers},
             media::ScaleTransform,
         };
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         let f = Fixture::new();
         f.host.set_is_animated(false);
         f.engine.settings().set_key_height(60.0);

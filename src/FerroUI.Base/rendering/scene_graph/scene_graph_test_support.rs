@@ -169,10 +169,6 @@ impl IBitmapImpl for TestBitmapImpl {
 pub(crate) struct Counter(std::sync::atomic::AtomicI32);
 
 impl Counter {
-    pub(crate) fn new(value: i32) -> Self {
-        Self(std::sync::atomic::AtomicI32::new(value))
-    }
-
     pub(crate) fn get(&self) -> i32 {
         self.0.load(std::sync::atomic::Ordering::SeqCst)
     }

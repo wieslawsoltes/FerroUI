@@ -2,7 +2,7 @@
 //! image is refreshed only when a lock commits changes; drawing never reads it back.
 //! A language binding locks the memory itself, and the image follows when it is drawn next.
 use crate::{bitmap::Bitmap, ffi};
-use ferroui_base::{
+use ferroui_rendering_contracts::{
     media::imaging::{BitmapEncoderOptions, BitmapMemory},
     platform::*,
     PixelSize, Vector,
@@ -137,7 +137,7 @@ impl IReadableBitmapImpl for WriteableBitmap {
             lent: LentPixels::default(),
         })
     }
-    ferroui_base::pixels_stay!(0.held);
+    ferroui_rendering_contracts::pixels_stay!(0.held);
 }
 impl IWriteableBitmapImpl for WriteableBitmap {}
 /// The memory of the bitmap for one lock, and what was in it before.

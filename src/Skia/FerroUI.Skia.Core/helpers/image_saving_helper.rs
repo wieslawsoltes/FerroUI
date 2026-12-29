@@ -1,4 +1,4 @@
-use ferroui_base::media::imaging::{BitmapEncoderOptions, CompressionLevel, PngBitmapEncoderOptions};
+use ferroui_rendering_contracts::media::imaging::{BitmapEncoderOptions, CompressionLevel, PngBitmapEncoderOptions};
 use skia_safe::images::{self, BitDepth};
 use skia_safe::{jpeg_encoder, png_encoder, ColorSpace, ISize, Image, Matrix, Picture, Pixmap};
 use std::io::{self, Write};

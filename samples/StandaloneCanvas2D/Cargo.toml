@@ -1,0 +1,25 @@
+[package]
+name = "standalone-canvas-2d"
+description = "Standalone sample: opens a ferroui-window OS window and draws 2D vector shapes + HarfBuzz text via ferroui-render (zero ferroui-base, zero ferroui-controls)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "standalone-canvas-2d"
+path = "main.rs"
+
+[features]
+default = ["vello", "native", "headless"]
+vello = ["ferroui-render/vello-cpu", "ferroui-render/harfbuzz"]
+skia = ["ferroui-render/skia", "ferroui-render/harfbuzz"]
+quartz = ["ferroui-render/quartz"]
+direct2d = ["ferroui-render/direct2d"]
+native = ["ferroui-window/native"]
+headless = ["ferroui-window/headless"]
+
+[dependencies]
+ferroui-window = { workspace = true, features = ["raw-window-handle"] }
+ferroui-render = { workspace = true, features = ["window"] }

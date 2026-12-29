@@ -3,11 +3,11 @@ use crate::{
     DawnSurfaceConfiguration, DawnTextureInfo, DawnTextureUsage, IDawnPlatformGraphicsContext,
     IDawnPlatformSurface, IDawnRenderSession, IDawnRenderTarget,
 };
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::platform::surfaces::IPlatformRenderSurfaceRenderTarget;
-use ferroui_base::platform::PlatformRenderTargetState;
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::logging::{LogEventLevel, Logger};
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurfaceRenderTarget;
+use ferroui_rendering_contracts::platform::PlatformRenderTargetState;
+use ferroui_rendering_contracts::reactive::IDisposable;
+use ferroui_rendering_contracts::PixelSize;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 

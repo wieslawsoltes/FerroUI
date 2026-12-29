@@ -7,11 +7,11 @@ use crate::interop::java::{
 };
 use crate::interop::java_callback::JavaCallback;
 use crate::interop::natives::sdk_int;
-use ferroui_base::input::platform::{
+use ferroui_windowing_contracts::input::platform::{
     ClipboardError, IClipboardChangeImpl, IClipboardImpl, OwnClipboardChanges, PlatformDataTransfer,
 };
-use ferroui_base::input::{IAsyncDataTransfer, LocalBoxFuture};
-use ferroui_base::reactive::{Disposable, Subscription};
+use ferroui_windowing_contracts::input::{IAsyncDataTransfer, LocalBoxFuture};
+use ferroui_platform_core::{Disposable, Subscription};
 use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 use std::rc::Rc;
 

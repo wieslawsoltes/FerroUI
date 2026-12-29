@@ -17,7 +17,7 @@ use ferroui_base::input::{Cursor, ICommand};
 use ferroui_base::media::transformation::TransformOperations;
 use ferroui_base::media::{
     text_trimming_named, BoxShadows, Color, FontFamily, FontFeature, FontFeatureCollection, FontVariationSettings, GlyphRun, IBrush, ITransform,
-    MediaCollection, Points, TextTrimming,
+    MediaCollection, MediaObjectExt, Points, TextTrimming,
 };
 use ferroui_base::metadata::MarkupType;
 use ferroui_base::refusal;

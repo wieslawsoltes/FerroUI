@@ -22,14 +22,15 @@ fn main() {
 
 #[cfg(target_os = "ios")]
 fn main() {
-    ferroui_ios::run_application_with(std::rc::Rc::new(host::AppDelegate))
+    ferroui_platform_integration::ios::run_application_with(std::rc::Rc::new(host::AppDelegate))
 }
 
 #[cfg(target_os = "ios")]
 mod host {
     use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
     use ferroui_controls::{AppBuilder, Application};
-    use ferroui_ios::{FerroApplicationDelegate, IFerroAppDelegate, IosApplicationExtensions};
+    use ferroui_ios::IFerroAppDelegate;
+    use ferroui_platform_integration::ios::{FerroApplicationDelegate, IosApplicationExtensions};
     use single_project_sandbox::App;
     use std::rc::Rc;
     use std::time::Duration;

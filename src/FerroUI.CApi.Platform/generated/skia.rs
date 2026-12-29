@@ -708,21 +708,6 @@ pub extern "C" fn ferro_i_skia_platform_graphics_api_lease_dispose(this: FerroHa
     })
 }
 
-/// Calls `ferroui_skia::SkiaApplicationExtensions::use_skia` (generated; see `include/ferroui_skia.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_skia_application_extensions_use_skia(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        shim::ui()?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_skia::SkiaApplicationExtensions, _>(this, |receiver| {
-            let result = ::ferroui_skia::SkiaApplicationExtensions::use_skia(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::AppBuilder>(result));
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
 /// Calls `ferroui_skia::DEFAULT_FRAME_PIPELINING_BANDS` (generated; see `include/ferroui_skia.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_skia_default_frame_pipelining_bands(out: *mut i64) -> FerroStatus {
@@ -1196,6 +1181,18 @@ pub unsafe extern "C" fn ferro_platform_render_interface_new(has_max_resource_by
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_skia::PlatformRenderInterface::new(has_max_resource_bytes.then_some(max_resource_bytes), has_use_stencil_buffers.then_some(use_stencil_buffers));
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_skia::PlatformRenderInterface>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_skia::PlatformRenderInterface::from_options` (generated; see `include/ferroui_skia.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_render_interface_from_options(options: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let options = ::ferroui_capi_base::opaque::clone_value::<::ferroui_skia::SkiaOptions>(options)?;
+        let result = ::ferroui_skia::PlatformRenderInterface::from_options(options);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_skia::PlatformRenderInterface>(result));
         Ok(())
     })

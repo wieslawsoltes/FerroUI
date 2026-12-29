@@ -1,53 +1,8 @@
 //! What an adorner follows: a visual of the visual tree, which may have no composition visual of its own
 //! (docs/porting/desktop-performance.md, section 9.228).
 
-use super::server::ServerPropertyValue;
-use super::transport::{BatchValue, BatchValueReader};
-use crate::{Rect, Ref, Vector, Visual, WeakRef};
+use crate::{Ref, Visual, WeakRef};
 use rustc_hash::{FxHashMap, FxHashSet};
-
-/// Where in the adorned visual of a composition visual that what it follows is.
-#[doc(hidden)]
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub enum AdornedPlace {
-    /// It is the adorned visual itself.
-    #[default]
-    Itself,
-    /// It has no composition visual, and the adorned visual shows it: with its corner at `corner`, and cut by the visuals between the
-    /// two that clip to their bounds, which have none either, to `seen`.
-    Within { corner: Vector, seen: Option<Rect> },
-    /// It is in no tree, and the adorner is not shown.
-    Nowhere,
-}
-
-impl BatchValue for AdornedPlace {
-    fn write_to(&self, out: &mut Vec<u8>) {
-        match self {
-            AdornedPlace::Itself => 0u8.write_to(out),
-            AdornedPlace::Within { corner, seen } => {
-                1u8.write_to(out);
-                corner.write_to(out);
-                seen.write_to(out);
-            }
-            AdornedPlace::Nowhere => 2u8.write_to(out),
-        }
-    }
-
-    fn read_from(input: &mut BatchValueReader<'_>) -> Self {
-        match u8::read_from(input) {
-            0 => AdornedPlace::Itself,
-            1 => AdornedPlace::Within { corner: Vector::read_from(input), seen: Option::read_from(input) },
-            2 => AdornedPlace::Nowhere,
-            value => panic!("the batch value stream holds {value}, which is no place of an adorned visual"),
-        }
-    }
-}
-
-impl ServerPropertyValue for AdornedPlace {
-    fn differs(&self, other: &Self) -> bool {
-        self != other
-    }
-}
 
 /// The adorners in the tree of a renderer, each with the visual it follows. Where that is is looked at at the end of the update passes of a
 /// frame in which something changed it: a visual that came or left, moved, clips otherwise or got a composition visual.

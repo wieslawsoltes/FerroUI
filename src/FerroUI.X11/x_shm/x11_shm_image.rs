@@ -3,8 +3,8 @@
 
 use crate::lib_c::{shmat, shmctl, shmdt, shmget, IPC_CREAT, IPC_PRIVATE, IPC_RMID};
 use crate::xlib::{self, VisualPointer, XDisplay, XID};
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::PixelSize;
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_geometry::PixelSize;
 use std::cell::Cell;
 use std::ffi::c_ulong;
 use x11_dl::xlib::XImage;

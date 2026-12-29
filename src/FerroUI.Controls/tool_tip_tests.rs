@@ -248,31 +248,38 @@ impl ToolTipTestScope {
     fn mouse_enter(&self, control: Option<&Ref<Control>>) {
         let point = self.get_pointer_position(control);
         let source = self.source_of(control);
+        source.set_hit_tester_override(Some(self.hit_tester.clone()));
         let root: Rc<dyn IInputRoot> = source.clone();
         let timestamp = self.timestamp();
 
-        let input = crate::platform::ITopLevelImpl::input(&*self.window_impl).expect("the window handles input");
-        input(Rc::new(RawPointerEventArgs::new(
+        let target_impl = source
+            .platform_impl()
+            .unwrap_or_else(|| self.window_impl.clone() as Rc<dyn crate::platform::ITopLevelImpl>);
+        let input = target_impl.input().expect("the target top-level handles input");
+        let args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawPointerEventArgs::new(
             self.device(),
             timestamp,
             root,
             RawPointerEventType::Move,
             point,
             RawInputModifiers::NONE,
-        )));
+        ));
+        ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, target_impl.window_id(), &args);
 
         let last_root = self.last_root.borrow().clone();
         if let Some(last_root) = last_root.filter(|last_root| !Rc::ptr_eq(last_root, &source)) {
-            let input = last_root.platform_impl().and_then(|platform_impl| platform_impl.input());
-            if let Some(input) = input {
-                input(Rc::new(RawPointerEventArgs::new(
-                    self.device(),
-                    timestamp,
-                    last_root.clone(),
-                    RawPointerEventType::LeaveWindow,
-                    Point::new(-1.0, -1.0),
-                    RawInputModifiers::NONE,
-                )));
+            if let Some(platform_impl) = last_root.platform_impl() {
+                if let Some(input) = platform_impl.input() {
+                    let args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawPointerEventArgs::new(
+                        self.device(),
+                        timestamp,
+                        last_root.clone(),
+                        RawPointerEventType::LeaveWindow,
+                        Point::new(-1.0, -1.0),
+                        RawInputModifiers::NONE,
+                    ));
+                    ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, platform_impl.window_id(), &args);
+                }
             }
         }
 
@@ -283,15 +290,23 @@ impl ToolTipTestScope {
 
     /// Sends a raw pointer event, as a platform backend would do.
     fn send_raw_pointer_event(&self, type_: RawPointerEventType, root: Rc<dyn IInputRoot>, position: Point) {
-        let input = crate::platform::ITopLevelImpl::input(&*self.window_impl).expect("the window handles input");
-        input(Rc::new(RawPointerEventArgs::new(
+        let target_top_level = TopLevel::get_top_level(Some(&root.focus_root()));
+        if let Some(tl) = &target_top_level {
+            tl.set_hit_tester_override(Some(self.hit_tester.clone()));
+        }
+        let target_impl = target_top_level
+            .and_then(|tl| tl.platform_impl())
+            .unwrap_or_else(|| self.window_impl.clone() as Rc<dyn crate::platform::ITopLevelImpl>);
+        let input = target_impl.input().expect("the target top-level handles input");
+        let args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawPointerEventArgs::new(
             self.device(),
             self.timestamp(),
             root,
             type_,
             position,
             RawInputModifiers::NONE,
-        )));
+        ));
+        ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, target_impl.window_id(), &args);
     }
 }
 
@@ -719,15 +734,17 @@ fn should_close_when_pointer_leaves_window(overlay: bool) {
     fixture.assert_tool_tip_open(&target);
 
     let top_level = TopLevel::get_top_level(Some(&target)).expect("the target is in a top-level");
-    let input = top_level.platform_impl().and_then(|platform_impl| platform_impl.input()).expect("input is handled");
-    input(Rc::new(RawPointerEventArgs::new(
+    let platform_impl = top_level.platform_impl().expect("platform impl");
+    let input = platform_impl.input().expect("input is handled");
+    let args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawPointerEventArgs::new(
         scope.device(),
         scope.timestamp(),
         top_level.input_root(),
         RawPointerEventType::LeaveWindow,
         Point::default(),
         RawInputModifiers::NONE,
-    )));
+    ));
+    ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, platform_impl.window_id(), &args);
 
     Dispatcher::ui_thread().run_jobs(None);
 
@@ -1109,14 +1126,19 @@ fn a_pointer_event_that_closes_its_window_reaches_the_tool_tip_service() {
     let root: Rc<dyn IInputRoot> = other.window.input_root();
     let position = other.get_pointer_position(Some(&content));
     let input = crate::platform::ITopLevelImpl::input(&*other.window_impl).expect("the window handles input");
-    input(Rc::new(RawPointerEventArgs::new(
+    let args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawPointerEventArgs::new(
         other.device(),
         other.timestamp(),
         root.clone(),
         RawPointerEventType::LeftButtonDown,
         position,
         RawInputModifiers::LEFT_MOUSE_BUTTON,
-    )));
+    ));
+    ferroui_base::input::raw::dispatch_legacy_raw_input_event(
+        &*input,
+        crate::platform::ITopLevelImpl::window_id(&*other.window_impl),
+        &args,
+    );
 
     assert!(root.try_root_element().is_none(), "the window closed while its event was processed");
 }

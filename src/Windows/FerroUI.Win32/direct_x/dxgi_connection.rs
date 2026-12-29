@@ -44,10 +44,10 @@ mod imp {
     };
     use crate::screen_impl::ScreenImpl;
     use crate::sync_root::SyncRoot;
-    use ferroui_base::logging::{LogEventLevel, Logger};
-    use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-    use ferroui_base::rendering::{IRenderLoop, IRenderTimer, RenderLoop, RenderTimerTick};
-    use ferroui_base::FerroLocator;
+    use ferroui_platform_core::logging::{LogEventLevel, Logger};
+    use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+    use ferroui_platform_core::rendering::{IRenderLoop, IRenderTimer, RenderLoop, RenderTimerTick};
+    use ferroui_platform_core::FerroLocator;
     use ferroui_microcom::{ComPtr, HResult};
     use ferroui_opengl::egl::IEglWindowGlPlatformSurfaceInfo;
     use std::collections::HashMap;

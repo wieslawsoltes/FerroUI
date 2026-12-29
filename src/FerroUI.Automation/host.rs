@@ -1137,9 +1137,13 @@ impl AutomationHost {
 }
 
 fn dispatch_raw(top: &TopLevel, args: Rc<dyn IRawInputEventArgs>) {
-    if let Some(input) = top.platform_impl().and_then(|p| p.input()) {
-        input(args);
-    } else if let Some(manager) = InputManager::instance() {
+    if let Some(platform) = top.platform_impl() {
+        if let Some(input) = platform.input() {
+            ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, platform.window_id(), &args);
+            return;
+        }
+    }
+    if let Some(manager) = InputManager::instance() {
         manager.process_input(args);
     }
 }

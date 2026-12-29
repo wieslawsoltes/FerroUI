@@ -14,14 +14,15 @@ use crate::dbus_call_queue::{DBusCallError, DBusCallQueue, DBusResult};
 use crate::event::Event;
 use crate::ix11_input_method::{IX11InputMethodControl, IX11InputMethodFactory, X11InputMethodForwardedKey};
 use crate::signal_watch::run_until_cancelled;
-use ferroui_base::input::raw::IRawInputEventArgs;
-use ferroui_base::input::text_input::{ITextInputMethodImpl, TextInputMethodClient, TextInputOptions};
-use ferroui_base::input::LocalBoxFuture;
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::reactive::{IDisposable, Subscription};
-use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherPriority};
-use ferroui_base::{PixelPoint, PixelRect, PixelVector, Rect};
-use ferroui_controls::Application;
+use ferroui_geometry::{PixelPoint, PixelRect, PixelVector, Rect};
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+use ferroui_platform_core::{IDisposable, Subscription};
+use ferroui_system::threading::CancellationToken;
+use ferroui_windowing_contracts::input::text_input::{
+    ITextInputMethodClient, ITextInputMethodImpl, TextInputOptionsData,
+};
+use ferroui_windowing_contracts::input::{LocalBoxFuture, PlatformRawInputEvent};
 use futures_util::StreamExt;
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
@@ -81,12 +82,12 @@ pub trait DBusTextInputMethodCore {
 
     fn handle_key_core(
         &self,
-        args: Rc<dyn IRawInputEventArgs>,
+        args: Rc<PlatformRawInputEvent>,
         key_val: i32,
         key_code: i32,
     ) -> LocalBoxFuture<DBusResult<bool>>;
 
-    fn set_options(&self, options: &TextInputOptions);
+    fn set_options(&self, options: &TextInputOptionsData);
 }
 
 pub struct DBusTextInputMethodBase {
@@ -116,7 +117,7 @@ pub struct DBusTextInputMethodBase {
     last_reported_rect: Cell<Option<PixelRect>>,
     scaling: Cell<f64>,
     window_position: Cell<PixelPoint>,
-    client: RefCell<Option<Rc<dyn TextInputMethodClient>>>,
+    client: RefCell<Option<Rc<dyn ITextInputMethodClient>>>,
     on_commit: Event<String>,
     on_forward: Event<X11InputMethodForwardedKey>,
 }
@@ -231,7 +232,7 @@ impl DBusTextInputMethodBase {
         self.connection_generation.set(self.connection_generation.get().wrapping_add(1));
     }
 
-    pub fn client(&self) -> Option<Rc<dyn TextInputMethodClient>> {
+    pub fn client(&self) -> Option<Rc<dyn ITextInputMethodClient>> {
         self.client.borrow().clone()
     }
 
@@ -527,8 +528,7 @@ impl DBusTextInputMethodBase {
 
 /// See [`DBusTextInputMethodBase::get_app_name`].
 pub(crate) fn app_name() -> String {
-    Application::current()
-        .and_then(|application| application.name())
+    ferroui_platform_core::application_name()
         .or_else(|| {
             std::env::current_exe()
                 .ok()
@@ -549,7 +549,7 @@ impl IX11InputMethodControl for DBusTextInputMethodBase {
 
     fn handle_event_async(
         &self,
-        args: Rc<dyn IRawInputEventArgs>,
+        args: Rc<PlatformRawInputEvent>,
         key_val: i32,
         key_code: i32,
     ) -> LocalBoxFuture<bool> {
@@ -614,7 +614,7 @@ impl IX11InputMethodControl for DBusTextInputMethodBase {
 }
 
 impl ITextInputMethodImpl for DBusTextInputMethodBase {
-    fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
+    fn set_client(&self, client: Option<Rc<dyn ITextInputMethodClient>>) {
         let supports_preedit = client.as_ref().is_some_and(|client| client.supports_preedit());
         let supports_surrounding_text = client.as_ref().is_some_and(|client| client.supports_surrounding_text());
         *self.client.borrow_mut() = client;
@@ -627,7 +627,7 @@ impl ITextInputMethodImpl for DBusTextInputMethodBase {
         self.update_cursor_rect();
     }
 
-    fn set_options(&self, options: &TextInputOptions) {
+    fn set_options(&self, options: &TextInputOptionsData) {
         self.core.set_options(options);
     }
 

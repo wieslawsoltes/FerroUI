@@ -26,7 +26,7 @@ impl AtSpiImageHandler {
     }
 
     fn image_description(node: &AtSpiNode) -> String {
-        node.peer().get_help_text()
+        node.peer().help_text().unwrap_or_default()
     }
 
     fn image_locale() -> String {

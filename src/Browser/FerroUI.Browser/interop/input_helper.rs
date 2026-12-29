@@ -2,7 +2,7 @@ use super::completion_helper::{await_promise, PromiseOutcome};
 use super::{non_null, JsObject};
 use crate::browser_element_bridge::{UserGesture, UserGestureKind, UserGestureScope};
 use crate::browser_top_level_impl::BrowserTopLevelImpl;
-use ferroui_base::input::text_input::{TextInputMethodState, TextSelection};
+use ferroui_windowing_contracts::input::text_input::{TextInputMethodState, TextSelection};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen(raw_module = "./ferroui.js")]

@@ -16,19 +16,19 @@ use crate::vello_options::{VelloOptions, VelloRenderingMode};
 use crate::vello_platform::VelloPlatform;
 use crate::vello_region_impl::VelloRegionImpl;
 use crate::vello_typeface::{bold_simulation_outline_width, OBLIQUE_SKEW};
-use ferroui_base::media::{
+use ferroui_rendering_contracts::media::{
     BaselinePixelAlignment, BoxShadow, BoxShadows, Color, Colors, EdgeMode, FontSimulations, IBrush, IGradientBrush,
     IPen, ITileBrush, PenLineCap, PenLineJoin, RenderOptions, TextHintingMode, TextOptions, TextRenderingMode,
     TileMode,
 };
-use ferroui_base::media::imaging::BitmapBlendingMode;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::media::imaging::BitmapBlendingMode;
+use ferroui_rendering_contracts::platform::{
     IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, IGeometryImpl, IGlyphRunImpl,
     IPlatformRenderInterfaceRegion,
 };
-use ferroui_base::rendering::utilities::TileBrushCalculator;
-use ferroui_base::utilities::MathUtilities;
-use ferroui_base::{
+use ferroui_rendering_contracts::rendering::utilities::TileBrushCalculator;
+use ferroui_rendering_contracts::utilities::MathUtilities;
+use ferroui_rendering_contracts::{
     FerroLocator, LocatorExtensions, Matrix, PixelSize, Point, Rect, RelativeUnit, RoundedRect, Vector,
 };
 use kurbo::{Affine, BezPath, Shape, Stroke};
@@ -1222,7 +1222,7 @@ impl DrawingContextImpl {
         }
 
         let tile_brush = brush.as_tile_brush();
-        let mut tile_brush_image: Option<std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>> = None;
+        let mut tile_brush_image: Option<std::sync::Arc<ferroui_rendering_contracts::platform::SharedBitmapImpl>> = None;
 
         if let Some(scene_brush) = brush.as_scene_brush() {
             // A scene brush without content paints nothing.
@@ -1677,7 +1677,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
     fn draw_color(
         &mut self,
         color: Color,
-        blend: ferroui_base::media::imaging::BitmapBlendingMode,
+        blend: ferroui_rendering_contracts::media::imaging::BitmapBlendingMode,
     ) {
         let target = self.target_rect();
         let color = Color::from_argb(
@@ -2579,25 +2579,25 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
     fn as_drawing_context_impl_with_effects(
         &mut self,
-    ) -> Option<&mut dyn ferroui_base::platform::IDrawingContextImplWithEffects> {
+    ) -> Option<&mut dyn ferroui_rendering_contracts::platform::IDrawingContextImplWithEffects> {
         Some(self)
     }
 
     fn as_drawing_context_with_acrylic_like_support(
         &mut self,
-    ) -> Option<&mut dyn ferroui_base::platform::IDrawingContextWithAcrylicLikeSupport> {
+    ) -> Option<&mut dyn ferroui_rendering_contracts::platform::IDrawingContextWithAcrylicLikeSupport> {
         Some(self)
     }
 
     fn as_drawing_context_impl_with_layer_effects(
         &mut self,
-    ) -> Option<&mut dyn ferroui_base::platform::IDrawingContextImplWithLayerEffects> {
+    ) -> Option<&mut dyn ferroui_rendering_contracts::platform::IDrawingContextImplWithLayerEffects> {
         Some(self)
     }
 
     fn as_drawing_context_impl_with_fragments(
         &mut self,
-    ) -> Option<&mut dyn ferroui_base::platform::IDrawingContextImplWithFragments> {
+    ) -> Option<&mut dyn ferroui_rendering_contracts::platform::IDrawingContextImplWithFragments> {
         match self.keeps_fragments() {
             true => Some(self),
             false => None,
@@ -2607,7 +2607,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
     #[cfg(feature = "media3d")]
     fn as_drawing_context_impl_with_scene_3d(
         &mut self,
-    ) -> Option<&mut dyn ferroui_base::platform::IDrawingContextImplWithScene3D> {
+    ) -> Option<&mut dyn ferroui_rendering_contracts::platform::IDrawingContextImplWithScene3D> {
         Some(self)
     }
 
@@ -2619,8 +2619,8 @@ impl IDrawingContextImpl for DrawingContextImpl {
         false
     }
 
-    fn draw_primitive_batches(&mut self, batches: &[ferroui_base::rendering::UiPrimitiveBatch<'_>]) {
-        use ferroui_base::rendering::{
+    fn draw_primitive_batches(&mut self, batches: &[ferroui_rendering_contracts::rendering::UiPrimitiveBatch<'_>]) {
+        use ferroui_rendering_contracts::rendering::{
             rgba_f32_to_color, UiPrimitiveBatch, UI_QUAD_HAS_BORDER, UI_QUAD_HAS_FILL, UI_QUAD_IS_ROUNDED,
         };
 
@@ -2820,7 +2820,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
                     if current_transform != saved_transform {
                         self.set_transform(saved_transform);
                     }
-                    ferroui_base::rendering::replay_primitive_batches_default(self, &[single]);
+                    ferroui_rendering_contracts::rendering::replay_primitive_batches_default(self, &[single]);
                     current_transform = self.transform();
                 }
             }

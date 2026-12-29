@@ -106,7 +106,7 @@ impl EvDevDeviceDescription {
 mod tests {
     // Not from the reference, which has no tests for this file.
     use super::*;
-    use ferroui_base::Matrix;
+    use ferroui_geometry::Matrix;
 
     #[test]
     fn a_touch_screen_is_a_path_a_type_and_an_optional_calibration() {

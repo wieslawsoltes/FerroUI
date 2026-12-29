@@ -29,12 +29,12 @@ const SIZE: (f64, f64) = (800.0, 600.0);
 const ACCEPTED: &[(&str, &str, usize)] = &[
     (
         "MainWindow",
-        "ThicknessTransition.Duration <- InputPaneDuration: Could not convert '(null)' (null) to 'ferroui_base::animation::time_span::SignedDuration'.",
+        "ThicknessTransition.Duration <- InputPaneDuration: Could not convert '(null)' (null) to 'ferroui_platform_core::utilities::time_span::SignedDuration'.",
         1,
     ),
     (
         "MainWindow",
-        "ThicknessTransition.Easing <- InputPaneEasing: Could not convert '(null)' (null) to 'ferroui_base::animation::easings::easing::Easing'.",
+        "ThicknessTransition.Easing <- InputPaneEasing: Could not convert '(null)' (null) to 'ferroui_compositor::easings::easing::Easing'.",
         1,
     ),
 ];

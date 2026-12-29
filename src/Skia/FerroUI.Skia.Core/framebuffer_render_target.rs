@@ -1,7 +1,7 @@
 use crate::drawing_context_impl::{CreateInfo, DrawingContextImpl};
 use crate::skia_sharp_extensions::{to_sk_alpha_type, to_sk_color_type_or_panic};
-use ferroui_base::platform::surfaces::{IFramebufferPlatformSurface, IFramebufferRenderTarget};
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::surfaces::{IFramebufferPlatformSurface, IFramebufferRenderTarget};
+use ferroui_rendering_contracts::platform::{
     IDrawingContextImpl, ILockedFramebuffer, IRenderTarget, PlatformRenderTargetState,
     RenderTargetDrawingContextProperties, RenderTargetProperties, RenderTargetSceneInfo,
 };
@@ -21,7 +21,7 @@ struct SurfaceState {
 }
 
 #[cfg(test)]
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     /// Where a test has the frames drawn one changed rectangle at a time, as those of a GPU target
     /// are: how many frames were.
     pub(crate) static RECTS_APART_FOR_TESTS: Cell<Option<usize>> = const { Cell::new(None) };

@@ -28,6 +28,7 @@
 //! so the cache remembers the texts it was asked for last, about as many as it keeps layouts,
 //! and not every text it ever saw.
 
+use crate::media::FontManagerCacheExt;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hash, Hasher};

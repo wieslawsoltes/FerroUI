@@ -4,7 +4,7 @@
 use crate::x11_platform::FerroX11Platform;
 use crate::x11_structs::XEventName;
 use crate::xlib::{self, XDisplay, XEvent};
-use ferroui_base::threading::CancellationToken;
+use ferroui_platform_core::threading::CancellationToken;
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 

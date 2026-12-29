@@ -1,5 +1,6 @@
 //! Port of `Xaml/ResourceDictionaryTests.cs`.
 
+use ferroui_base::media::MediaObjectExt;
 use std::rc::Rc;
 
 use ferroui_base::controls::{NameScopeExtensions, ResourceDictionary};

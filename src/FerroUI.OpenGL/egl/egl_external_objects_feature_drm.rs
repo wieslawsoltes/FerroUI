@@ -7,8 +7,8 @@ use super::egl_consts::*;
 use super::EglInterface;
 use crate::features::{file_descriptor, ExternalObjectImportError};
 use crate::OpenGlError;
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::logging::{LogEventLevel, Logger};
+use ferroui_rendering_contracts::platform::{
     KnownPlatformGraphicsExternalImageHandleTypes, PlatformGraphicsDrmFormat,
     PlatformGraphicsExternalImageDmaBufProperties, PlatformGraphicsExternalImageFormat,
     PlatformGraphicsExternalImageProperties,
@@ -329,12 +329,12 @@ mod tests {
     use crate::gl_consts::*;
     use crate::testing::FakeGl;
     use crate::{GetProcAddress, GlProfileType, GlVersion, IGlContext, IGlContextExternalObjectsFeature};
-    use ferroui_base::platform::{
+    use ferroui_rendering_contracts::platform::{
         IOptionalFeatureProvider, IPlatformGraphicsContext, IPlatformHandle, KnownPlatformGraphicsExternalImageHandleTypes,
         PlatformHandle,
     };
-    use ferroui_base::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
-    use ferroui_base::PixelSize;
+    use ferroui_rendering_contracts::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
+    use ferroui_rendering_contracts::PixelSize;
     use std::any::TypeId;
     use std::cell::RefCell;
     use std::collections::{HashMap, HashSet};
@@ -374,7 +374,7 @@ mod tests {
         format_queries: i32,
     }
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_rendering_contracts::ferro_thread_local! {
         static EGL: RefCell<FakeEgl> = RefCell::new(FakeEgl::default());
     }
 
@@ -925,8 +925,8 @@ mod tests {
 
     #[test]
     fn leased_dma_buf_texture_retires_after_dispose_through_queue() {
-        use ferroui_base::platform::LeasedPlatformHandle;
-        use ferroui_base::rendering::composition::frames::*;
+        use ferroui_rendering_contracts::platform::LeasedPlatformHandle;
+        use ferroui_rendering_contracts::rendering::composition::frames::*;
         use std::sync::atomic::{AtomicUsize, Ordering};
         use std::sync::Arc;
         use std::time::Duration;
@@ -1025,8 +1025,8 @@ mod tests {
 
     #[test]
     fn leased_android_hardware_buffer_imports_binds_and_retires_through_queue() {
-        use ferroui_base::platform::LeasedPlatformHandle;
-        use ferroui_base::rendering::composition::frames::*;
+        use ferroui_rendering_contracts::platform::LeasedPlatformHandle;
+        use ferroui_rendering_contracts::rendering::composition::frames::*;
         use std::sync::atomic::{AtomicUsize, Ordering};
         use std::sync::Arc;
         use std::time::Duration;

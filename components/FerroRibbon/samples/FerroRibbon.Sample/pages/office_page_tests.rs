@@ -1,3 +1,4 @@
+use ferroui_base::media::MediaObjectExt;
 use super::{PowerPointPage, ToolsPage};
 use crate::{
     demo_settings::DemoSettings,
@@ -11,7 +12,7 @@ use ferroui_base::{
 };
 use ferroui_controls::{AppBuilder, Application, Border, Control, StackPanel, TextBlock, Window};
 use ferroui_desktop::AppBuilderDesktopExtensions;
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
 };
 use serde_json::{Value, json};
@@ -582,7 +583,7 @@ fn powerpoint_keyboard_preview_cancel_commit_preserves_source_parameter_and_invo
     run(|| {
         use ferroui_base::input::{KeyModifiers, NavigationMethod, PhysicalKey, RawInputModifiers};
         use ferroui_controls::{Button, automation::AutomationProperties};
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         let s = settings();
         let page = PowerPointPage::new_with_settings(s.clone());
         page.ribbon()

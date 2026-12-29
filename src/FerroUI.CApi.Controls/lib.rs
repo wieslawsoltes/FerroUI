@@ -20,6 +20,10 @@ mod generated {
 }
 pub use generated::*;
 
+// Backward-compatible C ABI shims for items moved or made generic in Epic #1775.
+mod compat;
+pub use compat::*;
+
 #[cfg(test)]
 mod generated_tests;
 

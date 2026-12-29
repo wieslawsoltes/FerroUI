@@ -14860,6 +14860,19 @@ pub unsafe extern "C" fn ferro_swap_chain_top_level_impl_new(surface: FerroHandl
     })
 }
 
+/// Calls `ferroui_win32::SwapChainTopLevelImpl::set_extra_feature_provider` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_swap_chain_top_level_impl_set_extra_feature_provider(this: FerroHandle, provider: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let provider = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::platform::IOptionalFeatureProvider>(provider)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::SwapChainTopLevelImpl, _>(this, |receiver| {
+            ::ferroui_win32::SwapChainTopLevelImpl::set_extra_feature_provider(receiver, provider);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_win32::SwapChainTopLevelImpl::set_client_size` (generated; see `include/ferroui_win32.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_swap_chain_top_level_impl_set_client_size(this: FerroHandle, value: ::ferroui_capi_base::FerroBaseSize) -> FerroStatus {
@@ -14878,20 +14891,6 @@ pub extern "C" fn ferro_swap_chain_top_level_impl_set_render_scaling(this: Ferro
     shim::run(|| {
         ::ferroui_capi_base::opaque::with::<::ferroui_win32::SwapChainTopLevelImpl, _>(this, |receiver| {
             ::ferroui_win32::SwapChainTopLevelImpl::set_render_scaling(receiver, value);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_win32::SwapChainTopLevelImpl::input_root` (generated; see `include/ferroui_win32.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_swap_chain_top_level_impl_input_root(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        ::ferroui_capi_base::opaque::with::<::ferroui_win32::SwapChainTopLevelImpl, _>(this, |receiver| {
-            let result = ::ferroui_win32::SwapChainTopLevelImpl::input_root(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::input::IInputRoot>(result));
             Ok(())
         })?;
         Ok(())
@@ -14919,33 +14918,6 @@ pub extern "C" fn ferro_swap_chain_top_level_impl_set_text_input_method(this: Fe
         let value = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::input::text_input::ITextInputMethodImpl>(value)?;
         ::ferroui_capi_base::opaque::with::<::ferroui_win32::SwapChainTopLevelImpl, _>(this, |receiver| {
             ::ferroui_win32::SwapChainTopLevelImpl::set_text_input_method(receiver, value);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_win32::SwapChainTopLevelImpl::input_pane` (generated; see `include/ferroui_win32.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_swap_chain_top_level_impl_input_pane(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        ::ferroui_capi_base::opaque::with::<::ferroui_win32::SwapChainTopLevelImpl, _>(this, |receiver| {
-            let result = ::ferroui_win32::SwapChainTopLevelImpl::input_pane(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_controls::platform::IInputPane>(result));
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_win32::SwapChainTopLevelImpl::set_input_pane` (generated; see `include/ferroui_win32.h`). Any thread.
-#[no_mangle]
-pub extern "C" fn ferro_swap_chain_top_level_impl_set_input_pane(this: FerroHandle, value: FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let value = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_controls::platform::IInputPane>(value)?;
-        ::ferroui_capi_base::opaque::with::<::ferroui_win32::SwapChainTopLevelImpl, _>(this, |receiver| {
-            ::ferroui_win32::SwapChainTopLevelImpl::set_input_pane(receiver, value);
             Ok(())
         })?;
         Ok(())

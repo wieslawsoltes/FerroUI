@@ -12,13 +12,13 @@ use crate::interop::unmanaged_methods::{
 use crate::ole_data_object_to_data_transfer_wrapper::OleDataObjectToDataTransferWrapper;
 use crate::web_clipboard;
 use crate::win32_com::IDataObject;
-use ferroui_base::input::platform::{ClipboardContentOptions, ClipboardError, ClipboardHistoryItemsResult, IClipboardChangeImpl, IClipboardHistoryImpl,
+use ferroui_windowing_contracts::input::platform::{ClipboardContentOptions, ClipboardError, ClipboardHistoryItemsResult, IClipboardChangeImpl, IClipboardHistoryImpl,
     IClipboardImpl, IFlushableClipboardImpl, IOwnedClipboardImpl};
-use ferroui_base::input::{IAsyncDataTransfer, LocalBoxFuture};
-use ferroui_base::logging::LogArea;
-use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
-use ferroui_base::utilities::HandlerList;
-use ferroui_base::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
+use ferroui_windowing_contracts::input::{IAsyncDataTransfer, LocalBoxFuture};
+use ferroui_platform_core::logging::LogArea;
+use ferroui_platform_core::{Disposable, IDisposable, Subscription};
+use ferroui_platform_core::utilities::HandlerList;
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
 use ferroui_microcom::ComPtr;
 use std::cell::{Cell, RefCell};
 use std::future::Future;
@@ -143,7 +143,7 @@ impl ClipboardImpl {
     }
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     /// The handlers of the changes of the clipboard; the message window listens while there is one.
     static CONTENT_CHANGED: HandlerList<dyn Fn()> = HandlerList::new();
 }

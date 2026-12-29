@@ -6,23 +6,30 @@ use super::X11WindowMode;
 use crate::x11_structs::{EventMask, XEmbedMessage, XEventName};
 use crate::x11_window::X11Window;
 use crate::xlib::{self, PropertyMode, XEvent, XID};
-use ferroui_base::input::{InputElement, KeyboardDevice};
-use ferroui_base::{PixelPoint, PixelSize, PixelVector, Point, Ref, Visual, WeakRef};
-use ferroui_controls::embedding::EmbeddableControlRoot;
-use ferroui_controls::TopLevel;
+use ferroui_geometry::{PixelPoint, PixelSize, PixelVector, Point};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 
-ferroui_base::ferro_thread_local! {
-    /// The windows of this mode by their identifier on the server: how the
-    /// keyboard device's change of focus finds the mode of the top-level
-    /// the focus is in (the reference casts the platform implementation
-    /// of the top-level and its mode).
+/// Host-side callbacks invoked by [`XEmbedClientWindowMode`] when the embedder
+/// maps, unmaps, reparents, activates, or deactivates the embedded window.
+///
+/// Implemented by `ferroui-platform-integration::x11::XEmbedPlug` over
+/// `EmbeddableControlRoot` so `ferroui-x11` stays independent of UI crates.
+pub trait IXEmbedHost {
+    /// Called when the embedded window is mapped (`MapNotify`).
+    fn start_rendering(&self);
+
+    /// Called when the embedded window is unmapped or reparented (`UnmapNotify`, `ReparentNotify`).
+    fn stop_rendering(&self);
+
+    /// Called when the combined `(focused_in_embedder && embedder_activated)` state changes.
+    fn on_activation_changed(&self, active: bool);
+}
+
+ferroui_platform_core::ferro_thread_local! {
+    /// The windows of this mode by their identifier on the server.
     static WINDOWS: RefCell<HashMap<XID, Weak<X11Window>>> = RefCell::new(HashMap::new());
-    /// Whether the keyboard device is listened to (the static constructor
-    /// of the reference).
-    static LISTENING: Cell<bool> = const { Cell::new(false) };
 }
 
 /// The mode of an embedded window.
@@ -33,7 +40,7 @@ pub struct XEmbedClientWindowMode {
     disabled: Cell<bool>,
     current_embedder: Cell<XID>,
     suppress_configure_events: Cell<bool>,
-    saved_focus: RefCell<Option<WeakRef<InputElement>>>,
+    host: RefCell<Option<Weak<dyn IXEmbedHost>>>,
 }
 
 /// What a message of the embedder changes (`OnXEmbedMessage`), apart from
@@ -95,52 +102,28 @@ impl EmbedState {
 
 impl XEmbedClientWindowMode {
     pub fn new() -> Self {
-        Self::static_constructor();
         Self::default()
     }
 
-    /// The static constructor of the reference: when the focus moves to an
-    /// element of an embedded top-level, the element is remembered and the
-    /// embedder is asked for the focus.
-    fn static_constructor() {
-        if LISTENING.with(Cell::get) {
-            return;
-        }
-        let Some(keyboard_device) = KeyboardDevice::instance() else {
-            return;
-        };
-        LISTENING.with(|listening| listening.set(true));
-
-        // The subscription lasts as long as the device.
-        keyboard_device.property_changed(|property_name| {
-            if property_name != "FocusedElement" {
-                return;
-            }
-            let Some(focused) = KeyboardDevice::instance().and_then(|device| device.focused_element()) else {
-                return;
-            };
-            let visual: Ref<Visual> = focused.clone().upcast();
-            let Some(root) = TopLevel::get_top_level(Some(&visual)).and_then(|tl| tl.cast::<EmbeddableControlRoot>()) else {
-                return;
-            };
-            let Some(handle) = root.try_get_platform_handle() else {
-                return;
-            };
-            let window = WINDOWS.with(|windows| windows.borrow().get(&(handle.handle() as XID)).and_then(Weak::upgrade));
-            let Some(window) = window else {
-                return;
-            };
-            if let Some(xembed_mode) = window.mode().x_embed() {
-                if xembed_mode.current_embedder.get() != 0 {
-                    xembed_mode.set_saved_focus(Some(&focused));
-                    xembed_mode.send_x_embed_message(&window, XEmbedMessage::RequestFocus, 0, 0, 0);
-                }
-            }
-        }).detach();
+    /// Attaches the host callbacks that react to map/unmap and embedder activation changes.
+    pub fn set_host(&self, host: Option<Weak<dyn IXEmbedHost>>) {
+        *self.host.borrow_mut() = host;
     }
 
-    fn root(window: &X11Window) -> Option<Ref<EmbeddableControlRoot>> {
-        window.input_root_or_none()?.focus_root().cast::<EmbeddableControlRoot>()
+    /// Looks up a live embedded [`X11Window`] by its XID.
+    pub fn window_for_xid(xid: XID) -> Option<Rc<X11Window>> {
+        WINDOWS.with(|windows| windows.borrow().get(&xid).and_then(Weak::upgrade))
+    }
+
+    /// Sends `_XEMBED` `RequestFocus` to the current embedder, if any.
+    pub fn request_focus(&self, window: &X11Window) {
+        if self.current_embedder.get() != 0 {
+            self.send_x_embed_message(window, XEmbedMessage::RequestFocus, 0, 0, 0);
+        }
+    }
+
+    fn host(&self) -> Option<Rc<dyn IXEmbedHost>> {
+        self.host.borrow().as_ref().and_then(Weak::upgrade)
     }
 
     pub fn scaling(&self, window: &X11Window) -> f64 {
@@ -149,14 +132,6 @@ impl XEmbedClientWindowMode {
 
     pub fn set_scaling(&self, window: &X11Window, value: f64) {
         window.set_scaling_override(Some(value));
-    }
-
-    fn saved_focus(&self) -> Option<Ref<InputElement>> {
-        self.saved_focus.borrow().as_ref().and_then(WeakRef::upgrade)
-    }
-
-    fn set_saved_focus(&self, value: Option<&Ref<InputElement>>) {
-        *self.saved_focus.borrow_mut() = value.map(Ref::downgrade);
     }
 
     fn state(&self) -> EmbedState {
@@ -230,22 +205,10 @@ impl XEmbedClientWindowMode {
 
     fn update_activation(&self, window: &X11Window) {
         let active = self.state().active();
-        let root = Self::root(window);
-
-        if active {
-            if let Some(root) = &root {
-                let scope: Ref<InputElement> = root.clone().upcast();
-                root.focus_manager().set_focus_scope(&scope);
-            }
-            if let Some(saved_focus) = self.saved_focus() {
-                saved_focus.focus();
-            }
-            self.set_saved_focus(None);
-        } else {
-            let focused = root
-                .filter(|root| root.is_keyboard_focus_within())
-                .and_then(|root| root.focus_manager().get_focused_element());
-            self.set_saved_focus(focused.as_ref());
+        if let Some(host) = self.host() {
+            host.on_activation_changed(active);
+        }
+        if !active {
             window.raise_lost_focus();
         }
     }
@@ -299,16 +262,16 @@ impl X11WindowMode for XEmbedClientWindowMode {
             return true;
         }
         if event_type == XEventName::MapNotify as i32 {
-            if let Some(root) = Self::root(window) {
-                root.start_rendering();
+            if let Some(host) = self.host() {
+                host.start_rendering();
             }
         } else if event_type == XEventName::UnmapNotify as i32 {
-            if let Some(root) = Self::root(window) {
-                root.stop_rendering();
+            if let Some(host) = self.host() {
+                host.stop_rendering();
             }
         } else if event_type == XEventName::ReparentNotify as i32 {
-            if let Some(root) = Self::root(window) {
-                root.stop_rendering();
+            if let Some(host) = self.host() {
+                host.stop_rendering();
             }
             self.current_embedder.set(0);
             self.reset(window);

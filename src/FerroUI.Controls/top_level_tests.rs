@@ -359,11 +359,16 @@ fn impl_input_should_pass_input_to_input_manager() {
         KeyDeviceType::Keyboard,
     ));
 
-    ITopLevelImpl::input(&*platform_impl).expect("the input callback is set")(input.clone());
+    let cb = ITopLevelImpl::input(&*platform_impl).expect("the input callback is set");
+    ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*cb, ITopLevelImpl::window_id(&*platform_impl), &input);
 
     let processed = input_manager.processed.borrow();
     assert_eq!(1, processed.len());
-    assert!(Rc::ptr_eq(&processed[0], &input));
+    let key_args = processed[0].downcast_ref::<RawKeyEventArgs>().expect("adapted key args");
+    assert_eq!(Key::A, key_args.key());
+    assert_eq!(PhysicalKey::A, key_args.physical_key());
+    assert_eq!(Some("a".to_string()), key_args.key_symbol());
+    assert!(Rc::ptr_eq(processed[0].device(), input.device()));
 }
 
 #[test]
@@ -414,14 +419,16 @@ fn x_button1_down_should_raise_back_requested() {
     });
 
     let mouse_device = MouseDevice::with_pointer(Pointer::new(0, PointerType::Mouse, true));
-    ITopLevelImpl::input(&*platform_impl).expect("the input callback is set")(Rc::new(RawPointerEventArgs::new(
+    let args: Rc<dyn IRawInputEventArgs> = Rc::new(RawPointerEventArgs::new(
         mouse_device,
         0,
         target.input_root(),
         RawPointerEventType::XButton1Down,
         Point::default(),
         RawInputModifiers::NONE,
-    )));
+    ));
+    let cb = ITopLevelImpl::input(&*platform_impl).expect("the input callback is set");
+    ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*cb, ITopLevelImpl::window_id(&*platform_impl), &args);
 
     assert!(raised.get());
 }

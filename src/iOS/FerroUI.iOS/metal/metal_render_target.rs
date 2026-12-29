@@ -1,9 +1,9 @@
 //! The Metal render target of a view: the drawables of its layer.
 
 use super::{MetalDevice, MetalDrawingSession, SharedLayer, SurfaceShared};
-use ferroui_base::platform::surfaces::IPlatformRenderSurfaceRenderTarget;
-use ferroui_base::platform::PlatformGraphicsContextLostError;
-use ferroui_base::PixelSize;
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurfaceRenderTarget;
+use ferroui_graphics_contracts::platform::PlatformGraphicsContextLostError;
+use ferroui_geometry::PixelSize;
 use ferroui_metal::{IMetalDevice, IMetalPlatformSurfaceRenderTarget, IMetalPlatformSurfaceRenderingSession};
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
@@ -45,19 +45,19 @@ impl MetalRenderTarget {
 }
 
 impl IPlatformRenderSurfaceRenderTarget for MetalRenderTarget {
-    fn state(&self) -> ferroui_base::platform::PlatformRenderTargetState {
+    fn state(&self) -> ferroui_graphics_contracts::platform::PlatformRenderTargetState {
         let (size, _) = self.pending_layout();
         if size.width <= 0 || size.height <= 0 {
-            return ferroui_base::platform::PlatformRenderTargetState::NOT_READY_TRY_LATER;
+            return ferroui_graphics_contracts::platform::PlatformRenderTargetState::NOT_READY_TRY_LATER;
         }
         // Cooperative resize guard (matches macOS `IsReadyForCurrentThread()`): while the layer is
         // in synchronous main-thread transaction presentation (`presentsWithTransaction == true`),
         // only the main thread may acquire drawables; the render thread waits for the deferred
         // main-queue teardown so it never races a resize transaction (#2325).
         if !NSThread::isMainThread_class() && self.layer.0.presentsWithTransaction() {
-            return ferroui_base::platform::PlatformRenderTargetState::NOT_READY_TRY_LATER;
+            return ferroui_graphics_contracts::platform::PlatformRenderTargetState::NOT_READY_TRY_LATER;
         }
-        ferroui_base::platform::PlatformRenderTargetState::READY
+        ferroui_graphics_contracts::platform::PlatformRenderTargetState::READY
     }
 }
 

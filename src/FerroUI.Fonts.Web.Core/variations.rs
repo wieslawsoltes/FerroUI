@@ -268,14 +268,14 @@ mod tests {
     #[test]
     fn a_real_variable_font() {
         let path =
-            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../FerroUI.Base/test_assets/fonts/InterVariable.ttf");
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../FerroUI.Rendering.Contracts/test_assets/fonts/InterVariable.ttf");
         let data = std::fs::read(path).unwrap();
         let space = read_fvar(&data).expect("a variable font");
         assert!(space.has(b"wght"));
         assert!(!space.instances.is_empty());
         assert!(space.instances.iter().any(|instance| instance.names.iter().any(|name| name.contains("Bold"))));
         let plain =
-            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../FerroUI.Base/test_assets/fonts/Inter-Regular.ttf");
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../FerroUI.Rendering.Contracts/test_assets/fonts/Inter-Regular.ttf");
         assert!(read_fvar(&std::fs::read(plain).unwrap()).is_none());
     }
 }

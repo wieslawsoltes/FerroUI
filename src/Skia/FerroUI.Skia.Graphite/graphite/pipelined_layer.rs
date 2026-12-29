@@ -95,8 +95,8 @@
 use super::graphite_gr_context::{GraphiteGrContext, SharedContext};
 use super::pipeline_gate::Gate;
 use super::AutoReleasePool;
-use ferroui_base::platform::MovedPixels;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::platform::{LtrbPixelRect, MovedPixels};
+use ferroui_rendering_contracts::PixelSize;
 use ferroui_skia_core::gpu::{ISkiaGrContext, ISkiaSurface};
 use ferroui_skia_core::{
     CanvasSource, RecordedLeases, SkiaFramePipelining, MAX_FRAME_PIPELINING_BANDS,
@@ -2063,7 +2063,7 @@ impl PipelinedLayer {
 
         if pipelined {
             if !was_pipelined {
-                ferroui_base::perf_count!(SkiaLayersBeganToPipeline);
+                ferroui_rendering_contracts::perf_count!(SkiaLayersBeganToPipeline);
             }
             self.frame.set(Frame::Recorded);
         } else {
@@ -2089,11 +2089,11 @@ impl PipelinedLayer {
         let played = if direct_only { Err(Fallback::DirectOnly) } else { self.play_bands(&picture) };
         match played {
             Ok(()) => {
-                ferroui_base::perf_count!(SkiaFramesPipelined);
+                ferroui_rendering_contracts::perf_count!(SkiaFramesPipelined);
             }
             Err(reason) => {
-                ferroui_base::perf_count!(SkiaPipelinedFramesPlayedDirectly);
-                if ferroui_base::diagnostics::perf_counters::ENABLED {
+                ferroui_rendering_contracts::perf_count!(SkiaPipelinedFramesPlayedDirectly);
+                if ferroui_rendering_contracts::diagnostics::perf_counters::ENABLED {
                     // The draws of a frame the bands did not walk are not counted.
                     ferroui_skia_core::take_band_draw_rows(&mut self.draw_rows.borrow_mut());
                 }
@@ -2139,7 +2139,7 @@ impl PipelinedLayer {
             let mut balance = self.balance.borrow_mut();
             balance.frame_waited(previous.divided, waited);
             if balance.frame_after(previous.divided, busy.as_slice(), previous.period) {
-                ferroui_base::perf_count!(SkiaBandsMoved);
+                ferroui_rendering_contracts::perf_count!(SkiaBandsMoved);
             }
         }
         // The vector of the bands goes back to the layer for the next frame.
@@ -2246,11 +2246,11 @@ impl PipelinedLayer {
                     sent += 1;
                 }
             }
-            if ferroui_base::diagnostics::perf_counters::ENABLED {
+            if ferroui_rendering_contracts::diagnostics::perf_counters::ENABLED {
                 let mut rows = self.draw_rows.borrow_mut();
                 ferroui_skia_core::take_band_draw_rows(&mut rows);
                 let (walked, inside) = band_draw_counts(&rows, &clips);
-                use ferroui_base::diagnostics::perf_counters::{add, PerfCounter};
+                use ferroui_rendering_contracts::diagnostics::perf_counters::{add, PerfCounter};
                 add(PerfCounter::SkiaBandDrawsWalked, walked);
                 add(PerfCounter::SkiaBandDrawsInside, inside);
             }
@@ -2337,8 +2337,8 @@ impl PipelinedLayer {
                     sent += 1;
                 }
             }
-            if ferroui_base::diagnostics::perf_counters::ENABLED {
-                use ferroui_base::diagnostics::perf_counters::{add, PerfCounter};
+            if ferroui_rendering_contracts::diagnostics::perf_counters::ENABLED {
+                use ferroui_rendering_contracts::diagnostics::perf_counters::{add, PerfCounter};
                 add(PerfCounter::SkiaBandDrawsWalked, walked);
                 add(PerfCounter::SkiaBandDrawsInside, inside);
             }
@@ -2558,10 +2558,10 @@ impl ISkiaSurface for PipelinedLayerSurface {
         let layer = &self.0;
         match layer.frame.get() {
             Frame::DirectBegun => layer.frame.set(Frame::Direct),
-            Frame::None => layer.flush_pending(),
+            Frame::None => layer.receive_and_move(),
             Frame::Direct | Frame::Recorded => {
-                ferroui_base::perf_count!(SkiaPipelinedLayerReadsInFrames);
-                layer.flush_pending();
+                ferroui_rendering_contracts::perf_count!(SkiaPipelinedLayerReadsInFrames);
+                layer.receive_and_move();
                 layer.policy.borrow_mut().frame_needed_direct();
             }
         }
@@ -2605,6 +2605,13 @@ impl ISkiaSurface for PipelinedLayerSurface {
     /// The next frame moves them: it is known then who draws it, and what is drawn before it.
     fn move_pixels(&self, moves: &[MovedPixels]) -> bool {
         if self.0.surface.borrow().is_none() {
+            return false;
+        }
+        let (width, height) = self.0.size;
+        let is_inside = |area: &LtrbPixelRect| {
+            area.left >= 0 && area.top >= 0 && area.right <= width && area.bottom <= height
+        };
+        if !moves.iter().all(|moved| moved.kept().is_none() || is_inside(&moved.area)) {
             return false;
         }
         self.0.moves.borrow_mut().extend_from_slice(moves);
@@ -2670,7 +2677,7 @@ impl ISkiaSurface for PipelinedLayerSurface {
         let mut band_pictures: Vec<(usize, IRect, Picture)> = Vec::with_capacity(clips.len());
         let (mut walked_total, mut inside_total) = (0u64, 0u64);
         for &(index, clip) in &clips {
-            if ferroui_base::diagnostics::perf_counters::ENABLED {
+            if ferroui_rendering_contracts::diagnostics::perf_counters::ENABLED {
                 ferroui_skia_core::take_band_draw_rows(&mut layer.draw_rows.borrow_mut());
             }
             let mut recorder = ferroui_skia_core::take_picture_recorder();
@@ -2688,7 +2695,7 @@ impl ISkiaSurface for PipelinedLayerSurface {
             if let Some(picture) = finished.borrow_mut().take() {
                 band_pictures.push((index, clip, picture));
             }
-            if ferroui_base::diagnostics::perf_counters::ENABLED {
+            if ferroui_rendering_contracts::diagnostics::perf_counters::ENABLED {
                 let mut rows = layer.draw_rows.borrow_mut();
                 ferroui_skia_core::take_band_draw_rows(&mut rows);
                 let (w, i) = band_draw_counts(&rows, &[(index, clip)]);
@@ -2708,10 +2715,10 @@ impl ISkiaSurface for PipelinedLayerSurface {
         };
         match played {
             Ok(()) => {
-                ferroui_base::perf_count!(SkiaFramesPipelined);
+                ferroui_rendering_contracts::perf_count!(SkiaFramesPipelined);
             }
             Err((reason, band_pictures)) => {
-                ferroui_base::perf_count!(SkiaPipelinedFramesPlayedDirectly);
+                ferroui_rendering_contracts::perf_count!(SkiaPipelinedFramesPlayedDirectly);
                 layer.receive_and_move();
                 let _alone = leases.used().then(|| layer.context.undisturbed(true));
                 layer.play_band_pictures_on_main(&band_pictures);

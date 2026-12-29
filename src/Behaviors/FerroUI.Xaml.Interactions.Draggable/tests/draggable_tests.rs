@@ -5,6 +5,7 @@
 //! translation drags and the auto scroll offset, and the drag state the behaviors keep between a
 //! press and a release (the `:dragging` pseudo class, the transforms they install).
 
+use ferroui_base::media::MediaObjectExt;
 use crate::auto_scroll_during_drag_behavior::auto_scroll_offset;
 use crate::grid_drag_behavior::find_drop_target;
 use crate::item_drag_behavior::{exceeds_drag_threshold, move_in_items_source, next_target_index, target_shift, TargetShift};

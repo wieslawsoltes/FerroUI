@@ -19,7 +19,7 @@
 use crate::drawing_context_impl::{SolidFillState, SolidState};
 use crate::glyph_run_impl::GlyphRunImpl;
 use crate::held_clips::DeviceRect;
-use ferroui_base::media::TextOptions;
+use ferroui_rendering_contracts::media::TextOptions;
 use skia_safe as sk;
 use std::cell::RefCell;
 
@@ -225,7 +225,7 @@ pub(crate) struct MergedText {
     idle_frames: u32,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static MERGED_TEXTS: RefCell<Vec<Box<MergedText>>> = const { RefCell::new(Vec::new()) };
 }
 
@@ -306,7 +306,7 @@ impl MergedText {
             return false;
         }
         blob.glyphs.extend_from_slice(glyphs);
-        use ferroui_base::diagnostics::perf_counters::{add, PerfCounter};
+        use ferroui_rendering_contracts::diagnostics::perf_counters::{add, PerfCounter};
         add(PerfCounter::RenderGlyphsDrawn, glyphs.len() as u64);
         add(PerfCounter::SkiaTextRunsMerged, 1);
         self.last = index;
@@ -343,7 +343,7 @@ impl MergedText {
     /// Draws the runs that wait; `covered` when a draw comes over one of them. The canvas has no clip of the context,
     /// and its matrix is another one afterwards.
     pub(crate) fn draw(&mut self, canvas: &sk::Canvas, covered: bool) {
-        use ferroui_base::diagnostics::perf_counters::{add, PerfCounter};
+        use ferroui_rendering_contracts::diagnostics::perf_counters::{add, PerfCounter};
         add(PerfCounter::SkiaMergedTextsDrawn, self.blobs.len() as u64);
         crate::glyph_caches::thread_draws_text();
         let mut paint = sk::Paint::default();
@@ -362,7 +362,7 @@ impl MergedText {
             }
         }
         if covered {
-            ferroui_base::perf_count!(SkiaMergedTextsDrawnEarly);
+            ferroui_rendering_contracts::perf_count!(SkiaMergedTextsDrawnEarly);
             self.covered_draws += 1;
             self.covered_runs += self.runs;
         }

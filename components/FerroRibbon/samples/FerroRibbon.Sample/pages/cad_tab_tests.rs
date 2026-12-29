@@ -1,3 +1,4 @@
+use ferroui_base::media::MediaObjectExt;
 use super::{
     CadPage,
     cad_action_tests::{mount, run},
@@ -11,7 +12,7 @@ use ferroui_base::{
     threading::Dispatcher,
 };
 use ferroui_controls::{Border, Button, Control, TextBlock, Window};
-use ferroui_headless::HeadlessWindowExtensions;
+use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use serde_json::Value;
 use std::rc::Rc;
 

@@ -3,7 +3,7 @@
 //! a single picture, bookmarks of security-scoped URLs, and the folders
 //! of an application the system knows.
 
-use ferroui_base::platform::storage::{FilePickerFileType, WellKnownFolder};
+use ferroui_windowing_contracts::storage::{FilePickerFileType, WellKnownFolder};
 use std::rc::Rc;
 
 /// The platform key of the bookmarks of this provider.
@@ -64,10 +64,10 @@ mod uikit {
     use super::{file_types_to_uniform_type_sources, search_path_directory, UniformTypeSource, PLATFORM_KEY};
     use crate::ferro_view::FerroView;
     use crate::storage::ios_storage_item::{url_of, IosStorageFile, IosStorageFolder};
-    use ferroui_base::input::LocalBoxFuture;
-    use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-    use ferroui_base::platform::storage::file_io::{DecodeResult, StorageBookmarkHelper, StorageProviderHelpers};
-    use ferroui_base::platform::storage::{
+    use ferroui_windowing_contracts::input::LocalBoxFuture;
+    use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+    use ferroui_windowing_contracts::storage::file_io::{DecodeResult, StorageBookmarkHelper, StorageProviderHelpers};
+    use ferroui_windowing_contracts::storage::{
         FilePickerOpenOptions, FilePickerSaveOptions, FolderPickerOpenOptions, IStorageBookmarkFile,
         IStorageBookmarkFolder, IStorageFile, IStorageFolder, IStorageProvider, OpenFilePickerResult,
         SaveFilePickerResult, WellKnownFolder,

@@ -7,9 +7,8 @@
 use super::ev_dev_key_table::physical_key_from_ev_key;
 use super::{EvDevDeviceHandler, EvDevRawEvent};
 use crate::native_unsafe_methods::{ev_type, input_event};
-use ferroui_base::input::raw::RawKeyEventType;
-use ferroui_base::input::{PhysicalKey, RawInputModifiers};
-use ferroui_base::Size;
+use ferroui_geometry::Size;
+use ferroui_windowing_contracts::input::{PhysicalKey, RawInputModifiers, RawKeyEventType};
 
 /// The description of a keyboard: `(path):type=keyboard`.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -99,7 +98,7 @@ impl EvDevDeviceHandler for EvDevKeyboard {
 mod tests {
     use super::super::ev_dev_touch_screen::tests::{ev, run, syn};
     use super::*;
-    use ferroui_base::input::Key;
+    use ferroui_windowing_contracts::input::Key;
 
     const KEY_A: u16 = 30;
     const KEY_1: u16 = 2;

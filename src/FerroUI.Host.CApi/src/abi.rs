@@ -1,0 +1,683 @@
+//! Stable C ABI (`#[repr(C)]`) definitions matching `include/ferroui_host.h` bit-for-bit.
+
+#![allow(dead_code)]
+
+use std::mem::{align_of, size_of};
+
+pub const FERRO_HOST_ABI_VERSION: u32 = 1;
+pub const FERRO_HOST_HANDLE_NULL: FerroHostHandle = 0;
+
+pub const FERRO_HOST_EVENT_RING_MAGIC: u32 = 0x3145_4846; // 'FHE1' little-endian
+pub const FERRO_HOST_EVENT_RING_VERSION: u32 = 1;
+pub const FERRO_HOST_SCENE_RING_MAGIC: u32 = 0x3153_4846; // 'FHS1' little-endian
+pub const FERRO_HOST_SCENE_RING_VERSION: u32 = 1;
+
+/// Generational opaque handle (`0` = null).
+/// Lower 32 bits = 1-based slot index; upper 32 bits = non-zero generation counter.
+pub type FerroHostHandle = u64;
+
+/// C ABI status code (`0` = OK, negative = error).
+pub type FerroHostStatus = i32;
+
+pub const FERRO_HOST_OK: FerroHostStatus = 0;
+pub const FERRO_HOST_ERR_INVALID_HANDLE: FerroHostStatus = -1;
+pub const FERRO_HOST_ERR_INVALID_ARG: FerroHostStatus = -2;
+pub const FERRO_HOST_ERR_UNSUPPORTED: FerroHostStatus = -3;
+pub const FERRO_HOST_ERR_BUFFER_TOO_SMALL: FerroHostStatus = -4;
+pub const FERRO_HOST_ERR_BACKEND_ERROR: FerroHostStatus = -5;
+pub const FERRO_HOST_ERR_PANIC_CAUGHT: FerroHostStatus = -6;
+pub const FERRO_HOST_ERR_ABI_MISMATCH: FerroHostStatus = -7;
+
+// Capability bitmask flags returned by `ferro_host_capabilities()`.
+pub const FERRO_HOST_CAP_WIN_HEADLESS: u64 = 1 << 0;
+pub const FERRO_HOST_CAP_WIN_X11: u64 = 1 << 1;
+pub const FERRO_HOST_CAP_WIN_WAYLAND: u64 = 1 << 2;
+pub const FERRO_HOST_CAP_WIN_WIN32: u64 = 1 << 3;
+pub const FERRO_HOST_CAP_WIN_MACOS: u64 = 1 << 4;
+pub const FERRO_HOST_CAP_WIN_VNC: u64 = 1 << 5;
+pub const FERRO_HOST_CAP_REN_VELLO_CPU: u64 = 1 << 8;
+pub const FERRO_HOST_CAP_REN_VELLO_HYBRID: u64 = 1 << 9;
+pub const FERRO_HOST_CAP_REN_VELLO_GPU: u64 = 1 << 10;
+pub const FERRO_HOST_CAP_REN_SKIA: u64 = 1 << 11;
+pub const FERRO_HOST_CAP_REN_DIRECT2D: u64 = 1 << 12;
+pub const FERRO_HOST_CAP_REN_QUARTZ: u64 = 1 << 13;
+pub const FERRO_HOST_CAP_REN_PROGPU: u64 = 1 << 14;
+pub const FERRO_HOST_CAP_REN_PROGPU_RUST: u64 = 1 << 15;
+pub const FERRO_HOST_CAP_TEXT_HARFBUZZ: u64 = 1 << 16;
+pub const FERRO_HOST_CAP_COMPOSITOR_RETAINED: u64 = 1 << 17;
+
+// Window backend enum constants.
+pub const FERRO_HOST_WIN_AUTO: u32 = 0;
+pub const FERRO_HOST_WIN_HEADLESS: u32 = 1;
+pub const FERRO_HOST_WIN_WIN32: u32 = 2;
+pub const FERRO_HOST_WIN_MACOS: u32 = 3;
+pub const FERRO_HOST_WIN_WAYLAND: u32 = 4;
+pub const FERRO_HOST_WIN_X11: u32 = 5;
+pub const FERRO_HOST_WIN_VNC: u32 = 6;
+pub const FERRO_HOST_WIN_LINUXFB: u32 = 7;
+pub const FERRO_HOST_WIN_IOS: u32 = 8;
+pub const FERRO_HOST_WIN_ANDROID: u32 = 9;
+pub const FERRO_HOST_WIN_BROWSER: u32 = 10;
+
+// Render backend enum constants.
+pub const FERRO_HOST_REN_AUTO: u32 = 0;
+pub const FERRO_HOST_REN_VELLO_CPU: u32 = 1;
+pub const FERRO_HOST_REN_VELLO_HYBRID: u32 = 2;
+pub const FERRO_HOST_REN_VELLO_GPU: u32 = 3;
+pub const FERRO_HOST_REN_SKIA: u32 = 4;
+pub const FERRO_HOST_REN_DIRECT2D: u32 = 5;
+pub const FERRO_HOST_REN_QUARTZ: u32 = 6;
+pub const FERRO_HOST_REN_PROGPU: u32 = 7;
+pub const FERRO_HOST_REN_PROGPU_RUST: u32 = 8;
+pub const FERRO_HOST_REN_SOFTWARE_HEADLESS: u32 = 9;
+
+// Window state enum constants.
+pub const FERRO_HOST_WINDOW_STATE_NORMAL: u32 = 0;
+pub const FERRO_HOST_WINDOW_STATE_MINIMIZED: u32 = 1;
+pub const FERRO_HOST_WINDOW_STATE_MAXIMIZED: u32 = 2;
+pub const FERRO_HOST_WINDOW_STATE_FULLSCREEN: u32 = 3;
+
+// Window decorations enum constants.
+pub const FERRO_HOST_DECORATIONS_NONE: u32 = 0;
+pub const FERRO_HOST_DECORATIONS_BORDER_ONLY: u32 = 1;
+pub const FERRO_HOST_DECORATIONS_FULL: u32 = 2;
+
+// Window descriptor creation flags.
+pub const FERRO_HOST_WINDOW_FLAG_RESIZABLE: u32 = 1 << 0;
+pub const FERRO_HOST_WINDOW_FLAG_MINIMIZABLE: u32 = 1 << 1;
+pub const FERRO_HOST_WINDOW_FLAG_MAXIMIZABLE: u32 = 1 << 2;
+pub const FERRO_HOST_WINDOW_FLAG_VISIBLE: u32 = 1 << 3;
+pub const FERRO_HOST_WINDOW_FLAG_TOPMOST: u32 = 1 << 4;
+pub const FERRO_HOST_WINDOW_FLAG_SHOW_IN_TASKBAR: u32 = 1 << 5;
+pub const FERRO_HOST_WINDOW_FLAG_EXTEND_CLIENT_AREA: u32 = 1 << 6;
+pub const FERRO_HOST_WINDOW_FLAG_HAS_POSITION: u32 = 1 << 7;
+
+// Raw window handle kinds.
+pub const FERRO_HOST_RAW_WIN_NONE: u32 = 0;
+pub const FERRO_HOST_RAW_WIN_WIN32: u32 = 1;
+pub const FERRO_HOST_RAW_WIN_APPKIT: u32 = 2;
+pub const FERRO_HOST_RAW_WIN_UIKIT: u32 = 3;
+pub const FERRO_HOST_RAW_WIN_WAYLAND: u32 = 4;
+pub const FERRO_HOST_RAW_WIN_XLIB: u32 = 5;
+pub const FERRO_HOST_RAW_WIN_XCB: u32 = 6;
+pub const FERRO_HOST_RAW_WIN_ANDROID_NDK: u32 = 7;
+pub const FERRO_HOST_RAW_WIN_WEB_CANVAS: u32 = 8;
+pub const FERRO_HOST_RAW_WIN_DRM_GBM: u32 = 9;
+
+// Raw display handle kinds.
+pub const FERRO_HOST_RAW_DISP_NONE: u32 = 0;
+pub const FERRO_HOST_RAW_DISP_WINDOWS: u32 = 1;
+pub const FERRO_HOST_RAW_DISP_APPKIT: u32 = 2;
+pub const FERRO_HOST_RAW_DISP_UIKIT: u32 = 3;
+pub const FERRO_HOST_RAW_DISP_WAYLAND: u32 = 4;
+pub const FERRO_HOST_RAW_DISP_XLIB: u32 = 5;
+pub const FERRO_HOST_RAW_DISP_XCB: u32 = 6;
+pub const FERRO_HOST_RAW_DISP_ANDROID: u32 = 7;
+pub const FERRO_HOST_RAW_DISP_WEB: u32 = 8;
+pub const FERRO_HOST_RAW_DISP_DRM: u32 = 9;
+
+// Event kinds inside 'FHE1' ring.
+pub const FERRO_HOST_EVT_NONE: u32 = 0;
+pub const FERRO_HOST_EVT_RESIZED: u32 = 1;
+pub const FERRO_HOST_EVT_MOVED: u32 = 2;
+pub const FERRO_HOST_EVT_SCALE_FACTOR_CHANGED: u32 = 3;
+pub const FERRO_HOST_EVT_FOCUSED: u32 = 4;
+pub const FERRO_HOST_EVT_CLOSE_REQUESTED: u32 = 5;
+pub const FERRO_HOST_EVT_REDRAW_REQUESTED: u32 = 6;
+pub const FERRO_HOST_EVT_WINDOW_STATE_CHANGED: u32 = 7;
+pub const FERRO_HOST_EVT_KEY: u32 = 8;
+pub const FERRO_HOST_EVT_TEXT_INPUT: u32 = 9;
+pub const FERRO_HOST_EVT_POINTER_MOVED: u32 = 10;
+pub const FERRO_HOST_EVT_POINTER_BUTTON: u32 = 11;
+pub const FERRO_HOST_EVT_POINTER_WHEEL: u32 = 12;
+pub const FERRO_HOST_EVT_POINTER_ENTERED: u32 = 13;
+pub const FERRO_HOST_EVT_POINTER_LEFT: u32 = 14;
+pub const FERRO_HOST_EVT_IME: u32 = 15;
+pub const FERRO_HOST_EVT_USER_EVENT: u32 = 16;
+pub const FERRO_HOST_EVT_DESTROYED: u32 = 17;
+pub const FERRO_HOST_EVT_RESUMED: u32 = 18;
+pub const FERRO_HOST_EVT_EXITING: u32 = 19;
+
+// IME sub-kinds.
+pub const FERRO_HOST_IME_ENABLED: u32 = 0;
+pub const FERRO_HOST_IME_PREEDIT: u32 = 1;
+pub const FERRO_HOST_IME_COMMIT: u32 = 2;
+pub const FERRO_HOST_IME_DISABLED: u32 = 3;
+
+// Visual kinds.
+pub const FERRO_HOST_VISUAL_CONTAINER: u32 = 0;
+pub const FERRO_HOST_VISUAL_DRAW_LIST: u32 = 1;
+pub const FERRO_HOST_VISUAL_SOLID_COLOR: u32 = 2;
+pub const FERRO_HOST_VISUAL_LAYER: u32 = 3;
+
+// 'FHS1' command opcodes.
+pub const OP_VISUAL_CREATE: u8 = 0x01;
+pub const OP_VISUAL_DESTROY: u8 = 0x02;
+pub const OP_TARGET_SET_ROOT: u8 = 0x03;
+pub const OP_VISUAL_CLEAR_CHILDREN: u8 = 0x04;
+pub const OP_VISUAL_ADD_CHILD: u8 = 0x05;
+pub const OP_VISUAL_REMOVE_CHILD: u8 = 0x06;
+pub const OP_VISUAL_SET_BOUNDS: u8 = 0x07;
+pub const OP_VISUAL_SET_TRANSFORM: u8 = 0x08;
+pub const OP_VISUAL_SET_OPACITY: u8 = 0x09;
+pub const OP_VISUAL_SET_VISIBLE: u8 = 0x0A;
+pub const OP_VISUAL_SET_CLIP_RECT: u8 = 0x0B;
+pub const OP_VISUAL_SET_SOLID_COLOR: u8 = 0x0C;
+pub const OP_VISUAL_BEGIN_DRAW_LIST: u8 = 0x0D;
+pub const OP_VISUAL_END_DRAW_LIST: u8 = 0x0E;
+pub const OP_VISUAL_SET_TAG: u8 = 0x0F;
+pub const OP_VISUAL_SET_HIT_TEST_VISIBLE: u8 = 0x10;
+pub const OP_VISUAL_SET_BLUR_EFFECT: u8 = 0x11;
+pub const OP_VISUAL_SET_DROP_SHADOW: u8 = 0x12;
+pub const OP_TARGET_SET_CLEAR_COLOR: u8 = 0x13;
+
+pub const OP_DRAW_CLEAR: u8 = 0x30;
+pub const OP_DRAW_RECT: u8 = 0x31;
+pub const OP_DRAW_ELLIPSE: u8 = 0x32;
+pub const OP_DRAW_LINE: u8 = 0x33;
+pub const OP_DRAW_GEOMETRY: u8 = 0x34;
+pub const OP_DRAW_BITMAP: u8 = 0x35;
+pub const OP_DRAW_TEXT_UTF8: u8 = 0x36;
+pub const OP_DRAW_GLYPH_RUN: u8 = 0x37;
+pub const OP_DRAW_LINEAR_GRADIENT_RECT: u8 = 0x38;
+pub const OP_DRAW_UI_QUADS: u8 = 0x39;
+
+pub const OP_PUSH_CLIP_RECT: u8 = 0x40;
+pub const OP_PUSH_CLIP_GEOMETRY: u8 = 0x41;
+pub const OP_PUSH_TRANSFORM: u8 = 0x42;
+pub const OP_PUSH_OPACITY: u8 = 0x43;
+pub const OP_PUSH_BLEND_MODE: u8 = 0x44;
+pub const OP_POP: u8 = 0x45;
+
+pub const OP_COMMIT_AND_RENDER: u8 = 0x70;
+
+// Geometry path verbs.
+pub const FERRO_HOST_VERB_MOVE_TO: u8 = 0;
+pub const FERRO_HOST_VERB_LINE_TO: u8 = 1;
+pub const FERRO_HOST_VERB_QUAD_TO: u8 = 2;
+pub const FERRO_HOST_VERB_CUBIC_TO: u8 = 3;
+pub const FERRO_HOST_VERB_ARC_TO: u8 = 4;
+pub const FERRO_HOST_VERB_CLOSE: u8 = 5;
+
+// Fill rules.
+pub const FERRO_HOST_FILL_EVEN_ODD: u32 = 0;
+pub const FERRO_HOST_FILL_NON_ZERO: u32 = 1;
+
+// Geometry combine modes.
+pub const FERRO_HOST_COMBINE_UNION: u32 = 0;
+pub const FERRO_HOST_COMBINE_INTERSECT: u32 = 1;
+pub const FERRO_HOST_COMBINE_XOR: u32 = 2;
+pub const FERRO_HOST_COMBINE_EXCLUDE: u32 = 3;
+
+// Compositor config flags.
+pub const FERRO_HOST_COMPOSITOR_FLAG_DISABLE_DIRTY_RECTS: u32 = 1 << 0;
+pub const FERRO_HOST_COMPOSITOR_FLAG_DISABLE_OCCLUSION: u32 = 1 << 1;
+pub const FERRO_HOST_COMPOSITOR_FLAG_FORCE_FULL_REDRAW: u32 = 1 << 2;
+
+// Animation properties.
+pub const FERRO_HOST_ANIM_PROP_ALL: u32 = 0;
+pub const FERRO_HOST_ANIM_PROP_X: u32 = 1;
+pub const FERRO_HOST_ANIM_PROP_Y: u32 = 2;
+pub const FERRO_HOST_ANIM_PROP_WIDTH: u32 = 3;
+pub const FERRO_HOST_ANIM_PROP_HEIGHT: u32 = 4;
+pub const FERRO_HOST_ANIM_PROP_OPACITY: u32 = 5;
+pub const FERRO_HOST_ANIM_PROP_TRANSLATE_X: u32 = 6;
+pub const FERRO_HOST_ANIM_PROP_TRANSLATE_Y: u32 = 7;
+pub const FERRO_HOST_ANIM_PROP_SCALE_X: u32 = 8;
+pub const FERRO_HOST_ANIM_PROP_SCALE_Y: u32 = 9;
+pub const FERRO_HOST_ANIM_PROP_ROTATION_RAD: u32 = 10;
+
+// Animation easing kinds.
+pub const FERRO_HOST_EASING_LINEAR: u32 = 0;
+pub const FERRO_HOST_EASING_EASE_IN_QUAD: u32 = 1;
+pub const FERRO_HOST_EASING_EASE_OUT_QUAD: u32 = 2;
+pub const FERRO_HOST_EASING_EASE_IN_OUT_QUAD: u32 = 3;
+pub const FERRO_HOST_EASING_EASE_IN_CUBIC: u32 = 4;
+pub const FERRO_HOST_EASING_EASE_OUT_CUBIC: u32 = 5;
+pub const FERRO_HOST_EASING_EASE_IN_OUT_CUBIC: u32 = 6;
+pub const FERRO_HOST_EASING_EASE_OUT_EXPO: u32 = 7;
+
+/// Unpacks a `0xRRGGBBAA` packed RGBA8 color into a `ferroui_graphics_contracts::Color`.
+#[inline]
+pub const fn unpack_rgba8(rgba8: u32) -> ferroui_graphics_contracts::Color {
+    let r = ((rgba8 >> 24) & 0xFF) as u8;
+    let g = ((rgba8 >> 16) & 0xFF) as u8;
+    let b = ((rgba8 >> 8) & 0xFF) as u8;
+    let a = (rgba8 & 0xFF) as u8;
+    ferroui_graphics_contracts::Color::from_argb(a, r, g, b)
+}
+
+/// Packs `(r, g, b, a)` into `0xRRGGBBAA`.
+#[inline]
+pub const fn pack_rgba8(r: u8, g: u8, b: u8, a: u8) -> u32 {
+    ((r as u32) << 24) | ((g as u32) << 16) | ((b as u32) << 8) | (a as u32)
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
+pub struct FerroHostEventRingHeader {
+    pub magic: u32,
+    pub version: u32,
+    pub event_count: u32,
+    pub total_bytes: u32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[repr(C)]
+pub struct FerroHostEventRecord {
+    pub kind: u32,
+    pub flags: u32,
+    pub window: FerroHostHandle,
+    pub timestamp_ms: u64,
+    pub u64_0: u64,
+    pub u64_1: u64,
+    pub f32_0: f32,
+    pub f32_1: f32,
+    pub f32_2: f32,
+    pub f32_3: f32,
+    pub i32_0: i32,
+    pub i32_1: i32,
+    pub text_len: u32,
+    pub text_utf8: [u8; 28],
+}
+
+impl Default for FerroHostEventRecord {
+    fn default() -> Self {
+        Self {
+            kind: FERRO_HOST_EVT_NONE,
+            flags: 0,
+            window: FERRO_HOST_HANDLE_NULL,
+            timestamp_ms: 0,
+            u64_0: 0,
+            u64_1: 0,
+            f32_0: 0.0,
+            f32_1: 0.0,
+            f32_2: 0.0,
+            f32_3: 0.0,
+            i32_0: 0,
+            i32_1: 0,
+            text_len: 0,
+            text_utf8: [0u8; 28],
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
+pub struct FerroHostSceneRingHeader {
+    pub magic: u32,
+    pub version: u32,
+    pub op_count: u32,
+    pub total_bytes: u32,
+}
+
+#[derive(Clone, Copy, Debug)]
+#[repr(C)]
+pub struct FerroHostWindowDesc {
+    pub struct_size: u32,
+    pub flags: u32,
+    pub title_utf8: *const u8,
+    pub title_len: u32,
+    pub decorations: u32,
+    pub width: f32,
+    pub height: f32,
+    pub min_width: f32,
+    pub min_height: f32,
+    pub max_width: f32,
+    pub max_height: f32,
+    pub x: i32,
+    pub y: i32,
+    pub initial_state: u32,
+    pub _reserved: u32,
+}
+
+impl Default for FerroHostWindowDesc {
+    fn default() -> Self {
+        Self {
+            struct_size: size_of::<Self>() as u32,
+            flags: FERRO_HOST_WINDOW_FLAG_RESIZABLE
+                | FERRO_HOST_WINDOW_FLAG_MINIMIZABLE
+                | FERRO_HOST_WINDOW_FLAG_MAXIMIZABLE
+                | FERRO_HOST_WINDOW_FLAG_VISIBLE
+                | FERRO_HOST_WINDOW_FLAG_SHOW_IN_TASKBAR,
+            title_utf8: std::ptr::null(),
+            title_len: 0,
+            decorations: FERRO_HOST_DECORATIONS_FULL,
+            width: 800.0,
+            height: 600.0,
+            min_width: 0.0,
+            min_height: 0.0,
+            max_width: 0.0,
+            max_height: 0.0,
+            x: 0,
+            y: 0,
+            initial_state: FERRO_HOST_WINDOW_STATE_NORMAL,
+            _reserved: 0,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct FerroHostWindowMetrics {
+    pub logical_width: f32,
+    pub logical_height: f32,
+    pub physical_width: u32,
+    pub physical_height: u32,
+    pub scale_factor: f32,
+    pub desktop_scaling: f32,
+    pub pos_x: i32,
+    pub pos_y: i32,
+    pub window_state: u32,
+    pub flags: u32,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
+pub struct FerroHostRawHandles {
+    pub window_kind: u32,
+    pub display_kind: u32,
+    pub window_ptr: u64,
+    pub extra_ptr: u64,
+    pub display_ptr: u64,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct FerroHostScreenInfo {
+    pub bounds_x: i32,
+    pub bounds_y: i32,
+    pub bounds_w: i32,
+    pub bounds_h: i32,
+    pub work_x: i32,
+    pub work_y: i32,
+    pub work_w: i32,
+    pub work_h: i32,
+    pub scaling: f32,
+    pub is_primary: u32,
+    pub orientation: u32,
+    pub _pad: u32,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
+pub struct FerroHostRendererConfig {
+    pub struct_size: u32,
+    pub flags: u32,
+    pub max_gpu_cache_bytes: u64,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
+pub struct FerroHostCompositorConfig {
+    pub struct_size: u32,
+    pub flags: u32,
+    pub max_dirty_rects: u32,
+    pub _reserved: u32,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
+pub struct FerroHostFrameStats {
+    pub dirty_rect_count: u32,
+    pub visuals_rendered: u32,
+    pub visuals_culled: u32,
+    pub draw_ops_executed: u32,
+    pub frame_time_us: u64,
+    pub active_animations: u32,
+    pub full_redraw: u32,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct FerroHostHitResult {
+    pub visual_id: u32,
+    pub _pad: u32,
+    pub user_tag: u64,
+    pub local_x: f32,
+    pub local_y: f32,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct FerroHostRectF {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct FerroHostTextMetrics {
+    pub width: f32,
+    pub height: f32,
+    pub ascent: f32,
+    pub descent: f32,
+    pub line_height: f32,
+    pub line_count: u32,
+}
+
+/// Versioned C ABI function-pointer table returned by `ferro_host_get_api`.
+#[repr(C)]
+pub struct FerroHostApi {
+    pub abi_version: u32,
+    pub struct_size: u32,
+
+    // 1..3: Capabilities, Handle Lifetime & Diagnostics
+    pub capabilities: extern "C" fn() -> u64,
+    pub release_any: extern "C" fn(FerroHostHandle),
+    pub last_error_utf8: unsafe extern "C" fn(*mut u8, u32) -> u32,
+
+    // 4..7: Event Loop & 'FHE1' Event Ring
+    pub event_loop_create: unsafe extern "C" fn(u32, *mut FerroHostHandle) -> FerroHostStatus,
+    pub event_loop_pump:
+        unsafe extern "C" fn(FerroHostHandle, u32, *mut u8, u32, *mut u32) -> FerroHostStatus,
+    pub event_loop_wake: extern "C" fn(FerroHostHandle) -> FerroHostStatus,
+    pub event_loop_post_user_event: extern "C" fn(FerroHostHandle, u64, u64) -> FerroHostStatus,
+
+    // 8..28: Windows, Raw Handles, Screens & Clipboard
+    pub window_create: unsafe extern "C" fn(
+        FerroHostHandle,
+        *const FerroHostWindowDesc,
+        *mut FerroHostHandle,
+    ) -> FerroHostStatus,
+    pub window_show: extern "C" fn(FerroHostHandle) -> FerroHostStatus,
+    pub window_hide: extern "C" fn(FerroHostHandle) -> FerroHostStatus,
+    pub window_set_title_utf8: unsafe extern "C" fn(FerroHostHandle, *const u8, u32) -> FerroHostStatus,
+    pub window_set_size: extern "C" fn(FerroHostHandle, f32, f32) -> FerroHostStatus,
+    pub window_set_position: extern "C" fn(FerroHostHandle, i32, i32) -> FerroHostStatus,
+    pub window_set_state: extern "C" fn(FerroHostHandle, u32) -> FerroHostStatus,
+    pub window_set_decorations: extern "C" fn(FerroHostHandle, u32) -> FerroHostStatus,
+    pub window_set_topmost: extern "C" fn(FerroHostHandle, u32) -> FerroHostStatus,
+    pub window_set_enabled: extern "C" fn(FerroHostHandle, u32) -> FerroHostStatus,
+    pub window_set_parent: extern "C" fn(FerroHostHandle, FerroHostHandle) -> FerroHostStatus,
+    pub window_set_cursor: extern "C" fn(FerroHostHandle, u32) -> FerroHostStatus,
+    pub window_set_custom_cursor_rgba:
+        unsafe extern "C" fn(FerroHostHandle, u32, u32, i32, i32, *const u8, u32) -> FerroHostStatus,
+    pub window_set_icon_rgba:
+        unsafe extern "C" fn(FerroHostHandle, u32, u32, *const u8, u32) -> FerroHostStatus,
+    pub window_set_ime_rect: extern "C" fn(FerroHostHandle, f32, f32, f32, f32) -> FerroHostStatus,
+    pub window_request_redraw: extern "C" fn(FerroHostHandle) -> FerroHostStatus,
+    pub window_get_metrics:
+        unsafe extern "C" fn(FerroHostHandle, *mut FerroHostWindowMetrics) -> FerroHostStatus,
+    pub window_get_raw_handles:
+        unsafe extern "C" fn(FerroHostHandle, *mut FerroHostRawHandles) -> FerroHostStatus,
+    pub screens_enumerate: unsafe extern "C" fn(
+        FerroHostHandle,
+        *mut FerroHostScreenInfo,
+        u32,
+        *mut u32,
+    ) -> FerroHostStatus,
+    pub clipboard_get_text_utf8:
+        unsafe extern "C" fn(FerroHostHandle, *mut u8, u32, *mut u32) -> FerroHostStatus,
+    pub clipboard_set_text_utf8:
+        unsafe extern "C" fn(FerroHostHandle, *const u8, u32) -> FerroHostStatus,
+
+    // 29..39: Renderer, Retained Compositor, Targets & 'FHS1' Ring
+    pub renderer_create: unsafe extern "C" fn(
+        u32,
+        *const FerroHostRendererConfig,
+        *mut FerroHostHandle,
+    ) -> FerroHostStatus,
+    pub renderer_get_backend: unsafe extern "C" fn(FerroHostHandle, *mut u32) -> FerroHostStatus,
+    pub compositor_create: unsafe extern "C" fn(
+        FerroHostHandle,
+        *const FerroHostCompositorConfig,
+        *mut FerroHostHandle,
+    ) -> FerroHostStatus,
+    pub target_create_for_window: unsafe extern "C" fn(
+        FerroHostHandle,
+        FerroHostHandle,
+        *mut FerroHostHandle,
+    ) -> FerroHostStatus,
+    pub target_create_offscreen: unsafe extern "C" fn(
+        FerroHostHandle,
+        u32,
+        u32,
+        f32,
+        *mut FerroHostHandle,
+    ) -> FerroHostStatus,
+    pub target_resize: extern "C" fn(FerroHostHandle, u32, u32, f32) -> FerroHostStatus,
+    pub compositor_submit_ring: unsafe extern "C" fn(
+        FerroHostHandle,
+        FerroHostHandle,
+        *const u8,
+        u32,
+    ) -> FerroHostStatus,
+    pub compositor_render_frame: unsafe extern "C" fn(
+        FerroHostHandle,
+        FerroHostHandle,
+        f64,
+        *mut FerroHostFrameStats,
+    ) -> FerroHostStatus,
+    pub target_read_pixels_rgba: unsafe extern "C" fn(
+        FerroHostHandle,
+        *mut u8,
+        u32,
+        *mut u32,
+        *mut u32,
+        *mut u32,
+    ) -> FerroHostStatus,
+    pub target_encode_png:
+        unsafe extern "C" fn(FerroHostHandle, *mut u8, u32, *mut u32) -> FerroHostStatus,
+    pub target_hit_test_point: unsafe extern "C" fn(
+        FerroHostHandle,
+        f32,
+        f32,
+        *mut FerroHostHitResult,
+        u32,
+        *mut u32,
+    ) -> FerroHostStatus,
+
+    // 40..48: Bitmaps, Geometries, Text Measurement & Glyph Runs
+    pub bitmap_create_rgba: unsafe extern "C" fn(
+        FerroHostHandle,
+        u32,
+        u32,
+        u32,
+        *const u8,
+        u32,
+        *mut FerroHostHandle,
+    ) -> FerroHostStatus,
+    pub bitmap_decode: unsafe extern "C" fn(
+        FerroHostHandle,
+        *const u8,
+        u32,
+        *mut FerroHostHandle,
+    ) -> FerroHostStatus,
+    pub bitmap_get_size:
+        unsafe extern "C" fn(FerroHostHandle, *mut u32, *mut u32) -> FerroHostStatus,
+    pub geometry_create_path: unsafe extern "C" fn(
+        FerroHostHandle,
+        *const u8,
+        u32,
+        *const f32,
+        u32,
+        u32,
+        *mut FerroHostHandle,
+    ) -> FerroHostStatus,
+    pub geometry_combine: unsafe extern "C" fn(
+        FerroHostHandle,
+        FerroHostHandle,
+        FerroHostHandle,
+        u32,
+        *mut FerroHostHandle,
+    ) -> FerroHostStatus,
+    pub geometry_hit_test:
+        unsafe extern "C" fn(FerroHostHandle, f32, f32, f32, *mut u32) -> FerroHostStatus,
+    pub geometry_get_bounds:
+        unsafe extern "C" fn(FerroHostHandle, *mut FerroHostRectF) -> FerroHostStatus,
+    pub text_measure_utf8: unsafe extern "C" fn(
+        FerroHostHandle,
+        *const u8,
+        u32,
+        f32,
+        u32,
+        u32,
+        *const u8,
+        u32,
+        f32,
+        *mut FerroHostTextMetrics,
+    ) -> FerroHostStatus,
+    pub glyph_run_create_utf8: unsafe extern "C" fn(
+        FerroHostHandle,
+        *const u8,
+        u32,
+        f32,
+        u32,
+        u32,
+        *const u8,
+        u32,
+        *mut FerroHostHandle,
+    ) -> FerroHostStatus,
+
+    // 49..51: Declarative Visual Animations
+    pub animation_start_scalar: extern "C" fn(
+        FerroHostHandle,
+        FerroHostHandle,
+        u32,
+        u32,
+        f32,
+        f32,
+        f64,
+        u32,
+    ) -> FerroHostStatus,
+    pub animation_start_spring: extern "C" fn(
+        FerroHostHandle,
+        FerroHostHandle,
+        u32,
+        u32,
+        f32,
+        f32,
+        f32,
+        f32,
+        f32,
+        f32,
+    ) -> FerroHostStatus,
+    pub animation_stop: extern "C" fn(FerroHostHandle, FerroHostHandle, u32, u32) -> FerroHostStatus,
+}
+
+// Compile-time ABI layout verification against `include/ferroui_host.h`.
+const _: () = {
+    assert!(size_of::<FerroHostEventRingHeader>() == 16);
+    assert!(align_of::<FerroHostEventRingHeader>() == 4);
+    assert!(size_of::<FerroHostEventRecord>() == 96);
+    assert!(align_of::<FerroHostEventRecord>() == 8);
+    assert!(size_of::<FerroHostSceneRingHeader>() == 16);
+    assert!(align_of::<FerroHostSceneRingHeader>() == 4);
+    assert!(size_of::<FerroHostWindowMetrics>() == 40);
+    assert!(size_of::<FerroHostRawHandles>() == 32);
+    assert!(align_of::<FerroHostRawHandles>() == 8);
+    assert!(size_of::<FerroHostScreenInfo>() == 48);
+    assert!(size_of::<FerroHostRendererConfig>() == 16);
+    assert!(size_of::<FerroHostCompositorConfig>() == 16);
+    assert!(size_of::<FerroHostFrameStats>() == 32);
+    assert!(align_of::<FerroHostFrameStats>() == 8);
+    assert!(size_of::<FerroHostHitResult>() == 24);
+    assert!(align_of::<FerroHostHitResult>() == 8);
+    assert!(size_of::<FerroHostRectF>() == 16);
+    assert!(size_of::<FerroHostTextMetrics>() == 24);
+    #[cfg(target_pointer_width = "64")]
+    assert!(size_of::<FerroHostWindowDesc>() == 64);
+};

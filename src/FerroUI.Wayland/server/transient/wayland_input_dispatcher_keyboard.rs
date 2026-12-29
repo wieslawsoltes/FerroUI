@@ -9,7 +9,7 @@ use crate::xkb_compose_table::XkbComposeTable;
 use crate::xkb_context::XkbContext;
 use crate::xkb_key_transform::XkbKeyTransform;
 use crate::server::persistent::wayland_key_info::WaylandKeyInfo;
-use ferroui_base::input::{Key, KnownPlatformKeyInfoFormats, PlatformKeyInfo, RawInputModifiers};
+use ferroui_windowing_contracts::input::{Key, KnownPlatformKeyInfoFormats, PlatformKeyInfo, RawInputModifiers};
 use wayland_client::protocol::wl_keyboard::{self, WlKeyboard};
 use wayland_client::protocol::wl_seat::WlSeat;
 use wayland_client::{Connection, Dispatch, QueueHandle, WEnum};

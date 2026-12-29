@@ -11,9 +11,9 @@
 //! What is logic and not a call into the system (the outcome of a response, the errors of the
 //! URL loading system) builds on every system and is tested on the development machine.
 //!
-//! [`ImageFetchSink::on_cancelled`]: ferroui_base::media::imaging::ImageFetchSink::on_cancelled
+//! [`ImageFetchSink::on_cancelled`]: ferroui_rendering_contracts::media::imaging::ImageFetchSink::on_cancelled
 
-use ferroui_base::media::imaging::{ImageFetchError, ImageFetchResult};
+use ferroui_rendering_contracts::media::imaging::{ImageFetchError, ImageFetchResult};
 
 /// `NSURLErrorCancelled`.
 const URL_ERROR_CANCELLED: isize = -999;
@@ -60,7 +60,7 @@ pub use session::IosImageFetcher;
 #[cfg(target_os = "ios")]
 mod session {
     use super::{error_of_url_error, expected_total, outcome_of_response};
-    use ferroui_base::media::imaging::{IImageFetcher, ImageFetchError, ImageFetchSink};
+    use ferroui_rendering_contracts::media::imaging::{IImageFetcher, ImageFetchError, ImageFetchSink};
     use objc2::rc::{Allocated, Retained};
     use objc2::runtime::ProtocolObject;
     use objc2::{define_class, msg_send, AllocAnyThread, DefinedClass};

@@ -10,9 +10,9 @@
 //! The text input facade belongs to the last part of stage 2 of
 //! `docs/porting/wayland-platform.md`.
 
-use ferroui_base::input::raw::RawPointerEventType;
-use ferroui_base::input::RawInputModifiers;
-use ferroui_base::Vector;
+use ferroui_windowing_contracts::input::raw::RawPointerEventType;
+use ferroui_windowing_contracts::input::RawInputModifiers;
+use ferroui_geometry::Vector;
 
 // Linux input-event-codes.h button constants
 const BTN_LEFT: u32 = 0x110;
@@ -191,8 +191,8 @@ mod imp {
     use crate::server::transient::wayland_input_dispatcher_keyboard::KeyboardHandler;
     use crate::server::transient::wayland_text_input_v3::{TextInputManager, WorkerTextInputV3};
     use crate::server::wayland_worker::{WaylandWorker, WaylandWorkerState};
-    use ferroui_base::input::StandardCursorType;
-    use ferroui_base::Point;
+    use ferroui_windowing_contracts::input::StandardCursorType;
+    use ferroui_geometry::Point;
     use std::collections::HashMap;
     use std::sync::Arc;
     use wayland_client::backend::ObjectId;

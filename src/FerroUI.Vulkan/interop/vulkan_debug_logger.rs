@@ -1,5 +1,5 @@
 use ash::vk;
-use ferroui_base::logging::{LogEventLevel, Logger};
+use ferroui_rendering_contracts::logging::{LogEventLevel, Logger};
 use std::ffi::{c_void, CStr};
 
 /// Writes the messages of the debug messenger of Vulkan to the log of the

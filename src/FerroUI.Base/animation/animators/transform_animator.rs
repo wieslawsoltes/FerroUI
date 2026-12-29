@@ -1,3 +1,4 @@
+use crate::media::MediaObjectExt;
 use crate::animation::animators::{apply_with_visual, Animator, AnimatorBase, DoubleAnimator};
 use crate::animation::{Animatable, Animation, AnimationError, IClock};
 use crate::logging::{LogArea, LogEventLevel, Logger};

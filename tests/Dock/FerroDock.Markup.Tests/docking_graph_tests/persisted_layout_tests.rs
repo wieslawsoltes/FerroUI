@@ -8,7 +8,7 @@ use ferroui_base::{
     input::{MouseButton, RawInputModifiers},
     Point,
 };
-use ferroui_headless::HeadlessWindowExtensions;
+use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 
 fn concrete<T: 'static>(value: Rc<dyn IDockable>) -> Rc<T> {
     value

@@ -5,7 +5,6 @@ use crate::platform::ITopLevelImpl;
 use crate::testing::{MockWindowingPlatform, TestServices, UnitTestApplication};
 use crate::{PlatformInhibitionType, TopLevel, Window};
 use ferroui_base::input::LocalBoxFuture;
-use ferroui_base::interactivity::RoutedEventArgs;
 use ferroui_base::platform::{IPlatformBehaviorInhibition, ISystemNavigationManagerImpl};
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::threading::Dispatcher;
@@ -20,12 +19,12 @@ use std::task::{Context, Poll, Waker};
 /// A hand-written double of the system navigation manager.
 #[derive(Default)]
 struct TestSystemNavigationManager {
-    back_requested: Rc<HandlerList<dyn Fn(&Rc<RoutedEventArgs>)>>,
+    back_requested: Rc<HandlerList<dyn Fn(&Rc<ferroui_base::platform::PlatformBackRequestedEvent>)>>,
 }
 
 impl TestSystemNavigationManager {
-    fn raise_back_requested(&self) -> Rc<RoutedEventArgs> {
-        let e = Rc::new(RoutedEventArgs::new());
+    fn raise_back_requested(&self) -> Rc<ferroui_base::platform::PlatformBackRequestedEvent> {
+        let e = Rc::new(ferroui_base::platform::PlatformBackRequestedEvent::new());
         for (_, handler) in self.back_requested.snapshot().iter() {
             handler(&e);
         }
@@ -34,7 +33,10 @@ impl TestSystemNavigationManager {
 }
 
 impl ISystemNavigationManagerImpl for TestSystemNavigationManager {
-    fn back_requested(&self, handler: Rc<dyn Fn(&Rc<RoutedEventArgs>)>) -> Rc<dyn IDisposable> {
+    fn back_requested(
+        &self,
+        handler: Rc<dyn Fn(&Rc<ferroui_base::platform::PlatformBackRequestedEvent>)>,
+    ) -> Rc<dyn IDisposable> {
         let token = self.back_requested.add(handler);
         let handlers = self.back_requested.clone();
         Disposable::create(move || {
@@ -63,7 +65,6 @@ fn system_navigation_back_request_should_raise_back_requested() {
     let e = navigation.raise_back_requested();
 
     assert_eq!(1, raised.get());
-    assert!(e.routed_event().is_some_and(|event| event == *TopLevel::back_requested_event()));
     assert!(!e.handled());
 }
 

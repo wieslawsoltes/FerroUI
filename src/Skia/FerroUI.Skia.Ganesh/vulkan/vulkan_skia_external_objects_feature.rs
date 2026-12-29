@@ -3,16 +3,16 @@ use crate::GaneshGrContext;
 use ferroui_skia_core::gpu::ISkiaGrContext;
 use ferroui_skia_core::leased_gpu_bitmap::LeasedGpuBitmap;
 use ferroui_skia_core::ImmutableBitmap;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     IExternalObjectsRenderInterfaceContextFeature, IPlatformHandle, IPlatformRenderInterfaceImportedImage,
     IPlatformRenderInterfaceImportedObject, IPlatformRenderInterfaceImportedSemaphore,
     KnownPlatformGraphicsExternalImageHandleTypes, LeasedPlatformHandle, PlatformGraphicsExternalImageFormat,
     PlatformGraphicsExternalImageProperties, SharedBitmapImpl,
 };
-use ferroui_base::rendering::composition::frames::{
+use ferroui_rendering_contracts::rendering::composition::frames::{
     DeviceIdentity, FrameAlpha, FrameColor, FrameError, FrameFormat, FrameLease,
 };
-use ferroui_base::rendering::composition::{
+use ferroui_rendering_contracts::rendering::composition::{
     CompositionGpuImportedImageSynchronizationCapabilities, ICompositionImportableSharedGpuContextImage,
 };
 use ferroui_vulkan::{
@@ -134,7 +134,7 @@ impl IExternalObjectsRenderInterfaceContextFeature for VulkanSkiaExternalObjects
     ) -> Rc<dyn IPlatformRenderInterfaceImportedImage> {
         #[cfg(target_os = "linux")]
         if handle.handle_descriptor()
-            == Some(ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR)
+            == Some(ferroui_rendering_contracts::platform::KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR)
         {
             if let Some(importer) = &self.dma_buf {
                 return Rc::new(super::dma_buf_frames::DmaBufImage::new(
@@ -166,12 +166,12 @@ impl IExternalObjectsRenderInterfaceContextFeature for VulkanSkiaExternalObjects
         }
         #[cfg(target_os = "android")]
         if handle.handle_descriptor()
-            == Some(ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER)
+            == Some(ferroui_rendering_contracts::platform::KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER)
         {
             if let Some(importer) = &self.ahb {
                 let source = handle
                     .as_any()
-                    .downcast_ref::<ferroui_base::platform::LeasedPlatformHandle>()
+                    .downcast_ref::<ferroui_rendering_contracts::platform::LeasedPlatformHandle>()
                     .map(|leased| leased.frame().clone());
                 return Rc::new(super::ahb_frames::AhbImage::new(
                     self.gr_context.clone(),
@@ -184,9 +184,9 @@ impl IExternalObjectsRenderInterfaceContextFeature for VulkanSkiaExternalObjects
             }
         }
         let Some(feature) = &self.feature else {
-            ferroui_base::refuse!(
+            ferroui_rendering_contracts::refuse!(
                 NotSupported,
-                return ferroui_base::platform::refused_image(),
+                return ferroui_rendering_contracts::platform::refused_image(),
                 "Importing this platform handle is not supported."
             )
         };
@@ -200,9 +200,9 @@ impl IExternalObjectsRenderInterfaceContextFeature for VulkanSkiaExternalObjects
 
     fn import_semaphore(&self, handle: Rc<dyn IPlatformHandle>) -> Rc<dyn IPlatformRenderInterfaceImportedSemaphore> {
         let Some(feature) = &self.feature else {
-            ferroui_base::refuse!(
+            ferroui_rendering_contracts::refuse!(
                 NotSupported,
-                return ferroui_base::platform::refused_semaphore(),
+                return ferroui_rendering_contracts::platform::refused_semaphore(),
                 "Importing semaphores is not supported."
             )
         };
@@ -216,9 +216,9 @@ impl IExternalObjectsRenderInterfaceContextFeature for VulkanSkiaExternalObjects
         &self,
         _image: Arc<dyn ICompositionImportableSharedGpuContextImage>,
     ) -> Rc<dyn IPlatformRenderInterfaceImportedImage> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            ferroui_base::platform::refused_image(),
+            ferroui_rendering_contracts::platform::refused_image(),
             "Specified method is not supported."
         )
     }
@@ -268,12 +268,12 @@ impl IExternalObjectsRenderInterfaceContextFeature for VulkanSkiaExternalObjects
         let mut types = self.feature.as_ref().map_or_else(Vec::new, |f| f.supported_image_handle_types());
         #[cfg(target_os = "linux")]
         if self.dma_buf.is_some() {
-            use ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes as Handles;
+            use ferroui_rendering_contracts::platform::KnownPlatformGraphicsExternalImageHandleTypes as Handles;
             types.push(Handles::DMA_BUF_FILE_DESCRIPTOR.into());
         }
         #[cfg(target_os = "android")]
         if self.ahb.is_some() {
-            use ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes as Handles;
+            use ferroui_rendering_contracts::platform::KnownPlatformGraphicsExternalImageHandleTypes as Handles;
             types.push(Handles::ANDROID_HARDWARE_BUFFER.into());
         }
         types
@@ -284,7 +284,7 @@ impl IExternalObjectsRenderInterfaceContextFeature for VulkanSkiaExternalObjects
     }
 
     #[cfg(target_os = "linux")]
-    fn supported_dma_buf_formats(&self) -> Option<Vec<ferroui_base::platform::PlatformGraphicsDrmFormat>> {
+    fn supported_dma_buf_formats(&self) -> Option<Vec<ferroui_rendering_contracts::platform::PlatformGraphicsDrmFormat>> {
         self.dma_buf.as_ref().map(|importer| importer.formats().to_vec())
     }
 
@@ -335,9 +335,9 @@ impl IPlatformRenderInterfaceImportedObject for Image {
 
 impl IPlatformRenderInterfaceImportedImage for Image {
     fn snapshot_with_keyed_mutex(&self, _acquire_index: u32, _release_index: u32) -> Arc<SharedBitmapImpl> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            ferroui_base::platform::refused_bitmap(),
+            ferroui_rendering_contracts::platform::refused_bitmap(),
             "Specified method is not supported."
         )
     }
@@ -352,17 +352,17 @@ impl IPlatformRenderInterfaceImportedImage for Image {
         signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
     ) -> Arc<SharedBitmapImpl> {
         let Some(inner) = self.inner.borrow().clone() else {
-            ferroui_base::refuse!(
+            ferroui_rendering_contracts::refuse!(
                 State,
-                return ferroui_base::platform::refused_bitmap(),
+                return ferroui_rendering_contracts::platform::refused_bitmap(),
                 "The imported image has been disposed."
             )
         };
         let (Some(wait), Some(signal)) = (imported_semaphore(wait_for_semaphore), imported_semaphore(signal_semaphore))
         else {
-            ferroui_base::refuse!(
+            ferroui_rendering_contracts::refuse!(
                 Argument,
-                return ferroui_base::platform::refused_bitmap(),
+                return ferroui_rendering_contracts::platform::refused_bitmap(),
                 "The semaphore was not imported by the Vulkan Skia GPU."
             )
         };
@@ -390,9 +390,9 @@ impl IPlatformRenderInterfaceImportedImage for Image {
             )
         });
         let Some(mut surface) = surface else {
-            ferroui_base::refuse!(
+            ferroui_rendering_contracts::refuse!(
                 State,
-                return ferroui_base::platform::refused_bitmap(),
+                return ferroui_rendering_contracts::platform::refused_bitmap(),
                 "Surface can't be created with the provided render target"
             )
         };
@@ -413,17 +413,17 @@ impl IPlatformRenderInterfaceImportedImage for Image {
         _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
         _signal_value: u64,
     ) -> Arc<SharedBitmapImpl> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            ferroui_base::platform::refused_bitmap(),
+            ferroui_rendering_contracts::platform::refused_bitmap(),
             "Specified method is not supported."
         )
     }
 
     fn snapshot_with_automatic_sync(&self) -> Arc<SharedBitmapImpl> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            ferroui_base::platform::refused_bitmap(),
+            ferroui_rendering_contracts::platform::refused_bitmap(),
             "Specified method is not supported."
         )
     }
@@ -480,7 +480,7 @@ impl IPlatformRenderInterfaceImportedImage for LeasedWin32NtImage {
         };
         let leased = self.leased.as_ref().map_err(|error| {
             if let Some(log) =
-                ferroui_base::logging::Logger::try_get(ferroui_base::logging::LogEventLevel::Warning, "Vulkan")
+                ferroui_rendering_contracts::logging::Logger::try_get(ferroui_rendering_contracts::logging::LogEventLevel::Warning, "Vulkan")
             {
                 log.log_with_values(None, "Vulkan Ganesh D3D11 NT import failed: {Error}", &[error]);
             }
@@ -519,9 +519,9 @@ impl IPlatformRenderInterfaceImportedImage for LeasedWin32NtImage {
     }
 
     fn snapshot_with_keyed_mutex(&self, _acquire_index: u32, _release_index: u32) -> Arc<SharedBitmapImpl> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            ferroui_base::platform::refused_bitmap(),
+            ferroui_rendering_contracts::platform::refused_bitmap(),
             "Specified method is not supported."
         )
     }
@@ -531,9 +531,9 @@ impl IPlatformRenderInterfaceImportedImage for LeasedWin32NtImage {
         _wait_for_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
         _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
     ) -> Arc<SharedBitmapImpl> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            ferroui_base::platform::refused_bitmap(),
+            ferroui_rendering_contracts::platform::refused_bitmap(),
             "Specified method is not supported."
         )
     }
@@ -545,17 +545,17 @@ impl IPlatformRenderInterfaceImportedImage for LeasedWin32NtImage {
         _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
         _signal_value: u64,
     ) -> Arc<SharedBitmapImpl> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            ferroui_base::platform::refused_bitmap(),
+            ferroui_rendering_contracts::platform::refused_bitmap(),
             "Specified method is not supported."
         )
     }
 
     fn snapshot_with_automatic_sync(&self) -> Arc<SharedBitmapImpl> {
-        ferroui_base::refuse!(
+        ferroui_rendering_contracts::refuse!(
             NotSupported,
-            ferroui_base::platform::refused_bitmap(),
+            ferroui_rendering_contracts::platform::refused_bitmap(),
             "Specified method is not supported."
         )
     }
@@ -572,13 +572,13 @@ pub(super) fn sync_capabilities_for(
     // none of its four snapshot methods is supported, including automatic sync.
     if has_dma_buf
         && image_handle_type
-            == ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR
+            == ferroui_rendering_contracts::platform::KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR
     {
         return CompositionGpuImportedImageSynchronizationCapabilities::empty();
     }
     if has_ahb
         && image_handle_type
-            == ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER
+            == ferroui_rendering_contracts::platform::KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER
     {
         return CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC;
     }
@@ -588,7 +588,7 @@ pub(super) fn sync_capabilities_for(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes as Handles;
+    use ferroui_rendering_contracts::platform::KnownPlatformGraphicsExternalImageHandleTypes as Handles;
 
     #[test]
     fn dma_buf_sync_capabilities_do_not_panic_when_advertised() {

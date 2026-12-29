@@ -10,7 +10,7 @@ use ferrodock_model_reactiveui::{
 };
 use ferroui_base::{input::VectorEventArgs, threading::CancellationToken};
 use ferroui_controls::{templates::FuncControlTemplate, AppBuilder, Application, Border};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

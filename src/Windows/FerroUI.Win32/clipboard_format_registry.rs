@@ -16,8 +16,8 @@
 //! object on the thread that made it).
 
 use crate::interop::unmanaged_methods::ClipboardFormat;
-use ferroui_base::input::DataFormat;
-use ferroui_base::media::imaging::Bitmap;
+use ferroui_windowing_contracts::input::DataFormat;
+use ferroui_rendering_contracts::media::imaging::Bitmap;
 use std::rc::Rc;
 
 /// The prefix of the name an application format is registered under.
@@ -190,7 +190,7 @@ mod imp {
         }
     }
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         static FORMATS: RefCell<ClipboardFormatList<System>> = RefCell::new(ClipboardFormatList::new(System));
     }
 
@@ -241,7 +241,7 @@ mod imp {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::input::DataFormatKind;
+    use ferroui_windowing_contracts::input::DataFormatKind;
     use std::any::TypeId;
     use std::cell::RefCell;
 

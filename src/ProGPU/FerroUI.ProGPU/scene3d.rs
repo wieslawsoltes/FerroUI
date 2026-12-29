@@ -21,8 +21,8 @@ use crate::device::{thread_is_ending, ProGpuDevice};
 use crate::effects::{text, with_error_scope};
 use crate::gpu::{Gpu, GpuTexture};
 use crate::notes;
-use ferroui_base::rendering::scene3d::{MeshData, Scene3DMaterialLayer, Scene3DModel, Scene3DSnapshot};
-use ferroui_base::{PixelSize, Rect};
+use ferroui_rendering_contracts::rendering::scene3d::{MeshData, Scene3DMaterialLayer, Scene3DModel, Scene3DSnapshot};
+use ferroui_rendering_contracts::{PixelSize, Rect};
 use ferroui_render3d::brush::{
     scene_texture_inputs, texture_coordinate_bounds, BrushShader, BrushTextureIdentity, BrushTextureKey,
     BrushTextureSource, BrushUniforms, MaterialBrush,

@@ -4,7 +4,7 @@
 use crate::server::persistent::w_surface::WSurfaceId;
 use crate::server::persistent::wayland_cursor::WaylandCursorId;
 use crate::server::transient::wayland_globals::WaylandGlobals;
-use ferroui_base::platform::{PlatformRenderTargetState, RenderTargetSceneInfo};
+use ferroui_graphics_contracts::platform::{PlatformRenderTargetState, RenderTargetSceneInfo};
 use std::rc::{Rc, Weak};
 use wayland_client::protocol::wl_surface::WlSurface;
 
@@ -50,9 +50,9 @@ pub trait IWaylandFramebufferSurface {
     /// A surface that creates a burst of buffers outside the throttled render loop (e.g. a
     /// one-shot cursor image) must enable this. Surfaces that attach one buffer per frame should
     /// leave it off — a blocking roundtrip there would stall the render loop.
-    /// Takes any staged per-frame debanded damage [`PixelRegion`](ferroui_base::PixelRegion)
+    /// Takes any staged per-frame debanded damage [`PixelRegion`](ferroui_rendering_contracts::PixelRegion)
     /// for `wl_surface.damage_buffer` (#2498). `None` falls back to full buffer damage.
-    fn take_pending_damage_region(&self) -> Option<ferroui_base::PixelRegion> {
+    fn take_pending_damage_region(&self) -> Option<ferroui_rendering_contracts::PixelRegion> {
         None
     }
 

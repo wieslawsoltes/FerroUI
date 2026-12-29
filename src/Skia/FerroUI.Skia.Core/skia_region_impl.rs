@@ -1,7 +1,7 @@
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     IPlatformRenderInterfaceRegion, LtrbPixelRect, LtrbRect, PlatformPixelRegion,
 };
-use ferroui_base::{PixelRegion, Point};
+use ferroui_rendering_contracts::{PixelRegion, Point};
 use skia_safe::{IRect, Region};
 use smallvec::SmallVec;
 use std::any::Any;

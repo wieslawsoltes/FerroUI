@@ -33,6 +33,7 @@ debug-server = ["dep:serde_json"]
 bitflags.workspace = true
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
+ferroui-rendering-contracts.workspace = true
 # The swap chain surface and the top-level of a host, the platform graphics of ANGLE, the DXGI
 # bindings, the key tables, the panic guard of the callbacks and the string handles of the Windows
 # Runtime. Win32Platform itself is not initialised.

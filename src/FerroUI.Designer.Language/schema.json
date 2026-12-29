@@ -28265,7 +28265,10 @@
         "name": "Unit",
         "type_name": "RelativeUnit",
         "documentation": "RelativePoint.Unit: RelativeUnit",
-        "values": []
+        "values": [
+          "Relative",
+          "Absolute"
+        ]
       }
     },
     "namespace_aliases": [
@@ -28296,7 +28299,10 @@
         "name": "Unit",
         "type_name": "RelativeUnit",
         "documentation": "RelativeRect.Unit: RelativeUnit",
-        "values": []
+        "values": [
+          "Relative",
+          "Absolute"
+        ]
       },
       "Rect": {
         "name": "Rect",
@@ -28327,7 +28333,10 @@
         "name": "Unit",
         "type_name": "RelativeUnit",
         "documentation": "RelativeScalar.Unit: RelativeUnit",
-        "values": []
+        "values": [
+          "Relative",
+          "Absolute"
+        ]
       }
     },
     "namespace_aliases": [
@@ -44506,7 +44515,7 @@
     "properties": {},
     "namespace_aliases": [
       "using:FerroUI.Controls",
-      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Base"
     ]
   },
   {
@@ -44518,7 +44527,7 @@
     "properties": {},
     "namespace_aliases": [
       "using:FerroUI.Controls",
-      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Base"
     ]
   },
   {

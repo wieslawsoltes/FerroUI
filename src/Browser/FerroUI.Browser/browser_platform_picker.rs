@@ -21,14 +21,14 @@ use crate::browser_element_bridge::{
 };
 use crate::browser_top_level_impl::BrowserTopLevelImpl;
 use crate::interop::picker_helper;
-use ferroui_base::animation::SignedDuration;
-use ferroui_base::media::Color;
-use ferroui_base::platform::{
+use ferroui_platform_core::utilities::SignedDuration;
+use ferroui_graphics_contracts::Color;
+use ferroui_windowing_contracts::platform::{
     ColorPickRequest, DatePickRequest, IPlatformPickerImpl, ItemPickRequest, PlatformPickerKind, TimePickRequest,
 };
-use ferroui_base::utilities::DateTime;
-use ferroui_base::{Rect, Size};
-use ferroui_controls::platform::ITopLevelImpl;
+use ferroui_platform_core::utilities::DateTime;
+use ferroui_geometry::{Rect, Size};
+use ferroui_windowing_contracts::platform::ITopLevelImpl;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 

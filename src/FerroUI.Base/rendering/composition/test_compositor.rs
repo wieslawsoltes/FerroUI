@@ -1,7 +1,7 @@
 //! A compositor for the tests of the composition API that need no visual
 //! tree (the reference `CompositorTestServices` without its top-level).
 
-use super::server::{IAnimatedServerObject, IServerObject};
+use super::server::IServerObject;
 use super::Compositor;
 use crate::media::MediaContext;
 use crate::rendering::testing::{ManualRenderLoop, MockPlatformRenderInterface};
@@ -48,10 +48,5 @@ impl TestCompositor {
     /// The server object of type `T` with the given id, after a commit.
     pub fn server<T: IServerObject>(&self, id: super::server::ServerObjectId) -> Rc<T> {
         self.compositor.server().get::<T>(id).expect("the server object exists")
-    }
-
-    /// The animatable server object with the given id, after a commit.
-    pub fn animated(&self, id: super::server::ServerObjectId) -> Rc<dyn IAnimatedServerObject> {
-        self.compositor.server().get_animated_object(id).expect("the server object exists")
     }
 }

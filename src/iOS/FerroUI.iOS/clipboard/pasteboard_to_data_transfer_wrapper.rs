@@ -3,10 +3,10 @@
 
 use crate::clipboard::clipboard_data_format_helper::{is_text_uti, to_data_format};
 use crate::clipboard::pasteboard_item_to_data_transfer_item_wrapper::PasteboardItemToDataTransferItemWrapper;
-use ferroui_base::input::platform::{
+use ferroui_windowing_contracts::input::platform::{
     ClipboardError, PlatformDataTransfer, PlatformDataTransferImpl, PlatformDataTransferItem,
 };
-use ferroui_base::input::DataFormat;
+use ferroui_windowing_contracts::input::DataFormat;
 use objc2::rc::Retained;
 use objc2_ui_kit::UIPasteboard;
 use std::rc::Rc;

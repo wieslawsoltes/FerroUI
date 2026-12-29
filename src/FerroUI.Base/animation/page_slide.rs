@@ -1,3 +1,4 @@
+use crate::media::MediaObjectExt;
 use crate::animation::easings::Easing;
 use crate::animation::{
     Animation, Cue, FillMode, IPageTransition, IProgressPageTransition, KeyFrame, PageTransitionItem, SignedDuration,

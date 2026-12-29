@@ -9,10 +9,10 @@
 //! device, the bitmap draws nothing: there is no path through memory.
 
 use crate::gpu::{VelloDeviceTexture, VelloWgpuDevice};
-use ferroui_base::media::imaging::BitmapEncoderOptions;
-use ferroui_base::platform::IBitmapImpl;
-use ferroui_base::rendering::composition::frames::{FrameColor, FrameFormat, FrameLease, GpuCompletion, GpuTransferReason};
-use ferroui_base::{PixelSize, Vector};
+use ferroui_rendering_contracts::media::imaging::BitmapEncoderOptions;
+use ferroui_rendering_contracts::platform::IBitmapImpl;
+use ferroui_rendering_contracts::rendering::composition::frames::{FrameColor, FrameFormat, FrameLease, GpuCompletion, GpuTransferReason};
+use ferroui_rendering_contracts::{PixelSize, Vector};
 use std::any::Any;
 use std::io::{self, Write};
 use std::sync::{Arc, Mutex};
@@ -58,7 +58,7 @@ impl VelloSharedFrameBitmap {
             pixel_size: PixelSize::new(metadata.width as i32, metadata.height as i32),
             rec709,
             bottom_up: !metadata.top_left_origin,
-            opaque: metadata.alpha == ferroui_base::rendering::composition::frames::FrameAlpha::Opaque,
+            opaque: metadata.alpha == ferroui_rendering_contracts::rendering::composition::frames::FrameAlpha::Opaque,
             conversion,
             limited_range: false,
             state: Mutex::new(State { source: Some(source), chroma: None, frame: Some(frame), converted: None }),

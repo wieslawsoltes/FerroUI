@@ -9,7 +9,7 @@ use crate::direct_x::{
     DxgiErrorExtensions, DXGI_ALPHA_MODE, DXGI_ERROR, DXGI_FORMAT, DXGI_SAMPLE_DESC,
     DXGI_SWAP_CHAIN_DESC1, DXGI_SWAP_EFFECT,
 };
-use ferroui_base::PixelSize;
+use ferroui_geometry::PixelSize;
 
 /// `DXGI_USAGE_RENDER_TARGET_OUTPUT`.
 pub(crate) const DXGI_USAGE_RENDER_TARGET_OUTPUT: u32 = 0x0000_0020;
@@ -88,15 +88,15 @@ mod imp {
         SET_MATRIX_TRANSFORM_SLOT,
     };
     use crate::sync_root::SharedCom;
-    use ferroui_base::platform::surfaces::{
+    use ferroui_geometry::PixelSize;
+    use ferroui_graphics_contracts::platform::surfaces::{
         IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget,
     };
-    use ferroui_base::platform::{
-        IOptionalFeatureProvider, IPlatformGraphicsContext, PlatformRenderTargetState,
-        RenderTargetError, RenderTargetSceneInfo,
+    use ferroui_graphics_contracts::platform::{
+        IPlatformGraphicsContext, PlatformRenderTargetState, RenderTargetError,
+        RenderTargetSceneInfo,
     };
-    use ferroui_base::reactive::IDisposable;
-    use ferroui_base::PixelSize;
+    use ferroui_platform_core::{IDisposable, IOptionalFeatureProvider};
     use ferroui_microcom::{ComPtr, Guid, HResult, IUnknown, Interface, RawHResult};
     use ferroui_opengl::egl::{
         EglContext, EglGlPlatformSurfaceBase, EglPlatformSurfaceRenderTarget,
@@ -522,7 +522,7 @@ mod imp {
         ) -> Result<Rc<dyn IGlPlatformSurfaceRenderingSession>, RenderTargetError> {
             let size = (self.owner.inner.get_size_func)();
             if !dimensions_in_sync(scene_info.size, size) {
-                return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+                return Err(ferroui_geometry::RenderTargetNotReadyError::new().into());
             }
             let context = self.base.context().clone();
             let context_lock = context.ensure_current();
@@ -546,7 +546,7 @@ mod imp {
                     self.release_surface();
                     *self.render_texture.borrow_mut() = None;
                     context_lock.dispose();
-                    Err(ferroui_base::RenderTargetCorruptedError::new_with_message(error).into())
+                    Err(ferroui_geometry::RenderTargetCorruptedError::new_with_message(error).into())
                 }
             }
         }
@@ -637,9 +637,10 @@ mod tests {
             is_angle_built_in, AnglePlatformGraphics, AngleWin32PlatformGraphicsFactory,
             SwapChainGlSurface,
         };
-        use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-        use ferroui_base::platform::{IPlatformGraphicsContext, RenderTargetSceneInfo};
-        use ferroui_base::rendering::composition::CompositionTransparencyLevel;
+        use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+        use ferroui_graphics_contracts::platform::{
+            CompositionTransparencyLevel, IPlatformGraphicsContext, RenderTargetSceneInfo,
+        };
         use ferroui_opengl::surfaces::IGlPlatformSurface;
         use ferroui_opengl::IPlatformGraphicsOpenGlContextFactory;
         use std::any::TypeId;

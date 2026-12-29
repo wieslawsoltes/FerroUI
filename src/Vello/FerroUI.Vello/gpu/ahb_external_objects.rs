@@ -6,11 +6,11 @@
 //! compile and unit-test on every host so CI continuously verifies the Android AHB contract
 //! alongside `ferroui-vulkan` and `ferroui-skia`.
 
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     KnownPlatformGraphicsExternalImageHandleTypes as HandleTypes,
     KnownPlatformGraphicsExternalSemaphoreHandleTypes as SemaphoreTypes, PlatformGraphicsExternalImageProperties,
 };
-use ferroui_base::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
+use ferroui_rendering_contracts::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
 
 /// Maximum AHB image side accepted by `ferroui-vello` (matches `dma_buf_external_objects.rs`).
 pub const MAX_AHB_FRAME_SIDE: u32 = 8192;

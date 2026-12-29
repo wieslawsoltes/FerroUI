@@ -1734,7 +1734,7 @@ class CommandBarOverflowButtonVisibility(_enum.IntEnum):
 
 
 class ContentDialogButton(_enum.IntEnum):
-    """The button of a dialog that Enter invokes (WinUI's `ContentDialogButton`)."""
+    """Identifies a button on a content/platform alert dialog."""
     NONE = 0
     PRIMARY = 1
     SECONDARY = 2
@@ -2350,7 +2350,7 @@ class MarkerType(_enum.IntEnum):
 
 
 class MenuItemToggleType(_enum.IntEnum):
-    """Defines how a menu item or a native menu item reacts to clicks."""
+    """Defines how a menu item can be toggled."""
     NONE = 0
     CHECK_BOX = 1
     RADIO = 2
@@ -5940,7 +5940,7 @@ class Inline(TextElement):
 
 
 class Span(Inline):
-    """Span element used for grouping other `Inline` elements."""
+    """An element and the number of character positions it covers."""
     __slots__ = ()
     TYPE_ID = 399
     CREATABLE = True

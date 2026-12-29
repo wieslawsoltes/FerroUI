@@ -2,14 +2,14 @@
 
 use crate::clipboard::clipboard_data_format_helper::to_system_type;
 use crate::clipboard::pasteboard_to_data_transfer_wrapper::PasteboardToDataTransferWrapper;
-use ferroui_base::input::platform::{ClipboardError, IClipboardImpl, IOwnedClipboardImpl};
-use ferroui_base::input::{
+use ferroui_windowing_contracts::input::platform::{ClipboardError, IClipboardImpl, IOwnedClipboardImpl};
+use ferroui_windowing_contracts::input::{
     AsyncDataTransferItemExtensions, DataFormat, DataFormatKind, IAsyncDataTransfer, IAsyncDataTransferItem,
     LocalBoxFuture,
 };
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::media::imaging::PngBitmapEncoderOptions;
-use ferroui_base::reactive::IDisposable;
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_rendering_contracts::media::imaging::PngBitmapEncoderOptions;
+use ferroui_platform_core::IDisposable;
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2_foundation::{NSArray, NSData, NSDictionary, NSMutableDictionary, NSString};

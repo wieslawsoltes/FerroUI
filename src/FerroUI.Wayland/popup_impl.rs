@@ -8,21 +8,26 @@ use crate::popup_impl_sink::PopupImplSink;
 use crate::server::persistent::i_w_surface::IWSurface;
 use crate::server::persistent::i_w_xdg_top_level::{IWXdgPopup, WXdgPopupProxy, WXdgShellSurfaceProxy};
 use crate::server::persistent::xdg_popup_positioner_params::XdgPopupPositionerParams;
+use crate::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandPlatformHandle;
 use crate::wayland_conversion_extensions::positioner_parameters_to_wayland;
 use crate::window_impl_base::{get, set, ISinkOwner, WindowBaseImpl};
-use ferroui_base::input::platform::IClipboard;
-use ferroui_base::input::raw::IRawInputEventArgs;
-use ferroui_base::input::IInputRoot;
-use ferroui_base::platform::storage::file_io::BclLauncher;
-use ferroui_base::platform::storage::ILauncher;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider, PlatformThemeVariant};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::rendering::composition::Compositor;
-use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, PixelRect, Point, Rect, Size, Thickness};
-use ferroui_controls::platform::{IPlatformHandle, IPopupImpl, IScreenImpl, ITopLevelImpl, IWindowBaseImpl};
-use ferroui_controls::primitives::popup_positioning::{IPopupPositioner, PopupPositionerParameters};
-use ferroui_controls::{AcrylicPlatformCompensationLevels, WindowResizeReason, WindowTransparencyLevel};
+use ferroui_accessibility_contracts::IAccessibilityNode;
+use ferroui_geometry::{Matrix, PixelPoint, PixelRect, Point, Rect, Size, Thickness};
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_platform_core::platform::{IOptionalFeatureProvider, IPlatformHandle};
+use ferroui_platform_core::IDisposable;
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
+use ferroui_windowing_contracts::input::platform::IClipboard;
+use ferroui_windowing_contracts::input::raw::{PlatformRawInputEvent, WindowId};
+use ferroui_windowing_contracts::input::WindowDecorationsElementRole;
+use ferroui_windowing_contracts::storage::file_io::BclLauncher;
+use ferroui_windowing_contracts::storage::ILauncher;
+use ferroui_windowing_contracts::platform::{
+    AcrylicPlatformCompensationLevels, ICursorImpl, IPopupImpl, IScreenImpl, ITopLevelImpl, IWindowBaseImpl,
+    PlatformThemeVariant, WindowResizeReason, WindowTransparencyLevel,
+};
+use ferroui_windowing_contracts::popup_positioning::{IPopupPositioner, PopupPositionerParameters
+};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -85,10 +90,9 @@ pub struct PopupImpl {
 impl PopupImpl {
     pub(crate) fn new(parent: Rc<dyn IPopupParent>) -> Rc<Self> {
         let client = parent.window_base().client().clone();
-        let keyboard = parent.window_base().keyboard_device();
         let popup = Rc::new_cyclic(|this| Self {
             this: this.clone(),
-            base: WindowBaseImpl::new(client, keyboard),
+            base: WindowBaseImpl::new(client),
             parent,
             current_sink: RefCell::new(None),
             surfaces: Arc::new(Mutex::new(Vec::new())),
@@ -289,12 +293,16 @@ impl IDisposable for PopupImpl {
 }
 
 impl ITopLevelImpl for PopupImpl {
+    fn window_id(&self) -> WindowId {
+        self.base.window_id
+    }
+
     fn desktop_scaling(&self) -> f64 {
         1.0
     }
 
     fn handle(&self) -> Option<Rc<dyn IPlatformHandle>> {
-        None
+        Some(Rc::new(WaylandPlatformHandle::new(self.base.surface_metrics())))
     }
 
     fn client_size(&self) -> Size {
@@ -316,16 +324,28 @@ impl ITopLevelImpl for PopupImpl {
         Arc::new(move || surfaces.lock().unwrap_or_else(PoisonError::into_inner).clone())
     }
 
-    fn compositor(&self) -> Option<Rc<Compositor>> {
-        Some(self.base.client().compositor().clone())
-    }
-
-    fn input(&self) -> Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>> {
+    fn input(&self) -> Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>> {
         get(&self.base.input)
     }
 
-    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>>) {
+    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>>) {
         set(&self.base.input, value);
+    }
+
+    fn chrome_hit_test(&self) -> Option<Rc<dyn Fn(Point) -> Option<WindowDecorationsElementRole>>> {
+        get(&self.base.chrome_hit_test)
+    }
+
+    fn set_chrome_hit_test(&self, value: Option<Rc<dyn Fn(Point) -> Option<WindowDecorationsElementRole>>>) {
+        set(&self.base.chrome_hit_test, value);
+    }
+
+    fn accessibility_root(&self) -> Option<Rc<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>> {
+        get(&self.base.accessibility_root)
+    }
+
+    fn set_accessibility_root(&self, value: Option<Rc<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>>) {
+        set(&self.base.accessibility_root, value);
     }
 
     fn paint(&self) -> Option<Rc<dyn Fn(Rect)>> {
@@ -360,10 +380,6 @@ impl ITopLevelImpl for PopupImpl {
         set(&self.base.transparency_level_changed, value);
     }
 
-    fn set_input_root(&self, input_root: Rc<dyn IInputRoot>) {
-        self.base.set_input_root(input_root);
-    }
-
     fn point_to_client(&self, point: PixelPoint) -> Point {
         self.base.point_to_client(point)
     }
@@ -372,9 +388,9 @@ impl ITopLevelImpl for PopupImpl {
         self.base.point_to_screen(point)
     }
 
-    fn client_to_screen_transform(&self) -> Option<ferroui_base::Matrix> {
+    fn client_to_screen_transform(&self) -> Option<Matrix> {
         let origin = self.base.point_to_screen(Point::default());
-        Some(ferroui_base::Matrix::new(1.0, 0.0, 0.0, 1.0, f64::from(origin.x), f64::from(origin.y)))
+        Some(Matrix::new(1.0, 0.0, 0.0, 1.0, f64::from(origin.x), f64::from(origin.y)))
     }
 
     fn set_cursor(&self, cursor: Option<Rc<dyn ICursorImpl>>) {

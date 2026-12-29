@@ -4,7 +4,7 @@
 
 use super::block_on;
 use super::test_application::{TestApplication, PER_ASSEMBLY, PER_TEST};
-use crate::{FerroTestAssembly, HeadlessUnitTestSession};
+use ferroui_platform_integration::headless::{FerroTestAssembly, HeadlessUnitTestSession};
 use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherPriority};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::time::Duration;

@@ -7,7 +7,7 @@ use super::{IX11PlatformDispatcher, X11EventDispatcher};
 #[cfg(target_os = "linux")]
 use crate::x11_exception::X11Error;
 use crate::x11_platform::FerroX11Platform;
-use ferroui_base::threading::{
+use ferroui_platform_core::threading::{
     CancellationToken, DispatcherImplEvent, IControlledDispatcherImpl, IDispatcherImpl,
     IDispatcherImplWithExplicitBackgroundProcessing, IDispatcherImplWithPendingInput, IDispatcherSignal,
     IHostPumpedDispatcherImpl,

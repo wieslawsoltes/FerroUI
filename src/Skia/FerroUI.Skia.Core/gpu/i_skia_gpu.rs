@@ -1,9 +1,9 @@
 use super::{ISkiaGpuRenderSession, ISkiaGpuRenderTarget, ISkiaGrContext};
 use crate::drawing_context_impl::CanvasSource;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::IPlatformGraphicsContext;
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::IPlatformGraphicsContext;
+use ferroui_rendering_contracts::reactive::IDisposable;
+use ferroui_rendering_contracts::PixelSize;
 use skia_safe::{Canvas, Surface, SurfaceProps};
 use std::rc::Rc;
 
@@ -41,7 +41,7 @@ pub trait ISkiaGpu: IPlatformGraphicsContext {
     fn try_get_gr_context(&self) -> Option<ScopedGrContext>;
 
     /// Trims GPU caches and purgeable resources at `level`.
-    fn trim_memory(&self, level: ferroui_base::platform::MemoryTrimLevel) {
+    fn trim_memory(&self, level: ferroui_rendering_contracts::platform::MemoryTrimLevel) {
         if let Some(gr) = self.try_get_gr_context() {
             gr.value().trim_memory(level);
             gr.dispose();
@@ -59,7 +59,7 @@ pub trait ISkiaGpu: IPlatformGraphicsContext {
         out: &mut std::collections::HashMap<std::any::TypeId, Rc<dyn std::any::Any>>,
     ) {
         let feature_type =
-            std::any::TypeId::of::<dyn ferroui_base::platform::IExternalObjectsRenderInterfaceContextFeature>();
+            std::any::TypeId::of::<dyn ferroui_rendering_contracts::platform::IExternalObjectsRenderInterfaceContextFeature>();
         if let Some(feature) = self.try_get_feature(feature_type) {
             out.insert(feature_type, feature);
         }
@@ -74,7 +74,7 @@ pub trait ISkiaGpu: IPlatformGraphicsContext {
     fn draw_scene_3d(
         &self,
         _gr_context: &Rc<dyn ISkiaGrContext>,
-        _scene: &std::sync::Arc<ferroui_base::rendering::scene3d::Scene3DSnapshot>,
+        _scene: &std::sync::Arc<ferroui_rendering_contracts::rendering::scene3d::Scene3DSnapshot>,
         _size: PixelSize,
         _scale: f64,
         _antialiased: bool,
@@ -107,7 +107,7 @@ pub trait ISkiaSurface {
     /// Moves pixels of the surface before the next frame is drawn on it
     /// (`IDrawingContextLayerImpl::move_pixels`), on the GPU. `false`, having moved nothing, by
     /// default.
-    fn move_pixels(&self, moves: &[ferroui_base::platform::MovedPixels]) -> bool {
+    fn move_pixels(&self, moves: &[ferroui_rendering_contracts::platform::MovedPixels]) -> bool {
         let _ = moves;
         false
     }

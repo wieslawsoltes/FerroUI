@@ -319,8 +319,10 @@ mod imp {
     };
     use crate::uwp_log;
     use crate::uwp_text_input::received_text;
-    use ferroui_base::input::raw::{IRawInputEventArgs, RawTextInputEventArgs};
-    use ferroui_base::input::{IInputDevice, IKeyboardDevice, KeyDeviceType, RawInputModifiers};
+    use ferroui_base::input::raw::{
+        dispatch_legacy_raw_input_event, IRawInputEventArgs, RawTextInputEventArgs,
+    };
+    use ferroui_base::input::{IInputDevice, IInputRoot, IKeyboardDevice, KeyDeviceType, RawInputModifiers};
     use ferroui_base::{FerroLocator, LocatorExtensions};
     use ferroui_controls::platform::ITopLevelImpl;
     use ferroui_microcom::{ComPtr, HResult};
@@ -391,6 +393,7 @@ mod imp {
         window: Option<&ICoreWindow>,
         key: &WindowKey,
         top_level_impl: Option<&SwapChainTopLevelImpl>,
+        input_root: Option<Rc<dyn IInputRoot>>,
     ) -> KeyOutcome {
         let virtual_key = key.virtual_key;
         let (scan_code, extended) = key.status.map_or((0, false), |status| {
@@ -414,19 +417,26 @@ mod imp {
             KeyAction::Ignore => false,
             action @ KeyAction::Framework { device_type, .. } => {
                 let target = top_level_impl.and_then(|top_level_impl| {
-                    Some((top_level_impl.input()?, top_level_impl.input_root()?))
+                    Some((
+                        top_level_impl.input()?,
+                        top_level_impl.window_id(),
+                        input_root.clone()?,
+                    ))
                 });
                 let keyboard: Option<Rc<dyn IKeyboardDevice>> =
                     FerroLocator::current().get_service::<dyn IKeyboardDevice>();
                 match (target, keyboard) {
-                    (Some((input, input_root)), Some(keyboard)) => {
+                    (Some((input, window_id, input_root)), Some(keyboard)) => {
                         let modifiers = if device_type == KeyDeviceType::Keyboard {
                             window_modifiers(window)
                         } else {
                             RawInputModifiers::NONE
                         };
+                        let dispatch = move |args: Rc<dyn IRawInputEventArgs>| {
+                            dispatch_legacy_raw_input_event(&*input, window_id, &args);
+                        };
                         let handled = send_framework_key(
-                            &*input, input_root, keyboard, down, action, modifiers,
+                            &dispatch, input_root, keyboard, down, action, modifiers,
                         );
                         if handled {
                             key.mark_handled();
@@ -451,14 +461,15 @@ mod imp {
         args: &ICharacterReceivedEventArgs,
         pending_high_surrogate: &mut Option<u16>,
         top_level_impl: Option<&SwapChainTopLevelImpl>,
+        input_root: Option<Rc<dyn IInputRoot>>,
     ) {
         let Ok(key_code) = args.key_code() else { return };
         let Ok(unit) = u16::try_from(key_code) else { return };
         let Some(text) = received_text(pending_high_surrogate, unit) else { return };
-        let target = top_level_impl.and_then(|tl| Some((tl.input()?, tl.input_root()?)));
+        let target = top_level_impl.and_then(|tl| Some((tl.input()?, tl.window_id(), input_root?)));
         let keyboard: Option<Rc<dyn IKeyboardDevice>> =
             FerroLocator::current().get_service::<dyn IKeyboardDevice>();
-        if let (Some((input, input_root)), Some(keyboard)) = (target, keyboard) {
+        if let (Some((input, window_id, input_root)), Some(keyboard)) = (target, keyboard) {
             let device: Rc<dyn IInputDevice> = keyboard;
             let raw: Rc<dyn IRawInputEventArgs> = Rc::new(RawTextInputEventArgs::new(
                 device,
@@ -466,7 +477,7 @@ mod imp {
                 input_root,
                 text,
             ));
-            input(raw.clone());
+            dispatch_legacy_raw_input_event(&*input, window_id, &raw);
             if raw.handled() {
                 if let Ok(event_args) = ComPtr::from_ref(args).cast::<ICoreWindowEventArgs>() {
                     let _ = event_args.set_handled(to_abi(true));
@@ -707,16 +718,21 @@ mod tests {
         /// A key event of the window as the host handles it: `was_key_down`
         /// is the `WasKeyDown` of its status.
         fn key(&self, virtual_key: i32, down: bool, was_key_down: bool) {
+            use ferroui_base::input::raw::dispatch_legacy_raw_input_event;
             use ferroui_base::{FerroLocator, LocatorExtensions};
             use ferroui_controls::platform::ITopLevelImpl;
             let action = resolve_key_event(virtual_key, 0, false, down && was_key_down);
             let input = self.platform_impl.input().expect("the input callback");
-            let input_root = self.platform_impl.input_root().expect("the input root");
+            let window_id = self.platform_impl.window_id();
+            let input_root = self._top_level.input_root();
             let keyboard = FerroLocator::current()
                 .get_service::<dyn IKeyboardDevice>()
                 .expect("the keyboard device");
+            let dispatch = move |args: Rc<dyn IRawInputEventArgs>| {
+                dispatch_legacy_raw_input_event(&*input, window_id, &args);
+            };
             send_framework_key(
-                &*input,
+                &dispatch,
                 input_root,
                 keyboard,
                 down,

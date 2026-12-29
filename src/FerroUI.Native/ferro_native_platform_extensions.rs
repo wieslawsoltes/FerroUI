@@ -1,45 +1,7 @@
-//! The application builder extension that selects the macOS backend, and
-//! the options of the backend.
-
-#[cfg(target_os = "macos")]
-use ferroui_base::{FerroLocator, LocatorExtensions};
-#[cfg(target_os = "macos")]
-use ferroui_controls::AppBuilder;
-
-/// Selects the macOS backend for an application.
-#[cfg(target_os = "macos")]
-pub trait FerroNativePlatformExtensions {
-    /// Uses the standard runtime platform and the macOS windowing
-    /// subsystem.
-    ///
-    /// The backend is initialized with the [`FerroNativePlatformOptions`]
-    /// registered with the builder, or the default options; once the
-    /// application is set up its name becomes the application title.
-    fn use_ferro_native(&self) -> AppBuilder;
-}
-
-#[cfg(target_os = "macos")]
-impl FerroNativePlatformExtensions for AppBuilder {
-    fn use_ferro_native(&self) -> AppBuilder {
-        let builder = self.clone();
-        self.use_standard_runtime_platform_subsystem().use_windowing_subsystem(
-            move || {
-                let options = FerroLocator::current().get_service::<FerroNativePlatformOptions>();
-                let platform =
-                    crate::FerroNativePlatform::initialize(options.as_deref().cloned().unwrap_or_default());
-
-                builder.after_setup(move |_| {
-                    platform.setup_application_name();
-                    platform.setup_application_menu_exporter();
-                    platform.setup_application_dock_menu_exporter();
-                });
-            },
-            "FerroNative",
-        );
-
-        self.clone()
-    }
-}
+//! The options of the macOS backend.
+//!
+//! `AppBuilder` integration (`FerroNativePlatformExtensions::use_ferro_native`) lives in
+//! `ferroui-platform-integration` (feature `macos`) and is re-exported by `ferroui-desktop`.
 
 /// Represents the rendering mode for platform graphics.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

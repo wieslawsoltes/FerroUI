@@ -314,3 +314,9 @@
 313	method ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::mark_flip_queued
 314	method ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::release_rendering_slot
 315	method ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::complete_pending_flip
+316	trait_method ferroui_linuxframebuffer::input::IScreenInfoProvider::window_id
+317	struct ferroui_linuxframebuffer::output::DrmPlatformHandle
+318	trait_method ferroui_linuxframebuffer::output::IOutputBackend::platform_handle
+319	constructor ferroui_linuxframebuffer::output::DrmPlatformHandle::new
+320	method ferroui_linuxframebuffer::output::DrmPlatformHandle::fd
+321	method ferroui_linuxframebuffer::output::DrmPlatformHandle::plane

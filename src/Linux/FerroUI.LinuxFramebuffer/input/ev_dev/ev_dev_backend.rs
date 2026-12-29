@@ -14,12 +14,13 @@ use super::{
 use crate::input::{IInputBackend, IScreenInfoProvider};
 use crate::native_unsafe_methods::input_event;
 use crate::raw_event_grouping::RawEvent;
-use ferroui_base::input::raw::{
-    RawKeyEventArgs, RawMouseWheelEventArgs, RawPointerEventArgs, RawTextInputEventArgs, RawTouchEventArgs,
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+use ferroui_windowing_contracts::input::raw::{
+    InputDeviceId, InputDeviceKind, PlatformRawInputEvent, PlatformRawInputEventKind, PlatformRawKeyEvent,
+    PlatformRawPointerEvent, PlatformRawTextEvent, PlatformRawTouchEvent, PlatformRawWheelEvent, RawPointerPoint,
 };
-use ferroui_base::input::{IInputDevice, IInputRoot, KeyDeviceType, MouseDevice, TouchDevice};
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use std::cell::{Cell, RefCell};
+use ferroui_windowing_contracts::input::{KeyDeviceType, RawInputModifiers};
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::os::fd::RawFd;
 use std::rc::{Rc, Weak};
@@ -36,26 +37,26 @@ struct DeviceEntry {
     handler: Box<dyn EvDevDeviceHandler>,
     /// Whether the kernel dropped events and the next report is awaited.
     dropped: bool,
-    /// The device of the pointer and touch events of the handler.
-    pointer_device: Rc<dyn IInputDevice>,
+    /// Stable device identity and kind for emitted [`PlatformRawInputEvent`]s.
+    device_id: InputDeviceId,
+    device_kind: InputDeviceKind,
 }
 
 #[derive(Default)]
 struct State {
     handlers: RefCell<Vec<DeviceEntry>>,
     on_input: RefCell<Option<Rc<dyn Fn(RawEvent)>>>,
-    input_root: RefCell<Option<Rc<dyn IInputRoot>>>,
     screen: RefCell<Option<Rc<dyn IScreenInfoProvider>>>,
-    warned_about_the_input_root: Cell<bool>,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     /// The backends of the UI thread, by the number their input threads
     /// post with.
     static BACKENDS: RefCell<HashMap<u64, Weak<State>>> = RefCell::new(HashMap::new());
 }
 
 static NEXT_BACKEND: AtomicU64 = AtomicU64::new(1);
+static NEXT_DEVICE: AtomicU64 = AtomicU64::new(1);
 
 pub struct EvDevBackend {
     device_descriptions: Vec<EvDevDeviceDescription>,
@@ -69,88 +70,98 @@ impl State {
             return;
         };
         let mut out = Vec::new();
-        let pointer_device = {
+        let (device_id, device_kind) = {
             let mut handlers = self.handlers.borrow_mut();
             let Some(entry) = handlers.get_mut(index) else {
                 return;
             };
             handle_events(entry.handler.as_mut(), &mut entry.dropped, events, screen.scaled_size(), &mut out);
-            entry.pointer_device.clone()
+            (entry.device_id, entry.device_kind)
         };
         if out.is_empty() {
             return;
         }
 
-        let Some(input_root) = self.input_root.borrow().clone() else {
-            // The reference throws here, on its input thread, which
-            // prints the exception and goes on.
-            if !self.warned_about_the_input_root.replace(true) {
-                eprintln!("InputRoot hasn't been set");
-            }
-            return;
-        };
         let Some(on_input) = self.on_input.borrow().clone() else {
             return;
         };
+        let window_id = screen.window_id();
 
         for event in out {
             let args: RawEvent = match event {
-                EvDevRawEvent::Touch { type_, timestamp, position, raw_pointer_id } => Rc::new(RawTouchEventArgs::new(
-                    pointer_device.clone(),
-                    timestamp,
-                    input_root.clone(),
-                    type_,
-                    position,
-                    ferroui_base::input::RawInputModifiers::empty(),
-                    raw_pointer_id,
-                )),
-                EvDevRawEvent::Pointer { type_, timestamp, position, modifiers } => Rc::new(RawPointerEventArgs::new(
-                    pointer_device.clone(),
-                    timestamp,
-                    input_root.clone(),
-                    type_,
-                    position,
-                    modifiers,
-                )),
-                EvDevRawEvent::Wheel { timestamp, position, delta, modifiers } => Rc::new(RawMouseWheelEventArgs::new(
-                    pointer_device.clone(),
-                    timestamp,
-                    input_root.clone(),
-                    position,
-                    delta,
-                    modifiers,
-                )),
-                EvDevRawEvent::Key { type_, timestamp, key, modifiers, physical_key, key_symbol } => {
-                    let Some(keyboard) = keyboard_device() else {
-                        continue;
-                    };
-                    Rc::new(RawKeyEventArgs::new(
-                        keyboard,
+                EvDevRawEvent::Touch { type_, timestamp, position, raw_pointer_id } => Rc::new(
+                    PlatformRawInputEvent::new(
+                        window_id,
+                        device_id,
+                        InputDeviceKind::Touch,
                         timestamp,
-                        input_root.clone(),
-                        type_,
-                        key,
-                        modifiers,
-                        physical_key,
-                        key_symbol,
-                        KeyDeviceType::Keyboard,
-                    ))
-                }
-                EvDevRawEvent::Text { timestamp, text } => {
-                    let Some(keyboard) = keyboard_device() else {
-                        continue;
-                    };
-                    Rc::new(RawTextInputEventArgs::new(keyboard, timestamp, input_root.clone(), text))
-                }
+                        PlatformRawInputEventKind::Touch(PlatformRawTouchEvent::new(
+                            type_,
+                            RawPointerPoint::at(position),
+                            raw_pointer_id,
+                            RawInputModifiers::empty(),
+                        )),
+                    ),
+                ),
+                EvDevRawEvent::Pointer { type_, timestamp, position, modifiers } => Rc::new(
+                    PlatformRawInputEvent::new(
+                        window_id,
+                        device_id,
+                        device_kind,
+                        timestamp,
+                        PlatformRawInputEventKind::Pointer(PlatformRawPointerEvent::new(
+                            type_,
+                            RawPointerPoint::at(position),
+                            modifiers,
+                        )),
+                    ),
+                ),
+                EvDevRawEvent::Wheel { timestamp, position, delta, modifiers } => Rc::new(
+                    PlatformRawInputEvent::new(
+                        window_id,
+                        device_id,
+                        InputDeviceKind::Mouse,
+                        timestamp,
+                        PlatformRawInputEventKind::Wheel(PlatformRawWheelEvent::new(
+                            RawPointerPoint::at(position),
+                            delta,
+                            modifiers,
+                        )),
+                    ),
+                ),
+                EvDevRawEvent::Key { type_, timestamp, key, modifiers, physical_key, key_symbol } => Rc::new(
+                    PlatformRawInputEvent::new(
+                        window_id,
+                        device_id,
+                        InputDeviceKind::Keyboard,
+                        timestamp,
+                        PlatformRawInputEventKind::Key(PlatformRawKeyEvent {
+                            event_type: type_,
+                            key,
+                            modifiers,
+                            physical_key,
+                            key_device_type: KeyDeviceType::Keyboard,
+                            key_symbol,
+                            key_text: None,
+                            alternate_key_text: None,
+                            consumed_modifiers: None,
+                            platform_key_info: None,
+                            platform_event_cookie: None,
+                            platform_cookie_data: None,
+                        }),
+                    ),
+                ),
+                EvDevRawEvent::Text { timestamp, text } => Rc::new(PlatformRawInputEvent::new(
+                    window_id,
+                    device_id,
+                    InputDeviceKind::Keyboard,
+                    timestamp,
+                    PlatformRawInputEventKind::Text(PlatformRawTextEvent::new(text)),
+                )),
             };
             on_input(args);
         }
     }
-}
-
-/// The keyboard device of the platform, as an input device.
-fn keyboard_device() -> Option<Rc<dyn IInputDevice>> {
-    crate::LinuxFramebufferPlatform::keyboard_device().map(|keyboard| keyboard as Rc<dyn IInputDevice>)
 }
 
 /// `InputThread`: waits for the devices and posts what it reads.
@@ -209,19 +220,20 @@ impl EvDevBackend {
             let path = description.path().unwrap_or_default();
             let device = EvDevDevice::open(path).map_err(|error| error.to_string())?;
             let failed = |error: String| format!("{error}: {path}");
-            let (handler, pointer_device): (Box<dyn EvDevDeviceHandler>, Rc<dyn IInputDevice>) = match description {
+            let device_id = InputDeviceId(NEXT_DEVICE.fetch_add(1, Ordering::Relaxed));
+            let (handler, device_kind): (Box<dyn EvDevDeviceHandler>, InputDeviceKind) = match description {
                 EvDevDeviceDescription::TouchScreen(touch) => (
                     Box::new(EvDevSingleTouchScreen::new(device.info(), touch).map_err(failed)?),
-                    TouchDevice::new(),
+                    InputDeviceKind::Touch,
                 ),
                 EvDevDeviceDescription::MultiTouchScreen(touch) => (
                     Box::new(EvDevMultiTouchScreen::new(device.info(), touch).map_err(failed)?),
-                    TouchDevice::new(),
+                    InputDeviceKind::Touch,
                 ),
-                EvDevDeviceDescription::Keyboard(_) => (Box::new(EvDevKeyboard::new()), MouseDevice::new()),
-                EvDevDeviceDescription::Mouse(_) => (Box::new(EvDevMouse::new(device.info())), MouseDevice::new()),
+                EvDevDeviceDescription::Keyboard(_) => (Box::new(EvDevKeyboard::new()), InputDeviceKind::Keyboard),
+                EvDevDeviceDescription::Mouse(_) => (Box::new(EvDevMouse::new(device.info())), InputDeviceKind::Mouse),
             };
-            handlers.push(DeviceEntry { device, handler, dropped: false, pointer_device });
+            handlers.push(DeviceEntry { device, handler, dropped: false, device_id, device_kind });
         }
         *self.state.handlers.borrow_mut() = handlers;
         Ok(())
@@ -258,9 +270,5 @@ impl IInputBackend for EvDevBackend {
             .name("evdev input".to_owned())
             .spawn(move || input_thread(epoll, fds, backend, dispatcher))
             .unwrap_or_else(|error| panic!("Unable to start the input thread: {error}"));
-    }
-
-    fn set_input_root(&self, root: Rc<dyn IInputRoot>) {
-        *self.state.input_root.borrow_mut() = Some(root);
     }
 }

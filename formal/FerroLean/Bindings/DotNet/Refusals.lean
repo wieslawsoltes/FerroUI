@@ -1,4 +1,4 @@
-import FerroLean.Src.FerroUIBase.RefusedCalls
+import FerroLean.Src.FerroUIPlatformCore.RefusedCalls
 
 /-!
   # FerroLean.Bindings.DotNet.Refusals
@@ -6,13 +6,13 @@ import FerroLean.Src.FerroUIBase.RefusedCalls
   FerroUI refuses what an object cannot do for an application, and code of .NET throws, while calls lie in each other: .NET calls FerroUI, that calls
   a handler of .NET, which calls FerroUI again. Neither may end the frames of the other side, so both are kept until the call returns.
 
-  * A refusal belongs to the innermost call it happened in, which its number says (`FerroLean.Src.FerroUIBase.RefusedCalls`).
+  * A refusal belongs to the innermost call it happened in, which its number says (`FerroLean.Src.FerroUIPlatformCore.RefusedCalls`).
   * An exception is kept with the number of the calls around it (`Failed` in `FerroElementBridge.cs`). The call that ends takes the one with its own
     number (`Leave`).
 -/
 
 namespace FerroLean.Bindings.DotNet.Refusals
-open FerroLean.Src.FerroUIBase.RefusedCalls (Work)
+open FerroLean.Src.FerroUIPlatformCore.RefusedCalls (Work)
 
 structure Calls where
   depth : Nat := 0

@@ -3,7 +3,10 @@ import { writeNativeMobileApp } from './mobileNativeWorkspace.mjs';
 export async function androidNativeWorkspace(workspace, toolkit, adbPath) {
     await writeNativeMobileApp(workspace, toolkit, {
         name: 'android-inspector', kind: 'cdylib',
-        platform: { 'ferroui-android': ['src/Android/FerroUI.Android', ['live-inspector']] },
+        platform: {
+            'ferroui-android': ['src/Android/FerroUI.Android'],
+            'ferroui-platform-integration': ['src/FerroUI.Platform.Integration', ['android-skia', 'android-live-inspector']],
+        },
         example: 'src/Android/FerroUI.Android/examples/android_inspector.rs',
         subtitle: 'TextBlock { text: "Review open cases for your team", foreground: "#405679" }',
     });

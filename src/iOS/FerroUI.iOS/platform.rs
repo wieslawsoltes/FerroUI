@@ -112,7 +112,10 @@ pub(crate) fn initialize_graphics_with<T>(
 }
 
 #[cfg(target_os = "ios")]
-pub use uikit::{IosApplicationExtensions, Platform};
+pub use uikit::{register_memory_trim_hook, Platform};
+/// Standalone iOS platform alias (`IosPlatform::new(options)`).
+#[cfg(target_os = "ios")]
+pub type IosPlatform = Platform;
 
 #[cfg(target_os = "ios")]
 mod uikit {
@@ -127,107 +130,31 @@ mod uikit {
     use crate::metal::MetalPlatformGraphics;
     use crate::platform_settings::PlatformSettings;
     use crate::stubs::{CursorFactoryStub, PlatformIconLoaderStub, WindowingPlatformStub};
-    use ferroui_base::input::platform::{KeyGestureFormatInfo, PlatformHotkeyConfiguration};
-    use ferroui_base::input::{IKeyboardDevice, KeyboardDevice};
-    use ferroui_base::media::imaging::{set_platform_image_fetcher, IImageFetcher};
-    use ferroui_base::platform::{ICursorFactory, IPlatformAccessibilitySettings, IPlatformGraphics, IPlatformSettings};
-    use ferroui_base::rendering::composition::Compositor;
-    use ferroui_base::rendering::{IRenderLoop, IRenderTimer, RenderLoop};
-    use ferroui_base::threading::Dispatcher;
-    use ferroui_base::{FerroLocator, LocatorExtensions};
-    use ferroui_controls::application_lifetimes::IActivatableLifetime;
-    use ferroui_controls::platform::{IPlatformIconLoader, IScreenImpl, IWindowingPlatform};
-    use ferroui_controls::AppBuilder;
-    #[cfg(all(not(ferroui_docsrs), feature = "skia", not(feature = "quartz-metal")))]
-    use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
-    #[cfg(all(not(ferroui_docsrs), feature = "skia", not(feature = "quartz-metal")))]
-    use ferroui_skia::SkiaApplicationExtensions;
+    use ferroui_graphics_contracts::platform::IPlatformGraphics;
+    use ferroui_platform_core::rendering::{IRenderLoop, IRenderTimer, RenderLoop};
+    use ferroui_platform_core::threading::Dispatcher;
+    use ferroui_platform_core::{FerroLocator, LocatorExtensions};
+    use ferroui_rendering_contracts::media::imaging::{set_platform_image_fetcher, IImageFetcher};
+    use ferroui_rendering_contracts::platform::{
+        render_interface_supports_dawn, render_interface_supports_open_gl, MemoryTrimLevel,
+    };
+    use ferroui_windowing_contracts::input::platform::{KeyGestureFormatInfo, PlatformHotkeyConfiguration};
+    use ferroui_windowing_contracts::platform::{
+        IActivatableLifetime, ICursorFactory, IPlatformAccessibilitySettings, IPlatformIconLoader, IPlatformSettings,
+        IScreenImpl, IWindowingPlatform,
+    };
     use std::cell::RefCell;
     use std::rc::Rc;
-    use std::sync::Arc;
+    use std::sync::{Arc, RwLock};
 
-    /// Selects the iOS platform for an application.
-    pub trait IosApplicationExtensions {
-        /// Uses the iOS platform with Skia/HarfBuzz by default, or the opt-in
-        /// Quartz Metal/Core Text backend, without an application delegate (an application
-        /// that embeds views in a UIKit application of its own).
-        fn use_ios(&self) -> AppBuilder;
+    static MEMORY_TRIM_HOOK: RwLock<Option<fn(MemoryTrimLevel)>> = RwLock::new(None);
 
-        /// Uses the iOS platform with the application delegate whose
-        /// activations the activatable lifetime of the application reports.
-        fn use_ios_with_delegate(&self, app_delegate: Rc<dyn IFerroAppDelegate>) -> AppBuilder;
-
-        /// Registers UIKit's `UITextChecker` as the spell checker of the application once the
-        /// platform services are set up, so that a `TextBox` with `IsSpellCheckEnabled`
-        /// underlines its misspelled words (#1261).
-        fn use_platform_spell_checker(&self) -> AppBuilder;
-
-        /// Registers `UNUserNotificationCenter` as the notification service of the application
-        /// once the platform services are set up, so that `AppNotificationManager` shows the
-        /// notifications in the notification center (#1276). Without this call
-        /// `AppNotificationManager::is_supported()` is `false`.
-        fn use_platform_app_notifications(&self) -> AppBuilder;
-
-        /// Registers the badge count of the application's icon as the badge service of the
-        /// application once the platform services are set up, so that
-        /// `BadgeNotificationManager` shows its count on the home screen (#1276). Without this
-        /// call `BadgeNotificationManager::is_supported()` is `false`.
-        fn use_platform_badge_notifications(&self) -> AppBuilder;
-
-        /// Registers the quick actions of the home screen icon as the jump list service of the
-        /// application once the platform services are set up, so that `JumpList` sets them and
-        /// reports the action the user chooses (#1276). Without this call
-        /// `JumpList::is_supported()` is `false`.
-        fn use_platform_jump_list(&self) -> AppBuilder;
-    }
-
-    fn use_ios(builder: &AppBuilder, app_delegate: Option<Rc<dyn IFerroAppDelegate>>) -> AppBuilder {
-        // Text follows Dynamic Type and Bold Text (#1831), as users of a phone expect of every
-        // application.
-        let builder = builder
-            .use_standard_runtime_platform_subsystem()
-            .use_windowing_subsystem(move || Platform::register(app_delegate.clone()), "iOS")
-            // The edge swipe back of the platform reaches the application through the back
-            // navigation of the top levels (#1827), so it is in use from the start.
-            .with_back_navigation()
-            .with_controls_text_scaling();
-        #[cfg(all(not(ferroui_docsrs), feature = "quartz-metal"))]
-        let builder = {
-            use ferroui_quartz::QuartzApplicationExtensions;
-            builder.use_quartz()
-        };
-        #[cfg(all(not(ferroui_docsrs), feature = "skia", not(feature = "quartz-metal")))]
-        let builder = builder.use_harfbuzz().use_skia();
-        // When built with `--no-default-features` (neither `skia` nor `quartz-metal`), the caller
-        // chains an external render backend such as `.use_progpu()` or `.use_progpu_rust()`.
-        builder
-    }
-
-    impl IosApplicationExtensions for AppBuilder {
-        fn use_ios(&self) -> AppBuilder {
-            use_ios(self, None)
-        }
-
-        fn use_ios_with_delegate(&self, app_delegate: Rc<dyn IFerroAppDelegate>) -> AppBuilder {
-            use_ios(self, Some(app_delegate))
-        }
-
-        fn use_platform_spell_checker(&self) -> AppBuilder {
-            self.after_platform_services_setup(|_| {
-                crate::IosSpellChecker::register();
-            })
-        }
-
-        fn use_platform_app_notifications(&self) -> AppBuilder {
-            self.after_platform_services_setup(|_| crate::IosAppNotificationManager::register())
-        }
-
-        fn use_platform_badge_notifications(&self) -> AppBuilder {
-            self.after_platform_services_setup(|_| crate::IosBadgeNotificationManager::register())
-        }
-
-        fn use_platform_jump_list(&self) -> AppBuilder {
-            self.after_platform_services_setup(|_| crate::IosJumpList::register())
+    /// Registers a process-wide memory-trim callback invoked on UIKit memory warnings
+    /// and background transitions (used by `ferroui-platform-integration` to forward
+    /// to `Compositor::request_memory_trim`).
+    pub fn register_memory_trim_hook(hook: Option<fn(MemoryTrimLevel)>) {
+        if let Ok(mut slot) = MEMORY_TRIM_HOOK.write() {
+            *slot = hook;
         }
     }
 
@@ -241,18 +168,17 @@ mod uikit {
         /// The rendering mode the graphics are of.
         rendering_mode: Option<IosRenderingMode>,
         timer: Option<Arc<DisplayLinkTimer>>,
-        compositor: Option<Rc<Compositor>>,
         settings: Option<Rc<PlatformSettings>>,
     }
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         /// The state of the platform: what the reference keeps in static
         /// fields. The platform is registered on the main thread, and its
         /// state is read there.
         static STATE: RefCell<PlatformState> = RefCell::new(PlatformState::default());
     }
 
-    /// The iOS platform.
+    /// The standalone iOS platform.
     pub struct Platform;
 
     impl Platform {
@@ -284,16 +210,7 @@ mod uikit {
             STATE.with(|state| state.borrow().timer.clone())
         }
 
-        /// The compositor of the platform.
-        pub(crate) fn compositor() -> Option<Rc<Compositor>> {
-            STATE.with(|state| state.borrow().compositor.clone())
-        }
-
         /// The settings of the platform, once the platform is registered.
-        /// They are created when first asked for, here or through the
-        /// locator. The reference finds them in the locator and casts
-        /// them to their class; the contract of the port has no cast, so
-        /// the platform keeps the object it registers.
         pub(crate) fn settings() -> Option<Rc<PlatformSettings>> {
             STATE.with(|state| {
                 let mut state = state.borrow_mut();
@@ -302,12 +219,32 @@ mod uikit {
             })
         }
 
-        /// Registers the services of the platform.
+        /// Forwards a UIKit memory warning or background transition to the registered hook.
+        pub(crate) fn notify_memory_trim(level: MemoryTrimLevel) {
+            if let Ok(guard) = MEMORY_TRIM_HOOK.read() {
+                if let Some(hook) = *guard {
+                    hook(level);
+                }
+            }
+        }
+
+        /// Standalone entry point initializing the iOS platform with explicit options.
+        pub fn new(options: IosPlatformOptions) -> Arc<dyn IPlatformGraphics> {
+            Self::initialize(options)
+        }
+
+        /// Standalone entry point initializing the iOS platform with explicit options.
+        pub fn initialize(options: IosPlatformOptions) -> Arc<dyn IPlatformGraphics> {
+            FerroLocator::current_mutable().bind_to_self(Rc::new(options));
+            Self::register_standalone(None)
+        }
+
+        /// Registers the standalone iOS platform services without requiring `ferroui-controls`
+        /// or a specific renderer backend.
         ///
         /// # Panics
-        /// Panics when none of the rendering modes of the options can be
-        /// applied.
-        pub fn register(app_delegate: Option<Rc<dyn IFerroAppDelegate>>) {
+        /// Panics when none of the rendering modes of the options can be applied.
+        pub fn register_standalone(app_delegate: Option<Rc<dyn IFerroAppDelegate>>) -> Arc<dyn IPlatformGraphics> {
             let options =
                 FerroLocator::current().get_service::<IosPlatformOptions>().unwrap_or_default();
 
@@ -318,7 +255,6 @@ mod uikit {
                 Some(timer) => timer,
                 None => DisplayLinkTimer::new(),
             };
-            let keyboard = KeyboardDevice::new();
 
             STATE.with(|state| {
                 let mut state = state.borrow_mut();
@@ -336,7 +272,6 @@ mod uikit {
             let icon_loader: Rc<dyn IPlatformIconLoader> = Rc::new(PlatformIconLoaderStub);
             let render_timer: Arc<dyn IRenderTimer> = timer;
             let render_loop: Arc<dyn IRenderLoop> = RenderLoop::from_timer(render_timer);
-            let keyboard: Rc<dyn IKeyboardDevice> = keyboard;
 
             let locator = FerroLocator::current_mutable();
             locator
@@ -348,8 +283,6 @@ mod uikit {
                 .to_constant(windowing_platform)
                 .bind::<dyn IPlatformSettings>()
                 .to_lazy(|| Platform::settings().map(|settings| settings as Rc<dyn IPlatformSettings>))
-                // The accessibility settings of the system, for text scaling, which every iOS
-                // application has (`use_ios`), and the scroll bars (#1831).
                 .bind::<dyn IPlatformAccessibilitySettings>()
                 .to_lazy(|| Platform::settings().map(|settings| settings as Rc<dyn IPlatformAccessibilitySettings>))
                 .bind::<dyn IPlatformIconLoader>()
@@ -359,30 +292,15 @@ mod uikit {
                 .bind_to_self(Rc::new(PlatformHotkeyConfiguration::apple()))
                 .bind_to_self(Rc::new(KeyGestureFormatInfo::apple()))
                 .bind::<Arc<dyn IRenderLoop>>()
-                .to_constant(Rc::new(render_loop))
-                .bind::<dyn IKeyboardDevice>()
-                .to_constant(keyboard);
-            // The session of the `http:` and `https:` images, made by the first one (#1906): a hook
-            // only the loading of a bitmap image reads, so that an application that loads none
-            // keeps none of it (docs/binary-size.md, section 4.36).
+                .to_constant(Rc::new(render_loop));
+
+            // The session of the `http:` and `https:` images, made by the first one (#1906).
             set_platform_image_fetcher(|| Some(Rc::new(IosImageFetcher::new()) as Rc<dyn IImageFetcher>));
 
             if let Some(app_delegate) = app_delegate {
                 let lifetime: Rc<dyn IActivatableLifetime> = ActivatableLifetime::new(&*app_delegate);
                 locator.bind::<dyn IActivatableLifetime>().to_constant(lifetime);
             }
-
-            // The synchronous commits (`paint`, after a layout of the view) render on this thread,
-            // the main thread, so that the frame of a new size is presented with the transaction that
-            // gives the layer that size (`MetalRenderTarget::begin_rendering`), as on macOS.
-            let compositor = Compositor::new(Some(graphics), true);
-            if ferroui_base::rendering::FirstFramePipelines::current()
-                == ferroui_base::rendering::FirstFramePipelines::Prewarm
-            {
-                compositor.prepare_render_interface();
-            }
-            STATE.with(|state| state.borrow_mut().compositor = Some(compositor.clone()));
-            locator.bind_to_self(compositor);
 
             // Observe iOS memory warnings & background transitions globally so embedded `FerroView`
             // apps (without `FerroAppDelegate`) still reclaim GPU/text caches under memory pressure.
@@ -395,10 +313,10 @@ mod uikit {
                 };
                 let center = NSNotificationCenter::defaultCenter();
                 // SAFETY: notification name constants come from UIKit; the blocks live for the
-                // process lifetime and only trigger thread-safe compositor trim requests.
+                // process lifetime and only invoke the thread-safe memory trim hook.
                 unsafe {
                     let mem_block = RcBlock::new(|_note: std::ptr::NonNull<NSNotification>| {
-                        Compositor::request_memory_trim(ferroui_base::platform::MemoryTrimLevel::Critical);
+                        Platform::notify_memory_trim(MemoryTrimLevel::Critical);
                     });
                     let _ = center.addObserverForName_object_queue_usingBlock(
                         Some(UIApplicationDidReceiveMemoryWarningNotification),
@@ -407,7 +325,7 @@ mod uikit {
                         &mem_block,
                     );
                     let bg_block = RcBlock::new(|_note: std::ptr::NonNull<NSNotification>| {
-                        Compositor::request_memory_trim(ferroui_base::platform::MemoryTrimLevel::Background);
+                        Platform::notify_memory_trim(MemoryTrimLevel::Background);
                     });
                     let _ = center.addObserverForName_object_queue_usingBlock(
                         Some(UIApplicationDidEnterBackgroundNotification),
@@ -417,6 +335,8 @@ mod uikit {
                     );
                 }
             });
+
+            graphics
         }
 
         /// The graphics of the first mode of the options that can be
@@ -426,12 +346,7 @@ mod uikit {
             opts: &IosPlatformOptions,
         ) -> (Arc<dyn IPlatformGraphics>, Option<Arc<EaglPlatformGraphics>>, IosRenderingMode) {
             let graphics = initialize_graphics_with(opts, |rendering_mode| match rendering_mode {
-                IosRenderingMode::OpenGl
-                    if cfg!(feature = "quartz-metal")
-                        || !ferroui_base::platform::render_interface_supports_open_gl() =>
-                {
-                    None
-                }
+                IosRenderingMode::OpenGl if !render_interface_supports_open_gl() => None,
                 IosRenderingMode::OpenGl => EaglPlatformGraphics::try_create().map(|eagl_graphics| {
                     let graphics: Arc<dyn IPlatformGraphics> = eagl_graphics.clone();
                     (graphics, Some(eagl_graphics), rendering_mode)
@@ -440,7 +355,7 @@ mod uikit {
                     let graphics: Arc<dyn IPlatformGraphics> = metal_graphics;
                     (graphics, None, rendering_mode)
                 }),
-                IosRenderingMode::Dawn if !ferroui_base::platform::render_interface_supports_dawn() => None,
+                IosRenderingMode::Dawn if !render_interface_supports_dawn() => None,
                 IosRenderingMode::Dawn => {
                     #[cfg(feature = "dawn")]
                     {

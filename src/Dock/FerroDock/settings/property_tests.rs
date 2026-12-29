@@ -4,7 +4,7 @@ use ferroui_base::data::BindingMode;
 use ferroui_base::threading::CancellationToken;
 use ferroui_base::{FerroObject, FerroObjectImpl, Ref};
 use ferroui_controls::{AppBuilder, Border, Control, StackPanel};
-use ferroui_headless::{FerroTestApplicationAttribute, FerroTestAssembly, HeadlessUnitTestSession};
+use ferroui_platform_integration::headless::{FerroTestApplicationAttribute, FerroTestAssembly, HeadlessUnitTestSession};
 fn build() -> AppBuilder {
     crate::settings::test_app_builder::TestAppBuilder::build_ferro_app()
 }

@@ -574,7 +574,8 @@ fn resource_and_named_reference_drags_preserve_the_inspector_destination_and_can
     impl IPlatformDragSource for Capture {
         fn do_drag_drop_async(
             &self,
-            _: &PointerPressedEventArgs,
+            _: Option<&dyn ferroui_controls::platform::ITopLevelImpl>,
+            _: &ferroui_base::input::WindowDragTrigger,
             data: Rc<dyn IDataTransfer>,
             effects: DragDropEffects,
         ) -> LocalBoxFuture<DragDropEffects> {

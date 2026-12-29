@@ -1,6 +1,6 @@
 //! Shared Linux/X11 evdev+8 scan-code to [`PhysicalKey`] mapping.
 
-use ferroui_base::input::PhysicalKey;
+use ferroui_windowing_contracts::input::PhysicalKey;
 
 /// Maps an X11/evdev+8 scan code (`1..=255`) to a FerroUI [`PhysicalKey`].
 pub fn physical_key_from_scan_code(scan_code: i32) -> PhysicalKey {

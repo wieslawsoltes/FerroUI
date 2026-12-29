@@ -8,19 +8,34 @@
 
 use crate::ferro_app_delegate::{FerroAppDelegate, IFerroAppInternalDelegate};
 use crate::ferro_view::FerroView;
-use crate::single_view_lifetime::SingleViewLifetime;
 use crate::view_controller::DefaultFerroViewController;
-use ferroui_controls::Application;
 use objc2::rc::{Allocated, Retained};
-use objc2::{define_class, msg_send, DefinedClass, MainThreadMarker, MainThreadOnly, Message};
 use objc2::runtime::AnyObject;
+use objc2::{define_class, msg_send, DefinedClass, MainThreadMarker, MainThreadOnly, Message};
 use objc2_foundation::{NSObjectProtocol, NSSet, NSUserActivity};
-use objc2_ui_kit::{UIApplication, UIOpenURLContext};
 use objc2_ui_kit::{
-    UIResponder, UIScene, UISceneConnectionOptions, UISceneDelegate, UISceneSession, UIWindow, UIWindowScene,
-    UIWindowSceneDelegate, UIWindowSceneSessionRoleApplication,
+    UIApplication, UIOpenURLContext, UIResponder, UIScene, UISceneConnectionOptions, UISceneDelegate, UISceneSession,
+    UIWindow, UIWindowScene, UIWindowSceneDelegate, UIWindowSceneSessionRoleApplication,
 };
 use std::cell::RefCell;
+use std::rc::Rc;
+
+/// Callback invoked by [`FerroSceneDelegate`] when a new application [`UIWindowScene`]
+/// connects, allowing the UI layer (`ferroui-platform-integration`) or a standalone host
+/// to attach its [`FerroView`] and root view controller.
+pub type SceneWindowInitHook = Rc<dyn Fn(&UIWindow, MainThreadMarker)>;
+
+ferroui_platform_core::ferro_thread_local! {
+    static SCENE_WINDOW_INIT_HOOK: RefCell<Option<SceneWindowInitHook>> = const { RefCell::new(None) };
+}
+
+/// Registers a hook that populates a newly connected scene's [`UIWindow`].
+///
+/// When no hook is registered, [`FerroSceneDelegate`] creates a standalone [`FerroView`]
+/// inside a [`DefaultFerroViewController`].
+pub fn register_scene_window_init_hook(hook: Option<SceneWindowInitHook>) {
+    SCENE_WINDOW_INIT_HOOK.with(|slot| *slot.borrow_mut() = hook);
+}
 
 /// The instance variables of the delegate.
 #[derive(Default)]
@@ -80,16 +95,14 @@ define_class!(
             let Some(window_scene) = scene.downcast_ref::<UIWindowScene>() else {
                 return;
             };
-            let Some(lifetime) = Application::current().and_then(|application| application.application_lifetime())
-            else {
-                return;
-            };
-            let Some(lifetime) = lifetime.as_any().downcast_ref::<SingleViewLifetime>() else {
-                return;
-            };
 
             let window = UIWindow::initWithWindowScene(mtm.alloc(), window_scene);
-            init_window(&window, lifetime, mtm);
+            let hook = SCENE_WINDOW_INIT_HOOK.with(|slot| slot.borrow().clone());
+            if let Some(hook) = hook {
+                hook(&window, mtm);
+            } else {
+                init_standalone_window(&window, mtm);
+            }
             *self.ivars().window.borrow_mut() = Some(window.clone());
 
             window.makeKeyAndVisible();
@@ -143,11 +156,6 @@ fn dispatch_connection_options(connection_options: &UISceneConnectionOptions, mt
         observer(connection_options);
     }
     with_app_delegate(mtm, |app_delegate| {
-        // The headers declare the two sets as never null, and the
-        // bindings fail on a null one; UIKit returns null for a scene
-        // that is connected without any (seen in the simulator, iOS
-        // 26.4), which the reference allows for. So the two properties
-        // are read as optional.
         // SAFETY: the two properties of the connection options, each a
         // set of the type of its elements or null.
         let (activities, url_contexts): (Option<Retained<NSSet<NSUserActivity>>>, Option<Retained<NSSet<UIOpenURLContext>>>) =
@@ -167,14 +175,12 @@ fn dispatch_connection_options(connection_options: &UISceneConnectionOptions, mt
     });
 }
 
-/// Gives `window` a view with the main view of the lifetime, under a view
-/// controller of the platform.
-pub(crate) fn init_window(window: &UIWindow, lifetime: &SingleViewLifetime, mtm: MainThreadMarker) {
+/// Gives `window` a standalone [`FerroView`] under a [`DefaultFerroViewController`].
+pub fn init_standalone_window(window: &UIWindow, mtm: MainThreadMarker) -> Retained<FerroView> {
     let view = FerroView::new(mtm);
-    lifetime.set_view(Some(view.clone()));
-
     let controller = DefaultFerroViewController::new(mtm);
     controller.setView(Some(&view));
     window.setRootViewController(Some(&controller));
     view.init_with_controller(controller.controller());
+    view
 }

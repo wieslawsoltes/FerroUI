@@ -364,7 +364,7 @@ fn measure_the_control_catalog_against_the_models() {
         models.borrow_mut().push(model);
         path
     };
-    let open_gl = export("src/FerroUI.OpenGL", "ferroui-opengl", &[&base, &controls], None);
+    let open_gl = export("src/FerroUI.Controls.OpenGL", "ferroui-controls-opengl", &[&base, &controls], None);
     let mini_mvvm = export("samples/MiniMvvm", "mini-mvvm", &[&base], None);
 
     // The model of the sample, as the build scans it.

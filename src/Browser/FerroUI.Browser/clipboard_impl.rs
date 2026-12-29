@@ -4,15 +4,15 @@ use crate::browser_data_transfer_helper::{IReadableDataItems, JsReadableDataItem
 use crate::interop::completion_helper::PromiseError;
 use crate::interop::input_helper;
 use crate::windowing_platform::BrowserWindowingPlatform;
-use ferroui_base::input::platform::{ClipboardError, IClipboardChangeImpl, IClipboardImpl};
-use ferroui_base::reactive::{Disposable, Subscription};
-use ferroui_base::utilities::HandlerList;
-use ferroui_base::input::{
+use ferroui_windowing_contracts::input::platform::{ClipboardError, IClipboardChangeImpl, IClipboardImpl};
+use ferroui_platform_core::{Disposable, Subscription};
+use ferroui_platform_core::utilities::HandlerList;
+use ferroui_windowing_contracts::input::{
     AsyncDataTransferItemExtensions, DataFormat, DataFormatKind, IAsyncDataTransfer, IAsyncDataTransferItem,
     LocalBoxFuture,
 };
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_graphics_contracts::platform::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
 use std::rc::Rc;
 
 /// A value of an item written to the clipboard.
@@ -58,7 +58,7 @@ pub(crate) trait IClipboardPage {
 
 struct ClipboardPage;
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     /// The handlers of `clipboardchange` while the page listens.
     static CONTENT_CHANGED: HandlerList<dyn Fn()> = HandlerList::new();
 }
@@ -321,8 +321,8 @@ impl IClipboardImpl for ClipboardImpl {
 mod tests {
     use super::*;
     use crate::browser_data_transfer_helper::tests::{FakeReadableDataItem, FakeReadableDataItems, FakeValue};
-    use ferroui_base::input::platform::ClipboardErrorKind;
-    use ferroui_base::input::{DataTransfer, DataTransferItem};
+    use ferroui_windowing_contracts::input::platform::ClipboardErrorKind;
+    use ferroui_windowing_contracts::input::{DataTransfer, DataTransferItem};
     use std::cell::RefCell;
     use std::future::Future;
     use std::task::{Context, Poll, Waker};

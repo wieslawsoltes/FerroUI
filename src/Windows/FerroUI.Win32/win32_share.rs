@@ -9,8 +9,8 @@
 //! user model ID of the target) or `ShareCanceled` (Windows 10 version 2004 and later; before it,
 //! the destruction of the package without a completed share is the cancellation).
 
-use ferroui_base::input::DataPackage;
-use ferroui_base::platform::ShareError;
+use ferroui_windowing_contracts::input::DataPackage;
+use ferroui_windowing_contracts::platform::ShareError;
 
 /// What the backend puts in the data package of the share UI, read from the package of the
 /// request.
@@ -123,10 +123,10 @@ mod imp {
         TypedEventHandlerDataPackageShareCompletedImpl, TypedEventHandlerDataTransferManagerDataRequested,
         TypedEventHandlerDataTransferManagerDataRequestedImpl, WinRTApiInformation, WinRTInspectable,
     };
-    use ferroui_base::input::LocalBoxFuture;
-    use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-    use ferroui_base::platform::storage::IStorageItem as FerroStorageItem;
-    use ferroui_base::platform::{IShareImpl, ShareRequest, ShareResult};
+    use ferroui_windowing_contracts::input::LocalBoxFuture;
+    use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+    use ferroui_windowing_contracts::storage::IStorageItem as FerroStorageItem;
+    use ferroui_windowing_contracts::platform::{IShareImpl, ShareRequest, ShareResult};
     use ferroui_microcom::{ComPtr, Guid, HResult, IUnknown, Interface, RawHResult};
     use std::cell::{Cell, OnceCell};
     use std::ffi::c_void;
@@ -149,7 +149,7 @@ mod imp {
         ) -> RawHResult;
     }
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         static SUPPORTED: OnceCell<bool> = const { OnceCell::new() };
     }
 

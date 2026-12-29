@@ -1,23 +1,7 @@
 use crate::automation::{AutomationError, peers::AutomationPeer};
 use ferroui_base::Ref;
 
-/// How a window is displayed.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum WindowVisualState {
-    Normal,
-    Maximized,
-    Minimized,
-}
-
-/// Whether a window is available for user interaction.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum WindowInteractionState {
-    Running,
-    Closing,
-    ReadyForUserInteraction,
-    BlockedByModalWindow,
-    NotResponding,
-}
+pub use ferroui_accessibility_contracts::{WindowInteractionState, WindowVisualState};
 
 /// Allows assistive technology to inspect and close a window or an embedded dialog.
 pub trait IWindowProvider {

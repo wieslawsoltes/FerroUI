@@ -6,17 +6,17 @@ use crate::gpu_handle_wrap_feature::GpuHandleWrapFeature;
 use crate::helpers::ComResultExt;
 use crate::interop::*;
 use crate::top_level_impl::SurfaceTopLevel;
-use ferroui_base::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
-use ferroui_base::platform::{
+use ferroui_graphics_contracts::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
+use ferroui_graphics_contracts::platform::{
     IExternalObjectsHandleWrapRenderInterfaceContextFeature, IOptionalFeatureProvider, IPlatformGraphics,
     IPlatformGraphicsContext, IPlatformHandle, PlatformRenderTargetState,
     KnownPlatformGraphicsExternalImageHandleTypes, KnownPlatformGraphicsExternalSemaphoreHandleTypes,
     PlatformGraphicsExternalImageFormat, PlatformGraphicsExternalImageProperties,
 };
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
-use ferroui_base::threading::Dispatcher;
-use ferroui_base::PixelSize;
+use ferroui_platform_core::IDisposable;
+use ferroui_graphics_contracts::CompositionGpuImportedImageSynchronizationCapabilities;
+use ferroui_platform_core::threading::Dispatcher;
+use ferroui_geometry::PixelSize;
 use ferroui_microcom::{ComPtr, HResult};
 use ferroui_metal::{
     IMetalDevice, IMetalExternalObjectsFeature, IMetalExternalTexture, IMetalPlatformSurface,
@@ -95,7 +95,7 @@ impl MetalPlatformGraphics {
     }
 
     fn create_device(&self) -> Result<ComPtr<IFrnMetalDevice>, HResult> {
-        ferroui_base::start_time!(Device);
+        ferroui_platform_core::start_time!(Device);
         self.display.create_device()?.ok_or(HResult::POINTER)
     }
 
@@ -136,8 +136,8 @@ impl IPlatformGraphics for MetalPlatformGraphics {
 pub mod ahead {
     use super::*;
     use crate::{FerroNativePlatformOptions, FerroNativeRenderingMode};
-    use ferroui_base::utilities::MadeAhead;
-    use ferroui_base::{FerroLocator, LocatorExtensions};
+    use ferroui_platform_core::utilities::MadeAhead;
+    use ferroui_platform_core::{FerroLocator, LocatorExtensions};
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::time::Duration;
 
@@ -181,7 +181,7 @@ pub mod ahead {
         // Where there is no thread, both are dropped, and the platform makes its own.
         let _ = std::thread::Builder::new().name("ferroui-start".into()).spawn(move || {
             let device = {
-                ferroui_base::start_time!(Device);
+                ferroui_platform_core::start_time!(Device);
                 // SAFETY: the function gives a reference of the caller's, or null.
                 unsafe { ComPtr::from_raw(CreateFerroNativeMetalDevice()) }
             };
@@ -197,7 +197,7 @@ pub mod ahead {
 
     /// Whether the thread that makes the device goes on with it: what the renderer needs of the device comes
     /// from there, and the platform has nothing to prepare.
-    pub(crate) fn goes_on() -> bool {
+    pub fn goes_on() -> bool {
         IS_ASKED.load(Ordering::Relaxed)
     }
 
@@ -210,7 +210,7 @@ pub mod ahead {
     pub(super) fn time_first_frame() {
         extern "C" fn on_screen(seconds_ago: f64) {
             let ago = Duration::try_from_secs_f64(seconds_ago).unwrap_or_default();
-            ferroui_base::diagnostics::start_times::on_screen(ago);
+            ferroui_platform_core::diagnostics::start_times::on_screen(ago);
         }
         static IS_HEARD: std::sync::Once = std::sync::Once::new();
         // SAFETY: the native side calls it once, with a number, on a thread of the system.
@@ -221,7 +221,7 @@ pub mod ahead {
 /// A Metal device and its command queue.
 pub struct MetalDevice {
     weak_self: std::rc::Weak<MetalDevice>,
-    sync_root: ferroui_base::utilities::DisposableLock,
+    sync_root: ferroui_platform_core::utilities::DisposableLock,
     handle_wrap_feature: Rc<GpuHandleWrapFeature>,
     external_objects_feature: Rc<MetalExternalObjectsFeature>,
     native: RefCell<Option<ComPtr<IFrnMetalDevice>>>,
@@ -234,7 +234,7 @@ impl MetalDevice {
     ) -> Rc<MetalDevice> {
         Rc::new_cyclic(|weak_self| MetalDevice {
             weak_self: weak_self.clone(),
-            sync_root: ferroui_base::utilities::DisposableLock::new(),
+            sync_root: ferroui_platform_core::utilities::DisposableLock::new(),
             handle_wrap_feature: Rc::new(GpuHandleWrapFeature::new(memory_helper)),
             external_objects_feature: Rc::new(MetalExternalObjectsFeature::new(&native, weak_self.clone())),
             native: RefCell::new(Some(native)),
@@ -505,7 +505,7 @@ impl IMetalExternalObjectsFeature for MetalExternalObjectsFeature {
         };
 
         if handle.handle_descriptor() != Some(KnownPlatformGraphicsExternalImageHandleTypes::IO_SURFACE_REF) {
-            ferroui_base::refuse!(
+            ferroui_platform_core::refuse!(
                 NotSupported,
                 return Rc::new(ImportedTexture { texture: RefCell::new(None) }),
                 "Specified method is not supported."
@@ -521,7 +521,7 @@ impl IMetalExternalObjectsFeature for MetalExternalObjectsFeature {
             .and_then(|texture| texture.ok_or(HResult::POINTER));
         let texture = match texture {
             Ok(texture) => Some(texture),
-            Err(error) => ferroui_base::refuse!(State, None, "Native call failed: {error}"),
+            Err(error) => ferroui_platform_core::refuse!(State, None, "Native call failed: {error}"),
         };
         Rc::new(ImportedTexture { texture: RefCell::new(texture) })
     }
@@ -531,7 +531,7 @@ impl IMetalExternalObjectsFeature for MetalExternalObjectsFeature {
     /// native device cannot import it.
     fn import_shared_event(&self, handle: Rc<dyn IPlatformHandle>) -> Rc<dyn IMetalSharedEvent> {
         if handle.handle_descriptor() != Some(KnownPlatformGraphicsExternalSemaphoreHandleTypes::METAL_SHARED_EVENT) {
-            ferroui_base::refuse!(
+            ferroui_platform_core::refuse!(
                 NotSupported,
                 return Rc::new(SharedEvent { inner: RefCell::new(None) }),
                 "Specified method is not supported."
@@ -546,7 +546,7 @@ impl IMetalExternalObjectsFeature for MetalExternalObjectsFeature {
             .and_then(|event| event.ok_or(HResult::POINTER));
         let inner = match inner {
             Ok(inner) => Some(inner),
-            Err(error) => ferroui_base::refuse!(State, None, "Native call failed: {error}"),
+            Err(error) => ferroui_platform_core::refuse!(State, None, "Native call failed: {error}"),
         };
         Rc::new(SharedEvent { inner: RefCell::new(inner) })
     }
@@ -556,7 +556,7 @@ impl IMetalExternalObjectsFeature for MetalExternalObjectsFeature {
     fn submit_wait(&self, event: &dyn IMetalSharedEvent, wait_for_value: u64) {
         let event = SharedEvent::from_contract(event).native();
         if let Err(error) = self.native().submit_wait(Some(&*event), wait_for_value) {
-            ferroui_base::refuse!(State, (), "Native call failed: {error}");
+            ferroui_platform_core::refuse!(State, (), "Native call failed: {error}");
         }
     }
 
@@ -565,7 +565,7 @@ impl IMetalExternalObjectsFeature for MetalExternalObjectsFeature {
     fn submit_signal(&self, event: &dyn IMetalSharedEvent, signal_value: u64) {
         let event = SharedEvent::from_contract(event).native();
         if let Err(error) = self.native().submit_signal(Some(&*event), signal_value) {
-            ferroui_base::refuse!(State, (), "Native call failed: {error}");
+            ferroui_platform_core::refuse!(State, (), "Native call failed: {error}");
         }
     }
 }
@@ -694,7 +694,7 @@ impl IPlatformRenderSurfaceRenderTarget for MetalRenderTarget {
 
 impl IMetalPlatformSurfaceRenderTarget for MetalRenderTarget {
     fn begin_rendering(&self) -> Rc<dyn IMetalPlatformSurfaceRenderingSession> {
-        ferroui_base::start_time!(Drawable);
+        ferroui_platform_core::start_time!(Drawable);
         let session = self.native().begin_drawing().check();
         Rc::new(MetalDrawingSession { session: RefCell::new(session) })
     }
@@ -746,7 +746,7 @@ impl IMetalPlatformSurfaceRenderingSession for MetalDrawingSession {
     }
 
     fn dispose(&self) {
-        ferroui_base::start_time!(Present);
+        ferroui_platform_core::start_time!(Present);
         let session = self.session.borrow_mut().take();
         drop(session);
     }
@@ -758,7 +758,7 @@ mod tests {
     // a native device that is implemented here and records its calls.
     use super::*;
     use crate::gpu_handle_wrap_feature::tests::helper;
-    use ferroui_base::platform::PlatformHandle;
+    use ferroui_windowing_contracts::platform::PlatformHandle;
 
     type Log = Rc<RefCell<Vec<String>>>;
 

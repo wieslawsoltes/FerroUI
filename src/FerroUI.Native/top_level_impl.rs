@@ -3,7 +3,7 @@
 //! events.
 
 #[cfg(feature = "platform-wheel-delta")]
-use ferroui_base::input::PlatformWheelDelta;
+use ferroui_windowing_contracts::input::PlatformWheelDelta;
 use crate::clipboard_data_transfer::ClipboardDataTransfer;
 use crate::clipboard_read_session::ClipboardReadSession;
 use crate::cursor::FerroNativeCursor;
@@ -31,51 +31,86 @@ use crate::ferro_native_gl_platform_graphics::GlPlatformSurface;
 use crate::metal::MetalPlatformSurface;
 use crate::native_control_host_impl::NativeControlHostImpl;
 use crate::platform_behavior_inhibition::PlatformBehaviorInhibition;
-use ferroui_base::input::platform::{IClipboard, PlatformDataTransfer};
-use ferroui_base::input::raw::{
-    IDragDropDevice, RawDragEvent, IRawInputEventArgs, RawKeyEventArgs, RawMouseWheelEventArgs, RawPointerEventArgs, RawPointerEventType,
-    RawPointerGestureEventArgs, RawPointerPoint, RawTextInputEventArgs,
-};
-use ferroui_base::input::text_input::ITextInputMethodImpl;
-use ferroui_base::media::MediaContext;
-use ferroui_base::input::{
-    DragDropEffects, IDataTransfer, CaptureSource, IInputDevice, IInputRoot, IKeyboardDevice, IPointer, KeyDeviceType, MouseDevice, PenDevice,
-    KnownPlatformKeyInfoFormats, PlatformKeyInfo, StandardCursorType,
-};
-use ferroui_base::platform::surfaces::{
+use ferroui_accessibility_contracts::IAccessibilityNode;
+use ferroui_geometry::{Matrix, PixelPoint, Point, Rect, Size, Vector};
+use ferroui_graphics_contracts::platform::surfaces::{
     FramebufferLockProperties, IFramebufferPlatformSurface, IFramebufferRenderTarget, IPlatformRenderSurface,
     IPlatformRenderSurfaceRenderTarget,
 };
-use ferroui_base::platform::{
-    ICursorFactory, ICursorImpl, ILockedFramebuffer, IMacOSTopLevelPlatformHandle, IPlatformBehaviorInhibition,
-    RenderTargetSceneInfo,
-};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_base::utilities::ThreadBound;
-use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, Point, Rect, Ref, Size, Vector, Visual};
-use ferroui_controls::automation::peers::{AutomationPeer, ControlAutomationPeer};
-use ferroui_controls::platform::{
-    INativeControlHostImpl, IPlatformHandle, IPopupImpl, IScreenImpl, ITopLevelImpl, PlatformThemeVariant,
-};
-use ferroui_controls::{
-    AcrylicPlatformCompensationLevels, Control, TopLevel, WindowResizeReason, WindowTransparencyLevel,
-};
+use ferroui_graphics_contracts::platform::{ILockedFramebuffer, RenderTargetSceneInfo};
 #[cfg(any(feature = "text-editor", feature = "platform-wheel-delta", feature = "trackpad-scroll"))]
 use ferroui_microcom::{make_com_with, InterfaceEntry};
 use ferroui_microcom::{ComPtr, HResult, ImplementedBy};
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+use ferroui_platform_core::utilities::ThreadBound;
+use ferroui_platform_core::{FerroLocator, IDisposable, IPlatformHandle, LocatorExtensions};
+use ferroui_windowing_contracts::input::platform::{IClipboard, PlatformDataTransfer};
+use ferroui_windowing_contracts::input::raw::{
+    InputDeviceId, InputDeviceKind, PlatformRawDragEvent, PlatformRawGestureEvent, PlatformRawInputEvent,
+    PlatformRawInputEventKind, PlatformRawKeyEvent, PlatformRawPointerEvent, PlatformRawTextEvent,
+    PlatformRawWheelEvent, RawPointerEventType, RawPointerPoint,
+};
+use ferroui_windowing_contracts::input::text_input::ITextInputMethodImpl;
+use ferroui_windowing_contracts::input::{
+    DragDropEffects, IDataTransfer, KeyDeviceType, KnownPlatformKeyInfoFormats, PlatformKeyInfo, StandardCursorType,
+    WindowDecorationsElementRole, WindowId,
+};
+use ferroui_windowing_contracts::platform::{
+    ICursorFactory, ICursorImpl, IMacOSTopLevelPlatformHandle, INativeControlHostImpl, IPlatformBehaviorInhibition,
+    IPopupImpl, IScreenImpl, ITopLevelImpl, PlatformThemeVariant,
+};
+use ferroui_windowing_contracts::system_backdrops::{
+    DesktopAcrylicKind, MicaKind, PlatformSystemBackdrop, PlatformSystemBackdropKind, SystemBackdropSupport,
+    SystemBackdropTheme,
+};
+use ferroui_windowing_contracts::{AcrylicPlatformCompensationLevels, WindowResizeReason, WindowTransparencyLevel};
+use raw_window_handle::{
+    AppKitDisplayHandle, AppKitWindowHandle, DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle,
+    RawDisplayHandle, RawWindowHandle, WindowHandle,
+};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::ffi::{c_void, CStr};
+use std::ptr::NonNull;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
+
+type PaintWrapperFn = Rc<dyn Fn(&mut dyn FnMut())>;
+type LostFocusCaptureHook = Rc<dyn Fn(&TopLevelImpl, bool)>;
+type ExtraFeatureProvider = Rc<dyn Fn(&TopLevelImpl, TypeId) -> Option<Rc<dyn Any>>>;
+
+ferroui_platform_core::ferro_thread_local! {
+    static PAINT_WRAPPER: RefCell<Option<PaintWrapperFn>> = RefCell::new(None);
+    static LOST_FOCUS_CAPTURE_HOOK: RefCell<Option<LostFocusCaptureHook>> = RefCell::new(None);
+    static EXTRA_FEATURE_PROVIDERS: RefCell<Vec<ExtraFeatureProvider>> = RefCell::new(Vec::new());
+}
+
+/// Registers an optional wrapper invoked around [`TopLevelImpl::on_paint`]
+/// (for example, FerroUI's `MediaContext::paint_with_render_pass`).
+pub fn register_paint_wrapper(wrapper: Option<PaintWrapperFn>) {
+    PAINT_WRAPPER.with(|slot| *slot.borrow_mut() = wrapper);
+}
+
+/// Registers an optional hook invoked when a macOS top-level loses focus
+/// (`implicit_only = true`) or is disabled (`implicit_only = false`), allowing
+/// higher-level UI layers to release pointer capture.
+pub fn register_lost_focus_capture_hook(hook: Option<LostFocusCaptureHook>) {
+    LOST_FOCUS_CAPTURE_HOOK.with(|slot| *slot.borrow_mut() = hook);
+}
+
+/// Registers an optional feature provider consulted by [`TopLevelImpl::try_get_feature`]
+/// when a requested feature is not provided directly by `ferroui-native` (for example,
+/// FerroUI's `Compositor` or `IPrintProvider`).
+pub fn register_extra_feature_provider(provider: ExtraFeatureProvider) {
+    EXTRA_FEATURE_PROVIDERS.with(|providers| providers.borrow_mut().push(provider));
+}
 
 /// The platform handle of a top-level of this backend.
 ///
 /// A handle obtained from `ITopLevelImpl::handle` of this backend can be
 /// downcast (through `as_any`) to this type, which implements
-/// [`IMacOSTopLevelPlatformHandle`].
+/// [`IMacOSTopLevelPlatformHandle`], [`HasWindowHandle`], and [`HasDisplayHandle`].
 pub struct MacOSTopLevelHandle {
     native: ComPtr<IFrnTopLevel>,
     window_base: Option<ComPtr<IFrnWindowBase>>,
@@ -141,6 +176,23 @@ impl IPlatformHandle for MacOSTopLevelHandle {
     }
 }
 
+impl HasWindowHandle for MacOSTopLevelHandle {
+    fn window_handle(&self) -> Result<WindowHandle<'_>, HandleError> {
+        let ptr = NonNull::new(self.ns_view() as *mut c_void).ok_or(HandleError::Unavailable)?;
+        let handle = AppKitWindowHandle::new(ptr);
+        // SAFETY: `self.native` retains the native top-level and its `NSView` for `&self`.
+        Ok(unsafe { WindowHandle::borrow_raw(RawWindowHandle::AppKit(handle)) })
+    }
+}
+
+impl HasDisplayHandle for MacOSTopLevelHandle {
+    fn display_handle(&self) -> Result<DisplayHandle<'_>, HandleError> {
+        let handle = AppKitDisplayHandle::new();
+        // SAFETY: `AppKitDisplayHandle` is a zero-sized marker valid on macOS.
+        Ok(unsafe { DisplayHandle::borrow_raw(RawDisplayHandle::AppKit(handle)) })
+    }
+}
+
 /// What the concrete top-level types (window, popup, embeddable top-level)
 /// provide to the shared code: the base object and the members the
 /// reference implementation overrides per type.
@@ -155,7 +207,7 @@ pub(crate) trait TopLevelParent: 'static {
 
     /// Lets a window handle a pointer event on its chrome; `true` swallows
     /// the event.
-    fn chrome_hit_test(&self, _e: &RawPointerEventArgs) -> bool {
+    fn chrome_hit_test(&self, _timestamp: u64, _position: Point, _event_type: RawPointerEventType) -> bool {
         false
     }
 
@@ -178,7 +230,7 @@ pub(crate) trait TopLevelParent: 'static {
 /// [`TopLevelFramebufferSurface`]: a render surface is shared with the thread
 /// that renders, and the top-level is an object of the UI thread.
 pub struct TopLevelImpl {
-    input_root: RefCell<Option<Rc<dyn IInputRoot>>>,
+    window_id: WindowId,
     native_control_host: RefCell<Option<Rc<NativeControlHostImpl>>>,
     overlay_surface_provider: RefCell<Option<Rc<crate::overlay_surface_provider::MacOverlaySurfaceProvider>>>,
     platform_behavior_inhibition: RefCell<Option<Rc<PlatformBehaviorInhibition>>>,
@@ -211,10 +263,6 @@ pub struct TopLevelImpl {
     #[cfg(feature = "platform-menu")]
     platform_menu: RefCell<Option<Rc<MacPlatformMenu>>>,
 
-    mouse: Rc<MouseDevice>,
-    pen: Rc<PenDevice>,
-
-    keyboard: Option<Rc<dyn IKeyboardDevice>>,
     cursor_factory: Option<Rc<dyn ICursorFactory>>,
 
     factory: ComPtr<IFerroNativeFactory>,
@@ -236,7 +284,9 @@ pub struct TopLevelImpl {
     dawn_surface: RefCell<Option<Arc<crate::dawn::MacOSDawnSurface>>>,
     framebuffer_surface: RefCell<Option<Arc<TopLevelFramebufferSurface>>>,
 
-    input: RefCell<Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>>>,
+    input: RefCell<Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>>>,
+    chrome_hit_test: RefCell<Option<Rc<dyn Fn(Point) -> Option<WindowDecorationsElementRole>>>>,
+    accessibility_root: RefCell<Option<Rc<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>>>,
     paint: RefCell<Option<Rc<dyn Fn(Rect)>>>,
     resized: RefCell<Option<Rc<dyn Fn(Size, WindowResizeReason)>>>,
     scaling_changed: RefCell<Option<Rc<dyn Fn(f64)>>>,
@@ -249,7 +299,7 @@ impl TopLevelImpl {
     pub(crate) fn new(factory: ComPtr<IFerroNativeFactory>) -> Rc<TopLevelImpl> {
         let locator = FerroLocator::current();
         Rc::new(TopLevelImpl {
-            input_root: RefCell::new(None),
+            window_id: WindowId::next(),
             native_control_host: RefCell::new(None),
             overlay_surface_provider: RefCell::new(None),
             platform_behavior_inhibition: RefCell::new(None),
@@ -268,9 +318,6 @@ impl TopLevelImpl {
             text_menu: RefCell::new(None),
             #[cfg(feature = "platform-menu")]
             platform_menu: RefCell::new(None),
-            mouse: MouseDevice::primary(),
-            pen: PenDevice::new(false),
-            keyboard: locator.get_service::<dyn IKeyboardDevice>(),
             cursor_factory: locator.get_service::<dyn ICursorFactory>(),
             factory,
             saved_logical_size: Cell::new(Size::default()),
@@ -285,6 +332,8 @@ impl TopLevelImpl {
             dawn_surface: RefCell::new(None),
             framebuffer_surface: RefCell::new(None),
             input: RefCell::new(None),
+            chrome_hit_test: RefCell::new(None),
+            accessibility_root: RefCell::new(None),
             paint: RefCell::new(None),
             resized: RefCell::new(None),
             scaling_changed: RefCell::new(None),
@@ -292,6 +341,10 @@ impl TopLevelImpl {
             closed: RefCell::new(None),
             lost_focus: RefCell::new(None),
         })
+    }
+
+    pub fn window_id(&self) -> WindowId {
+        self.window_id
     }
 
     pub(crate) fn init(&self, handle: Rc<MacOSTopLevelHandle>) {
@@ -321,7 +374,7 @@ impl TopLevelImpl {
         let surfaces = {
             let logical = self.saved_logical_size.get();
             let scaling = self.saved_scaling.get();
-            let pixel_size = ferroui_base::PixelSize::new(
+            let pixel_size = ferroui_geometry::PixelSize::new(
                 ((logical.width * scaling).round() as i32).max(1),
                 ((logical.height * scaling).round() as i32).max(1),
             );
@@ -355,18 +408,12 @@ impl TopLevelImpl {
         if let Some(dawn_surface) = self.dawn_surface.borrow().as_ref() {
             let logical = self.saved_logical_size.get();
             let scaling = self.saved_scaling.get();
-            let pixel_size = ferroui_base::PixelSize::new(
+            let pixel_size = ferroui_geometry::PixelSize::new(
                 ((logical.width * scaling).round() as i32).max(1),
                 ((logical.height * scaling).round() as i32).max(1),
             );
             dawn_surface.update_metrics(pixel_size, scaling);
         }
-    }
-
-    /// The top-level of this backend that hosts `visual`, if any.
-    pub(crate) fn find_for_visual(visual: &Visual) -> Option<Rc<TopLevelImpl>> {
-        let platform_impl = TopLevel::get_top_level(Some(visual))?.platform_impl()?;
-        top_level_of(&*platform_impl).cloned()
     }
 
     pub(crate) fn begin_dragging_session(
@@ -401,6 +448,18 @@ impl TopLevelImpl {
         drop(old);
     }
 
+    pub(crate) fn invoke_chrome_hit_test(&self, point: Point) -> Option<WindowDecorationsElementRole> {
+        let cb = self.chrome_hit_test.borrow().clone()?;
+        cb(point)
+    }
+
+    pub(crate) fn notify_capture_lost(&self, implicit_only: bool) {
+        let hook = LOST_FOCUS_CAPTURE_HOOK.with(|h| h.borrow().clone());
+        if let Some(hook) = hook {
+            hook(self, implicit_only);
+        }
+    }
+
     fn on_drag_event(
         &self,
         type_: FrnDragEventType,
@@ -410,13 +469,9 @@ impl TopLevelImpl {
         clipboard: Option<&IFrnClipboard>,
         data_transfer_handle: *mut c_void,
     ) -> FrnDragDropEffects {
-        let Some(device) = FerroLocator::current().get_service::<dyn IDragDropDevice>() else {
+        if self.input.borrow().is_none() {
             return FrnDragDropEffects::None;
-        };
-
-        let Some(input_root) = self.input_root() else {
-            return FrnDragDropEffects::None;
-        };
+        }
 
         // SAFETY: a non-null handle in a drag event is the handle the drag
         // source of this backend started the operation with.
@@ -444,29 +499,25 @@ impl TopLevelImpl {
             (None, None) => return FrnDragDropEffects::None,
         };
 
-        let args = Rc::new(RawDragEvent::new(
-            device,
-            to_raw_drag_event_type(type_),
-            input_root,
-            to_ferro_point(position),
-            data_transfer,
-            DragDropEffects::from_bits_retain(effects.0),
-            to_raw_input_modifiers(modifiers),
+        let event = Rc::new(PlatformRawInputEvent::new(
+            self.window_id,
+            InputDeviceId::PRIMARY,
+            InputDeviceKind::DragDrop,
+            0,
+            PlatformRawInputEventKind::Drag(PlatformRawDragEvent {
+                event_type: to_raw_drag_event_type(type_),
+                location: Cell::new(to_ferro_point(position)),
+                data_transfer,
+                effects: Cell::new(DragDropEffects::from_bits_retain(effects.0)),
+                input_modifiers: to_raw_input_modifiers(modifiers),
+            }),
         ));
-        self.invoke_input(args.clone());
-        FrnDragDropEffects(args.effects().bits())
+        self.invoke_input(event.clone());
+        FrnDragDropEffects(event.drag_effects().unwrap_or(DragDropEffects::NONE).bits())
     }
 
     pub(crate) fn factory(&self) -> &ComPtr<IFerroNativeFactory> {
         &self.factory
-    }
-
-    pub(crate) fn input_root(&self) -> Option<Rc<dyn IInputRoot>> {
-        self.input_root.borrow().clone()
-    }
-
-    pub(crate) fn mouse(&self) -> &Rc<MouseDevice> {
-        &self.mouse
     }
 
     pub fn desktop_scaling(&self) -> f64 {
@@ -540,10 +591,10 @@ impl TopLevelImpl {
         AcrylicPlatformCompensationLevels::new(1.0, 0.0, 0.0)
     }
 
-    fn invoke_input(&self, args: Rc<dyn IRawInputEventArgs>) {
+    fn invoke_input(&self, event: Rc<PlatformRawInputEvent>) {
         let input = self.input.borrow().clone();
         if let Some(input) = input {
-            input(args);
+            input(event);
         }
     }
 
@@ -553,31 +604,34 @@ impl TopLevelImpl {
             .run_jobs(Some(DispatcherPriority::from_value(DispatcherPriority::INPUT.value() + 1)));
     }
 
-    /// The automation peer of the focus root of the top-level, if it is a
-    /// control.
-    pub fn get_automation_peer(&self) -> Option<Ref<AutomationPeer>> {
-        let focus_root = self.input_root()?.focus_root();
-        focus_root.cast::<Control>().map(|c| ControlAutomationPeer::create_peer_for_element(&c))
+    /// The accessibility root node of the top-level, if registered.
+    pub fn get_accessibility_root(&self) -> Option<Rc<dyn IAccessibilityNode>> {
+        let provider = self.accessibility_root.borrow().clone()?;
+        provider()
     }
 
     fn raw_text_input_event(&self, time_stamp: u64, text: &str, from_input_method: bool) -> bool {
-        let Some(input_root) = self.input_root() else {
+        if self.input.borrow().is_none() {
             return false;
-        };
-
-        let Some(keyboard) = self.keyboard.clone() else {
-            return false;
-        };
+        }
 
         Self::run_jobs_before_input();
 
-        let device: Rc<dyn IInputDevice> = keyboard;
-        let args = RawTextInputEventArgs::new(device, time_stamp, input_root, text);
-        let args = Rc::new(if from_input_method { args.with_input_method_origin() } else { args });
+        let event = Rc::new(PlatformRawInputEvent::new(
+            self.window_id,
+            InputDeviceId::PRIMARY,
+            InputDeviceKind::Keyboard,
+            time_stamp,
+            PlatformRawInputEventKind::Text(PlatformRawTextEvent {
+                text: text.to_owned(),
+                from_input_method,
+                input_method_commit: None,
+            }),
+        ));
 
-        self.invoke_input(args.clone());
+        self.invoke_input(event.clone());
 
-        args.handled()
+        event.handled()
     }
 
     pub fn raw_key_event(
@@ -592,44 +646,43 @@ impl TopLevelImpl {
         alternate_key_text: Option<String>,
         info: FrnKeyEventInfo,
     ) -> bool {
-        let Some(input_root) = self.input_root() else {
+        if self.input.borrow().is_none() {
             return false;
-        };
-
-        let Some(keyboard) = self.keyboard.clone() else {
-            return false;
-        };
+        }
 
         Self::run_jobs_before_input();
 
-        let device: Rc<dyn IInputDevice> = keyboard;
-        let args = Rc::new(RawKeyEventArgs::new(
-            device,
-            time_stamp,
-            input_root,
-            to_raw_key_event_type(type_),
-            to_key(key),
-            to_raw_input_modifiers(modifiers),
-            to_physical_key(physical_key),
-            key_symbol,
-            KeyDeviceType::Keyboard,
-        ));
-        // 12.2.0 (`8dae868308`): the key text, the alternate text, the consumed modifiers and the
-        // native key code of the event.
-        args.set_key_text(key_text);
-        args.set_alternate_key_text(alternate_key_text);
-        let consumed = info.has_consumed_modifiers.then(|| to_raw_input_modifiers(info.consumed_modifiers));
-        args.set_consumed_modifiers(consumed);
-        args.set_platform_key_info(info.has_native_key_code.then(|| PlatformKeyInfo {
+        let consumed_modifiers = info.has_consumed_modifiers.then(|| to_raw_input_modifiers(info.consumed_modifiers));
+        let platform_key_info = info.has_native_key_code.then(|| PlatformKeyInfo {
             format: KnownPlatformKeyInfoFormats::MACOS,
             scan_code: Some(info.native_key_code as u32),
             virtual_key: None,
             modifiers: Some(info.native_modifiers),
-        }));
+        });
+        let event = Rc::new(PlatformRawInputEvent::new(
+            self.window_id,
+            InputDeviceId::PRIMARY,
+            InputDeviceKind::Keyboard,
+            time_stamp,
+            PlatformRawInputEventKind::Key(PlatformRawKeyEvent {
+                event_type: to_raw_key_event_type(type_),
+                key: to_key(key),
+                modifiers: to_raw_input_modifiers(modifiers),
+                physical_key: to_physical_key(physical_key),
+                key_device_type: KeyDeviceType::Keyboard,
+                key_symbol,
+                key_text,
+                alternate_key_text,
+                consumed_modifiers,
+                platform_key_info,
+                platform_event_cookie: None,
+                platform_cookie_data: None,
+            }),
+        ));
 
-        self.invoke_input(args.clone());
+        self.invoke_input(event.clone());
 
-        args.handled()
+        event.handled()
     }
 
     #[cfg(feature = "platform-wheel-delta")]
@@ -642,14 +695,24 @@ impl TopLevelImpl {
         platform_delta: FrnVector,
         is_precise: bool,
     ) {
-        let Some(input_root) = self.input_root() else { return };
+        if self.input.borrow().is_none() {
+            return;
+        }
         Self::run_jobs_before_input();
-        self.invoke_input(Rc::new(RawMouseWheelEventArgs::new(
-            self.mouse.clone(), time_stamp, input_root, to_ferro_point(point),
-            Vector::new(delta.x, delta.y), to_raw_input_modifiers(modifiers),
-        ).with_platform_delta(PlatformWheelDelta::MacOS {
-            delta: Vector::new(platform_delta.x, platform_delta.y), is_precise,
-        })));
+        let mut wheel = PlatformRawWheelEvent::new(
+            RawPointerPoint::at(to_ferro_point(point)),
+            Vector::new(delta.x, delta.y),
+            to_raw_input_modifiers(modifiers),
+        );
+        wheel.platform_delta =
+            Some(PlatformWheelDelta::MacOS { delta: Vector::new(platform_delta.x, platform_delta.y), is_precise });
+        self.invoke_input(Rc::new(PlatformRawInputEvent::new(
+            self.window_id,
+            InputDeviceId::PRIMARY,
+            InputDeviceKind::Mouse,
+            time_stamp,
+            PlatformRawInputEventKind::Wheel(wheel),
+        )));
     }
 
     /// A wheel event with the phases of the scroll gesture of a trackpad (#1842): the gesture of
@@ -675,25 +738,29 @@ impl TopLevelImpl {
         if delta == Vector::default() && gesture.is_none() {
             return;
         }
-        let Some(input_root) = self.input_root() else { return };
+        if self.input.borrow().is_none() {
+            return;
+        }
         Self::run_jobs_before_input();
-        let args = RawMouseWheelEventArgs::new(
-            self.mouse.clone(),
-            time_stamp,
-            input_root,
-            to_ferro_point(point),
+        let mut wheel = PlatformRawWheelEvent::new(
+            RawPointerPoint::at(to_ferro_point(point)),
             delta,
             to_raw_input_modifiers(modifiers),
         );
         #[cfg(feature = "platform-wheel-delta")]
-        let args = args.with_platform_delta(PlatformWheelDelta::MacOS { delta: platform_vector, is_precise });
+        {
+            wheel.platform_delta = Some(PlatformWheelDelta::MacOS { delta: platform_vector, is_precise });
+        }
         #[cfg(not(feature = "platform-wheel-delta"))]
         let _ = is_precise;
-        let args = match gesture {
-            Some(gesture) => args.with_gesture(gesture),
-            None => args,
-        };
-        self.invoke_input(Rc::new(args));
+        wheel.gesture = gesture;
+        self.invoke_input(Rc::new(PlatformRawInputEvent::new(
+            self.window_id,
+            InputDeviceId::PRIMARY,
+            InputDeviceKind::Mouse,
+            time_stamp,
+            PlatformRawInputEventKind::Wheel(wheel),
+        )));
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -708,70 +775,90 @@ impl TopLevelImpl {
         pressure: f32,
         x_tilt: f32,
         y_tilt: f32,
-        chrome_hit_test: &dyn Fn(&RawPointerEventArgs) -> bool,
+        chrome_hit_test: &dyn Fn(u64, Point, RawPointerEventType) -> bool,
     ) {
-        let Some(input_root) = self.input_root() else {
+        if self.input.borrow().is_none() {
             return;
-        };
+        }
 
         Self::run_jobs_before_input();
 
-        let mouse: Rc<dyn IInputDevice> = self.mouse.clone();
         let position = to_ferro_point(point);
         let delta = Vector::new(delta.x, delta.y);
         let modifiers = to_raw_input_modifiers(modifiers);
 
         if type_ == FrnRawMouseEventType::Wheel {
-            self.invoke_input(Rc::new(RawMouseWheelEventArgs::new(
-                mouse, time_stamp, input_root, position, delta, modifiers,
+            self.invoke_input(Rc::new(PlatformRawInputEvent::new(
+                self.window_id,
+                InputDeviceId::PRIMARY,
+                InputDeviceKind::Mouse,
+                time_stamp,
+                PlatformRawInputEventKind::Wheel(PlatformRawWheelEvent::new(
+                    RawPointerPoint::at(position),
+                    delta,
+                    modifiers,
+                )),
             )));
         } else if type_ == FrnRawMouseEventType::Magnify {
-            self.invoke_input(Rc::new(RawPointerGestureEventArgs::new(
-                mouse,
+            self.invoke_input(Rc::new(PlatformRawInputEvent::new(
+                self.window_id,
+                InputDeviceId::PRIMARY,
+                InputDeviceKind::Mouse,
                 time_stamp,
-                input_root,
-                RawPointerEventType::Magnify,
-                position,
-                delta,
-                modifiers,
+                PlatformRawInputEventKind::Gesture(PlatformRawGestureEvent {
+                    event_type: RawPointerEventType::Magnify,
+                    position,
+                    delta,
+                    input_modifiers: modifiers,
+                }),
             )));
         } else if type_ == FrnRawMouseEventType::Rotate {
-            self.invoke_input(Rc::new(RawPointerGestureEventArgs::new(
-                mouse,
+            self.invoke_input(Rc::new(PlatformRawInputEvent::new(
+                self.window_id,
+                InputDeviceId::PRIMARY,
+                InputDeviceKind::Mouse,
                 time_stamp,
-                input_root,
-                RawPointerEventType::Rotate,
-                position,
-                delta,
-                modifiers,
+                PlatformRawInputEventKind::Gesture(PlatformRawGestureEvent {
+                    event_type: RawPointerEventType::Rotate,
+                    position,
+                    delta,
+                    input_modifiers: modifiers,
+                }),
             )));
         } else if type_ == FrnRawMouseEventType::Swipe {
-            self.invoke_input(Rc::new(RawPointerGestureEventArgs::new(
-                mouse,
+            self.invoke_input(Rc::new(PlatformRawInputEvent::new(
+                self.window_id,
+                InputDeviceId::PRIMARY,
+                InputDeviceKind::Mouse,
                 time_stamp,
-                input_root,
-                RawPointerEventType::Swipe,
-                position,
-                delta,
-                modifiers,
+                PlatformRawInputEventKind::Gesture(PlatformRawGestureEvent {
+                    event_type: RawPointerEventType::Swipe,
+                    position,
+                    delta,
+                    input_modifiers: modifiers,
+                }),
             )));
         } else {
             // A value the toolkit does not know has nothing to be delivered as.
             let Some(type_) = to_raw_pointer_event_type(type_) else {
                 return;
             };
-            let device: Rc<dyn IInputDevice> =
-                if device_type == FrnPointerDeviceType::Pen { self.pen.clone() } else { mouse };
+            let device_kind =
+                if device_type == FrnPointerDeviceType::Pen { InputDeviceKind::Pen } else { InputDeviceKind::Mouse };
             let mut raw_point = RawPointerPoint::new();
             raw_point.position = position;
             raw_point.pressure = pressure;
             raw_point.x_tilt = x_tilt;
             raw_point.y_tilt = y_tilt;
-            let e =
-                Rc::new(RawPointerEventArgs::with_point(device, time_stamp, input_root, type_, raw_point, modifiers));
 
-            if !chrome_hit_test(&e) {
-                self.invoke_input(e);
+            if !chrome_hit_test(time_stamp, position, type_) {
+                self.invoke_input(Rc::new(PlatformRawInputEvent::new(
+                    self.window_id,
+                    InputDeviceId::PRIMARY,
+                    device_kind,
+                    time_stamp,
+                    PlatformRawInputEventKind::Pointer(PlatformRawPointerEvent::new(type_, raw_point, modifiers)),
+                )));
             }
         }
     }
@@ -780,11 +867,6 @@ impl TopLevelImpl {
         if let Some(native) = self.native() {
             native.invalidate().check();
         }
-    }
-
-    pub fn set_input_root(&self, input_root: Rc<dyn IInputRoot>) {
-        let old = self.input_root.replace(Some(input_root));
-        drop(old);
     }
 
     pub fn point_to_client(&self, point: PixelPoint) -> Point {
@@ -801,10 +883,10 @@ impl TopLevelImpl {
         }
     }
 
-    pub fn client_to_screen_transform(&self) -> Option<ferroui_base::Matrix> {
+    pub fn client_to_screen_transform(&self) -> Option<Matrix> {
         let native = self.native()?;
         let origin = to_ferro_point(native.point_to_screen(to_frn_point(Point::default())).check());
-        Some(ferroui_base::Matrix::new(1.0, 0.0, 0.0, 1.0, origin.x, origin.y))
+        Some(Matrix::new(1.0, 0.0, 0.0, 1.0, origin.x, origin.y))
     }
 
     pub fn set_cursor(&self, cursor: Option<Rc<dyn ICursorImpl>>) {
@@ -825,13 +907,7 @@ impl TopLevelImpl {
     /// Draws a system backdrop behind the window with the blur view of the
     /// native window: the `NSVisualEffectView` material that corresponds to
     /// the material of WinUI (winui-materials.md, section 6.3).
-    pub fn set_system_backdrop(
-        &self,
-        backdrop: Option<&ferroui_base::rendering::composition::system_backdrops::PlatformSystemBackdrop>,
-    ) -> ferroui_base::rendering::composition::system_backdrops::SystemBackdropSupport {
-        use ferroui_base::rendering::composition::system_backdrops::{
-            DesktopAcrylicKind, MicaKind, PlatformSystemBackdropKind, SystemBackdropSupport, SystemBackdropTheme,
-        };
+    pub fn set_system_backdrop(&self, backdrop: Option<&PlatformSystemBackdrop>) -> SystemBackdropSupport {
         let Some(native) = self.native() else { return SystemBackdropSupport::None };
         // The optional extension of a window of the native library (an older library, or a top
         // level that is not a window, has none: the backdrop is not drawn natively).
@@ -908,9 +984,6 @@ impl TopLevelImpl {
     }
 
     /// The optional features of every top-level of this backend.
-    ///
-    /// The features whose contracts are not ported yet (native control host,
-    /// launcher) are absent.
     pub fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
         if feature_type == TypeId::of::<dyn ITextInputMethodImpl>() {
             let input_method: Rc<dyn ITextInputMethodImpl> = self.input_method()?;
@@ -921,8 +994,8 @@ impl TopLevelImpl {
         // `autofill` feature only: this arm names the autofill, so an application built without
         // the feature links none of it.
         #[cfg(feature = "autofill")]
-        if feature_type == TypeId::of::<dyn ferroui_base::platform::IAutofillImpl>() {
-            let autofill: Rc<dyn ferroui_base::platform::IAutofillImpl> = self.input_method()?;
+        if feature_type == TypeId::of::<dyn ferroui_windowing_contracts::platform::IAutofillImpl>() {
+            let autofill: Rc<dyn ferroui_windowing_contracts::platform::IAutofillImpl> = self.input_method()?;
             return Some(Rc::new(autofill));
         }
 
@@ -931,8 +1004,8 @@ impl TopLevelImpl {
             return Some(Rc::new(native_control_host));
         }
 
-        if feature_type == TypeId::of::<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider>() {
-            let provider: Rc<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider> = self
+        if feature_type == TypeId::of::<dyn ferroui_rendering_contracts::rendering::composition::INativeOverlaySurfaceProvider>() {
+            let provider: Rc<dyn ferroui_rendering_contracts::rendering::composition::INativeOverlaySurfaceProvider> = self
                 .overlay_surface_provider
                 .borrow_mut()
                 .get_or_insert_with(|| {
@@ -962,28 +1035,18 @@ impl TopLevelImpl {
         // The alerts with the `alerts` feature only: this arm names them, so an application built
         // without the feature links none of it.
         #[cfg(feature = "alerts")]
-        if feature_type == TypeId::of::<dyn ferroui_controls::platform::IPlatformDialogImpl>() {
-            let dialogs: Rc<dyn ferroui_controls::platform::IPlatformDialogImpl> = self.dialogs()?;
+        if feature_type == TypeId::of::<dyn ferroui_windowing_contracts::platform::IPlatformDialogImpl>() {
+            let dialogs: Rc<dyn ferroui_windowing_contracts::platform::IPlatformDialogImpl> = self.dialogs()?;
             return Some(Rc::new(dialogs));
-        }
-
-        // Printing (#1888, the feature `printing`): the print panel, page layout and print operation
-        // of AppKit; created when the print provider of the top level is first asked for.
-        #[cfg(feature = "printing")]
-        if feature_type == TypeId::of::<dyn ferroui_printing::IPrintProvider>() {
-            let factory = FerroLocator::current().get_service::<ComPtr<IFerroNativeFactory>>()?;
-            let provider: Rc<dyn ferroui_printing::IPrintProvider> =
-                Rc::new(crate::mac_os_print_provider::MacPrintProvider::new(&factory, self.native()?)?);
-            return Some(Rc::new(provider));
         }
 
         // The passkeys of AuthenticationServices (#1821), made for each request of the feature;
         // with the `passkeys` feature only: this arm names the passkeys, so an application built
         // without the feature links none of it.
         #[cfg(feature = "passkeys")]
-        if feature_type == TypeId::of::<dyn ferroui_base::platform::ICredentialImpl>() {
+        if feature_type == TypeId::of::<dyn ferroui_windowing_contracts::platform::ICredentialImpl>() {
             let factory = FerroLocator::current().get_service::<ComPtr<IFerroNativeFactory>>()?;
-            let credentials: Rc<dyn ferroui_base::platform::ICredentialImpl> =
+            let credentials: Rc<dyn ferroui_windowing_contracts::platform::ICredentialImpl> =
                 Rc::new(crate::mac_os_credentials::MacCredentials::new(&factory, self.native()?)?);
             return Some(Rc::new(credentials));
         }
@@ -991,38 +1054,45 @@ impl TopLevelImpl {
         // The haptic feedback with the `haptics` feature only: this arm names it, so an application
         // built without the feature links none of it.
         #[cfg(feature = "haptics")]
-        if feature_type == TypeId::of::<dyn ferroui_controls::platform::IPlatformFeedback>() {
-            let feedback: Rc<dyn ferroui_controls::platform::IPlatformFeedback> = self.feedback()?;
+        if feature_type == TypeId::of::<dyn ferroui_windowing_contracts::platform::IPlatformFeedback>() {
+            let feedback: Rc<dyn ferroui_windowing_contracts::platform::IPlatformFeedback> = self.feedback()?;
             return Some(Rc::new(feedback));
         }
 
         // The share UI with the `share` feature only: this arm names the share, so an
         // application built without the feature links none of it.
         #[cfg(feature = "share")]
-        if feature_type == TypeId::of::<dyn ferroui_base::platform::IShareImpl>() {
-            let share: Rc<dyn ferroui_base::platform::IShareImpl> = self.share()?;
+        if feature_type == TypeId::of::<dyn ferroui_windowing_contracts::platform::IShareImpl>() {
+            let share: Rc<dyn ferroui_windowing_contracts::platform::IShareImpl> = self.share()?;
             return Some(Rc::new(share));
         }
 
         // The panels with the `system-pickers` feature only: this arm names them, so an
         // application built without the feature links none of them.
         #[cfg(feature = "system-pickers")]
-        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPlatformPickerImpl>() {
-            let pickers: Rc<dyn ferroui_base::platform::IPlatformPickerImpl> = self.pickers()?;
+        if feature_type == TypeId::of::<dyn ferroui_windowing_contracts::platform::IPlatformPickerImpl>() {
+            let pickers: Rc<dyn ferroui_windowing_contracts::platform::IPlatformPickerImpl> = self.pickers()?;
             return Some(Rc::new(pickers));
         }
 
         // Without the `text-menu` feature the text controls show the menus of the framework.
         #[cfg(feature = "text-menu")]
-        if feature_type == TypeId::of::<dyn ferroui_base::platform::ITextMenuImpl>() {
-            let text_menu: Rc<dyn ferroui_base::platform::ITextMenuImpl> = self.text_menu()?;
+        if feature_type == TypeId::of::<dyn ferroui_windowing_contracts::platform::ITextMenuImpl>() {
+            let text_menu: Rc<dyn ferroui_windowing_contracts::platform::ITextMenuImpl> = self.text_menu()?;
             return Some(Rc::new(text_menu));
         }
 
         #[cfg(feature = "platform-menu")]
-        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPlatformMenuImpl>() {
-            let platform_menu: Rc<dyn ferroui_base::platform::IPlatformMenuImpl> = self.platform_menu()?;
+        if feature_type == TypeId::of::<dyn ferroui_windowing_contracts::platform::IPlatformMenuImpl>() {
+            let platform_menu: Rc<dyn ferroui_windowing_contracts::platform::IPlatformMenuImpl> = self.platform_menu()?;
             return Some(Rc::new(platform_menu));
+        }
+
+        let providers = EXTRA_FEATURE_PROVIDERS.with(|p| p.borrow().clone());
+        for provider in providers {
+            if let Some(feature) = provider(self, feature_type) {
+                return Some(feature);
+            }
         }
 
         None
@@ -1145,7 +1215,7 @@ impl TopLevelImpl {
         // The alerts hold the native top-level; an open alert closes without a choice.
         #[cfg(feature = "alerts")]
         {
-            use ferroui_controls::platform::IPlatformDialogImpl as _;
+            use ferroui_windowing_contracts::platform::IPlatformDialogImpl as _;
             let dialogs = self.dialogs.borrow_mut().take();
             if let Some(dialogs) = dialogs {
                 dialogs.dismiss();
@@ -1169,7 +1239,7 @@ impl TopLevelImpl {
         // The pickers hold the native top-level; an open panel is dismissed.
         #[cfg(feature = "system-pickers")]
         {
-            use ferroui_base::platform::IPlatformPickerImpl as _;
+            use ferroui_windowing_contracts::platform::IPlatformPickerImpl as _;
             let pickers = self.pickers.borrow_mut().take();
             if let Some(pickers) = pickers {
                 pickers.dismiss();
@@ -1181,7 +1251,7 @@ impl TopLevelImpl {
         {
             let text_menu = self.text_menu.borrow_mut().take();
             if let Some(text_menu) = text_menu {
-                ferroui_base::platform::ITextMenuImpl::hide(&*text_menu);
+                ferroui_windowing_contracts::platform::ITextMenuImpl::hide(&*text_menu);
             }
         }
 
@@ -1189,7 +1259,7 @@ impl TopLevelImpl {
         {
             let platform_menu = self.platform_menu.borrow_mut().take();
             if let Some(platform_menu) = platform_menu {
-                ferroui_base::platform::IPlatformMenuImpl::hide(&*platform_menu);
+                ferroui_windowing_contracts::platform::IPlatformMenuImpl::hide(&*platform_menu);
             }
         }
     }
@@ -1207,10 +1277,16 @@ impl TopLevelImpl {
     fn on_paint(&self) {
         let paint = self.paint.borrow().clone();
         if let Some(paint) = paint {
-            MediaContext::instance().paint_with_render_pass(|| {
+            let mut do_paint = || {
                 let s = self.client_size();
                 paint(Rect::new(0.0, 0.0, s.width, s.height));
-            });
+            };
+            let wrapper = PAINT_WRAPPER.with(|w| w.borrow().clone());
+            if let Some(wrapper) = wrapper {
+                wrapper(&mut do_paint);
+            } else {
+                do_paint();
+            }
         }
     }
 
@@ -1245,17 +1321,25 @@ impl TopLevelImpl {
 
         // macOS doesn't have the concept of mouse capture. If we're losing the focus during an implicit capture
         // (standard mouse down), we should release it to avoid mouse events going to an old window.
-        let pointer = self.mouse.pointer();
-        let Some(captured) = pointer.captured() else {
-            return;
-        };
+        self.notify_capture_lost(true);
+    }
+}
 
-        let captured: Ref<Visual> = captured.upcast();
-        if pointer.capture_source() == CaptureSource::Implicit
-            && Self::find_for_visual(&captured).is_some_and(|owner| std::ptr::eq(&*owner, self))
-        {
-            self.mouse.platform_capture_lost();
-        }
+impl HasWindowHandle for TopLevelImpl {
+    fn window_handle(&self) -> Result<WindowHandle<'_>, HandleError> {
+        let ns_view = self.handle.borrow().as_ref().map(|h| h.ns_view()).unwrap_or(0);
+        let ptr = NonNull::new(ns_view as *mut c_void).ok_or(HandleError::Unavailable)?;
+        let handle = AppKitWindowHandle::new(ptr);
+        // SAFETY: `self.handle` retains the native top-level and its `NSView` for `&self`.
+        Ok(unsafe { WindowHandle::borrow_raw(RawWindowHandle::AppKit(handle)) })
+    }
+}
+
+impl HasDisplayHandle for TopLevelImpl {
+    fn display_handle(&self) -> Result<DisplayHandle<'_>, HandleError> {
+        let handle = AppKitDisplayHandle::new();
+        // SAFETY: `AppKitDisplayHandle` is a zero-sized marker valid on macOS.
+        Ok(unsafe { DisplayHandle::borrow_raw(RawDisplayHandle::AppKit(handle)) })
     }
 }
 
@@ -1274,7 +1358,19 @@ macro_rules! callback_property {
 pub(crate) use callback_property;
 
 impl TopLevelImpl {
-    callback_property!(input, set_input, input, dyn Fn(Rc<dyn IRawInputEventArgs>));
+    callback_property!(input, set_input, input, dyn Fn(Rc<PlatformRawInputEvent>));
+    callback_property!(
+        chrome_hit_test,
+        set_chrome_hit_test,
+        chrome_hit_test,
+        dyn Fn(Point) -> Option<WindowDecorationsElementRole>
+    );
+    callback_property!(
+        accessibility_root,
+        set_accessibility_root,
+        accessibility_root,
+        dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>
+    );
     callback_property!(paint, set_paint, paint, dyn Fn(Rect));
     callback_property!(resized, set_resized, resized, dyn Fn(Size, WindowResizeReason));
     callback_property!(scaling_changed, set_scaling_changed, scaling_changed, dyn Fn(f64));
@@ -1690,7 +1786,7 @@ impl<P: TopLevelParent> IFrnTopLevelEventsImpl for TopLevelEvents<P> {
                 pressure,
                 x_tilt,
                 y_tilt,
-                &|e| self.0.chrome_hit_test(e),
+                &|ts, pos, ev_type| self.0.chrome_hit_test(ts, pos, ev_type),
             )
         })
     }
@@ -1736,9 +1832,9 @@ impl<P: TopLevelParent> IFrnTopLevelEventsImpl for TopLevelEvents<P> {
 
     fn get_automation_peer(&self) -> Option<ComPtr<IFrnAutomationPeer>> {
         crate::callback_base::guard(None, || {
-            let native = self.0.top_level().get_automation_peer();
+            let root = self.0.top_level().get_accessibility_root();
 
-            FrnAutomationPeer::wrap_native(native)
+            FrnAutomationPeer::wrap_native(root)
         })
     }
 
@@ -1757,33 +1853,49 @@ impl<P: TopLevelParent> IFrnTopLevelEventsImpl for TopLevelEvents<P> {
     }
 }
 
-/// Implements `IOptionalFeatureProvider`, `IDisposable` and `ITopLevelImpl`
-/// for a type that is a [`TopLevelParent`]; the braces take the `as_*`
-/// overrides of the type.
+/// Implements `IOptionalFeatureProvider`, `IDisposable`, `ITopLevelImpl`,
+/// `HasWindowHandle`, and `HasDisplayHandle` for a type that is a [`TopLevelParent`];
+/// the braces take the `as_*` overrides of the type.
 macro_rules! impl_top_level_contract {
     ($ty:ty { $($extra:tt)* }) => {
-        impl ferroui_base::platform::IOptionalFeatureProvider for $ty {
+        impl raw_window_handle::HasWindowHandle for $ty {
+            fn window_handle(&self) -> Result<raw_window_handle::WindowHandle<'_>, raw_window_handle::HandleError> {
+                $crate::top_level_impl::TopLevelParent::top_level(self).window_handle()
+            }
+        }
+
+        impl raw_window_handle::HasDisplayHandle for $ty {
+            fn display_handle(&self) -> Result<raw_window_handle::DisplayHandle<'_>, raw_window_handle::HandleError> {
+                $crate::top_level_impl::TopLevelParent::top_level(self).display_handle()
+            }
+        }
+
+        impl ferroui_platform_core::IOptionalFeatureProvider for $ty {
             fn try_get_feature(&self, feature_type: std::any::TypeId) -> Option<std::rc::Rc<dyn std::any::Any>> {
                 $crate::top_level_impl::TopLevelParent::try_get_feature_core(self, feature_type)
             }
         }
 
-        impl ferroui_base::reactive::IDisposable for $ty {
+        impl ferroui_platform_core::IDisposable for $ty {
             fn dispose(&self) {
                 $crate::top_level_impl::TopLevelParent::dispose_top_level(self)
             }
         }
 
-        impl ferroui_controls::platform::ITopLevelImpl for $ty {
+        impl ferroui_windowing_contracts::platform::ITopLevelImpl for $ty {
+            fn window_id(&self) -> ferroui_windowing_contracts::input::WindowId {
+                $crate::top_level_impl::TopLevelParent::top_level(self).window_id()
+            }
+
             fn desktop_scaling(&self) -> f64 {
                 $crate::top_level_impl::TopLevelParent::top_level(self).desktop_scaling()
             }
 
-            fn handle(&self) -> Option<std::rc::Rc<dyn ferroui_controls::platform::IPlatformHandle>> {
+            fn handle(&self) -> Option<std::rc::Rc<dyn ferroui_platform_core::IPlatformHandle>> {
                 $crate::top_level_impl::TopLevelParent::top_level(self).handle()
             }
 
-            fn client_size(&self) -> ferroui_base::Size {
+            fn client_size(&self) -> ferroui_geometry::Size {
                 $crate::top_level_impl::TopLevelParent::top_level(self).client_size()
             }
 
@@ -1793,54 +1905,76 @@ macro_rules! impl_top_level_contract {
 
             fn surfaces(
                 &self,
-            ) -> Vec<std::sync::Arc<dyn ferroui_base::platform::surfaces::IPlatformRenderSurface>> {
+            ) -> Vec<std::sync::Arc<dyn ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface>> {
                 $crate::top_level_impl::TopLevelParent::top_level(self).surfaces()
             }
 
             fn render_surfaces(
                 &self,
             ) -> std::sync::Arc<
-                dyn Fn() -> Vec<std::sync::Arc<dyn ferroui_base::platform::surfaces::IPlatformRenderSurface>>
+                dyn Fn() -> Vec<std::sync::Arc<dyn ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface>>
                     + Send
                     + Sync,
             > {
                 $crate::top_level_impl::TopLevelParent::top_level(self).render_surfaces()
             }
 
-            fn compositor(&self) -> Option<std::rc::Rc<ferroui_base::rendering::composition::Compositor>> {
-                Some($crate::ferro_native_platform::FerroNativePlatform::compositor())
-            }
-
             fn input(
                 &self,
-            ) -> Option<std::rc::Rc<dyn Fn(std::rc::Rc<dyn ferroui_base::input::raw::IRawInputEventArgs>)>> {
+            ) -> Option<std::rc::Rc<dyn Fn(std::rc::Rc<ferroui_windowing_contracts::input::raw::PlatformRawInputEvent>)>> {
                 $crate::top_level_impl::TopLevelParent::top_level(self).input()
             }
 
             fn set_input(
                 &self,
-                value: Option<std::rc::Rc<dyn Fn(std::rc::Rc<dyn ferroui_base::input::raw::IRawInputEventArgs>)>>,
+                value: Option<std::rc::Rc<dyn Fn(std::rc::Rc<ferroui_windowing_contracts::input::raw::PlatformRawInputEvent>)>>,
             ) {
                 $crate::top_level_impl::TopLevelParent::top_level(self).set_input(value)
             }
 
-            fn paint(&self) -> Option<std::rc::Rc<dyn Fn(ferroui_base::Rect)>> {
+            fn chrome_hit_test(
+                &self,
+            ) -> Option<std::rc::Rc<dyn Fn(ferroui_geometry::Point) -> Option<ferroui_windowing_contracts::input::WindowDecorationsElementRole>>> {
+                $crate::top_level_impl::TopLevelParent::top_level(self).chrome_hit_test()
+            }
+
+            fn set_chrome_hit_test(
+                &self,
+                value: Option<std::rc::Rc<dyn Fn(ferroui_geometry::Point) -> Option<ferroui_windowing_contracts::input::WindowDecorationsElementRole>>>,
+            ) {
+                $crate::top_level_impl::TopLevelParent::top_level(self).set_chrome_hit_test(value)
+            }
+
+            fn accessibility_root(
+                &self,
+            ) -> Option<std::rc::Rc<dyn Fn() -> Option<std::rc::Rc<dyn ferroui_accessibility_contracts::IAccessibilityNode>>>> {
+                $crate::top_level_impl::TopLevelParent::top_level(self).accessibility_root()
+            }
+
+            fn set_accessibility_root(
+                &self,
+                value: Option<std::rc::Rc<dyn Fn() -> Option<std::rc::Rc<dyn ferroui_accessibility_contracts::IAccessibilityNode>>>>,
+            ) {
+                $crate::top_level_impl::TopLevelParent::top_level(self).set_accessibility_root(value)
+            }
+
+            fn paint(&self) -> Option<std::rc::Rc<dyn Fn(ferroui_geometry::Rect)>> {
                 $crate::top_level_impl::TopLevelParent::top_level(self).paint()
             }
 
-            fn set_paint(&self, value: Option<std::rc::Rc<dyn Fn(ferroui_base::Rect)>>) {
+            fn set_paint(&self, value: Option<std::rc::Rc<dyn Fn(ferroui_geometry::Rect)>>) {
                 $crate::top_level_impl::TopLevelParent::top_level(self).set_paint(value)
             }
 
             fn resized(
                 &self,
-            ) -> Option<std::rc::Rc<dyn Fn(ferroui_base::Size, ferroui_controls::WindowResizeReason)>> {
+            ) -> Option<std::rc::Rc<dyn Fn(ferroui_geometry::Size, ferroui_windowing_contracts::WindowResizeReason)>> {
                 $crate::top_level_impl::TopLevelParent::top_level(self).resized()
             }
 
             fn set_resized(
                 &self,
-                value: Option<std::rc::Rc<dyn Fn(ferroui_base::Size, ferroui_controls::WindowResizeReason)>>,
+                value: Option<std::rc::Rc<dyn Fn(ferroui_geometry::Size, ferroui_windowing_contracts::WindowResizeReason)>>,
             ) {
                 $crate::top_level_impl::TopLevelParent::top_level(self).set_resized(value)
             }
@@ -1855,34 +1989,30 @@ macro_rules! impl_top_level_contract {
 
             fn transparency_level_changed(
                 &self,
-            ) -> Option<std::rc::Rc<dyn Fn(ferroui_controls::WindowTransparencyLevel)>> {
+            ) -> Option<std::rc::Rc<dyn Fn(ferroui_windowing_contracts::WindowTransparencyLevel)>> {
                 $crate::top_level_impl::TopLevelParent::top_level(self).transparency_level_changed()
             }
 
             fn set_transparency_level_changed(
                 &self,
-                value: Option<std::rc::Rc<dyn Fn(ferroui_controls::WindowTransparencyLevel)>>,
+                value: Option<std::rc::Rc<dyn Fn(ferroui_windowing_contracts::WindowTransparencyLevel)>>,
             ) {
                 $crate::top_level_impl::TopLevelParent::top_level(self).set_transparency_level_changed(value)
             }
 
-            fn set_input_root(&self, input_root: std::rc::Rc<dyn ferroui_base::input::IInputRoot>) {
-                $crate::top_level_impl::TopLevelParent::top_level(self).set_input_root(input_root)
-            }
-
-            fn point_to_client(&self, point: ferroui_base::PixelPoint) -> ferroui_base::Point {
+            fn point_to_client(&self, point: ferroui_geometry::PixelPoint) -> ferroui_geometry::Point {
                 $crate::top_level_impl::TopLevelParent::top_level(self).point_to_client(point)
             }
 
-            fn point_to_screen(&self, point: ferroui_base::Point) -> ferroui_base::PixelPoint {
+            fn point_to_screen(&self, point: ferroui_geometry::Point) -> ferroui_geometry::PixelPoint {
                 $crate::top_level_impl::TopLevelParent::top_level(self).point_to_screen(point)
             }
 
-            fn client_to_screen_transform(&self) -> Option<ferroui_base::Matrix> {
+            fn client_to_screen_transform(&self) -> Option<ferroui_geometry::Matrix> {
                 $crate::top_level_impl::TopLevelParent::top_level(self).client_to_screen_transform()
             }
 
-            fn set_cursor(&self, cursor: Option<std::rc::Rc<dyn ferroui_base::platform::ICursorImpl>>) {
+            fn set_cursor(&self, cursor: Option<std::rc::Rc<dyn ferroui_windowing_contracts::platform::ICursorImpl>>) {
                 $crate::top_level_impl::TopLevelParent::top_level(self).set_cursor(cursor)
             }
 
@@ -1902,33 +2032,33 @@ macro_rules! impl_top_level_contract {
                 $crate::top_level_impl::TopLevelParent::top_level(self).set_lost_focus(value)
             }
 
-            fn create_popup(&self) -> Option<std::rc::Rc<dyn ferroui_controls::platform::IPopupImpl>> {
+            fn create_popup(&self) -> Option<std::rc::Rc<dyn ferroui_windowing_contracts::platform::IPopupImpl>> {
                 $crate::top_level_impl::TopLevelParent::create_popup_core(self)
             }
 
-            fn set_transparency_level_hint(&self, transparency_levels: &[ferroui_controls::WindowTransparencyLevel]) {
+            fn set_transparency_level_hint(&self, transparency_levels: &[ferroui_windowing_contracts::WindowTransparencyLevel]) {
                 $crate::top_level_impl::TopLevelParent::top_level(self)
                     .set_transparency_level_hint(transparency_levels)
             }
 
-            fn transparency_level(&self) -> ferroui_controls::WindowTransparencyLevel {
+            fn transparency_level(&self) -> ferroui_windowing_contracts::WindowTransparencyLevel {
                 $crate::top_level_impl::TopLevelParent::top_level(self).transparency_level()
             }
 
             fn set_system_backdrop(
                 &self,
-                backdrop: Option<&ferroui_base::rendering::composition::system_backdrops::PlatformSystemBackdrop>,
-            ) -> ferroui_base::rendering::composition::system_backdrops::SystemBackdropSupport {
+                backdrop: Option<&ferroui_windowing_contracts::system_backdrops::PlatformSystemBackdrop>,
+            ) -> ferroui_windowing_contracts::system_backdrops::SystemBackdropSupport {
                 $crate::top_level_impl::TopLevelParent::top_level(self).set_system_backdrop(backdrop)
             }
 
-            fn acrylic_compensation_levels(&self) -> ferroui_controls::AcrylicPlatformCompensationLevels {
+            fn acrylic_compensation_levels(&self) -> ferroui_windowing_contracts::AcrylicPlatformCompensationLevels {
                 $crate::top_level_impl::TopLevelParent::top_level(self).acrylic_compensation_levels()
             }
 
             fn set_frame_theme_variant(
                 &self,
-                theme_variant: Option<ferroui_controls::platform::PlatformThemeVariant>,
+                theme_variant: Option<ferroui_windowing_contracts::platform::PlatformThemeVariant>,
             ) {
                 $crate::top_level_impl::TopLevelParent::set_frame_theme_variant_core(self, theme_variant)
             }
@@ -1945,7 +2075,7 @@ pub(crate) use impl_top_level_contract;
 
 /// The shared top-level state of a top-level implementation of this
 /// backend; `None` for an implementation of another backend.
-pub(crate) fn top_level_of(top_level: &dyn ITopLevelImpl) -> Option<&Rc<TopLevelImpl>> {
+pub fn top_level_of(top_level: &dyn ITopLevelImpl) -> Option<&Rc<TopLevelImpl>> {
     let any = top_level.as_any();
     if let Some(window) = any.downcast_ref::<crate::window_impl::WindowImpl>() {
         return Some(window.top_level());
@@ -1962,46 +2092,19 @@ pub(crate) fn top_level_of(top_level: &dyn ITopLevelImpl) -> Option<&Rc<TopLevel
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::input::raw::{RawKeyEventType, RawPointerEventType};
-    use ferroui_base::input::{FocusManager, InputElement, Key, KeyboardDevice, PhysicalKey, RawInputModifiers};
-    struct InputRoot {
-        root: Ref<InputElement>,
-    }
-
-    impl IInputRoot for InputRoot {
-        fn focus_manager(&self) -> Option<Rc<FocusManager>> {
-            None
-        }
-        fn pointer_over_element(&self) -> Option<Ref<InputElement>> {
-            None
-        }
-        fn set_pointer_over_element(&self, _value: Option<Ref<InputElement>>) {}
-        fn cursor_element(&self) -> Option<Ref<InputElement>> {
-            None
-        }
-        fn set_cursor_element(&self, _value: Option<Ref<InputElement>>) {}
-        fn root_element(&self) -> Ref<InputElement> {
-            self.root.clone()
-        }
-        fn focus_root(&self) -> Ref<InputElement> {
-            self.root.clone()
-        }
-        fn pointer_over_invalidated(&self) {}
-    }
+    use ferroui_windowing_contracts::input::raw::{RawKeyEventType, RawPointerEventType};
+    use ferroui_windowing_contracts::input::{Key, PhysicalKey, RawInputModifiers};
 
     /// A top-level without a native object (as after it is disposed), with
-    /// a keyboard device, an input root and an input callback that records
-    /// what it is given. Creating the factory does not need a window server.
-    fn top_level(with_input_root: bool) -> (Rc<TopLevelImpl>, Rc<RefCell<Vec<Rc<dyn IRawInputEventArgs>>>>) {
-        let keyboard: Rc<dyn IKeyboardDevice> = KeyboardDevice::new();
-        FerroLocator::current_mutable().bind::<dyn IKeyboardDevice>().to_constant(keyboard);
+    /// an optional input callback that records what it is given. Creating the
+    /// factory does not need a window server.
+    fn top_level(with_input: bool) -> (Rc<TopLevelImpl>, Rc<RefCell<Vec<Rc<PlatformRawInputEvent>>>>) {
         let top_level = TopLevelImpl::new(create_ferro_native().expect("factory"));
-        if with_input_root {
-            top_level.set_input_root(Rc::new(InputRoot { root: InputElement::new() }));
-        }
         let received = Rc::new(RefCell::new(Vec::new()));
-        let sink = received.clone();
-        top_level.set_input(Some(Rc::new(move |e| sink.borrow_mut().push(e))));
+        if with_input {
+            let sink = received.clone();
+            top_level.set_input(Some(Rc::new(move |e| sink.borrow_mut().push(e))));
+        }
         (top_level, received)
     }
 
@@ -2016,7 +2119,7 @@ mod tests {
             0.75,
             0.1,
             0.2,
-            &|_| swallow,
+            &|_, _, _| swallow,
         );
     }
 
@@ -2030,15 +2133,17 @@ mod tests {
 
         let received = received.borrow();
         assert_eq!(received.len(), 1);
-        let e = received[0].downcast_ref::<RawPointerEventArgs>().expect("pointer args");
-        assert_eq!(e.type_(), RawPointerEventType::LeftButtonDown);
-        assert_eq!(e.position(), Point::new(10.5, 20.25));
-        assert_eq!(e.input_modifiers(), RawInputModifiers::SHIFT | RawInputModifiers::LEFT_MOUSE_BUTTON);
-        assert_eq!(e.timestamp(), 42);
-        assert_eq!(e.point().pressure, 0.75);
-        assert_eq!(e.point().x_tilt, 0.1);
-        assert_eq!(e.point().y_tilt, 0.2);
-        assert!(e.device().as_any().is::<MouseDevice>());
+        let PlatformRawInputEventKind::Pointer(e) = received[0].kind() else {
+            panic!("pointer args");
+        };
+        assert_eq!(e.event_type, RawPointerEventType::LeftButtonDown);
+        assert_eq!(e.point.position, Point::new(10.5, 20.25));
+        assert_eq!(e.input_modifiers, RawInputModifiers::SHIFT | RawInputModifiers::LEFT_MOUSE_BUTTON);
+        assert_eq!(received[0].timestamp(), 42);
+        assert_eq!(e.point.pressure, 0.75);
+        assert_eq!(e.point.x_tilt, 0.1);
+        assert_eq!(e.point.y_tilt, 0.2);
+        assert_eq!(received[0].device_kind(), InputDeviceKind::Mouse);
     }
 
     #[test]
@@ -2050,9 +2155,11 @@ mod tests {
         mouse(&top_level, FrnRawMouseEventType::Move, FrnPointerDeviceType::Pen, false);
 
         let received = received.borrow();
-        let e = received[0].downcast_ref::<RawPointerEventArgs>().expect("pointer args");
-        assert_eq!(e.type_(), RawPointerEventType::Move);
-        assert!(e.device().as_any().is::<PenDevice>());
+        let PlatformRawInputEventKind::Pointer(e) = received[0].kind() else {
+            panic!("pointer args");
+        };
+        assert_eq!(e.event_type, RawPointerEventType::Move);
+        assert_eq!(received[0].device_kind(), InputDeviceKind::Pen);
     }
 
     #[test]
@@ -2083,19 +2190,21 @@ mod tests {
         let received = received.borrow();
         assert_eq!(received.len(), 3);
         for (index, (y, precise)) in [(15.0, true), (below, true), (-2.25, false)].into_iter().enumerate() {
-            let e = received[index].downcast_ref::<RawMouseWheelEventArgs>().expect("wheel event");
+            let PlatformRawInputEventKind::Wheel(e) = received[index].kind() else {
+                panic!("wheel event");
+            };
             let speed = if precise { 50.0 } else { 5.0 };
-            assert_eq!(e.delta(), Vector::new(1.0 / speed, y / speed));
-            assert_eq!(e.platform_delta(), Some(PlatformWheelDelta::MacOS { delta: Vector::new(1.0, y), is_precise: precise }));
-            assert_eq!(e.timestamp(), index as u64);
-            assert_eq!(e.position(), Point::new(1.5, 2.5));
-            assert_eq!(e.input_modifiers(), RawInputModifiers::SHIFT);
+            assert_eq!(e.delta, Vector::new(1.0 / speed, y / speed));
+            assert_eq!(e.platform_delta, Some(PlatformWheelDelta::MacOS { delta: Vector::new(1.0, y), is_precise: precise }));
+            assert_eq!(received[index].timestamp(), index as u64);
+            assert_eq!(e.point.position, Point::new(1.5, 2.5));
+            assert_eq!(e.input_modifiers, RawInputModifiers::SHIFT);
         }
     }
 
     #[test]
     #[cfg(feature = "platform-wheel-delta")]
-    fn platform_wheel_extension_ignores_missing_input_root() {
+    fn platform_wheel_extension_ignores_missing_input_callback() {
         let _dispatcher = Dispatcher::unit_test_scope();
         let _scope = FerroLocator::enter_scope();
         let (top_level, received) = top_level(false);
@@ -2108,7 +2217,7 @@ mod tests {
     #[cfg(feature = "trackpad-scroll")]
     #[test]
     fn scroll_phase_events_carry_the_gesture_of_the_trackpad() {
-        use ferroui_base::input::PointerWheelPhase;
+        use ferroui_windowing_contracts::input::PointerWheelPhase;
         let _dispatcher = Dispatcher::unit_test_scope();
         let _scope = FerroLocator::enter_scope();
         let (top_level, received) = top_level(true);
@@ -2145,15 +2254,18 @@ mod tests {
         send(30, 0.0, 0, 8);
         let received = received.borrow();
         assert_eq!(received.len(), 4);
-        let wheel = |index: usize| received[index].downcast_ref::<RawMouseWheelEventArgs>().expect("wheel event");
-        assert_eq!(wheel(0).gesture(), None);
-        assert_eq!(wheel(0).delta(), Vector::new(0.0, 0.2));
-        let began = wheel(1).gesture().expect("began");
+        let wheel = |index: usize| match received[index].kind() {
+            PlatformRawInputEventKind::Wheel(w) => w,
+            _ => panic!("wheel event"),
+        };
+        assert_eq!(wheel(0).gesture, None);
+        assert_eq!(wheel(0).delta, Vector::new(0.0, 0.2));
+        let began = wheel(1).gesture.expect("began");
         assert_eq!(began.phase, PointerWheelPhase::Began);
-        assert_eq!(wheel(2).gesture().map(|g| (g.id, g.phase)), Some((began.id, PointerWheelPhase::Changed)));
-        assert_eq!(wheel(2).gesture().map(|g| g.velocity), Some(Vector::new(0.0, 5.0 / 0.016)));
-        assert_eq!(wheel(3).gesture().map(|g| (g.id, g.phase)), Some((began.id, PointerWheelPhase::Ended)));
-        assert_eq!(wheel(3).delta(), Vector::default());
+        assert_eq!(wheel(2).gesture.map(|g| (g.id, g.phase)), Some((began.id, PointerWheelPhase::Changed)));
+        assert_eq!(wheel(2).gesture.map(|g| g.velocity), Some(Vector::new(0.0, 5.0 / 0.016)));
+        assert_eq!(wheel(3).gesture.map(|g| (g.id, g.phase)), Some((began.id, PointerWheelPhase::Ended)));
+        assert_eq!(wheel(3).delta, Vector::default());
     }
 
     #[test]
@@ -2170,16 +2282,20 @@ mod tests {
 
         let received = received.borrow();
         assert_eq!(received.len(), 4);
-        let wheel = received[0].downcast_ref::<RawMouseWheelEventArgs>().expect("wheel args");
-        assert_eq!(wheel.delta(), Vector::new(1.0, -2.0));
-        assert_eq!(wheel.platform_delta(), None);
-        assert_eq!(wheel.position(), Point::new(10.5, 20.25));
+        let PlatformRawInputEventKind::Wheel(wheel) = received[0].kind() else {
+            panic!("wheel args");
+        };
+        assert_eq!(wheel.delta, Vector::new(1.0, -2.0));
+        assert_eq!(wheel.platform_delta, None);
+        assert_eq!(wheel.point.position, Point::new(10.5, 20.25));
         for (index, type_) in
             [(1, RawPointerEventType::Magnify), (2, RawPointerEventType::Rotate), (3, RawPointerEventType::Swipe)]
         {
-            let gesture = received[index].downcast_ref::<RawPointerGestureEventArgs>().expect("gesture args");
-            assert_eq!(gesture.type_(), type_);
-            assert_eq!(gesture.delta(), Vector::new(1.0, -2.0));
+            let PlatformRawInputEventKind::Gesture(gesture) = received[index].kind() else {
+                panic!("gesture args");
+            };
+            assert_eq!(gesture.event_type, type_);
+            assert_eq!(gesture.delta, Vector::new(1.0, -2.0));
         }
     }
 
@@ -2225,15 +2341,19 @@ mod tests {
 
         {
             let received = received.borrow();
-            let key = received[0].downcast_ref::<RawKeyEventArgs>().expect("key args");
-            assert_eq!(key.type_(), RawKeyEventType::KeyUp);
-            assert_eq!(key.key(), Key::A);
-            assert_eq!(key.physical_key(), PhysicalKey::A);
-            assert_eq!(key.modifiers(), RawInputModifiers::META);
-            assert_eq!(key.key_symbol().as_deref(), Some("a"));
-            assert_eq!(key.timestamp(), 7);
-            let text = received[1].downcast_ref::<RawTextInputEventArgs>().expect("text args");
-            assert_eq!(text.text(), "ä");
+            let PlatformRawInputEventKind::Key(key) = received[0].kind() else {
+                panic!("key args");
+            };
+            assert_eq!(key.event_type, RawKeyEventType::KeyUp);
+            assert_eq!(key.key, Key::A);
+            assert_eq!(key.physical_key, PhysicalKey::A);
+            assert_eq!(key.modifiers, RawInputModifiers::META);
+            assert_eq!(key.key_symbol.as_deref(), Some("a"));
+            assert_eq!(received[0].timestamp(), 7);
+            let PlatformRawInputEventKind::Text(text) = received[1].kind() else {
+                panic!("text args");
+            };
+            assert_eq!(text.text, "ä");
         }
 
         top_level.set_input(Some(Rc::new(|e| e.set_handled(true))));
@@ -2258,7 +2378,7 @@ mod tests {
     }
 
     #[test]
-    fn drag_events_need_a_drag_drop_device() {
+    fn drag_events_need_a_data_transfer() {
         let _dispatcher = Dispatcher::unit_test_scope();
         let _scope = FerroLocator::enter_scope();
         let (top_level, received) = top_level(true);
@@ -2276,7 +2396,7 @@ mod tests {
     }
 
     #[test]
-    fn nothing_is_delivered_without_an_input_root() {
+    fn nothing_is_delivered_without_an_input_callback() {
         let _dispatcher = Dispatcher::unit_test_scope();
         let _scope = FerroLocator::enter_scope();
         let (top_level, received) = top_level(false);
@@ -2362,21 +2482,20 @@ mod tests {
         top_level.set_cursor(None);
     }
 
-    // Not from upstream: the top-level reports the peer of its focus root to
-    // native code when the focus root is a control.
     #[test]
-    fn automation_peer_is_the_peer_of_the_focus_root_control() {
+    fn accessibility_root_returns_registered_node() {
         let _dispatcher = Dispatcher::unit_test_scope();
         let _scope = FerroLocator::enter_scope();
         let (top_level, _) = top_level(false);
-        assert!(top_level.get_automation_peer().is_none());
-
-        top_level.set_input_root(Rc::new(InputRoot { root: InputElement::new() }));
-        assert!(top_level.get_automation_peer().is_none());
+        assert!(top_level.get_accessibility_root().is_none());
 
         let root = ferroui_controls::Border::new();
-        top_level.set_input_root(Rc::new(InputRoot { root: root.clone().upcast() }));
-        assert_eq!(top_level.get_automation_peer(), Some(ControlAutomationPeer::create_peer_for_element(&root)));
+        let expected = ferroui_controls::automation::accessibility_node_for_peer(
+            &ferroui_controls::automation::peers::ControlAutomationPeer::create_peer_for_element(&root),
+        );
+        let node = expected.clone();
+        top_level.set_accessibility_root(Some(Rc::new(move || Some(node.clone()))));
+        assert_eq!(top_level.get_accessibility_root().map(|n| n.node_id()), Some(expected.node_id()));
     }
 
     // Not from upstream: the surfaces of a top-level are objects of their
@@ -2399,9 +2518,9 @@ mod tests {
 
     fn scene_info() -> RenderTargetSceneInfo {
         RenderTargetSceneInfo::new(
-            ferroui_base::PixelSize::new(1, 1),
+            ferroui_geometry::PixelSize::new(1, 1),
             1.0,
-            ferroui_base::rendering::composition::CompositionTransparencyLevel::None,
+            ferroui_graphics_contracts::CompositionTransparencyLevel::None,
         )
     }
 
@@ -2417,7 +2536,7 @@ mod tests {
         );
 
         let (framebuffer, properties) = target.lock(&scene_info());
-        assert_eq!(framebuffer.size(), ferroui_base::PixelSize::new(20, 10));
+        assert_eq!(framebuffer.size(), ferroui_geometry::PixelSize::new(20, 10));
         assert_eq!(framebuffer.dpi(), Vector::new(192.0, 192.0));
         assert_eq!(properties, FramebufferLockProperties::default());
         assert!(!target.retains_frame_contents());
@@ -2427,7 +2546,7 @@ mod tests {
 
         *lock_shared(&state.metrics) = (Size::new(0.0, 0.0), 1.0);
         let (framebuffer, _) = target.lock(&scene_info());
-        assert_eq!(framebuffer.size(), ferroui_base::PixelSize::new(1, 1));
+        assert_eq!(framebuffer.size(), ferroui_geometry::PixelSize::new(1, 1));
         framebuffer.dispose();
         assert_eq!(frames.get(), 2);
     }

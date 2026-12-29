@@ -308,7 +308,7 @@ pub(crate) fn khr_surface_factory_of(
 mod tests {
     use super::*;
     use crate::{IVulkanKhrSurfacePlatformSurface, IVulkanPlatformGraphicsContext};
-    use ferroui_base::platform::surfaces::IPlatformRenderSurface;
+    use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
     use std::rc::Rc;
 
     #[test]

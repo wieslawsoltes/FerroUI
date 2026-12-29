@@ -9,9 +9,9 @@
 
 use super::*;
 use crate::layer::ProGpuLayer;
-use ferroui_base::media::{Colors, GradientSpreadMethod, IConicGradientBrush, ISceneBrushContent, ITileBrush, MediaExtensions, StretchDirection, TileMode};
-use ferroui_base::rendering::utilities::TileBrushCalculator;
-use ferroui_base::RelativeUnit;
+use ferroui_rendering_contracts::media::{Colors, GradientSpreadMethod, IConicGradientBrush, ISceneBrushContent, ITileBrush, MediaExtensions, StretchDirection, TileMode};
+use ferroui_rendering_contracts::rendering::utilities::TileBrushCalculator;
+use ferroui_rendering_contracts::RelativeUnit;
 
 /// The most pixels a tile of scalable content is replayed into (4 MP). A larger tile is replayed
 /// smaller, in the same proportions, and enlarged by the sampler.

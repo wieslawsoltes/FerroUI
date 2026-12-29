@@ -1,19 +1,16 @@
-//! The native menu item that mirrors a `NativeMenuItemBase`.
+//! The native menu item that mirrors an [`INativeMenuItemModel`].
 
 use crate::ferro_native_menu_exporter::FerroNativeMenuExporter;
 use crate::frn_menu::{native_title, FrnMenu, IMenuFactory};
 use crate::frn_string::to_c_string;
 use crate::helpers::ComResultExt;
 use crate::interop::*;
-use crate::mac_os_native_menu_commands::MacOSNativeMenuCommands;
 use crate::menu_action_callback::MenuActionCallback;
 use crate::predicate_callback::PredicateCallback;
-use ferroui_base::input::KeyGesture;
-use ferroui_base::media::imaging::{BitmapEncoderOptions, IBitmap, PngBitmapEncoderOptions};
-use ferroui_base::reactive::{ObservableExt, Subscription};
-use ferroui_base::{FerroObjectExtensions, Ref};
-use ferroui_controls::{MenuItemToggleType, NativeMenuItem, NativeMenuItemBase};
 use ferroui_microcom::ComPtr;
+use ferroui_platform_core::IDisposable;
+use ferroui_windowing_contracts::input::KeyGesture;
+use ferroui_windowing_contracts::menu::{INativeMenuItemModel, MenuItemToggleType};
 use std::cell::RefCell;
 use std::ffi::c_void;
 use std::rc::{Rc, Weak};
@@ -32,31 +29,34 @@ pub(crate) fn to_native_toggle_type(toggle_type: MenuItemToggleType) -> FrnMenuI
 
 /// Whether native code may activate `item`: it has something to run (a
 /// command or click handlers) and is enabled.
-pub(crate) fn can_activate(item: Option<&NativeMenuItem>) -> bool {
+pub(crate) fn can_activate(item: Option<&dyn INativeMenuItemModel>) -> bool {
     match item {
-        Some(item) if item.command().is_some() || item.has_click_handlers() => item.is_enabled(),
+        Some(item) if !item.is_separator() && item.has_click_handler() => item.is_enabled(),
         _ => false,
     }
 }
 
-/// A native menu item and the menu item it mirrors.
+/// A native menu item and the [`INativeMenuItemModel`] it mirrors.
 pub(crate) struct FrnMenuItem {
     weak_self: Weak<FrnMenuItem>,
     native: ComPtr<IFrnMenuItem>,
     sub_menu: RefCell<Option<Rc<FrnMenu>>>,
-    property_disposables: RefCell<Vec<Subscription>>,
+    changed_subscription: RefCell<Option<Rc<dyn IDisposable>>>,
     /// The callbacks of the current action; kept alive until replaced.
     current_action: RefCell<Option<(ComPtr<IFrnPredicateCallback>, ComPtr<IFrnActionCallback>)>>,
-    managed_menu_item: Ref<NativeMenuItemBase>,
+    managed_menu_item: Rc<dyn INativeMenuItemModel>,
 }
 
 impl FrnMenuItem {
-    pub(crate) fn new(native: ComPtr<IFrnMenuItem>, managed_menu_item: Ref<NativeMenuItemBase>) -> Rc<FrnMenuItem> {
+    pub(crate) fn new(
+        native: ComPtr<IFrnMenuItem>,
+        managed_menu_item: Rc<dyn INativeMenuItemModel>,
+    ) -> Rc<FrnMenuItem> {
         Rc::new_cyclic(|weak_self| FrnMenuItem {
             weak_self: weak_self.clone(),
             native,
             sub_menu: RefCell::new(None),
-            property_disposables: RefCell::new(Vec::new()),
+            changed_subscription: RefCell::new(None),
             current_action: RefCell::new(None),
             managed_menu_item,
         })
@@ -66,7 +66,7 @@ impl FrnMenuItem {
         &self.native
     }
 
-    pub(crate) fn managed_menu_item(&self) -> &Ref<NativeMenuItemBase> {
+    pub(crate) fn managed_menu_item(&self) -> &Rc<dyn INativeMenuItemModel> {
         &self.managed_menu_item
     }
 
@@ -90,14 +90,11 @@ impl FrnMenuItem {
         self.native.set_toggle_type(to_native_toggle_type(toggle_type)).check();
     }
 
-    fn update_icon(&self, icon: Option<&Rc<dyn IBitmap>>) {
+    fn update_icon(&self, icon_png: Option<Vec<u8>>) {
         // An icon that cannot be encoded is no icon: a panic here would end a host that sets the
         // icon through the C ABI.
-        let mut image_data = Vec::new();
-        let encoded = icon.is_some_and(|icon| {
-            icon.save(&mut image_data, &BitmapEncoderOptions::Png(PngBitmapEncoderOptions::DEFAULT)).is_ok()
-        });
-        let (data, length) = if encoded {
+        let mut image_data = icon_png.unwrap_or_default();
+        let (data, length) = if !image_data.is_empty() {
             (image_data.as_mut_ptr() as *mut c_void, image_data.len())
         } else {
             (std::ptr::null_mut(), 0)
@@ -113,16 +110,15 @@ impl FrnMenuItem {
         self.native.set_gesture(key, modifiers).check();
     }
 
-    fn update_action(&self, item: Option<Ref<NativeMenuItem>>) {
-        let predicate_item = item.clone();
+    fn update_action(&self) {
+        let predicate_item = self.managed_menu_item.clone();
         let action = IFrnPredicateCallback::from_impl(PredicateCallback::new(move || {
-            can_activate(predicate_item.as_deref())
+            can_activate(Some(&*predicate_item))
         }));
 
+        let click_item = self.managed_menu_item.clone();
         let callback = IFrnActionCallback::from_impl(MenuActionCallback::new(move || {
-            if let Some(item) = &item {
-                item.to_exporter_events_bridge().raise_clicked();
-            }
+            click_item.raise_clicked();
         }));
 
         self.native.set_action(Some(&action), Some(&callback)).check();
@@ -132,70 +128,34 @@ impl FrnMenuItem {
         drop(previous);
     }
 
-    fn observe<T: 'static>(
-        &self,
-        observable: Rc<dyn ferroui_base::reactive::IObservable<T>>,
-        update: impl Fn(&FrnMenuItem, T) + 'static,
-    ) {
-        let this = self.weak_self.clone();
-        let subscription = observable.subscribe_fn_guard(move |value| {
-            if let Some(this) = this.upgrade() {
-                update(&this, value);
-            }
-        });
-        self.property_disposables.borrow_mut().push(subscription);
+    fn sync_properties(&self) {
+        if self.managed_menu_item.is_separator() {
+            return;
+        }
+        self.update_title(self.managed_menu_item.header().as_deref());
+        self.update_tool_tip(self.managed_menu_item.tool_tip().as_deref());
+        self.update_gesture(self.managed_menu_item.gesture().as_ref());
+        self.update_action();
+        self.update_toggle_type(self.managed_menu_item.toggle_type());
+        self.update_icon(self.managed_menu_item.icon_png());
+        self.update_is_checked(self.managed_menu_item.is_checked());
+        self.update_is_visible(self.managed_menu_item.is_visible());
     }
 
     pub(crate) fn initialize(&self) {
-        let Some(item) = self.managed_menu_item.cast::<NativeMenuItem>() else {
+        if self.managed_menu_item.is_separator() {
             return;
-        };
+        }
 
-        self.update_title(item.header().as_deref());
+        self.sync_properties();
 
-        self.update_tool_tip(item.tool_tip().as_deref());
-
-        self.update_gesture(item.gesture().as_ref());
-
-        self.update_action(Some(item.clone()));
-
-        self.update_toggle_type(item.toggle_type());
-
-        self.update_icon(item.icon().as_ref());
-
-        self.update_is_checked(item.is_checked());
-
-        self.update_is_visible(item.is_visible());
-
-        self.observe(item.get_observable(NativeMenuItem::header_property()), |this, x| {
-            this.update_title(x.as_deref())
-        });
-
-        self.observe(item.get_observable(NativeMenuItem::tool_tip_property()), |this, x| {
-            this.update_tool_tip(x.as_deref())
-        });
-
-        self.observe(item.get_observable(NativeMenuItem::gesture_property()), |this, x| {
-            this.update_gesture(x.as_ref())
-        });
-
-        self.observe(item.get_observable(NativeMenuItem::command_property()), |this, _| {
-            this.update_action(this.managed_menu_item.cast::<NativeMenuItem>())
-        });
-
-        self.observe(item.get_observable(NativeMenuItem::toggle_type_property()), |this, x| {
-            this.update_toggle_type(x)
-        });
-
-        self.observe(item.get_observable(NativeMenuItem::is_checked_property()), |this, x| {
-            this.update_is_checked(x)
-        });
-
-        self.observe(item.get_observable(NativeMenuItem::is_visible_property()), |this, x| {
-            this.update_is_visible(x)
-        });
-
-        self.observe(item.get_observable(NativeMenuItem::icon_property()), |this, x| this.update_icon(x.as_ref()));
+        let this = self.weak_self.clone();
+        let sub = self.managed_menu_item.subscribe_changed(Rc::new(move || {
+            if let Some(this) = this.upgrade() {
+                this.sync_properties();
+            }
+        }));
+        *self.changed_subscription.borrow_mut() = Some(sub);
     }
 
     pub(crate) fn deinitialize(&self) {
@@ -205,29 +165,31 @@ impl FrnMenuItem {
             sub_menu.deinitialise();
         }
 
-        drop(self.property_disposables.take());
+        if let Some(sub) = self.changed_subscription.borrow_mut().take() {
+            sub.dispose();
+        }
         let current_action = self.current_action.borrow_mut().take();
         drop(current_action);
     }
 
     /// Creates, updates, replaces or removes the native submenu to match the
-    /// menu of `item`: a menu that replaced the submenu gets a native menu of
+    /// submenu of `item`: a menu that replaced the submenu gets a native menu of
     /// its own, and the native menu of the previous one is detached from it.
-    ///
-    /// `item` is the item this native item mirrors; another item is a bug,
-    /// asserted in debug builds and ignored otherwise.
     pub(crate) fn update(
         &self,
         exporter: &Rc<FerroNativeMenuExporter>,
         factory: &dyn IMenuFactory,
-        item: &Ref<NativeMenuItem>,
+        item: &Rc<dyn INativeMenuItemModel>,
     ) {
-        debug_assert!(self.managed_menu_item.ptr_eq(item), "the item being updated is not the mirrored item");
-        if !self.managed_menu_item.ptr_eq(item) {
+        debug_assert!(
+            self.managed_menu_item.id() == item.id(),
+            "the item being updated is not the mirrored item"
+        );
+        if self.managed_menu_item.id() != item.id() {
             return;
         }
 
-        match item.menu() {
+        match item.submenu() {
             Some(menu) => {
                 let current = self.sub_menu.borrow().clone();
                 let sub_menu = match current {
@@ -239,7 +201,7 @@ impl FrnMenuItem {
 
                         let sub_menu = FrnMenu::create(factory);
 
-                        if menu.get_value(MacOSNativeMenuCommands::is_services_submenu_property()) {
+                        if menu.is_services_submenu() {
                             factory.set_services_menu(sub_menu.native());
                         }
 
@@ -257,9 +219,8 @@ impl FrnMenuItem {
                 let sub_menu = self.sub_menu.borrow_mut().take();
                 if let Some(sub_menu) = sub_menu {
                     sub_menu.deinitialise();
-
-                    self.native.set_sub_menu(None).check();
                 }
+                self.native.set_sub_menu(None).check();
             }
         }
     }

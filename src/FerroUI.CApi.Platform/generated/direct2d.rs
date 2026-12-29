@@ -49,21 +49,6 @@ pub unsafe extern "C" fn ferro_direct2d_statistics_view(out: *mut ::ferroui_capi
     })
 }
 
-/// Calls `ferroui_direct2d::Direct2DApplicationExtensions::use_direct2d` (generated; see `include/ferroui_direct2d.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_direct2_d_application_extensions_use_direct2d(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        shim::ui()?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_direct2d::Direct2DApplicationExtensions, _>(this, |receiver| {
-            let result = ::ferroui_direct2d::Direct2DApplicationExtensions::use_direct2d(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::AppBuilder>(result));
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
 /// Calls `ferroui_direct2d::device_luid` (generated; see `include/ferroui_direct2d.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_direct2d_device_luid(buffer: *mut u8, capacity: i64, count: *mut i64) -> FerroStatus {
@@ -84,6 +69,39 @@ pub unsafe extern "C" fn ferro_direct2d_device_luid_view(out: *mut ::ferroui_cap
         shim::ui()?;
         let result = ::ferroui_direct2d::device_luid();
         ::ferroui_capi_base::memory::view(result, out)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_direct2d::lease_d3d11_texture_handle` (generated; see `include/ferroui_direct2d.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_direct2d_lease_d3d11_texture_handle(frame: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_base::rendering::composition::frames::FrameLease, _>(frame, |frame| {
+            let result = ::ferroui_direct2d::lease_d3d11_texture_handle(frame);
+            out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::platform::IPlatformHandle>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_direct2d::Direct2DPlatform::initialize` (generated; see `include/ferroui_direct2d.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_direct2_d_platform_initialize() -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_direct2d::Direct2DPlatform::initialize();
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_direct2d::Direct2DPlatform::initialize_text_shaping` (generated; see `include/ferroui_direct2d.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_direct2_d_platform_initialize_text_shaping() -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_direct2d::Direct2DPlatform::initialize_text_shaping();
         Ok(())
     })
 }

@@ -81,7 +81,7 @@ Analog sticks, triggers, and 4-channel rumble (grip + Impulse Triggers) are avai
 ### On-screen keyboard & IME (`CoreTextEditContext` + `InputPane`)
 
 - `UwpInputPane` wraps `Windows.UI.ViewManagement.InputPane::GetForCurrentView()`, implements
-  `ferroui_controls::platform::IInputPane`, and is registered on `SwapChainTopLevelImpl::set_input_pane`.
+  `ferroui_controls::platform::IInputPane`, and is registered on `SwapChainTopLevelImpl::set_extra_feature_provider`.
   Applications can observe `TopLevel::input_pane()` for `StateChanged` and `OccludedRect`.
 - `UwpTextInputMethod` wraps `Windows.UI.Text.Core.CoreTextServicesManager::GetForCurrentView() -> CreateEditContext()`,
   implements `ITextInputMethodImpl`, maps `TextInputContentType` to `CoreTextInputScope` (numeric,

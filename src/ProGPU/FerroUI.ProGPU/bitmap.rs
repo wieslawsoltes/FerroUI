@@ -10,12 +10,12 @@ use crate::drawing_context::ProGpuDrawingContext;
 use crate::gpu::{default_gpu, GpuTexture};
 use crate::notes;
 use crate::scene::SceneBuilder;
-use ferroui_base::media::imaging::BitmapEncoderOptions;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::media::imaging::BitmapEncoderOptions;
+use ferroui_rendering_contracts::platform::{
     AlphaFormat, IBitmapImpl, IDrawingContextImpl, ILockedFramebuffer, IReadableBitmapImpl, IRenderTargetBitmapImpl,
     IWriteableBitmapImpl, PixelFormat,
 };
-use ferroui_base::{PixelSize, Rect, Vector};
+use ferroui_rendering_contracts::{PixelSize, Rect, Vector};
 use std::any::Any;
 use std::io;
 use std::rc::Rc;
@@ -525,7 +525,7 @@ pub(crate) fn encode(
     stream: &mut dyn io::Write,
     options: &BitmapEncoderOptions,
 ) -> io::Result<()> {
-    use ferroui_base::media::imaging::CompressionLevel;
+    use ferroui_rendering_contracts::media::imaging::CompressionLevel;
     let bpp = bytes_per_pixel(format);
     if width == 0 || height == 0 || !is_supported(format) || row_bytes < width as usize * bpp || pixels.len() < row_bytes * (height as usize - 1) + width as usize * bpp {
         return Err(io::Error::new(io::ErrorKind::InvalidInput, "the bitmap has no pixels to encode"));

@@ -128,7 +128,7 @@ mod imp {
     use crate::i_activity_result_handler::{RequestPermissionsResultHandler, PERMISSION_GRANTED};
     use crate::interop::java::{call_int, call_void, new_string_array, JavaObject, JavaValue};
     use crate::interop::natives::sdk_int;
-    use ferroui_base::input::LocalBoxFuture;
+    use ferroui_windowing_contracts::input::LocalBoxFuture;
     use ferroui_system::task::oneshot;
     use std::cell::RefCell;
     use std::rc::Rc;

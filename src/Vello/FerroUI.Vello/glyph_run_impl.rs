@@ -1,8 +1,8 @@
 use crate::vello_typeface::{VelloFontFace, VelloTypeface};
-use ferroui_base::media::text_formatting::GlyphInfo;
-use ferroui_base::media::GlyphTypeface;
-use ferroui_base::platform::IGlyphRunImpl;
-use ferroui_base::{Point, Rect, Vector};
+use ferroui_rendering_contracts::media::text_formatting::GlyphInfo;
+use ferroui_rendering_contracts::media::GlyphTypeface;
+use ferroui_rendering_contracts::platform::IGlyphRunImpl;
+use ferroui_rendering_contracts::{Point, Rect, Vector};
 use kurbo::{Affine, BezPath, Line, ParamCurve, ParamCurveExtrema, PathSeg, Shape};
 use skrifa::instance::{LocationRef, Size};
 use skrifa::raw::types::Tag;

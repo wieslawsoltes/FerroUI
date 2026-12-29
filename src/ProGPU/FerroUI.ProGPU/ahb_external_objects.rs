@@ -6,11 +6,11 @@
 //! with FerroUI's `IExternalObjectsRenderInterfaceContextFeature` matrix (#1759) with zero CPU
 //! preview readback.
 
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     KnownPlatformGraphicsExternalImageHandleTypes as HandleTypes,
     KnownPlatformGraphicsExternalSemaphoreHandleTypes as SemaphoreTypes, PlatformGraphicsExternalImageProperties,
 };
-use ferroui_base::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
+use ferroui_rendering_contracts::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
 
 /// Maximum AHB image side accepted by `ferroui-progpu`.
 pub const MAX_AHB_FRAME_SIDE: u32 = 8192;

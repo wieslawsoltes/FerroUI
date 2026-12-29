@@ -17,17 +17,15 @@ fn main() {
 
 #[cfg(target_os = "ios")]
 fn main() {
-    ferroui_ios::run_application_with(std::rc::Rc::new(host::AppDelegate))
+    ferroui_platform_integration::ios::run_application_with(std::rc::Rc::new(host::AppDelegate))
 }
 
 #[cfg(target_os = "ios")]
 mod host {
     use ferroui_base::logging::LogEventLevel;
     use ferroui_controls::AppBuilder;
-    use ferroui_ios::{
-        FerroApplicationDelegate, IFerroAppDelegate, IosApplicationExtensions, IosPlatformOptions,
-        IosRenderingMode,
-    };
+    use ferroui_ios::{IFerroAppDelegate, IosPlatformOptions, IosRenderingMode};
+    use ferroui_platform_integration::ios::{FerroApplicationDelegate, IosApplicationExtensions};
     use gauntlet_benchmark::{App, Launch};
     use std::rc::Rc;
 
@@ -68,7 +66,7 @@ mod host {
             if matches!(requested, Some("progpu-rust"))
                 || (requested.is_none() && !cfg!(any(feature = "skia", feature = "quartz-metal", feature = "progpu")))
             {
-                use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+                use ferroui_progpu_integration::ProGpuRustApplicationExtensions;
                 Launch::set_backend_label("progpu-rust-metal");
                 return builder.use_progpu_rust();
             }
@@ -76,7 +74,7 @@ mod host {
             if matches!(requested, Some("progpu"))
                 || (requested.is_none() && !cfg!(any(feature = "skia", feature = "quartz-metal")))
             {
-                use ferroui_progpu::ProGpuApplicationExtensions;
+                use ferroui_progpu_integration::ProGpuApplicationExtensions;
                 Launch::set_backend_label("progpu-metal");
                 return builder.use_progpu();
             }

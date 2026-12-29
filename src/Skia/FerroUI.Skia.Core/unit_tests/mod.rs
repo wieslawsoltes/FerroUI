@@ -11,7 +11,6 @@
 
 mod changed_list_tests;
 mod combined_geometry_impl_tests;
-mod drawing_context_helper_tests;
 mod drawing_context_impl_tests;
 mod drawing_context_transform_tests;
 mod held_drawing_tests;

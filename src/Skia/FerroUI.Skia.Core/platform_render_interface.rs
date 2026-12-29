@@ -15,20 +15,20 @@ use crate::skia_sharp_extensions::to_pixel_format;
 use crate::simple_geometry_impl::SimpleGeometryImpl;
 use crate::stream_geometry_builder::StreamGeometryBuilder;
 use crate::writeable_bitmap_impl::WriteableBitmapImpl;
-use ferroui_base::media::imaging::BitmapInterpolationMode;
-use ferroui_base::media::{FillRule, GeometryCombineMode};
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode;
+use ferroui_rendering_contracts::media::{FillRule, GeometryCombineMode};
+use ferroui_rendering_contracts::platform::{
     AlphaFormat, IBitmapImpl, IGeometryImpl, IOptionalFeatureProvider, IPlatformGraphicsContext,
     IPlatformRenderInterface, IPlatformRenderInterfaceContext, IPlatformRenderInterfaceRegion,
     IRenderTargetBitmapImpl, IStreamGeometryBuilder, IWriteableBitmapImpl, PixelFormat, PixelFormats,
 };
-use ferroui_base::{PixelSize, Point, Rect, Vector};
+use ferroui_rendering_contracts::{PixelSize, Point, Rect, Vector};
 use crate::geometry_impl::FillPath;
 use crate::glyph_run_impl::GlyphRunImpl;
 use crate::skia_typeface::SkiaTypeface;
-use ferroui_base::media::text_formatting::GlyphInfo;
-use ferroui_base::media::{GlyphRun, GlyphTypeface};
-use ferroui_base::platform::IGlyphRunImpl;
+use ferroui_rendering_contracts::media::text_formatting::GlyphInfo;
+use ferroui_rendering_contracts::media::{GlyphRun, GlyphTypeface};
+use ferroui_rendering_contracts::platform::IGlyphRunImpl;
 use skia_safe::{ColorType, FontHinting, PathBuilder};
 use std::fs::File;
 use std::io::{self, Read};
@@ -56,13 +56,19 @@ impl PlatformRenderInterface {
         #[cfg(ferro_memory_diagnostics)]
         crate::memory_counters::register();
         #[cfg(feature = "async-bitmap-decode")]
-        ferroui_base::platform::set_backend_bitmap_decoder(&BITMAP_DECODER);
+        ferroui_rendering_contracts::platform::set_backend_bitmap_decoder(&BITMAP_DECODER);
         Self {
             max_resource_bytes,
             use_stencil_buffers,
             default_pixel_format: to_pixel_format(ColorType::N32),
             factories: None,
         }
+    }
+
+    /// Creates a standalone Skia render interface directly from [`crate::SkiaOptions`]
+    /// without touching [`ferroui_rendering_contracts::FerroLocator`].
+    pub fn from_options(options: crate::SkiaOptions) -> Self {
+        Self::new(options.max_gpu_resource_size_bytes, options.use_stencil_buffers)
     }
 
     /// Creates the render interface with an explicit list of GPU factories, sorted by descending
@@ -75,7 +81,7 @@ impl PlatformRenderInterface {
         #[cfg(ferro_memory_diagnostics)]
         crate::memory_counters::register();
         #[cfg(feature = "async-bitmap-decode")]
-        ferroui_base::platform::set_backend_bitmap_decoder(&BITMAP_DECODER);
+        ferroui_rendering_contracts::platform::set_backend_bitmap_decoder(&BITMAP_DECODER);
         sort_factories_in_place(&mut factories);
         Self {
             max_resource_bytes,
@@ -233,12 +239,12 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         WriteableBitmapImpl::new(size, dpi, format, alpha_format)
     }
 
-    fn load_bitmap_from_file(&self, file_name: &str) -> io::Result<std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>> {
+    fn load_bitmap_from_file(&self, file_name: &str) -> io::Result<std::sync::Arc<ferroui_rendering_contracts::platform::SharedBitmapImpl>> {
         let mut stream = File::open(file_name)?;
         self.load_bitmap(&mut stream)
     }
 
-    fn load_bitmap(&self, stream: &mut dyn Read) -> io::Result<std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>> {
+    fn load_bitmap(&self, stream: &mut dyn Read) -> io::Result<std::sync::Arc<ferroui_rendering_contracts::platform::SharedBitmapImpl>> {
         Ok(std::sync::Arc::new(ImmutableBitmap::from_stream(stream)?))
     }
 
@@ -274,7 +280,7 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         stream: &mut dyn Read,
         width: i32,
         interpolation_mode: BitmapInterpolationMode,
-    ) -> io::Result<std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>> {
+    ) -> io::Result<std::sync::Arc<ferroui_rendering_contracts::platform::SharedBitmapImpl>> {
         Ok(std::sync::Arc::new(ImmutableBitmap::from_stream_to_size(stream, width, true, interpolation_mode)?))
     }
 
@@ -283,7 +289,7 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         stream: &mut dyn Read,
         height: i32,
         interpolation_mode: BitmapInterpolationMode,
-    ) -> io::Result<std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>> {
+    ) -> io::Result<std::sync::Arc<ferroui_rendering_contracts::platform::SharedBitmapImpl>> {
         Ok(std::sync::Arc::new(ImmutableBitmap::from_stream_to_size(stream, height, false, interpolation_mode)?))
     }
 
@@ -292,7 +298,7 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         bitmap_impl: &dyn IBitmapImpl,
         destination_size: PixelSize,
         interpolation_mode: BitmapInterpolationMode,
-    ) -> std::sync::Arc<ferroui_base::platform::SharedBitmapImpl> {
+    ) -> std::sync::Arc<ferroui_rendering_contracts::platform::SharedBitmapImpl> {
         match bitmap_impl.as_any().downcast_ref::<ImmutableBitmap>() {
             Some(ibmp) => std::sync::Arc::new(
                 ImmutableBitmap::resized(ibmp, destination_size, interpolation_mode)
@@ -310,7 +316,7 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         size: PixelSize,
         dpi: Vector,
         stride: i32,
-    ) -> std::sync::Arc<ferroui_base::platform::SharedBitmapImpl> {
+    ) -> std::sync::Arc<ferroui_rendering_contracts::platform::SharedBitmapImpl> {
         crate::composition_effects::note_pixel_image();
         std::sync::Arc::new(
             ImmutableBitmap::from_pixels(size, dpi, stride, format, alpha_format, data)
@@ -380,5 +386,5 @@ static BITMAP_LOADING: PlatformRenderInterface = PlatformRenderInterface {
 
 /// The decoder of the image workers: the loading of [`BITMAP_LOADING`].
 #[cfg(feature = "async-bitmap-decode")]
-static BITMAP_DECODER: ferroui_base::platform::BitmapDecoder =
-    ferroui_base::platform::BitmapDecoder::RenderInterface(&BITMAP_LOADING);
+static BITMAP_DECODER: ferroui_rendering_contracts::platform::BitmapDecoder =
+    ferroui_rendering_contracts::platform::BitmapDecoder::RenderInterface(&BITMAP_LOADING);

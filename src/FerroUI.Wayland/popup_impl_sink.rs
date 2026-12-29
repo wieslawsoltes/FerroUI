@@ -1,27 +1,26 @@
 //! The sink of a popup (the port of `PopupImpl.Sink.cs`): it creates the
 //! popup of the worker and receives its events on the UI thread.
 
-use crate::server::transient::clipboard::wayland_offer_cookie::WaylandOfferCookie;
-use std::sync::Arc;
-use ferroui_base::input::DragDropEffects;
 use crate::ferro_wayland_exception::FerroWaylandError;
 use crate::popup_impl::PopupImpl;
 use crate::screens::wayland_output_snapshot::WaylandOutputId;
 use crate::server::persistent::i_w_surface::IWSurface;
-use crate::server::persistent::wayland_key_info::WaylandKeyInfo;
 use crate::server::persistent::i_w_surface_event_sink::{
     IWSurfaceEventSink, IWXdgPopupEventSink, PlatformInputEventCookie, WXdgPopupEventSinkProxy,
 };
 use crate::server::persistent::i_w_xdg_top_level::{IWXdgPopup, IWXdgShellSurface, WXdgPopupProxy};
+use crate::server::persistent::wayland_key_info::WaylandKeyInfo;
 use crate::server::persistent::xdg_popup_configure_batch::XdgPopupConfigureBatch;
+use crate::server::transient::clipboard::wayland_offer_cookie::WaylandOfferCookie;
 use crate::window_impl_base::{get, ISinkOwner, Sink};
-use ferroui_base::input::raw::RawPointerEventType;
-use ferroui_base::input::RawInputModifiers;
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::threading::Dispatcher;
-use ferroui_base::{Point, Rect, Vector};
+use ferroui_geometry::{Point, Rect, Vector};
+use ferroui_platform_core::IDisposable;
+use ferroui_platform_core::threading::Dispatcher;
+use ferroui_windowing_contracts::input::raw::RawPointerEventType;
+use ferroui_windowing_contracts::input::{DragDropEffects, RawInputModifiers};
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
+use std::sync::Arc;
 
 pub(crate) struct PopupImplSink {
     base: Rc<Sink>,

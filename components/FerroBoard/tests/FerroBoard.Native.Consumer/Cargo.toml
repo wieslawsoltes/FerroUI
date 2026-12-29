@@ -25,4 +25,5 @@ ferroui-build = { path = "../../../../src/FerroUI.Build.Tasks" }
 
 [dev-dependencies]
 ferroui-headless = { path = "../../../../src/Headless/FerroUI.Headless" }
+ferroui-platform-integration = { path = "../../../../src/FerroUI.Platform.Integration", features = ["headless-harfbuzz"] }
 ferroui-markup-xaml-loader = { path = "../../../../src/Markup/FerroUI.Markup.Xaml.Loader" }

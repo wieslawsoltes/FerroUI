@@ -14,18 +14,13 @@ categories.workspace = true
 [lib]
 path = "lib.rs"
 
-[features]
-default = ["app-builder"]
-app-builder = ["dep:ferroui-controls"]
-
 [dependencies]
-ferroui-base.workspace = true
-ferroui-controls = { workspace = true, optional = true }
+ferroui-rendering-contracts.workspace = true
 harfbuzz-sys.workspace = true
 
 [dev-dependencies]
-ferroui-base = { workspace = true, features = ["testing"] }
-ferroui-controls = { workspace = true, features = ["testing"] }
+ferroui-base = { path = "../../FerroUI.Base", features = ["testing"] }
+ferroui-controls = { path = "../../FerroUI.Controls", features = ["testing"] }
 
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]

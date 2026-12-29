@@ -8,9 +8,9 @@
 //! once on Metal surfaces via [`ferroui_render3d::report_scene_drawn_on_cpu`]).
 
 use crate::bitmap::Bitmap;
-use ferroui_base::platform::{AlphaFormat, PixelFormat};
-use ferroui_base::rendering::scene3d::Scene3DSnapshot;
-use ferroui_base::{Matrix, PixelSize, Rect, Vector};
+use ferroui_rendering_contracts::platform::{AlphaFormat, PixelFormat};
+use ferroui_rendering_contracts::rendering::scene3d::Scene3DSnapshot;
+use ferroui_rendering_contracts::{Matrix, PixelSize, Rect, Vector};
 use ferroui_render3d::cpu::CpuRenderOptions;
 use ferroui_render3d::{scene_pixel_size, Scene3DOutputCache};
 use std::cell::RefCell;
@@ -19,9 +19,9 @@ use std::sync::Arc;
 #[cfg(feature = "metal")]
 use crate::ffi;
 #[cfg(feature = "metal")]
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_rendering_contracts::logging::{LogArea, LogEventLevel, Logger};
 #[cfg(feature = "metal")]
-use ferroui_base::platform::SharedBitmapImpl;
+use ferroui_rendering_contracts::platform::SharedBitmapImpl;
 #[cfg(feature = "metal")]
 use ferroui_metal::scene3d::{
     Scene3DMetalDeviceTextures, Scene3DMetalError, Scene3DMetalExecutor, Scene3DMetalTarget,
@@ -38,7 +38,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 #[cfg(feature = "metal")]
 use std::sync::Weak;
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static CPU_OUTPUTS: RefCell<Scene3DOutputCache<Bitmap>> = RefCell::new(Scene3DOutputCache::new());
 }
 
@@ -51,7 +51,7 @@ pub(crate) struct QuartzScene3DCounters {
 }
 
 #[cfg(feature = "metal")]
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static GPU_STATE: RefCell<Option<MetalSceneState>> = const { RefCell::new(None) };
     static COUNTERS: Cell<QuartzScene3DCounters> = const { Cell::new(QuartzScene3DCounters {
         scenes_drawn_on_gpu: 0,
@@ -440,7 +440,7 @@ fn draw_on_cpu(
     let Some(bitmap) = bitmap else {
         return false;
     };
-    let pixel_size = ferroui_base::platform::IBitmapImpl::pixel_size(&bitmap);
+    let pixel_size = ferroui_rendering_contracts::platform::IBitmapImpl::pixel_size(&bitmap);
     let src = Rect::new(0.0, 0.0, pixel_size.width as f64, pixel_size.height as f64);
     bitmap.draw_to(target, src, bounds, 1.0);
     true

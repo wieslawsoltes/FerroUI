@@ -26,9 +26,9 @@
 
 use crate::gpu::ISkiaGrContext;
 use crate::runtime_effects::{make_blender, make_shader, ProgramKind, RuntimeProgram, Uniforms};
-use ferroui_base::platform::{LightingParameters, PixelOperation};
-use ferroui_base::rendering::composition::effects::BlendEffectMode;
-use ferroui_base::rendering::composition::server::{LightSource, LIGHT_MAP_MAX_SCALE};
+use ferroui_rendering_contracts::platform::{LightingParameters, PixelOperation};
+use ferroui_rendering_contracts::rendering::composition::effects::BlendEffectMode;
+use ferroui_rendering_contracts::rendering::composition::server::{LightSource, LIGHT_MAP_MAX_SCALE};
 use skia_safe as sk;
 use std::rc::Rc;
 
@@ -356,7 +356,7 @@ half4 main(half4 srcColor, half4 dstColor) {
 "#,
 };
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static PIXEL_IMAGES: std::cell::Cell<u64> = std::cell::Cell::new(0);
 }
 

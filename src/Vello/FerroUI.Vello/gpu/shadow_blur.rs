@@ -126,7 +126,7 @@ struct BlurPipeline {
     buffer: wgpu::Buffer,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static PIPELINES: RefCell<Vec<BlurPipeline>> = const { RefCell::new(Vec::new()) };
 }
 
@@ -423,12 +423,12 @@ impl KeptPictures {
     }
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static KEPT_PICTURES: RefCell<Option<KeptPictures>> = const { RefCell::new(None) };
 }
 
 #[cfg(test)]
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static PICTURES_MADE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 

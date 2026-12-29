@@ -7,11 +7,11 @@ use crate::skia_platform::SkiaPlatform;
 use crate::skia_sharp_extensions::{
     to_alpha_format, to_pixel_format, to_pixel_format_opt, to_sk_alpha_type, to_sk_color_type_or_panic,
 };
-use ferroui_base::media::imaging::{BitmapEncoderOptions, BitmapInterpolationMode};
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::media::imaging::{BitmapEncoderOptions, BitmapInterpolationMode};
+use ferroui_rendering_contracts::platform::{
     AlphaFormat, Held, HeldPixels, IBitmapImpl, ILockedFramebuffer, IReadableBitmapImpl, IWriteableBitmapImpl, PixelFormat,
 };
-use ferroui_base::{PixelSize, Vector};
+use ferroui_rendering_contracts::{PixelSize, Vector};
 use skia_safe::canvas::SrcRectConstraint;
 use skia_safe::{images, Bitmap, Canvas, Color, ColorType, Data, Image, ImageInfo, Paint, Rect, SamplingOptions};
 use std::any::Any;
@@ -291,7 +291,7 @@ impl IReadableBitmapImpl for WriteableBitmapImpl {
         Rc::new(BitmapFramebuffer { bitmap, parent: RefCell::new(Some((parent, held))) })
     }
 
-    ferroui_base::pixels_stay!(held);
+    ferroui_rendering_contracts::pixels_stay!(held);
 }
 
 impl IWriteableBitmapImpl for WriteableBitmapImpl {}

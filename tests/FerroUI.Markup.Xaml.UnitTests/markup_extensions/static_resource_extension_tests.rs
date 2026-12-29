@@ -1,5 +1,6 @@
 //! Ported from the upstream `MarkupExtensions/StaticResourceExtensionTests`.
 
+use ferroui_base::media::MediaObjectExt;
 use std::rc::Rc;
 
 use ferroui_base::controls::ResourceKey;

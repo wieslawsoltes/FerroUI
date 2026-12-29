@@ -4,13 +4,13 @@
 use crate::device::ProGpuDevice;
 use crate::gpu::{Gpu, GpuTexture};
 use crate::notes;
-use ferroui_base::media::effects::{
+use ferroui_rendering_contracts::media::effects::{
     EffectImage, ImmutableCustomEffect, ShaderUniformType, ShaderUniformValue,
 };
-use ferroui_base::media::{ColorMatrix, ColorMatrixAlphaMode, ConvolveMatrix};
-use ferroui_base::platform::{LightingParameters, PixelOperation, PositionedLight};
-use ferroui_base::rendering::composition::server::LightSource;
-use ferroui_base::Matrix;
+use ferroui_rendering_contracts::media::{ColorMatrix, ColorMatrixAlphaMode, ConvolveMatrix};
+use ferroui_rendering_contracts::platform::{LightingParameters, PixelOperation, PositionedLight};
+use ferroui_rendering_contracts::rendering::composition::server::LightSource;
+use ferroui_rendering_contracts::Matrix;
 use progpu::native_scene::engine::{
     LayerColorMatrixParams, LayerCompositeParams, LayerConvolutionParams, LayerEffectTarget,
     LayerFactorMultiplyParams, LayerLightParams, LayerLightingParams, LayerMaterialNoiseParams,
@@ -46,7 +46,7 @@ struct Program {
 
 struct ImageTexture {
     image: u64,
-    handle: ferroui_base::media::effects::EffectImageWeak,
+    handle: ferroui_rendering_contracts::media::effects::EffectImageWeak,
     version: i32,
     texture: Rc<GpuTexture>,
 }
@@ -529,7 +529,7 @@ impl LayerEffects {
 
 fn light_record(light: &PositionedLight) -> Option<LayerLightParams> {
     let mut rec = LayerLightParams::default();
-    let rgb = |color: ferroui_base::rendering::composition::server::LightColor| {
+    let rgb = |color: ferroui_rendering_contracts::rendering::composition::server::LightColor| {
         [color.r as f32, color.g as f32, color.b as f32]
     };
     let (attenuation, position) = match light.source {

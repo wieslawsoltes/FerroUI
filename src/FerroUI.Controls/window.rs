@@ -1053,11 +1053,48 @@ impl Window {
         self.showing_as_dialog.get()
     }
 
+    fn window_drag_trigger(&self, e: &PointerPressedEventArgs) -> ferroui_base::input::WindowDragTrigger {
+        use ferroui_base::input::{RawInputModifiers, WindowDragTrigger};
+        e.pointer().capture(None);
+        let root_visual = self.presentation_source().root_visual();
+        let current_point = e.get_current_point(root_visual.as_deref().map(|v| {
+            let visual: &ferroui_base::Visual = v;
+            visual
+        }));
+        let props = current_point.properties;
+        let mut input_modifiers = RawInputModifiers::NONE;
+        if props.is_left_button_pressed {
+            input_modifiers |= RawInputModifiers::LEFT_MOUSE_BUTTON;
+        }
+        if props.is_middle_button_pressed {
+            input_modifiers |= RawInputModifiers::MIDDLE_MOUSE_BUTTON;
+        }
+        if props.is_right_button_pressed {
+            input_modifiers |= RawInputModifiers::RIGHT_MOUSE_BUTTON;
+        }
+        if props.is_x_button_1_pressed {
+            input_modifiers |= RawInputModifiers::X_BUTTON_1_MOUSE_BUTTON;
+        }
+        if props.is_x_button_2_pressed {
+            input_modifiers |= RawInputModifiers::X_BUTTON_2_MOUSE_BUTTON;
+        }
+        WindowDragTrigger {
+            pointer_position: Some(current_point.position),
+            is_primary: e.pointer().is_primary(),
+            pointer_type: e.pointer().type_(),
+            key_modifiers: e.key_modifiers(),
+            input_modifiers,
+            platform_event_cookie: None,
+            platform_cookie_data: e.platform_input_event_cookie().cloned(),
+        }
+    }
+
     /// Starts moving a window with left button being held. Should be called
     /// from a left mouse button press event handler.
     pub fn begin_move_drag(&self, e: &PointerPressedEventArgs) {
         if let Some(platform_impl) = self.platform_impl() {
-            platform_impl.begin_move_drag(e);
+            let trigger = self.window_drag_trigger(e);
+            platform_impl.begin_move_drag(&trigger);
         }
     }
 
@@ -1066,7 +1103,8 @@ impl Window {
     /// button press event handler.
     pub fn begin_resize_drag(&self, edge: WindowEdge, e: &PointerPressedEventArgs) {
         if let Some(platform_impl) = self.platform_impl() {
-            platform_impl.begin_resize_drag(edge, e);
+            let trigger = self.window_drag_trigger(e);
+            platform_impl.begin_resize_drag(edge, &trigger);
         }
     }
 

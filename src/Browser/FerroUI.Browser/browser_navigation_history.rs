@@ -76,7 +76,7 @@ pub struct BrowserNavigationEvent {
 
 type NavigationCallback = dyn Fn(&BrowserNavigationEvent);
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     static TRAVERSAL_HANDLER: RefCell<Option<Weak<NavigationCallback>>> = const { RefCell::new(None) };
     static HAS_ACTIVE_ROUTER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }

@@ -252,3 +252,8 @@
 251	function ferroui_ios::ios_platform_menu::is_reserved_shortcut
 252	assoc_const ferroui_ios::ios_platform_feedback::ImpactStyle::ALL
 253	method ferroui_ios::IosRenderingMode::to_string
+254	struct ferroui_ios::AppDelegateEvents
+255	constructor ferroui_ios::AppDelegateEvents::new
+256	method ferroui_ios::AppDelegateEvents::on_activated
+257	method ferroui_ios::AppDelegateEvents::on_deactivated
+258	method ferroui_ios::AppDelegateEvents::continue_user_activity

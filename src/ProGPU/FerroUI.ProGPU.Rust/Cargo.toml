@@ -15,13 +15,8 @@ publish = false
 [lib]
 path = "lib.rs"
 
-[features]
-default = ["app-builder"]
-app-builder = ["dep:ferroui-controls"]
-
 [dependencies]
-ferroui-base.workspace = true
-ferroui-controls = { workspace = true, optional = true }
+ferroui-rendering-contracts.workspace = true
 ferroui-render3d = { workspace = true, features = ["wgpu31"] }
 progpu = { path = "../../../third_party/ProGPU", default-features = false, features = ["gpu"] }
 wgpu31.workspace = true
@@ -35,10 +30,11 @@ objc2-metal = { version = "0.3.2", default-features = false, features = ["std", 
 x11-dl.workspace = true
 
 [dev-dependencies]
-ferroui-base = { workspace = true, features = ["testing"] }
-ferroui-controls = { workspace = true, features = ["testing"] }
+ferroui-base = { path = "../../FerroUI.Base", features = ["testing"] }
+ferroui-controls = { path = "../../FerroUI.Controls", features = ["testing"] }
+ferroui-progpu-integration = { path = "../FerroUI.ProGPU.Integration", features = ["progpu-rust"] }
 ferroui-harfbuzz.workspace = true
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 ferroui-metal = { workspace = true, features = ["offscreen"] }
-ferroui-native.workspace = true
+ferroui-native = { path = "../../FerroUI.Native" }

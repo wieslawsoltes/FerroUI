@@ -253,43 +253,42 @@ mod macos {
             }
         }
 
-        fn input(&self, e: &dyn IRawInputEventArgs) {
+        fn input(&self, e: &ferroui_base::input::raw::PlatformRawInputEvent) {
+            use ferroui_base::input::raw::PlatformRawInputEventKind;
             self.inputs.set(self.inputs.get() + 1);
-            if let Some(e) = e.downcast_ref::<RawKeyEventArgs>() {
-                println!(
-                    "Input: key {:?} {:?} physical {:?} symbol {:?} modifiers {:?} t={}",
-                    e.type_(),
-                    e.key(),
-                    e.physical_key(),
-                    e.key_symbol(),
-                    e.modifiers(),
-                    e.timestamp()
-                );
-            } else if let Some(e) = e.downcast_ref::<RawTextInputEventArgs>() {
-                println!("Input: text {:?}", e.text());
-            } else if let Some(e) = e.downcast_ref::<RawMouseWheelEventArgs>() {
-                println!("Input: wheel at {:?} delta {:?} modifiers {:?}", e.position(), e.delta(), e.input_modifiers());
-            } else if let Some(e) = e.downcast_ref::<RawPointerGestureEventArgs>() {
-                println!("Input: gesture {:?} at {:?} delta {:?}", e.type_(), e.position(), e.delta());
-            } else if let Some(e) = e.downcast_ref::<RawPointerEventArgs>() {
-                if e.type_() == RawPointerEventType::Move {
-                    // Log only every 20th move to keep the output readable.
-                    let n = self.mouse_moves.get();
-                    self.mouse_moves.set(n + 1);
-                    if n % 20 != 0 {
-                        return;
-                    }
+            match e.kind() {
+                PlatformRawInputEventKind::Key(k) => {
+                    println!(
+                        "Input: key {:?} {:?} physical {:?} symbol {:?} modifiers {:?} t={}",
+                        k.event_type, k.key, k.physical_key, k.key_symbol, k.modifiers, e.timestamp()
+                    );
                 }
-                println!(
-                    "Input: pointer {:?} at ({:.1}, {:.1}) modifiers {:?} t={}",
-                    e.type_(),
-                    e.position().x,
-                    e.position().y,
-                    e.input_modifiers(),
-                    e.timestamp()
-                );
-            } else {
-                println!("Input: other raw event");
+                PlatformRawInputEventKind::Text(t) => {
+                    println!("Input: text {:?}", t.text);
+                }
+                PlatformRawInputEventKind::Wheel(w) => {
+                    println!("Input: wheel at {:?} delta {:?} modifiers {:?}", w.point.position, w.delta, w.input_modifiers);
+                }
+                PlatformRawInputEventKind::Gesture(g) => {
+                    println!("Input: gesture {:?} at {:?} delta {:?}", g.event_type, g.position, g.delta);
+                }
+                PlatformRawInputEventKind::Pointer(p) => {
+                    if p.event_type == RawPointerEventType::Move {
+                        // Log only every 20th move to keep the output readable.
+                        let n = self.mouse_moves.get();
+                        self.mouse_moves.set(n + 1);
+                        if n % 20 != 0 {
+                            return;
+                        }
+                    }
+                    println!(
+                        "Input: pointer {:?} at ({:.1}, {:.1}) modifiers {:?} t={}",
+                        p.event_type, p.point.position.x, p.point.position.y, p.input_modifiers, e.timestamp()
+                    );
+                }
+                _ => {
+                    println!("Input: other raw event");
+                }
             }
         }
     }
@@ -357,12 +356,6 @@ mod macos {
         });
         let loop_cancellation = CancellationToken::new();
 
-        window.set_input_root(Rc::new(InputRoot {
-            root: InputElement::new(),
-            pointer_over_element: RefCell::new(None),
-            cursor_element: RefCell::new(None),
-        }));
-
         // The callbacks hold the state weakly: the state owns the window.
         let weak = Rc::downgrade(&state);
         window.set_paint(Some(Rc::new(move |rect| {
@@ -378,9 +371,9 @@ mod macos {
             }
         })));
         let weak = Rc::downgrade(&state);
-        window.set_input(Some(Rc::new(move |e: Rc<dyn IRawInputEventArgs>| {
+        window.set_input(Some(Rc::new(move |e: Rc<ferroui_base::input::raw::PlatformRawInputEvent>| {
             if let Some(state) = weak.upgrade() {
-                state.input(&*e);
+                state.input(&e);
             }
         })));
         window.set_scaling_changed(Some(Rc::new(|scaling| println!("ScalingChanged: {scaling}"))));

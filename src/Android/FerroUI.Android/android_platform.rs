@@ -1,5 +1,4 @@
-//! The Android platform: its options, the selection of the platform with
-//! the application builder, and the initialization of its services.
+//! The Android platform: its options and the standalone initialization of its services.
 
 /// Represents the rendering mode for platform graphics.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -44,8 +43,7 @@ impl std::fmt::Display for AndroidRenderingMode {
     }
 }
 
-/// The options of the Android platform, registered with the application
-/// builder (`AppBuilder::with`).
+/// The options of the Android platform.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AndroidPlatformOptions {
     /// Gets or sets the rendering modes with fallbacks.
@@ -126,106 +124,48 @@ pub(crate) fn initialize_graphics_core<G>(
 }
 
 #[cfg(target_os = "android")]
-pub use imp::{AndroidApplicationExtensions, AndroidPlatform};
+pub use imp::AndroidPlatform;
 
 #[cfg(target_os = "android")]
 mod imp {
     use super::{initialize_graphics_core, AndroidPlatformOptions};
     use crate::android_dispatcher_impl::AndroidDispatcherImpl;
     use crate::android_egl::AndroidEglPlatformGraphics;
-    use crate::android_runtime_platform::AndroidRuntimePlatformServices;
-    use crate::choreographer_timer::ChoreographerTimer;
     use crate::cursor_factory::CursorFactory;
-    use crate::platform::{AndroidActivatableLifetime, AndroidImageFetcher};
-    use crate::stubs::{PlatformIconLoaderStub, WindowingPlatformStub};
-    use ferroui_base::input::platform::{IPlatformDragSource, KeyGestureFormatInfo, PlatformHotkeyConfiguration};
-    use crate::platform::android_drag_source::AndroidDragSource;
     use crate::ferro_android_application::FerroAndroidApplication;
+    use crate::platform::android_drag_source::AndroidDragSource;
     use crate::platform::android_platform_settings::ApplicationSettingsContext;
-    use crate::platform::{AndroidKeyboardDevice, AndroidPlatformSettings};
-    use ferroui_base::input::{IKeyboardDevice, PlatformScrolling};
-    use ferroui_base::media::imaging::{set_platform_image_fetcher, IImageFetcher};
-    use ferroui_base::platform::{ICursorFactory, IPlatformAccessibilitySettings, IPlatformGraphics, IPlatformSettings};
-    use ferroui_base::rendering::composition::Compositor;
-    use ferroui_base::rendering::{IRenderLoop, IRenderTimer, RenderLoop};
-    use ferroui_base::threading::Dispatcher;
-    use ferroui_base::{FerroLocator, LocatorExtensions};
-    use ferroui_controls::application_lifetimes::IActivatableLifetime;
-    use ferroui_controls::platform::{IPlatformIconLoader, IWindowingPlatform};
-    use ferroui_controls::AppBuilder;
-    #[cfg(feature = "skia")]
-    use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
-    #[cfg(feature = "skia")]
-    use ferroui_skia::SkiaApplicationExtensions;
+    use crate::platform::{AndroidActivatableLifetime, AndroidImageFetcher, AndroidPlatformSettings};
+    use crate::choreographer_timer::ChoreographerTimer;
+    use crate::stubs::{PlatformIconLoaderStub, WindowingPlatformStub};
+    use ferroui_platform_core::threading::Dispatcher;
+    use ferroui_platform_core::{FerroLocator, LocatorExtensions};
+    use ferroui_rendering_contracts::media::imaging::{set_platform_image_fetcher, IImageFetcher};
+    use ferroui_rendering_contracts::platform::{
+        render_interface_supports_dawn, render_interface_supports_open_gl, render_interface_supports_vulkan,
+        IPlatformGraphics,
+    };
+    use ferroui_rendering_contracts::rendering::{IRenderLoop, IRenderTimer, RenderLoop};
+    use ferroui_windowing_contracts::input::platform::{
+        IPlatformDragSource, KeyGestureFormatInfo, PlatformHotkeyConfiguration,
+    };
+    use ferroui_windowing_contracts::platform::{
+        IActivatableLifetime, ICursorFactory, IPlatformAccessibilitySettings, IPlatformIconLoader, IPlatformSettings,
+        IWindowingPlatform,
+    };
     use std::cell::RefCell;
     use std::collections::HashMap;
     use std::rc::Rc;
     use std::sync::Arc;
 
-    /// Selects the Android platform for an application.
-    pub trait AndroidApplicationExtensions {
-        /// Uses the Android platform, with the [`AndroidPlatformOptions`]
-        /// registered with the builder or the default ones, the HarfBuzz
-        /// text shaper and the Skia renderer. Text follows the font scale and the font weight
-        /// adjustment of the system ([`AppBuilder::with_controls_text_scaling`], #1830), as users of a
-        /// phone expect of every application.
-        fn use_android(&self) -> AppBuilder;
-
-        /// Registers the notification manager of the system as the notification service of the
-        /// application once the platform services are set up, so that `AppNotificationManager`
-        /// posts the application's notifications (#1276). Without this call
-        /// `AppNotificationManager::is_supported()` is `false`.
-        fn use_platform_app_notifications(&self) -> AppBuilder;
-
-        /// Registers the dynamic shortcuts of the launcher as the jump list service of the
-        /// application once the platform services are set up, so that `JumpList` sets them and
-        /// reports the shortcut the user chooses (#1276). Without this call
-        /// `JumpList::is_supported()` is `false`.
-        fn use_platform_jump_list(&self) -> AppBuilder;
-
-        /// Registers the spell checker of the system (a `SpellCheckerSession` of its text
-        /// services) as the spell checker of the application once the platform services are set
-        /// up, so that a `TextBox` with `IsSpellCheckEnabled` underlines its misspelled words
-        /// (#1261). Where the user turned the spell checker off, nothing is checked.
-        fn use_platform_spell_checker(&self) -> AppBuilder;
-    }
-
-    impl AndroidApplicationExtensions for AppBuilder {
-        fn use_android(&self) -> AppBuilder {
-            let builder = AndroidRuntimePlatformServices::use_android_runtime_platform_subsystem(self)
-                .use_windowing_subsystem(AndroidPlatform::initialize, "Android");
-            #[cfg(feature = "skia")]
-            let builder = builder.use_harfbuzz().use_skia();
-            // The system back reaches the application only through the back navigation of the
-            // top levels (the back callback of API 33 is registered while one takes a back,
-            // #1825), so it is in use from the start.
-            builder
-                .with_back_navigation()
-                .with_controls_text_scaling()
-        }
-
-        fn use_platform_app_notifications(&self) -> AppBuilder {
-            self.after_platform_services_setup(|_| crate::platform::AndroidAppNotificationManager::register())
-        }
-
-        fn use_platform_jump_list(&self) -> AppBuilder {
-            self.after_platform_services_setup(|_| crate::platform::AndroidJumpList::register())
-        }
-
-        fn use_platform_spell_checker(&self) -> AppBuilder {
-            self.after_platform_services_setup(|_| {
-                crate::AndroidSpellChecker::register();
-            })
-        }
-    }
-
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         static OPTIONS: RefCell<Option<Rc<AndroidPlatformOptions>>> = const { RefCell::new(None) };
-        static COMPOSITOR: RefCell<Option<Rc<Compositor>>> = const { RefCell::new(None) };
+        static GRAPHICS: RefCell<Option<Arc<dyn IPlatformGraphics>>> = const { RefCell::new(None) };
+        static SETTINGS: RefCell<Option<Rc<AndroidPlatformSettings>>> = const { RefCell::new(None) };
         static TIMER: RefCell<Option<Arc<ChoreographerTimer>>> = const { RefCell::new(None) };
     }
 
-    /// The Android platform.
+    /// The standalone Android platform.
     pub struct AndroidPlatform;
 
     impl AndroidPlatform {
@@ -233,29 +173,51 @@ mod imp {
         /// type, so the value only names the platform.
         pub const INSTANCE: AndroidPlatform = AndroidPlatform;
 
+        /// Explicitly constructs and initializes the standalone Android platform with `options`.
+        pub fn new(options: AndroidPlatformOptions) -> Self {
+            Self::initialize_with_options(options);
+            Self
+        }
+
         /// The options the platform was initialized with.
         pub fn options() -> Option<Rc<AndroidPlatformOptions>> {
             OPTIONS.with(|options| options.borrow().clone())
         }
 
-        pub(crate) fn compositor() -> Option<Rc<Compositor>> {
-            COMPOSITOR.with(|compositor| compositor.borrow().clone())
+        /// The platform graphics provider initialized for this platform (`None` for software mode).
+        pub fn graphics() -> Option<Arc<dyn IPlatformGraphics>> {
+            GRAPHICS.with(|graphics| graphics.borrow().clone())
         }
 
-        #[allow(dead_code)]
-        pub(crate) fn timer() -> Option<Arc<ChoreographerTimer>> {
+        /// The initialized Android platform settings.
+        pub fn settings() -> Option<Rc<AndroidPlatformSettings>> {
+            SETTINGS.with(|settings| settings.borrow().clone())
+        }
+
+        /// The choreographer render timer initialized for this platform.
+        pub fn timer() -> Option<Arc<ChoreographerTimer>> {
             TIMER.with(|timer| timer.borrow().clone())
         }
 
         /// Registers the services of the platform with the current service
-        /// locator and installs the dispatcher of the main looper.
+        /// locator and installs the dispatcher of the main looper, reading
+        /// [`AndroidPlatformOptions`] from the service locator (or defaults).
         ///
         /// # Panics
         /// Panics on another thread than the main thread of the
         /// application, and when the rendering modes of the options are
         /// empty or none of them applies.
         pub fn initialize() {
-            let options = FerroLocator::current().get_service::<AndroidPlatformOptions>().unwrap_or_default();
+            let options = FerroLocator::current()
+                .get_service::<AndroidPlatformOptions>()
+                .map(|o| (*o).clone())
+                .unwrap_or_default();
+            Self::initialize_with_options(options);
+        }
+
+        /// Registers the standalone services of the Android platform with explicit `options`.
+        pub fn initialize_with_options(options: AndroidPlatformOptions) {
+            let options = Rc::new(options);
             OPTIONS.with(|slot| *slot.borrow_mut() = Some(options.clone()));
 
             Dispatcher::initialize_ui_thread_dispatcher(AndroidDispatcherImpl::new());
@@ -263,13 +225,12 @@ mod imp {
             TIMER.with(|slot| *slot.borrow_mut() = Some(timer.clone()));
 
             let windowing_platform: Rc<dyn IWindowingPlatform> = Rc::new(WindowingPlatformStub);
-            let keyboard_device: Rc<dyn IKeyboardDevice> = AndroidKeyboardDevice::new();
             let android_settings = AndroidPlatformSettings::new(
                 FerroAndroidApplication::try_context()
                     .map(|context| Box::new(ApplicationSettingsContext::new(context)) as Box<_>),
             );
-            // The accessibility settings of the system, for text scaling, which every Android
-            // application has (`use_android`), and the scroll bars (#1830).
+            SETTINGS.with(|slot| *slot.borrow_mut() = Some(android_settings.clone()));
+            // The accessibility settings of the system, for text scaling and scroll bars (#1830).
             let accessibility_settings: Rc<dyn IPlatformAccessibilitySettings> = android_settings.clone();
             let platform_settings: Rc<dyn IPlatformSettings> = android_settings.clone();
             let render_timer: Arc<dyn IRenderTimer> = timer;
@@ -284,16 +245,10 @@ mod imp {
                 .to_transient::<CursorFactory>(|instance| instance)
                 .bind::<dyn IWindowingPlatform>()
                 .to_constant(windowing_platform)
-                .bind::<dyn IKeyboardDevice>()
-                .to_constant(keyboard_device)
                 .bind::<dyn IPlatformSettings>()
                 .to_constant(platform_settings)
                 .bind::<dyn IPlatformAccessibilitySettings>()
                 .to_constant(accessibility_settings)
-                // The scrolling of the device (#1841): the edge effect of its API level and the
-                // fling velocities of its view configuration, read when a scroll viewer asks.
-                .bind::<PlatformScrolling>()
-                .to_func(move || Some(Rc::new(android_settings.scrolling())))
                 .bind::<dyn IPlatformIconLoader>()
                 .to_singleton::<PlatformIconLoaderStub>(|instance| instance)
                 .bind::<Arc<dyn IRenderLoop>>()
@@ -313,18 +268,10 @@ mod imp {
             set_platform_image_fetcher(|| Some(Rc::new(AndroidImageFetcher) as Rc<dyn IImageFetcher>));
 
             let graphics = Self::initialize_graphics(&options);
+            GRAPHICS.with(|slot| *slot.borrow_mut() = graphics.clone());
             if let Some(graphics) = &graphics {
                 locator.bind::<Arc<dyn IPlatformGraphics>>().to_constant(Rc::new(graphics.clone()));
             }
-
-            let compositor = Compositor::new(graphics, false);
-            if ferroui_base::rendering::FirstFramePipelines::current()
-                == ferroui_base::rendering::FirstFramePipelines::Prewarm
-            {
-                compositor.prepare_render_interface();
-            }
-            COMPOSITOR.with(|slot| *slot.borrow_mut() = Some(compositor.clone()));
-            locator.bind_to_self(compositor);
         }
 
         fn initialize_graphics(opts: &AndroidPlatformOptions) -> Option<Arc<dyn IPlatformGraphics>> {
@@ -332,9 +279,9 @@ mod imp {
             // window (such as ProGPU) support none of the platform's OpenGL/Vulkan/Dawn
             // graphics providers; skipping initialization avoids attaching an unused EGL
             // producer to the ANativeWindow. Each mode is gated independently (#2403).
-            let supports_open_gl = ferroui_base::platform::render_interface_supports_open_gl();
-            let supports_vulkan = ferroui_base::platform::render_interface_supports_vulkan();
-            let supports_dawn = ferroui_base::platform::render_interface_supports_dawn();
+            let supports_open_gl = render_interface_supports_open_gl();
+            let supports_vulkan = render_interface_supports_vulkan();
+            let supports_dawn = render_interface_supports_dawn();
             if !supports_open_gl && !supports_vulkan && !supports_dawn {
                 return None;
             }
@@ -371,7 +318,7 @@ mod imp {
         /// Without the opt-in `dawn` feature, skip Dawn cleanly so EGL/Software fallback applies.
         #[cfg(not(feature = "dawn"))]
         fn try_create_dawn() -> Option<Arc<dyn IPlatformGraphics>> {
-            use ferroui_base::logging::{LogEventLevel, Logger};
+            use ferroui_platform_core::logging::{LogEventLevel, Logger};
 
             if let Some(logger) = Logger::try_get(LogEventLevel::Warning, "Dawn") {
                 logger.log(
@@ -393,17 +340,15 @@ mod imp {
             VulkanSupport::try_initialize(vulkan_options).map(|vulkan| vulkan as Arc<dyn IPlatformGraphics>)
         }
 
-        /// Without the feature `vulkan` the Skia backend has no Vulkan GPU
-        /// to draw on the graphics of Vulkan with, so the mode is passed
-        /// over, and says why.
+        /// Without the feature `vulkan` the mode is passed over, and says why.
         #[cfg(not(feature = "vulkan"))]
         fn try_create_vulkan() -> Option<Arc<dyn IPlatformGraphics>> {
-            use ferroui_base::logging::{LogEventLevel, Logger};
+            use ferroui_platform_core::logging::{LogEventLevel, Logger};
 
             if let Some(logger) = Logger::try_get(LogEventLevel::Warning, "Vulkan") {
                 logger.log(
                     None,
-                    "The Vulkan rendering mode needs the feature `vulkan` of ferroui-android (Skia with Vulkan); the mode is passed over",
+                    "The Vulkan rendering mode needs the feature `vulkan` of ferroui-android; the mode is passed over",
                 );
             }
             None

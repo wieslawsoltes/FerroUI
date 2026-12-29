@@ -1,5 +1,6 @@
 //! The motion pages: the storyboards of their examples run on the real controls.
 
+use ferroui_base::media::MediaObjectExt;
 use crate::motion_samples::easing_function;
 use crate::{examples, tests::start};
 use ferroui_base::animation::ClockState;

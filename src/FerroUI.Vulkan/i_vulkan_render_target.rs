@@ -1,6 +1,6 @@
 use crate::VulkanImageInfo;
-use ferroui_base::platform::surfaces::IPlatformRenderSurfaceRenderTarget;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurfaceRenderTarget;
+use ferroui_rendering_contracts::PixelSize;
 use std::rc::Rc;
 
 /// The Vulkan render target of a surface.

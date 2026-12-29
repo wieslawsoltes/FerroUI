@@ -3,10 +3,11 @@ use crate::interop::unmanaged_methods::get_module_handle;
 use crate::offscreen_parent_window::OffscreenParentWindow;
 use crate::platform_constants::PlatformConstants;
 use crate::window_impl::WindowImplPlatformHandle;
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::PixelSize;
-use ferroui_controls::platform::{INativePlatformHandleSurface, IPlatformHandle};
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_geometry::PixelSize;
+use ferroui_graphics_contracts::platform::INativePlatformHandleSurface;
+use ferroui_platform_core::IPlatformHandle;
 use ferroui_vulkan::ash::{self, vk};
 use ferroui_vulkan::{
     IVulkanInstance, IVulkanKhrSurfacePlatformSurface, IVulkanKhrSurfacePlatformSurfaceFactory,

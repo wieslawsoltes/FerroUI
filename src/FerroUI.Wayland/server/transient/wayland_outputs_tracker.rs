@@ -1,6 +1,6 @@
 //! The outputs of a connection (the port of `WaylandOutputsTracker.cs`).
 
-use ferroui_base::{PixelPoint, PixelSize};
+use ferroui_geometry::{PixelPoint, PixelSize};
 
 /// The logical position and size of an output.
 ///
@@ -41,7 +41,7 @@ mod imp {
         WaylandOutputId, WaylandOutputSnapshot, WaylandOutputSubpixel, WaylandOutputTransform, WaylandOutputsSnapshot,
     };
     use crate::server::wayland_worker::WaylandWorkerState;
-    use ferroui_base::{PixelPoint, PixelSize};
+    use ferroui_geometry::{PixelPoint, PixelSize};
     use wayland_client::protocol::wl_output::{self, WlOutput};
     use wayland_client::protocol::wl_registry::WlRegistry;
     use wayland_client::{Connection, Dispatch, Proxy, QueueHandle, WEnum};

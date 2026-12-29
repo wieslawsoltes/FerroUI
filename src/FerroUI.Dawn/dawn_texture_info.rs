@@ -1,6 +1,6 @@
 use crate::DawnBackendType;
 use bitflags::bitflags;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::PixelSize;
 use std::ffi::c_void;
 
 /// WebGPU / Dawn texture formats used by FerroUI surfaces, offscreen targets, and media planes.

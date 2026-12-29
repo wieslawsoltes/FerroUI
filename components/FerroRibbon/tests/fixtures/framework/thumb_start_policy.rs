@@ -8,7 +8,7 @@ use ferroui_controls::{
     AppBuilder, Application, Control, Window,
     primitives::{Thumb, ThumbDragStartPolicy},
 };
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
 };
 use std::{cell::Cell, rc::Rc};

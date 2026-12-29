@@ -13,13 +13,12 @@ use crate::at_spi::at_spi_node::AtSpiNode;
 use crate::at_spi::dbus::descriptions::TEXT;
 use crate::at_spi::dbus::interface::{args, reply, CallResult, DBusError, DBusInterface, InterfaceDescription};
 use crate::at_spi::dbus::types::{AtSpiAttributeSet, AtSpiTextRange};
-use ferroui_base::media::text_formatting::unicode::SentenceBreakEnumerator;
-use ferroui_base::reactive::Subscription;
-use ferroui_base::{Point, Rect};
-use ferroui_controls::automation::provider::{
-    ITextProvider, ITextProvider2, ITextRangeProvider, IValueProvider, TextPatternRangeEndpoint,
-    TextScrollPlacement, TextUnit,
+use ferroui_accessibility_contracts::{
+    ITextPattern, ITextRangePattern, TextPatternRangeEndpoint, TextScrollPlacement, TextUnit,
 };
+use ferroui_geometry::{Point, Rect};
+use ferroui_platform_core::Subscription;
+use ferroui_rendering_contracts::media::text_formatting::unicode::SentenceBreakEnumerator;
 use std::cell::{OnceCell, RefCell};
 use std::ops::Range;
 use std::rc::{Rc, Weak};
@@ -258,7 +257,7 @@ impl AtSpiTextHandler {
     fn current_caret_offset(&self) -> Option<i32> {
         self.node
             .upgrade()
-            .and_then(|node| node.peer().get_provider::<dyn ITextProvider2>())
+            .and_then(|node| node.peer().as_text2())
             .and_then(|provider| provider.get_caret_range().ok()?.range)
             .and_then(|range| range.text_offsets().ok().flatten())
             .and_then(|offsets| self.character_offset(offsets.start))
@@ -402,7 +401,7 @@ impl AtSpiTextHandler {
             return None;
         }
         let point = AtSpiCoordinateHelper::to_root_point(&node, screen)?;
-        let provider = node.peer().get_provider::<dyn ITextProvider>()?;
+        let provider = node.peer().as_text()?;
         let caret = provider.range_from_point(point).ok()?;
         let character = caret.clone_range().ok()?;
         character.expand_to_enclosing_unit(TextUnit::Character).ok()?;
@@ -563,11 +562,11 @@ impl AtSpiTextHandler {
         self.range(start, end).is_some_and(|range| range.scroll_to(placement).unwrap_or(false))
     }
 
-    fn text_provider(&self) -> Option<Rc<dyn ITextProvider>> {
-        self.node.upgrade()?.peer().get_provider::<dyn ITextProvider>()
+    fn text_provider(&self) -> Option<Rc<dyn ITextPattern>> {
+        self.node.upgrade()?.peer().as_text()
     }
 
-    fn indexed_provider(&self) -> Option<(Rc<dyn ITextProvider>, i32)> {
+    fn indexed_provider(&self) -> Option<(Rc<dyn ITextPattern>, i32)> {
         let provider = self.text_provider()?;
         let length = to_offset(provider.text_character_count().ok().flatten()?);
         Some((provider, length))
@@ -600,7 +599,7 @@ impl AtSpiTextHandler {
         read_indexed_segment(&*provider, span)
     }
 
-    fn range(&self, start: i32, end: i32) -> Option<Rc<dyn ITextRangeProvider>> {
+    fn range(&self, start: i32, end: i32) -> Option<Rc<dyn ITextRangePattern>> {
         let start = usize::try_from(start).ok()?;
         let end = usize::try_from(end).ok()?;
         if start > end {
@@ -623,7 +622,7 @@ impl AtSpiTextHandler {
             .or_else(|| self.get_text().character_offset(offset))
     }
 
-    fn selections(&self) -> impl Iterator<Item = (Rc<dyn ITextRangeProvider>, Range<usize>)> + '_ {
+    fn selections(&self) -> impl Iterator<Item = (Rc<dyn ITextRangePattern>, Range<usize>)> + '_ {
         self.text_provider()
             .and_then(|provider| provider.get_selection().ok())
             .into_iter()
@@ -639,7 +638,7 @@ impl AtSpiTextHandler {
             })
     }
 
-    fn selection(&self, index: i32) -> Option<(Rc<dyn ITextRangeProvider>, Range<usize>)> {
+    fn selection(&self, index: i32) -> Option<(Rc<dyn ITextRangePattern>, Range<usize>)> {
         self.selections().nth(usize::try_from(index).ok()?)
     }
 
@@ -654,7 +653,7 @@ impl AtSpiTextHandler {
         let Some(node) = self.node.upgrade() else {
             return AccessibleText::new("");
         };
-        let text = if let Some(provider) = node.peer().get_provider::<dyn IValueProvider>() {
+        let text = if let Some(provider) = node.peer().as_value() {
             provider.value()
         } else {
             self.text_provider()
@@ -664,7 +663,7 @@ impl AtSpiTextHandler {
     }
 }
 
-fn read_indexed_segment(provider: &dyn ITextProvider, span: Range<i32>) -> Option<TextSegment> {
+fn read_indexed_segment(provider: &dyn ITextPattern, span: Range<i32>) -> Option<TextSegment> {
     if span.is_empty() {
         return Some((String::new(), span.start, span.end));
     }
@@ -678,7 +677,7 @@ fn read_indexed_segment(provider: &dyn ITextProvider, span: Range<i32>) -> Optio
     Some((text, span.start, span.end))
 }
 
-fn character_offset_at_point(range: &dyn ITextRangeProvider, point: Point) -> Option<usize> {
+fn character_offset_at_point(range: &dyn ITextRangePattern, point: Point) -> Option<usize> {
     let offsets = range.text_offsets().ok().flatten()?;
     if offsets.is_empty() {
         return None;

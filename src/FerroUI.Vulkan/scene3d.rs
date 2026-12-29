@@ -25,10 +25,10 @@
 
 use crate::IVulkanDevice;
 use ash::vk::{self, Handle};
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::platform::SharedBitmapImpl;
-use ferroui_base::rendering::scene3d::{MeshData, Scene3DMaterialLayer, Scene3DModel, Scene3DSnapshot};
-use ferroui_base::Rect;
+use ferroui_rendering_contracts::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_rendering_contracts::platform::SharedBitmapImpl;
+use ferroui_rendering_contracts::rendering::scene3d::{MeshData, Scene3DMaterialLayer, Scene3DModel, Scene3DSnapshot};
+use ferroui_rendering_contracts::Rect;
 use ferroui_render3d::brush::DeviceBitmap;
 use ferroui_render3d::brush::{
     texture_coordinate_bounds, BrushShader, BrushTextureIdentity, BrushTextureKey, BrushTextureSource,
@@ -113,7 +113,7 @@ impl Scene3DVkCounters {
     };
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static COUNTERS: Cell<Scene3DVkCounters> = const { Cell::new(Scene3DVkCounters::ZERO) };
 }
 

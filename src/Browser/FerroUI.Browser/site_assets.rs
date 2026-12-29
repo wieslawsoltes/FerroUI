@@ -8,9 +8,9 @@
 //! resolves, so before the application starts. The asset loader is unchanged: it serves the files
 //! as it serves embedded ones.
 
-use ferroui_base::platform::{register_assets, IAssetLoader};
-use ferroui_base::utilities::{UriExtensions, UriRef};
-use ferroui_base::{FerroLocator, LocatorExtensions};
+use ferroui_platform_core::platform::{register_assets, IAssetLoader};
+use ferroui_platform_core::utilities::{UriExtensions, UriRef};
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
 use wasm_bindgen::prelude::*;
 
 /// Registers the content of one asset file of the site under the URI of the asset

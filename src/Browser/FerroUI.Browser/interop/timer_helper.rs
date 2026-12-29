@@ -1,4 +1,4 @@
-use ferroui_base::utilities::HandlerList;
+use ferroui_platform_core::utilities::HandlerList;
 use std::rc::Rc;
 use wasm_bindgen::prelude::*;
 
@@ -29,7 +29,7 @@ extern "C" {
     pub fn date_now() -> f64;
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     static ANIMATION_FRAME: HandlerList<dyn Fn(f64)> = HandlerList::new();
 }
 

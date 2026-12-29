@@ -48,13 +48,13 @@ import FerroLean.Bindings.DotNet.WaitingTexts
 import FerroLean.Bindings.DotNet.WindowPlatforms
 import FerroLean.Src.FerroUIBase.GivenValues
 import FerroLean.Src.FerroUIBase.LanguageBinding
-import FerroLean.Src.FerroUIBase.RefusedCalls
+import FerroLean.Src.FerroUIPlatformCore.RefusedCalls
 import FerroLean.Src.FerroUIBase.StyleEdges
 import FerroLean.Src.FerroUIBase.StyleHandlerEquality
 import FerroLean.Src.FerroUIBase.StyleSets
 import FerroLean.Src.FerroUIBase.StyleSharing
 import FerroLean.Src.FerroUIBase.StyleSharingDeviation
-import FerroLean.Src.FerroUIBase.WaitingWords
+import FerroLean.Src.FerroUIPlatformCore.WaitingWords
 import FerroLean.Src.FerroUIOpenGL.EglSwitch
 import FerroLean.Src.FerroUIOpenGL.ImportedObjects
 

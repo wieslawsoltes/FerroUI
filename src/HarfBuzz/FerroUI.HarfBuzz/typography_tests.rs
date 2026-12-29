@@ -8,7 +8,7 @@ use ferroui_controls::documents::{Run, Typography};
 use ferroui_controls::testing::{TestServices, UnitTestApplication, UnitTestApplicationScope};
 use std::rc::Rc;
 
-const INTER_FONT: &[u8] = include_bytes!("../../FerroUI.Base/test_assets/fonts/Inter-Regular.ttf");
+const INTER_FONT: &[u8] = include_bytes!("../../FerroUI.Rendering.Contracts/test_assets/fonts/Inter-Regular.ttf");
 
 fn start() -> (
     Rc<HarfBuzzTextShaper>,

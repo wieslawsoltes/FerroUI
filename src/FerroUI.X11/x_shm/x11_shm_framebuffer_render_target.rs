@@ -4,10 +4,10 @@
 use super::x11_shm_image::X11ShmImage;
 use crate::x11_deferred_display_dispatcher::X11DeferredDisplayDispatcher;
 use crate::xlib::{self, VisualPointer, XDisplay, XID};
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::platform::surfaces::{FramebufferLockProperties, IFramebufferRenderTarget, IPlatformRenderSurfaceRenderTarget};
-use ferroui_base::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat, RenderTargetSceneInfo};
-use ferroui_base::{PixelSize, Vector};
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_graphics_contracts::platform::surfaces::{FramebufferLockProperties, IFramebufferRenderTarget, IPlatformRenderSurfaceRenderTarget};
+use ferroui_graphics_contracts::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat, RenderTargetSceneInfo};
+use ferroui_geometry::{PixelSize, Vector};
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::rc::Rc;

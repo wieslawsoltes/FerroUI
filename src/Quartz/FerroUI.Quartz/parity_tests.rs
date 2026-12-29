@@ -1877,7 +1877,7 @@ fn core_text_and_harfbuzz_measure_the_same_font_alike() {
     use ferroui_base::platform::{IFontManagerImpl, ITextShaperImpl};
     use ferroui_base::utilities::ReadOnlyMemory;
     let manager = fonts::FontManager::default();
-    let bytes = include_bytes!("../../FerroUI.Base/test_assets/fonts/Inter-Regular.ttf");
+    let bytes = include_bytes!("../../FerroUI.Rendering.Contracts/test_assets/fonts/Inter-Regular.ttf");
     let inter = manager
         .try_create_glyph_typeface_from_stream(&mut &bytes[..], ferroui_base::media::FontSimulations::None)
         .expect("the font is read");
@@ -1939,7 +1939,7 @@ fn the_runs_of_a_paragraph_share_a_typesetter() {
     let _scope = ferroui_base::FerroLocator::enter_scope();
     ferroui_base::FerroLocator::current_mutable().bind::<dyn ITextShaperImpl>().to_constant(Rc::new(fonts::TextShaper) as Rc<dyn ITextShaperImpl>);
     let manager = fonts::FontManager::default();
-    let bytes = include_bytes!("../../FerroUI.Base/test_assets/fonts/Inter-Regular.ttf");
+    let bytes = include_bytes!("../../FerroUI.Rendering.Contracts/test_assets/fonts/Inter-Regular.ttf");
     let face = manager.try_create_glyph_typeface_from_stream(&mut &bytes[..], ferroui_base::media::FontSimulations::None).unwrap();
     let face = GlyphTypeface::new(face, ferroui_base::media::FontSimulations::None).unwrap();
     let options = TextShaperOptions::with_all(face, 16.0, 0, None, 0.0, 0.0, None);

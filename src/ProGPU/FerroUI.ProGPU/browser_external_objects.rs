@@ -9,19 +9,19 @@
 use crate::gpu::Gpu;
 use crate::notes;
 use crate::shared_frame::ProGpuSharedFrameBitmap;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     IExternalObjectsRenderInterfaceContextFeature, IPlatformHandle, IPlatformRenderInterfaceImportedImage,
     IPlatformRenderInterfaceImportedObject, IPlatformRenderInterfaceImportedSemaphore,
     KnownPlatformGraphicsExternalImageHandleTypes as HandleTypes, PlatformGraphicsExternalImageFormat,
     PlatformGraphicsExternalImageProperties, SharedBitmapImpl,
 };
-use ferroui_base::rendering::composition::frames::{
+use ferroui_rendering_contracts::rendering::composition::frames::{
     DeviceIdentity, FrameAlpha, FrameColor, FrameError, FrameFormat, FrameLease,
 };
-use ferroui_base::rendering::composition::{
+use ferroui_rendering_contracts::rendering::composition::{
     CompositionGpuImportedImageSynchronizationCapabilities, ICompositionImportableSharedGpuContextImage,
 };
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::PixelSize;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -220,7 +220,7 @@ impl IExternalObjectsRenderInterfaceContextFeature for ProGpuBrowserExternalObje
 type TestCopyHook = Box<dyn FnMut(&crate::device::ProGpuDevice, progpu_native_sys::webgpu::WGPUTexture, u32, u32, u32, bool) -> bool>;
 
 #[cfg(all(not(target_os = "emscripten"), test))]
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static TEST_COPY_HOOK: RefCell<Option<TestCopyHook>> = RefCell::new(None);
 }
 
@@ -245,12 +245,12 @@ mod tests {
     use super::*;
     use crate::device::ProGpuDevice;
     use crate::layer::ProGpuLayer;
-    use ferroui_base::media::Colors;
-    use ferroui_base::platform::{IDrawingContextLayerImpl, PlatformHandle};
-    use ferroui_base::rendering::composition::frames::{
+    use ferroui_rendering_contracts::media::Colors;
+    use ferroui_rendering_contracts::platform::{IDrawingContextLayerImpl, PlatformHandle};
+    use ferroui_rendering_contracts::rendering::composition::frames::{
         FrameBudget, FrameBudgetLimits, FrameIdentity, FrameMetadata, FramePlane, FrameRegion, FrameRotation,
     };
-    use ferroui_base::{Rect, Vector};
+    use ferroui_rendering_contracts::{Rect, Vector};
     use std::cell::Cell;
     use std::time::Duration;
 

@@ -25,9 +25,10 @@ mod imp {
     use crate::{uwp_log, GamepadMotors, GamepadState};
     use ferroui_base::input::platform::{KeyGestureFormatInfo, PlatformHotkeyConfiguration};
     use ferroui_base::input::{
-        IKeyboardDevice, InputElement, KeyModifiers, KeyboardDevice, StandardCursorType,
+        IInputRoot, IKeyboardDevice, InputElement, KeyModifiers, KeyboardDevice,
+        StandardCursorType,
     };
-    use ferroui_base::media::imaging::Bitmap;
+    use ferroui_rendering_contracts::media::imaging::Bitmap;
     use ferroui_base::platform::{
         DefaultPlatformSettings, ICursorFactory, ICursorImpl, IPlatformGraphics, IPlatformSettings,
         SharedBitmapImpl,
@@ -269,6 +270,14 @@ mod imp {
         /// The top-level of the swap chain implementation, once it exists.
         pub(crate) fn top_level_impl(&self) -> Option<Rc<SwapChainTopLevelImpl>> {
             self.top_level_impl.borrow().clone()
+        }
+
+        /// The input root of the hosted `EmbeddableControlRoot`, once it exists.
+        pub(crate) fn input_root(&self) -> Option<Rc<dyn IInputRoot>> {
+            self.top_level
+                .borrow()
+                .as_ref()
+                .map(|root| root.input_root())
         }
 
         fn ensure_top_level(&self) -> Ref<EmbeddableControlRoot> {

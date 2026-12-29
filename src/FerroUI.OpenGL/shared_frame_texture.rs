@@ -1,5 +1,5 @@
-use ferroui_base::rendering::composition::frames::FrameRetirement;
-use ferroui_base::{
+use ferroui_rendering_contracts::rendering::composition::frames::FrameRetirement;
+use ferroui_rendering_contracts::{
     platform::{
         IPlatformHandle, KnownPlatformGraphicsExternalImageHandleTypes, LeasedPlatformHandle,
     },
@@ -218,7 +218,7 @@ impl SharedFrameTexture {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::rendering::composition::frames::*;
+    use ferroui_rendering_contracts::rendering::composition::frames::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
     fn reservation() -> (FrameBudget, FrameReservation) {
         let budget = FrameBudget::new(FrameBudgetLimits {

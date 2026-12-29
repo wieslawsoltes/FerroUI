@@ -27,55 +27,94 @@ use crate::x_shm::X11ShmFramebufferSurface;
 use crate::x11_window_modes::{DefaultTopLevelWindowMode, InputProxyWindowMode, X11WindowMode};
 use crate::xi2_manager::IXI2Client;
 use crate::xlib::{self, Atom, PropertyMode, XConfigureEvent, XDisplay, XEvent, XSyncValue, XIC, XID};
-use ferroui_base::input::platform::{IClipboard, IPlatformClipboardManagerImpl};
-use ferroui_base::input::raw::{
-    IDragDropDevice, IRawInputEventArgs, RawDragEvent, RawMouseWheelEventArgs, RawPointerEventArgs, RawPointerEventType,
-    RawTextInputEventArgs,
-};
-use ferroui_base::input::{
-    IInputDevice, IInputRoot, IKeyboardDevice, MouseDevice, PenDevice, PointerPressedEventArgs, TouchDevice,
-    WindowDecorationsElementRole,
-};
-use ferroui_base::input::text_input::ITextInputMethodImpl;
-use ferroui_base::platform::storage::file_io::BclLauncher;
-use ferroui_base::platform::storage::{FallbackStorageProvider, ILauncher, IStorageProvider, StorageProviderFactory};
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider, IPlatformGraphics, MemoryTrimLevel, PlatformThemeVariant};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::rendering::composition::Compositor;
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, PixelSize, Point, Rect, Size, Thickness, Vector};
-use ferroui_controls::platform::{
-    INativePlatformHandleSurface, IPlatformHandle, IPopupImpl, IScreenImpl, ITopLevelImpl, IWindowBaseImpl,
-    IWindowIconImpl, IWindowImpl, IX11OptionsToplevelImplFeature, PlatformAllowedWindowActions, PlatformHandle,
-    PlatformRequestedDrawnDecoration, X11NetWmWindowType,
-};
-use ferroui_controls::primitives::popup_positioning::{
-    IPopupPositioner, ManagedPopupPositioner, ManagedPopupPositionerPopupImplHelper,
-};
-use ferroui_controls::{
-    AcrylicPlatformCompensationLevels, TopLevel, WindowCloseReason, WindowDecorations, WindowEdge,
-    WindowResizeReason, WindowState, WindowTransparencyLevel,
-};
 use crate::native_dialogs::GtkSystemDialog;
 use crate::x11_native_control_host::X11NativeControlHost;
-use ferroui_controls::platform::INativeControlHostImpl;
-use ferroui_controls::platform::managed_storage_fallback;
+use ferroui_accessibility_contracts::IAccessibilityNode;
 use ferroui_freedesktop::dbus_system_dialog::ParentLeaseProvider;
-use ferroui_controls::platform::ITopLevelNativeMenuExporter;
 use ferroui_freedesktop::{
     DBusHelper, DBusMenuExporterImpl, DBusSystemDialog, IPortalParentLease, IX11InputMethodControl,
     TrivialPortalParentLease,
 };
+use ferroui_geometry::{Matrix, PixelPoint, PixelSize, Point, Rect, Size, Thickness, Vector};
+use ferroui_graphics_contracts::platform::surfaces::{IPlatformRenderSurface, PlatformTextRenderingParameters};
 use ferroui_opengl::egl::{
     EglGlPlatformSurface, IEglWindowGlPlatformSurfaceInfo, IEglWindowGlPlatformSurfaceInfoWithWaitPolicy,
 };
+use ferroui_platform_core::platform::raw_window_handle::{
+    RawDisplayHandle, RawWindowHandle, XlibDisplayHandle, XlibWindowHandle,
+};
+use ferroui_platform_core::platform::{IOptionalFeatureProvider, IPlatformHandle};
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+use ferroui_platform_core::{FerroLocator, IDisposable, LocatorExtensions};
+use ferroui_rendering_contracts::platform::{request_memory_trim, MemoryTrimLevel};
+use ferroui_windowing_contracts::input::platform::{IClipboard, IPlatformClipboardManagerImpl};
+use ferroui_windowing_contracts::input::raw::{
+    InputDeviceId, InputDeviceKind, PlatformRawInputEvent, PlatformRawInputEventKind, PlatformRawPointerEvent,
+    PlatformRawTextEvent, PlatformRawTouchEvent, PlatformRawWheelEvent, RawPointerEventType, RawPointerPoint, WindowId,
+};
+use ferroui_windowing_contracts::input::text_input::ITextInputMethodImpl;
+use ferroui_windowing_contracts::input::{
+    DragDropEffects, LocalBoxFuture, RawInputModifiers, WindowDecorationsElementRole, WindowDragTrigger,
+};
+use ferroui_windowing_contracts::platform::{
+    AcrylicPlatformCompensationLevels, ICursorImpl, INativeControlHostImpl, INativePlatformHandleSurface, IPopupImpl,
+    IScreenImpl, ITopLevelImpl, ITopLevelNativeMenuExporter, IWindowBaseImpl, IWindowIconImpl, IWindowImpl,
+    IX11OptionsToplevelImplFeature, PlatformAllowedWindowActions, PlatformRequestedDrawnDecoration,
+    PlatformThemeVariant, WindowCloseReason, WindowDecorations, WindowEdge, WindowResizeReason, WindowState,
+    WindowTransparencyLevel, X11NetWmWindowType,
+};
+use ferroui_windowing_contracts::popup_positioning::{
+    IPopupPositioner, ManagedPopupPositioner, ManagedPopupPositionerPopupImplHelper,
+};
+use ferroui_windowing_contracts::storage::file_io::BclLauncher;
+use ferroui_windowing_contracts::storage::{FallbackStorageProvider, ILauncher, IStorageProvider, StorageProviderFactory};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashSet, VecDeque};
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicI32, AtomicU64, Ordering};
 use std::sync::Arc;
+
+struct X11WindowPlatformHandle {
+    display: XDisplay,
+    screen: i32,
+    window: XID,
+    visual_id: std::ffi::c_ulong,
+}
+
+impl IPlatformHandle for X11WindowPlatformHandle {
+    fn handle(&self) -> isize {
+        self.window as isize
+    }
+
+    fn handle_descriptor(&self) -> Option<&str> {
+        Some("XID")
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn equals(&self, other: &dyn IPlatformHandle) -> bool {
+        self.handle() == other.handle() && self.handle_descriptor() == other.handle_descriptor()
+    }
+
+    fn raw_window_handle(&self) -> Option<RawWindowHandle> {
+        if self.window == 0 {
+            return None;
+        }
+        let mut handle = XlibWindowHandle::new(self.window as std::ffi::c_ulong);
+        handle.visual_id = self.visual_id;
+        Some(RawWindowHandle::Xlib(handle))
+    }
+
+    fn raw_display_handle(&self) -> Option<RawDisplayHandle> {
+        Some(RawDisplayHandle::Xlib(XlibDisplayHandle::new(
+            std::ptr::NonNull::new(self.display.as_ptr()),
+            self.screen,
+        )))
+    }
+}
 
 pub(crate) type Callback<F> = RefCell<Option<Rc<F>>>;
 
@@ -442,6 +481,7 @@ fn is_handled_leave_enter_detail(detail: i32) -> bool {
 /// A window of the X11 platform.
 pub struct X11Window {
     pub(crate) this: Weak<X11Window>,
+    pub(crate) window_id: WindowId,
     platform: Rc<FerroX11Platform>,
     popup: bool,
     override_redirect: bool,
@@ -452,11 +492,10 @@ pub struct X11Window {
     /// `ConfigureNotify` the server generated before it processed that request is stale.
     self_resize_request_serial: Cell<std::ffi::c_ulong>,
     triggered_expose: Cell<bool>,
-    input_root: RefCell<Option<Rc<dyn IInputRoot>>>,
-    mouse: Rc<MouseDevice>,
-    pen: Rc<PenDevice>,
-    touch: Rc<TouchDevice>,
-    pub(crate) keyboard: Rc<dyn IKeyboardDevice>,
+    mouse_device_id: InputDeviceId,
+    pen_device_id: InputDeviceId,
+    touch_device_id: InputDeviceId,
+    pub(crate) keyboard_device_id: InputDeviceId,
     storage_provider: RefCell<Option<Rc<dyn IStorageProvider>>>,
     native_control_host: RefCell<Option<Rc<X11NativeControlHost>>>,
     overlay_surface_provider: RefCell<Option<Rc<crate::overlay_surface_provider::X11OverlaySurfaceProvider>>>,
@@ -466,7 +505,6 @@ pub struct X11Window {
     cleaning_up: Cell<bool>,
     handle: Cell<XID>,
     pub(crate) xic: Cell<XIC>,
-    drag_drop_device: RefCell<Option<Rc<dyn IDragDropDevice>>>,
     drop_target: RefCell<Option<Rc<X11DropTarget>>>,
     pub(crate) ime: RefCell<Option<Rc<dyn ITextInputMethodImpl>>>,
     pub(crate) ime_control: RefCell<Option<Rc<dyn IX11InputMethodControl>>>,
@@ -511,7 +549,10 @@ pub struct X11Window {
     platform_handle: Rc<dyn IPlatformHandle>,
     popup_positioner: RefCell<Option<Rc<dyn IPopupPositioner>>>,
 
-    input: Callback<dyn Fn(Rc<dyn IRawInputEventArgs>)>,
+    input: Callback<dyn Fn(Rc<PlatformRawInputEvent>)>,
+    chrome_hit_test: Callback<dyn Fn(Point) -> Option<WindowDecorationsElementRole>>,
+    accessibility_root: Callback<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>,
+    cached_accessibility_root: RefCell<Option<Rc<dyn IAccessibilityNode>>>,
     paint: Callback<dyn Fn(Rect)>,
     resized: Callback<dyn Fn(Size, WindowResizeReason)>,
     scaling_changed: Callback<dyn Fn(f64)>,
@@ -552,8 +593,9 @@ impl X11Window {
         let override_redirect = popup || override_redirect;
         let x11 = platform.info().clone();
         let display = x11.display();
+        let screen = x11.default_screen();
 
-        let glfeature = FerroLocator::current().get_service::<Arc<dyn IPlatformGraphics>>();
+        let glfeature = platform.platform_graphics();
         let mut attr = xlib::new_set_window_attributes();
 
         attr.backing_store = 1;
@@ -594,9 +636,11 @@ impl X11Window {
         }
 
         let mut visual = std::ptr::null_mut();
+        let mut visual_id = 0;
         let mut depth = 24;
         if let Some(visual_info) = &visual_info {
             visual = visual_info.visual;
+            visual_id = visual_info.visual_id;
             depth = visual_info.depth;
             attr.colormap = xlib::x_create_colormap(display, x11.root_window(), visual_info, 0);
             value_mask |= SetWindowValuemask::COLOR_MAP;
@@ -678,6 +722,7 @@ impl X11Window {
 
         let window = Rc::new_cyclic(|this| X11Window {
             this: this.clone(),
+            window_id: WindowId::next(),
             platform: platform.clone(),
             popup,
             override_redirect,
@@ -686,11 +731,10 @@ impl X11Window {
             configure_point: Cell::new(None),
             self_resize_request_serial: Cell::new(0),
             triggered_expose: Cell::new(false),
-            input_root: RefCell::new(None),
-            mouse: MouseDevice::primary(),
-            pen: PenDevice::new(false),
-            touch: TouchDevice::new(),
-            keyboard: platform.keyboard_device(),
+            mouse_device_id: InputDeviceId::PRIMARY,
+            pen_device_id: InputDeviceId::new(1),
+            touch_device_id: InputDeviceId::new(2),
+            keyboard_device_id: InputDeviceId::PRIMARY,
             storage_provider: RefCell::new(None),
             native_control_host: RefCell::new(None),
             overlay_surface_provider: RefCell::new(None),
@@ -700,7 +744,6 @@ impl X11Window {
             cleaning_up: Cell::new(false),
             handle: Cell::new(handle),
             xic: Cell::new(std::ptr::null_mut()),
-            drag_drop_device: RefCell::new(None),
             drop_target: RefCell::new(None),
             ime: RefCell::new(None),
             ime_control: RefCell::new(None),
@@ -743,9 +786,12 @@ impl X11Window {
             extending_client_area_to_decorations: Cell::new(false),
             is_client_area_extended_to_decorations: Cell::new(false),
             surfaces: RefCell::new(Vec::new()),
-            platform_handle: Rc::new(PlatformHandle::new(handle as isize, Some("XID"))),
+            platform_handle: Rc::new(X11WindowPlatformHandle { display, screen, window: handle, visual_id }),
             popup_positioner: RefCell::new(None),
             input: RefCell::new(None),
+            chrome_hit_test: RefCell::new(None),
+            accessibility_root: RefCell::new(None),
+            cached_accessibility_root: RefCell::new(None),
             paint: RefCell::new(None),
             resized: RefCell::new(None),
             scaling_changed: RefCell::new(None),
@@ -799,7 +845,6 @@ impl X11Window {
             let protocols = [x11.atoms().WM_DELETE_WINDOW];
             xlib::x_set_wm_protocols(display, handle, &protocols);
             window.set_net_wm_window_type(X11NetWmWindowType::Normal);
-
             window.set_wm_class_of(handle, platform.options().wm_class.as_deref());
         }
 
@@ -856,7 +901,7 @@ impl X11Window {
             );
         }
 
-        surfaces.push(Arc::new(SurfacePlatformHandle::new(&window, x11.deferred_display(), handle)));
+        surfaces.push(Arc::new(SurfacePlatformHandle::new(&window, x11.deferred_display(), screen, handle, visual_id)));
 
         *window.surfaces.borrow_mut() = surfaces;
         window.update_effective_system_decorations();
@@ -865,7 +910,7 @@ impl X11Window {
 
         let dispatch_input = {
             let weak = weak.clone();
-            move |args: Rc<dyn IRawInputEventArgs>| {
+            move |args: Rc<PlatformRawInputEvent>| {
                 if let Some(window) = weak.upgrade() {
                     window.dispatch_input(args);
                 }
@@ -952,7 +997,7 @@ impl X11Window {
 
         // The storage providers of the reference, in its order: the file
         // chooser of the desktop portal over D-Bus, the GTK dialogs and
-        // the managed dialogs.
+        // an optional host-injected fallback provider (e.g. managed dialogs).
         let storage_window = weak.clone();
         let use_d_bus_file_picker = platform.options().use_d_bus_file_picker;
         let portal_provider: StorageProviderFactory = Rc::new(move || {
@@ -967,34 +1012,30 @@ impl X11Window {
         });
         let gtk_provider: StorageProviderFactory =
             Rc::new(move || Box::pin(GtkSystemDialog::try_create(handle as usize)));
-        let storage_provider: Rc<dyn IStorageProvider> = Rc::new(FallbackStorageProvider::new(vec![portal_provider, gtk_provider, Rc::new(move || {
-            // TODO: This will be incompatible with "root element is not a TopLevel" scenarios,
-            // HACK: this relies on focus root being TopLevel which currently is true
-            let provider: Option<Rc<dyn IStorageProvider>> = storage_window
-                .upgrade()
-                .and_then(|window| window.input_root.borrow().clone())
-                .and_then(|input_root| input_root.focus_root().cast::<TopLevel>())
-                .map(|tl| managed_storage_fallback(&tl));
-            Box::pin(std::future::ready(provider))
-        })]));
+        let mut storage_factories: Vec<StorageProviderFactory> = vec![portal_provider, gtk_provider];
+        if let Some(fallback_factory) = platform.options().fallback_storage_provider_factory.clone() {
+            storage_factories.push(Rc::new(move || {
+                let provider = storage_window
+                    .upgrade()
+                    .map(|window| fallback_factory.create_provider(&*window));
+                Box::pin(std::future::ready(provider))
+            }));
+        }
+        let storage_provider: Rc<dyn IStorageProvider> = Rc::new(FallbackStorageProvider::new(storage_factories));
         *window.storage_provider.borrow_mut() = Some(storage_provider);
 
-        if let Some(drag_drop_device) = FerroLocator::current().get_service::<dyn IDragDropDevice>() {
-            *window.drag_drop_device.borrow_mut() = Some(drag_drop_device.clone());
-            let xdnd_window: Weak<dyn IXdndWindow> = weak.clone();
-            let atoms = x11.atoms();
-            *window.drop_target.borrow_mut() = Some(Rc::new(X11DropTarget::new(
-                drag_drop_device,
-                xdnd_window,
-                handle,
-                XlibXdndTargetConnection::new(x11.clone()),
-                XdndTargetAtoms {
-                    status: atoms.XdndStatus,
-                    finished: atoms.XdndFinished,
-                    actions: XdndActions::new(atoms),
-                },
-            )));
-        }
+        let xdnd_window: Weak<dyn IXdndWindow> = weak.clone();
+        let atoms = x11.atoms();
+        *window.drop_target.borrow_mut() = Some(Rc::new(X11DropTarget::new(
+            xdnd_window,
+            handle,
+            XlibXdndTargetConnection::new(x11.clone()),
+            XdndTargetAtoms {
+                status: atoms.XdndStatus,
+                finished: atoms.XdndFinished,
+                actions: XdndActions::new(atoms),
+            },
+        )));
 
         window.screens_subscription.set(platform.x11_screens().changed_event.subscribe({
             let weak = weak.clone();
@@ -1070,7 +1111,7 @@ impl X11Window {
     }
 
     /// The mode of the window.
-    pub(crate) fn mode(&self) -> &dyn X11WindowMode {
+    pub fn mode(&self) -> &dyn X11WindowMode {
         &*self.mode
     }
 
@@ -1104,16 +1145,19 @@ impl X11Window {
         }
     }
 
-    pub(crate) fn input_root_or_none(&self) -> Option<Rc<dyn IInputRoot>> {
-        self.input_root.borrow().clone()
+    pub(crate) fn accessibility_root_node(&self) -> Option<Rc<dyn IAccessibilityNode>> {
+        if let Some(cached) = self.cached_accessibility_root.borrow().clone() {
+            return Some(cached);
+        }
+        let node = get(&self.accessibility_root).and_then(|cb| cb());
+        if let Some(ref node) = node {
+            *self.cached_accessibility_root.borrow_mut() = Some(node.clone());
+        }
+        node
     }
 
-    /// The input root of the window.
-    ///
-    /// # Panics
-    /// Panics when `set_input_root` was not called yet.
-    pub fn input_root(&self) -> Rc<dyn IInputRoot> {
-        self.input_root_or_none().unwrap_or_else(|| panic!("set_input_root must have been called"))
+    pub(crate) fn existing_accessibility_root_node(&self) -> Option<Rc<dyn IAccessibilityNode>> {
+        self.cached_accessibility_root.borrow().clone()
     }
 
     // ------------------------------------------------------------------
@@ -1228,10 +1272,6 @@ impl X11Window {
     }
 
     fn on_event(&self, ev: &mut XEvent) {
-        let Some(input_root) = self.input_root_or_none() else {
-            return;
-        };
-
         if self.mode.on_event(self, ev) {
             return;
         }
@@ -1256,7 +1296,7 @@ impl X11Window {
             }
         } else if event_type == XEventName::UnmapNotify as i32 {
             self.mapped.set(false);
-            Compositor::request_memory_trim(MemoryTrimLevel::Background);
+            request_memory_trim(MemoryTrimLevel::Background);
         } else if event_type == XEventName::Expose as i32
             || (event_type == XEventName::VisibilityNotify as i32 && xlib::visibility_event(ev).state < 2)
         {
@@ -1286,14 +1326,17 @@ impl X11Window {
                 self.mouse_event(type_, ev, button_event.state);
             } else {
                 let delta = core_scroll_delta(button);
-                let args = Rc::new(RawMouseWheelEventArgs::new(
-                    self.mouse.clone(),
+                let args = PlatformRawInputEvent::new(
+                    self.window_id,
+                    self.mouse_device_id,
+                    InputDeviceKind::Mouse,
                     button_event.time as u64,
-                    input_root,
-                    Point::new(button_event.x as f64, button_event.y as f64),
-                    delta,
-                    XModifierMask::from_bits_retain(button_event.state as i32).to_raw_input_modifiers(),
-                ));
+                    PlatformRawInputEventKind::Wheel(PlatformRawWheelEvent::new(
+                        RawPointerPoint::at(Point::new(button_event.x as f64, button_event.y as f64)),
+                        delta,
+                        XModifierMask::from_bits_retain(button_event.state as i32).to_raw_input_modifiers(),
+                    )),
+                );
                 self.schedule_input_with_event(args, ev);
             }
         } else if event_type == XEventName::ButtonRelease as i32 {
@@ -1566,9 +1609,7 @@ impl X11Window {
             if self.last_window_state.get() != state {
                 self.last_window_state.set(state);
                 if state == WindowState::Minimized {
-                    ferroui_base::rendering::composition::Compositor::request_memory_trim(
-                        ferroui_base::platform::MemoryTrimLevel::Background,
-                    );
+                    request_memory_trim(MemoryTrimLevel::Background);
                 }
                 if let Some(window_state_changed) = get(&self.window_state_changed) {
                     window_state_changed(state);
@@ -1591,12 +1632,6 @@ impl X11Window {
         }
     }
 
-    /// The drag and drop device the window raises drag events with
-    /// (`DragDropDevice`): the registered one, when the window was made.
-    pub fn drag_drop_device(&self) -> Option<Rc<dyn IDragDropDevice>> {
-        self.drag_drop_device.borrow().clone()
-    }
-
     /// Tells the input method of the window where the window is
     /// (`UpdateImePosition`).
     fn update_ime_position(&self) {
@@ -1606,19 +1641,15 @@ impl X11Window {
         }
     }
 
-    fn schedule_input_with_event(&self, args: Rc<dyn IRawInputEventArgs>, xev: &XEvent) {
+    fn schedule_input_with_event(&self, args: PlatformRawInputEvent, xev: &XEvent) {
         self.x11.set_last_activity_timestamp(xlib::button_event(xev).time);
         self.schedule_input(args);
     }
 
-    fn dispatch_input(&self, args: Rc<dyn IRawInputEventArgs>) {
-        let Some(input_root) = self.input_root_or_none() else {
-            return;
-        };
-
+    fn dispatch_input(&self, args: Rc<PlatformRawInputEvent>) {
         if self.disabled.get() {
-            if let Some(pargs) = args.downcast_ref::<RawPointerEventArgs>() {
-                if pargs.type_() == RawPointerEventType::Move {
+            if let PlatformRawInputEventKind::Pointer(pargs) = args.kind() {
+                if pargs.event_type == RawPointerEventType::Move {
                     return;
                 }
             }
@@ -1630,19 +1661,27 @@ impl X11Window {
         input(args.clone());
         if !args.handled() {
             if let Some(text) = crate::x11_window_ime::text_of(&args).filter(|text| !text.is_empty()) {
-                input(Rc::new(RawTextInputEventArgs::new(self.keyboard.clone(), args.timestamp(), input_root, text)));
+                let text_args = Rc::new(PlatformRawInputEvent::new(
+                    self.window_id,
+                    self.keyboard_device_id,
+                    InputDeviceKind::Keyboard,
+                    args.timestamp(),
+                    PlatformRawInputEventKind::Text(PlatformRawTextEvent::new(text)),
+                ));
+                input(text_args);
             }
         }
     }
 
-    pub(crate) fn schedule_input(&self, args: Rc<dyn IRawInputEventArgs>) {
-        if let Some(mouse) = args.downcast_ref::<RawPointerEventArgs>() {
-            mouse.set_position(mouse.position() / self.scaling());
+    pub(crate) fn schedule_input(&self, mut args: PlatformRawInputEvent) {
+        let scaling = self.scaling();
+        match args.kind_mut() {
+            PlatformRawInputEventKind::Pointer(mouse) => {
+                mouse.point.position = mouse.point.position / scaling;
 
-            // Chrome hit-test for drawn decorations
-            if self.needs_drawn_decorations() && mouse.type_() == RawPointerEventType::LeftButtonDown {
-                if let Some(input_root) = self.input_root_or_none() {
-                    if let Some(role) = input_root.hit_test_chrome_element(mouse.position()) {
+                // Chrome hit-test for drawn decorations
+                if self.needs_drawn_decorations() && mouse.event_type == RawPointerEventType::LeftButtonDown {
+                    if let Some(role) = get(&self.chrome_hit_test).and_then(|cb| cb(mouse.point.position)) {
                         if let Some(move_resize_side) = chrome_move_resize_side(role, self.can_resize.get()) {
                             let pos = xlib::get_cursor_pos(self.display(), self.x11.root_window(), None);
                             xlib::x_ungrab_pointer(self.display(), 0);
@@ -1659,11 +1698,22 @@ impl X11Window {
                     }
                 }
             }
-        }
-        if let Some(drag) = args.downcast_ref::<RawDragEvent>() {
-            drag.set_location(drag.location() / self.scaling());
+            PlatformRawInputEventKind::Wheel(wheel) => {
+                wheel.point.position = wheel.point.position / scaling;
+            }
+            PlatformRawInputEventKind::Touch(touch) => {
+                touch.point.position = touch.point.position / scaling;
+            }
+            PlatformRawInputEventKind::Drag(drag) => {
+                drag.location.set(drag.location.get() / scaling);
+            }
+            _ => {}
         }
 
+        self.schedule_rc_input(Rc::new(args));
+    }
+
+    pub(crate) fn schedule_rc_input(&self, args: Rc<PlatformRawInputEvent>) {
         let grouper = self.raw_event_grouper.borrow().clone();
         if let Some(grouper) = grouper {
             grouper.handle_event(args);
@@ -1671,21 +1721,21 @@ impl X11Window {
     }
 
     fn mouse_event(&self, type_: RawPointerEventType, ev: &XEvent, mods: u32) {
-        let Some(input_root) = self.input_root_or_none() else {
-            return;
-        };
         // As the reference, which reads the time and the position of every
         // pointer event through the layout of a button event (the motion
         // and crossing events have these members at the same places).
         let button_event = xlib::button_event(ev);
-        let mev = Rc::new(RawPointerEventArgs::new(
-            self.mouse.clone(),
+        let mev = PlatformRawInputEvent::new(
+            self.window_id,
+            self.mouse_device_id,
+            InputDeviceKind::Mouse,
             button_event.time as u64,
-            input_root,
-            type_,
-            Point::new(button_event.x as f64, button_event.y as f64),
-            XModifierMask::from_bits_retain(mods as i32).to_raw_input_modifiers(),
-        ));
+            PlatformRawInputEventKind::Pointer(PlatformRawPointerEvent::new(
+                type_,
+                RawPointerPoint::at(Point::new(button_event.x as f64, button_event.y as f64)),
+                XModifierMask::from_bits_retain(mods as i32).to_raw_input_modifiers(),
+            )),
+        );
         self.schedule_input_with_event(mev, ev);
     }
 
@@ -1725,10 +1775,11 @@ impl X11Window {
         // Remove from AT-SPI tree before closing
         self.platform.untrack_window(self);
         if let Some(at_spi_server) = self.platform.at_spi_server() {
-            if let Some(at_spi_peer) = X11AtSpiAccessibility::existing_window_peer(self) {
-                at_spi_server.remove_window(&at_spi_peer);
+            if let Some(at_spi_node) = X11AtSpiAccessibility::existing_window_node(self) {
+                at_spi_server.remove_window(&at_spi_node);
             }
         }
+        *self.cached_accessibility_root.borrow_mut() = None;
 
         // If we're closing the active window, speculatively hand activation back to its owner so an
         // awaited ShowDialog() sees the owner as active immediately, instead of waiting for the
@@ -1799,8 +1850,6 @@ impl X11Window {
             if let Some(xi2) = self.platform.xi2() {
                 xi2.on_window_destroyed(handle);
             }
-            self.pen.dispose();
-            self.touch.dispose();
             if !from_destroy_notification {
                 xlib::x_destroy_window(self.display(), handle);
             }
@@ -1946,7 +1995,7 @@ impl X11Window {
         );
     }
 
-    fn begin_move_resize(&self, side: NetWmMoveResize, e: &PointerPressedEventArgs) {
+    fn begin_move_resize(&self, side: NetWmMoveResize, _trigger: &WindowDragTrigger) {
         let pos = xlib::get_cursor_pos(self.display(), self.x11.root_window(), None);
         xlib::x_ungrab_pointer(self.display(), 0);
         self.send_net_wm_message(
@@ -1957,8 +2006,6 @@ impl X11Window {
             Some(1),
             Some(1),
         ); // left button
-
-        e.pointer().capture(None);
     }
 
     /// Sets `WM_CLASS` of a window of this connection (`SetWmClass(handle,
@@ -2072,16 +2119,15 @@ pub(crate) fn encode_ascii(text: &str) -> Vec<u8> {
     text.chars().map(|c| if c.is_ascii() { c as u8 } else { b'?' }).collect()
 }
 
-/// The parent of the portal dialogs of an X11 window: its XID (`x11:HEX`), for the print portal
-/// (#1891, the feature `printing`).
-#[cfg(feature = "printing")]
+/// The parent of the portal dialogs of an X11 window: its XID (`x11:HEX`),
+/// exposed through [`IOptionalFeatureProvider`] for desktop portals (file chooser,
+/// print portal in `ferroui-platform-integration`, etc.).
 struct X11PortalParentWindow {
     handle: XID,
 }
 
-#[cfg(feature = "printing")]
 impl ferroui_freedesktop::IPortalParentWindow for X11PortalParentWindow {
-    fn acquire_portal_parent_lease(&self) -> ferroui_base::input::LocalBoxFuture<Option<Rc<dyn IPortalParentLease>>> {
+    fn acquire_portal_parent_lease(&self) -> LocalBoxFuture<Option<Rc<dyn IPortalParentLease>>> {
         let handle = self.handle;
         let lease: Rc<dyn IPortalParentLease> = Rc::new(TrivialPortalParentLease::new(format!("x11:{handle:X}")));
         Box::pin(std::future::ready(Some(lease)))
@@ -2104,8 +2150,8 @@ impl IOptionalFeatureProvider for X11Window {
             let native_control_host: Rc<dyn INativeControlHostImpl> = self.native_control_host.borrow().clone()?;
             return Some(Rc::new(native_control_host));
         }
-        if feature_type == TypeId::of::<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider>() {
-            let provider: Rc<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider> = self
+        if feature_type == TypeId::of::<dyn ferroui_rendering_contracts::rendering::composition::INativeOverlaySurfaceProvider>() {
+            let provider: Rc<dyn ferroui_rendering_contracts::rendering::composition::INativeOverlaySurfaceProvider> = self
                 .overlay_surface_provider
                 .borrow_mut()
                 .get_or_insert_with(|| {
@@ -2142,18 +2188,10 @@ impl IOptionalFeatureProvider for X11Window {
             return Some(Rc::new(this));
         }
 
-        // Printing (#1891, the feature `printing`): the desktop's print dialog through the print
-        // portal of `ferroui-freedesktop`, parented by this window; created when the print provider
-        // of the top level is first asked for. The provider keeps the top level (the focus root of
-        // the input root) for its managed parts.
-        #[cfg(feature = "printing")]
-        if feature_type == TypeId::of::<dyn ferroui_printing::IPrintProvider>() {
-            let top_level = self.input_root.borrow().clone()?.focus_root().cast::<TopLevel>()?;
+        if feature_type == TypeId::of::<dyn ferroui_freedesktop::IPortalParentWindow>() {
             let parent: Rc<dyn ferroui_freedesktop::IPortalParentWindow> =
                 Rc::new(X11PortalParentWindow { handle: self.handle.get() });
-            let provider: Rc<dyn ferroui_printing::IPrintProvider> =
-                Rc::new(ferroui_freedesktop::PortalPrintProvider::new(&top_level, parent));
-            return Some(Rc::new(provider));
+            return Some(Rc::new(parent));
         }
 
         if feature_type == TypeId::of::<dyn IScreenImpl>() {
@@ -2171,6 +2209,10 @@ impl IDisposable for X11Window {
 }
 
 impl ITopLevelImpl for X11Window {
+    fn window_id(&self) -> WindowId {
+        self.window_id
+    }
+
     fn desktop_scaling(&self) -> f64 {
         self.scaling()
     }
@@ -2191,16 +2233,28 @@ impl ITopLevelImpl for X11Window {
         self.surfaces.borrow().clone()
     }
 
-    fn compositor(&self) -> Option<Rc<Compositor>> {
-        Some(self.platform.compositor().clone())
-    }
-
-    fn input(&self) -> Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>> {
+    fn input(&self) -> Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>> {
         get(&self.input)
     }
 
-    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>>) {
+    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>>) {
         set(&self.input, value);
+    }
+
+    fn chrome_hit_test(&self) -> Option<Rc<dyn Fn(Point) -> Option<WindowDecorationsElementRole>>> {
+        get(&self.chrome_hit_test)
+    }
+
+    fn set_chrome_hit_test(&self, value: Option<Rc<dyn Fn(Point) -> Option<WindowDecorationsElementRole>>>) {
+        set(&self.chrome_hit_test, value);
+    }
+
+    fn accessibility_root(&self) -> Option<Rc<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>> {
+        get(&self.accessibility_root)
+    }
+
+    fn set_accessibility_root(&self, value: Option<Rc<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>>) {
+        set(&self.accessibility_root, value);
     }
 
     fn paint(&self) -> Option<Rc<dyn Fn(Rect)>> {
@@ -2238,11 +2292,6 @@ impl ITopLevelImpl for X11Window {
         }
     }
 
-    fn set_input_root(&self, input_root: Rc<dyn IInputRoot>) {
-        let previous = self.input_root.replace(Some(input_root));
-        drop(previous);
-    }
-
     fn point_to_client(&self, point: PixelPoint) -> Point {
         self.mode.point_to_client(self, point)
     }
@@ -2251,10 +2300,10 @@ impl ITopLevelImpl for X11Window {
         self.mode.point_to_screen(self, point)
     }
 
-    fn client_to_screen_transform(&self) -> Option<ferroui_base::Matrix> {
+    fn client_to_screen_transform(&self) -> Option<Matrix> {
         let origin = self.mode.point_to_screen(self, Point::default());
         let scale = self.scaling();
-        Some(ferroui_base::Matrix::new(scale, 0.0, 0.0, scale, f64::from(origin.x), f64::from(origin.y)))
+        Some(Matrix::new(scale, 0.0, 0.0, scale, f64::from(origin.x), f64::from(origin.y)))
     }
 
     fn set_cursor(&self, cursor: Option<Rc<dyn ICursorImpl>>) {
@@ -2347,8 +2396,8 @@ impl IWindowBaseImpl for X11Window {
 
         self.platform.track_window(self);
         if let Some(server) = self.platform.at_spi_server() {
-            if let Some(root_peer) = X11AtSpiAccessibility::try_get_window_peer(self) {
-                server.add_window(&root_peer);
+            if let Some(root_node) = X11AtSpiAccessibility::try_get_window_node(self) {
+                server.add_window(&root_node);
             }
         }
     }
@@ -2528,11 +2577,37 @@ impl IWindowImpl for X11Window {
             self.update_motif_hints();
         } else {
             // Showing a dialog should result in pointer capture being lost. We don't currently use XGrabPointer on
-            // X11 to implement pointer capture, so no we have no OS-level event to hook into. Instead, release the
+            // X11 to implement pointer capture, so we have no OS-level event to hook into. Instead, release the
             // pointer capture when the owner window is disabled. This behavior matches win32, which sends a
             // WM_CANCELMODE message when EnableWindow(hWnd, false) is called from SetEnabled.
-            self.mouse.platform_capture_lost();
-            self.touch.platform_capture_lost();
+            if let Some(input) = get(&self.input) {
+                let timestamp = self.x11.last_activity_timestamp() as u64;
+                let mouse_cancel = Rc::new(PlatformRawInputEvent::new(
+                    self.window_id,
+                    self.mouse_device_id,
+                    InputDeviceKind::Mouse,
+                    timestamp,
+                    PlatformRawInputEventKind::Pointer(PlatformRawPointerEvent::new(
+                        RawPointerEventType::CancelCapture,
+                        RawPointerPoint::at(Point::default()),
+                        RawInputModifiers::NONE,
+                    )),
+                ));
+                input(mouse_cancel);
+                let touch_cancel = Rc::new(PlatformRawInputEvent::new(
+                    self.window_id,
+                    self.touch_device_id,
+                    InputDeviceKind::Touch,
+                    timestamp,
+                    PlatformRawInputEventKind::Touch(PlatformRawTouchEvent::new(
+                        RawPointerEventType::CancelCapture,
+                        RawPointerPoint::at(Point::default()),
+                        0,
+                        RawInputModifiers::NONE,
+                    )),
+                ));
+                input(touch_cancel);
+            }
         }
     }
 
@@ -2647,11 +2722,11 @@ impl IWindowImpl for X11Window {
         Thickness::default()
     }
 
-    fn begin_move_drag(&self, e: &PointerPressedEventArgs) {
+    fn begin_move_drag(&self, e: &WindowDragTrigger) {
         self.begin_move_resize(NetWmMoveResize::_NET_WM_MOVERESIZE_MOVE, e);
     }
 
-    fn begin_resize_drag(&self, edge: WindowEdge, e: &PointerPressedEventArgs) {
+    fn begin_resize_drag(&self, edge: WindowEdge, e: &WindowDragTrigger) {
         self.begin_move_resize(move_resize_side(edge), e);
     }
 
@@ -2704,11 +2779,11 @@ impl IWindowImpl for X11Window {
 }
 
 impl X11Window {
-    /// Applies a debanded [`PixelRegion`](ferroui_base::PixelRegion) as this
+    /// Applies a debanded [`PixelRegion`](ferroui_rendering_contracts::PixelRegion) as this
     /// window's XFixes `ShapeInput` mask (e.g. CSD outer-shadow click-through
     /// or overlay pass-through) (#2498). Passing `None` restores full-window
     /// hit-testing.
-    pub fn set_input_pixel_region(&self, region: Option<&ferroui_base::PixelRegion>) {
+    pub fn set_input_pixel_region(&self, region: Option<&ferroui_rendering_contracts::PixelRegion>) {
         if !self.x11.has_x_fixes() {
             return;
         }
@@ -2759,42 +2834,55 @@ impl IXI2Client for X11Window {
         X11Window::is_enabled(self)
     }
 
-    fn input_root(&self) -> Rc<dyn IInputRoot> {
-        X11Window::input_root(self)
+    fn window_id(&self) -> WindowId {
+        self.window_id
     }
 
-    fn schedule_xi2_input(&self, args: Rc<dyn IRawInputEventArgs>) {
-        if let Some(pargs) = args.downcast_ref::<RawPointerEventArgs>() {
-            if matches!(
-                pargs.type_(),
-                RawPointerEventType::TouchBegin
-                    | RawPointerEventType::TouchUpdate
-                    | RawPointerEventType::LeftButtonDown
-                    | RawPointerEventType::RightButtonDown
-                    | RawPointerEventType::MiddleButtonDown
-                    | RawPointerEventType::NonClientLeftButtonDown
-            ) && self.activate_transient_child_if_needed()
-            {
-                return;
+    fn schedule_xi2_input(&self, mut args: PlatformRawInputEvent) {
+        match args.kind_mut() {
+            PlatformRawInputEventKind::Pointer(pargs) => {
+                if matches!(
+                    pargs.event_type,
+                    RawPointerEventType::TouchBegin
+                        | RawPointerEventType::TouchUpdate
+                        | RawPointerEventType::LeftButtonDown
+                        | RawPointerEventType::RightButtonDown
+                        | RawPointerEventType::MiddleButtonDown
+                        | RawPointerEventType::NonClientLeftButtonDown
+                ) && self.activate_transient_child_if_needed()
+                {
+                    return;
+                }
+                if pargs.event_type == RawPointerEventType::TouchEnd && self.activate_transient_child_if_needed() {
+                    pargs.event_type = RawPointerEventType::TouchCancel;
+                }
             }
-            if pargs.type_() == RawPointerEventType::TouchEnd && self.activate_transient_child_if_needed() {
-                pargs.set_type(RawPointerEventType::TouchCancel);
+            PlatformRawInputEventKind::Touch(targs) => {
+                if matches!(targs.event_type, RawPointerEventType::TouchBegin | RawPointerEventType::TouchUpdate)
+                    && self.activate_transient_child_if_needed()
+                {
+                    return;
+                }
+                if targs.event_type == RawPointerEventType::TouchEnd && self.activate_transient_child_if_needed() {
+                    targs.event_type = RawPointerEventType::TouchCancel;
+                }
             }
+            _ => {}
         }
 
         self.schedule_input(args);
     }
 
-    fn mouse_device(&self) -> Rc<dyn IInputDevice> {
-        self.mouse.clone()
+    fn mouse_device_id(&self) -> InputDeviceId {
+        self.mouse_device_id
     }
 
-    fn pen_device(&self) -> Rc<dyn IInputDevice> {
-        self.pen.clone()
+    fn pen_device_id(&self) -> InputDeviceId {
+        self.pen_device_id
     }
 
-    fn touch_device(&self) -> Rc<dyn IInputDevice> {
-        self.touch.clone()
+    fn touch_device_id(&self) -> InputDeviceId {
+        self.touch_device_id
     }
 }
 
@@ -2803,8 +2891,21 @@ impl IXdndWindow for X11Window {
         self.handle.get()
     }
 
-    fn input_root(&self) -> Option<Rc<dyn IInputRoot>> {
-        self.input_root_or_none()
+    fn window_id(&self) -> WindowId {
+        self.window_id
+    }
+
+    fn has_input_handler(&self) -> bool {
+        get(&self.input).is_some()
+    }
+
+    fn dispatch_drag_event(&self, event: PlatformRawInputEvent) -> DragDropEffects {
+        let Some(input) = get(&self.input) else {
+            return DragDropEffects::NONE;
+        };
+        let event = Rc::new(event);
+        input(event.clone());
+        event.drag_effects().unwrap_or(DragDropEffects::NONE)
     }
 
     fn point_to_client(&self, point: PixelPoint) -> Point {
@@ -2853,16 +2954,24 @@ impl IX11OptionsToplevelImplFeature for X11Window {
 pub struct SurfacePlatformHandle {
     shared: Arc<WindowShared>,
     display: XDisplay,
+    screen: i32,
     /// The top-level window the render window is in.
     parent: XID,
+    visual_id: std::ffi::c_ulong,
 }
 
 impl SurfacePlatformHandle {
     /// The handle surface of `owner`, whose top-level window is `parent`;
     /// `display` is the connection a backend resizes its render window
     /// with ([`RenderWindowHandle`]).
-    pub fn new(owner: &X11Window, display: XDisplay, parent: XID) -> Self {
-        Self { shared: owner.shared.clone(), display, parent }
+    pub fn new(
+        owner: &X11Window,
+        display: XDisplay,
+        screen: i32,
+        parent: XID,
+        visual_id: std::ffi::c_ulong,
+    ) -> Self {
+        Self { shared: owner.shared.clone(), display, screen, parent, visual_id }
     }
 
     fn client_size(&self) -> Size {
@@ -2884,11 +2993,20 @@ impl IPlatformHandle for SurfacePlatformHandle {
         self
     }
 
-    fn raw_display_handle(&self) -> Option<ferroui_base::platform::raw_window_handle::RawDisplayHandle> {
-        use ferroui_base::platform::raw_window_handle::{RawDisplayHandle, XlibDisplayHandle};
+    fn raw_window_handle(&self) -> Option<RawWindowHandle> {
+        let xid = self.shared.render_handle.load(Ordering::SeqCst) as std::ffi::c_ulong;
+        if xid == 0 {
+            return None;
+        }
+        let mut handle = XlibWindowHandle::new(xid);
+        handle.visual_id = self.visual_id;
+        Some(RawWindowHandle::Xlib(handle))
+    }
+
+    fn raw_display_handle(&self) -> Option<RawDisplayHandle> {
         Some(RawDisplayHandle::Xlib(XlibDisplayHandle::new(
             std::ptr::NonNull::new(self.display.as_ptr()),
-            0,
+            self.screen,
         )))
     }
 }
@@ -2896,7 +3014,7 @@ impl IPlatformHandle for SurfacePlatformHandle {
 impl IPlatformRenderSurface for SurfacePlatformHandle {
     /// The subpixel order of the desktop (`Xft.rgba`), when it is set
     /// (docs/porting/text-rendering.md).
-    fn text_rendering_parameters(&self) -> Option<ferroui_base::platform::surfaces::PlatformTextRenderingParameters> {
+    fn text_rendering_parameters(&self) -> Option<PlatformTextRenderingParameters> {
         crate::x_resources::text_rendering_parameters()
     }
 
@@ -2905,8 +3023,13 @@ impl IPlatformRenderSurface for SurfacePlatformHandle {
     /// docs/porting/vello-backend.md, section 14).
     fn try_get_surface_kind(&self, kind: std::any::TypeId) -> Option<Rc<dyn Any>> {
         (kind == std::any::TypeId::of::<dyn INativePlatformHandleSurface>()).then(|| {
-            let handle: Rc<dyn INativePlatformHandleSurface> =
-                Rc::new(RenderWindowHandle { shared: self.shared.clone(), display: self.display, parent: self.parent });
+            let handle: Rc<dyn INativePlatformHandleSurface> = Rc::new(RenderWindowHandle {
+                shared: self.shared.clone(),
+                display: self.display,
+                screen: self.screen,
+                parent: self.parent,
+                visual_id: self.visual_id,
+            });
             Rc::new(handle) as Rc<dyn Any>
         })
     }
@@ -2926,7 +3049,9 @@ impl IPlatformRenderSurface for SurfacePlatformHandle {
 struct RenderWindowHandle {
     shared: Arc<WindowShared>,
     display: XDisplay,
+    screen: i32,
     parent: XID,
+    visual_id: std::ffi::c_ulong,
 }
 
 impl IPlatformHandle for RenderWindowHandle {
@@ -2942,11 +3067,20 @@ impl IPlatformHandle for RenderWindowHandle {
         self
     }
 
-    fn raw_display_handle(&self) -> Option<ferroui_base::platform::raw_window_handle::RawDisplayHandle> {
-        use ferroui_base::platform::raw_window_handle::{RawDisplayHandle, XlibDisplayHandle};
+    fn raw_window_handle(&self) -> Option<RawWindowHandle> {
+        let xid = self.shared.render_handle.load(Ordering::SeqCst) as std::ffi::c_ulong;
+        if xid == 0 {
+            return None;
+        }
+        let mut handle = XlibWindowHandle::new(xid);
+        handle.visual_id = self.visual_id;
+        Some(RawWindowHandle::Xlib(handle))
+    }
+
+    fn raw_display_handle(&self) -> Option<RawDisplayHandle> {
         Some(RawDisplayHandle::Xlib(XlibDisplayHandle::new(
             std::ptr::NonNull::new(self.display.as_ptr()),
-            0,
+            self.screen,
         )))
     }
 }

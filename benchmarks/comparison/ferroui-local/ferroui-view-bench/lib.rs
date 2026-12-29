@@ -13,7 +13,7 @@ pub fn launch_themed(
     #[cfg(feature = "progpu")]
     if renderer == Some("progpu") {
         use ferroui_desktop::AppBuilderDesktopExtensions;
-        use ferroui_progpu::ProGpuApplicationExtensions;
+        use ferroui_progpu_integration::ProGpuApplicationExtensions;
         let builder = ferroui_controls::AppBuilder::configure::<ferroui_controls::Application>()
             .use_platform_detect()
             .use_progpu();
@@ -23,7 +23,7 @@ pub fn launch_themed(
     #[cfg(feature = "progpu-rust")]
     if renderer == Some("progpu-rust") {
         use ferroui_desktop::AppBuilderDesktopExtensions;
-        use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+        use ferroui_progpu_integration::ProGpuRustApplicationExtensions;
         let builder = ferroui_controls::AppBuilder::configure::<ferroui_controls::Application>()
             .use_platform_detect()
             .use_progpu_rust();
