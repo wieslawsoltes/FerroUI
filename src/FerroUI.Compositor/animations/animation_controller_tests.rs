@@ -392,3 +392,47 @@ fn every_object_has_a_property_set_and_a_comment() {
     fixture.test.run_jobs();
     assert!((fixture.server.opacity() - 0.3).abs() < 1e-6);
 }
+
+#[test]
+fn zero_key_frame_returns_its_value_instead_of_starting_value_at_t_zero() {
+    let fixture = Fixture::new();
+    let compositor = &fixture.test.compositor;
+    let set = fixture.set_with("TrimEnd", 1.0);
+    let source = fixture.set_with("P", 0.0);
+
+    let step = Rc::new(StepEasingFunction::new());
+    step.set_is_final_step_single_frame(true);
+    let animation = compositor.create_scalar_key_frame_animation();
+    animation.set_duration(Duration::from_secs(2));
+    animation.insert_key_frame_with_easing(0.0, 0.0001, step);
+    animation.insert_key_frame_with_easing(0.5, 0.5, Rc::new(LinearEasing::new()));
+    set.start_animation("TrimEnd", &*animation);
+
+    let controller = set.try_get_animation_controller("TrimEnd").expect("animation controller");
+    controller.pause();
+    let scrub = compositor.create_expression_animation_with("source.P");
+    scrub.set_reference_parameter("source", source.clone());
+    controller.start_animation("Progress", &*scrub);
+
+    // Advance the server clock well past frame 0 while `source.P == 0.0` so any unbumped
+    // progress revision or 0.0/0.0 division bug would surface immediately.
+    fixture.test.run_jobs();
+    fixture.run_for(Duration::from_millis(80));
+    let at_zero = fixture.scalar(&set, "TrimEnd");
+    assert!(
+        (at_zero - 0.0001).abs() < 1e-5,
+        "at progress 0.0 the 0.0 key frame must evaluate to 0.0001, not starting_value 1.0 or drifted raw time (got {at_zero})"
+    );
+
+    source.insert_scalar("P", 0.25);
+    fixture.test.run_jobs();
+    fixture.test.run_jobs();
+    let at_quarter = fixture.scalar(&set, "TrimEnd");
+    assert!((at_quarter - 0.25005).abs() < 1e-3, "quarter progress got {at_quarter}");
+
+    source.insert_scalar("P", 0.5);
+    fixture.test.run_jobs();
+    fixture.test.run_jobs();
+    let at_half = fixture.scalar(&set, "TrimEnd");
+    assert!((at_half - 0.5).abs() < 1e-5, "half progress got {at_half}");
+}

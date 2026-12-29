@@ -270,6 +270,10 @@ impl<T: ExpressionVariantValue> KeyFrameAnimationInstance<T> {
             }
         }
 
+        if right.key <= left.key {
+            return ExpressionVariant::create(Self::get_key_frame(ctx, right));
+        }
+
         let key_progress = net_max(
             0.0,
             net_min(1.0, (iteration_progress - left.key as f64) / (right.key as f64 - left.key as f64)),

@@ -196,7 +196,9 @@ pub fn catalog_state() -> String {
             (text_block.text(), format!(",\"font\":{}", font(text_block.font_family())))
         } else if let Some(text_box) = visual.cast::<TextBox>() {
             (text_box.text(), format!(",\"font\":{}", font(text_box.font_family())))
-        } else if visual.cast::<Button>().is_some() || matches!(visual.get_type().name(), "QrPreview" | "Viewport3D") {
+        } else if visual.cast::<Button>().is_some()
+            || matches!(visual.get_type().name(), "QrPreview" | "Viewport3D" | "ProgressRing")
+        {
             (None, String::new())
         } else if let Some(image) = visual.cast::<Image>() {
             let source = image.source().map(|source| source.size());

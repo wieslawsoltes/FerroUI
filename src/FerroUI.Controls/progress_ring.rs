@@ -78,6 +78,7 @@ pub struct ProgressRing {
     settings: Ref<ProgressRingTemplateSettings>,
     range_base_property_updating: Cell<bool>,
     attached: Cell<bool>,
+    track: RefCell<Option<Ref<Arc>>>,
     indicator: RefCell<Option<Ref<Arc>>>,
     visibility_subscription: RefCell<Option<Subscription>>,
     animation_subscription: RefCell<Option<Subscription>>,
@@ -126,6 +127,7 @@ impl FerroObjectImpl for ProgressRing {
         let weak = this.to_ref().downgrade();
         let subscription = this.is_effectively_visible_changed(move || {
             if let Some(owner) = weak.upgrade() {
+                owner.update_visual_host();
                 owner.update_animation();
             }
         });
@@ -202,10 +204,15 @@ impl TemplatedControlImpl for ProgressRing {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         this.stop_animation();
         Self::parent_on_apply_template(this, args);
-        // The arc that stands for the animated visual player of WinUI (LottiePlayer).
+        // The arcs that stand for the animated visual player of WinUI (LottiePlayer).
+        let show_template_arcs = !this.hosted.get();
+        *this.track.borrow_mut() = args.name_scope().find_as::<Arc>("PART_Track");
+        if let Some(track) = this.track.borrow().as_ref() {
+            track.set_is_visible(show_template_arcs);
+        }
         *this.indicator.borrow_mut() = args.name_scope().find_as::<Arc>("PART_Indicator");
         if let Some(indicator) = this.indicator.borrow().as_ref() {
-            indicator.set_is_visible(!this.hosted.get());
+            indicator.set_is_visible(show_template_arcs);
         }
         this.settings.update(this.bounds().width);
         this.update_states();
@@ -274,6 +281,7 @@ impl ProgressRing {
             settings: ProgressRingTemplateSettings::new(),
             range_base_property_updating: Cell::new(false),
             attached: Cell::new(false),
+            track: RefCell::new(None),
             indicator: RefCell::new(None),
             visibility_subscription: RefCell::new(None),
             animation_subscription: RefCell::new(None),
@@ -320,6 +328,9 @@ impl ProgressRing {
         }
         if shown {
             self.stop_animation();
+        }
+        if let Some(track) = self.track.borrow().clone() {
+            track.set_is_visible(!shown);
         }
         if let Some(indicator) = self.indicator.borrow().clone() {
             indicator.set_is_visible(!shown);

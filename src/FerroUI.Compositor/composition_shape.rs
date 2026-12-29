@@ -233,9 +233,9 @@ pub(crate) enum CompositionShapeKind {
 /// A shape of a shape visual (WinUI
 /// `Microsoft.UI.Composition.CompositionShape`), with its own animatable
 /// transform in the space of its parent (`CenterPoint`, `Offset`,
-/// `RotationAngle`, `Scale`, `TransformMatrix`), applied as the transform of
-/// a visual: the transform matrix, the scale and the rotation about the
-/// center point, then the offset.
+/// `RotationAngle`, `Scale`, `TransformMatrix`), applied in WinUI shape
+/// order: scale and rotation about the center point, then the offset, then
+/// the transform matrix.
 pub struct CompositionShape {
     this: Weak<CompositionShape>,
     object: CompositionObject,
