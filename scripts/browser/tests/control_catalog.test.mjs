@@ -559,6 +559,143 @@ check("dragging the Composition overview splitter redraws cleanly without render
         `renderer error logged while dragging splitter:\n${page.log.slice(-12).join("\n")}`);
 }, { size: LARGER_SIZE });
 
+check("ProgressRing animates inside its bounds and starts determinate arcs at 12 o'clock", async (page) => {
+    await visit(page, { section: "Status & Feedback", name: "ProgressRing" }, LARGER_SIZE.height);
+    const state = await page.until(
+        "ProgressRing page shows all 6 progress rings",
+        (s) => !s.navigating && s.elements.filter((e) => e.type === "ProgressRing" && e.x >= DRAWER_EDGE).length >= 6,
+    );
+    const centerY = (e) => e.y + e.height / 2;
+    const rings = state.elements
+        .filter((e) => e.type === "ProgressRing" && e.x >= DRAWER_EDGE)
+        .sort((a, b) => (Math.abs(centerY(a) - centerY(b)) > 20 ? centerY(a) - centerY(b) : a.x - b.x));
+    assert(rings.length === 6, `expected 6 ProgressRings on ProgressRingPage, got ${rings.length}: ${JSON.stringify(rings)}`);
+    const [indetSmall, indetLarge, detSmall, detLarge, colourGreen, colourOrange] = rings;
+
+    // Sample pixel counts matching an ink predicate inside a CSS rectangle (accounting for DPR).
+    const sampleCount = (picture, dpr, rect, match) => {
+        const x0 = Math.max(0, Math.floor(rect.x * dpr));
+        const y0 = Math.max(0, Math.floor(rect.y * dpr));
+        const x1 = Math.min(picture.width, Math.ceil((rect.x + rect.width) * dpr));
+        const y1 = Math.min(picture.height, Math.ceil((rect.y + rect.height) * dpr));
+        let n = 0;
+        for (let y = y0; y < y1; y++) {
+            for (let x = x0; x < x1; x++) {
+                if (match(picture.pixel(x, y))) { n++; }
+            }
+        }
+        return n;
+    };
+    const snapshotBox = (picture, dpr, ring) => {
+        const x0 = Math.max(0, Math.floor(ring.x * dpr));
+        const y0 = Math.max(0, Math.floor(ring.y * dpr));
+        const x1 = Math.min(picture.width, Math.ceil((ring.x + ring.width) * dpr));
+        const y1 = Math.min(picture.height, Math.ceil((ring.y + ring.height) * dpr));
+        const out = [];
+        for (let y = y0; y < y1; y++) {
+            for (let x = x0; x < x1; x++) {
+                const [r, g, b] = picture.pixel(x, y);
+                out.push(r, g, b);
+            }
+        }
+        return out;
+    };
+    const isAccentBlue = ([r, g, b]) => b > 140 && b > r + 40;
+    const isGreen = ([r, g, b]) => g > 90 && g > r + 35 && g > b + 35;
+    const isOrangeRed = ([r, g, b]) => r > 180 && r > g + 70 && r > b + 110;
+    const isNeutralGrayTrack = ([r, g, b]) => r > 170 && r < 235 && Math.abs(r - g) < 12 && Math.abs(g - b) < 12;
+
+    const { dpr } = await page.canvasSize();
+    const frames = [];
+    for (let i = 0; i < 5; i++) {
+        await page.drawn();
+        frames.push(await page.screenshot(undefined, { x: 0, y: 0, ...LARGER_SIZE }));
+        if (i < 4) { await sleep(180); }
+    }
+
+    // 1. Every indeterminate ring must remain visible inside its target box on every frame,
+    //    animate across frames, and never spill coloured pixels into the surrounding gutter.
+    for (const [label, ring, match] of [
+        ["indeterminate 32x32", indetSmall, isAccentBlue],
+        ["indeterminate 60x60", indetLarge, isAccentBlue],
+        ["indeterminate OrangeRed", colourOrange, isOrangeRed],
+    ]) {
+        const counts = frames.map((pic) => sampleCount(pic, dpr, ring, match));
+        for (let i = 0; i < counts.length; i++) {
+            assert(counts[i] > 0, `${label} disappeared in frame ${i} (counts=${JSON.stringify(counts)}, box=${JSON.stringify(ring)})`);
+        }
+        let maxPixelDiff = 0;
+        const first = snapshotBox(frames[0], dpr, ring);
+        for (let i = 1; i < frames.length; i++) {
+            const cur = snapshotBox(frames[i], dpr, ring);
+            let diff = 0;
+            for (let k = 0; k < Math.min(first.length, cur.length); k += 3) {
+                if (Math.abs(first[k] - cur[k]) + Math.abs(first[k + 1] - cur[k + 1]) + Math.abs(first[k + 2] - cur[k + 2]) > 45) {
+                    diff++;
+                }
+            }
+            if (diff > maxPixelDiff) { maxPixelDiff = diff; }
+        }
+        assert(maxPixelDiff > 5, `${label} did not animate across 5 frames (maxPixelDiff=${maxPixelDiff})`);
+        // Strip 4..10 px above and below the ring must have zero spilled ring-coloured pixels.
+        for (const strip of [
+            { x: ring.x, y: ring.y - 10, width: ring.width, height: 6 },
+            { x: ring.x, y: ring.y + ring.height + 4, width: ring.width, height: 6 },
+        ]) {
+            const spilled = frames.reduce((sum, pic) => sum + sampleCount(pic, dpr, strip, match), 0);
+            assert(spilled === 0, `${label} spilled ${spilled} pixels outside target bounds into ${JSON.stringify(strip)}`);
+        }
+    }
+
+    // 2. Determinate rings must start at 12 o'clock sweeping clockwise:
+    //    - Value=35 (126° clockwise): top-right has blue ink; top-left & bottom-left have none.
+    const pic = frames[frames.length - 1];
+    for (const [label, ring] of [["determinate 32x32", detSmall], ["determinate 60x60", detLarge]]) {
+        const halfW = ring.width / 2;
+        const halfH = ring.height / 2;
+        const topRight = sampleCount(pic, dpr, { x: ring.x + halfW + 1, y: ring.y, width: halfW - 1, height: halfH }, isAccentBlue);
+        const topLeft = sampleCount(pic, dpr, { x: ring.x, y: ring.y, width: halfW - 3, height: halfH - 2 }, isAccentBlue);
+        const bottomLeft = sampleCount(pic, dpr, { x: ring.x, y: ring.y + halfH + 2, width: halfW - 3, height: halfH - 2 }, isAccentBlue);
+        assert(topRight > 10, `${label} (Value=35) must start at 12 o'clock and cover top-right quadrant (got ${topRight})`);
+        assert(topLeft === 0 && bottomLeft === 0,
+            `${label} (Value=35) must stay in 12..4:12 o'clock, not start at 3 o'clock (topLeft=${topLeft}, bottomLeft=${bottomLeft})`);
+    }
+    //    - Colours green ring (Value=70, Background=LightGray, 252° clockwise from 12 o'clock):
+    //      top-right, bottom-right, and bottom-left are green; upper-left near 10:30 shows gray track, no green.
+    {
+        const halfW = colourGreen.width / 2;
+        const halfH = colourGreen.height / 2;
+        const tr = sampleCount(pic, dpr, { x: colourGreen.x + halfW + 1, y: colourGreen.y, width: halfW - 1, height: halfH }, isGreen);
+        const br = sampleCount(pic, dpr, { x: colourGreen.x + halfW + 1, y: colourGreen.y + halfH, width: halfW - 1, height: halfH }, isGreen);
+        const bl = sampleCount(pic, dpr, { x: colourGreen.x, y: colourGreen.y + halfH, width: halfW, height: halfH }, isGreen);
+        const tlPatch = { x: colourGreen.x, y: colourGreen.y + 3, width: halfW - 4, height: halfH - 6 };
+        const tlGreen = sampleCount(pic, dpr, tlPatch, isGreen);
+        const tlTrack = sampleCount(pic, dpr, tlPatch, isNeutralGrayTrack);
+        assert(tr > 10 && br > 10 && bl > 10, `green Value=70 ring missing expected clockwise quadrants (tr=${tr}, br=${br}, bl=${bl})`);
+        assert(tlGreen === 0, `green Value=70 ring must leave 8:24..12 o'clock uncovered, got ${tlGreen} green px in top-left`);
+        assert(tlTrack > 5, `green Value=70 ring missing LightGray background track in uncovered top-left (${tlTrack} px)`);
+    }
+
+    // 3. Unchecking IsActive hides both indeterminate rings; re-checking restores them.
+    const checkbox = await page.find("IsActive", inContent);
+    await page.clickElement(checkbox);
+    await page.drawn();
+    await sleep(150);
+    const inactivePic = await page.screenshot(undefined, { x: 0, y: 0, ...LARGER_SIZE });
+    assert(sampleCount(inactivePic, dpr, indetSmall, isAccentBlue) === 0, "indeterminate 32x32 stayed visible when IsActive=false");
+    assert(sampleCount(inactivePic, dpr, indetLarge, isAccentBlue) === 0, "indeterminate 60x60 stayed visible when IsActive=false");
+    await page.clickElement(checkbox);
+    await page.drawn();
+    await sleep(150);
+    const reactivatedPic = await page.screenshot(undefined, { x: 0, y: 0, ...LARGER_SIZE });
+    assert(sampleCount(reactivatedPic, dpr, indetSmall, isAccentBlue) > 0, "indeterminate 32x32 did not reappear when IsActive=true");
+    assert(sampleCount(reactivatedPic, dpr, indetLarge, isAccentBlue) > 0, "indeterminate 60x60 did not reappear when IsActive=true");
+
+    assert(page.errors.length === 0, `errors were logged on ProgressRing page:\n${page.errors.join("\n")}`);
+    assert(!page.log.some((line) => line.includes("a layer was not drawn") || line.includes("status 3")),
+        `renderer error logged on ProgressRing page:\n${page.log.slice(-12).join("\n")}`);
+}, { size: LARGER_SIZE });
+
 // --- a phone ---------------------------------------------------------------------------------------
 
 /**

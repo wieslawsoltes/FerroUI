@@ -66359,6 +66359,45 @@
       "file": "src/ProGPU/FerroUI.ProGPU.Rust/layer.rs",
       "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_analytic_border_and_shared_path_batch_sound",
       "pattern": "inner\\.failed\\.set\\(false\\);"
+    },
+    {
+      "id": "src.ferro_ui_compositor.shape_transform_order_and_zero_scale_guard_contract",
+      "file": "src/FerroUI.Compositor/server/server_composition_shape.rs",
+      "law": "FerroLean.Src.FerroUICompositor.Root.compositor_shape_transform_ellipse_trim_and_keyframe_sound",
+      "pattern": "pub fn shape_transform\\([\\s\\S]*?mat \\*= transform_matrix;[\\s\\S]*?transform\\.m11 == 0\\.0 && transform\\.m12 == 0\\.0 && transform\\.m21 == 0\\.0 && transform\\.m22 == 0\\.0",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_compositor.trimmed_ellipse_twelve_oclock_contract",
+      "file": "src/FerroUI.Compositor/server/server_composition_geometry.rs",
+      "law": "FerroLean.Src.FerroUICompositor.Root.compositor_shape_transform_ellipse_trim_and_keyframe_sound",
+      "pattern": "let top = Point::new\\(center\\.x, center\\.y - ry\\);[\\s\\S]*?builder\\.begin_figure\\(top, true\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_compositor.keyframe_zero_interval_guard_contract",
+      "file": "src/FerroUI.Compositor/animations/key_frame_animation_instance.rs",
+      "law": "FerroLean.Src.FerroUICompositor.Root.compositor_shape_transform_ellipse_trim_and_keyframe_sound",
+      "pattern": "if right\\.key <= left\\.key \\{"
+    },
+    {
+      "id": "src.ferro_ui_compositor.controller_progress_animation_revision_contract",
+      "file": "src/FerroUI.Compositor/animations/animation_controller.rs",
+      "law": "FerroLean.Src.FerroUICompositor.Root.compositor_shape_transform_ellipse_trim_and_keyframe_sound",
+      "pattern": "if started && property_name == PROGRESS \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls.progress_ring_hosted_track_hiding_contract",
+      "file": "src/FerroUI.Controls/progress_ring.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.progress_ring_hosted_template_arcs_visibility_sound",
+      "pattern": "find_as::<Arc>\\(\"PART_Track\"\\)[\\s\\S]*?track\\.set_is_visible\\(!shown\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_animated_visuals.progress_ring_host_visibility_and_background_contract",
+      "file": "src/FerroUI.AnimatedVisuals/progress_ring_host.rs",
+      "law": "FerroLean.Src.FerroUIAnimatedVisuals.Root.progress_ring_host_active_and_brush_alpha_sound",
+      "pattern": "let active = ring\\.is_active\\(\\) && ring\\.is_effectively_visible\\(\\);"
     }
   ]
 }

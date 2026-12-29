@@ -4,9 +4,9 @@
 //! of a tree of shapes.
 
 use super::{
-    composition_transform, impl_server_render_resource, paint_composition_brush, platform_geometry_of,
-    CompositionProperty, IAnimatedServerObject, IServerObject, IServerRenderResource, IServerRenderResourceObserver,
-    ServerCompositor, ServerRenderResource,
+    impl_server_render_resource, paint_composition_brush, platform_geometry_of, CompositionProperty,
+    IAnimatedServerObject, IServerObject, IServerRenderResource, IServerRenderResourceObserver, ServerCompositor,
+    ServerRenderResource,
 };
 use crate::media::immutable::{ImmutableDashStyle, ImmutablePen, ImmutableSolidColorBrush};
 use crate::media::{IBrush, IDashStyle, IImmutableBrush, IPen, PenLineCap, PenLineJoin};
@@ -17,7 +17,7 @@ use crate::generated::{
     ServerCompositionSpriteShapeHooks, ServerCompositionSpriteShapeProps,
 };
 use crate::transport::BatchStreamReader;
-use crate::{Matrix, Vector};
+use crate::{Matrix, Point, Vector};
 use std::any::{Any, TypeId};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
@@ -212,16 +212,42 @@ impl IPen for CompositionShapePen {
 
 /// The transform of a shape in the space of its parent, from the members of
 /// `CompositionShape`; `None` for the identity.
+///
+/// Matches WinUI `CompositionShape`: scale about `CenterPoint`, then rotation
+/// about `CenterPoint`, then `Offset`, then `TransformMatrix` (row-vector
+/// composition `S(center) * R(center) * T(offset) * TransformMatrix`).
 pub fn shape_transform(props: &ServerCompositionShapeProps) -> Option<Matrix> {
-    composition_transform(
-        Vector::new(0.0, 0.0),
-        Vector::new(0.0, 0.0),
-        props.center_point(),
-        props.transform_matrix(),
-        props.scale(),
-        props.rotation_angle(),
-        props.offset(),
-    )
+    let center = props.center_point();
+    let scale = props.scale();
+    let rotation = props.rotation_angle();
+    let offset = props.offset();
+    let transform_matrix = props.transform_matrix();
+
+    let mut mat = Matrix::IDENTITY;
+    if scale != Vector::new(1.0, 1.0) {
+        mat *= Matrix::new(
+            scale.x,
+            0.0,
+            0.0,
+            scale.y,
+            (1.0 - scale.x) * center.x,
+            (1.0 - scale.y) * center.y,
+        );
+    }
+    if rotation != 0.0 {
+        mat *= if center == Vector::ZERO {
+            Matrix::create_rotation(rotation as f64)
+        } else {
+            Matrix::create_rotation_at(rotation as f64, Point::new(center.x, center.y))
+        };
+    }
+    if offset != Vector::ZERO {
+        mat *= Matrix::create_translation(offset.x, offset.y);
+    }
+    if !transform_matrix.is_identity() {
+        mat *= transform_matrix;
+    }
+    (!mat.is_identity()).then_some(mat)
 }
 
 /// Declares a server-side shape class: the struct, its constructor, the
@@ -378,6 +404,9 @@ impl ServerCompositionSpriteShape {
     /// brush is painted inside the geometry (fill) or the widened outline
     /// (stroke), every other brush is a brush of the drawing context.
     fn render(&self, canvas: &mut dyn IDrawingContextImpl, transform: Matrix, base: Matrix) {
+        if transform.m11 == 0.0 && transform.m12 == 0.0 && transform.m21 == 0.0 && transform.m22 == 0.0 {
+            return;
+        }
         let Some(geometry) = self.platform_geometry() else { return };
         let fill = self.props.fill_brush();
         let stroke = self.props.stroke_brush();

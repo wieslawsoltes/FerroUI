@@ -210,7 +210,12 @@ impl ICompositionObjectAnimations for AnimationController {
         if property_name != PROGRESS && property_name != PLAYBACK_RATE {
             return false;
         }
-        self.properties.try_start_animation(property_name, animation, final_value)
+        let started = self.properties.try_start_animation(property_name, animation, final_value);
+        if started && property_name == PROGRESS {
+            self.progress_revision.set(self.progress_revision.get() + 1.0);
+            self.properties.insert_scalar(PROGRESS_REVISION, self.progress_revision.get());
+        }
+        started
     }
 
     fn get_composition_property(&self, property_name: &str) -> Option<&'static CompositionProperty> {

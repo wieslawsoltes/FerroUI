@@ -890,3 +890,76 @@ fn large_container_rounded_rect_and_border_strips_are_seam_free_and_zero_path_ba
         }
     }
 }
+
+#[test]
+fn progress_ring_shape_transform_and_trimmed_ellipse_render_centered_clockwise_from_top() {
+    use ferroui_base::rendering::composition::server::{render_shapes, ServerCompositionVisual, ServerShapeVisual};
+    use ferroui_base::rendering::composition::CompositionStrokeCap;
+    use ferroui_controls::testing::{CompositorTestServices, TestServices};
+
+    let Some(engine) = device() else { return };
+    let render_interface: Rc<dyn ferroui_base::platform::IPlatformRenderInterface> =
+        Rc::new(crate::ProGpuPlatformRenderInterface::new());
+    let services = CompositorTestServices::start(TestServices {
+        render_interface: Some(render_interface),
+        ..TestServices::default()
+    });
+    let compositor = services.compositor();
+
+    let render_ring = |rotation_deg: f32, trim_end: f32, scale: Vector| -> Vec<u8> {
+        let visual = compositor.create_shape_visual();
+        visual.set_size(Vector::new(80.0, 80.0));
+        let container = compositor.create_container_shape();
+        container.set_transform_matrix(Matrix::new(5.0, 0.0, 0.0, 5.0, 40.0, 40.0));
+        container.set_rotation_angle_in_degrees(rotation_deg);
+        container.set_scale(scale);
+        let ellipse = compositor.create_ellipse_geometry();
+        ellipse.set_radius(Vector::new(7.0, 7.0));
+        ellipse.set_trim_start(0.0);
+        ellipse.set_trim_end(trim_end);
+        let sprite = compositor.create_sprite_shape_with_geometry(Some((*ellipse).clone()));
+        sprite.set_stroke_brush(Some((*compositor.create_color_brush_with_color(Color::from_rgb(0, 0, 255))).clone()));
+        sprite.set_stroke_thickness(1.5);
+        sprite.set_stroke_start_cap(CompositionStrokeCap::Round);
+        sprite.set_stroke_end_cap(CompositionStrokeCap::Round);
+        container.shapes().append((*sprite).clone());
+        visual.shapes().append((*container).clone());
+        services.run_jobs();
+
+        let server = compositor.server().get::<ServerCompositionVisual>(visual.server()).expect("server visual");
+        let shapes = server.content_as::<ServerShapeVisual>().expect("ServerShapeVisual").shapes();
+        render(&engine, |context| {
+            context.push_clip(Rect::new(0.0, 0.0, 80.0, 80.0));
+            render_shapes(context, &shapes, Matrix::IDENTITY, Matrix::IDENTITY);
+            context.pop_clip();
+        })
+    };
+
+    let is_blue = |p: [u8; 4]| p[2] > 180 && p[0] < 80 && p[1] < 80;
+    let is_white = |p: [u8; 4]| p == [255, 255, 255, 255];
+
+    let quadrants = [(65u32, 15u32), (65, 65), (15, 65), (15, 15)];
+    for (idx, deg) in [0.0f32, 90.0, 180.0, 270.0].into_iter().enumerate() {
+        let pixels = render_ring(deg, 0.25, Vector::new(1.0, 1.0));
+        for (q, &(qx, qy)) in quadrants.iter().enumerate() {
+            let p = pixel(&pixels, qx, qy);
+            if q == idx {
+                assert!(is_blue(p), "progpu-rust deg={deg}: expected blue arc at q{q} ({qx},{qy}), got {p:?}");
+            } else {
+                assert!(is_white(p), "progpu-rust deg={deg}: expected white at q{q} ({qx},{qy}), got {p:?}");
+            }
+        }
+        assert!(is_white(pixel(&pixels, 40, 40)), "progpu-rust deg={deg}: center must stay white");
+        assert!(is_white(pixel(&pixels, 88, 40)), "progpu-rust deg={deg}: outside right must stay white");
+        assert!(is_white(pixel(&pixels, 40, 88)), "progpu-rust deg={deg}: outside bottom must stay white");
+    }
+
+    let dot_pixels = render_ring(0.0, 0.0001, Vector::new(1.0, 1.0));
+    assert!(is_blue(pixel(&dot_pixels, 40, 5)), "progpu-rust start dot at 12 o'clock missing: {:?}", pixel(&dot_pixels, 40, 5));
+    assert!(is_white(pixel(&dot_pixels, 40, 75)), "progpu-rust start dot flashed bottom: {:?}", pixel(&dot_pixels, 40, 75));
+
+    let hidden = render_ring(0.0, 0.25, Vector::new(0.0, 0.0));
+    for &(x, y) in &[(0, 0), (40, 5), (65, 15), (65, 65), (15, 65), (15, 15), (40, 40)] {
+        assert!(is_white(pixel(&hidden, x, y)), "progpu-rust zero-scale drew at ({x},{y}): {:?}", pixel(&hidden, x, y));
+    }
+}

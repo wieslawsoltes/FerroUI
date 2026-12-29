@@ -750,5 +750,73 @@ pub fn scenes() -> Vec<Scene> {
         scene!(surface_layer, 0.42),
         scene!(surface_layer_redrawn, 0.32),
         scene!(surface_layer_as_bitmap, 0.06),
+        scene!(progress_ring_trimmed_arcs, 0.60),
     ]
+}
+
+/// Four trimmed 12-o'clock clockwise ProgressRing arcs with WinUI `CompositionShape` transforms
+/// (`Scale * Rotation * Offset * TransformMatrix`), verifying pixel parity across Skia, Vello,
+/// ProGPU, and ProGPU.Rust for determinate sweeps, rotated indeterminate arcs, and the round start dot.
+fn progress_ring_trimmed_arcs(backend: &Backend, context: &mut dyn IDrawingContextImpl) {
+    use ferroui_base::rendering::composition::animations::IAnimationInstance;
+    use ferroui_base::rendering::composition::expressions::ExpressionVariant;
+    use ferroui_base::rendering::composition::generated::{ServerCompositionShapeHooks, ServerCompositionShapeProps};
+    use ferroui_base::rendering::composition::server::{
+        shape_transform, trim_geometry, CompositionProperty, IServerAnimatedPropertyHost, IServerPropertyHost,
+        ServerCompositor,
+    };
+
+    struct Hooks;
+    impl IServerPropertyHost for Hooks {
+        fn server_compositor(&self) -> Option<Rc<ServerCompositor>> {
+            None
+        }
+    }
+    impl IServerAnimatedPropertyHost for Hooks {
+        fn set_animated_value(&self, _: &'static CompositionProperty, _: ExpressionVariant, _: std::time::Duration, _: Rc<dyn IAnimationInstance>) {}
+        fn remove_animation_for_property(&self, _: &'static CompositionProperty) {}
+        fn notify_animated_value_changed(&self, _: &'static CompositionProperty) {}
+    }
+    impl ServerCompositionShapeHooks for Hooks {}
+
+    background(context);
+    let make_ellipse = || {
+        let mut builder = backend.interface.create_stream_geometry_builder(None);
+        let radii = Size::new(7.0, 7.0);
+        builder.begin_figure(Point::new(0.0, -7.0), true);
+        builder.arc_to(Point::new(7.0, 0.0), radii, 0.0, false, SweepDirection::Clockwise, true);
+        builder.arc_to(Point::new(0.0, 7.0), radii, 0.0, false, SweepDirection::Clockwise, true);
+        builder.arc_to(Point::new(-7.0, 0.0), radii, 0.0, false, SweepDirection::Clockwise, true);
+        builder.arc_to(Point::new(0.0, -7.0), radii, 0.0, false, SweepDirection::Clockwise, true);
+        builder.end_figure(true);
+        let g = builder.to_geometry();
+        builder.dispose();
+        g
+    };
+
+    let draw_arc = |context: &mut dyn IDrawingContextImpl, cx: f64, cy: f64, deg: f32, trim_end: f32, color: Color| {
+        let props = ServerCompositionShapeProps::new();
+        props.set_scale(&Hooks, Vector::new(1.0, 1.0));
+        props.set_transform_matrix(&Hooks, Matrix::new(5.0, 0.0, 0.0, 5.0, cx, cy));
+        props.set_rotation_angle(&Hooks, deg.to_radians());
+        let xform = shape_transform(&props).unwrap_or(Matrix::IDENTITY);
+        let geom = trim_geometry(make_ellipse(), 0.0, trim_end, 0.0, &*backend.interface).expect("trimmed arc");
+        let p = pen(color, 1.5, PenLineCap::Round, PenLineJoin::Miter);
+        context.set_transform(xform);
+        context.draw_geometry(None, Some(&p), &*geom);
+        context.set_transform(Matrix::IDENTITY);
+    };
+
+    // Top-left: 25% determinate arc starting at 12 o'clock.
+    draw_arc(context, 50.0, 50.0, 0.0, 0.25, NAVY);
+    // Top-right: 50% indeterminate arc rotated 90° around its own center before TransformMatrix.
+    draw_arc(context, 150.0, 50.0, 90.0, 0.5, TEAL);
+    // Bottom-left: 70% determinate arc over a light gray full track.
+    let track_pen = pen(Color::from_argb(255, 211, 211, 211), 1.5, PenLineCap::Round, PenLineJoin::Miter);
+    context.set_transform(Matrix::new(5.0, 0.0, 0.0, 5.0, 50.0, 150.0));
+    context.draw_geometry(None, Some(&track_pen), &*make_ellipse());
+    context.set_transform(Matrix::IDENTITY);
+    draw_arc(context, 50.0, 150.0, 0.0, 0.70, ORANGE);
+    // Bottom-right: tiny 0.0001 round start dot rotated 180° (at 6 o'clock).
+    draw_arc(context, 150.0, 150.0, 180.0, 0.0001, NAVY);
 }
