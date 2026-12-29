@@ -1002,3 +1002,99 @@ fn cpu_gradient_glyph_run_uses_clip_mask_with_visible_gradient_pixels() {
     // Top-left corner outside glyph bounds remains untouched white.
     assert_eq!(&pixels[0..4], &[255, 255, 255, 255]);
 }
+
+#[test]
+fn progress_ring_shape_transform_and_trimmed_ellipse_render_centered_clockwise_from_top() {
+    use ferroui_base::media::immutable::ImmutablePen;
+    use ferroui_base::media::{PenLineCap, PenLineJoin, SweepDirection};
+    use ferroui_base::rendering::composition::animations::IAnimationInstance;
+    use ferroui_base::rendering::composition::expressions::ExpressionVariant;
+    use ferroui_base::rendering::composition::generated::{ServerCompositionShapeHooks, ServerCompositionShapeProps};
+    use ferroui_base::rendering::composition::server::{
+        shape_transform, trim_geometry, CompositionProperty, IServerAnimatedPropertyHost, IServerPropertyHost,
+        ServerCompositor,
+    };
+
+    struct Hooks;
+    impl IServerPropertyHost for Hooks {
+        fn server_compositor(&self) -> Option<Rc<ServerCompositor>> {
+            None
+        }
+    }
+    impl IServerAnimatedPropertyHost for Hooks {
+        fn set_animated_value(&self, _: &'static CompositionProperty, _: ExpressionVariant, _: std::time::Duration, _: Rc<dyn IAnimationInstance>) {}
+        fn remove_animation_for_property(&self, _: &'static CompositionProperty) {}
+        fn notify_animated_value_changed(&self, _: &'static CompositionProperty) {}
+    }
+    impl ServerCompositionShapeHooks for Hooks {}
+
+    let ri = QuartzRenderInterface::new();
+    let build_trimmed_ellipse = |trim_end: f32| {
+        let mut builder = ri.create_stream_geometry_builder(None);
+        let radii = ferroui_base::Size::new(7.0, 7.0);
+        builder.begin_figure(Point::new(0.0, -7.0), true);
+        builder.arc_to(Point::new(7.0, 0.0), radii, 0.0, false, SweepDirection::Clockwise, true);
+        builder.arc_to(Point::new(0.0, 7.0), radii, 0.0, false, SweepDirection::Clockwise, true);
+        builder.arc_to(Point::new(-7.0, 0.0), radii, 0.0, false, SweepDirection::Clockwise, true);
+        builder.arc_to(Point::new(0.0, -7.0), radii, 0.0, false, SweepDirection::Clockwise, true);
+        builder.end_figure(true);
+        let full = builder.to_geometry();
+        builder.dispose();
+        trim_geometry(full, 0.0, trim_end, 0.0, &ri).expect("trimmed ellipse")
+    };
+
+    let pen = ImmutablePen::new(
+        Some(Rc::new(ImmutableSolidColorBrush::new(Colors::BLUE))),
+        1.5,
+        None,
+        PenLineCap::Round,
+        PenLineJoin::Miter,
+        2.0,
+    );
+    let render_ring = |rotation_deg: f32, trim_end: f32| -> Vec<u8> {
+        let props = ServerCompositionShapeProps::new();
+        props.set_scale(&Hooks, Vector::new(1.0, 1.0));
+        props.set_transform_matrix(&Hooks, Matrix::new(5.0, 0.0, 0.0, 5.0, 40.0, 40.0));
+        props.set_rotation_angle(&Hooks, rotation_deg.to_radians());
+        let xform = shape_transform(&props).expect("shape_transform");
+        let geom = build_trimmed_ellipse(trim_end);
+
+        let bitmap = Bitmap::new(PixelSize::new(96, 96), Vector::new(96., 96.));
+        let mut draw = bitmap.drawing(false, None);
+        draw.clear(Colors::WHITE);
+        draw.push_clip(Rect::new(0.0, 0.0, 80.0, 80.0));
+        draw.set_transform(xform);
+        draw.draw_geometry(None, Some(&pen), &*geom);
+        draw.set_transform(Matrix::IDENTITY);
+        draw.pop_clip();
+        draw.dispose();
+        bitmap.pixels()
+    };
+
+    let px = |pixels: &[u8], x: usize, y: usize| -> [u8; 4] {
+        let i = (y * 96 + x) * 4;
+        [pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3]]
+    };
+    // BGRA premul: blue is high B (p[0]), low G/R (p[1], p[2]).
+    let is_blue = |p: [u8; 4]| p[0] > 180 && p[1] < 80 && p[2] < 80;
+    let is_white = |p: [u8; 4]| p == [255, 255, 255, 255];
+    let quadrants = [(65usize, 15usize), (65, 65), (15, 65), (15, 15)];
+    for (idx, deg) in [0.0f32, 90.0, 180.0, 270.0].into_iter().enumerate() {
+        let pixels = render_ring(deg, 0.25);
+        for (q, &(qx, qy)) in quadrants.iter().enumerate() {
+            let p = px(&pixels, qx, qy);
+            if q == idx {
+                assert!(is_blue(p), "quartz deg={deg}: expected blue arc at q{q} ({qx},{qy}), got {p:?}");
+            } else {
+                assert!(is_white(p), "quartz deg={deg}: expected white at q{q} ({qx},{qy}), got {p:?}");
+            }
+        }
+        assert!(is_white(px(&pixels, 40, 40)), "quartz deg={deg}: center must stay white");
+        assert!(is_white(px(&pixels, 88, 40)), "quartz deg={deg}: outside right must stay white");
+        assert!(is_white(px(&pixels, 40, 88)), "quartz deg={deg}: outside bottom must stay white");
+    }
+
+    let dot = render_ring(0.0, 0.0001);
+    assert!(is_blue(px(&dot, 40, 5)), "quartz start dot at 12 o'clock missing: {:?}", px(&dot, 40, 5));
+    assert!(is_white(px(&dot, 40, 75)), "quartz start dot flashed bottom: {:?}", px(&dot, 40, 75));
+}

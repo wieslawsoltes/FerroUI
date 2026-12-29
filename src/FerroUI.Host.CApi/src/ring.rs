@@ -5,7 +5,7 @@ use crate::compositor::{map_blend_mode, DrawCmd, HostCompositor};
 use crate::store::{set_last_error, HostObject, HostStore};
 use ferroui_geometry::{Matrix, Point, Rect};
 use ferroui_rendering_contracts::media::immutable::ImmutableGradientStop;
-use ferroui_rendering_contracts::media::PenLineCap;
+use ferroui_rendering_contracts::media::{GradientSpreadMethod, PenLineCap, PenLineJoin};
 use ferroui_rendering_contracts::UiQuad;
 use std::mem::size_of;
 use std::sync::Arc;
@@ -292,6 +292,18 @@ fn dispatch_command(
             let rgba8 = c.read_u32()?;
             store.target_mut(target_handle)?.set_clear_color(rgba8);
         }
+        OP_VISUAL_SET_CLIP_GEOMETRY => {
+            let id = c.read_u32()?;
+            let geom_handle = c.read_u64()?;
+            let geom = if geom_handle == FERRO_HOST_HANDLE_NULL {
+                None
+            } else {
+                Some(Arc::clone(&store.geometry(geom_handle)?.geometry))
+            };
+            store
+                .target_mut(target_handle)?
+                .visual_set_clip_geometry(id, geom);
+        }
 
         // ---- Immediate / Draw-List 2D Ops (0x30..0x5F) ----
         OP_DRAW_CLEAR => {
@@ -487,6 +499,123 @@ fn dispatch_command(
                 .target_mut(target_handle)?
                 .push_draw_cmd(DrawCmd::UiQuads { quads });
         }
+        OP_DRAW_RADIAL_GRADIENT_RECT => {
+            let x = c.read_f32()?;
+            let y = c.read_f32()?;
+            let w = c.read_f32()?;
+            let h = c.read_f32()?;
+            let rx = c.read_f32()?;
+            let ry = c.read_f32()?;
+            let cx = c.read_f32()?;
+            let cy = c.read_f32()?;
+            let ox = c.read_f32()?;
+            let oy = c.read_f32()?;
+            let grad_rx = c.read_f32()?;
+            let grad_ry = c.read_f32()?;
+            let spread = map_spread_method(c.read_u32()?);
+            let stops = read_gradient_stops(&mut c)?;
+            store
+                .target_mut(target_handle)?
+                .push_draw_cmd(DrawCmd::RadialGradientRect {
+                    rect: Rect::new(x as f64, y as f64, w as f64, h as f64),
+                    rx,
+                    ry,
+                    cx,
+                    cy,
+                    ox,
+                    oy,
+                    grad_rx,
+                    grad_ry,
+                    spread,
+                    stops,
+                });
+        }
+        OP_DRAW_GRADIENT_GEOMETRY => {
+            let geom_handle = c.read_u64()?;
+            let grad_kind = c.read_u32()?;
+            let spread = map_spread_method(c.read_u32()?);
+            let p0 = c.read_f32()?;
+            let p1 = c.read_f32()?;
+            let p2 = c.read_f32()?;
+            let p3 = c.read_f32()?;
+            let p4 = c.read_f32()?;
+            let p5 = c.read_f32()?;
+            let stops = read_gradient_stops(&mut c)?;
+            let geom = Arc::clone(&store.geometry(geom_handle)?.geometry);
+            store
+                .target_mut(target_handle)?
+                .push_draw_cmd(DrawCmd::GradientGeometry {
+                    geometry: geom,
+                    is_radial: grad_kind != 0,
+                    spread,
+                    p0,
+                    p1,
+                    p2,
+                    p3,
+                    p4,
+                    p5,
+                    stops,
+                });
+        }
+        OP_DRAW_STROKE_GEOMETRY_EXT => {
+            let geom_handle = c.read_u64()?;
+            let color_rgba8 = c.read_u32()?;
+            let width = c.read_f32()?;
+            let cap = map_line_cap(c.read_u32()?);
+            let join = map_line_join(c.read_u32()?);
+            let miter_limit = c.read_f32()?;
+            let dash_offset = c.read_f32()?;
+            let dashes = read_dashes(&mut c)?;
+            let geom = Arc::clone(&store.geometry(geom_handle)?.geometry);
+            store
+                .target_mut(target_handle)?
+                .push_draw_cmd(DrawCmd::StrokeGeometryExt {
+                    geometry: geom,
+                    color: unpack_rgba8(color_rgba8),
+                    width,
+                    cap,
+                    join,
+                    miter_limit,
+                    dash_offset,
+                    dashes,
+                });
+        }
+        OP_DRAW_ROUNDED_RECT_EXT => {
+            let x = c.read_f32()?;
+            let y = c.read_f32()?;
+            let w = c.read_f32()?;
+            let h = c.read_f32()?;
+            let tl = c.read_f32()?;
+            let tr = c.read_f32()?;
+            let br = c.read_f32()?;
+            let bl = c.read_f32()?;
+            let fill_rgba8 = c.read_u32()?;
+            let stroke_rgba8 = c.read_u32()?;
+            let stroke_width = c.read_f32()?;
+            let cap = map_line_cap(c.read_u32()?);
+            let join = map_line_join(c.read_u32()?);
+            let miter_limit = c.read_f32()?;
+            let dash_offset = c.read_f32()?;
+            let dashes = read_dashes(&mut c)?;
+            store
+                .target_mut(target_handle)?
+                .push_draw_cmd(DrawCmd::RoundedRectExt {
+                    rect: Rect::new(x as f64, y as f64, w as f64, h as f64),
+                    tl,
+                    tr,
+                    br,
+                    bl,
+                    fill: (fill_rgba8 & 0xFF != 0).then(|| unpack_rgba8(fill_rgba8)),
+                    stroke_color: (stroke_rgba8 & 0xFF != 0 && stroke_width > 0.0)
+                        .then(|| unpack_rgba8(stroke_rgba8)),
+                    stroke_width,
+                    cap,
+                    join,
+                    miter_limit,
+                    dash_offset,
+                    dashes,
+                });
+        }
         OP_PUSH_CLIP_RECT => {
             let x = c.read_f32()?;
             let y = c.read_f32()?;
@@ -538,6 +667,45 @@ fn dispatch_command(
                 .target_mut(target_handle)?
                 .push_draw_cmd(DrawCmd::Pop { count });
         }
+        OP_PUSH_OPACITY_MASK_GRADIENT => {
+            let x = c.read_f32()?;
+            let y = c.read_f32()?;
+            let w = c.read_f32()?;
+            let h = c.read_f32()?;
+            let x0 = c.read_f32()?;
+            let y0 = c.read_f32()?;
+            let x1 = c.read_f32()?;
+            let y1 = c.read_f32()?;
+            let spread = map_spread_method(c.read_u32()?);
+            let stops = read_gradient_stops(&mut c)?;
+            store
+                .target_mut(target_handle)?
+                .push_draw_cmd(DrawCmd::PushOpacityMaskGradient {
+                    bounds: Rect::new(x as f64, y as f64, w as f64, h as f64),
+                    x0,
+                    y0,
+                    x1,
+                    y1,
+                    spread,
+                    stops,
+                });
+        }
+        OP_PUSH_OPACITY_MASK_BITMAP => {
+            let bmp_handle = c.read_u64()?;
+            let x = c.read_f32()?;
+            let y = c.read_f32()?;
+            let w = c.read_f32()?;
+            let h = c.read_f32()?;
+            let opacity = c.read_f32()?;
+            let bitmap = Arc::clone(&store.bitmap(bmp_handle)?.bitmap);
+            store
+                .target_mut(target_handle)?
+                .push_draw_cmd(DrawCmd::PushOpacityMaskBitmap {
+                    bitmap,
+                    bounds: Rect::new(x as f64, y as f64, w as f64, h as f64),
+                    opacity,
+                });
+        }
 
         // ---- Frame Commit Op (0x70) ----
         OP_COMMIT_AND_RENDER => {
@@ -557,3 +725,57 @@ fn dispatch_command(
 
 #[allow(unused_imports)]
 use HostObject as _;
+
+fn map_spread_method(v: u32) -> GradientSpreadMethod {
+    match v {
+        1 => GradientSpreadMethod::Reflect,
+        2 => GradientSpreadMethod::Repeat,
+        _ => GradientSpreadMethod::Pad,
+    }
+}
+
+fn map_line_cap(v: u32) -> PenLineCap {
+    match v {
+        1 => PenLineCap::Round,
+        2 => PenLineCap::Square,
+        _ => PenLineCap::Flat,
+    }
+}
+
+fn map_line_join(v: u32) -> PenLineJoin {
+    match v {
+        1 => PenLineJoin::Bevel,
+        2 => PenLineJoin::Round,
+        _ => PenLineJoin::Miter,
+    }
+}
+
+fn read_gradient_stops(c: &mut Cursor<'_>) -> Result<Vec<ImmutableGradientStop>, FerroHostStatus> {
+    let stop_count = c.read_u32()? as usize;
+    let needed = stop_count.checked_mul(8).ok_or(FERRO_HOST_ERR_INVALID_ARG)?;
+    if needed > c.remaining() {
+        set_last_error("gradient stop count exceeds payload length");
+        return Err(FERRO_HOST_ERR_INVALID_ARG);
+    }
+    let mut stops = Vec::with_capacity(stop_count);
+    for _ in 0..stop_count {
+        let offset = c.read_f32()?;
+        let rgba8 = c.read_u32()?;
+        stops.push(ImmutableGradientStop::new(offset as f64, unpack_rgba8(rgba8)));
+    }
+    Ok(stops)
+}
+
+fn read_dashes(c: &mut Cursor<'_>) -> Result<Vec<f64>, FerroHostStatus> {
+    let dash_count = c.read_u32()? as usize;
+    let needed = dash_count.checked_mul(4).ok_or(FERRO_HOST_ERR_INVALID_ARG)?;
+    if needed > c.remaining() {
+        set_last_error("stroke dash count exceeds payload length");
+        return Err(FERRO_HOST_ERR_INVALID_ARG);
+    }
+    let mut dashes = Vec::with_capacity(dash_count);
+    for _ in 0..dash_count {
+        dashes.push(c.read_f32()? as f64);
+    }
+    Ok(dashes)
+}

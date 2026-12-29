@@ -27,6 +27,7 @@ pub struct HostEventLoop {
     pub event_loop: EventLoop<HostUserEvent>,
     pub window_id_to_handle: FxHashMap<WindowId, FerroHostHandle>,
     pub pending_events: VecDeque<FerroHostEventRecord>,
+    pub focus_updates: Vec<(FerroHostHandle, bool)>,
     pub pointer_entered_window: Option<FerroHostHandle>,
     pub fallback_clipboard: String,
 }
@@ -37,6 +38,7 @@ pub struct HostWindow {
     pub visible: bool,
     pub focused: bool,
     pub is_headless: bool,
+    pub non_activating: bool,
 }
 
 impl HostEventLoop {
@@ -60,6 +62,7 @@ impl HostEventLoop {
             event_loop,
             window_id_to_handle: FxHashMap::default(),
             pending_events: VecDeque::with_capacity(64),
+            focus_updates: Vec::with_capacity(8),
             pointer_entered_window: None,
             fallback_clipboard: String::new(),
         })
@@ -222,6 +225,9 @@ impl HostEventLoop {
                 });
             }
             WindowEvent::Focused(focused) => {
+                if window != FERRO_HOST_HANDLE_NULL {
+                    self.focus_updates.push((window, focused));
+                }
                 self.pending_events.push_back(FerroHostEventRecord {
                     kind: FERRO_HOST_EVT_FOCUSED,
                     flags: u32::from(focused),
@@ -524,14 +530,18 @@ impl HostEventLoop {
             }
 
             let flags = d.flags;
+            let is_popup = (flags & FERRO_HOST_WINDOW_FLAG_POPUP) != 0;
+            let non_activating = (flags & FERRO_HOST_WINDOW_FLAG_NON_ACTIVATING) != 0 || is_popup;
             if flags != 0 {
                 builder = builder
                     .with_resizable(flags & FERRO_HOST_WINDOW_FLAG_RESIZABLE != 0)
                     .with_minimizable(flags & FERRO_HOST_WINDOW_FLAG_MINIMIZABLE != 0)
                     .with_maximizable(flags & FERRO_HOST_WINDOW_FLAG_MAXIMIZABLE != 0)
                     .with_visible(flags & FERRO_HOST_WINDOW_FLAG_VISIBLE != 0)
-                    .with_topmost(flags & FERRO_HOST_WINDOW_FLAG_TOPMOST != 0)
-                    .with_show_in_taskbar(flags & FERRO_HOST_WINDOW_FLAG_SHOW_IN_TASKBAR != 0)
+                    .with_topmost((flags & FERRO_HOST_WINDOW_FLAG_TOPMOST != 0) || is_popup)
+                    .with_show_in_taskbar(
+                        (flags & FERRO_HOST_WINDOW_FLAG_SHOW_IN_TASKBAR != 0) && !is_popup,
+                    )
                     .with_extend_client_area(flags & FERRO_HOST_WINDOW_FLAG_EXTEND_CLIENT_AREA != 0);
                 visible = flags & FERRO_HOST_WINDOW_FLAG_VISIBLE != 0;
                 if flags & FERRO_HOST_WINDOW_FLAG_HAS_POSITION != 0 {
@@ -539,9 +549,37 @@ impl HostEventLoop {
                 }
             }
 
+            let effective_decorations = if is_popup {
+                WindowDecorations::None
+            } else {
+                map_decorations(d.decorations)
+            };
             builder = builder
-                .with_decorations(map_decorations(d.decorations))
+                .with_decorations(effective_decorations)
                 .with_window_state(map_window_state(d.initial_state));
+
+            let window = self.event_loop.active().create_window(builder).map_err(|err| {
+                set_last_error(format!("{err}"));
+                FERRO_HOST_ERR_BACKEND_ERROR
+            })?;
+            if (flags & FERRO_HOST_WINDOW_FLAG_TRANSPARENT) != 0 {
+                window.set_transparency_levels(&[
+                    ferroui_window::WindowTransparencyLevel::transparent(),
+                    ferroui_window::WindowTransparencyLevel::none(),
+                ]);
+            }
+            let is_headless = matches!(
+                self.event_loop.backend_kind(),
+                BackendKind::Headless | BackendKind::Vnc
+            );
+            return Ok(HostWindow {
+                loop_handle,
+                window,
+                visible,
+                focused: false,
+                is_headless,
+                non_activating,
+            });
         }
 
         let window = self.event_loop.active().create_window(builder).map_err(|err| {
@@ -558,6 +596,7 @@ impl HostEventLoop {
             visible,
             focused: false,
             is_headless,
+            non_activating: false,
         })
     }
 

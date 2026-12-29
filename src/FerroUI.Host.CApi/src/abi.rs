@@ -91,6 +91,15 @@ pub const FERRO_HOST_WINDOW_FLAG_TOPMOST: u32 = 1 << 4;
 pub const FERRO_HOST_WINDOW_FLAG_SHOW_IN_TASKBAR: u32 = 1 << 5;
 pub const FERRO_HOST_WINDOW_FLAG_EXTEND_CLIENT_AREA: u32 = 1 << 6;
 pub const FERRO_HOST_WINDOW_FLAG_HAS_POSITION: u32 = 1 << 7;
+pub const FERRO_HOST_WINDOW_FLAG_TRANSPARENT: u32 = 1 << 8;
+pub const FERRO_HOST_WINDOW_FLAG_POPUP: u32 = 1 << 9;
+pub const FERRO_HOST_WINDOW_FLAG_INPUT_TRANSPARENT: u32 = 1 << 10;
+pub const FERRO_HOST_WINDOW_FLAG_NON_ACTIVATING: u32 = 1 << 11;
+
+// Z-order modes for `window_set_z_order`.
+pub const FERRO_HOST_ZORDER_FRONT_ACTIVATE: u32 = 0;
+pub const FERRO_HOST_ZORDER_FRONT_NO_ACTIVATE: u32 = 1;
+pub const FERRO_HOST_ZORDER_BACK: u32 = 2;
 
 // Raw window handle kinds.
 pub const FERRO_HOST_RAW_WIN_NONE: u32 = 0;
@@ -170,6 +179,7 @@ pub const OP_VISUAL_SET_HIT_TEST_VISIBLE: u8 = 0x10;
 pub const OP_VISUAL_SET_BLUR_EFFECT: u8 = 0x11;
 pub const OP_VISUAL_SET_DROP_SHADOW: u8 = 0x12;
 pub const OP_TARGET_SET_CLEAR_COLOR: u8 = 0x13;
+pub const OP_VISUAL_SET_CLIP_GEOMETRY: u8 = 0x14;
 
 pub const OP_DRAW_CLEAR: u8 = 0x30;
 pub const OP_DRAW_RECT: u8 = 0x31;
@@ -181,6 +191,10 @@ pub const OP_DRAW_TEXT_UTF8: u8 = 0x36;
 pub const OP_DRAW_GLYPH_RUN: u8 = 0x37;
 pub const OP_DRAW_LINEAR_GRADIENT_RECT: u8 = 0x38;
 pub const OP_DRAW_UI_QUADS: u8 = 0x39;
+pub const OP_DRAW_RADIAL_GRADIENT_RECT: u8 = 0x3A;
+pub const OP_DRAW_GRADIENT_GEOMETRY: u8 = 0x3B;
+pub const OP_DRAW_STROKE_GEOMETRY_EXT: u8 = 0x3C;
+pub const OP_DRAW_ROUNDED_RECT_EXT: u8 = 0x3D;
 
 pub const OP_PUSH_CLIP_RECT: u8 = 0x40;
 pub const OP_PUSH_CLIP_GEOMETRY: u8 = 0x41;
@@ -188,6 +202,8 @@ pub const OP_PUSH_TRANSFORM: u8 = 0x42;
 pub const OP_PUSH_OPACITY: u8 = 0x43;
 pub const OP_PUSH_BLEND_MODE: u8 = 0x44;
 pub const OP_POP: u8 = 0x45;
+pub const OP_PUSH_OPACITY_MASK_GRADIENT: u8 = 0x46;
+pub const OP_PUSH_OPACITY_MASK_BITMAP: u8 = 0x47;
 
 pub const OP_COMMIT_AND_RENDER: u8 = 0x70;
 
@@ -656,6 +672,38 @@ pub struct FerroHostApi {
         f32,
     ) -> FerroHostStatus,
     pub animation_stop: extern "C" fn(FerroHostHandle, FerroHostHandle, u32, u32) -> FerroHostStatus,
+
+    // 52..61: Additive Windowing, Chrome, Font & Positioned GlyphRun Extensions
+    // (Appended after original 51 slots; callers verify `struct_size` before dereferencing.)
+    pub window_activate: extern "C" fn(FerroHostHandle) -> FerroHostStatus,
+    pub window_set_ime_active: extern "C" fn(FerroHostHandle, u32) -> FerroHostStatus,
+    pub window_set_size_constraints:
+        extern "C" fn(FerroHostHandle, f32, f32, f32, f32) -> FerroHostStatus,
+    pub window_set_opacity: extern "C" fn(FerroHostHandle, f32) -> FerroHostStatus,
+    pub window_set_chrome_flags: extern "C" fn(FerroHostHandle, u32, u32) -> FerroHostStatus,
+    pub window_set_z_order: extern "C" fn(FerroHostHandle, u32) -> FerroHostStatus,
+    pub window_point_to_screen:
+        unsafe extern "C" fn(FerroHostHandle, f32, f32, *mut i32, *mut i32) -> FerroHostStatus,
+    pub window_begin_move_drag: extern "C" fn(FerroHostHandle) -> FerroHostStatus,
+    pub font_load_bytes: unsafe extern "C" fn(
+        FerroHostHandle,
+        *const u8,
+        u32,
+        u32,
+        *mut FerroHostHandle,
+    ) -> FerroHostStatus,
+    pub glyph_run_create_positioned: unsafe extern "C" fn(
+        FerroHostHandle,
+        FerroHostHandle,
+        f32,
+        *const u16,
+        *const f32,
+        *const f32,
+        u32,
+        f32,
+        f32,
+        *mut FerroHostHandle,
+    ) -> FerroHostStatus,
 }
 
 // Compile-time ABI layout verification against `include/ferroui_host.h`.

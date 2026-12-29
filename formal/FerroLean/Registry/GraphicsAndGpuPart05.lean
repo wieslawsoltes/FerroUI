@@ -154,7 +154,10 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart09.rendering_scene_graph_mod_module_contract" "graphicsAndGpu" "src/FerroUI.Rendering.Contracts/rendering/scene_graph/mod.rs" "L1-L40" "mod.rs: slice containment invariant for exported module contracts.",
   LawEntry.mk "FerroLean.Src.FerroUIRender.ModuleFiles.bitmap_module_contract" "graphicsAndGpu" "src/FerroUI.Render/bitmap.rs" "L1-L40" "bitmap.rs: slice containment invariant for exported module contracts.",
   LawEntry.mk "FerroLean.Src.FerroUIRender.ModuleFiles.geom_module_contract" "graphicsAndGpu" "src/FerroUI.Render/geom.rs" "L1-L40" "geom.rs: slice containment invariant for exported module contracts.",
-  LawEntry.mk "FerroLean.Src.FerroUIRender.ModuleFiles.text_module_contract" "graphicsAndGpu" "src/FerroUI.Render/text.rs" "L1-L40" "text.rs: slice containment invariant for exported module contracts."
+  LawEntry.mk "FerroLean.Src.FerroUIRender.ModuleFiles.text_module_contract" "graphicsAndGpu" "src/FerroUI.Render/text.rs" "L1-L40" "text.rs: slice containment invariant for exported module contracts.",
+  LawEntry.mk "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_analytic_border_and_shared_path_batch_sound" "graphicsAndGpu" "src/ProGPU/FerroUI.ProGPU/drawing_context.rs" "L2230-L3700" "ProGPU analytic partial rounded border, fast_rrect4 guard, and shared PATH_BATCH region-slice reuse preserve exact geometry and upload at most one batch per path.",
+  LawEntry.mk "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_analytic_border_and_shared_path_batch_sound" "graphicsAndGpu" "src/ProGPU/FerroUI.ProGPU.Rust/drawing_context.rs" "L2240-L3450" "ProGPU.Rust analytic partial rounded border, shared PATH_BATCH region-slice reuse, and layer failure recovery preserve exact geometry and bounded uploads.",
+  LawEntry.mk "FerroLean.Src.FerroUICompositor.Root.compositor_shape_transform_ellipse_trim_and_keyframe_sound" "graphicsAndGpu" "src/FerroUI.Compositor/server/server_composition_shape.rs" "L210-L435" "WinUI CompositionShape transform order keeps origin centered under rotation, zero-linear matrices skip rendering, trimmed ellipses start at 12 o'clock clockwise, zero-key intervals avoid 0/0, and animated Progress advances revision."
 ]
 
 end FerroLean.Registry.GraphicsAndGpuPart05

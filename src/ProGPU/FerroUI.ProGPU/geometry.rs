@@ -172,6 +172,27 @@ struct StrokeBoundsKey {
     join: u8,
 }
 
+/// Analytic partial or full rounded border recognized from `CombinedGeometry(Exclude, outer, inner)`
+/// when both operands are axis-aligned `RoundedRect`s with uniform positive border thickness on
+/// active sides, sharp open corners on inactive sides, and concentric rounded active corners.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct AnalyticRoundedBorder {
+    /// Outer border bounds used to clip the extended centerline stroke when `needs_clip` is true.
+    pub(crate) clip: Rect,
+    /// Centerline rounded rectangle to stroke with `thickness`.
+    pub(crate) stroke_rect: RoundedRect,
+    /// Uniform stroke thickness of all active sides.
+    pub(crate) thickness: f64,
+    /// Active border sides `[left, top, right, bottom]`.
+    pub(crate) active_sides: [bool; 4],
+    /// Outer circular corner radii `[tl, tr, br, bl]` (`0.0` for inactive/sharp corners).
+    pub(crate) outer_radii: [f64; 4],
+    /// True when all four corners of `stroke_rect` share one uniform circular radius.
+    pub(crate) uniform_radius: bool,
+    /// True when one or more sides are inactive (zero thickness) and extended past `clip`.
+    pub(crate) needs_clip: bool,
+}
+
 /// Analytic primitive shape recognized from canonical `PathData` contours so
 /// `draw_geometry` and `push_geometry_clip` can bypass the PathAtlas compute rasterizer
 /// and render/clip with infinite crispness at any zoom level.
@@ -181,6 +202,8 @@ pub(crate) enum AnalyticShape {
     RoundedRect(RoundedRect),
     /// Axis-aligned ellipse inscribed in `rect`.
     Ellipse(Rect),
+    /// Partial or full rounded border produced by `Exclude(outer_rrect, inner_rrect)`.
+    RoundedBorder(AnalyticRoundedBorder),
 }
 
 /// The figures and segments of a geometry, in the query transport of the engine.
@@ -854,6 +877,154 @@ impl PathData {
         }))
     }
 
+    /// Recognizes a concentric partial or full rounded border (`Exclude(outer, inner)`), such as
+    /// `BorderRenderHelper`'s `border_geometry_cache` for non-uniform corners or partial sides
+    /// (e.g. `CornerRadius="8,0,0,0"` with `BorderThickness="1,1,0,0"`).
+    fn detect_rounded_border(outer: RoundedRect, inner: RoundedRect) -> Option<AnalyticRoundedBorder> {
+        let o = outer.rect;
+        let i = inner.rect;
+        if !(o.x.is_finite()
+            && o.y.is_finite()
+            && o.width.is_finite()
+            && o.height.is_finite()
+            && i.x.is_finite()
+            && i.y.is_finite()
+            && i.width.is_finite()
+            && i.height.is_finite()
+            && o.width > 1e-3
+            && o.height > 1e-3
+            && i.width > 1e-3
+            && i.height > 1e-3)
+        {
+            return None;
+        }
+        let side_t = [
+            i.x - o.x,
+            i.y - o.y,
+            (o.x + o.width) - (i.x + i.width),
+            (o.y + o.height) - (i.y + i.height),
+        ];
+        let mut thickness = 0.0f64;
+        for &s in &side_t {
+            if !s.is_finite() || s < -1e-3 {
+                return None;
+            }
+            if s > 1e-3 {
+                thickness = thickness.max(s);
+            }
+        }
+        if thickness <= 1e-3 {
+            return None;
+        }
+        let t_tol = (thickness * 2e-3).max(2e-3);
+        let mut active = [false; 4];
+        for (idx, &s) in side_t.iter().enumerate() {
+            if s <= t_tol {
+                active[idx] = false;
+            } else if (s - thickness).abs() <= t_tol {
+                active[idx] = true;
+            } else {
+                return None;
+            }
+        }
+        let [al, at, ar, ab] = active;
+        if !(al || at || ar || ab) {
+            return None;
+        }
+        let corner_specs = [
+            (outer.radii_top_left, inner.radii_top_left, al, at),
+            (outer.radii_top_right, inner.radii_top_right, ar, at),
+            (outer.radii_bottom_right, inner.radii_bottom_right, ar, ab),
+            (outer.radii_bottom_left, inner.radii_bottom_left, al, ab),
+        ];
+        let half_t = thickness * 0.5;
+        let mut active_radii = [None::<f64>; 4];
+        let mut max_r = 0.0f64;
+        let mut any_rounded = false;
+        for (idx, (ov, iv, sx, sy)) in corner_specs.into_iter().enumerate() {
+            let r_tol = (ov.x.max(ov.y).max(thickness) * 5e-3).max(5e-3);
+            if (ov.x - ov.y).abs() > r_tol || (iv.x - iv.y).abs() > r_tol {
+                return None;
+            }
+            let r_out = 0.5 * (ov.x + ov.y);
+            let r_in = 0.5 * (iv.x + iv.y);
+            if !sx || !sy {
+                if r_out > r_tol || r_in > r_tol {
+                    return None;
+                }
+            } else {
+                // NativeSolidBox stroked SDF rounds zero-radius corners by half_t; require a
+                // genuinely rounded active corner whose outer/inner radii are concentric around r_mid.
+                if r_out <= half_t + 1e-3 {
+                    return None;
+                }
+                let r_mid = r_out - half_t;
+                let exp_r_in = (r_mid - half_t).max(0.0);
+                if (r_in - exp_r_in).abs() > r_tol {
+                    return None;
+                }
+                active_radii[idx] = Some(r_mid);
+                max_r = max_r.max(r_mid);
+                any_rounded = true;
+            }
+        }
+        if !any_rounded {
+            return None;
+        }
+        let first_r = active_radii.iter().copied().flatten().next()?;
+        let uniform_tol = (first_r * 2e-3).max(2e-3);
+        let uniform_radius = active_radii
+            .iter()
+            .copied()
+            .flatten()
+            .all(|r| (r - first_r).abs() <= uniform_tol);
+
+        let needs_clip = !(al && at && ar && ab);
+        let pad = max_r + thickness + 4.0;
+        let left = if al { o.x + half_t } else { o.x - pad };
+        let top = if at { o.y + half_t } else { o.y - pad };
+        let right = if ar { o.x + o.width - half_t } else { o.x + o.width + pad };
+        let bottom = if ab { o.y + o.height - half_t } else { o.y + o.height + pad };
+        let sw = right - left;
+        let sh = bottom - top;
+        if !(sw > 1e-3 && sh > 1e-3 && sw.is_finite() && sh.is_finite()) {
+            return None;
+        }
+        if max_r > sw.min(sh) * 0.5 - 1e-3 {
+            return None;
+        }
+        let corner_r = |idx: usize| -> Vector {
+            let r = if uniform_radius {
+                first_r
+            } else {
+                active_radii[idx].unwrap_or(0.0)
+            };
+            Vector::new(r, r)
+        };
+        let stroke_rect = RoundedRect {
+            rect: Rect::new(left, top, sw, sh),
+            radii_top_left: corner_r(0),
+            radii_top_right: corner_r(1),
+            radii_bottom_right: corner_r(2),
+            radii_bottom_left: corner_r(3),
+        };
+        let outer_radii = [
+            active_radii[0].map_or(0.0, |r| r + half_t),
+            active_radii[1].map_or(0.0, |r| r + half_t),
+            active_radii[2].map_or(0.0, |r| r + half_t),
+            active_radii[3].map_or(0.0, |r| r + half_t),
+        ];
+        Some(AnalyticRoundedBorder {
+            clip: o,
+            stroke_rect,
+            thickness,
+            active_sides: active,
+            outer_radii,
+            uniform_radius,
+            needs_clip,
+        })
+    }
+
     /// The tight bounds of the geometry (every figure's start point included).
     pub fn bounds(&self) -> Rect {
         *self.bounds_cache.get_or_init(|| {
@@ -1220,6 +1391,16 @@ impl PathData {
 
     /// The Boolean combination of two fills.
     pub fn combine(&self, other: &PathData, mode: GeometryCombineMode) -> Option<PathData> {
+        let rounded_border = if mode == GeometryCombineMode::Exclude {
+            match (self.analytic_shape(), other.analytic_shape()) {
+                (Some(AnalyticShape::RoundedRect(outer)), Some(AnalyticShape::RoundedRect(inner))) => {
+                    Self::detect_rounded_border(outer, inner)
+                }
+                _ => None,
+            }
+        } else {
+            None
+        };
         let (first, second) = (self.filled_segments(), other.filled_segments());
         let mut outline: *mut progpu_native_geometry_outline = ptr::null_mut();
         let mut points: *const progpu_native_point = ptr::null();
@@ -1250,6 +1431,9 @@ impl PathData {
                 std::slice::from_raw_parts(offsets, contour_count as usize + 1),
             );
             progpu_native_geometry_outline_destroy(outline);
+            if let Some(border) = rounded_border {
+                let _ = result.analytic_shape_cache.set(Some(AnalyticShape::RoundedBorder(border)));
+            }
             Some(result)
         }
     }

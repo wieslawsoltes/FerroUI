@@ -242,4 +242,17 @@ theorem controls_focus_engagement_and_ctrl_tab_exit (engaged acceptsTab : Bool) 
     textEditorInsertsTab true false = true := by
   cases engaged <;> cases acceptsTab <;> simp [engagedControlHandlesArrow, textEditorInsertsTab]
 
+/-- Template arc visibility (`PART_Track` and `PART_Indicator`) in `ProgressRing`:
+    both arcs are visible iff no animated visual host is rendering the ring. -/
+def progressRingTemplateArcVisible (hosted : Bool) : Bool × Bool :=
+  (!hosted, !hosted)
+
+/-- `src/FerroUI.Controls/progress_ring.rs`: when hosted, both `PART_Track` and `PART_Indicator`
+    are hidden together (eliminating double-drawn tracks), and both are restored when unhosted. -/
+theorem progress_ring_hosted_template_arcs_visibility_sound (hosted : Bool) :
+    progressRingTemplateArcVisible true = (false, false) ∧
+    progressRingTemplateArcVisible false = (true, true) ∧
+    (progressRingTemplateArcVisible hosted).1 = (progressRingTemplateArcVisible hosted).2 := by
+  cases hosted <;> simp [progressRingTemplateArcVisible]
+
 end FerroLean.Src.FerroUIControls.RootPart03

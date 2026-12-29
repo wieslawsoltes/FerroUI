@@ -26,11 +26,13 @@ theorem ring_module_contract (off len total subOff subLen : Nat)
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2
 
-/-- `src/FerroUI.Host.CApi/src/store.rs`: store.rs: slice containment invariant for exported module contracts. -/
-theorem store_module_contract (off len total subOff subLen : Nat)
+/-- `src/FerroUI.Host.CApi/src/store.rs`: store.rs: 256-bucket per-thread deferred release
+    bucket index stays in `[0, 255]` and slice containment holds for handle exports. -/
+theorem store_module_contract (rawBucket off len total subOff subLen : Nat)
     (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    rawBucket % 256 < 256 ∧
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
-  FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2
+  ⟨Nat.mod_lt rawBucket (by decide), FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
 /-- `src/FerroUI.Host.CApi/src/windowing.rs`: windowing.rs: slice containment invariant for exported module contracts. -/
 theorem windowing_module_contract (off len total subOff subLen : Nat)

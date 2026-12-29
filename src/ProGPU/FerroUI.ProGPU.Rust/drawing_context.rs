@@ -18,7 +18,7 @@
 //!   was: the frames of the effects, at the end of this file. Everything is drawn by the GPU.
 
 use crate::bitmap::ProGpuBitmap;
-use crate::geometry::{path_data_of, transformed_source_of, AnalyticShape, PathData};
+use crate::geometry::{path_data_of, transformed_source_of, AnalyticRoundedBorder, AnalyticShape, PathData};
 use crate::glyph_run::{Placement, ProGpuGlyphRun};
 use crate::gpu::{Gpu, GpuTexture, Recording, SampledTexture};
 #[cfg(any(not(target_os = "emscripten"), test))]
@@ -2267,11 +2267,56 @@ impl ProGpuDrawingContext {
         if self.clipped_out(target_bounds) {
             return;
         }
+        let fill_rule = match data.fill_rule() {
+            ferroui_rendering_contracts::media::FillRule::EvenOdd => PROGPU_NATIVE_FILL_RULE_EVEN_ODD,
+            ferroui_rendering_contracts::media::FillRule::NonZero => PROGPU_NATIVE_FILL_RULE_NON_ZERO,
+        };
+        let oversized = Self::path_raster_exceeds_atlas(min_x, min_y, max_x, max_y, max_scale);
         let region_clip = if self.clip_region.is_some() {
             match self.region_hits(target_bounds) {
                 RegionHits::Empty => return,
                 RegionHits::Single(r) => Some(r),
                 RegionHits::Many(hits) => {
+                    if !oversized {
+                        let segments = data.filled_segments();
+                        if segments.is_empty() {
+                            return;
+                        }
+                        let Some(brush_index) = self.brush(brush, bounds) else { return };
+                        let path = progpu_native_scene_path_fill {
+                            segment_offset: 0,
+                            segment_count: segments.len() as u64,
+                            boolean_node_offset: 0,
+                            boolean_node_count: 0,
+                            min_x,
+                            min_y,
+                            max_x,
+                            max_y,
+                            color: progpu_native_color { r: 0.0, g: 0.0, b: 0.0, a: 1.0 },
+                            transform: identity(),
+                            fill_rule,
+                            sample_grid: PATH_SAMPLE_GRID,
+                        };
+                        let added = self.scene().add_path_resource(&[path], &segments);
+                        let Some(path_resource) = self.record(added) else { return };
+                        let target_image_rect = image_rect(target_bounds);
+                        for slice in hits {
+                            let visible = self.visible_clip_rect(Some(slice));
+                            if visible.is_some_and(|v| !has_area(intersect(target_bounds, v))) {
+                                continue;
+                            }
+                            if let Some(state) = self.state_for_bounds_with_clip(target_bounds, Some(slice)) {
+                                let result = self.scene().draw_path_resource(
+                                    path_resource,
+                                    &[brush_index],
+                                    target_image_rect,
+                                    state,
+                                );
+                                self.record(result);
+                            }
+                        }
+                        return;
+                    }
                     self.with_region_slices(hits, |ctx| ctx.fill_path(data, brush));
                     return;
                 }
@@ -2283,11 +2328,7 @@ impl ProGpuDrawingContext {
         if visible.is_some_and(|v| !has_area(intersect(target_bounds, v))) {
             return;
         }
-        let fill_rule = match data.fill_rule() {
-            ferroui_rendering_contracts::media::FillRule::EvenOdd => PROGPU_NATIVE_FILL_RULE_EVEN_ODD,
-            ferroui_rendering_contracts::media::FillRule::NonZero => PROGPU_NATIVE_FILL_RULE_NON_ZERO,
-        };
-        if Self::path_raster_exceeds_atlas(min_x, min_y, max_x, max_y, max_scale) {
+        if oversized {
             let Some(visible) = visible else {
                 notes::note_once("path-oversized", "a filled path exceeds the maximum raster extent of the ProGPU path atlas and was skipped");
                 return;
@@ -3229,6 +3270,455 @@ impl ProGpuDrawingContext {
         }
     }
 
+    /// Recognizes a non-uniform circular rounded rectangle whose rounded corners all share one
+    /// uniform radius `r` on a single corner or two adjacent corners so it can be drawn as one
+    /// uniform analytic `RoundedRect` clipped to `rrect.rect`.
+    fn clipped_uniform_rrect(rrect: &RoundedRect) -> Option<(Rect, f64)> {
+        let local = rrect.rect;
+        if !(has_area(local) && local.width.is_finite() && local.height.is_finite()) {
+            return None;
+        }
+        let rs = [
+            rrect.radii_top_left,
+            rrect.radii_top_right,
+            rrect.radii_bottom_right,
+            rrect.radii_bottom_left,
+        ];
+        let mut r = 0.0f64;
+        let mut mask = 0u8;
+        for (idx, v) in rs.iter().enumerate() {
+            let tol = (v.x.max(v.y) * 1e-3).max(1e-4);
+            if (v.x - v.y).abs() > tol {
+                return None;
+            }
+            let c = 0.5 * (v.x + v.y);
+            if c > 1e-4 {
+                if r == 0.0 {
+                    r = c;
+                } else if (c - r).abs() > tol {
+                    return None;
+                }
+                mask |= 1u8 << idx;
+            }
+        }
+        if r <= 1e-4 || mask == 0 || mask == 0b1111 {
+            return None;
+        }
+        let (ext_l, ext_t, ext_r, ext_b) = match mask {
+            0b0001 => (0.0, 0.0, r, r),
+            0b0010 => (r, 0.0, 0.0, r),
+            0b0100 => (r, r, 0.0, 0.0),
+            0b1000 => (0.0, r, r, 0.0),
+            0b0011 => (0.0, 0.0, 0.0, r),
+            0b0110 => (r, 0.0, 0.0, 0.0),
+            0b1100 => (0.0, r, 0.0, 0.0),
+            0b1001 => (0.0, 0.0, r, 0.0),
+            _ => return None,
+        };
+        let expanded = Rect::new(
+            local.x - ext_l,
+            local.y - ext_t,
+            local.width + ext_l + ext_r,
+            local.height + ext_t + ext_b,
+        );
+        if r > expanded.width.min(expanded.height) * 0.5 + 1e-4 {
+            return None;
+        }
+        Some((expanded, r))
+    }
+
+    /// Pushes an exact device-space axis-aligned clip rectangle without round-tripping through
+    /// local coordinates (eliminates fractional DPR float-rounding drift on snapped split seams).
+    fn push_clip_device_rect(&mut self, target: Rect) {
+        self.clips.push(self.state_entry());
+        self.current.clip_rect = Some(match self.current.clip_rect {
+            Some(current) => intersect(current, target),
+            None => target,
+        });
+        self.changed();
+    }
+
+    /// Returns whether `dev_bounds` (in device pixels) can contribute any visible pixel under the
+    /// active clip rect and dirty region.
+    fn is_device_bounds_visible(&self, dev_bounds: Rect) -> bool {
+        if !has_area(dev_bounds) {
+            return false;
+        }
+        let inflated = dev_bounds.inflate(1.5);
+        if self.clipped_out(inflated) {
+            return false;
+        }
+        if self.clip_region.is_some() && matches!(self.region_hits(inflated), RegionHits::Empty) {
+            return false;
+        }
+        true
+    }
+
+    /// Splits a large axis-aligned solid-filled rounded rectangle (uniform or 4-corner circular)
+    /// into exact integer-device-pixel-aligned opaque rectangular strips plus tiny rounded corner
+    /// quads so large container backgrounds stay on the opaque fast path with zero discarded SDF
+    /// fragments under multi-rect dirty regions.
+    fn try_fill_large_rounded_rect_strips(&mut self, rrect: &RoundedRect, brush_index: u32, rect_family: u8) -> bool {
+        if !rrect.is_rounded() {
+            return false;
+        }
+        let t = self.current.transform;
+        if !(t.m12 == 0.0 && t.m21 == 0.0 && t.m11 > 0.0 && t.m22 > 0.0 && t.m11.is_finite() && t.m22.is_finite()) {
+            return false;
+        }
+        let o = rrect.rect;
+        if !(has_area(o) && o.x.is_finite() && o.y.is_finite() && o.width.is_finite() && o.height.is_finite()) {
+            return false;
+        }
+        let (sx, sy, tx, ty) = (t.m11, t.m22, t.m31, t.m32);
+        let dx0 = o.x * sx + tx;
+        let dy0 = o.y * sy + ty;
+        let dx1 = (o.x + o.width) * sx + tx;
+        let dy1 = (o.y + o.height) * sy + ty;
+        let dev_w = dx1 - dx0;
+        let dev_h = dy1 - dy0;
+        if !(dev_w * dev_h > 65536.0) {
+            return false;
+        }
+        let r_tl = rrect.radii_top_left.x;
+        let r_tr = rrect.radii_top_right.x;
+        let r_br = rrect.radii_bottom_right.x;
+        let r_bl = rrect.radii_bottom_left.x;
+        let top_r = r_tl.max(r_tr);
+        let bot_r = r_bl.max(r_br);
+        let dev_y_top = if top_r > 0.0 { (dy0 + top_r * sy).ceil() } else { dy0 };
+        let dev_y_bot = if bot_r > 0.0 { (dy1 - bot_r * sy).floor() } else { dy1 };
+        if dev_y_top < dy0 || dev_y_bot > dy1 || dev_y_top > dev_y_bot {
+            return false;
+        }
+        if (top_r > 0.0 && dev_y_top >= dy1) || (bot_r > 0.0 && dev_y_bot <= dy0) {
+            return false;
+        }
+        let dev_x_tl = if r_tl > 0.0 { (dx0 + r_tl * sx).ceil() } else { dx0 };
+        let dev_x_tr = if r_tr > 0.0 { (dx1 - r_tr * sx).floor() } else { dx1 };
+        let dev_x_bl = if r_bl > 0.0 { (dx0 + r_bl * sx).ceil() } else { dx0 };
+        let dev_x_br = if r_br > 0.0 { (dx1 - r_br * sx).floor() } else { dx1 };
+        if dev_x_tl < dx0 || dev_x_tr > dx1 || dev_x_tl > dev_x_tr {
+            return false;
+        }
+        if dev_x_bl < dx0 || dev_x_br > dx1 || dev_x_bl > dev_x_br {
+            return false;
+        }
+        let split_y_top = if top_r > 0.0 { (dev_y_top - ty) / sy } else { o.y };
+        let split_y_bot = if bot_r > 0.0 { (dev_y_bot - ty) / sy } else { o.y + o.height };
+        let split_x_tl = if r_tl > 0.0 { (dev_x_tl - tx) / sx } else { o.x };
+        let split_x_tr = if r_tr > 0.0 { (dev_x_tr - tx) / sx } else { o.x + o.width };
+        let split_x_bl = if r_bl > 0.0 { (dev_x_bl - tx) / sx } else { o.x };
+        let split_x_br = if r_br > 0.0 { (dev_x_br - tx) / sx } else { o.x + o.width };
+
+        let has_plain_body = dev_y_bot > dev_y_top
+            || (top_r > 0.0 && dev_x_tr > dev_x_tl)
+            || (bot_r > 0.0 && dev_x_br > dev_x_bl);
+        if !has_plain_body {
+            return false;
+        }
+
+        if dev_y_bot > dev_y_top {
+            let local = Rect::new(o.x, split_y_top, o.width, split_y_bot - split_y_top);
+            let dev_b = Rect::new(dx0, dev_y_top, dx1 - dx0, dev_y_bot - dev_y_top);
+            self.analytic_with_family(
+                Self::primitive(PROGPU_NATIVE_PRIMITIVE_RECTANGLE, local, 0.0, 0.0),
+                brush_index,
+                dev_b,
+                rect_family,
+            );
+        }
+
+        if top_r > 0.0 && dev_y_top > dy0 {
+            if dev_x_tr > dev_x_tl {
+                let local = Rect::new(split_x_tl, o.y, split_x_tr - split_x_tl, split_y_top - o.y);
+                let dev_b = Rect::new(dev_x_tl, dy0, dev_x_tr - dev_x_tl, dev_y_top - dy0);
+                self.analytic_with_family(
+                    Self::primitive(PROGPU_NATIVE_PRIMITIVE_RECTANGLE, local, 0.0, 0.0),
+                    brush_index,
+                    dev_b,
+                    rect_family,
+                );
+            }
+            if r_tl > 0.0 && dev_x_tl > dx0 {
+                let dev_c = Rect::new(dx0, dy0, dev_x_tl - dx0, dev_y_top - dy0);
+                if self.is_device_bounds_visible(dev_c) {
+                    let cw = split_x_tl - o.x;
+                    let ch = split_y_top - o.y;
+                    let pad = r_tl + 2.0;
+                    let rr = Rect::new(o.x, o.y, cw + pad, ch + pad);
+                    let rr_bounds = transform_bounds(rr, &t);
+                    self.push_clip_device_rect(dev_c);
+                    self.analytic_with_family(
+                        Self::primitive(PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE, rr, r_tl, 0.0),
+                        brush_index,
+                        rr_bounds,
+                        1,
+                    );
+                    self.pop_clip();
+                }
+            }
+            if r_tr > 0.0 && dev_x_tr < dx1 {
+                let dev_c = Rect::new(dev_x_tr, dy0, dx1 - dev_x_tr, dev_y_top - dy0);
+                if self.is_device_bounds_visible(dev_c) {
+                    let cw = (o.x + o.width) - split_x_tr;
+                    let ch = split_y_top - o.y;
+                    let pad = r_tr + 2.0;
+                    let rr = Rect::new(split_x_tr - pad, o.y, cw + pad, ch + pad);
+                    let rr_bounds = transform_bounds(rr, &t);
+                    self.push_clip_device_rect(dev_c);
+                    self.analytic_with_family(
+                        Self::primitive(PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE, rr, r_tr, 0.0),
+                        brush_index,
+                        rr_bounds,
+                        1,
+                    );
+                    self.pop_clip();
+                }
+            }
+        }
+
+        if bot_r > 0.0 && dev_y_bot < dy1 {
+            if dev_x_br > dev_x_bl {
+                let local = Rect::new(split_x_bl, split_y_bot, split_x_br - split_x_bl, (o.y + o.height) - split_y_bot);
+                let dev_b = Rect::new(dev_x_bl, dev_y_bot, dev_x_br - dev_x_bl, dy1 - dev_y_bot);
+                self.analytic_with_family(
+                    Self::primitive(PROGPU_NATIVE_PRIMITIVE_RECTANGLE, local, 0.0, 0.0),
+                    brush_index,
+                    dev_b,
+                    rect_family,
+                );
+            }
+            if r_bl > 0.0 && dev_x_bl > dx0 {
+                let dev_c = Rect::new(dx0, dev_y_bot, dev_x_bl - dx0, dy1 - dev_y_bot);
+                if self.is_device_bounds_visible(dev_c) {
+                    let cw = split_x_bl - o.x;
+                    let ch = (o.y + o.height) - split_y_bot;
+                    let pad = r_bl + 2.0;
+                    let rr = Rect::new(o.x, split_y_bot - pad, cw + pad, ch + pad);
+                    let rr_bounds = transform_bounds(rr, &t);
+                    self.push_clip_device_rect(dev_c);
+                    self.analytic_with_family(
+                        Self::primitive(PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE, rr, r_bl, 0.0),
+                        brush_index,
+                        rr_bounds,
+                        1,
+                    );
+                    self.pop_clip();
+                }
+            }
+            if r_br > 0.0 && dev_x_br < dx1 {
+                let dev_c = Rect::new(dev_x_br, dev_y_bot, dx1 - dev_x_br, dy1 - dev_y_bot);
+                if self.is_device_bounds_visible(dev_c) {
+                    let cw = (o.x + o.width) - split_x_br;
+                    let ch = (o.y + o.height) - split_y_bot;
+                    let pad = r_br + 2.0;
+                    let rr = Rect::new(split_x_br - pad, split_y_bot - pad, cw + pad, ch + pad);
+                    let rr_bounds = transform_bounds(rr, &t);
+                    self.push_clip_device_rect(dev_c);
+                    self.analytic_with_family(
+                        Self::primitive(PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE, rr, r_br, 0.0),
+                        brush_index,
+                        rr_bounds,
+                        1,
+                    );
+                    self.pop_clip();
+                }
+            }
+        }
+
+        true
+    }
+
+    /// Splits a large axis-aligned solid `AnalyticRoundedBorder` into exact thin edge rectangles
+    /// plus tiny rounded corner quads so empty interior pixels are never shaded and interior dirty
+    /// rects cull the border in O(1) with zero draw calls.
+    fn try_draw_rounded_border_strips(&mut self, border: &AnalyticRoundedBorder, brush_index: u32, edge_family: u8) -> bool {
+        let t = self.current.transform;
+        if !(t.m12 == 0.0 && t.m21 == 0.0 && t.m11 > 0.0 && t.m22 > 0.0 && t.m11.is_finite() && t.m22.is_finite()) {
+            return false;
+        }
+        let o = border.clip;
+        let (sx, sy, tx, ty) = (t.m11, t.m22, t.m31, t.m32);
+        let dx0 = o.x * sx + tx;
+        let dy0 = o.y * sy + ty;
+        let dx1 = (o.x + o.width) * sx + tx;
+        let dy1 = (o.y + o.height) * sy + ty;
+        if !(dx1 - dx0 > 64.0 || dy1 - dy0 > 64.0) {
+            return false;
+        }
+        let [al, at, ar, ab] = border.active_sides;
+        let [rtl, rtr, rbr, rbl] = border.outer_radii;
+        let thick = border.thickness;
+        let half_t = thick * 0.5;
+
+        let dev_x_tl = if rtl > 0.0 { (dx0 + rtl * sx).ceil() } else { dx0 };
+        let dev_y_tl = if rtl > 0.0 { (dy0 + rtl * sy).ceil() } else { dy0 };
+        let dev_x_tr = if rtr > 0.0 { (dx1 - rtr * sx).floor() } else { dx1 };
+        let dev_y_tr = if rtr > 0.0 { (dy0 + rtr * sy).ceil() } else { dy0 };
+        let dev_x_br = if rbr > 0.0 { (dx1 - rbr * sx).floor() } else { dx1 };
+        let dev_y_br = if rbr > 0.0 { (dy1 - rbr * sy).floor() } else { dy1 };
+        let dev_x_bl = if rbl > 0.0 { (dx0 + rbl * sx).ceil() } else { dx0 };
+        let dev_y_bl = if rbl > 0.0 { (dy1 - rbl * sy).floor() } else { dy1 };
+
+        let right_lim = dx1 - if ar { thick * sx } else { 0.0 };
+        let left_lim = dx0 + if al { thick * sx } else { 0.0 };
+        let bot_lim = dy1 - if ab { thick * sy } else { 0.0 };
+        let top_lim = dy0 + if at { thick * sy } else { 0.0 };
+        if (rtl > 0.0 && (dev_x_tl > dev_x_tr || dev_x_tl > right_lim || dev_y_tl > dev_y_bl || dev_y_tl > bot_lim))
+            || (rtr > 0.0 && (dev_x_tr < dev_x_tl || dev_x_tr < left_lim || dev_y_tr > dev_y_br || dev_y_tr > bot_lim))
+            || (rbr > 0.0 && (dev_x_br < dev_x_bl || dev_x_br < left_lim || dev_y_br < dev_y_tr || dev_y_br < top_lim))
+            || (rbl > 0.0 && (dev_x_bl > dev_x_br || dev_x_bl > right_lim || dev_y_bl < dev_y_tl || dev_y_bl < top_lim))
+        {
+            return false;
+        }
+
+        let split_x_tl = if rtl > 0.0 { (dev_x_tl - tx) / sx } else { o.x };
+        let split_y_tl = if rtl > 0.0 { (dev_y_tl - ty) / sy } else { o.y };
+        let split_x_tr = if rtr > 0.0 { (dev_x_tr - tx) / sx } else { o.x + o.width };
+        let split_y_tr = if rtr > 0.0 { (dev_y_tr - ty) / sy } else { o.y };
+        let split_x_br = if rbr > 0.0 { (dev_x_br - tx) / sx } else { o.x + o.width };
+        let split_y_br = if rbr > 0.0 { (dev_y_br - ty) / sy } else { o.y + o.height };
+        let split_x_bl = if rbl > 0.0 { (dev_x_bl - tx) / sx } else { o.x };
+        let split_y_bl = if rbl > 0.0 { (dev_y_bl - ty) / sy } else { o.y + o.height };
+
+        if at && dev_x_tr > dev_x_tl {
+            let local = Rect::new(split_x_tl, o.y, split_x_tr - split_x_tl, thick);
+            let dev_b = Rect::new(dev_x_tl, dy0, dev_x_tr - dev_x_tl, thick * sy);
+            self.analytic_with_family(
+                Self::primitive(PROGPU_NATIVE_PRIMITIVE_RECTANGLE, local, 0.0, 0.0),
+                brush_index,
+                dev_b,
+                edge_family,
+            );
+        }
+        if ab && dev_x_br > dev_x_bl {
+            let local = Rect::new(split_x_bl, o.y + o.height - thick, split_x_br - split_x_bl, thick);
+            let dev_b = Rect::new(dev_x_bl, dy1 - thick * sy, dev_x_br - dev_x_bl, thick * sy);
+            self.analytic_with_family(
+                Self::primitive(PROGPU_NATIVE_PRIMITIVE_RECTANGLE, local, 0.0, 0.0),
+                brush_index,
+                dev_b,
+                edge_family,
+            );
+        }
+        if al && dev_y_bl > dev_y_tl {
+            let local = Rect::new(o.x, split_y_tl, thick, split_y_bl - split_y_tl);
+            let dev_b = Rect::new(dx0, dev_y_tl, thick * sx, dev_y_bl - dev_y_tl);
+            self.analytic_with_family(
+                Self::primitive(PROGPU_NATIVE_PRIMITIVE_RECTANGLE, local, 0.0, 0.0),
+                brush_index,
+                dev_b,
+                edge_family,
+            );
+        }
+        if ar && dev_y_br > dev_y_tr {
+            let local = Rect::new(o.x + o.width - thick, split_y_tr, thick, split_y_br - split_y_tr);
+            let dev_b = Rect::new(dx1 - thick * sx, dev_y_tr, thick * sx, dev_y_br - dev_y_tr);
+            self.analytic_with_family(
+                Self::primitive(PROGPU_NATIVE_PRIMITIVE_RECTANGLE, local, 0.0, 0.0),
+                brush_index,
+                dev_b,
+                edge_family,
+            );
+        }
+
+        if rtl > 0.0 {
+            let dev_c = Rect::new(dx0, dy0, dev_x_tl - dx0, dev_y_tl - dy0);
+            if self.is_device_bounds_visible(dev_c) {
+                let r_mid = rtl - half_t;
+                let pad = r_mid + thick + 2.0;
+                let rr = Rect::new(
+                    o.x + half_t,
+                    o.y + half_t,
+                    (split_x_tl - (o.x + half_t)) + pad,
+                    (split_y_tl - (o.y + half_t)) + pad,
+                );
+                let rr_bounds = transform_bounds(rr.inflate(half_t), &t);
+                self.push_clip_device_rect(dev_c);
+                self.analytic_with_family(
+                    Self::primitive(PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE, rr, r_mid, thick),
+                    brush_index,
+                    rr_bounds,
+                    1,
+                );
+                self.pop_clip();
+            }
+        }
+        if rtr > 0.0 {
+            let dev_c = Rect::new(dev_x_tr, dy0, dx1 - dev_x_tr, dev_y_tr - dy0);
+            if self.is_device_bounds_visible(dev_c) {
+                let r_mid = rtr - half_t;
+                let pad = r_mid + thick + 2.0;
+                let x_left = split_x_tr - pad;
+                let rr = Rect::new(
+                    x_left,
+                    o.y + half_t,
+                    (o.x + o.width - half_t) - x_left,
+                    (split_y_tr - (o.y + half_t)) + pad,
+                );
+                let rr_bounds = transform_bounds(rr.inflate(half_t), &t);
+                self.push_clip_device_rect(dev_c);
+                self.analytic_with_family(
+                    Self::primitive(PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE, rr, r_mid, thick),
+                    brush_index,
+                    rr_bounds,
+                    1,
+                );
+                self.pop_clip();
+            }
+        }
+        if rbr > 0.0 {
+            let dev_c = Rect::new(dev_x_br, dev_y_br, dx1 - dev_x_br, dy1 - dev_y_br);
+            if self.is_device_bounds_visible(dev_c) {
+                let r_mid = rbr - half_t;
+                let pad = r_mid + thick + 2.0;
+                let x_left = split_x_br - pad;
+                let y_top = split_y_br - pad;
+                let rr = Rect::new(
+                    x_left,
+                    y_top,
+                    (o.x + o.width - half_t) - x_left,
+                    (o.y + o.height - half_t) - y_top,
+                );
+                let rr_bounds = transform_bounds(rr.inflate(half_t), &t);
+                self.push_clip_device_rect(dev_c);
+                self.analytic_with_family(
+                    Self::primitive(PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE, rr, r_mid, thick),
+                    brush_index,
+                    rr_bounds,
+                    1,
+                );
+                self.pop_clip();
+            }
+        }
+        if rbl > 0.0 {
+            let dev_c = Rect::new(dx0, dev_y_bl, dev_x_bl - dx0, dy1 - dev_y_bl);
+            if self.is_device_bounds_visible(dev_c) {
+                let r_mid = rbl - half_t;
+                let pad = r_mid + thick + 2.0;
+                let y_top = split_y_bl - pad;
+                let rr = Rect::new(
+                    o.x + half_t,
+                    y_top,
+                    (split_x_bl - (o.x + half_t)) + pad,
+                    (o.y + o.height - half_t) - y_top,
+                );
+                let rr_bounds = transform_bounds(rr.inflate(half_t), &t);
+                self.push_clip_device_rect(dev_c);
+                self.analytic_with_family(
+                    Self::primitive(PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE, rr, r_mid, thick),
+                    brush_index,
+                    rr_bounds,
+                    1,
+                );
+                self.pop_clip();
+            }
+        }
+
+        true
+    }
+
     fn try_draw_analytic_shape(&mut self, brush: Option<&dyn IBrush>, pen: Option<&dyn IPen>, shape: AnalyticShape) -> (bool, bool) {
         if !invertible(&self.current.transform) {
             return (false, false);
@@ -3238,19 +3728,51 @@ impl ProGpuDrawingContext {
                 let rrect = Self::clamp_rounded_rect(rrect);
                 let uniform = rrect.is_uniform()
                     && (rrect.radii_top_left.x - rrect.radii_top_left.y).abs() <= 1e-4 * rrect.radii_top_left.x.max(1.0);
-                if !uniform {
-                    return (false, false);
+                if uniform {
+                    let radius = rrect.radii_top_left.x;
+                    let analytic_pen = pen.filter(|pen| {
+                        pen.dash_style().is_none() && (radius > 0.0 || pen.line_join() == PenLineJoin::Miter)
+                    });
+                    let fill_ok = brush.is_some();
+                    let stroke_ok = analytic_pen.is_some();
+                    if fill_ok || stroke_ok {
+                        self.draw_rectangle(brush, analytic_pen, rrect, &BoxShadows::default());
+                    }
+                    return (fill_ok || brush.is_none(), stroke_ok || pen.is_none());
                 }
-                let radius = rrect.radii_top_left.x;
-                let analytic_pen = pen.filter(|pen| {
-                    pen.dash_style().is_none() && (radius > 0.0 || pen.line_join() == PenLineJoin::Miter)
-                });
-                let fill_ok = brush.is_some();
-                let stroke_ok = analytic_pen.is_some();
-                if fill_ok || stroke_ok {
-                    self.draw_rectangle(brush, analytic_pen, rrect, &BoxShadows::default());
+                let local = rrect.rect;
+                let half_min = local.width.min(local.height) * 0.5;
+                let circular_4 = (rrect.radii_top_left.x - rrect.radii_top_left.y).abs() <= 1e-4 * rrect.radii_top_left.x.max(1.0)
+                    && (rrect.radii_top_right.x - rrect.radii_top_right.y).abs() <= 1e-4 * rrect.radii_top_right.x.max(1.0)
+                    && (rrect.radii_bottom_right.x - rrect.radii_bottom_right.y).abs() <= 1e-4 * rrect.radii_bottom_right.x.max(1.0)
+                    && (rrect.radii_bottom_left.x - rrect.radii_bottom_left.y).abs() <= 1e-4 * rrect.radii_bottom_left.x.max(1.0)
+                    && rrect.radii_top_left.x <= half_min + 1e-4
+                    && rrect.radii_top_right.x <= half_min + 1e-4
+                    && rrect.radii_bottom_right.x <= half_min + 1e-4
+                    && rrect.radii_bottom_left.x <= half_min + 1e-4;
+                let mut fill_done = false;
+                if circular_4 {
+                    if let Some(fill_brush) = brush.filter(|b| b.as_solid_color_brush().is_some() && !is_tile_brush(*b)) {
+                        let rect_family = Self::analytic_family_of(PROGPU_NATIVE_PRIMITIVE_RECTANGLE, fill_brush);
+                        if let Some(index) = self.brush(fill_brush, local) {
+                            if self.try_fill_large_rounded_rect_strips(&rrect, index, rect_family) {
+                                fill_done = true;
+                            } else if let Some((expanded, radius)) = Self::clipped_uniform_rrect(&rrect) {
+                                let bounds = transform_bounds(local, &self.current.transform);
+                                self.push_clip(local);
+                                self.analytic_with_family(
+                                    Self::primitive(PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE, expanded, radius, 0.0),
+                                    index,
+                                    bounds,
+                                    1,
+                                );
+                                self.pop_clip();
+                                fill_done = true;
+                            }
+                        }
+                    }
                 }
-                (fill_ok || brush.is_none(), stroke_ok || pen.is_none())
+                (fill_done || brush.is_none(), pen.is_none())
             }
             AnalyticShape::Ellipse(rect) => {
                 let analytic_pen = pen.filter(|pen| pen.dash_style().is_none());
@@ -3260,6 +3782,44 @@ impl ProGpuDrawingContext {
                     self.draw_ellipse(brush, analytic_pen, rect);
                 }
                 (fill_ok || brush.is_none(), stroke_ok || pen.is_none())
+            }
+            AnalyticShape::RoundedBorder(border) => {
+                let mut fill_done = false;
+                if let Some(fill_brush) = brush.filter(|b| !is_tile_brush(*b)) {
+                    if fill_brush.as_solid_color_brush().is_some() {
+                        if let Some(index) = self.brush(fill_brush, border.clip) {
+                            let edge_family = Self::analytic_family_of(PROGPU_NATIVE_PRIMITIVE_RECTANGLE, fill_brush);
+                            if self.try_draw_rounded_border_strips(&border, index, edge_family) {
+                                fill_done = true;
+                            }
+                        }
+                    }
+                    if !fill_done && border.uniform_radius {
+                        if let Some(index) = self.brush(fill_brush, border.clip) {
+                            let outer_bounds = transform_bounds(border.clip, &self.current.transform);
+                            let stroke_family = if fill_brush.as_solid_color_brush().is_some() { 1 } else { 2 };
+                            if border.needs_clip {
+                                self.push_clip(border.clip);
+                            }
+                            self.analytic_with_family(
+                                Self::primitive(
+                                    PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE,
+                                    border.stroke_rect.rect,
+                                    border.stroke_rect.radii_top_left.x,
+                                    border.thickness,
+                                ),
+                                index,
+                                outer_bounds,
+                                stroke_family,
+                            );
+                            if border.needs_clip {
+                                self.pop_clip();
+                            }
+                            fill_done = true;
+                        }
+                    }
+                }
+                (fill_done || brush.is_none(), pen.is_none())
             }
         }
     }
@@ -3826,12 +4386,47 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 if is_tile_brush(brush) {
                     self.fill_with_tile_brush(&Self::rounded_rect_path(&rect), brush, local);
                 } else if let Some(index) = self.brush(brush, local) {
-                    let family = Self::analytic_family_of(kind, brush);
-                    self.analytic_with_family(Self::primitive(kind, local, radius, 0.0), index, bounds, family);
+                    let rect_family = Self::analytic_family_of(PROGPU_NATIVE_PRIMITIVE_RECTANGLE, brush);
+                    if !(radius > 0.0
+                        && brush.as_solid_color_brush().is_some()
+                        && self.try_fill_large_rounded_rect_strips(&rect, index, rect_family))
+                    {
+                        let family = Self::analytic_family_of(kind, brush);
+                        self.analytic_with_family(Self::primitive(kind, local, radius, 0.0), index, bounds, family);
+                    }
                 }
             }
         } else if let Some(brush) = brush {
-            self.fill_path(&Self::rounded_rect_path(&rect), brush);
+            let half_min = local.width.min(local.height) * 0.5;
+            let circular_4 = rect.radii_top_left.x == rect.radii_top_left.y
+                && rect.radii_top_right.x == rect.radii_top_right.y
+                && rect.radii_bottom_right.x == rect.radii_bottom_right.y
+                && rect.radii_bottom_left.x == rect.radii_bottom_left.y
+                && rect.radii_top_left.x <= half_min + 1e-4
+                && rect.radii_top_right.x <= half_min + 1e-4
+                && rect.radii_bottom_right.x <= half_min + 1e-4
+                && rect.radii_bottom_left.x <= half_min + 1e-4;
+            if circular_4 && brush.as_solid_color_brush().is_some() && !is_tile_brush(brush) {
+                let rect_family = Self::analytic_family_of(PROGPU_NATIVE_PRIMITIVE_RECTANGLE, brush);
+                if let Some(index) = self.brush(brush, local) {
+                    if self.try_fill_large_rounded_rect_strips(&rect, index, rect_family) {
+                        // Rendered as integer-aligned opaque body strips + tiny corner quads.
+                    } else if let Some((expanded, radius)) = Self::clipped_uniform_rrect(&rect) {
+                        self.push_clip(local);
+                        self.analytic_with_family(
+                            Self::primitive(PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE, expanded, radius, 0.0),
+                            index,
+                            bounds,
+                            1,
+                        );
+                        self.pop_clip();
+                    } else {
+                        self.fill_path(&Self::rounded_rect_path(&rect), brush);
+                    }
+                }
+            } else {
+                self.fill_path(&Self::rounded_rect_path(&rect), brush);
+            }
         }
         if box_shadows.has_inset_shadows() {
             self.inset_box_shadows(rect, box_shadows);
@@ -4271,29 +4866,33 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                     });
                     return;
                 }
+                AnalyticShape::RoundedBorder(_) => {}
             }
         }
         if let Some((src, xform)) = transformed_source_of(clip) {
             if let Some(shape) = src.analytic_shape() {
-                let saved = self.current.transform;
-                self.current.transform = xform * saved;
-                self.transform_changed();
-                match shape {
-                    AnalyticShape::RoundedRect(rrect) => self.push_clip_rounded(rrect),
-                    AnalyticShape::Ellipse(rect) => {
-                        let r = Vector::new(rect.width * 0.5, rect.height * 0.5);
-                        self.push_clip_rounded(RoundedRect {
-                            rect,
-                            radii_top_left: r,
-                            radii_top_right: r,
-                            radii_bottom_right: r,
-                            radii_bottom_left: r,
-                        });
+                if !matches!(shape, AnalyticShape::RoundedBorder(_)) {
+                    let saved = self.current.transform;
+                    self.current.transform = xform * saved;
+                    self.transform_changed();
+                    match shape {
+                        AnalyticShape::RoundedRect(rrect) => self.push_clip_rounded(rrect),
+                        AnalyticShape::Ellipse(rect) => {
+                            let r = Vector::new(rect.width * 0.5, rect.height * 0.5);
+                            self.push_clip_rounded(RoundedRect {
+                                rect,
+                                radii_top_left: r,
+                                radii_top_right: r,
+                                radii_bottom_right: r,
+                                radii_bottom_left: r,
+                            });
+                        }
+                        AnalyticShape::RoundedBorder(_) => {}
                     }
+                    self.current.transform = saved;
+                    self.transform_changed();
+                    return;
                 }
-                self.current.transform = saved;
-                self.transform_changed();
-                return;
             }
         }
         let mask = self.vector_mask(&data, PROGPU_NATIVE_CLIP_INTERSECT);

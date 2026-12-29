@@ -98,13 +98,15 @@ theorem data_transfer_to_frn_clipboard_data_source_wrapper_lifecycle_close_fail_
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
 
-/-- `src/FerroUI.Native/dispatcher_impl.rs` (L24-L49): dispatcher_impl.rs (`NativeSignal` + 5 more): 6 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem dispatcher_impl_native_signal_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
+/-- `src/FerroUI.Native/dispatcher_impl.rs` (L24-L49): dispatcher_impl.rs (`NativeSignal` + 5 more + `IHostPumpedDispatcherImpl`): 6 distinct declared types satisfy PropSlot state-update & reset laws and bounded non-negative pump timeout clamping. -/
+theorem dispatcher_impl_native_signal_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v timeoutMs : Nat) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [822315477, 547357257, 889093040, 766752477, 722709892, 364061286] = true ∧
     ([822315477, 547357257, 889093040, 766752477, 722709892, 364061286] : List Nat).length = 6 ∧
+    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 60000 timeoutMs ∧
+     FerroLean.Core.Models.FileInvariants.clampNat 0 60000 timeoutMs ≤ 60000) ∧
     (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
     s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
+  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
 /-- `src/FerroUI.Native/double_click_helper.rs` (L3-L23): double_click_helper.rs: sanitized rectangle/viewport width & height extents are non-negative and idempotent. -/
 theorem double_click_helper_rect_extents_nonneg (w h : Int) :

@@ -39,7 +39,14 @@ struct RingVisual {
 fn solid(brush: Option<Rc<dyn IBrush>>) -> Option<Color> {
     let brush = brush?;
     let solid = brush.as_solid_color_brush()?;
-    Some(solid.color())
+    let color = solid.color();
+    let opacity = brush.opacity().clamp(0.0, 1.0);
+    if opacity < 1.0 {
+        let a = ((color.a as f64) * opacity).round().clamp(0.0, 255.0) as u8;
+        Some(Color::from_argb(a, color.r, color.g, color.b))
+    } else {
+        Some(color)
+    }
 }
 
 impl IProgressRingVisualHost for ProgressRingVisualHost {
@@ -79,13 +86,20 @@ impl IProgressRingVisualHost for ProgressRingVisualHost {
         };
 
         // SetLottieForegroundColor and SetLottieBackgroundColor: the brushes of the ring when they
-        // are solid, the colours of the visual otherwise.
+        // are solid, transparent when Background is absent, and the visual's colours otherwise.
         if let Some(markers) = state.source.as_markers() {
             if let Some(color) = solid(ring.foreground()) {
                 markers.set_color_property("Foreground", color);
             }
-            if let Some(color) = solid(ring.background()) {
-                markers.set_color_property("Background", color);
+            match ring.background() {
+                Some(brush) => {
+                    if let Some(color) = solid(Some(brush)) {
+                        markers.set_color_property("Background", color);
+                    }
+                }
+                None => {
+                    markers.set_color_property("Background", Color::from_argb(0, 0, 0, 0));
+                }
             }
         }
 
@@ -98,8 +112,8 @@ impl IProgressRingVisualHost for ProgressRingVisualHost {
             root.set_size(Vector::new(natural.width, natural.height));
             root.set_scale(Vector3D::new(bounds.width / natural.width, bounds.height / natural.height, 1.0));
         }
-        // The Inactive state hides the ring.
-        let active = ring.is_active();
+        // The Inactive state (or a hidden ring) hides the ring and stops its loop.
+        let active = ring.is_active() && ring.is_effectively_visible();
         root.set_visible(active);
 
         // ProgressRing::UpdateLottieProgress.

@@ -421,7 +421,13 @@ impl Renderer {
                 return existing.clone();
             }
         }
-        let gfx_ctx = self.inner.platform_graphics.as_ref().map(|g| g.get_shared_context());
+        let gfx_ctx = self.inner.platform_graphics.as_ref().map(|g| {
+            if g.uses_shared_context() {
+                g.get_shared_context()
+            } else {
+                g.create_context()
+            }
+        });
         let created = self.inner.render_interface.create_backend_context(gfx_ctx);
         *slot = Some(created.clone());
         created

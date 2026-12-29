@@ -609,3 +609,357 @@ fn oversized_zoomed_filled_path_and_vector_clip_mask_render_without_error() {
     });
     assert_eq!([255, 255, 255, 255], pixel(&culled, 48, 48), "off-screen geometry clip culls child draws");
 }
+
+fn count_scene_records(stream: &[u8]) -> (usize, usize) {
+    use crate::native_abi::progpu::{
+        progpu_native_scene_command, progpu_native_scene_header, progpu_native_scene_resource,
+        PROGPU_NATIVE_SCENE_COMMAND_DRAW_PATH, PROGPU_NATIVE_SCENE_RESOURCE_PATH_BATCH,
+    };
+    let header: progpu_native_scene_header =
+        unsafe { std::ptr::read_unaligned(stream.as_ptr().cast()) };
+    let mut draw_paths = 0usize;
+    for i in 0..header.command_count as usize {
+        let off = header.command_offset as usize + i * header.command_stride as usize;
+        let cmd: progpu_native_scene_command =
+            unsafe { std::ptr::read_unaligned(stream[off..].as_ptr().cast()) };
+        if cmd.kind == PROGPU_NATIVE_SCENE_COMMAND_DRAW_PATH {
+            draw_paths += 1;
+        }
+    }
+    let mut path_batches = 0usize;
+    for i in 0..header.resource_count as usize {
+        let off = header.resource_offset as usize + i * header.resource_stride as usize;
+        let res: progpu_native_scene_resource =
+            unsafe { std::ptr::read_unaligned(stream[off..].as_ptr().cast()) };
+        if res.kind == PROGPU_NATIVE_SCENE_RESOURCE_PATH_BATCH {
+            path_batches += 1;
+        }
+    }
+    (draw_paths, path_batches)
+}
+
+#[test]
+fn non_uniform_rounded_rect_and_partial_border_route_analytically_with_exact_pixels() {
+    use crate::geometry::AnalyticShape;
+    use ferroui_rendering_contracts::media::{BackgroundSizing, GeometryBuilder, GeometryCombineMode, SweepDirection};
+    use ferroui_rendering_contracts::platform::{IGeometryContext, IPlatformRenderInterfaceRegion, LtrbPixelRect, PlatformPixelRegion};
+    use ferroui_rendering_contracts::{CornerRadius, Size, Thickness};
+
+    let Some(engine) = device() else { return };
+    let bound = Rect::new(8.0, 8.0, 80.0, 80.0);
+    let thickness = Thickness::new(2.0, 2.0, 0.0, 0.0);
+    let corners = CornerRadius::new(12.0, 0.0, 0.0, 0.0);
+
+    let build_winui_rrect = |sizing: BackgroundSizing| -> PathData {
+        let kp = GeometryBuilder::calculate_rounded_corners_rectangle_win_ui(bound, thickness, corners, sizing);
+        let mut builder = crate::geometry::PathBuilder::default();
+        builder.begin_figure(kp.top_left, true);
+        builder.line_to(kp.top_right, true);
+        let rx = (kp.right_top.x - kp.top_right.x).abs();
+        let ry = (kp.top_right.y - kp.right_top.y).abs();
+        builder.arc_to(kp.right_top, Size::new(rx, ry), 0.0, false, SweepDirection::Clockwise, true);
+        builder.line_to(kp.right_bottom, true);
+        let rx = (kp.right_bottom.x - kp.bottom_right.x).abs();
+        let ry = (kp.bottom_right.y - kp.right_bottom.y).abs();
+        if rx != 0.0 || ry != 0.0 {
+            builder.arc_to(kp.bottom_right, Size::new(rx, ry), 0.0, false, SweepDirection::Clockwise, true);
+        }
+        builder.line_to(kp.bottom_left, true);
+        let rx = (kp.bottom_left.x - kp.left_bottom.x).abs();
+        let ry = (kp.bottom_left.y - kp.left_bottom.y).abs();
+        if rx != 0.0 || ry != 0.0 {
+            builder.arc_to(kp.left_bottom, Size::new(rx, ry), 0.0, false, SweepDirection::Clockwise, true);
+        }
+        builder.line_to(kp.left_top, true);
+        let rx = (kp.top_left.x - kp.left_top.x).abs();
+        let ry = (kp.top_left.y - kp.left_top.y).abs();
+        if rx != 0.0 || ry != 0.0 {
+            builder.arc_to(kp.top_left, Size::new(rx, ry), 0.0, false, SweepDirection::Clockwise, true);
+        }
+        builder.end_figure(true);
+        builder.finish()
+    };
+
+    let bg_data = build_winui_rrect(BackgroundSizing::InnerBorderEdge);
+    assert!(matches!(bg_data.analytic_shape(), Some(AnalyticShape::RoundedRect(_))));
+    let outer_data = build_winui_rrect(BackgroundSizing::OuterBorderEdge);
+    let inner_data = build_winui_rrect(BackgroundSizing::InnerBorderEdge);
+    let border_data = outer_data
+        .combine(&inner_data, GeometryCombineMode::Exclude)
+        .expect("combined partial rounded border");
+    assert!(matches!(
+        border_data.analytic_shape(),
+        Some(AnalyticShape::RoundedBorder(b)) if b.uniform_radius && b.needs_clip
+    ));
+
+    let bg_geom = ProGpuGeometry::new(bg_data);
+    let border_geom = ProGpuGeometry::new(border_data);
+    let fill = solid(220, 235, 250);
+    let stroke = solid(20, 40, 220);
+
+    let mut context = ProGpuDrawingContext::new(SceneBuilder::new(), None)
+        .with_viewport(ferroui_rendering_contracts::PixelSize::new(SIZE as i32, SIZE as i32));
+    let white = solid(255, 255, 255);
+    context.draw_rectangle(Some(white.as_ref() as &dyn IBrush), None, RoundedRect::from(Rect::new(0.0, 0.0, SIZE as f64, SIZE as f64)), &BoxShadows::default());
+    let region = PlatformPixelRegion::new();
+    for i in 0..16i32 {
+        region.add_rect(LtrbPixelRect::new(0, i * 6, SIZE as i32, (i + 1) * 6));
+    }
+    context.push_clip_region(&region);
+    context.draw_geometry(Some(fill.as_ref() as &dyn IBrush), None, bg_geom.as_ref());
+    context.draw_geometry(Some(stroke.as_ref() as &dyn IBrush), None, border_geom.as_ref());
+    context.pop_clip();
+    let (mut scene, error) = context.finish();
+    assert!(error.is_none(), "recording: {error:?}");
+    let stream = scene.build().expect("scene stream").to_vec();
+    let (draw_paths, path_batches) = count_scene_records(&stream);
+    assert_eq!(draw_paths, 0, "analytic non-uniform rrect + partial border must emit 0 DRAW_PATH commands");
+    assert_eq!(path_batches, 0, "analytic non-uniform rrect + partial border must upload 0 PATH_BATCH resources");
+
+    engine.update_scene(&stream).expect("update scene");
+    let dev = engine.device();
+    let (tex, view) = dev.create_target(SIZE, SIZE);
+    engine.render_scene(scene.scene_id(), scene.generation(), &view, Some(&tex), SIZE, SIZE, false).expect("render");
+    let pixels = dev.read_rgba8(&tex, SIZE, SIZE);
+
+    assert_eq!([255, 255, 255, 255], pixel(&pixels, 9, 9), "outside top-left rounded corner stays white");
+    assert_eq!([20, 40, 220, 255], pixel(&pixels, 48, 9), "top straight border edge");
+    assert_eq!([20, 40, 220, 255], pixel(&pixels, 9, 48), "left straight border edge");
+    assert_eq!([20, 40, 220, 255], pixel(&pixels, 86, 9), "top-right sharp corner top border");
+    assert_eq!([220, 235, 250, 255], pixel(&pixels, 86, 12), "top-right below top border is sharp background");
+    assert_eq!([220, 235, 250, 255], pixel(&pixels, 86, 48), "inactive right side has no border");
+    assert_eq!([220, 235, 250, 255], pixel(&pixels, 48, 86), "inactive bottom side has no border");
+    assert_eq!([220, 235, 250, 255], pixel(&pixels, 48, 48), "interior background fill");
+}
+
+#[test]
+fn multi_rect_clip_region_over_complex_path_shares_one_path_batch_resource() {
+    use crate::geometry::PathBuilder;
+    use ferroui_base::platform::IGeometryContext;
+    use ferroui_rendering_contracts::platform::{IPlatformRenderInterfaceRegion, LtrbPixelRect, PlatformPixelRegion};
+
+    let Some(engine) = device() else { return };
+    let mut b = PathBuilder::default();
+    b.begin_figure(Point::new(4.0, 4.0), true);
+    b.line_to(Point::new(92.0, 4.0), true);
+    b.line_to(Point::new(92.0, 92.0), true);
+    b.line_to(Point::new(48.0, 60.0), true);
+    b.line_to(Point::new(4.0, 92.0), true);
+    b.end_figure(true);
+    let data = b.finish();
+    assert!(data.analytic_shape().is_none(), "concave pentagon must use the path pipeline");
+    let geom = ProGpuGeometry::new(data);
+    let red = solid(220, 30, 30);
+
+    let region = PlatformPixelRegion::new();
+    for i in 0..12i32 {
+        region.add_rect(LtrbPixelRect::new(0, i * 8, SIZE as i32, i * 8 + 4));
+    }
+    let mut context = ProGpuDrawingContext::new(SceneBuilder::new(), None)
+        .with_viewport(ferroui_rendering_contracts::PixelSize::new(SIZE as i32, SIZE as i32));
+    let white = solid(255, 255, 255);
+    context.draw_rectangle(Some(white.as_ref() as &dyn IBrush), None, RoundedRect::from(Rect::new(0.0, 0.0, SIZE as f64, SIZE as f64)), &BoxShadows::default());
+    context.push_clip_region(&region);
+    context.draw_geometry(Some(red.as_ref() as &dyn IBrush), None, geom.as_ref());
+    context.pop_clip();
+    let (mut scene, error) = context.finish();
+    assert!(error.is_none(), "recording: {error:?}");
+    let stream = scene.build().expect("scene stream").to_vec();
+    let (draw_paths, path_batches) = count_scene_records(&stream);
+    assert_eq!(path_batches, 1, "multi-rect clip region must upload exactly ONE shared PATH_BATCH resource");
+    assert_eq!(draw_paths, 11, "expected 11 intersecting slices out of 12");
+
+    engine.update_scene(&stream).expect("update scene");
+    let dev = engine.device();
+    let (tex, view) = dev.create_target(SIZE, SIZE);
+    engine.render_scene(scene.scene_id(), scene.generation(), &view, Some(&tex), SIZE, SIZE, false).expect("render");
+    let pixels = dev.read_rgba8(&tex, SIZE, SIZE);
+
+    assert_eq!([220, 30, 30, 255], pixel(&pixels, 48, 10), "inside slice y=[8,12)");
+    assert_eq!([255, 255, 255, 255], pixel(&pixels, 48, 14), "gap between slices y=[12,16) stays white");
+    assert_eq!([220, 30, 30, 255], pixel(&pixels, 10, 82), "inside lower-left leg of concave pentagon");
+    assert_eq!([255, 255, 255, 255], pixel(&pixels, 48, 82), "inside concave notch stays white");
+}
+
+#[test]
+fn large_container_rounded_rect_and_border_strips_are_seam_free_and_zero_path_batch() {
+    use crate::geometry::PathBuilder;
+    use ferroui_base::platform::IGeometryContext;
+    use ferroui_rendering_contracts::media::{BackgroundSizing, GeometryBuilder, GeometryCombineMode, SweepDirection};
+    use ferroui_rendering_contracts::{CornerRadius, Size, Thickness};
+
+    let Some(engine) = device() else { return };
+    let bound = Rect::new(16.0, 16.0, 320.0, 280.0);
+    let thickness = Thickness::new(2.0, 2.0, 0.0, 0.0);
+    let radius = CornerRadius::new(10.0, 0.0, 0.0, 0.0);
+    let build_winui_rrect = |sizing: BackgroundSizing| -> crate::geometry::PathData {
+        let kp = GeometryBuilder::calculate_rounded_corners_rectangle_win_ui(bound, thickness, radius, sizing);
+        let mut builder = PathBuilder::default();
+        builder.begin_figure(kp.top_left, true);
+        builder.line_to(kp.top_right, true);
+        let rx = (kp.right_top.x - kp.top_right.x).abs();
+        let ry = (kp.top_right.y - kp.right_top.y).abs();
+        builder.arc_to(kp.right_top, Size::new(rx, ry), 0.0, false, SweepDirection::Clockwise, true);
+        builder.line_to(kp.right_bottom, true);
+        let rx = (kp.right_bottom.x - kp.bottom_right.x).abs();
+        let ry = (kp.bottom_right.y - kp.right_bottom.y).abs();
+        if rx != 0.0 || ry != 0.0 {
+            builder.arc_to(kp.bottom_right, Size::new(rx, ry), 0.0, false, SweepDirection::Clockwise, true);
+        }
+        builder.line_to(kp.bottom_left, true);
+        let rx = (kp.bottom_left.x - kp.left_bottom.x).abs();
+        let ry = (kp.bottom_left.y - kp.left_bottom.y).abs();
+        if rx != 0.0 || ry != 0.0 {
+            builder.arc_to(kp.left_bottom, Size::new(rx, ry), 0.0, false, SweepDirection::Clockwise, true);
+        }
+        builder.line_to(kp.left_top, true);
+        let rx = (kp.top_left.x - kp.left_top.x).abs();
+        let ry = (kp.top_left.y - kp.left_top.y).abs();
+        if rx != 0.0 || ry != 0.0 {
+            builder.arc_to(kp.top_left, Size::new(rx, ry), 0.0, false, SweepDirection::Clockwise, true);
+        }
+        builder.end_figure(true);
+        builder.finish()
+    };
+
+    let bg_geom = ProGpuGeometry::new(build_winui_rrect(BackgroundSizing::InnerBorderEdge));
+    let outer = build_winui_rrect(BackgroundSizing::OuterBorderEdge);
+    let inner = build_winui_rrect(BackgroundSizing::InnerBorderEdge);
+    let border_geom = ProGpuGeometry::new(outer.combine(&inner, GeometryCombineMode::Exclude).expect("border"));
+
+    let fill = Rc::new(ImmutableSolidColorBrush::new(Color::from_argb(128, 40, 120, 220)));
+    let border_brush = Rc::new(ImmutableSolidColorBrush::new(Color::from_argb(128, 220, 40, 40)));
+    let white = solid(255, 255, 255);
+
+    for scale in [1.0f64, 1.25f64] {
+        let w = (400.0 * scale).ceil() as u32;
+        let h = (340.0 * scale).ceil() as u32;
+        let mut context = ProGpuDrawingContext::new(SceneBuilder::new(), None)
+            .with_viewport(ferroui_rendering_contracts::PixelSize::new(w as i32, h as i32));
+        context.draw_rectangle(
+            Some(white.as_ref() as &dyn IBrush),
+            None,
+            RoundedRect::from(Rect::new(0.0, 0.0, w as f64, h as f64)),
+            &BoxShadows::default(),
+        );
+        context.set_transform(Matrix::create_scale(scale, scale));
+        context.draw_geometry(Some(fill.as_ref() as &dyn IBrush), None, bg_geom.as_ref());
+        context.draw_geometry(Some(border_brush.as_ref() as &dyn IBrush), None, border_geom.as_ref());
+        let (mut scene, error) = context.finish();
+        assert!(error.is_none(), "recording scale={scale}: {error:?}");
+        let stream = scene.build().expect("scene stream").to_vec();
+        let (draw_paths, path_batches) = count_scene_records(&stream);
+        assert_eq!(draw_paths, 0, "large container scale={scale} must emit 0 DRAW_PATH");
+        assert_eq!(path_batches, 0, "large container scale={scale} must upload 0 PATH_BATCH");
+
+        engine.update_scene(&stream).expect("update scene");
+        let dev = engine.device();
+        let (tex, view) = dev.create_target(w, h);
+        engine.render_scene(scene.scene_id(), scene.generation(), &view, Some(&tex), w, h, false).expect("render");
+        let pixels = dev.read_rgba8(&tex, w, h);
+        let px = |x: u32, y: u32| -> [u8; 4] {
+            let i = ((y * w + x) * 4) as usize;
+            [pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3]]
+        };
+
+        let ox = (16.5 * scale) as u32;
+        let oy = (16.5 * scale) as u32;
+        assert_eq!([255, 255, 255, 255], px(ox, oy), "scale={scale} outside TL corner");
+
+        let ref_bg = px((180.0 * scale) as u32, (160.0 * scale) as u32);
+        let seam_x = (180.0 * scale) as u32;
+        let seam_y0 = (22.0 * scale) as u32;
+        let seam_y1 = (32.0 * scale) as u32;
+        for y in seam_y0..=seam_y1 {
+            let got = px(seam_x, y);
+            assert!(
+                (0..4).all(|c| got[c].abs_diff(ref_bg[c]) <= 1),
+                "scale={scale} horizontal strip seam at ({seam_x},{y}): got {got:?}, expected {ref_bg:?}"
+            );
+        }
+
+        let top_y = (16.8 * scale) as u32;
+        let ref_top = px((180.0 * scale) as u32, top_y);
+        assert!(ref_top[0] > 200 && ref_top[2] < 160, "scale={scale} top border must be reddish, got {ref_top:?}");
+        for x in ((28.0 * scale) as u32)..=((34.0 * scale) as u32) {
+            let got = px(x, top_y);
+            assert!(
+                (0..4).all(|c| got[c].abs_diff(ref_top[c]) <= 2),
+                "scale={scale} top border seam at ({x},{top_y}): got {got:?}, expected {ref_top:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn progress_ring_shape_transform_and_trimmed_ellipse_render_centered_clockwise_from_top() {
+    use ferroui_base::rendering::composition::server::{render_shapes, ServerCompositionVisual, ServerShapeVisual};
+    use ferroui_base::rendering::composition::CompositionStrokeCap;
+    use ferroui_controls::testing::{CompositorTestServices, TestServices};
+
+    let Some(engine) = device() else { return };
+    let render_interface: Rc<dyn ferroui_base::platform::IPlatformRenderInterface> =
+        Rc::new(crate::ProGpuPlatformRenderInterface::new());
+    let services = CompositorTestServices::start(TestServices {
+        render_interface: Some(render_interface),
+        ..TestServices::default()
+    });
+    let compositor = services.compositor();
+
+    let render_ring = |rotation_deg: f32, trim_end: f32, scale: Vector| -> Vec<u8> {
+        let visual = compositor.create_shape_visual();
+        visual.set_size(Vector::new(80.0, 80.0));
+        let container = compositor.create_container_shape();
+        container.set_transform_matrix(Matrix::new(5.0, 0.0, 0.0, 5.0, 40.0, 40.0));
+        container.set_rotation_angle_in_degrees(rotation_deg);
+        container.set_scale(scale);
+        let ellipse = compositor.create_ellipse_geometry();
+        ellipse.set_radius(Vector::new(7.0, 7.0));
+        ellipse.set_trim_start(0.0);
+        ellipse.set_trim_end(trim_end);
+        let sprite = compositor.create_sprite_shape_with_geometry(Some((*ellipse).clone()));
+        sprite.set_stroke_brush(Some((*compositor.create_color_brush_with_color(Color::from_rgb(0, 0, 255))).clone()));
+        sprite.set_stroke_thickness(1.5);
+        sprite.set_stroke_start_cap(CompositionStrokeCap::Round);
+        sprite.set_stroke_end_cap(CompositionStrokeCap::Round);
+        container.shapes().append((*sprite).clone());
+        visual.shapes().append((*container).clone());
+        services.run_jobs();
+
+        let server = compositor.server().get::<ServerCompositionVisual>(visual.server()).expect("server visual");
+        let shapes = server.content_as::<ServerShapeVisual>().expect("ServerShapeVisual").shapes();
+        render(&engine, |context| {
+            context.push_clip(Rect::new(0.0, 0.0, 80.0, 80.0));
+            render_shapes(context, &shapes, Matrix::IDENTITY, Matrix::IDENTITY);
+            context.pop_clip();
+        })
+    };
+
+    let is_blue = |p: [u8; 4]| p[2] > 180 && p[0] < 80 && p[1] < 80;
+    let is_white = |p: [u8; 4]| p == [255, 255, 255, 255];
+
+    let quadrants = [(65u32, 15u32), (65, 65), (15, 65), (15, 15)];
+    for (idx, deg) in [0.0f32, 90.0, 180.0, 270.0].into_iter().enumerate() {
+        let pixels = render_ring(deg, 0.25, Vector::new(1.0, 1.0));
+        for (q, &(qx, qy)) in quadrants.iter().enumerate() {
+            let p = pixel(&pixels, qx, qy);
+            if q == idx {
+                assert!(is_blue(p), "progpu-rust deg={deg}: expected blue arc at q{q} ({qx},{qy}), got {p:?}");
+            } else {
+                assert!(is_white(p), "progpu-rust deg={deg}: expected white at q{q} ({qx},{qy}), got {p:?}");
+            }
+        }
+        assert!(is_white(pixel(&pixels, 40, 40)), "progpu-rust deg={deg}: center must stay white");
+        assert!(is_white(pixel(&pixels, 88, 40)), "progpu-rust deg={deg}: outside right must stay white");
+        assert!(is_white(pixel(&pixels, 40, 88)), "progpu-rust deg={deg}: outside bottom must stay white");
+    }
+
+    let dot_pixels = render_ring(0.0, 0.0001, Vector::new(1.0, 1.0));
+    assert!(is_blue(pixel(&dot_pixels, 40, 5)), "progpu-rust start dot at 12 o'clock missing: {:?}", pixel(&dot_pixels, 40, 5));
+    assert!(is_white(pixel(&dot_pixels, 40, 75)), "progpu-rust start dot flashed bottom: {:?}", pixel(&dot_pixels, 40, 75));
+
+    let hidden = render_ring(0.0, 0.25, Vector::new(0.0, 0.0));
+    for &(x, y) in &[(0, 0), (40, 5), (65, 15), (65, 65), (15, 65), (15, 15), (40, 40)] {
+        assert!(is_white(pixel(&hidden, x, y)), "progpu-rust zero-scale drew at ({x},{y}): {:?}", pixel(&hidden, x, y));
+    }
+}

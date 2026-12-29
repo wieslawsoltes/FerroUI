@@ -4,6 +4,7 @@ use crate::interop::*;
 use ferroui_platform_core::threading::{
     CancellationToken, DispatcherImplEvent, IControlledDispatcherImpl, IDispatcherImpl,
     IDispatcherImplWithExplicitBackgroundProcessing, IDispatcherImplWithPendingInput, IDispatcherSignal,
+    IHostPumpedDispatcherImpl,
 };
 use ferroui_microcom::ComPtr;
 use std::any::Any;
@@ -218,6 +219,10 @@ impl IDispatcherImpl for DispatcherImpl {
     fn as_controlled(&self) -> Option<&dyn IControlledDispatcherImpl> {
         Some(self)
     }
+
+    fn as_host_pumped(&self) -> Option<&dyn IHostPumpedDispatcherImpl> {
+        Some(self)
+    }
 }
 
 impl IDispatcherImplWithPendingInput for DispatcherImpl {
@@ -265,6 +270,21 @@ impl IControlledDispatcherImpl for DispatcherImpl {
         let exception = frame.exception.borrow_mut().take();
         if let Some(exception) = exception {
             resume_unwind(exception);
+        }
+    }
+}
+
+extern "C" {
+    fn frn_osx_pump_run_loop(timeout_ms: i64);
+}
+
+impl IHostPumpedDispatcherImpl for DispatcherImpl {
+    fn pump(&self, timeout_ms: i64) {
+        let clamped = timeout_ms.max(0);
+        // SAFETY: `frn_osx_pump_run_loop` is linked from `platformthreading.mm`
+        // and runs a single bounded AppKit event pump iteration on the UI thread.
+        unsafe {
+            frn_osx_pump_run_loop(clamped);
         }
     }
 }

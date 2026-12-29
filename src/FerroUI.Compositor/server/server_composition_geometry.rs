@@ -9,7 +9,7 @@ use super::{
     impl_server_render_resource, IAnimatedServerObject, IServerObject, IServerRenderResource, ServerCompositor,
     ServerRenderResource,
 };
-use crate::media::{FillRule, GeometryBuilder};
+use crate::media::{FillRule, GeometryBuilder, SweepDirection};
 use crate::platform::{IGeometryImpl, IPlatformRenderInterface};
 use crate::generated::{
     ServerCompositionEllipseGeometryHooks, ServerCompositionEllipseGeometryProps, ServerCompositionGeometryHooks,
@@ -19,7 +19,7 @@ use crate::generated::{
     ServerCompositionRoundedRectangleGeometryProps,
 };
 use crate::transport::BatchStreamReader;
-use crate::{Point, Rect};
+use crate::{Point, Rect, Size};
 use std::any::{Any, TypeId};
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
@@ -323,7 +323,35 @@ impl ServerCompositionEllipseGeometry {
     }
 
     fn build(&self, render_interface: &dyn IPlatformRenderInterface) -> Option<Arc<dyn IGeometryImpl>> {
-        Some(render_interface.create_ellipse_geometry(self.rect()))
+        let rect = self.rect();
+        let props = self.props.base();
+        let trimmed = props.trim_start() != 0.0 || props.trim_end() != 1.0 || props.trim_offset() != 0.0;
+        if !trimmed || rect.width <= 0.0 || rect.height <= 0.0 {
+            return Some(render_interface.create_ellipse_geometry(rect));
+        }
+        // WinUI `CompositionEllipseGeometry` parameterizes its perimeter starting
+        // at 12 o'clock `(cx, cy - ry)` and sweeping clockwise, whereas backend
+        // analytic ellipses start at 3 o'clock `(cx + rx, cy)`. Build four
+        // clockwise quarter-ellipse arcs from 12 o'clock so trimming matches
+        // WinUI identically on every rendering backend and keeps exact bounds.
+        let center = self.props.center();
+        let radius = self.props.radius();
+        let (rx, ry) = (radius.x.abs(), radius.y.abs());
+        let radii = Size::new(rx, ry);
+        let top = Point::new(center.x, center.y - ry);
+        let right = Point::new(center.x + rx, center.y);
+        let bottom = Point::new(center.x, center.y + ry);
+        let left = Point::new(center.x - rx, center.y);
+        let mut builder = render_interface.create_stream_geometry_builder(None);
+        builder.begin_figure(top, true);
+        builder.arc_to(right, radii, 0.0, false, SweepDirection::Clockwise, true);
+        builder.arc_to(bottom, radii, 0.0, false, SweepDirection::Clockwise, true);
+        builder.arc_to(left, radii, 0.0, false, SweepDirection::Clockwise, true);
+        builder.arc_to(top, radii, 0.0, false, SweepDirection::Clockwise, true);
+        builder.end_figure(true);
+        let geometry = builder.to_geometry();
+        builder.dispose();
+        Some(geometry)
     }
 }
 

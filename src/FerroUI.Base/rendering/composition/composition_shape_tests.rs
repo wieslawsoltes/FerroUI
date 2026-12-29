@@ -521,3 +521,112 @@ fn a_geometric_clip_pushes_a_geometry_clip() {
     assert_eq!(0, log.count("PushGeometryClip"), "{:?}", log.entries());
     assert_eq!(Some(LtrbRect::new(0.0, 0.0, 100.0, 100.0)), server.sub_tree_bounds());
 }
+
+#[test]
+fn shape_transform_applies_scale_rotation_and_offset_before_transform_matrix() {
+    let s = CompositorCanvas::new();
+    let visual = s.compositor.create_shape_visual();
+    visual.set_size(Vector::new(80.0, 80.0));
+
+    // Matches WinUI `ProgressRingIndeterminate`'s `v8`: `TransformMatrix(5, 0, 0, 5, 40, 40)`
+    // combined with animated `RotationAngle` from 0 to 5π (900°). Rotation must happen before
+    // `TransformMatrix` so the center (0, 0) stays fixed at (40, 40) inside [0..80, 0..80].
+    let container = s.compositor.create_container_shape();
+    container.set_transform_matrix(Matrix::new(5.0, 0.0, 0.0, 5.0, 40.0, 40.0));
+    visual.shapes().append((*container).clone());
+    show(&s, &visual);
+
+    let server_container = s.compositor.server().get::<ServerCompositionContainerShape>(container.server()).unwrap();
+    for (deg, expected_twelve) in [
+        (0.0f32, (40.0, 5.0)),
+        (90.0, (75.0, 40.0)),
+        (180.0, (40.0, 75.0)),
+        (270.0, (5.0, 40.0)),
+        (450.0, (75.0, 40.0)),
+        (900.0, (40.0, 75.0)),
+    ] {
+        container.set_rotation_angle_in_degrees(deg);
+        s.run_jobs();
+        let m = server_container.transform().expect("non-identity transform");
+        let origin = map(m, 0.0, 0.0);
+        assert!((origin.x - 40.0).abs() < 1e-4 && (origin.y - 40.0).abs() < 1e-4, "deg={deg}: origin={origin}");
+        let twelve = map(m, 0.0, -7.0);
+        assert!(
+            (twelve.x - expected_twelve.0).abs() < 1e-4 && (twelve.y - expected_twelve.1).abs() < 1e-4,
+            "deg={deg}: expected {expected_twelve:?}, got {twelve}"
+        );
+    }
+
+    // Full WinUI order: Scale(about CenterPoint) * Rotation(about CenterPoint) * Offset * TransformMatrix.
+    let shape = s.compositor.create_container_shape();
+    shape.set_center_point(Vector::new(2.0, 3.0));
+    shape.set_scale(Vector::new(2.0, 3.0));
+    shape.set_rotation_angle_in_degrees(90.0);
+    shape.set_offset(Vector::new(4.0, 5.0));
+    shape.set_transform_matrix(Matrix::new(1.0, 0.0, 0.0, 1.0, 10.0, 20.0));
+    visual.shapes().append((*shape).clone());
+    s.run_jobs();
+    let m = s.compositor.server().get::<ServerCompositionContainerShape>(shape.server()).unwrap().transform().unwrap();
+    // Point (3, 4): scale about (2,3) -> (4, 6); rotate +90° about (2,3) -> (-1, 5);
+    // + offset (4,5) -> (3, 10); * TransformMatrix(+10,+20) -> (13, 30).
+    let p = map(m, 3.0, 4.0);
+    assert!((p.x - 13.0).abs() < 1e-4 && (p.y - 30.0).abs() < 1e-4, "got {p}");
+}
+
+#[test]
+fn collapsed_zero_scale_shape_draws_nothing() {
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    let visual = s.compositor.create_shape_visual();
+    visual.set_size(Vector::new(32.0, 32.0));
+
+    let container = s.compositor.create_container_shape();
+    container.set_scale(Vector::new(0.0, 0.0));
+    let ellipse = s.compositor.create_ellipse_geometry();
+    ellipse.set_radius(Vector::new(8.0, 8.0));
+    let sprite = s.compositor.create_sprite_shape_with_geometry(Some((*ellipse).clone()));
+    sprite.set_transform_matrix(Matrix::new(1.77, 0.0, 0.0, 1.77, 16.0, 16.0));
+    sprite.set_stroke_brush(Some((*s.compositor.create_color_brush_with_color(Colors::BLUE)).clone()));
+    sprite.set_stroke_thickness(1.5);
+    container.shapes().append((*sprite).clone());
+    visual.shapes().append((*container).clone());
+    show(&s, &visual);
+
+    assert_eq!(0, log.count("DrawGeometry"), "{:?}", log.entries());
+
+    // Restoring non-zero scale draws the ellipse.
+    log.clear();
+    container.set_scale(Vector::new(1.0, 1.0));
+    s.run_jobs();
+    assert_eq!(1, log.count("DrawGeometry"), "{:?}", log.entries());
+}
+
+#[test]
+fn trimmed_ellipse_builds_clockwise_from_twelve_oclock() {
+    let s = CompositorCanvas::new();
+    let visual = s.compositor.create_shape_visual();
+    visual.set_size(Vector::new(100.0, 100.0));
+
+    let ellipse = s.compositor.create_ellipse_geometry();
+    ellipse.set_center(Vector::new(40.0, 40.0));
+    ellipse.set_radius(Vector::new(10.0, 20.0));
+    ellipse.set_trim_end(0.25);
+    let shape = s.compositor.create_sprite_shape_with_geometry(Some((*ellipse).clone()));
+    shape.set_stroke_brush(Some((*s.compositor.create_color_brush_with_color(Colors::GREEN)).clone()));
+    visual.shapes().append((*shape).clone());
+    show(&s, &visual);
+
+    let server = s
+        .compositor
+        .server()
+        .get::<crate::rendering::composition::server::ServerCompositionEllipseGeometry>(ellipse.server())
+        .expect("server ellipse");
+    let geom = crate::rendering::composition::server::IServerCompositionGeometry::platform_geometry(&*server)
+        .expect("trimmed ellipse geometry");
+    assert_eq!(Rect::new(30.0, 20.0, 20.0, 40.0), geom.bounds());
+    let _stream = geom
+        .as_any()
+        .downcast_ref::<crate::rendering::testing::MockStreamGeometryImpl>()
+        .expect("trimmed ellipse builds a 12-o'clock stream geometry");
+    assert!(geom.fill_contains(Point::new(40.0, 40.0)));
+}

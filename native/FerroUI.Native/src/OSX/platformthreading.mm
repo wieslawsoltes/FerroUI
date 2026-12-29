@@ -309,3 +309,32 @@ extern ComPtr<IFrnPlatformThreadingInterface> CreatePlatformThreading()
 {
     return comnew<PlatformThreadingInterface>();
 }
+
+extern "C" void frn_osx_pump_run_loop(int64_t timeout_ms)
+{
+    @autoreleasepool {
+        if (NSApp != nil && ![NSApp isRunning]) {
+            static dispatch_once_t onceToken;
+            dispatch_once(&onceToken, ^{
+                [NSApp finishLaunching];
+            });
+        }
+        NSDate* deadline = timeout_ms <= 0
+            ? [NSDate distantPast]
+            : [NSDate dateWithTimeIntervalSinceNow:((double)timeout_ms / 1000.0)];
+        NSEvent* ev = [NSApp nextEventMatchingMask:NSEventMaskAny
+                                         untilDate:deadline
+                                            inMode:NSDefaultRunLoopMode
+                                           dequeue:YES];
+        if (ev != nil) {
+            [NSApp sendEvent:ev];
+            while ((ev = [NSApp nextEventMatchingMask:NSEventMaskAny
+                                            untilDate:[NSDate distantPast]
+                                               inMode:NSDefaultRunLoopMode
+                                              dequeue:YES]) != nil) {
+                [NSApp sendEvent:ev];
+            }
+        }
+        [NSApp updateWindows];
+    }
+}

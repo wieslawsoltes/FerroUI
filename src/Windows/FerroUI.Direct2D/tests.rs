@@ -2358,3 +2358,80 @@ fn real_d3d11_nt_handle_is_imported_drawn_and_retired_on_direct2d_gpu() {
     }
     assert_eq!(0, budget.usage().frames);
 }
+
+#[test]
+fn progress_ring_shape_transform_and_trimmed_ellipse_render_centered_clockwise_from_top() {
+    use ferroui_base::rendering::composition::server::{render_shapes, ServerCompositionVisual, ServerShapeVisual};
+    use ferroui_base::rendering::composition::CompositionStrokeCap;
+    use ferroui_controls::testing::{CompositorTestServices, TestServices};
+
+    let ri: Rc<dyn IPlatformRenderInterface> = Rc::new(Direct2DRenderInterface::new());
+    let services = CompositorTestServices::start(TestServices {
+        render_interface: Some(ri),
+        ..TestServices::default()
+    });
+    let compositor = services.compositor();
+
+    let render_ring = |rotation_deg: f32, trim_end: f32, scale: Vector| -> Vec<u8> {
+        let visual = compositor.create_shape_visual();
+        visual.set_size(Vector::new(80.0, 80.0));
+        let container = compositor.create_container_shape();
+        container.set_transform_matrix(Matrix::new(5.0, 0.0, 0.0, 5.0, 40.0, 40.0));
+        container.set_rotation_angle_in_degrees(rotation_deg);
+        container.set_scale(scale);
+        let ellipse = compositor.create_ellipse_geometry();
+        ellipse.set_radius(Vector::new(7.0, 7.0));
+        ellipse.set_trim_start(0.0);
+        ellipse.set_trim_end(trim_end);
+        let sprite = compositor.create_sprite_shape_with_geometry(Some((*ellipse).clone()));
+        sprite.set_stroke_brush(Some((*compositor.create_color_brush_with_color(Colors::BLUE)).clone()));
+        sprite.set_stroke_thickness(1.5);
+        sprite.set_stroke_start_cap(CompositionStrokeCap::Round);
+        sprite.set_stroke_end_cap(CompositionStrokeCap::Round);
+        container.shapes().append((*sprite).clone());
+        visual.shapes().append((*container).clone());
+        services.run_jobs();
+
+        let server = compositor.server().get::<ServerCompositionVisual>(visual.server()).expect("server visual");
+        let shapes = server.content_as::<ServerShapeVisual>().expect("ServerShapeVisual").shapes();
+        let bitmap = Bitmap::new(PixelSize::new(96, 96), Vector::new(96., 96.));
+        let mut draw = bitmap.drawing(false, None);
+        draw.clear(Colors::WHITE);
+        draw.push_clip(Rect::new(0.0, 0.0, 80.0, 80.0));
+        render_shapes(&mut draw, &shapes, Matrix::IDENTITY, Matrix::IDENTITY);
+        draw.pop_clip();
+        draw.dispose();
+        bitmap.pixels()
+    };
+
+    let px = |pixels: &[u8], x: usize, y: usize| -> [u8; 4] {
+        let i = (y * 96 + x) * 4;
+        [pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3]]
+    };
+    let is_blue = |p: [u8; 4]| p[0] > 180 && p[1] < 80 && p[2] < 80;
+    let is_white = |p: [u8; 4]| p == [255, 255, 255, 255];
+    let quadrants = [(65usize, 15usize), (65, 65), (15, 65), (15, 15)];
+    for (idx, deg) in [0.0f32, 90.0, 180.0, 270.0].into_iter().enumerate() {
+        let pixels = render_ring(deg, 0.25, Vector::new(1.0, 1.0));
+        for (q, &(qx, qy)) in quadrants.iter().enumerate() {
+            let p = px(&pixels, qx, qy);
+            if q == idx {
+                assert!(is_blue(p), "d2d deg={deg}: expected blue arc at q{q} ({qx},{qy}), got {p:?}");
+            } else {
+                assert!(is_white(p), "d2d deg={deg}: expected white at q{q} ({qx},{qy}), got {p:?}");
+            }
+        }
+        assert!(is_white(px(&pixels, 40, 40)), "d2d deg={deg}: center must stay white");
+        assert!(is_white(px(&pixels, 88, 40)), "d2d deg={deg}: outside right must stay white");
+        assert!(is_white(px(&pixels, 40, 88)), "d2d deg={deg}: outside bottom must stay white");
+    }
+
+    let dot = render_ring(0.0, 0.0001, Vector::new(1.0, 1.0));
+    assert!(is_blue(px(&dot, 40, 5)), "d2d start dot at 12 o'clock missing: {:?}", px(&dot, 40, 5));
+    assert!(is_white(px(&dot, 40, 75)), "d2d start dot flashed bottom: {:?}", px(&dot, 40, 75));
+
+    let hidden = render_ring(0.0, 0.25, Vector::new(0.0, 0.0));
+    for &(x, y) in &[(0, 0), (40, 5), (65, 15), (65, 65), (15, 65), (15, 15), (40, 40)] {
+        assert!(is_white(px(&hidden, x, y)), "d2d zero-scale drew at ({x},{y}): {:?}", px(&hidden, x, y));
+    }
+}
