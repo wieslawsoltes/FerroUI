@@ -3,13 +3,13 @@
 
 use crate::abi::{FerroHostHandle, FerroHostStatus, FERRO_HOST_ERR_INVALID_HANDLE, FERRO_HOST_HANDLE_NULL};
 use crate::compositor::{HostCompositor, HostTarget};
-use crate::renderer::{HostBitmap, HostGeometry, HostGlyphRun, HostRenderer};
+use crate::renderer::{HostBitmap, HostFont, HostGeometry, HostGlyphRun, HostRenderer};
 use crate::windowing::{HostEventLoop, HostUserEvent, HostWindow};
 use ferroui_window::EventLoopProxy;
 use rustc_hash::FxHashMap;
 use std::cell::RefCell;
 use std::ptr;
-use std::sync::atomic::{AtomicPtr, Ordering};
+use std::sync::atomic::{AtomicPtr, AtomicU32, Ordering};
 use std::sync::{OnceLock, RwLock};
 
 // ============================================================================
@@ -21,32 +21,44 @@ ferroui_system::ferro_thread_local! {
 }
 
 pub fn clear_last_error() {
-    LAST_ERROR.with(|cell| cell.borrow_mut().clear());
+    let _ = LAST_ERROR.try_with(|cell| {
+        if let Ok(mut s) = cell.try_borrow_mut() {
+            s.clear();
+        }
+    });
 }
 
 pub fn set_last_error(msg: impl Into<String>) {
     let text = msg.into();
-    LAST_ERROR.with(|cell| *cell.borrow_mut() = text);
+    let _ = LAST_ERROR.try_with(|cell| {
+        if let Ok(mut s) = cell.try_borrow_mut() {
+            *s = text;
+        }
+    });
 }
 
 pub fn read_last_error_utf8(out_buf: *mut u8, capacity: u32) -> u32 {
-    LAST_ERROR.with(|cell| {
-        let s = cell.borrow();
-        let bytes = s.as_bytes();
-        let len = bytes.len().min(u32::MAX as usize) as u32;
-        if !out_buf.is_null() && capacity > 0 {
-            let cap = capacity as usize;
-            let copy_len = bytes.len().min(cap);
-            // SAFETY: Caller provides a valid writable buffer of at least `capacity` bytes.
-            unsafe {
-                ptr::copy_nonoverlapping(bytes.as_ptr(), out_buf, copy_len);
-                if copy_len < cap {
-                    out_buf.add(copy_len).write(0);
+    LAST_ERROR
+        .try_with(|cell| {
+            let Ok(s) = cell.try_borrow() else {
+                return 0;
+            };
+            let bytes = s.as_bytes();
+            let len = bytes.len().min(u32::MAX as usize) as u32;
+            if !out_buf.is_null() && capacity > 0 {
+                let cap = capacity as usize;
+                let copy_len = bytes.len().min(cap);
+                // SAFETY: Caller provides a valid writable buffer of at least `capacity` bytes.
+                unsafe {
+                    ptr::copy_nonoverlapping(bytes.as_ptr(), out_buf, copy_len);
+                    if copy_len < cap {
+                        out_buf.add(copy_len).write(0);
+                    }
                 }
             }
-        }
-        len
-    })
+            len
+        })
+        .unwrap_or(0)
 }
 
 // ============================================================================
@@ -58,9 +70,19 @@ struct DeferredReleaseNode {
     next: *mut DeferredReleaseNode,
 }
 
-static DEFERRED_RELEASE_HEAD: AtomicPtr<DeferredReleaseNode> = AtomicPtr::new(ptr::null_mut());
+const DEFERRED_BUCKETS: usize = 256;
+const SLOT_INDEX_MASK: u32 = 0x00FF_FFFF;
 
-/// Enqueues `handle` for release on the next UI-thread host call.
+static NEXT_STORE_ID: AtomicU32 = AtomicU32::new(0);
+static DEFERRED_RELEASE_HEADS: [AtomicPtr<DeferredReleaseNode>; DEFERRED_BUCKETS] =
+    [const { AtomicPtr::new(ptr::null_mut()) }; DEFERRED_BUCKETS];
+
+#[inline]
+fn handle_bucket(handle: FerroHostHandle) -> usize {
+    (((handle as u32) >> 24) & 0xFF) as usize
+}
+
+/// Enqueues `handle` for release on its owning thread's next UI-thread host call.
 ///
 /// Completely lock-free (wait-free for null handles, CAS push otherwise) and safe to call
 /// from any thread — including .NET GC finalizer threads — without ever blocking.
@@ -68,31 +90,28 @@ pub fn enqueue_deferred_release(handle: FerroHostHandle) {
     if handle == FERRO_HOST_HANDLE_NULL {
         return;
     }
+    let bucket = &DEFERRED_RELEASE_HEADS[handle_bucket(handle)];
     let node = Box::into_raw(Box::new(DeferredReleaseNode {
         handle,
         next: ptr::null_mut(),
     }));
-    let mut head = DEFERRED_RELEASE_HEAD.load(Ordering::Relaxed);
+    let mut head = bucket.load(Ordering::Relaxed);
     loop {
         // SAFETY: `node` is exclusively owned by this thread until published via CAS.
         unsafe { (*node).next = head };
-        match DEFERRED_RELEASE_HEAD.compare_exchange_weak(
-            head,
-            node,
-            Ordering::Release,
-            Ordering::Relaxed,
-        ) {
+        match bucket.compare_exchange_weak(head, node, Ordering::Release, Ordering::Relaxed) {
             Ok(_) => break,
             Err(actual) => head = actual,
         }
     }
 }
 
-/// Atomically detaches all pending deferred releases and drops them on the calling thread.
+/// Atomically detaches pending deferred releases for `store`'s bucket and drops owned handles.
 ///
 /// Only the consumer drains via a single `swap(null, AcqRel)`, eliminating the ABA problem.
 fn drain_deferred_into_store(store: &mut HostStore) {
-    let mut current = DEFERRED_RELEASE_HEAD.swap(ptr::null_mut(), Ordering::AcqRel);
+    let bucket = &DEFERRED_RELEASE_HEADS[store.store_id as usize];
+    let mut current = bucket.swap(ptr::null_mut(), Ordering::AcqRel);
     while !current.is_null() {
         // SAFETY: Every node in the detached list was allocated by `Box::into_raw` in
         // `enqueue_deferred_release` and is now exclusively owned by this drainer.
@@ -109,15 +128,17 @@ pub fn release_any_handle(handle: FerroHostHandle) {
     if handle == FERRO_HOST_HANDLE_NULL {
         return;
     }
-    let released_immediately = HOST_STORE.with(|cell| {
-        if let Ok(mut store) = cell.try_borrow_mut() {
-            if store.contains_handle(handle) {
-                store.release_now(handle);
-                return true;
+    let released_immediately = HOST_STORE
+        .try_with(|cell| {
+            if let Ok(mut store) = cell.try_borrow_mut() {
+                if store.contains_handle(handle) {
+                    store.release_now(handle);
+                    return true;
+                }
             }
-        }
-        false
-    });
+            false
+        })
+        .unwrap_or(false);
     if !released_immediately {
         enqueue_deferred_release(handle);
     }
@@ -167,6 +188,7 @@ pub enum HostObject {
     Bitmap(HostBitmap),
     Geometry(HostGeometry),
     GlyphRun(HostGlyphRun),
+    Font(HostFont),
 }
 
 struct Slot {
@@ -175,6 +197,7 @@ struct Slot {
 }
 
 pub struct HostStore {
+    store_id: u8,
     /// 0-based vec; external handle index is `(vec_idx + 1)` so handle is never 0.
     slots: Vec<Slot>,
     free_list: Vec<u32>,
@@ -182,20 +205,28 @@ pub struct HostStore {
 
 impl HostStore {
     fn new() -> Self {
-        Self { slots: Vec::with_capacity(64), free_list: Vec::new() }
+        let store_id = (NEXT_STORE_ID.fetch_add(1, Ordering::Relaxed) & 0xFF) as u8;
+        Self { store_id, slots: Vec::with_capacity(64), free_list: Vec::new() }
     }
 
     #[inline]
-    fn encode(slot_idx: usize, generation: u32) -> FerroHostHandle {
-        ((generation as u64) << 32) | ((slot_idx as u64) + 1)
+    fn encode(&self, slot_idx: usize, generation: u32) -> FerroHostHandle {
+        ((generation as u64) << 32)
+            | ((self.store_id as u64) << 24)
+            | (((slot_idx as u64) + 1) & (SLOT_INDEX_MASK as u64))
     }
 
     #[inline]
-    fn decode(handle: FerroHostHandle) -> Option<(usize, u32)> {
+    fn decode(&self, handle: FerroHostHandle) -> Option<(usize, u32)> {
         if handle == FERRO_HOST_HANDLE_NULL {
             return None;
         }
-        let idx_plus_one = (handle & 0xFFFF_FFFF) as u32;
+        let low = handle as u32;
+        let owner = ((low >> 24) & 0xFF) as u8;
+        if owner != self.store_id {
+            return None;
+        }
+        let idx_plus_one = low & SLOT_INDEX_MASK;
         let generation = (handle >> 32) as u32;
         if idx_plus_one == 0 || generation == 0 {
             return None;
@@ -206,17 +237,20 @@ impl HostStore {
     pub fn insert(&mut self, object: HostObject) -> FerroHostHandle {
         if let Some(slot_idx_u32) = self.free_list.pop() {
             let slot_idx = slot_idx_u32 as usize;
-            let slot = &mut self.slots[slot_idx];
-            slot.object = Some(object);
-            return Self::encode(slot_idx, slot.generation);
+            let gen = {
+                let slot = &mut self.slots[slot_idx];
+                slot.object = Some(object);
+                slot.generation
+            };
+            return self.encode(slot_idx, gen);
         }
         let slot_idx = self.slots.len();
         self.slots.push(Slot { generation: 1, object: Some(object) });
-        Self::encode(slot_idx, 1)
+        self.encode(slot_idx, 1)
     }
 
     pub fn contains_handle(&self, handle: FerroHostHandle) -> bool {
-        let Some((idx, gen)) = Self::decode(handle) else {
+        let Some((idx, gen)) = self.decode(handle) else {
             return false;
         };
         self.slots
@@ -225,7 +259,7 @@ impl HostStore {
     }
 
     pub fn get(&self, handle: FerroHostHandle) -> Option<&HostObject> {
-        let (idx, gen) = Self::decode(handle)?;
+        let (idx, gen) = self.decode(handle)?;
         let slot = self.slots.get(idx)?;
         if slot.generation == gen {
             slot.object.as_ref()
@@ -235,7 +269,7 @@ impl HostStore {
     }
 
     pub fn get_mut(&mut self, handle: FerroHostHandle) -> Option<&mut HostObject> {
-        let (idx, gen) = Self::decode(handle)?;
+        let (idx, gen) = self.decode(handle)?;
         let slot = self.slots.get_mut(idx)?;
         if slot.generation == gen {
             slot.object.as_mut()
@@ -251,8 +285,8 @@ impl HostStore {
         a: FerroHostHandle,
         b: FerroHostHandle,
     ) -> Option<(&mut HostObject, &mut HostObject)> {
-        let (idx_a, gen_a) = Self::decode(a)?;
-        let (idx_b, gen_b) = Self::decode(b)?;
+        let (idx_a, gen_a) = self.decode(a)?;
+        let (idx_b, gen_b) = self.decode(b)?;
         if idx_a == idx_b || idx_a >= self.slots.len() || idx_b >= self.slots.len() {
             return None;
         }
@@ -275,7 +309,7 @@ impl HostStore {
     }
 
     pub fn release_now(&mut self, handle: FerroHostHandle) -> bool {
-        let Some((idx, gen)) = Self::decode(handle) else {
+        let Some((idx, gen)) = self.decode(handle) else {
             return false;
         };
         let Some(slot) = self.slots.get_mut(idx) else {
@@ -421,6 +455,40 @@ impl HostStore {
                 set_last_error("invalid glyph run handle");
                 Err(FERRO_HOST_ERR_INVALID_HANDLE)
             }
+        }
+    }
+
+    pub fn font(&self, h: FerroHostHandle) -> Result<&HostFont, FerroHostStatus> {
+        match self.get(h) {
+            Some(HostObject::Font(v)) => Ok(v),
+            _ => {
+                set_last_error("invalid font handle");
+                Err(FERRO_HOST_ERR_INVALID_HANDLE)
+            }
+        }
+    }
+}
+
+impl Drop for HostStore {
+    fn drop(&mut self) {
+        // Order teardown safely (targets -> windows -> rest -> event loops) and isolate panics
+        // in case another TLS (e.g. FerroLocator) was already destroyed during thread exit.
+        let mut windows = Vec::new();
+        let mut loops = Vec::new();
+        let mut targets = Vec::new();
+        let mut rest = Vec::new();
+        for slot in &mut self.slots {
+            if let Some(obj) = slot.object.take() {
+                match obj {
+                    HostObject::Target(_) => targets.push(obj),
+                    HostObject::Window(_) => windows.push(obj),
+                    HostObject::EventLoop(_) => loops.push(obj),
+                    other => rest.push(other),
+                }
+            }
+        }
+        for obj in targets.into_iter().chain(windows).chain(rest).chain(loops) {
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || drop(obj)));
         }
     }
 }

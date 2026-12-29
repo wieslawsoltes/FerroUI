@@ -130,7 +130,17 @@ enum {
     FERRO_HOST_WINDOW_FLAG_SHOW_IN_TASKBAR    = 1u << 5,
     FERRO_HOST_WINDOW_FLAG_EXTEND_CLIENT_AREA = 1u << 6,
     FERRO_HOST_WINDOW_FLAG_HAS_POSITION       = 1u << 7,
+    FERRO_HOST_WINDOW_FLAG_TRANSPARENT        = 1u << 8,
+    FERRO_HOST_WINDOW_FLAG_POPUP              = 1u << 9,
+    FERRO_HOST_WINDOW_FLAG_INPUT_TRANSPARENT  = 1u << 10,
+    FERRO_HOST_WINDOW_FLAG_NON_ACTIVATING     = 1u << 11,
 };
+
+typedef enum FerroHostZOrderMode {
+    FERRO_HOST_ZORDER_FRONT_ACTIVATE    = 0,
+    FERRO_HOST_ZORDER_FRONT_NO_ACTIVATE = 1,
+    FERRO_HOST_ZORDER_BACK              = 2,
+} FerroHostZOrderMode;
 
 typedef enum FerroHostStandardCursor {
     FERRO_HOST_CURSOR_ARROW               = 0,
@@ -312,6 +322,7 @@ typedef enum FerroHostSceneOp {
     FERRO_HOST_OP_VISUAL_SET_BLUR_EFFECT      = 0x11, /* u32 visual_id, f32 radius */
     FERRO_HOST_OP_VISUAL_SET_DROP_SHADOW      = 0x12, /* u32 visual_id, f32 dx, dy, blur, u32 rgba8 */
     FERRO_HOST_OP_TARGET_SET_CLEAR_COLOR      = 0x13, /* u32 rgba8 */
+    FERRO_HOST_OP_VISUAL_SET_CLIP_GEOMETRY    = 0x14, /* u32 visual_id, u64 geom_handle (0 clears) */
 
     /* Immediate / draw-list 2D ops (0x30..0x5F) */
     FERRO_HOST_OP_DRAW_CLEAR                  = 0x30, /* u32 rgba8 */
@@ -324,12 +335,18 @@ typedef enum FerroHostSceneOp {
     FERRO_HOST_OP_DRAW_GLYPH_RUN              = 0x37, /* u64 glyph_run_handle, f32 x, y, u32 rgba8 */
     FERRO_HOST_OP_DRAW_LINEAR_GRADIENT_RECT   = 0x38, /* f32 x, y, w, h, rx, ry, x0, y0, x1, y1, u32 stop_count, [f32 off, u32 rgba8]... */
     FERRO_HOST_OP_DRAW_UI_QUADS               = 0x39, /* u32 count, [120-byte UiQuad]... */
+    FERRO_HOST_OP_DRAW_RADIAL_GRADIENT_RECT   = 0x3A, /* f32 x,y,w,h,rx,ry, cx,cy,ox,oy,grx,gry, u32 spread, stop_count, stops... */
+    FERRO_HOST_OP_DRAW_GRADIENT_GEOMETRY      = 0x3B, /* u64 geom_handle, u32 is_radial, spread, f32 p0..p5, u32 stop_count, stops... */
+    FERRO_HOST_OP_DRAW_STROKE_GEOMETRY_EXT    = 0x3C, /* u64 geom_handle, u32 rgba8, f32 width, u32 cap, join, f32 miter, dash_off, u32 dash_cnt, dashes... */
+    FERRO_HOST_OP_DRAW_ROUNDED_RECT_EXT       = 0x3D, /* f32 x,y,w,h, tl,tr,br,bl, u32 fill, stroke, f32 sw, u32 cap, join, f32 miter, dash_off, u32 dash_cnt, dashes... */
     FERRO_HOST_OP_PUSH_CLIP_RECT              = 0x40, /* f32 x, y, w, h, rx, ry */
     FERRO_HOST_OP_PUSH_CLIP_GEOMETRY          = 0x41, /* u64 geom_handle */
     FERRO_HOST_OP_PUSH_TRANSFORM              = 0x42, /* f32 m11, m12, m21, m22, m31, m32 */
     FERRO_HOST_OP_PUSH_OPACITY                = 0x43, /* f32 opacity */
     FERRO_HOST_OP_PUSH_BLEND_MODE             = 0x44, /* u32 blend_mode */
     FERRO_HOST_OP_POP                         = 0x45, /* u32 count */
+    FERRO_HOST_OP_PUSH_OPACITY_MASK_GRADIENT  = 0x46, /* f32 x,y,w,h, x0,y0,x1,y1, u32 spread, stop_count, stops... */
+    FERRO_HOST_OP_PUSH_OPACITY_MASK_BITMAP    = 0x47, /* u64 bmp_handle, f32 x,y,w,h, opacity */
 
     /* Frame commit op (0x70) */
     FERRO_HOST_OP_COMMIT_AND_RENDER           = 0x70, /* f64 timestamp_sec */
@@ -699,6 +716,43 @@ typedef struct FerroHostApi {
         FerroHostHandle target,
         uint32_t visual_id,
         uint32_t property_id);
+
+    /* 52..61: Additive Windowing, Chrome, Font & Positioned GlyphRun Extensions */
+    FerroHostStatus (*window_activate)(FerroHostHandle win);
+    FerroHostStatus (*window_set_ime_active)(FerroHostHandle win, uint32_t active);
+    FerroHostStatus (*window_set_size_constraints)(
+        FerroHostHandle win,
+        float min_w,
+        float min_h,
+        float max_w,
+        float max_h);
+    FerroHostStatus (*window_set_opacity)(FerroHostHandle win, float opacity);
+    FerroHostStatus (*window_set_chrome_flags)(FerroHostHandle win, uint32_t mask, uint32_t values);
+    FerroHostStatus (*window_set_z_order)(FerroHostHandle win, uint32_t mode);
+    FerroHostStatus (*window_point_to_screen)(
+        FerroHostHandle win,
+        float client_x,
+        float client_y,
+        int32_t* out_screen_x,
+        int32_t* out_screen_y);
+    FerroHostStatus (*window_begin_move_drag)(FerroHostHandle win);
+    FerroHostStatus (*font_load_bytes)(
+        FerroHostHandle renderer,
+        const uint8_t* data,
+        uint32_t len,
+        uint32_t face_index,
+        FerroHostHandle* out_font);
+    FerroHostStatus (*glyph_run_create_positioned)(
+        FerroHostHandle renderer,
+        FerroHostHandle font_handle,
+        float font_size,
+        const uint16_t* glyph_ids,
+        const float* advances,
+        const float* offsets_xy,
+        uint32_t glyph_count,
+        float baseline_x,
+        float baseline_y,
+        FerroHostHandle* out_glyph_run);
 } FerroHostApi;
 
 /* ============================================================================
@@ -897,6 +951,42 @@ FerroHostStatus ferro_host_animation_stop(
     FerroHostHandle target,
     uint32_t visual_id,
     uint32_t property_id);
+
+FerroHostStatus ferro_host_window_activate(FerroHostHandle win);
+FerroHostStatus ferro_host_window_set_ime_active(FerroHostHandle win, uint32_t active);
+FerroHostStatus ferro_host_window_set_size_constraints(
+    FerroHostHandle win,
+    float min_w,
+    float min_h,
+    float max_w,
+    float max_h);
+FerroHostStatus ferro_host_window_set_opacity(FerroHostHandle win, float opacity);
+FerroHostStatus ferro_host_window_set_chrome_flags(FerroHostHandle win, uint32_t mask, uint32_t values);
+FerroHostStatus ferro_host_window_set_z_order(FerroHostHandle win, uint32_t mode);
+FerroHostStatus ferro_host_window_point_to_screen(
+    FerroHostHandle win,
+    float client_x,
+    float client_y,
+    int32_t* out_screen_x,
+    int32_t* out_screen_y);
+FerroHostStatus ferro_host_window_begin_move_drag(FerroHostHandle win);
+FerroHostStatus ferro_host_font_load_bytes(
+    FerroHostHandle renderer,
+    const uint8_t* data,
+    uint32_t len,
+    uint32_t face_index,
+    FerroHostHandle* out_font);
+FerroHostStatus ferro_host_glyph_run_create_positioned(
+    FerroHostHandle renderer,
+    FerroHostHandle font_handle,
+    float font_size,
+    const uint16_t* glyph_ids,
+    const float* advances,
+    const float* offsets_xy,
+    uint32_t glyph_count,
+    float baseline_x,
+    float baseline_y,
+    FerroHostHandle* out_glyph_run);
 
 #ifdef __cplusplus
 }

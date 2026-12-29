@@ -5,15 +5,17 @@
 use crate::abi::*;
 use crate::store::set_last_error;
 use ferroui_geometry::{PixelSize, Point, Size, Vector};
-use ferroui_graphics_contracts::{AlphaFormat, PixelFormat};
+use ferroui_graphics_contracts::{AlphaFormat, IPlatformGraphics, PixelFormat};
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
 use ferroui_render::{RenderBackendKind, Renderer};
 use ferroui_rendering_contracts::media::immutable::ImmutablePen;
 use ferroui_rendering_contracts::media::text_formatting::{GlyphInfo, TextShaperOptions};
 use ferroui_rendering_contracts::media::{
-    FillRule, FontStretch, FontStyle, FontWeight, GeometryCombineMode, SweepDirection,
+    FillRule, FontStretch, FontStyle, FontWeight, GeometryCombineMode, GlyphTypeface, SweepDirection,
 };
 use ferroui_rendering_contracts::{IGeometryImpl, IGlyphRunImpl, SharedBitmapImpl};
 use std::io::Cursor;
+use std::rc::Rc;
 use std::sync::Arc;
 
 pub struct HostRenderer {
@@ -31,6 +33,30 @@ pub struct HostGeometry {
 
 pub struct HostGlyphRun {
     pub glyph_run: Arc<dyn IGlyphRunImpl>,
+}
+
+pub struct HostFont {
+    pub typeface: Rc<GlyphTypeface>,
+}
+
+/// Resolves any active `IPlatformGraphics` provider registered by the OS windowing backend
+/// (`MetalPlatformGraphics` on macOS, `Win32Platform` on Windows, `FerroX11Platform` on Linux).
+pub fn resolve_platform_graphics() -> Option<Arc<dyn IPlatformGraphics>> {
+    FerroLocator::current()
+        .get_service::<Arc<dyn IPlatformGraphics>>()
+        .map(|rc| Arc::clone(&*rc))
+}
+
+/// Attaches the ambient `IPlatformGraphics` provider to `renderer` when present so GPU backends
+/// (QuartzMetal, ProGPU/Metal, VelloGpu/Hybrid, Skia GPU) bind directly to hardware swapchains.
+pub fn attach_platform_graphics(renderer: Renderer) -> Renderer {
+    if renderer.platform_graphics().is_some() {
+        return renderer;
+    }
+    if let Some(gfx) = resolve_platform_graphics() {
+        return renderer.with_platform_graphics(gfx);
+    }
+    renderer
 }
 
 impl HostRenderer {
@@ -59,23 +85,39 @@ impl HostRenderer {
     }
 
     fn create_auto(max_gpu_cache: u64) -> Result<Self, FerroHostStatus> {
-        #[cfg(feature = "vello-cpu")]
+        if let Ok(env_val) = std::env::var("FERROUI_HOST_RENDER_BACKEND") {
+            let norm = env_val.trim().to_ascii_lowercase().replace(['-', '_', '.'], "");
+            let override_res = match norm.as_str() {
+                "vellocpu" | "software" | "headless" => Some(Self::create_vello_cpu()),
+                "vellohybrid" => Some(Self::create_vello_hybrid(max_gpu_cache)),
+                "vellogpu" => Some(Self::create_vello_gpu(max_gpu_cache)),
+                "skia" => Some(Self::create_skia(max_gpu_cache)),
+                "direct2d" | "d2d" => Some(Self::create_direct2d()),
+                "quartz" => Some(Self::create_quartz()),
+                "progpu" => Some(Self::create_progpu()),
+                "progpurust" => Some(Self::create_progpu_rust()),
+                _ => None,
+            };
+            if let Some(Ok(r)) = override_res {
+                return Ok(r);
+            }
+        }
+        // Prefer hardware-accelerated GPU backends when compiled in; fall back to VelloCpu.
+        #[cfg(all(feature = "direct2d", windows))]
         {
             let _ = max_gpu_cache;
-            return Self::create_vello_cpu();
+            return Self::create_direct2d();
         }
-        #[cfg(all(not(feature = "vello-cpu"), feature = "skia"))]
-        {
-            return Self::create_skia(max_gpu_cache);
-        }
-        #[cfg(all(not(feature = "vello-cpu"), not(feature = "skia"), feature = "progpu-rust"))]
+        #[cfg(all(
+            not(all(feature = "direct2d", windows)),
+            feature = "progpu-rust"
+        ))]
         {
             let _ = max_gpu_cache;
             return Self::create_progpu_rust();
         }
         #[cfg(all(
-            not(feature = "vello-cpu"),
-            not(feature = "skia"),
+            not(all(feature = "direct2d", windows)),
             not(feature = "progpu-rust"),
             feature = "progpu"
         ))]
@@ -84,8 +126,7 @@ impl HostRenderer {
             return Self::create_progpu();
         }
         #[cfg(all(
-            not(feature = "vello-cpu"),
-            not(feature = "skia"),
+            not(all(feature = "direct2d", windows)),
             not(feature = "progpu-rust"),
             not(feature = "progpu"),
             feature = "quartz",
@@ -96,17 +137,38 @@ impl HostRenderer {
             return Self::create_quartz();
         }
         #[cfg(all(
-            not(feature = "vello-cpu"),
-            not(feature = "skia"),
+            not(all(feature = "direct2d", windows)),
             not(feature = "progpu-rust"),
             not(feature = "progpu"),
             not(all(feature = "quartz", any(target_os = "macos", target_os = "ios"))),
-            feature = "direct2d",
-            windows
+            feature = "vello-gpu"
+        ))]
+        {
+            return Self::create_vello_gpu(max_gpu_cache);
+        }
+        #[cfg(all(
+            not(all(feature = "direct2d", windows)),
+            not(feature = "progpu-rust"),
+            not(feature = "progpu"),
+            not(all(feature = "quartz", any(target_os = "macos", target_os = "ios"))),
+            not(feature = "vello-gpu"),
+            feature = "skia"
+        ))]
+        {
+            return Self::create_skia(max_gpu_cache);
+        }
+        #[cfg(all(
+            not(all(feature = "direct2d", windows)),
+            not(feature = "progpu-rust"),
+            not(feature = "progpu"),
+            not(all(feature = "quartz", any(target_os = "macos", target_os = "ios"))),
+            not(feature = "vello-gpu"),
+            not(feature = "skia"),
+            feature = "vello-cpu"
         ))]
         {
             let _ = max_gpu_cache;
-            return Self::create_direct2d();
+            return Self::create_vello_cpu();
         }
         #[allow(unreachable_code)]
         {
@@ -144,7 +206,7 @@ impl HostRenderer {
                 opts.max_gpu_resource_size_bytes = Some(max_gpu_cache.min(i64::MAX as u64) as i64);
             }
             Ok(Self {
-                renderer: Renderer::vello(opts),
+                renderer: attach_platform_graphics(Renderer::vello(opts)),
                 active_backend: FERRO_HOST_REN_VELLO_HYBRID,
             })
         }
@@ -169,7 +231,7 @@ impl HostRenderer {
                 opts.max_gpu_resource_size_bytes = Some(max_gpu_cache.min(i64::MAX as u64) as i64);
             }
             Ok(Self {
-                renderer: Renderer::vello(opts),
+                renderer: attach_platform_graphics(Renderer::vello(opts)),
                 active_backend: FERRO_HOST_REN_VELLO_GPU,
             })
         }
@@ -189,7 +251,7 @@ impl HostRenderer {
                 opts.max_gpu_resource_size_bytes = Some(max_gpu_cache.min(i64::MAX as u64) as i64);
             }
             Ok(Self {
-                renderer: Renderer::skia(opts),
+                renderer: attach_platform_graphics(Renderer::skia(opts)),
                 active_backend: FERRO_HOST_REN_SKIA,
             })
         }
@@ -205,7 +267,7 @@ impl HostRenderer {
         #[cfg(all(feature = "direct2d", windows))]
         {
             Ok(Self {
-                renderer: Renderer::direct2d(),
+                renderer: attach_platform_graphics(Renderer::direct2d()),
                 active_backend: FERRO_HOST_REN_DIRECT2D,
             })
         }
@@ -220,7 +282,7 @@ impl HostRenderer {
         #[cfg(all(feature = "quartz", any(target_os = "macos", target_os = "ios")))]
         {
             Ok(Self {
-                renderer: Renderer::quartz(),
+                renderer: attach_platform_graphics(Renderer::quartz()),
                 active_backend: FERRO_HOST_REN_QUARTZ,
             })
         }
@@ -240,7 +302,7 @@ impl HostRenderer {
                 render_interface,
                 font_manager,
                 Some(text_shaper),
-                None,
+                resolve_platform_graphics(),
             );
             Ok(Self {
                 renderer,
@@ -264,7 +326,7 @@ impl HostRenderer {
                 render_interface,
                 font_manager,
                 Some(text_shaper),
-                None,
+                resolve_platform_graphics(),
             );
             Ok(Self {
                 renderer,
@@ -321,22 +383,23 @@ impl HostRenderer {
                 stride as i32,
             )
         } else {
-            // Convert RGBA8 -> BGRA8 for backends that only accept BGRA8888.
+            // Convert straight RGBA8 -> premultiplied BGRA8 for backends that only accept BGRA8888 (e.g. Direct2D).
             let tight_stride = (width as usize) * 4;
             let mut bgra = vec![0u8; tight_stride * (height as usize)];
             for row in 0..(height as usize) {
                 let src_row = &rgba[row * (stride as usize)..row * (stride as usize) + tight_stride];
                 let dst_row = &mut bgra[row * tight_stride..(row + 1) * tight_stride];
                 for (src_px, dst_px) in src_row.chunks_exact(4).zip(dst_row.chunks_exact_mut(4)) {
-                    dst_px[0] = src_px[2];
-                    dst_px[1] = src_px[1];
-                    dst_px[2] = src_px[0];
+                    let a = src_px[3] as u16;
+                    dst_px[0] = ((src_px[2] as u16 * a + 127) / 255) as u8;
+                    dst_px[1] = ((src_px[1] as u16 * a + 127) / 255) as u8;
+                    dst_px[2] = ((src_px[0] as u16 * a + 127) / 255) as u8;
                     dst_px[3] = src_px[3];
                 }
             }
             ri.load_bitmap_from_pixels(
                 PixelFormat::BGRA8888,
-                AlphaFormat::Unpremul,
+                AlphaFormat::Premul,
                 &bgra,
                 size,
                 dpi,
@@ -500,6 +563,58 @@ impl HostRenderer {
         Ok(HostGeometry { geometry: combined })
     }
 
+    /// Loads raw TrueType/OpenType font bytes into a retained `HostFont` typeface handle.
+    pub fn load_font_bytes(&self, bytes: &[u8]) -> Result<HostFont, FerroHostStatus> {
+        if bytes.is_empty() {
+            set_last_error("font byte buffer is empty");
+            return Err(FERRO_HOST_ERR_INVALID_ARG);
+        }
+        let typeface = self.renderer.load_font_bytes(bytes).map_err(|err| {
+            set_last_error(format!("font load_font_bytes failed: {err}"));
+            FERRO_HOST_ERR_BACKEND_ERROR
+        })?;
+        Ok(HostFont { typeface })
+    }
+
+    /// Creates a positioned `IGlyphRunImpl` directly from pre-shaped glyph indices,
+    /// advance widths, and optional per-glyph `(dx, dy)` offsets (WPF `GlyphRun` / WinForms exact path).
+    #[allow(clippy::too_many_arguments)]
+    pub fn create_glyph_run_positioned(
+        &self,
+        font: &HostFont,
+        font_size: f32,
+        glyph_ids: &[u16],
+        advances: Option<&[f32]>,
+        offsets_xy: Option<&[f32]>,
+        baseline_origin: Point,
+    ) -> Result<Arc<dyn IGlyphRunImpl>, FerroHostStatus> {
+        let em = if font_size > 0.0 && font_size.is_finite() { font_size as f64 } else { 14.0 };
+        let design_em = font.typeface.metrics().design_em_height.max(1) as f64;
+        let scale = em / design_em;
+        let mut glyphs = Vec::with_capacity(glyph_ids.len());
+        for (i, &gid) in glyph_ids.iter().enumerate() {
+            let adv = match advances {
+                Some(advs) if i < advs.len() => advs[i] as f64,
+                _ => font
+                    .typeface
+                    .try_get_horizontal_glyph_advance(gid)
+                    .unwrap_or((design_em * 0.55) as u16) as f64
+                    * scale,
+            };
+            let offset = match offsets_xy {
+                Some(offs) if i * 2 + 1 < offs.len() => {
+                    Vector::new(offs[i * 2] as f64, offs[i * 2 + 1] as f64)
+                }
+                _ => Vector::new(0.0, 0.0),
+            };
+            glyphs.push(GlyphInfo::with_offset(gid, i as i32, adv, offset));
+        }
+        Ok(self
+            .renderer
+            .render_interface()
+            .create_glyph_run(&font.typeface, em, &glyphs, baseline_origin))
+    }
+
     /// Shapes `text` into a backend `IGlyphRunImpl`. Uses the active text shaper (HarfBuzz,
     /// CoreText, DirectWrite, ProGPU) when available, and falls back to direct `GlyphTypeface`
     /// cmap + horizontal advance metrics when no shaper is compiled in.
@@ -642,15 +757,49 @@ impl HostRenderer {
 
         for raw_line in text.split('\n') {
             let raw_line = raw_line.strip_suffix('\r').unwrap_or(raw_line);
-            let w = measure_line(raw_line);
             if let Some(limit) = wrap_limit {
-                if w > limit && limit > 0.0 {
-                    let wrapped = (w / limit).ceil().max(1.0) as u32;
-                    line_count = line_count.saturating_add(wrapped);
-                    max_line_w = max_line_w.max(limit);
-                    continue;
+                if limit > 0.0 && !raw_line.is_empty() {
+                    let full_w = measure_line(raw_line);
+                    if full_w > limit {
+                        // Word-boundary wrapping instead of naive division.
+                        let mut cur = String::new();
+                        let mut cur_w = 0.0f64;
+                        for token in raw_line.split_inclusive(char::is_whitespace) {
+                            let tok_w = measure_line(token);
+                            if !cur.is_empty() && cur_w + tok_w > limit {
+                                max_line_w = max_line_w.max(cur_w);
+                                line_count = line_count.saturating_add(1);
+                                cur.clear();
+                                cur_w = 0.0;
+                            }
+                            if tok_w > limit && cur.is_empty() {
+                                // Single overlong word: break by grapheme/char.
+                                for ch in token.chars() {
+                                    let mut tmp = [0u8; 4];
+                                    let cw = measure_line(ch.encode_utf8(&mut tmp));
+                                    if !cur.is_empty() && cur_w + cw > limit {
+                                        max_line_w = max_line_w.max(cur_w);
+                                        line_count = line_count.saturating_add(1);
+                                        cur.clear();
+                                        cur_w = 0.0;
+                                    }
+                                    cur.push(ch);
+                                    cur_w += cw;
+                                }
+                            } else {
+                                cur.push_str(token);
+                                cur_w += tok_w;
+                            }
+                        }
+                        if !cur.is_empty() {
+                            max_line_w = max_line_w.max(cur_w);
+                            line_count = line_count.saturating_add(1);
+                        }
+                        continue;
+                    }
                 }
             }
+            let w = measure_line(raw_line);
             line_count = line_count.saturating_add(1);
             max_line_w = max_line_w.max(w);
         }
