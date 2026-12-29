@@ -1586,8 +1586,7 @@ impl HostTarget {
                         }
                     }
                     if let Some(opaque_rect) = item.opaque_occluder_rect {
-                        let area = (opaque_rect.width as i64).max(0) * (opaque_rect.height as i64).max(0);
-                        if area >= 4096 && self.scratch_occluded.rect_count() < 64 {
+                        if self.scratch_occluded.rect_count() < 64 {
                             self.scratch_occluded.add_rect(opaque_rect);
                         }
                     }
@@ -2536,8 +2535,7 @@ fn collect_visuals_imm(
 
     let has_draw_content = match v.kind {
         VisualKind::DrawList => !v.draw_list.is_empty(),
-        VisualKind::SolidColor => true,
-        VisualKind::Container | VisualKind::Layer => v.solid_color.a > 0 || v.drop_shadow.is_some(),
+        VisualKind::SolidColor | VisualKind::Container | VisualKind::Layer => true,
     };
 
     let needs_group = !v.children.is_empty()
