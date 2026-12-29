@@ -101,6 +101,10 @@ impl ferroui_rendering_contracts::platform::IOptionalFeatureProvider for Standal
 }
 
 impl IPlatformGraphicsContext for StandaloneSurfaceGraphicsContext {
+    fn as_any(&self) -> &(dyn std::any::Any + 'static) {
+        self
+    }
+
     fn is_lost(&self) -> bool {
         false
     }
