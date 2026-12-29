@@ -90,7 +90,7 @@ ferro_markup_type!(class DataValidationViewModel {
         DataAnnotationsSample: Option<String> {
             get: |this: &Rc<DataValidationViewModel>| this.data_annotations_sample(),
             set: |this: &Rc<DataValidationViewModel>, value: Option<String>| this.set_data_annotations_sample(value)
-        },
+        } [EmailAddress],
         Converter: ErrorConverter { get: |this: &Rc<DataValidationViewModel>| this.converter() },
         ExceptionInsideSetterSample: Option<String> {
             get: |this: &Rc<DataValidationViewModel>| this.exception_inside_setter_sample(),

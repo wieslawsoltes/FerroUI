@@ -121,6 +121,7 @@ ferro_markup_type!(class IndeiErrorViewModel {
         },
     ],
     notify_property_changed: IndeiErrorViewModel,
+    notify_data_error_info: IndeiErrorViewModel,
 });
 
 #[cfg(test)]

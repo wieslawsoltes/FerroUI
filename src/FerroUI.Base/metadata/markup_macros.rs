@@ -81,6 +81,10 @@
 ///   handle) and implements `INotifyPropertyChanged`. Bindings resolved
 ///   through metadata subscribe through it, for a value held as `T` (the
 ///   box is the shared object) or as `Rc<T>`.
+/// * `notify_data_error_info: T` — the type reports data validation errors:
+///   `T` is the Rust type of its untyped form (the first handle) and
+///   implements `INotifyDataErrorInfo`. `IndeiValidationPlugin` observes it
+///   for a value held as `T` or as `Rc<T>`.
 /// * `type_info: X` — for a `static` type declared with
 ///   [`ferro_static_type!`](crate::ferro_static_type): links the metadata to
 ///   its runtime type (found with `MarkupType::find_by_type_info`).
@@ -648,6 +652,21 @@ macro_rules! __ferro_markup_items {
                 ::std::option::Option::None => value
                     .downcast_ref::<::std::rc::Rc<$object>>()
                     .map(|object| &**object as &dyn $crate::data::model::INotifyPropertyChanged),
+            }
+        });
+        $crate::__ferro_markup_items!($m, $this, $paths; $($($rest)*)?);
+    };
+
+    ($m:ident, $this:ty, $paths:ident; notify_data_error_info: $object:ty $(, $($rest:tt)*)?) => {
+        $m.notify_data_error_info = ::std::option::Option::Some(|value| {
+            // The object itself (the box is the shared object) or its handle.
+            match value.downcast_ref::<$object>() {
+                ::std::option::Option::Some(object) => ::std::option::Option::Some(
+                    object as &dyn $crate::data::model::INotifyDataErrorInfo,
+                ),
+                ::std::option::Option::None => value
+                    .downcast_ref::<::std::rc::Rc<$object>>()
+                    .map(|object| &**object as &dyn $crate::data::model::INotifyDataErrorInfo),
             }
         });
         $crate::__ferro_markup_items!($m, $this, $paths; $($($rest)*)?);
@@ -1601,6 +1620,9 @@ macro_rules! __ferro_markup_fns {
         $crate::__ferro_markup_fns!($this, $value; $($($rest)*)?);
     };
     ($this:ty, $value:ty; notify_property_changed: $object:ty $(, $($rest:tt)*)?) => {
+        $crate::__ferro_markup_fns!($this, $value; $($($rest)*)?);
+    };
+    ($this:ty, $value:ty; notify_data_error_info: $object:ty $(, $($rest:tt)*)?) => {
         $crate::__ferro_markup_fns!($this, $value; $($($rest)*)?);
     };
     ($this:ty, $value:ty; type_info: $type_info:ty $(, $($rest:tt)*)?) => {

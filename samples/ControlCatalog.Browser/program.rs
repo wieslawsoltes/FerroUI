@@ -75,7 +75,9 @@ use ferroui_browser::{BrowserPlatformOptions, BrowserRenderer, BrowserRenderingM
 use ferroui_platform_integration::browser::{
     default_browser_platform_options, default_browser_renderer, BrowserAppBuilder, BrowserRendererExt,
 };
-use ferroui_controls::{AppBuilder, Application, Button, Image, NavigationPage, TextBlock, TextBox, TopLevel};
+use ferroui_controls::{
+    AppBuilder, Application, Button, DataValidationErrors, Image, NavigationPage, TextBlock, TextBox, TopLevel,
+};
 use ferroui_fonts_inter::AppBuilderExtension;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -195,9 +197,23 @@ pub fn catalog_state() -> String {
         let (text, extra) = if let Some(text_block) = visual.cast::<TextBlock>() {
             (text_block.text(), format!(",\"font\":{}", font(text_block.font_family())))
         } else if let Some(text_box) = visual.cast::<TextBox>() {
-            (text_box.text(), format!(",\"font\":{}", font(text_box.font_family())))
+            let has_error = DataValidationErrors::get_has_errors(&text_box);
+            let error_texts: Vec<String> = DataValidationErrors::get_errors(&text_box)
+                .unwrap_or_default()
+                .iter()
+                .map(|error| json_string(&ferroui_base::data::core::ValueTypes::to_display_string(Some(error))))
+                .collect();
+            (
+                text_box.text(),
+                format!(
+                    ",\"font\":{},\"hasError\":{has_error},\"errors\":[{}]",
+                    font(text_box.font_family()),
+                    error_texts.join(",")
+                ),
+            )
         } else if visual.cast::<Button>().is_some()
             || matches!(visual.get_type().name(), "QrPreview" | "Viewport3D" | "ProgressRing")
+            || visual.name().as_deref() == Some("InlineErrorIcon")
         {
             (None, String::new())
         } else if let Some(image) = visual.cast::<Image>() {
@@ -466,11 +482,14 @@ fn json_string(text: &str) -> String {
 
 /// The application builder of the catalog.
 pub fn build_ferro_app() -> AppBuilder {
-    App::with_theme_fonts(AppBuilder::configure::<App>()).with_inter_font().with(Rc::new(FontManagerOptions {
-        default_family_name: Some("fonts:Inter#Inter".to_string()),
-        font_fallbacks: Some(App::font_fallbacks()),
-        ..Default::default()
-    }))
+    App::with_theme_fonts(AppBuilder::configure::<App>())
+        .with_inter_font()
+        .with_data_annotations_validation()
+        .with(Rc::new(FontManagerOptions {
+            default_family_name: Some("fonts:Inter#Inter".to_string()),
+            font_fallbacks: Some(App::font_fallbacks()),
+            ..Default::default()
+        }))
 }
 
 /// The query string of an absolute address: what follows the first `?`, up

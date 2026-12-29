@@ -230,12 +230,6 @@ rust = "data/core/plugins/method_accessor_plugin.rs"
 types = { ReflectionMethodAccessorPlugin = "MethodAccessorPlugin" }
 reason = "the plugin that matches a method by name is `MethodAccessorPlugin`, which finds the method in the markup metadata (`markup_members::find_best_command_method`) or the binding metadata of the source instead of reflecting over its type"
 
-[[map]]
-project = "Avalonia.Base"
-upstream = ["Data/Core/Plugins/DataAnnotationsValidationPlugin.cs"]
-kind = "not-applicable"
-reason = "validates against the `System.ComponentModel.DataAnnotations` attributes of a property, read by reflection: Rust has no attributes on members and the port declares none for validation (DEVIATIONS.md, Bindings)"
-
 # Styling
 
 [[map]]

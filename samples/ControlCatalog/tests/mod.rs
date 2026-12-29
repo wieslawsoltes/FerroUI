@@ -25,6 +25,7 @@ mod calendar_page;
 #[cfg(not(feature = "runtime-markup"))]
 mod compiled_markup;
 mod custom_effects_pages;
+mod data_validation_page;
 mod gaps;
 mod gaps_a;
 mod gaps_b;

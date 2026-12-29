@@ -105,9 +105,8 @@
 //!
 //! Not ported, because the platforms and options they name do not exist
 //! yet: the command line switches `--wait-for-attach`,
-//! `--full-headless`, `--dxgi`, and of the application builder the data
-//! annotations validation, the X11, Vulkan and composition
-//! options, the Inter font and the native control
+//! `--full-headless`, `--dxgi`, and of the application builder the X11,
+//! Vulkan and composition options, the Inter font and the native control
 //! samples of `NativeControls/` for Windows and macOS
 //! (`EmbedSample.Implementation`). The one for Linux is ported
 //! (`NativeControls/Gtk`).
@@ -252,7 +251,9 @@ pub fn build_ferro_app_with_args(args: &[String]) -> Result<AppBuilder, String> 
 }
 
 fn build_ferro_app_with_renderer(args: &[String], requested: Option<&str>) -> Result<AppBuilder, String> {
-    let builder = App::with_theme_fonts(configure_platform(smoke_platform_options(AppBuilder::configure::<App>())));
+    let builder = App::with_theme_fonts(configure_platform(smoke_platform_options(
+        AppBuilder::configure::<App>().with_data_annotations_validation(),
+    )));
     #[cfg(target_os = "linux")]
     let builder = use_wayland_of_the_environment(builder);
     let builder = apply_requested_renderer(builder, requested)?;

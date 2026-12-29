@@ -972,6 +972,7 @@ impl Builder {
         let base = body.base.as_ref().map(|tokens| self.rust_type(tokens, site, self_type));
         let type_info = body.type_info.as_ref().map(|tokens| self.rust_type(tokens, site, self_type));
         let notify = body.notify_property_changed.as_ref().map(|tokens| self.rust_type(tokens, site, self_type));
+        let notify_errors = body.notify_data_error_info.as_ref().map(|tokens| self.rust_type(tokens, site, self_type));
         let generic = body.generic.as_ref().map(|(definition, arguments)| GenericModel { definition: definition.clone(), arguments: self.rust_types(arguments, site, self_type) });
         let parse = body.parse.as_ref().map(|tokens| self.callable(tokens, site, self_type));
         let constructors: Vec<MemberModel> =
@@ -1002,6 +1003,7 @@ impl Builder {
         type_.base = type_.base.take().or(base);
         type_.type_info = type_info.or(type_.type_info.take());
         type_.notify_property_changed = notify.or(type_.notify_property_changed.take());
+        type_.notify_data_error_info = notify_errors.or(type_.notify_data_error_info.take());
         type_.generic = generic.or(type_.generic.take());
         type_.parse = parse.or(type_.parse.take());
         if body.content.is_some() {

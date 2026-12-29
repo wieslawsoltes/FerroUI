@@ -1,6 +1,7 @@
 //! Binding plugins: how members are read, written, observed and validated.
 
 mod binding_plugins;
+mod data_annotations_validation_plugin;
 mod data_validation_base;
 mod exception_validation_plugin;
 mod ferro_property_accessor_plugin;
@@ -18,6 +19,7 @@ mod task_stream_plugin;
 mod untyped_accessor_plugin;
 
 pub use binding_plugins::BindingPlugins;
+pub use data_annotations_validation_plugin::DataAnnotationsValidationPlugin;
 pub use data_validation_base::DataValidationBase;
 pub use exception_validation_plugin::ExceptionValidationPlugin;
 pub use ferro_property_accessor_plugin::{FerroPropertyAccessor, FerroPropertyAccessorPlugin};
