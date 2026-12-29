@@ -47,7 +47,6 @@ fn main() {
     for library in [
         "d3d11",
         "dxgi",
-        "dcomp",
         "dxguid",
         "d2d1",
         "dwrite",

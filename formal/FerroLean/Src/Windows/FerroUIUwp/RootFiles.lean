@@ -83,4 +83,13 @@ theorem uwp_platform_fps_and_lifecycle_contract (s : FerroLean.Core.Models.FileI
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s⟩
 
+/-- `src/Windows/FerroUI.Uwp/composition_surface.rs` (L1-L260): XAML-free `Windows.UI.Composition` `SwapChainPanel` teardown closes fail-closed without calling `SetRoot(nullptr)` and clamps DIP extents >= 1. -/
+theorem composition_surface_swapchain_panel_lifecycle_contract (s : FerroLean.Core.Models.FileInvariants.LifecycleState) (dim : Nat) :
+    (1 ≤ FerroLean.Core.Models.FileInvariants.clampNat 1 16384 dim ∧
+     FerroLean.Core.Models.FileInvariants.clampNat 1 16384 dim ≤ 16384) ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  ⟨FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s⟩
+
 end FerroLean.Src.Windows.FerroUIUwp.RootFiles

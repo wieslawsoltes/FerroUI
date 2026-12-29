@@ -12,7 +12,7 @@
 # Portal authentication is turned on in Dev Home. The downloaded builds are kept in FERROUI_BUILD_CACHE
 # (by default a folder of the temporary directory), the newest three.
 #
-# Use --app controller (default), --app catalog, or --app probe before the optional folder.
+# Use --app controller (default), --app catalog, --app probe, or --app renderers before the optional folder.
 # It only installs and launches the selected sample's package. It never uninstalls a package: an older build of
 # the sample is replaced by the install, as every build has a higher version.
 set -euo pipefail
@@ -25,17 +25,18 @@ fi
 APP=controller
 if [[ "${1:-}" == --app ]]; then
   APP="${2:-}"
-  [[ -n "$APP" ]] || { echo "Usage: $0 [--app controller|catalog|probe] [package-dir]" >&2; exit 2; }
+  [[ -n "$APP" ]] || { echo "Usage: $0 [--app controller|catalog|probe|renderers] [package-dir]" >&2; exit 2; }
   shift 2
 fi
 case "$APP" in
   controller) ARTIFACT=xbox-controller-msix; EXPECTED_NAME=FerroUI.XboxController ;;
   catalog) ARTIFACT=control-catalog-xbox-msix; EXPECTED_NAME=FerroUI.ControlCatalog ;;
   probe) ARTIFACT=xbox-angle-probe-msix; EXPECTED_NAME=FerroUI.AngleProbe ;;
-  *) echo "Unknown app '$APP'. Choose controller, catalog or probe." >&2; exit 2 ;;
+  renderers) ARTIFACT=xbox-renderer-probe-msix; EXPECTED_NAME=FerroUI.RendererProbe ;;
+  *) echo "Unknown app '$APP'. Choose controller, catalog, probe or renderers." >&2; exit 2 ;;
 esac
 if (( $# > 1 )) || [[ "${1:-}" == -* ]]; then
-  echo "Usage: $0 [--app controller|catalog|probe] [package-dir]" >&2
+  echo "Usage: $0 [--app controller|catalog|probe|renderers] [package-dir]" >&2
   exit 2
 fi
 

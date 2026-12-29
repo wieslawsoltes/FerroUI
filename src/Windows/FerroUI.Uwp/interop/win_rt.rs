@@ -82,6 +82,26 @@ mod imp {
             iid: *const Guid,
             factory: *mut *mut std::ffi::c_void,
         ) -> i32;
+        fn RoActivateInstance(
+            activatable_class_id: isize,
+            instance: *mut *mut std::ffi::c_void,
+        ) -> i32;
+    }
+
+    /// Activates a default-constructible Windows Runtime class on this thread's apartment via
+    /// `api-ms-win-core-winrt-l1-1-0!RoActivateInstance` (avoiding a `combase.dll` import).
+    pub(crate) fn activate_instance<T: Interface>(class_name: &str) -> Result<ComPtr<T>, HResult> {
+        let name = HStringInterop::new(Some(class_name))?;
+        let mut pointer = std::ptr::null_mut();
+        // SAFETY: `name` lives through the call and `pointer` is a valid out pointer.
+        let result = unsafe { RoActivateInstance(name.handle(), &mut pointer) };
+        if result < 0 {
+            return Err(HResult(result as u32));
+        }
+        // SAFETY: `RoActivateInstance` returned an owning `IInspectable*` reference.
+        let inspectable = unsafe { ComPtr::<ferroui_microcom::IUnknown>::from_raw(pointer.cast()) }
+            .ok_or(HResult::POINTER)?;
+        inspectable.cast::<T>()
     }
 
     /// The activation factory, or the interface of the static members, of

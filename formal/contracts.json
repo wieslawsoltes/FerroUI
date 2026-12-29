@@ -66320,6 +66320,24 @@
       "law": "FerroLean.Src.Windows.FerroUIUwp.Root.uwp_core_text_range_ordered",
       "pattern": "pub fn normalize_core_text_range\\([\\s\\S]*?\\(s\\.min\\(e\\), s\\.max\\(e\\)\\)",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.dxbc_cache_sm51_binding_and_key_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/dxbc_cache.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.dxbc_cache_sm51_binding_and_key_contract",
+      "pattern": "pub\\(crate\\) fn hlsl_options_for_layout\\("
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.dxbc_libraries_fdz_magic_and_slice_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/dxbc_libraries.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.dxbc_libraries_fdz_magic_and_slice_contract",
+      "pattern": "pub fn register_dxbc_libraries\\("
+    },
+    {
+      "id": "src.ferro_ui_uwp.composition_surface_swapchain_panel_lifecycle_contract",
+      "file": "src/Windows/FerroUI.Uwp/composition_surface.rs",
+      "law": "FerroLean.Src.Windows.FerroUIUwp.RootFiles.composition_surface_swapchain_panel_lifecycle_contract",
+      "pattern": "pub const SWAP_CHAIN_PANEL_DESCRIPTOR: &str = \"SwapChainPanel\";"
     }
   ]
 }

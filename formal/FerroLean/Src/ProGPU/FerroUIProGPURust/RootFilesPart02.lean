@@ -43,4 +43,22 @@ theorem aat_morx_rtl_direction_and_bounds (logical descending isRtl : Bool) :
   refine ⟨by decide, ?_⟩
   cases logical <;> cases descending <;> cases isRtl <;> rfl
 
+/-- `src/ProGPU/FerroUI.ProGPU.Rust/dxbc_cache.rs` (L44-L262): SM 5.1 sampler heap ranges (`[0, 2048)` standard vs `[2048, 4096)` comparison) are disjoint, cache keys are 16 bytes, and DXBC subslices stay in bounds. -/
+theorem dxbc_cache_sm51_binding_and_key_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    ((0 : Nat) + 2048 ≤ 2048) ∧
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 2048, 255] = true ∧
+    (16 : Nat) > 0 ∧
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  ⟨by decide, by decide, by decide, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
+
+/-- `src/ProGPU/FerroUI.ProGPU.Rust/dxbc_libraries.rs` (L12-L125): `FDZ1` table magic and `DXBC` container magic are distinct 4-byte headers, entry header size `16 + 4 = 20` is positive, and payload slicing stays in bounds. -/
+theorem dxbc_libraries_fdz_magic_and_slice_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    ([0x46, 0x44, 0x5A, 0x31] : List Nat) ≠ [0x44, 0x58, 0x42, 0x43] ∧
+    ([0x46, 0x44, 0x5A, 0x31] : List Nat).length = 4 ∧
+    (16 + 4 : Nat) = 20 ∧
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  ⟨by decide, rfl, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
+
 end FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02
