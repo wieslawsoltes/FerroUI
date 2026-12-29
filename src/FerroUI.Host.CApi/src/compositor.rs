@@ -26,8 +26,8 @@ use ferroui_rendering_contracts::media::{
     PenLineJoin, Stretch, TileMode,
 };
 use ferroui_rendering_contracts::{
-    BoundsOrderIndex, IDrawingContextImpl, IGeometryImpl, IGlyphRunImpl, PixelRegion, SharedBitmapImpl,
-    UiPrimitiveBatch, UiQuad,
+    BoundsOrderIndex, IDrawingContextImpl, IDrawingContextLayerImpl, IGeometryImpl, IGlyphRunImpl,
+    PixelRegion, SharedBitmapImpl, UiPrimitiveBatch, UiQuad,
 };
 use raw_window_handle::{
     AndroidDisplayHandle, AndroidNdkWindowHandle, AppKitDisplayHandle, AppKitWindowHandle,
@@ -665,6 +665,10 @@ enum TargetBacking {
         shadow_offscreen: Option<OffscreenTarget>,
         /// Retained external native surface handle when created via `target_create_for_raw_handle`.
         external_surface: Option<Arc<ExternalRawSurface>>,
+        /// GPU-resident retained compositing layer enabling O(dirty) incremental rendering on
+        /// non-retained swapchain surfaces (Skia Graphite, ProGPU.Rust, Vello, Direct2D, Quartz).
+        retained_layer: Option<Rc<dyn IDrawingContextLayerImpl>>,
+        retained_layer_size: (u32, u32),
     },
 }
 
@@ -785,6 +789,8 @@ impl HostTarget {
                 surface,
                 shadow_offscreen: None,
                 external_surface: None,
+                retained_layer: None,
+                retained_layer_size: (0, 0),
             },
             w,
             h,
@@ -836,6 +842,8 @@ impl HostTarget {
                 surface,
                 shadow_offscreen: None,
                 external_surface: Some(ext),
+                retained_layer: None,
+                retained_layer_size: (0, 0),
             },
             width,
             height,
@@ -899,10 +907,20 @@ impl HostTarget {
             TargetBacking::Offscreen(target) => {
                 *target = self.renderer.create_offscreen_with_dpi(px_size, dpi);
             }
-            TargetBacking::Window { surface, shadow_offscreen, external_surface } => {
+            TargetBacking::Window {
+                surface,
+                shadow_offscreen,
+                external_surface,
+                retained_layer,
+                retained_layer_size,
+            } => {
                 if let Some(ext) = external_surface {
                     ext.update_metrics(width, height, s);
                 }
+                if let Some(layer) = retained_layer.take() {
+                    layer.dispose();
+                }
+                *retained_layer_size = (0, 0);
                 surface.resize(px_size, s as f64);
                 if let Some(off) = shadow_offscreen.as_mut() {
                     *off = self.renderer.create_offscreen_with_dpi(px_size, dpi);
@@ -1554,6 +1572,8 @@ impl HostTarget {
 
         // Front-to-back opaque occlusion pass using reusable Y-X banded `PixelRegion`.
         // Nodes inside isolated compositor groups are never marked as global occluders.
+        // Cap region complexity and skip tiny tiles (< 64x64 px) so dense tile grids (e.g.
+        // 16k+ non-overlapping tiles) do not incur O(N^2) band-splitting overhead.
         if compositor.enable_occlusion && !render_steps.is_empty() {
             self.scratch_occluded.clear();
             for step in render_steps.iter_mut().rev() {
@@ -1566,7 +1586,10 @@ impl HostTarget {
                         }
                     }
                     if let Some(opaque_rect) = item.opaque_occluder_rect {
-                        self.scratch_occluded.add_rect(opaque_rect);
+                        let area = (opaque_rect.width as i64).max(0) * (opaque_rect.height as i64).max(0);
+                        if area >= 4096 && self.scratch_occluded.rect_count() < 64 {
+                            self.scratch_occluded.add_rect(opaque_rect);
+                        }
                     }
                 }
             }
@@ -1579,10 +1602,24 @@ impl HostTarget {
             self.dirty_region.set_rect(collapsed);
         }
 
+        let has_valid_retained_layer = match &self.backing {
+            TargetBacking::Window {
+                retained_layer: Some(layer),
+                retained_layer_size,
+                ..
+            } => {
+                *retained_layer_size == (self.physical_width, self.physical_height)
+                    && !layer.is_corrupted()
+            }
+            _ => false,
+        };
+
         let target_retains = match &self.backing {
             TargetBacking::Offscreen(_) => true,
             TargetBacking::Window { shadow_offscreen: Some(_), .. } => true,
-            TargetBacking::Window { shadow_offscreen: None, .. } => self.last_frame_retained,
+            TargetBacking::Window { shadow_offscreen: None, .. } => {
+                self.last_frame_retained || has_valid_retained_layer
+            }
         };
 
         let dirty_area_exceeds_threshold = if !self.full_dirty && !self.dirty_region.is_empty() {
@@ -1658,14 +1695,22 @@ impl HostTarget {
                                visuals: &FxHashMap<u32, VisualNode>,
                                bounds_order: &mut BoundsOrderIndex,
                                is_full: bool,
-                               count_stats: bool| {
+                               count_stats: bool,
+                               coord_scale: f64| {
+            let xform_scale = if (coord_scale - 1.0).abs() > 1e-4 {
+                Matrix::create_scale(coord_scale, coord_scale)
+            } else {
+                Matrix::IDENTITY
+            };
+            let clip_div = (scale / coord_scale).max(0.25);
+
             if is_full {
                 ctx.clear(clear_color);
                 let mut scope_stack: SmallVec<[ScopePushState; 16]> = SmallVec::new();
                 for step in &render_steps {
                     match step {
                         PreparedStep::PushClip(clip) => {
-                            scope_stack.push(ScopePushState::Clip(push_visual_clip(ctx, clip)));
+                            scope_stack.push(ScopePushState::Clip(push_visual_clip(ctx, clip, xform_scale)));
                         }
                         PreparedStep::PopClip => {
                             if let Some(ScopePushState::Clip(st)) = scope_stack.pop() {
@@ -1673,7 +1718,7 @@ impl HostTarget {
                             }
                         }
                         PreparedStep::PushGroup(group) => {
-                            scope_stack.push(ScopePushState::Group(push_visual_group(ctx, group)));
+                            scope_stack.push(ScopePushState::Group(push_visual_group(ctx, group, xform_scale)));
                         }
                         PreparedStep::PopGroup => {
                             if let Some(ScopePushState::Group(st)) = scope_stack.pop() {
@@ -1690,6 +1735,7 @@ impl HostTarget {
                                     &renderer_clone,
                                     node,
                                     item,
+                                    xform_scale,
                                     bounds_order,
                                     &mut scratch_quads,
                                     &mut text_cache,
@@ -1706,7 +1752,7 @@ impl HostTarget {
                     pop_scope(ctx, state);
                 }
             } else if dirty_rects.len() > 1
-                && (scale - 1.0).abs() < 1e-4
+                && (clip_div - 1.0).abs() < 1e-4
                 && renderer_clone.render_interface().supports_regions()
             {
                 // Single-pass region-clipped dirty render: eliminates O(D * V) loop and
@@ -1751,7 +1797,7 @@ impl HostTarget {
                                 idx = clip.pop_index + 1;
                                 continue;
                             }
-                            scope_stack.push(ScopePushState::Clip(push_visual_clip(ctx, clip)));
+                            scope_stack.push(ScopePushState::Clip(push_visual_clip(ctx, clip, xform_scale)));
                         }
                         PreparedStep::PopClip => {
                             if let Some(ScopePushState::Clip(st)) = scope_stack.pop() {
@@ -1770,7 +1816,7 @@ impl HostTarget {
                                 idx = group.pop_index + 1;
                                 continue;
                             }
-                            scope_stack.push(ScopePushState::Group(push_visual_group(ctx, group)));
+                            scope_stack.push(ScopePushState::Group(push_visual_group(ctx, group, xform_scale)));
                         }
                         PreparedStep::PopGroup => {
                             if let Some(ScopePushState::Group(st)) = scope_stack.pop() {
@@ -1793,6 +1839,7 @@ impl HostTarget {
                                             &renderer_clone,
                                             node,
                                             item,
+                                            xform_scale,
                                             bounds_order,
                                             &mut scratch_quads,
                                             &mut text_cache,
@@ -1826,10 +1873,10 @@ impl HostTarget {
                 rendered_ids.clear();
                 for &dr in &dirty_rects {
                     let logical_dr = Rect::new(
-                        dr.x as f64 / scale,
-                        dr.y as f64 / scale,
-                        dr.width as f64 / scale,
-                        dr.height as f64 / scale,
+                        dr.x as f64 / clip_div,
+                        dr.y as f64 / clip_div,
+                        dr.width as f64 / clip_div,
+                        dr.height as f64 / clip_div,
                     );
                     ctx.set_transform(Matrix::IDENTITY);
                     ctx.push_clip(logical_dr);
@@ -1848,7 +1895,7 @@ impl HostTarget {
                                     idx = clip.pop_index + 1;
                                     continue;
                                 }
-                                scope_stack.push(ScopePushState::Clip(push_visual_clip(ctx, clip)));
+                                scope_stack.push(ScopePushState::Clip(push_visual_clip(ctx, clip, xform_scale)));
                             }
                             PreparedStep::PopClip => {
                                 if let Some(ScopePushState::Clip(st)) = scope_stack.pop() {
@@ -1864,7 +1911,7 @@ impl HostTarget {
                                     idx = group.pop_index + 1;
                                     continue;
                                 }
-                                scope_stack.push(ScopePushState::Group(push_visual_group(ctx, group)));
+                                scope_stack.push(ScopePushState::Group(push_visual_group(ctx, group, xform_scale)));
                             }
                             PreparedStep::PopGroup => {
                                 if let Some(ScopePushState::Group(st)) = scope_stack.pop() {
@@ -1884,6 +1931,7 @@ impl HostTarget {
                                                 &renderer_clone,
                                                 node,
                                                 item,
+                                                xform_scale,
                                                 bounds_order,
                                                 &mut scratch_quads,
                                                 &mut text_cache,
@@ -1918,7 +1966,7 @@ impl HostTarget {
 
             // Replay any immediate-mode overlay commands submitted outside visual draw lists.
             if !immediate_draws.is_empty() {
-                ctx.set_transform(Matrix::IDENTITY);
+                ctx.set_transform(xform_scale);
                 let ops = replay_draw_list(
                     ctx,
                     &renderer_clone,
@@ -1934,31 +1982,100 @@ impl HostTarget {
             }
         };
 
-        let render_result = match &self.backing {
+        let mut reported_full_redraw = need_full;
+        let phys_w = self.physical_width;
+        let phys_h = self.physical_height;
+        let render_result = match &mut self.backing {
             TargetBacking::Offscreen(offscreen) => {
                 let mut ctx = offscreen.raw_bitmap().create_drawing_context();
-                render_pass(&mut *ctx, &self.visuals, &mut self.bounds_order, need_full, true);
+                render_pass(&mut *ctx, &self.visuals, &mut self.bounds_order, need_full, true, 1.0);
                 ctx.dispose();
                 Ok(())
             }
-            TargetBacking::Window { surface, shadow_offscreen, .. } => {
+            TargetBacking::Window {
+                surface,
+                shadow_offscreen,
+                retained_layer,
+                retained_layer_size,
+                ..
+            } => {
                 match surface.begin_frame() {
                     Ok(mut frame) => {
                         let frame_retained = frame.properties().previous_frame_is_retained;
-                        let effective_full = need_full || !frame_retained;
-                        render_pass(
-                            frame.raw_context(),
-                            &self.visuals,
-                            &mut self.bounds_order,
-                            effective_full,
-                            shadow_offscreen.is_none(),
-                        );
+                        let want_retained_layer = !frame_retained
+                            && compositor.enable_dirty_rects
+                            && !compositor.force_full_redraw
+                            && phys_w > 0
+                            && phys_h > 0;
+
+                        if want_retained_layer {
+                            let layer_stale = *retained_layer_size != (phys_w, phys_h)
+                                || retained_layer.as_ref().is_none_or(|l| l.is_corrupted());
+                            let mut effective_full = need_full;
+                            if layer_stale {
+                                if let Some(old) = retained_layer.take() {
+                                    old.dispose();
+                                }
+                                let created = frame.raw_context().create_layer(PixelSize::new(
+                                    phys_w as i32,
+                                    phys_h as i32,
+                                ));
+                                *retained_layer = Some(created);
+                                *retained_layer_size = (phys_w, phys_h);
+                                effective_full = true;
+                            }
+                            reported_full_redraw = effective_full;
+
+                            if let Some(layer) = retained_layer.as_ref() {
+                                let layer_dpi_scale = (layer.dpi().x / 96.0).max(0.25);
+                                let layer_coord_scale = scale / layer_dpi_scale;
+                                let mut layer_ctx = layer.create_drawing_context();
+                                render_pass(
+                                    &mut *layer_ctx,
+                                    &self.visuals,
+                                    &mut self.bounds_order,
+                                    effective_full,
+                                    shadow_offscreen.is_none(),
+                                    layer_coord_scale,
+                                );
+                                layer_ctx.dispose();
+
+                                let frame_ctx = frame.raw_context();
+                                frame_ctx.set_transform(Matrix::IDENTITY);
+                                let blits = layer.can_blit();
+                                if !(blits && layer.blit_replacing(frame_ctx)) {
+                                    frame_ctx.clear(Color::from_argb(0, 0, 0, 0));
+                                    if blits {
+                                        layer.blit(frame_ctx);
+                                    } else {
+                                        let src_rect = Rect::new(0.0, 0.0, phys_w as f64, phys_h as f64);
+                                        let dst_rect = Rect::new(0.0, 0.0, logical_w, logical_h);
+                                        frame_ctx.draw_bitmap(&**layer, 1.0, src_rect, dst_rect);
+                                    }
+                                }
+                            }
+                        } else {
+                            if let Some(old) = retained_layer.take() {
+                                old.dispose();
+                                *retained_layer_size = (0, 0);
+                            }
+                            let effective_full = need_full || !frame_retained;
+                            reported_full_redraw = effective_full;
+                            render_pass(
+                                frame.raw_context(),
+                                &self.visuals,
+                                &mut self.bounds_order,
+                                effective_full,
+                                shadow_offscreen.is_none(),
+                                1.0,
+                            );
+                        }
                         frame.present();
                         self.last_frame_retained = frame_retained;
 
                         if let Some(offscreen) = shadow_offscreen.as_ref() {
                             let mut ctx = offscreen.raw_bitmap().create_drawing_context();
-                            render_pass(&mut *ctx, &self.visuals, &mut self.bounds_order, need_full, true);
+                            render_pass(&mut *ctx, &self.visuals, &mut self.bounds_order, need_full, true, 1.0);
                             ctx.dispose();
                         }
                         Ok(())
@@ -1992,7 +2109,7 @@ impl HostTarget {
             draw_ops_executed,
             frame_time_us: start_instant.elapsed().as_micros().min(u64::MAX as u128) as u64,
             active_animations,
-            full_redraw: u32::from(need_full),
+            full_redraw: u32::from(reported_full_redraw),
         };
         self.last_stats = stats;
         Ok(stats)
@@ -2145,7 +2262,7 @@ impl HostTarget {
         for step in &render_steps {
             match step {
                 PreparedStep::PushClip(clip) => {
-                    scope_stack.push(ScopePushState::Clip(push_visual_clip(&mut *ctx, clip)));
+                    scope_stack.push(ScopePushState::Clip(push_visual_clip(&mut *ctx, clip, Matrix::IDENTITY)));
                 }
                 PreparedStep::PopClip => {
                     if let Some(ScopePushState::Clip(st)) = scope_stack.pop() {
@@ -2153,7 +2270,7 @@ impl HostTarget {
                     }
                 }
                 PreparedStep::PushGroup(group) => {
-                    scope_stack.push(ScopePushState::Group(push_visual_group(&mut *ctx, group)));
+                    scope_stack.push(ScopePushState::Group(push_visual_group(&mut *ctx, group, Matrix::IDENTITY)));
                 }
                 PreparedStep::PopGroup => {
                     if let Some(ScopePushState::Group(st)) = scope_stack.pop() {
@@ -2167,6 +2284,7 @@ impl HostTarget {
                             &renderer_clone,
                             node,
                             item,
+                            Matrix::IDENTITY,
                             &mut self.bounds_order,
                             &mut scratch_quads,
                             &mut text_cache,
@@ -2276,6 +2394,16 @@ impl HostTarget {
             std::ptr::copy_nonoverlapping(bytes.as_ptr(), out_png, bytes.len());
         }
         FERRO_HOST_OK
+    }
+}
+
+impl Drop for HostTarget {
+    fn drop(&mut self) {
+        if let TargetBacking::Window { retained_layer, .. } = &mut self.backing {
+            if let Some(layer) = retained_layer.take() {
+                layer.dispose();
+            }
+        }
     }
 }
 
@@ -2408,7 +2536,8 @@ fn collect_visuals_imm(
 
     let has_draw_content = match v.kind {
         VisualKind::DrawList => !v.draw_list.is_empty(),
-        VisualKind::SolidColor | VisualKind::Container | VisualKind::Layer => true,
+        VisualKind::SolidColor => true,
+        VisualKind::Container | VisualKind::Layer => v.solid_color.a > 0 || v.drop_shadow.is_some(),
     };
 
     let needs_group = !v.children.is_empty()
@@ -2592,8 +2721,12 @@ fn collect_visuals_imm(
     subtree_px
 }
 
-fn push_visual_clip(ctx: &mut dyn IDrawingContextImpl, clip: &PreparedClip) -> ClipPushState {
-    ctx.set_transform(clip.world_transform);
+fn push_visual_clip(
+    ctx: &mut dyn IDrawingContextImpl,
+    clip: &PreparedClip,
+    xform_scale: Matrix,
+) -> ClipPushState {
+    ctx.set_transform(clip.world_transform * xform_scale);
     let pushed_clip = if let Some((rect, rx, ry)) = clip.clip_rect {
         if rx > 0.0 || ry > 0.0 {
             ctx.push_clip_rounded(make_rounded_rect(rect, rx, ry));
@@ -2629,8 +2762,12 @@ fn pop_scope(ctx: &mut dyn IDrawingContextImpl, state: ScopePushState) {
     }
 }
 
-fn push_visual_group(ctx: &mut dyn IDrawingContextImpl, group: &PreparedGroup) -> GroupPushState {
-    ctx.set_transform(group.world_transform);
+fn push_visual_group(
+    ctx: &mut dyn IDrawingContextImpl,
+    group: &PreparedGroup,
+    xform_scale: Matrix,
+) -> GroupPushState {
+    ctx.set_transform(group.world_transform * xform_scale);
 
     let pushed_clip = if let Some((clip, rx, ry)) = group.clip_rect {
         if rx > 0.0 || ry > 0.0 {
@@ -2762,6 +2899,7 @@ fn render_visual_node(
     renderer: &Renderer,
     node: &VisualNode,
     prepared: &PreparedVisual,
+    xform_scale: Matrix,
     bounds_order: &mut BoundsOrderIndex,
     scratch_quads: &mut Vec<UiQuad>,
     text_cache: &mut FxHashMap<TextShapeCacheKey, Arc<dyn IGlyphRunImpl>>,
@@ -2773,7 +2911,7 @@ fn render_visual_node(
     let mut ops = 0u32;
     let local_rect = Rect::new(0.0, 0.0, node.bounds.width.max(0.0), node.bounds.height.max(0.0));
 
-    ctx.set_transform(prepared.world_transform);
+    ctx.set_transform(prepared.world_transform * xform_scale);
 
     let pushed_clip = if !prepared.handled_by_enclosing_group && !prepared.clip_handled_by_scope {
         if let Some((clip, rx, ry)) = node.clip_rect {
