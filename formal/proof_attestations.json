@@ -4193,6 +4193,50 @@
         "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_ids_20bit_pack_bijection"
       ],
       "reason": "Registered standalone ferroui-compositor in extracted crate folding tables, skipped cfg-gated cross-crate reexports, and avoided external-crate wrapper self-cycles in is_plain_data to preserve zero-break C ABI compatibility."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Base",
+      "files": [
+        "src/FerroUI.CApi.Base/generated.rs",
+        "src/FerroUI.CApi.Base/include/ferroui_base.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip",
+        "FerroLean.Src.FerroUICApiBase.Root.capi_base_header_ferro_slice_abi_layout"
+      ],
+      "reason": "PR #2524: regenerated C ABI base bindings after folding standalone ferroui-compositor re-exports with zero C ABI breaks."
+    },
+    {
+      "unit": "src/FerroUI.Controls",
+      "files": [
+        "src/FerroUI.Controls/app_builder.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControls.RootFilesPart01.app_builder_app_builder_type_contract"
+      ],
+      "reason": "PR #2524: call ferroui_base::ensure_platform_core_hooks() during AppBuilder::setup_unsafe so standalone ferroui-compositor hooks are registered before setup."
+    },
+    {
+      "unit": "src/FerroUI.Platform.Integration",
+      "files": [
+        "src/FerroUI.Platform.Integration/android.rs",
+        "src/FerroUI.Platform.Integration/headless.rs",
+        "src/FerroUI.Platform.Integration/ios.rs",
+        "src/FerroUI.Platform.Integration/linuxframebuffer.rs",
+        "src/FerroUI.Platform.Integration/macos.rs",
+        "src/FerroUI.Platform.Integration/win32.rs",
+        "src/FerroUI.Platform.Integration/x11.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIPlatformIntegration.ModuleFiles.android_module_contract",
+        "FerroLean.Src.FerroUIPlatformIntegration.ModuleFiles.headless_module_contract",
+        "FerroLean.Src.FerroUIPlatformIntegration.ModuleFiles.ios_module_contract",
+        "FerroLean.Src.FerroUIPlatformIntegration.ModuleFiles.linuxframebuffer_module_contract",
+        "FerroLean.Src.FerroUIPlatformIntegration.ModuleFiles.macos_module_contract",
+        "FerroLean.Src.FerroUIPlatformIntegration.ModuleFiles.win32_module_contract",
+        "FerroLean.Src.FerroUIPlatformIntegration.ModuleFiles.x11_module_contract"
+      ],
+      "reason": "PR #2524: call ferroui_base::ensure_platform_core_hooks() before Compositor::new in each platform integration backend after decoupling ferroui-compositor."
     }
   ]
 }
