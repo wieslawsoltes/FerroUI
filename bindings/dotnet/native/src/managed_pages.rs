@@ -29,7 +29,7 @@ pub struct FerroPageEvent {
     pub kind: i32,
     pub page: *mut c_void,
     pub before: *mut c_void,
-    /// The number .NET answers with later ([`ferro_avalonia_page_answer`]).
+    /// The number .NET answers with later ([`ferro_dotnet_page_answer`]).
     pub question: i64,
     pub parameter_number: u64,
     pub parameter_serial: u64,
@@ -114,14 +114,14 @@ pub struct FerroPageItem {
 }
 
 /// Sets what runs the transitions applications write: `start` gets the weak handle of one, the .NET objects of the elements that go and
-/// come, 1 for forwards, and the number .NET answers with ([`ferro_avalonia_page_answer`]) where it returns 2; `cancel` gets that number; `update` gets the
+/// come, 1 for forwards, and the number .NET answers with ([`ferro_dotnet_page_answer`]) where it returns 2; `cancel` gets that number; `update` gets the
 /// progress of one that follows a drag.
 /// UI thread only.
 ///
 /// # Safety
 /// They can be called as long as the process lives.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_transitions(
+pub unsafe extern "C" fn ferro_dotnet_transitions(
     start: unsafe extern "C" fn(*mut c_void, *mut c_void, *mut c_void, i32, i64) -> i32,
     cancel: unsafe extern "C" fn(i64),
     update: unsafe extern "C" fn(*mut c_void, *const FerroPageProgress),
@@ -146,7 +146,7 @@ fn data_of_visual(element: Option<&Ref<Visual>>) -> *mut c_void {
 impl ManagedTransition {
     fn tell(&self, progress: &FerroPageProgress) {
         if let Some((_, _, update)) = TRANSITIONS.with(Cell::get) {
-            // SAFETY: as `ferro_avalonia_transitions` says; the progress lives through the call.
+            // SAFETY: as `ferro_dotnet_transitions` says; the progress lives through the call.
             unsafe { update(self.transition.data, progress) };
         }
     }
@@ -182,7 +182,7 @@ impl IPageTransition for ManagedTransition {
             let Some((start, cancel, _)) = TRANSITIONS.with(Cell::get) else { return };
             let mut guard = None;
             asked(|question| {
-                // SAFETY: as `ferro_avalonia_transitions` says.
+                // SAFETY: as `ferro_dotnet_transitions` says.
                 let now = unsafe { start(transition.data, from, to, i32::from(forward), question) };
                 if now == 2 {
                     guard = Some(cancellation_token.register_local(move || unsafe { cancel(question) }));
@@ -193,7 +193,7 @@ impl IPageTransition for ManagedTransition {
             drop(guard);
         };
         // Nothing comes after the answer of .NET but its end: that is within the call, and who waits for it goes on there
-        // ([`ferro_avalonia_page_answer`]).
+        // ([`ferro_dotnet_page_answer`]).
         start_at_once(run)
     }
 
@@ -207,13 +207,13 @@ fn visual_of(handle: FerroHandle) -> Option<Ref<Visual>> {
 }
 
 /// Runs a transition of FerroUI between two elements for a caller of its own, who knows it by a number as a run of an animation
-/// (`ferro_avalonia_animation_run`): the end is told and it is cancelled in the same way. `text` has the lines of `ferro_avalonia_set_transition`. UI
+/// (`ferro_dotnet_animation_run`): the end is told and it is cancelled in the same way. `text` has the lines of `ferro_dotnet_set_transition`. UI
 /// thread only.
 ///
 /// # Safety
 /// `text` has as many bytes as said.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_transition_run(text: *const c_char, text_length: i64, from: FerroHandle, to: FerroHandle, forward: bool, number: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_transition_run(text: *const c_char, text_length: i64, from: FerroHandle, to: FerroHandle, forward: bool, number: i64) -> FerroStatus {
     crate::changes::take_first!();
     // SAFETY: the caller's.
     let Some(transition) = (unsafe { transition_from(text, text_length) }) else {
@@ -239,7 +239,7 @@ pub unsafe extern "C" fn ferro_avalonia_transition_run(text: *const c_char, text
 /// `text`, `pages` and `numbers` have as many items as they say.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
-pub unsafe extern "C" fn ferro_avalonia_transition_update(
+pub unsafe extern "C" fn ferro_dotnet_transition_update(
     text: *const c_char,
     text_length: i64,
     from: FerroHandle,
@@ -339,7 +339,7 @@ pub(crate) fn connect(page: &Page) {
 /// Answers a question of [`FerroPageEvent`], whether the page stays, or says that a transition is over. What waits for it goes on within this
 /// call: the scheduler of the task of .NET has the turn of what comes after it. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_page_answer(question: i64, stays: bool) {
+pub extern "C" fn ferro_dotnet_page_answer(question: i64, stays: bool) {
     let Some(answer) = QUESTIONS.with(|all| all.borrow().get(&question).cloned()) else { return };
     answer.stays.set(Some(stays));
     if let Some(waker) = answer.waker.take() {
@@ -349,13 +349,13 @@ pub extern "C" fn ferro_avalonia_page_answer(question: i64, stays: bool) {
 
 /// Navigates. `what`: 0 pushes `page`, 1 pops, 2 pops to the root, 3 pops to `page`, 4 pushes `page` over all, 5 pops the top one from there,
 /// 6 pops all from there, 7 replaces the top by `page`, 8 inserts `page` before `before`, 9 removes `page`. With `animates` the transition is
-/// the one of `text` (the lines of `ferro_avalonia_set_transition`), none for an empty one; else it is that of the owner. `ended` gets the token, a
+/// the one of `text` (the lines of `ferro_dotnet_set_transition`), none for an empty one; else it is that of the owner. `ended` gets the token, a
 /// status, the .NET object of the page that was popped, and the text of what failed. UI thread only.
 ///
 /// # Safety
 /// `text` has as many bytes as said; `ended` can be called with the token once.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_page_go(
+pub unsafe extern "C" fn ferro_dotnet_page_go(
     owner: FerroHandle,
     what: i32,
     page: FerroHandle,

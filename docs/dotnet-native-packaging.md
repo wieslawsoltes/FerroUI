@@ -35,7 +35,7 @@ Every platform RID, Rust target triple, GitHub runner, NuGet platform TFM, artif
 
 | Flavor | Package Pattern | Linked Renderer(s) | Skia Linked? | Ideal Use Case |
 |---|---|---|---|---|
-| **`full`** *(default)* | `FerroUI.DotNet.Native.<rid>` | Skia + Vello + OS windowing + all 5 themes + unified `ferroui-skia-capi` | Yes | General apps, full `Avalonia.Skia` & `FerroUI.SkiaSharp` interop |
+| **`full`** *(default)* | `FerroUI.DotNet.Native.<rid>` | Skia + Vello + OS windowing + all 5 themes + unified `ferroui-skia-capi` | Yes | General apps, full `FerroUI.Skia` & `FerroUI.SkiaSharp` interop |
 | **`standard`** | `FerroUI.DotNet.Native.Standard.<rid>` | Skia + OS windowing + Fluent/Simple + unified `ferroui-skia-capi`; every control | Yes | Applications with the Fluent or the Simple theme; without the themes WinUI, Material and macOS and without Vello and Quartz. The release workflow does not build it yet |
 | **`vello`** | `FerroUI.DotNet.Native.Vello.<rid>` | Pure-Rust Vello (CPU/Hybrid/GPU) + OS windowing + Fluent/Simple | **No (0 Skia)** | Lightweight desktop/mobile/browser apps without C++ Skia |
 | **`headless`** | `FerroUI.DotNet.Native.Headless.<rid>` | Pure-Rust Vello CPU + Headless windowing + PNG capture | **No (0 Skia)** | Fast CI unit testing, server-side rendering, headless containers |
@@ -53,12 +53,12 @@ feature `all-types`, which keeps every class and every unit of the themes. A cla
 
 ```mermaid
 flowchart TD
-    subgraph Managed["Managed .NET 11 Bait-and-Switch Packages"]
+    subgraph Managed["Managed .NET 11 Packages"]
         AvCore["FerroUI.DotNet<br/>(Pure managed core, ZERO native deps)"]
         AvDesk["FerroUI.DotNet.Desktop<br/>(Desktop backends + FerroUI.SkiaSharp)"]
         AvHead["FerroUI.DotNet.Headless"]
         AvMob["FerroUI.DotNet.LinuxFramebuffer<br/>FerroUI.DotNet.Android / iOS / Browser"]
-        SkiaPkg["FerroUI.SkiaSharp<br/>(Dual v3 3.119.4 & v4 4.159.0 + Graphite drop-in)"]
+        SkiaPkg["FerroUI.SkiaSharp<br/>(Dual v3 3.119.4 & v4 4.159.0 + Graphite)"]
     end
 
     subgraph Umbrella["Tier 3: Smart TFM-Aware Umbrella & runtime.json"]
@@ -111,8 +111,8 @@ A full 12-RID build produces **49 core native packages** (`12` DotNet full + `12
 Works immediately with portable `dotnet run` or `dotnet publish -r <rid>` on Linux, Windows, and macOS (x64 & arm64):
 ```xml
 <ItemGroup>
-  <PackageReference Include="FerroUI.DotNet.Desktop" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.DotNet.Themes.Fluent" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet.Desktop" Version="0.7.0-preview.1" />
+  <PackageReference Include="FerroUI.DotNet.Themes.Fluent" Version="0.7.0-preview.1" />
 </ItemGroup>
 ```
 
@@ -120,8 +120,8 @@ Works immediately with portable `dotnet run` or `dotnet publish -r <rid>` on Lin
 `FerroUI.DotNet` carries **zero** native dependencies so you can pin a single target RID:
 ```xml
 <ItemGroup>
-  <PackageReference Include="FerroUI.DotNet" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.DotNet.Native.linux-x64" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet" Version="0.7.0-preview.1" />
+  <PackageReference Include="FerroUI.DotNet.Native.linux-x64" Version="0.7.0-preview.1" />
 </ItemGroup>
 ```
 
@@ -129,8 +129,8 @@ Works immediately with portable `dotnet run` or `dotnet publish -r <rid>` on Lin
 Downloads **only** the native `.nupkg` matching `-r <rid>` during `dotnet restore -r <rid>` / `dotnet publish -r <rid>`:
 ```xml
 <ItemGroup>
-  <PackageReference Include="FerroUI.DotNet" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.DotNet.Native.Runtime" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet" Version="0.7.0-preview.1" />
+  <PackageReference Include="FerroUI.DotNet.Native.Runtime" Version="0.7.0-preview.1" />
 </ItemGroup>
 ```
 
@@ -138,17 +138,17 @@ Downloads **only** the native `.nupkg` matching `-r <rid>` during `dotnet restor
 Runs headless UI tests with pure-Rust Vello and **zero Skia** linked:
 ```xml
 <ItemGroup>
-  <PackageReference Include="FerroUI.DotNet.Headless" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.DotNet.Native" Version="12.2.1-ferroui.1" ExcludeAssets="all" />
-  <PackageReference Include="FerroUI.DotNet.Native.Headless.linux-x64" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet.Headless" Version="0.7.0-preview.1" />
+  <PackageReference Include="FerroUI.DotNet.Native" Version="0.7.0-preview.1" ExcludeAssets="all" />
+  <PackageReference Include="FerroUI.DotNet.Native.Headless.linux-x64" Version="0.7.0-preview.1" />
 </ItemGroup>
 ```
 
 ### 3.5 Slim Zero-Skia Vello Desktop (`-29%` Package Size)
 ```xml
 <ItemGroup>
-  <PackageReference Include="FerroUI.DotNet" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.DotNet.Native.Vello.linux-x64" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet" Version="0.7.0-preview.1" />
+  <PackageReference Include="FerroUI.DotNet.Native.Vello.linux-x64" Version="0.7.0-preview.1" />
 </ItemGroup>
 ```
 
@@ -160,10 +160,10 @@ Runs headless UI tests with pure-Rust Vello and **zero Skia** linked:
 ```
 
 ### 3.7 Mobile & Browser Workloads
-- **Android (`net11.0-android26.0`):** `<PackageReference Include="FerroUI.DotNet.Android" Version="12.2.1-ferroui.1" />` (auto-wires `<AndroidNativeLibrary>` for `arm64-v8a`, `armeabi-v7a`, & `x86_64`)
-- **iOS (`net11.0-ios15.0`):** `<PackageReference Include="FerroUI.DotNet.iOS" Version="12.2.1-ferroui.1" />` (auto-wires `<NativeReference>` static `.a` + Apple frameworks; loader resolves `__Internal`)
-- **Browser (`net11.0-browser1.0`):** `<PackageReference Include="FerroUI.DotNet.Browser" Version="12.2.1-ferroui.1" />` (auto-wires `<NativeFileReference>` Emscripten `.a`; loader resolves `__Internal`)
-- **Linux Framebuffer (`net11.0`):** `<PackageReference Include="FerroUI.DotNet.LinuxFramebuffer" Version="12.2.1-ferroui.1" />`
+- **Android (`net11.0-android26.0`):** `<PackageReference Include="FerroUI.DotNet.Android" Version="0.7.0-preview.1" />` (auto-wires `<AndroidNativeLibrary>` for `arm64-v8a`, `armeabi-v7a`, & `x86_64`)
+- **iOS (`net11.0-ios15.0`):** `<PackageReference Include="FerroUI.DotNet.iOS" Version="0.7.0-preview.1" />` (auto-wires `<NativeReference>` static `.a` + Apple frameworks; loader resolves `__Internal`)
+- **Browser (`net11.0-browser1.0`):** `<PackageReference Include="FerroUI.DotNet.Browser" Version="0.7.0-preview.1" />` (auto-wires `<NativeFileReference>` Emscripten `.a`; loader resolves `__Internal`)
+- **Linux Framebuffer (`net11.0`):** `<PackageReference Include="FerroUI.DotNet.LinuxFramebuffer" Version="0.7.0-preview.1" />`
 
 ### 3.8 MSBuild Deployment Controls & NativeAOT
 - **Filter portable native RIDs (`FerroUINativeRids`):**
@@ -173,7 +173,7 @@ Runs headless UI tests with pure-Rust Vello and **zero Skia** linked:
   </PropertyGroup>
   ```
 - **Single-`.so` Unified Skia Deduplication (`FerroUIPruneStandaloneSkiaNative`):**
-  When using `FerroUI.DotNet.Desktop` + `FerroUI.SkiaSharp`, `libferroui_avalonia` already embeds the unified `ferroui-skia-capi` C++ runtime. Set `<FerroUIPruneStandaloneSkiaNative>true</FerroUIPruneStandaloneSkiaNative>` to prune redundant `libferroui_skia_capi` from build/publish outputs while keeping both FerroUI.DotNet and `SkiaSharp` working through the single unified native library.
+  When using `FerroUI.DotNet.Desktop` + `FerroUI.SkiaSharp`, `libferroui_dotnet` already embeds the unified `ferroui-skia-capi` C++ runtime. Set `<FerroUIPruneStandaloneSkiaNative>true</FerroUIPruneStandaloneSkiaNative>` to prune redundant `libferroui_skia_capi` from build/publish outputs while keeping both FerroUI.DotNet and `SkiaSharp` working through the single unified native library.
 - **NativeAOT Static Linking:** When publishing with `<PublishAot>true</PublishAot>` and a staged `.a`/`.lib` archive is present, `FerroUI.DotNet.Deploy.targets` and `FerroUI.SkiaSharp.targets` automatically wire `<DirectPInvoke>` + `<NativeLibrary>`, and both `FerroNative` and `FerroSkiaNative` probe `NativeLibrary.GetMainProgramHandle()` (`__Internal`) before filesystem paths.
 
 ---
@@ -198,13 +198,13 @@ All 7 end-to-end consumer projects were built and executed from `/tmp/ferroui_e2
 
 | # | Consumer Scenario | Verified Assertions | Result |
 |---:|---|---|---|
-| 1 | Zero-Config Desktop (`FerroUI.DotNet.Desktop` + `Headless` + `Themes.Fluent`) | Loaded packaged `runtimes/linux-x64/native/libferroui_avalonia.so`; `caps=0x7FF4C3F`; captured `320×180` window + `SKSurface` PNG (`2,129 B`) via unified Skia | **PASS** |
-| 2 | Granular Single-RID (`FerroUI.DotNet` + `Native.linux-x64` only) | Zero extra native deps; loaded `runtimes/linux-x64/native/libferroui_avalonia.so` (ABI v4); `InitBackend(Headless, VelloCpu, Fluent) == 0` | **PASS** |
-| 3 | Pure `runtime.json` RID Publish (`FerroUI.DotNet` + `Native.Runtime`, `publish -r linux-x64`) | NuGet auto-resolved `Native.linux-x64` via `runtime.json`; placed `publish/libferroui_avalonia.so`; ran cleanly (`caps=0x7FF4C3F`) | **PASS** |
+| 1 | Zero-Config Desktop (`FerroUI.DotNet.Desktop` + `Headless` + `Themes.Fluent`) | Loaded packaged `runtimes/linux-x64/native/libferroui_dotnet.so`; `caps=0x7FF4C3F`; captured `320×180` window + `SKSurface` PNG (`2,129 B`) via unified Skia | **PASS** |
+| 2 | Granular Single-RID (`FerroUI.DotNet` + `Native.linux-x64` only) | Zero extra native deps; loaded `runtimes/linux-x64/native/libferroui_dotnet.so` (ABI v4); `InitBackend(Headless, VelloCpu, Fluent) == 0` | **PASS** |
+| 3 | Pure `runtime.json` RID Publish (`FerroUI.DotNet` + `Native.Runtime`, `publish -r linux-x64`) | NuGet auto-resolved `Native.linux-x64` via `runtime.json`; placed `publish/libferroui_dotnet.so`; ran cleanly (`caps=0x7FF4C3F`) | **PASS** |
 | 4 | Slim Zero-Skia Headless (`Headless` + `Native` excluded + `Native.Headless.linux-x64`) | `caps=0x1A3002F` (**0 Skia, 0 Skia C ABI, 0 X11/Wayland**); rendered `240×120` window with **`28,800` non-blank Vello pixels** | **PASS** |
 | 5 | Slim Zero-Skia Vello Desktop (`FerroUI.DotNet` + `Native.Vello.linux-x64`) | `caps=0x1A34C2F` (**0 Skia**; X11 + Wayland + LinuxFB + Vello active); initialized cleanly | **PASS** |
 | 6 | Standalone `FerroUI.SkiaSharp` (zero FerroUI.DotNet) | Loaded packaged `libferroui_skia_capi.so`; encoded `1,000 B` PNG; **0 `libSkiaSharp.so`** | **PASS** |
-| 7 | Upstream Conflict Bait-and-Switch + `FerroUIPruneStandaloneSkiaNative=true` + `FerroUINativeRids` | With explicit upstream packages `12.2.1` + `SkiaSharp 3.119.0` + `SkiaSharp.NativeAssets.Linux.NoDependencies`: **0 `libSkiaSharp.so`** in default publish; **0 `libSkiaSharp.so` AND 0 `libferroui_skia_capi.so`** with `FerroUIPruneStandaloneSkiaNative=true` (both FerroUI.DotNet & `SKSurface` run on unified `libferroui_avalonia.so`); `FerroUINativeRids=win-x64` cleanly pruned `linux-x64` `.so` | **PASS** |
+| 7 | `FerroUIPruneStandaloneSkiaNative=true` + `FerroUINativeRids` | **0 `libSkiaSharp.so`** in default publish; **0 `libSkiaSharp.so` AND 0 `libferroui_skia_capi.so`** with `FerroUIPruneStandaloneSkiaNative=true` (both FerroUI.DotNet & `SKSurface` run on unified `libferroui_dotnet.so`); `FerroUINativeRids=win-x64` cleanly pruned `linux-x64` `.so` | **PASS** |
 
 ---
 
@@ -219,7 +219,7 @@ python3 scripts/native_build.py build \
 
 python3 scripts/native_build.py verify --stage ./stage --require-rids linux-x64
 
-# 2. Assemble all granular native, meta, runtime.json & managed bait-and-switch NuGets
+# 2. Assemble all granular native, meta, runtime.json & managed NuGets
 python3 scripts/pack_nuget_suite.py \
   --native-stage ./stage --out ./nupkgs --config Release --require-rids linux-x64
 

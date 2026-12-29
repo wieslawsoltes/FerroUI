@@ -42,7 +42,7 @@ pub(crate) fn peer(handle: FerroHandle) -> (isize, i32) {
     (ALL.with(|all| all.borrow().known.get(&at).map_or(0, |known| known.peer)), class)
 }
 
-/// Records the weak handle of a new object of .NET, or with 0 gives the one that is there for it ([`crate::members_composition::ferro_avalonia_known_as`]).
+/// Records the weak handle of a new object of .NET, or with 0 gives the one that is there for it ([`crate::members_composition::ferro_dotnet_known_as`]).
 pub(crate) fn known_as(handle: FerroHandle, weak: isize) -> isize {
     let Some((_, object)) = object_of(handle) else { return 0 };
     ALL.with(|all| {

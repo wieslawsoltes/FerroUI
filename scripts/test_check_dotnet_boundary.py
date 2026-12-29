@@ -57,13 +57,13 @@ class Places(unittest.TestCase):
 
     def test_a_shift_in_the_files_of_the_repository_is_found(self):
         bound = boundary.BOUND.read_text(encoding="utf-8")
-        path = boundary.ROOT / "bindings/dotnet/src/Avalonia.Base/Generated/FerroAbi.g.cs"
+        path = boundary.ROOT / "bindings/dotnet/src/FerroUI.Base/Generated/FerroAbi.g.cs"
         text = path.read_text(encoding="utf-8")
-        self.assertEqual(boundary.misplaced(bound, {"Avalonia.Base": text})[0], [])
+        self.assertEqual(boundary.misplaced(bound, {"FerroUI.Base": text})[0], [])
         # As a merge does it that takes the places of one version from the middle of the file on, and the rest of another.
         half = text.index("internal static int ", len(text) // 4)
         shifted = text[:half] + re.sub(r"s_table\[(\d+)\]", lambda place: f"s_table[{int(place[1]) + 1}]", text[half:])
-        wrong, _ = boundary.misplaced(bound, {"Avalonia.Base": shifted})
+        wrong, _ = boundary.misplaced(bound, {"FerroUI.Base": shifted})
         self.assertEqual(len(wrong), 1)
         self.assertIn(re.search(r"internal static int (\w+)", text[half:])[1] + " is called at the place", wrong[0])
 

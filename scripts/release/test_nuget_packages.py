@@ -60,25 +60,25 @@ class NuGetPackagesReleaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tdir = Path(tmp)
             orig_matrix = npkg.MATRIX_PATH
-            orig_av = npkg.AVALONIA_PROPS
+            orig_av = npkg.DOTNET_PROPS
             orig_sk = npkg.SKIA_PROPS
             try:
                 npkg.MATRIX_PATH = tdir / "native-platforms.json"
-                npkg.AVALONIA_PROPS = tdir / "avalonia.Directory.Build.props"
+                npkg.DOTNET_PROPS = tdir / "dotnet.Directory.Build.props"
                 npkg.SKIA_PROPS = tdir / "skia.Directory.Build.props"
                 shutil.copy2(orig_matrix, npkg.MATRIX_PATH)
-                shutil.copy2(orig_av, npkg.AVALONIA_PROPS)
+                shutil.copy2(orig_av, npkg.DOTNET_PROPS)
                 shutil.copy2(orig_sk, npkg.SKIA_PROPS)
 
                 npkg.set_versions(None, None, None, "ferroui.9")
                 m = npkg.load_matrix()
-                self.assertEqual(m["dotnet_package_version"], "12.2.1-ferroui.9")
+                self.assertEqual(m["dotnet_package_version"], "0.7.0-ferroui.9")
                 self.assertEqual(m["skia_package_version"], "3.119.4-ferroui.9")
                 self.assertEqual(m["skia_v4_package_version"], "4.159.0-ferroui.9")
                 self.assertEqual(npkg.check_all(), [])
             finally:
                 npkg.MATRIX_PATH = orig_matrix
-                npkg.AVALONIA_PROPS = orig_av
+                npkg.DOTNET_PROPS = orig_av
                 npkg.SKIA_PROPS = orig_sk
 
     def test_push_order_tracks_id_and_version_for_dual_skiasharp(self) -> None:
@@ -99,7 +99,7 @@ class NuGetPackagesReleaseTests(unittest.TestCase):
                 },
                 {
                     "id": "FerroUI.DotNet.Desktop",
-                    "version": "12.2.1-ferroui.1",
+                    "version": "0.7.0-preview.1",
                     "file": "desktop.nupkg",
                     "dependencies": {"net11.0": [{"id": "FerroUI.SkiaSharp", "version": "3.119.4-ferroui.1"}]},
                 },

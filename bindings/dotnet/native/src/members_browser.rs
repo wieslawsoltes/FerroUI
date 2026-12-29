@@ -1,4 +1,4 @@
-//! The view of an application in an element of a web page for .NET, by the rules of [`crate::members`]: `AvaloniaView` there, [`FerroView`] here.
+//! The view of an application in an element of a web page for .NET, by the rules of [`crate::members`]: `FerroView` there, [`FerroView`] here.
 //!
 //! An object of the page does not cross the C ABI, as each runtime in the page has values of its own: .NET names an element by its ID, or by the
 //! number under which it keeps the element at the page ([`view_in`]).
@@ -43,7 +43,7 @@ pub(crate) unsafe fn view_in(element: isize, out: *mut FerroHandle) -> FerroStat
 /// # Safety
 /// `div_id` has `div_id_length` bytes of UTF-8, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_ferro_view_new(div_id: *const c_char, div_id_length: i64, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_ferro_view_new(div_id: *const c_char, div_id_length: i64, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's, for both.
         let (div_id, out) = unsafe { (shim::text(div_id, div_id_length)?, shim::out(out)?) };
@@ -60,7 +60,7 @@ pub unsafe extern "C" fn ferro_avalonia_ferro_view_new(div_id: *const c_char, di
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_ferro_view_content(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_ferro_view_content(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -71,7 +71,7 @@ pub unsafe extern "C" fn ferro_avalonia_ferro_view_content(this: FerroHandle, ou
 
 /// Shows a control in a view, or nothing for 0. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_ferro_view_set_content(this: FerroHandle, value: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_ferro_view_set_content(this: FerroHandle, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
         opaque::get_rc::<FerroView>(this)?.set_content(shim::optional_object::<Control>(value)?);
         Ok(())
@@ -83,7 +83,7 @@ pub extern "C" fn ferro_avalonia_ferro_view_set_content(this: FerroHandle, value
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_ferro_view_top_level(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_ferro_view_top_level(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;

@@ -25,8 +25,8 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="$(OfficialVersion)" />
   </ItemGroup>
   <ItemGroup Condition="'$(Official)' != 'true'">
-    <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Avalonia.Desktop/Avalonia.Desktop.csproj" />
-    <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Avalonia.Themes.Fluent/Avalonia.Themes.Fluent.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../src/FerroUI.Desktop/FerroUI.Desktop.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../src/FerroUI.Themes.Fluent/FerroUI.Themes.Fluent.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)Published.cs" Link="Published.cs" />

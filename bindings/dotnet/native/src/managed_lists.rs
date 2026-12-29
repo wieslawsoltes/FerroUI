@@ -102,7 +102,7 @@ pub(crate) fn lists_of_bar(object: &FerroObject, which: i32, with: &mut dyn FnMu
     }
 }
 
-// Where the pages of .NET change (`ferro_avalonia_tree_change`), where that is no place in the list.
+// Where the pages of .NET change (`ferro_dotnet_tree_change`), where that is no place in the list.
 /// The list has other pages.
 const ALL_PAGES: i32 = -1;
 /// It is another list.

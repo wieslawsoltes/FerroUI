@@ -180,7 +180,7 @@ class WorkspaceTests(unittest.TestCase):
         self.assertIn("linux", jobs)
 
     def test_the_library_of_the_dotnet_packages_runs_its_step_of_the_linux_job(self):
-        self.assertIn("ferroui-avalonia-native", changed_areas.TARGETS["linux"]["exclude"])
+        self.assertIn("ferroui-dotnet-native", changed_areas.TARGETS["linux"]["exclude"])
         self.assertEqual(self.decide("bindings/dotnet/native/src/lib.rs"), {"linux"})
 
     def test_a_platform_backend_runs_its_own_job(self):

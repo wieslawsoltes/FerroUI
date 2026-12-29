@@ -84,7 +84,7 @@ ferroui_base::ferro_thread_local! {
 /// # Safety
 /// `calls` points to a table of functions that live as long as the process.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_palette_calls(calls: *const PaletteCalls) {
+pub unsafe extern "C" fn ferro_dotnet_palette_calls(calls: *const PaletteCalls) {
     // SAFETY: the caller's.
     let _ = CALLS.set(unsafe { *calls });
 }
@@ -234,7 +234,7 @@ mod tests {
     fn a_palette_of_an_application_is_asked_for_its_colors() {
         let calls = PaletteCalls { color_count: three, shade_count: two, get_color: color };
         // SAFETY: the functions live as long as the process.
-        unsafe { ferro_avalonia_palette_calls(&calls) };
+        unsafe { ferro_dotnet_palette_calls(&calls) };
         let palette = of_object(TypeId::of::<Palette>(), ManagedObject::default()).expect("the property takes a palette");
         let palette = palette.downcast_ref::<Palette>().and_then(Clone::clone).expect("the value is a palette");
         assert_eq!((palette.color_count(), palette.shade_count()), (3, 2));

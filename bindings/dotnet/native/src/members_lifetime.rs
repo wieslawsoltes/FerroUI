@@ -57,7 +57,7 @@ pub(crate) unsafe fn split(texts: *const c_char, length: i64) -> shim::Outcome<V
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_classic_desktop_style_application_lifetime_new(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_classic_desktop_style_application_lifetime_new(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -73,7 +73,7 @@ pub unsafe extern "C" fn ferro_avalonia_classic_desktop_style_application_lifeti
 /// # Safety
 /// `buffer` has room for `capacity` bytes, and `length` and `present` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_classic_desktop_style_application_lifetime_args(
+pub unsafe extern "C" fn ferro_dotnet_classic_desktop_style_application_lifetime_args(
     object: FerroHandle,
     buffer: *mut c_char,
     capacity: i64,
@@ -95,7 +95,7 @@ pub unsafe extern "C" fn ferro_avalonia_classic_desktop_style_application_lifeti
 /// # Safety
 /// `value` has `value_length` bytes where there are some.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_classic_desktop_style_application_lifetime_set_args(
+pub unsafe extern "C" fn ferro_dotnet_classic_desktop_style_application_lifetime_set_args(
     object: FerroHandle,
     has_value: bool,
     value: *const c_char,
@@ -114,7 +114,7 @@ pub unsafe extern "C" fn ferro_avalonia_classic_desktop_style_application_lifeti
 /// # Safety
 /// `args` has `args_length` bytes, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_classic_desktop_style_application_lifetime_start_core(
+pub unsafe extern "C" fn ferro_dotnet_classic_desktop_style_application_lifetime_start_core(
     object: FerroHandle,
     args: *const c_char,
     args_length: i64,
@@ -130,7 +130,7 @@ pub unsafe extern "C" fn ferro_avalonia_classic_desktop_style_application_lifeti
 
 /// Has the lifetime hear of the windows, before there is a platform. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_classic_desktop_style_application_lifetime_i_setup_application_lifetime_before_app_init(object: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_classic_desktop_style_application_lifetime_i_setup_application_lifetime_before_app_init(object: FerroHandle) -> FerroStatus {
     shim::run(|| {
         opaque::get_rc::<ClassicDesktopStyleApplicationLifetime>(object)?.before_app_init();
         Ok(())
@@ -139,7 +139,7 @@ pub extern "C" fn ferro_avalonia_classic_desktop_style_application_lifetime_i_se
 
 /// Has the lifetime hear of a shutdown the platform of FerroUI asks for. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_classic_desktop_style_application_lifetime_after_app_init(object: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_classic_desktop_style_application_lifetime_after_app_init(object: FerroHandle) -> FerroStatus {
     shim::run(|| {
         opaque::get_rc::<ClassicDesktopStyleApplicationLifetime>(object)?.after_app_init();
         Ok(())
@@ -148,7 +148,7 @@ pub extern "C" fn ferro_avalonia_classic_desktop_style_application_lifetime_afte
 
 /// A platform of .NET asks for a shutdown: whether somebody cancelled it. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_classic_desktop_style_application_lifetime_request_shutdown(object: FerroHandle, is_os_shutdown: bool) -> bool {
+pub extern "C" fn ferro_dotnet_classic_desktop_style_application_lifetime_request_shutdown(object: FerroHandle, is_os_shutdown: bool) -> bool {
     guarded(false, || opaque::get_rc::<ClassicDesktopStyleApplicationLifetime>(object).is_ok_and(|lifetime| language_binding::request_shutdown(&lifetime, is_os_shutdown)))
 }
 
@@ -157,7 +157,7 @@ pub extern "C" fn ferro_avalonia_classic_desktop_style_application_lifetime_requ
 /// # Safety
 /// `handler_release` may be called with `handler_data` once, on the UI thread, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_classic_desktop_style_application_lifetime_startup(
+pub unsafe extern "C" fn ferro_dotnet_classic_desktop_style_application_lifetime_startup(
     object: FerroHandle,
     handler: Said,
     handler_data: *mut c_void,
@@ -178,7 +178,7 @@ pub unsafe extern "C" fn ferro_avalonia_classic_desktop_style_application_lifeti
 /// # Safety
 /// `handler_release` may be called with `handler_data` once, on the UI thread, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_classic_desktop_style_application_lifetime_shutdown_requested(
+pub unsafe extern "C" fn ferro_dotnet_classic_desktop_style_application_lifetime_shutdown_requested(
     object: FerroHandle,
     handler: Said,
     handler_data: *mut c_void,
@@ -201,7 +201,7 @@ pub unsafe extern "C" fn ferro_avalonia_classic_desktop_style_application_lifeti
 /// # Safety
 /// `handler_release` may be called with `handler_data` once, on the UI thread, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_classic_desktop_style_application_lifetime_exit(
+pub unsafe extern "C" fn ferro_dotnet_classic_desktop_style_application_lifetime_exit(
     object: FerroHandle,
     handler: Said,
     handler_data: *mut c_void,
@@ -220,7 +220,7 @@ static IS_SET_UP: AtomicBool = AtomicBool::new(false);
 
 /// Begins to set up an application that has these parts, and refuses that where one is missing or it is not the first.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_app_builder_begin_setup(
+pub extern "C" fn ferro_dotnet_app_builder_begin_setup(
     runtime_platform_services: bool,
     windowing_subsystem: bool,
     rendering_subsystem: bool,
@@ -238,7 +238,7 @@ pub extern "C" fn ferro_avalonia_app_builder_begin_setup(
 
 /// Has an application be set up again in this process, for tests.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_app_builder_reset_setup_for_unit_tests() -> FerroStatus {
+pub extern "C" fn ferro_dotnet_app_builder_reset_setup_for_unit_tests() -> FerroStatus {
     IS_SET_UP.store(false, Ordering::Release);
     FERRO_OK
 }

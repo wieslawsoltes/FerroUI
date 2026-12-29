@@ -4237,6 +4237,16 @@
         "FerroLean.Src.FerroUIPlatformIntegration.ModuleFiles.x11_module_contract"
       ],
       "reason": "PR #2524: call ferroui_base::ensure_platform_core_hooks() before Compositor::new in each platform integration backend after decoupling ferroui-compositor."
+    },
+    {
+      "unit": "src/FerroUI.CApi",
+      "files": [
+        "src/FerroUI.CApi/Cargo.toml"
+      ],
+      "laws": [
+        "FerroLean.Api.CApiFramesSignalsControls.capi_canonical_id_table_bijection"
+      ],
+      "reason": "Update native bridge crate name comment in Cargo.toml to ferroui-dotnet-native; no behavioral or ABI change."
     }
   ]
 }

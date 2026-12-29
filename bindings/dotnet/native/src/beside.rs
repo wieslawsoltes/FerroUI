@@ -17,7 +17,7 @@ use std::ffi::c_char;
 use std::rc::Rc;
 
 /// What a crate of controls that is a feature of this library gives the binding. The shared library offers all it has; a program the library is
-/// linked into offers it when it has the assembly with the classes (`ferro_avalonia_offer_controls_<feature>`), and has nothing of the crate else.
+/// linked into offers it when it has the assembly with the classes (`ferro_dotnet_offer_controls_<feature>`), and has nothing of the crate else.
 pub(crate) struct Controls {
     /// Its class with one of the numbers below 0.
     pub class: fn(i64) -> Option<&'static TypeInfo>,
@@ -74,7 +74,7 @@ pub(crate) fn is_known(name: &str) -> bool {
 /// # Safety
 /// `name` has `length` bytes of UTF-8.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_type_beside(name: *const c_char, length: i64) -> i64 {
+pub unsafe extern "C" fn ferro_dotnet_type_beside(name: *const c_char, length: i64) -> i64 {
     // SAFETY: the caller's.
     let known = std::str::from_utf8(unsafe { std::slice::from_raw_parts(name.cast(), length as usize) }).is_ok_and(is_known);
     // SAFETY: as above.
@@ -83,10 +83,10 @@ pub unsafe extern "C" fn ferro_avalonia_type_beside(name: *const c_char, length:
 
 // ---- documents ---------------------------------------------------------------------------------------------------------
 
-/// The document FerroUI has for one an official package has compiled: that of `avares://Avalonia.<package>/<path>` is
+/// The document FerroUI has for one an official package has compiled: that of `ferres://FerroUI.<package>/<path>` is
 /// `ferres://FerroUI.<package>/<path>`. None for any other address, and for one no crate here has compiled for others.
 pub(crate) fn document_of(uri: &str) -> Option<UriRef> {
-    const PACKAGES: &str = "avares://Avalonia.";
+    const PACKAGES: &str = "ferres://FerroUI.";
     let (start, path) = uri.split_at_checked(PACKAGES.len())?;
     if !start.eq_ignore_ascii_case(PACKAGES) {
         return None;
@@ -102,7 +102,7 @@ pub(crate) fn document_of(uri: &str) -> Option<UriRef> {
 /// # Safety
 /// `uri` has `length` bytes of UTF-8, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_document(uri: *const c_char, length: i64, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_document(uri: *const c_char, length: i64, out: *mut FerroHandle) -> FerroStatus {
     crate::changes::take_first!();
     shim::run(|| {
         // SAFETY: the caller's, for both.
@@ -152,7 +152,7 @@ pub(crate) fn write(value: &dyn Any, form: &mut ValueForm) -> bool {
 }
 
 /// Converts a value with a converter of these crates, or back: its number comes after those of the controls
-/// ([`crate::managed_convert::ferro_avalonia_convert`]), and `setting` gives what is set of it, by its place.
+/// ([`crate::managed_convert::ferro_dotnet_convert`]), and `setting` gives what is set of it, by its place.
 pub(crate) fn convert(converter: i32, is_back: bool, setting: &dyn Fn(usize) -> f64, value: Option<&BoxedValue>, parameter: Option<&BoxedValue>) -> Result<Option<BoxedValue>, BindingError> {
     let crate_of = CONTROLS.iter().next().ok_or_else(|| BindingError::message("The library was built without this converter."))?;
     (crate_of.convert)(converter, is_back, setting, value, parameter)

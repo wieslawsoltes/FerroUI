@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
-using Avalonia.Media;
-using FerroUI.Avalonia.Crates;
-using FerroUI.Avalonia.Interop;
+using FerroUI.Media;
+using FerroUI.DotNet.Crates;
+using FerroUI.DotNet.Interop;
 
 namespace ControlCatalog.ViewModels;
 
@@ -60,7 +60,7 @@ public sealed class CatalogViewModel : INotifyPropertyChanged
         $"Windowing={FerroBackendHost.ActiveWindowing} | Renderer={FerroBackendHost.ActiveRenderer} | Theme={FerroBackendHost.ActiveTheme} | Crates={FerroWorkspace.TotalCrates} | NativeTypes={FerroWorkspace.NativeRegisteredTypes}";
 
     public IReadOnlyList<string> Themes { get; } = ["Fluent", "Simple", "WinUI", "Material", "MacOS"];
-    public IReadOnlyList<string> SampleItems { get; } = ["Avalonia.Base", "Avalonia.Controls", "Avalonia.Markup.Xaml", "FerroUI Vello", "FerroUI Skia", "FerroUI ProGPU", "FerroDock", "FerroUI TreeDataGrid"];
+    public IReadOnlyList<string> SampleItems { get; } = ["FerroUI.Base", "FerroUI.Controls", "FerroUI.Markup.Xaml", "FerroUI Vello", "FerroUI Skia", "FerroUI ProGPU", "FerroDock", "FerroUI TreeDataGrid"];
 
     public event PropertyChangedEventHandler? PropertyChanged;
 

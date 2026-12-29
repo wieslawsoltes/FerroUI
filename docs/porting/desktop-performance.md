@@ -9696,7 +9696,7 @@ are no code without `language-binding` or `perf-counters`, and one load of a fla
 
 **A window at rest** wakes no thread: `Activity` counts the turns of the UI thread, its timers, the
 ticks of the render loop and the frames for as long as the program runs, and .NET reads the four
-numbers where they are (`ferro_avalonia_activity`). The test for windows (`DesktopTest rest`) opens
+numbers where they are (`ferro_dotnet_activity`). The test for windows (`DesktopTest rest`) opens
 one with a text, a button and a box, waits ten seconds and fails where one of them changed. The timer
 of .NET that ends its pause of the collector after five seconds is ended with the second frame, when
 the pause is over.

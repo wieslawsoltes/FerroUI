@@ -104,7 +104,7 @@ fn dates_of(values: &mut Values<'_>, info: &mut DateTimeFormatInfo) {
 /// # Safety
 /// `text` has `length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_set_number_format(object: FerroHandle, property: i64, text: *const c_char, length: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_set_number_format(object: FerroHandle, property: i64, text: *const c_char, length: i64) -> FerroStatus {
     // SAFETY: the caller's.
     let Ok(text) = std::str::from_utf8(unsafe { std::slice::from_raw_parts(text.cast(), length as usize) }) else {
         return FERRO_INVALID_ARGUMENT;
@@ -112,11 +112,11 @@ pub unsafe extern "C" fn ferro_avalonia_set_number_format(object: FerroHandle, p
     crate::values::give(object, property, Some(Rc::new(numbers_of(&mut Values(text.split(VALUES))))))
 }
 
-/// What gives the conventions of the culture with the name `name` (UTF-8), or for an empty one those of the thread (`ferro_avalonia_set_conventions`), called in
+/// What gives the conventions of the culture with the name `name` (UTF-8), or for an empty one those of the thread (`ferro_dotnet_set_conventions`), called in
 /// that thread. It gives none for a name .NET does not know.
 pub type FerroConventionsFn = Option<unsafe extern "C" fn(name: *const u8, length: i64)>;
 
-/// What tells this thread the culture of .NET if it is another one now (`ferro_avalonia_set_culture`), called before a text is written or read in that thread:
+/// What tells this thread the culture of .NET if it is another one now (`ferro_dotnet_set_culture`), called before a text is written or read in that thread:
 /// a program may set it at any time, and nothing else says so.
 pub type FerroFormatsFn = Option<unsafe extern "C" fn()>;
 
@@ -169,7 +169,7 @@ enum Asked {
 /// # Safety
 /// `text` has `length` bytes, and the two functions can be called as long as the thread runs.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_set_culture(text: *const c_char, length: i64, conventions: FerroConventionsFn, formats: FerroFormatsFn) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_set_culture(text: *const c_char, length: i64, conventions: FerroConventionsFn, formats: FerroFormatsFn) -> FerroStatus {
     let Ok(length) = usize::try_from(length) else {
         return FERRO_INVALID_ARGUMENT;
     };
@@ -211,7 +211,7 @@ fn ask_net() {
 /// # Safety
 /// `text` has `length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_set_conventions(text: *const c_char, length: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_set_conventions(text: *const c_char, length: i64) -> FerroStatus {
     let Ok(length) = usize::try_from(length) else {
         return FERRO_INVALID_ARGUMENT;
     };
@@ -269,7 +269,7 @@ ferroui_base::ferro_thread_local! {
 /// # Safety
 /// `name` is NULL or has `length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_culture(name: *const c_char, length: i64) -> FerroHandle {
+pub unsafe extern "C" fn ferro_dotnet_culture(name: *const c_char, length: i64) -> FerroHandle {
     // SAFETY: the caller's.
     let name = (!name.is_null()).then(|| std::str::from_utf8(unsafe { std::slice::from_raw_parts(name.cast(), length as usize) }));
     let Ok(name) = name.transpose() else { return 0 };
@@ -291,9 +291,9 @@ mod tests {
     #[test]
     fn the_culture_of_the_last_call_is_given_again() {
         // SAFETY: the name has its length, or is NULL.
-        let named = |name: &str| unsafe { ferro_avalonia_culture(name.as_ptr().cast(), name.len() as i64) };
+        let named = |name: &str| unsafe { ferro_dotnet_culture(name.as_ptr().cast(), name.len() as i64) };
         // SAFETY: as above.
-        let current = || unsafe { ferro_avalonia_culture(std::ptr::null(), 0) };
+        let current = || unsafe { ferro_dotnet_culture(std::ptr::null(), 0) };
         let german = named("de-DE");
         assert!(german != 0 && german == named("de-DE"));
         let now = current();
@@ -308,7 +308,7 @@ mod tests {
         fn tell() {
             let names = format!("{0}{VALUES}{0}", OF_NET.get().0);
             // SAFETY: the text has its length, and the function can always be called.
-            assert_eq!(unsafe { ferro_avalonia_set_culture(names.as_ptr().cast(), names.len() as i64, None, Some(asked)) }, ferroui_capi::FERRO_OK);
+            assert_eq!(unsafe { ferro_dotnet_set_culture(names.as_ptr().cast(), names.len() as i64, None, Some(asked)) }, ferroui_capi::FERRO_OK);
         }
         unsafe extern "C" fn asked() {
             let (now, times) = OF_NET.get();
@@ -327,7 +327,7 @@ mod tests {
             // .NET tells of one while its handle is asked for, too.
             OF_NET.set(("fr-FR", 0));
             // SAFETY: NULL is the culture of the thread.
-            assert_ne!(unsafe { ferro_avalonia_culture(std::ptr::null(), 0) }, 0);
+            assert_ne!(unsafe { ferro_dotnet_culture(std::ptr::null(), 0) }, 0);
             assert_eq!((CultureInfo::current_formatting().name(), current_locale().to_string().as_str()), ("fr-FR", "fr-FR"));
         })
         .join()

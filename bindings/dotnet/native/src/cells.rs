@@ -79,6 +79,6 @@ static PLACES: [u32; 70] = [
 
 /// The places of the cells of objects .NET reads. They stay where they are.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_cells() -> *const u32 {
+pub extern "C" fn ferro_dotnet_cells() -> *const u32 {
     PLACES.as_ptr()
 }

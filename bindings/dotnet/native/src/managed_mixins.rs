@@ -9,9 +9,9 @@ use ferroui_controls::mixins::{PressedMixin, SelectableMixin};
 /// Gives the controls of a class the pseudo class `:pressed` while a pointer presses them. UI thread only.
 ///
 /// # Safety
-/// `class` is a type `ferro_avalonia_class` or `ferro_avalonia_type` gave.
+/// `class` is a type `ferro_dotnet_class` or `ferro_dotnet_type` gave.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_mixin_pressed(class: *const TypeInfo) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_mixin_pressed(class: *const TypeInfo) -> FerroStatus {
     // SAFETY: the caller's; a type lives as long as the process.
     let class: &'static TypeInfo = unsafe { &*class };
     shim::run(|| {
@@ -25,10 +25,10 @@ pub unsafe extern "C" fn ferro_avalonia_mixin_pressed(class: *const TypeInfo) ->
 /// changes. UI thread only.
 ///
 /// # Safety
-/// `class` is a type `ferro_avalonia_class` or `ferro_avalonia_type` gave, and `property` a property, or null where there are too many of them: one
+/// `class` is a type `ferro_dotnet_class` or `ferro_dotnet_type` gave, and `property` a property, or null where there are too many of them: one
 /// whose value .NET keeps has only its changes here, and .NET is asked for the value by the `number` of the property.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_mixin_selectable(class: *const TypeInfo, property: *const FerroProperty, number: i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_mixin_selectable(class: *const TypeInfo, property: *const FerroProperty, number: i32) -> FerroStatus {
     // SAFETY: the caller's; both live as long as the process.
     let (class, property): (&'static TypeInfo, Option<&'static FerroProperty>) = unsafe { (&*class, property.as_ref()) };
     shim::run(|| {
@@ -60,7 +60,7 @@ pub(crate) mod tests {
         let (one, other) = (class("Border", 0), class("Panel", 0));
         let property = SelectingItemsControl::is_selected_property();
         // SAFETY: the types and the property live as long as the program.
-        assert_eq!(unsafe { ferro_avalonia_mixin_selectable(one, property.as_property(), 0) }, FERRO_OK);
+        assert_eq!(unsafe { ferro_dotnet_mixin_selectable(one, property.as_property(), 0) }, FERRO_OK);
         for (class, expected) in [(one, true), (other, false)] {
             let element = make(class);
             let has = || element.object.downcast_ref::<StyledElement>().unwrap().classes().contains(":selected");

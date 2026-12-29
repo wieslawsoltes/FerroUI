@@ -22,36 +22,36 @@
     </ItemGroup>
   </Target>
 
-  <!-- Optional pruning of standalone libferroui_skia_capi when unified libferroui_avalonia is already shipped for the same RID -->
+  <!-- Optional pruning of standalone libferroui_skia_capi when unified libferroui_dotnet is already shipped for the same RID -->
   <Target Name="FerroUIPruneRedundantStandaloneSkiaNative"
           AfterTargets="ResolvePackageAssets;ResolveLockFileCopyLocalFiles;FerroUIFilterNativeRids"
           BeforeTargets="ResolveAssemblyReferences;_ResolveCopyLocalAssetsForPublish;ComputeFilesToPublish"
           Condition="'$(FerroUIPruneStandaloneSkiaNative)' == 'true'">
     <ItemGroup>
-      <_FerroAvaloniaNativeRids Include="@(NativeCopyLocalItems->'%(RuntimeIdentifier)')"
-                                Condition="('%(NativeCopyLocalItems.Filename)' == 'libferroui_avalonia' or '%(NativeCopyLocalItems.Filename)' == 'ferroui_avalonia') and '%(NativeCopyLocalItems.RuntimeIdentifier)' != ''" />
-      <_FerroAvaloniaNativeRids Include="@(RuntimeTargetsCopyLocalItems->'%(RuntimeIdentifier)')"
-                                Condition="('%(RuntimeTargetsCopyLocalItems.Filename)' == 'libferroui_avalonia' or '%(RuntimeTargetsCopyLocalItems.Filename)' == 'ferroui_avalonia') and '%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)' != ''" />
-      <_FerroAvaloniaDefaultNative Include="@(NativeCopyLocalItems)"
-                                   Condition="('%(NativeCopyLocalItems.Filename)' == 'libferroui_avalonia' or '%(NativeCopyLocalItems.Filename)' == 'ferroui_avalonia') and '%(NativeCopyLocalItems.RuntimeIdentifier)' == ''" />
-      <_FerroAvaloniaDefaultNative Include="@(RuntimeTargetsCopyLocalItems)"
-                                   Condition="('%(RuntimeTargetsCopyLocalItems.Filename)' == 'libferroui_avalonia' or '%(RuntimeTargetsCopyLocalItems.Filename)' == 'ferroui_avalonia') and '%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)' == ''" />
+      <_FerroDotNetNativeRids Include="@(NativeCopyLocalItems->'%(RuntimeIdentifier)')"
+                              Condition="('%(NativeCopyLocalItems.Filename)' == 'libferroui_dotnet' or '%(NativeCopyLocalItems.Filename)' == 'ferroui_dotnet') and '%(NativeCopyLocalItems.RuntimeIdentifier)' != ''" />
+      <_FerroDotNetNativeRids Include="@(RuntimeTargetsCopyLocalItems->'%(RuntimeIdentifier)')"
+                              Condition="('%(RuntimeTargetsCopyLocalItems.Filename)' == 'libferroui_dotnet' or '%(RuntimeTargetsCopyLocalItems.Filename)' == 'ferroui_dotnet') and '%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)' != ''" />
+      <_FerroDotNetDefaultNative Include="@(NativeCopyLocalItems)"
+                                 Condition="('%(NativeCopyLocalItems.Filename)' == 'libferroui_dotnet' or '%(NativeCopyLocalItems.Filename)' == 'ferroui_dotnet') and '%(NativeCopyLocalItems.RuntimeIdentifier)' == ''" />
+      <_FerroDotNetDefaultNative Include="@(RuntimeTargetsCopyLocalItems)"
+                                 Condition="('%(RuntimeTargetsCopyLocalItems.Filename)' == 'libferroui_dotnet' or '%(RuntimeTargetsCopyLocalItems.Filename)' == 'ferroui_dotnet') and '%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)' == ''" />
     </ItemGroup>
     <PropertyGroup>
-      <_FerroAvaloniaRidList>;@(_FerroAvaloniaNativeRids->Distinct());</_FerroAvaloniaRidList>
-      <_FerroHasDefaultAvaloniaNative Condition="'@(_FerroAvaloniaDefaultNative)' != ''">true</_FerroHasDefaultAvaloniaNative>
+      <_FerroDotNetRidList>;@(_FerroDotNetNativeRids->Distinct());</_FerroDotNetRidList>
+      <_FerroHasDefaultDotNetNative Condition="'@(_FerroDotNetDefaultNative)' != ''">true</_FerroHasDefaultDotNetNative>
     </PropertyGroup>
-    <ItemGroup Condition="'@(_FerroAvaloniaNativeRids)' != '' or '$(_FerroHasDefaultAvaloniaNative)' == 'true'">
+    <ItemGroup Condition="'@(_FerroDotNetNativeRids)' != '' or '$(_FerroHasDefaultDotNetNative)' == 'true'">
       <_FerroRedundantSkiaNative Include="@(NativeCopyLocalItems)"
-                                 Condition="('%(NativeCopyLocalItems.Filename)' == 'libferroui_skia_capi' or '%(NativeCopyLocalItems.Filename)' == 'ferroui_skia_capi') and (('%(NativeCopyLocalItems.RuntimeIdentifier)' != '' and $(_FerroAvaloniaRidList.Contains(';%(NativeCopyLocalItems.RuntimeIdentifier);'))) or ('%(NativeCopyLocalItems.RuntimeIdentifier)' == '' and '$(_FerroHasDefaultAvaloniaNative)' == 'true'))" />
+                                 Condition="('%(NativeCopyLocalItems.Filename)' == 'libferroui_skia_capi' or '%(NativeCopyLocalItems.Filename)' == 'ferroui_skia_capi') and (('%(NativeCopyLocalItems.RuntimeIdentifier)' != '' and $(_FerroDotNetRidList.Contains(';%(NativeCopyLocalItems.RuntimeIdentifier);'))) or ('%(NativeCopyLocalItems.RuntimeIdentifier)' == '' and '$(_FerroHasDefaultDotNetNative)' == 'true'))" />
       <NativeCopyLocalItems Remove="@(_FerroRedundantSkiaNative)" />
 
       <_FerroRedundantSkiaRuntimeTargets Include="@(RuntimeTargetsCopyLocalItems)"
-                                         Condition="('%(RuntimeTargetsCopyLocalItems.Filename)' == 'libferroui_skia_capi' or '%(RuntimeTargetsCopyLocalItems.Filename)' == 'ferroui_skia_capi') and (('%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)' != '' and $(_FerroAvaloniaRidList.Contains(';%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier);'))) or ('%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)' == '' and '$(_FerroHasDefaultAvaloniaNative)' == 'true'))" />
+                                         Condition="('%(RuntimeTargetsCopyLocalItems.Filename)' == 'libferroui_skia_capi' or '%(RuntimeTargetsCopyLocalItems.Filename)' == 'ferroui_skia_capi') and (('%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)' != '' and $(_FerroDotNetRidList.Contains(';%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier);'))) or ('%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)' == '' and '$(_FerroHasDefaultDotNetNative)' == 'true'))" />
       <RuntimeTargetsCopyLocalItems Remove="@(_FerroRedundantSkiaRuntimeTargets)" />
 
       <_FerroRedundantSkiaCopyLocal Include="@(ReferenceCopyLocalPaths)"
-                                    Condition="('%(ReferenceCopyLocalPaths.Filename)' == 'libferroui_skia_capi' or '%(ReferenceCopyLocalPaths.Filename)' == 'ferroui_skia_capi') and (('%(ReferenceCopyLocalPaths.RuntimeIdentifier)' != '' and $(_FerroAvaloniaRidList.Contains(';%(ReferenceCopyLocalPaths.RuntimeIdentifier);'))) or ('%(ReferenceCopyLocalPaths.RuntimeIdentifier)' == '' and '$(_FerroHasDefaultAvaloniaNative)' == 'true'))" />
+                                    Condition="('%(ReferenceCopyLocalPaths.Filename)' == 'libferroui_skia_capi' or '%(ReferenceCopyLocalPaths.Filename)' == 'ferroui_skia_capi') and (('%(ReferenceCopyLocalPaths.RuntimeIdentifier)' != '' and $(_FerroDotNetRidList.Contains(';%(ReferenceCopyLocalPaths.RuntimeIdentifier);'))) or ('%(ReferenceCopyLocalPaths.RuntimeIdentifier)' == '' and '$(_FerroHasDefaultDotNetNative)' == 'true'))" />
       <ReferenceCopyLocalPaths Remove="@(_FerroRedundantSkiaCopyLocal)" />
     </ItemGroup>
   </Target>
@@ -62,7 +62,7 @@
   <Target Name="FerroUICompileAsOne" AfterTargets="_PrepareForReadyToRunCompilation"
           Condition="'$(PublishReadyToRun)' == 'true' and '$(PublishReadyToRunComposite)' != 'true' and '$(FerroUICompilesAsOne)' != 'false'">
     <ItemGroup>
-      <_FerroAsOne Include="@(_ReadyToRunAssembliesToReference)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '^(Avalonia|FerroUI)([.]|$)'))" />
+      <_FerroAsOne Include="@(_ReadyToRunAssembliesToReference)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '^FerroUI([.]|$)'))" />
     </ItemGroup>
     <PropertyGroup Condition="'@(_FerroAsOne)' != ''">
       <PublishReadyToRunCrossgen2ExtraArgs>$(PublishReadyToRunCrossgen2ExtraArgs);--inputbubble;--compilebubblegenerics;@(_FerroAsOne->'--inputbubbleref:"%(FullPath)"')</PublishReadyToRunCrossgen2ExtraArgs>
@@ -76,11 +76,11 @@
       <FerroUILoadsMarkup>false</FerroUILoadsMarkup>
     </PropertyGroup>
     <ItemGroup Condition="'$(FerroUILoadsMarkup)' != ''">
-      <RuntimeHostConfigurationOption Include="FerroUI.Avalonia.LoadsMarkup" Value="$(FerroUILoadsMarkup)" Trim="true" />
+      <RuntimeHostConfigurationOption Include="FerroUI.DotNet.LoadsMarkup" Value="$(FerroUILoadsMarkup)" Trim="true" />
     </ItemGroup>
     <!-- A document names any type of these packages and of the application, and the loader calls the members of a few of the runtime: no code says so. -->
     <ItemGroup Condition="'$(PublishTrimmed)' == 'true' and '$(PublishAot)' != 'true' and '$(FerroUILoadsMarkup)' != 'false'">
-      <TrimmerRootAssembly Include="@(ReferencePath->'%(Filename)')" Condition="$([System.String]::Copy('%(ReferencePath.Filename)').StartsWith('Avalonia.'))" />
+      <TrimmerRootAssembly Include="@(ReferencePath->'%(Filename)')" Condition="$([System.String]::Copy('%(ReferencePath.Filename)').StartsWith('FerroUI.'))" />
       <TrimmerRootAssembly Include="@(IntermediateAssembly->'%(Filename)')" />
       <TrimmerRootDescriptor Include="$(MSBuildThisFileDirectory)FerroUI.DotNet.Markup.xml" />
     </ItemGroup>
@@ -90,7 +90,7 @@
   <Target Name="FerroUIFindAutomationPeers" BeforeTargets="_GenerateRuntimeConfigurationFilesInputCache;PrepareForILLink;ComputeIlcCompileInputs" Condition="'$(PublishTrimmed)' == 'true' or '$(PublishAot)' == 'true'">
     <ItemGroup Condition="'$(FerroUIHasAutomationPeers)' == ''">
       <_FerroMayHavePeers Include="@(ReferencePath)" Condition="'%(ReferencePath.FrameworkReferenceName)' == ''" />
-      <_FerroMayHavePeers Remove="@(_FerroMayHavePeers)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '^(Avalonia[.](Base|Controls|Controls[.]ColorPicker)|FerroUI[.]Avalonia[.].*)$'))" />
+      <_FerroMayHavePeers Remove="@(_FerroMayHavePeers)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '^(FerroUI[.](Base|Controls|Controls[.]ColorPicker)|FerroUI[.]DotNet[.].*)$'))" />
       <_FerroMayHavePeers Include="@(IntermediateAssembly->'%(FullPath)')" />
       <_FerroHasPeers Include="@(_FerroMayHavePeers)" Condition="!Exists('%(FullPath)') or $([System.IO.File]::ReadAllText('%(FullPath)').Contains('AutomationPeer'))" />
     </ItemGroup>
@@ -99,7 +99,7 @@
       <FerroUIHasAutomationPeers Condition="'@(_FerroHasPeers)' != ''">true</FerroUIHasAutomationPeers>
     </PropertyGroup>
     <ItemGroup>
-      <RuntimeHostConfigurationOption Include="FerroUI.Avalonia.HasAutomationPeers" Value="$(FerroUIHasAutomationPeers)" Trim="true" />
+      <RuntimeHostConfigurationOption Include="FerroUI.DotNet.HasAutomationPeers" Value="$(FerroUIHasAutomationPeers)" Trim="true" />
     </ItemGroup>
   </Target>
   <Target Name="FerroUIWarnOfMarkup" BeforeTargets="PrepareForPublish" Condition="'$(PublishAot)' == 'true' and '@(_FerroDiscoveredXaml)' != ''">
@@ -107,16 +107,16 @@
   </Target>
 
   <!-- An application compiled ahead of time has the library in it when the package brings its archive (.a, on Windows .lib), or `FerroUIStaticLibrary`
-       (which the package of the system sets) says where one is: the C# then calls the functions themselves (`FerroUI.Avalonia.IsLinked`, a switch the compiler puts in place of the
+       (which the package of the system sets) says where one is: the C# then calls the functions themselves (`FerroUI.DotNet.IsLinked`, a switch the compiler puts in place of the
        property), and the linker leaves out what the application does not use. -->
   <Target Name="FerroUIConfigureNativeAotStaticLink"
           BeforeTargets="_PrepareTrimConfiguration;ComputeIlcCompileInputs;SetupOSSpecificProps;LinkNative"
           Condition="'$(PublishAot)' == 'true'">
     <ItemGroup Condition="'$(FerroUIIsLinked)' != 'true'">
       <_FerroStaticLib Include="@(NativeCopyLocalItems)"
-                       Condition="('%(NativeCopyLocalItems.Filename)%(NativeCopyLocalItems.Extension)' == 'libferroui_avalonia.a' or '%(NativeCopyLocalItems.Filename)%(NativeCopyLocalItems.Extension)' == 'ferroui_avalonia.lib') and Exists('%(NativeCopyLocalItems.FullPath)')" />
+                       Condition="('%(NativeCopyLocalItems.Filename)%(NativeCopyLocalItems.Extension)' == 'libferroui_dotnet.a' or '%(NativeCopyLocalItems.Filename)%(NativeCopyLocalItems.Extension)' == 'ferroui_dotnet.lib') and Exists('%(NativeCopyLocalItems.FullPath)')" />
       <_FerroStaticLib Include="@(RuntimeTargetsCopyLocalItems)"
-                       Condition="('%(RuntimeTargetsCopyLocalItems.Filename)%(RuntimeTargetsCopyLocalItems.Extension)' == 'libferroui_avalonia.a' or '%(RuntimeTargetsCopyLocalItems.Filename)%(RuntimeTargetsCopyLocalItems.Extension)' == 'ferroui_avalonia.lib') and Exists('%(RuntimeTargetsCopyLocalItems.FullPath)')" />
+                       Condition="('%(RuntimeTargetsCopyLocalItems.Filename)%(RuntimeTargetsCopyLocalItems.Extension)' == 'libferroui_dotnet.a' or '%(RuntimeTargetsCopyLocalItems.Filename)%(RuntimeTargetsCopyLocalItems.Extension)' == 'ferroui_dotnet.lib') and Exists('%(RuntimeTargetsCopyLocalItems.FullPath)')" />
     </ItemGroup>
     <ItemGroup Condition="'$(FerroUIStaticLibrary)' != ''">
       <_FerroStaticLib Remove="@(_FerroStaticLib)" />
@@ -128,13 +128,13 @@
     </PropertyGroup>
     <!-- Where the compiler begins to look for the classes the application uses (`FerroClassMap`). -->
     <PropertyGroup Condition="'$(FerroUIIsLinked)' == 'true' and '$(TypeMapEntryAssembly)' == ''">
-      <TypeMapEntryAssembly>FerroUI.Avalonia.Interop</TypeMapEntryAssembly>
+      <TypeMapEntryAssembly>FerroUI.DotNet.Interop</TypeMapEntryAssembly>
     </PropertyGroup>
-    <Warning Condition="'$(FerroUIIsLinked)' == 'true' and '$(TypeMapEntryAssembly)' != 'FerroUI.Avalonia.Interop'"
+    <Warning Condition="'$(FerroUIIsLinked)' == 'true' and '$(TypeMapEntryAssembly)' != 'FerroUI.DotNet.Interop'"
              Text="TypeMapEntryAssembly is $(TypeMapEntryAssembly): it has to name the assemblies of FerroUI.DotNet, or the application has none of their classes (docs/dotnet-build-configuration.md)." />
     <ItemGroup Condition="'$(FerroUIIsLinked)' == 'true'">
-      <RuntimeHostConfigurationOption Include="FerroUI.Avalonia.IsLinked" Value="true" Trim="true" />
-      <DirectPInvoke Include="ferroui_avalonia" />
+      <RuntimeHostConfigurationOption Include="FerroUI.DotNet.IsLinked" Value="true" Trim="true" />
+      <DirectPInvoke Include="ferroui_dotnet" />
       <NativeLibrary Include="@(_FerroStaticLib)" />
     </ItemGroup>
     <!-- What the library needs of the system. -->
@@ -161,7 +161,7 @@
           Condition="'$(PublishAot)' == 'true'">
     <ItemGroup Condition="'@(_FerroStaticLib)' != ''">
       <ResolvedFileToPublish Remove="%(ResolvedFileToPublish.Identity)"
-                             Condition="'%(Filename)' == 'libferroui_avalonia' or '%(Filename)' == 'ferroui_avalonia' or '%(Filename)' == 'libferroui_skia_capi' or '%(Filename)' == 'ferroui_skia_capi'" />
+                             Condition="'%(Filename)' == 'libferroui_dotnet' or '%(Filename)' == 'ferroui_dotnet' or '%(Filename)' == 'libferroui_skia_capi' or '%(Filename)' == 'ferroui_skia_capi'" />
     </ItemGroup>
   </Target>
 </Project>

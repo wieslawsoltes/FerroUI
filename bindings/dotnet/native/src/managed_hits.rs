@@ -35,7 +35,7 @@ ferroui_base::ferro_thread_local! {
 /// # Safety
 /// `filter` can be called with `state` through the call, and `count` is writable.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_hit_test(
+pub unsafe extern "C" fn ferro_dotnet_hit_test(
     visual: FerroHandle,
     x: f64,
     y: f64,
@@ -131,7 +131,7 @@ impl IHitTester for GivenTester {
 /// # Safety
 /// `first` can be called with `tester` until the window is gone or has another tester.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_top_level_hit_tester(window: FerroHandle, first: Option<FirstAtFn>, tester: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_top_level_hit_tester(window: FerroHandle, first: Option<FirstAtFn>, tester: *mut c_void) -> FerroStatus {
     shim::run(|| {
         shim::object::<TopLevel>(window)?.set_hit_tester_override(first.map(|first| Rc::new(GivenTester { first, tester }) as Rc<dyn IHitTester>));
         Ok(())
@@ -155,10 +155,10 @@ pub(crate) mod tests {
         let (of, mut found) = (handle_of(window.clone().upcast()).unwrap(), handle_of(button.clone().upcast()).unwrap());
         let at = |x| window.get_visual_at_filtered(Point::new(x, 0.0), &|_| true);
         // SAFETY: the handle is there as long as the window has the tester.
-        assert_eq!(unsafe { ferro_avalonia_top_level_hit_tester(of, Some(first_at), (&raw mut found).cast()) }, FERRO_OK);
+        assert_eq!(unsafe { ferro_dotnet_top_level_hit_tester(of, Some(first_at), (&raw mut found).cast()) }, FERRO_OK);
         assert_eq!((at(5.0), at(15.0)), (Some(button.upcast()), None));
         // SAFETY: without a function there is nothing to call.
-        assert_eq!(unsafe { ferro_avalonia_top_level_hit_tester(of, None, std::ptr::null_mut()) }, FERRO_OK);
+        assert_eq!(unsafe { ferro_dotnet_top_level_hit_tester(of, None, std::ptr::null_mut()) }, FERRO_OK);
         assert!(window.hit_tester_override().is_none());
         window.close();
     }

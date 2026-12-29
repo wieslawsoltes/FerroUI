@@ -1,5 +1,5 @@
 [package]
-name = "ferroui-avalonia-native"
+name = "ferroui-dotnet-native"
 description = "Shared-memory C ABI runtime bridge for FerroUI.DotNet (.NET 11): command ring, versioned function-pointer table, multi-backend windowing/rendering router, zero-copy headless framebuffer, and full crate catalog bridge"
 version.workspace = true
 edition.workspace = true
@@ -11,7 +11,7 @@ readme.workspace = true
 publish = false
 
 [lib]
-name = "ferroui_avalonia"
+name = "ferroui_dotnet"
 path = "src/lib.rs"
 crate-type = ["cdylib", "staticlib", "rlib"]
 
@@ -21,8 +21,8 @@ crate-type = ["cdylib", "staticlib", "rlib"]
 # (`ferro_type_<class>`, docs/c-abi.md, section 16) or FerroUI uses it: the linker of a program the library is linked into drops the others.
 # This is `runtime` of the loader without `ferroui-base/typed-path-metadata` (0.9 MB): bindings of .NET run in .NET.
 all-types = ["ferroui-base/full-themes", "ferroui-capi/type-tables"]
-# Documents of FerroUI without the classes of .NET (`ferro_markup_load`, FerroUI.Avalonia.Crates). The documents of an application do not need it:
-# they are read by `ferro_avalonia_markup_build`. In every library .NET loads, where it is 0.8 MB; not in the sets a program is linked with, as it
+# Documents of FerroUI without the classes of .NET (`ferro_markup_load`, FerroUI.DotNet.Crates). The documents of an application do not need it:
+# they are read by `ferro_dotnet_markup_build`. In every library .NET loads, where it is 0.8 MB; not in the sets a program is linked with, as it
 # finds classes by their names and so keeps every class.
 own-markup = ["ferroui-capi/markup", "ferroui-base/named-members"]
 default = ["headless", "desktop", "skia", "skiasharp", "vello", "themes-fluent", "themes-simple", "color-picker", "remote-protocol", "designer-support", "dialogs", "own-markup", "all-types"]
@@ -61,14 +61,14 @@ themes-material = ["dep:ferroui-themes-material"]
 themes-macos = ["dep:ferroui-themes-macos"]
 all-themes = ["themes-fluent", "themes-simple", "themes-winui", "themes-material", "themes-macos"]
 color-picker = ["dep:ferroui-controls-color-picker", "dep:ferroui-capi-controls-extra"]
-# The messages of the remote protocol (Avalonia.Remote.Protocol): BSON, no transport.
+# The messages of the remote protocol (FerroUI.Remote.Protocol): BSON, no transport.
 remote-protocol = ["dep:ferroui-remote-protocol"]
-# The previewer (Avalonia.DesignerSupport): its window, and its page with the server.
+# The previewer (FerroUI.DesignerSupport): its window, and its page with the server.
 designer-support = ["dep:ferroui-designer-support", "ferroui-designer-support/previewer-platform", "remote-protocol"]
-# The dialogs FerroUI draws itself (Avalonia.Dialogs).
+# The dialogs FerroUI draws itself (FerroUI.Dialogs).
 dialogs = ["dep:ferroui-dialogs", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/dialogs"]
 devtools = ["ferroui-capi/devtools"]
-# The control an application draws with OpenGL in (`Avalonia.OpenGL`).
+# The control an application draws with OpenGL in (`FerroUI.OpenGL`).
 opengl = ["dep:ferroui-opengl", "dep:ferroui-controls-opengl"]
 
 # Everything a system has, for the static library a program is linked with: the linker keeps what the program uses.

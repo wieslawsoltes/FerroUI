@@ -2,7 +2,7 @@
   # FerroLean.Bindings.DotNet.OneTree
 
   The children of an element are a list of FerroUI. Where somebody asks for them, .NET has a list as well, which follows it and gives its own
-  changes to it (`ChildrenLink` in `TreesRuntime.cs`, `ferro_avalonia_tree_watch` and `ferro_avalonia_tree_change` in `managed_trees.rs`).
+  changes to it (`ChildrenLink` in `TreesRuntime.cs`, `ferro_dotnet_tree_watch` and `ferro_dotnet_tree_change` in `managed_trees.rs`).
 
   Handlers of either list may change either list, while a change is told and as often as they like. FerroUI tells a change by its place only if it is
   the only one since the last it told; else .NET reads the whole list. .NET reads it as well where a handler changed something between the two parts

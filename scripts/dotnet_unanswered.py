@@ -298,10 +298,21 @@ def read(paths):
     return types
 
 
+def _unproject(name):
+    """Map a FerroUI.* type name to its corresponding reference type name when comparing with reference sources."""
+    if name == "FerroUI":
+        return "Avalonia"
+    if name.startswith("FerroUI."):
+        name = "Avalonia." + name[len("FerroUI."):]
+    return re.sub(r"\bFerro(?=[A-Z])", "Avalonia", name)
+
+
 def official(types, name, member):
     """What the official members of the same name and parameters do."""
-    if name not in types:
+    lookup = name if name in types else _unproject(name)
+    if lookup not in types:
         return []
+    name = lookup
     named = [one for one in types[name].members if one.name == member.name]
     same = [one for one in named if one.form == member.form]
     for one in same if member.form == "event" else []:
@@ -369,7 +380,7 @@ def verdict(member, others, text, above=None, alone=False):
 def unanswered():
     """The members that answer nothing, by assembly: the name, what is missing, and what the official one does."""
     types = read(sorted(UPSTREAM.rglob("*.cs")))
-    folders = [folder for folder in sorted((SHIM / "src").iterdir()) if folder.name.startswith("Avalonia") and (folder / "Generated" / f"{folder.name}.g.cs").is_file()] + [SKIA]
+    folders = [folder for folder in sorted((SHIM / "src").iterdir()) if (folder.name == "FerroUI" or folder.name.startswith("FerroUI.") and not folder.name.startswith("FerroUI.DotNet.")) and (folder / "Generated" / f"{folder.name}.g.cs").is_file()] + [SKIA]
     parts = {folder.name: read(path for path in sorted(folder.rglob("*.cs")) if not {"bin", "obj"} & set(path.parts)) for folder in folders}
     # The constructor of the base class makes the object of FerroUI, which sets itself up.
     bases = {one.name.rsplit(".", 1)[-1]: one.bases for all_parts in parts.values() for one in all_parts.values() if one.form == "class" and one.bases}
@@ -390,10 +401,10 @@ def unanswered():
 
     def is_object(name):
         seen = set()
-        while name != "AvaloniaObject" and name in bases and name not in seen:
+        while name != "FerroObject" and name in bases and name not in seen:
             seen.add(name)
             name = bases[name][0]
-        return name == "AvaloniaObject"
+        return name == "FerroObject"
 
     skia = called("\n".join(plain(path.read_text(encoding="utf-8-sig", errors="replace")) for path in sorted(SKIA.rglob("*.cs")) if not {"bin", "obj"} & set(path.parts)))
     here = called("\n".join(plain(path.read_text(encoding="utf-8-sig", errors="replace")) for folder in folders for path in sorted(folder.rglob("*.cs")) if not {"bin", "obj"} & set(path.parts)))

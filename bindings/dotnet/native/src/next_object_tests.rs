@@ -1,10 +1,10 @@
 //! An element may have one object of .NET after another: the one before was collected, and FerroUI has the element still. Each has to hear what the first
 //! did, once. That is asked of every class FerroUI makes, with every event .NET can hear of it, so that no way to hear of an element is left out.
 
-use crate::managed::{ferro_avalonia_hear_signal, ferro_avalonia_managed_attach, ferro_avalonia_managed_callbacks};
+use crate::managed::{ferro_dotnet_hear_signal, ferro_dotnet_managed_attach, ferro_dotnet_managed_callbacks};
 use crate::managed_calls::{ManagedCallbacks, HOOK_SIGNALS};
 use crate::managed_events::{connect_signal, InputEvent};
-use crate::managed_input::{ferro_avalonia_event_of, ferro_avalonia_hears};
+use crate::managed_input::{ferro_dotnet_event_of, ferro_dotnet_hears};
 use crate::pool::counted;
 use ferroui_base::interactivity::{Interactive, RoutedEvent, RoutedEventArgs, RoutedEventRegistry};
 use ferroui_base::media::Color;
@@ -93,11 +93,11 @@ pub(crate) fn the_next_object_of_an_element_hears_what_the_first_did() {
     ferroui_controls_color_picker::register_types();
     let calls = ManagedCallbacks { input: hear_event, member: hear_member, member_with: hear_values, ..ManagedCallbacks::none() };
     // SAFETY: the functions live as long as the process.
-    assert_eq!(unsafe { ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
+    assert_eq!(unsafe { ferro_dotnet_managed_callbacks(&calls) }, FERRO_OK);
     let number = |event: &RoutedEvent| {
         let (owner, name) = (event.owner_type().name(), event.name().to_owned());
         // SAFETY: the names have their lengths, and an event lives as long as the thread.
-        unsafe { ferro_avalonia_event_of(owner.as_ptr(), owner.len() as i64, name.as_ptr(), name.len() as i64, 0).as_ref() }.map(|event| event.number)
+        unsafe { ferro_dotnet_event_of(owner.as_ptr(), owner.len() as i64, name.as_ptr(), name.len() as i64, 0).as_ref() }.map(|event| event.number)
     };
     // .NET raises the one event itself, of the value it hears.
     let events = RoutedEventRegistry::instance().get_all_registered().into_iter().filter(|event| event.name() != "IsCheckedChanged");
@@ -130,10 +130,10 @@ pub(crate) fn the_next_object_of_an_element_hears_what_the_first_did() {
         for round in 0..ROUNDS {
             let data = 8 * (round + 1);
             let handle = ferroui_capi::handle_of(object.clone()).unwrap();
-            assert_eq!(ferro_avalonia_managed_attach(handle, data as *mut c_void, HOOK_SIGNALS), FERRO_OK, "{name}");
+            assert_eq!(ferro_dotnet_managed_attach(handle, data as *mut c_void, HOOK_SIGNALS), FERRO_OK, "{name}");
             let hear = || {
-                signals.iter().for_each(|&member| assert_eq!(ferro_avalonia_hear_signal(handle, member), FERRO_OK, "{name}"));
-                events.iter().for_each(|event| assert_eq!(ferro_avalonia_hears(handle, event.1, true), FERRO_OK, "{name}"));
+                signals.iter().for_each(|&member| assert_eq!(ferro_dotnet_hear_signal(handle, member), FERRO_OK, "{name}"));
+                events.iter().for_each(|event| assert_eq!(ferro_dotnet_hears(handle, event.1, true), FERRO_OK, "{name}"));
                 counted::bytes()
             };
             let once = hear();
@@ -158,7 +158,7 @@ pub(crate) fn the_next_object_of_an_element_hears_what_the_first_did() {
                 }
             }
             // SAFETY: one handle and its object.
-            assert_eq!(unsafe { crate::ferro_avalonia_batch_release(&handle, &(data as *mut c_void), 1) }, 1);
+            assert_eq!(unsafe { crate::ferro_dotnet_batch_release(&handle, &(data as *mut c_void), 1) }, 1);
             if round == ROUNDS / 4 {
                 bytes = counted::bytes();
             }

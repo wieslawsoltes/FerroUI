@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>FerroUI.Controls</AssemblyName>
+    <RootNamespace>FerroUI.Controls</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.DotNet.Interop/FerroUI.DotNet.Interop.csproj" />
+    <ProjectReference Include="../FerroUI.Base/FerroUI.Base.csproj" />
+    <ProjectReference Include="../FerroUI.Remote.Protocol/FerroUI.Remote.Protocol.csproj" />
+  </ItemGroup>
+  <!-- What most sources of the project use. -->
+  <ItemGroup>
+    <Using Include="System;System.Collections;System.Collections.Generic;System.Collections.Specialized;System.ComponentModel;System.Linq;System.Runtime.CompilerServices;System.Text;System.Threading.Tasks;FerroUI.DotNet.Interop;FerroUI.Collections;FerroUI.Controls.Primitives;FerroUI.Data;FerroUI.Input;FerroUI.Interactivity;FerroUI.Layout;FerroUI.LogicalTree;FerroUI.Media;FerroUI.Platform;FerroUI.Threading;FerroUI.VisualTree" />
+  </ItemGroup>
+</Project>

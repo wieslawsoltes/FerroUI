@@ -19,7 +19,7 @@ use std::ffi::c_char;
 use std::sync::{Arc, OnceLock};
 
 /// What a designer calls the method that sends it frames, which FerroUI has its own name for.
-const FRAMES: &str = "avalonia-remote";
+const FRAMES: &str = "ferro-remote";
 
 /// What the previewer has .NET do.
 #[repr(C)]
@@ -39,7 +39,7 @@ static CALLS: OnceLock<PreviewerCalls> = OnceLock::new();
 /// # Safety
 /// `calls` points to a table of functions that live as long as the process.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_previewer_calls(calls: *const PreviewerCalls) {
+pub unsafe extern "C" fn ferro_dotnet_previewer_calls(calls: *const PreviewerCalls) {
     // SAFETY: the caller's.
     let _ = CALLS.set(unsafe { *calls });
 }
@@ -53,7 +53,7 @@ struct Previewer {
 impl Previewer {
     /// Connects to the designer the arguments name. The error is what a user reads.
     fn new(arguments: &[String]) -> Result<Self, String> {
-        let refused = || usage().replace(methods::FERRO_REMOTE, FRAMES).replace("FerroUI.Remote.Protocol", "Avalonia.Remote.Protocol");
+        let refused = || usage().replace(methods::FERRO_REMOTE, FRAMES);
         let mut arguments = CommandLineArgs::parse(arguments).map_err(|_| refused())?;
         let mut transport = arguments.connect().map_err(|error| match error {
             TransportError::Usage => refused(),
@@ -75,7 +75,7 @@ impl Previewer {
 /// # Safety
 /// `arguments` has `arguments_length` bytes of UTF-8.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_previewer(arguments: *const c_char, arguments_length: i64) -> FerroHandle {
+pub unsafe extern "C" fn ferro_dotnet_previewer(arguments: *const c_char, arguments_length: i64) -> FerroHandle {
     // SAFETY: the caller's.
     let Ok(arguments) = (unsafe { shim::text(arguments, arguments_length) }) else { return 0 };
     guarded(0, || {
@@ -96,7 +96,7 @@ pub unsafe extern "C" fn ferro_avalonia_previewer(arguments: *const c_char, argu
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_previewer_program(previewer: FerroHandle, out: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_previewer_program(previewer: FerroHandle, out: *mut FerroSlice) -> FerroStatus {
     let mut path = Vec::new();
     let status = shim::run(|| {
         path = opaque::with::<Previewer, _>(previewer, |previewer| Ok(previewer.arguments.app_path.clone().unwrap_or_default()))?.into_bytes();
@@ -111,13 +111,13 @@ pub unsafe extern "C" fn ferro_avalonia_previewer_program(previewer: FerroHandle
 
 /// Whether a previewer shows its documents in windows of Windows, which the designer places itself, and not as frames. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_previewer_has_windows(previewer: FerroHandle) -> bool {
+pub extern "C" fn ferro_dotnet_previewer_has_windows(previewer: FerroHandle) -> bool {
     opaque::with::<Previewer, _>(previewer, |previewer| Ok(previewer.arguments.method == methods::WIN32)).unwrap_or(false)
 }
 
 /// Listens to the designer from now on, and tells it that the application is there, whose platform is set up. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_previewer_start(previewer: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_previewer_start(previewer: FerroHandle) -> FerroStatus {
     shim::run(|| {
         shim::ui()?;
         let calls = *for_call(CALLS.get()).ok_or_else(|| shim::fault(FERRO_INVALID_ARGUMENT, "nobody shows the documents of the previewer"))?;
@@ -160,7 +160,7 @@ fn heard(calls: PreviewerCalls, message: &Message) {
 /// Each text has the bytes of UTF-8 its length says, or is null.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
-pub unsafe extern "C" fn ferro_avalonia_previewer_answer(
+pub unsafe extern "C" fn ferro_dotnet_previewer_answer(
     previewer: FerroHandle, window: *const c_char, window_length: i64, error: *const c_char, error_length: i64, exception: *const c_char, exception_length: i64,
     message: *const c_char, message_length: i64, line_number: i32, line_position: i32,
 ) -> FerroStatus {
@@ -184,7 +184,7 @@ pub unsafe extern "C" fn ferro_avalonia_previewer_answer(
 /// Gives the window of a document what it has before it is shown: the scaling of the one before, until the designer says another, and the size of its content
 /// where the document gives it none. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_previewed_window(window: FerroHandle, scaling: f64) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_previewed_window(window: FerroHandle, scaling: f64) -> FerroStatus {
     shim::run(|| {
         let window = shim::object::<Window>(window)?;
         set_render_scaling(&window, scaling);

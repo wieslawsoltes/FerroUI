@@ -1,12 +1,8 @@
 # NOTICE
 
-FerroUI is a Rust port of the Avalonia UI framework. Its architecture, public API shape, algorithms and a large part of its behaviour are derived from the Avalonia sources, and some components contain directly imported upstream code. This file records the upstream projects and their licenses. Component-level notices with file mappings live next to the code they cover.
+This file contains third-party copyright notices and license texts required by open-source licenses for components included in or derived from third-party software. Component-level notices live next to the code they cover.
 
 ## Avalonia
-
-- Project: <https://github.com/AvaloniaUI/Avalonia>
-- License: MIT
-- Used for: the whole framework design and implementation that the crates under `src/` port (base library, controls, markup, rendering and platform backends), the unit tests ported alongside them, and the native macOS backend imported under `native/FerroUI.Native/` (see `native/FerroUI.Native/NOTICE.md`). The assemblies of the `FerroUI.DotNet` packages contain files of its source compiled unchanged: those that `bindings/dotnet/links.props` lists.
 
 ```
 The MIT License (MIT)
@@ -33,13 +29,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-Avalonia itself incorporates code from other projects (for example WPF-derived layout and text code under the MIT license from the .NET Foundation, and Chromium-derived snippets in the native macOS backend); those notices are carried in the upstream `NOTICE.md` and, where the corresponding code is ported or imported here, in the component-level notices.
+Third-party notices carried in `bindings/dotnet`:
 
-Files that `bindings/dotnet/links.props` lists come from these projects through Avalonia:
-
-- Collections.Pooled, <https://github.com/jtmueller/Collections.Pooled>, License: MIT, Copyright (c) Joel Mueller, and Copyright (c) .NET Foundation and Contributors: the pooled collections of `Avalonia.Base`.
-- The .NET runtime, WPF and the Reactive Extensions (see below for the first and the last), <https://github.com/dotnet/wpf>, License: MIT, Copyright (c) .NET Foundation and Contributors: `StringBuilderCache` and the observable operators of `Avalonia.Base`, `BorderGapMaskConverter` of `Avalonia.Controls`.
-- Metsys.Bson, <https://github.com/elaberge/Metsys.Bson>, License: BSD 3-Clause: the messages of `Avalonia.Remote.Protocol`.
+- Collections.Pooled (`MIT`, Copyright (c) Joel Mueller; Copyright (c) .NET Foundation and Contributors)
+- .NET runtime / WPF (`MIT`, Copyright (c) .NET Foundation and Contributors)
+- Metsys.Bson (`BSD-3-Clause`):
 
 ```
 Copyright (c) 2010, Karl Seguin - http://www.openmymind.net/

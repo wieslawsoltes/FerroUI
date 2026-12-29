@@ -35,7 +35,7 @@ The ControlCatalog sample with the WinUI 3 theme (`ferroui-themes-winui`), its d
 
 ## Project status
 
-The state per subsystem is tracked in [docs/porting/CRITICAL-PATH.md](docs/porting/CRITICAL-PATH.md). The checks that still need real hardware or a person at the screen are listed in [docs/porting/manual-verification.md](docs/porting/manual-verification.md). How the framework relates to the projects it grew from, member by member, is in [Origins](#origins).
+The state per subsystem is tracked in [docs/porting/CRITICAL-PATH.md](docs/porting/CRITICAL-PATH.md). The checks that still need real hardware or a person at the screen are listed in [docs/porting/manual-verification.md](docs/porting/manual-verification.md).
 
 ### Framework
 
@@ -364,7 +364,7 @@ Two components are crates of the release with their own licences: the [Ribbon](c
 
 ### NuGet packages (.NET 11)
 
-FerroUI also ships for `.NET 11`: **FerroUI.DotNet** (`FerroUI.DotNet.*`), the framework for C# and XAML applications, and API- and binary-compatible packages for dual-track **SkiaSharp v3 (`3.119.4`) & v4 (`4.159.0` + Skia Graphite)** (`FerroUI.SkiaSharp`), backed by FerroUI's shared-memory Rust C ABI (`ferroui_avalonia` ABI v4, `ferroui_skia_capi` ABI v3) with granular prebuilt native packages across all 11 supported platforms and slim zero-Skia renderer flavors — zero Rust toolchain required for `.NET` consumers and zero upstream `libSkiaSharp` dependency. See the [architecture of FerroUI.DotNet](docs/dotnet-architecture.md), the [architecture of FerroUI.SkiaSharp](docs/skiasharp-shim-architecture.md), and the [native packaging guide](docs/dotnet-native-packaging.md).
+FerroUI also ships for `.NET 11`: **FerroUI.DotNet** (`FerroUI.DotNet.*`), a high-performance cross-platform `.NET 11` UI framework for C# and XAML applications, and API- and binary-compatible packages for dual-track **SkiaSharp v3 (`3.119.4`) & v4 (`4.159.0` + Skia Graphite)** (`FerroUI.SkiaSharp`), backed by FerroUI's shared-memory Rust C ABI (`ferroui_dotnet` ABI v4, `ferroui_skia_capi` ABI v3) with granular prebuilt native packages across all 11 supported platforms and slim zero-Skia renderer flavors — zero Rust toolchain required for `.NET` consumers and zero upstream `libSkiaSharp` dependency. See the [architecture of FerroUI.DotNet](docs/dotnet-architecture.md), the [architecture of FerroUI.SkiaSharp](docs/skiasharp-shim-architecture.md), and the [native packaging guide](docs/dotnet-native-packaging.md).
 
 What to set for an application that is to be small or to start fast, and how to build the native library: [docs/dotnet-build-configuration.md](docs/dotnet-build-configuration.md).
 
@@ -374,7 +374,7 @@ What to set for an application that is to be small or to start fast, and how to 
 
 | Package | Description | Version | Downloads | Documentation |
 |---|---|---|---|---|
-| [`FerroUI.DotNet`](https://www.nuget.org/packages/FerroUI.DotNet) | FerroUI for C# and XAML applications on .NET 11, API- and binary-compatible with the official packages 12.2.1, over FerroUI's shared-memory C ABI (pure managed core, zero native dependencies; pair with Desktop, Native, or a granular per-RID native package) | [![version](https://img.shields.io/nuget/vpre/FerroUI.DotNet.svg)](https://www.nuget.org/packages/FerroUI.DotNet) | [![downloads](https://img.shields.io/nuget/dt/FerroUI.DotNet.svg)](https://www.nuget.org/packages/FerroUI.DotNet) | [![docs](https://img.shields.io/badge/docs-ferroui.com-blue)](https://github.com/wieslawsoltes/FerroUI/blob/main/docs/dotnet-architecture.md) |
+| [`FerroUI.DotNet`](https://www.nuget.org/packages/FerroUI.DotNet) | High-performance cross-platform .NET 11 UI framework over FerroUI's shared-memory C ABI (pure managed core, zero native dependencies; pair with Desktop, Native, or a granular per-RID native package) | [![version](https://img.shields.io/nuget/vpre/FerroUI.DotNet.svg)](https://www.nuget.org/packages/FerroUI.DotNet) | [![downloads](https://img.shields.io/nuget/dt/FerroUI.DotNet.svg)](https://www.nuget.org/packages/FerroUI.DotNet) | [![docs](https://img.shields.io/badge/docs-ferroui.com-blue)](https://github.com/wieslawsoltes/FerroUI/blob/main/docs/dotnet-architecture.md) |
 | [`FerroUI.DotNet.Desktop`](https://www.nuget.org/packages/FerroUI.DotNet.Desktop) | Zero-build desktop backends (X11, Wayland, Win32, macOS Native, LinuxFramebuffer, Browser, Skia, HarfBuzz) with prebuilt multi-platform native dependencies and unified FerroUI.SkiaSharp (zero upstream libSkiaSharp) | [![version](https://img.shields.io/nuget/vpre/FerroUI.DotNet.Desktop.svg)](https://www.nuget.org/packages/FerroUI.DotNet.Desktop) | [![downloads](https://img.shields.io/nuget/dt/FerroUI.DotNet.Desktop.svg)](https://www.nuget.org/packages/FerroUI.DotNet.Desktop) | [![docs](https://img.shields.io/badge/docs-ferroui.com-blue)](https://github.com/wieslawsoltes/FerroUI/blob/main/docs/dotnet-architecture.md) |
 | [`FerroUI.DotNet.Headless`](https://www.nuget.org/packages/FerroUI.DotNet.Headless) | Headless windowing, zero-copy shared-memory framebuffer capture, and automated UI input testing for FerroUI.DotNet | [![version](https://img.shields.io/nuget/vpre/FerroUI.DotNet.Headless.svg)](https://www.nuget.org/packages/FerroUI.DotNet.Headless) | [![downloads](https://img.shields.io/nuget/dt/FerroUI.DotNet.Headless.svg)](https://www.nuget.org/packages/FerroUI.DotNet.Headless) | [![docs](https://img.shields.io/badge/docs-ferroui.com-blue)](https://github.com/wieslawsoltes/FerroUI/blob/main/docs/dotnet-architecture.md) |
 | [`FerroUI.DotNet.Themes.Fluent`](https://www.nuget.org/packages/FerroUI.DotNet.Themes.Fluent) | Fluent theme for FerroUI.DotNet backed by native ferroui-themes-fluent | [![version](https://img.shields.io/nuget/vpre/FerroUI.DotNet.Themes.Fluent.svg)](https://www.nuget.org/packages/FerroUI.DotNet.Themes.Fluent) | [![downloads](https://img.shields.io/nuget/dt/FerroUI.DotNet.Themes.Fluent.svg)](https://www.nuget.org/packages/FerroUI.DotNet.Themes.Fluent) | [![docs](https://img.shields.io/badge/docs-ferroui.com-blue)](https://github.com/wieslawsoltes/FerroUI/blob/main/docs/dotnet-architecture.md) |
@@ -834,17 +834,10 @@ Proofs are compiled under strict options (`autoImplicit = false`, `warningAsErro
 
 Please open an issue to discuss a change before sending a pull request. Contributions follow the conventions of the code base (the class model, naming and mapping rules of the [guide](docs/porting/PORTING-GUIDE.md)), come with tests, record a change of behaviour that the framework shares with a reference implementation in [DEVIATIONS.md](docs/porting/DEVIATIONS.md), and keep `cargo test --workspace` green. A large change can be sent as a [stack of pull requests](docs/stacked-pull-requests.md).
 
-## Origins
-
-FerroUI started as a port of an established .NET UI framework to Rust ([NOTICE.md](NOTICE.md) names it with its licence), and its object model, styling, layout, input and composition architecture follow that design; the XAML compiler front end comes from XamlX. Applications, themes and markup written against that model carry over with their structure. Other parts are native ports of their own sources: the WinUI 3 controls, theme and composition API, Xaml.Behaviors, the TreeDataGrid, LiveCharts2, Rx.NET, DynamicData, ReactiveUI and Splat. The declarative Rust layer, compiled `{x:Bind}`, theme trimming, the Material 3 and macOS 26 themes, the portable media stack, 3D and the performance work are FerroUI's own.
-
-What follows a source is tracked against it: the state per member in [docs/porting/TRACKING.md](docs/porting/TRACKING.md), the test suites per project in [docs/porting/TESTS.md](docs/porting/TESTS.md), what is not carried over in [docs/porting/REMAINING.md](docs/porting/REMAINING.md), and every difference in [docs/porting/DEVIATIONS.md](docs/porting/DEVIATIONS.md). Of the source projects in scope, every member has a counterpart or is waived with a reason (30354 present, 5856 waived, none missing), except 67 members, three types and one file that the idiomatic Rust cleanup (#423) renamed or made concrete and that the tracking data does not map yet.
-
 ## License
-
 FerroUI is licensed under the [MIT License](LICENSE).
 
-It is derived from other open source projects, and some files are carried under their original licenses. See [NOTICE.md](NOTICE.md) and the component-level notices it refers to for the full attributions and license texts.
+Third-party notices and license texts are in [NOTICE.md](NOTICE.md).
 
 Two published crates state another licence beside or instead of MIT: `ferroribbon` (MIT AND Apache-2.0) and `ferroui-themes-material` (MIT AND Apache-2.0 AND OFL-1.1, for the fonts and icons it embeds). The FerroBoard crates (`ferroboard-*`) are licensed under the [Apache License 2.0](components/FerroBoard/LICENSE), the licence of the keyboard they derive from, with its [NOTICE](components/FerroBoard/NOTICE).
 

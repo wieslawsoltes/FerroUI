@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>FerroUI.Win32.Automation</AssemblyName>
+    <RootNamespace>FerroUI.Win32.Automation</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.DotNet.Interop/FerroUI.DotNet.Interop.csproj" />
+    <ProjectReference Include="../FerroUI.Base/FerroUI.Base.csproj" />
+    <ProjectReference Include="../FerroUI.Controls/FerroUI.Controls.csproj" />
+  </ItemGroup>
+</Project>

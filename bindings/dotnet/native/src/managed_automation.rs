@@ -1,7 +1,7 @@
 //! The automation peers of .NET. FerroUI has the peers of all controls, and the platform asks them; a peer of .NET is an object in front of one
 //! of them. Where its class is one of an application, it overrides members, and FerroUI has to ask it: the peer of FerroUI gets a copy of the
 //! table of its class in which every member a class of .NET can override asks .NET (`patch`), and what .NET does not override comes back with
-//! [`ferro_avalonia_peer_base`], which runs the member FerroUI has. The patterns of an application (`IInvokeProvider`) are the same way around:
+//! [`ferro_dotnet_peer_base`], which runs the member FerroUI has. The patterns of an application (`IInvokeProvider`) are the same way around:
 //! [`ManagedProvider`] stands for the ones .NET says it has.
 //!
 //! The tables below say which members cross, and with which numbers. `Peers.g.cs` is written from them.
@@ -862,7 +862,7 @@ peers! {
 /// # Safety
 /// `calls` points to a table of functions that live as long as the process.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_peer_calls(calls: *const PeerCalls) {
+pub unsafe extern "C" fn ferro_dotnet_peer_calls(calls: *const PeerCalls) {
     // SAFETY: the caller's.
     CALLS.with(|slot| slot.set(Some(unsafe { *calls })));
 }
@@ -873,7 +873,7 @@ pub unsafe extern "C" fn ferro_avalonia_peer_calls(calls: *const PeerCalls) {
 /// # Safety
 /// `made` points to a handle.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_peer_new(kind: i32, owner: FerroHandle, made: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_peer_new(kind: i32, owner: FerroHandle, made: *mut FerroHandle) -> FerroStatus {
     crate::changes::take_first!();
     if made.is_null() {
         return FERRO_NULL_POINTER;
@@ -898,7 +898,7 @@ fn with_peer(handle: FerroHandle, call: impl FnOnce(&Ref<AutomationPeer>) -> boo
 
 /// The control of a peer: a new handle, or 0 where it has none, or none any more. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_peer_owner(handle: FerroHandle) -> FerroHandle {
+pub extern "C" fn ferro_dotnet_peer_owner(handle: FerroHandle) -> FerroHandle {
     let mut owner = 0;
     with_peer(handle, |peer| {
         let control = (*peer).downcast_ref::<ControlAutomationPeer>().and_then(ControlAutomationPeer::try_owner);
@@ -914,7 +914,7 @@ pub extern "C" fn ferro_avalonia_peer_owner(handle: FerroHandle) -> FerroHandle 
 /// # Safety
 /// `value` is a value of .NET, whose text and handles are where it says.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_peer_base(handle: FerroHandle, member: i32, value: *mut PeerValue) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_peer_base(handle: FerroHandle, member: i32, value: *mut PeerValue) -> FerroStatus {
     crate::changes::take_first!();
     // SAFETY: the caller's.
     let value = unsafe { &mut *value };
@@ -925,7 +925,7 @@ pub unsafe extern "C" fn ferro_avalonia_peer_base(handle: FerroHandle, member: i
 /// password box has a value for .NET, which is what it shows.
 /// UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_peer_refuses(handle: FerroHandle, pattern: i32) -> bool {
+pub extern "C" fn ferro_dotnet_peer_refuses(handle: FerroHandle, pattern: i32) -> bool {
     let mut refuses = false;
     with_peer(handle, |peer| {
         let Some(kind) = pattern_type(pattern) else { return false };
@@ -950,7 +950,7 @@ fn kept(write: impl FnOnce(&mut PeerValue)) -> *const PeerValue {
 /// # Safety
 /// `text` has `length` bytes, or is null.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_peer_text(text: *const c_char, length: i64) -> *const PeerValue {
+pub unsafe extern "C" fn ferro_dotnet_peer_text(text: *const c_char, length: i64) -> *const PeerValue {
     let whole = if text.is_null() { -1 } else { length };
     kept(|value| <Option<String> as Crossing>::read(&PeerValue { data: text.cast(), whole, ..PeerValue::NONE }).write(value))
 }
@@ -960,7 +960,7 @@ pub unsafe extern "C" fn ferro_avalonia_peer_text(text: *const c_char, length: i
 /// # Safety
 /// `peers` has `count` handles.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_peer_list(peers: *const FerroHandle, count: i32) -> *const PeerValue {
+pub unsafe extern "C" fn ferro_dotnet_peer_list(peers: *const FerroHandle, count: i32) -> *const PeerValue {
     // SAFETY: the caller's.
     let peers = if count > 0 { unsafe { std::slice::from_raw_parts(peers, count as usize) } } else { &[] };
     kept(|value| keep_peers(peers.to_vec(), value))
@@ -1094,7 +1094,7 @@ fn tell(peer: &AutomationPeer, property: i32, before: Option<&BoxedValue>, after
 /// # Safety
 /// The values are values of .NET, whose texts are where they say.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_peer_raise(handle: FerroHandle, property: i32, before: *const PeerValue, after: *const PeerValue) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_peer_raise(handle: FerroHandle, property: i32, before: *const PeerValue, after: *const PeerValue) -> FerroStatus {
     crate::changes::take_first!();
     // SAFETY: the caller's.
     let (before, after) = unsafe { (boxed(&*before), boxed(&*after)) };

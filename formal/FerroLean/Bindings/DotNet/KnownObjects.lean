@@ -4,7 +4,7 @@
   Objects that are in no tree and have no properties of the property system, as the visuals and the brushes of the composition, are shared by FerroUI
   and .NET in two ways.
 
-  An object of FerroUI knows the one .NET has for it weakly (`ferro_avalonia_known_peer`, `ferro_avalonia_known_as`, `FerroKnown.cs`). Whoever asks for
+  An object of FerroUI knows the one .NET has for it weakly (`ferro_dotnet_known_peer`, `ferro_dotnet_known_as`, `FerroKnown.cs`). Whoever asks for
   it gets that one while it lives, and a new one after that.
 
   An object of an application FerroUI has to call, as a handler or a message, goes over with a handle that keeps it alive (`Own` in

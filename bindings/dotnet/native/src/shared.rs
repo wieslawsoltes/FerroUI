@@ -6,16 +6,16 @@
 //!
 //! The objects are those of the thread of the interface, which alone calls these functions where they say nothing else.
 
-use crate::changes::{ferro_avalonia_changes, ferro_avalonia_changes_take, ferro_avalonia_changes_wait, ferro_avalonia_hearing_version, Answers, Changes};
+use crate::changes::{ferro_dotnet_changes, ferro_dotnet_changes_take, ferro_dotnet_changes_wait, ferro_dotnet_hearing_version, Answers, Changes};
 use crate::heirs::Heirs;
-use crate::managed_jobs::{ferro_avalonia_jobs_post, ferro_avalonia_jobs_priority, ferro_avalonia_jobs_timers, ferro_avalonia_jobs_until, ferro_avalonia_jobs_wake, ticks, JobPlaces, TimerNote, TimerNotes};
+use crate::managed_jobs::{ferro_dotnet_jobs_post, ferro_dotnet_jobs_priority, ferro_dotnet_jobs_timers, ferro_dotnet_jobs_until, ferro_dotnet_jobs_wake, ticks, JobPlaces, TimerNote, TimerNotes};
 use crate::managed_object::{Form, PLACE_BITS};
-use crate::managed_owned::{ferro_avalonia_owner_free, ferro_avalonia_owner_give, ferro_avalonia_owner_place, ferro_avalonia_owner_places, ferro_avalonia_pixels_untold, gc, OwnerPlace, OwnerRoom};
-use crate::managed_released::ferro_avalonia_release_later;
+use crate::managed_owned::{ferro_dotnet_owner_free, ferro_dotnet_owner_give, ferro_dotnet_owner_place, ferro_dotnet_owner_places, ferro_dotnet_pixels_untold, gc, OwnerPlace, OwnerRoom};
+use crate::managed_released::ferro_dotnet_release_later;
 use crate::managed_resources::ResourceAnswers;
-use crate::members_bitmaps::{ferro_avalonia_pixels_give, ferro_avalonia_pixels_wait};
-use crate::records::{ferro_avalonia_record_blocks, Record};
-use crate::slots::{ferro_avalonia_inherited_version, ferro_avalonia_slot_over, ferro_avalonia_slot_read, SlotProperty};
+use crate::members_bitmaps::{ferro_dotnet_pixels_give, ferro_dotnet_pixels_wait};
+use crate::records::{ferro_dotnet_record_blocks, Record};
+use crate::slots::{ferro_dotnet_inherited_version, ferro_dotnet_slot_over, ferro_dotnet_slot_read, SlotProperty};
 use ferroui_base::language_binding::TreePlaces;
 use ferroui_base::platform::PixelPlace;
 use ferroui_base::property_store::StoreLayout;
@@ -107,7 +107,7 @@ mod trees {
 
     /// That of nobody for an object without one.
     pub unsafe fn record(target: *const FerroObject) -> *const Record {
-        crate::records::record_of(&*target).map_or((*ferro_avalonia_record_blocks()).first.get().read(), std::ptr::from_ref)
+        crate::records::record_of(&*target).map_or((*ferro_dotnet_record_blocks()).first.get().read(), std::ptr::from_ref)
     }
 }
 
@@ -146,7 +146,7 @@ pub mod ways {
     }
 
     /// Whether a control of .NET is found to be the nearest one around a visual FerroUI made, which goes from an element to the one whose template it came from, and
-    /// where there is none to its visual parent. Where it is not found `ferro_avalonia_owner_of` says who is. Any object may be a templated parent,
+    /// where there is none to its visual parent. Where it is not found `ferro_dotnet_owner_of` says who is. Any object may be a templated parent,
     /// and only a visual has the word of the visual tree: nothing is read of one until the way up the visual tree comes to it.
     pub unsafe fn is_around(owner: *const u8, part: *const u8) -> bool {
         let mut element = part;
@@ -283,7 +283,7 @@ pub mod slots {
 
     #[inline]
     unsafe fn inherited_version() -> u64 {
-        (*ferro_avalonia_inherited_version()).load(Ordering::Relaxed)
+        (*ferro_dotnet_inherited_version()).load(Ordering::Relaxed)
     }
 
     /// The value of an inherited property an object has none of its own for, null for the default. All below the same holder have the same, so that only the
@@ -300,14 +300,14 @@ pub mod slots {
 
     unsafe fn inherit(target: *const FerroObject, property: &SlotProperty) {
         let seen = property.seen;
-        let status = ferro_avalonia_slot_read(target, property.address, property.kind, seen.add(4).cast::<c_void>());
+        let status = ferro_dotnet_slot_read(target, property.address, property.kind, seen.add(4).cast::<c_void>());
         seen.add(2).write(if status == 0 { 1_u64 } else if status == 2 { 2_u64 } else { 0_u64 });
         // Reading may look something up; what it changes is another version.
         seen.write(holder(target));
         seen.add(1).write(inherited_version());
     }
 
-    /// Writes a value into a slot of its own where the object has none for the property and `answer` (`ferro_avalonia_quiet`) has the meta word of one: false
+    /// Writes a value into a slot of its own where the object has none for the property and `answer` (`ferro_dotnet_quiet`) has the meta word of one: false
     /// where FerroUI has to find a place for it.
     #[inline]
     unsafe fn add(target: *const FerroObject, id: u32, answer: i64, value: *const c_void, size: i32) -> bool {
@@ -338,7 +338,7 @@ pub mod slots {
     /// It is written, and the one before, which a style gave, is where the new one was.
     pub const GIVEN: i32 = 4;
 
-    /// Writes the local value of a property that is no object, where nobody in FerroUI has to hear it at once (`ferro_avalonia_quiet`): over the one of its slot,
+    /// Writes the local value of a property that is no object, where nobody in FerroUI has to hear it at once (`ferro_dotnet_quiet`): over the one of its slot,
     /// into a new slot, or over the one of a style, which FerroUI does.
     #[inline]
     pub unsafe fn put(target: *const FerroObject, property: &SlotProperty, value: *mut u64, size: i32, slot: i32, answer: i64) -> i32 {
@@ -355,7 +355,7 @@ pub mod slots {
         if answer & 1_i64 << 32 == 0 {
             return LEFT;
         }
-        let over = ferro_avalonia_slot_over(target, property.address, property.kind, value.cast::<c_void>());
+        let over = ferro_dotnet_slot_over(target, property.address, property.kind, value.cast::<c_void>());
         if over == 2 { GIVEN } else { over }
     }
 
@@ -394,10 +394,10 @@ pub mod changes {
     const RECORDS: usize = 32;
     const _: () = assert!(RECORDS == Changes::RECORDS);
 
-    /// Changes with every answer of `ferro_avalonia_quiet`.
+    /// Changes with every answer of `ferro_dotnet_quiet`.
     #[inline]
     pub unsafe fn version() -> u32 {
-        (*ferro_avalonia_hearing_version()).load(Ordering::Relaxed)
+        (*ferro_dotnet_hearing_version()).load(Ordering::Relaxed)
     }
 
     /// The objects whose changes FerroUI has not taken yet.
@@ -407,7 +407,7 @@ pub mod changes {
 
     unsafe fn list() -> *const Changes {
         if LIST.get().is_null() {
-            LIST.set(ferro_avalonia_changes());
+            LIST.set(ferro_dotnet_changes());
         }
         LIST.get()
     }
@@ -426,7 +426,7 @@ pub mod changes {
         let changes = list();
         // Room first: a record that is marked is in the list. Who hears of the changes taken here may note this one too.
         if (*changes).count.get() == (*changes).capacity {
-            check(ferro_avalonia_changes_take());
+            check(ferro_dotnet_changes_take());
         }
         let before = (*record).dirty.get();
         (*record).dirty.set(before | effects);
@@ -436,7 +436,7 @@ pub mod changes {
         changes.byte_add(RECORDS).cast::<*const Record>().cast_mut().add((*changes).count.get() as usize).write(record);
         (*changes).count.set((*changes).count.get() + 1);
         if (*changes).is_awaited.get() == 0 {
-            check(ferro_avalonia_changes_wait());
+            check(ferro_dotnet_changes_wait());
         }
     }
 
@@ -446,7 +446,7 @@ pub mod changes {
         if length as u32 <= (*changes).text_room - (*changes).text_count.get() {
             return true;
         }
-        check(ferro_avalonia_changes_take());
+        check(ferro_dotnet_changes_take());
         false
     }
 
@@ -464,7 +464,7 @@ pub mod changes {
     #[inline]
     pub unsafe fn take_if_pending() {
         if !LIST.get().is_null() && (*LIST.get()).count.get() != 0 {
-            check(ferro_avalonia_changes_take());
+            check(ferro_dotnet_changes_take());
         }
     }
 }
@@ -492,7 +492,7 @@ pub mod pixels {
         if (*place).holder.load(Ordering::Relaxed) & 0x3fff_ffff == thread {
             (*place).depth.set((*place).depth.get() + 1);
         } else if (*place).holder.compare_exchange(0, thread, Ordering::SeqCst, Ordering::Relaxed).is_err() {
-            ferro_avalonia_pixels_wait(place, thread);
+            ferro_dotnet_pixels_wait(place, thread);
         }
         // The bitmap may have gone before this thread had them. Who releases it writes that first and looks for a holder then, so one of the two sees the other
         // (`PixelPlace::release`): both steps here are in the one order of all `SeqCst` ones for it.
@@ -513,7 +513,7 @@ pub mod pixels {
         if (*place).depth.get() > 0 {
             (*place).depth.set((*place).depth.get() - 1);
         } else if (*place).holder.compare_exchange(thread, 0, Ordering::Release, Ordering::Relaxed).is_err() {
-            ferro_avalonia_pixels_give(place);
+            ferro_dotnet_pixels_give(place);
         }
         true
     }
@@ -536,13 +536,13 @@ pub mod turns {
                     (*places.arrived).fetch_or(1_u32 << at, Ordering::AcqRel);
                 }
                 if (*places.calls).load(Ordering::Acquire) & 1_u32 << at == 0 {
-                    check(ferro_avalonia_jobs_wake(places.jobs));
+                    check(ferro_dotnet_jobs_wake(places.jobs));
                 }
                 return;
             }
             seen = turns.load(Ordering::Acquire);
         }
-        check(ferro_avalonia_jobs_post(places.jobs, priority));
+        check(ferro_dotnet_jobs_post(places.jobs, priority));
     }
 
     /// Takes the turn after the one that runs, whose job runs at once then, a turn less for FerroUI: where it is the next thing FerroUI has to do, nothing but the
@@ -568,7 +568,7 @@ pub mod turns {
                 return places.first;
             } else if turns.compare_exchange(seen, if seen & 0x2000_0000 == 0 { seen - 1 } else { seen - 1 | 0x4000_0000 }, Ordering::AcqRel, Ordering::Acquire).is_ok() {
                 if places.first + at != priority {
-                    ferro_avalonia_jobs_priority(places.first + at);
+                    ferro_dotnet_jobs_priority(places.first + at);
                 }
                 return places.first + at;
             }
@@ -582,7 +582,7 @@ pub mod turns {
             return false;
         }
         if (*places.until).load(Ordering::Relaxed) == 0 {
-            (*places.until).store(ticks() + ferro_avalonia_jobs_until(places.jobs), Ordering::Release);
+            (*places.until).store(ticks() + ferro_dotnet_jobs_until(places.jobs), Ordering::Release);
         }
         ticks() >= (*places.until).load(Ordering::Relaxed)
     }
@@ -601,7 +601,7 @@ pub mod timers {
         let notes: *const TimerNotes = places.timers;
         // Room first: FerroUI may ask .NET while it takes the notes.
         if (*notes).count.get() == ROOM {
-            check(ferro_avalonia_jobs_timers(places.jobs));
+            check(ferro_dotnet_jobs_timers(places.jobs));
         }
         let all: *mut TimerNote = (*notes).all;
         let count: u32 = (*notes).count.get();
@@ -622,7 +622,7 @@ pub mod timers {
         (*last).priority.set(priority);
         (*last).begins.set(begun);
         if (*notes).is_awaited.get() == 0 {
-            check(ferro_avalonia_jobs_timers(places.jobs));
+            check(ferro_dotnet_jobs_timers(places.jobs));
         }
     }
 }
@@ -669,11 +669,11 @@ pub mod owners {
     /// A free place. The thread of the interface has places of its own.
     pub unsafe fn take(is_ui_thread: bool) -> *const OwnerPlace {
         if !is_ui_thread {
-            return ferro_avalonia_owner_place();
+            return ferro_dotnet_owner_place();
         }
-        let free: *const AtomicU64 = ferro_avalonia_owner_free();
+        let free: *const AtomicU64 = ferro_dotnet_owner_free();
         let first: u64 = (*free).load(Ordering::Relaxed);
-        let place: *const OwnerPlace = if first == 0 { ferro_avalonia_owner_places() } else { first as usize as *const OwnerPlace };
+        let place: *const OwnerPlace = if first == 0 { ferro_dotnet_owner_places() } else { first as usize as *const OwnerPlace };
         (*free).store((*place).handle.get(), Ordering::Relaxed);
         place
     }
@@ -695,7 +695,7 @@ pub mod owners {
     /// The object lets go of its handle, which is released, and its place is free. Only who took the place from the object may call this, before the memory of
     /// that goes.
     pub unsafe fn give(address: u64, is_ui_thread: bool) {
-        ferro_avalonia_release_later(freed(address, is_ui_thread), 0);
+        ferro_dotnet_release_later(freed(address, is_ui_thread), 0);
         tell();
     }
 
@@ -703,11 +703,11 @@ pub mod owners {
     unsafe fn freed(address: u64, is_ui_thread: bool) -> u64 {
         let place: *const OwnerPlace = address as usize as *const OwnerPlace;
         if !is_ui_thread || (*room_of(place)).is_of_ui_thread.get() == 0 {
-            return ferro_avalonia_owner_give(place);
+            return ferro_dotnet_owner_give(place);
         }
         let handle: u64 = (*place).handle.get();
         (*place).turn.store((*place).turn.load(Ordering::Relaxed) + 1, Ordering::Release);
-        let free: *const AtomicU64 = ferro_avalonia_owner_free();
+        let free: *const AtomicU64 = ferro_dotnet_owner_free();
         (*place).handle.set((*free).load(Ordering::Relaxed));
         (*free).store(address, Ordering::Relaxed);
         handle
@@ -715,7 +715,7 @@ pub mod owners {
 
     /// Tells the collector of the pixels of the bitmaps that came and went, whose own objects are small. It may run now.
     pub unsafe fn tell() {
-        let untold: *const AtomicI64 = ferro_avalonia_pixels_untold();
+        let untold: *const AtomicI64 = ferro_dotnet_pixels_untold();
         if (*untold).load(Ordering::Relaxed) == 0 {
             return;
         }

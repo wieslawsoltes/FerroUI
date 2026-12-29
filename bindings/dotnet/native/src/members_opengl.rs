@@ -108,7 +108,7 @@ fn end_with(work: impl Future<Output = FerroHandle> + 'static, told: Told) {
 /// # Safety
 /// `gl_profiles` has `gl_profiles_count` items where there are any; `completed_release` takes the data once.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_compositor_try_create_compatible_gl_context_async(
+pub unsafe extern "C" fn ferro_dotnet_compositor_try_create_compatible_gl_context_async(
     this: FerroHandle,
     has_gl_profiles: bool,
     gl_profiles: *const FerroOpenglGlVersion,
@@ -138,7 +138,7 @@ fn composed(handle: FerroHandle) -> Outcome<Rc<dyn ICompositionGlContext>> {
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_composition_gl_context_compositor(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_i_composition_gl_context_compositor(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(composed(this), out, |context| Ok(compositor_handle(context.compositor()))) }
 }
@@ -148,7 +148,7 @@ pub unsafe extern "C" fn ferro_avalonia_i_composition_gl_context_compositor(this
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_composition_gl_context_gl_context(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_i_composition_gl_context_gl_context(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(composed(this), out, |context| Ok(opaque::insert_rc_dyn(context.gl_context()))) }
 }
@@ -158,7 +158,7 @@ pub unsafe extern "C" fn ferro_avalonia_i_composition_gl_context_gl_context(this
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_composition_gl_context_is_valid_for_interop(this: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_i_composition_gl_context_is_valid_for_interop(this: FerroHandle, out: *mut bool) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(composed(this), out, |context| Ok(context.is_valid_for_interop())) }
 }
@@ -180,7 +180,7 @@ struct Frame {
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_composition_gl_context_create_texture(
+pub unsafe extern "C" fn ferro_dotnet_i_composition_gl_context_create_texture(
     this: FerroHandle,
     surface: FerroHandle,
     size: FerroBasePixelSize,
@@ -199,7 +199,7 @@ pub unsafe extern "C" fn ferro_avalonia_i_composition_gl_context_create_texture(
 /// # Safety
 /// `completed_release` takes the data once.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_composition_gl_context_dispose_async(
+pub unsafe extern "C" fn ferro_dotnet_i_composition_gl_context_dispose_async(
     this: FerroHandle,
     completed: Completed,
     completed_data: *mut c_void,
@@ -231,7 +231,7 @@ pub unsafe extern "C" fn ferro_avalonia_i_composition_gl_context_dispose_async(
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_composition_gl_texture_size(this: FerroHandle, out: *mut FerroBasePixelSize) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_i_composition_gl_texture_size(this: FerroHandle, out: *mut FerroBasePixelSize) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(opaque::get_rc::<Texture>(this), out, |own| Ok(FerroBasePixelSize::from_rust(&own.texture.size()))) }
 }
@@ -241,7 +241,7 @@ pub unsafe extern "C" fn ferro_avalonia_i_composition_gl_texture_size(this: Ferr
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_composition_gl_texture_is_ready_for_draw(this: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_i_composition_gl_texture_is_ready_for_draw(this: FerroHandle, out: *mut bool) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(opaque::get_rc::<Texture>(this), out, |own| Ok(own.texture.is_ready_for_draw())) }
 }
@@ -251,7 +251,7 @@ pub unsafe extern "C" fn ferro_avalonia_i_composition_gl_texture_is_ready_for_dr
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_composition_gl_texture_begin_draw(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_i_composition_gl_texture_begin_draw(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     let begun = |texture: Rc<Texture>| {
         let lease = texture.texture.try_begin_draw().map_err(failed)?;
         Ok(opaque::insert(Frame { _texture: texture, lease }))
@@ -265,7 +265,7 @@ pub unsafe extern "C" fn ferro_avalonia_i_composition_gl_texture_begin_draw(this
 /// # Safety
 /// `completed_release` takes the data once.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_composition_gl_texture_dispose_async(
+pub unsafe extern "C" fn ferro_dotnet_i_composition_gl_texture_dispose_async(
     this: FerroHandle,
     completed: Completed,
     completed_data: *mut c_void,
@@ -294,7 +294,7 @@ pub unsafe extern "C" fn ferro_avalonia_i_composition_gl_texture_dispose_async(
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_composition_gl_texture_lease_texture_info(
+pub unsafe extern "C" fn ferro_dotnet_i_composition_gl_texture_lease_texture_info(
     this: FerroHandle,
     out: *mut FerroOpenglCompositionGlTextureInfo,
 ) -> FerroStatus {
@@ -311,7 +311,7 @@ pub unsafe extern "C" fn ferro_avalonia_i_composition_gl_texture_lease_texture_i
 /// # Safety
 /// `completed_release` takes the data once.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_composition_gl_texture_lease_present_async(
+pub unsafe extern "C" fn ferro_dotnet_i_composition_gl_texture_lease_present_async(
     this: FerroHandle,
     completed: Completed,
     completed_data: *mut c_void,
@@ -331,7 +331,7 @@ pub unsafe extern "C" fn ferro_avalonia_i_composition_gl_texture_lease_present_a
 
 /// Ends a frame, which nobody sees, where it was not presented. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_i_composition_gl_texture_lease_dispose(this: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_i_composition_gl_texture_lease_dispose(this: FerroHandle) -> FerroStatus {
     shim::run(|| {
         shim::ui()?;
         opaque::get_rc::<Frame>(this)?.lease.dispose();
@@ -370,13 +370,13 @@ macro_rules! of_context {
 }
 
 of_context! {
-    ferro_avalonia_i_gl_context_version FerroOpenglGlVersion, |context| Ok(FerroOpenglGlVersion::of(context.version()));
-    ferro_avalonia_i_gl_context_sample_count i32, |context| Ok(context.sample_count());
-    ferro_avalonia_i_gl_context_stencil_size i32, |context| Ok(context.stencil_size());
-    ferro_avalonia_i_gl_context_is_lost bool, |context| Ok(context.is_lost());
-    ferro_avalonia_i_gl_context_can_create_shared_context bool, |context| Ok(context.can_create_shared_context());
-    ferro_avalonia_i_gl_context_make_current FerroHandle, |context| Ok(opaque::insert(Current(context.try_make_current().map_err(failed)?)));
-    ferro_avalonia_i_gl_context_ensure_current FerroHandle, |context| Ok(opaque::insert(Current(context.try_ensure_current().map_err(failed)?)));
+    ferro_dotnet_i_gl_context_version FerroOpenglGlVersion, |context| Ok(FerroOpenglGlVersion::of(context.version()));
+    ferro_dotnet_i_gl_context_sample_count i32, |context| Ok(context.sample_count());
+    ferro_dotnet_i_gl_context_stencil_size i32, |context| Ok(context.stencil_size());
+    ferro_dotnet_i_gl_context_is_lost bool, |context| Ok(context.is_lost());
+    ferro_dotnet_i_gl_context_can_create_shared_context bool, |context| Ok(context.can_create_shared_context());
+    ferro_dotnet_i_gl_context_make_current FerroHandle, |context| Ok(opaque::insert(Current(context.try_make_current().map_err(failed)?)));
+    ferro_dotnet_i_gl_context_ensure_current FerroHandle, |context| Ok(opaque::insert(Current(context.try_ensure_current().map_err(failed)?)));
 }
 
 /// Writes whether two contexts have the same objects. UI thread only.
@@ -384,7 +384,7 @@ of_context! {
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_gl_context_is_shared_with(this: FerroHandle, context: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_i_gl_context_is_shared_with(this: FerroHandle, context: FerroHandle, out: *mut bool) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(gl(this), out, |own| Ok(own.is_shared_with(&*gl(context)?))) }
 }
@@ -394,7 +394,7 @@ pub unsafe extern "C" fn ferro_avalonia_i_gl_context_is_shared_with(this: FerroH
 /// # Safety
 /// `preferred_versions` has `preferred_versions_count` items where there are any; `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_gl_context_create_shared_context(
+pub unsafe extern "C" fn ferro_dotnet_i_gl_context_create_shared_context(
     this: FerroHandle,
     has_preferred_versions: bool,
     preferred_versions: *const FerroOpenglGlVersion,
@@ -412,7 +412,7 @@ pub unsafe extern "C" fn ferro_avalonia_i_gl_context_create_shared_context(
 
 /// Releases a context. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_i_gl_context_dispose(this: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_i_gl_context_dispose(this: FerroHandle) -> FerroStatus {
     shim::run(|| {
         shim::ui()?;
         gl(this)?.dispose();
@@ -517,21 +517,21 @@ pub mod tests {
         let mut version = FerroOpenglGlVersion { type_: 0, major: 0, minor: 0, is_compatibility_profile: false };
         // SAFETY: the places can be written, and the list has one item.
         unsafe {
-            assert_eq!(ferro_avalonia_i_gl_context_make_current(own, &mut current), FERRO_OK);
+            assert_eq!(ferro_dotnet_i_gl_context_make_current(own, &mut current), FERRO_OK);
             assert_eq!(*said.calls.borrow(), ["current"]);
             opaque::ferro_opaque_release(current);
             assert_eq!(*said.calls.borrow(), ["current", "restored"]);
-            assert_eq!(ferro_avalonia_i_gl_context_version(own, &mut version), FERRO_OK);
+            assert_eq!(ferro_dotnet_i_gl_context_version(own, &mut version), FERRO_OK);
             assert_eq!((version.type_, version.major, version.minor, version.is_compatibility_profile), (1, 3, 2, true));
-            assert_eq!(ferro_avalonia_i_gl_context_create_shared_context(own, false, std::ptr::null(), 0, &mut shared), FERRO_OK);
+            assert_eq!(ferro_dotnet_i_gl_context_create_shared_context(own, false, std::ptr::null(), 0, &mut shared), FERRO_OK);
             assert_eq!(shared, 0, "There is none without a version");
-            assert_eq!(ferro_avalonia_i_gl_context_create_shared_context(own, true, &version, 1, &mut shared), FERRO_OK);
-            assert_eq!(ferro_avalonia_i_gl_context_is_shared_with(own, shared, &mut is_shared), FERRO_OK);
+            assert_eq!(ferro_dotnet_i_gl_context_create_shared_context(own, true, &version, 1, &mut shared), FERRO_OK);
+            assert_eq!(ferro_dotnet_i_gl_context_is_shared_with(own, shared, &mut is_shared), FERRO_OK);
             assert!(is_shared);
             said.is_lost.set(true);
-            assert_eq!(ferro_avalonia_i_gl_context_make_current(own, &mut current), FERRO_INVALID_STATE);
+            assert_eq!(ferro_dotnet_i_gl_context_make_current(own, &mut current), FERRO_INVALID_STATE);
         }
-        assert_eq!(ferro_avalonia_i_gl_context_dispose(own), FERRO_OK);
+        assert_eq!(ferro_dotnet_i_gl_context_dispose(own), FERRO_OK);
         assert_eq!(*said.calls.borrow(), ["current", "restored", "disposed"]);
         opaque::ferro_opaque_release(shared);
         opaque::ferro_opaque_release(own);
@@ -611,16 +611,16 @@ pub mod tests {
         let done = Cell::new(1);
         // SAFETY: the places can be written, and the cell outlives the call that ends the task at once.
         unsafe {
-            assert_eq!(ferro_avalonia_i_composition_gl_texture_begin_draw(texture, &mut frame), FERRO_OK);
-            assert_eq!(ferro_avalonia_i_composition_gl_texture_begin_draw(texture, &mut other), FERRO_INVALID_STATE);
+            assert_eq!(ferro_dotnet_i_composition_gl_texture_begin_draw(texture, &mut frame), FERRO_OK);
+            assert_eq!(ferro_dotnet_i_composition_gl_texture_begin_draw(texture, &mut other), FERRO_INVALID_STATE);
             opaque::ferro_opaque_release(texture);
             assert!(alive.upgrade().is_some(), "A frame has its texture");
-            assert_eq!(ferro_avalonia_i_composition_gl_texture_lease_texture_info(frame, &mut info), FERRO_OK);
+            assert_eq!(ferro_dotnet_i_composition_gl_texture_lease_texture_info(frame, &mut info), FERRO_OK);
             assert_eq!((info.texture_id, info.target, info.internal_format, info.size.width, info.size.height), (7, 0x0DE1, 0x8058, 20, 10));
             let data = std::ptr::from_ref(&done).cast_mut().cast();
-            assert_eq!(ferro_avalonia_i_composition_gl_texture_lease_present_async(frame, Some(ended), data, None), FERRO_OK);
+            assert_eq!(ferro_dotnet_i_composition_gl_texture_lease_present_async(frame, Some(ended), data, None), FERRO_OK);
             assert_eq!(done.get(), FERRO_OK);
-            assert_eq!(ferro_avalonia_i_composition_gl_texture_is_ready_for_draw(frame, &mut is_ready), ferroui_capi::FERRO_TYPE_MISMATCH, "A frame is no texture");
+            assert_eq!(ferro_dotnet_i_composition_gl_texture_is_ready_for_draw(frame, &mut is_ready), ferroui_capi::FERRO_TYPE_MISMATCH, "A frame is no texture");
         }
         opaque::ferro_opaque_release(frame);
         assert!(alive.upgrade().is_none(), "Nobody has the texture any more");

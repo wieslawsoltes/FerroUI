@@ -1,4 +1,4 @@
-<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:Contacts"
+<Window xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:Contacts"
         x:Class="Contacts.MainWindow" x:DataType="local:ContactBook" Title="Contacts" Width="760" Height="480" Icon="/Assets/icon.ico">
   <Window.Styles>
     <Style Selector="TextBlock.Small">

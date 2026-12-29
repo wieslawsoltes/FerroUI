@@ -15,8 +15,8 @@ class UpstreamName(unittest.TestCase):
             self.assertEqual(len(upstream_name.named(f"one\n{text}\n")), 1, text)
 
     def test_the_package_and_its_model_have_their_names(self):
-        for text in ("the packages of FerroUI.Avalonia", "bindings/dotnet/native/src/store.rs", "import FerroLean.Bindings.DotNet.Records",
-                     "libferroui_avalonia.dylib", "ferro_avalonia_store_set"):
+        for text in ("the packages of FerroUI.DotNet", "bindings/dotnet/native/src/store.rs", "import FerroLean.Bindings.DotNet.Records",
+                     "libferroui_dotnet.dylib", "ferro_dotnet_store_set"):
             self.assertEqual(upstream_name.named(text), [], text)
 
     def test_the_pattern_of_a_contract_is_code_of_the_bindings(self):
@@ -25,7 +25,7 @@ class UpstreamName(unittest.TestCase):
         self.assertEqual(len(upstream_name.named(contract % "src/FerroUI.Base/visual.rs")), 1)
 
     def test_the_name_beside_one_of_the_package_is_found(self):
-        self.assertEqual(upstream_name.named("FerroUI.Avalonia, as Avalonia"), [(1, "FerroUI.Avalonia, as Avalonia")])
+        self.assertEqual(upstream_name.named("FerroUI.DotNet, as Avalonia"), [(1, "FerroUI.DotNet, as Avalonia")])
 
 
 if __name__ == "__main__":

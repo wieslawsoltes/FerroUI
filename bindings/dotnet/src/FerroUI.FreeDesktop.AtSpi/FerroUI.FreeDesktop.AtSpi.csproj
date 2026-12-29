@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>FerroUI.FreeDesktop.AtSpi</AssemblyName>
+    <RootNamespace>FerroUI.FreeDesktop.AtSpi</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.DotNet.Interop/FerroUI.DotNet.Interop.csproj" />
+    <ProjectReference Include="../FerroUI.Base/FerroUI.Base.csproj" />
+    <ProjectReference Include="../FerroUI.Controls/FerroUI.Controls.csproj" />
+    <ProjectReference Include="../FerroUI.FreeDesktop/FerroUI.FreeDesktop.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.94.1" />
+  </ItemGroup>
+</Project>

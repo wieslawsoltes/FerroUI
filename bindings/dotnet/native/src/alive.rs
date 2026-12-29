@@ -8,7 +8,7 @@ use ferroui_capi::ferro_handle_count;
 /// # Safety
 /// `out` has room for `capacity` numbers.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_alive(out: *mut i64, capacity: i32) -> i32 {
+pub unsafe extern "C" fn ferro_dotnet_alive(out: *mut i64, capacity: i32) -> i32 {
     let (subscriptions, templates, items) = crate::managed::alive();
     let numbers = [
         ferro_handle_count(),

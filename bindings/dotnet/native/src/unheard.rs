@@ -1,4 +1,4 @@
-//! Objects of .NET as values nobody in FerroUI has to hear at once (`changes::ferro_avalonia_quiet`), written without a change that is told: the first one a property gets, one in the
+//! Objects of .NET as values nobody in FerroUI has to hear at once (`changes::ferro_dotnet_quiet`), written without a change that is told: the first one a property gets, one in the
 //! place of another current one, and one taken away again.
 //!
 //! .NET's property has the value when a function here returns, and .NET tells its change itself. The property of FerroUI beside it gets what waits beside the object
@@ -14,12 +14,12 @@ use ferroui_base::language_binding;
 use ferroui_base::{FerroObject, FerroProperty};
 
 /// Gives a property its first object as the local value, over the default or what a style gives, with what the property of FerroUI beside it gets later. False, with nothing
-/// done but that the object is let go of again, where [`crate::slots::ferro_avalonia_slot_write_both`] has to do it. UI thread only.
+/// done but that the object is let go of again, where [`crate::slots::ferro_dotnet_slot_write_both`] has to do it. UI thread only.
 ///
 /// # Safety
 /// The addresses are those of an object, a property with objects of .NET, and the form of one.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_slot_first(object: *const FerroObject, property: *const FerroProperty, value: *const Form, beside: u64) -> bool {
+pub unsafe extern "C" fn ferro_dotnet_slot_first(object: *const FerroObject, property: *const FerroProperty, value: *const Form, beside: u64) -> bool {
     let _leaf = leaf();
     // SAFETY: the caller's; a property lives as long as the program.
     let (object, property, value): (&FerroObject, &'static FerroProperty, Form) = unsafe { (&*object, &*property, *value) };
@@ -33,7 +33,7 @@ pub unsafe extern "C" fn ferro_avalonia_slot_first(object: *const FerroObject, p
 /// # Safety
 /// The addresses are those of an object and a property.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_slot_current(object: *const FerroObject, property: *const FerroProperty) -> *mut Form {
+pub unsafe extern "C" fn ferro_dotnet_slot_current(object: *const FerroObject, property: *const FerroProperty) -> *mut Form {
     let _leaf = leaf();
     // SAFETY: the caller's; a property lives as long as the program.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };

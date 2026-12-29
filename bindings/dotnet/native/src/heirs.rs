@@ -17,7 +17,7 @@ use crate::managed_styles::are_equal;
 use crate::records::{blocks, record_of, Record, RecordBlocks};
 use crate::shown::{self, giver, shown, tell_from_to, Shown};
 use crate::slots::Counterpart;
-use crate::store::{self, deliver, number_of, tls, waits, FERRO_AVALONIA_TOLD, GIVEN, TOLD_NUMBERS};
+use crate::store::{self, deliver, number_of, tls, waits, FERRO_DOTNET_TOLD, GIVEN, TOLD_NUMBERS};
 use ferroui_base::controls::element_answers_version;
 use ferroui_base::data::BindingPriority;
 use ferroui_base::language_binding::{
@@ -327,7 +327,7 @@ pub(crate) unsafe fn puts_both(from: &FerroObject, net: &'static FerroProperty, 
             // SAFETY: caller provides `TOLD_NUMBERS` writable words.
             unsafe { *told.cast::<[u64; TOLD_NUMBERS]>() = numbers };
             give_back(reached);
-            return Some(FERRO_AVALONIA_TOLD);
+            return Some(FERRO_DOTNET_TOLD);
         }
         let asked = versions();
         if from_heard && before != &after {
@@ -373,7 +373,7 @@ pub(crate) unsafe fn puts_both(from: &FerroObject, net: &'static FerroProperty, 
 }
 
 /// Fast path for a leaf `DataContext` write whose two properties already hold local slots and are unheard by FerroUI:
-/// exchanges both slots in place and buffers the change in `told` (`FERRO_AVALONIA_TOLD`) when `.NET` listens, avoiding
+/// exchanges both slots in place and buffers the change in `told` (`FERRO_DOTNET_TOLD`) when `.NET` listens, avoiding
 /// reverse P/Invoke and recursive `SyncObjectToFerro`.
 ///
 /// # Safety
@@ -449,7 +449,7 @@ pub(crate) unsafe fn puts_both_leaf(from: &FerroObject, net: &'static FerroPrope
             numbers[6] = new_form.serial;
             // SAFETY: caller provides `TOLD_NUMBERS` writable words.
             unsafe { *told.cast::<[u64; TOLD_NUMBERS]>() = numbers };
-            return Some(FERRO_AVALONIA_TOLD);
+            return Some(FERRO_DOTNET_TOLD);
         }
     }
     Some(FERRO_OK)
@@ -566,7 +566,7 @@ fn listed(from: &FerroObject, net: &'static StyledProperty<ManagedObject>, own: 
         let is_told = given.is_some() || waits(told);
         let given = given.unwrap_or_else(|| shown(from, net, own));
         deliver(from, net.as_property(), told);
-        if status == FERRO_AVALONIA_TOLD && !waits(told) {
+        if status == FERRO_DOTNET_TOLD && !waits(told) {
             status = FERRO_OK;
         }
         drop(is_innermost);

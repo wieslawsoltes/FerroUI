@@ -183,7 +183,7 @@ jobs:
           set -euo pipefail
           . scripts/android/env.sh
           for target in aarch64-linux-android armv7-linux-androideabi; do
-            cargo check --locked -p ferroui-avalonia-native --no-default-features --features slim-vello-android --target "$target"
+            cargo check --locked -p ferroui-dotnet-native --no-default-features --features slim-vello-android --target "$target"
           done
       # No compiler warning beyond the performance-sensitive ones of docs/warnings (#2051).
       - name: Compiler warnings

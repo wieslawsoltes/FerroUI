@@ -1,7 +1,7 @@
 //! The composition objects of .NET, by the rules of `members.rs`: visuals, brushes, surfaces, animations and the compositor they are of. FerroUI has them.
 //!
 //! An object of .NET has a handle of what stands for its object here ([`Known`]), and that knows the object of .NET weakly: what FerroUI gives back is
-//! the object .NET has, for as long as somebody has it, and else a new one of its class ([`ferro_avalonia_known_peer`], [`ferro_avalonia_known_as`]).
+//! the object .NET has, for as long as somebody has it, and else a new one of its class ([`ferro_dotnet_known_peer`], [`ferro_dotnet_known_as`]).
 //! All of it belongs to the UI thread.
 
 use crate::managed_media::{brush_of as paint_of, easing_of, value_of, FerroPaint};
@@ -191,7 +191,7 @@ fn other() -> shim::Fault {
 /// # Safety
 /// `class` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_known_peer(handle: FerroHandle, class: *mut i32) -> isize {
+pub unsafe extern "C" fn ferro_dotnet_known_peer(handle: FerroHandle, class: *mut i32) -> isize {
     let _leaf = crate::managed::leaf();
     let (peer, number) = known(handle).map_or_else(|_| crate::known::peer(handle), |known| (known.peer.get(), known.object.class()));
     // SAFETY: the caller's.
@@ -204,7 +204,7 @@ pub unsafe extern "C" fn ferro_avalonia_known_peer(handle: FerroHandle, class: *
 /// Records the weak handle of a new object of .NET. With 0 it gives the one that is there for it, which .NET lets know the new object: that of the
 /// object before, or of one nobody has any more; 0 when there is none. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_known_as(handle: FerroHandle, weak: isize) -> isize {
+pub extern "C" fn ferro_dotnet_known_as(handle: FerroHandle, weak: isize) -> isize {
     let _leaf = crate::managed::leaf();
     let Ok(known) = known(handle) else { return crate::known::known_as(handle, weak) };
     if weak != 0 {
@@ -573,40 +573,40 @@ macro_rules! properties {
 }
 
 properties! {
-    ferro_avalonia_composition_visual_visible ferro_avalonia_composition_visual_set_visible visual visible set_visible bool, bool;
-    ferro_avalonia_composition_visual_opacity ferro_avalonia_composition_visual_set_opacity visual opacity set_opacity f32, f32;
-    ferro_avalonia_composition_visual_clip_to_bounds ferro_avalonia_composition_visual_set_clip_to_bounds visual clip_to_bounds set_clip_to_bounds bool, bool;
-    ferro_avalonia_composition_visual_offset ferro_avalonia_composition_visual_set_offset visual offset set_offset FerroBaseVector3D, FerroBaseVector3D;
-    ferro_avalonia_composition_visual_translation ferro_avalonia_composition_visual_set_translation visual translation set_translation FerroBaseVector3D, FerroBaseVector3D;
-    ferro_avalonia_composition_visual_size ferro_avalonia_composition_visual_set_size visual size set_size FerroBaseVector, FerroBaseVector;
-    ferro_avalonia_composition_visual_anchor_point ferro_avalonia_composition_visual_set_anchor_point visual anchor_point set_anchor_point FerroBaseVector, FerroBaseVector;
-    ferro_avalonia_composition_visual_center_point ferro_avalonia_composition_visual_set_center_point visual center_point set_center_point FerroBaseVector3D, FerroBaseVector3D;
-    ferro_avalonia_composition_visual_rotation_angle ferro_avalonia_composition_visual_set_rotation_angle visual rotation_angle set_rotation_angle f32, f32;
-    ferro_avalonia_composition_visual_orientation ferro_avalonia_composition_visual_set_orientation visual orientation set_orientation FerroBaseQuaternion, *const FerroBaseQuaternion;
-    ferro_avalonia_composition_visual_scale ferro_avalonia_composition_visual_set_scale visual scale set_scale FerroBaseVector3D, FerroBaseVector3D;
-    ferro_avalonia_composition_visual_text_options ferro_avalonia_composition_visual_set_text_options visual text_options set_text_options FerroBaseTextOptions, FerroBaseTextOptions;
-    ferro_avalonia_composition_solid_color_visual_color ferro_avalonia_composition_solid_color_visual_set_color solid_visual color set_color FerroBaseColor, FerroBaseColor;
-    ferro_avalonia_composition_brush_opacity ferro_avalonia_composition_brush_set_opacity brush opacity set_opacity f64, f64;
-    ferro_avalonia_composition_brush_transform_origin ferro_avalonia_composition_brush_set_transform_origin brush transform_origin set_transform_origin FerroBaseRelativePoint, FerroBaseRelativePoint;
-    ferro_avalonia_composition_solid_color_brush_color ferro_avalonia_composition_solid_color_brush_set_color solid_brush color set_color FerroBaseColor, FerroBaseColor;
-    ferro_avalonia_composition_gradient_brush_spread_method ferro_avalonia_composition_gradient_brush_set_spread_method gradient_brush spread_method set_spread_method i32, i32;
-    ferro_avalonia_composition_linear_gradient_brush_start_point ferro_avalonia_composition_linear_gradient_brush_set_start_point linear_brush start_point set_start_point FerroBaseRelativePoint, FerroBaseRelativePoint;
-    ferro_avalonia_composition_linear_gradient_brush_end_point ferro_avalonia_composition_linear_gradient_brush_set_end_point linear_brush end_point set_end_point FerroBaseRelativePoint, FerroBaseRelativePoint;
-    ferro_avalonia_composition_radial_gradient_brush_center ferro_avalonia_composition_radial_gradient_brush_set_center radial_brush center set_center FerroBaseRelativePoint, FerroBaseRelativePoint;
-    ferro_avalonia_composition_radial_gradient_brush_gradient_origin ferro_avalonia_composition_radial_gradient_brush_set_gradient_origin radial_brush gradient_origin set_gradient_origin FerroBaseRelativePoint, FerroBaseRelativePoint;
-    ferro_avalonia_composition_radial_gradient_brush_radius_x ferro_avalonia_composition_radial_gradient_brush_set_radius_x radial_brush radius_x set_radius_x FerroBaseRelativeScalar, FerroBaseRelativeScalar;
-    ferro_avalonia_composition_radial_gradient_brush_radius_y ferro_avalonia_composition_radial_gradient_brush_set_radius_y radial_brush radius_y set_radius_y FerroBaseRelativeScalar, FerroBaseRelativeScalar;
-    ferro_avalonia_composition_conic_gradient_brush_angle ferro_avalonia_composition_conic_gradient_brush_set_angle conic_brush angle set_angle f64, f64;
-    ferro_avalonia_composition_conic_gradient_brush_center ferro_avalonia_composition_conic_gradient_brush_set_center conic_brush center set_center FerroBaseRelativePoint, FerroBaseRelativePoint;
-    ferro_avalonia_composition_gradient_stop_color ferro_avalonia_composition_gradient_stop_set_color stop color set_color FerroBaseColor, FerroBaseColor;
-    ferro_avalonia_composition_gradient_stop_offset ferro_avalonia_composition_gradient_stop_set_offset stop offset set_offset f64, f64;
-    ferro_avalonia_key_frame_animation_delay_behavior ferro_avalonia_key_frame_animation_set_delay_behavior key_frames delay_behavior set_delay_behavior i32, i32;
-    ferro_avalonia_key_frame_animation_delay_time ferro_avalonia_key_frame_animation_set_delay_time key_frames delay_time set_delay_time i64, i64;
-    ferro_avalonia_key_frame_animation_direction ferro_avalonia_key_frame_animation_set_direction key_frames direction set_direction i32, i32;
-    ferro_avalonia_key_frame_animation_duration ferro_avalonia_key_frame_animation_set_duration key_frames duration set_duration i64, i64;
-    ferro_avalonia_key_frame_animation_iteration_behavior ferro_avalonia_key_frame_animation_set_iteration_behavior key_frames iteration_behavior set_iteration_behavior i32, i32;
-    ferro_avalonia_key_frame_animation_iteration_count ferro_avalonia_key_frame_animation_set_iteration_count key_frames iteration_count set_iteration_count i32, i32;
-    ferro_avalonia_key_frame_animation_stop_behavior ferro_avalonia_key_frame_animation_set_stop_behavior key_frames stop_behavior set_stop_behavior i32, i32;
+    ferro_dotnet_composition_visual_visible ferro_dotnet_composition_visual_set_visible visual visible set_visible bool, bool;
+    ferro_dotnet_composition_visual_opacity ferro_dotnet_composition_visual_set_opacity visual opacity set_opacity f32, f32;
+    ferro_dotnet_composition_visual_clip_to_bounds ferro_dotnet_composition_visual_set_clip_to_bounds visual clip_to_bounds set_clip_to_bounds bool, bool;
+    ferro_dotnet_composition_visual_offset ferro_dotnet_composition_visual_set_offset visual offset set_offset FerroBaseVector3D, FerroBaseVector3D;
+    ferro_dotnet_composition_visual_translation ferro_dotnet_composition_visual_set_translation visual translation set_translation FerroBaseVector3D, FerroBaseVector3D;
+    ferro_dotnet_composition_visual_size ferro_dotnet_composition_visual_set_size visual size set_size FerroBaseVector, FerroBaseVector;
+    ferro_dotnet_composition_visual_anchor_point ferro_dotnet_composition_visual_set_anchor_point visual anchor_point set_anchor_point FerroBaseVector, FerroBaseVector;
+    ferro_dotnet_composition_visual_center_point ferro_dotnet_composition_visual_set_center_point visual center_point set_center_point FerroBaseVector3D, FerroBaseVector3D;
+    ferro_dotnet_composition_visual_rotation_angle ferro_dotnet_composition_visual_set_rotation_angle visual rotation_angle set_rotation_angle f32, f32;
+    ferro_dotnet_composition_visual_orientation ferro_dotnet_composition_visual_set_orientation visual orientation set_orientation FerroBaseQuaternion, *const FerroBaseQuaternion;
+    ferro_dotnet_composition_visual_scale ferro_dotnet_composition_visual_set_scale visual scale set_scale FerroBaseVector3D, FerroBaseVector3D;
+    ferro_dotnet_composition_visual_text_options ferro_dotnet_composition_visual_set_text_options visual text_options set_text_options FerroBaseTextOptions, FerroBaseTextOptions;
+    ferro_dotnet_composition_solid_color_visual_color ferro_dotnet_composition_solid_color_visual_set_color solid_visual color set_color FerroBaseColor, FerroBaseColor;
+    ferro_dotnet_composition_brush_opacity ferro_dotnet_composition_brush_set_opacity brush opacity set_opacity f64, f64;
+    ferro_dotnet_composition_brush_transform_origin ferro_dotnet_composition_brush_set_transform_origin brush transform_origin set_transform_origin FerroBaseRelativePoint, FerroBaseRelativePoint;
+    ferro_dotnet_composition_solid_color_brush_color ferro_dotnet_composition_solid_color_brush_set_color solid_brush color set_color FerroBaseColor, FerroBaseColor;
+    ferro_dotnet_composition_gradient_brush_spread_method ferro_dotnet_composition_gradient_brush_set_spread_method gradient_brush spread_method set_spread_method i32, i32;
+    ferro_dotnet_composition_linear_gradient_brush_start_point ferro_dotnet_composition_linear_gradient_brush_set_start_point linear_brush start_point set_start_point FerroBaseRelativePoint, FerroBaseRelativePoint;
+    ferro_dotnet_composition_linear_gradient_brush_end_point ferro_dotnet_composition_linear_gradient_brush_set_end_point linear_brush end_point set_end_point FerroBaseRelativePoint, FerroBaseRelativePoint;
+    ferro_dotnet_composition_radial_gradient_brush_center ferro_dotnet_composition_radial_gradient_brush_set_center radial_brush center set_center FerroBaseRelativePoint, FerroBaseRelativePoint;
+    ferro_dotnet_composition_radial_gradient_brush_gradient_origin ferro_dotnet_composition_radial_gradient_brush_set_gradient_origin radial_brush gradient_origin set_gradient_origin FerroBaseRelativePoint, FerroBaseRelativePoint;
+    ferro_dotnet_composition_radial_gradient_brush_radius_x ferro_dotnet_composition_radial_gradient_brush_set_radius_x radial_brush radius_x set_radius_x FerroBaseRelativeScalar, FerroBaseRelativeScalar;
+    ferro_dotnet_composition_radial_gradient_brush_radius_y ferro_dotnet_composition_radial_gradient_brush_set_radius_y radial_brush radius_y set_radius_y FerroBaseRelativeScalar, FerroBaseRelativeScalar;
+    ferro_dotnet_composition_conic_gradient_brush_angle ferro_dotnet_composition_conic_gradient_brush_set_angle conic_brush angle set_angle f64, f64;
+    ferro_dotnet_composition_conic_gradient_brush_center ferro_dotnet_composition_conic_gradient_brush_set_center conic_brush center set_center FerroBaseRelativePoint, FerroBaseRelativePoint;
+    ferro_dotnet_composition_gradient_stop_color ferro_dotnet_composition_gradient_stop_set_color stop color set_color FerroBaseColor, FerroBaseColor;
+    ferro_dotnet_composition_gradient_stop_offset ferro_dotnet_composition_gradient_stop_set_offset stop offset set_offset f64, f64;
+    ferro_dotnet_key_frame_animation_delay_behavior ferro_dotnet_key_frame_animation_set_delay_behavior key_frames delay_behavior set_delay_behavior i32, i32;
+    ferro_dotnet_key_frame_animation_delay_time ferro_dotnet_key_frame_animation_set_delay_time key_frames delay_time set_delay_time i64, i64;
+    ferro_dotnet_key_frame_animation_direction ferro_dotnet_key_frame_animation_set_direction key_frames direction set_direction i32, i32;
+    ferro_dotnet_key_frame_animation_duration ferro_dotnet_key_frame_animation_set_duration key_frames duration set_duration i64, i64;
+    ferro_dotnet_key_frame_animation_iteration_behavior ferro_dotnet_key_frame_animation_set_iteration_behavior key_frames iteration_behavior set_iteration_behavior i32, i32;
+    ferro_dotnet_key_frame_animation_iteration_count ferro_dotnet_key_frame_animation_set_iteration_count key_frames iteration_count set_iteration_count i32, i32;
+    ferro_dotnet_key_frame_animation_stop_behavior ferro_dotnet_key_frame_animation_set_stop_behavior key_frames stop_behavior set_stop_behavior i32, i32;
 }
 
 /// Properties that are texts, or none.
@@ -643,8 +643,8 @@ macro_rules! texts {
 }
 
 texts! {
-    ferro_avalonia_composition_animation_target ferro_avalonia_composition_animation_set_target animation target set_target;
-    ferro_avalonia_expression_animation_expression ferro_avalonia_expression_animation_set_expression expression expression set_expression;
+    ferro_dotnet_composition_animation_target ferro_dotnet_composition_animation_set_target animation target set_target;
+    ferro_dotnet_expression_animation_expression ferro_dotnet_expression_animation_set_expression expression expression set_expression;
 }
 
 /// Whether the visuals below one are looked at one by one where a point is looked for. UI thread only.
@@ -652,7 +652,7 @@ texts! {
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_visual_disable_sub_tree_bounds_hit_test_optimization(this: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_composition_visual_disable_sub_tree_bounds_hit_test_optimization(this: FerroHandle, out: *mut bool) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { give(out, || Ok(known(this)?.visual()?.disable_sub_tree_bounds_hit_test_optimization())) }
 }
@@ -662,7 +662,7 @@ pub unsafe extern "C" fn ferro_avalonia_composition_visual_disable_sub_tree_boun
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_radial_gradient_brush_radius(this: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_composition_radial_gradient_brush_radius(this: FerroHandle, out: *mut f64) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { give(out, || Ok(known(this)?.radial_brush()?.radius())) }
 }
@@ -672,7 +672,7 @@ pub unsafe extern "C" fn ferro_avalonia_composition_radial_gradient_brush_radius
 /// # Safety
 /// All can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_visual_render_options(
+pub unsafe extern "C" fn ferro_dotnet_composition_visual_render_options(
     this: FerroHandle,
     text_rendering_mode: *mut i32,
     bitmap_interpolation_mode: *mut i32,
@@ -698,7 +698,7 @@ pub unsafe extern "C" fn ferro_avalonia_composition_visual_render_options(
 
 /// Sets how what a visual shows is drawn. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_composition_visual_set_render_options(
+pub extern "C" fn ferro_dotnet_composition_visual_set_render_options(
     this: FerroHandle,
     text_rendering_mode: i32,
     bitmap_interpolation_mode: i32,
@@ -761,7 +761,7 @@ fn handle_or(given: FerroHandle, object: &FerroObject) -> Outcome<FerroHandle> {
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_visual_opacity_mask(this: FerroHandle, given: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_composition_visual_opacity_mask(this: FerroHandle, given: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     let brush = || {
         let Some(brush) = known(this)?.visual()?.opacity_mask() else { return Ok(0) };
         if let Some(object) = brush.as_object() {
@@ -780,7 +780,7 @@ pub unsafe extern "C" fn ferro_avalonia_composition_visual_opacity_mask(this: Fe
 
 /// Sets the brush the opacity of a visual is that of. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_composition_visual_set_opacity_mask(this: FerroHandle, has_value: bool, value: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_composition_visual_set_opacity_mask(this: FerroHandle, has_value: bool, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
         let brush = given_brush(if has_value { value } else { 0 })?;
         known(this)?.visual()?.set_opacity_mask(brush);
@@ -822,8 +822,8 @@ macro_rules! transforms {
 }
 
 transforms! {
-    ferro_avalonia_composition_brush_transform ferro_avalonia_composition_brush_set_transform transform set_transform;
-    ferro_avalonia_composition_brush_relative_transform ferro_avalonia_composition_brush_set_relative_transform relative_transform set_relative_transform;
+    ferro_dotnet_composition_brush_transform ferro_dotnet_composition_brush_set_transform transform set_transform;
+    ferro_dotnet_composition_brush_relative_transform ferro_dotnet_composition_brush_set_relative_transform relative_transform set_relative_transform;
 }
 
 // ---- every object of a compositor --------------------------------------------------------------------------------------
@@ -833,7 +833,7 @@ transforms! {
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_object_compositor(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_composition_object_compositor(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { give(out, || Ok(handle_for(Composed::Compositor(known(this)?.reference()?.as_composition_object().compositor().clone())))) }
 }
@@ -843,7 +843,7 @@ pub unsafe extern "C" fn ferro_avalonia_composition_object_compositor(this: Ferr
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_object_implicit_animations(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_composition_object_implicit_animations(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     let animations = || Ok(known(this)?.reference()?.as_composition_object().implicit_animations().map_or(0, |animations| handle_for(Composed::Implicit(animations))));
     // SAFETY: the caller's.
     unsafe { give(out, animations) }
@@ -851,7 +851,7 @@ pub unsafe extern "C" fn ferro_avalonia_composition_object_implicit_animations(t
 
 /// Sets the animations that run when a property of an object changes. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_composition_object_set_implicit_animations(this: FerroHandle, has_value: bool, value: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_composition_object_set_implicit_animations(this: FerroHandle, has_value: bool, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
         let animations = if has_value { Some(known(value)?.implicit()?.clone()) } else { None };
         known(this)?.reference()?.as_composition_object().set_implicit_animations(animations);
@@ -864,14 +864,14 @@ pub extern "C" fn ferro_avalonia_composition_object_set_implicit_animations(this
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_object_is_disposed(this: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_composition_object_is_disposed(this: FerroHandle, out: *mut bool) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { give(out, || Ok(known(this)?.reference()?.as_composition_object().is_disposed())) }
 }
 
 /// Lets go of what the compositor has of an object. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_composition_object_dispose(this: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_composition_object_dispose(this: FerroHandle) -> FerroStatus {
     shim::run(|| {
         let known = known(this)?;
         match &known.object {
@@ -885,7 +885,7 @@ pub extern "C" fn ferro_avalonia_composition_object_dispose(this: FerroHandle) -
 
 /// Has the compositor get the changes of an object with the next commit. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_composition_object_register_for_serialization(this: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_composition_object_register_for_serialization(this: FerroHandle) -> FerroStatus {
     shim::run(|| {
         let known = known(this)?;
         match &known.object {
@@ -905,7 +905,7 @@ pub extern "C" fn ferro_avalonia_composition_object_register_for_serialization(t
 /// # Safety
 /// `property_name` is a text of `property_name_length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_object_start_animation(
+pub unsafe extern "C" fn ferro_dotnet_composition_object_start_animation(
     this: FerroHandle,
     property_name: *const c_char,
     property_name_length: i64,
@@ -925,7 +925,7 @@ pub unsafe extern "C" fn ferro_avalonia_composition_object_start_animation(
 /// # Safety
 /// `property_name` is a text of `property_name_length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_object_stop_animation(this: FerroHandle, property_name: *const c_char, property_name_length: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_composition_object_stop_animation(this: FerroHandle, property_name: *const c_char, property_name_length: i64) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let name = unsafe { shim::text(property_name, property_name_length) }?;
@@ -936,7 +936,7 @@ pub unsafe extern "C" fn ferro_avalonia_composition_object_stop_animation(this: 
 
 /// Starts an animation, or those of a group, each of its target. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_composition_object_start_animation_group(this: FerroHandle, grp: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_composition_object_start_animation_group(this: FerroHandle, grp: FerroHandle) -> FerroStatus {
     shim::run(|| {
         known(this)?.animated()?.start_animation_group(&*known(grp)?);
         Ok(())
@@ -945,7 +945,7 @@ pub extern "C" fn ferro_avalonia_composition_object_start_animation_group(this: 
 
 /// Stops an animation, or those of a group, each of its target. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_composition_object_stop_animation_group(this: FerroHandle, grp: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_composition_object_stop_animation_group(this: FerroHandle, grp: FerroHandle) -> FerroStatus {
     shim::run(|| {
         known(this)?.animated()?.stop_animation_group(&*known(grp)?);
         Ok(())
@@ -959,7 +959,7 @@ pub extern "C" fn ferro_avalonia_composition_object_stop_animation_group(this: F
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_container_visual_children(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_composition_container_visual_children(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { give(out, || Ok(handle_for(Composed::Children(known(this)?.visual()?.children().clone())))) }
 }
@@ -969,14 +969,14 @@ pub unsafe extern "C" fn ferro_avalonia_composition_container_visual_children(th
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_surface_visual_surface(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_composition_surface_visual_surface(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { give(out, || Ok(known(this)?.surface_visual()?.surface().map_or(0, |surface| handle_for(Composed::Surface(surface))))) }
 }
 
 /// Sets the surface a visual shows. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_composition_surface_visual_set_surface(this: FerroHandle, has_value: bool, value: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_composition_surface_visual_set_surface(this: FerroHandle, has_value: bool, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
         let surface = if has_value { Some(known(value)?.surface()?.clone()) } else { None };
         known(this)?.surface_visual()?.set_surface(surface);
@@ -998,7 +998,7 @@ fn place(index: i64, count: usize) -> Outcome<usize> {
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_visual_collection_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_composition_visual_collection_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { give(out, || Ok(shim::count(known(this)?.children()?.count()))) }
 }
@@ -1008,7 +1008,7 @@ pub unsafe extern "C" fn ferro_avalonia_composition_visual_collection_count(this
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_visual_collection_is_read_only(this: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_composition_visual_collection_is_read_only(this: FerroHandle, out: *mut bool) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { give(out, || Ok(known(this)?.children()?.is_read_only())) }
 }
@@ -1018,7 +1018,7 @@ pub unsafe extern "C" fn ferro_avalonia_composition_visual_collection_is_read_on
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_visual_collection_get(this: FerroHandle, index: i64, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_composition_visual_collection_get(this: FerroHandle, index: i64, out: *mut FerroHandle) -> FerroStatus {
     let visual = || {
         let known = known(this)?;
         let visuals = known.children()?;
@@ -1030,7 +1030,7 @@ pub unsafe extern "C" fn ferro_avalonia_composition_visual_collection_get(this: 
 
 /// Puts a visual in the place of another one. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_composition_visual_collection_set(this: FerroHandle, index: i64, value: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_composition_visual_collection_set(this: FerroHandle, index: i64, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
         let known = known(this)?;
         let visuals = known.children()?;
@@ -1044,7 +1044,7 @@ pub extern "C" fn ferro_avalonia_composition_visual_collection_set(this: FerroHa
 /// # Safety
 /// `buffer` has room for `capacity` handles, and `count` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_visual_collection_get_enumerator(
+pub unsafe extern "C" fn ferro_dotnet_composition_visual_collection_get_enumerator(
     this: FerroHandle,
     buffer: *mut FerroHandle,
     capacity: i64,
@@ -1059,7 +1059,7 @@ pub unsafe extern "C" fn ferro_avalonia_composition_visual_collection_get_enumer
 
 /// Puts a visual above all others. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_composition_visual_collection_add(this: FerroHandle, item: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_composition_visual_collection_add(this: FerroHandle, item: FerroHandle) -> FerroStatus {
     shim::run(|| {
         known(this)?.children()?.add(visual_of(item)?);
         Ok(())
@@ -1068,7 +1068,7 @@ pub extern "C" fn ferro_avalonia_composition_visual_collection_add(this: FerroHa
 
 /// Puts a visual at a place. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_composition_visual_collection_insert(this: FerroHandle, index: i64, item: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_composition_visual_collection_insert(this: FerroHandle, index: i64, item: FerroHandle) -> FerroStatus {
     shim::run(|| {
         let known = known(this)?;
         let visuals = known.children()?;
@@ -1090,20 +1090,20 @@ fn beside(this: FerroHandle, new_child: FerroHandle, sibling: FerroHandle, above
 
 /// Puts a visual above another one of the list. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_composition_visual_collection_insert_above(this: FerroHandle, new_child: FerroHandle, sibling: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_composition_visual_collection_insert_above(this: FerroHandle, new_child: FerroHandle, sibling: FerroHandle) -> FerroStatus {
     beside(this, new_child, sibling, 1)
 }
 
 /// Puts a visual below another one of the list. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_composition_visual_collection_insert_below(this: FerroHandle, new_child: FerroHandle, sibling: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_composition_visual_collection_insert_below(this: FerroHandle, new_child: FerroHandle, sibling: FerroHandle) -> FerroStatus {
     beside(this, new_child, sibling, 0)
 }
 
 /// Puts a visual above all others. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_composition_visual_collection_insert_at_top(this: FerroHandle, new_child: FerroHandle) -> FerroStatus {
-    ferro_avalonia_composition_visual_collection_add(this, new_child)
+pub extern "C" fn ferro_dotnet_composition_visual_collection_insert_at_top(this: FerroHandle, new_child: FerroHandle) -> FerroStatus {
+    ferro_dotnet_composition_visual_collection_add(this, new_child)
 }
 
 /// Takes a visual out, and says whether it was there. UI thread only.
@@ -1111,14 +1111,14 @@ pub extern "C" fn ferro_avalonia_composition_visual_collection_insert_at_top(thi
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_visual_collection_remove(this: FerroHandle, item: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_composition_visual_collection_remove(this: FerroHandle, item: FerroHandle, out: *mut bool) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { give(out, || Ok(known(this)?.children()?.remove(&visual_of(item)?))) }
 }
 
 /// Takes the visual at a place out. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_composition_visual_collection_remove_at(this: FerroHandle, index: i64) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_composition_visual_collection_remove_at(this: FerroHandle, index: i64) -> FerroStatus {
     shim::run(|| {
         let known = known(this)?;
         let visuals = known.children()?;
@@ -1129,7 +1129,7 @@ pub extern "C" fn ferro_avalonia_composition_visual_collection_remove_at(this: F
 
 /// Takes all visuals out. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_composition_visual_collection_clear(this: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_composition_visual_collection_clear(this: FerroHandle) -> FerroStatus {
     shim::run(|| {
         known(this)?.children()?.clear();
         Ok(())
@@ -1141,7 +1141,7 @@ pub extern "C" fn ferro_avalonia_composition_visual_collection_clear(this: Ferro
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_visual_collection_contains(this: FerroHandle, item: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_composition_visual_collection_contains(this: FerroHandle, item: FerroHandle, out: *mut bool) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { give(out, || Ok(known(this)?.children()?.contains(&visual_of(item)?))) }
 }
@@ -1151,7 +1151,7 @@ pub unsafe extern "C" fn ferro_avalonia_composition_visual_collection_contains(t
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_visual_collection_index_of(this: FerroHandle, item: FerroHandle, out: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_composition_visual_collection_index_of(this: FerroHandle, item: FerroHandle, out: *mut i64) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { give(out, || Ok(known(this)?.children()?.index_of(&visual_of(item)?).map_or(-1, shim::count))) }
 }
@@ -1233,18 +1233,18 @@ macro_rules! key_frames {
 }
 
 key_frames! {
-    BooleanKeyFrameAnimation KNOWN_BOOLEAN_KEY_FRAME_ANIMATION ferro_avalonia_boolean_key_frame_animation_new ferro_avalonia_boolean_key_frame_animation_insert_key_frame ferro_avalonia_boolean_key_frame_animation_insert_key_frame_with_easing bool;
-    ColorKeyFrameAnimation KNOWN_COLOR_KEY_FRAME_ANIMATION ferro_avalonia_color_key_frame_animation_new ferro_avalonia_color_key_frame_animation_insert_key_frame ferro_avalonia_color_key_frame_animation_insert_key_frame_with_easing FerroBaseColor;
-    DoubleKeyFrameAnimation KNOWN_DOUBLE_KEY_FRAME_ANIMATION ferro_avalonia_double_key_frame_animation_new ferro_avalonia_double_key_frame_animation_insert_key_frame ferro_avalonia_double_key_frame_animation_insert_key_frame_with_easing f64;
-    QuaternionKeyFrameAnimation KNOWN_QUATERNION_KEY_FRAME_ANIMATION ferro_avalonia_quaternion_key_frame_animation_new ferro_avalonia_quaternion_key_frame_animation_insert_key_frame ferro_avalonia_quaternion_key_frame_animation_insert_key_frame_with_easing *const FerroBaseQuaternion;
-    RelativePointKeyFrameAnimation KNOWN_RELATIVE_POINT_KEY_FRAME_ANIMATION ferro_avalonia_relative_point_key_frame_animation_new ferro_avalonia_relative_point_key_frame_animation_insert_key_frame ferro_avalonia_relative_point_key_frame_animation_insert_key_frame_with_easing FerroBaseRelativePoint;
-    RelativeScalarKeyFrameAnimation KNOWN_RELATIVE_SCALAR_KEY_FRAME_ANIMATION ferro_avalonia_relative_scalar_key_frame_animation_new ferro_avalonia_relative_scalar_key_frame_animation_insert_key_frame ferro_avalonia_relative_scalar_key_frame_animation_insert_key_frame_with_easing FerroBaseRelativeScalar;
-    ScalarKeyFrameAnimation KNOWN_SCALAR_KEY_FRAME_ANIMATION ferro_avalonia_scalar_key_frame_animation_new ferro_avalonia_scalar_key_frame_animation_insert_key_frame ferro_avalonia_scalar_key_frame_animation_insert_key_frame_with_easing f32;
-    Vector2KeyFrameAnimation KNOWN_VECTOR2_KEY_FRAME_ANIMATION ferro_avalonia_vector2_key_frame_animation_new ferro_avalonia_vector2_key_frame_animation_insert_key_frame ferro_avalonia_vector2_key_frame_animation_insert_key_frame_with_easing *const FerroBaseVector2;
-    Vector3DKeyFrameAnimation KNOWN_VECTOR3_D_KEY_FRAME_ANIMATION ferro_avalonia_vector3_d_key_frame_animation_new ferro_avalonia_vector3_d_key_frame_animation_insert_key_frame ferro_avalonia_vector3_d_key_frame_animation_insert_key_frame_with_easing FerroBaseVector3D;
-    Vector3KeyFrameAnimation KNOWN_VECTOR3_KEY_FRAME_ANIMATION ferro_avalonia_vector3_key_frame_animation_new ferro_avalonia_vector3_key_frame_animation_insert_key_frame ferro_avalonia_vector3_key_frame_animation_insert_key_frame_with_easing *const FerroBaseVector3;
-    Vector4KeyFrameAnimation KNOWN_VECTOR4_KEY_FRAME_ANIMATION ferro_avalonia_vector4_key_frame_animation_new ferro_avalonia_vector4_key_frame_animation_insert_key_frame ferro_avalonia_vector4_key_frame_animation_insert_key_frame_with_easing *const FerroBaseVector4;
-    VectorKeyFrameAnimation KNOWN_VECTOR_KEY_FRAME_ANIMATION ferro_avalonia_vector_key_frame_animation_new ferro_avalonia_vector_key_frame_animation_insert_key_frame ferro_avalonia_vector_key_frame_animation_insert_key_frame_with_easing FerroBaseVector;
+    BooleanKeyFrameAnimation KNOWN_BOOLEAN_KEY_FRAME_ANIMATION ferro_dotnet_boolean_key_frame_animation_new ferro_dotnet_boolean_key_frame_animation_insert_key_frame ferro_dotnet_boolean_key_frame_animation_insert_key_frame_with_easing bool;
+    ColorKeyFrameAnimation KNOWN_COLOR_KEY_FRAME_ANIMATION ferro_dotnet_color_key_frame_animation_new ferro_dotnet_color_key_frame_animation_insert_key_frame ferro_dotnet_color_key_frame_animation_insert_key_frame_with_easing FerroBaseColor;
+    DoubleKeyFrameAnimation KNOWN_DOUBLE_KEY_FRAME_ANIMATION ferro_dotnet_double_key_frame_animation_new ferro_dotnet_double_key_frame_animation_insert_key_frame ferro_dotnet_double_key_frame_animation_insert_key_frame_with_easing f64;
+    QuaternionKeyFrameAnimation KNOWN_QUATERNION_KEY_FRAME_ANIMATION ferro_dotnet_quaternion_key_frame_animation_new ferro_dotnet_quaternion_key_frame_animation_insert_key_frame ferro_dotnet_quaternion_key_frame_animation_insert_key_frame_with_easing *const FerroBaseQuaternion;
+    RelativePointKeyFrameAnimation KNOWN_RELATIVE_POINT_KEY_FRAME_ANIMATION ferro_dotnet_relative_point_key_frame_animation_new ferro_dotnet_relative_point_key_frame_animation_insert_key_frame ferro_dotnet_relative_point_key_frame_animation_insert_key_frame_with_easing FerroBaseRelativePoint;
+    RelativeScalarKeyFrameAnimation KNOWN_RELATIVE_SCALAR_KEY_FRAME_ANIMATION ferro_dotnet_relative_scalar_key_frame_animation_new ferro_dotnet_relative_scalar_key_frame_animation_insert_key_frame ferro_dotnet_relative_scalar_key_frame_animation_insert_key_frame_with_easing FerroBaseRelativeScalar;
+    ScalarKeyFrameAnimation KNOWN_SCALAR_KEY_FRAME_ANIMATION ferro_dotnet_scalar_key_frame_animation_new ferro_dotnet_scalar_key_frame_animation_insert_key_frame ferro_dotnet_scalar_key_frame_animation_insert_key_frame_with_easing f32;
+    Vector2KeyFrameAnimation KNOWN_VECTOR2_KEY_FRAME_ANIMATION ferro_dotnet_vector2_key_frame_animation_new ferro_dotnet_vector2_key_frame_animation_insert_key_frame ferro_dotnet_vector2_key_frame_animation_insert_key_frame_with_easing *const FerroBaseVector2;
+    Vector3DKeyFrameAnimation KNOWN_VECTOR3_D_KEY_FRAME_ANIMATION ferro_dotnet_vector3_d_key_frame_animation_new ferro_dotnet_vector3_d_key_frame_animation_insert_key_frame ferro_dotnet_vector3_d_key_frame_animation_insert_key_frame_with_easing FerroBaseVector3D;
+    Vector3KeyFrameAnimation KNOWN_VECTOR3_KEY_FRAME_ANIMATION ferro_dotnet_vector3_key_frame_animation_new ferro_dotnet_vector3_key_frame_animation_insert_key_frame ferro_dotnet_vector3_key_frame_animation_insert_key_frame_with_easing *const FerroBaseVector3;
+    Vector4KeyFrameAnimation KNOWN_VECTOR4_KEY_FRAME_ANIMATION ferro_dotnet_vector4_key_frame_animation_new ferro_dotnet_vector4_key_frame_animation_insert_key_frame ferro_dotnet_vector4_key_frame_animation_insert_key_frame_with_easing *const FerroBaseVector4;
+    VectorKeyFrameAnimation KNOWN_VECTOR_KEY_FRAME_ANIMATION ferro_dotnet_vector_key_frame_animation_new ferro_dotnet_vector_key_frame_animation_insert_key_frame ferro_dotnet_vector_key_frame_animation_insert_key_frame_with_easing FerroBaseVector;
 }
 
 /// Gives an animation the expression of the value it has at a part of its time. UI thread only.
@@ -1252,7 +1252,7 @@ key_frames! {
 /// # Safety
 /// `value` and `easing_function` are texts of as many bytes as said, the second where there is one.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_key_frame_animation_insert_expression_key_frame(
+pub unsafe extern "C" fn ferro_dotnet_key_frame_animation_insert_expression_key_frame(
     this: FerroHandle,
     normalized_progress_key: f32,
     value: *const c_char,
@@ -1289,14 +1289,14 @@ macro_rules! parameters {
 }
 
 parameters! {
-    ferro_avalonia_composition_animation_set_color_parameter set_color_parameter FerroBaseColor;
-    ferro_avalonia_composition_animation_set_matrix3x2_parameter set_matrix3x2_parameter *const FerroBaseMatrix3x2;
-    ferro_avalonia_composition_animation_set_matrix4x4_parameter set_matrix4x4_parameter *const FerroBaseMatrix4x4;
-    ferro_avalonia_composition_animation_set_quaternion_parameter set_quaternion_parameter *const FerroBaseQuaternion;
-    ferro_avalonia_composition_animation_set_scalar_parameter set_scalar_parameter f32;
-    ferro_avalonia_composition_animation_set_vector2_parameter set_vector2_parameter *const FerroBaseVector2;
-    ferro_avalonia_composition_animation_set_vector3_parameter set_vector3_parameter *const FerroBaseVector3;
-    ferro_avalonia_composition_animation_set_vector4_parameter set_vector4_parameter *const FerroBaseVector4;
+    ferro_dotnet_composition_animation_set_color_parameter set_color_parameter FerroBaseColor;
+    ferro_dotnet_composition_animation_set_matrix3x2_parameter set_matrix3x2_parameter *const FerroBaseMatrix3x2;
+    ferro_dotnet_composition_animation_set_matrix4x4_parameter set_matrix4x4_parameter *const FerroBaseMatrix4x4;
+    ferro_dotnet_composition_animation_set_quaternion_parameter set_quaternion_parameter *const FerroBaseQuaternion;
+    ferro_dotnet_composition_animation_set_scalar_parameter set_scalar_parameter f32;
+    ferro_dotnet_composition_animation_set_vector2_parameter set_vector2_parameter *const FerroBaseVector2;
+    ferro_dotnet_composition_animation_set_vector3_parameter set_vector3_parameter *const FerroBaseVector3;
+    ferro_dotnet_composition_animation_set_vector4_parameter set_vector4_parameter *const FerroBaseVector4;
 }
 
 /// Gives the expressions of an animation an object under a name, whose properties they read. UI thread only.
@@ -1304,7 +1304,7 @@ parameters! {
 /// # Safety
 /// `key` is a text of `key_length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_animation_set_reference_parameter(
+pub unsafe extern "C" fn ferro_dotnet_composition_animation_set_reference_parameter(
     this: FerroHandle,
     key: *const c_char,
     key_length: i64,
@@ -1323,7 +1323,7 @@ pub unsafe extern "C" fn ferro_avalonia_composition_animation_set_reference_para
 /// # Safety
 /// `key` is a text of `key_length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_animation_clear_parameter(this: FerroHandle, key: *const c_char, key_length: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_composition_animation_clear_parameter(this: FerroHandle, key: *const c_char, key_length: i64) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let key = unsafe { shim::text(key, key_length) }?;
@@ -1334,7 +1334,7 @@ pub unsafe extern "C" fn ferro_avalonia_composition_animation_clear_parameter(th
 
 /// Forgets what the names of the expressions of an animation stand for. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_composition_animation_clear_all_parameters(this: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_composition_animation_clear_all_parameters(this: FerroHandle) -> FerroStatus {
     shim::run(|| {
         known(this)?.animation()?.clear_all_parameters();
         Ok(())
@@ -1346,14 +1346,14 @@ pub extern "C" fn ferro_avalonia_composition_animation_clear_all_parameters(this
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_animation_group_new(compositor: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_composition_animation_group_new(compositor: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { make(compositor, out, |compositor| Ok(Composed::Group(CompositionAnimationGroup::new(compositor)))) }
 }
 
 /// Puts an animation in a group. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_composition_animation_group_add(this: FerroHandle, value: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_composition_animation_group_add(this: FerroHandle, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
         known(this)?.group()?.add(known(value)?.shared_animation()?);
         Ok(())
@@ -1362,7 +1362,7 @@ pub extern "C" fn ferro_avalonia_composition_animation_group_add(this: FerroHand
 
 /// Takes an animation out of a group. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_composition_animation_group_remove(this: FerroHandle, value: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_composition_animation_group_remove(this: FerroHandle, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
         known(this)?.group()?.remove(&known(value)?.shared_animation()?);
         Ok(())
@@ -1371,7 +1371,7 @@ pub extern "C" fn ferro_avalonia_composition_animation_group_remove(this: FerroH
 
 /// Takes all animations out of a group. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_composition_animation_group_remove_all(this: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_composition_animation_group_remove_all(this: FerroHandle) -> FerroStatus {
     shim::run(|| {
         known(this)?.group()?.remove_all();
         Ok(())
@@ -1390,7 +1390,7 @@ fn animation_handle(animation: &Rc<dyn ICompositionAnimationBase>) -> Outcome<Fe
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_implicit_animation_collection_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_implicit_animation_collection_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { give(out, || Ok(shim::count(known(this)?.implicit()?.count()))) }
 }
@@ -1400,7 +1400,7 @@ pub unsafe extern "C" fn ferro_avalonia_implicit_animation_collection_count(this
 /// # Safety
 /// `buffer` has room for `capacity` bytes, and `length` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_implicit_animation_collection_keys(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_implicit_animation_collection_keys(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::text_out(buffer, capacity, length) }?;
@@ -1413,7 +1413,7 @@ pub unsafe extern "C" fn ferro_avalonia_implicit_animation_collection_keys(this:
 /// # Safety
 /// `key` is a text of `key_length` bytes, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_implicit_animation_collection_try_get_value(
+pub unsafe extern "C" fn ferro_dotnet_implicit_animation_collection_try_get_value(
     this: FerroHandle,
     key: *const c_char,
     key_length: i64,
@@ -1433,7 +1433,7 @@ pub unsafe extern "C" fn ferro_avalonia_implicit_animation_collection_try_get_va
 /// # Safety
 /// `key` is a text of `key_length` bytes, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_implicit_animation_collection_contains_key(this: FerroHandle, key: *const c_char, key_length: i64, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_implicit_animation_collection_contains_key(this: FerroHandle, key: *const c_char, key_length: i64, out: *mut bool) -> FerroStatus {
     // SAFETY: the caller's, for both.
     unsafe { give(out, || Ok(known(this)?.implicit()?.contains_key(shim::text(key, key_length)?))) }
 }
@@ -1443,7 +1443,7 @@ pub unsafe extern "C" fn ferro_avalonia_implicit_animation_collection_contains_k
 /// # Safety
 /// `key` is a text of `key_length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_implicit_animation_collection_add(this: FerroHandle, key: *const c_char, key_length: i64, value: FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_implicit_animation_collection_add(this: FerroHandle, key: *const c_char, key_length: i64, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let key = unsafe { shim::text(key, key_length) }?;
@@ -1457,7 +1457,7 @@ pub unsafe extern "C" fn ferro_avalonia_implicit_animation_collection_add(this: 
 /// # Safety
 /// `key` is a text of `key_length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_implicit_animation_collection_set(this: FerroHandle, key: *const c_char, key_length: i64, value: FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_implicit_animation_collection_set(this: FerroHandle, key: *const c_char, key_length: i64, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let key = unsafe { shim::text(key, key_length) }?;
@@ -1471,14 +1471,14 @@ pub unsafe extern "C" fn ferro_avalonia_implicit_animation_collection_set(this: 
 /// # Safety
 /// `key` is a text of `key_length` bytes, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_implicit_animation_collection_remove(this: FerroHandle, key: *const c_char, key_length: i64, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_implicit_animation_collection_remove(this: FerroHandle, key: *const c_char, key_length: i64, out: *mut bool) -> FerroStatus {
     // SAFETY: the caller's, for both.
     unsafe { give(out, || Ok(known(this)?.implicit()?.remove(shim::text(key, key_length)?))) }
 }
 
 /// Takes all animations out. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_implicit_animation_collection_clear(this: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_implicit_animation_collection_clear(this: FerroHandle) -> FerroStatus {
     shim::run(|| {
         known(this)?.implicit()?.clear();
         Ok(())
@@ -1493,7 +1493,7 @@ pub extern "C" fn ferro_avalonia_implicit_animation_collection_clear(this: Ferro
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_compositor_new(render_loop: FerroHandle, use_ui_thread_for_synchronous_commits: bool, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_compositor_new(render_loop: FerroHandle, use_ui_thread_for_synchronous_commits: bool, out: *mut FerroHandle) -> FerroStatus {
     let compositor = || {
         shim::ui()?;
         // A compositor asks the locator for its loop, which has the given one for the time of this call. The media context is that of all compositors.
@@ -1514,7 +1514,7 @@ pub unsafe extern "C" fn ferro_avalonia_compositor_new(render_loop: FerroHandle,
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_compositor_try_get_default_compositor(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_compositor_try_get_default_compositor(out: *mut FerroHandle) -> FerroStatus {
     let compositor = || {
         shim::ui()?;
         Ok(Compositor::try_get_default_compositor().map_or(0, |compositor| handle_for(Composed::Compositor(compositor))))
@@ -1539,16 +1539,16 @@ macro_rules! created {
 }
 
 created! {
-    ferro_avalonia_compositor_create_container_visual create_container_visual Visual;
-    ferro_avalonia_compositor_create_solid_color_visual create_solid_color_visual Visual;
-    ferro_avalonia_compositor_create_surface_visual create_surface_visual Visual;
-    ferro_avalonia_compositor_create_solid_color_brush create_solid_color_brush Brush;
-    ferro_avalonia_compositor_create_linear_gradient_brush create_linear_gradient_brush Brush;
-    ferro_avalonia_compositor_create_radial_gradient_brush create_radial_gradient_brush Brush;
-    ferro_avalonia_compositor_create_conic_gradient_brush create_conic_gradient_brush Brush;
-    ferro_avalonia_compositor_create_gradient_stop create_gradient_stop Stop;
-    ferro_avalonia_compositor_create_implicit_animation_collection create_implicit_animation_collection Implicit;
-    ferro_avalonia_compositor_create_expression_animation create_expression_animation Expression;
+    ferro_dotnet_compositor_create_container_visual create_container_visual Visual;
+    ferro_dotnet_compositor_create_solid_color_visual create_solid_color_visual Visual;
+    ferro_dotnet_compositor_create_surface_visual create_surface_visual Visual;
+    ferro_dotnet_compositor_create_solid_color_brush create_solid_color_brush Brush;
+    ferro_dotnet_compositor_create_linear_gradient_brush create_linear_gradient_brush Brush;
+    ferro_dotnet_compositor_create_radial_gradient_brush create_radial_gradient_brush Brush;
+    ferro_dotnet_compositor_create_conic_gradient_brush create_conic_gradient_brush Brush;
+    ferro_dotnet_compositor_create_gradient_stop create_gradient_stop Stop;
+    ferro_dotnet_compositor_create_implicit_animation_collection create_implicit_animation_collection Implicit;
+    ferro_dotnet_compositor_create_expression_animation create_expression_animation Expression;
 }
 
 /// Makes a surface that shows pictures of the graphics of .NET. UI thread only.
@@ -1556,7 +1556,7 @@ created! {
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_compositor_create_drawing_surface(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_compositor_create_drawing_surface(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { make(this, out, |compositor| Ok(Composed::Drawn(compositor.create_drawing_surface()))) }
 }
@@ -1566,7 +1566,7 @@ pub unsafe extern "C" fn ferro_avalonia_compositor_create_drawing_surface(this: 
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_compositor_create_solid_color_brush_with(this: FerroHandle, color: FerroBaseColor, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_compositor_create_solid_color_brush_with(this: FerroHandle, color: FerroBaseColor, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { make(this, out, |compositor| Ok(Composed::Brush(Rc::clone(&compositor.create_solid_color_brush_with(color.into_rust()?))))) }
 }
@@ -1576,7 +1576,7 @@ pub unsafe extern "C" fn ferro_avalonia_compositor_create_solid_color_brush_with
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_compositor_create_gradient_stop_with(this: FerroHandle, offset: f64, color: FerroBaseColor, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_compositor_create_gradient_stop_with(this: FerroHandle, offset: f64, color: FerroBaseColor, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { make(this, out, |compositor| Ok(Composed::Stop(compositor.create_gradient_stop_with(offset, color.into_rust()?)))) }
 }
@@ -1586,7 +1586,7 @@ pub unsafe extern "C" fn ferro_avalonia_compositor_create_gradient_stop_with(thi
 /// # Safety
 /// `expression` is a text of `expression_length` bytes, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_compositor_create_expression_animation_with(
+pub unsafe extern "C" fn ferro_dotnet_compositor_create_expression_animation_with(
     this: FerroHandle,
     expression: *const c_char,
     expression_length: i64,
@@ -1601,7 +1601,7 @@ pub unsafe extern "C" fn ferro_avalonia_compositor_create_expression_animation_w
 /// # Safety
 /// `action_release` may be called with `action_data` once, on the UI thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_compositor_request_composition_update(
+pub unsafe extern "C" fn ferro_dotnet_compositor_request_composition_update(
     this: FerroHandle,
     action: Handler,
     action_data: *mut c_void,
@@ -1654,7 +1654,7 @@ impl Told {
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_compositor_request_composition_batch_commit_async(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_compositor_request_composition_batch_commit_async(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { make(this, out, |compositor| Ok(Composed::Batch(compositor.request_composition_batch_commit_async()))) }
 }
@@ -1679,8 +1679,8 @@ macro_rules! signals {
 }
 
 signals! {
-    ferro_avalonia_composition_batch_processed processed;
-    ferro_avalonia_composition_batch_rendered rendered;
+    ferro_dotnet_composition_batch_processed processed;
+    ferro_dotnet_composition_batch_rendered rendered;
 }
 
 /// Draws a visual and those in it into a picture with the next batch, and calls with the handle of that, or with a failure. UI thread only.
@@ -1688,7 +1688,7 @@ signals! {
 /// # Safety
 /// `completed_release` takes the data once.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_compositor_create_composition_visual_snapshot(
+pub unsafe extern "C" fn ferro_dotnet_compositor_create_composition_visual_snapshot(
     this: FerroHandle,
     visual: FerroHandle,
     scaling: f64,
@@ -1722,7 +1722,7 @@ fn visual_handle(visual: Option<Rc<CompositionVisual>>) -> FerroHandle {
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_element_composition_get_element_visual(visual: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_element_composition_get_element_visual(visual: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { give(out, || Ok(visual_handle(shim::optional_object::<Visual>(visual)?.and_then(|visual| ElementComposition::get_element_visual(&visual))))) }
 }
@@ -1732,14 +1732,14 @@ pub unsafe extern "C" fn ferro_avalonia_element_composition_get_element_visual(v
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_element_composition_get_element_child_visual(visual: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_element_composition_get_element_child_visual(visual: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { give(out, || Ok(visual_handle(shim::optional_object::<Visual>(visual)?.and_then(|visual| ElementComposition::get_element_child_visual(&visual))))) }
 }
 
 /// Sets the visual an application shows above the content of an element. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_element_composition_set_element_child_visual(
+pub extern "C" fn ferro_dotnet_element_composition_set_element_child_visual(
     visual: FerroHandle,
     has_composition_visual: bool,
     composition_visual: FerroHandle,

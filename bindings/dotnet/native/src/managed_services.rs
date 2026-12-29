@@ -1,6 +1,6 @@
 //! The services of a window, files and folders, and the data of the clipboard and of drags, for .NET.
 //!
-//! .NET has a class for each service, written from its interface (`services` in `bind.json`): a member asks [`ferro_avalonia_ask`] with its
+//! .NET has a class for each service, written from its interface (`services` in `bind.json`): a member asks [`ferro_dotnet_ask`] with its
 //! number and what it takes as texts, and reads the answer. That is there before the call returns where FerroUI knows it at once. A file or a
 //! folder is its path in an answer; the item is one of `managed_storage`. What an application gives away stays an object of .NET ([`Given`]):
 //! FerroUI knows the formats of its items, and asks for a value when somebody takes it.
@@ -9,7 +9,7 @@ use crate::managed::for_call;
 use crate::managed_events::InputEvent;
 use crate::managed_input::press_of;
 use crate::managed_media::{guarded, slice};
-use crate::store::FERRO_AVALONIA_IO;
+use crate::store::FERRO_DOTNET_IO;
 use ferroui_base::input::platform::{ClipboardError, ClipboardErrorKind, ClipboardType};
 use ferroui_base::input::{
     DataFormat, DataFormatKind, DragDrop, DragDropEffects, DragEventArgs, IAsyncDataTransfer, IAsyncDataTransferItem, IDataTransfer,
@@ -248,7 +248,7 @@ fn found_at(is_folder: bool, path: &str) -> String {
     format!("{}{path}", if is_folder { FERRO_FOUND_FOLDER } else { FERRO_FOUND_FILE } as u8 as char)
 }
 
-/// Why there is no answer. An error of files has the status [`FERRO_AVALONIA_IO`], one of access its own, and any other [`FERRO_INVALID_STATE`].
+/// Why there is no answer. An error of files has the status [`FERRO_DOTNET_IO`], one of access its own, and any other [`FERRO_INVALID_STATE`].
 struct Refused {
     status: FerroStatus,
     message: String,
@@ -265,7 +265,7 @@ impl From<std::io::Error> for Refused {
         let status = match error.kind() {
             std::io::ErrorKind::PermissionDenied => FERRO_ACCESS_DENIED,
             std::io::ErrorKind::Unsupported => FERRO_NOT_SUPPORTED,
-            _ => FERRO_AVALONIA_IO,
+            _ => FERRO_DOTNET_IO,
         };
         Self::new(status, error.to_string())
     }
@@ -319,7 +319,7 @@ fn start(answer: impl Future<Output = Answered> + 'static, ended: Ended, token: 
 /// # Safety
 /// `given` has `given_length` bytes; `ended` can be called until it was.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_ask(
+pub unsafe extern "C" fn ferro_dotnet_ask(
     asked: i32,
     of: u64,
     given: *const c_char,
@@ -650,7 +650,7 @@ pub(crate) fn data_of_drag(args: &DragEventArgs) -> i64 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DataCalls {
-    /// Reads the value an item has in a format, and answers the question with it ([`ferro_avalonia_data_answer`]), at once or later: the object, the
+    /// Reads the value an item has in a format, and answers the question with it ([`ferro_dotnet_data_answer`]), at once or later: the object, the
     /// place of the item, the place of the format among its formats, and the question.
     pub read: unsafe extern "C" fn(*mut c_void, i32, i32, i64),
     /// Disposes the object.
@@ -668,7 +668,7 @@ static CALLS: AtomicPtr<DataCalls> = AtomicPtr::new(std::ptr::null_mut());
 /// # Safety
 /// `calls` is a table of functions that stay callable.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_data_calls(calls: *const DataCalls) {
+pub unsafe extern "C" fn ferro_dotnet_data_calls(calls: *const DataCalls) {
     // SAFETY: the caller's.
     CALLS.store(Box::leak(Box::new(unsafe { *calls })), Ordering::Release);
     ferroui_controls::utils::set_clipboard_error_raiser(raise);
@@ -871,7 +871,7 @@ impl IAsyncDataTransferItem for GivenItem {
 /// # Safety
 /// `bytes` has `length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_data_answer(question: i64, gives: i32, of: u64, bytes: *const u8, length: i64) {
+pub unsafe extern "C" fn ferro_dotnet_data_answer(question: i64, gives: i32, of: u64, bytes: *const u8, length: i64) {
     let Some(question) = QUESTIONS.with(|all| all.borrow_mut().remove(&question)) else { return };
     // SAFETY: the caller's.
     let bytes = unsafe { slice(bytes, length) };
@@ -902,12 +902,12 @@ pub unsafe extern "C" fn ferro_avalonia_data_answer(question: i64, gives: i32, o
 
 /// Starts a drag of data an application gives (`given`, as [`Given`] reads it) with the effects it allows, for the press `event` of `element`; `root`
 /// is the element the position of the press is in. The number of the answer is what was done with the data (`DragDropEffects`), and it goes to `ended`
-/// as that of `ferro_avalonia_ask`. UI thread only.
+/// as that of `ferro_dotnet_ask`. UI thread only.
 ///
 /// # Safety
 /// `event` points to an event, `given` has `given_length` bytes, and `ended` can be called until it was.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drag(
+pub unsafe extern "C" fn ferro_dotnet_drag(
     element: FerroHandle,
     event: *const InputEvent,
     root: FerroHandle,
@@ -944,7 +944,7 @@ pub unsafe extern "C" fn ferro_avalonia_drag(
 /// # Safety
 /// `given` has `given_length` bytes, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_transfer_handle(given: *const c_char, given_length: i64, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_transfer_handle(given: *const c_char, given_length: i64, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's, for both of them.
         let (data, out) = unsafe { (Given::new(&text(given, given_length)), shim::out(out)?) };
@@ -972,7 +972,7 @@ mod tests {
     fn ask(asked: i32, of: u64, given: &[&str]) -> (FerroStatus, i64, String) {
         let given = given.join("\0");
         // SAFETY: the text has its length, and the answer comes before this returns.
-        unsafe { ferro_avalonia_ask(asked, of, given.as_ptr().cast(), given.len() as i64, ended, 7) };
+        unsafe { ferro_dotnet_ask(asked, of, given.as_ptr().cast(), given.len() as i64, ended, 7) };
         let mut told = TOLD.with(RefCell::take);
         assert_eq!(told.len(), 1, "one answer, at once");
         let (token, status, value, bytes) = told.remove(0);
@@ -994,7 +994,7 @@ mod tests {
         assert_eq!(ask(FERRO_ASKS_TRY_GET_FILE_FROM_PATH, 0, &[NULL]).2, "", "no address");
         assert_eq!(ask(FERRO_ASKS_OPEN_FILE_BOOKMARK, 0, &["no bookmark"]).2, "");
         assert_eq!(ask(FERRO_ASKS_TRY_GET_WELL_KNOWN_FOLDER, 0, &["17"]).0, FERRO_INVALID_ARGUMENT);
-        assert_eq!(Refused::from(std::io::Error::from(std::io::ErrorKind::NotFound)).status, FERRO_AVALONIA_IO);
+        assert_eq!(Refused::from(std::io::Error::from(std::io::ErrorKind::NotFound)).status, FERRO_DOTNET_IO);
         std::fs::remove_dir_all(&root).expect("nothing is left");
     }
 
@@ -1016,7 +1016,7 @@ mod tests {
             CALLED.with(|all| all.borrow_mut().push(("read", object as i64 * 100 + i64::from(item * 10 + format))));
             if format == 0 {
                 // SAFETY: the bytes live through the call.
-                unsafe { ferro_avalonia_data_answer(question, FERRO_GIVES_TEXT, 0, "value".as_ptr(), 5) };
+                unsafe { ferro_dotnet_data_answer(question, FERRO_GIVES_TEXT, 0, "value".as_ptr(), 5) };
             }
         }
         unsafe extern "C" fn dispose(object: *mut c_void) {
@@ -1026,7 +1026,7 @@ mod tests {
             CALLED.with(|all| all.borrow_mut().push(("release", object as i64)));
         }
         // SAFETY: functions of the program.
-        unsafe { ferro_avalonia_data_calls(&DataCalls { read, dispose, release, raise: release }) };
+        unsafe { ferro_dotnet_data_calls(&DataCalls { read, dispose, release, raise: release }) };
         let given = Given::new("4\u{2}2Text\n3own\u{2}0a.b");
         assert_eq!(given.items.len(), 2);
         assert_eq!(IDataTransfer::formats(&*given).len(), 3);

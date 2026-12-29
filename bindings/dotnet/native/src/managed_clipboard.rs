@@ -1,6 +1,6 @@
 //! The clipboards of a window that has a platform in .NET: the controls of FerroUI cut, copy and paste with those, as the ones of .NET do. What is
 //! asked of one goes to .NET with its number (`FERRO_ASKS_*`), and the answer comes as that for the value of a format
-//! ([`crate::managed_services::ferro_avalonia_data_answer`]).
+//! ([`crate::managed_services::ferro_dotnet_data_answer`]).
 
 use crate::managed::{for_call, peer_data};
 use crate::managed_services::{
@@ -35,14 +35,14 @@ static CALLS: OnceLock<ClipboardCalls> = OnceLock::new();
 /// # Safety
 /// `calls` points to a table of functions that live as long as the process.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_clipboard_calls(calls: *const ClipboardCalls) {
+pub unsafe extern "C" fn ferro_dotnet_clipboard_calls(calls: *const ClipboardCalls) {
     // SAFETY: the caller's.
     let _ = CALLS.set(unsafe { *calls });
 }
 
 /// The window has a platform in .NET, whose clipboards take the place of those of its platform in FerroUI. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_own_clipboards(window: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_own_clipboards(window: FerroHandle) -> FerroStatus {
     shim::run(|| {
         let window = shim::object::<TopLevel>(window)?;
         let of = |type_| Rc::new(ManagedClipboard { window: window.downgrade(), type_ });
@@ -53,7 +53,7 @@ pub extern "C" fn ferro_avalonia_own_clipboards(window: FerroHandle) -> FerroSta
 
 /// Whether the platform of the window has a clipboard of a type. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_has_clipboard(window: FerroHandle, kind: i32) -> bool {
+pub extern "C" fn ferro_dotnet_has_clipboard(window: FerroHandle, kind: i32) -> bool {
     let type_ = if kind == ClipboardType::Default as i32 { ClipboardType::Default } else { ClipboardType::PrimarySelection };
     shim::object::<TopLevel>(window).is_ok_and(|window| window.try_get_clipboard(type_).is_some())
 }

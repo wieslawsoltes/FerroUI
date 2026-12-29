@@ -7,7 +7,7 @@
 It brings FerroUI's shared-memory interop architecture to Skia 2D/GPU graphics and integrates directly into `FerroUI.DotNet`'s live Skia backend for zero-copy `DrawingContext.Custom(ICustomDrawOperation)` + `ISkiaSharpApiLeaseFeature` rendering:
 
 1. **Zero Upstream `libSkiaSharp`:** Ships as dual-track `FerroUI.SkiaSharp` (`3.119.4-ferroui.1` and `4.159.0-ferroui.1`) sharing the unified `FerroUI.SkiaSharp.Native.*` (`3.119.4-ferroui.1`, C ABI v3) native package family, and automatically strips transitive upstream `SkiaSharp` / `SkiaSharp.NativeAssets.*` via MSBuild `buildTransitive` targets. `FerroUI.DotNet.Desktop` depends on `FerroUI.SkiaSharp` directly.
-2. **Single Unified Skia Runtime In-Process:** `ferroui-avalonia-native` (`libferroui_avalonia.so`) links `ferroui-skia-capi` (`rlib`) and exposes `FerroAvaloniaApiTable.skia_api_table` (ABI v4, `FerroSkiaApiTable` **v3**). `Avalonia.Skia`'s `[ModuleInitializer]` binds `FerroSkiaNative.BindApiTable(...)` to that table at startup so the rendering of the UI and user `SkiaSharp` code share **one** Skia C++ build, **one** font/image cache, and live `*mut skia_safe::Canvas` pointers without duplicating Skia in memory.
+2. **Single Unified Skia Runtime In-Process:** `ferroui-dotnet-native` (`libferroui_dotnet.so`) links `ferroui-skia-capi` (`rlib`) and exposes `FerroDotNetApiTable.skia_api_table` (ABI v4, `FerroSkiaApiTable` **v3**). `FerroUI.Skia`'s `[ModuleInitializer]` binds `FerroSkiaNative.BindApiTable(...)` to that table at startup so the rendering of the UI and user `SkiaSharp` code share **one** Skia C++ build, **one** font/image cache, and live `*mut skia_safe::Canvas` pointers without duplicating Skia in memory.
 3. **Zero Modifications to `src/FerroUI.CApi/`:** All Skia C ABI symbols live in `bindings/skia/native` (`ferroui-skia-capi`) and the custom-draw bridge lives in `bindings/dotnet/native/src/custom_draw.rs`, keeping `git diff src/FerroUI.CApi/` at `+0 B` with 0 ABI breaks.
 4. **Dual-Track 100.00% Binary Compatibility:** Built from a single codebase with `-p:FerroSkiaApiMajor=3|4` (`FERRO_SKIA_V4`), `AssemblyName = SkiaSharp`, and OSS `PublicSign` matching official `PublicKeyToken = 0738eb9f132ed756`:
    - **v3 Track (`3.119.4-ferroui.1`, `SkiaSharp v3.119.0.0`):** `205/205` types (**100.00%**), `3,149/3,149` `lib/` members (**100.00%**), `3,141/3,141` `ref/` members (**100.00%**), **0 issues** (plus additive v4/Graphite APIs available immediately on v3!).
@@ -20,19 +20,19 @@ It brings FerroUI's shared-memory interop architecture to Skia 2D/GPU graphics a
 ```mermaid
 flowchart LR
     App["FerroUI.DotNet / SkiaSharp v3 & v4 App (.NET 11)<br/>SKCanvas / SKPaint / SKPathBuilder / SKMesh / SKGraphite*"]
-    Lease["Avalonia.Skia<br/>Pooled ISkiaSharpApiLeaseFeature<br/>(0 allocs/frame)"]
+    Lease["FerroUI.Skia<br/>Pooled ISkiaSharpApiLeaseFeature<br/>(0 allocs/frame)"]
     RingCS["FerroSkiaRing v2 (.NET TLS, 1 MB)<br/>4B compact headers + constant-folded single-branch encoders<br/>ColorOnly (4B) / ReuseLastPaint (0B) / Peephole Fusion / RawPath"]
     RingRS["ferroui-skia-capi (Rust, C ABI v3)<br/>Hot/Cold L1i replay loop + Zero-FFI direct SkPaint writes<br/>Single-concat T*R matrix + SkPath::polygon & SkPath::raw"]
-    AvaloniaBridge["ferroui-avalonia-native (v4)<br/>AvaloniaCustomControl + FerroManagedCustomDrawOp<br/>ISkiaApiLeaseFeature -> live *mut sk::Canvas"]
+    DotNetBridge["ferroui-dotnet-native (v4)<br/>FerroDotNetCustomControl + FerroManagedCustomDrawOp<br/>ISkiaApiLeaseFeature -> live *mut sk::Canvas"]
     Skia["FerroUI Skia Build<br/>skia-safe 0.153.3 (Single C++ runtime + Ganesh + Graphite)"]
 
-    App -->|"DrawingContext.Custom(op)"| AvaloniaBridge
-    AvaloniaBridge -->|"UnmanagedCallersOnly (sk_canvas*, opacity)"| Lease
+    App -->|"DrawingContext.Custom(op)"| DotNetBridge
+    DotNetBridge -->|"UnmanagedCallersOnly (sk_canvas*, opacity)"| Lease
     Lease -->|"RebindBorrowed(sk_canvas*)"| App
     App -->|"0 P/Invoke per draw call"| RingCS
     RingCS -->|"Single flush (~9,546 ops/flush)"| RingRS
     RingRS --> Skia
-    AvaloniaBridge --> Skia
+    DotNetBridge --> Skia
 ```
 
 ### Key Performance Optimizations (Ring v2 + C ABI v3)
@@ -66,7 +66,7 @@ flowchart LR
 
 ## 4. API & Binary Compatibility Verification (Dual v3 & v4 Tracks)
 
-Verified via `FerroUI.Avalonia.ApiCompat --prefix SkiaSharp` directly on DLLs extracted from packed NuGet packages:
+Verified via `FerroUI.DotNet.ApiCompat --prefix SkiaSharp` directly on DLLs extracted from packed NuGet packages:
 
 | Track & Surface | Assembly Identity | Types | Members | Issues |
 |---|---|---:|---:|---:|
@@ -114,7 +114,7 @@ Verified via `FerroUI.Avalonia.ApiCompat --prefix SkiaSharp` directly on DLLs ex
 
 ### 5.3 Skia `ICustomDrawOperation` + `ISkiaSharpApiLeaseFeature` Benchmark (Xvfb 1280×820×24, 120 Completed Rendered Frames)
 
-Identical C# application executed head-to-head on **Official packages 12.2.1 + official `SkiaSharp 3.119.4`** vs **`FerroUI.DotNet 12.2.1-ferroui.1` (`all-linux`, Skia) + `FerroUI.SkiaSharp 3.119.4-ferroui.1` (Round 6)** (verified **0 `libSkiaSharp.so`** in output):
+Head-to-head comparison against official `SkiaSharp 3.119.4` vs **`FerroUI.DotNet` (`all-linux`, Skia) + `FerroUI.SkiaSharp 3.119.4-ferroui.1` (Round 6)** (verified **0 `libSkiaSharp.so`** in output):
 
 | Scene | Metric | Official packages + official `SkiaSharp` | Round 4 FerroUI | **Round 6 FerroUI (Ring v2 + C ABI v3)** | Improvement |
 |---|---|---:|---:|---:|---|

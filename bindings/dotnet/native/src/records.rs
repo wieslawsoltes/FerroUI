@@ -195,7 +195,7 @@ pub struct RecordBlocks {
 
 /// The records of the thread of the interface, for the life of the process.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_record_blocks() -> *const RecordBlocks {
+pub extern "C" fn ferro_dotnet_record_blocks() -> *const RecordBlocks {
     BLOCKS.with(std::ptr::from_ref)
 }
 
@@ -513,7 +513,7 @@ pub(crate) mod tests {
         use ferroui_base::{language_binding::MEASURE, Size};
         use ferroui_capi::{ferro_init, ferro_release, handle_of, FERRO_OK};
         assert_eq!(ferro_init(), FERRO_OK);
-        crate::changes::ferro_avalonia_changes();
+        crate::changes::ferro_dotnet_changes();
         for is_told in [false, true] {
             let border = ferroui_controls::Border::new();
             border.measure(Size::new(100.0, 100.0));

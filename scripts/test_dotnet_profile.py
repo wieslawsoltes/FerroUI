@@ -143,7 +143,7 @@ Total functions: 3
 
     def test_the_crate_of_the_newer_form_of_names(self):
         for name, crate in {
-            "__RINvMNtCs3Ko5ThVvzxw_16ferroui_avalonia15managed_cultureNtB3_6Values5namesKj7_EB5_": "ferroui_avalonia",
+            "__RINvMNtCs3Ko5ThVvzxw_14ferroui_dotnet15managed_cultureNtB3_6Values5namesKj7_EB5_": "ferroui_dotnet",
             "_RNvMs3_NtNtCsgj6ErPgASEd_12ferroui_base14property_store15effective_valueNtB5_14EffectiveValue3set": "ferroui_base",
             "_ferro_run": "exported",
         }.items():
@@ -169,7 +169,7 @@ Total functions: 3
             folder = Path(folder).resolve()
             (folder / "runs").mkdir()
             dotnet = folder / "dotnet"
-            dotnet.write_text(f'#!/bin/sh\nif [ "$1" = build ]; then shift 6; else echo "$FERROUI_AVALONIA_LIBRARY $(basename "$1" .dll) $2" >> {folder}/called; [ -z "$COUNTS" ] || touch "$LLVM_PROFILE_FILE"; fi\n', encoding="utf-8")
+            dotnet.write_text(f'#!/bin/sh\nif [ "$1" = build ]; then shift 6; else echo "$FERROUI_DOTNET_LIBRARY $(basename "$1" .dll) $2" >> {folder}/called; [ -z "$COUNTS" ] || touch "$LLVM_PROFILE_FILE"; fi\n', encoding="utf-8")
             dotnet.chmod(0o755)
             projects = folder / "bindings" / "dotnet" / "benchmarks"
             for project, _ in profile.PROGRAMS:

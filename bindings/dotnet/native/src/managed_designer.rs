@@ -81,7 +81,7 @@ impl IFerroRemoteTransportConnection for Designer {
 /// # Safety
 /// `address` has `length` bytes of UTF-8, and `hear` takes `owner` on every thread for as long as the transport is there.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_html_transport(address: *const c_char, length: i64, hear: Hear, owner: *mut c_void, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_html_transport(address: *const c_char, length: i64, hear: Hear, owner: *mut c_void, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's, for both.
         let (address, out) = unsafe { (shim::text(address, length)?, shim::out(out)?) };
@@ -100,7 +100,7 @@ pub unsafe extern "C" fn ferro_avalonia_html_transport(address: *const c_char, l
 /// `data` has `data_length` bytes.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
-pub unsafe extern "C" fn ferro_avalonia_html_transport_frame(
+pub unsafe extern "C" fn ferro_dotnet_html_transport_frame(
     transport: FerroHandle,
     sequence_id: i64,
     width: i32,
@@ -124,7 +124,7 @@ pub unsafe extern "C" fn ferro_avalonia_html_transport_frame(
 
 /// Tells the application what the page takes, or ends the server and its socket. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_html_transport_run(transport: FerroHandle, is_on: bool) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_html_transport_run(transport: FerroHandle, is_on: bool) -> FerroStatus {
     shim::run(|| {
         opaque::with::<Arc<HtmlWebSocketTransport>, _>(transport, |transport| {
             if is_on {

@@ -60,7 +60,7 @@ static CALLS: OnceLock<GlCalls> = OnceLock::new();
 /// # Safety
 /// `calls` points to a table of functions that live as long as the process.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_gl_calls(calls: *const GlCalls) {
+pub unsafe extern "C" fn ferro_dotnet_gl_calls(calls: *const GlCalls) {
     // SAFETY: the caller's.
     let _ = CALLS.set(unsafe { *calls });
 }
@@ -135,7 +135,7 @@ fn egl_of(table: Rc<Held>) -> Outcome<EglInterface> {
 /// # Safety
 /// Each of the first five is the function of OpenGL it is named after, of the context that is current; `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_gl_extensions(
+pub unsafe extern "C" fn ferro_dotnet_gl_extensions(
     get_integerv: isize,
     get_floatv: isize,
     get_string: isize,
@@ -179,7 +179,7 @@ pub unsafe extern "C" fn ferro_avalonia_gl_extensions(
 /// 0, `glLinkProgram`, `glGetProgramiv` and `glGetProgramInfoLog`, each of the context that is current. `source` has `source_length` bytes of UTF-8, or is
 /// null; `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_gl_make(
+pub unsafe extern "C" fn ferro_dotnet_gl_make(
     shader_source: isize,
     make: isize,
     value_of: isize,
@@ -235,7 +235,7 @@ pub unsafe extern "C" fn ferro_avalonia_gl_make(
 /// # Safety
 /// `function` has `function_length` bytes of UTF-8, or is null; `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_gl_error(
+pub unsafe extern "C" fn ferro_dotnet_gl_error(
     function: *const c_char,
     function_length: i64,
     code: i32,
@@ -265,7 +265,7 @@ pub unsafe extern "C" fn ferro_avalonia_gl_error(
 /// `egl` is a handle of a table of .NET, which this frees; `attributes` has `attributes_count` numbers, the last of them `EGL_NONE`, or is null for none;
 /// `display` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_egl_display(
+pub unsafe extern "C" fn ferro_dotnet_egl_display(
     egl: *mut c_void,
     platform_type: i32,
     platform_display: isize,
@@ -328,7 +328,7 @@ struct Display {
 /// `egl` and `probe` are handles of a table and of a callback of .NET, null for no callback, which this frees; `versions` has `versions_count` numbers, four
 /// for each version (`options::versions`), or that is -1 where the application does not say; `configured` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_egl_configured(
+pub unsafe extern "C" fn ferro_dotnet_egl_configured(
     egl: *mut c_void,
     probe: *mut c_void,
     display: isize,
@@ -382,7 +382,7 @@ pub unsafe extern "C" fn ferro_avalonia_egl_configured(
 /// # Safety
 /// `context` can be written, and `surface` too where the context needs one, or it is null.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_egl_context(display: FerroHandle, share: isize, surface: *mut isize, context: *mut isize) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_egl_context(display: FerroHandle, share: isize, surface: *mut isize, context: *mut isize) -> FerroStatus {
     call(|| {
         // SAFETY: the caller's, for both.
         let (out, surface) = unsafe { (shim::out(context)?, shim::optional_out(surface)) };
@@ -412,7 +412,7 @@ pub unsafe extern "C" fn ferro_avalonia_egl_context(display: FerroHandle, share:
 /// # Safety
 /// `before` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_egl_make_current(display: FerroHandle, surface: isize, context: isize, before: *mut EglCurrent) -> i32 {
+pub unsafe extern "C" fn ferro_dotnet_egl_make_current(display: FerroHandle, surface: isize, context: isize, before: *mut EglCurrent) -> i32 {
     let mut error = EGL_BAD_DISPLAY;
     let _ = shim::run(|| {
         // SAFETY: the caller's.
@@ -437,9 +437,9 @@ const EGL_BAD_DISPLAY: i32 = 0x3008;
 /// Makes current what was before a context of a display was. The thread that made it current.
 ///
 /// # Safety
-/// `before` is what [`ferro_avalonia_egl_make_current`] wrote.
+/// `before` is what [`ferro_dotnet_egl_make_current`] wrote.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_egl_restore(display: FerroHandle, before: *const EglCurrent) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_egl_restore(display: FerroHandle, before: *const EglCurrent) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let before = *unsafe { shim::value(before) }?;
@@ -489,7 +489,7 @@ fn feature<R>(handle: FerroHandle, read: impl FnOnce(&Arc<Feature>) -> Outcome<R
 /// # Safety
 /// The handles are of .NET, `egl_interface` is null for a context of something else than EGL, and this frees them; `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_gl_context_external_objects_feature_try_create(
+pub unsafe extern "C" fn ferro_dotnet_i_gl_context_external_objects_feature_try_create(
     gl_interface: Kept,
     egl_interface: Kept,
     context: Weak,
@@ -535,10 +535,10 @@ macro_rules! types {
 }
 
 types! {
-    ferro_avalonia_i_gl_context_external_objects_feature_supported_importable_external_image_types ExternalObjectImports::image_types;
-    ferro_avalonia_i_gl_context_external_objects_feature_supported_exportable_external_image_types |_| Vec::new();
-    ferro_avalonia_i_gl_context_external_objects_feature_supported_importable_external_semaphore_types ExternalObjectImports::semaphore_types;
-    ferro_avalonia_i_gl_context_external_objects_feature_supported_exportable_external_semaphore_types |_| Vec::new();
+    ferro_dotnet_i_gl_context_external_objects_feature_supported_importable_external_image_types ExternalObjectImports::image_types;
+    ferro_dotnet_i_gl_context_external_objects_feature_supported_exportable_external_image_types |_| Vec::new();
+    ferro_dotnet_i_gl_context_external_objects_feature_supported_importable_external_semaphore_types ExternalObjectImports::semaphore_types;
+    ferro_dotnet_i_gl_context_external_objects_feature_supported_exportable_external_semaphore_types |_| Vec::new();
 }
 
 /// Writes the formats an image can have by the type of its handle. Any thread.
@@ -546,7 +546,7 @@ types! {
 /// # Safety
 /// `image_type` has `image_type_length` bytes; `buffer` has room for `capacity` numbers; `count` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_gl_context_external_objects_feature_get_supported_formats_for_external_memory_type(
+pub unsafe extern "C" fn ferro_dotnet_i_gl_context_external_objects_feature_get_supported_formats_for_external_memory_type(
     this: FerroHandle,
     image_type: *const c_char,
     image_type_length: i64,
@@ -567,7 +567,7 @@ pub unsafe extern "C" fn ferro_avalonia_i_gl_context_external_objects_feature_ge
 /// # Safety
 /// `buffer` has room for `capacity` formats; `count` and `present` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_gl_context_external_objects_feature_supported_dma_buf_formats(
+pub unsafe extern "C" fn ferro_dotnet_i_gl_context_external_objects_feature_supported_dma_buf_formats(
     this: FerroHandle,
     buffer: *mut FerroBasePlatformGraphicsDrmFormat,
     capacity: i64,
@@ -606,8 +606,8 @@ macro_rules! devices {
 }
 
 devices! {
-    ferro_avalonia_i_gl_context_external_objects_feature_device_luid device_luid;
-    ferro_avalonia_i_gl_context_external_objects_feature_device_uuid device_uuid;
+    ferro_dotnet_i_gl_context_external_objects_feature_device_luid device_luid;
+    ferro_dotnet_i_gl_context_external_objects_feature_device_uuid device_uuid;
 }
 
 /// Writes how the users of an image wait for each other, by the type of its handle. Any thread.
@@ -615,7 +615,7 @@ devices! {
 /// # Safety
 /// `image_handle_type` has `image_handle_type_length` bytes; `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_gl_context_external_objects_feature_get_synchronization_capabilities(
+pub unsafe extern "C" fn ferro_dotnet_i_gl_context_external_objects_feature_get_synchronization_capabilities(
     this: FerroHandle,
     image_handle_type: *const c_char,
     image_handle_type_length: i64,
@@ -666,7 +666,7 @@ impl Drop for Image {
 /// The texts and lists have as many items as their lengths say where there are any; `out` can be written.
 #[allow(clippy::too_many_arguments)]
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_gl_context_external_objects_feature_import_image(
+pub unsafe extern "C" fn ferro_dotnet_i_gl_context_external_objects_feature_import_image(
     this: FerroHandle,
     handle: isize,
     has_handle_descriptor: bool,
@@ -729,7 +729,7 @@ pub unsafe extern "C" fn ferro_avalonia_i_gl_context_external_objects_feature_im
 /// Ends an image, with the context current for that. Of a context that is lost or gone nothing is left but what the display has. Any thread the context can be
 /// current on.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_i_gl_external_image_texture_dispose(this: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_i_gl_external_image_texture_dispose(this: FerroHandle) -> FerroStatus {
     call(|| {
         opaque::with::<Image, _>(this, |image| {
             let Some(ended) = image.take() else { return Ok(()) };
@@ -755,8 +755,8 @@ macro_rules! mutexes {
 }
 
 mutexes! {
-    ferro_avalonia_i_gl_external_image_texture_acquire_keyed_mutex;
-    ferro_avalonia_i_gl_external_image_texture_release_keyed_mutex;
+    ferro_dotnet_i_gl_external_image_texture_acquire_keyed_mutex;
+    ferro_dotnet_i_gl_external_image_texture_release_keyed_mutex;
 }
 
 /// What a renderer asks of an image.
@@ -780,9 +780,9 @@ macro_rules! numbers {
 }
 
 numbers! {
-    ferro_avalonia_i_gl_external_image_texture_texture_id |image| image.texture.load(Ordering::Relaxed);
-    ferro_avalonia_i_gl_external_image_texture_internal_format |_| ImportedImage::INTERNAL_FORMAT;
-    ferro_avalonia_i_gl_external_image_texture_texture_type |_| ImportedImage::TEXTURE_TYPE;
+    ferro_dotnet_i_gl_external_image_texture_texture_id |image| image.texture.load(Ordering::Relaxed);
+    ferro_dotnet_i_gl_external_image_texture_internal_format |_| ImportedImage::INTERNAL_FORMAT;
+    ferro_dotnet_i_gl_external_image_texture_texture_type |_| ImportedImage::TEXTURE_TYPE;
 }
 
 /// A semaphore of a context of .NET, 0 once that disposed of it.
@@ -802,7 +802,7 @@ impl Semaphore {
 /// # Safety
 /// `handle_descriptor` has `handle_descriptor_length` bytes where there is one; `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_gl_context_external_objects_feature_import_semaphore(
+pub unsafe extern "C" fn ferro_dotnet_i_gl_context_external_objects_feature_import_semaphore(
     this: FerroHandle,
     handle: isize,
     has_handle_descriptor: bool,
@@ -824,7 +824,7 @@ pub unsafe extern "C" fn ferro_avalonia_i_gl_context_external_objects_feature_im
 
 /// Ends a semaphore, with the context current for that. Any thread the context can be current on.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_i_gl_external_semaphore_dispose(this: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_i_gl_external_semaphore_dispose(this: FerroHandle) -> FerroStatus {
     call(|| {
         opaque::with::<Semaphore, _>(this, |semaphore| {
             let ended = std::mem::take(&mut *semaphore.semaphore.lock().unwrap_or_else(PoisonError::into_inner));
@@ -854,8 +854,8 @@ macro_rules! signals {
 }
 
 signals! {
-    ferro_avalonia_i_gl_external_semaphore_wait_semaphore wait_semaphore;
-    ferro_avalonia_i_gl_external_semaphore_signal_semaphore signal_semaphore;
+    ferro_dotnet_i_gl_external_semaphore_wait_semaphore wait_semaphore;
+    ferro_dotnet_i_gl_external_semaphore_signal_semaphore signal_semaphore;
 }
 
 /// What a semaphore of OpenGL has no values for.
@@ -871,6 +871,6 @@ macro_rules! timelines {
 }
 
 timelines! {
-    ferro_avalonia_i_gl_external_semaphore_wait_timeline_semaphore wait;
-    ferro_avalonia_i_gl_external_semaphore_signal_timeline_semaphore signaling;
+    ferro_dotnet_i_gl_external_semaphore_wait_timeline_semaphore wait;
+    ferro_dotnet_i_gl_external_semaphore_signal_timeline_semaphore signaling;
 }

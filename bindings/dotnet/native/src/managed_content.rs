@@ -7,7 +7,7 @@ use crate::managed_calls::HOOK_PRESENTERS;
 use crate::managed_object::{Form, ManagedObject, ObjectData};
 use crate::managed_popups::PlacementForm;
 use crate::managed_resources::{number_of, write, write_transform, ValueForm};
-use crate::managed_trees::{ferro_avalonia_owner_of, is_of_net};
+use crate::managed_trees::{ferro_dotnet_owner_of, is_of_net};
 use crate::records::record_of;
 use crate::slots::{give, kind_of, ManagedProperties, ENUMERATION, FLAGS};
 use crate::store::{both, call, give_untold, net_beside, tell_given};
@@ -159,7 +159,7 @@ fn beside(own: &FerroProperty) -> Option<&'static StyledProperty<ManagedObject>>
 /// # Safety
 /// `calls` points to a table of functions that live as long as the process.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_content_calls(calls: *const ContentCalls) {
+pub unsafe extern "C" fn ferro_dotnet_content_calls(calls: *const ContentCalls) {
     // SAFETY: the caller's.
     CALLS.with(|slot| slot.set(Some(unsafe { *calls })));
     ValueTypes::register_display::<ManagedObject>();
@@ -196,7 +196,7 @@ fn keeper_of(presenter: &FerroObject) -> *mut c_void {
         return record_of(presenter).map_or(std::ptr::null_mut(), |record| record.data.get());
     }
     // SAFETY: the address of an object that is there.
-    let owner = unsafe { ferro_avalonia_owner_of(presenter) };
+    let owner = unsafe { ferro_dotnet_owner_of(presenter) };
     // 1 stands for an element without an object of .NET.
     if owner == 1 { std::ptr::null_mut() } else { owner as *mut c_void }
 }
@@ -432,7 +432,7 @@ pub(crate) fn bound(target: &FerroObject, property: &'static FerroProperty, from
 /// # Safety
 /// `control`, `container` and `element` are addresses of objects, the last one null for none.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_prepare_container(
+pub unsafe extern "C" fn ferro_dotnet_prepare_container(
     control: *const FerroObject,
     container: *const FerroObject,
     item: Form,
@@ -496,7 +496,7 @@ pub(crate) fn give_item(control: &ItemsControl, container: &Ref<Control>, item: 
 /// # Safety
 /// Both are addresses of objects.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_clear_container(control: *const FerroObject, container: *const FerroObject) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_clear_container(control: *const FerroObject, container: *const FerroObject) -> FerroStatus {
     crate::changes::take_first!();
     // SAFETY: the caller's.
     let (control, container) = unsafe { (&*control, (*container).to_ref()) };
@@ -520,7 +520,7 @@ const CONTAINER_CLEAR: i32 = 3;
 /// # Safety
 /// Both are addresses of objects.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_container_step(control: *const FerroObject, container: *const FerroObject, what: i32, index: i32, before: i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_container_step(control: *const FerroObject, container: *const FerroObject, what: i32, index: i32, before: i32) -> FerroStatus {
     crate::changes::take_first!();
     // SAFETY: the caller's.
     let (control, container) = unsafe { (&*control, (*container).to_ref()) };
@@ -543,7 +543,7 @@ pub unsafe extern "C" fn ferro_avalonia_container_step(control: *const FerroObje
 /// # Safety
 /// `control` is the address of an object.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_template(control: *const FerroObject, template: i64, object: Form) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_template(control: *const FerroObject, template: i64, object: Form) -> FerroStatus {
     crate::changes::take_first!();
     // SAFETY: the caller's.
     let Some(control) = (unsafe { (*control).downcast_ref::<ItemsControl>() }) else { return FERRO_TYPE_MISMATCH };
@@ -605,7 +605,7 @@ fn register(host: &FerroObject, presenter: &ContentPresenter) -> Option<bool> {
 /// # Safety
 /// Both are addresses of objects.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_presenter_register(host: *const FerroObject, presenter: *const FerroObject) -> bool {
+pub unsafe extern "C" fn ferro_dotnet_presenter_register(host: *const FerroObject, presenter: *const FerroObject) -> bool {
     // SAFETY: the caller's.
     let (host, presenter) = unsafe { (&*host, &*presenter) };
     let mut is_shown = false;
@@ -631,7 +631,7 @@ pub(crate) fn templates_of(owner: &FerroObject) -> Option<DataTemplates> {
 /// # Safety
 /// `form` is writable.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_own_object(element: FerroHandle, id: i64, form: *mut ValueForm) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_own_object(element: FerroHandle, id: i64, form: *mut ValueForm) -> FerroStatus {
     // SAFETY: the caller's.
     let form = unsafe { &mut *form };
     *form = ValueForm::none();
@@ -792,8 +792,8 @@ pub(crate) fn contents_of(values: [Option<&BoxedValue>; 2]) -> *mut c_void {
 pub(crate) mod tests {
     use super::*;
     use crate::managed::tests::{class, make};
-    use crate::managed::ferro_avalonia_template;
-    use crate::managed_styles::ferro_avalonia_list_change;
+    use crate::managed::ferro_dotnet_template;
+    use crate::managed_styles::ferro_dotnet_list_change;
     use crate::managed_calls::HOOK_ROOT;
     use ferroui_controls::Border;
 
@@ -843,14 +843,14 @@ pub(crate) mod tests {
         crate::managed_trees::tests::start();
         let before = CALLS.with(Cell::get);
         // SAFETY: the functions live as long as the process.
-        unsafe { ferro_avalonia_content_calls(&ContentCalls { show, text, place }) };
-        let numbers = [8usize, 16].map(|data| ferro_avalonia_template(data as *mut c_void));
+        unsafe { ferro_dotnet_content_calls(&ContentCalls { show, text, place }) };
+        let numbers = [8usize, 16].map(|data| ferro_dotnet_template(data as *mut c_void));
         let (root, presenter) = (make(class("Border", HOOK_ROOT)), ContentPresenter::new());
         // Only one in a tree keeps its child when it gets other content.
         root.object.downcast_ref::<Border>().unwrap().set_child(Some(presenter.clone().upcast()));
         let object: &FerroObject = (*presenter).upcast();
         // SAFETY: the address of an object and the handles of two templates.
-        assert_eq!(unsafe { ferro_avalonia_list_change(object, 2, 0, 0, 0, numbers.as_ptr(), 2) }, ferroui_capi::FERRO_OK);
+        assert_eq!(unsafe { ferro_dotnet_list_change(object, 2, 0, 0, 0, numbers.as_ptr(), 2) }, ferroui_capi::FERRO_OK);
         let data = |serial| Some(Rc::new(ManagedObject::new(Form { number: 2 << 16 | 1, serial })) as BoxedValue);
 
         presenter.set_content(data(1));
@@ -865,7 +865,7 @@ pub(crate) mod tests {
 
         // Without a template that matches there is the text of the object.
         // SAFETY: as above.
-        assert_eq!(unsafe { ferro_avalonia_list_change(object, 1, 1, 1, 0, std::ptr::null(), 0) }, ferroui_capi::FERRO_OK);
+        assert_eq!(unsafe { ferro_dotnet_list_change(object, 1, 1, 1, 0, std::ptr::null(), 0) }, ferroui_capi::FERRO_OK);
         presenter.set_content(data(3));
         assert_eq!(asked(), [(8, MATCHES | BUILDS, false)]);
         let block = presenter.child().and_then(|child| child.cast::<ferroui_controls::TextBlock>());

@@ -4,7 +4,7 @@
 //!
 //! An object is called for an event in two ways (`managed_events`, generated): where its class overrides
 //! the member of the event, in place of the member of the FerroUI class, which `base.` runs; and after the
-//! class for its handlers, where it says it has some ([`ferro_avalonia_hears`]).
+//! class for its handlers, where it says it has some ([`ferro_dotnet_hears`]).
 
 use crate::managed::{address_of, callbacks, change_interest, interest_of, not_supported, peer_data, status_of};
 use crate::managed_calls::ManagedCallbacks;
@@ -58,7 +58,7 @@ const PLAIN_EVENTS: i32 = 64;
 /// The first number of an event without a bit of its own in the interest of an element: the events from here on, the plain ones too, have the last one.
 const SHARED_INTEREST: i32 = 31;
 
-// What .NET hears of an event (`how` of [`ferro_avalonia_listen`]); 1: the elements that ask for it.
+// What .NET hears of an event (`how` of [`ferro_dotnet_listen`]); 1: the elements that ask for it.
 const HEARS_ELEMENTS: u32 = 1;
 const HEARS_CLASS: u32 = 2;
 const HEARS_END: u32 = 4;
@@ -79,7 +79,7 @@ ferroui_base::ferro_thread_local! {
     static CHANGES: RefCell<Vec<*const FerroPropertyChangedEventArgs<'static>>> = const { RefCell::new(Vec::new()) };
     /// The pointers .NET was told or made, the last one of a number last.
     static POINTERS: RefCell<Vec<KnownPointer>> = const { RefCell::new(Vec::new()) };
-    /// The texts of the event .NET raises, by their places ([`ferro_avalonia_event_text`]).
+    /// The texts of the event .NET raises, by their places ([`ferro_dotnet_event_text`]).
     static TEXTS: RefCell<[Vec<u8>; 4]> = const { RefCell::new([const { Vec::new() }; 4]) };
 }
 
@@ -354,7 +354,7 @@ fn next_sequence() -> i64 {
 
 fn activate(args: &dyn IRoutedEventArgs, event: InputEvent) -> Rc<UnsafeCell<InputEvent>> {
     // SAFETY: only the lifetime is changed: an event leaves the list when its route ends (`route_finished`,
-    // and `ferro_avalonia_input_raise` for one .NET raised), and its arguments outlive the route.
+    // and `ferro_dotnet_input_raise` for one .NET raised), and its arguments outlive the route.
     let args = unsafe { std::mem::transmute::<*const dyn IRoutedEventArgs, *const (dyn IRoutedEventArgs + 'static)>(args) };
     let (kind, sequence, event) = (event.kind, event.sequence, Rc::new(UnsafeCell::new(event)));
     ACTIVE.with(|all| all.borrow_mut().push(Active { address: address_of_args_raw(args), args, kind, sequence, event: event.clone() }));
@@ -609,7 +609,7 @@ pub(crate) fn route_finished(args: &dyn IRoutedEventArgs, kind: i32) {
     let is_told = ACTIVE.with(|all| {
         all.borrow().iter().rev().find(|active| active.is(address, kind)).is_some_and(|active| active.sequence > 0)
     });
-    // One .NET raised it forgets itself (`ferro_avalonia_input_raise`).
+    // One .NET raised it forgets itself (`ferro_dotnet_input_raise`).
     if !is_told && heard(kind) & HEARS_END == 0 {
         return;
     }
@@ -667,7 +667,7 @@ pub(crate) fn overridden(this: &InputElement, args: &dyn IRoutedEventArgs, kind:
 /// `base.On…(e)`: the member of the FerroUI class of the element, for the event being routed. Returns
 /// whether the event is handled after it, and before it what `handled` says. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_input_base(element: FerroHandle, kind: i32, sequence: i64, handled: bool) -> bool {
+pub extern "C" fn ferro_dotnet_input_base(element: FerroHandle, kind: i32, sequence: i64, handled: bool) -> bool {
     let args = ACTIVE.with(|all| {
         all.borrow().iter().rev().find(|active| active.sequence == sequence && active.kind == kind).map(|active| active.args)
     });
@@ -694,7 +694,7 @@ pub struct FerroRoutedEvent {
     pub listeners: *const u32,
     /// The number of the event.
     pub number: i32,
-    /// What .NET hears of the event (`how` of `ferro_avalonia_listen`); 0: FerroUI does not call .NET for it.
+    /// What .NET hears of the event (`how` of `ferro_dotnet_listen`); 0: FerroUI does not call .NET for it.
     pub heard: Cell<u32>,
     /// The object of the event in .NET, by a handle .NET writes, null before it asked for the event.
     pub object: Cell<*mut c_void>,
@@ -745,7 +745,7 @@ fn plain_number(owner: &str, name: &str) -> Option<i32> {
 /// # Safety
 /// `owner` and `name` have the UTF-8 bytes their lengths say.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_event_of(owner: *const u8, owner_length: i64, name: *const u8, name_length: i64, strategies: i32) -> *const FerroRoutedEvent {
+pub unsafe extern "C" fn ferro_dotnet_event_of(owner: *const u8, owner_length: i64, name: *const u8, name_length: i64, strategies: i32) -> *const FerroRoutedEvent {
     // SAFETY: the caller's.
     let (owner, name) = unsafe { (std::str::from_utf8(slice(owner, owner_length)), std::str::from_utf8(slice(name, name_length))) };
     let (Ok(owner), Ok(name)) = (owner, name) else {
@@ -783,10 +783,10 @@ fn interest_bit(number: i32) -> u32 {
     1 << number.min(SHARED_INTEREST)
 }
 
-/// Has FerroUI tell .NET an event: with `how` 1 at the elements that say they hear it ([`ferro_avalonia_hears`]), with 2 at every element
+/// Has FerroUI tell .NET an event: with `how` 1 at the elements that say they hear it ([`ferro_dotnet_hears`]), with 2 at every element
 /// of .NET, with 4 when its route is finished, and with 16 before the event of a key, for the key bindings. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_listen(number: i32, how: u32) {
+pub extern "C" fn ferro_dotnet_listen(number: i32, how: u32) {
     let Some((event, before)) = hear(number, how) else {
         return;
     };
@@ -813,7 +813,7 @@ fn hear(number: i32, how: u32) -> Option<(RoutedEvent, u32)> {
 
 /// Says whether an element has handlers of .NET for an event. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_hears(element: FerroHandle, number: i32, on: bool) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_hears(element: FerroHandle, number: i32, on: bool) -> FerroStatus {
     let Some(object) = object_of(element) else {
         return FERRO_BAD_HANDLE;
     };
@@ -821,7 +821,7 @@ pub extern "C" fn ferro_avalonia_hears(element: FerroHandle, number: i32, on: bo
     // Another event may need the bit several have.
     change_interest(&object, |interest| if on { interest | bit } else if number >= SHARED_INTEREST { interest } else { interest & !bit });
     if on {
-        ferro_avalonia_listen(number, HEARS_ELEMENTS);
+        ferro_dotnet_listen(number, HEARS_ELEMENTS);
     }
     FERRO_OK
 }
@@ -845,7 +845,7 @@ pub(crate) fn asked_member(object: &FerroObject, member: i32) -> Option<bool> {
     Some(unsafe { (calls.member_is)(data, member) })
 }
 
-/// What the FerroUI class of an element answers for a member (`ferro_avalonia_member_<class>_<member>`), false for an element without it.
+/// What the FerroUI class of an element answers for a member (`ferro_dotnet_member_<class>_<member>`), false for an element without it.
 pub(crate) fn ask_member(element: FerroHandle, member: fn(&FerroObject) -> bool) -> bool {
     let mut answer = false;
     if let Some(object) = object_of(element) {
@@ -1202,7 +1202,7 @@ pub(crate) fn signal_lists(object: &Ref<FerroObject>, member: i32) -> impl Fn([&
     }
 }
 
-/// Runs a member of the FerroUI class of an element (`ferro_avalonia_member_<class>_<member>`), which says whether the element has it.
+/// Runs a member of the FerroUI class of an element (`ferro_dotnet_member_<class>_<member>`), which says whether the element has it.
 pub(crate) fn run_member(element: FerroHandle, member: fn(&FerroObject) -> bool) -> FerroStatus {
     ran(element, member)
 }
@@ -1258,7 +1258,7 @@ pub(crate) fn pointer_for(event: &InputEvent) -> Rc<dyn IPointer> {
 /// # Safety
 /// `event` can be written, and `text` has the bytes its length says.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_event_text(event: *mut InputEvent, place: i32, text: *const c_char, length: i64) {
+pub unsafe extern "C" fn ferro_dotnet_event_text(event: *mut InputEvent, place: i32, text: *const c_char, length: i64) {
     // SAFETY: the caller's.
     let Some(event) = (unsafe { event.as_mut() }) else { return };
     let given = if text.is_null() {
@@ -1490,7 +1490,7 @@ pub(crate) unsafe fn press_of(element: FerroHandle, event: &InputEvent, root: Fe
 /// # Safety
 /// `event` points to an event whose text lives through the call.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_input_raise(element: FerroHandle, event: *mut InputEvent, root: FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_input_raise(element: FerroHandle, event: *mut InputEvent, root: FerroHandle) -> FerroStatus {
     if event.is_null() {
         return FERRO_NULL_POINTER;
     }
@@ -1561,7 +1561,7 @@ pub struct FerroPointerPoint {
 /// # Safety
 /// `out` is writable; `ferro_slice_release` gives the points back.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_pointer_points(sequence: i64, relative_to: FerroHandle, out: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_pointer_points(sequence: i64, relative_to: FerroHandle, out: *mut FerroSlice) -> FerroStatus {
     let relative_to = object_of(relative_to).and_then(|object| object.cast::<Visual>());
     let mut points = None;
     let status = status_of(|| {
@@ -1584,7 +1584,7 @@ pub unsafe extern "C" fn ferro_avalonia_pointer_points(sequence: i64, relative_t
 /// The pointer with a number FerroUI told, for the object .NET makes for it, which has the weak handle `object` from now on: a handle the caller releases, 0 for a
 /// pointer that is gone. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_pointer_of(number: i32, object: isize) -> FerroHandle {
+pub extern "C" fn ferro_dotnet_pointer_of(number: i32, object: isize) -> FerroHandle {
     let known = pointer_with(number).filter(|known| known.as_any().is::<Pointer>());
     POINTERS.with(|pointers| {
         let mut pointers = pointers.borrow_mut();
@@ -1606,7 +1606,7 @@ pub extern "C" fn ferro_avalonia_pointer_of(number: i32, object: isize) -> Ferro
 /// `out` is writable.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
-pub unsafe extern "C" fn ferro_avalonia_focus_options(
+pub unsafe extern "C" fn ferro_dotnet_focus_options(
     focused_element: FerroHandle, search_root: FerroHandle, exclusion: FerroBaseRect, has_hint: bool, hint: FerroBaseRect, strategy: i32, ignore_occlusivity: bool, out: *mut FerroHandle,
 ) -> FerroStatus {
     let element = |handle| object_of(handle).and_then(|object| object.cast::<InputElement>());
@@ -1696,7 +1696,7 @@ pub(crate) mod tests {
             let mut out = FerroSlice { data: std::ptr::null(), count: 0, item_size: 0, token: 0 };
             // SAFETY: the list can be written; it is read before it goes back.
             unsafe {
-                let status = ferro_avalonia_pointer_points(sequence, 0, &mut out);
+                let status = ferro_dotnet_pointer_points(sequence, 0, &mut out);
                 let found: Vec<_> = crate::managed_media::slice(out.data as *const FerroPointerPoint, out.count).iter().map(|point| (point.x, point.y, point.properties.pressure)).collect();
                 if status == FERRO_OK {
                     ferroui_capi_base::memory::ferro_slice_release(out.token);
@@ -1751,7 +1751,7 @@ pub(crate) mod tests {
 
     /// An event leaves both lists when it ends, and at the next one when .NET is not told of its end: it has no element any more. Needs the UI thread.
     pub(crate) fn an_event_leaves_both_lists() {
-        use crate::managed::ferro_avalonia_managed_callbacks as give_callbacks;
+        use crate::managed::ferro_dotnet_managed_callbacks as give_callbacks;
         let calls = ManagedCallbacks { input: keep, ..ManagedCallbacks::none() };
         // SAFETY: the table lives through the call.
         assert_eq!(unsafe { give_callbacks(&calls) }, FERRO_OK);
@@ -1784,10 +1784,10 @@ pub(crate) mod tests {
     /// .NET reads what it hears of an event where FerroUI has it. Needs the UI thread.
     pub(crate) fn what_dotnet_hears_of_an_event_is_there_for_both() {
         // SAFETY: the texts have their lengths, and what is there stays there.
-        let of = || unsafe { &*ferro_avalonia_event_of(b"InputElement".as_ptr(), 12, b"Holding".as_ptr(), 7, RoutingStrategies::BUBBLE.bits()) };
+        let of = || unsafe { &*ferro_dotnet_event_of(b"InputElement".as_ptr(), 12, b"Holding".as_ptr(), 7, RoutingStrategies::BUBBLE.bits()) };
         let (event, before) = (of(), heard(events::HOLDING));
         assert_eq!((event.number, event.heard.get()), (events::HOLDING, before));
-        ferro_avalonia_listen(events::HOLDING, HEARS_END);
+        ferro_dotnet_listen(events::HOLDING, HEARS_END);
         assert_eq!(event.heard.get(), before | HEARS_END | FOLLOWED);
         assert!(heard(events::HOLDING) == event.heard.get() && std::ptr::eq(event, of()));
     }

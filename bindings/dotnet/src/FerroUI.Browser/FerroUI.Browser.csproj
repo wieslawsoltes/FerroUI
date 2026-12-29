@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>FerroUI.Browser</AssemblyName>
+    <RootNamespace>FerroUI.Browser</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.DotNet.Interop/FerroUI.DotNet.Interop.csproj" />
+    <ProjectReference Include="../FerroUI.Base/FerroUI.Base.csproj" />
+    <ProjectReference Include="../FerroUI.Controls/FerroUI.Controls.csproj" />
+    <ProjectReference Include="../FerroUI.OpenGL/FerroUI.OpenGL.csproj" />
+    <ProjectReference Include="../FerroUI.Skia/FerroUI.Skia.csproj" />
+    <ProjectReference Include="../FerroUI.HarfBuzz/FerroUI.HarfBuzz.csproj" />
+  </ItemGroup>
+</Project>

@@ -3,7 +3,7 @@
 //!
 //! Nothing else in the binding names these classes in a way that keeps them (a class test names only the identity of a class), so a program the
 //! library is linked into has the parts of the classes it uses: what enters a class of .NET (`FerroClassMap`) offers its part and those of the
-//! classes above it (`ferro_avalonia_class_<class>`). The shared library has them all when .NET asks for its table of functions ([`all`]).
+//! classes above it (`ferro_dotnet_class_<class>`). The shared library has them all when .NET asks for its table of functions ([`all`]).
 
 use crate::managed_automation::{ShownText, SHOWN_TEXT};
 use crate::managed_gestures::ManagedRecognizer;
@@ -59,9 +59,9 @@ pub(crate) struct ClassPart {
     patch: Option<unsafe fn(*mut u8, u32)>,
     /// Calls a function with the list of children that has this number, where only this class has it (`FerroTreeList` in .NET).
     lists: Option<ListsOf>,
-    /// Where an object has the items of .NET (`ferro_avalonia_items_changed`), where it is no items control.
+    /// Where an object has the items of .NET (`ferro_dotnet_items_changed`), where it is no items control.
     items: Option<ItemsOf>,
-    /// Calls a function with the collection of an object that has its parts (`ferro_avalonia_set_parts`).
+    /// Calls a function with the collection of an object that has its parts (`ferro_dotnet_set_parts`).
     parts: Option<PartsOf>,
     /// What reads a transition between pages from its text, for a class with a property for one.
     page_transition: Option<PageTransitionOf>,
@@ -190,17 +190,17 @@ macro_rules! class_parts {
 }
 
 class_parts! {
-    ferro_avalonia_class_auto_complete_box: AutoCompleteBox {
+    ferro_dotnet_class_auto_complete_box: AutoCompleteBox {
         events: &[("TextChanged", || AutoCompleteBox::text_changed_event().as_routed_event())],
         connect: Some(|object| if let Some(control) = object.downcast_ref::<AutoCompleteBox>() { crate::managed_search::connect(object, control); }),
         items: Some(AutoCompleteBox::items_source_property),
     }
-    ferro_avalonia_class_calendar_date_picker: CalendarDatePicker {
+    ferro_dotnet_class_calendar_date_picker: CalendarDatePicker {
         connect: Some(|object| if let Some(picker) = object.downcast_ref::<CalendarDatePicker>() { crate::managed_search::connect_picker(object, picker); }),
     }
-    ferro_avalonia_class_carousel: Carousel { page_transition: Some(transitions_of) }
-    ferro_avalonia_class_carousel_page: CarouselPage { page_transition: Some(transitions_of) }
-    ferro_avalonia_class_command_bar: CommandBar {
+    ferro_dotnet_class_carousel: Carousel { page_transition: Some(transitions_of) }
+    ferro_dotnet_class_carousel_page: CarouselPage { page_transition: Some(transitions_of) }
+    ferro_dotnet_class_command_bar: CommandBar {
         events: &[
             ("Closed", || CommandBar::closed_event().as_routed_event()),
             ("Closing", || CommandBar::closing_event().as_routed_event()),
@@ -210,84 +210,84 @@ class_parts! {
         connect: Some(|object| if let Some(bar) = object.downcast_ref::<CommandBar>() { crate::managed_lists::connect(object, bar); }),
         lists: Some(crate::managed_lists::lists_of_bar),
     }
-    ferro_avalonia_class_context_menu: ContextMenu {
+    ferro_dotnet_class_context_menu: ContextMenu {
         connect: Some(|object| if let Some(menu) = object.downcast_ref::<ContextMenu>() { crate::managed_popups::connect_menu(object, menu); }),
         object_value: PLACEMENT,
     }
     // The themes show the errors of a control, and give them to a box in it.
-    ferro_avalonia_class_data_validation_errors: DataValidationErrors {
+    ferro_dotnet_class_data_validation_errors: DataValidationErrors {
         object_value: Some((TypeId::of::<Option<Vec<BoxedValue>>>, crate::managed_resources::entries_of)),
     }
-    ferro_avalonia_class_drawer_page: DrawerPage {
+    ferro_dotnet_class_drawer_page: DrawerPage {
         events: &[
             ("Closed", || DrawerPage::closed_event().as_routed_event()),
             ("Closing", || DrawerPage::closing_event().as_routed_event()),
             ("Opened", || DrawerPage::opened_event().as_routed_event()),
         ],
     }
-    ferro_avalonia_class_drawing_group: DrawingGroup { parts: Some(object_parts::drawings_of_group) }
-    ferro_avalonia_class_expander: Expander {
+    ferro_dotnet_class_drawing_group: DrawingGroup { parts: Some(object_parts::drawings_of_group) }
+    ferro_dotnet_class_expander: Expander {
         events: &[
             ("Collapsing", || Expander::collapsing_event().as_routed_event()),
             ("Expanding", || Expander::expanding_event().as_routed_event()),
         ],
         page_transition: Some(transitions_of),
     }
-    ferro_avalonia_class_flyout_base: FlyoutBase {
+    ferro_dotnet_class_flyout_base: FlyoutBase {
         connect: Some(|object| if let Some(flyout) = object.downcast_ref::<FlyoutBase>() { crate::managed_popups::connect_flyout(object, flyout); }),
         stand_in: Some(TypeInfo::register_constructor::<ManagedFlyout>),
     }
-    ferro_avalonia_class_geometry_group: GeometryGroup { parts: Some(object_parts::geometries_of_group) }
-    ferro_avalonia_class_gesture_recognizer: GestureRecognizer {
+    ferro_dotnet_class_geometry_group: GeometryGroup { parts: Some(object_parts::geometries_of_group) }
+    ferro_dotnet_class_gesture_recognizer: GestureRecognizer {
         patch: Some(crate::managed_gestures::patch),
         stand_in: Some(TypeInfo::register_constructor::<ManagedRecognizer>),
     }
-    ferro_avalonia_class_gradient_brush: GradientBrush { parts: Some(object_parts::stops_of_gradient) }
-    ferro_avalonia_class_grid: Grid { lists: Some(crate::managed_trees::lists_of_grid) }
-    ferro_avalonia_class_items_control: ItemsControl { patch: Some(crate::managed::patch_items), lists: Some(crate::managed_lists::lists_of_items) }
-    ferro_avalonia_class_items_presenter: ItemsPresenter { views: Some(crate::managed_views::scrolls) }
-    ferro_avalonia_class_menu_flyout: MenuFlyout { lists: Some(crate::managed_lists::lists_of_menu) }
-    ferro_avalonia_class_multi_page: MultiPage {
+    ferro_dotnet_class_gradient_brush: GradientBrush { parts: Some(object_parts::stops_of_gradient) }
+    ferro_dotnet_class_grid: Grid { lists: Some(crate::managed_trees::lists_of_grid) }
+    ferro_dotnet_class_items_control: ItemsControl { patch: Some(crate::managed::patch_items), lists: Some(crate::managed_lists::lists_of_items) }
+    ferro_dotnet_class_items_presenter: ItemsPresenter { views: Some(crate::managed_views::scrolls) }
+    ferro_dotnet_class_menu_flyout: MenuFlyout { lists: Some(crate::managed_lists::lists_of_menu) }
+    ferro_dotnet_class_multi_page: MultiPage {
         lists: Some(crate::managed_lists::lists_of_pages),
         items: Some(MultiPage::items_source_property),
     }
-    ferro_avalonia_class_native_menu: NativeMenu { parts: Some(object_parts::items_of_menu) }
-    ferro_avalonia_class_navigation_page: NavigationPage { page_transition: Some(transitions_of) }
-    ferro_avalonia_class_notification_card: NotificationCard {
+    ferro_dotnet_class_native_menu: NativeMenu { parts: Some(object_parts::items_of_menu) }
+    ferro_dotnet_class_navigation_page: NavigationPage { page_transition: Some(transitions_of) }
+    ferro_dotnet_class_notification_card: NotificationCard {
         events: &[("NotificationClosed", || NotificationCard::notification_closed_event().as_routed_event())],
     }
-    ferro_avalonia_class_overlay_popup_host: OverlayPopupHost { views: Some(crate::managed_views::is_placed) }
-    ferro_avalonia_class_page: Page { connect: Some(|object| if let Some(page) = object.downcast_ref::<Page>() { crate::managed_pages::connect(page); }) }
-    ferro_avalonia_class_panel: Panel { views: Some(crate::managed_views::has_places) }
-    ferro_avalonia_class_path_figure: PathFigure { parts: Some(object_parts::segments_of_figure) }
-    ferro_avalonia_class_path_geometry: PathGeometry { parts: Some(object_parts::figures_of_path) }
-    ferro_avalonia_class_pips_pager_template_settings: PipsPagerTemplateSettings {
+    ferro_dotnet_class_overlay_popup_host: OverlayPopupHost { views: Some(crate::managed_views::is_placed) }
+    ferro_dotnet_class_page: Page { connect: Some(|object| if let Some(page) = object.downcast_ref::<Page>() { crate::managed_pages::connect(page); }) }
+    ferro_dotnet_class_panel: Panel { views: Some(crate::managed_views::has_places) }
+    ferro_dotnet_class_path_figure: PathFigure { parts: Some(object_parts::segments_of_figure) }
+    ferro_dotnet_class_path_geometry: PathGeometry { parts: Some(object_parts::figures_of_path) }
+    ferro_dotnet_class_pips_pager_template_settings: PipsPagerTemplateSettings {
         connect: Some(|object| if let Some(settings) = object.downcast_ref::<PipsPagerTemplateSettings>() { crate::managed_made::connect(object, settings); }),
         tell: Some(crate::managed_made::tell_pages),
     }
-    ferro_avalonia_class_poly_bezier_segment: PolyBezierSegment { parts: Some(object_parts::points_of_curves) }
-    ferro_avalonia_class_poly_line_segment: PolyLineSegment { parts: Some(object_parts::points_of_lines) }
-    ferro_avalonia_class_polyline_geometry: PolylineGeometry { parts: Some(object_parts::points_of_geometry) }
-    ferro_avalonia_class_popup: Popup { object_value: PLACEMENT }
-    ferro_avalonia_class_popup_flyout_base: PopupFlyoutBase {
+    ferro_dotnet_class_poly_bezier_segment: PolyBezierSegment { parts: Some(object_parts::points_of_curves) }
+    ferro_dotnet_class_poly_line_segment: PolyLineSegment { parts: Some(object_parts::points_of_lines) }
+    ferro_dotnet_class_polyline_geometry: PolylineGeometry { parts: Some(object_parts::points_of_geometry) }
+    ferro_dotnet_class_popup: Popup { object_value: PLACEMENT }
+    ferro_dotnet_class_popup_flyout_base: PopupFlyoutBase {
         connect: Some(|object| if let Some(flyout) = object.downcast_ref::<PopupFlyoutBase>() { crate::managed_popups::connect_popup(object, flyout); }),
         patch: Some(crate::managed::patch_flyout),
         stand_in: Some(TypeInfo::register_constructor::<Flyout>),
         object_value: PLACEMENT,
     }
-    ferro_avalonia_class_range_base: RangeBase { stand_in: Some(TypeInfo::register_constructor::<ManagedRange>) }
-    ferro_avalonia_class_scroll_content_presenter: ScrollContentPresenter { views: Some(crate::managed_views::has_anchors) }
-    ferro_avalonia_class_scroll_viewer: ScrollViewer {
+    ferro_dotnet_class_range_base: RangeBase { stand_in: Some(TypeInfo::register_constructor::<ManagedRange>) }
+    ferro_dotnet_class_scroll_content_presenter: ScrollContentPresenter { views: Some(crate::managed_views::has_anchors) }
+    ferro_dotnet_class_scroll_viewer: ScrollViewer {
         connect: Some(|object| if let Some(viewer) = object.downcast_ref::<ScrollViewer>() { crate::managed_scroll::connect(viewer); }),
     }
-    ferro_avalonia_class_selecting_items_control: SelectingItemsControl { patch: Some(crate::managed_selection::patch) }
-    ferro_avalonia_class_shape: Shape {
+    ferro_dotnet_class_selecting_items_control: SelectingItemsControl { patch: Some(crate::managed_selection::patch) }
+    ferro_dotnet_class_shape: Shape {
         patch: Some(crate::managed::patch_shape),
         stand_in: Some(TypeInfo::register_constructor::<Path>),
     }
-    ferro_avalonia_class_span: Span { lists: Some(crate::managed_trees::lists_of_span) }
-    ferro_avalonia_class_spinner: Spinner { events: &[("Spin", || Spinner::spin_event().as_routed_event())] }
-    ferro_avalonia_class_split_view: SplitView {
+    ferro_dotnet_class_span: Span { lists: Some(crate::managed_trees::lists_of_span) }
+    ferro_dotnet_class_spinner: Spinner { events: &[("Spin", || Spinner::spin_event().as_routed_event())] }
+    ferro_dotnet_class_split_view: SplitView {
         events: &[
             ("PaneClosed", || SplitView::pane_closed_event().as_routed_event()),
             ("PaneClosing", || SplitView::pane_closing_event().as_routed_event()),
@@ -295,52 +295,52 @@ class_parts! {
             ("PaneOpening", || SplitView::pane_opening_event().as_routed_event()),
         ],
     }
-    ferro_avalonia_class_tab_control: TabControl { page_transition: Some(transitions_of) }
+    ferro_dotnet_class_tab_control: TabControl { page_transition: Some(transitions_of) }
     // The styles of .NET show which tab is selected.
-    ferro_avalonia_class_tab_item: TabItem {
+    ferro_dotnet_class_tab_item: TabItem {
         connect: Some(|object| if let Some(tab) = object.downcast_ref::<TabItem>() { tab.leave_indicator_to_theme(); }),
     }
-    ferro_avalonia_class_tabbed_page: TabbedPage { page_transition: Some(transitions_of) }
-    ferro_avalonia_class_table_view: TableView { lists: Some(crate::managed_trees::lists_of_table) }
-    ferro_avalonia_class_text_block: TextBlock { lists: Some(crate::managed_trees::lists_of_block) }
-    ferro_avalonia_class_text_box: TextBox {
+    ferro_dotnet_class_tabbed_page: TabbedPage { page_transition: Some(transitions_of) }
+    ferro_dotnet_class_table_view: TableView { lists: Some(crate::managed_trees::lists_of_table) }
+    ferro_dotnet_class_text_block: TextBlock { lists: Some(crate::managed_trees::lists_of_block) }
+    ferro_dotnet_class_text_box: TextBox {
         events: &[
             ("TextChanged", || TextBox::text_changed_event().as_routed_event()),
             ("TextChanging", || TextBox::text_changing_event().as_routed_event()),
         ],
         shown_text: Some(&SHOWN_TEXT),
     }
-    ferro_avalonia_class_thumb: Thumb {
+    ferro_dotnet_class_thumb: Thumb {
         events: &[
             ("DragStarted", || Thumb::drag_started_event().as_routed_event()),
             ("DragDelta", || Thumb::drag_delta_event().as_routed_event()),
             ("DragCompleted", || Thumb::drag_completed_event().as_routed_event()),
         ],
     }
-    ferro_avalonia_class_tool_tip: ToolTip {
+    ferro_dotnet_class_tool_tip: ToolTip {
         events: &[("ToolTipOpening", || ToolTip::tool_tip_opening_event().as_routed_event())],
         object_value: PLACEMENT,
     }
-    ferro_avalonia_class_top_level: TopLevel { stand_in: Some(TypeInfo::register_constructor::<ManagedTopLevel>) }
-    ferro_avalonia_class_transform_group: TransformGroup { parts: Some(object_parts::transforms_of_group) }
-    ferro_avalonia_class_transitioning_content_control: TransitioningContentControl {
+    ferro_dotnet_class_top_level: TopLevel { stand_in: Some(TypeInfo::register_constructor::<ManagedTopLevel>) }
+    ferro_dotnet_class_transform_group: TransformGroup { parts: Some(object_parts::transforms_of_group) }
+    ferro_dotnet_class_transitioning_content_control: TransitioningContentControl {
         events: &[("TransitionCompleted", || TransitioningContentControl::transition_completed_event().as_routed_event())],
         page_transition: Some(transitions_of),
     }
     // They are parts of an application, which every program has.
-    ferro_avalonia_class_tray_icon: TrayIcon { parts: Some(object_parts::icons_of_application) }
-    ferro_avalonia_class_tree_view: TreeView {
+    ferro_dotnet_class_tray_icon: TrayIcon { parts: Some(object_parts::icons_of_application) }
+    ferro_dotnet_class_tree_view: TreeView {
         patch: Some(crate::managed_selection::patch_tree),
         views: Some(crate::managed_views::navigates),
     }
-    ferro_avalonia_class_tree_view_item: TreeViewItem {
+    ferro_dotnet_class_tree_view_item: TreeViewItem {
         events: &[
             ("Collapsed", || TreeViewItem::collapsed_event().as_routed_event()),
             ("Expanded", || TreeViewItem::expanded_event().as_routed_event()),
         ],
     }
-    ferro_avalonia_class_virtualizing_carousel_panel: VirtualizingCarouselPanel { views: Some(crate::managed_views::scrolls) }
-    ferro_avalonia_class_virtualizing_panel: VirtualizingPanel {
+    ferro_dotnet_class_virtualizing_carousel_panel: VirtualizingCarouselPanel { views: Some(crate::managed_views::scrolls) }
+    ferro_dotnet_class_virtualizing_panel: VirtualizingPanel {
         patch: Some(crate::managed_panels::patch),
         stand_in: Some(TypeInfo::register_constructor::<ManagedPanel>),
     }

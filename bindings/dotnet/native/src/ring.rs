@@ -14,7 +14,7 @@ use std::cell::RefCell;
 use std::sync::atomic::{AtomicI32, AtomicU32, AtomicU64, Ordering};
 use std::sync::OnceLock;
 
-/// Version of the `FerroAvaloniaRing` memory layout.
+/// Version of the `FerroDotNetRing` memory layout.
 pub const FERRO_RING_LAYOUT: u32 = 3;
 
 /// The kind of a record: every one starts with `[op: u16, flags: u16, size: u32]` and lies at a multiple of 8.
@@ -24,14 +24,14 @@ pub const FERRO_RING_OP_DRAW: u16 = 20;
 /// Pinned for the lifetime of the process; all fields are safe to read/write according
 /// to the UI-thread flush protocol.
 #[repr(C)]
-pub struct FerroAvaloniaRing {
+pub struct FerroDotNetRing {
     /// Layout version (`FERRO_RING_LAYOUT`).
     pub layout: u32,
     /// Buffer capacity in bytes (multiple of 64).
     pub capacity: u32,
     /// Shared command byte buffer (8-byte aligned records written by .NET 11).
     pub buffer: *mut u8,
-    /// Current byte offset written by .NET 11; reset to 0 by `ferro_avalonia_ring_flush`.
+    /// Current byte offset written by .NET 11; reset to 0 by `ferro_dotnet_ring_flush`.
     pub write_pos: *mut u32,
     /// Total commands applied across all flushes.
     pub applied_count: *mut u64,
@@ -42,7 +42,7 @@ pub struct FerroAvaloniaRing {
 }
 
 struct SharedRing {
-    header: FerroAvaloniaRing,
+    header: FerroDotNetRing,
     buffer_ptr: *mut u8,
     capacity: usize,
     write_pos: &'static AtomicU32,
@@ -68,7 +68,7 @@ ferroui_base::ferro_thread_local! {
 /// The returned pointer is owned by the library and stays valid for the process.
 /// Returns `NULL` on a failure. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_ring_init(capacity: u32) -> *const FerroAvaloniaRing {
+pub extern "C" fn ferro_dotnet_ring_init(capacity: u32) -> *const FerroDotNetRing {
     let shared = RING.get_or_init(|| {
         let cap = (capacity.clamp(4096, 16 * 1024 * 1024) as usize).div_ceil(64) * 64;
         // Allocate as u64 vector first to guarantee >= 8-byte alignment for all records.
@@ -78,7 +78,7 @@ pub extern "C" fn ferro_avalonia_ring_init(capacity: u32) -> *const FerroAvaloni
         let applied_count: &'static AtomicU64 = Box::leak(Box::new(AtomicU64::new(0)));
         let error_count: &'static AtomicU64 = Box::leak(Box::new(AtomicU64::new(0)));
         let last_status: &'static AtomicI32 = Box::leak(Box::new(AtomicI32::new(FERRO_OK)));
-        let header = FerroAvaloniaRing {
+        let header = FerroDotNetRing {
             layout: FERRO_RING_LAYOUT,
             capacity: cap as u32,
             buffer: leaked_ptr,
@@ -97,7 +97,7 @@ pub extern "C" fn ferro_avalonia_ring_init(capacity: u32) -> *const FerroAvaloni
 /// commands during execution. Returns the number of commands executed (non-negative),
 /// or a negative status code on failure. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_ring_flush() -> i64 {
+pub extern "C" fn ferro_dotnet_ring_flush() -> i64 {
     if !ferroui_capi::ferro_is_ui_thread() {
         return i64::from(ferroui_capi::FERRO_WRONG_THREAD);
     }
@@ -145,7 +145,7 @@ pub extern "C" fn ferro_avalonia_ring_flush() -> i64 {
 #[inline]
 pub(crate) fn settle() {
     if RING.get().is_some_and(|ring| ring.write_pos.load(Ordering::Relaxed) != 0) {
-        ferro_avalonia_ring_flush();
+        ferro_dotnet_ring_flush();
     }
 }
 

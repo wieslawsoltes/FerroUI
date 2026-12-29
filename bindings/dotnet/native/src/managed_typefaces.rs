@@ -12,7 +12,7 @@ use ferroui_capi_base::FerroSlice;
 /// # Safety
 /// `text` has `length` units, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_text_breaks(text: *const u16, length: i64, kind: i32, out: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_text_breaks(text: *const u16, length: i64, kind: i32, out: *mut FerroSlice) -> FerroStatus {
     // SAFETY: the caller's.
     let text = unsafe { slice(text, length) };
     let mut parts: Vec<i32> = Vec::new();

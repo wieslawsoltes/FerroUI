@@ -1,0 +1,4 @@
+<t:Card xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:t="clr-namespace:FerroUI.DotNet.Tests"
+        x:Class="FerroUI.DotNet.Tests.WideCard"
+        Width="400" />

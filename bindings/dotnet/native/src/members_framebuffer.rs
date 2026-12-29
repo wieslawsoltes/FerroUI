@@ -5,7 +5,7 @@
 //! with the window ([`Shown::with_window`]). A card is closed where .NET disposes of it and nowhere else: anybody may have its number.
 
 use crate::members_lifetime::{ended, hear_said, split, Said};
-use crate::store::FERRO_AVALONIA_IO;
+use crate::store::FERRO_DOTNET_IO;
 use ferroui_base::media::Color;
 use ferroui_base::platform::{ILockedFramebuffer, ISurfaceOrientation};
 use ferroui_base::Matrix;
@@ -39,7 +39,7 @@ fn refused(error: Error) -> shim::Fault {
         ErrorKind::NotConnected => FERRO_BAD_HANDLE,
         // The frame before is still drawn.
         ErrorKind::WouldBlock => FERRO_INVALID_STATE,
-        _ => FERRO_AVALONIA_IO,
+        _ => FERRO_DOTNET_IO,
     };
     shim::failed_as(code, &error)
 }
@@ -171,13 +171,13 @@ fn optional_input(input: FerroHandle) -> Outcome<Option<Input>> {
     if input == 0 { Ok(None) } else { opaque::with(input, |input: &Input| Ok(Some(input.clone()))) }
 }
 
-/// Makes the lifetime of an application that is shown on an output, with an input or the one the environment asks for: `AVALONIA_USE_EVDEV` names the
+/// Makes the lifetime of an application that is shown on an output, with an input or the one the environment asks for: `FERROUI_USE_EVDEV` names the
 /// devices of the kernel, and it is `libinput` without that. UI thread only.
 ///
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_linux_framebuffer_lifetime_new(fb: FerroHandle, input: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_linux_framebuffer_lifetime_new(fb: FerroHandle, input: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -192,14 +192,14 @@ pub unsafe extern "C" fn ferro_avalonia_linux_framebuffer_lifetime_new(fb: Ferro
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_linux_framebuffer_lifetime_main_view(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_linux_framebuffer_lifetime_main_view(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { told(this, out, |shown| shim::optional_handle(shown.lifetime.main_view().as_ref())) }
 }
 
 /// Has the window show a control, or nothing for 0. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_linux_framebuffer_lifetime_set_main_view(this: FerroHandle, value: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_linux_framebuffer_lifetime_set_main_view(this: FerroHandle, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
         let view = shim::optional_object::<Control>(value)?;
         shown(this, |shown| {
@@ -214,7 +214,7 @@ pub extern "C" fn ferro_avalonia_linux_framebuffer_lifetime_set_main_view(this: 
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_linux_framebuffer_lifetime_top_level(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_linux_framebuffer_lifetime_top_level(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { told(this, out, |shown| shim::optional_handle(shown.with_window()?.top_level().as_ref())) }
 }
@@ -224,7 +224,7 @@ pub unsafe extern "C" fn ferro_avalonia_linux_framebuffer_lifetime_top_level(thi
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_linux_framebuffer_lifetime_exit_code(this: FerroHandle, out: *mut i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_linux_framebuffer_lifetime_exit_code(this: FerroHandle, out: *mut i32) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { told(this, out, |shown| Ok(shown.lifetime.exit_code())) }
 }
@@ -234,7 +234,7 @@ pub unsafe extern "C" fn ferro_avalonia_linux_framebuffer_lifetime_exit_code(thi
 /// # Safety
 /// `args` has `args_length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_linux_framebuffer_lifetime_start(this: FerroHandle, args: *const c_char, args_length: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_linux_framebuffer_lifetime_start(this: FerroHandle, args: *const c_char, args_length: i64) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let args = unsafe { split(args, args_length) }?;
@@ -247,7 +247,7 @@ pub unsafe extern "C" fn ferro_avalonia_linux_framebuffer_lifetime_start(this: F
 
 /// Says that the application ends, with its exit code, which a handler may change. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_linux_framebuffer_lifetime_shutdown(this: FerroHandle, exit_code: i32) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_linux_framebuffer_lifetime_shutdown(this: FerroHandle, exit_code: i32) -> FerroStatus {
     shim::run(|| {
         shown(this, |shown| {
             shown.lifetime.shutdown(exit_code);
@@ -261,7 +261,7 @@ pub extern "C" fn ferro_avalonia_linux_framebuffer_lifetime_shutdown(this: Ferro
 /// # Safety
 /// `handler_release` may be called with `handler_data` once, on the UI thread, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_linux_framebuffer_lifetime_startup(
+pub unsafe extern "C" fn ferro_dotnet_linux_framebuffer_lifetime_startup(
     this: FerroHandle,
     handler: Said,
     handler_data: *mut c_void,
@@ -282,7 +282,7 @@ pub unsafe extern "C" fn ferro_avalonia_linux_framebuffer_lifetime_startup(
 /// # Safety
 /// `handler_release` may be called with `handler_data` once, on the UI thread, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_linux_framebuffer_lifetime_exit(
+pub unsafe extern "C" fn ferro_dotnet_linux_framebuffer_lifetime_exit(
     this: FerroHandle,
     handler: Said,
     handler_data: *mut c_void,
@@ -323,7 +323,7 @@ unsafe fn opened(
 /// # Safety
 /// `file_name` has `file_name_length` bytes of UTF-8 where there is one, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_fbdev_output_new(has_file_name: bool, file_name: *const c_char, file_name_length: i64, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_fbdev_output_new(has_file_name: bool, file_name: *const c_char, file_name_length: i64, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { opened(has_file_name, file_name, file_name_length, out, || Ok(FbDevOutputOptions::default())) }
 }
@@ -331,9 +331,9 @@ pub unsafe extern "C" fn ferro_avalonia_fbdev_output_new(has_file_name: bool, fi
 /// Opens a frame buffer and asks it for a format of its pixels. Any thread.
 ///
 /// # Safety
-/// As for [`ferro_avalonia_fbdev_output_new`].
+/// As for [`ferro_dotnet_fbdev_output_new`].
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_fbdev_output_new_format(
+pub unsafe extern "C" fn ferro_dotnet_fbdev_output_new_format(
     has_file_name: bool,
     file_name: *const c_char,
     file_name_length: i64,
@@ -349,9 +349,9 @@ pub unsafe extern "C" fn ferro_avalonia_fbdev_output_new_format(
 /// Opens a frame buffer with all that can be said of it. Any thread.
 ///
 /// # Safety
-/// As for [`ferro_avalonia_fbdev_output_new`].
+/// As for [`ferro_dotnet_fbdev_output_new`].
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_fbdev_output_new_options(
+pub unsafe extern "C" fn ferro_dotnet_fbdev_output_new_options(
     has_file_name: bool,
     file_name: *const c_char,
     file_name_length: i64,
@@ -381,7 +381,7 @@ pub unsafe extern "C" fn ferro_avalonia_fbdev_output_new_options(
 /// # Safety
 /// `buffer` has room for `capacity` bytes, and `length` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_fbdev_output_id(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_fbdev_output_id(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
@@ -394,7 +394,7 @@ pub unsafe extern "C" fn ferro_avalonia_fbdev_output_id(this: FerroHandle, buffe
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_fbdev_output_pixel_size(this: FerroHandle, out: *mut FerroBasePixelSize) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_fbdev_output_pixel_size(this: FerroHandle, out: *mut FerroBasePixelSize) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |output: &Output| Ok(FerroBasePixelSize::from_rust(&output.framebuffer()?.0.current_size().map_err(refused)?))) }
 }
@@ -404,14 +404,14 @@ pub unsafe extern "C" fn ferro_avalonia_fbdev_output_pixel_size(this: FerroHandl
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_fbdev_output_scaling(this: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_fbdev_output_scaling(this: FerroHandle, out: *mut f64) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |output: &Output| Ok(output.backend().scaling())) }
 }
 
 /// Sets how many pixels a unit has on the frame buffer. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_fbdev_output_set_scaling(this: FerroHandle, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_fbdev_output_set_scaling(this: FerroHandle, value: f64) -> FerroStatus {
     scaled(this, value)
 }
 
@@ -426,7 +426,7 @@ fn scaled(this: FerroHandle, value: f64) -> FerroStatus {
 
 /// Closes the frame buffer; the frame that is drawn is the last one. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_fbdev_output_dispose(this: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_fbdev_output_dispose(this: FerroHandle) -> FerroStatus {
     shim::run(|| {
         opaque::with(this, |output: &Output| {
             output.framebuffer()?.0.dispose();
@@ -450,7 +450,7 @@ impl Drop for Frame {
 /// # Safety
 /// All of the results can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_fbdev_output_lock(
+pub unsafe extern "C" fn ferro_dotnet_fbdev_output_lock(
     this: FerroHandle,
     address: *mut isize,
     size: *mut FerroBasePixelSize,
@@ -502,7 +502,7 @@ impl Card {
 /// # Safety
 /// `path` has `path_length` bytes of UTF-8 where there is one, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drm_card_new(has_path: bool, path: *const c_char, path_length: i64, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_drm_card_new(has_path: bool, path: *const c_char, path_length: i64, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's, for both.
     unsafe { made(out, || Ok(Card(ManuallyDrop::new(DrmCard::new(named(has_path, path, path_length)?.as_deref()).map_err(refused)?)))) }
 }
@@ -512,7 +512,7 @@ pub unsafe extern "C" fn ferro_avalonia_drm_card_new(has_path: bool, path: *cons
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drm_card_new_fd(fd: i32, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_drm_card_new_fd(fd: i32, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { made(out, || Ok(Card(ManuallyDrop::new(DrmCard::from_fd(fd))))) }
 }
@@ -522,14 +522,14 @@ pub unsafe extern "C" fn ferro_avalonia_drm_card_new_fd(fd: i32, out: *mut Ferro
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drm_card_fd(this: FerroHandle, out: *mut i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_drm_card_fd(this: FerroHandle, out: *mut i32) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |card: &Card| Ok(card.0.fd())) }
 }
 
 /// Closes a card. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_drm_card_dispose(this: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_drm_card_dispose(this: FerroHandle) -> FerroStatus {
     shim::run(|| {
         opaque::with(this, |card: &Card| {
             card.0.dispose();
@@ -543,7 +543,7 @@ pub extern "C" fn ferro_avalonia_drm_card_dispose(this: FerroHandle) -> FerroSta
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drm_resources_new(fd: i32, connectors_force_probe: bool, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_drm_resources_new(fd: i32, connectors_force_probe: bool, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { made(out, || DrmResources::new(fd, connectors_force_probe).map_err(refused)) }
 }
@@ -553,7 +553,7 @@ pub unsafe extern "C" fn ferro_avalonia_drm_resources_new(fd: i32, connectors_fo
 /// # Safety
 /// `buffer` has room for `capacity` handles, and `count` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drm_resources_connectors(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_drm_resources_connectors(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { listed(this, buffer, capacity, count, DrmResources::connectors) }
 }
@@ -577,7 +577,7 @@ unsafe fn listed<T: 'static, I: Clone + Send + Sync + 'static>(
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drm_connector_connection(this: FerroHandle, out: *mut u32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_drm_connector_connection(this: FerroHandle, out: *mut u32) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |connector: &DrmConnector| Ok(connector.connection().0)) }
 }
@@ -587,7 +587,7 @@ pub unsafe extern "C" fn ferro_avalonia_drm_connector_connection(this: FerroHand
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drm_connector_id(this: FerroHandle, out: *mut u32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_drm_connector_id(this: FerroHandle, out: *mut u32) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |connector: &DrmConnector| Ok(connector.id())) }
 }
@@ -597,7 +597,7 @@ pub unsafe extern "C" fn ferro_avalonia_drm_connector_id(this: FerroHandle, out:
 /// # Safety
 /// `buffer` has room for `capacity` bytes, and `length` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drm_connector_name(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_drm_connector_name(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
@@ -610,7 +610,7 @@ pub unsafe extern "C" fn ferro_avalonia_drm_connector_name(this: FerroHandle, bu
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drm_connector_size_mm(this: FerroHandle, out: *mut FerroBaseSize) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_drm_connector_size_mm(this: FerroHandle, out: *mut FerroBaseSize) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |connector: &DrmConnector| Ok(FerroBaseSize::from_rust(&connector.size_mm()))) }
 }
@@ -620,7 +620,7 @@ pub unsafe extern "C" fn ferro_avalonia_drm_connector_size_mm(this: FerroHandle,
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drm_connector_sub_pixel(this: FerroHandle, out: *mut u32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_drm_connector_sub_pixel(this: FerroHandle, out: *mut u32) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |connector: &DrmConnector| Ok(connector.sub_pixel().0)) }
 }
@@ -630,7 +630,7 @@ pub unsafe extern "C" fn ferro_avalonia_drm_connector_sub_pixel(this: FerroHandl
 /// # Safety
 /// `buffer` has room for `capacity` handles, and `count` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drm_connector_modes(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_drm_connector_modes(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { listed(this, buffer, capacity, count, DrmConnector::modes) }
 }
@@ -640,7 +640,7 @@ pub unsafe extern "C" fn ferro_avalonia_drm_connector_modes(this: FerroHandle, b
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drm_connector_connector_type(this: FerroHandle, out: *mut u32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_drm_connector_connector_type(this: FerroHandle, out: *mut u32) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |connector: &DrmConnector| Ok(connector.connector_type().0)) }
 }
@@ -650,7 +650,7 @@ pub unsafe extern "C" fn ferro_avalonia_drm_connector_connector_type(this: Ferro
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drm_connector_connector_type_id(this: FerroHandle, out: *mut u32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_drm_connector_connector_type_id(this: FerroHandle, out: *mut u32) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |connector: &DrmConnector| Ok(connector.connector_type_id())) }
 }
@@ -660,7 +660,7 @@ pub unsafe extern "C" fn ferro_avalonia_drm_connector_connector_type_id(this: Fe
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drm_mode_info_resolution(this: FerroHandle, out: *mut FerroBasePixelSize) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_drm_mode_info_resolution(this: FerroHandle, out: *mut FerroBasePixelSize) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |mode: &DrmModeInfo| Ok(FerroBasePixelSize::from_rust(&mode.resolution()))) }
 }
@@ -670,7 +670,7 @@ pub unsafe extern "C" fn ferro_avalonia_drm_mode_info_resolution(this: FerroHand
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drm_mode_info_is_preferred(this: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_drm_mode_info_is_preferred(this: FerroHandle, out: *mut bool) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |mode: &DrmModeInfo| Ok(mode.is_preferred())) }
 }
@@ -680,7 +680,7 @@ pub unsafe extern "C" fn ferro_avalonia_drm_mode_info_is_preferred(this: FerroHa
 /// # Safety
 /// `buffer` has room for `capacity` bytes, and `length` and `present` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drm_mode_info_name(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_drm_mode_info_name(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's, for both.
         let (buffer, present) = unsafe { (shim::text_out(buffer, capacity, length)?, shim::optional_out(present)) };
@@ -695,7 +695,7 @@ pub unsafe extern "C" fn ferro_avalonia_drm_mode_info_name(this: FerroHandle, bu
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drm_output_options_new(
+pub unsafe extern "C" fn ferro_dotnet_drm_output_options_new(
     scaling: f64,
     orientation: i32,
     enable_initial_buffer_swapping: bool,
@@ -739,9 +739,9 @@ fn connected(output: std::io::Result<Arc<DrmOutput>>) -> Outcome<Output> {
 /// The first screen of a card that fits the options. Any thread.
 ///
 /// # Safety
-/// As for [`ferro_avalonia_drm_card_new`].
+/// As for [`ferro_dotnet_drm_card_new`].
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drm_output_new(
+pub unsafe extern "C" fn ferro_dotnet_drm_output_new(
     has_path: bool,
     path: *const c_char,
     path_length: i64,
@@ -759,12 +759,12 @@ pub unsafe extern "C" fn ferro_avalonia_drm_output_new(
     }
 }
 
-/// As [`ferro_avalonia_drm_output_new`], on a card that is open. Any thread.
+/// As [`ferro_dotnet_drm_output_new`], on a card that is open. Any thread.
 ///
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drm_output_new_card(
+pub unsafe extern "C" fn ferro_dotnet_drm_output_new_card(
     card: FerroHandle,
     connectors_force_probe: bool,
     has_options: bool,
@@ -780,7 +780,7 @@ pub unsafe extern "C" fn ferro_avalonia_drm_output_new_card(
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drm_output_new_mode(
+pub unsafe extern "C" fn ferro_dotnet_drm_output_new_mode(
     card: FerroHandle,
     resources: FerroHandle,
     connector: FerroHandle,
@@ -803,7 +803,7 @@ pub unsafe extern "C" fn ferro_avalonia_drm_output_new_mode(
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drm_output_pixel_size(this: FerroHandle, out: *mut FerroBasePixelSize) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_drm_output_pixel_size(this: FerroHandle, out: *mut FerroBasePixelSize) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |output: &Output| Ok(FerroBasePixelSize::from_rust(&output.card()?.pixel_size()))) }
 }
@@ -813,14 +813,14 @@ pub unsafe extern "C" fn ferro_avalonia_drm_output_pixel_size(this: FerroHandle,
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drm_output_scaling(this: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_drm_output_scaling(this: FerroHandle, out: *mut f64) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |output: &Output| Ok(output.backend().scaling())) }
 }
 
 /// Sets how many pixels a unit has on the screen. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_drm_output_set_scaling(this: FerroHandle, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_drm_output_set_scaling(this: FerroHandle, value: f64) -> FerroStatus {
     scaled(this, value)
 }
 
@@ -829,14 +829,14 @@ pub extern "C" fn ferro_avalonia_drm_output_set_scaling(this: FerroHandle, value
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drm_output_orientation(this: FerroHandle, out: *mut i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_drm_output_orientation(this: FerroHandle, out: *mut i32) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |output: &Output| Ok(enums::surface_orientation_to(output.card()?.orientation()))) }
 }
 
 /// Turns the screen. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_drm_output_set_orientation(this: FerroHandle, value: i32) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_drm_output_set_orientation(this: FerroHandle, value: i32) -> FerroStatus {
     shim::run(|| {
         let orientation = enums::surface_orientation_from(value)?;
         opaque::with(this, |output: &Output| {
@@ -862,17 +862,17 @@ enum Input {
 impl Input {
     /// The input the environment asks for, under the names .NET has for it.
     fn of_environment() -> Outcome<Self> {
-        if std::env::var("AVALONIA_USE_EVDEV").is_ok_and(|value| value == "1") { Self::named_devices() } else { Ok(Self::LibInput(None)) }
+        if std::env::var("FERROUI_USE_EVDEV").is_ok_and(|value| value == "1") { Self::named_devices() } else { Ok(Self::LibInput(None)) }
     }
 
     /// The devices the environment names, under the names .NET has for them.
     fn named_devices() -> Outcome<Self> {
-        EvDevDeviceDescription::from_environment("AVALONIA_EVDEV_DEVICE_").map(Self::EvDev).map_err(|error| shim::failed_as(FERRO_INVALID_ARGUMENT, &error))
+        EvDevDeviceDescription::from_environment("FERROUI_EVDEV_DEVICE_").map(Self::EvDev).map_err(|error| shim::failed_as(FERRO_INVALID_ARGUMENT, &error))
     }
 
     /// The input for a window, with its devices open: one that cannot be opened is a failure here, and the end of the program later.
     fn started(&self) -> Outcome<Rc<dyn IInputBackend>> {
-        let failed = |error: String| shim::failed_as(FERRO_AVALONIA_IO, &error);
+        let failed = |error: String| shim::failed_as(FERRO_DOTNET_IO, &error);
         Ok(match self {
             Self::EvDev(devices) => {
                 let backend = EvDevBackend::new(devices.clone());
@@ -909,7 +909,7 @@ fn device(text: &str) -> Outcome<EvDevDeviceDescription> {
 /// # Safety
 /// `devices` has `devices_length` bytes of UTF-8, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_ev_dev_backend_new(devices: *const c_char, devices_length: i64, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_ev_dev_backend_new(devices: *const c_char, devices_length: i64, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's, for both.
     unsafe { made(out, || shim::text(devices, devices_length)?.split_terminator('\0').map(device).collect::<Outcome<_>>().map(Input::EvDev)) }
 }
@@ -919,7 +919,7 @@ pub unsafe extern "C" fn ferro_avalonia_ev_dev_backend_new(devices: *const c_cha
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_ev_dev_backend_create_from_environment(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_ev_dev_backend_create_from_environment(out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { made(out, Input::named_devices) }
 }
@@ -929,7 +929,7 @@ pub unsafe extern "C" fn ferro_avalonia_ev_dev_backend_create_from_environment(o
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_lib_input_backend_new(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_lib_input_backend_new(out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { made(out, || Ok(Input::LibInput(None))) }
 }
@@ -939,7 +939,7 @@ pub unsafe extern "C" fn ferro_avalonia_lib_input_backend_new(out: *mut FerroHan
 /// # Safety
 /// `options` has `options_length` bytes of UTF-8 where there are some, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_lib_input_backend_new_options(has_options: bool, options: *const c_char, options_length: i64, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_lib_input_backend_new_options(has_options: bool, options: *const c_char, options_length: i64, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's, for both.
     unsafe {
         made(out, || {
@@ -955,7 +955,7 @@ pub unsafe extern "C" fn ferro_avalonia_lib_input_backend_new_options(has_option
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_null_input_backend_new(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_null_input_backend_new(out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { made(out, || Ok(Input::Null)) }
 }

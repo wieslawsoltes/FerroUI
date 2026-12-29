@@ -1,7 +1,7 @@
 /-!
   # FerroLean.Bindings.DotNet.SecondHalves
 
-  A write of .NET that gives two properties a value (`ferro_avalonia_slot_write_both`): the one of .NET first, and then the one of FerroUI beside it
+  A write of .NET that gives two properties a value (`ferro_dotnet_slot_write_both`): the one of .NET first, and then the one of FerroUI beside it
   (`second_half` in `native/src/store.rs`). The change of the first may wait in the room of the write until both have the value. While the second one
   gets it a class of FerroUI may correct the value, as a text box does that takes no letters: that comes back to the property of .NET as a change of
   its own, which .NET has to hear after the one that waits.

@@ -5,7 +5,7 @@ import FerroLean.Bindings.DotNet.CostModel
 
   The cost of the ten most used operations as functions of their sizes: what the code of `bindings/dotnet` does
   today, and what the design with birth blocks, columns, islands and one engine for styles does. The calls, the calls of
-  .NET and the bytes of `today` are those that were counted (`FerroUI.Avalonia.Budgets/budgets.json`), where that project
+  .NET and the bytes of `today` are those that were counted (`FerroUI.DotNet.Budgets/budgets.json`), where that project
   has the same operation; the other sizes are counted from the fields.
 -/
 

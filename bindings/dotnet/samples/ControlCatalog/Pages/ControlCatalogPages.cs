@@ -1,6 +1,6 @@
-using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Media;
+using FerroUI;
+using FerroUI.Controls;
+using FerroUI.Media;
 
 namespace ControlCatalog.Pages;
 

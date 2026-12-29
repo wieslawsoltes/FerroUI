@@ -1,7 +1,7 @@
 /-!
   # FerroLean.Bindings.DotNet.ListsFollowed
 
-  The transitions of an object are a list of .NET, and FerroUI has one beside it (`ferro_avalonia_transitions_set`). It is given the list at
+  The transitions of an object are a list of .NET, and FerroUI has one beside it (`ferro_dotnet_transitions_set`). It is given the list at
   every change and goes through it once: an entry it has is moved to its place, one it has not is made there, and what is left at the end goes.
   A transition that stays is the object it was, so that what it runs goes on.
 -/

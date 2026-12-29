@@ -1,12 +1,12 @@
 //! The bindings of .NET, which are those of the original: .NET runs them, and writes their values to the properties itself. FerroUI asks for
 //! one where it has the setter: the setter of a style and a key frame have an expression for each of their objects. Its values come as those
-//! of any source of the store ([`crate::store::ferro_avalonia_store_next`]), by the number .NET is given with the question.
+//! of any source of the store ([`crate::store::ferro_dotnet_store_next`]), by the number .NET is given with the question.
 
 use crate::managed::{for_call, managed_of};
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_resources::{managed_object, resource, value_of, write, ValueForm};
 use crate::slots::{kind_of, take, Room};
-use crate::store::{both, ferro_avalonia_store_end, given, keep_following, keep_open, net_beside, note_equal, number_of, own_beside, priority_of, Takes, EQUAL};
+use crate::store::{both, ferro_dotnet_store_end, given, keep_following, keep_open, net_beside, note_equal, number_of, own_beside, priority_of, Takes, EQUAL};
 use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::core::{UntypedObservableBindingExpression, ValueType};
 use ferroui_base::data::{BindingBase, BindingError, BindingExpressionBase, BindingPriority, BindingValue, BindingValueType, TemplateBinding};
@@ -38,7 +38,7 @@ pub struct BindingCalls {
 }
 
 /// What .NET answers when it is asked for the values of a source: the form of the expression, which the object keeps, where it was asked for a binding, and
-/// the value there is already, with the state as [`crate::store::ferro_avalonia_store_next`] takes both. There is room for a value of every kind at `value`.
+/// the value there is already, with the state as [`crate::store::ferro_dotnet_store_next`] takes both. There is room for a value of every kind at `value`.
 #[repr(C)]
 pub struct Followed {
     pub expression: Form,
@@ -64,7 +64,7 @@ static CALLS: AtomicPtr<BindingCalls> = AtomicPtr::new(std::ptr::null_mut());
 /// # Safety
 /// `calls` is a table of functions that stay callable.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_binding_calls(calls: *const BindingCalls) {
+pub unsafe extern "C" fn ferro_dotnet_binding_calls(calls: *const BindingCalls) {
     // SAFETY: the caller's.
     CALLS.store(Box::leak(Box::new(unsafe { *calls })), Ordering::Release);
 }
@@ -89,14 +89,14 @@ fn templated(property: &FerroProperty, source: &'static FerroProperty) -> Refere
     Reference(TemplateBinding::new(source), own.map(|source| TemplateBinding::new(source) as Rc<dyn BindingBase>))
 }
 
-/// Has a property of an object follow what `what` says, at a priority: the number of what does, for `ferro_avalonia_store_end`, 0 for a failure.
+/// Has a property of an object follow what `what` says, at a priority: the number of what does, for `ferro_dotnet_store_end`, 0 for a failure.
 /// `expression` is what .NET has for it, which is kept as long. With no object it is made for the setter of a style (`SetterForm`), which takes it
 /// over: its address comes back. UI thread only.
 ///
 /// # Safety
 /// The addresses are those of an object, or null, a property, what it follows and the form of an object of .NET.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_follow(
+pub unsafe extern "C" fn ferro_dotnet_follow(
     object: *const FerroObject, property: *const FerroProperty, what: *const FollowedForm, priority: i32, expression: *const Form,
 ) -> i64 {
     // SAFETY: the caller's; a property lives as long as the program.
@@ -182,7 +182,7 @@ impl<T: 'static> IDisposable for Bound<T> {
             unsafe { (calls().end)(&expression) };
         }
         // SAFETY: a change is told at once without room for it.
-        unsafe { ferro_avalonia_store_end(self.number.get(), std::ptr::null_mut()) };
+        unsafe { ferro_dotnet_store_end(self.number.get(), std::ptr::null_mut()) };
     }
 }
 

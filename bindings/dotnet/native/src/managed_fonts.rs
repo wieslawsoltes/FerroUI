@@ -19,7 +19,7 @@ use std::sync::{PoisonError, RwLock};
 // ---- assets -------------------------------------------------------------------------------------
 
 /// Reads an asset of .NET by its address, or with 1 lists those of a folder: .NET gives the bytes to `into`
-/// ([`ferro_avalonia_asset_give`]) before it returns.
+/// ([`ferro_dotnet_asset_give`]) before it returns.
 type Read = unsafe extern "C" fn(address: *const u8, length: i64, is_folder: u8, into: *mut c_void);
 
 static READ: RwLock<Option<Read>> = RwLock::new(None);
@@ -27,7 +27,7 @@ static READ: RwLock<Option<Read>> = RwLock::new(None);
 /// Sets the function that reads the assets of .NET, which FerroUI asks for the fonts of a family from now on. Any thread: the first name of a font may be
 /// given on another one than that of the interface, which calls this when it starts.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_assets(read: unsafe extern "C" fn(*const u8, i64, u8, *mut c_void)) {
+pub extern "C" fn ferro_dotnet_assets(read: unsafe extern "C" fn(*const u8, i64, u8, *mut c_void)) {
     *READ.write().unwrap_or_else(PoisonError::into_inner) = Some(read);
     crate::changes::listen();
 }
@@ -37,7 +37,7 @@ pub extern "C" fn ferro_avalonia_assets(read: unsafe extern "C" fn(*const u8, i6
 /// # Safety
 /// `into` is what the question came with, which is not answered yet, and `bytes` has `length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_asset_give(into: *mut c_void, bytes: *const u8, length: i64) {
+pub unsafe extern "C" fn ferro_dotnet_asset_give(into: *mut c_void, bytes: *const u8, length: i64) {
     // SAFETY: as the caller says.
     unsafe { *into.cast::<Option<Vec<u8>>>() = Some(slice(bytes, length).to_vec()) };
 }
@@ -76,7 +76,7 @@ impl FerroTypeface {
 
 /// The fonts there are now: an application that starts has others. The handle. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_font_manager() -> FerroHandle {
+pub extern "C" fn ferro_dotnet_font_manager() -> FerroHandle {
     guarded(0, || opaque::insert_rc::<FontManager>(FontManager::current()))
 }
 
@@ -85,7 +85,7 @@ pub extern "C" fn ferro_avalonia_font_manager() -> FerroHandle {
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_typeface_of(look: FerroTypeface, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_typeface_of(look: FerroTypeface, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         unsafe { shim::out(out) }?.set(opaque::insert(look.typeface()));
@@ -95,7 +95,7 @@ pub unsafe extern "C" fn ferro_avalonia_typeface_of(look: FerroTypeface, out: *m
 
 /// The glyphs of a typeface, as the font manager finds them. The handle, or `0`. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_typeface_glyphs(look: FerroTypeface) -> FerroHandle {
+pub extern "C" fn ferro_dotnet_typeface_glyphs(look: FerroTypeface) -> FerroHandle {
     guarded(0, || opaque::optional_insert_rc::<GlyphTypeface>(FontManager::current().try_get_glyph_typeface(&look.typeface())))
 }
 
@@ -104,7 +104,7 @@ pub extern "C" fn ferro_avalonia_typeface_glyphs(look: FerroTypeface) -> FerroHa
 /// # Safety
 /// `look` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_typeface_take(typeface: FerroHandle, look: *mut FerroTypeface) -> bool {
+pub unsafe extern "C" fn ferro_dotnet_typeface_take(typeface: FerroHandle, look: *mut FerroTypeface) -> bool {
     let known = opaque::with::<Typeface, _>(typeface, |known| {
         Ok(FerroTypeface {
             font_family: opaque::insert_value::<FontFamily>(known.font_family().clone()),
@@ -123,7 +123,7 @@ pub unsafe extern "C" fn ferro_avalonia_typeface_take(typeface: FerroHandle, loo
 
 /// The fonts of the system, as the font manager has them. The handle, or `0`. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_system_fonts() -> FerroHandle {
+pub extern "C" fn ferro_dotnet_system_fonts() -> FerroHandle {
     guarded(0, || opaque::insert_rc_dyn::<dyn IFontCollection>(FontManager::current().system_fonts()))
 }
 
@@ -142,7 +142,7 @@ pub struct FontCalls {
     pub nearest: unsafe extern "C" fn(*mut c_void, *const u8, i64, i32, i32, i32) -> FerroHandle,
     /// A typeface that is made from another one, whose handle .NET gets.
     pub synthetic: unsafe extern "C" fn(*mut c_void, FerroHandle, i32, i32, i32) -> FerroHandle,
-    /// The typefaces of a family, for which it calls [`ferro_avalonia_font_faces_give`] with the last value.
+    /// The typefaces of a family, for which it calls [`ferro_dotnet_font_faces_give`] with the last value.
     pub faces: unsafe extern "C" fn(*mut c_void, *const u8, i64, *mut c_void),
     /// The typeface for a character: the code point, the three numbers, the name of a family, the culture, and the place for the answer.
     pub matches: unsafe extern "C" fn(*mut c_void, i32, i32, i32, i32, *const u8, i64, *const u8, i64, *mut FerroTypeface) -> bool,
@@ -161,7 +161,7 @@ ferroui_base::ferro_thread_local! {
 /// # Safety
 /// `calls` points to a table of functions that live as long as the process.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_font_calls(calls: *const FontCalls) {
+pub unsafe extern "C" fn ferro_dotnet_font_calls(calls: *const FontCalls) {
     // SAFETY: the caller's.
     CALLS.with(|slot| slot.set(Some(unsafe { *calls })));
 }
@@ -171,7 +171,7 @@ pub unsafe extern "C" fn ferro_avalonia_font_calls(calls: *const FontCalls) {
 /// # Safety
 /// `into` is what the question came with, which is not answered yet, and `faces` has `count` typefaces, whose handles live through the call.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_font_faces_give(into: *mut c_void, faces: *const FerroTypeface, count: i64) {
+pub unsafe extern "C" fn ferro_dotnet_font_faces_give(into: *mut c_void, faces: *const FerroTypeface, count: i64) {
     // SAFETY: as the caller says.
     unsafe { *into.cast::<Option<Vec<Typeface>>>() = Some(slice(faces, count).iter().map(FerroTypeface::typeface).collect()) };
 }
@@ -358,13 +358,13 @@ impl IFontCollection for ForeignFontCollection {
 }
 
 /// Makes a collection of fonts with a key (`fonts:App`). The handle of it as a collection that is asked, and in `filled` as one
-/// fonts are added to; `0` for a key that is no address. `own` is the handle of the object ([`crate::managed::ferro_avalonia_template`]) where
+/// fonts are added to; `0` for a key that is no address. `own` is the handle of the object ([`crate::managed::ferro_dotnet_template`]) where
 /// its class finds fonts itself, else `0`. UI thread only.
 ///
 /// # Safety
 /// `key` has `key_length` bytes, and `filled` is writable.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_font_collection(key: *const c_char, key_length: i64, filled: *mut FerroHandle, own: FerroHandle) -> FerroHandle {
+pub unsafe extern "C" fn ferro_dotnet_font_collection(key: *const c_char, key_length: i64, filled: *mut FerroHandle, own: FerroHandle) -> FerroHandle {
     // SAFETY: as the caller says.
     let key = std::str::from_utf8(unsafe { slice(key.cast(), key_length) }).ok().and_then(|key| UriRef::parse_absolute(key).ok());
     let Some(key) = key else {
@@ -379,12 +379,12 @@ pub unsafe extern "C" fn ferro_avalonia_font_collection(key: *const c_char, key_
 }
 
 /// Gives the font manager a collection of .NET, whose object it keeps until the fonts are taken away: by its handle, or with `0` one that has nothing of
-/// FerroUI, by its key and the handle `own` of its object ([`crate::managed::ferro_avalonia_template`]). UI thread only.
+/// FerroUI, by its key and the handle `own` of its object ([`crate::managed::ferro_dotnet_template`]). UI thread only.
 ///
 /// # Safety
 /// `key` has `key_length` bytes, and `object` is what .NET keeps the object as.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_font_collection_add(collection: FerroHandle, key: *const c_char, key_length: i64, own: FerroHandle, object: *const Form) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_font_collection_add(collection: FerroHandle, key: *const c_char, key_length: i64, own: FerroHandle, object: *const Form) -> FerroStatus {
     shim::run(|| {
         // SAFETY: as the caller says. The object is let go whatever comes after it.
         let (kept, key) = unsafe { (ManagedObject::new(*object), shim::text(key, key_length)?) };
@@ -409,7 +409,7 @@ pub unsafe extern "C" fn ferro_avalonia_font_collection_add(collection: FerroHan
 /// # Safety
 /// `key` has `key_length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_font_collection_remove(key: *const c_char, key_length: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_font_collection_remove(key: *const c_char, key_length: i64) -> FerroStatus {
     shim::run(|| {
         // SAFETY: as the caller says.
         let key = UriRef::parse_absolute(unsafe { shim::text(key, key_length)? }).map_err(|error| shim::failed_as(FERRO_INVALID_ARGUMENT, &error))?;
@@ -424,7 +424,7 @@ pub unsafe extern "C" fn ferro_avalonia_font_collection_remove(key: *const c_cha
 /// # Safety
 /// `keys` has `keys_count` numbers, and `typefaces` `typefaces_count` handles.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_font_nearest(keys: *const i32, keys_count: i64, typefaces: *const FerroHandle, typefaces_count: i64) -> i64 {
+pub unsafe extern "C" fn ferro_dotnet_font_nearest(keys: *const i32, keys_count: i64, typefaces: *const FerroHandle, typefaces_count: i64) -> i64 {
     // SAFETY: the caller's; a key is three numbers.
     let (keys, typefaces) = unsafe { (slice(keys.cast::<FerroBaseFontCollectionKey>(), keys_count / 3), slice(typefaces, typefaces_count)) };
     let Some(Ok(wanted)) = keys.last().map(|key| key.into_rust()) else { return -1 };

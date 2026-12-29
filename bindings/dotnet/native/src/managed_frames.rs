@@ -51,7 +51,7 @@ ferroui_base::ferro_thread_local! {
 /// # Safety
 /// `object` is the address of an object, and `out` can be written. Who has the list reads each value of it once: a handle there is theirs.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_store_frames(object: *const FerroObject, out: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_store_frames(object: *const FerroObject, out: *mut FerroSlice) -> FerroStatus {
     // SAFETY: the caller's.
     let object = unsafe { &*object };
     let (mut all, mut texts) = (Vec::new(), Vec::new());
@@ -130,7 +130,7 @@ pub(crate) mod tests {
         let mut items = FerroSlice { data: std::ptr::null(), count: 0, item_size: 0, token: 0 };
         // SAFETY: the object lives through the call, and the list is this one's until it is given back.
         let forms = unsafe {
-            assert_eq!(ferro_avalonia_store_frames(element, &mut items), FERRO_OK);
+            assert_eq!(ferro_dotnet_store_frames(element, &mut items), FERRO_OK);
             slice(items.data.cast::<FrameForm>(), items.count)
         };
         // SAFETY: a name is a text of the property.

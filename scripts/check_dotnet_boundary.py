@@ -39,11 +39,11 @@ import argparse, collections, ctypes as c, json, os, pathlib, re, selectors, shu
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCES = ['bindings/dotnet/native/src', *(f'src/FerroUI.CApi{part}' for part in ('', '.App', '.Base', '.Controls', '.Controls.Extra', '.Frameworks', '.Platform'))]
-IDS = ROOT / 'bindings/dotnet/src/FerroUI.Avalonia.Interop/Generated/FerroIds.g.cs'
+IDS = ROOT / 'bindings/dotnet/src/FerroUI.DotNet.Interop/Generated/FerroIds.g.cs'
 LIST = ROOT / 'bindings/dotnet/native/boundary.json'
 FLAGS = ROOT / 'bindings/dotnet/native/src/backend.rs'
 BOUND = ROOT / 'bindings/dotnet/native/src/bound.rs'
-# What a library for this check can have (`ferro_avalonia_capabilities`) and what it can be linked to. Everything else is refused.
+# What a library for this check can have (`ferro_dotnet_capabilities`) and what it can be linked to. Everything else is refused.
 HAS = re.compile(r'HEADLESS|VELLO|SHARED_\w+|THEME_\w+|COLOR_PICKER|RUNTIME_MARKUP')
 LINKED = re.compile(r'/usr/lib/\S+|/System/Library/Frameworks/(CoreFoundation|Foundation|CoreText|CoreGraphics|IOKit|Security)\.framework/\S+')
 DESKTOP = re.compile(r'/(AppKit|Cocoa|Carbon|UserNotifications|WebKit|HIToolbox|SkyLight|Metal|AVFoundation|UniformTypeIdentifiers|LaunchServices)\.framework/')
@@ -161,7 +161,7 @@ def plan(only):
         'properties': {name: number for name, number in numbers('Properties').items() if not re.search(values['properties'], name)},
         'refused': [(name, int(bit)) for name, bit in re.findall(r'const FERRO_CAP_(\w+): u64 = 1 << (\d+);', flags) if not HAS.fullmatch(name)],
         'is_part': bool(only),
-    }, sorted(name for name in found if name.startswith('ferro_avalonia_') and name not in left and name not in called), sorted(name for name in [*called, *left] if name not in found)
+    }, sorted(name for name in found if name.startswith('ferro_dotnet_') and name not in left and name not in called), sorted(name for name in [*called, *left] if name not in found)
 
 
 def report(unlisted, gone):
@@ -298,11 +298,11 @@ class Calls:
 
     def address(self, type_, which):
         library = self.library
-        if type_.endswith('TypeInfo'): return library.call('ferro_avalonia_type', [c.c_int64(library.types[OTHERS[which % len(OTHERS)]])], c.c_void_p)
+        if type_.endswith('TypeInfo'): return library.call('ferro_dotnet_type', [c.c_int64(library.types[OTHERS[which % len(OTHERS)]])], c.c_void_p)
         if type_.endswith('FerroProperty'):
             numbers = list(library.properties.values())
-            return library.call('ferro_avalonia_property', [c.c_int64(numbers[which * 131 % len(numbers)])], c.c_void_p) if hasattr(library.library, 'ferro_avalonia_property') else 0
-        return library.call('ferro_avalonia_object_address', [c.c_uint64(self.handle('', 1, which + 1))], c.c_void_p)
+            return library.call('ferro_dotnet_property', [c.c_int64(numbers[which * 131 % len(numbers)])], c.c_void_p) if hasattr(library.library, 'ferro_dotnet_property') else 0
+        return library.call('ferro_dotnet_object_address', [c.c_uint64(self.handle('', 1, which + 1))], c.c_void_p)
 
     def end(self):
         for handle in self.kept: self.library.call('ferro_release', [c.c_uint64(handle)])
@@ -344,17 +344,17 @@ def child(path, folder, start):
     os.chdir(folder)
     given = json.loads((folder / 'plan.json').read_text(encoding='utf-8'))
     library = Library(path, given)
-    has = library.call('ferro_avalonia_capabilities', [], c.c_uint64)
+    has = library.call('ferro_dotnet_capabilities', [], c.c_uint64)
     if wrong := [name for name, bit in given['refused'] if has >> bit & 1] + loaded(system):
         say('none this library reaches the system: ' + ', '.join(wrong))
         return 2
     # The platform without a screen (1), the renderer that draws nothing (12) and the simple theme (2).
-    status = library.call('ferro_avalonia_init_backend', [c.c_int32(1), c.c_int32(12), c.c_int32(2), c.c_uint64(0)], c.c_int32)
-    if status != 0 or library.call('ferro_avalonia_active_windowing', [], c.c_int32) != 1 or loaded(system):
+    status = library.call('ferro_dotnet_init_backend', [c.c_int32(1), c.c_int32(12), c.c_int32(2), c.c_uint64(0)], c.c_int32)
+    if status != 0 or library.call('ferro_dotnet_active_windowing', [], c.c_int32) != 1 or loaded(system):
         say(f'none the library does not start without a screen: {status} {" ".join(loaded(system))}')
         return 2
     calls, number = Calls(library), 0
-    jobs = lambda: library.call('ferro_avalonia_run_jobs', [c.c_int32(-5)], c.c_int32)
+    jobs = lambda: library.call('ferro_dotnet_run_jobs', [c.c_int32(-5)], c.c_int32)
     # What makes an object comes first: the others are called with what it made.
     names = sorted(library.functions, key=lambda name: (not re.search(r'_new$|_new_|_with_|_from_|_create', name), name))
     for name in names:
@@ -404,7 +404,7 @@ def child(path, folder, start):
             say(f'{number} {name} layout {which}')
             library.call('ferro_set_handle', [c.c_uint64(window), c.c_int64(library.properties['Content']), handle], c.c_int32)
             jobs()
-            library.call('ferro_avalonia_element_measure', [handle, c.c_double(100), c.c_double(100)], c.c_int32)
+            library.call('ferro_dotnet_element_measure', [handle, c.c_double(100), c.c_double(100)], c.c_int32)
             library.call('ferro_set_handle', [c.c_uint64(window), c.c_int64(library.properties['Content']), c.c_uint64(0)], c.c_int32)
             jobs()
             for one in (handle, other): library.call('ferro_release', [one])

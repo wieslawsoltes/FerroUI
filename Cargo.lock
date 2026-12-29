@@ -1945,57 +1945,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ferroui-avalonia-native"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferroui-android",
- "ferroui-base",
- "ferroui-browser",
- "ferroui-capi",
- "ferroui-capi-base",
- "ferroui-capi-controls",
- "ferroui-capi-controls-extra",
- "ferroui-capi-frameworks",
- "ferroui-capi-platform",
- "ferroui-controls",
- "ferroui-controls-color-picker",
- "ferroui-controls-opengl",
- "ferroui-designer-support",
- "ferroui-dialogs",
- "ferroui-direct2d",
- "ferroui-harfbuzz",
- "ferroui-headless",
- "ferroui-ios",
- "ferroui-linuxframebuffer",
- "ferroui-markup",
- "ferroui-markup-xaml",
- "ferroui-markup-xaml-loader",
- "ferroui-native",
- "ferroui-opengl",
- "ferroui-platform-integration",
- "ferroui-progpu",
- "ferroui-progpu-integration",
- "ferroui-progpu-rust",
- "ferroui-quartz",
- "ferroui-remote-protocol",
- "ferroui-skia",
- "ferroui-skia-capi",
- "ferroui-themes-fluent",
- "ferroui-themes-macos",
- "ferroui-themes-material",
- "ferroui-themes-simple",
- "ferroui-themes-winui",
- "ferroui-vello",
- "ferroui-vulkan",
- "ferroui-wayland",
- "ferroui-win32",
- "ferroui-x11",
- "skia-safe",
- "url",
- "xamlx",
-]
-
-[[package]]
 name = "ferroui-base"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -3094,6 +3043,57 @@ dependencies = [
  "kurbo",
  "naga 30.0.1",
  "windows 0.62.2",
+]
+
+[[package]]
+name = "ferroui-dotnet-native"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-android",
+ "ferroui-base",
+ "ferroui-browser",
+ "ferroui-capi",
+ "ferroui-capi-base",
+ "ferroui-capi-controls",
+ "ferroui-capi-controls-extra",
+ "ferroui-capi-frameworks",
+ "ferroui-capi-platform",
+ "ferroui-controls",
+ "ferroui-controls-color-picker",
+ "ferroui-controls-opengl",
+ "ferroui-designer-support",
+ "ferroui-dialogs",
+ "ferroui-direct2d",
+ "ferroui-harfbuzz",
+ "ferroui-headless",
+ "ferroui-ios",
+ "ferroui-linuxframebuffer",
+ "ferroui-markup",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-native",
+ "ferroui-opengl",
+ "ferroui-platform-integration",
+ "ferroui-progpu",
+ "ferroui-progpu-integration",
+ "ferroui-progpu-rust",
+ "ferroui-quartz",
+ "ferroui-remote-protocol",
+ "ferroui-skia",
+ "ferroui-skia-capi",
+ "ferroui-themes-fluent",
+ "ferroui-themes-macos",
+ "ferroui-themes-material",
+ "ferroui-themes-simple",
+ "ferroui-themes-winui",
+ "ferroui-vello",
+ "ferroui-vulkan",
+ "ferroui-wayland",
+ "ferroui-win32",
+ "ferroui-x11",
+ "skia-safe",
+ "url",
+ "xamlx",
 ]
 
 [[package]]

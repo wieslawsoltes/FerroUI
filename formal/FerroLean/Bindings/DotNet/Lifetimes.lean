@@ -56,24 +56,24 @@ structure Life where
 
 private def native (file name : String) : Option CodePlace := some ⟨"bindings/dotnet/native/src/" ++ file ++ ".rs", name⟩
 private def base (file name : String) : Option CodePlace :=
-  some ⟨"bindings/dotnet/src/Avalonia.Base/Runtime/" ++ file ++ "Runtime.cs", name⟩
-private def interop (file name : String) : Option CodePlace := some ⟨"bindings/dotnet/src/FerroUI.Avalonia.Interop/" ++ file ++ ".cs", name⟩
+  some ⟨"bindings/dotnet/src/FerroUI.Base/Runtime/" ++ file ++ "Runtime.cs", name⟩
+private def interop (file name : String) : Option CodePlace := some ⟨"bindings/dotnet/src/FerroUI.DotNet.Interop/" ++ file ++ ".cs", name⟩
 
 def today : List Life := [
   { kind := .element, title := "Element of FerroUI", holders := "its .NET object by a counted handle, its parent", bytes := "1,024 in FerroUI"
     stages := [⟨"held by its .NET object", true⟩, ⟨"in the tree as well", true⟩, ⟨"handle in the queue", false⟩, gone]
-    turns := [⟨0, 1, .asked, "added to a parent", .ui, native "managed_trees" "ferro_avalonia_tree_change"⟩,
-      ⟨1, 0, .asked, "removed", .ui, native "managed_trees" "ferro_avalonia_tree_change"⟩,
+    turns := [⟨0, 1, .asked, "added to a parent", .ui, native "managed_trees" "ferro_dotnet_tree_change"⟩,
+      ⟨1, 0, .asked, "removed", .ui, native "managed_trees" "ferro_dotnet_tree_change"⟩,
       ⟨0, 2, .collector, "its memory is gone, and the look after the collection queues the handle", .any, interop "FerroElements" "Look"⟩,
       ⟨2, 3, .dispatcher, "all that wait are taken back in one pass", .ui, native "managed_released" "take_back"⟩] },
   { kind := .netObject, title := ".NET object of an element", holders := "the application, the children of a panel, the element that shows it", bytes := "144 in .NET"
     stages := [⟨"referred to", true⟩, ⟨"nobody refers to it", false⟩, gone]
     turns := [⟨0, 1, .asked, "the last reference goes", .ui, base "Trees" "LetGo"⟩,
-      ⟨1, 2, .collector, "collected; FerroUI keeps only a weak handle", .any, base "AvaloniaObject" "AvaloniaObject"⟩] },
+      ⟨1, 2, .collector, "collected; FerroUI keeps only a weak handle", .any, base "FerroObject" "FerroObject"⟩] },
   { kind := .weakHandle, title := "Weak handle", holders := "FerroUI, the forms of objects its object kept", bytes := "8 in the runtime, for ever"
     stages := [⟨"stands for the object", true⟩, ⟨"stands for nothing; forms may name it", false⟩, ⟨"freed", false⟩]
     turns := [⟨0, 1, .asked, "the object is released", .ui, native "managed_released" "take_back"⟩,
-      ⟨1, 2, .atOnce, "waits for the next object, and is never given back", .ui, native "managed_released" "ferro_avalonia_unused_weak"⟩] },
+      ⟨1, 2, .atOnce, "waits for the next object, and is never given back", .ui, native "managed_released" "ferro_dotnet_unused_weak"⟩] },
   { kind := .record, title := "Record of an element", holders := "the element, by its number; the list of changes may name it", bytes := "64 in FerroUI, for ever"
     stages := [⟨"of an element", true⟩, ⟨"empty, until another element has the handle", false⟩, gone]
     turns := [⟨0, 1, .asked, "the .NET object is released", .ui, native "records" "take_record"⟩,
@@ -85,7 +85,7 @@ def today : List Life := [
       ⟨1, 2, .dispatcher, "the list is taken", .ui, interop "FerroHeld" "TakeAll"⟩] },
   { kind := .source, title := "Source of values", holders := "the store of its object", bytes := "not counted"
     stages := [⟨"in the store", true⟩, ⟨"store or object dropped it", false⟩, gone]
-    turns := [⟨0, 1, .asked, "ended, or its object is gone", .ui, native "store" "ferro_avalonia_store_end"⟩,
+    turns := [⟨0, 1, .asked, "ended, or its object is gone", .ui, native "store" "ferro_dotnet_store_end"⟩,
       ⟨1, 2, .atOnce, "freed; its number waits for the next sweep", .ui, native "store" "is_gone"⟩] },
   { kind := .subscription, title := "Handler of an event of FerroUI", holders := "a static table of .NET", bytes := "16 in .NET"
     stages := [⟨"in the table", true⟩, ⟨"taken out, its number reserved", false⟩, gone]

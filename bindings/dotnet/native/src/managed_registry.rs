@@ -1,7 +1,7 @@
-//! What the classes of .NET have registered: the tables of `AvaloniaPropertyRegistry`.
+//! What the classes of .NET have registered: the tables of `FerroPropertyRegistry`.
 //!
 //! A property is an object of .NET and goes by its number there; what `AddOwner` makes of a direct property is another object with the same
-//! `id`. A class goes by the address of its type. What a class derives from is told once ([`ferro_avalonia_registry_type`]): a question about
+//! `id`. A class goes by the address of its type. What a class derives from is told once ([`ferro_dotnet_registry_type`]): a question about
 //! a class of which that is not known yet has the answer [`UNKNOWN`]. Any other negative answer is the status of a failure.
 //!
 //! Every thread may register and ask, as .NET runs the constructor of a class where the class is used first.
@@ -49,7 +49,7 @@ struct Tables {
 }
 
 static TABLES: Mutex<Option<Tables>> = Mutex::new(None);
-/// Counts what may change an answer of [`ferro_avalonia_registry_find_registered_direct`].
+/// Counts what may change an answer of [`ferro_dotnet_registry_find_registered_direct`].
 static VERSION: AtomicU32 = AtomicU32::new(0);
 
 /// The answers of a thread for the direct properties: each read or write of one asks. They are those of a version.
@@ -120,7 +120,7 @@ fn add(list: &mut Vec<Registered>, property: Registered) -> bool {
 
 /// A new registry, by its number.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_registry_new() -> i32 {
+pub extern "C" fn ferro_dotnet_registry_new() -> i32 {
     with(|tables| {
         tables.registries.push(None);
         tables.registries.len() as i32
@@ -129,13 +129,13 @@ pub extern "C" fn ferro_avalonia_registry_new() -> i32 {
 
 /// .NET has let a registry go.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_registry_free(registry: i32) {
+pub extern "C" fn ferro_dotnet_registry_free(registry: i32) {
     with(|tables| tables.registries[registry as usize - 1] = None);
 }
 
 /// Tells what a type derives from, 0 for nothing. The answer is whether that was not known.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_registry_type(type_: isize, base: isize) -> bool {
+pub extern "C" fn ferro_dotnet_registry_type(type_: isize, base: isize) -> bool {
     with(|tables| tables.bases.insert(type_ as usize, base as usize).is_none())
 }
 
@@ -144,7 +144,7 @@ pub extern "C" fn ferro_avalonia_registry_type(type_: isize, base: isize) -> boo
 /// # Safety
 /// `name` is a text of `length` units.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_registry_register(registry: i32, type_: isize, number: i32, id: i32, is_direct: bool, inherits: bool, name: *const u16, length: i32) {
+pub unsafe extern "C" fn ferro_dotnet_registry_register(registry: i32, type_: isize, number: i32, id: i32, is_direct: bool, inherits: bool, name: *const u16, length: i32) {
     // SAFETY: as the caller says.
     let name = unsafe { std::slice::from_raw_parts(name, length as usize) }.into();
     with(|tables| add(&mut tables.registry(registry).classes.entry(type_ as usize).or_default().own, Registered { number, id, is_direct, inherits, name }));
@@ -158,7 +158,7 @@ pub unsafe extern "C" fn ferro_avalonia_registry_register(registry: i32, type_: 
 /// # Safety
 /// `name` is a text of `length` units.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_registry_register_attached(registry: i32, type_: isize, number: i32, id: i32, is_attached: bool, inherits: bool, name: *const u16, length: i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_registry_register_attached(registry: i32, type_: isize, number: i32, id: i32, is_attached: bool, inherits: bool, name: *const u16, length: i32) -> FerroStatus {
     if is_attached {
         // SAFETY: as the caller says.
         let name = unsafe { std::slice::from_raw_parts(name, length as usize) }.into();
@@ -175,7 +175,7 @@ pub unsafe extern "C" fn ferro_avalonia_registry_register_attached(registry: i32
 /// # Safety
 /// `numbers` has room for `capacity` numbers. The answer is how many there are.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_registry_properties(registry: i32, numbers: *mut i32, capacity: i32) -> i32 {
+pub unsafe extern "C" fn ferro_dotnet_registry_properties(registry: i32, numbers: *mut i32, capacity: i32) -> i32 {
     with(|tables| {
         let mut all: Vec<_> = tables.registry(registry).classes.values().flat_map(|class| &class.own).map(|property| (property.id, property.number)).collect();
         all.sort_shared_by(Ord::cmp);
@@ -193,7 +193,7 @@ pub unsafe extern "C" fn ferro_avalonia_registry_properties(registry: i32, numbe
 /// # Safety
 /// `numbers` has room for `capacity` numbers. The answer is how many there are.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_registry_get_registered(registry: i32, type_: isize, numbers: *mut i32, capacity: i32) -> i32 {
+pub unsafe extern "C" fn ferro_dotnet_registry_get_registered(registry: i32, type_: isize, numbers: *mut i32, capacity: i32) -> i32 {
     // SAFETY: as the caller says.
     unsafe { list(registry, type_ as usize, numbers, capacity, |class, take| class.own.iter().for_each(take)) }
 }
@@ -203,7 +203,7 @@ pub unsafe extern "C" fn ferro_avalonia_registry_get_registered(registry: i32, t
 /// # Safety
 /// `numbers` has room for `capacity` numbers. The answer is how many there are.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_registry_get_registered_attached(registry: i32, type_: isize, numbers: *mut i32, capacity: i32) -> i32 {
+pub unsafe extern "C" fn ferro_dotnet_registry_get_registered_attached(registry: i32, type_: isize, numbers: *mut i32, capacity: i32) -> i32 {
     // SAFETY: as the caller says.
     unsafe { list(registry, type_ as usize, numbers, capacity, |class, take| class.attached.iter().for_each(take)) }
 }
@@ -213,7 +213,7 @@ pub unsafe extern "C" fn ferro_avalonia_registry_get_registered_attached(registr
 /// # Safety
 /// `numbers` has room for `capacity` numbers. The answer is how many there are.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_registry_get_registered_direct(registry: i32, type_: isize, numbers: *mut i32, capacity: i32) -> i32 {
+pub unsafe extern "C" fn ferro_dotnet_registry_get_registered_direct(registry: i32, type_: isize, numbers: *mut i32, capacity: i32) -> i32 {
     // SAFETY: as the caller says.
     unsafe { list(registry, type_ as usize, numbers, capacity, |class, take| class.own.iter().filter(|property| property.is_direct).for_each(take)) }
 }
@@ -223,7 +223,7 @@ pub unsafe extern "C" fn ferro_avalonia_registry_get_registered_direct(registry:
 /// # Safety
 /// `numbers` has room for `capacity` numbers. The answer is how many there are.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_registry_get_registered_inherited(registry: i32, type_: isize, numbers: *mut i32, capacity: i32) -> i32 {
+pub unsafe extern "C" fn ferro_dotnet_registry_get_registered_inherited(registry: i32, type_: isize, numbers: *mut i32, capacity: i32) -> i32 {
     let mut known = Vec::new();
     // SAFETY: as the caller says.
     let own = unsafe {
@@ -252,7 +252,7 @@ pub unsafe extern "C" fn ferro_avalonia_registry_get_registered_inherited(regist
 /// # Safety
 /// `name` is a text of `length` units.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_registry_find_registered(registry: i32, type_: isize, name: *const u16, length: i32) -> i32 {
+pub unsafe extern "C" fn ferro_dotnet_registry_find_registered(registry: i32, type_: isize, name: *const u16, length: i32) -> i32 {
     // SAFETY: as the caller says.
     let name = unsafe { std::slice::from_raw_parts(name, length as usize) };
     if name.contains(&u16::from(b'.')) {
@@ -265,7 +265,7 @@ pub unsafe extern "C" fn ferro_avalonia_registry_find_registered(registry: i32, 
 /// The direct property with an `id` a class or the nearest it derives from has registered, 0 for none. The one asked with is that of its
 /// owner, which .NET sees before it asks.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_registry_find_registered_direct(registry: i32, type_: isize, owner: isize, number: i32, id: i32) -> i32 {
+pub extern "C" fn ferro_dotnet_registry_find_registered_direct(registry: i32, type_: isize, owner: isize, number: i32, id: i32) -> i32 {
     let _leaf = crate::managed::leaf();
     if owner == type_ {
         return number;
@@ -290,7 +290,7 @@ pub extern "C" fn ferro_avalonia_registry_find_registered_direct(registry: i32, 
 
 /// Whether a class or one it derives from has a property, or can have a value of it as an attached one.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_registry_is_registered(registry: i32, type_: isize, id: i32) -> i32 {
+pub extern "C" fn ferro_dotnet_registry_is_registered(registry: i32, type_: isize, id: i32) -> i32 {
     let has = |list: &[Registered]| list.iter().any(|property| property.id == id);
     with(|tables| tables.walk(registry, type_ as usize, |class| (has(&class.own) || has(&class.attached)).then_some(1)))
         .map_or_else(|unknown| unknown, |found| found.unwrap_or(0))
@@ -306,13 +306,13 @@ mod tests {
     fn register(registry: i32, type_: isize, number: i32, id: i32, is_direct: bool, inherits: bool, name: &str) {
         let name: Vec<u16> = name.encode_utf16().collect();
         // SAFETY: the name lives as long as the call.
-        unsafe { ferro_avalonia_registry_register(registry, type_, number, id, is_direct, inherits, name.as_ptr(), name.len() as i32) }
+        unsafe { ferro_dotnet_registry_register(registry, type_, number, id, is_direct, inherits, name.as_ptr(), name.len() as i32) }
     }
 
     fn attach(registry: i32, type_: isize, id: i32, is_attached: bool) -> FerroStatus {
         let name = [u16::from(b'a')];
         // SAFETY: the name lives as long as the call.
-        unsafe { ferro_avalonia_registry_register_attached(registry, type_, id, id, is_attached, true, name.as_ptr(), 1) }
+        unsafe { ferro_dotnet_registry_register_attached(registry, type_, id, id, is_attached, true, name.as_ptr(), 1) }
     }
 
     fn numbers(of: unsafe extern "C" fn(i32, isize, *mut i32, i32) -> i32, registry: i32, type_: isize) -> Vec<i32> {
@@ -326,49 +326,49 @@ mod tests {
     fn find(registry: i32, type_: isize, name: &str) -> i32 {
         let name: Vec<u16> = name.encode_utf16().collect();
         // SAFETY: the name lives as long as the call.
-        unsafe { ferro_avalonia_registry_find_registered(registry, type_, name.as_ptr(), name.len() as i32) }
+        unsafe { ferro_dotnet_registry_find_registered(registry, type_, name.as_ptr(), name.len() as i32) }
     }
 
     #[test]
     fn a_class_has_what_it_and_its_bases_registered() {
-        let registry = ferro_avalonia_registry_new();
+        let registry = ferro_dotnet_registry_new();
         register(registry, ANIMAL, 1, 1, false, true, "Name");
         register(registry, CAT, 2, 2, true, false, "Lives");
         assert_eq!(find(registry, 0x7000, "Name"), UNKNOWN);
-        ferro_avalonia_registry_type(ANIMAL, 0);
-        ferro_avalonia_registry_type(CAT, ANIMAL);
-        assert_eq!(numbers(ferro_avalonia_registry_get_registered, registry, CAT), [2, 1]);
-        assert_eq!(numbers(ferro_avalonia_registry_get_registered_direct, registry, CAT), [2]);
+        ferro_dotnet_registry_type(ANIMAL, 0);
+        ferro_dotnet_registry_type(CAT, ANIMAL);
+        assert_eq!(numbers(ferro_dotnet_registry_get_registered, registry, CAT), [2, 1]);
+        assert_eq!(numbers(ferro_dotnet_registry_get_registered_direct, registry, CAT), [2]);
         assert_eq!((find(registry, CAT, "Name"), find(registry, ANIMAL, "Lives")), (1, 0));
-        assert_eq!((ferro_avalonia_registry_is_registered(registry, CAT, 1), ferro_avalonia_registry_is_registered(registry, ANIMAL, 2)), (1, 0));
+        assert_eq!((ferro_dotnet_registry_is_registered(registry, CAT, 1), ferro_dotnet_registry_is_registered(registry, ANIMAL, 2)), (1, 0));
         // Another registry has nothing of it.
-        assert_eq!(find(ferro_avalonia_registry_new(), CAT, "Name"), 0);
+        assert_eq!(find(ferro_dotnet_registry_new(), CAT, "Name"), 0);
     }
 
     #[test]
     fn the_nearest_owner_of_a_direct_property_answers() {
-        let registry = ferro_avalonia_registry_new();
-        ferro_avalonia_registry_type(ANIMAL, 0);
-        ferro_avalonia_registry_type(CAT, ANIMAL);
+        let registry = ferro_dotnet_registry_new();
+        ferro_dotnet_registry_type(ANIMAL, 0);
+        ferro_dotnet_registry_type(CAT, ANIMAL);
         register(registry, ANIMAL, 5, 5, true, false, "Age");
-        assert_eq!(ferro_avalonia_registry_find_registered_direct(registry, CAT, 0, 0, 5), 5);
+        assert_eq!(ferro_dotnet_registry_find_registered_direct(registry, CAT, 0, 0, 5), 5);
         register(registry, CAT, 6, 5, true, false, "Age");
-        assert_eq!(ferro_avalonia_registry_find_registered_direct(registry, CAT, 0, 0, 5), 6);
-        assert_eq!(ferro_avalonia_registry_find_registered_direct(registry, ANIMAL, 0, 0, 5), 5);
-        assert_eq!(ferro_avalonia_registry_find_registered_direct(registry, ANIMAL, 0, 0, 9), 0);
-        assert_eq!(ferro_avalonia_registry_find_registered_direct(registry, ANIMAL, ANIMAL, 3, 9), 3);
+        assert_eq!(ferro_dotnet_registry_find_registered_direct(registry, CAT, 0, 0, 5), 6);
+        assert_eq!(ferro_dotnet_registry_find_registered_direct(registry, ANIMAL, 0, 0, 5), 5);
+        assert_eq!(ferro_dotnet_registry_find_registered_direct(registry, ANIMAL, 0, 0, 9), 0);
+        assert_eq!(ferro_dotnet_registry_find_registered_direct(registry, ANIMAL, ANIMAL, 3, 9), 3);
     }
 
     #[test]
     fn an_attached_property_is_inherited_once() {
-        let registry = ferro_avalonia_registry_new();
-        ferro_avalonia_registry_type(ANIMAL, 0);
+        let registry = ferro_dotnet_registry_new();
+        ferro_dotnet_registry_type(ANIMAL, 0);
         register(registry, ANIMAL, 7, 7, false, true, "a");
         assert_eq!(attach(registry, ANIMAL, 7, true), FERRO_OK);
         assert_eq!(attach(registry, ANIMAL, 8, true), FERRO_OK);
         assert_ne!(attach(registry, ANIMAL, 8, true), FERRO_OK);
         assert_ne!(attach(registry, ANIMAL, 9, false), FERRO_OK);
-        assert_eq!(numbers(ferro_avalonia_registry_get_registered_attached, registry, ANIMAL), [7, 8]);
-        assert_eq!(numbers(ferro_avalonia_registry_get_registered_inherited, registry, ANIMAL), [7, 8]);
+        assert_eq!(numbers(ferro_dotnet_registry_get_registered_attached, registry, ANIMAL), [7, 8]);
+        assert_eq!(numbers(ferro_dotnet_registry_get_registered_inherited, registry, ANIMAL), [7, 8]);
     }
 }

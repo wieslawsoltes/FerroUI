@@ -146,7 +146,7 @@ pub(crate) fn image_of(index: usize) -> Option<(isize, &'static Image)> {
 /// # Safety
 /// `data` has `length` bytes, which stay where they are: .NET keeps the assembly.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_markup_assembly(number: isize, data: *const u8, length: i32) {
+pub unsafe extern "C" fn ferro_dotnet_markup_assembly(number: isize, data: *const u8, length: i32) {
     let mut images = images();
     if images.iter().any(|(known, _)| *known == number) {
         return;
@@ -393,7 +393,7 @@ struct Markup {
 
 /// Types of the assemblies the markup compiler looks for its types in.
 const NEEDED: [&str; 6] = [
-    "Avalonia.Controls.Control, Avalonia.Controls",
+    "FerroUI.Controls.Control, FerroUI.Controls",
     "System.ComponentModel.TypeConverter, System.ComponentModel.TypeConverter",
     "System.ComponentModel.ISupportInitialize, System.ComponentModel.Primitives",
     "System.Windows.Input.ICommand, System.ObjectModel",
@@ -429,7 +429,7 @@ fn markup() -> &'static Markup {
     })
 }
 
-const CONTENT: &str = "Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupContent";
+const CONTENT: &str = "FerroUI.Markup.Xaml.XamlIl.Runtime.MarkupContent";
 
 /// Keeps the builder of content until .NET releases its handle, and gives .NET a delegate of a type that calls it: the method `name` of the object
 /// that has the handle.
@@ -514,26 +514,26 @@ fn provider(services: MarkupValue) -> Option<Rc<dyn IServiceProvider>> {
 /// # Safety
 /// `host` is a table of functions that stay callable.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_markup_host(host: *const MarkupCalls) {
+pub unsafe extern "C" fn ferro_dotnet_markup_host(host: *const MarkupCalls) {
     // SAFETY: the caller's.
     HOST.store(Box::leak(Box::new(unsafe { *host })), Ordering::Release);
 }
 
 fn diagnose(handler: &MarkupValue, diagnostic: &RuntimeXamlDiagnostic) -> XamlResult<RuntimeXamlDiagnosticSeverity> {
     use RuntimeXamlDiagnosticSeverity::{Error, Fatal, Info, Warning};
-    const DIAGNOSTIC: &str = "Avalonia.Markup.Xaml.RuntimeXamlDiagnostic";
+    const DIAGNOSTIC: &str = "FerroUI.Markup.Xaml.RuntimeXamlDiagnostic";
     let severity = match diagnostic.severity {
         Info => 1,
         Warning => 2,
         Error => 3,
         Fatal => 4,
     };
-    let severity = ManagedEnum { type_id: type_named("Avalonia.Markup.Xaml.RuntimeXamlDiagnosticSeverity"), value: severity };
+    let severity = ManagedEnum { type_id: type_named("FerroUI.Markup.Xaml.RuntimeXamlDiagnosticSeverity"), value: severity };
     let (line, position) = (diagnostic.line_number.unwrap_or_default(), diagnostic.line_position.unwrap_or_default());
     let arguments = [boxed(diagnostic.id.replacen("FRN", "AVLN", 1)), boxed(severity), boxed(net_name(&diagnostic.title)), boxed(line), boxed(position)];
     let told = ask(DIAGNOSTIC, ".ctor", &[""; 5], &arguments)?;
     ask(DIAGNOSTIC, "set_Document", &[""], &[told.clone(), diagnostic.document.clone().and_then(boxed)])?;
-    let answer = ask("Avalonia.Markup.Xaml.RuntimeXamlLoaderConfiguration+XamlDiagnosticFunc", "Invoke", &[""], &[handler.clone(), told])?;
+    let answer = ask("FerroUI.Markup.Xaml.RuntimeXamlLoaderConfiguration+XamlDiagnosticFunc", "Invoke", &[""], &[handler.clone(), told])?;
     let answer = ask("System.Convert", "ToInt32", &["System.Object"], &[answer])?;
     Ok(match from_markup_value::<i32>(&answer) {
         Some(1) => Info,
@@ -620,7 +620,7 @@ fn populating(group: &Rc<ForeignGroup>, index: usize, services: &MarkupValue) ->
     Rc::new(move |_, target| group.populate(index, provider(services.clone()), &target).map(|()| None))
 }
 
-/// Makes the object of a class that asks for the document of its name when it is made (`AvaloniaXamlLoader.Load(this)`), and gets another one
+/// Makes the object of a class that asks for the document of its name when it is made (`FerroXamlLoader.Load(this)`), and gets another one
 /// in place of it then ([`set_up`]), or afterwards where it did not ask. Nothing for a class without a document.
 fn of_class(populate: Build, type_: &dyn IXamlType, services: MarkupValue) -> XamlResult<MarkupValue> {
     let Some(class) = markup().types.numbered(ManagedType::number_of(type_)) else { return Ok(None) };
@@ -718,7 +718,7 @@ impl Document {
         if let Some(known) = self.content.get() {
             return Ok(known.clone());
         }
-        const CONFIGURATION: &str = "Avalonia.Markup.Xaml.RuntimeXamlLoaderConfiguration";
+        const CONFIGURATION: &str = "FerroUI.Markup.Xaml.RuntimeXamlLoaderConfiguration";
         let (number, assembly, _) = self.class.in_net().unwrap_or_default();
         // The assembly says whether its objects have their places in their documents.
         let of_net = ask(CONFIGURATION, ".ctor", &[], &[])?;
@@ -787,7 +787,7 @@ fn set_up(services: MarkupValue, root: MarkupValue) -> XamlResult<MarkupValue> {
     let Some(last) = all.len().checked_sub(1) else { return Ok(boxed(false)) };
     let mut at = 0;
     if last > 0 {
-        let asked = ask("Avalonia.Markup.Xaml.OwnMarkup", "Asked", &[""], std::slice::from_ref(&root))?;
+        let asked = ask("FerroUI.Markup.Xaml.OwnMarkup", "Asked", &[""], std::slice::from_ref(&root))?;
         at = from_markup_value::<i32>(&asked).map_or(0, |asked| last.min(asked as usize));
     }
     let instead = if at == last { markup.instead.borrow_mut().take_if(|(class, _)| *class == number) } else { None };
@@ -804,7 +804,7 @@ fn set_up(services: MarkupValue, root: MarkupValue) -> XamlResult<MarkupValue> {
 /// # Safety
 /// `texts` has `length` bytes, or is null; `given` has `count` values, and `result` takes one.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_markup_build(
+pub unsafe extern "C" fn ferro_dotnet_markup_build(
     content: FerroHandle, texts: *const c_char, length: i64, given: *const ValueForm, count: i32, result: *mut ValueForm,
 ) -> FerroStatus {
     // SAFETY: the caller's.
@@ -833,10 +833,10 @@ mod tests {
     #[test]
     fn names_are_exchanged() {
         for (net, ferro) in [
-            ("Avalonia", "FerroUI"),
-            ("Avalonia.Controls", "FerroUI.Controls"),
-            ("Avalonia.AvaloniaObject", "FerroUI.FerroObject"),
-            ("IAvaloniaXamlIlParentStackProvider", "IFerroXamlIlParentStackProvider"),
+            ("FerroUI", "FerroUI"),
+            ("FerroUI.Controls", "FerroUI.Controls"),
+            ("FerroUI.FerroObject", "FerroUI.FerroObject"),
+            ("IFerroXamlIlParentStackProvider", "IFerroXamlIlParentStackProvider"),
             ("System.String", "System.String"),
         ] {
             assert_eq!(ferro_name(net), ferro);
@@ -846,7 +846,7 @@ mod tests {
 
     #[test]
     fn a_document_names_its_class_in_its_first_tag() {
-        const NAMES: &str = "xmlns='https://github.com/avaloniaui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'";
+        const NAMES: &str = "xmlns='https://github.com/ferroui' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'";
         for (before, tag, class) in [
             ("", format!("<UserControl {NAMES} x:Class='Own.Card'>"), Some("Own.Card")),
             ("<?xml version='1.0'?>\n<!-- <Card x:Class='No'> -->\n", format!("<UserControl {NAMES}\n  Tag='a > b' x:Class=\" Own.Card \" >"), Some("Own.Card")),

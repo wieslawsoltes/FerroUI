@@ -2,7 +2,7 @@
 //!
 //! A property of .NET shows the value of the nearest object that has one of the two, and the object of .NET where one has both. .NET is told each change of that
 //! once, with what was shown before: an object of .NET crosses as ever, and a value of FerroUI as a number, for which .NET makes its object when somebody reads it
-//! ([`ferro_avalonia_told_value`]). Where both properties change one after the other, the first change waits as a note of what was shown, and is told with the
+//! ([`ferro_dotnet_told_value`]). Where both properties change one after the other, the first change waits as a note of what was shown, and is told with the
 //! second (`formal/FerroLean/Bindings/DotNet/Shown.lean`). Nothing is noted, kept or told for a property nobody in .NET hears.
 
 use crate::managed::{address_of, managed_of, status_of, Addresses};
@@ -20,7 +20,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
-/// A synchronous stack-scoped entry for `ferro_avalonia_told_value`, avoiding `WeakRef`/`BoxedValue` cloning and `TOLD` Vec churn
+/// A synchronous stack-scoped entry for `ferro_dotnet_told_value`, avoiding `WeakRef`/`BoxedValue` cloning and `TOLD` Vec churn
 /// when `.NET` handles a notification without reading `OldValue`/`NewValue`.
 #[derive(Clone, Copy)]
 struct LiveEntry {
@@ -46,7 +46,7 @@ fn live_stack() -> &'static LiveStack {
     LIVE_STACK.with(|stack| unsafe { &*std::ptr::from_ref(stack) })
 }
 
-/// The flags of `value_changed` for a value of FerroUI: the first number of its half is that for [`ferro_avalonia_told_value`]. The one before; the new one has
+/// The flags of `value_changed` for a value of FerroUI: the first number of its half is that for [`ferro_dotnet_told_value`]. The one before; the new one has
 /// the next bit.
 const NUMBERED: i32 = 128;
 
@@ -1000,13 +1000,13 @@ fn let_go(number: u64) {
     drop(gone);
 }
 
-/// Reads a value of FerroUI .NET was told by its number, as [`ferro_avalonia_own_object`](crate::managed_content::ferro_avalonia_own_object) does: false where the
+/// Reads a value of FerroUI .NET was told by its number, as [`ferro_dotnet_own_object`](crate::managed_content::ferro_dotnet_own_object) does: false where the
 /// call it came with is over. One that came with the answer of a write is read once. UI thread only.
 ///
 /// # Safety
 /// `form` is writable.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_told_value(number: u64, form: *mut ValueForm) -> bool {
+pub unsafe extern "C" fn ferro_dotnet_told_value(number: u64, form: *mut ValueForm) -> bool {
     // SAFETY: the caller's.
     let form = unsafe { &mut *form };
     *form = ValueForm::none();

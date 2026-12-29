@@ -58,7 +58,7 @@ pub(crate) fn value_of<T: PropertyValue + Clone>(handle: FerroHandle) -> Option<
 
 /// Whether the collection of an object takes a part: an item of a native menu that is in one is refused with what is wrong. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_part_allowed(owner: FerroHandle, part: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_part_allowed(owner: FerroHandle, part: FerroHandle) -> FerroStatus {
     let (Some(owner), Some(part)) = (object_of(owner), object_of(part)) else {
         return FERRO_BAD_HANDLE;
     };
@@ -71,7 +71,7 @@ pub extern "C" fn ferro_avalonia_part_allowed(owner: FerroHandle, part: FerroHan
 /// # Safety
 /// `parts` has `count` handles.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_set_parts(
+pub unsafe extern "C" fn ferro_dotnet_set_parts(
     owner: FerroHandle,
     index: i64,
     removed: i64,
@@ -90,7 +90,7 @@ pub unsafe extern "C" fn ferro_avalonia_set_parts(
 
 /// Ends a drawing that a caller began.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_drawing_end(token: i64) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_drawing_end(token: i64) -> FerroStatus {
     crate::ring::settle();
     guarded(FERRO_INVALID_VALUE, || end_drawing(token))
 }
@@ -101,7 +101,7 @@ ferroui_base::ferro_thread_local! {
 }
 
 /// A curve: one by its name, by the four numbers of a spline or by those of a spring (`spring:mass,stiffness,damping,velocity`), or one an
-/// application writes by `own:` and its handle ([`crate::managed::ferro_avalonia_template`]).
+/// application writes by `own:` and its handle ([`crate::managed::ferro_dotnet_template`]).
 pub(crate) fn easing_of(name: &str) -> Option<Easing> {
     if let Some(handle) = name.strip_prefix("own:") {
         return crate::managed_animations::own_easing(handle);
@@ -142,7 +142,7 @@ pub(crate) fn transitions_of(text: &str) -> Option<Rc<dyn IPageTransition>> {
 
 /// A transition from a line: the kind (`fade`, `slide`, `rotate`), the milliseconds, `1` for a vertical one, the curves that come in
 /// and go out, what it leaves (a `FillMode`) and how deep a rotation is, with spaces between. `own:` and a handle
-/// ([`crate::managed::ferro_avalonia_template`]) is one an application wrote, `progress:` and a handle one that follows a drag too.
+/// ([`crate::managed::ferro_dotnet_template`]) is one an application wrote, `progress:` and a handle one that follows a drag too.
 fn transition_of(line: &str) -> Option<Rc<dyn IPageTransition>> {
     if let Some((kind @ ("own" | "progress"), transition)) = line.split_once(':') {
         return Some(Rc::new(ManagedTransition { transition: template_numbered(transition.parse().ok()?)?, has_progress: kind == "progress" }));
@@ -212,7 +212,7 @@ pub mod figure {
     pub const SET_FILL_RULE: u8 = 6;
 }
 
-/// Writes figures as the numbers [`ferro_avalonia_geometry_set_figures`] reads.
+/// Writes figures as the numbers [`ferro_dotnet_geometry_set_figures`] reads.
 #[derive(Clone, Default)]
 pub(crate) struct Figures(Rc<RefCell<Vec<f64>>>);
 
@@ -275,7 +275,7 @@ impl ferroui_base::platform::IStreamGeometryContextImpl for Figures {}
 /// # Safety
 /// `values` has `count` values.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_geometry_set_figures(geometry: FerroHandle, values: *const f64, count: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_geometry_set_figures(geometry: FerroHandle, values: *const f64, count: i64) -> FerroStatus {
     let Some(geometry) = object_of(geometry).and_then(|object| object.cast::<StreamGeometry>()) else {
         return FERRO_BAD_HANDLE;
     };
@@ -306,13 +306,13 @@ pub unsafe extern "C" fn ferro_avalonia_geometry_set_figures(geometry: FerroHand
     })
 }
 
-/// The parts of an object that has some (`ferro_avalonia_set_parts`), as handles that are the caller's, or its points. The list is the
+/// The parts of an object that has some (`ferro_dotnet_set_parts`), as handles that are the caller's, or its points. The list is the
 /// caller's too (`ferro_slice_release`). UI thread only.
 ///
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_parts(owner: FerroHandle, out: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_parts(owner: FerroHandle, out: *mut FerroSlice) -> FerroStatus {
     let Some(owner) = object_of(owner) else {
         return FERRO_BAD_HANDLE;
     };
@@ -354,7 +354,7 @@ pub(crate) unsafe fn brush_of(paint: *const FerroPaint) -> Option<Rc<dyn IBrush>
     // SAFETY: as the caller says.
     let paint = unsafe { paint.as_ref() }?;
     if opaque::is_opaque(paint.object) {
-        // One that does not change (`ferro_avalonia_shared_paint`), or one of the composition.
+        // One that does not change (`ferro_dotnet_shared_paint`), or one of the composition.
         match opaque::clone_value::<SharedBrush>(paint.object) {
             Ok(brush) => Some(Rc::new(brush)),
             Err(_) => crate::members_composition::brush_of(paint.object),

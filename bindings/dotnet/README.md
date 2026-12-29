@@ -1,48 +1,48 @@
 # FerroUI.DotNet (.NET 11)
 
-**FerroUI for .NET 11 (`net11.0`)**: C# and XAML applications on FerroUI's engine, 100% API- and binary-compatible with the official packages `12.2.1`. It is automatically generated from their metadata and `bindings/model/ferroui-api.json`, powered underneath by **FerroUI's fastest shared-memory Rust C ABI**, exposing **all FerroUI windowing & rendering backends** and a catalog of **every FerroUI workspace crate**.
+**FerroUI.DotNet (`net11.0`)** is a high-performance cross-platform .NET UI framework for C# and XAML applications, powered underneath by **FerroUI's shared-memory Rust C ABI**, exposing **all FerroUI windowing & rendering backends** and a catalog of **every FerroUI workspace crate**.
 
-FerroUI is the engine: it has the values, styles, trees, layout, input, animations and drawing of every element. What runs in .NET is the application, the expressions of its bindings, and the original source of what exists in .NET only.
+FerroUI is the engine: it has the values, styles, trees, layout, input, animations and drawing of every element. What runs in .NET is the application, the expressions of its bindings, and managed runtime helpers.
 
 ## Architecture & Report
 
 - Architecture, rules and requirements: [`docs/dotnet-architecture.md`](../../docs/dotnet-architecture.md); who owns the trees and the objects in them: [section 3.6](../../docs/dotnet-architecture.md#36-the-trees-are-ferrouis)
 - Map of the boundary between .NET and FerroUI, with diagrams, costs, lifetimes, and links to code and proofs: [`docs/dotnet-boundary-map.md`](../../docs/dotnet-boundary-map.md)
-- Performance against the official packages, what is slower and what comes next: [`docs/performance-review.md`](../../docs/performance-review.md)
+- Performance review, what is slower and what comes next: [`docs/performance-review.md`](../../docs/performance-review.md)
 - How to build an application small or fast, and the native library yourself: [`docs/dotnet-build-configuration.md`](../../docs/dotnet-build-configuration.md)
-- What differs from the original: [`docs/porting/DEVIATIONS.md`](../../docs/porting/DEVIATIONS.md#ferrouidotnet-bindingsdotnet)
-- Verification, ApiCompat, ControlCatalog & benchmark report: [`docs/dotnet-report.md`](../../docs/dotnet-report.md)
+- Notes and deviations: [`docs/porting/DEVIATIONS.md`](../../docs/porting/DEVIATIONS.md#ferrouidotnet-bindingsdotnet)
+- Verification, ControlCatalog & benchmark report: [`docs/dotnet-report.md`](../../docs/dotnet-report.md)
 
 ## Rules for Contributions
 
 No hacks in C# to pass tests, nothing that bypasses the C ABI, shared memory instead of copies, and the fastest algorithm: the mandatory rules are in [`docs/dotnet-architecture.md`, section 2.1](../../docs/dotnet-architecture.md#21-mandatory-rules-for-every-change). How to add a member, a hook, a read or a value, and which check fails when a step is missing, is [the guide in section 8](../../docs/dotnet-architecture.md#8-a-guide-for-contributors). A change of a boundary changes the model in `formal/FerroLean/Bindings/DotNet`, the code and [the map](../../docs/dotnet-boundary-map.md) in one commit.
 
-## Quick Start (Drop-In NuGet Replacement)
+## Quick Start
 
-Replace `Avalonia.*` package references with `FerroUI.DotNet.*`:
+Reference the `FerroUI.DotNet.*` NuGet packages:
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="FerroUI.DotNet" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.DotNet.Desktop" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.DotNet.Themes.Fluent" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.DotNet.Fonts.Inter" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.DotNet.Controls.ColorPicker" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet" Version="0.7.0-preview.1" />
+  <PackageReference Include="FerroUI.DotNet.Desktop" Version="0.7.0-preview.1" />
+  <PackageReference Include="FerroUI.DotNet.Themes.Fluent" Version="0.7.0-preview.1" />
+  <PackageReference Include="FerroUI.DotNet.Fonts.Inter" Version="0.7.0-preview.1" />
+  <PackageReference Include="FerroUI.DotNet.Controls.ColorPicker" Version="0.7.0-preview.1" />
   <!-- Optional FerroUI extensions -->
-  <PackageReference Include="FerroUI.DotNet.Backends" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.DotNet.Themes.Extras" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.DotNet.Crates" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet.Backends" Version="0.7.0-preview.1" />
+  <PackageReference Include="FerroUI.DotNet.Themes.Extras" Version="0.7.0-preview.1" />
+  <PackageReference Include="FerroUI.DotNet.Crates" Version="0.7.0-preview.1" />
 </ItemGroup>
 ```
 
-Standard application code (`Application`, `AppBuilder`, `Window`, `UserControl`, `.axaml`, `AvaloniaXamlLoader`, `Binding`, `MultiBinding`, `FluentTheme`, `SimpleTheme`, `ColorPicker`, custom `Control.Render(DrawingContext)`, `Avalonia.Headless`) works **unchanged** — including pre-compiled third-party libraries built against the official packages `12.2.1` (`PublicKeyToken=c8d484a7012f9a8b`).
+Applications use the `FerroUI.*` namespaces (`FerroObject`, `FerroProperty`, `Application`, `AppBuilder`, `Window`, `UserControl`, `.axaml` with `xmlns="https://github.com/ferroui"`, `FerroXamlLoader`, `Binding`, `MultiBinding`, `FluentTheme`, `SimpleTheme`, `ColorPicker`, custom `Control.Render(DrawingContext)`, `FerroUI.Headless`) and asset URIs (`ferres://`), signed with `FerroUIPublicKey.snk` (`PublicKeyToken=c6477e4176453e51`).
 
 ## Selecting FerroUI Windowing & Rendering Backends
 
 ```csharp
-using Avalonia;
-using FerroUI.Avalonia.Backends;
-using FerroUI.Avalonia.Interop;
+using FerroUI;
+using FerroUI.DotNet.Backends;
+using FerroUI.DotNet.Interop;
 
 AppBuilder.Configure<App>()
     .UseFerroUI(opts =>
@@ -60,7 +60,7 @@ AppBuilder.Configure<App>()
 ## Accessing the FerroUI Workspace Crates
 
 ```csharp
-using FerroUI.Avalonia.Crates;
+using FerroUI.DotNet.Crates;
 
 Console.WriteLine($"Crates={FerroWorkspace.TotalCrates}, Types={FerroWorkspace.TotalPublicTypes}");
 var gridCrate = FerroWorkspace.FindCrate("ferroui-controls-treedatagrid");
@@ -83,30 +83,31 @@ What an application can use directly:
 2. **`FerroSharedFrameBuffer`**: a retained tree committed with one `ferro_frame_commit_bytes`.
 3. **The frame of a headless window**: `FerroNative.Capture` gives the address of its pixels, without a copy, until the next capture; `window.CaptureRenderedFrame()` copies them into a bitmap to keep.
 
+## Custom Projection Profiles
+
+`FerroUI.DotNet.Generator` is profile-driven (`--profile <path>`). By supplying a custom JSON profile and `--emit-projects --out <dir>`, the generator can emit a complete solution, `.csproj` files, assembly names, package IDs, root namespaces, core type prefixes, XML namespaces, asset URI schemes, and strong-name signing keys targeting any custom projection identity.
+
 ## Building, Packing & Validating Locally
 
 ```bash
 # 1. Build native shared-memory C ABI bridge (Release)
-cargo build --release -p ferroui-avalonia-native
+cargo build --release -p ferroui-dotnet-native
 
-# 2. Get the upstream source that the projects link (bindings/dotnet/links.props)
-git submodule update --init --checkout --depth 1 third_party/Avalonia
+# 2. Build all .NET 11 projects
+dotnet build bindings/dotnet/FerroUI.DotNet.slnx -c Release
 
-# 3. Build all .NET 11 shim & tooling projects
-dotnet build bindings/dotnet/FerroUI.Avalonia.slnx -c Release
-
-# 4. Pack the NuGet packages (python3 scripts/release/nuget_packages.py list)
+# 3. Pack the NuGet packages (python3 scripts/release/nuget_packages.py list)
 ./scripts/pack_dotnet_packages.sh bindings/dotnet/artifacts/nuget
 
-# 5. Run the own tests (78)
-dotnet run --project bindings/dotnet/tests/FerroUI.Avalonia.Tests/FerroUI.Avalonia.Tests.csproj -c Release
+# 4. Run the test suite
+dotnet run --project bindings/dotnet/tests/FerroUI.DotNet.Tests/FerroUI.DotNet.Tests.csproj -c Release
 
-# 6. Run ControlCatalog headless validation (consuming packed NuGet packages)
+# 5. Run ControlCatalog headless validation (consuming packed NuGet packages)
 dotnet run --project bindings/dotnet/samples/ControlCatalog/ControlCatalog.csproj -c Release -- --validate-headless
 
-# 7. Run .NET 11 shared-memory & shim benchmarks (FerroUI CAPI gate protocol)
-dotnet run --project bindings/dotnet/benchmarks/FerroUI.Avalonia.Benchmarks/FerroUI.Avalonia.Benchmarks.csproj -c Release
+# 6. Run .NET 11 shared-memory & runtime benchmarks
+dotnet run --project bindings/dotnet/benchmarks/FerroUI.DotNet.Benchmarks/FerroUI.DotNet.Benchmarks.csproj -c Release
 
-# 8. Count the calls and bytes of each operation against their budgets (README.md of that folder)
-bindings/dotnet/benchmarks/FerroUI.Avalonia.Budgets/run.sh <library> budgets
+# 7. Count the calls and bytes of each operation against their budgets (README.md of that folder)
+bindings/dotnet/benchmarks/FerroUI.DotNet.Budgets/run.sh <library> budgets
 ```

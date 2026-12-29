@@ -32,7 +32,7 @@ unsafe fn optional_function(handler: Handler, data: *mut c_void, release: FerroR
 
 /// Installs a manager of notifications in a window, 0 for none. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_window_notification_manager_install(object: FerroHandle, host: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_window_notification_manager_install(object: FerroHandle, host: FerroHandle) -> FerroStatus {
     shim::run(|| {
         let manager = shim::object::<WindowNotificationManager>(object)?;
         if let Some(host) = shim::optional_object::<TopLevel>(host)? {
@@ -48,7 +48,7 @@ pub extern "C" fn ferro_avalonia_window_notification_manager_install(object: Fer
 /// # Safety
 /// `content` is one value, `classes` is a text of `classes_length` bytes where there is one, and each function is released once, on the UI thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_window_notification_manager_show(
+pub unsafe extern "C" fn ferro_dotnet_window_notification_manager_show(
     object: FerroHandle,
     content: *const ValueForm,
     type_: i32,
@@ -82,7 +82,7 @@ pub unsafe extern "C" fn ferro_avalonia_window_notification_manager_show(
 /// # Safety
 /// `content` is one value.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_window_notification_manager_close(object: FerroHandle, content: *const ValueForm) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_window_notification_manager_close(object: FerroHandle, content: *const ValueForm) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let Some(content) = (unsafe { value_of(shim::value(content)?) }) else { return Ok(()) };
@@ -102,7 +102,7 @@ pub unsafe extern "C" fn ferro_avalonia_window_notification_manager_close(object
 /// # Safety
 /// `value` is one value.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_combo_box_set_selection_box_item(object: FerroHandle, value: *const ValueForm) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_combo_box_set_selection_box_item(object: FerroHandle, value: *const ValueForm) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let value = unsafe { value_of(shim::value(value)?) };
@@ -117,8 +117,8 @@ pub unsafe extern "C" fn ferro_avalonia_combo_box_set_selection_box_item(object:
 /// # Safety
 /// `data_context` is one value, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_design_create_preview_with_control(
-    avalonia_object: FerroHandle,
+pub unsafe extern "C" fn ferro_dotnet_design_create_preview_with_control(
+    ferro_object: FerroHandle,
     i_style: FerroHandle,
     i_data_template: i64,
     preview_with: FerroHandle,
@@ -128,7 +128,7 @@ pub unsafe extern "C" fn ferro_avalonia_design_create_preview_with_control(
     shim::run(|| {
         // SAFETY: the caller's, for both.
         let (out, data_context) = unsafe { (shim::out(out)?, value_of(shim::value(data_context)?)) };
-        let (object, style): (Option<Ref<FerroObject>>, Option<Ref<FerroObject>>) = (shim::optional_object(avalonia_object)?, shim::optional_object(i_style)?);
+        let (object, style): (Option<Ref<FerroObject>>, Option<Ref<FerroObject>>) = (shim::optional_object(ferro_object)?, shim::optional_object(i_style)?);
         let target = match (style.or(object), template_numbered(i_data_template)) {
             (Some(object), _) => PreviewTarget::Object(object),
             (None, Some(template)) => PreviewTarget::DataTemplate(template as Rc<dyn IDataTemplate>),

@@ -39,7 +39,7 @@ pub(crate) fn tell_pages(object: &FerroObject) {
 /// # Safety
 /// `name` has `length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_part(control: FerroHandle, name: *const u8, length: i64) -> FerroHandle {
+pub unsafe extern "C" fn ferro_dotnet_part(control: FerroHandle, name: *const u8, length: i64) -> FerroHandle {
     let (Some(object), Ok(length)) = (object_of(control), usize::try_from(length)) else {
         return 0;
     };

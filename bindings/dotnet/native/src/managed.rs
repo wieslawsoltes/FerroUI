@@ -2,8 +2,8 @@
 //!
 //! The element stays the FerroUI control it is. Where its .NET class overrides a member of the layout,
 //! of the drawing, of the template or of the items, the element gets a copy of the virtual table of its
-//! class in which that slot calls .NET ([`ferro_avalonia_managed_attach`]). A `base.` call of the .NET
-//! override runs the slot of the original table ([`ferro_avalonia_base_measure`] and its neighbours).
+//! class in which that slot calls .NET ([`ferro_dotnet_managed_attach`]). A `base.` call of the .NET
+//! override runs the slot of the original table ([`ferro_dotnet_base_measure`] and its neighbours).
 //! There is one layout, the one of `ferroui-base`: .NET asks it to measure and to arrange, and reads
 //! the sizes it found.
 //!
@@ -305,7 +305,7 @@ fn room_for(words: usize) -> *mut usize {
 }
 
 /// The module path of the types of the classes of .NET: its address tells them from all others.
-static MANAGED: &str = "avalonia";
+static MANAGED: &str = "dotnet";
 
 // ---- the slots ----------------------------------------------------------------------------------
 
@@ -493,7 +493,7 @@ const IS_NONE: i32 = -2;
 const IS_GIVEN: i32 = -3;
 
 /// .NET keeps the item for the container and says what it is, and FerroUI gives it to the container (`managed_content::give_item`). A class of an
-/// application that does it itself calls the one of FerroUI from there (`ferro_avalonia_prepare_container`).
+/// application that does it itself calls the one of FerroUI from there (`ferro_dotnet_prepare_container`).
 fn prepare_container_slot(this: &ItemsControl, container: &Ref<Control>, item: &Option<BoxedValue>, index: i32) {
     let Some((peer, calls)) = managed(this.upcast()) else {
         return (original_table(this).prepare_container_for_item_override)(this, container, item, index);
@@ -782,7 +782,7 @@ ferroui_base::ferro_thread_local! {
 /// a feature of the library. In a library without the tables of types it is null for a class whose entry was not called, with the reason as the
 /// last error: FerroUI may know that class because it uses it, but not how one is made. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_type(id: i64) -> *const TypeInfo {
+pub extern "C" fn ferro_dotnet_type(id: i64) -> *const TypeInfo {
     if id == 0 {
         return FerroObject::TYPE;
     }
@@ -808,7 +808,7 @@ fn stand_in(class: &'static TypeInfo) -> &'static TypeInfo {
 /// # Safety
 /// `name` has `length` bytes of UTF-8; `parent` is a type this module gave.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_class(name: *const u8, length: i32, parent: *const TypeInfo) -> *const TypeInfo {
+pub unsafe extern "C" fn ferro_dotnet_class(name: *const u8, length: i32, parent: *const TypeInfo) -> *const TypeInfo {
     // SAFETY: the caller's.
     let (name, parent) = unsafe { (std::slice::from_raw_parts(name, length as usize), &*parent) };
     let name: &'static str = Box::leak(String::from_utf8_lossy(name).into_owned().into_boxed_str());
@@ -833,7 +833,7 @@ pub unsafe extern "C" fn ferro_avalonia_class(name: *const u8, length: i32, pare
 /// # Safety
 /// Both are types this module gave.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_class_style_key(class: *const TypeInfo, key: *const TypeInfo) {
+pub unsafe extern "C" fn ferro_dotnet_class_style_key(class: *const TypeInfo, key: *const TypeInfo) {
     if let Some(class) = CLASSES.with(|classes| classes.borrow().get(&(class as usize)).copied()) {
         // SAFETY: the caller's.
         class.style_key.set(unsafe { &*key });
@@ -845,7 +845,7 @@ pub unsafe extern "C" fn ferro_avalonia_class_style_key(class: *const TypeInfo, 
 /// # Safety
 /// `class` is a type this module gave.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_class_hooks(class: *const TypeInfo, hooks: u32) {
+pub unsafe extern "C" fn ferro_dotnet_class_hooks(class: *const TypeInfo, hooks: u32) {
     if let Some(class) = CLASSES.with(|classes| classes.borrow().get(&(class as usize)).copied()) {
         class.hooks.set(Some(hooks));
         crate::managed_scroll::listen(hooks);
@@ -894,13 +894,13 @@ const AT_ONCE: usize = 64;
 /// are, no more than [`AT_ONCE`], fewer for a failure, and one of what may not wait until .NET asks for it; the status of the failure where there is none. The record of one has a weak `GCHandle` nobody uses, where there is
 /// one, else .NET writes one there. The object of a class
 /// that can not be made is one of the nearest class above it that can. Those with a weak handle, the first ones, are in the list of the elements the
-/// collector is asked about, and .NET adds the others ([`ferro_avalonia_elements_made`](crate::managed_collected::ferro_avalonia_elements_made)).
+/// collector is asked about, and .NET adds the others ([`ferro_dotnet_elements_made`](crate::managed_collected::ferro_dotnet_elements_made)).
 /// UI thread only.
 ///
 /// # Safety
 /// `class` is a type this module gave; `made` has room for `count`.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32, made: *mut Made) -> i32 {
+pub unsafe extern "C" fn ferro_dotnet_make(class: *const TypeInfo, count: i32, made: *mut Made) -> i32 {
     let managed = CLASSES.with(|classes| classes.borrow().get(&(class as usize)).copied());
     if managed.and_then(|class| class.maker.get()).is_none() {
         crate::managed_released::if_waiting();
@@ -1032,7 +1032,7 @@ fn forget_held(address: usize) {
 /// # Safety
 /// `callbacks` points to a table of functions that live as long as the process.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_managed_callbacks(callbacks: *const ManagedCallbacks) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_managed_callbacks(callbacks: *const ManagedCallbacks) -> FerroStatus {
     #[cfg(feature = "headless")]
     ferroui_base::language_binding::set_stand_ins(ferroui_platform_integration::headless::stand_in);
     if callbacks.is_null() {
@@ -1048,14 +1048,14 @@ pub unsafe extern "C" fn ferro_avalonia_managed_callbacks(callbacks: *const Mana
 /// Makes `data`, a weak `GCHandle`, the .NET object of an element, whose class overrides the members of
 /// `hooks`. Called again, it changes them. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_managed_attach(handle: FerroHandle, data: *mut c_void, hooks: u32) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_managed_attach(handle: FerroHandle, data: *mut c_void, hooks: u32) -> FerroStatus {
     let Some(object) = object_of(handle) else {
         return FERRO_BAD_HANDLE;
     };
     if attach(&object, data, hooks) { FERRO_OK } else { ferroui_capi::ferro_last_error_code() }
 }
 
-/// See [`ferro_avalonia_managed_attach`]; the object has a handle. `false` for one without a table ([`give_table`]).
+/// See [`ferro_dotnet_managed_attach`]; the object has a handle. `false` for one without a table ([`give_table`]).
 pub(crate) fn attach(object: &FerroObject, data: *mut c_void, hooks: u32) -> bool {
     let known = know(object, data, hooks);
     if known.is_some_and(|(_, connects)| connects) {
@@ -1150,7 +1150,7 @@ pub(crate) unsafe fn know_due(made: &mut [Made], hooks: u32) -> usize {
 /// An object got a template of .NET: it asks when that is applied.
 pub(crate) fn hear_template(object: &FerroObject) {
     if let Some((record, handle)) = record_of(object).filter(|record| record.hooks.get() & HOOK_TEMPLATE == 0).zip(ferroui_capi::known_handle(object)) {
-        ferro_avalonia_managed_attach(handle, record.data.get(), HOOK_TEMPLATE);
+        ferro_dotnet_managed_attach(handle, record.data.get(), HOOK_TEMPLATE);
     }
 }
 
@@ -1210,7 +1210,7 @@ fn hear_signal(object: &Ref<FerroObject>, member: i32) {
 
 /// Somebody in .NET hears an event of an object from now on, by its number in `members`. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_hear_signal(object: FerroHandle, member: i32) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_hear_signal(object: FerroHandle, member: i32) -> FerroStatus {
     let Some(object) = object_of(object) else {
         return FERRO_BAD_HANDLE;
     };
@@ -1259,7 +1259,7 @@ fn connect_window(window: &Ref<Window>) {
 /// Sets the scaling of a headless window: the layout rounds to its pixels. UI thread only.
 #[cfg(feature = "headless")]
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_window_set_scaling(window: FerroHandle, scaling: f64) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_window_set_scaling(window: FerroHandle, scaling: f64) -> FerroStatus {
     use ferroui_platform_integration::headless::HeadlessWindowExtensions;
     let Some(window) = object_of(window).and_then(|object| object.cast::<TopLevel>()) else {
         return FERRO_BAD_HANDLE;
@@ -1272,13 +1272,13 @@ pub extern "C" fn ferro_avalonia_window_set_scaling(window: FerroHandle, scaling
 
 #[cfg(not(feature = "headless"))]
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_window_set_scaling(_window: FerroHandle, _scaling: f64) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_window_set_scaling(_window: FerroHandle, _scaling: f64) -> FerroStatus {
     not_supported(NO_HEADLESS)
 }
 
 /// The `GCHandle` of the .NET object of an element, null where it has none. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_managed_data(handle: FerroHandle) -> *mut c_void {
+pub extern "C" fn ferro_dotnet_managed_data(handle: FerroHandle) -> *mut c_void {
     let _leaf = leaf();
     object_of(handle).and_then(|object| peer_of(&object)).map_or(std::ptr::null_mut(), |peer| peer.data)
 }
@@ -1335,34 +1335,34 @@ unsafe fn base_layout(
 /// `base.MeasureOverride(size)`: the measure of the FerroUI class of the element. `out` has two values.
 /// UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_base_measure(h: FerroHandle, width: f64, height: f64, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_base_measure(h: FerroHandle, width: f64, height: f64, out: *mut f64) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { base_layout(h, Size::new(width, height), out, |table, element, size| (table.measure_override)(element, size)) }
 }
 
-/// `base.ArrangeOverride(size)`: as [`ferro_avalonia_base_measure`]. UI thread only.
+/// `base.ArrangeOverride(size)`: as [`ferro_dotnet_base_measure`]. UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_base_arrange(h: FerroHandle, width: f64, height: f64, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_base_arrange(h: FerroHandle, width: f64, height: f64, out: *mut f64) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { base_layout(h, Size::new(width, height), out, |table, element, size| (table.arrange_override)(element, size)) }
 }
 
 /// Builds the visual tree of a templated control (`Layoutable::apply_template`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_apply_template(handle: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_apply_template(handle: FerroHandle) -> FerroStatus {
     with_layoutable(handle, Layoutable::apply_template)
 }
 
 /// Where .NET reads what the layout knows of an element.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_layout_places() -> ferroui_base::layout::LayoutPlaces {
+pub extern "C" fn ferro_dotnet_layout_places() -> ferroui_base::layout::LayoutPlaces {
     Layoutable::PLACES
 }
 
 /// Turns the events of the layout of an element on or off: 1, `effective_viewport_changed`; 2,
 /// `layout_updated`. The element has a .NET object. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_layout_events(handle: FerroHandle, event: i32, on: bool) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_layout_events(handle: FerroHandle, event: i32, on: bool) -> FerroStatus {
     let Some(object) = object_of(handle) else {
         return FERRO_BAD_HANDLE;
     };
@@ -1426,7 +1426,7 @@ impl Drop for ManagedTemplate {
     }
 }
 
-/// The template of a handle of [`ferro_avalonia_template`].
+/// The template of a handle of [`ferro_dotnet_template`].
 pub(crate) fn template_numbered(handle: i64) -> Option<Rc<ManagedTemplate>> {
     if handle == 0 {
         return None;
@@ -1455,12 +1455,12 @@ pub(crate) fn write_template(template: &Rc<dyn IControlTemplate>, form: &mut Val
 }
 
 /// Builds a template of FerroUI that .NET has read for a control: the handle of its root, 0 for none, and in `names` that of its names
-/// ([`ferro_avalonia_name_find`]), which .NET owns. UI thread only.
+/// ([`ferro_dotnet_name_find`]), which .NET owns. UI thread only.
 ///
 /// # Safety
 /// `names` is writable.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_template_build(template: FerroHandle, control: FerroHandle, names: *mut FerroHandle) -> FerroHandle {
+pub unsafe extern "C" fn ferro_dotnet_template_build(template: FerroHandle, control: FerroHandle, names: *mut FerroHandle) -> FerroHandle {
     let mut root = 0;
     status_of(|| {
         let control = object_of(control).and_then(|control| control.cast::<TemplatedControl>());
@@ -1473,12 +1473,12 @@ pub unsafe extern "C" fn ferro_avalonia_template_build(template: FerroHandle, co
     root
 }
 
-/// The handle of the element with a name in what [`ferro_avalonia_template_build`] built, 0 for none. UI thread only.
+/// The handle of the element with a name in what [`ferro_dotnet_template_build`] built, 0 for none. UI thread only.
 ///
 /// # Safety
 /// `name` has `length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_name_find(names: FerroHandle, name: *const u8, length: i64) -> FerroHandle {
+pub unsafe extern "C" fn ferro_dotnet_name_find(names: FerroHandle, name: *const u8, length: i64) -> FerroHandle {
     // SAFETY: the caller's.
     let name = unsafe { slice(name, length) };
     let mut found = 0;
@@ -1617,7 +1617,7 @@ impl ITemplateOf<Option<Ref<Panel>>> for PartTemplate {
 /// A handle of a template of .NET or of another object FerroUI asks (an easing, a transition between pages, a collection of fonts), whose weak `GCHandle` is `data`:
 /// for a property that has one, until .NET releases it. The controls that have it then keep it, and the weak handle is used again when none does. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_template(data: *mut c_void) -> FerroHandle {
+pub extern "C" fn ferro_dotnet_template(data: *mut c_void) -> FerroHandle {
     TEMPLATES.with(|templates| templates.set(templates.get() + 1));
     ferroui_capi_base::opaque::insert_rc(Rc::new_cyclic(|this| ManagedTemplate { data, recycles: Cell::new(false), has_branches: Cell::new(None), this: this.clone() }))
 }
@@ -1628,7 +1628,7 @@ pub extern "C" fn ferro_avalonia_template(data: *mut c_void) -> FerroHandle {
 /// # Safety
 /// `names` has `names_length` bytes, and `elements` has `count` handles.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_scope_fill(scope: i64, names: *const c_char, names_length: i64, elements: *const FerroHandle, count: i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_scope_fill(scope: i64, names: *const c_char, names_length: i64, elements: *const FerroHandle, count: i32) -> FerroStatus {
     let scope = SCOPES.with(|scopes| usize::try_from(scope - 1).ok().and_then(|at| scopes.borrow().get(at).cloned()));
     let Some(scope) = scope else {
         return FERRO_INVALID_ARGUMENT;
@@ -1856,7 +1856,7 @@ const LIST_AHEAD: i32 = 8;
 /// Tells an items control, a box that completes what is typed, a page with several, or a selection of its own how the items of .NET changed (`ItemsChange`), of which there
 /// are `count` now. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_items_changed(
+pub extern "C" fn ferro_dotnet_items_changed(
     object: FerroHandle, action: i32, new_index: i32, new_count: i32, old_index: i32, old_count: i32, count: i32,
 ) -> FerroStatus {
     let change = ItemsChange { action, new_index, new_count, old_index, old_count, count };
@@ -1943,7 +1943,7 @@ pub(crate) fn marked_items(control: &SelectingItemsControl) -> Vec<i32> {
 /// # Safety
 /// `places` has `count` numbers.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_selection_wants(places: *const i32, count: i32) {
+pub unsafe extern "C" fn ferro_dotnet_selection_wants(places: *const i32, count: i32) {
     let places = match usize::try_from(count) {
         // SAFETY: the caller's.
         Ok(count) if count > 0 && !places.is_null() => unsafe { std::slice::from_raw_parts(places, count) }.to_vec(),
@@ -1999,7 +1999,7 @@ fn change_list(owner: usize, items: &FerroList<ManagedItem>, change: ItemsChange
 /// # Safety
 /// `out_index` is null or has one value.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_items_container(
+pub unsafe extern "C" fn ferro_dotnet_items_container(
     handle: FerroHandle,
     index: i32,
     container: FerroHandle,
@@ -2020,7 +2020,7 @@ pub unsafe extern "C" fn ferro_avalonia_items_container(
 
 /// Brings item `index` of an items control into view. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_items_scroll_into_view(handle: FerroHandle, index: i32) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_items_scroll_into_view(handle: FerroHandle, index: i32) -> FerroStatus {
     let Some(control) = object_of(handle).and_then(|object| object.cast::<ItemsControl>()) else {
         return FERRO_TYPE_MISMATCH;
     };
@@ -2039,7 +2039,7 @@ pub(crate) mod tests {
     use super::*;
     use ferroui_capi::{ferro_create, ferro_init, ferro_retain, ferro_type_id};
 
-    /// An object of a class of .NET, as `ferro_avalonia_make` gives it.
+    /// An object of a class of .NET, as `ferro_dotnet_make` gives it.
     pub(crate) struct Element {
         pub(crate) object: Ref<FerroObject>,
         pub(crate) data: usize,
@@ -2054,7 +2054,7 @@ pub(crate) mod tests {
         /// .NET lets go of it. The object lives on as long as this has it.
         pub(crate) fn release(&self) {
             // SAFETY: one handle and its object.
-            assert_eq!(unsafe { crate::ferro_avalonia_batch_release(&self.handle, &(self.data as *mut c_void), 1) }, 1);
+            assert_eq!(unsafe { crate::ferro_dotnet_batch_release(&self.handle, &(self.data as *mut c_void), 1) }, 1);
         }
     }
 
@@ -2073,7 +2073,7 @@ pub(crate) mod tests {
     /// The type of the class of FerroUI with a name.
     pub(crate) fn type_named(name: &str) -> *const TypeInfo {
         // SAFETY: the name has its length.
-        ferro_avalonia_type(unsafe { ferro_type_id(name.as_ptr().cast(), name.len() as i64) })
+        ferro_dotnet_type(unsafe { ferro_type_id(name.as_ptr().cast(), name.len() as i64) })
     }
 
     /// A class of .NET that derives from the one of FerroUI named `base`, and whose objects override the members of `hooks`.
@@ -2081,8 +2081,8 @@ pub(crate) mod tests {
         let name = format!("Net{base}{hooks}");
         // SAFETY: the name has its length, and the types are those this module gave.
         unsafe {
-            let class = ferro_avalonia_class(name.as_ptr(), name.len() as i32, type_named(base));
-            ferro_avalonia_class_hooks(class, hooks);
+            let class = ferro_dotnet_class(name.as_ptr(), name.len() as i32, type_named(base));
+            ferro_dotnet_class_hooks(class, hooks);
             class
         }
     }
@@ -2094,7 +2094,7 @@ pub(crate) mod tests {
         let data = NEXT.with(|next| next.replace(next.get() + 8));
         // SAFETY: there is room for one, which is written, and its handle keeps the object.
         unsafe {
-            assert_eq!(ferro_avalonia_make(class, 1, made.as_mut_ptr()), 1);
+            assert_eq!(ferro_dotnet_make(class, 1, made.as_mut_ptr()), 1);
             let made = made.assume_init();
             (*made.record).data.set(data as *mut c_void);
             Element { object: (*made.object).to_ref(), data, handle: made.handle }
@@ -2139,16 +2139,16 @@ pub(crate) mod tests {
         // SAFETY: the name has its length.
         let element = ferro_create(unsafe { ferro_type_id(c"Border".as_ptr(), 6) });
         let (first, second) = (8 as *mut c_void, 16 as *mut c_void);
-        assert_eq!(ferro_avalonia_managed_attach(element, first, 0), FERRO_OK);
+        assert_eq!(ferro_dotnet_managed_attach(element, first, 0), FERRO_OK);
         assert_eq!(ferro_retain(element), FERRO_OK);
         // The first object is gone, and .NET asks for the element again before the release of the first is drained.
-        assert_eq!(ferro_avalonia_managed_attach(element, second, 0), FERRO_OK);
+        assert_eq!(ferro_dotnet_managed_attach(element, second, 0), FERRO_OK);
         // SAFETY: one handle and its object.
-        assert_eq!(unsafe { crate::ferro_avalonia_batch_release(&element, &first, 1) }, 1);
-        assert_eq!(ferro_avalonia_managed_data(element), second);
+        assert_eq!(unsafe { crate::ferro_dotnet_batch_release(&element, &first, 1) }, 1);
+        assert_eq!(ferro_dotnet_managed_data(element), second);
         let object = object_of(element).unwrap();
         // SAFETY: as above.
-        assert_eq!(unsafe { crate::ferro_avalonia_batch_release(&element, &second, 1) }, 1);
+        assert_eq!(unsafe { crate::ferro_dotnet_batch_release(&element, &second, 1) }, 1);
         assert!(record_of(&object).is_none());
     }
 
@@ -2168,7 +2168,7 @@ pub(crate) mod tests {
         assert_eq!(ferro_init(), FERRO_OK);
         let calls = ManagedCallbacks { scroll_changed: tell_scrolled, ..ManagedCallbacks::none() };
         // SAFETY: the table lives through the call.
-        assert_eq!(unsafe { ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
+        assert_eq!(unsafe { ferro_dotnet_managed_callbacks(&calls) }, FERRO_OK);
         let viewer = ScrollViewer::new();
         let scroll = || {
             viewer.raise_event(&ScrollChangedEventArgs::new(Vector::default(), Vector::new(0.0, 1.0), Vector::default()));
@@ -2176,13 +2176,13 @@ pub(crate) mod tests {
         };
         for data in [8_usize, 16, 24] {
             let handle = ferroui_capi::handle_of(viewer.clone().upcast()).unwrap();
-            assert_eq!(ferro_avalonia_managed_attach(handle, data as *mut c_void, 0), FERRO_OK);
+            assert_eq!(ferro_dotnet_managed_attach(handle, data as *mut c_void, 0), FERRO_OK);
             assert_eq!(scroll(), [(data, 1.0)]);
             // More members are asked for later: it is still connected.
-            assert_eq!(ferro_avalonia_managed_attach(handle, data as *mut c_void, HOOK_TREES), FERRO_OK);
+            assert_eq!(ferro_dotnet_managed_attach(handle, data as *mut c_void, HOOK_TREES), FERRO_OK);
             assert_eq!(scroll(), [(data, 1.0)]);
             // SAFETY: one handle and its object.
-            assert_eq!(unsafe { crate::ferro_avalonia_batch_release(&handle, &(data as *mut c_void), 1) }, 1);
+            assert_eq!(unsafe { crate::ferro_dotnet_batch_release(&handle, &(data as *mut c_void), 1) }, 1);
             assert!(scroll().is_empty(), ".NET has no object for it");
         }
     }
@@ -2198,19 +2198,19 @@ pub(crate) mod tests {
         assert_eq!(ferro_init(), FERRO_OK);
         let calls = ManagedCallbacks { member: tell_member, ..ManagedCallbacks::none() };
         // SAFETY: the table lives through the call.
-        assert_eq!(unsafe { ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
+        assert_eq!(unsafe { ferro_dotnet_managed_callbacks(&calls) }, FERRO_OK);
         let scrolls = |bar: &Element| bar.object.downcast_ref::<ScrollBar>().unwrap().on_scroll(ScrollEventType::SmallIncrement);
         let told = || TOLD.with(RefCell::take);
         let (bar, other) = (make(class("ScrollBar", 0)), make(class("Border", 0)));
         scrolls(&bar);
         assert!(told().is_empty(), "nobody hears it");
         for _ in 0..2 {
-            assert_eq!(ferro_avalonia_hear_signal(bar.handle, MEMBER_SCROLL_BAR_SCROLL), FERRO_OK);
+            assert_eq!(ferro_dotnet_hear_signal(bar.handle, MEMBER_SCROLL_BAR_SCROLL), FERRO_OK);
         }
         scrolls(&bar);
         assert_eq!(told(), [(bar.data, MEMBER_SCROLL_BAR_SCROLL | (ScrollEventType::SmallIncrement as i32) << 16)], "once, however many hear it");
         // An event of another class is none of this object.
-        assert_eq!(ferro_avalonia_hear_signal(other.handle, MEMBER_SCROLL_BAR_SCROLL), FERRO_OK);
+        assert_eq!(ferro_dotnet_hear_signal(other.handle, MEMBER_SCROLL_BAR_SCROLL), FERRO_OK);
         assert!(SUBSCRIPTIONS.with(|all| !all.borrow().contains_key(&address_of(&other.object))));
         bar.release();
         scrolls(&bar);

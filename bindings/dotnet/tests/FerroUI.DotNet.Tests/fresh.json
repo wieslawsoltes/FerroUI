@@ -1,0 +1,3615 @@
+{
+  "FerroUI.Animation.Animatable": {
+    "Transitions": "null"
+  },
+  "FerroUI.Animation.Animation": {
+    "Children": "KeyFrames 0",
+    "Delay": "00:00:00",
+    "DelayBetweenIterations": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "FillMode": "None",
+    "IterationCount": "1",
+    "PlaybackBehavior": "Auto",
+    "PlaybackDirection": "Normal",
+    "SpeedRatio": "1"
+  },
+  "FerroUI.Animation.BoolTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "FerroUI.Animation.BoxShadowsTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "FerroUI.Animation.BrushTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "FerroUI.Animation.ColorTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "FerroUI.Animation.CompositePageTransition": {
+    "PageTransitions": "List`1 0"
+  },
+  "FerroUI.Animation.CornerRadiusTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "FerroUI.Animation.CrossFade": {
+    "Duration": "00:00:00",
+    "FadeInEasing": "LinearEasing",
+    "FadeOutEasing": "LinearEasing",
+    "FillMode": "Forward"
+  },
+  "FerroUI.Animation.CueTypeConverter": {},
+  "FerroUI.Animation.DoubleTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "FerroUI.Animation.Easings.BackEaseIn": {},
+  "FerroUI.Animation.Easings.BackEaseInOut": {},
+  "FerroUI.Animation.Easings.BackEaseOut": {},
+  "FerroUI.Animation.Easings.BounceEaseIn": {},
+  "FerroUI.Animation.Easings.BounceEaseInOut": {},
+  "FerroUI.Animation.Easings.BounceEaseOut": {},
+  "FerroUI.Animation.Easings.CircularEaseIn": {},
+  "FerroUI.Animation.Easings.CircularEaseInOut": {},
+  "FerroUI.Animation.Easings.CircularEaseOut": {},
+  "FerroUI.Animation.Easings.CubicEaseIn": {},
+  "FerroUI.Animation.Easings.CubicEaseInOut": {},
+  "FerroUI.Animation.Easings.CubicEaseOut": {},
+  "FerroUI.Animation.Easings.EasingTypeConverter": {},
+  "FerroUI.Animation.Easings.ElasticEaseIn": {},
+  "FerroUI.Animation.Easings.ElasticEaseInOut": {},
+  "FerroUI.Animation.Easings.ElasticEaseOut": {},
+  "FerroUI.Animation.Easings.ExponentialEaseIn": {},
+  "FerroUI.Animation.Easings.ExponentialEaseInOut": {},
+  "FerroUI.Animation.Easings.ExponentialEaseOut": {},
+  "FerroUI.Animation.Easings.LinearEasing": {},
+  "FerroUI.Animation.Easings.QuadraticEaseIn": {},
+  "FerroUI.Animation.Easings.QuadraticEaseInOut": {},
+  "FerroUI.Animation.Easings.QuadraticEaseOut": {},
+  "FerroUI.Animation.Easings.QuarticEaseIn": {},
+  "FerroUI.Animation.Easings.QuarticEaseInOut": {},
+  "FerroUI.Animation.Easings.QuarticEaseOut": {},
+  "FerroUI.Animation.Easings.QuinticEaseIn": {},
+  "FerroUI.Animation.Easings.QuinticEaseInOut": {},
+  "FerroUI.Animation.Easings.QuinticEaseOut": {},
+  "FerroUI.Animation.Easings.SineEaseIn": {},
+  "FerroUI.Animation.Easings.SineEaseInOut": {},
+  "FerroUI.Animation.Easings.SineEaseOut": {},
+  "FerroUI.Animation.Easings.SplineEasing": {
+    "X1": "0",
+    "X2": "1",
+    "Y1": "0",
+    "Y2": "1"
+  },
+  "FerroUI.Animation.Easings.SpringEasing": {
+    "Damping": "0",
+    "InitialVelocity": "0",
+    "Mass": "0",
+    "Stiffness": "0"
+  },
+  "FerroUI.Animation.EffectTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "FerroUI.Animation.FloatTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "FerroUI.Animation.FontVariationSettingsTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "FerroUI.Animation.IntegerTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "FerroUI.Animation.IterationCountTypeConverter": {},
+  "FerroUI.Animation.KeyFrame": {
+    "Cue": "Cue { CueValue = 0 }",
+    "KeySpline": "null",
+    "KeyTime": "00:00:00",
+    "Setters": "FerroList`1 0"
+  },
+  "FerroUI.Animation.KeyFrames": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Remove",
+    "Validate": "null"
+  },
+  "FerroUI.Animation.KeySpline": {
+    "ControlPointX1": "0",
+    "ControlPointX2": "1",
+    "ControlPointY1": "0",
+    "ControlPointY2": "1"
+  },
+  "FerroUI.Animation.KeySplineTypeConverter": {},
+  "FerroUI.Animation.PageSlide": {
+    "Duration": "00:00:00",
+    "FillMode": "Forward",
+    "Orientation": "Horizontal",
+    "SlideInEasing": "LinearEasing",
+    "SlideOutEasing": "LinearEasing"
+  },
+  "FerroUI.Animation.PointTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "FerroUI.Animation.RelativePointTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "FerroUI.Animation.Rotate3DTransition": {
+    "Depth": "null"
+  },
+  "FerroUI.Animation.SizeTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "FerroUI.Animation.ThicknessTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "FerroUI.Animation.TransformOperationsTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "FerroUI.Animation.Transitions": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Remove",
+    "Validate": "Action`1"
+  },
+  "FerroUI.Animation.VectorTransition": {
+    "Delay": "00:00:00",
+    "Duration": "00:00:00",
+    "Easing": "LinearEasing",
+    "Property": "null"
+  },
+  "FerroUI.Application": {
+    "ActualThemeVariant": "null",
+    "ApplicationLifetime": "null",
+    "DataContext": "null",
+    "DataTemplates": "DataTemplates 0",
+    "Name": "\"FerroUI Application\"",
+    "PlatformSettings": "DefaultPlatformSettings",
+    "RequestedThemeVariant": "ThemeVariant",
+    "Resources": "ResourceDictionary 0",
+    "Styles": "Styles 0"
+  },
+  "FerroUI.Automation.ElementNotEnabledException": {
+    "Data": "ListDictionaryInternal 0",
+    "HResult": "-2146233088",
+    "HelpLink": "null",
+    "InnerException": "null",
+    "Message": "\"Element not enabled.\"",
+    "Source": "null",
+    "StackTrace": "null",
+    "TargetSite": "null"
+  },
+  "FerroUI.Automation.Peers.AutoCompleteBoxAutomationPeer": {
+    "ExpandCollapseState": "Collapsed",
+    "IsReadOnly": "False",
+    "Owner": "AutoCompleteBox",
+    "ShowsMenu": "True",
+    "Value": "\"\""
+  },
+  "FerroUI.Automation.Peers.ButtonAutomationPeer": {
+    "Owner": "Button"
+  },
+  "FerroUI.Automation.Peers.CalendarAutomationPeer": {
+    "CanSelectMultiple": "False",
+    "IsReadOnly": "True",
+    "IsSelectionRequired": "False",
+    "Owner": "Calendar",
+    "Value": "\"\""
+  },
+  "FerroUI.Automation.Peers.CalendarDatePickerAutomationPeer": {
+    "ExpandCollapseState": "Collapsed",
+    "IsReadOnly": "False",
+    "Owner": "CalendarDatePicker",
+    "ShowsMenu": "True",
+    "Value": "null"
+  },
+  "FerroUI.Automation.Peers.CalendarDayButtonAutomationPeer": {
+    "IsSelected": "False",
+    "Owner": "CalendarDayButton",
+    "SelectionContainer": "null"
+  },
+  "FerroUI.Automation.Peers.CarouselPageAutomationPeer": {
+    "Owner": "CarouselPage"
+  },
+  "FerroUI.Automation.Peers.ColorSpectrumAutomationPeer": {
+    "IsReadOnly": "False",
+    "Owner": "ColorSpectrum",
+    "Value": "\"White\""
+  },
+  "FerroUI.Automation.Peers.ComboBoxAutomationPeer": {
+    "CanSelectMultiple": "False",
+    "ExpandCollapseState": "Collapsed",
+    "IsSelectionRequired": "False",
+    "Owner": "ComboBox",
+    "ShowsMenu": "True"
+  },
+  "FerroUI.Automation.Peers.ContentPageAutomationPeer": {
+    "Owner": "ContentPage"
+  },
+  "FerroUI.Automation.Peers.ControlAutomationPeer": {
+    "Owner": "Control"
+  },
+  "FerroUI.Automation.Peers.DatePickerAutomationPeer": {
+    "IsReadOnly": "False",
+    "Owner": "DatePicker",
+    "Value": "null"
+  },
+  "FerroUI.Automation.Peers.DrawerPageAutomationPeer": {
+    "ExpandCollapseState": "Collapsed",
+    "Owner": "DrawerPage",
+    "ShowsMenu": "False"
+  },
+  "FerroUI.Automation.Peers.ItemsControlAutomationPeer": {
+    "HorizontalScrollPercent": "-1",
+    "HorizontalViewSize": "0",
+    "HorizontallyScrollable": "False",
+    "Owner": "ItemsControl",
+    "VerticalScrollPercent": "-1",
+    "VerticalViewSize": "0",
+    "VerticallyScrollable": "False"
+  },
+  "FerroUI.Automation.Peers.ListBoxAutomationPeer": {
+    "CanSelectMultiple": "False",
+    "IsSelectionRequired": "False",
+    "Owner": "ListBox"
+  },
+  "FerroUI.Automation.Peers.ListItemAutomationPeer": {
+    "IsSelected": "False",
+    "Owner": "ContentControl",
+    "SelectionContainer": "null"
+  },
+  "FerroUI.Automation.Peers.MenuItemAutomationPeer": {
+    "ExpandCollapseState": "LeafNode",
+    "Owner": "MenuItem",
+    "ShowsMenu": "False"
+  },
+  "FerroUI.Automation.Peers.NativeMenuBarAutomationPeer": {
+    "Owner": "NativeMenuBar"
+  },
+  "FerroUI.Automation.Peers.NavigationPageAutomationPeer": {
+    "Owner": "NavigationPage"
+  },
+  "FerroUI.Automation.Peers.NoneAutomationPeer": {},
+  "FerroUI.Automation.Peers.NumericUpDownAutomationPeer": {
+    "IsReadOnly": "False",
+    "LargeChange": "1",
+    "Maximum": "7.922816251426434E+28",
+    "Minimum": "-7.922816251426434E+28",
+    "Owner": "NumericUpDown",
+    "SmallChange": "1",
+    "Value": "0"
+  },
+  "FerroUI.Automation.Peers.PipsPagerAutomationPeer": {
+    "CanSelectMultiple": "False",
+    "IsSelectionRequired": "True",
+    "Owner": "PipsPager"
+  },
+  "FerroUI.Automation.Peers.PopupAutomationPeer": {
+    "Owner": "Popup"
+  },
+  "FerroUI.Automation.Peers.ScrollBarAutomationPeer": {
+    "IsReadOnly": "False",
+    "LargeChange": "10",
+    "Maximum": "100",
+    "Minimum": "0",
+    "Owner": "ScrollBar",
+    "SmallChange": "1",
+    "Value": "0"
+  },
+  "FerroUI.Automation.Peers.ScrollViewerAutomationPeer": {
+    "HorizontalScrollPercent": "-1",
+    "HorizontalViewSize": "100",
+    "HorizontallyScrollable": "False",
+    "Owner": "ScrollViewer",
+    "VerticalScrollPercent": "-1",
+    "VerticalViewSize": "100",
+    "VerticallyScrollable": "False"
+  },
+  "FerroUI.Automation.Peers.SplitButtonAutomationPeer": {
+    "ExpandCollapseState": "Collapsed",
+    "Owner": "SplitButton",
+    "ShowsMenu": "True"
+  },
+  "FerroUI.Automation.Peers.TabbedPageAutomationPeer": {
+    "Owner": "TabbedPage"
+  },
+  "FerroUI.Automation.Peers.TableViewRowAutomationPeer": {
+    "Owner": "TableViewRow"
+  },
+  "FerroUI.Automation.Peers.TextBlockAutomationPeer": {
+    "Owner": "TextBlock"
+  },
+  "FerroUI.Automation.Peers.TextBoxAutomationPeer": {
+    "IsReadOnly": "False",
+    "Owner": "TextBox",
+    "Value": "null"
+  },
+  "FerroUI.Automation.Peers.TimePickerAutomationPeer": {
+    "IsReadOnly": "False",
+    "Owner": "TimePicker",
+    "Value": "null"
+  },
+  "FerroUI.Automation.Peers.ToggleButtonAutomationPeer": {
+    "Owner": "ToggleButton"
+  },
+  "FerroUI.Automation.Peers.ToggleSplitButtonAutomationPeer": {
+    "Owner": "ToggleSplitButton"
+  },
+  "FerroUI.Automation.Peers.ToolTipAutomationPeer": {
+    "Owner": "ToolTip"
+  },
+  "FerroUI.Automation.Peers.TreeViewAutomationPeer": {
+    "CanSelectMultiple": "False",
+    "IsSelectionRequired": "False",
+    "Owner": "TreeView"
+  },
+  "FerroUI.Automation.Peers.TreeViewItemAutomationPeer": {
+    "ExpandCollapseState": "LeafNode",
+    "IsSelected": "False",
+    "Owner": "TreeViewItem",
+    "SelectionContainer": "null",
+    "ShowsMenu": "False"
+  },
+  "FerroUI.Automation.Peers.WindowAutomationPeer": {
+    "Owner": "Window",
+    "PlatformImpl": "Object"
+  },
+  "FerroUI.FerroInternalException": {
+    "Data": "ListDictionaryInternal 0",
+    "HResult": "-2146233088",
+    "HelpLink": "null",
+    "InnerException": "null",
+    "Message": "\"a\"",
+    "Source": "null",
+    "StackTrace": "null",
+    "TargetSite": "null"
+  },
+  "FerroUI.FerroLocator": {},
+  "FerroUI.FerroObject": {
+    "Dispatcher": "Dispatcher"
+  },
+  "FerroUI.FerroPropertyRegistry": {},
+  "FerroUI.Controls.ApplicationLifetimes.ActivatedEventArgs": {
+    "Kind": "0"
+  },
+  "FerroUI.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime": {
+    "Args": "null",
+    "MainWindow": "null",
+    "ShutdownMode": "OnLastWindowClose",
+    "Windows": "FerroList`1 0"
+  },
+  "FerroUI.Controls.ApplicationLifetimes.ControlledApplicationLifetimeExitEventArgs": {
+    "ApplicationExitCode": "1"
+  },
+  "FerroUI.Controls.ApplicationLifetimes.ShutdownRequestedEventArgs": {
+    "Cancel": "False"
+  },
+  "FerroUI.Controls.AutoCompleteBox": {
+    "AsyncPopulator": "null",
+    "CaretIndex": "0",
+    "ClearSelectionOnLostFocus": "True",
+    "FilterMode": "StartsWith",
+    "Focusable": "True",
+    "InnerLeftContent": "null",
+    "InnerRightContent": "null",
+    "IsDropDownOpen": "False",
+    "IsTabStop": "False",
+    "IsTextCompletionEnabled": "False",
+    "ItemFilter": "null",
+    "ItemSelector": "null",
+    "ItemTemplate": "null",
+    "ItemsSource": "null",
+    "MaxDropDownHeight": "Infinity",
+    "MaxLength": "0",
+    "MinimumPopulateDelay": "00:00:00",
+    "MinimumPrefixLength": "1",
+    "PlaceholderForeground": "null",
+    "PlaceholderText": "null",
+    "SearchText": "\"\"",
+    "SelectedItem": "null",
+    "Text": "\"\"",
+    "TextFilter": "AutoCompleteFilterPredicate`1",
+    "TextSelector": "null",
+    "UseFloatingPlaceholder": "False",
+    "ValueMemberBinding": "null",
+    "Watermark": "null",
+    "WatermarkForeground": "null"
+  },
+  "FerroUI.Controls.Automation.Peers.EmbeddableControlRootAutomationPeer": {
+    "new": "!PlatformNotSupportedException"
+  },
+  "FerroUI.Controls.Automation.Peers.ExpanderAutomationPeer": {
+    "ExpandCollapseState": "!InvalidCastException",
+    "ShowsMenu": "False"
+  },
+  "FerroUI.Controls.Automation.Peers.ImageAutomationPeer": {},
+  "FerroUI.Controls.Automation.Peers.LabelAutomationPeer": {
+    "Owner": "Label"
+  },
+  "FerroUI.Controls.Automation.Peers.RadioButtonAutomationPeer": {
+    "IsSelected": "False",
+    "Owner": "RadioButton",
+    "SelectionContainer": "null"
+  },
+  "FerroUI.Controls.Automation.Peers.SliderAutomationPeer": {
+    "IsReadOnly": "False",
+    "LargeChange": "10",
+    "Maximum": "100",
+    "Minimum": "0",
+    "Owner": "Slider",
+    "SmallChange": "1",
+    "Value": "0"
+  },
+  "FerroUI.Controls.Automation.Peers.ThumbAutomationPeer": {
+    "Owner": "Thumb"
+  },
+  "FerroUI.Controls.Automation.Peers.UserControlAutomationPeer": {
+    "Owner": "UserControl"
+  },
+  "FerroUI.Controls.Border": {
+    "Background": "null",
+    "BackgroundSizing": "CenterBorder",
+    "BorderBrush": "null",
+    "BorderThickness": "0,0,0,0",
+    "BoxShadow": "none",
+    "ClipToBoundsRadius": "0,0,0,0",
+    "CornerRadius": "0,0,0,0"
+  },
+  "FerroUI.Controls.Button": {
+    "ClickMode": "Release",
+    "Command": "null",
+    "CommandParameter": "null",
+    "Flyout": "null",
+    "Focusable": "True",
+    "HotKey": "null",
+    "IsCancel": "False",
+    "IsDefault": "False",
+    "IsPressed": "False"
+  },
+  "FerroUI.Controls.ButtonSpinner": {
+    "AllowSpin": "True",
+    "ButtonSpinnerLocation": "Right",
+    "Classes": "Classes 2",
+    "ShowButtonSpinner": "True",
+    "ValidSpinDirection": "Increase, Decrease"
+  },
+  "FerroUI.Controls.Calendar": {
+    "AllowTapRangeSelection": "True",
+    "BlackoutDates": "CalendarBlackoutDatesCollection 0",
+    "DisplayDate": "now",
+    "DisplayDateEnd": "null",
+    "DisplayDateStart": "null",
+    "DisplayMode": "Month",
+    "FirstDayOfWeek": "Sunday",
+    "HeaderBackground": "null",
+    "IsTodayHighlighted": "True",
+    "IsWeekNumberVisible": "False",
+    "SelectedDate": "null",
+    "SelectedDates": "SelectedDatesCollection 0",
+    "SelectionMode": "SingleDate",
+    "WeekNumberRule": "FirstDay"
+  },
+  "FerroUI.Controls.CalendarDatePicker": {
+    "BlackoutDates": "null",
+    "CustomDateFormatString": "\"d\"",
+    "DisplayDate": "now",
+    "DisplayDateEnd": "null",
+    "DisplayDateStart": "null",
+    "FirstDayOfWeek": "Sunday",
+    "Focusable": "True",
+    "HorizontalContentAlignment": "Stretch",
+    "IsDropDownOpen": "False",
+    "IsTabStop": "False",
+    "IsTodayHighlighted": "False",
+    "IsWeekNumberVisible": "False",
+    "PlaceholderForeground": "null",
+    "PlaceholderText": "null",
+    "SelectedDate": "null",
+    "SelectedDateFormat": "Short",
+    "Text": "null",
+    "TextConverter": "null",
+    "UseFloatingPlaceholder": "False",
+    "UseFloatingWatermark": "False",
+    "VerticalContentAlignment": "Stretch",
+    "Watermark": "null",
+    "WatermarkForeground": "null",
+    "WeekNumberRule": "FirstDay"
+  },
+  "FerroUI.Controls.CalendarDateRange": {
+    "End": "01/01/0001 00:00:00 +00:00",
+    "Start": "01/01/0001 00:00:00 +00:00"
+  },
+  "FerroUI.Controls.CalendarModeChangedEventArgs": {
+    "NewMode": "Month",
+    "OldMode": "Month"
+  },
+  "FerroUI.Controls.Canvas": {},
+  "FerroUI.Controls.Carousel": {
+    "IsSwipeEnabled": "False",
+    "IsSwiping": "False",
+    "PageTransition": "null",
+    "ViewportFraction": "1"
+  },
+  "FerroUI.Controls.CarouselPage": {
+    "CurrentPage": "null",
+    "Focusable": "True",
+    "Header": "null",
+    "HeaderTemplate": "null",
+    "Icon": "null",
+    "IconTemplate": "null",
+    "IsGestureEnabled": "True",
+    "IsInNavigationPage": "False",
+    "IsKeyboardNavigationEnabled": "True",
+    "ItemsPanel": "FuncTemplate`1",
+    "ItemsSource": "null",
+    "Navigation": "null",
+    "PageTemplate": "Object",
+    "PageTransition": "null",
+    "Pages": "FerroList`1 0",
+    "SafeAreaPadding": "0,0,0,0",
+    "SelectedIndex": "-1",
+    "SelectedPage": "null"
+  },
+  "FerroUI.Controls.CheckBox": {},
+  "FerroUI.Controls.Chrome.WindowDrawnDecorations": {
+    "Content": "null",
+    "DefaultFrameThickness": "0,0,0,0",
+    "DefaultShadowThickness": "0,0,0,0",
+    "DefaultTitleBarHeight": "0",
+    "FrameThickness": "0,0,0,0",
+    "HasBorder": "False",
+    "HasShadow": "False",
+    "HasTitleBar": "False",
+    "ShadowThickness": "0,0,0,0",
+    "Template": "null",
+    "Title": "null",
+    "TitleBarDecorations": "All",
+    "TitleBarHeight": "0"
+  },
+  "FerroUI.Controls.Chrome.WindowDrawnDecorationsContent": {
+    "FullscreenPopover": "null",
+    "Overlay": "null",
+    "Underlay": "null"
+  },
+  "FerroUI.Controls.Classes": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Reset",
+    "Validate": "null"
+  },
+  "FerroUI.Controls.ColorChangedEventArgs": {
+    "NewColor": "#00000000",
+    "OldColor": "#00000000"
+  },
+  "FerroUI.Controls.ColorPicker": {
+    "Content": "null",
+    "ContentTemplate": "null",
+    "HorizontalContentAlignment": "Stretch",
+    "VerticalContentAlignment": "Stretch"
+  },
+  "FerroUI.Controls.ColorView": {
+    "Color": "White",
+    "ColorModel": "Rgba",
+    "ColorSpectrumComponents": "HueSaturation",
+    "ColorSpectrumShape": "Box",
+    "HexInputAlphaPosition": "Leading",
+    "HsvColor": "hsva(0, 0, 1, 1)",
+    "IsAccentColorsVisible": "True",
+    "IsAlphaEnabled": "True",
+    "IsAlphaVisible": "True",
+    "IsColorComponentsVisible": "True",
+    "IsColorModelVisible": "True",
+    "IsColorPaletteVisible": "True",
+    "IsColorPreviewVisible": "True",
+    "IsColorSpectrumSliderVisible": "True",
+    "IsColorSpectrumVisible": "True",
+    "IsComponentSliderVisible": "True",
+    "IsComponentTextInputVisible": "True",
+    "IsHexInputVisible": "True",
+    "MaxHue": "359",
+    "MaxSaturation": "100",
+    "MaxValue": "100",
+    "MinHue": "0",
+    "MinSaturation": "0",
+    "MinValue": "0",
+    "Palette": "null",
+    "PaletteColors": "null",
+    "PaletteColumnCount": "4",
+    "SelectedIndex": "0"
+  },
+  "FerroUI.Controls.ColumnDefinition": {
+    "ActualWidth": "0",
+    "MaxWidth": "Infinity",
+    "MinWidth": "0",
+    "SharedSizeGroup": "null",
+    "Width": "1*"
+  },
+  "FerroUI.Controls.ColumnDefinitions": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Remove",
+    "Validate": "null"
+  },
+  "FerroUI.Controls.ComboBox": {
+    "Focusable": "True",
+    "HorizontalContentAlignment": "Stretch",
+    "IsDropDownOpen": "False",
+    "IsEditable": "False",
+    "IsTextSearchEnabled": "True",
+    "MaxDropDownHeight": "200",
+    "PlaceholderForeground": "null",
+    "PlaceholderText": "null",
+    "SelectionBoxItem": "null",
+    "SelectionBoxItemTemplate": "null",
+    "Text": "\"\"",
+    "VerticalContentAlignment": "Stretch"
+  },
+  "FerroUI.Controls.ComboBoxItem": {},
+  "FerroUI.Controls.CommandBar": {
+    "Content": "null",
+    "DefaultLabelPosition": "Bottom",
+    "HasSecondaryCommands": "False",
+    "IsDynamicOverflowEnabled": "False",
+    "IsOpen": "False",
+    "IsOverflowButtonVisible": "False",
+    "IsSticky": "False",
+    "ItemWidthBottom": "70",
+    "ItemWidthCollapsed": "42",
+    "ItemWidthRight": "102",
+    "OverflowButtonVisibility": "Auto",
+    "OverflowItems": "ReadOnlyObservableCollection`1 0",
+    "PrimaryCommands": "ObservableCollection`1 0",
+    "SecondaryCommands": "ObservableCollection`1 0",
+    "VisiblePrimaryCommands": "ReadOnlyObservableCollection`1 0"
+  },
+  "FerroUI.Controls.CommandBarButton": {
+    "DynamicOverflowOrder": "0",
+    "Icon": "null",
+    "IsCompact": "False",
+    "IsInOverflow": "False",
+    "Label": "null",
+    "LabelPosition": "Bottom"
+  },
+  "FerroUI.Controls.CommandBarSeparator": {
+    "IsCompact": "False",
+    "IsInOverflow": "False"
+  },
+  "FerroUI.Controls.CommandBarToggleButton": {
+    "DynamicOverflowOrder": "0",
+    "Icon": "null",
+    "IsCompact": "False",
+    "IsInOverflow": "False",
+    "Label": "null",
+    "LabelPosition": "Bottom"
+  },
+  "FerroUI.Controls.ContainerClearingEventArgs": {
+    "Container": "Control"
+  },
+  "FerroUI.Controls.ContainerIndexChangedEventArgs": {
+    "Container": "Control",
+    "NewIndex": "1",
+    "OldIndex": "1"
+  },
+  "FerroUI.Controls.ContainerPreparedEventArgs": {
+    "Container": "Control",
+    "Index": "1"
+  },
+  "FerroUI.Controls.ContentControl": {
+    "Classes": "Classes 1",
+    "Content": "null",
+    "ContentTemplate": "null",
+    "HorizontalContentAlignment": "Stretch",
+    "Presenter": "null",
+    "Template": "FuncControlTemplate",
+    "VerticalContentAlignment": "Stretch"
+  },
+  "FerroUI.Controls.ContentPage": {
+    "AutomaticallyApplySafeAreaPadding": "True",
+    "BottomCommandBar": "null",
+    "Content": "null",
+    "ContentTemplate": "null",
+    "CurrentPage": "null",
+    "Header": "null",
+    "HeaderTemplate": "null",
+    "HorizontalContentAlignment": "Stretch",
+    "Icon": "null",
+    "IconTemplate": "null",
+    "IsInNavigationPage": "False",
+    "Navigation": "null",
+    "SafeAreaPadding": "0,0,0,0",
+    "TopCommandBar": "null",
+    "VerticalContentAlignment": "Stretch"
+  },
+  "FerroUI.Controls.ContextMenu": {
+    "CustomPopupPlacementCallback": "null",
+    "HorizontalOffset": "0",
+    "IsOpen": "False",
+    "Placement": "Pointer",
+    "PlacementAnchor": "None",
+    "PlacementConstraintAdjustment": "All",
+    "PlacementGravity": "None",
+    "PlacementRect": "null",
+    "PlacementTarget": "null",
+    "VerticalOffset": "0",
+    "WindowManagerAddShadowHint": "False"
+  },
+  "FerroUI.Controls.Control": {
+    "ContextFlyout": "null",
+    "ContextMenu": "null",
+    "DataTemplates": "DataTemplates 0",
+    "FocusAdorner": "null",
+    "IsLoaded": "False",
+    "Tag": "null"
+  },
+  "FerroUI.Controls.Controls": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Remove",
+    "Validate": "Action`1"
+  },
+  "FerroUI.Controls.Converters.BorderGapMaskConverter": {},
+  "FerroUI.Controls.Converters.ColorToDisplayNameConverter": {},
+  "FerroUI.Controls.Converters.ColorToHexConverter": {
+    "AlphaPosition": "Leading",
+    "IsAlphaVisible": "True"
+  },
+  "FerroUI.Controls.Converters.CornerRadiusFilterConverter": {
+    "Filter": "None",
+    "Scale": "1"
+  },
+  "FerroUI.Controls.Converters.CornerRadiusToDoubleConverter": {
+    "Corner": "None"
+  },
+  "FerroUI.Controls.Converters.DoNothingForNullConverter": {},
+  "FerroUI.Controls.Converters.EnumToBoolConverter": {},
+  "FerroUI.Controls.Converters.MarginMultiplierConverter": {
+    "Bottom": "False",
+    "Indent": "0",
+    "Left": "False",
+    "Right": "False",
+    "Top": "False"
+  },
+  "FerroUI.Controls.Converters.MenuScrollingVisibilityConverter": {},
+  "FerroUI.Controls.Converters.PlatformKeyGestureConverter": {},
+  "FerroUI.Controls.Converters.StringFormatConverter": {},
+  "FerroUI.Controls.Converters.ToBrushConverter": {},
+  "FerroUI.Controls.Converters.ToColorConverter": {},
+  "FerroUI.Controls.Converters.TreeViewItemIndentConverter": {},
+  "FerroUI.Controls.DataValidationErrors": {
+    "ErrorTemplate": "null",
+    "Owner": "null"
+  },
+  "FerroUI.Controls.DatePicker": {
+    "Classes": "Classes 1",
+    "DayFormat": "\"%d\"",
+    "DayVisible": "True",
+    "MaxYear": "100 years from now",
+    "MinYear": "-100 years from now",
+    "MonthFormat": "\"MMMM\"",
+    "MonthVisible": "True",
+    "SelectedDate": "null",
+    "VerticalContentAlignment": "Stretch",
+    "YearFormat": "\"yyyy\"",
+    "YearVisible": "True"
+  },
+  "FerroUI.Controls.DatePickerPresenter": {
+    "Date": "now",
+    "DayFormat": "\"%d\"",
+    "DayVisible": "True",
+    "MaxYear": "100 years from now",
+    "MinYear": "-100 years from now",
+    "MonthFormat": "\"MMMM\"",
+    "MonthVisible": "True",
+    "YearFormat": "\"yyyy\"",
+    "YearVisible": "True"
+  },
+  "FerroUI.Controls.DatePickerSelectedValueChangedEventArgs": {
+    "NewDate": "null",
+    "OldDate": "null"
+  },
+  "FerroUI.Controls.Decorator": {
+    "Child": "null",
+    "Padding": "0,0,0,0"
+  },
+  "FerroUI.Controls.DockPanel": {
+    "HorizontalSpacing": "0",
+    "LastChildFill": "True",
+    "VerticalSpacing": "0"
+  },
+  "FerroUI.Controls.Documents.Bold": {
+    "FontWeight": "Bold"
+  },
+  "FerroUI.Controls.Documents.InlineCollection": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Remove",
+    "Text": "null",
+    "Validate": "null"
+  },
+  "FerroUI.Controls.Documents.InlineUIContainer": {
+    "Background": "null",
+    "BaselineAlignment": "Baseline",
+    "Child": "null",
+    "FontFamily": "FontFamily",
+    "FontFeatures": "null",
+    "FontSize": "12",
+    "FontStretch": "Normal",
+    "FontStyle": "Normal",
+    "FontVariations": "null",
+    "FontWeight": "Normal",
+    "Foreground": "ImmutableSolidColorBrush",
+    "LetterSpacing": "0",
+    "TextDecorations": "null"
+  },
+  "FerroUI.Controls.Documents.Italic": {
+    "FontStyle": "Italic"
+  },
+  "FerroUI.Controls.Documents.LineBreak": {
+    "Background": "null",
+    "BaselineAlignment": "Baseline",
+    "FontFamily": "FontFamily",
+    "FontFeatures": "null",
+    "FontSize": "12",
+    "FontStretch": "Normal",
+    "FontStyle": "Normal",
+    "FontVariations": "null",
+    "FontWeight": "Normal",
+    "Foreground": "ImmutableSolidColorBrush",
+    "LetterSpacing": "0",
+    "TextDecorations": "null"
+  },
+  "FerroUI.Controls.Documents.Run": {
+    "Background": "null",
+    "BaselineAlignment": "Baseline",
+    "FontFamily": "FontFamily",
+    "FontFeatures": "null",
+    "FontSize": "12",
+    "FontStretch": "Normal",
+    "FontStyle": "Normal",
+    "FontVariations": "null",
+    "FontWeight": "Normal",
+    "Foreground": "ImmutableSolidColorBrush",
+    "LetterSpacing": "0",
+    "Text": "null",
+    "TextDecorations": "null"
+  },
+  "FerroUI.Controls.Documents.Span": {
+    "Background": "null",
+    "BaselineAlignment": "Baseline",
+    "FontFamily": "FontFamily",
+    "FontFeatures": "null",
+    "FontSize": "12",
+    "FontStretch": "Normal",
+    "FontStyle": "Normal",
+    "FontVariations": "null",
+    "FontWeight": "Normal",
+    "Foreground": "ImmutableSolidColorBrush",
+    "Inlines": "InlineCollection 0",
+    "LetterSpacing": "0",
+    "TextDecorations": "null"
+  },
+  "FerroUI.Controls.Documents.Underline": {
+    "TextDecorations": "TextDecorationCollection 1"
+  },
+  "FerroUI.Controls.DrawerClosingEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "FerroUI.Controls.DrawerPage": {
+    "BackdropBrush": "null",
+    "CompactDrawerLength": "48",
+    "Content": "null",
+    "ContentTemplate": "Object",
+    "CurrentPage": "null",
+    "DisplayMode": "Overlay",
+    "Drawer": "null",
+    "DrawerBackground": "null",
+    "DrawerBehavior": "Auto",
+    "DrawerBreakpointLength": "0",
+    "DrawerFooter": "null",
+    "DrawerFooterBackground": "null",
+    "DrawerFooterForeground": "null",
+    "DrawerFooterTemplate": "null",
+    "DrawerHeader": "null",
+    "DrawerHeaderBackground": "null",
+    "DrawerHeaderForeground": "null",
+    "DrawerHeaderTemplate": "null",
+    "DrawerIcon": "null",
+    "DrawerIconTemplate": "null",
+    "DrawerLayoutBehavior": "Overlay",
+    "DrawerLength": "320",
+    "DrawerPlacement": "Left",
+    "DrawerTemplate": "null",
+    "GestureRecognizers": "GestureRecognizerCollection 1",
+    "Header": "null",
+    "HeaderTemplate": "null",
+    "HorizontalContentAlignment": "Stretch",
+    "Icon": "null",
+    "IconTemplate": "null",
+    "IsGestureEnabled": "True",
+    "IsInNavigationPage": "False",
+    "IsOpen": "False",
+    "Navigation": "null",
+    "SafeAreaPadding": "0,0,0,0",
+    "VerticalContentAlignment": "Stretch"
+  },
+  "FerroUI.Controls.DropDownButton": {},
+  "FerroUI.Controls.Embedding.EmbeddableControlRoot": {
+    "new": "!PlatformNotSupportedException"
+  },
+  "FerroUI.Controls.Expander": {
+    "Classes": "Classes 2",
+    "ContentTransition": "null",
+    "ExpandDirection": "Down",
+    "IsExpanded": "False"
+  },
+  "FerroUI.Controls.ExperimentalAcrylicBorder": {
+    "CornerRadius": "0,0,0,0",
+    "Material": "null"
+  },
+  "FerroUI.Controls.FlatColorPalette": {
+    "ColorCount": "20",
+    "ShadeCount": "10"
+  },
+  "FerroUI.Controls.FlatHalfColorPalette": {
+    "ColorCount": "10",
+    "ShadeCount": "5"
+  },
+  "FerroUI.Controls.FlexPanel": {
+    "AlignContent": "Stretch",
+    "AlignItems": "Stretch",
+    "ColumnSpacing": "0",
+    "Direction": "Row",
+    "JustifyContent": "FlexStart",
+    "RowSpacing": "0",
+    "Wrap": "NoWrap"
+  },
+  "FerroUI.Controls.FluentColorPalette": {
+    "ColorCount": "6",
+    "ShadeCount": "8"
+  },
+  "FerroUI.Controls.Flyout": {
+    "Content": "null",
+    "ContentTemplate": "null",
+    "CustomPopupPlacementCallback": "null",
+    "FlyoutPresenterClasses": "Classes 0",
+    "FlyoutPresenterTheme": "null",
+    "HorizontalOffset": "0",
+    "IsOpen": "False",
+    "OverlayDismissEventPassThrough": "False",
+    "OverlayInputPassThroughElement": "null",
+    "Placement": "Bottom",
+    "PlacementAnchor": "None",
+    "PlacementConstraintAdjustment": "All",
+    "PlacementGravity": "None",
+    "Popup": "Popup",
+    "ShowMode": "Standard",
+    "Target": "null",
+    "VerticalOffset": "0"
+  },
+  "FerroUI.Controls.FlyoutPresenter": {},
+  "FerroUI.Controls.Grid": {
+    "ColumnDefinitions": "ColumnDefinitions 0",
+    "ColumnSpacing": "0",
+    "RowDefinitions": "RowDefinitions 0",
+    "RowSpacing": "0",
+    "ShowGridLines": "False"
+  },
+  "FerroUI.Controls.GridSplitter": {
+    "DragIncrement": "1",
+    "KeyboardIncrement": "10",
+    "PreviewContent": "null",
+    "ResizeBehavior": "BasedOnAlignment",
+    "ResizeDirection": "Auto",
+    "ShowsPreview": "False"
+  },
+  "FerroUI.Controls.GroupBox": {},
+  "FerroUI.Controls.HotKeyManager": {},
+  "FerroUI.Controls.HyperlinkButton": {
+    "IsVisited": "False",
+    "NavigateUri": "null"
+  },
+  "FerroUI.Controls.Image": {
+    "BlendMode": "Unspecified",
+    "Source": "null",
+    "Stretch": "Uniform",
+    "StretchDirection": "Both"
+  },
+  "FerroUI.Controls.InputPaneAwareDecorator": {
+    "Behavior": "None"
+  },
+  "FerroUI.Controls.ItemsControl": {
+    "Classes": "Classes 1",
+    "DisplayMemberBinding": "null",
+    "ItemContainerGenerator": "ItemContainerGenerator",
+    "ItemContainerTheme": "null",
+    "ItemCount": "0",
+    "ItemTemplate": "null",
+    "Items": "ItemCollection 0",
+    "ItemsPanel": "FuncTemplate`1",
+    "ItemsPanelRoot": "null",
+    "ItemsSource": "null",
+    "ItemsView": "ItemCollection 0",
+    "Presenter": "null"
+  },
+  "FerroUI.Controls.Label": {
+    "IsTabStop": "False",
+    "Target": "null"
+  },
+  "FerroUI.Controls.LayoutTransformControl": {
+    "ClipToBounds": "True",
+    "LayoutTransform": "null",
+    "TransformRoot": "null",
+    "UseRenderTransform": "False"
+  },
+  "FerroUI.Controls.ListBox": {
+    "Scroll": "null",
+    "SelectedItems": "FerroList`1 0",
+    "Selection": "SelectionModel`1",
+    "SelectionMode": "Single"
+  },
+  "FerroUI.Controls.ListBoxItem": {
+    "Focusable": "True",
+    "IsSelected": "False"
+  },
+  "FerroUI.Controls.MacOSProperties": {},
+  "FerroUI.Controls.MaskedTextBox": {
+    "AsciiOnly": "False",
+    "Culture": "CultureInfo",
+    "HidePromptOnLeave": "False",
+    "Mask": "\"\"",
+    "MaskCompleted": "null",
+    "MaskFull": "null",
+    "MaskProvider": "null",
+    "PromptChar": "_",
+    "ResetOnPrompt": "True",
+    "ResetOnSpace": "True"
+  },
+  "FerroUI.Controls.MaterialColorPalette": {
+    "ColorCount": "19",
+    "ShadeCount": "10"
+  },
+  "FerroUI.Controls.MaterialHalfColorPalette": {
+    "ColorCount": "10",
+    "ShadeCount": "5"
+  },
+  "FerroUI.Controls.Menu": {
+    "IsOpen": "False"
+  },
+  "FerroUI.Controls.MenuFlyout": {
+    "CustomPopupPlacementCallback": "null",
+    "FlyoutPresenterClasses": "Classes 0",
+    "FlyoutPresenterTheme": "null",
+    "HorizontalOffset": "0",
+    "IsOpen": "False",
+    "ItemContainerTheme": "null",
+    "ItemTemplate": "null",
+    "Items": "ItemCollection 0",
+    "ItemsSource": "null",
+    "OverlayDismissEventPassThrough": "False",
+    "OverlayInputPassThroughElement": "null",
+    "Placement": "Bottom",
+    "PlacementAnchor": "None",
+    "PlacementConstraintAdjustment": "All",
+    "PlacementGravity": "None",
+    "Popup": "Popup",
+    "ShowMode": "Standard",
+    "Target": "null",
+    "VerticalOffset": "0"
+  },
+  "FerroUI.Controls.MenuFlyoutPresenter": {
+    "IsOpen": "False"
+  },
+  "FerroUI.Controls.MenuItem": {
+    "Command": "null",
+    "CommandParameter": "null",
+    "Focusable": "True",
+    "GroupName": "null",
+    "HasSubMenu": "False",
+    "HotKey": "null",
+    "Icon": "null",
+    "InputGesture": "null",
+    "IsChecked": "False",
+    "IsSelected": "False",
+    "IsSubMenuOpen": "False",
+    "IsTopLevel": "False",
+    "StaysOpenOnClick": "False",
+    "ToggleType": "None"
+  },
+  "FerroUI.Controls.Metadata.TemplatePartAttribute": {
+    "IsRequired": "False",
+    "Name": "\"\"",
+    "Type": "TypeInfo",
+    "TypeId": "TypeInfo"
+  },
+  "FerroUI.Controls.NameScope": {
+    "IsCompleted": "False"
+  },
+  "FerroUI.Controls.NameScopeLocator": {},
+  "FerroUI.Controls.NativeControlHost": {},
+  "FerroUI.Controls.NativeMenu": {
+    "Items": "FerroList`1 0",
+    "Parent": "null"
+  },
+  "FerroUI.Controls.NativeMenuBar": {
+    "Template": "FuncControlTemplate"
+  },
+  "FerroUI.Controls.NativeMenuItem": {
+    "Command": "null",
+    "CommandParameter": "null",
+    "Gesture": "null",
+    "HasClickHandlers": "False",
+    "Header": "null",
+    "Icon": "null",
+    "IsChecked": "False",
+    "IsEnabled": "True",
+    "IsVisible": "True",
+    "Menu": "null",
+    "Parent": "null",
+    "ToggleType": "None",
+    "ToolTip": "null"
+  },
+  "FerroUI.Controls.NativeMenuItemSeparator": {
+    "Header": "\"-\""
+  },
+  "FerroUI.Controls.NavigationPage": {
+    "BarHeight": "48",
+    "CanGoBack": "False",
+    "Content": "null",
+    "CurrentPage": "null",
+    "EffectiveBarHeight": "48",
+    "GestureRecognizers": "GestureRecognizerCollection 1",
+    "HasShadow": "False",
+    "Header": "null",
+    "HeaderTemplate": "null",
+    "Icon": "null",
+    "IconTemplate": "null",
+    "IsBackButtonEffectivelyVisible": "False",
+    "IsBackButtonVisible": "True",
+    "IsGestureEnabled": "True",
+    "IsInNavigationPage": "False",
+    "IsNavigating": "False",
+    "ItemsSource": "null",
+    "ModalStack": "ReadOnlyCollection`1 0",
+    "ModalTransition": "null",
+    "Navigation": "null",
+    "NavigationStack": "ReadOnlyCollection`1 0",
+    "PageTemplate": "Object",
+    "PageTransition": "null",
+    "Pages": "Stack`1 0",
+    "SafeAreaPadding": "0,0,0,0",
+    "StackDepth": "0"
+  },
+  "FerroUI.Controls.Notifications.Notification": {
+    "Expiration": "00:00:05",
+    "Message": "null",
+    "OnClick": "null",
+    "OnClose": "null",
+    "Title": "null",
+    "Type": "Information"
+  },
+  "FerroUI.Controls.Notifications.NotificationCard": {
+    "Classes": "Classes 2",
+    "IsClosed": "False",
+    "IsClosing": "False",
+    "NotificationType": "Information"
+  },
+  "FerroUI.Controls.Notifications.WindowNotificationManager": {
+    "Classes": "Classes 1",
+    "MaxItems": "5",
+    "Position": "TopRight"
+  },
+  "FerroUI.Controls.NumericUpDown": {
+    "AllowSpin": "True",
+    "ButtonSpinnerLocation": "Right",
+    "ClipValueToMinMax": "False",
+    "Focusable": "True",
+    "FormatString": "\"\"",
+    "HorizontalContentAlignment": "Stretch",
+    "Increment": "1",
+    "InnerLeftContent": "null",
+    "InnerRightContent": "null",
+    "IsReadOnly": "False",
+    "IsTabStop": "False",
+    "Maximum": "79228162514264337593543950335",
+    "Minimum": "-79228162514264337593543950335",
+    "NumberFormat": "NumberFormatInfo",
+    "ParsingNumberStyle": "Any",
+    "PlaceholderForeground": "null",
+    "PlaceholderText": "null",
+    "ShowButtonSpinner": "True",
+    "Text": "null",
+    "TextAlignment": "Start",
+    "TextConverter": "null",
+    "Value": "null",
+    "VerticalContentAlignment": "Stretch",
+    "Watermark": "null",
+    "WatermarkForeground": "null"
+  },
+  "FerroUI.Controls.NumericUpDownValueChangedEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "FerroUI.Controls.PageNavigationHost": {
+    "ContentTemplate": "Object",
+    "Page": "null"
+  },
+  "FerroUI.Controls.PageSelectionChangedEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "FerroUI.Controls.Panel": {
+    "Background": "null",
+    "Children": "Controls 0",
+    "IsItemsHost": "False"
+  },
+  "FerroUI.Controls.PastingFromClipboardEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "FerroUI.Controls.PathIcon": {
+    "Data": "null"
+  },
+  "FerroUI.Controls.PipsPager": {
+    "Classes": "Classes 1",
+    "IsNextButtonVisible": "True",
+    "IsPreviousButtonVisible": "True",
+    "MaxVisiblePips": "5",
+    "NextButtonTheme": "null",
+    "NumberOfPages": "0",
+    "Orientation": "Horizontal",
+    "PreviousButtonTheme": "null",
+    "SelectedPageIndex": "0",
+    "TemplateSettings": "PipsPagerTemplateSettings"
+  },
+  "FerroUI.Controls.PipsPagerSelectedIndexChangedEventArgs": {
+    "NewIndex": "1",
+    "OldIndex": "1",
+    "RoutedEvent": "RoutedEvent`1"
+  },
+  "FerroUI.Controls.PixelPointEventArgs": {
+    "Point": "0, 0"
+  },
+  "FerroUI.Controls.Platform.DefaultMenuInteractionHandler": {},
+  "FerroUI.Controls.Platform.InputPaneStateEventArgs": {
+    "AnimationDuration": "00:00:00",
+    "Easing": "null",
+    "EndRect": "0, 0, 0, 0",
+    "NewState": "Closed",
+    "StartRect": "null"
+  },
+  "FerroUI.Controls.Platform.MountedVolumeInfo": {
+    "VolumeLabel": "null",
+    "VolumePath": "null",
+    "VolumeSizeBytes": "0"
+  },
+  "FerroUI.Controls.Platform.SafeAreaChangedArgs": {
+    "SafeAreaPadding": "0,0,0,0"
+  },
+  "FerroUI.Controls.PlatformFeedback": {},
+  "FerroUI.Controls.PopulatingEventArgs": {
+    "Cancel": "False",
+    "Parameter": "\"a\""
+  },
+  "FerroUI.Controls.Presenters.ContentPresenter": {
+    "Background": "null",
+    "BackgroundSizing": "CenterBorder",
+    "BorderBrush": "null",
+    "BorderThickness": "0,0,0,0",
+    "BoxShadow": "none",
+    "Child": "null",
+    "Classes": "Classes 1",
+    "Content": "null",
+    "ContentTemplate": "null",
+    "CornerRadius": "0,0,0,0",
+    "FontFamily": "FontFamily",
+    "FontSize": "12",
+    "FontStretch": "Normal",
+    "FontStyle": "Normal",
+    "FontVariations": "null",
+    "FontWeight": "Normal",
+    "Foreground": "ImmutableSolidColorBrush",
+    "HorizontalContentAlignment": "Stretch",
+    "LetterSpacing": "0",
+    "LineHeight": "NaN",
+    "MaxLines": "0",
+    "Padding": "0,0,0,0",
+    "RecognizesAccessKey": "False",
+    "TextAlignment": "Start",
+    "TextTrimming": "TextTrimming",
+    "TextWrapping": "NoWrap",
+    "VerticalContentAlignment": "Stretch"
+  },
+  "FerroUI.Controls.Presenters.ItemsPresenter": {
+    "ItemsPanel": "FuncTemplate`1",
+    "Panel": "null"
+  },
+  "FerroUI.Controls.Presenters.ScrollContentPresenter": {
+    "CanHorizontallyScroll": "False",
+    "CanVerticallyScroll": "False",
+    "ClipToBounds": "True",
+    "Extent": "0, 0",
+    "HorizontalSnapPointsAlignment": "Near",
+    "HorizontalSnapPointsType": "None",
+    "IsScrollChainingEnabled": "True",
+    "Offset": "0, 0",
+    "VerticalSnapPointsAlignment": "Near",
+    "VerticalSnapPointsType": "None",
+    "Viewport": "0, 0"
+  },
+  "FerroUI.Controls.Presenters.TableViewCellsPresenter": {},
+  "FerroUI.Controls.Presenters.TableViewColumnHeadersPresenter": {},
+  "FerroUI.Controls.Presenters.TextPresenter": {
+    "Background": "null",
+    "CaretBlinkInterval": "00:00:00.5000000",
+    "CaretBrush": "null",
+    "CaretIndex": "0",
+    "CursorRectangle": "0, 0, 0, 13.078125",
+    "FontFamily": "FontFamily",
+    "FontFeatures": "null",
+    "FontSize": "12",
+    "FontStretch": "Normal",
+    "FontStyle": "Normal",
+    "FontVariations": "null",
+    "FontWeight": "Normal",
+    "Foreground": "ImmutableSolidColorBrush",
+    "LetterSpacing": "0",
+    "LineHeight": "NaN",
+    "PasswordChar": "\u0000",
+    "PreeditText": "null",
+    "PreeditTextCursorPosition": "null",
+    "RevealPassword": "False",
+    "SelectionBrush": "null",
+    "SelectionEnd": "0",
+    "SelectionForegroundBrush": "null",
+    "SelectionStart": "0",
+    "ShowSelectionHighlight": "True",
+    "Text": "\"\"",
+    "TextAlignment": "Start",
+    "TextLayout": "TextLayout",
+    "TextWrapping": "NoWrap"
+  },
+  "FerroUI.Controls.Primitives.AccessText": {
+    "AccessKey": "null",
+    "ShowAccessKey": "False"
+  },
+  "FerroUI.Controls.Primitives.CalendarBlackoutDatesCollection": {
+    "Count": "0"
+  },
+  "FerroUI.Controls.Primitives.CalendarButton": {
+    "Classes": "Classes 0",
+    "Content": "\"Jan\""
+  },
+  "FerroUI.Controls.Primitives.CalendarDayButton": {
+    "Classes": "Classes 0",
+    "Content": "\"1\""
+  },
+  "FerroUI.Controls.Primitives.CalendarItem": {
+    "DayTitleTemplate": "null",
+    "HeaderBackground": "null"
+  },
+  "FerroUI.Controls.Primitives.ColorPreviewer": {
+    "HsvColor": "hsva(0, 0, 1, 0)",
+    "IsAccentColorsVisible": "True"
+  },
+  "FerroUI.Controls.Primitives.ColorSlider": {
+    "Color": "White",
+    "ColorComponent": "Component1",
+    "ColorModel": "Rgba",
+    "HsvColor": "hsva(0, 0, 1, 1)",
+    "IsAlphaVisible": "False",
+    "IsPerceptive": "True",
+    "IsRoundingEnabled": "False"
+  },
+  "FerroUI.Controls.Primitives.ColorSpectrum": {
+    "Color": "White",
+    "Components": "HueSaturation",
+    "Focusable": "True",
+    "HsvColor": "hsva(0, 0, 1, 1)",
+    "MaxHue": "359",
+    "MaxSaturation": "100",
+    "MaxValue": "100",
+    "MinHue": "0",
+    "MinSaturation": "0",
+    "MinValue": "0",
+    "Shape": "Box",
+    "ThirdComponent": "Component3"
+  },
+  "FerroUI.Controls.Primitives.Converters.AccentColorConverter": {},
+  "FerroUI.Controls.Primitives.Converters.ContrastBrushConverter": {
+    "AlphaThreshold": "128"
+  },
+  "FerroUI.Controls.Primitives.DateTimePickerPanel": {
+    "Background": "ImmutableSolidColorBrush",
+    "CanHorizontallyScroll": "False",
+    "CanVerticallyScroll": "True",
+    "Extent": "0, 0",
+    "Focusable": "True",
+    "Increment": "1",
+    "IsLogicalScrollEnabled": "True",
+    "ItemFormat": "\"yyyy\"",
+    "ItemHeight": "40",
+    "MaximumValue": "2",
+    "MinimumValue": "1",
+    "Offset": "0, 0",
+    "PageScrollSize": "0, 160",
+    "PanelType": "Year",
+    "ScrollSize": "0, 40",
+    "SelectedValue": "1",
+    "ShouldLoop": "False",
+    "Viewport": "0, 0"
+  },
+  "FerroUI.Controls.Primitives.HeaderedContentControl": {
+    "Header": "null",
+    "HeaderPresenter": "null",
+    "HeaderTemplate": "null"
+  },
+  "FerroUI.Controls.Primitives.HeaderedItemsControl": {
+    "Header": "null",
+    "HeaderPresenter": "null",
+    "HeaderTemplate": "null"
+  },
+  "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl": {
+    "Header": "null",
+    "HeaderPresenter": "null",
+    "HeaderTemplate": "null"
+  },
+  "FerroUI.Controls.Primitives.Popup": {
+    "Child": "null",
+    "CustomPopupPlacementCallback": "null",
+    "DependencyResolver": "null",
+    "HorizontalOffset": "0",
+    "InheritsTransform": "False",
+    "IsLightDismissEnabled": "False",
+    "IsOpen": "False",
+    "IsPointerOverPopup": "False",
+    "IsUsingOverlayLayer": "False",
+    "OpenedPopups": "Popup[] 0",
+    "OverlayDismissEventPassThrough": "False",
+    "OverlayInputPassThroughElement": "null",
+    "Placement": "Bottom",
+    "PlacementAnchor": "None",
+    "PlacementConstraintAdjustment": "All",
+    "PlacementGravity": "None",
+    "PlacementRect": "null",
+    "PlacementTarget": "null",
+    "ShouldUseOverlayLayer": "False",
+    "TakesFocusFromNativeControl": "True",
+    "Topmost": "False",
+    "VerticalOffset": "0",
+    "WindowManagerAddShadowHint": "False"
+  },
+  "FerroUI.Controls.Primitives.PopupPositioning.ManagedPopupPositionerScreenInfo": {
+    "Bounds": "0, 0, 0, 0",
+    "WorkingArea": "0, 0, 0, 0"
+  },
+  "FerroUI.Controls.Primitives.RangeBaseValueChangedEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "FerroUI.Controls.Primitives.ScrollBar": {
+    "AllowAutoHide": "True",
+    "Classes": "Classes 1",
+    "HideDelay": "00:00:02",
+    "IsExpanded": "False",
+    "LargeChange": "10",
+    "Maximum": "100",
+    "Minimum": "0",
+    "Orientation": "Vertical",
+    "ShowDelay": "00:00:00.5000000",
+    "SmallChange": "1",
+    "Value": "0",
+    "ViewportSize": "NaN",
+    "Visibility": "Visible"
+  },
+  "FerroUI.Controls.Primitives.ScrollEventArgs": {
+    "NewValue": "1",
+    "ScrollEventType": "SmallDecrement"
+  },
+  "FerroUI.Controls.Primitives.SelectedDatesCollection": {
+    "Count": "0"
+  },
+  "FerroUI.Controls.Primitives.SelectingItemsControl": {
+    "AutoScrollToSelectedItem": "True",
+    "IsTextSearchEnabled": "False",
+    "SelectedIndex": "-1",
+    "SelectedItem": "null",
+    "SelectedValue": "null",
+    "SelectedValueBinding": "null",
+    "WrapSelection": "False"
+  },
+  "FerroUI.Controls.Primitives.TabStrip": {},
+  "FerroUI.Controls.Primitives.TabStripItem": {
+    "Icon": "null",
+    "IconTemplate": "null"
+  },
+  "FerroUI.Controls.Primitives.TemplatedControl": {
+    "Background": "null",
+    "BackgroundSizing": "CenterBorder",
+    "BorderBrush": "null",
+    "BorderThickness": "0,0,0,0",
+    "ClipToBounds": "True",
+    "CornerRadius": "0,0,0,0",
+    "FontFamily": "FontFamily",
+    "FontFeatures": "null",
+    "FontSize": "12",
+    "FontStretch": "Normal",
+    "FontStyle": "Normal",
+    "FontVariations": "null",
+    "FontWeight": "Normal",
+    "Foreground": "ImmutableSolidColorBrush",
+    "LetterSpacing": "0",
+    "Padding": "0,0,0,0",
+    "Template": "null"
+  },
+  "FerroUI.Controls.Primitives.TextSelectionHandle": {},
+  "FerroUI.Controls.Primitives.TextSelectorLayer": {
+    "AvailableSize": "0, 0"
+  },
+  "FerroUI.Controls.Primitives.Thumb": {},
+  "FerroUI.Controls.Primitives.ToggleButton": {
+    "Classes": "Classes 2",
+    "IsChecked": "False",
+    "IsThreeState": "False"
+  },
+  "FerroUI.Controls.Primitives.Track": {
+    "Classes": "Classes 1",
+    "DecreaseButton": "null",
+    "DeferThumbDrag": "False",
+    "IgnoreThumbDrag": "False",
+    "IncreaseButton": "null",
+    "IsDirectionReversed": "False",
+    "Maximum": "100",
+    "Minimum": "0",
+    "Orientation": "Vertical",
+    "Thumb": "null",
+    "Value": "0",
+    "ViewportSize": "NaN"
+  },
+  "FerroUI.Controls.Primitives.UniformGrid": {
+    "ColumnSpacing": "0",
+    "Columns": "0",
+    "FirstColumn": "0",
+    "RowSpacing": "0",
+    "Rows": "0"
+  },
+  "FerroUI.Controls.Primitives.VisualLayerManager": {
+    "EnableAdornerLayer": "True",
+    "EnableOverlayLayer": "False",
+    "EnableTextSelectorLayer": "False"
+  },
+  "FerroUI.Controls.ProgressBar": {
+    "Classes": "Classes 1",
+    "IsIndeterminate": "False",
+    "LargeChange": "10",
+    "Maximum": "100",
+    "Minimum": "0",
+    "Orientation": "Horizontal",
+    "Percentage": "0",
+    "ProgressTextFormat": "\"{1:0}%\"",
+    "ShowProgressText": "False",
+    "SmallChange": "1",
+    "TemplateSettings": "ProgressBarTemplateSettings",
+    "Value": "0"
+  },
+  "FerroUI.Controls.ProgressBar+ProgressBarTemplateSettings": {
+    "Container2AnimationEndPosition": "0",
+    "Container2AnimationStartPosition": "0",
+    "Container2Width": "0",
+    "ContainerAnimationEndPosition": "0",
+    "ContainerAnimationStartPosition": "0",
+    "ContainerWidth": "0",
+    "IndeterminateEndingOffset": "0",
+    "IndeterminateStartingOffset": "0"
+  },
+  "FerroUI.Controls.RadioButton": {
+    "GroupName": "null"
+  },
+  "FerroUI.Controls.RefreshContainer": {
+    "IsMouseEnabled": "False",
+    "PullDirection": "TopToBottom",
+    "Visualizer": "null"
+  },
+  "FerroUI.Controls.RefreshRequestedEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "FerroUI.Controls.RefreshVisualizer": {
+    "Orientation": "Auto"
+  },
+  "FerroUI.Controls.RelativePanel": {
+    "ClipToBounds": "True"
+  },
+  "FerroUI.Controls.RepeatButton": {
+    "Delay": "300",
+    "Interval": "100"
+  },
+  "FerroUI.Controls.RequestBringIntoViewEventArgs": {
+    "TargetObject": "null",
+    "TargetRect": "0, 0, 0, 0"
+  },
+  "FerroUI.Controls.ResolveByNameAttribute": {
+    "TypeId": "TypeInfo"
+  },
+  "FerroUI.Controls.ResourceDictionary": {
+    "Count": "0",
+    "HasResources": "False",
+    "Keys": "Object[] 0",
+    "MergedDictionaries": "FerroList`1 0",
+    "Owner": "null",
+    "ThemeDictionaries": "FerroDictionary`2 0",
+    "Values": "Object[] 0"
+  },
+  "FerroUI.Controls.ReversibleStackPanel": {
+    "ReverseOrder": "False"
+  },
+  "FerroUI.Controls.RowDefinition": {
+    "ActualHeight": "0",
+    "Height": "1*",
+    "MaxHeight": "Infinity",
+    "MinHeight": "0",
+    "SharedSizeGroup": "null"
+  },
+  "FerroUI.Controls.RowDefinitions": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Remove",
+    "Validate": "null"
+  },
+  "FerroUI.Controls.ScrollChangedEventArgs": {
+    "ExtentDelta": "0, 0",
+    "OffsetDelta": "0, 0",
+    "RoutedEvent": "RoutedEvent`1",
+    "ViewportDelta": "0, 0"
+  },
+  "FerroUI.Controls.ScrollViewer": {
+    "AllowAutoHide": "True",
+    "BringIntoViewOnFocusChange": "True",
+    "CurrentAnchor": "null",
+    "Extent": "0, 0",
+    "HorizontalScrollBarVisibility": "Disabled",
+    "HorizontalSnapPointsAlignment": "Near",
+    "HorizontalSnapPointsType": "None",
+    "IsDeferredScrollingEnabled": "False",
+    "IsExpanded": "False",
+    "IsScrollChainingEnabled": "True",
+    "IsScrollInertiaEnabled": "True",
+    "LargeChange": "0, 0",
+    "Offset": "0, 0",
+    "ScrollBarMaximum": "0, 0",
+    "SmallChange": "16, 16",
+    "VerticalScrollBarVisibility": "Auto",
+    "VerticalSnapPointsAlignment": "Near",
+    "VerticalSnapPointsType": "None",
+    "Viewport": "0, 0"
+  },
+  "FerroUI.Controls.SelectableTextBlock": {
+    "CanCopy": "False",
+    "Focusable": "True",
+    "SelectedText": "\"\"",
+    "SelectionBrush": "null",
+    "SelectionEnd": "0",
+    "SelectionForegroundBrush": "null",
+    "SelectionStart": "0"
+  },
+  "FerroUI.Controls.Selection.SelectionModelIndexesChangedEventArgs": {
+    "Delta": "1",
+    "StartIndex": "1"
+  },
+  "FerroUI.Controls.SelectionChangedEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "FerroUI.Controls.Separator": {},
+  "FerroUI.Controls.Shapes.Arc": {
+    "DefiningGeometry": "StreamGeometry",
+    "Fill": "null",
+    "RenderedGeometry": "StreamGeometry",
+    "StartAngle": "0",
+    "Stretch": "None",
+    "Stroke": "null",
+    "StrokeDashArray": "null",
+    "StrokeDashOffset": "0",
+    "StrokeJoin": "Miter",
+    "StrokeLineCap": "Flat",
+    "StrokeMiterLimit": "10",
+    "StrokeThickness": "1",
+    "SweepAngle": "0"
+  },
+  "FerroUI.Controls.Shapes.Ellipse": {
+    "DefiningGeometry": "EllipseGeometry",
+    "Fill": "null",
+    "RenderedGeometry": "EllipseGeometry",
+    "Stretch": "None",
+    "Stroke": "null",
+    "StrokeDashArray": "null",
+    "StrokeDashOffset": "0",
+    "StrokeJoin": "Miter",
+    "StrokeLineCap": "Flat",
+    "StrokeMiterLimit": "10",
+    "StrokeThickness": "0"
+  },
+  "FerroUI.Controls.Shapes.Line": {
+    "DefiningGeometry": "LineGeometry",
+    "EndPoint": "0, 0",
+    "Fill": "null",
+    "RenderedGeometry": "LineGeometry",
+    "StartPoint": "0, 0",
+    "Stretch": "None",
+    "Stroke": "null",
+    "StrokeDashArray": "null",
+    "StrokeDashOffset": "0",
+    "StrokeJoin": "Miter",
+    "StrokeLineCap": "Flat",
+    "StrokeMiterLimit": "10",
+    "StrokeThickness": "1"
+  },
+  "FerroUI.Controls.Shapes.Path": {
+    "Data": "null",
+    "DefiningGeometry": "null",
+    "Fill": "null",
+    "RenderedGeometry": "null",
+    "Stretch": "None",
+    "Stroke": "null",
+    "StrokeDashArray": "null",
+    "StrokeDashOffset": "0",
+    "StrokeJoin": "Miter",
+    "StrokeLineCap": "Flat",
+    "StrokeMiterLimit": "10",
+    "StrokeThickness": "0"
+  },
+  "FerroUI.Controls.Shapes.Polygon": {
+    "DefiningGeometry": "PolylineGeometry",
+    "Fill": "null",
+    "FillRule": "EvenOdd",
+    "Points": "Points 0",
+    "RenderedGeometry": "PolylineGeometry",
+    "Stretch": "None",
+    "Stroke": "null",
+    "StrokeDashArray": "null",
+    "StrokeDashOffset": "0",
+    "StrokeJoin": "Miter",
+    "StrokeLineCap": "Flat",
+    "StrokeMiterLimit": "10",
+    "StrokeThickness": "0"
+  },
+  "FerroUI.Controls.Shapes.Polyline": {
+    "DefiningGeometry": "PolylineGeometry",
+    "Fill": "null",
+    "FillRule": "EvenOdd",
+    "Points": "Points 0",
+    "RenderedGeometry": "PolylineGeometry",
+    "Stretch": "None",
+    "Stroke": "null",
+    "StrokeDashArray": "null",
+    "StrokeDashOffset": "0",
+    "StrokeJoin": "Miter",
+    "StrokeLineCap": "Flat",
+    "StrokeMiterLimit": "10",
+    "StrokeThickness": "1"
+  },
+  "FerroUI.Controls.Shapes.Rectangle": {
+    "DefiningGeometry": "RectangleGeometry",
+    "Fill": "null",
+    "RadiusX": "0",
+    "RadiusY": "0",
+    "RenderedGeometry": "RectangleGeometry",
+    "Stretch": "None",
+    "Stroke": "null",
+    "StrokeDashArray": "null",
+    "StrokeDashOffset": "0",
+    "StrokeJoin": "Miter",
+    "StrokeLineCap": "Flat",
+    "StrokeMiterLimit": "10",
+    "StrokeThickness": "0"
+  },
+  "FerroUI.Controls.Shapes.Sector": {
+    "DefiningGeometry": "StreamGeometry",
+    "Fill": "null",
+    "RenderedGeometry": "StreamGeometry",
+    "StartAngle": "0",
+    "Stretch": "None",
+    "Stroke": "null",
+    "StrokeDashArray": "null",
+    "StrokeDashOffset": "0",
+    "StrokeJoin": "Miter",
+    "StrokeLineCap": "Flat",
+    "StrokeMiterLimit": "10",
+    "StrokeThickness": "1",
+    "SweepAngle": "0"
+  },
+  "FerroUI.Controls.SixteenColorPalette": {
+    "ColorCount": "8",
+    "ShadeCount": "2"
+  },
+  "FerroUI.Controls.SizeChangedEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "FerroUI.Controls.Slider": {
+    "Classes": "Classes 1",
+    "Focusable": "True",
+    "IsDirectionReversed": "False",
+    "IsSnapToTickEnabled": "False",
+    "LargeChange": "10",
+    "Maximum": "100",
+    "Minimum": "0",
+    "Orientation": "Horizontal",
+    "SmallChange": "1",
+    "TickFrequency": "0",
+    "TickPlacement": "None",
+    "Ticks": "null",
+    "Value": "0"
+  },
+  "FerroUI.Controls.SpinEventArgs": {
+    "Direction": "Increase",
+    "UsingMouseWheel": "False"
+  },
+  "FerroUI.Controls.SplitButton": {
+    "Command": "null",
+    "CommandParameter": "null",
+    "Flyout": "null",
+    "HotKey": "null"
+  },
+  "FerroUI.Controls.SplitView": {
+    "CompactPaneLength": "48",
+    "DisplayMode": "Overlay",
+    "IsPaneOpen": "False",
+    "OpenPaneLength": "320",
+    "Pane": "null",
+    "PaneBackground": "null",
+    "PanePlacement": "Left",
+    "PaneTemplate": "null",
+    "TemplateSettings": "SplitViewTemplateSettings",
+    "UseLightDismissOverlayMode": "False"
+  },
+  "FerroUI.Controls.StackPanel": {
+    "AreHorizontalSnapPointsRegular": "False",
+    "AreVerticalSnapPointsRegular": "False",
+    "Orientation": "Vertical",
+    "Spacing": "0"
+  },
+  "FerroUI.Controls.TabControl": {
+    "ContentTemplate": "null",
+    "HorizontalContentAlignment": "Stretch",
+    "IndicatorTemplate": "null",
+    "PageTransition": "null",
+    "SelectedContent": "null",
+    "SelectedContentTemplate": "null",
+    "TabStripPlacement": "Top",
+    "VerticalContentAlignment": "Stretch"
+  },
+  "FerroUI.Controls.TabItem": {
+    "Focusable": "True",
+    "Icon": "null",
+    "IconTemplate": "null",
+    "IndicatorTemplate": "null",
+    "IsSelected": "False",
+    "TabStripPlacement": "null"
+  },
+  "FerroUI.Controls.TabbedPage": {
+    "CurrentPage": "null",
+    "Focusable": "True",
+    "GestureRecognizers": "GestureRecognizerCollection 1",
+    "Header": "null",
+    "HeaderTemplate": "null",
+    "Icon": "null",
+    "IconTemplate": "null",
+    "IndicatorTemplate": "null",
+    "IsGestureEnabled": "False",
+    "IsInNavigationPage": "False",
+    "IsKeyboardNavigationEnabled": "True",
+    "ItemsSource": "null",
+    "Navigation": "null",
+    "PageTemplate": "Object",
+    "PageTransition": "null",
+    "Pages": "FerroList`1 0",
+    "SafeAreaPadding": "0,0,0,0",
+    "SelectedIndex": "-1",
+    "SelectedPage": "null",
+    "TabPlacement": "Auto"
+  },
+  "FerroUI.Controls.TableView": {
+    "CanUserResizeColumns": "True",
+    "Columns": "FerroList`1 0"
+  },
+  "FerroUI.Controls.TableViewCell": {
+    "Column": "null"
+  },
+  "FerroUI.Controls.TableViewColumn": {
+    "ActualWidth": "NaN",
+    "Binding": "null",
+    "CanUserEffectivelyResize": "False",
+    "CanUserResize": "null",
+    "CellTemplate": "null",
+    "CellTheme": "null",
+    "Header": "null",
+    "HeaderTemplate": "null",
+    "HeaderTheme": "null",
+    "HorizontalContentAlignment": "Left",
+    "IsVisible": "True",
+    "MaxWidth": "Infinity",
+    "MinWidth": "0",
+    "TableView": "null",
+    "Width": "1*"
+  },
+  "FerroUI.Controls.TableViewColumnHeader": {
+    "Column": "null"
+  },
+  "FerroUI.Controls.TableViewRow": {},
+  "FerroUI.Controls.Templates.DataTemplates": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Remove",
+    "Validate": "Action`1"
+  },
+  "FerroUI.Controls.TextBlock": {
+    "Background": "null",
+    "BaselineOffset": "0",
+    "ClipToBounds": "True",
+    "FontFamily": "FontFamily",
+    "FontFeatures": "null",
+    "FontSize": "12",
+    "FontStretch": "Normal",
+    "FontStyle": "Normal",
+    "FontVariations": "null",
+    "FontWeight": "Normal",
+    "Foreground": "ImmutableSolidColorBrush",
+    "Inlines": "InlineCollection 0",
+    "LetterSpacing": "0",
+    "LineHeight": "NaN",
+    "LineSpacing": "0",
+    "MaxLines": "0",
+    "Padding": "0,0,0,0",
+    "Text": "null",
+    "TextAlignment": "Start",
+    "TextDecorations": "null",
+    "TextLayout": "TextLayout",
+    "TextTrimming": "TextTrimming",
+    "TextWrapping": "NoWrap"
+  },
+  "FerroUI.Controls.TextBox": {
+    "AcceptsReturn": "False",
+    "AcceptsTab": "False",
+    "CanCopy": "False",
+    "CanCut": "False",
+    "CanPaste": "True",
+    "CanRedo": "False",
+    "CanUndo": "False",
+    "CaretBlinkInterval": "00:00:00.5000000",
+    "CaretBrush": "null",
+    "CaretIndex": "0",
+    "Classes": "Classes 1",
+    "ClearSelectionOnLostFocus": "True",
+    "Focusable": "True",
+    "HorizontalContentAlignment": "Stretch",
+    "InnerLeftContent": "null",
+    "InnerRightContent": "null",
+    "IsInactiveSelectionHighlightEnabled": "True",
+    "IsReadOnly": "False",
+    "IsUndoEnabled": "True",
+    "LineHeight": "NaN",
+    "MaxLength": "0",
+    "MaxLines": "0",
+    "MinLines": "0",
+    "NewLine": "\"\n\"",
+    "PasswordChar": "\u0000",
+    "PlaceholderForeground": "null",
+    "PlaceholderText": "null",
+    "RevealPassword": "False",
+    "SelectedText": "\"\"",
+    "SelectionBrush": "null",
+    "SelectionEnd": "0",
+    "SelectionForegroundBrush": "null",
+    "SelectionStart": "0",
+    "Text": "null",
+    "TextAlignment": "Start",
+    "TextWrapping": "NoWrap",
+    "UndoLimit": "10",
+    "UseFloatingPlaceholder": "False",
+    "UseFloatingWatermark": "False",
+    "VerticalContentAlignment": "Stretch",
+    "Watermark": "null",
+    "WatermarkForeground": "null"
+  },
+  "FerroUI.Controls.TextChangedEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "FerroUI.Controls.TextChangingEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "FerroUI.Controls.ThemeVariantScope": {
+    "RequestedThemeVariant": "ThemeVariant"
+  },
+  "FerroUI.Controls.TickBar": {
+    "Fill": "null",
+    "IsDirectionReversed": "False",
+    "Maximum": "0",
+    "Minimum": "0",
+    "Orientation": "Horizontal",
+    "Placement": "Left",
+    "ReservedSpace": "0, 0, 0, 0",
+    "TickFrequency": "0",
+    "Ticks": "null"
+  },
+  "FerroUI.Controls.TimePicker": {
+    "Classes": "Classes 1",
+    "ClockIdentifier": "\"12HourClock\"",
+    "MinuteIncrement": "1",
+    "SecondIncrement": "1",
+    "SelectedTime": "null",
+    "UseSeconds": "False",
+    "VerticalContentAlignment": "Stretch"
+  },
+  "FerroUI.Controls.TimePickerPresenter": {
+    "ClockIdentifier": "\"12HourClock\"",
+    "MinuteIncrement": "1",
+    "SecondIncrement": "1",
+    "Time": "now",
+    "UseSeconds": "False"
+  },
+  "FerroUI.Controls.TimePickerSelectedValueChangedEventArgs": {
+    "NewTime": "null",
+    "OldTime": "null"
+  },
+  "FerroUI.Controls.ToggleSplitButton": {
+    "IsChecked": "False"
+  },
+  "FerroUI.Controls.ToggleSwitch": {
+    "KnobTransitions": "null",
+    "OffContent": "\"Off\"",
+    "OffContentPresenter": "null",
+    "OffContentTemplate": "null",
+    "OnContent": "\"On\"",
+    "OnContentPresenter": "null",
+    "OnContentTemplate": "null"
+  },
+  "FerroUI.Controls.ToolTip": {},
+  "FerroUI.Controls.TransitionCompletedEventArgs": {
+    "From": "\"a\"",
+    "HasRunToCompletion": "False",
+    "RoutedEvent": "RoutedEvent`1",
+    "To": "\"a\""
+  },
+  "FerroUI.Controls.TransitioningContentControl": {
+    "IsTransitionReversed": "False",
+    "PageTransition": "Object"
+  },
+  "FerroUI.Controls.TrayIcon": {
+    "Command": "null",
+    "CommandParameter": "null",
+    "Icon": "null",
+    "IsVisible": "True",
+    "Menu": "null",
+    "NativeMenuExporter": "null",
+    "ToolTipText": "null"
+  },
+  "FerroUI.Controls.TrayIcons": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Remove",
+    "Validate": "null"
+  },
+  "FerroUI.Controls.TreeView": {
+    "AutoScrollToSelectedItem": "True",
+    "SelectedItem": "null",
+    "SelectedItems": "FerroList`1 0",
+    "SelectionMode": "Single"
+  },
+  "FerroUI.Controls.TreeViewItem": {
+    "Focusable": "True",
+    "IsExpanded": "False",
+    "IsSelected": "False",
+    "Level": "0"
+  },
+  "FerroUI.Controls.UserControl": {},
+  "FerroUI.Controls.Utils.SelectingItemsControlSelectionAdapter": {
+    "ItemsSource": "null",
+    "SelectedItem": "null",
+    "SelectorControl": "null"
+  },
+  "FerroUI.Controls.Viewbox": {
+    "Child": "null",
+    "ClipToBounds": "True",
+    "Stretch": "Uniform",
+    "StretchDirection": "Both"
+  },
+  "FerroUI.Controls.VirtualizingCarouselPanel": {
+    "ItemContainerGenerator": "null"
+  },
+  "FerroUI.Controls.VirtualizingStackPanel": {
+    "AreHorizontalSnapPointsRegular": "False",
+    "AreVerticalSnapPointsRegular": "False",
+    "CacheLength": "0",
+    "FirstRealizedIndex": "-1",
+    "ItemContainerGenerator": "null",
+    "LastRealizedIndex": "-1",
+    "Orientation": "Vertical"
+  },
+  "FerroUI.Controls.Window": {
+    "ActualThemeVariant": "ThemeVariant",
+    "ActualTransparencyLevel": "Transparent",
+    "Background": "ImmutableSolidColorBrush",
+    "CanMaximize": "True",
+    "CanMinimize": "True",
+    "CanResize": "True",
+    "ClientSize": "1024, 768",
+    "Clipboard": "Object",
+    "ClosingBehavior": "OwnerAndChildWindows",
+    "DesktopScaling": "1",
+    "ExtendClientAreaTitleBarHeightHint": "-1",
+    "ExtendClientAreaToDecorationsHint": "False",
+    "FocusManager": "FocusManager",
+    "FrameSize": "null",
+    "Icon": "null",
+    "InputPane": "null",
+    "InsetsManager": "null",
+    "IsActive": "False",
+    "IsDialog": "False",
+    "IsEffectivelyVisible": "False",
+    "IsExtendedIntoWindowDecorations": "False",
+    "IsInitialized": "True",
+    "IsVisible": "False",
+    "Launcher": "Object",
+    "OffScreenMargin": "0,0,0,0",
+    "OpenedPopups": "Popup[] 0",
+    "OwnedWindows": "Window[] 0",
+    "Owner": "null",
+    "PlatformImpl": "Object",
+    "Position": "0, 0",
+    "RenderScaling": "1",
+    "RendererDiagnostics": "RendererDiagnostics",
+    "RequestedThemeVariant": "ThemeVariant",
+    "Screens": "Screens",
+    "ShowActivated": "True",
+    "ShowInTaskbar": "True",
+    "SizeToContent": "Manual",
+    "StorageProvider": "Object",
+    "SystemDecorations": "Full",
+    "Title": "\"Window\"",
+    "Topmost": "False",
+    "TransparencyBackgroundFallback": "ImmutableSolidColorBrush",
+    "TransparencyLevelHint": "WindowTransparencyLevel[] 0",
+    "WindowDecorationMargin": "0,0,0,0",
+    "WindowDecorations": "Full",
+    "WindowDecorationsTheme": "null",
+    "WindowStartupLocation": "Manual",
+    "WindowState": "Normal"
+  },
+  "FerroUI.Controls.WindowIcon": {},
+  "FerroUI.Controls.WrapPanel": {
+    "ItemHeight": "NaN",
+    "ItemSpacing": "0",
+    "ItemWidth": "NaN",
+    "ItemsAlignment": "Start",
+    "LineSpacing": "0",
+    "Orientation": "Horizontal"
+  },
+  "FerroUI.Controls.X11Properties": {},
+  "FerroUI.Data.AssignBindingAttribute": {
+    "TypeId": "TypeInfo"
+  },
+  "FerroUI.Data.Binding": {},
+  "FerroUI.Data.BindingChainException": {
+    "Data": "ListDictionaryInternal 0",
+    "Expression": "null",
+    "ExpressionErrorPoint": "null",
+    "HResult": "-2146233088",
+    "HelpLink": "null",
+    "InnerException": "null",
+    "Message": "\"An error occurred in a binding: 'Binding error'\"",
+    "Source": "null",
+    "StackTrace": "null",
+    "TargetSite": "null"
+  },
+  "FerroUI.Data.BindingNotification": {
+    "Error": "null",
+    "ErrorType": "None",
+    "HasValue": "True",
+    "Value": "\"a\""
+  },
+  "FerroUI.Data.CompiledBinding": {
+    "Converter": "null",
+    "ConverterCulture": "null",
+    "ConverterParameter": "null",
+    "Delay": "0",
+    "FallbackValue": "UnsetValueType",
+    "Mode": "Default",
+    "Path": "null",
+    "Priority": "LocalValue",
+    "Source": "UnsetValueType",
+    "StringFormat": "null",
+    "TargetNullValue": "UnsetValueType",
+    "UpdateSourceTrigger": "Default"
+  },
+  "FerroUI.Data.CompiledBindingPath": {},
+  "FerroUI.Data.CompiledBindingPathBuilder": {},
+  "FerroUI.Data.Converters.DefaultValueConverter": {},
+  "FerroUI.Data.Core.ExpressionParseException": {
+    "Column": "1",
+    "Data": "ListDictionaryInternal 0",
+    "HResult": "-2146233088",
+    "HelpLink": "null",
+    "InnerException": "null",
+    "Message": "\"a\"",
+    "Source": "null",
+    "StackTrace": "null",
+    "TargetSite": "null"
+  },
+  "FerroUI.Data.Core.Plugins.DataAnnotationsValidationPlugin": {},
+  "FerroUI.Data.CultureInfoIetfLanguageTagConverter": {},
+  "FerroUI.Data.DataValidationException": {
+    "Data": "ListDictionaryInternal 0",
+    "ErrorData": "\"a\"",
+    "HResult": "-2146233088",
+    "HelpLink": "null",
+    "InnerException": "null",
+    "Message": "\"a\"",
+    "Source": "null",
+    "StackTrace": "null",
+    "TargetSite": "null"
+  },
+  "FerroUI.Data.IndexerDescriptor": {
+    "Description": "\".\"",
+    "Mode": "Default",
+    "Priority": "LocalValue",
+    "Property": "null",
+    "Source": "null",
+    "SourceObservable": "null"
+  },
+  "FerroUI.Data.MultiBinding": {
+    "Bindings": "List`1 0",
+    "Converter": "null",
+    "ConverterCulture": "null",
+    "ConverterParameter": "null",
+    "FallbackValue": "UnsetValueType",
+    "Mode": "OneWay",
+    "Priority": "LocalValue",
+    "RelativeSource": "null",
+    "StringFormat": "null",
+    "TargetNullValue": "UnsetValueType"
+  },
+  "FerroUI.Data.ReflectionBinding": {
+    "Converter": "null",
+    "ConverterCulture": "null",
+    "ConverterParameter": "null",
+    "Delay": "0",
+    "ElementName": "null",
+    "FallbackValue": "UnsetValueType",
+    "Mode": "Default",
+    "Path": "\"\"",
+    "Priority": "LocalValue",
+    "RelativeSource": "null",
+    "Source": "UnsetValueType",
+    "StringFormat": "null",
+    "TargetNullValue": "UnsetValueType",
+    "TypeResolver": "null",
+    "UpdateSourceTrigger": "Default"
+  },
+  "FerroUI.Data.RelativeSource": {
+    "AncestorLevel": "1",
+    "AncestorType": "null",
+    "Mode": "FindAncestor",
+    "Tree": "Visual"
+  },
+  "FerroUI.Data.TemplateBinding": {
+    "Converter": "null",
+    "ConverterCulture": "null",
+    "ConverterParameter": "null",
+    "Mode": "Default",
+    "Property": "null"
+  },
+  "FerroUI.Dialogs.AboutFerroDialog": {
+    "Classes": "Classes 0",
+    "Content": "Grid",
+    "DataContext": "AboutFerroDialog",
+    "MaxHeight": "475",
+    "MaxWidth": "430",
+    "MinHeight": "475",
+    "MinWidth": "430",
+    "Styles": "Styles 1",
+    "Title": "\"About FerroUI\""
+  },
+  "FerroUI.Dialogs.Internal.FerroDialogsInternalViewModelBase": {},
+  "FerroUI.Dialogs.Internal.ChildFitter": {},
+  "FerroUI.Dialogs.Internal.FileSizeStringConverter": {},
+  "FerroUI.Dialogs.Internal.ManagedFileChooserFilterViewModel": {
+    "Name": "\"a\""
+  },
+  "FerroUI.Dialogs.Internal.ManagedFileChooserItemViewModel": {
+    "DisplayName": "null",
+    "IconKey": "\"Icon_File\"",
+    "ItemType": "File",
+    "Modified": "01/01/0001 00:00:00 +00:00",
+    "Path": "null",
+    "Size": "0",
+    "Type": "null"
+  },
+  "FerroUI.Dialogs.Internal.ManagedFileChooserNavigationItem": {
+    "DisplayName": "null",
+    "ItemType": "File",
+    "Path": "null"
+  },
+  "FerroUI.Dialogs.Internal.ManagedFileChooserViewModel": {
+    "FileName": "null",
+    "Filters": "FerroList`1 0",
+    "Items": "FerroList`1 0",
+    "Location": "null",
+    "QuickLinks": "FerroList`1 20",
+    "QuickLinksSelectedIndex": "-1",
+    "SelectedFilter": "null",
+    "SelectedItems": "FerroList`1 0",
+    "SelectingFolder": "False",
+    "SelectionMode": "Single",
+    "ShowFilters": "False",
+    "ShowHiddenFiles": "False",
+    "Title": "null"
+  },
+  "FerroUI.Dialogs.Internal.ResourceSelectorConverter": {},
+  "FerroUI.Dialogs.ManagedFileChooser": {},
+  "FerroUI.Dialogs.ManagedFileChooserOverwritePrompt": {
+    "FileName": "\"\""
+  },
+  "FerroUI.Dialogs.ManagedFileDialogOptions": {
+    "AllowDirectorySelection": "False",
+    "ContentRootFactory": "null",
+    "CustomVolumeInfoProvider": "null"
+  },
+  "FerroUI.GeneratedAttachedPropertyAttribute": {
+    "AddOwnerFrom": "null",
+    "CoerceMethodName": "null",
+    "DefaultBindingMode": "Default",
+    "DefaultValue": "null",
+    "Inherits": "False",
+    "TypeId": "TypeInfo",
+    "ValidateMethodName": "null"
+  },
+  "FerroUI.GeneratedDirectPropertyAttribute": {
+    "AddOwnerFrom": "null",
+    "DefaultBindingMode": "Default",
+    "EnableDataValidation": "False",
+    "TypeId": "TypeInfo",
+    "UnsetValue": "null"
+  },
+  "FerroUI.GeneratedStyledPropertyAttribute": {
+    "AddOwnerFrom": "null",
+    "CoerceMethodName": "null",
+    "DefaultBindingMode": "Default",
+    "DefaultValue": "null",
+    "EnableDataValidation": "False",
+    "Inherits": "False",
+    "TypeId": "TypeInfo",
+    "ValidateMethodName": "null"
+  },
+  "FerroUI.Input.ContextRequestedEventArgs": {
+    "RoutedEvent": "RoutedEvent`1"
+  },
+  "FerroUI.Input.Cursor": {},
+  "FerroUI.Input.DataObject": {},
+  "FerroUI.Input.DataTransfer": {
+    "Formats": "DataFormat[] 0",
+    "Items": "List`1 0"
+  },
+  "FerroUI.Input.DataTransferItem": {
+    "Formats": "DataFormat[] 0"
+  },
+  "FerroUI.Input.DragDropDevice": {},
+  "FerroUI.Input.FindNextElementOptions": {
+    "ExclusionRect": "0, 0, 0, 0",
+    "FocusHintRectangle": "null",
+    "FocusedElement": "null",
+    "IgnoreOcclusivity": "False",
+    "NavigationStrategyOverride": "null",
+    "SearchRoot": "null"
+  },
+  "FerroUI.Input.FocusChangedEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "FerroUI.Input.FocusChangingEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "FerroUI.Input.FocusManager": {
+    "ContentRoot": "null"
+  },
+  "FerroUI.Input.GestureRecognizers.ScrollGestureRecognizer": {
+    "CanHorizontallyScroll": "False",
+    "CanVerticallyScroll": "False",
+    "Extent": "null",
+    "IsScrollInertiaEnabled": "False",
+    "Offset": "null",
+    "ScrollStartDistance": "5",
+    "Viewport": "null"
+  },
+  "FerroUI.Input.GestureRecognizers.SwipeGestureRecognizer": {
+    "CanHorizontallySwipe": "False",
+    "CanVerticallySwipe": "False",
+    "IsEnabled": "True",
+    "IsMouseEnabled": "False",
+    "Threshold": "0"
+  },
+  "FerroUI.Input.InputElement": {
+    "Cursor": "null",
+    "Focusable": "False",
+    "GestureRecognizers": "GestureRecognizerCollection 0",
+    "IsEffectivelyEnabled": "True",
+    "IsEnabled": "True",
+    "IsFocused": "False",
+    "IsHitTestVisible": "True",
+    "IsKeyboardFocusWithin": "False",
+    "IsPointerOver": "False",
+    "IsTabStop": "True",
+    "KeyBindings": "List`1 0",
+    "TabIndex": "2147483647"
+  },
+  "FerroUI.Input.KeyBinding": {
+    "Command": "null",
+    "CommandParameter": "null",
+    "Gesture": "null"
+  },
+  "FerroUI.Input.KeyEventArgs": {
+    "AlternateKeyText": "null",
+    "ConsumedModifiers": "null",
+    "Key": "None",
+    "KeyDeviceType": "Keyboard",
+    "KeyModifiers": "None",
+    "KeySymbol": "null",
+    "KeyText": "null",
+    "PhysicalKey": "None",
+    "PlatformKeyInfo": "null"
+  },
+  "FerroUI.Input.KeyGesture": {
+    "Key": "None",
+    "KeyModifiers": "None"
+  },
+  "FerroUI.Input.KeyboardDevice": {
+    "FocusManager": "null",
+    "FocusedElement": "null",
+    "InputManager": "Object"
+  },
+  "FerroUI.Input.MouseDevice": {},
+  "FerroUI.Input.PenDevice": {},
+  "FerroUI.Input.PinchEndedEventArgs": {
+    "RoutedEvent": "RoutedEvent`1"
+  },
+  "FerroUI.Input.PinchEventArgs": {
+    "Angle": "0",
+    "AngleDelta": "0",
+    "RoutedEvent": "RoutedEvent`1",
+    "Scale": "1",
+    "ScaleOrigin": "0, 0"
+  },
+  "FerroUI.Input.PinchGestureRecognizer": {},
+  "FerroUI.Input.Platform.KeyGestureFormatInfo": {
+    "Alt": "\"Alt\"",
+    "Ctrl": "\"Ctrl\"",
+    "Meta": "\"Cmd\"",
+    "Shift": "\"Shift\""
+  },
+  "FerroUI.Input.Platform.PlatformHotkeyConfiguration": {
+    "Back": "List`1 1",
+    "CommandModifiers": "Control",
+    "Copy": "List`1 2",
+    "Cut": "List`1 1",
+    "MoveCursorToTheEndOfDocument": "List`1 1",
+    "MoveCursorToTheEndOfDocumentWithSelection": "List`1 1",
+    "MoveCursorToTheEndOfLine": "List`1 1",
+    "MoveCursorToTheEndOfLineWithSelection": "List`1 1",
+    "MoveCursorToTheStartOfDocument": "List`1 1",
+    "MoveCursorToTheStartOfDocumentWithSelection": "List`1 1",
+    "MoveCursorToTheStartOfLine": "List`1 1",
+    "MoveCursorToTheStartOfLineWithSelection": "List`1 1",
+    "OpenContextMenu": "List`1 1",
+    "PageDown": "List`1 1",
+    "PageLeft": "List`1 1",
+    "PageRight": "List`1 1",
+    "PageUp": "List`1 1",
+    "Paste": "List`1 2",
+    "Redo": "List`1 2",
+    "SelectAll": "List`1 1",
+    "SelectionModifiers": "Shift",
+    "Undo": "List`1 1",
+    "WholeWordTextActionModifiers": "Control"
+  },
+  "FerroUI.Input.Pointer": {
+    "Captured": "null",
+    "Id": "1",
+    "IsGestureRecognitionSkipped": "False",
+    "IsPrimary": "False",
+    "Type": "Mouse"
+  },
+  "FerroUI.Input.PointerDeltaEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "FerroUI.Input.PointerEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "FerroUI.Input.PullGestureEndedEventArgs": {
+    "Id": "1",
+    "PullDirection": "TopToBottom",
+    "RoutedEvent": "RoutedEvent`1"
+  },
+  "FerroUI.Input.PullGestureEventArgs": {
+    "Delta": "0, 0",
+    "Id": "1",
+    "PullDirection": "TopToBottom",
+    "RoutedEvent": "RoutedEvent`1"
+  },
+  "FerroUI.Input.PullGestureRecognizer": {
+    "PullDirection": "TopToBottom"
+  },
+  "FerroUI.Input.Raw.RawSizeEventArgs": {
+    "Size": "0, 0"
+  },
+  "FerroUI.Input.ScrollGestureEndedEventArgs": {
+    "Id": "1",
+    "RoutedEvent": "RoutedEvent`1"
+  },
+  "FerroUI.Input.ScrollGestureEventArgs": {
+    "Delta": "0, 0",
+    "Id": "1",
+    "RoutedEvent": "RoutedEvent`1",
+    "ShouldEndScrollGesture": "False"
+  },
+  "FerroUI.Input.SwipeGestureEndedEventArgs": {
+    "Id": "1",
+    "RoutedEvent": "RoutedEvent`1",
+    "Velocity": "0, 0"
+  },
+  "FerroUI.Input.SwipeGestureEventArgs": {
+    "Delta": "0, 0",
+    "Id": "1",
+    "RoutedEvent": "RoutedEvent`1",
+    "SwipeDirection": "Right",
+    "Velocity": "0, 0"
+  },
+  "FerroUI.Input.TappedEventArgs": {
+    "new": "!InvalidCastException"
+  },
+  "FerroUI.Input.TextInput.TextInputMethodClientRequeryRequestedEventArgs": {},
+  "FerroUI.Input.TextInput.TextInputMethodClientRequestedEventArgs": {
+    "Client": "null"
+  },
+  "FerroUI.Input.TextInput.TextInputOptions": {
+    "AutoCapitalization": "False",
+    "ContentType": "Normal",
+    "IsSensitive": "False",
+    "LocaleHints": "null",
+    "Lowercase": "False",
+    "Multiline": "False",
+    "ReturnKeyType": "Default",
+    "ShowSuggestions": "null",
+    "Uppercase": "False"
+  },
+  "FerroUI.Input.TextInputEventArgs": {
+    "Text": "null"
+  },
+  "FerroUI.Input.TouchDevice": {},
+  "FerroUI.Input.VectorEventArgs": {
+    "Vector": "0, 0"
+  },
+  "FerroUI.Interactivity.CancelRoutedEventArgs": {
+    "Cancel": "False"
+  },
+  "FerroUI.Interactivity.EventRoute": {
+    "new": "!InvalidCastException"
+  },
+  "FerroUI.Interactivity.Interactive": {},
+  "FerroUI.Interactivity.RoutedEvent": {
+    "new": "!InvalidCastException"
+  },
+  "FerroUI.Interactivity.RoutedEventArgs": {
+    "Handled": "False",
+    "Route": "0",
+    "RoutedEvent": "null",
+    "Source": "null"
+  },
+  "FerroUI.Interactivity.RoutedEventRegistry": {},
+  "FerroUI.Layout.EffectiveViewportChangedEventArgs": {
+    "EffectiveViewport": "0, 0, 0, 0"
+  },
+  "FerroUI.Layout.Layoutable": {
+    "DesiredSize": "0, 0",
+    "Height": "NaN",
+    "HorizontalAlignment": "Stretch",
+    "IsArrangeValid": "False",
+    "IsMeasureValid": "False",
+    "Margin": "0,0,0,0",
+    "MaxHeight": "Infinity",
+    "MaxWidth": "Infinity",
+    "MinHeight": "0",
+    "MinWidth": "0",
+    "UseLayoutRounding": "True",
+    "VerticalAlignment": "Stretch",
+    "Width": "NaN"
+  },
+  "FerroUI.Markup.Xaml.Converters.FerroPropertyTypeConverter": {},
+  "FerroUI.Markup.Xaml.Converters.FerroUriTypeConverter": {},
+  "FerroUI.Markup.Xaml.Converters.BitmapTypeConverter": {},
+  "FerroUI.Markup.Xaml.Converters.ColorToBrushConverter": {},
+  "FerroUI.Markup.Xaml.Converters.FontFamilyTypeConverter": {},
+  "FerroUI.Markup.Xaml.Converters.IconTypeConverter": {},
+  "FerroUI.Markup.Xaml.Converters.PointsListTypeConverter": {},
+  "FerroUI.Markup.Xaml.Converters.TimeSpanTypeConverter": {},
+  "FerroUI.Markup.Xaml.Diagnostics.XamlSourceInfo": {
+    "LineNumber": "1",
+    "LinePosition": "1",
+    "SourceUri": "Uri"
+  },
+  "FerroUI.Markup.Xaml.MarkupExtensions.CompiledBindingExtension": {
+    "DataType": "null"
+  },
+  "FerroUI.Markup.Xaml.MarkupExtensions.DynamicResourceExtension": {
+    "ResourceKey": "null"
+  },
+  "FerroUI.Markup.Xaml.MarkupExtensions.On": {
+    "Content": "null",
+    "Options": "List`1 0"
+  },
+  "FerroUI.Markup.Xaml.MarkupExtensions.OnFormFactorExtension": {
+    "Default": "null",
+    "Desktop": "null",
+    "Mobile": "null",
+    "TV": "null"
+  },
+  "FerroUI.Markup.Xaml.MarkupExtensions.OnPlatformExtension": {
+    "Android": "null",
+    "Browser": "null",
+    "Default": "null",
+    "Linux": "null",
+    "Windows": "null",
+    "iOS": "null",
+    "macOS": "null"
+  },
+  "FerroUI.Markup.Xaml.MarkupExtensions.ReflectionBindingExtension": {},
+  "FerroUI.Markup.Xaml.MarkupExtensions.RelativeSourceExtension": {
+    "AncestorLevel": "1",
+    "AncestorType": "null",
+    "Mode": "FindAncestor",
+    "Tree": "Visual"
+  },
+  "FerroUI.Markup.Xaml.MarkupExtensions.ResolveByNameExtension": {
+    "Name": "\"a\""
+  },
+  "FerroUI.Markup.Xaml.MarkupExtensions.StaticResourceExtension": {
+    "ResourceKey": "null"
+  },
+  "FerroUI.Markup.Xaml.RuntimeXamlDiagnostic": {
+    "Document": "null",
+    "Id": "\"a\"",
+    "LineNumber": "null",
+    "LinePosition": "null",
+    "Severity": "0",
+    "Title": "\"a\""
+  },
+  "FerroUI.Markup.Xaml.RuntimeXamlLoaderConfiguration": {
+    "CreateSourceInfo": "False",
+    "DesignMode": "False",
+    "DiagnosticHandler": "null",
+    "LocalAssembly": "null",
+    "UseCompiledBindingsByDefault": "False"
+  },
+  "FerroUI.Markup.Xaml.RuntimeXamlLoaderDocument": {
+    "BaseUri": "null",
+    "Document": "null",
+    "RootInstance": "null",
+    "ServiceProvider": "null",
+    "XamlStream": "MemoryStream"
+  },
+  "FerroUI.Markup.Xaml.Templates.ControlTemplate": {
+    "Content": "null",
+    "TargetType": "null"
+  },
+  "FerroUI.Markup.Xaml.Templates.DataTemplate": {
+    "Content": "null",
+    "DataType": "null"
+  },
+  "FerroUI.Markup.Xaml.Templates.FocusAdornerTemplate": {},
+  "FerroUI.Markup.Xaml.Templates.ItemsPanelTemplate": {
+    "Content": "null"
+  },
+  "FerroUI.Markup.Xaml.Templates.Template": {
+    "Content": "null"
+  },
+  "FerroUI.Markup.Xaml.Templates.TreeDataTemplate": {
+    "Content": "null",
+    "DataType": "null",
+    "ItemsSource": "null"
+  },
+  "FerroUI.Markup.Xaml.Templates.WindowDrawnDecorationsTemplate": {
+    "Content": "null"
+  },
+  "FerroUI.Markup.Xaml.XamlIl.Runtime.FerroXamlIlXmlNamespaceInfo": {
+    "ClrAssemblyName": "\"\"",
+    "ClrNamespace": "\"\""
+  },
+  "FerroUI.Markup.Xaml.XamlLoadException": {
+    "Data": "ListDictionaryInternal 0",
+    "HResult": "-2146233088",
+    "HelpLink": "null",
+    "InnerException": "null",
+    "Message": "\"Exception of type 'FerroUI.Markup.Xaml.XamlLoadException' was thrown.\"",
+    "Source": "null",
+    "StackTrace": "null",
+    "TargetSite": "null"
+  },
+  "FerroUI.Media.ArcSegment": {
+    "IsLargeArc": "False",
+    "IsStroked": "True",
+    "Point": "0, 0",
+    "RotationAngle": "0",
+    "Size": "0, 0",
+    "SweepDirection": "Clockwise"
+  },
+  "FerroUI.Media.BezierSegment": {
+    "IsStroked": "True",
+    "Point1": "0, 0",
+    "Point2": "0, 0",
+    "Point3": "0, 0"
+  },
+  "FerroUI.Media.BitmapCache": {
+    "EnableClearType": "False",
+    "RenderAtScale": "1",
+    "SnapsToDevicePixels": "False"
+  },
+  "FerroUI.Media.BlurEffect": {
+    "Radius": "5"
+  },
+  "FerroUI.Media.BrushConverter": {},
+  "FerroUI.Media.Colors": {},
+  "FerroUI.Media.CombinedGeometry": {
+    "Bounds": "0, 0, 0, 0",
+    "ContourLength": "0",
+    "Geometry1": "null",
+    "Geometry2": "null",
+    "GeometryCombineMode": "Union",
+    "Transform": "null"
+  },
+  "FerroUI.Media.ConicGradientBrush": {
+    "Angle": "0",
+    "Center": "50%, 50%",
+    "GradientStops": "GradientStops 0",
+    "Opacity": "1",
+    "RelativeTransform": "null",
+    "SpreadMethod": "Pad",
+    "Transform": "null",
+    "TransformOrigin": "0%, 0%"
+  },
+  "FerroUI.Media.DashStyle": {
+    "Dashes": "null",
+    "Offset": "0"
+  },
+  "FerroUI.Media.DrawingBrush": {
+    "AlignmentX": "Center",
+    "AlignmentY": "Center",
+    "DestinationRect": "FerroUI.RelativeRect",
+    "Drawing": "null",
+    "Opacity": "1",
+    "RelativeTransform": "null",
+    "SourceRect": "FerroUI.RelativeRect",
+    "Stretch": "Uniform",
+    "TileMode": "None",
+    "Transform": "null",
+    "TransformOrigin": "0%, 0%"
+  },
+  "FerroUI.Media.DrawingCollection": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Remove",
+    "Validate": "null"
+  },
+  "FerroUI.Media.DrawingGroup": {
+    "Children": "DrawingCollection 0",
+    "ClipGeometry": "null",
+    "Effect": "null",
+    "Opacity": "1",
+    "OpacityMask": "null",
+    "Transform": "null"
+  },
+  "FerroUI.Media.DrawingImage": {
+    "Drawing": "null",
+    "Size": "0, 0",
+    "Viewbox": "null"
+  },
+  "FerroUI.Media.DropShadowDirectionEffect": {
+    "BlurRadius": "5",
+    "Color": "Black",
+    "Direction": "315",
+    "OffsetX": "3.535533905932737",
+    "OffsetY": "-3.5355339059327386",
+    "Opacity": "1",
+    "ShadowDepth": "5"
+  },
+  "FerroUI.Media.DropShadowEffect": {
+    "BlurRadius": "5",
+    "Color": "Black",
+    "OffsetX": "3.5355",
+    "OffsetY": "3.5355",
+    "Opacity": "1"
+  },
+  "FerroUI.Media.EffectConverter": {},
+  "FerroUI.Media.EllipseGeometry": {
+    "Bounds": "0, 0, 0, 0",
+    "Center": "0, 0",
+    "ContourLength": "0",
+    "RadiusX": "0",
+    "RadiusY": "0",
+    "Rect": "0, 0, 0, 0",
+    "Transform": "null"
+  },
+  "FerroUI.Media.ExperimentalAcrylicMaterial": {
+    "BackgroundSource": "None",
+    "FallbackColor": "#00000000",
+    "MaterialOpacity": "0.5",
+    "PlatformTransparencyCompensationLevel": "0",
+    "TintColor": "#00000000",
+    "TintOpacity": "0.8"
+  },
+  "FerroUI.Media.FontFallback": {
+    "FontFamily": "FontFamily",
+    "UnicodeRange": "UnicodeRange { }"
+  },
+  "FerroUI.Media.FontFamily": {
+    "FamilyNames": "FamilyNameCollection 1",
+    "FamilyTypefaces": "Typeface[] 0",
+    "Key": "null",
+    "Name": "\"a\""
+  },
+  "FerroUI.Media.FontFeature": {
+    "End": "-1",
+    "Start": "0",
+    "Tag": "\"\"",
+    "Value": "1"
+  },
+  "FerroUI.Media.FontFeatureCollection": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Reset",
+    "Validate": "null"
+  },
+  "FerroUI.Media.FontManagerOptions": {
+    "DefaultFamilyName": "null",
+    "FontFallbacks": "null",
+    "FontFamilyMappings": "null"
+  },
+  "FerroUI.Media.Fonts.FamilyNameCollection": {
+    "Count": "1",
+    "HasFallbacks": "False",
+    "PrimaryFamilyName": "\"a\""
+  },
+  "FerroUI.Media.GeometryCollection": {
+    "Capacity": "0",
+    "Count": "0",
+    "Parent": "null",
+    "ResetBehavior": "Remove",
+    "Validate": "null"
+  },
+  "FerroUI.Media.GeometryDrawing": {
+    "Brush": "ImmutableSolidColorBrush",
+    "Geometry": "null",
+    "Pen": "null"
+  },
+  "FerroUI.Media.GeometryGroup": {
+    "Bounds": "0, 0, 0, 0",
+    "Children": "GeometryCollection 0",
+    "ContourLength": "0",
+    "FillRule": "EvenOdd",
+    "Transform": "null"
+  },
+  "FerroUI.Media.GeometryHitTestResult": {
+    "IntersectionResult": "NotCalculated",
+    "VisualHit": "Visual"
+  },
+  "FerroUI.Media.GeometryTypeConverter": {},
+  "FerroUI.Media.GlyphDrawingOptions": {
+    "PaletteIndex": "null",
+    "PixelSize": "null"
+  },
+  "FerroUI.Media.GlyphRunDrawing": {
+    "Foreground": "null",
+    "GlyphRun": "null"
+  },
+  "FerroUI.Media.GradientStop": {
+    "Color": "#00000000",
+    "Offset": "0"
+  },
+  "FerroUI.Media.GradientStops": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Remove",
+    "Validate": "null"
+  },
+  "FerroUI.Media.ImageBrush": {
+    "AlignmentX": "Center",
+    "AlignmentY": "Center",
+    "DestinationRect": "FerroUI.RelativeRect",
+    "Opacity": "1",
+    "RelativeTransform": "null",
+    "Source": "null",
+    "SourceRect": "FerroUI.RelativeRect",
+    "Stretch": "Uniform",
+    "TileMode": "None",
+    "Transform": "null",
+    "TransformOrigin": "0%, 0%"
+  },
+  "FerroUI.Media.ImageDrawing": {
+    "ImageSource": "null",
+    "Rect": "0, 0, 0, 0"
+  },
+  "FerroUI.Media.Imaging.Bitmap": {
+    "AlphaFormat": "Premul",
+    "Dpi": "96, 96",
+    "Format": "Rgba8888",
+    "PixelSize": "1, 1",
+    "Size": "1, 1"
+  },
+  "FerroUI.Media.Imaging.CroppedBitmap": {
+    "Size": "0, 0",
+    "Source": "null",
+    "SourceRect": "0, 0, 0, 0"
+  },
+  "FerroUI.Media.Imaging.JpegBitmapEncoderOptions": {
+    "Quality": "100"
+  },
+  "FerroUI.Media.Imaging.PngBitmapEncoderOptions": {
+    "CompressionLevel": "Optimal"
+  },
+  "FerroUI.Media.Imaging.RenderTargetBitmap": {
+    "PixelSize": "0, 0",
+    "Size": "0, 0"
+  },
+  "FerroUI.Media.Imaging.WriteableBitmap": {
+    "new": "!ArgumentException"
+  },
+  "FerroUI.Media.Immutable.ImmutableConicGradientBrush": {
+    "Angle": "0",
+    "Center": "50%, 50%",
+    "GradientStops": "ImmutableGradientStop[] 0",
+    "Opacity": "1",
+    "RelativeTransform": "null",
+    "SpreadMethod": "Pad",
+    "Transform": "null",
+    "TransformOrigin": "0%, 0%"
+  },
+  "FerroUI.Media.Immutable.ImmutableGradientStop": {
+    "Color": "#00000000",
+    "Offset": "1"
+  },
+  "FerroUI.Media.Immutable.ImmutableLinearGradientBrush": {
+    "EndPoint": "100%, 100%",
+    "GradientStops": "ImmutableGradientStop[] 0",
+    "Opacity": "1",
+    "RelativeTransform": "null",
+    "SpreadMethod": "Pad",
+    "StartPoint": "0%, 0%",
+    "Transform": "null",
+    "TransformOrigin": "0%, 0%"
+  },
+  "FerroUI.Media.Immutable.ImmutablePen": {
+    "Brush": "ImmutableSolidColorBrush",
+    "DashStyle": "null",
+    "LineCap": "Flat",
+    "LineJoin": "Bevel",
+    "MiterLimit": "1",
+    "Thickness": "1"
+  },
+  "FerroUI.Media.Immutable.ImmutableRadialGradientBrush": {
+    "Center": "50%, 50%",
+    "GradientOrigin": "50%, 50%",
+    "GradientStops": "ImmutableGradientStop[] 0",
+    "Opacity": "1",
+    "RadiusX": "50%",
+    "RadiusY": "50%",
+    "RelativeTransform": "null",
+    "SpreadMethod": "Pad",
+    "Transform": "null",
+    "TransformOrigin": "0%, 0%"
+  },
+  "FerroUI.Media.Immutable.ImmutableSolidColorBrush": {
+    "Color": "#00000001",
+    "Opacity": "1",
+    "RelativeTransform": "null",
+    "Transform": "null",
+    "TransformOrigin": "0%, 0%"
+  },
+  "FerroUI.Media.Immutable.ImmutableTextDecoration": {
+    "Location": "Underline",
+    "Pen": "ImmutablePen",
+    "PenOffset": "1",
+    "PenOffsetUnit": "FontRecommended",
+    "PenThicknessUnit": "FontRecommended"
+  },
+  "FerroUI.Media.Immutable.ImmutableTransform": {
+    "Value": "{ {M11:0 M12:0 M13:0} {M21:0 M22:0 M23:0} {M31:0 M32:0 M33:0} }"
+  },
+  "FerroUI.Media.ImmutableBlurEffect": {
+    "Radius": "1"
+  },
+  "FerroUI.Media.ImmutableDropShadowDirectionEffect": {
+    "BlurRadius": "1",
+    "Color": "#00000000",
+    "Direction": "1",
+    "OffsetX": "0.9998476951563913",
+    "OffsetY": "0.01745240643728351",
+    "Opacity": "1",
+    "ShadowDepth": "1"
+  },
+  "FerroUI.Media.ImmutableDropShadowEffect": {
+    "BlurRadius": "1",
+    "Color": "#00000000",
+    "OffsetX": "1",
+    "OffsetY": "1",
+    "Opacity": "1"
+  },
+  "FerroUI.Media.LineGeometry": {
+    "Bounds": "0, 0, 0, 0",
+    "ContourLength": "0",
+    "EndPoint": "0, 0",
+    "StartPoint": "0, 0",
+    "Transform": "null"
+  },
+  "FerroUI.Media.LineSegment": {
+    "IsStroked": "True",
+    "Point": "0, 0"
+  },
+  "FerroUI.Media.LinearGradientBrush": {
+    "EndPoint": "100%, 100%",
+    "GradientStops": "GradientStops 0",
+    "Opacity": "1",
+    "RelativeTransform": "null",
+    "SpreadMethod": "Pad",
+    "StartPoint": "0%, 0%",
+    "Transform": "null",
+    "TransformOrigin": "0%, 0%"
+  },
+  "FerroUI.Media.MatrixTransform": {
+    "Matrix": "{ {M11:1 M12:0} {M21:0 M22:1} {M31:0 M32:0} }",
+    "Value": "{ {M11:1 M12:0} {M21:0 M22:1} {M31:0 M32:0} }"
+  },
+  "FerroUI.Media.PathFigure": {
+    "IsClosed": "True",
+    "IsFilled": "True",
+    "Segments": "PathSegments 0",
+    "StartPoint": "0, 0"
+  },
+  "FerroUI.Media.PathFigures": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Reset",
+    "Validate": "null"
+  },
+  "FerroUI.Media.PathGeometry": {
+    "Figures": "PathFigures 0",
+    "FillRule": "EvenOdd"
+  },
+  "FerroUI.Media.PathSegments": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Reset",
+    "Validate": "null"
+  },
+  "FerroUI.Media.Pen": {
+    "Brush": "null",
+    "DashStyle": "null",
+    "LineCap": "Flat",
+    "LineJoin": "Bevel",
+    "MiterLimit": "10",
+    "Thickness": "1"
+  },
+  "FerroUI.Media.PolyBezierSegment": {
+    "IsStroked": "True",
+    "Points": "Points 0"
+  },
+  "FerroUI.Media.PolyLineSegment": {
+    "IsStroked": "True",
+    "Points": "Points 0"
+  },
+  "FerroUI.Media.PolylineGeometry": {
+    "Bounds": "0, 0, 0, 0",
+    "ContourLength": "0",
+    "FillRule": "EvenOdd",
+    "IsFilled": "False",
+    "Points": "Points 0",
+    "Transform": "null"
+  },
+  "FerroUI.Media.QuadraticBezierSegment": {
+    "IsStroked": "True",
+    "Point1": "0, 0",
+    "Point2": "0, 0"
+  },
+  "FerroUI.Media.RadialGradientBrush": {
+    "Center": "50%, 50%",
+    "GradientOrigin": "50%, 50%",
+    "GradientStops": "GradientStops 0",
+    "Opacity": "1",
+    "RadiusX": "50%",
+    "RadiusY": "50%",
+    "RelativeTransform": "null",
+    "SpreadMethod": "Pad",
+    "Transform": "null",
+    "TransformOrigin": "0%, 0%"
+  },
+  "FerroUI.Media.RectangleGeometry": {
+    "Bounds": "0, 0, 0, 0",
+    "ContourLength": "0",
+    "RadiusX": "0",
+    "RadiusY": "0",
+    "Rect": "0, 0, 0, 0",
+    "Transform": "null"
+  },
+  "FerroUI.Media.RetainedBackdropEffectCache": {},
+  "FerroUI.Media.Rotate3DTransform": {
+    "AngleX": "0",
+    "AngleY": "0",
+    "AngleZ": "0",
+    "CenterX": "0",
+    "CenterY": "0",
+    "CenterZ": "0",
+    "Depth": "0",
+    "Value": "{ {M11:1 M12:0} {M21:0 M22:1} {M31:0 M32:0} }"
+  },
+  "FerroUI.Media.RotateTransform": {
+    "Angle": "0",
+    "CenterX": "0",
+    "CenterY": "0",
+    "Value": "{ {M11:1 M12:0} {M21:0 M22:1} {M31:0 M32:0} }"
+  },
+  "FerroUI.Media.ScaleTransform": {
+    "ScaleX": "1",
+    "ScaleY": "1",
+    "Value": "{ {M11:1 M12:0} {M21:0 M22:1} {M31:0 M32:0} }"
+  },
+  "FerroUI.Media.SkewTransform": {
+    "AngleX": "0",
+    "AngleY": "0",
+    "Value": "{ {M11:1 M12:0} {M21:0 M22:1} {M31:0 M32:0} }"
+  },
+  "FerroUI.Media.SolidColorBrush": {
+    "Color": "#00000000",
+    "Opacity": "1",
+    "RelativeTransform": "null",
+    "Transform": "null",
+    "TransformOrigin": "0%, 0%"
+  },
+  "FerroUI.Media.StreamGeometry": {
+    "Bounds": "0, 0, 0, 0",
+    "ContourLength": "0",
+    "Transform": "null"
+  },
+  "FerroUI.Media.TextDecoration": {
+    "Location": "Underline",
+    "Stroke": "null",
+    "StrokeDashArray": "null",
+    "StrokeDashOffset": "0",
+    "StrokeLineCap": "Flat",
+    "StrokeOffset": "0",
+    "StrokeOffsetUnit": "FontRecommended",
+    "StrokeThickness": "1",
+    "StrokeThicknessUnit": "FontRecommended"
+  },
+  "FerroUI.Media.TextDecorationCollection": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Reset",
+    "Validate": "null"
+  },
+  "FerroUI.Media.TextFormatting.GenericTextRunProperties": {
+    "BackgroundBrush": "null",
+    "BaselineAlignment": "Top",
+    "CultureInfo": "null",
+    "FontFeatures": "null",
+    "FontRenderingEmSize": "1",
+    "ForegroundBrush": "null",
+    "TextDecorations": "null",
+    "Typeface": "FerroUI.Media.Typeface"
+  },
+  "FerroUI.Media.TextFormatting.TextEndOfLine": {
+    "Length": "1",
+    "Properties": "null",
+    "Text": ""
+  },
+  "FerroUI.Media.TextFormatting.TextEndOfParagraph": {},
+  "FerroUI.Media.TextFormatting.TextLayout": {
+    "new": "!NullReferenceException"
+  },
+  "FerroUI.Media.TextFormatting.TextLineBreak": {
+    "FlowDirection": "LeftToRight",
+    "IsSplit": "False",
+    "TextEndOfLine": "null"
+  },
+  "FerroUI.Media.TextFormatting.TextRunCache": {},
+  "FerroUI.Media.TextLeadingPrefixTrimming": {},
+  "FerroUI.Media.TextPathSegmentTrimming": {},
+  "FerroUI.Media.TextTrailingTrimming": {},
+  "FerroUI.Media.TransformConverter": {},
+  "FerroUI.Media.TransformGroup": {
+    "Children": "Transforms 0",
+    "Value": "{ {M11:1 M12:0} {M21:0 M22:1} {M31:0 M32:0} }"
+  },
+  "FerroUI.Media.Transforms": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Reset",
+    "Validate": "null"
+  },
+  "FerroUI.Media.TranslateTransform": {
+    "Value": "{ {M11:1 M12:0} {M21:0 M22:1} {M31:0 M32:0} }",
+    "X": "0",
+    "Y": "0"
+  },
+  "FerroUI.Media.VisualBrush": {
+    "AlignmentX": "Center",
+    "AlignmentY": "Center",
+    "DestinationRect": "FerroUI.RelativeRect",
+    "Opacity": "1",
+    "RelativeTransform": "null",
+    "SourceRect": "FerroUI.RelativeRect",
+    "Stretch": "Uniform",
+    "TileMode": "None",
+    "Transform": "null",
+    "TransformOrigin": "0%, 0%",
+    "Visual": "null"
+  },
+  "FerroUI.Media.VolatileBackdropEffectCache": {},
+  "FerroUI.Metadata.AmbientAttribute": {
+    "TypeId": "TypeInfo"
+  },
+  "FerroUI.Metadata.FerroListAttribute": {
+    "Separators": "null",
+    "SplitOptions": "RemoveEmptyEntries, TrimEntries",
+    "TypeId": "TypeInfo"
+  },
+  "FerroUI.Metadata.ConstructorArgumentAttribute": {
+    "Name": "\"a\"",
+    "TypeId": "TypeInfo"
+  },
+  "FerroUI.Metadata.ContentAttribute": {
+    "TypeId": "TypeInfo"
+  },
+  "FerroUI.Metadata.ControlTemplateScopeAttribute": {
+    "TypeId": "TypeInfo"
+  },
+  "FerroUI.Metadata.DataTypeAttribute": {
+    "TypeId": "TypeInfo"
+  },
+  "FerroUI.Metadata.DependsOnAttribute": {
+    "Name": "\"a\"",
+    "TypeId": "TypeInfo"
+  },
+  "FerroUI.Metadata.InheritDataTypeFromAttribute": {
+    "ScopeKind": "0",
+    "TypeId": "TypeInfo"
+  },
+  "FerroUI.Metadata.InheritDataTypeFromItemsAttribute": {
+    "AncestorItemsProperty": "\"a\"",
+    "AncestorType": "null",
+    "TypeId": "TypeInfo"
+  },
+  "FerroUI.Metadata.MarkupExtensionDefaultOptionAttribute": {
+    "TypeId": "TypeInfo"
+  },
+  "FerroUI.Metadata.MarkupExtensionOptionAttribute": {
+    "Priority": "0",
+    "TypeId": "TypeInfo",
+    "Value": "\"a\""
+  },
+  "FerroUI.Metadata.NotClientImplementableAttribute": {
+    "TypeId": "TypeInfo"
+  },
+  "FerroUI.Metadata.PrivateApiAttribute": {
+    "TypeId": "TypeInfo"
+  },
+  "FerroUI.Metadata.TemplateContentAttribute": {
+    "TemplateResultType": "null",
+    "TypeId": "TypeInfo"
+  },
+  "FerroUI.Metadata.TrimSurroundingWhitespaceAttribute": {
+    "TypeId": "TypeInfo"
+  },
+  "FerroUI.Metadata.UnstableAttribute": {
+    "Message": "null",
+    "TypeId": "TypeInfo"
+  },
+  "FerroUI.Metadata.UsableDuringInitializationAttribute": {
+    "TypeId": "TypeInfo"
+  },
+  "FerroUI.Metadata.WhitespaceSignificantCollectionAttribute": {
+    "TypeId": "TypeInfo"
+  },
+  "FerroUI.Metadata.XmlnsDefinitionAttribute": {
+    "ClrNamespace": "\"a\"",
+    "TypeId": "TypeInfo",
+    "XmlNamespace": "\"a\""
+  },
+  "FerroUI.Metadata.XmlnsPrefixAttribute": {
+    "Prefix": "\"a\"",
+    "TypeId": "TypeInfo",
+    "XmlNamespace": "\"a\""
+  },
+  "FerroUI.Platform.DefaultPlatformSettings": {
+    "HoldWaitDuration": "00:00:00.3000000",
+    "HotkeyConfiguration": "PlatformHotkeyConfiguration"
+  },
+  "FerroUI.Platform.PlatformColorValues": {
+    "AccentColor1": "#ff0078d7",
+    "AccentColor2": "#ff0078d7",
+    "AccentColor3": "#ff0078d7",
+    "ContrastPreference": "NoPreference",
+    "ThemeVariant": "Light"
+  },
+  "FerroUI.Platform.PlatformGraphicsContextLostException": {
+    "Data": "ListDictionaryInternal 0",
+    "HResult": "-2146233088",
+    "HelpLink": "null",
+    "InnerException": "null",
+    "Message": "\"Exception of type 'FerroUI.Platform.PlatformGraphicsContextLostException' was thrown.\"",
+    "Source": "null",
+    "StackTrace": "null",
+    "TargetSite": "null"
+  },
+  "FerroUI.Platform.PlatformGraphicsDeviceAdapterDescription": {
+    "Description": "null",
+    "DeviceLuid": "null",
+    "DeviceUuid": "null"
+  },
+  "FerroUI.Platform.PlatformHandle": {
+    "Handle": "0",
+    "HandleDescriptor": "\"a\""
+  },
+  "FerroUI.Platform.StandardAssetLoader": {},
+  "FerroUI.Platform.StandardRuntimePlatform": {},
+  "FerroUI.Platform.Storage.FilePickerFileType": {
+    "AppleUniformTypeIdentifiers": "null",
+    "MimeTypes": "null",
+    "Name": "\"a\"",
+    "Patterns": "null"
+  },
+  "FerroUI.Platform.Storage.FilePickerOpenOptions": {
+    "AllowMultiple": "False",
+    "FileTypeFilter": "null",
+    "SuggestedFileType": "null"
+  },
+  "FerroUI.Platform.Storage.FilePickerSaveOptions": {
+    "DefaultExtension": "null",
+    "FileTypeChoices": "null",
+    "ShowOverwritePrompt": "null",
+    "SuggestedFileType": "null"
+  },
+  "FerroUI.Platform.Storage.FolderPickerOpenOptions": {
+    "AllowMultiple": "False"
+  },
+  "FerroUI.Platform.Storage.PickerOptions": {
+    "SuggestedFileName": "null",
+    "SuggestedStartLocation": "null",
+    "Title": "null"
+  },
+  "FerroUI.Platform.Storage.StorageItemProperties": {
+    "DateCreated": "null",
+    "DateModified": "null",
+    "Size": "null"
+  },
+  "FerroUI.Points": {
+    "Capacity": "0",
+    "Count": "0",
+    "ResetBehavior": "Reset",
+    "Validate": "null"
+  },
+  "FerroUI.RenderTargetCorruptedException": {
+    "Data": "ListDictionaryInternal 0",
+    "HResult": "-2146233088",
+    "HelpLink": "null",
+    "InnerException": "null",
+    "Message": "\"Exception of type 'FerroUI.RenderTargetCorruptedException' was thrown.\"",
+    "Source": "null",
+    "StackTrace": "null",
+    "TargetSite": "null"
+  },
+  "FerroUI.RenderTargetNotReadyException": {
+    "Data": "ListDictionaryInternal 0",
+    "HResult": "-2146233088",
+    "HelpLink": "null",
+    "InnerException": "null",
+    "Message": "\"Exception of type 'FerroUI.RenderTargetNotReadyException' was thrown.\"",
+    "Source": "null",
+    "StackTrace": "null",
+    "TargetSite": "null"
+  },
+  "FerroUI.Rendering.Composition.CompositionOptions": {
+    "DirtyRectMergeEagerness": "null",
+    "MaxDirtyRects": "null",
+    "UseRegionDirtyRectClipping": "null",
+    "UseSaveLayerRootClip": "null"
+  },
+  "FerroUI.Rendering.DefaultRenderTimer": {
+    "FramesPerSecond": "1",
+    "RunsInBackground": "True",
+    "Tick": "null"
+  },
+  "FerroUI.Rendering.RendererDiagnostics": {
+    "DebugOverlays": "None"
+  },
+  "FerroUI.Rendering.SceneInvalidatedEventArgs": {
+    "DirtyRect": "0, 0, 0, 0"
+  },
+  "FerroUI.Rendering.SleepLoopRenderTimer": {
+    "DesiredFps": "1",
+    "RunsInBackground": "True",
+    "Tick": "null"
+  },
+  "FerroUI.Rendering.UiThreadRenderTimer": {
+    "RunsInBackground": "False"
+  },
+  "FerroUI.StyledElement": {
+    "ActualThemeVariant": "null",
+    "Classes": "Classes 0",
+    "DataContext": "null",
+    "IsInitialized": "False",
+    "Name": "null",
+    "Parent": "null",
+    "Resources": "ResourceDictionary 0",
+    "StyleKey": "TypeInfo",
+    "Styles": "Styles 0",
+    "TemplatedParent": "null",
+    "Theme": "null"
+  },
+  "FerroUI.Styling.ContainerQuery": {
+    "Animations": "List`1 0",
+    "Children": "Collection`1 0",
+    "Name": "null",
+    "Owner": "null",
+    "Parent": "null",
+    "Query": "null",
+    "Resources": "ResourceDictionary 0",
+    "Setters": "List`1 0"
+  },
+  "FerroUI.Styling.ControlTheme": {
+    "Animations": "List`1 0",
+    "BasedOn": "null",
+    "Children": "Collection`1 0",
+    "Owner": "null",
+    "Parent": "null",
+    "Resources": "ResourceDictionary 0",
+    "Setters": "List`1 0",
+    "TargetType": "null"
+  },
+  "FerroUI.Styling.Setter": {
+    "Property": "null",
+    "Value": "null"
+  },
+  "FerroUI.Styling.Style": {
+    "Animations": "List`1 0",
+    "Children": "Collection`1 0",
+    "Owner": "null",
+    "Parent": "null",
+    "Resources": "ResourceDictionary 0",
+    "Selector": "null",
+    "Setters": "List`1 0"
+  },
+  "FerroUI.Styling.Styles": {
+    "Count": "0",
+    "Owner": "null",
+    "Resources": "ResourceDictionary 0"
+  },
+  "FerroUI.Styling.ThemeVariantTypeConverter": {},
+  "FerroUI.Themes.Fluent.ColorPaletteResources": {
+    "Accent": "#00000000",
+    "AltHigh": "#00000000",
+    "AltLow": "#00000000",
+    "AltMedium": "#00000000",
+    "AltMediumHigh": "#00000000",
+    "AltMediumLow": "#00000000",
+    "BaseHigh": "#00000000",
+    "BaseLow": "#00000000",
+    "BaseMedium": "#00000000",
+    "BaseMediumHigh": "#00000000",
+    "BaseMediumLow": "#00000000",
+    "ChromeAltLow": "#00000000",
+    "ChromeBlackHigh": "#00000000",
+    "ChromeBlackLow": "#00000000",
+    "ChromeBlackMedium": "#00000000",
+    "ChromeBlackMediumLow": "#00000000",
+    "ChromeDisabledHigh": "#00000000",
+    "ChromeDisabledLow": "#00000000",
+    "ChromeGray": "#00000000",
+    "ChromeHigh": "#00000000",
+    "ChromeLow": "#00000000",
+    "ChromeMedium": "#00000000",
+    "ChromeMediumLow": "#00000000",
+    "ChromeWhite": "#00000000",
+    "ErrorText": "#00000000",
+    "HasResources": "False",
+    "ListLow": "#00000000",
+    "ListMedium": "#00000000",
+    "Owner": "null",
+    "RegionColor": "#00000000"
+  },
+  "FerroUI.Themes.Fluent.FluentTheme": {
+    "DensityStyle": "Normal",
+    "Palettes": "ResourceProvider 0",
+    "Resources": "ResourceDictionary 406"
+  },
+  "FerroUI.Themes.Simple.SimpleTheme": {
+    "Resources": "ResourceDictionary 284"
+  },
+  "FerroUI.Threading.FerroSynchronizationContext": {},
+  "FerroUI.Threading.DispatcherFrame": {
+    "Continue": "True",
+    "Dispatcher": "Dispatcher"
+  },
+  "FerroUI.Threading.DispatcherOptions": {
+    "InputStarvationTimeout": "00:00:01"
+  },
+  "FerroUI.Threading.DispatcherTimer": {
+    "Dispatcher": "Dispatcher",
+    "Interval": "00:00:00",
+    "IsEnabled": "False",
+    "Tag": "null"
+  },
+  "FerroUI.Utilities.FerroResourcesEntry": {
+    "Open": "null",
+    "Path": "null",
+    "Size": "0",
+    "SystemPath": "null"
+  },
+  "FerroUI.Utilities.FerroResourcesIndexEntry": {
+    "Offset": "0",
+    "Path": "null",
+    "Size": "0"
+  },
+  "FerroUI.Utilities.WeakEvent": {},
+  "FerroUI.Utilities.WeakEvents": {},
+  "FerroUI.Visual": {
+    "BackdropEffect": "null",
+    "BackdropEffectBoundsSource": "Layout",
+    "BackdropEffectCache": "null",
+    "Bounds": "0, 0, 0, 0",
+    "CacheMode": "null",
+    "Clip": "null",
+    "ClipToBounds": "False",
+    "Effect": "null",
+    "FlowDirection": "LeftToRight",
+    "HasMirrorTransform": "False",
+    "IsEffectivelyVisible": "True",
+    "IsVisible": "True",
+    "Opacity": "1",
+    "OpacityMask": "null",
+    "RenderTransform": "null",
+    "RenderTransformOrigin": "50%, 50%",
+    "ZIndex": "0"
+  },
+  "FerroUI.VisualTree.VisualLocator": {},
+  "FerroUI.Visuals.Platform.PathGeometryContext": {}
+}

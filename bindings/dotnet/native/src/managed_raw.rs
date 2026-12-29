@@ -177,7 +177,7 @@ unsafe fn raw_args(event: &InputEvent, data: Option<Rc<dyn IDataTransfer>>, devi
 /// # Safety
 /// `event` points to an event whose texts live through the call.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_device_process(device: FerroHandle, event: *mut InputEvent, root: FerroHandle, focus: FerroHandle, window: FerroHandle, asks: bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_device_process(device: FerroHandle, event: *mut InputEvent, root: FerroHandle, focus: FerroHandle, window: FerroHandle, asks: bool) -> FerroStatus {
     if event.is_null() {
         return FERRO_NULL_POINTER;
     }
@@ -253,7 +253,7 @@ pub(crate) mod tests {
             platform: name.as_ptr(), platform_length: name.len() as i64, ..empty_event()
         };
         // SAFETY: the event and its texts live through the calls.
-        let process = |device, event: &mut InputEvent, asks| unsafe { ferro_avalonia_device_process(device, event, root, root, 0, asks) };
+        let process = |device, event: &mut InputEvent, asks| unsafe { ferro_dotnet_device_process(device, event, root, root, 0, asks) };
         assert_eq!(process(keyboard, &mut event, false), FERRO_OK);
         assert_eq!(*told.borrow(), [(Key::A, Some("a".to_owned()), Some(("Own", Some(0))))]);
         assert_eq!(process(touch, &mut event, false), FERRO_TYPE_MISMATCH);
@@ -278,7 +278,7 @@ pub(crate) mod tests {
         let of = handle_of(window.clone().upcast()).unwrap();
         let mut event = InputEvent { kind: events::RAW_POINTER_EVENT_ARGS, count: RawPointerEventType::XButton1Down as i32, ..empty_event() };
         // SAFETY: the event lives through the calls.
-        let mut process = |platform| unsafe { ferro_avalonia_device_process(mouse, &mut event, of, of, platform, false) };
+        let mut process = |platform| unsafe { ferro_dotnet_device_process(mouse, &mut event, of, of, platform, false) };
         assert_eq!((process(0), asked.get()), (FERRO_OK, 0));
         assert_eq!((process(of), asked.get()), (FERRO_OK, 1));
         window.close();

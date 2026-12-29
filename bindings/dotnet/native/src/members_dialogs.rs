@@ -76,7 +76,7 @@ fn options(allow_directory_selection: bool) -> ManagedFileDialogOptions {
 /// # Safety
 /// `handler_release` may be called with `handler_data` once, on the UI thread, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_ferro_dialogs_internal_view_model_base_property_changed(
+pub unsafe extern "C" fn ferro_dotnet_ferro_dialogs_internal_view_model_base_property_changed(
     object: FerroHandle,
     handler: NamedCall,
     handler_data: *mut c_void,
@@ -103,7 +103,7 @@ pub unsafe extern "C" fn ferro_avalonia_ferro_dialogs_internal_view_model_base_p
 /// # Safety
 /// `property_name` has `property_name_length` bytes where there are some.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_ferro_dialogs_internal_view_model_base_raise_property_changed(
+pub unsafe extern "C" fn ferro_dotnet_ferro_dialogs_internal_view_model_base_raise_property_changed(
     object: FerroHandle,
     has_property_name: bool,
     property_name: *const c_char,
@@ -124,7 +124,7 @@ pub unsafe extern "C" fn ferro_avalonia_ferro_dialogs_internal_view_model_base_r
 /// # Safety
 /// The texts have their lengths where there are some, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_item_view_model_new_of(
+pub unsafe extern "C" fn ferro_dotnet_managed_file_chooser_item_view_model_new_of(
     item_type: i32,
     has_path: bool,
     path: *const c_char,
@@ -157,7 +157,7 @@ pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_item_view_model_new
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_item_view_model_modified(object: FerroHandle, out: *mut FerroBaseDateTime) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_managed_file_chooser_item_view_model_modified(object: FerroHandle, out: *mut FerroBaseDateTime) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -170,7 +170,7 @@ pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_item_view_model_mod
 
 /// Sets when the entry was written last.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_managed_file_chooser_item_view_model_set_modified(object: FerroHandle, value: FerroBaseDateTime) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_managed_file_chooser_item_view_model_set_modified(object: FerroHandle, value: FerroBaseDateTime) -> FerroStatus {
     shim::run(|| {
         let value = SystemTime::try_from(value.into_rust()?).ok();
         opaque::get_rc::<ManagedFileChooserItemViewModel>(object)?.set_modified(value);
@@ -185,17 +185,17 @@ pub extern "C" fn ferro_avalonia_managed_file_chooser_item_view_model_set_modifi
 /// # Safety
 /// `filter` has `filter_length` bytes, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_filter_view_model_new(filter: *const c_char, filter_length: i64, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_managed_file_chooser_filter_view_model_new(filter: *const c_char, filter_length: i64, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
-    unsafe { ferro_avalonia_managed_file_chooser_filter_view_model_new_with_index(filter, filter_length, 0, out) }
+    unsafe { ferro_dotnet_managed_file_chooser_filter_view_model_new_with_index(filter, filter_length, 0, out) }
 }
 
-/// As [`ferro_avalonia_managed_file_chooser_filter_view_model_new`], at a place in the list of the options.
+/// As [`ferro_dotnet_managed_file_chooser_filter_view_model_new`], at a place in the list of the options.
 ///
 /// # Safety
 /// `filter` has `filter_length` bytes, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_filter_view_model_new_with_index(
+pub unsafe extern "C" fn ferro_dotnet_managed_file_chooser_filter_view_model_new_with_index(
     filter: *const c_char,
     filter_length: i64,
     index: i32,
@@ -216,7 +216,7 @@ pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_filter_view_model_n
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_view_model_new(allow_directory_selection: bool, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_managed_file_chooser_view_model_new(allow_directory_selection: bool, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         unsafe { shim::out(out) }?.set(opaque::insert_rc(ManagedFileChooserViewModel::new(options(allow_directory_selection))));
@@ -229,7 +229,7 @@ pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_view_model_new(allo
 /// # Safety
 /// `picker` has `picker_length` bytes, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_view_model_new_open_file(
+pub unsafe extern "C" fn ferro_dotnet_managed_file_chooser_view_model_new_open_file(
     picker: *const c_char,
     picker_length: i64,
     allow_directory_selection: bool,
@@ -249,7 +249,7 @@ pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_view_model_new_open
 /// # Safety
 /// `picker` has `picker_length` bytes, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_view_model_new_save_file(
+pub unsafe extern "C" fn ferro_dotnet_managed_file_chooser_view_model_new_save_file(
     picker: *const c_char,
     picker_length: i64,
     allow_directory_selection: bool,
@@ -269,7 +269,7 @@ pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_view_model_new_save
 /// # Safety
 /// `picker` has `picker_length` bytes, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_view_model_new_open_folder(
+pub unsafe extern "C" fn ferro_dotnet_managed_file_chooser_view_model_new_open_folder(
     picker: *const c_char,
     picker_length: i64,
     allow_directory_selection: bool,
@@ -289,7 +289,7 @@ pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_view_model_new_open
 /// # Safety
 /// The texts have their lengths where there are some.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_view_model_navigate_folder(
+pub unsafe extern "C" fn ferro_dotnet_managed_file_chooser_view_model_navigate_folder(
     object: FerroHandle,
     has_path: bool,
     path: *const c_char,
@@ -316,7 +316,7 @@ pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_view_model_navigate
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_view_model_can_ok(object: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_managed_file_chooser_view_model_can_ok(object: FerroHandle, out: *mut bool) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         unsafe { shim::out(out) }?.set(model(object)?.can_ok(None));
@@ -329,7 +329,7 @@ pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_view_model_can_ok(o
 /// # Safety
 /// `handler_release` may be called with `handler_data` once, on the UI thread, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_view_model_cancel_requested(
+pub unsafe extern "C" fn ferro_dotnet_managed_file_chooser_view_model_cancel_requested(
     object: FerroHandle,
     handler: Said,
     handler_data: *mut c_void,
@@ -350,7 +350,7 @@ pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_view_model_cancel_r
 /// # Safety
 /// `handler_release` may be called with `handler_data` once, on the UI thread, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_view_model_complete_requested(
+pub unsafe extern "C" fn ferro_dotnet_managed_file_chooser_view_model_complete_requested(
     object: FerroHandle,
     handler: Said,
     handler_data: *mut c_void,
@@ -371,7 +371,7 @@ pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_view_model_complete
 /// # Safety
 /// `handler_release` may be called with `handler_data` once, on the UI thread, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_view_model_overwrite_prompt(
+pub unsafe extern "C" fn ferro_dotnet_managed_file_chooser_view_model_overwrite_prompt(
     object: FerroHandle,
     handler: Said,
     handler_data: *mut c_void,
@@ -464,9 +464,9 @@ macro_rules! shown_lists {
 }
 
 shown_lists! {
-    ferro_avalonia_managed_file_chooser_view_model_quick_links ferro_avalonia_managed_file_chooser_view_model_set_quick_links ferro_avalonia_managed_file_chooser_view_model_quick_links_changed quick_links;
-    ferro_avalonia_managed_file_chooser_view_model_items ferro_avalonia_managed_file_chooser_view_model_set_items ferro_avalonia_managed_file_chooser_view_model_items_changed items;
-    ferro_avalonia_managed_file_chooser_view_model_filters ferro_avalonia_managed_file_chooser_view_model_set_filters ferro_avalonia_managed_file_chooser_view_model_filters_changed filters;
+    ferro_dotnet_managed_file_chooser_view_model_quick_links ferro_dotnet_managed_file_chooser_view_model_set_quick_links ferro_dotnet_managed_file_chooser_view_model_quick_links_changed quick_links;
+    ferro_dotnet_managed_file_chooser_view_model_items ferro_dotnet_managed_file_chooser_view_model_set_items ferro_dotnet_managed_file_chooser_view_model_items_changed items;
+    ferro_dotnet_managed_file_chooser_view_model_filters ferro_dotnet_managed_file_chooser_view_model_set_filters ferro_dotnet_managed_file_chooser_view_model_filters_changed filters;
 }
 
 /// The selected entries.
@@ -474,7 +474,7 @@ shown_lists! {
 /// # Safety
 /// `buffer` has room for `capacity` handles, and `count` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_view_model_selected_items(
+pub unsafe extern "C" fn ferro_dotnet_managed_file_chooser_view_model_selected_items(
     object: FerroHandle,
     buffer: *mut FerroHandle,
     capacity: i64,
@@ -489,7 +489,7 @@ pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_view_model_selected
 /// # Safety
 /// There are `value_count` handles at `value`.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_view_model_set_selected_items(object: FerroHandle, value: *const FerroHandle, value_count: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_managed_file_chooser_view_model_set_selected_items(object: FerroHandle, value: *const FerroHandle, value_count: i64) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let items = unsafe { given::<ManagedFileChooserItemViewModel>(value, value_count) }?;
@@ -503,7 +503,7 @@ pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_view_model_set_sele
 /// # Safety
 /// `handler_release` may be called with `handler_data` once, on the UI thread, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_managed_file_chooser_view_model_selected_items_changed(
+pub unsafe extern "C" fn ferro_dotnet_managed_file_chooser_view_model_selected_items_changed(
     object: FerroHandle,
     handler: PlacedCall,
     handler_data: *mut c_void,

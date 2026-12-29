@@ -1,7 +1,7 @@
 /-!
   # FerroLean.Bindings.DotNet.JobsByPriority
 
-  The jobs of a dispatcher of .NET (`FerroJobQueue` in `Avalonia.Base/Runtime/ThreadingRuntime.cs`): a row for each priority. A job
+  The jobs of a dispatcher of .NET (`FerroJobQueue` in `FerroUI.Base/Runtime/ThreadingRuntime.cs`): a row for each priority. A job
   that ran, was taken back or has another priority stays in its row for nobody, until somebody looks for the first job and finds
   it at the front. With another priority it comes into the row of that as well, by its number.
 

@@ -278,9 +278,6 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      # The projects compile files of it unchanged (bindings/dotnet/links.props); no plain checkout fetches it.
-      - name: Upstream source
-        run: git submodule update --init --checkout --depth 1 third_party/Avalonia
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '11.0.x'
@@ -316,10 +313,10 @@ jobs:
           python3 scripts/push_nuget_suite.py --dir nuget-out --dry-run
 
           # Run managed unit test suites against freshly staged linux-x64 native libraries
-          export FERROUI_AVALONIA_NATIVE_PATH="$(pwd)/native-stage/dotnet/full/linux-x64/libferroui_avalonia.so"
+          export FERROUI_DOTNET_LIBRARY="$(pwd)/native-stage/dotnet/full/linux-x64/libferroui_dotnet.so"
           export FERROUI_SKIA_NATIVE_PATH="$(pwd)/native-stage/skia/full/linux-x64/libferroui_skia_capi.so"
           dotnet run --project bindings/skia/tests/FerroUI.SkiaSharp.Tests/FerroUI.SkiaSharp.Tests.csproj -c Release --nologo
-          dotnet run --project bindings/dotnet/tests/FerroUI.Avalonia.Tests/FerroUI.Avalonia.Tests.csproj -c Release --nologo
+          dotnet run --project bindings/dotnet/tests/FerroUI.DotNet.Tests/FerroUI.DotNet.Tests.csproj -c Release --nologo
 
           # Create compressed release bundle archive + SHA-256 for GitHub Release attachment
           archive="ferroui-dotnet-nuget-${AV_VER}.tar.gz"
@@ -395,13 +392,13 @@ jobs:
           EOF
           cat > smoke-app/Program.cs <<'EOF'
           using System;
-          using Avalonia;
-          using Avalonia.Controls;
-          using Avalonia.Headless;
-          using FerroUI.Avalonia.Interop;
+          using FerroUI;
+          using FerroUI.Controls;
+          using FerroUI.Headless;
+          using FerroUI.DotNet.Interop;
           using SkiaSharp;
 
-          AppBuilder.Configure<Application>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
+          AppBuilder.Configure<Application>().UseHeadless(new FerroHeadlessPlatformOptions()).SetupWithoutStarting();
           var win = new Window { Width = 320, Height = 200, Content = new TextBlock { Text = "Zero-Build NuGet OK" } };
           win.Show();
           using var surface = SKSurface.Create(new SKImageInfo(64, 64));

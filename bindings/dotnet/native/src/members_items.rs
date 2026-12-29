@@ -19,7 +19,7 @@ use std::rc::Rc;
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_virtualizing_panel_scroll_into_view(object: FerroHandle, index: i32, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_virtualizing_panel_scroll_into_view(object: FerroHandle, index: i32, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let (panel, out) = (shim::object::<VirtualizingPanel>(object)?, unsafe { shim::out(out) }?);
@@ -33,7 +33,7 @@ pub unsafe extern "C" fn ferro_avalonia_virtualizing_panel_scroll_into_view(obje
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_virtualizing_panel_container_from_index(object: FerroHandle, index: i32, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_virtualizing_panel_container_from_index(object: FerroHandle, index: i32, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let (panel, out) = (shim::object::<VirtualizingPanel>(object)?, unsafe { shim::out(out) }?);
@@ -47,7 +47,7 @@ pub unsafe extern "C" fn ferro_avalonia_virtualizing_panel_container_from_index(
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_virtualizing_panel_index_from_container(object: FerroHandle, container: FerroHandle, out: *mut i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_virtualizing_panel_index_from_container(object: FerroHandle, container: FerroHandle, out: *mut i32) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let (panel, out) = (shim::object::<VirtualizingPanel>(object)?, unsafe { shim::out(out) }?);
@@ -61,7 +61,7 @@ pub unsafe extern "C" fn ferro_avalonia_virtualizing_panel_index_from_container(
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_virtualizing_panel_get_control(
+pub unsafe extern "C" fn ferro_dotnet_virtualizing_panel_get_control(
     object: FerroHandle,
     direction: i32,
     from: FerroHandle,
@@ -83,7 +83,7 @@ pub unsafe extern "C" fn ferro_avalonia_virtualizing_panel_get_control(
 /// # Safety
 /// `buffer` has room for `capacity` handles or is null, and `count` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_virtualizing_panel_get_realized_containers(object: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_virtualizing_panel_get_realized_containers(object: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let (panel, buffer) = (shim::object::<VirtualizingPanel>(object)?, unsafe { shim::slice_out(buffer, capacity, count) }?);
@@ -98,7 +98,7 @@ pub unsafe extern "C" fn ferro_avalonia_virtualizing_panel_get_realized_containe
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_panel_i_navigable_container_get_control(
+pub unsafe extern "C" fn ferro_dotnet_panel_i_navigable_container_get_control(
     object: FerroHandle,
     direction: i32,
     from: FerroHandle,
@@ -121,7 +121,7 @@ pub unsafe extern "C" fn ferro_avalonia_panel_i_navigable_container_get_control(
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_items_control_get_next_control(
+pub unsafe extern "C" fn ferro_dotnet_items_control_get_next_control(
     container: FerroHandle,
     direction: i32,
     from: FerroHandle,
@@ -180,6 +180,6 @@ macro_rules! followed_collections {
 }
 
 followed_collections! {
-    ferro_avalonia_calendar_blackout_dates_collection_collection_changed CalendarBlackoutDatesCollection;
-    ferro_avalonia_selected_dates_collection_collection_changed SelectedDatesCollection;
+    ferro_dotnet_calendar_blackout_dates_collection_collection_changed CalendarBlackoutDatesCollection;
+    ferro_dotnet_selected_dates_collection_collection_changed SelectedDatesCollection;
 }

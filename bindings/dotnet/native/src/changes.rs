@@ -41,7 +41,7 @@ pub struct Changes {
     pub text_room: u32,
     /// Changes when the texts are taken: one of another time is none any more.
     pub text_time: Cell<u32>,
-    /// 1 while a job that takes the list waits for its turn: .NET asks for none then ([`ferro_avalonia_changes_wait`]).
+    /// 1 while a job that takes the list waits for its turn: .NET asks for none then ([`ferro_dotnet_changes_wait`]).
     pub is_awaited: Cell<u32>,
     records: Noted,
     /// Objects whose record went with something that is not given yet. .NET does not know of them.
@@ -61,7 +61,7 @@ ferroui_base::ferro_thread_local! {
 
 /// The list of this thread, for the life of the process. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_changes() -> *const Changes {
+pub extern "C" fn ferro_dotnet_changes() -> *const Changes {
     CHANGES.with(|slot| {
         let changes = slot.get().unwrap_or_else(|| {
             listen();
@@ -83,15 +83,15 @@ pub extern "C" fn ferro_avalonia_changes() -> *const Changes {
     })
 }
 
-/// The address of the number that changes whenever an answer of [`ferro_avalonia_quiet`] may. Any thread.
+/// The address of the number that changes whenever an answer of [`ferro_dotnet_quiet`] may. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_hearing_version() -> *const AtomicU32 {
+pub extern "C" fn ferro_dotnet_hearing_version() -> *const AtomicU32 {
     hearing_version()
 }
 
 /// Has FerroUI tell this thread of listeners and before it looks at a layout.
 pub(crate) fn listen() {
-    ferroui_base::language_binding::set_asset_scheme("avares");
+    ferroui_base::language_binding::set_asset_scheme("ferres");
     ferroui_base::language_binding::set_moved(crate::managed_trees::moved);
     ferroui_base::language_binding::take_inherited(Some(crate::heirs::takes));
     set_hooks(&Hooks { watch, look: take, is_own: is_managed, hears: crate::store::hears, hearer: crate::store::hearer, hears_on: crate::store::hears_on, hears_inherited: crate::store::hears_inherited, asks_inherited: crate::store::asks_inherited, assets: crate::managed_fonts::asset, keys: crate::managed_input::run_key_bindings });
@@ -105,10 +105,10 @@ fn watch(object: &FerroObject, properties: Marks) {
 }
 
 /// Who in .NET hears the changes of a property, and what a change has an effect on: for each class of .NET, by its number, the answer of
-/// [`ferro_avalonia_quiet`], 0 where nobody asked. .NET looks here before it writes a value, and FerroUI before it tells one.
+/// [`ferro_dotnet_quiet`], 0 where nobody asked. .NET looks here before it writes a value, and FerroUI before it tells one.
 #[repr(C)]
 pub struct Answers {
-    /// The number at [`ferro_avalonia_hearing_version`] the answers are of: at another one they are asked for again.
+    /// The number at [`ferro_dotnet_hearing_version`] the answers are of: at another one they are asked for again.
     pub version: AtomicU32,
     /// How many there are.
     pub count: Cell<u32>,
@@ -185,7 +185,7 @@ impl Answers {
 
 /// The answers for a property only .NET has. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_answers() -> *const Answers {
+pub extern "C" fn ferro_dotnet_answers() -> *const Answers {
     Answers::new()
 }
 
@@ -194,7 +194,7 @@ pub extern "C" fn ferro_avalonia_answers() -> *const Answers {
 /// # Safety
 /// `answers` is the address of those of a property.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_heard(answers: *const Answers) {
+pub unsafe extern "C" fn ferro_dotnet_heard(answers: *const Answers) {
     // SAFETY: the caller's; they live as long as the program.
     let answers = unsafe { &*answers };
     answers.is_heard.store(true, Ordering::SeqCst);
@@ -212,7 +212,7 @@ pub unsafe extern "C" fn ferro_avalonia_heard(answers: *const Answers) {
 /// # Safety
 /// The addresses are those of an object, a property of FerroUI or none, and the answers for it.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_quiet(
+pub unsafe extern "C" fn ferro_dotnet_quiet(
     object: *const FerroObject,
     property: *const FerroProperty,
     answers: *const Answers,
@@ -272,7 +272,7 @@ const TEXT_TIME: u32 = (1 << 30) - 1;
 /// The list is not empty any more: FerroUI takes it with its next job at the latest. Once is enough for as long as that job waits (`is_awaited`),
 /// however often the list is taken before. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_changes_wait() -> FerroStatus {
+pub extern "C" fn ferro_dotnet_changes_wait() -> FerroStatus {
     call(|| {
         let Some(changes) = CHANGES.with(Cell::get) else { return };
         if changes.is_awaited.replace(1) == 0 {
@@ -289,7 +289,7 @@ pub extern "C" fn ferro_avalonia_changes_wait() -> FerroStatus {
 
 /// Takes the list now. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_changes_take() -> FerroStatus {
+pub extern "C" fn ferro_dotnet_changes_take() -> FerroStatus {
     call(take)
 }
 
@@ -297,7 +297,7 @@ pub extern "C" fn ferro_avalonia_changes_take() -> FerroStatus {
 #[inline]
 pub(crate) fn take_noted() -> FerroStatus {
     let is_noted = CHANGES.with(Cell::get).is_some_and(|changes| changes.count.get() != 0);
-    if is_noted { ferro_avalonia_changes_take() } else { FERRO_OK }
+    if is_noted { ferro_dotnet_changes_take() } else { FERRO_OK }
 }
 
 /// What a function begins with that .NET calls after it wrote values, and that looks at them: it takes the list itself, so .NET makes no call for that
@@ -405,7 +405,7 @@ mod tests {
         // SAFETY: the answers live as long as the program.
         std::thread::spawn({
             let answers = std::ptr::from_ref(answers) as usize;
-            move || unsafe { ferro_avalonia_heard(answers as *const Answers) }
+            move || unsafe { ferro_dotnet_heard(answers as *const Answers) }
         })
         .join()
         .unwrap();

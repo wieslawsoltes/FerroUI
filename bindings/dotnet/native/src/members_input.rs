@@ -29,7 +29,7 @@ pub type CapturedFn = Option<unsafe extern "C" fn(data: *mut c_void, element: *c
 /// # Safety
 /// `out` can be written; the caller releases the handle.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_pointer_new(id: i32, type_: i32, is_primary: bool, captured: CapturedFn, object: *mut c_void, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_pointer_new(id: i32, type_: i32, is_primary: bool, captured: CapturedFn, object: *mut c_void, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let object = Rc::new(WeakObject(object));
         // SAFETY: the caller's.
@@ -59,7 +59,7 @@ pub unsafe extern "C" fn ferro_avalonia_pointer_new(id: i32, type_: i32, is_prim
 /// # Safety
 /// `handled` and `next` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_input_element_next_element(this: FerroHandle, element: FerroHandle, direction: i32, handled: *mut bool, next: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_input_element_next_element(this: FerroHandle, element: FerroHandle, direction: i32, handled: *mut bool, next: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's, for both.
         let (handled, next) = unsafe { (shim::out(handled)?, shim::out(next)?) };
@@ -75,7 +75,7 @@ pub unsafe extern "C" fn ferro_avalonia_input_element_next_element(this: FerroHa
 
 /// Captures a pointer to an element for `source` (`CaptureSource`); 0: releases it. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_pointer_capture(this: FerroHandle, control: FerroHandle, source: i32) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_pointer_capture(this: FerroHandle, control: FerroHandle, source: i32) -> FerroStatus {
     shim::run(|| {
         let control = shim::optional_object::<InputElement>(control)?;
         opaque::get_rc::<Pointer>(this)?.capture_with_source(control.as_ref(), enums::capture_source_from(source)?);
@@ -88,7 +88,7 @@ pub extern "C" fn ferro_avalonia_pointer_capture(this: FerroHandle, control: Fer
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_pointer_id(this: FerroHandle, out: *mut i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_pointer_id(this: FerroHandle, out: *mut i32) -> FerroStatus {
     let _leaf = crate::managed::leaf();
     shim::run(|| {
         // SAFETY: the caller's.
@@ -102,7 +102,7 @@ pub unsafe extern "C" fn ferro_avalonia_pointer_id(this: FerroHandle, out: *mut 
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_pointer_type(this: FerroHandle, out: *mut i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_pointer_type(this: FerroHandle, out: *mut i32) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         unsafe { shim::out(out)? }.set(enums::pointer_type_to(opaque::get_rc::<Pointer>(this)?.type_()));
@@ -115,7 +115,7 @@ pub unsafe extern "C" fn ferro_avalonia_pointer_type(this: FerroHandle, out: *mu
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_pointer_is_primary(this: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_pointer_is_primary(this: FerroHandle, out: *mut bool) -> FerroStatus {
     let _leaf = crate::managed::leaf();
     shim::run(|| {
         // SAFETY: the caller's.
@@ -129,7 +129,7 @@ pub unsafe extern "C" fn ferro_avalonia_pointer_is_primary(this: FerroHandle, ou
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_pointer_captured(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_pointer_captured(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out)? };
@@ -143,7 +143,7 @@ pub unsafe extern "C" fn ferro_avalonia_pointer_captured(this: FerroHandle, out:
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_focus_manager_focus(this: FerroHandle, element: FerroHandle, method: i32, key_modifiers: i32, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_focus_manager_focus(this: FerroHandle, element: FerroHandle, method: i32, key_modifiers: i32, out: *mut bool) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out)? };
@@ -161,7 +161,7 @@ pub unsafe extern "C" fn ferro_avalonia_focus_manager_focus(this: FerroHandle, e
 /// # Safety
 /// `out` can be written; the caller releases the handle.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_mouse_device_new(pointer: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_mouse_device_new(pointer: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out)? };
@@ -179,7 +179,7 @@ pub unsafe extern "C" fn ferro_avalonia_mouse_device_new(pointer: FerroHandle, o
 /// # Safety
 /// `out` can be written; the caller releases the handle.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drag_drop_device_new(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_drag_drop_device_new(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         unsafe { shim::out(out)? }.set(opaque::insert_rc::<DragDropDevice>(DragDropDevice::instance()));
@@ -190,7 +190,7 @@ pub unsafe extern "C" fn ferro_avalonia_drag_drop_device_new(out: *mut FerroHand
 /// Moves the focus of a keyboard to an element, 0 for none. The handlers of the change can stop it or lead it elsewhere where
 /// `is_focus_change_cancellable` says so. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_keyboard_device_set_focused_element(this: FerroHandle, element: FerroHandle, method: i32, key_modifiers: i32, is_focus_change_cancellable: bool) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_keyboard_device_set_focused_element(this: FerroHandle, element: FerroHandle, method: i32, key_modifiers: i32, is_focus_change_cancellable: bool) -> FerroStatus {
     shim::run(|| {
         let element = shim::optional_object::<InputElement>(element)?;
         let (method, modifiers) = (enums::navigation_method_from(method)?, KeyModifiers::from_bits_truncate(key_modifiers));
@@ -201,7 +201,7 @@ pub extern "C" fn ferro_avalonia_keyboard_device_set_focused_element(this: Ferro
 
 /// Captures a pointer to a recognizer. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_gesture_recognizer_capture(object: FerroHandle, pointer: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_gesture_recognizer_capture(object: FerroHandle, pointer: FerroHandle) -> FerroStatus {
     shim::run(|| {
         shim::object::<GestureRecognizer>(object)?.capture(&(opaque::get_rc::<Pointer>(pointer)? as Rc<dyn IPointer>));
         Ok(())
@@ -219,25 +219,25 @@ fn base_of<A: IRoutedEventArgs>(object: FerroHandle, member: impl FnOnce(&Gestur
 
 /// What a recognizer of FerroUI does by a press: `base.` of an override, while the event is given to it. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_gesture_recognizer_pointer_pressed(object: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_gesture_recognizer_pointer_pressed(object: FerroHandle) -> FerroStatus {
     base_of(object, |table, this, args: &PointerPressedEventArgs| (table.pointer_pressed)(this, args))
 }
 
-/// What a recognizer of FerroUI does by a move, as [`ferro_avalonia_gesture_recognizer_pointer_pressed`]. UI thread only.
+/// What a recognizer of FerroUI does by a move, as [`ferro_dotnet_gesture_recognizer_pointer_pressed`]. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_gesture_recognizer_pointer_moved(object: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_gesture_recognizer_pointer_moved(object: FerroHandle) -> FerroStatus {
     base_of(object, |table, this, args: &PointerEventArgs| (table.pointer_moved)(this, args))
 }
 
-/// What a recognizer of FerroUI does by a release, as [`ferro_avalonia_gesture_recognizer_pointer_pressed`]. UI thread only.
+/// What a recognizer of FerroUI does by a release, as [`ferro_dotnet_gesture_recognizer_pointer_pressed`]. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_gesture_recognizer_pointer_released(object: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_gesture_recognizer_pointer_released(object: FerroHandle) -> FerroStatus {
     base_of(object, |table, this, args: &PointerReleasedEventArgs| (table.pointer_released)(this, args))
 }
 
 /// What a recognizer of FerroUI does when it loses a pointer it captured. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_gesture_recognizer_pointer_capture_lost(object: FerroHandle, pointer: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_gesture_recognizer_pointer_capture_lost(object: FerroHandle, pointer: FerroHandle) -> FerroStatus {
     shim::run(|| {
         let recognizer = shim::object::<GestureRecognizer>(object)?;
         let pointer: Rc<dyn IPointer> = opaque::get_rc::<Pointer>(pointer)?;
@@ -257,7 +257,7 @@ unsafe fn cursor_made(out: *mut FerroHandle, make: impl FnOnce() -> Outcome<Rc<C
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out)? };
         if FerroLocator::current().get_service::<dyn ICursorFactory>().is_none() {
-            return Err(shim::fault(FERRO_INVALID_STATE, "Unable to locate 'Avalonia.Platform.ICursorFactory'."));
+            return Err(shim::fault(FERRO_INVALID_STATE, "Unable to locate 'FerroUI.Platform.ICursorFactory'."));
         }
         out.set(opaque::insert_rc::<Cursor>(make()?));
         Ok(())
@@ -269,7 +269,7 @@ unsafe fn cursor_made(out: *mut FerroHandle, make: impl FnOnce() -> Outcome<Rc<C
 /// # Safety
 /// `out` can be written; the caller releases the handle.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_cursor_new(cursor_type: i32, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_cursor_new(cursor_type: i32, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { cursor_made(out, || Ok(Cursor::new(enums::standard_cursor_type_from(cursor_type)?))) }
 }
@@ -279,7 +279,7 @@ pub unsafe extern "C" fn ferro_avalonia_cursor_new(cursor_type: i32, out: *mut F
 /// # Safety
 /// `out` can be written; the caller releases the handle.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_cursor_new_bitmap(cursor: FerroHandle, hot_spot: FerroBasePixelPoint, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_cursor_new_bitmap(cursor: FerroHandle, hot_spot: FerroBasePixelPoint, out: *mut FerroHandle) -> FerroStatus {
     let picture = || bitmap_of(cursor).ok_or_else(|| shim::fault(FERRO_BAD_HANDLE, "the bitmap of the cursor was released"));
     // SAFETY: the caller's.
     unsafe { cursor_made(out, || Ok(Cursor::from_bitmap(&picture()?, hot_spot.into_rust()?))) }
@@ -290,7 +290,7 @@ pub unsafe extern "C" fn ferro_avalonia_cursor_new_bitmap(cursor: FerroHandle, h
 /// # Safety
 /// `s` has `s_length` bytes, and `out` can be written; the caller releases the handle.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_cursor_parse(s: *const c_char, s_length: i64, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_cursor_parse(s: *const c_char, s_length: i64, out: *mut FerroHandle) -> FerroStatus {
     let named = || {
         // SAFETY: the caller's.
         let s = unsafe { shim::text(s, s_length)? };

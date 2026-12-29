@@ -46,7 +46,7 @@ struct Given;
 /// There are `setting_count` settings, `count + 1` forms at `values` whose texts live through the call, and `text_length` bytes at `text`;
 /// `result` is writable.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_convert(
+pub unsafe extern "C" fn ferro_dotnet_convert(
     converter: i32,
     is_back: bool,
     settings: *const f64,
@@ -208,7 +208,7 @@ pub(crate) mod tests {
         let mut result = ValueForm::none();
         // SAFETY: the settings and the values are those of the converter; the last form is the parameter.
         let status = unsafe {
-            ferro_avalonia_convert(
+            ferro_dotnet_convert(
                 converter,
                 false,
                 settings.as_ptr(),

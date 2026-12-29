@@ -142,7 +142,7 @@ pub(crate) fn connect_picker(object: &Ref<FerroObject>, picker: &CalendarDatePic
 /// # Safety
 /// `search` and `text` have as many bytes of UTF-8 as they say.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_search_matches(mode: i32, search: *const u8, search_length: i64, text: *const u8, length: i64) -> bool {
+pub unsafe extern "C" fn ferro_dotnet_search_matches(mode: i32, search: *const u8, search_length: i64, text: *const u8, length: i64) -> bool {
     use AutoCompleteFilterMode::*;
     const MODES: [AutoCompleteFilterMode; 13] = [
         None, StartsWith, StartsWithCaseSensitive, StartsWithOrdinal, StartsWithOrdinalCaseSensitive, Contains, ContainsCaseSensitive, ContainsOrdinal,
@@ -157,7 +157,7 @@ pub unsafe extern "C" fn ferro_avalonia_search_matches(mode: i32, search: *const
 
 /// Has a box use a function of .NET, by its number in `search` (0 to 4), or no longer. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_search_function(control: FerroHandle, function: i32, has: bool) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_search_function(control: FerroHandle, function: i32, has: bool) -> FerroStatus {
     crate::changes::take_first!();
     let Some(control) = box_of(control) else {
         return FERRO_BAD_HANDLE;
@@ -225,7 +225,7 @@ pub extern "C" fn ferro_avalonia_search_function(control: FerroHandle, function:
 
 /// The `AsyncPopulator` of a box has found what it looked for, or failed. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_search_populated(control: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_search_populated(control: FerroHandle) -> FerroStatus {
     let Some(control) = object_of(control) else {
         return FERRO_BAD_HANDLE;
     };
@@ -240,7 +240,7 @@ pub extern "C" fn ferro_avalonia_search_populated(control: FerroHandle) -> Ferro
 /// Selects the item at `index` of a box, none for -1, or for -2 one that is not among the items, whose text is that of the index -1. UI thread
 /// only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_search_select(control: FerroHandle, index: i32) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_search_select(control: FerroHandle, index: i32) -> FerroStatus {
     crate::changes::take_first!();
     let Some(control) = box_of(control) else {
         return FERRO_BAD_HANDLE;
@@ -356,7 +356,7 @@ impl ISelectionAdapter for ManagedAdapter {
 
 /// Gives a box the list of a template of .NET, or takes it away. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_search_list(control: FerroHandle, has: bool) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_search_list(control: FerroHandle, has: bool) -> FerroStatus {
     crate::changes::take_first!();
     let Some(control) = box_of(control) else {
         return FERRO_BAD_HANDLE;
@@ -386,7 +386,7 @@ pub extern "C" fn ferro_avalonia_search_list(control: FerroHandle, has: bool) ->
 /// Tells a box what happened in its list of .NET: 0, another item is selected; 1, it is taken; 2, the selection is given up. UI thread
 /// only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_search_list_event(control: FerroHandle, event: i32) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_search_list_event(control: FerroHandle, event: i32) -> FerroStatus {
     crate::changes::take_first!();
     let Some(adapter) = object_of(control).and_then(|control| adapter_of(&control)) else {
         return FERRO_BAD_HANDLE;

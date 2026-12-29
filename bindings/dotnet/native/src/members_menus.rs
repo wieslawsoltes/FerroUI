@@ -121,7 +121,7 @@ fn delay_of_net(handler: Rc<OnceCell<Weak<DefaultMenuInteractionHandler>>>) -> M
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_handler_new(is_context_menu: bool, overridden: u32, delays: bool, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_handler_new(is_context_menu: bool, overridden: u32, delays: bool, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -142,7 +142,7 @@ pub unsafe extern "C" fn ferro_avalonia_handler_new(is_context_menu: bool, overr
 
 /// Runs what a delay function of .NET was given, which can run it again. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_run(action: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_run(action: FerroHandle) -> FerroStatus {
     crate::changes::take_first!();
     shim::run(|| {
         opaque::get_rc_dyn::<dyn Fn()>(action)?();
@@ -153,7 +153,7 @@ pub extern "C" fn ferro_avalonia_run(action: FerroHandle) -> FerroStatus {
 /// What a handler does by a member without a routed event: `HANDLER_WINDOW_DEACTIVATED`, or `HANDLER_RAW_INPUT`, for which `value` is the type of the event
 /// of a pointer, -1 for another. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_handler_base(this: FerroHandle, member: i32, value: i32) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_handler_base(this: FerroHandle, member: i32, value: i32) -> FerroStatus {
     crate::changes::take_first!();
     shim::run(|| {
         let handler = opaque::get_rc::<DefaultMenuInteractionHandler>(this)?;
@@ -173,7 +173,7 @@ fn handler_and_menu(this: FerroHandle, menu: FerroHandle) -> Outcome<(Rc<Default
 
 /// Attaches a handler to a menu. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_handler_attach(this: FerroHandle, menu: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_handler_attach(this: FerroHandle, menu: FerroHandle) -> FerroStatus {
     crate::changes::take_first!();
     shim::run(|| {
         let (handler, menu) = handler_and_menu(this, menu)?;
@@ -184,7 +184,7 @@ pub extern "C" fn ferro_avalonia_handler_attach(this: FerroHandle, menu: FerroHa
 
 /// Detaches a handler from the menu it is attached to. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_handler_detach(this: FerroHandle, menu: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_handler_detach(this: FerroHandle, menu: FerroHandle) -> FerroStatus {
     crate::changes::take_first!();
     shim::run(|| {
         let (handler, menu) = handler_and_menu(this, menu)?;
@@ -225,7 +225,7 @@ impl IMenuInteractionHandler for Given {
 /// Gives a menu of .NET the handler an application made it with: its handle, or 0 for one of a class that has none of FerroUI. Once for a menu, when it is
 /// made. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_handler_give(menu: FerroHandle, handler: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_handler_give(menu: FerroHandle, handler: FerroHandle) -> FerroStatus {
     shim::run(|| {
         let handler = opaque::optional_get_rc::<DefaultMenuInteractionHandler>(handler)?;
         give_handler(&*shim::object::<MenuBase>(menu)?, Rc::new(Given { handler }));
@@ -238,7 +238,7 @@ pub extern "C" fn ferro_avalonia_handler_give(menu: FerroHandle, handler: FerroH
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_menu_base_interaction_handler(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_menu_base_interaction_handler(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;

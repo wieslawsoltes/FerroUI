@@ -41,7 +41,7 @@ pub const FERRO_WINDOWING_HEADLESS_VNC: i32 = 10;
 pub const FERRO_WINDOWING_WINUI: i32 = 11;
 /// The window of a previewer, whose frames go to the designer over its connection (`managed_previewer.rs`).
 pub const FERRO_WINDOWING_PREVIEWER: i32 = 12;
-/// From this bit on `windowing` of [`ferro_avalonia_init_backend`] has the number, and one, of the window system that is used where the first one
+/// From this bit on `windowing` of [`ferro_dotnet_init_backend`] has the number, and one, of the window system that is used where the first one
 /// cannot be started; 0 for none.
 const WINDOWING_OR_SHIFT: i32 = 16;
 
@@ -127,7 +127,7 @@ pub(crate) fn cached_solid_brush(argb: u32) -> Rc<dyn IBrush> {
 /// Returns the compile-time and runtime capability bitmask of this native library.
 /// Never fails. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_capabilities() -> u64 {
+pub extern "C" fn ferro_dotnet_capabilities() -> u64 {
     let _leaf = crate::managed::leaf();
     let mut caps = FERRO_CAP_SHARED_SIGNALS | FERRO_CAP_SHARED_RING | FERRO_CAP_SHARED_FRAMES | FERRO_CAP_RUNTIME_MARKUP;
     #[cfg(feature = "headless")]
@@ -223,14 +223,14 @@ pub extern "C" fn ferro_avalonia_capabilities() -> u64 {
 
 /// The windowing backend the application runs on (`FERRO_WINDOWING_*`). Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_active_windowing() -> i32 {
+pub extern "C" fn ferro_dotnet_active_windowing() -> i32 {
     let _leaf = crate::managed::leaf();
     ACTIVE_WINDOWING.load(Ordering::Relaxed)
 }
 
 /// The rendering backend its windows are drawn with (`FERRO_RENDERER_*`). Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_active_renderer() -> i32 {
+pub extern "C" fn ferro_dotnet_active_renderer() -> i32 {
     let _leaf = crate::managed::leaf();
     ACTIVE_RENDERER.load(Ordering::Relaxed)
 }
@@ -245,7 +245,7 @@ fn theme_class(theme: i32) -> Option<&'static TypeInfo> {
 /// # Safety
 /// `name` has `length` bytes of UTF-8.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_theme_type(name: *const u8, length: i32) -> *const TypeInfo {
+pub unsafe extern "C" fn ferro_dotnet_theme_type(name: *const u8, length: i32) -> *const TypeInfo {
     // SAFETY: the caller's.
     let name = unsafe { std::slice::from_raw_parts(name, length as usize) };
     THEMES.iter().find_map(|theme| theme.class_named(name)).map_or(std::ptr::null(), |class| class as *const TypeInfo)
@@ -262,7 +262,7 @@ fn theme_in(styles: &Styles) -> Option<i32> {
 
 /// The theme of FerroUI in the styles of the application (`FERRO_THEME_*`). Any thread: one without an application gets the last answer.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_active_theme() -> i32 {
+pub extern "C" fn ferro_dotnet_active_theme() -> i32 {
     if let Some(app) = Application::current() {
         ACTIVE_THEME.store(theme_in(&app.styles()).unwrap_or(FERRO_THEME_NONE), Ordering::Relaxed);
     }
@@ -293,7 +293,7 @@ fn give_theme(app: &Application, theme: i32) {
 
 /// Configures FerroUI with another of its themes (`FERRO_THEME_*`), 0 for none. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_set_theme(theme: i32) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_set_theme(theme: i32) -> FerroStatus {
     let Some(app) = Application::current() else {
         return FERRO_INVALID_STATE;
     };
@@ -370,7 +370,7 @@ pub(crate) fn renderer_of(asked: i32) -> Option<&'static Renderer> {
     renderer(if asked == FERRO_RENDERER_AUTO { resolve_renderer_auto() } else { asked })
 }
 
-/// The window system an application gets that asks for `windowing` ([`ferro_avalonia_init_backend`]): the platform without a screen where the program
+/// The window system an application gets that asks for `windowing` ([`ferro_dotnet_init_backend`]): the platform without a screen where the program
 /// is without that one.
 pub(crate) fn system_of(windowing: i32) -> Option<&'static Windowing> {
     let asked = windowing & ((1 << WINDOWING_OR_SHIFT) - 1);
@@ -387,7 +387,7 @@ pub(crate) fn system_of(windowing: i32) -> Option<&'static Windowing> {
 /// `headless_options` are those of the platform without a screen, which reads them for as long as it is in use (`members_headless.rs`), the output
 /// an application is shown on without a window system (`members_framebuffer.rs`), a previewer (`managed_previewer.rs`), or 0.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_init_backend(
+pub extern "C" fn ferro_dotnet_init_backend(
     windowing: i32,
     renderer: i32,
     theme: i32,
@@ -399,7 +399,7 @@ pub extern "C" fn ferro_avalonia_init_backend(
     }
     if INITIALIZED.with(|c| c.get()) {
         if theme != FERRO_THEME_NONE {
-            let _ = ferro_avalonia_set_theme(theme);
+            let _ = ferro_dotnet_set_theme(theme);
         }
         return FERRO_OK;
     }
@@ -472,7 +472,7 @@ pub extern "C" fn ferro_avalonia_init_backend(
 /// Schedules a native compositor animation-frame callback on `top_level` (`Window`/`TopLevel`).
 /// UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_request_animation_frame(
+pub extern "C" fn ferro_dotnet_request_animation_frame(
     top_level: FerroHandle,
     callback: FerroAnimFrameFn,
     token: i64,
@@ -495,7 +495,7 @@ pub extern "C" fn ferro_avalonia_request_animation_frame(
 
 /// Returns the render scaling factor of a `TopLevel` handle (defaults to 1.0). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_render_scaling(top_level: FerroHandle) -> f64 {
+pub extern "C" fn ferro_dotnet_render_scaling(top_level: FerroHandle) -> f64 {
     let _leaf = crate::managed::leaf();
     let Some(obj) = object_of(top_level) else {
         return 1.0;
@@ -510,7 +510,7 @@ pub extern "C" fn ferro_avalonia_render_scaling(top_level: FerroHandle) -> f64 {
 /// Sets the `Inlines` of a `TextBlock` or of a `Span` from an array of native `Run`/`Inline` handles.
 /// UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_textblock_set_inlines(
+pub unsafe extern "C" fn ferro_dotnet_textblock_set_inlines(
     tb_handle: FerroHandle,
     inline_handles: *const FerroHandle,
     count: i32,
@@ -556,7 +556,7 @@ pub unsafe extern "C" fn ferro_avalonia_textblock_set_inlines(
 /// Direct fast invalidation (`kind`: 0=Visual, 1=Measure, 2=Arrange) without flushing the command ring.
 /// UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_invalidate(handle: FerroHandle, kind: i32) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_invalidate(handle: FerroHandle, kind: i32) -> FerroStatus {
     let Some(obj) = object_of(handle) else {
         return FERRO_BAD_HANDLE;
     };
@@ -594,7 +594,7 @@ pub(crate) static SHOWN: OnceLock<fn(&Window)> = OnceLock::new();
 /// run later, as in the original: some are of the application. A window of the headless platform is active and drawn at once, as
 /// nothing runs its jobs but the application; one with an owner waits for them. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_window_show(window: FerroHandle, owner: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_window_show(window: FerroHandle, owner: FerroHandle) -> FerroStatus {
     let Some(win) = object_of(window).and_then(|object| object.cast::<Window>()) else {
         return FERRO_BAD_HANDLE;
     };
@@ -614,7 +614,7 @@ pub extern "C" fn ferro_avalonia_window_show(window: FerroHandle, owner: FerroHa
 
 /// Shows a window as a dialog of `owner`, whose input it takes until it closes. The jobs that wait run later. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_window_show_dialog(window: FerroHandle, owner: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_window_show_dialog(window: FerroHandle, owner: FerroHandle) -> FerroStatus {
     let window_of = |handle| object_of(handle).and_then(|object| object.cast::<Window>());
     let (Some(win), Some(owner)) = (window_of(window), window_of(owner)) else {
         return FERRO_BAD_HANDLE;
@@ -625,7 +625,7 @@ pub extern "C" fn ferro_avalonia_window_show_dialog(window: FerroHandle, owner: 
 /// Runs native `Layoutable::measure(Size::new(width, height))` on any `Layoutable` handle, which refuses a size that is not a number.
 /// UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_element_measure(handle: FerroHandle, width: f64, height: f64) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_element_measure(handle: FerroHandle, width: f64, height: f64) -> FerroStatus {
     let Some(obj) = object_of(handle) else {
         return FERRO_BAD_HANDLE;
     };
@@ -638,7 +638,7 @@ pub extern "C" fn ferro_avalonia_element_measure(handle: FerroHandle, width: f64
 /// Runs native `Layoutable::arrange(Rect::new(x, y, width, height))` on any `Layoutable` handle, which refuses what is no place.
 /// UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_element_arrange(
+pub extern "C" fn ferro_dotnet_element_arrange(
     handle: FerroHandle,
     x: f64,
     y: f64,
@@ -657,7 +657,7 @@ pub extern "C" fn ferro_avalonia_element_arrange(
 /// Runs the pending layout of the window or root an element is in (`Layoutable::update_layout`), without
 /// running any other job of the dispatcher. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_element_update_layout(handle: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_element_update_layout(handle: FerroHandle) -> FerroStatus {
     let Some(obj) = object_of(handle) else {
         return FERRO_BAD_HANDLE;
     };
@@ -670,7 +670,7 @@ pub extern "C" fn ferro_avalonia_element_update_layout(handle: FerroHandle) -> F
 /// Reads the current layout `Bounds` (`x, y, width, height`) of any `Visual` handle.
 /// UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_element_bounds(
+pub unsafe extern "C" fn ferro_dotnet_element_bounds(
     handle: FerroHandle,
     x: *mut f64,
     y: *mut f64,
@@ -700,7 +700,7 @@ pub unsafe extern "C" fn ferro_avalonia_element_bounds(
 #[cfg(all(test, feature = "themes-simple"))]
 pub(crate) mod tests {
     use super::*;
-    use crate::managed_styles::{ferro_avalonia_list_change, style_in};
+    use crate::managed_styles::{ferro_dotnet_list_change, style_in};
     use ferroui_base::controls::{ResourceDictionary, ResourceKey};
     use ferroui_base::styling::Style;
     use ferroui_base::{FerroObject, Upcast};
@@ -710,10 +710,10 @@ pub(crate) mod tests {
     /// A theme is asked in the element whose styles it is in, and nowhere else. Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
     pub(crate) fn a_theme_works_where_it_is() {
         assert_eq!(ferro_init(), FERRO_OK);
-        crate::offered::ferro_avalonia_offer_theme_simple();
+        crate::offered::ferro_dotnet_offer_theme_simple();
         let name = "SimpleTheme";
         // SAFETY: the text lives through the call, and a type lives as long as the program.
-        let class = unsafe { &*ferro_avalonia_theme_type(name.as_ptr(), name.len() as i32) };
+        let class = unsafe { &*ferro_dotnet_theme_type(name.as_ptr(), name.len() as i32) };
         assert_eq!(theme_class(FERRO_THEME_SIMPLE).map(TypeInfo::name), Some(class.name()));
         let theme = class.create_instance().expect("a theme");
         let (inner, beside) = (Border::new(), Border::new());
@@ -727,17 +727,17 @@ pub(crate) mod tests {
         let (address, handle) = (std::ptr::from_ref::<FerroObject>(&theme), handle_of(added.clone().upcast()).expect("a handle"));
         // SAFETY: the theme and the handle live through the calls.
         unsafe {
-            assert_eq!(ferro_avalonia_list_change(address, 1, -1, 0, 0, &handle, 1), FERRO_OK);
+            assert_eq!(ferro_dotnet_list_change(address, 1, -1, 0, 0, &handle, 1), FERRO_OK);
             assert_eq!(styles.count(), own + 1);
             assert!(styles.get(own).as_object().is_some_and(|last| std::ptr::eq(last, (*added).upcast())));
-            assert_eq!(ferro_avalonia_list_change(address, 0, 0, 1, -1, std::ptr::null(), 0), FERRO_OK);
+            assert_eq!(ferro_dotnet_list_change(address, 0, 0, 1, -1, std::ptr::null(), 0), FERRO_OK);
             assert_eq!(styles.count(), own);
         }
         // Its dictionary is asked first, and the theme keeps what it has.
         let dictionary = ResourceDictionary::new();
         dictionary.add_value("Mine", 1.0);
         // SAFETY: the theme and the dictionary live through the call.
-        assert_eq!(unsafe { crate::managed_resources::ferro_avalonia_resources_set(address, handle_of(dictionary.upcast()).expect("a handle")) }, FERRO_OK);
+        assert_eq!(unsafe { crate::managed_resources::ferro_dotnet_resources_set(address, handle_of(dictionary.upcast()).expect("a handle")) }, FERRO_OK);
         assert!(has_theme(&inner) && inner.try_get_resource(&ResourceKey::from("Mine"), None).is_some());
         inner.styles().clear();
         assert!(!has_theme(&inner));

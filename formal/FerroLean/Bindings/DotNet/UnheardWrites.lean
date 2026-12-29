@@ -23,11 +23,11 @@ def look (p : Pair) : Pair := match p.waits with
 /-- A write that is told gives both properties their part. -/
 def told (p : Pair) (value part : Option Nat) : Pair := { look p with net := value, own := part }
 
-/-- The first object of a property (`ferro_avalonia_slot_first`): only where it has none. -/
+/-- The first object of a property (`ferro_dotnet_slot_first`): only where it has none. -/
 def first (p : Pair) (value part : Nat) : Pair × Bool :=
   if p.net = none then ({ p with net := some value, waits := some (some part) }, true) else (p, false)
 
-/-- Another object in the place of one that is there (`ferro_avalonia_slot_current`). -/
+/-- Another object in the place of one that is there (`ferro_dotnet_slot_current`). -/
 def another (p : Pair) (value part : Nat) : Pair × Bool :=
   if p.net = none then (p, false) else ({ p with net := some value, waits := some (some part) }, true)
 

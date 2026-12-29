@@ -1,21 +1,21 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Headless;
-using Avalonia.Input;
-using Avalonia.Media;
-using Avalonia.Styling;
-using Avalonia.Themes.Fluent;
-using Avalonia.Themes.Simple;
+using FerroUI;
+using FerroUI.Controls;
+using FerroUI.Controls.ApplicationLifetimes;
+using FerroUI.Headless;
+using FerroUI.Input;
+using FerroUI.Media;
+using FerroUI.Styling;
+using FerroUI.Themes.Fluent;
+using FerroUI.Themes.Simple;
 using ControlCatalog.Pages;
 using ControlCatalog.ViewModels;
-using FerroUI.Avalonia.Backends;
-using FerroUI.Avalonia.Crates;
-using FerroUI.Avalonia.Interop;
-using FerroUI.Avalonia.Themes;
+using FerroUI.DotNet.Backends;
+using FerroUI.DotNet.Crates;
+using FerroUI.DotNet.Interop;
+using FerroUI.DotNet.Themes;
 
 namespace ControlCatalog;
 
@@ -28,10 +28,10 @@ internal static class Program
         {
             return RunHeadlessValidation();
         }
-        return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        return BuildFerroApp().StartWithClassicDesktopLifetime(args);
     }
 
-    public static AppBuilder BuildAvaloniaApp()
+    public static AppBuilder BuildFerroApp()
         => AppBuilder.Configure<App>()
             .UsePlatformDetect()
             .WithInterFont()
@@ -149,7 +149,7 @@ internal static class Program
             Window hostWin = ctrl is Window w ? w : new Window { Width = 800, Height = 520, Background = Brushes.White, Content = ctrl };
             hostWin.Show();
             hostWin.MouseMove(new Point(64, 48));
-            AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+            FerroHeadlessPlatform.ForceRenderTimerTick(1);
             using var bmp = hostWin.CaptureRenderedFrame() ?? throw new Exception($"Render returned null for {name}");
             using var fb = bmp.Lock();
             var bytes = new ReadOnlySpan<byte>((void*)fb.Address, fb.RowBytes * fb.Size.Height);

@@ -18,7 +18,7 @@ MODEL = {"classes": [
 
 
 def row(number: int) -> str:
-    return f'[assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("{number}", typeof(X), typeof(Y))]\n'
+    return f'[assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.DotNet.Interop.FerroClassMap>("{number}", typeof(X), typeof(Y))]\n'
 
 
 class NamedEntries(unittest.TestCase):

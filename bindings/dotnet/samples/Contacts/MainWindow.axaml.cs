@@ -1,11 +1,11 @@
 global using MainWindow = Contacts.MainWindow;
 
 using System.Linq;
-using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
-using Avalonia.VisualTree;
+using FerroUI;
+using FerroUI.Controls;
+using FerroUI.Interactivity;
+using FerroUI.Markup.Xaml;
+using FerroUI.VisualTree;
 
 namespace Contacts;
 
@@ -17,12 +17,12 @@ public partial class MainWindow : Window
 
     public MainWindow()
     {
-        AvaloniaXamlLoader.Load(this);
+        FerroXamlLoader.Load(this);
         DataContext = _book;
         App.CloseAfter(this, Shown);
     }
 
-    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    protected override void OnPropertyChanged(FerroPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
         if (change.Property == BoundsProperty) _sizes++;

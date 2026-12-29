@@ -24,7 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MODEL = ROOT / "bindings/model/ferroui-api.json"
-OUT = ROOT / "bindings/dotnet/src/FerroUI.Avalonia.Interop/Generated/FerroIds.g.cs"
+OUT = ROOT / "bindings/dotnet/src/FerroUI.DotNet.Interop/Generated/FerroIds.g.cs"
 ADDED = ROOT / "bindings/dotnet/native/src/added_types.rs"
 BRIDGE = ROOT / "bindings/dotnet/bridge.json"
 CLASSES = "bindings/dotnet/src/*/Generated/FerroClasses.g.cs"
@@ -121,7 +121,7 @@ def render(model: dict) -> str:
         "#nullable enable",
         "using System.Text;",
         "",
-        "namespace FerroUI.Avalonia.Interop;",
+        "namespace FerroUI.DotNet.Interop;",
         "",
         "public static class FerroIds",
         "{",

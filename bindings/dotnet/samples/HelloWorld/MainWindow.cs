@@ -1,5 +1,5 @@
-using Avalonia.Controls;
-using Avalonia.Layout;
+using FerroUI.Controls;
+using FerroUI.Layout;
 
 /// <summary>A window with a text and a button: the smallest application that does something.</summary>
 internal sealed class MainWindow : Window

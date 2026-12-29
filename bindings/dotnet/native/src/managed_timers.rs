@@ -74,13 +74,13 @@ impl Drop for NetTimer {
 }
 
 /// Makes a render loop of a timer of .NET. `set` is called with the number of the timer and whether it ticks from now on, on any thread but one call at a
-/// time; the timer ticks with [`ferro_avalonia_render_timer_tick`]. FerroUI renders on one thread, which those of a pool are not: the ticks of a timer
+/// time; the timer ticks with [`ferro_dotnet_render_timer_tick`]. FerroUI renders on one thread, which those of a pool are not: the ticks of a timer
 /// that runs `in_background` go to a thread of the loop. UI thread only.
 ///
 /// # Safety
 /// `set` and `release` are functions for `data`, which any thread may call; `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_render_loop_new(
+pub unsafe extern "C" fn ferro_dotnet_render_loop_new(
     in_background: bool,
     set: FerroEventDataFn,
     data: *mut c_void,
@@ -108,7 +108,7 @@ pub unsafe extern "C" fn ferro_avalonia_render_loop_new(
 
 /// The timer with a number ticks, at `ticks` (tenths of a microsecond) of its clock. One that is stopped or gone does nothing. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_render_timer_tick(number: u64, ticks: i64) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_render_timer_tick(number: u64, ticks: i64) -> FerroStatus {
     // A timer whose last holder this is goes after the lock of the list.
     let timer = lock(&TIMERS).get(&number).and_then(Weak::upgrade);
     let Some(tick) = timer.and_then(|timer| timer.tick()) else {
@@ -172,12 +172,12 @@ mod tests {
         })));
         let number = told.number.load(Ordering::SeqCst);
         assert_eq!((number, told.is_on.load(Ordering::SeqCst)), (timer.number, 1));
-        assert_eq!(ferro_avalonia_render_timer_tick(number, 70), FERRO_OK);
-        assert_eq!(ferro_avalonia_render_timer_tick(number, -70), FERRO_OK);
+        assert_eq!(ferro_dotnet_render_timer_tick(number, 70), FERRO_OK);
+        assert_eq!(ferro_dotnet_render_timer_tick(number, -70), FERRO_OK);
         assert_eq!(ticked.load(Ordering::SeqCst), 7);
         timer.set_tick(None);
         assert_eq!(told.is_on.load(Ordering::SeqCst), 0);
-        assert_eq!(ferro_avalonia_render_timer_tick(number, 70), FERRO_OK);
+        assert_eq!(ferro_dotnet_render_timer_tick(number, 70), FERRO_OK);
         assert_eq!(ticked.load(Ordering::SeqCst), 7);
     }
 
@@ -189,7 +189,7 @@ mod tests {
         let number = timer.number;
         drop(timer);
         assert_eq!((told.is_on.load(Ordering::SeqCst), told.released.load(Ordering::SeqCst)), (0, 1));
-        assert_eq!(ferro_avalonia_render_timer_tick(number, 1), FERRO_OK);
+        assert_eq!(ferro_dotnet_render_timer_tick(number, 1), FERRO_OK);
         assert!(!lock(&TIMERS).contains_key(&number));
     }
 }

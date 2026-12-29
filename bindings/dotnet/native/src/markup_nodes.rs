@@ -83,8 +83,8 @@ fn array(element: &Type, items: Vec<MarkupValue>) -> XamlResult<MarkupValue> {
 }
 
 /// The class of .NET whose objects are methods as the delegates of a path call them.
-const MARKUP_MEMBER: &str = "Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupMember";
-const PROPERTY_INFO: &str = "Avalonia.Markup.Xaml.XamlIl.Runtime.FunctionPointerPropertyInfo";
+const MARKUP_MEMBER: &str = "FerroUI.Markup.Xaml.XamlIl.Runtime.MarkupMember";
+const PROPERTY_INFO: &str = "FerroUI.Markup.Xaml.XamlIl.Runtime.FunctionPointerPropertyInfo";
 
 /// A method, with what it always gets, as an object of [`MARKUP_MEMBER`].
 fn member_with(method: MarkupValue, always: &[MarkupValue]) -> XamlResult<MarkupValue> {
@@ -132,7 +132,7 @@ fn namespaces(context: &RuntimeContext) -> XamlResult<MarkupValue> {
             text += &format!("{prefix}\t{namespace}\t{}\n", place.clr_assembly_name.as_deref().unwrap_or_default());
         }
     }
-    let value = ask("Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupNamespaces", ".ctor", &["System.String"], &[boxed(text)])?;
+    let value = ask("FerroUI.Markup.Xaml.XamlIl.Runtime.MarkupNamespaces", ".ctor", &["System.String"], &[boxed(text)])?;
     NAMESPACES.with(|all| {
         let mut all = all.borrow_mut();
         all.retain(|(of, _)| of.strong_count() > 0);
@@ -158,7 +158,7 @@ fn services(context: &RuntimeContext) -> XamlResult<MarkupValue> {
         namespaces(context)?,
     ];
     values.extend(context.parents_stack());
-    ask("Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupServices", ".ctor", &["System.Object[]"], &[objects(values)])
+    ask("FerroUI.Markup.Xaml.XamlIl.Runtime.MarkupServices", ".ctor", &["System.Object[]"], &[objects(values)])
 }
 
 struct Services;
@@ -168,7 +168,7 @@ impl IXamlIlContextServices for Services {
         None
     }
     fn get_parent_root_object(&self, parent: &Rc<dyn IServiceProvider>) -> Option<MarkupValue> {
-        const ROOT: &str = "Avalonia.Markup.Xaml.IRootObjectProvider";
+        const ROOT: &str = "FerroUI.Markup.Xaml.IRootObjectProvider";
         match service(services_of(Some(parent)), ROOT).ok()? {
             None => Some(None),
             provider => ask(ROOT, "get_RootObject", &[], &[provider]).ok(),
@@ -209,20 +209,20 @@ impl ForeignBackEnd for ManagedBackEnd {
         }));
         interpreter.context_initializers.push(Rc::new(|context| {
             let around = services_of(context.parent_service_provider().as_ref());
-            context.set_extension(Rc::new(Scope(service(around, "Avalonia.Controls.INameScope")?)));
+            context.set_extension(Rc::new(Scope(service(around, "FerroUI.Controls.INameScope")?)));
             Ok(())
         }));
     }
     fn scheme(&self) -> &'static str {
-        "avares"
+        "ferres"
     }
     fn loader(&self) -> (&'static str, &'static str) {
-        ("Avalonia.Markup.Xaml.AvaloniaXamlLoader", "Load")
+        ("FerroUI.Markup.Xaml.FerroXamlLoader", "Load")
     }
     fn can_load(&self, absolute_uri: &str) -> bool {
         let is_there = || {
             let uri = ask("System.Uri", ".ctor", &["System.String"], &[boxed(absolute_uri.to_string())])?;
-            ask("Avalonia.Platform.AssetLoader", "Exists", &[""; 2], &[uri, None])
+            ask("FerroUI.Platform.AssetLoader", "Exists", &[""; 2], &[uri, None])
         };
         crate::beside::document_of(absolute_uri).is_some() || is_there().is_ok_and(|answer: MarkupValue| from_markup_value::<bool>(&answer) == Some(true))
     }
@@ -454,7 +454,7 @@ impl Nodes {
                     let names = array(&string, e.depends_on_properties.iter().map(|name| boxed(name.clone())).collect())?;
                     step(context, "Command", vec![boxed(e.execute_method.name()), execute, can, names])?
                 }
-                Step::XBindFunction(_) | Step::XBindEventHandler(_) => return Err(XamlError::not_supported("x:Bind has no counterpart in Avalonia")),
+                Step::XBindFunction(_) | Step::XBindEventHandler(_) => return Err(XamlError::not_supported("x:Bind has no counterpart in FerroUI.DotNet")),
             };
         }
         let path = step(context, "Build", vec![])?;

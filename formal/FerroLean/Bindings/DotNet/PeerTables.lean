@@ -45,7 +45,7 @@ structure Peer where
   /-- The object of .NET is there, and does not fail. -/
   answers : Bool
 
-/-- What FerroUI has for a member (`ferro_avalonia_peer_base`): the table of its class, and not the one that asks .NET. -/
+/-- What FerroUI has for a member (`ferro_dotnet_peer_base`): the table of its class, and not the one that asks .NET. -/
 def base (peer : Peer) (number : Nat) : Nat := (peer.own number).getD 0
 
 /-- What the platform gets: FerroUI asks .NET (`ask`), whose class has the member or calls its base. -/

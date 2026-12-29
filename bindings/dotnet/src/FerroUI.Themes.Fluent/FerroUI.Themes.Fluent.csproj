@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>FerroUI.Themes.Fluent</AssemblyName>
+    <RootNamespace>FerroUI.Themes.Fluent</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.DotNet.Interop/FerroUI.DotNet.Interop.csproj" />
+    <ProjectReference Include="../FerroUI.Base/FerroUI.Base.csproj" />
+    <ProjectReference Include="../FerroUI.Controls/FerroUI.Controls.csproj" />
+    <ProjectReference Include="../FerroUI.Markup.Xaml/FerroUI.Markup.Xaml.csproj" />
+    <ProjectReference Include="../FerroUI.Dialogs/FerroUI.Dialogs.csproj" />
+  </ItemGroup>
+</Project>

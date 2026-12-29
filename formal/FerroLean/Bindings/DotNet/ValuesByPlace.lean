@@ -3,11 +3,11 @@
 
   What FerroUI got from .NET it names by its place, and .NET has the object there.
 
-  A converter (`ferro_avalonia_convert`) gets values that FerroUI makes of the forms of .NET, each at an address of its own, and after them the
+  A converter (`ferro_dotnet_convert`) gets values that FerroUI makes of the forms of .NET, each at an address of its own, and after them the
   parameter. An answer that is one of them (`form_of`) goes back as its place, found by its address and not by what it is equal to: .NET has the
   object it gave, and no copy.
 
-  A class of a crate beside the controls (`ferro_avalonia_type_beside`) has the next number after those that are known, whenever its crate is
+  A class of a crate beside the controls (`ferro_dotnet_type_beside`) has the next number after those that are known, whenever its crate is
   asked for first. .NET finds the class of an object by that number.
 -/
 

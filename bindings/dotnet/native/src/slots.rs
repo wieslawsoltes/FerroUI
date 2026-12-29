@@ -854,30 +854,30 @@ macro_rules! kinds_by_use {
 }
 
 kinds_by_use! {
-    7 => Rect: ferro_avalonia_kind_rect;
-    8 => Point: ferro_avalonia_kind_point;
-    9 => Size: ferro_avalonia_kind_size;
-    10 => Vector: ferro_avalonia_kind_vector;
-    11 => Color: ferro_avalonia_kind_color;
-    14 => Decimal: ferro_avalonia_kind_decimal;
-    15 => Option<Decimal>: ferro_avalonia_kind_maybe_decimal;
-    19 => RelativePoint: ferro_avalonia_kind_relative_point;
-    20 => Option<bool>: ferro_avalonia_kind_maybe_bool;
-    21 => HsvColor: ferro_avalonia_kind_hsv_color;
-    22 => HslColor: ferro_avalonia_kind_hsl_color;
-    23 => f32: ferro_avalonia_kind_f32;
-    24 => u8: ferro_avalonia_kind_u8;
-    25 => i16: ferro_avalonia_kind_i16;
-    26 => u16: ferro_avalonia_kind_u16;
-    27 => u32: ferro_avalonia_kind_u32;
-    28 => u64: ferro_avalonia_kind_u64;
-    29 => DateTime: ferro_avalonia_kind_date;
-    30 => Option<DateTime>: ferro_avalonia_kind_maybe_date;
-    31 => DateTimeOffset: ferro_avalonia_kind_date_offset;
-    32 => Option<DateTimeOffset>: ferro_avalonia_kind_maybe_date_offset;
-    33 => SignedDuration: ferro_avalonia_kind_time;
-    34 => Option<SignedDuration>: ferro_avalonia_kind_maybe_time;
-    35 => Duration: ferro_avalonia_kind_duration;
+    7 => Rect: ferro_dotnet_kind_rect;
+    8 => Point: ferro_dotnet_kind_point;
+    9 => Size: ferro_dotnet_kind_size;
+    10 => Vector: ferro_dotnet_kind_vector;
+    11 => Color: ferro_dotnet_kind_color;
+    14 => Decimal: ferro_dotnet_kind_decimal;
+    15 => Option<Decimal>: ferro_dotnet_kind_maybe_decimal;
+    19 => RelativePoint: ferro_dotnet_kind_relative_point;
+    20 => Option<bool>: ferro_dotnet_kind_maybe_bool;
+    21 => HsvColor: ferro_dotnet_kind_hsv_color;
+    22 => HslColor: ferro_dotnet_kind_hsl_color;
+    23 => f32: ferro_dotnet_kind_f32;
+    24 => u8: ferro_dotnet_kind_u8;
+    25 => i16: ferro_dotnet_kind_i16;
+    26 => u16: ferro_dotnet_kind_u16;
+    27 => u32: ferro_dotnet_kind_u32;
+    28 => u64: ferro_dotnet_kind_u64;
+    29 => DateTime: ferro_dotnet_kind_date;
+    30 => Option<DateTime>: ferro_dotnet_kind_maybe_date;
+    31 => DateTimeOffset: ferro_dotnet_kind_date_offset;
+    32 => Option<DateTimeOffset>: ferro_dotnet_kind_maybe_date_offset;
+    33 => SignedDuration: ferro_dotnet_kind_time;
+    34 => Option<SignedDuration>: ferro_dotnet_kind_maybe_time;
+    35 => Duration: ferro_dotnet_kind_duration;
 }
 
 /// The functions .NET calls before it has the values of the first property of a type coerced ([`COERCERS`]): a program the library is linked into has them for the types it has
@@ -901,39 +901,39 @@ macro_rules! coercers {
 }
 
 coercers! {
-    2 => f64: ferro_avalonia_coerces_f64;
-    3 => bool: ferro_avalonia_coerces_bool;
-    4 => i32: ferro_avalonia_coerces_i32;
-    5 => Thickness: ferro_avalonia_coerces_thickness;
-    6 => CornerRadius: ferro_avalonia_coerces_corner_radius;
-    7 => Rect: ferro_avalonia_coerces_rect;
-    8 => Point: ferro_avalonia_coerces_point;
-    9 => Size: ferro_avalonia_coerces_size;
-    10 => Vector: ferro_avalonia_coerces_vector;
-    11 => Color: ferro_avalonia_coerces_color;
-    14 => Decimal: ferro_avalonia_coerces_decimal;
-    15 => Option<Decimal>: ferro_avalonia_coerces_maybe_decimal;
-    17 => FontWeight: ferro_avalonia_coerces_font_weight;
-    18 => GridLength: ferro_avalonia_coerces_grid_length;
-    19 => RelativePoint: ferro_avalonia_coerces_relative_point;
-    20 => Option<bool>: ferro_avalonia_coerces_maybe_bool;
-    21 => HsvColor: ferro_avalonia_coerces_hsv_color;
-    22 => HslColor: ferro_avalonia_coerces_hsl_color;
-    23 => f32: ferro_avalonia_coerces_f32;
-    24 => u8: ferro_avalonia_coerces_u8;
-    25 => i16: ferro_avalonia_coerces_i16;
-    26 => u16: ferro_avalonia_coerces_u16;
-    27 => u32: ferro_avalonia_coerces_u32;
-    28 => u64: ferro_avalonia_coerces_u64;
-    29 => DateTime: ferro_avalonia_coerces_date;
-    30 => Option<DateTime>: ferro_avalonia_coerces_maybe_date;
-    31 => DateTimeOffset: ferro_avalonia_coerces_date_offset;
-    32 => Option<DateTimeOffset>: ferro_avalonia_coerces_maybe_date_offset;
-    33 => SignedDuration: ferro_avalonia_coerces_time;
-    34 => Option<SignedDuration>: ferro_avalonia_coerces_maybe_time;
-    35 => Duration: ferro_avalonia_coerces_duration;
-    36 => SelectionMode: ferro_avalonia_coerces_selection_mode;
-    37 => XYFocusNavigationModes: ferro_avalonia_coerces_focus_modes;
+    2 => f64: ferro_dotnet_coerces_f64;
+    3 => bool: ferro_dotnet_coerces_bool;
+    4 => i32: ferro_dotnet_coerces_i32;
+    5 => Thickness: ferro_dotnet_coerces_thickness;
+    6 => CornerRadius: ferro_dotnet_coerces_corner_radius;
+    7 => Rect: ferro_dotnet_coerces_rect;
+    8 => Point: ferro_dotnet_coerces_point;
+    9 => Size: ferro_dotnet_coerces_size;
+    10 => Vector: ferro_dotnet_coerces_vector;
+    11 => Color: ferro_dotnet_coerces_color;
+    14 => Decimal: ferro_dotnet_coerces_decimal;
+    15 => Option<Decimal>: ferro_dotnet_coerces_maybe_decimal;
+    17 => FontWeight: ferro_dotnet_coerces_font_weight;
+    18 => GridLength: ferro_dotnet_coerces_grid_length;
+    19 => RelativePoint: ferro_dotnet_coerces_relative_point;
+    20 => Option<bool>: ferro_dotnet_coerces_maybe_bool;
+    21 => HsvColor: ferro_dotnet_coerces_hsv_color;
+    22 => HslColor: ferro_dotnet_coerces_hsl_color;
+    23 => f32: ferro_dotnet_coerces_f32;
+    24 => u8: ferro_dotnet_coerces_u8;
+    25 => i16: ferro_dotnet_coerces_i16;
+    26 => u16: ferro_dotnet_coerces_u16;
+    27 => u32: ferro_dotnet_coerces_u32;
+    28 => u64: ferro_dotnet_coerces_u64;
+    29 => DateTime: ferro_dotnet_coerces_date;
+    30 => Option<DateTime>: ferro_dotnet_coerces_maybe_date;
+    31 => DateTimeOffset: ferro_dotnet_coerces_date_offset;
+    32 => Option<DateTimeOffset>: ferro_dotnet_coerces_maybe_date_offset;
+    33 => SignedDuration: ferro_dotnet_coerces_time;
+    34 => Option<SignedDuration>: ferro_dotnet_coerces_maybe_time;
+    35 => Duration: ferro_dotnet_coerces_duration;
+    36 => SelectionMode: ferro_dotnet_coerces_selection_mode;
+    37 => XYFocusNavigationModes: ferro_dotnet_coerces_focus_modes;
 }
 
 /// The steps of .NET (`own`) from one value of a property to another one, by the progress.
@@ -1044,7 +1044,7 @@ pub struct PropertyPlace {
 /// # Safety
 /// The texts have their lengths, `form` has the addresses it names, and `place` is writable. It is written before .NET is told of a value.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_property(
+pub unsafe extern "C" fn ferro_dotnet_property(
     owner: *const c_char, owner_length: i32, name: *const c_char, name_length: i32, form: *const PropertyForm, place: *mut PropertyPlace,
 ) -> bool {
     // SAFETY: the caller's.
@@ -1076,7 +1076,7 @@ pub unsafe extern "C" fn ferro_avalonia_property(
         (None, None) => {
             // The one beside a property of FerroUI has a name of its own: handlers of FerroUI go by the name, too.
             let name_here = if is(KNOWN) { format!("{class}:{name}") } else { name.to_string() }.replace('.', ":");
-            let flags = form.flags & INHERITS | if class == "Avalonia.StyledElement" && name == "DataContext" { DATA_CONTEXT } else { 0 };
+            let flags = form.flags & INHERITS | if class == "FerroUI.StyledElement" && name == "DataContext" { DATA_CONTEXT } else { 0 };
             // SAFETY: the caller's; a type lives as long as the process.
             let made = unsafe { register(&name_here, form.class.as_ref::<'static>(), form.kind, form.default, flags) };
             let Some(made) = made.filter(has_room) else { return false };
@@ -1131,7 +1131,7 @@ ferroui_base::ferro_thread_local! {
 /// # Safety
 /// The addresses are those of a property and a type of FerroUI, and of a value of the type of `kind`.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_property_default(property: *const FerroProperty, class: *const TypeInfo, kind: u32, default: *const c_void) -> bool {
+pub unsafe extern "C" fn ferro_dotnet_property_default(property: *const FerroProperty, class: *const TypeInfo, kind: u32, default: *const c_void) -> bool {
     // SAFETY: the caller's.
     unsafe { give_default(&*property, &*class, kind, default) }
 }
@@ -1141,27 +1141,27 @@ pub unsafe extern "C" fn ferro_avalonia_property_default(property: *const FerroP
 /// # Safety
 /// The addresses are those of a property and a type of FerroUI.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_property_coerce(property: *const FerroProperty, class: *const TypeInfo, kind: u32, number: i32) -> bool {
+pub unsafe extern "C" fn ferro_dotnet_property_coerce(property: *const FerroProperty, class: *const TypeInfo, kind: u32, number: i32) -> bool {
     // SAFETY: the caller's.
     unsafe { coerce(&*property, &*class, kind, number) }
 }
 
 /// Where the objects keep the values.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_store_layout() -> StoreLayout {
+pub extern "C" fn ferro_dotnet_store_layout() -> StoreLayout {
     FerroObject::store_layout()
 }
 
 /// The address of a number that grows whenever what is below a holder of inherited values may inherit another value than before
 /// (`property_store::inherited_version`).
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_inherited_version() -> *const AtomicU64 {
+pub extern "C" fn ferro_dotnet_inherited_version() -> *const AtomicU64 {
     ferroui_base::property_store::inherited_version()
 }
 
 /// The address of an object, which it has as long as the handle is held. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_object_address(handle: FerroHandle) -> *const FerroObject {
+pub extern "C" fn ferro_dotnet_object_address(handle: FerroHandle) -> *const FerroObject {
     object_of(handle).map_or(std::ptr::null(), |object| &*object as *const FerroObject)
 }
 
@@ -1171,7 +1171,7 @@ pub extern "C" fn ferro_avalonia_object_address(handle: FerroHandle) -> *const F
 /// # Safety
 /// The texts have their lengths.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_property_number(owner: *const c_char, owner_length: i32, name: *const c_char, name_length: i32) -> i64 {
+pub unsafe extern "C" fn ferro_dotnet_property_number(owner: *const c_char, owner_length: i32, name: *const c_char, name_length: i32) -> i64 {
     // SAFETY: the caller's.
     let (owner, name) = unsafe { (crate::store::text(owner, owner_length), crate::store::text(name, name_length)) };
     let full = format!("{owner}.{name}");
@@ -1192,13 +1192,13 @@ fn number_by_name(property: &'static FerroProperty, full: &str) -> i64 {
 /// Sets the local value of a property (`how` is 0), or its current value (1), or a local one the property of FerroUI beside it has already (2), with [`EQUAL`] for an
 /// object .NET found equal to the one the property has. A change somebody in
 /// .NET hears goes to `told`, where nobody in FerroUI hears it after
-/// that: the status is [`crate::store::FERRO_AVALONIA_TOLD`] then, and .NET tells it itself. It has the flags of `value_changed` in the lower half of the first
+/// that: the status is [`crate::store::FERRO_DOTNET_TOLD`] then, and .NET tells it itself. It has the flags of `value_changed` in the lower half of the first
 /// number, the priority in the upper one, and then the values. Any other change is told before this returns, and with no `told` each. UI thread only.
 ///
 /// # Safety
 /// The addresses are those of an object and a property of FerroUI, and of a value of the type of `kind`; `told` is null or has room for nine numbers.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_slot_write(object: *const FerroObject, property: *const FerroProperty, kind: u32, value: *const c_void, how: i32, told: *mut u64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_slot_write(object: *const FerroObject, property: *const FerroProperty, kind: u32, value: *const c_void, how: i32, told: *mut u64) -> FerroStatus {
     // SAFETY: the caller's; a property lives as long as the program.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
     let (is_equal, how) = (how & EQUAL != 0 && kind == OBJECT, how & !EQUAL);
@@ -1219,13 +1219,13 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write(object: *const FerroObject, p
 }
 
 /// Gives a property a local value where a style gives it the one it has, or where it has the default: 1 when the new value is the same, 2 when
-/// it is another one, and `value` has the one before then. 0 with nothing done where [`ferro_avalonia_slot_write`] has to. It is for what
-/// .NET may write itself ([`crate::changes::ferro_avalonia_quiet`]): nobody is told, and .NET notes the effects. It runs no code of .NET. UI thread only.
+/// it is another one, and `value` has the one before then. 0 with nothing done where [`ferro_dotnet_slot_write`] has to. It is for what
+/// .NET may write itself ([`crate::changes::ferro_dotnet_quiet`]): nobody is told, and .NET notes the effects. It runs no code of .NET. UI thread only.
 ///
 /// # Safety
-/// As [`ferro_avalonia_slot_write`]; `value` is writable.
+/// As [`ferro_dotnet_slot_write`]; `value` is writable.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_slot_over(object: *const FerroObject, property: *const FerroProperty, kind: u32, value: *mut c_void) -> i32 {
+pub unsafe extern "C" fn ferro_dotnet_slot_over(object: *const FerroObject, property: *const FerroProperty, kind: u32, value: *mut c_void) -> i32 {
     let _leaf = leaf();
     let mut is_other = None;
     // SAFETY: the caller's; a property lives as long as the program.
@@ -1252,14 +1252,14 @@ pub struct Counterpart {
 
 /// Writes an object of .NET to the property .NET has for it, and what it is in FerroUI to the property of FerroUI beside it, when the object has
 /// the value now: as the local value of both, or as the current one (`is_current`). With no `value` .NET has the value already, and only FerroUI gets it, as
-/// what it is there. `told` is as that of [`ferro_avalonia_slot_write`]: who hears the change hears it after both have the value, with room for the answer and
+/// what it is there. `told` is as that of [`ferro_dotnet_slot_write`]: who hears the change hears it after both have the value, with room for the answer and
 /// without. UI thread only.
 ///
 /// # Safety
-/// As [`ferro_avalonia_slot_write`], with the form of an object or null; `own` names a property of the classes of the object, and what it has the
+/// As [`ferro_dotnet_slot_write`], with the form of an object or null; `own` names a property of the classes of the object, and what it has the
 /// address of is there through the call.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObject, property: *const FerroProperty, value: *const Form, own: *const Counterpart, is_current: bool, told: *mut u64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_slot_write_both(object: *const FerroObject, property: *const FerroProperty, value: *const Form, own: *const Counterpart, is_current: bool, told: *mut u64) -> FerroStatus {
     // SAFETY: the caller's.
     let (object, own): (&FerroObject, &Counterpart) = unsafe { (&*object, &*own) };
     // SAFETY: the caller's; a property lives as long as the program.
@@ -1271,7 +1271,7 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
             return status;
         }
         // SAFETY: the caller's.
-        return crate::store::with_room(object, given, |told| unsafe { ferro_avalonia_slot_write_both(object, property, value, own, is_current, told) });
+        return crate::store::with_room(object, given, |told| unsafe { ferro_dotnet_slot_write_both(object, property, value, own, is_current, told) });
     }
     if let (Some(property), false) = (given, value.is_null()) {
         if !is_current {
@@ -1302,10 +1302,10 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
     }
 }
 
-/// The write of [`ferro_avalonia_slot_write_both`] to both properties, one after the other.
+/// The write of [`ferro_dotnet_slot_write_both`] to both properties, one after the other.
 ///
 /// # Safety
-/// As [`ferro_avalonia_slot_write_both`].
+/// As [`ferro_dotnet_slot_write_both`].
 unsafe fn write_two(object: &FerroObject, property: &'static FerroProperty, value: *const Form, beside: &'static FerroProperty, own: &Counterpart, is_current: bool, told: *mut u64) -> FerroStatus {
     // What the change that waits names stays until .NET has read it: what the other property does may have .NET take back what nobody has.
     let before = property.as_styled::<ManagedObject>().map(|property| object.with_value(property, ManagedObject::clone));
@@ -1364,7 +1364,7 @@ const GIVEN_OTHERWISE: [&str; 6] = ["SelectedItem", "SelectedValue", "Tag", "Dis
 /// with the parameter it is asked with, and the data context. The element of a view is often its own data context, and would hold itself as an element of FerroUI.
 const KEPT: i32 = 12;
 
-/// Which of the values of [`ferro_avalonia_slot_write_both`] a property of FerroUI takes ([`PropertyPlace::own_kind`]).
+/// Which of the values of [`ferro_dotnet_slot_write_both`] a property of FerroUI takes ([`PropertyPlace::own_kind`]).
 pub(crate) fn kind_beside(property: &FerroProperty) -> i32 {
     let of = property.property_type();
     if of == TypeId::of::<Option<Rc<dyn IBrush>>>() {
@@ -1393,9 +1393,9 @@ pub(crate) fn kind_beside(property: &FerroProperty) -> i32 {
 /// property beside it a value and .NET this one none ([`crate::store::is_beside`]): .NET reads that one then. Else 0.
 ///
 /// # Safety
-/// As [`ferro_avalonia_slot_write`]; `out` has room for the value.
+/// As [`ferro_dotnet_slot_write`]; `out` has room for the value.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_slot_read(object: *const FerroObject, property: *const FerroProperty, kind: u32, out: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_slot_read(object: *const FerroObject, property: *const FerroProperty, kind: u32, out: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
     let (mut given, mut whose) = (false, 0);
@@ -1414,12 +1414,12 @@ pub unsafe extern "C" fn ferro_avalonia_slot_read(object: *const FerroObject, pr
     }
 }
 
-/// Takes the local value of a property away; `told` is as that of [`ferro_avalonia_slot_write`]. UI thread only.
+/// Takes the local value of a property away; `told` is as that of [`ferro_dotnet_slot_write`]. UI thread only.
 ///
 /// # Safety
-/// As [`ferro_avalonia_slot_write`].
+/// As [`ferro_dotnet_slot_write`].
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_slot_clear(object: *const FerroObject, property: *const FerroProperty, told: *mut u64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_slot_clear(object: *const FerroObject, property: *const FerroProperty, told: *mut u64) -> FerroStatus {
     // SAFETY: the caller's.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
     // What .NET wrote and FerroUI has not heard of goes before it does.

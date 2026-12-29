@@ -17,7 +17,7 @@ use std::rc::Rc;
 /// The texts have the lengths that are said, and `out` can be written.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
-pub unsafe extern "C" fn ferro_avalonia_text_shaper_shape_text(
+pub unsafe extern "C" fn ferro_dotnet_text_shaper_shape_text(
     this: FerroHandle,
     text: *const u16,
     text_count: i64,
@@ -62,7 +62,7 @@ pub unsafe extern "C" fn ferro_avalonia_text_shaper_shape_text(
 /// The lists have the lengths that are said, and `out` can be written.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
-pub unsafe extern "C" fn ferro_avalonia_glyph_run_measured(
+pub unsafe extern "C" fn ferro_dotnet_glyph_run_measured(
     glyph_typeface: FerroHandle,
     font_rendering_em_size: f64,
     characters: *const u16,
@@ -96,7 +96,7 @@ fn place(glyphs: &ShapedBuffer, index: i32) -> Outcome<usize> {
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_shaped_buffer_get(this: FerroHandle, index: i32, out: *mut FerroBaseGlyphInfo) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_shaped_buffer_get(this: FerroHandle, index: i32, out: *mut FerroBaseGlyphInfo) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -109,7 +109,7 @@ pub unsafe extern "C" fn ferro_avalonia_shaped_buffer_get(this: FerroHandle, ind
 
 /// Puts a glyph in the place of another. The buffers it was split from and into have it too. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_shaped_buffer_set(this: FerroHandle, index: i32, value: FerroBaseGlyphInfo) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_shaped_buffer_set(this: FerroHandle, index: i32, value: FerroBaseGlyphInfo) -> FerroStatus {
     shim::run(|| {
         opaque::with::<ShapedBuffer, _>(this, |glyphs| {
             glyphs.set(place(glyphs, index)?, value.into_rust()?);
@@ -123,7 +123,7 @@ pub extern "C" fn ferro_avalonia_shaped_buffer_set(this: FerroHandle, index: i32
 /// # Safety
 /// `buffer` has room for `capacity` of them, and `count` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_shaped_buffer_glyph_infos(this: FerroHandle, buffer: *mut FerroBaseGlyphInfo, capacity: i64, count: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_shaped_buffer_glyph_infos(this: FerroHandle, buffer: *mut FerroBaseGlyphInfo, capacity: i64, count: *mut i64) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
@@ -136,7 +136,7 @@ pub unsafe extern "C" fn ferro_avalonia_shaped_buffer_glyph_infos(this: FerroHan
 /// # Safety
 /// `buffer` has room for `capacity` of them, and `count` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_shaped_buffer_glyph_indices(this: FerroHandle, buffer: *mut u16, capacity: i64, count: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_shaped_buffer_glyph_indices(this: FerroHandle, buffer: *mut u16, capacity: i64, count: *mut i64) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
@@ -150,7 +150,7 @@ pub unsafe extern "C" fn ferro_avalonia_shaped_buffer_glyph_indices(this: FerroH
 /// # Safety
 /// `first` and `second` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_shaped_buffer_split(this: FerroHandle, text_length: i32, first: *mut FerroHandle, second: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_shaped_buffer_split(this: FerroHandle, text_length: i32, first: *mut FerroHandle, second: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let (first, second) = unsafe { (shim::out(first)?, shim::out(second)?) };
@@ -166,7 +166,7 @@ pub unsafe extern "C" fn ferro_avalonia_shaped_buffer_split(this: FerroHandle, t
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_shaped_text_run_length(this: FerroHandle, out: *mut i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_shaped_text_run_length(this: FerroHandle, out: *mut i32) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { of_run(this, out, ShapedTextRun::length) }
 }
@@ -176,7 +176,7 @@ pub unsafe extern "C" fn ferro_avalonia_shaped_text_run_length(this: FerroHandle
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_shaped_text_run_baseline(this: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_shaped_text_run_baseline(this: FerroHandle, out: *mut f64) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { of_run(this, out, ShapedTextRun::baseline) }
 }
@@ -186,7 +186,7 @@ pub unsafe extern "C" fn ferro_avalonia_shaped_text_run_baseline(this: FerroHand
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_shaped_text_run_size(this: FerroHandle, out: *mut FerroBaseSize) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_shaped_text_run_size(this: FerroHandle, out: *mut FerroBaseSize) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { of_run(this, out, |run| FerroBaseSize::from_rust(&run.size())) }
 }
@@ -213,7 +213,7 @@ unsafe fn of_run<T>(this: FerroHandle, out: *mut T, measure: impl FnOnce(&Shaped
 /// # Safety
 /// `table` and `present` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_platform_typeface_try_get_table(
+pub unsafe extern "C" fn ferro_dotnet_i_platform_typeface_try_get_table(
     this: FerroHandle,
     tag: FerroBaseOpenTypeTag,
     table: *mut FerroSlice,
@@ -229,12 +229,12 @@ pub unsafe extern "C" fn ferro_avalonia_i_platform_typeface_try_get_table(
     })
 }
 
-/// The bytes of the file of a font, as [`ferro_avalonia_i_platform_typeface_try_get_table`]. UI thread only.
+/// The bytes of the file of a font, as [`ferro_dotnet_i_platform_typeface_try_get_table`]. UI thread only.
 ///
 /// # Safety
 /// `stream` and `present` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_platform_typeface_try_get_stream(this: FerroHandle, stream: *mut FerroSlice, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_i_platform_typeface_try_get_stream(this: FerroHandle, stream: *mut FerroSlice, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's, for both.
         let (stream, present) = unsafe { (shim::out(stream)?, shim::out(present)?) };
@@ -249,7 +249,7 @@ pub unsafe extern "C" fn ferro_avalonia_i_platform_typeface_try_get_stream(this:
 
 /// Releases the data of a font. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_i_platform_typeface_dispose(this: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_i_platform_typeface_dispose(this: FerroHandle) -> FerroStatus {
     shim::run(|| {
         opaque::with_dyn::<dyn IPlatformTypeface, _>(this, |typeface| {
             typeface.dispose();

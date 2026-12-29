@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Names, for each class of FerroUI.DotNet, the properties whose changes it reacts to itself, from the bodies of its handlers, those of the original too.
+"""Names, for each class of FerroUI.DotNet, the properties whose changes it reacts to itself, from the bodies of its handlers.
 
     python3 bindings/dotnet/tools/hears.py            fails when `Generated/Hears.g.cs` of a project is not what the sources say
     python3 bindings/dotnet/tools/hears.py --write    writes those files
 
 .NET writes a value where both sides have it, and FerroUI tells .NET no change that nobody there hears. Both ask the classes of these
-assemblies (`AvaloniaObject.ReactsTo`), so a class that reacts to a property has to name it: the names are read from the handlers here, with
+assemblies (`FerroObject.ReactsTo`), so a class that reacts to a property has to name it: the names are read from the handlers here, with
 the methods of the class a handler gives its change to. Changes of an inherited object are always told, and are not named."""
 import os
 import re
@@ -13,8 +13,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOURCE = os.path.join(HERE, "..", "src")
-ORIGINAL = os.path.join(HERE, "..", "..", "..", "third_party", "Avalonia", "src")
-HANDLER = re.compile(r"override void (OnOwnPropertyChanged|OnPropertyChanged|OnPropertyChangedCore)\(AvaloniaPropertyChangedEventArgs (\w+)\)")
+HANDLER = re.compile(r"override void (OnOwnPropertyChanged|OnPropertyChanged|OnPropertyChangedCore)\(FerroPropertyChangedEventArgs (\w+)\)")
 CLASS = re.compile(r"^([ \t]*)(?:(?:public|internal|private|protected|sealed|abstract|static|unsafe|partial)\s+)*class (\w+)", re.M)
 SPACE = re.compile(r"^namespace ([\w.]+)", re.M)
 PROPERTY = re.compile(r"(Styled|Attached|Direct)Property<([^;=]*?)> (\w+)Property\s*(?:=|\{|=>)([^;]*);")
@@ -40,30 +39,19 @@ def read(files):
     return {path: open(path, encoding="utf-8-sig").read() for path in files}
 
 
-def linked():
-    """The files of the original the projects compile unchanged (those of `links.props` that `whole.props` names), with the project of each."""
-    whole = set(re.findall(r'<Whole Include="([^"]+)"', open(os.path.join(HERE, "..", "whole.props"), encoding="utf-8").read()))
-    text, project = open(os.path.join(HERE, "..", "links.props"), encoding="utf-8").read(), None
-    for name, path in re.findall(r"== '([\w.]+)'\">|<Linked Include=\"([^\"]+)\"", text):
-        project = name or project
-        if path in whole:
-            yield os.path.join(ORIGINAL, *path.split("/")), project
-
-
 def reactions(text, start, change, seen):
     """A handler, and what the methods of its file do that it gives the change to."""
     found = body(text, start)
     for call in set(re.findall(rf"(?<![.\w])(\w+)\((?:[^()]*, *)?{change}(?:\.Property)?\b(?!\.)", found)) - seen:
         seen.add(call)
-        for method in re.finditer(rf"\b(?:void|bool) {call}(?:<\w+>)?\((?:[^()]*, *)?Avalonia\w*(?:<[^>]*>)? (\w+)", text):
+        for method in re.finditer(rf"\b(?:void|bool) {call}(?:<\w+>)?\((?:[^()]*, *)?Ferro\w*(?:<[^>]*>)? (\w+)", text):
             found += reactions(text, method.end(), method.group(1), seen)
     return found
 
 
 def main():
     files = [os.path.join(folder, name) for folder, _, names in os.walk(SOURCE) for name in names if name.endswith(".cs") and name != "Hears.g.cs" and f"{os.sep}obj{os.sep}" not in folder and f"{os.sep}bin{os.sep}" not in folder]
-    projects_of = dict(linked())
-    texts = read(files + sorted(projects_of))
+    texts = read(files)
     told, commands, inherited = set(), set(), set()
     for text in texts.values():
         for _, kind, name, made in PROPERTY.findall(text):
@@ -73,7 +61,7 @@ def main():
     told -= inherited
     projects = {}
     for path, text in sorted(texts.items()):
-        if path not in projects_of and "Runtime" not in path and "Originals" not in path:
+        if "Runtime" not in path and "Originals" not in path:
             continue
         classes = [(m.start(), len(m.group(1).rsplit("\n", 1)[-1]), m.group(2)) for m in CLASS.finditer(text)]
         for handler in HANDLER.finditer(text):
@@ -93,11 +81,8 @@ def main():
                 print(f"{os.path.relpath(path, SOURCE)}: {owner} is inside another class: name what it hears there")
                 return 1
             space = [m.group(1) for m in SPACE.finditer(text) if m.start() < start][-1]
-            project = projects_of.get(path) or os.path.relpath(path, SOURCE).split(os.sep)[0]
+            project = os.path.relpath(path, SOURCE).split(os.sep)[0]
             projects.setdefault(project, {}).setdefault((space, owner), set()).update(names)
-            if path in projects_of and not re.search(rf"\bpartial class {owner}\b", text):
-                print(f"{os.path.relpath(path, ORIGINAL)}: {owner} is not partial, so nothing can be added to it: name the file in originals.json")
-                return 1
     stale = []
     for project, classes in sorted(projects.items()):
         lines = ["// <auto-generated/>", "// Written by bindings/dotnet/tools/hears.py from the handlers of the classes."]

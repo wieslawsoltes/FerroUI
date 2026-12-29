@@ -15,7 +15,7 @@
 //! disposes of them on another one uses the same places again and again.
 
 use crate::managed_collected::{GONE, GROWN};
-use crate::managed_released::{ferro_avalonia_release_later, Released};
+use crate::managed_released::{ferro_dotnet_release_later, Released};
 use ferroui_capi::FerroHandle;
 use std::alloc::Layout;
 use std::cell::Cell;
@@ -151,13 +151,13 @@ impl Free {
 
 /// The address of the first free place of the UI thread, 0 for none: it takes and gives them back itself.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_owner_free() -> *const AtomicU64 {
+pub extern "C" fn ferro_dotnet_owner_free() -> *const AtomicU64 {
     &OF_UI_THREAD.0
 }
 
 /// The free places for the UI thread, which has none any more: all of its side there are, and at least one.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_owner_places() -> *const OwnerPlace {
+pub extern "C" fn ferro_dotnet_owner_places() -> *const OwnerPlace {
     let free = locked(&FREE[1]);
     let first = free.first(1);
     free.0.store(0, Ordering::Relaxed);
@@ -175,7 +175,7 @@ pub(crate) fn has_pixels(bytes: i64) {
 
 /// The address of that number: who tells the collector sets it to 0 (`shared::owners::tell`).
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_pixels_untold() -> *const AtomicI64 {
+pub extern "C" fn ferro_dotnet_pixels_untold() -> *const AtomicI64 {
     &UNTOLD
 }
 
@@ -198,7 +198,7 @@ pub(crate) mod gc {
 
 /// A free place for an object of another thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_owner_place() -> *const OwnerPlace {
+pub extern "C" fn ferro_dotnet_owner_place() -> *const OwnerPlace {
     let free = locked(&FREE[0]);
     let first = free.first(0);
     // SAFETY: it is a place, which stays, and it is free.
@@ -209,9 +209,9 @@ pub extern "C" fn ferro_avalonia_owner_place() -> *const OwnerPlace {
 /// Gives a place back whose object has let go of its handle, where thread or place is not of the UI thread: the handle, which the caller releases.
 ///
 /// # Safety
-/// The place is of [`ferro_avalonia_owner_place`] or [`ferro_avalonia_owner_places`], and the caller alone has it.
+/// The place is of [`ferro_dotnet_owner_place`] or [`ferro_dotnet_owner_places`], and the caller alone has it.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_owner_give(place: *const OwnerPlace) -> FerroHandle {
+pub unsafe extern "C" fn ferro_dotnet_owner_give(place: *const OwnerPlace) -> FerroHandle {
     // SAFETY: the caller's.
     let place = unsafe { &*place };
     place.turn.fetch_add(1, Ordering::Release);
@@ -228,7 +228,7 @@ pub(crate) fn look(is_full: bool) -> *mut [Released] {
     if look.seen.is_empty() {
         look.next = ROOMS.load(Ordering::Acquire);
     } else {
-        look.settle().into_iter().for_each(|handle| ferro_avalonia_release_later(handle, 0));
+        look.settle().into_iter().for_each(|handle| ferro_dotnet_release_later(handle, 0));
     }
     look.gather(is_full);
     &raw mut look.asked[..]
@@ -276,7 +276,7 @@ impl Look {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::managed_collected::ferro_avalonia_elements_look;
+    use crate::managed_collected::ferro_dotnet_elements_look;
     use crate::shared::owners;
     use ferroui_capi_base::opaque::insert_value;
     use std::cell::RefCell;
@@ -328,7 +328,7 @@ pub(crate) mod tests {
         loop {
             let mut count = 0;
             // SAFETY: there are so many, until the next call.
-            let some = unsafe { std::slice::from_raw_parts_mut(ferro_avalonia_elements_look(is_full, &mut count), count as usize) };
+            let some = unsafe { std::slice::from_raw_parts_mut(ferro_dotnet_elements_look(is_full, &mut count), count as usize) };
             if some.is_empty() {
                 asked.sort_unstable();
                 return asked;
@@ -367,7 +367,7 @@ pub(crate) mod tests {
         // The one that is old waits for a full collection. Where a look did not end, the next one goes on, and the others are asked for again after it.
         let mut count = 0;
         // SAFETY: there is room for the count.
-        unsafe { ferro_avalonia_elements_look(false, &mut count) };
+        unsafe { ferro_dotnet_elements_look(false, &mut count) };
         assert!(count >= 2);
         assert_eq!(asked_for(false, &|_| 0), []);
         assert_eq!(asked_for(false, &|_| 0), [0, 4]);

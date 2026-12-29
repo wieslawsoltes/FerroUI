@@ -30,8 +30,8 @@ A build for debugging (`dotnet run`) needs none of this.
   <PublishReadyToRun>true</PublishReadyToRun>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="FerroUI.DotNet.Desktop" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.DotNet.Themes.Fluent" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet.Desktop" Version="0.7.0-preview.1" />
+  <PackageReference Include="FerroUI.DotNet.Themes.Fluent" Version="0.7.0-preview.1" />
 </ItemGroup>
 ```
 
@@ -57,9 +57,9 @@ An application that uses SkiaSharp as well gets a second native library with Ski
   <SelfContained>true</SelfContained>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="FerroUI.DotNet" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.DotNet.Themes.Fluent" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.DotNet.Native.Vello.linux-x64" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet" Version="0.7.0-preview.1" />
+  <PackageReference Include="FerroUI.DotNet.Themes.Fluent" Version="0.7.0-preview.1" />
+  <PackageReference Include="FerroUI.DotNet.Native.Vello.linux-x64" Version="0.7.0-preview.1" />
 </ItemGroup>
 ```
 
@@ -132,7 +132,7 @@ The machine did other work too.
 | `PublishAot` without the archive | a file beside the application | nothing |
 | `PublishTrimmed` alone | a file beside the application | nothing: there is no linker on that way |
 
-The archive is `static/<rid>/libferroui_avalonia.a` in the native package of the platform, on Windows `ferroui_avalonia.lib`. Nothing else is set: the build finds
+The archive is `static/<rid>/libferroui_dotnet.a` in the native package of the platform, on Windows `ferroui_dotnet.lib`. Nothing else is set: the build finds
 it, the C# then calls the functions themselves, and the linker drops those nothing calls. How it works is in [binary-size.md](binary-size.md), section 4.43.
 
 - **A recording ([2.6](#26-a-recording-of-what-runs)) makes this form larger**, not smaller: `HelloWorld` had 22,803,296 bytes with one and 22,245,184 without, from the same
@@ -160,8 +160,8 @@ To see what keeps something in the managed part, let the compiler write what it 
 ```
 
 The assemblies have machine code beside their own, and start 1.7 times faster (155.8 to 91.2 ms, above). An assembly compiled for itself has no
-code for a generic class of another one with its own types: the property of an enumeration of `Avalonia.Controls` is a class of `Avalonia.Base`
-with a type of `Avalonia.Controls`, and .NET compiles its methods at every start, some 500 until the first window is there. So the packages tell
+code for a generic class of another one with its own types: the property of an enumeration of `FerroUI.Controls` is a class of `FerroUI.Base`
+with a type of `FerroUI.Controls`, and .NET compiles its methods at every start, some 500 until the first window is there. So the packages tell
 the compiler that their assemblies come together (`--inputbubble`, `--compilebubblegenerics`), and the application gets such code for its own types as well; the time that
 saves is **not measured yet**. The published assemblies then belong to each other: `FerroUICompilesAsOne` = `false` leaves it out, for somebody who
 replaces a single one of them in a published folder. `PublishReadyToRunComposite` makes one file of all of them and gives no more in the same
@@ -191,9 +191,9 @@ What leaves out the controls no line uses is the form with the library in the pr
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="FerroUI.DotNet.Headless" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.DotNet.Native" Version="12.2.1-ferroui.1" ExcludeAssets="all" />
-  <PackageReference Include="FerroUI.DotNet.Native.Headless.linux-x64" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet.Headless" Version="0.7.0-preview.1" />
+  <PackageReference Include="FerroUI.DotNet.Native" Version="0.7.0-preview.1" ExcludeAssets="all" />
+  <PackageReference Include="FerroUI.DotNet.Native.Headless.linux-x64" Version="0.7.0-preview.1" />
 </ItemGroup>
 ```
 
@@ -212,15 +212,15 @@ For Android ship one ABI for each package (`android-arm64` for devices); both in
 
 ### 1.6 Documents (`.axaml`)
 
-The documents and the `AvaloniaResource` items of a project are in its assembly under the addresses of the official packages,
-`avares://<assembly>/<folder>/<file>`. There are two ways to use a document:
+The documents and the `FerroResource` items of a project are in its assembly under the resource URI scheme
+`ferres://<assembly>/<folder>/<file>`. There are two ways to use a document:
 
 | | When | What the program has |
 |---|---|---|
-| Compiled | A package brings the build tasks of the official ones (`AvaloniaBuildTasksLocation`) and `EnableAvaloniaXamlCompilation` is `true` | code of each document, no loader |
+| Compiled | XAML compilation is enabled (`EnableFerroXamlCompilation` is `true`) | code of each document, no loader |
 | Loaded | otherwise | the text of each document, and the loader of FerroUI |
 
-No registration is needed for the second: `AvaloniaXamlLoader.Load(this)`, `AvaloniaXamlLoader.Load(uri)` and the includes look for
+No registration is needed for the second: `FerroXamlLoader.Load(this)`, `FerroXamlLoader.Load(uri)` and the includes look for
 the loader at the first document without a compiled form. The document of a class is read once, and sets up each object of it.
 
 The loader is 2.9 MB of the native library in a program that has the library linked in. A program with `PublishTrimmed` or
@@ -339,7 +339,7 @@ for a tool that runs code it does not trust and has to survive a fault of the li
 
 ### 2.3 Features and flavors
 
-A flavor is a set of features of the crate `ferroui-avalonia-native`; `bindings/native-platforms.json` says which platform has which.
+A flavor is a set of features of the crate `ferroui-dotnet-native`; `bindings/native-platforms.json` says which platform has which.
 `linux-x64`, `release-unwind`, before the exports were narrowed (13 December 2026):
 
 | Flavor | Renderers | Library | Package |

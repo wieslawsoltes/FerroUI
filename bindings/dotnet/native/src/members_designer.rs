@@ -39,7 +39,7 @@ unsafe fn make<T: Send + Sync + 'static>(out: *mut FerroHandle, body: impl FnOnc
 /// # Safety
 /// `address` has `address_length` bytes of UTF-8, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_http_server_new(address: *const c_char, address_length: i64, port: i32, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_simple_web_socket_http_server_new(address: *const c_char, address_length: i64, port: i32, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's, for both.
     unsafe {
         make(out, || {
@@ -52,7 +52,7 @@ pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_http_server_new(addres
 
 /// Listens. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_simple_web_socket_http_server_listen(this: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_simple_web_socket_http_server_listen(this: FerroHandle) -> FerroStatus {
     call(this, SimpleWebSocketHttpServer::listen)
 }
 
@@ -61,14 +61,14 @@ pub extern "C" fn ferro_avalonia_simple_web_socket_http_server_listen(this: Ferr
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_http_server_accept(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_simple_web_socket_http_server_accept(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { make(out, || opaque::with::<SimpleWebSocketHttpServer, _>(this, |server| server.accept().map(Some).map_err(|error| shim::failed_display(&error)))) }
 }
 
 /// Stops, and ends the call that waits. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_simple_web_socket_http_server_dispose(this: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_simple_web_socket_http_server_dispose(this: FerroHandle) -> FerroStatus {
     call(this, |server: &SimpleWebSocketHttpServer| {
         server.dispose();
         Ok(())
@@ -80,7 +80,7 @@ pub extern "C" fn ferro_avalonia_simple_web_socket_http_server_dispose(this: Fer
 /// # Safety
 /// `stream` is a socket the caller has open, and the texts have the lengths given. `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_http_request_new(
+pub unsafe extern "C" fn ferro_dotnet_simple_web_socket_http_request_new(
     stream: FerroHandle, path: *const c_char, path_length: i64, headers: *const c_char, headers_length: i64, out: *mut FerroHandle,
 ) -> FerroStatus {
     // SAFETY: the caller's, for all.
@@ -129,7 +129,7 @@ unsafe fn shared(_socket: FerroHandle) -> std::io::Result<TcpStream> {
 /// # Safety
 /// `buffer` has room for `capacity` bytes, and `length` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_http_request_headers(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_simple_web_socket_http_request_headers(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
@@ -145,7 +145,7 @@ pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_http_request_headers(t
 /// # Safety
 /// `buffer` has room for `capacity` bytes, and `length` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_http_request_path(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_simple_web_socket_http_request_path(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
@@ -158,7 +158,7 @@ pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_http_request_path(this
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_http_request_is_websocket_request(this: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_simple_web_socket_http_request_is_websocket_request(this: FerroHandle, out: *mut bool) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -172,7 +172,7 @@ pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_http_request_is_websoc
 /// # Safety
 /// `buffer` has room for `capacity` bytes; `length` and `present` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_http_request_web_socket_protocols(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_simple_web_socket_http_request_web_socket_protocols(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's, for both.
         let (buffer, present) = unsafe { (shim::text_out(buffer, capacity, length)?, shim::out(present)?) };
@@ -189,7 +189,7 @@ pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_http_request_web_socke
 /// # Safety
 /// `data` has `data_count` bytes, and `content_type` has `content_type_length` bytes of UTF-8.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_http_request_respond(
+pub unsafe extern "C" fn ferro_dotnet_simple_web_socket_http_request_respond(
     this: FerroHandle, code: i32, data: *const u8, data_count: i64, content_type: *const c_char, content_type_length: i64,
 ) -> FerroStatus {
     shim::run(|| {
@@ -204,7 +204,7 @@ pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_http_request_respond(
 /// # Safety
 /// `protocol` has `protocol_length` bytes of UTF-8 where there is one, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_http_request_accept_web_socket(this: FerroHandle, has_protocol: bool, protocol: *const c_char, protocol_length: i64, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_simple_web_socket_http_request_accept_web_socket(this: FerroHandle, has_protocol: bool, protocol: *const c_char, protocol_length: i64, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's, for both.
     unsafe {
         make(out, || {
@@ -216,7 +216,7 @@ pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_http_request_accept_we
 
 /// Ends the connection of a request that has it still. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_simple_web_socket_http_request_dispose(this: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_simple_web_socket_http_request_dispose(this: FerroHandle) -> FerroStatus {
     call(this, |request: &SimpleWebSocketHttpRequest| {
         request.dispose();
         Ok(())
@@ -225,7 +225,7 @@ pub extern "C" fn ferro_avalonia_simple_web_socket_http_request_dispose(this: Fe
 
 /// Ends a web socket, and the call that waits for a message of it. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_simple_web_socket_dispose(this: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_simple_web_socket_dispose(this: FerroHandle) -> FerroStatus {
     call(this, |socket: &SimpleWebSocket| {
         socket.dispose();
         Ok(())
@@ -237,7 +237,7 @@ pub extern "C" fn ferro_avalonia_simple_web_socket_dispose(this: FerroHandle) ->
 /// # Safety
 /// `text` has `text_length` bytes of UTF-8.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_send_message_text(this: FerroHandle, text: *const c_char, text_length: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_simple_web_socket_send_message_text(this: FerroHandle, text: *const c_char, text_length: i64) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let text = unsafe { shim::text(text, text_length) }?;
@@ -250,9 +250,9 @@ pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_send_message_text(this
 /// # Safety
 /// `data` has `data_count` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_send_message(this: FerroHandle, is_text: bool, data: *const u8, data_count: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_simple_web_socket_send_message(this: FerroHandle, is_text: bool, data: *const u8, data_count: i64) -> FerroStatus {
     // SAFETY: the caller's.
-    unsafe { ferro_avalonia_simple_web_socket_send_message_part(this, is_text, data, data_count, 0, i32::try_from(data_count).unwrap_or(i32::MAX)) }
+    unsafe { ferro_dotnet_simple_web_socket_send_message_part(this, is_text, data, data_count, 0, i32::try_from(data_count).unwrap_or(i32::MAX)) }
 }
 
 /// Sends some of the bytes. Any thread.
@@ -260,7 +260,7 @@ pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_send_message(this: Fer
 /// # Safety
 /// `data` has `data_count` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_send_message_part(this: FerroHandle, is_text: bool, data: *const u8, data_count: i64, offset: i32, length: i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_simple_web_socket_send_message_part(this: FerroHandle, is_text: bool, data: *const u8, data_count: i64, offset: i32, length: i32) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let data = unsafe { shim::slice(data, data_count) }?;
@@ -275,7 +275,7 @@ pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_send_message_part(this
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_receive_message(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_simple_web_socket_receive_message(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { make(out, || opaque::with::<SimpleWebSocket, _>(this, |socket| socket.receive_message().map(|message| message.map(Mutex::new)).map_err(|error| shim::failed_display(&error)))) }
 }
@@ -290,7 +290,7 @@ fn message(message: &Received) -> MutexGuard<'_, SimpleWebSocketMessage> {
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_message_new(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_simple_web_socket_message_new(out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { make(out, || Ok(Some(Received::default()))) }
 }
@@ -300,7 +300,7 @@ pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_message_new(out: *mut 
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_message_is_text(this: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_simple_web_socket_message_is_text(this: FerroHandle, out: *mut bool) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -311,7 +311,7 @@ pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_message_is_text(this: 
 
 /// Says whether a message is a text. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_simple_web_socket_message_set_is_text(this: FerroHandle, value: bool) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_simple_web_socket_message_set_is_text(this: FerroHandle, value: bool) -> FerroStatus {
     call(this, |one: &Received| {
         message(one).is_text = value;
         Ok(())
@@ -323,7 +323,7 @@ pub extern "C" fn ferro_avalonia_simple_web_socket_message_set_is_text(this: Fer
 /// # Safety
 /// `buffer` has room for `capacity` bytes, and `count` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_message_data(this: FerroHandle, buffer: *mut u8, capacity: i64, count: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_simple_web_socket_message_data(this: FerroHandle, buffer: *mut u8, capacity: i64, count: *mut i64) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
@@ -336,7 +336,7 @@ pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_message_data(this: Fer
 /// # Safety
 /// `value` has `value_count` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_message_set_data(this: FerroHandle, value: *const u8, value_count: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_simple_web_socket_message_set_data(this: FerroHandle, value: *const u8, value_count: i64) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let value = unsafe { shim::slice(value, value_count) }?.to_vec();
@@ -352,7 +352,7 @@ pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_message_set_data(this:
 /// # Safety
 /// `buffer` has room for `capacity` bytes, and `length` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_message_as_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_simple_web_socket_message_as_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;

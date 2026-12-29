@@ -4,11 +4,11 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
-using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Rendering.Composition;
-using Avalonia.Themes.Fluent;
+using FerroUI;
+using FerroUI.Controls;
+using FerroUI.Controls.ApplicationLifetimes;
+using FerroUI.Rendering.Composition;
+using FerroUI.Themes.Fluent;
 
 /// <summary>What the applications whose published size is measured have in common: the Fluent theme and one window.</summary>
 internal sealed class App : Application

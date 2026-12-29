@@ -10,8 +10,8 @@ import dotnet_handwritten as handwritten  # noqa: E402
 
 class Handwritten(unittest.TestCase):
     def test_what_is_generated_does_not_count(self):
-        self.assertTrue(handwritten.is_handwritten("bindings/dotnet/src/Avalonia.Base/Runtime/InputRuntime.cs"))
-        for path in ("bindings/dotnet/src/Avalonia.Base/Generated/Avalonia.Base.g.cs", "bindings/dotnet/src/A/Generated/B.cs",
+        self.assertTrue(handwritten.is_handwritten("bindings/dotnet/src/FerroUI.Base/Runtime/InputRuntime.cs"))
+        for path in ("bindings/dotnet/src/FerroUI.Base/Generated/FerroUI.Base.g.cs", "bindings/dotnet/src/A/Generated/B.cs",
                      "bindings/dotnet/src/A/B.g.cs", "bindings/dotnet/src/A/A.csproj"):
             self.assertFalse(handwritten.is_handwritten(path), path)
 

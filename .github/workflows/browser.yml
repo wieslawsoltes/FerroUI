@@ -184,7 +184,7 @@ jobs:
           FERROUI_CAPI_FUNCTIONS: ${{ github.workspace }}/bindings/dotnet/native/src
         run: >
           cargo check --locked --target wasm32-unknown-emscripten
-          -p ferroui-avalonia-native --no-default-features --features slim-vello-browser
+          -p ferroui-dotnet-native --no-default-features --features slim-vello-browser
       # The JavaScript bridge of the CDP developer tools (docs/devtools-cdp.md), also behind a feature.
       - name: Check the catalog host with the CDP bridge
         run: cargo check --locked --target wasm32-unknown-emscripten -p control-catalog-browser --features cdp

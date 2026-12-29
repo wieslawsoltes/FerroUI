@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The official tests that fail with FerroUI.DotNet, and why: every failure has a reason in bindings/dotnet/tests/UpstreamAvalonia/reasons.json, and every
+"""The conformance tests that fail with FerroUI.DotNet, and why: every failure has a reason in bindings/dotnet/tests/Conformance/reasons.json, and every
 reason a test that fails.
 
     python3 scripts/dotnet_official_failures.py up-*.log            what the logs of the suites say: the failures by reason
@@ -17,7 +17,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-REASONS = Path(__file__).resolve().parent.parent / "bindings" / "dotnet" / "tests" / "UpstreamAvalonia" / "reasons.json"
+REASONS = Path(__file__).resolve().parent.parent / "bindings" / "dotnet" / "tests" / "Conformance" / "reasons.json"
 COLOUR = re.compile(r"\x1b\[[0-9;]*m")
 FAILED = re.compile(r"^\s*(?:\[xUnit[^\]]*\]\s*)?(\S.*?) \[FAIL\]\s*$", re.M)
 TOTAL = re.compile(r"Total: (\d+), Errors: (\d+), Failed: (\d+), Skipped: (\d+)")

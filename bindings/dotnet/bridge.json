@@ -1,13 +1,13 @@
 {
   "about": "The calls FerroUI makes into the .NET object of an element (scripts/generate_dotnet_bridge.py). A call marked custom has a hand-written receiver in FerroElementBridge.cs.",
   "library": {
-    "name": "ferroui_avalonia",
+    "name": "ferroui_dotnet",
     "package": "FerroUI.DotNet.Native",
     "given": [
-      "FERROUI_AVALONIA_LIBRARY",
+      "FERROUI_DOTNET_LIBRARY",
       "FERROUI_LIBRARY"
     ],
-    "program": "ferro_avalonia_api_table",
+    "program": "ferro_dotnet_api_table",
     "places": [
       "{program}",
       "{application}/{file}",
@@ -169,349 +169,349 @@
   "classes": {
     "StyledElement": [
       "ferroui_base",
-      "Avalonia"
+      "FerroUI"
     ],
     "Visual": [
       "ferroui_base",
-      "Avalonia"
+      "FerroUI"
     ],
     "Layoutable": [
       "ferroui_base::layout",
-      "Avalonia.Layout"
+      "FerroUI.Layout"
     ],
     "GestureRecognizer": [
       "ferroui_base::input::gesture_recognizers",
-      "Avalonia.Input.GestureRecognizers"
+      "FerroUI.Input.GestureRecognizers"
     ],
     "TextBlock": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "Panel": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "Control": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "AutoCompleteBox": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "DateTimePickerPanel": [
       "ferroui_controls::date_time_pickers",
-      "Avalonia.Controls.Primitives"
+      "FerroUI.Controls.Primitives"
     ],
     "PickerPresenterBase": [
       "ferroui_controls::date_time_pickers",
-      "Avalonia.Controls.Primitives"
+      "FerroUI.Controls.Primitives"
     ],
     "MultiPage": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "Button": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "Calendar": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "CalendarButton": [
       "ferroui_controls::primitives",
-      "Avalonia.Controls.Primitives"
+      "FerroUI.Controls.Primitives"
     ],
     "CalendarDayButton": [
       "ferroui_controls::primitives",
-      "Avalonia.Controls.Primitives"
+      "FerroUI.Controls.Primitives"
     ],
     "CalendarDatePicker": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "ComboBox": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "CommandBar": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "DatePicker": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "DrawerPage": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "Expander": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "MenuItem": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "NotificationCard": [
       "ferroui_controls",
-      "Avalonia.Controls.Notifications"
+      "FerroUI.Controls.Notifications"
     ],
     "RefreshContainer": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "RefreshVisualizer": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "ScrollBar": [
       "ferroui_controls::primitives",
-      "Avalonia.Controls.Primitives"
+      "FerroUI.Controls.Primitives"
     ],
     "ScrollViewer": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "SelectableTextBlock": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "Spinner": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "SplitView": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "ToolTip": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "TextBox": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "TextPresenter": [
       "ferroui_controls::presenters",
-      "Avalonia.Controls.Presenters"
+      "FerroUI.Controls.Presenters"
     ],
     "DragDrop": [
       "ferroui_base::input",
-      "Avalonia.Input"
+      "FerroUI.Input"
     ],
     "Thumb": [
       "ferroui_controls::primitives",
-      "Avalonia.Controls.Primitives"
+      "FerroUI.Controls.Primitives"
     ],
     "TimePicker": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "TransitioningContentControl": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "SplitButton": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "ToggleButton": [
       "ferroui_controls::primitives",
-      "Avalonia.Controls.Primitives"
+      "FerroUI.Controls.Primitives"
     ],
     "TopLevel": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "Popup": [
       "ferroui_controls::primitives",
-      "Avalonia.Controls.Primitives"
+      "FerroUI.Controls.Primitives"
     ],
     "Window": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "WindowBase": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "WindowNotificationManager": [
       "ferroui_controls",
-      "Avalonia.Controls.Notifications"
+      "FerroUI.Controls.Notifications"
     ],
     "ContentControl": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "ContentPresenter": [
       "ferroui_controls::presenters",
-      "Avalonia.Controls.Presenters"
+      "FerroUI.Controls.Presenters"
     ],
     "ContextMenu": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "TabControl": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "SelectingItemsControl": [
       "ferroui_controls::primitives",
-      "Avalonia.Controls.Primitives"
+      "FerroUI.Controls.Primitives"
     ],
     "ItemsControl": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "ItemsPresenter": [
       "ferroui_controls::presenters",
-      "Avalonia.Controls.Presenters"
+      "FerroUI.Controls.Presenters"
     ],
     "Shape": [
       "ferroui_controls::shapes",
-      "Avalonia.Controls.Shapes"
+      "FerroUI.Controls.Shapes"
     ],
     "VirtualizingPanel": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "TreeView": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "TreeViewItem": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "HeaderedItemsControl": [
       "ferroui_controls::primitives",
-      "Avalonia.Controls.Primitives"
+      "FerroUI.Controls.Primitives"
     ],
     "HeaderedSelectingItemsControl": [
       "ferroui_controls::primitives",
-      "Avalonia.Controls.Primitives"
+      "FerroUI.Controls.Primitives"
     ],
     "TemplatedControl": [
       "ferroui_controls::primitives",
-      "Avalonia.Controls.Primitives"
+      "FerroUI.Controls.Primitives"
     ],
     "OpenGlControlBase": [
       "ferroui_controls_opengl::controls",
-      "Avalonia.OpenGL.Controls",
+      "FerroUI.OpenGL.Controls",
       "opengl",
-      "Avalonia.OpenGL",
+      "FerroUI.OpenGL",
       "ferroui_controls::Control"
     ],
     "ColorView": [
       "ferroui_controls_color_picker",
-      "Avalonia.Controls",
+      "FerroUI.Controls",
       "color-picker",
-      "Avalonia.Controls.ColorPicker",
+      "FerroUI.Controls.ColorPicker",
       "ferroui_controls::primitives::TemplatedControl"
     ],
     "ColorPicker": [
       "ferroui_controls_color_picker",
-      "Avalonia.Controls",
+      "FerroUI.Controls",
       "color-picker",
-      "Avalonia.Controls.ColorPicker",
+      "FerroUI.Controls.ColorPicker",
       "ferroui_controls::primitives::TemplatedControl"
     ],
     "ColorPreviewer": [
       "ferroui_controls_color_picker::primitives",
-      "Avalonia.Controls.Primitives",
+      "FerroUI.Controls.Primitives",
       "color-picker",
-      "Avalonia.Controls.ColorPicker",
+      "FerroUI.Controls.ColorPicker",
       "ferroui_controls::primitives::TemplatedControl"
     ],
     "ColorSlider": [
       "ferroui_controls_color_picker::primitives",
-      "Avalonia.Controls.Primitives",
+      "FerroUI.Controls.Primitives",
       "color-picker",
-      "Avalonia.Controls.ColorPicker",
+      "FerroUI.Controls.ColorPicker",
       "ferroui_controls::Slider"
     ],
     "ColorSpectrum": [
       "ferroui_controls_color_picker::primitives",
-      "Avalonia.Controls.Primitives",
+      "FerroUI.Controls.Primitives",
       "color-picker",
-      "Avalonia.Controls.ColorPicker",
+      "FerroUI.Controls.ColorPicker",
       "ferroui_controls::primitives::TemplatedControl"
     ],
     "InputElement": [
       "ferroui_base::input",
-      "Avalonia.Input"
+      "FerroUI.Input"
     ],
     "Page": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "MenuBase": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "Menu": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "MenuFlyoutPresenter": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "NumericUpDown": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "NativeControlHost": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "Track": [
       "ferroui_controls::primitives",
-      "Avalonia.Controls.Primitives"
+      "FerroUI.Controls.Primitives"
     ],
     "SelectingMultiPage": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "CarouselPage": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "TabbedPage": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "ButtonSpinner": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "Slider": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "ToggleSplitButton": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "Canvas": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "StackPanel": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "GridSplitter": [
       "ferroui_controls",
-      "Avalonia.Controls"
+      "FerroUI.Controls"
     ],
     "FlyoutBase": [
       "ferroui_controls::primitives",
-      "Avalonia.Controls.Primitives"
+      "FerroUI.Controls.Primitives"
     ]
   },
   "members": [
@@ -1113,7 +1113,7 @@
       "class": "NumericUpDown",
       "slot": "on_text_converter_changed",
       "name": "OnTextConverterChanged",
-      "declared": "Avalonia.Data.Converters.IValueConverter? oldValue, Avalonia.Data.Converters.IValueConverter? newValue",
+      "declared": "FerroUI.Data.Converters.IValueConverter? oldValue, FerroUI.Data.Converters.IValueConverter? newValue",
       "changed": "Option<std::rc::Rc<dyn ferroui_base::data::converters::IValueConverter>>"
     },
     {
@@ -1262,13 +1262,13 @@
       "within": "crate::managed_input::Told::of(e)",
       "value": "i64::from(e.get_new_value::<bool>())",
       "again": "crate::managed_input::again",
-      "declared": "AvaloniaPropertyChangedEventArgs e",
-      "args": "new AvaloniaPropertyChangedEventArgs<bool>(this, IsVisibleProperty, value == 0, value != 0, Avalonia.Data.BindingPriority.LocalValue)"
+      "declared": "FerroPropertyChangedEventArgs e",
+      "args": "new FerroPropertyChangedEventArgs<bool>(this, IsVisibleProperty, value == 0, value != 0, FerroUI.Data.BindingPriority.LocalValue)"
     },
     {
       "class": "Button",
       "slot": "can_execute_changed",
-      "name": "Avalonia.Input.ICommandSource.CanExecuteChanged",
+      "name": "FerroUI.Input.ICommandSource.CanExecuteChanged",
       "call": true,
       "declared": "object sender, System.EventArgs e",
       "does": "ferroui_controls::as_command_source(this.upcast()).iter().for_each(|source| source.can_execute_changed())"
@@ -1276,7 +1276,7 @@
     {
       "class": "MenuItem",
       "slot": "can_execute_changed",
-      "name": "Avalonia.Input.ICommandSource.CanExecuteChanged",
+      "name": "FerroUI.Input.ICommandSource.CanExecuteChanged",
       "call": true,
       "declared": "object sender, System.EventArgs e",
       "does": "ferroui_controls::as_command_source(this.upcast()).iter().for_each(|source| source.can_execute_changed())"
@@ -1284,7 +1284,7 @@
     {
       "class": "SplitButton",
       "slot": "can_execute_changed",
-      "name": "Avalonia.Input.ICommandSource.CanExecuteChanged",
+      "name": "FerroUI.Input.ICommandSource.CanExecuteChanged",
       "call": true,
       "declared": "object sender, System.EventArgs e",
       "does": "ferroui_controls::as_command_source(this.upcast()).iter().for_each(|source| source.can_execute_changed())"
@@ -1414,7 +1414,7 @@
       "class": "TopLevel",
       "slot": "platform_cursor",
       "name": "PlatformCursor",
-      "told": "PlatformImpl?.SetCursor(cursor is null ? null : (element?.Cursor is { } own && own.ToString() == cursor ? own : global::Avalonia.Input.Cursor.Parse(cursor)).PlatformImpl)",
+      "told": "PlatformImpl?.SetCursor(cursor is null ? null : (element?.Cursor is { } own && own.ToString() == cursor ? own : global::FerroUI.Input.Cursor.Parse(cursor)).PlatformImpl)",
       "given": "cursor: text?, element: IInputElement?"
     },
     {
@@ -1442,7 +1442,7 @@
       "class": "TopLevel",
       "slot": "platform_input_pane_is_open",
       "name": "PlatformInputPaneIsOpen",
-      "told": "InputPane?.State == global::Avalonia.Controls.Platform.InputPaneState.Open",
+      "told": "InputPane?.State == global::FerroUI.Controls.Platform.InputPaneState.Open",
       "answers": "bool"
     },
     {
@@ -1456,7 +1456,7 @@
       "class": "TopLevel",
       "slot": "platform_decorations",
       "name": "PlatformDecorations",
-      "told": "PlatformImpl is global::Avalonia.Platform.IWindowImpl { NeedsManagedDecorations: true } window ? (int)window.RequestedDrawnDecorations : -1",
+      "told": "PlatformImpl is global::FerroUI.Platform.IWindowImpl { NeedsManagedDecorations: true } window ? (int)window.RequestedDrawnDecorations : -1",
       "answers": "i32"
     },
     {
@@ -1486,7 +1486,7 @@
       "class": "Visual",
       "slot": "concerns",
       "name": "Concerns",
-      "told": "AvaloniaProperty.OfNumber(number).AnswerFor(this, 0)",
+      "told": "FerroProperty.OfNumber(number).AnswerFor(this, 0)",
       "given": "number: i32"
     },
     {
@@ -1552,7 +1552,7 @@
       "class": "TopLevel",
       "slot": "platform_place_popup",
       "name": "PlatformPlacePopup",
-      "told": "(PlatformImpl as global::Avalonia.Platform.IPopupImpl)?.PopupPositioner?.Update(new() { Size = size, Deflate = deflate, AnchorRectangle = anchor, Offset = offset, Anchor = (Primitives.PopupPositioning.PopupAnchor)(how & 15), Gravity = (Primitives.PopupPositioning.PopupGravity)(how >> 4 & 15), ConstraintAdjustment = (Primitives.PopupPositioning.PopupPositionerConstraintAdjustment)(how >> 8) })",
+      "told": "(PlatformImpl as global::FerroUI.Platform.IPopupImpl)?.PopupPositioner?.Update(new() { Size = size, Deflate = deflate, AnchorRectangle = anchor, Offset = offset, Anchor = (Primitives.PopupPositioning.PopupAnchor)(how & 15), Gravity = (Primitives.PopupPositioning.PopupGravity)(how >> 4 & 15), ConstraintAdjustment = (Primitives.PopupPositioning.PopupPositionerConstraintAdjustment)(how >> 8) })",
       "given": "size: Size, deflate: Thickness, anchor: Rect, offset: Point, how: i32"
     },
     {
@@ -1560,7 +1560,7 @@
       "slot": "child_index_changed",
       "name": "ChildIndexChanged",
       "signal": true,
-      "of": "Avalonia.LogicalTree.IChildIndexProvider",
+      "of": "FerroUI.LogicalTree.IChildIndexProvider",
       "shared": "ferroui_base::logical_tree::IChildIndexProvider",
       "by": "child_index_provider",
       "event": "ferroui_base::logical_tree::ChildIndexChangedEventArgs",
@@ -2188,7 +2188,7 @@
       ]
     },
     "DragEventArgs": {
-      "make": "new DragEventArgs((RoutedEvent<DragEventArgs>)routedEvent, global::Avalonia.Input.FerroData.Dragged(input.Transfer), (Interactive)source!, new Point(input.X, input.Y), (KeyModifiers)input.Modifiers)",
+      "make": "new DragEventArgs((RoutedEvent<DragEventArgs>)routedEvent, global::FerroUI.Input.FerroData.Dragged(input.Transfer), (Interactive)source!, new Point(input.X, input.Y), (KeyModifiers)input.Modifiers)",
       "change": [
         "DragEffects DragDropEffects count"
       ]
@@ -2247,28 +2247,28 @@
       ]
     },
     "SpinEventArgs": {
-      "in": "Avalonia.Controls",
+      "in": "FerroUI.Controls",
       "new": [
         "Direction SpinDirection count",
         "UsingMouseWheel bool button"
       ]
     },
     "TextChangedEventArgs": {
-      "in": "Avalonia.Controls",
+      "in": "FerroUI.Controls",
       "new": [
         "event",
         "source"
       ]
     },
     "TextChangingEventArgs": {
-      "in": "Avalonia.Controls",
+      "in": "FerroUI.Controls",
       "new": [
         "event",
         "source"
       ]
     },
     "RequestBringIntoViewEventArgs": {
-      "in": "Avalonia.Controls",
+      "in": "FerroUI.Controls",
       "set": [
         "TargetObject Visual new_focus"
       ],
@@ -2277,14 +2277,14 @@
       ]
     },
     "DrawerClosingEventArgs": {
-      "in": "Avalonia.Controls",
+      "in": "FerroUI.Controls",
       "new": [
         "event"
       ],
       "cancel": "Cancel"
     },
     "PageSelectionChangedEventArgs": {
-      "in": "Avalonia.Controls",
+      "in": "FerroUI.Controls",
       "new": [
         "event",
         "PreviousPage Page old_focus",
@@ -2292,7 +2292,7 @@
       ]
     },
     "SizeChangedEventArgs": {
-      "in": "Avalonia.Controls",
+      "in": "FerroUI.Controls",
       "new": [
         "event",
         "source",
@@ -2301,7 +2301,7 @@
       ]
     },
     "TransitionCompletedEventArgs": {
-      "in": "Avalonia.Controls",
+      "in": "FerroUI.Controls",
       "new": [
         "From object contents.0",
         "To object contents.1",
@@ -2309,16 +2309,16 @@
       ]
     },
     "RefreshRequestedEventArgs": {
-      "in": "Avalonia.Controls",
+      "in": "FerroUI.Controls",
       "new": [
         "_refreshCompletionDeferral RefreshCompletionDeferral transfer",
         "event"
       ]
     },
     "PastingFromClipboardEventArgs": {
-      "in": "Avalonia.Controls",
+      "in": "FerroUI.Controls",
       "of": "PastingFromClipboard",
-      "make": "new PastingFromClipboardEventArgs(routedEvent, input.Count == 0 ? null : TopLevel.GetTopLevel(source)?.TryGetClipboard((global::Avalonia.Input.Platform.ClipboardType)(input.Count - 1)))"
+      "make": "new PastingFromClipboardEventArgs(routedEvent, input.Count == 0 ? null : TopLevel.GetTopLevel(source)?.TryGetClipboard((global::FerroUI.Input.Platform.ClipboardType)(input.Count - 1)))"
     },
     "TextInputMethodClientRequestedEventArgs": {
       "change": [
@@ -2369,7 +2369,7 @@
     ]
   },
   "navigates": {
-    "Avalonia.Controls.NavigationPage": {
+    "FerroUI.Controls.NavigationPage": {
       "Push": "page parameter",
       "Pop": "result",
       "PopToRoot": "",
@@ -2383,13 +2383,13 @@
     }
   },
   "happens": {
-    "Avalonia.Controls.Page": {
+    "FerroUI.Controls.Page": {
       "0": "OnNavigatedTo NavigatedToEventArgs page? kind parameter",
       "1": "waits:SendNavigatingAsync:Cancel NavigatingFromEventArgs page? kind parameter",
       "2": "OnNavigatedFrom NavigatedFromEventArgs page? kind parameter",
       "3": "=Navigation INavigation page?"
     },
-    "Avalonia.Controls.NavigationPage": {
+    "FerroUI.Controls.NavigationPage": {
       "4": "Pushed NavigationEventArgs page kind parameter",
       "5": "Popped NavigationEventArgs page kind parameter",
       "6": "PoppedToRoot NavigationEventArgs page kind parameter",
@@ -2400,7 +2400,7 @@
     }
   },
   "lists": {
-    "Avalonia.StyledElement": {
+    "FerroUI.StyledElement": {
       "LogicalChildren": {
         "all": "LogicalLink",
         "of": "ILogical",
@@ -2408,19 +2408,19 @@
         "heard": "LogicalChildrenCollectionChanged"
       }
     },
-    "Avalonia.Visual": {
+    "FerroUI.Visual": {
       "VisualChildren": {
         "all": "VisualLink",
         "of": "Visual",
         "which": "Visual"
       }
     },
-    "Avalonia.Controls.AutoCompleteBox": {
+    "FerroUI.Controls.AutoCompleteBox": {
       "ItemsSource": {
         "items": "own"
       }
     },
-    "Avalonia.Controls.CommandBar": {
+    "FerroUI.Controls.CommandBar": {
       "PrimaryCommands": {
         "gives": true,
         "of": "ICommandBarElement",
@@ -2443,7 +2443,7 @@
         "which": "Overflow"
       }
     },
-    "Avalonia.Controls.Documents.Span": {
+    "FerroUI.Controls.Documents.Span": {
       "Inlines": {
         "list": "InlineCollection",
         "of": "Inline",
@@ -2451,7 +2451,7 @@
         "styled": true
       }
     },
-    "Avalonia.Controls.Grid": {
+    "FerroUI.Controls.Grid": {
       "ColumnDefinitions": {
         "list": "ColumnDefinitions",
         "of": "ColumnDefinition",
@@ -2465,20 +2465,20 @@
         "set": true
       }
     },
-    "Avalonia.Controls.ItemsControl": {
+    "FerroUI.Controls.ItemsControl": {
       "Items": {
         "own": "_itemsHere",
         "which": "OwnItems"
       }
     },
-    "Avalonia.Controls.MenuFlyout": {
+    "FerroUI.Controls.MenuFlyout": {
       "Items": {
         "own": true,
         "content": true,
         "which": "OwnItems"
       }
     },
-    "Avalonia.Controls.MultiPage": {
+    "FerroUI.Controls.MultiPage": {
       "Pages": {
         "changes": "PagesChanged",
         "which": "Given"
@@ -2488,7 +2488,7 @@
         "none": -1
       }
     },
-    "Avalonia.Controls.NavigationPage": {
+    "FerroUI.Controls.NavigationPage": {
       "Pages": {
         "refuses": true,
         "reversed": "NavigationStack",
@@ -2505,7 +2505,7 @@
         "which": "Modal"
       }
     },
-    "Avalonia.Controls.Panel": {
+    "FerroUI.Controls.Panel": {
       "Children": {
         "list": "Controls",
         "of": "Control",
@@ -2515,15 +2515,15 @@
         "calls": "ChildrenChanged"
       }
     },
-    "Avalonia.Controls.TableView": {
+    "FerroUI.Controls.TableView": {
       "Columns": {
-        "list": "AvaloniaList<TableViewColumn>",
+        "list": "FerroList<TableViewColumn>",
         "of": "TableViewColumn",
         "which": "TableColumns",
         "field": "_columns"
       }
     },
-    "Avalonia.Controls.TextBlock": {
+    "FerroUI.Controls.TextBlock": {
       "Inlines": {
         "list": "InlineCollection?",
         "of": "Inline",
@@ -2534,7 +2534,7 @@
         "host": "InlineHost"
       }
     },
-    "Avalonia.Controls.TopLevel": {
+    "FerroUI.Controls.TopLevel": {
       "OpenedPopups": {
         "read": "virtual ",
         "of": "Primitives.Popup",
@@ -2543,27 +2543,27 @@
     }
   },
   "presenters": [
-    "Avalonia.Controls.ContentControl",
-    "Avalonia.Controls.TabControl",
-    "Avalonia.Controls.Primitives.HeaderedItemsControl",
-    "Avalonia.Controls.Primitives.HeaderedSelectingItemsControl"
+    "FerroUI.Controls.ContentControl",
+    "FerroUI.Controls.TabControl",
+    "FerroUI.Controls.Primitives.HeaderedItemsControl",
+    "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl"
   ],
   "asked": {
-    "Avalonia.Controls.VirtualizingPanel": {
+    "FerroUI.Controls.VirtualizingPanel": {
       "member": "ElementPanel",
       "interface": "VirtualizingPanel",
       "members": [
         "element ScrollIntoView int",
         "element ContainerFromIndex int",
         "index IndexFromContainer Control",
-        "element GetControl Avalonia.Input.NavigationDirection Avalonia.Input.IInputElement? bool",
+        "element GetControl FerroUI.Input.NavigationDirection FerroUI.Input.IInputElement? bool",
         "each GetRealizedContainers",
         "change OnItemsChanged"
       ]
     },
-    "Avalonia.Controls.Control": {
+    "FerroUI.Controls.Control": {
       "member": "ElementScroll",
-      "interface": "Avalonia.Controls.Primitives.ILogicalScrollable",
+      "interface": "FerroUI.Controls.Primitives.ILogicalScrollable",
       "members": [
         "Size Extent",
         "Size Viewport",
@@ -2576,16 +2576,16 @@
         "Size ScrollSize",
         "Size PageScrollSize",
         "is BringIntoView Control Rect",
-        "element GetControlInDirection Avalonia.Input.NavigationDirection Control?",
+        "element GetControlInDirection FerroUI.Input.NavigationDirection Control?",
         "raise RaiseScrollInvalidated",
         "hears ScrollInvalidated ScrollInvalidated"
       ]
     },
-    "Avalonia.Controls.Primitives.SelectingItemsControl": {
+    "FerroUI.Controls.Primitives.SelectingItemsControl": {
       "member": "ElementSelectionCall",
       "of": "_selection",
       "numbers": true,
-      "interface": "Avalonia.Controls.Selection.ISelectionModel",
+      "interface": "FerroUI.Controls.Selection.ISelectionModel",
       "members": [
         "int SelectedIndex",
         "int AnchorIndex",
@@ -2608,10 +2608,10 @@
     }
   },
   "called": {
-    "Avalonia.Controls.Control": {
-      "create_peer": "MakeAutomationPeer > Avalonia.Automation.Peers.AutomationPeer"
+    "FerroUI.Controls.Control": {
+      "create_peer": "MakeAutomationPeer > FerroUI.Automation.Peers.AutomationPeer"
     },
-    "Avalonia.Controls.AutoCompleteBox": {
+    "FerroUI.Controls.AutoCompleteBox": {
       "item_text": "FormatValue item:index > text",
       "search": {
         "FerroSearch.TextFilter": "TextFilter? string:search string:text > bool",
@@ -2630,116 +2630,116 @@
         "FerroSearch.Key": "GiveKey numbers > bool"
       }
     },
-    "Avalonia.Controls.CalendarDatePicker": {
+    "FerroUI.Controls.CalendarDatePicker": {
       "search": {
         "FerroSearch.NoDate": "OnDateValidationError CalendarDatePickerDateValidationErrorEventArgs System.FormatException:search string:text > throw Exception if ThrowException",
         "FerroSearch.OutsideDate": "OnDateValidationError CalendarDatePickerDateValidationErrorEventArgs System.ArgumentOutOfRangeException:search string:text > throw Exception if ThrowException"
       }
     },
-    "Avalonia.Controls.ItemsControl": {
+    "FerroUI.Controls.ItemsControl": {
       "container_prepared": "ItemContainerPrepared Control:container item:index index",
       "container_index_changed": "ItemContainerIndexChanged Control:container old_index new_index",
       "needs_container": "NeedsContainerOverride item:index index out:recycle_key > bool",
       "item_control": "ItemAt index > Control"
     },
-    "Avalonia.Controls.ScrollViewer": {
+    "FerroUI.Controls.ScrollViewer": {
       "scroll_changed": "OnScrollChanged ScrollChangedEventArgs Vector:width,height Vector:x,y Vector:viewport_width,viewport_height"
     },
-    "Avalonia.Controls.Primitives.TemplatedControl": {
-      "build_template": "Avalonia.Controls.Templates.IControlTemplate.Build this > built"
+    "FerroUI.Controls.Primitives.TemplatedControl": {
+      "build_template": "FerroUI.Controls.Templates.IControlTemplate.Build this > built"
     },
-    "Avalonia.Controls.Chrome.WindowDrawnDecorations": {
+    "FerroUI.Controls.Chrome.WindowDrawnDecorations": {
       "build_template": "IWindowDrawnDecorationsTemplate.Build > built"
     },
-    "Avalonia.Controls.TopLevel": {
+    "FerroUI.Controls.TopLevel": {
       "made": {
         "6": "_ownScreens?.OnChanged"
       }
     },
-    "Avalonia.Controls.Window": {
+    "FerroUI.Controls.Window": {
       "closing": "OnClosing WindowClosingEventArgs WindowCloseReason:reason is_programmatic > Cancel"
     },
-    "Avalonia.Controls.Primitives.FlyoutBase": {
+    "FerroUI.Controls.Primitives.FlyoutBase": {
       "popup_event": {
         "1": "OnOpened > false",
         "3": "OnClosed > false"
       }
     },
-    "Avalonia.Controls.Primitives.PopupFlyoutBase": {
+    "FerroUI.Controls.Primitives.PopupFlyoutBase": {
       "popup_event": {
         "0": "OnOpening CancelEventArgs > Cancel",
         "2": "OnClosing CancelEventArgs > Cancel"
       }
     },
-    "Avalonia.Controls.ContextMenu": {
+    "FerroUI.Controls.ContextMenu": {
       "popup_event": {
         "0": "Opening? CancelEventArgs > Cancel",
         "2": "Closing? CancelEventArgs > Cancel"
       }
     },
-    "Avalonia.Controls.VirtualizingPanel": {
+    "FerroUI.Controls.VirtualizingPanel": {
       "panel_hosted": "OnItemsControlChanged ItemsControl?:before"
     },
-    "Avalonia.Controls.Shapes.Shape": {
+    "FerroUI.Controls.Shapes.Shape": {
       "build_template": {
         "null": "CreateDefiningGeometry > Geometry"
       }
     }
   },
   "changed": {
-    "Avalonia.Base": {
-      "Avalonia.StyledElement": {
+    "FerroUI.Base": {
+      "FerroUI.StyledElement": {
         "DataContext": "OnDataContextChanged(EventArgs)"
       },
-      "Avalonia.Visual": {
+      "FerroUI.Visual": {
         "FlowDirection": "InvalidateMirrorTransform()"
       }
     },
-    "Avalonia.Controls": {
-      "Avalonia.Controls.Calendar": {
+    "FerroUI.Controls": {
+      "FerroUI.Controls.Calendar": {
         "DisplayDate": "DisplayDateChanged CalendarDateChangedEventArgs",
         "DisplayMode": "DisplayModeChanged CalendarModeChangedEventArgs"
       },
-      "Avalonia.Controls.CalendarDatePicker": {
+      "FerroUI.Controls.CalendarDatePicker": {
         "SelectedDate": "SelectedDateChanged SelectionChangedEventArgs:Primitives.SelectingItemsControl.SelectionChangedEvent items"
       },
-      "Avalonia.Controls.DatePicker": {
+      "FerroUI.Controls.DatePicker": {
         "SelectedDate": "sender:OnSelectedDateChanged DatePickerSelectedValueChangedEventArgs"
       },
-      "Avalonia.Controls.MenuFlyout": {
+      "FerroUI.Controls.MenuFlyout": {
         "ItemsSource": "Items.SetItemsSource(now)"
       },
-      "Avalonia.Controls.NumericUpDown": {
+      "FerroUI.Controls.NumericUpDown": {
         "NumberFormat": "OnNumberFormatChanged(System.Globalization.NumberFormatInfo?,System.Globalization.NumberFormatInfo?)",
-        "TextConverter": "OnTextConverterChanged(Avalonia.Data.Converters.IValueConverter?,Avalonia.Data.Converters.IValueConverter?)",
+        "TextConverter": "OnTextConverterChanged(FerroUI.Data.Converters.IValueConverter?,FerroUI.Data.Converters.IValueConverter?)",
         "Value": "RaiseValueChangedEvent"
       },
-      "Avalonia.Controls.PageNavigationHost": {
+      "FerroUI.Controls.PageNavigationHost": {
         "Page": "=Content"
       },
-      "Avalonia.Controls.PipsPager": {
+      "FerroUI.Controls.PipsPager": {
         "SelectedPageIndex": "RaiseEvent PipsPagerSelectedIndexChangedEventArgs"
       },
-      "Avalonia.Controls.TimePicker": {
+      "FerroUI.Controls.TimePicker": {
         "SelectedTime": "OnSelectedTimeChanged"
       },
-      "Avalonia.Controls.TreeView": {
+      "FerroUI.Controls.TreeView": {
         "SelectedItem": "Select(now is { } item ? new[] { item } : [], null)",
         "SelectedItems": [
           "+= OnSelectedItemsChanged",
           "Select(now, null)"
         ]
       },
-      "Avalonia.Controls.Primitives.RangeBase": {
+      "FerroUI.Controls.Primitives.RangeBase": {
         "Value": "RaiseEvent RangeBaseValueChangedEventArgs:ValueChangedEvent first"
       },
-      "Avalonia.Controls.Primitives.ToggleButton": {
+      "FerroUI.Controls.Primitives.ToggleButton": {
         "IsChecked": "OnIsCheckedChanged RoutedEventArgs:IsCheckedChangedEvent"
       },
-      "Avalonia.Controls.Presenters.ItemsPresenter": {
+      "FerroUI.Controls.Presenters.ItemsPresenter": {
         "TemplatedParent": "(now as ItemsControl)?.OnPresenterChanged()"
       },
-      "Avalonia.Controls.AutoCompleteBox": {
+      "FerroUI.Controls.AutoCompleteBox": {
         "ItemsSource": "GiveItemsSource(now)",
         "SelectedItem": "Select(now)",
         "FilterMode": "SetCurrentValue(TextFilterProperty, FilterOf(now))",
@@ -2751,17 +2751,17 @@
         "ItemTemplate": "OnItemTemplatePropertyChanged(change)",
         "ValueMemberBinding": "OnValueMemberBindingChanged(now)"
       },
-      "Avalonia.Controls.ItemsControl": {
+      "FerroUI.Controls.ItemsControl": {
         "ItemsSource": "OnItemsSourceChanged(now)",
         "ItemTemplate": "OnItemTemplateChanged(isTemplate: true)",
         "DisplayMemberBinding": "OnItemTemplateChanged(isTemplate: false)"
       },
-      "Avalonia.Controls.Primitives.TemplatedControl": {
-        "Template": "OnTemplateChanged(AvaloniaPropertyChangedEventArgs)"
+      "FerroUI.Controls.Primitives.TemplatedControl": {
+        "Template": "OnTemplateChanged(FerroPropertyChangedEventArgs)"
       },
-      "Avalonia.Controls.TopLevel": {
+      "FerroUI.Controls.TopLevel": {
         "TransparencyLevelHint": [
-          "FerroUI.Avalonia.Interop.FerroNative.SetStr16(FerroHandle, FerroUI.Avalonia.Interop.FerroIds.Properties.TransparencyLevelHint, now is { Count: > 0 } ? string.Join(',', now) : \"\")",
+          "FerroUI.DotNet.Interop.FerroNative.SetStr16(FerroHandle, FerroUI.DotNet.Interop.FerroIds.Properties.TransparencyLevelHint, now is { Count: > 0 } ? string.Join(',', now) : \"\")",
           "PlatformImpl?.SetTransparencyLevelHint(now ?? [])"
         ]
       }
@@ -2923,7 +2923,7 @@
   },
   "handlers": {
     "DefaultMenuInteractionHandler": {
-      "in": "Avalonia.Controls.Platform",
+      "in": "FerroUI.Controls.Platform",
       "of": "MenuBase.InteractionHandler",
       "events": {
         "GotFocus": "FocusChangedEventArgs InputElement.GotFocusEvent",
@@ -2945,9 +2945,9 @@
           "0"
         ],
         "RawInput": [
-          "Avalonia.Input.Raw.RawInputEventArgs e",
+          "FerroUI.Input.Raw.RawInputEventArgs e",
           "",
-          "(int?)(e as Avalonia.Input.Raw.RawPointerEventArgs)?.Type ?? -1"
+          "(int?)(e as FerroUI.Input.Raw.RawPointerEventArgs)?.Type ?? -1"
         ]
       },
       "given": {
@@ -2987,7 +2987,7 @@
       "1": "OnDetachedFromLogicalTree LogicalTreeAttachmentEventArgs DetachedFromLogicalTree",
       "4": "OnInitialized",
       "5": "=Parent StyledElement",
-      "7": "=TemplatedParent AvaloniaObject",
+      "7": "=TemplatedParent FerroObject",
       "9": "OnDataContextBeginUpdate",
       "10": "OnDataContextEndUpdate"
     },
@@ -3177,17 +3177,17 @@
     "type_of"
   ],
   "receivers": {
-    "Avalonia.Animation.NativeAnimations": [
+    "FerroUI.Animation.NativeAnimations": [
       "managed_animations.rs",
       {
-        "prepare": "Prepare(Animation, AvaloniaObject)",
+        "prepare": "Prepare(Animation, FerroObject)",
         "step": "IAnimator.Step(int, double, nint, nint, nint)",
         "ease": "Easings.Easing.Ease(double) else 1",
         "ended": "Ended(long)",
         "begin": "Begin(TransitionBase, nint)"
       }
     ],
-    "Avalonia.Animation.OwnTransitions": [
+    "FerroUI.Animation.OwnTransitions": [
       "managed_pages.rs",
       {
         "start": "Start(IPageTransition, Visual?, Visual?, bool, long)",
@@ -3195,30 +3195,30 @@
         "update": "Update(IProgressPageTransition, FerroPageProgress*)"
       }
     ],
-    "Avalonia.Data.Core.ExpressionNodes.ElementNode": [
+    "FerroUI.Data.Core.ExpressionNodes.ElementNode": [
       "managed_elements.rs",
       {
-        "found": "ElementNode.Take(AvaloniaObject?)",
-        "is": "ElementNode.IsWanted(AvaloniaObject?)"
+        "found": "ElementNode.Take(FerroObject?)",
+        "is": "ElementNode.IsWanted(FerroObject?)"
       }
     ],
-    "Avalonia.Data.NativeBindings": [
+    "FerroUI.Data.NativeBindings": [
       "managed_binding.rs",
       {
-        "follow": "Follow(BindingBase, AvaloniaObject, int, Followed*)",
-        "bind": "Bind(BindingBase, AvaloniaObject, AvaloniaObject, int, FerroObjectForm*)",
+        "follow": "Follow(BindingBase, FerroObject, int, Followed*)",
+        "bind": "Bind(BindingBase, FerroObject, FerroObject, int, FerroObjectForm*)",
         "end": "BindingExpressionBase.Dispose()",
         "convert": "Convert(Converters.IValueConverter, bool, ValueForm*, int) quiet"
       }
     ],
-    "Avalonia.Logging.NativeLog": [
+    "FerroUI.Logging.NativeLog": [
       "managed_log.rs",
       {
         "takes": "Takes(LogEventLevel, string)",
-        "log": "Log(LogEventLevel, string, AvaloniaObject?, string, string?)"
+        "log": "Log(LogEventLevel, string, FerroObject?, string, string?)"
       }
     ],
-    "Avalonia.Rendering.Composition.Compositor": [
+    "FerroUI.Rendering.Composition.Compositor": [
       "members_handlers.rs",
       {
         "stops": "Give(List<Media.IGradientStop>, void*)",
@@ -3230,13 +3230,13 @@
         "release": "GCHandle.Free()"
       }
     ],
-    "Avalonia.Interactivity.EventRoute": [
+    "FerroUI.Interactivity.EventRoute": [
       "members_routes.rs",
       {
         "release": "GCHandle.Free()"
       }
     ],
-    "Avalonia.Media.ImmediateDrawingContext": [
+    "FerroUI.Media.ImmediateDrawingContext": [
       "custom_draw.rs",
       {
         "render": "Render(object, FerroImmediateDrawing*)",
@@ -3244,7 +3244,7 @@
         "dispose": "Rendering.SceneGraph.ICustomDrawOperation.Dispose() last"
       }
     ],
-    "Avalonia.Input.FerroData": [
+    "FerroUI.Input.FerroData": [
       "managed_services.rs",
       {
         "read": "Read(object, int, int, long)",
@@ -3253,7 +3253,7 @@
         "raise": "Raise(Exception)"
       }
     ],
-    "Avalonia.Input.NativeCommands": [
+    "FerroUI.Input.NativeCommands": [
       "managed_commands.rs",
       {
         "can_execute": "System.Windows.Input.ICommand.CanExecute(object?)",
@@ -3261,13 +3261,13 @@
         "hear": "System.Windows.Input.ICommand.CanExecuteChanged += CommandChanged"
       }
     ],
-    "Avalonia.Platform.DefaultPlatformSettings": [
+    "FerroUI.Platform.DefaultPlatformSettings": [
       "managed_platform.rs",
       {
         "changed": "OnChanged(bool)"
       }
     ],
-    "Avalonia.Platform.AskedSettings": [
+    "FerroUI.Platform.AskedSettings": [
       "managed_platform.rs",
       {
         "colors": "DefaultPlatformSettings.Own?.GetColorValues() to double[]",
@@ -3279,13 +3279,13 @@
         "hotkeys": "DefaultPlatformSettings.Keys?.Numbers to int[]"
       }
     ],
-    "Avalonia.Controls.PresentationSource": [
+    "FerroUI.Controls.PresentationSource": [
       "managed_hits.rs",
       {
         "filter": "Counts(Func<Visual, bool>, Visual?)"
       }
     ],
-    "Avalonia.Platform.NativeAssets": [
+    "FerroUI.Platform.NativeAssets": [
       "managed_assets.rs",
       {
         "find": "Find(string, void*, void*) quiet",
@@ -3294,13 +3294,13 @@
         "release": "GCHandle.Free()"
       }
     ],
-    "Avalonia.Media.Fonts.FontAssets": [
+    "FerroUI.Media.Fonts.FontAssets": [
       "managed_fonts.rs",
       {
         "read": "Read(string, bool, void*)"
       }
     ],
-    "Avalonia.Media.Fonts.FontCollectionBase": [
+    "FerroUI.Media.Fonts.FontCollectionBase": [
       "managed_fonts.rs",
       {
         "count": "get IFontCollection.Count()",
@@ -3314,7 +3314,7 @@
         "dispose": "IDisposable.Dispose()"
       }
     ],
-    "Avalonia.Controls.NativeResources": [
+    "FerroUI.Controls.NativeResources": [
       "managed_resources.rs",
       {
         "has": "get ResourceProvider.HasResources()",
@@ -3328,31 +3328,31 @@
         "each": "Each(FerroObjectForm*, FerroObjectForm*, int)"
       }
     ],
-    "Avalonia.Styling.NativeStyles": [
+    "FerroUI.Styling.NativeStyles": [
       "managed_styles.rs",
       {
         "setters": "StyleBase.Give(void*)",
         "has_any": "get StyleBase.HasSettersOrAnimations()",
-        "build": "Build(ITemplate, AvaloniaObject, int, void*)",
-        "apply": "Setter.ApplyTo(AvaloniaObject, bool)"
+        "build": "Build(ITemplate, FerroObject, int, void*)",
+        "apply": "Setter.ApplyTo(FerroObject, bool)"
       }
     ],
-    "Avalonia.KeptValues": [
+    "FerroUI.KeptValues": [
       "managed_styles.rs",
       {
-        "known": "Known(AvaloniaObject)",
+        "known": "Known(FerroObject)",
         "go": "Go(object, Followed*)",
-        "equal": "IsEqual(object?, object?, AvaloniaObject?, int)",
+        "equal": "IsEqual(object?, object?, FerroObject?, int)",
         "same": "ReferenceEquals(object?, object?)"
       }
     ],
-    "Avalonia.Input.Pointer": [
+    "FerroUI.Input.Pointer": [
       "members_input.rs",
       {
         "CapturedFn": "Pointer.PlatformCapture(IInputElement?)"
       }
     ],
-    "Avalonia.Layout.NativeLayoutManager": [
+    "FerroUI.Layout.NativeLayoutManager": [
       "members_layout.rs",
       {
         "invalidate_measure": "ILayoutManager.InvalidateMeasure(Layoutable)",
@@ -3364,7 +3364,7 @@
         "hear": "ILayoutManager.LayoutUpdated += LayoutPassDone"
       }
     ],
-    "Avalonia.Input.TextInput.NativeTextInput": [
+    "FerroUI.Input.TextInput.NativeTextInput": [
       "managed_text_input.rs",
       {
         "view": "get TextInputMethodClient.TextViewVisual() handle",
@@ -3380,7 +3380,7 @@
         "hear": "TextInputMethodClient.TextViewVisualChanged|CursorRectangleChanged|SurroundingTextChanged|SelectionChanged|ResetRequested|InputPaneActivationRequested += TextClientChanged"
       }
     ],
-    "Avalonia.Input.TextInput.NativeInputMethod": [
+    "FerroUI.Input.TextInput.NativeInputMethod": [
       "managed_text_input.rs",
       {
         "talk_to": "ITextInputMethodImpl.SetClient(TextInputMethodClient?)",
@@ -3391,20 +3391,20 @@
     ]
   },
   "control_receivers": {
-    "Avalonia.Automation.Peers.AutomationPeer": [
+    "FerroUI.Automation.Peers.AutomationPeer": [
       "managed_automation.rs",
       {
         "answer": "AutomationPeer.Answer(int, PeerValue*)",
         "changed": "AutomationPeer.Changed(int, PeerValue*, PeerValue*)"
       }
     ],
-    "Avalonia.Controls.NativeControlHost": [
+    "FerroUI.Controls.NativeControlHost": [
       "managed_hosts.rs",
       {
         "DestroyFn": "Platform.INativeControlHostDestroyableControlHandle.Destroy()"
       }
     ],
-    "Avalonia.Controls.FerroClipboards": [
+    "FerroUI.Controls.FerroClipboards": [
       "managed_clipboard.rs",
       {
         "has": "Has(TopLevel, int)",
@@ -3413,8 +3413,8 @@
     ]
   },
   "package_receivers": {
-    "Avalonia.Controls.ColorPicker": {
-      "Avalonia.Controls.ColorView": [
+    "FerroUI.Controls.ColorPicker": {
+      "FerroUI.Controls.ColorView": [
         "managed_palette.rs",
         {
           "color_count": "get IColorPalette.ColorCount()",
@@ -3423,14 +3423,14 @@
         }
       ]
     },
-    "Avalonia.DesignerSupport": {
-      "Avalonia.DesignerSupport.Remote.HtmlTransport.HtmlWebSocketTransport": [
+    "FerroUI.DesignerSupport": {
+      "FerroUI.DesignerSupport.Remote.HtmlTransport.HtmlWebSocketTransport": [
         "managed_designer.rs",
         {
           "Hear": "Hear(HtmlWebSocketTransport, bool, message)"
         }
       ],
-      "Avalonia.DesignerSupport.Remote.RemoteDesignerEntryPoint": [
+      "FerroUI.DesignerSupport.Remote.RemoteDesignerEntryPoint": [
         "managed_previewer.rs",
         {
           "show": "OnTransportMessage(string?, string?, string?)",
@@ -3438,16 +3438,16 @@
         }
       ]
     },
-    "Avalonia.Dialogs": {
-      "Avalonia.Dialogs.ManagedFileDialogExtensions": [
+    "FerroUI.Dialogs": {
+      "FerroUI.Dialogs.ManagedFileDialogExtensions": [
         "managed_dialogs.rs",
         {
           "Root": "Root(Func<Controls.ContentControl>)"
         }
       ]
     },
-    "Avalonia.Markup.Xaml": {
-      "Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost": [
+    "FerroUI.Markup.Xaml": {
+      "FerroUI.Markup.Xaml.XamlIl.Runtime.MarkupHost": [
         "managed_markup.rs",
         {
           "resolve": "Resolve(nint, int) quiet",
@@ -3457,25 +3457,25 @@
         }
       ]
     },
-    "Avalonia.OpenGL": {
-      "Avalonia.OpenGL.Features.ExternalObjectsOpenGlExtensionFeature": [
+    "FerroUI.OpenGL": {
+      "FerroUI.OpenGL.Features.ExternalObjectsOpenGlExtensionFeature": [
         "members_egl.rs",
         {
-          "find": "Avalonia.OpenGL.GlInterface.GetProcAddress(string)",
-          "find_egl": "Avalonia.OpenGL.Egl.EglInterface.AddressOf(string)",
-          "probe": "Avalonia.OpenGL.Egl.EglConfigProbeCallback.Invoke(Avalonia.OpenGL.Egl.EglInterface, nint, nint[]) or 0",
-          "is_lost": "get Avalonia.OpenGL.IGlContext.IsLost()",
-          "ensure_current": "Avalonia.OpenGL.IGlContext.EnsureCurrent() kept",
+          "find": "FerroUI.OpenGL.GlInterface.GetProcAddress(string)",
+          "find_egl": "FerroUI.OpenGL.Egl.EglInterface.AddressOf(string)",
+          "probe": "FerroUI.OpenGL.Egl.EglConfigProbeCallback.Invoke(FerroUI.OpenGL.Egl.EglInterface, nint, nint[]) or 0",
+          "is_lost": "get FerroUI.OpenGL.IGlContext.IsLost()",
+          "ensure_current": "FerroUI.OpenGL.IGlContext.EnsureCurrent() kept",
           "end": "System.IDisposable.Dispose() last",
-          "fail": "throw Avalonia.OpenGL.OpenGlException(string, int?)",
+          "fail": "throw FerroUI.OpenGL.OpenGlException(string, int?)",
           "release": "GCHandle.Free()"
         }
       ]
     }
   },
   "options": {
-    "Avalonia.Base": {
-      "Avalonia.Media.FontManagerOptions": {
+    "FerroUI.Base": {
+      "FerroUI.Media.FontManagerOptions": {
         "is": "ferroui_base::media::FontManagerOptions",
         "first": "if (DefaultFamilyName != null) Fonts.FontAssets.Start();",
         "fields": {
@@ -3484,7 +3484,7 @@
           "FontFamilyMappings": "mappings"
         }
       },
-      "Avalonia.Rendering.Composition.CompositionOptions": {
+      "FerroUI.Rendering.Composition.CompositionOptions": {
         "is": "ferroui_base::rendering::composition::CompositionOptions",
         "fields": {
           "UseRegionDirtyRectClipping": "bool?",
@@ -3493,15 +3493,15 @@
           "UseSaveLayerRootClip": "bool?"
         }
       },
-      "Avalonia.Threading.DispatcherOptions": {
+      "FerroUI.Threading.DispatcherOptions": {
         "is": "ferroui_base::threading::DispatcherOptions",
         "fields": {
           "InputStarvationTimeout": "time"
         }
       }
     },
-    "Avalonia.Skia": {
-      "Avalonia.SkiaOptions": {
+    "FerroUI.Skia": {
+      "FerroUI.SkiaOptions": {
         "is": "ferroui_skia::SkiaOptions",
         "where": "feature = \"skia\"",
         "fields": {
@@ -3511,22 +3511,22 @@
         }
       }
     },
-    "Avalonia.Native": {
-      "Avalonia.AvaloniaNativePlatformOptions": {
+    "FerroUI.Native": {
+      "FerroUI.FerroNativePlatformOptions": {
         "is": "ferroui_native::FerroNativePlatformOptions", "where": "all(target_os = \"macos\", feature = \"macos-native\")",
         "fields": { "RenderingMode": "all ferroui_native::FerroNativeRenderingMode OpenGl Software Metal", "OverlayPopups": "bool", "AppSandboxEnabled": "bool" },
-        "without": { "AvaloniaNativeLibraryPath": "The part for macOS is in the library of FerroUI." }
+        "without": { "FerroNativeLibraryPath": "The part for macOS is in the library of FerroUI." }
       },
-      "Avalonia.MacOSPlatformOptions": {
+      "FerroUI.MacOSPlatformOptions": {
         "is": "ferroui_native::MacOSPlatformOptions", "where": "all(target_os = \"macos\", feature = \"macos-native\")",
         "fields": {
           "ShowInDock": "bool", "DisableDefaultApplicationMenuItems": "bool", "DisableNativeMenus": "bool", "DisableSetProcessName": "bool",
-          "DisableAvaloniaAppDelegate": "bool as disable_ferro_app_delegate"
+          "DisableFerroAppDelegate": "bool as disable_ferro_app_delegate"
         }
       }
     },
-    "Avalonia.X11": {
-      "Avalonia.X11PlatformOptions": {
+    "FerroUI.X11": {
+      "FerroUI.X11PlatformOptions": {
         "is": "ferroui_x11::X11PlatformOptions", "where": "all(target_os = \"linux\", feature = \"x11\")",
         "fields": {
           "RenderingMode": "all ferroui_x11::X11RenderingMode Software Glx Egl Vulkan", "OverlayPopups": "bool", "UseDBusMenu": "bool", "UseDBusFilePicker": "bool",
@@ -3537,8 +3537,8 @@
         "without": { "ExternalGLibMainLoopExceptionLogger": "What a handler of .NET throws goes to the dispatcher, whichever loop runs." }
       }
     },
-    "Avalonia.Wayland": {
-      "Avalonia.WaylandPlatformOptions": {
+    "FerroUI.Wayland": {
+      "FerroUI.WaylandPlatformOptions": {
         "is": "ferroui_wayland::WaylandPlatformOptions",
         "where": "all(target_os = \"linux\", feature = \"wayland\")",
         "fields": {
@@ -3557,8 +3557,8 @@
         }
       }
     },
-    "Avalonia.LinuxFramebuffer": {
-      "Avalonia.LinuxFramebuffer.LinuxFramebufferPlatformOptions": {
+    "FerroUI.LinuxFramebuffer": {
+      "FerroUI.LinuxFramebuffer.LinuxFramebufferPlatformOptions": {
         "is": "ferroui_linuxframebuffer::LinuxFramebufferPlatformOptions",
         "where": "all(target_os = \"linux\", feature = \"linuxfb\")",
         "fields": {
@@ -3567,8 +3567,8 @@
         }
       }
     },
-    "Avalonia.Vulkan": {
-      "Avalonia.Vulkan.VulkanOptions": {
+    "FerroUI.Vulkan": {
+      "FerroUI.Vulkan.VulkanOptions": {
         "is": "ferroui_vulkan::VulkanOptions",
         "where": "any(all(target_os = \"linux\", any(feature = \"x11\", feature = \"wayland\")), all(windows, feature = \"win32\"), all(target_os = \"android\", feature = \"android\"))",
         "fields": {
@@ -3589,8 +3589,8 @@
         }
       }
     },
-    "Avalonia.Win32": {
-      "Avalonia.Win32PlatformOptions": {
+    "FerroUI.Win32": {
+      "FerroUI.Win32PlatformOptions": {
         "is": "ferroui_win32::Win32PlatformOptions",
         "where": "all(windows, feature = \"win32\")",
         "fields": {
@@ -3608,7 +3608,7 @@
           "GraphicsAdapterSelectionCallback": "FerroUI takes the adapter of the system."
         }
       },
-      "Avalonia.Win32.AngleOptions": {
+      "FerroUI.Win32.AngleOptions": {
         "is": "ferroui_win32::AngleOptions",
         "where": "all(windows, feature = \"win32\")",
         "fields": {
@@ -3617,15 +3617,15 @@
         }
       }
     },
-    "Avalonia.Browser": {
-      "Avalonia.Browser.BrowserPlatformOptions": {
+    "FerroUI.Browser": {
+      "FerroUI.Browser.BrowserPlatformOptions": {
         "is": "ferroui_browser::BrowserPlatformOptions",
         "form": "record",
         "where": "all(target_arch = \"wasm32\", feature = \"browser\")",
         "fields": {
           "RenderingMode": "all ferroui_browser::BrowserRenderingMode Software2D WebGL1 WebGL2 unless 3 2 1",
-          "RegisterAvaloniaServiceWorker": "bool as register_ferro_service_worker",
-          "AvaloniaServiceWorkerScope": "text? as ferro_service_worker_scope",
+          "RegisterFerroServiceWorker": "bool as register_ferro_service_worker",
+          "FerroServiceWorkerScope": "text? as ferro_service_worker_scope",
           "PreferFileDialogPolyfill": "bool"
         },
         "without": {
@@ -3637,49 +3637,49 @@
   },
   "imports": {
     "bindings/dotnet/native/src/members_controls.rs": [
-      "ferro_avalonia_ancestor_follow"
+      "ferro_dotnet_ancestor_follow"
     ],
     "bindings/dotnet/native/src/given_options.rs": [],
     "bindings/dotnet/native/src/cells.rs": [],
     "bindings/dotnet/native/src/graphics.rs": [],
     "bindings/dotnet/native/src/values.rs": [
       "FontFeatureForm",
-      "ferro_avalonia_font_features",
-      "ferro_avalonia_points",
-      "ferro_avalonia_set_numbers"
+      "ferro_dotnet_font_features",
+      "ferro_dotnet_points",
+      "ferro_dotnet_set_numbers"
     ],
     "bindings/dotnet/native/src/members_egl.rs": [
       "GlCalls",
-      "ferro_avalonia_gl_calls",
-      "ferro_avalonia_gl_error",
-      "ferro_avalonia_gl_extensions",
-      "ferro_avalonia_gl_make",
+      "ferro_dotnet_gl_calls",
+      "ferro_dotnet_gl_error",
+      "ferro_dotnet_gl_extensions",
+      "ferro_dotnet_gl_make",
       "EglConfigured",
-      "ferro_avalonia_egl_*"
+      "ferro_dotnet_egl_*"
     ],
     "src/FerroUI.OpenGL/egl/egl_current.rs": [
       "EglCurrent"
     ],
     "bindings/dotnet/native/src/members_composition.rs": [
-      "ferro_avalonia_known_as",
-      "ferro_avalonia_known_peer"
+      "ferro_dotnet_known_as",
+      "ferro_dotnet_known_peer"
     ],
     "bindings/dotnet/native/src/managed_raw.rs": [
-      "ferro_avalonia_device_process"
+      "ferro_dotnet_device_process"
     ],
     "bindings/dotnet/native/src/managed_events.rs": [
-      "ferro_avalonia_member_*"
+      "ferro_dotnet_member_*"
     ],
     "bindings/dotnet/native/src/managed_input.rs": [
-      "ferro_avalonia_focus_options",
-      "ferro_avalonia_event_of",
-      "ferro_avalonia_listen",
-      "ferro_avalonia_hears",
+      "ferro_dotnet_focus_options",
+      "ferro_dotnet_event_of",
+      "ferro_dotnet_listen",
+      "ferro_dotnet_hears",
       "FerroRoutedEvent",
-      "ferro_avalonia_pointer_points",
+      "ferro_dotnet_pointer_points",
       "FerroPointerPoint",
-      "ferro_avalonia_pointer_of",
-      "ferro_avalonia_event_text"
+      "ferro_dotnet_pointer_of",
+      "ferro_dotnet_event_text"
     ],
     "bindings/dotnet/native/src/managed_assets.rs": [],
     "bindings/dotnet/native/src/managed_fonts.rs": [],
@@ -3696,33 +3696,33 @@
       "FerroBaseThickness"
     ],
     "bindings/dotnet/native/src/errors.rs": [
-      "ferro_avalonia_error_kind",
-      "ferro_avalonia_log_text"
+      "ferro_dotnet_error_kind",
+      "ferro_dotnet_log_text"
     ],
     "bindings/dotnet/native/src/managed_object.rs": [
       "Freed",
-      "ferro_avalonia_freed",
-      "ferro_avalonia_freed_count"
+      "ferro_dotnet_freed",
+      "ferro_dotnet_freed_count"
     ],
     "bindings/dotnet/native/src/managed_media.rs": [],
     "bindings/dotnet/native/src/members_routes.rs": [
       "RouteCalls",
-      "ferro_avalonia_route_calls"
+      "ferro_dotnet_route_calls"
     ],
     "bindings/dotnet/native/src/managed_log.rs": [
       "LogCalls",
-      "ferro_avalonia_log_calls",
-      "ferro_avalonia_log_follow"
+      "ferro_dotnet_log_calls",
+      "ferro_dotnet_log_follow"
     ],
     "bindings/dotnet/native/src/members_handlers.rs": [
       "CompositionCalls",
-      "ferro_avalonia_composition_calls",
-      "ferro_avalonia_composition_stops"
+      "ferro_dotnet_composition_calls",
+      "ferro_dotnet_composition_stops"
     ],
     "bindings/dotnet/native/src/custom_draw.rs": [
-      "ferro_avalonia_canvas_render",
-      "ferro_avalonia_custom_draw",
-      "ferro_avalonia_custom_draw_calls",
+      "ferro_dotnet_canvas_render",
+      "ferro_dotnet_custom_draw",
+      "ferro_dotnet_custom_draw_calls",
       "CustomDrawCalls"
     ],
     "bindings/dotnet/native/src/managed_text.rs": [],
@@ -3737,22 +3737,22 @@
     "bindings/dotnet/native/src/managed_commands.rs": [],
     "bindings/dotnet/native/src/managed_convert.rs": [],
     "bindings/dotnet/native/src/managed_reports.rs": [
-      "ferro_avalonia_classes_set"
+      "ferro_dotnet_classes_set"
     ],
     "bindings/dotnet/native/src/managed.rs": [
-      "ferro_avalonia_hear_signal",
+      "ferro_dotnet_hear_signal",
       "Made",
-      "ferro_avalonia_template",
-      "ferro_avalonia_template_build",
-      "ferro_avalonia_name_find",
-      "ferro_avalonia_scope_fill",
-      "ferro_avalonia_selection_wants",
-      "ferro_avalonia_layout_places",
-      "ferro_avalonia_type",
-      "ferro_avalonia_class",
-      "ferro_avalonia_class_style_key",
-      "ferro_avalonia_make",
-      "ferro_avalonia_class_hooks"
+      "ferro_dotnet_template",
+      "ferro_dotnet_template_build",
+      "ferro_dotnet_name_find",
+      "ferro_dotnet_scope_fill",
+      "ferro_dotnet_selection_wants",
+      "ferro_dotnet_layout_places",
+      "ferro_dotnet_type",
+      "ferro_dotnet_class",
+      "ferro_dotnet_class_style_key",
+      "ferro_dotnet_make",
+      "ferro_dotnet_class_hooks"
     ],
     "src/FerroUI.Base/layout/layoutable.rs": [
       "LayoutPlaces"
@@ -3799,7 +3799,7 @@
     "bindings/dotnet/native/src/records.rs": [
       "Record",
       "RecordBlocks",
-      "ferro_avalonia_record_blocks"
+      "ferro_dotnet_record_blocks"
     ],
     "src/FerroUI.Base/property_store/value_store.rs": [
       "StoreLayout"
@@ -3809,38 +3809,38 @@
       "PropertyForm",
       "PropertyPlace",
       "SlotProperty",
-      "ferro_avalonia_slot_write_both",
-      "ferro_avalonia_inherited_version",
-      "ferro_avalonia_slot_over",
-      "ferro_avalonia_property",
-      "ferro_avalonia_property_number",
-      "ferro_avalonia_property_default",
-      "ferro_avalonia_property_coerce",
-      "ferro_avalonia_store_layout",
-      "ferro_avalonia_object_address",
-      "ferro_avalonia_slot_write",
-      "ferro_avalonia_slot_read",
-      "ferro_avalonia_slot_clear"
+      "ferro_dotnet_slot_write_both",
+      "ferro_dotnet_inherited_version",
+      "ferro_dotnet_slot_over",
+      "ferro_dotnet_property",
+      "ferro_dotnet_property_number",
+      "ferro_dotnet_property_default",
+      "ferro_dotnet_property_coerce",
+      "ferro_dotnet_store_layout",
+      "ferro_dotnet_object_address",
+      "ferro_dotnet_slot_write",
+      "ferro_dotnet_slot_read",
+      "ferro_dotnet_slot_clear"
     ],
     "bindings/dotnet/native/src/managed_jobs.rs": [],
     "bindings/dotnet/native/src/offered.rs": [
-      "ferro_avalonia_offer_controls_color_picker",
-      "ferro_avalonia_classes_entered"
+      "ferro_dotnet_offer_controls_color_picker",
+      "ferro_dotnet_classes_entered"
     ],
     "bindings/dotnet/native/src/api_table.rs": [
-      "ferro_avalonia_api_table",
-      "ferro_avalonia_linked"
+      "ferro_dotnet_api_table",
+      "ferro_dotnet_linked"
     ],
     "bindings/dotnet/native/src/bound.rs": [],
     "bindings/dotnet/native/src/ring.rs": [
-      "FerroAvaloniaRing"
+      "FerroDotNetRing"
     ],
     "bindings/dotnet/native/src/drawing.rs": [
       "FerroDrawRecord"
     ],
     "bindings/dotnet/native/src/immediate_drawing.rs": [],
     "bindings/dotnet/native/src/backend.rs": [
-      "ferro_avalonia_theme_type"
+      "ferro_dotnet_theme_type"
     ],
     "src/FerroUI.CApi/signals.rs": [
       "FerroSignalTable"
@@ -3868,43 +3868,43 @@
     ],
     "bindings/dotnet/native/src/managed_services.rs": [],
     "bindings/dotnet/native/src/members_input.rs": [
-      "ferro_avalonia_pointer_new"
+      "ferro_dotnet_pointer_new"
     ],
     "bindings/dotnet/native/src/members_menus.rs": [
-      "ferro_avalonia_handler_new",
-      "ferro_avalonia_handler_give",
-      "ferro_avalonia_handler_base",
-      "ferro_avalonia_handler_attach",
-      "ferro_avalonia_handler_detach",
-      "ferro_avalonia_run"
+      "ferro_dotnet_handler_new",
+      "ferro_dotnet_handler_give",
+      "ferro_dotnet_handler_base",
+      "ferro_dotnet_handler_attach",
+      "ferro_dotnet_handler_detach",
+      "ferro_dotnet_run"
     ],
     "bindings/dotnet/native/src/managed_text_input.rs": [],
     "bindings/dotnet/native/src/managed_timers.rs": [],
     "bindings/dotnet/native/src/members.rs": [
-      "ferro_avalonia_address_take"
+      "ferro_dotnet_address_take"
     ],
     "bindings/dotnet/native/src/members_bitmaps.rs": [
-      "ferro_avalonia_bitmap_changed",
-      "ferro_avalonia_bitmap_lock",
-      "ferro_avalonia_bitmap_shown",
-      "ferro_avalonia_pixels_give",
-      "ferro_avalonia_pixels_wait",
-      "ferro_avalonia_thread_number"
+      "ferro_dotnet_bitmap_changed",
+      "ferro_dotnet_bitmap_lock",
+      "ferro_dotnet_bitmap_shown",
+      "ferro_dotnet_pixels_give",
+      "ferro_dotnet_pixels_wait",
+      "ferro_dotnet_thread_number"
     ],
     "bindings/dotnet/native/src/managed_clipboard.rs": [],
     "bindings/dotnet/native/src/members_lifetime.rs": [
-      "ferro_avalonia_classic_desktop_style_application_lifetime_request_shutdown"
+      "ferro_dotnet_classic_desktop_style_application_lifetime_request_shutdown"
     ],
     "bindings/dotnet/native/src/members_layout.rs": [
       "LayoutManagerCalls",
-      "ferro_avalonia_layout_manager_calls",
-      "ferro_avalonia_layout_pass_done",
-      "ferro_avalonia_root_lay_out_with"
+      "ferro_dotnet_layout_manager_calls",
+      "ferro_dotnet_layout_pass_done",
+      "ferro_dotnet_root_lay_out_with"
     ],
     "bindings/dotnet/native/src/members_windows.rs": [
-      "ferro_avalonia_top_level_has_platform",
-      "ferro_avalonia_top_level_safe_area_changed",
-      "ferro_avalonia_top_level_input_pane_changed"
+      "ferro_dotnet_top_level_has_platform",
+      "ferro_dotnet_top_level_safe_area_changed",
+      "ferro_dotnet_top_level_input_pane_changed"
     ]
   },
   "guarded": {
@@ -3974,12 +3974,12 @@
   },
   "control_answers": {
     "bindings/dotnet/native/src/managed_content.rs": {
-      "ContentCalls": "Avalonia.Controls.Templates.NativeContent"
+      "ContentCalls": "FerroUI.Controls.Templates.NativeContent"
     }
   },
   "lent": {
     "PlacementForm": {
-      "class": "Avalonia.Controls.Primitives.PopupPositioning.CustomPopupPlacement",
+      "class": "FerroUI.Controls.Primitives.PopupPositioning.CustomPopupPlacement",
       "record": true,
       "calls": "CustomPopupPlacementCallback",
       "gets": "Size PopupSize, Thickness Deflate, Visual Target",
@@ -4131,7 +4131,7 @@
     ],
     "Stops": [
       "IReadOnlyList<IGradientStop>",
-      "it.Count, .. global::Avalonia.Among.Into(new List<double>(2 * it.Count), it, static (into, stop) => { into.Add(stop.Offset); into.Add(stop.Color.ToUInt32()); })"
+      "it.Count, .. global::FerroUI.Among.Into(new List<double>(2 * it.Count), it, static (into, stop) => { into.Add(stop.Offset); into.Add(stop.Color.ToUInt32()); })"
     ],
     "Turned": [
       "IBrush",
@@ -4145,7 +4145,7 @@
       "name, acceptsNull"
     ],
     "attached": [
-      "AvaloniaPropertyAccessorNode",
+      "FerroPropertyAccessorNode",
       "acceptsNull:Flag property:Property",
       "property, acceptsNull"
     ],
@@ -4186,41 +4186,41 @@
     ]
   },
   "themes": {
-    "Avalonia.Themes.Simple/Runtime/Themes.g.cs": {
-      "Avalonia.Themes.Simple.SimpleTheme": [
+    "FerroUI.Themes.Simple/Runtime/Themes.g.cs": {
+      "FerroUI.Themes.Simple.SimpleTheme": [
         true,
         "The Simple theme of FerroUI."
       ]
     },
-    "Avalonia.Themes.Fluent/Runtime/Themes.g.cs": {
-      "Avalonia.Themes.Fluent.FluentTheme": [
+    "FerroUI.Themes.Fluent/Runtime/Themes.g.cs": {
+      "FerroUI.Themes.Fluent.FluentTheme": [
         true,
         "The Fluent theme of FerroUI, with its palettes and its density.",
         "ColorPaletteResources"
       ]
     },
-    "FerroUI.Avalonia.Themes.Extras/Themes.g.cs": {
-      "FerroUI.Avalonia.Themes.WinUITheme": [
+    "FerroUI.DotNet.Themes.Extras/Themes.g.cs": {
+      "FerroUI.DotNet.Themes.WinUITheme": [
         false,
         "FerroUI native WinUI 3 theme (`ferroui-themes-winui`)."
       ],
-      "FerroUI.Avalonia.Themes.MaterialTheme": [
+      "FerroUI.DotNet.Themes.MaterialTheme": [
         false,
         "FerroUI native Material Design theme (`ferroui-themes-material`)."
       ],
-      "FerroUI.Avalonia.Themes.MacOSTheme": [
+      "FerroUI.DotNet.Themes.MacOSTheme": [
         false,
         "FerroUI native macOS / Apple HIG theme (`ferroui-themes-macos`)."
       ]
     }
   },
   "virtuals": {
-    "Avalonia.Base": {
-      "Avalonia.AvaloniaObject": {
+    "FerroUI.Base": {
+      "FerroUI.FerroObject": {
         "private protected OverriddenMembers(): FerroHooks = 0": "What FerroUI calls the first object of its class for: the members an application overrides, and what a class of this package needs for every object (`overrides`).",
         "private protected OnTaken()": "The object was made for one FerroUI has: reads what it keeps beside its properties.",
         "private protected RequestHooks(FerroHooks hooks)": "Has FerroUI find this object for its element, and call it for these too: it tells the changes of the bounds, of what is above the element and what happens in the trees only then.",
-        "internal OverridesMemberFor(AvaloniaProperty property): bool = false": "Whether the class is one of an application that overrides the member that is called for the changes of one property.",
+        "internal OverridesMemberFor(FerroProperty property): bool = false": "Whether the class is one of an application that overrides the member that is called for the changes of one property.",
         "internal ReactsTo(string property): bool = false": "Whether a class of this package reacts to the changes of a property itself: `tools/hears.py` writes the names from the handlers.",
         "internal ClassEntry: Type? = null": "What a class overrides that others have a property of (`made_by_net` in `bind.json`): the type alone does not say that objects are made.",
         "internal TemplateOf(ulong handle, ulong place): object? = null": "The object for a template of FerroUI, by its handle and its place.",
@@ -4228,37 +4228,37 @@
         "internal GivenItems: System.Collections.IEnumerable? = null": "The list with those items, or with the pages: a control of the template shows it.",
         "private protected ElementValueChanged(object? before, object? now)": "The element that is the value of a property is another one: FerroUI has it in its trees, and here somebody has its object.",
         "private protected OnElementWritten()": "A child was set, and FerroUI has done with it what it does. It tells the change before.",
-        "private protected OnChangedForHearers(AvaloniaProperty property)": "A property changed that no class hears: an event of its own tells it.",
+        "private protected OnChangedForHearers(FerroProperty property)": "A property changed that no class hears: an event of its own tells it.",
         "internal CallInputMember(FerroInput kind, RoutedEventArgs e)": "Calls the member an event of FerroUI is for, which the class overrides.",
-        "private protected OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)": "What a class of this package does with a change where the same class of the original does not override `OnPropertyChanged`: a subclass compiled against that calls past such an override."
+        "private protected OnOwnPropertyChanged(FerroPropertyChangedEventArgs change)": "What a class of this package does with a change where the same class of the original does not override `OnPropertyChanged`: a subclass compiled against that calls past such an override."
       },
-      "Avalonia.StyledElement": {
+      "FerroUI.StyledElement": {
         "private protected IsRootOfFerro: bool = false": "FerroUI knows the class as a root by itself. An object of a class a test library makes answers with the default value here."
       },
-      "Avalonia.AvaloniaProperty": {
+      "FerroUI.FerroProperty": {
         "private protected KindOf(void* room): uint = 0": "The kind of the values, and for FerroUI the default, which is one FerroUI knows where it is no object.",
         "private protected TellClass(Type type)": "Gives FerroUI the default a class of an application has, and has it ask this property what a value is coerced to for one that coerces.",
         "private protected ForgetDefault()": "A class got another default: the one all have is none any more.",
-        "internal ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values)": "FerroUI gave an object another value.",
-        "internal ValueInherited(AvaloniaObject from, Heirs* heirs)": "Those below an object inherit another value it has.",
-        "internal Coerce(AvaloniaObject target, nint value): bool = false": "What .NET makes of a value FerroUI is about to take: whether it is another one."
+        "internal ValueChanged(FerroObject target, BindingPriority priority, int flags, nint values)": "FerroUI gave an object another value.",
+        "internal ValueInherited(FerroObject from, Heirs* heirs)": "Those below an object inherit another value it has.",
+        "internal Coerce(FerroObject target, nint value): bool = false": "What .NET makes of a value FerroUI is about to take: whether it is another one."
       },
-      "Avalonia.Input.InputElement": {
+      "FerroUI.Input.InputElement": {
         "internal ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e): bool = false": "What a class of an application does by an event."
       }
     },
-    "Avalonia.Controls": {
-      "Avalonia.Automation.Peers.ControlAutomationPeer": {
+    "FerroUI.Controls": {
+      "FerroUI.Automation.Peers.ControlAutomationPeer": {
         "private protected HearOwner()": "Calls the members of an application that hear the control; FerroUI's own hear it there."
       },
-      "Avalonia.Controls.Selection.SelectionNodeBase<T>": {
+      "FerroUI.Controls.Selection.SelectionNodeBase<T>": {
         "private protected OnSourceChanging(ItemsSourceView<T>? items)": "The model is about to get other items."
       }
     }
   },
   "resources": {
-    "Avalonia.Base": {
-      "Avalonia.StyledElement": {
+    "FerroUI.Base": {
+      "FerroUI.StyledElement": {
         "keeps": "Extra",
         "members": [
           "Resources",
@@ -4269,12 +4269,12 @@
           "ILogical"
         ]
       },
-      "Avalonia.Controls.ResourceProvider": {
+      "FerroUI.Controls.ResourceProvider": {
         "members": [
           "OwnerChanged"
         ]
       },
-      "Avalonia.Controls.ResourceDictionary": {
+      "FerroUI.Controls.ResourceDictionary": {
         "is": "sealed override ",
         "members": [
           "HasResources",
@@ -4283,14 +4283,14 @@
           "IThemeVariantProvider ThemeDictionaries[ThemeVariant]"
         ]
       },
-      "Avalonia.Styling.StyleBase": {
+      "FerroUI.Styling.StyleBase": {
         "members": [
           "Resources",
           "TryGetResource(key,themeVariant,result)",
           "OwnerChanged"
         ]
       },
-      "Avalonia.Styling.Styles": {
+      "FerroUI.Styling.Styles": {
         "members": [
           "Resources",
           "TryGetResource(key,theme,value)",
@@ -4298,8 +4298,8 @@
         ]
       }
     },
-    "Avalonia.Controls": {
-      "Avalonia.Application": {
+    "FerroUI.Controls": {
+      "FerroUI.Application": {
         "members": [
           "Resources",
           "TryGetResource(key,theme,value)",
@@ -4309,15 +4309,15 @@
         ]
       }
     },
-    "Avalonia.Themes.Fluent": {
-      "Avalonia.Themes.Fluent.ColorPaletteResources": {
+    "FerroUI.Themes.Fluent": {
+      "FerroUI.Themes.Fluent.ColorPaletteResources": {
         "is": "override ",
         "members": [
           "HasResources",
           "TryGetResource(key,theme,value)"
         ]
       },
-      "Avalonia.Themes.Fluent.FluentTheme": {
+      "FerroUI.Themes.Fluent.FluentTheme": {
         "members": [
           "ColorPaletteResources Palettes[ThemeVariant]"
         ]
@@ -4538,7 +4538,7 @@
       ],
       "returns": "handle",
       "doc": "What a property of the object has, by the number .NET gave the property: the handle of an object of FerroUI, 1 for true, and 0 for anything else.",
-      "does": "GetValue(AvaloniaProperty.OfNumber(property)) switch { AvaloniaObject known => known.FerroHandle, true => 1, _ => 0 }"
+      "does": "GetValue(FerroProperty.OfNumber(property)) switch { FerroObject known => known.FerroHandle, true => 1, _ => 0 }"
     },
     {
       "name": "input",
@@ -4603,7 +4603,7 @@
       ],
       "answers": "bindings/dotnet/native/src/store.rs",
       "doc": "A property of an object .NET made has another value (`store.rs`): the number is the one .NET gave the property, the flags say whether it is the effective value (1) and whether there is the value before (2), which values begins with; the new one is 32 bytes after it, for a direct property where they say so (32).",
-      "does": "AvaloniaProperty.OfNumber(property).ValueChanged(this, (BindingPriority)priority, flags, values)"
+      "does": "FerroProperty.OfNumber(property).ValueChanged(this, (BindingPriority)priority, flags, values)"
     },
     {
       "name": "value_inherited",
@@ -4612,7 +4612,7 @@
         "heirs memory"
       ],
       "doc": "The value of an object went to those below it that inherit it, which hear it now, one after another (`Heirs` in `heirs.rs`).",
-      "does": "AvaloniaProperty.OfNumber(property).ValueInherited(this, (Heirs*)heirs)"
+      "does": "FerroProperty.OfNumber(property).ValueInherited(this, (Heirs*)heirs)"
     },
     {
       "name": "coerce",
@@ -4622,7 +4622,7 @@
       ],
       "returns": "bool",
       "doc": "What .NET coerces a value of a property to: whether it replaced the value.",
-      "does": "AvaloniaProperty.OfNumber(property).Coerce(this, value)"
+      "does": "FerroProperty.OfNumber(property).Coerce(this, value)"
     },
     {
       "name": "selection_changed",
@@ -4729,7 +4729,7 @@
       ],
       "returns": "i32",
       "doc": "Makes what a class of FerroUI gave the object, a `ValueForm`, a value of the property with the number .NET gave it, which the object keeps: 2 for the one written in its place, 0 where there is none, or it has that value.",
-      "does": "global::Avalonia.Controls.NativeResources.Adapt(this, property, (ValueForm*)value)"
+      "does": "global::FerroUI.Controls.NativeResources.Adapt(this, property, (ValueForm*)value)"
     }
   ],
   "enums": [
@@ -4935,7 +4935,7 @@
         "src/FerroUI.CApi/lib.rs",
         "bindings/dotnet/native/src/store.rs"
       ],
-      "prefix": "FERRO_(?:AVALONIA_)?",
+      "prefix": "FERRO_(?:DOTNET_)?",
       "type": "FerroStatus",
       "doc": "What a call of the C ABI answers: 0, or why it failed.",
       "throws": {
@@ -5494,7 +5494,7 @@
     },
     {
       "in": "FerroCrateObjectHandle",
-      "package": "FerroUI.Avalonia.Crates",
+      "package": "FerroUI.DotNet.Crates",
       "kind": "struct",
       "objects": true,
       "calls": [
@@ -5553,7 +5553,7 @@
     },
     {
       "in": "FerroWorkspace",
-      "package": "FerroUI.Avalonia.Crates",
+      "package": "FerroUI.DotNet.Crates",
       "calls": [
         [
           "NativeRegisteredTypes",
@@ -5668,9 +5668,9 @@
       ]
     },
     {
-      "in": "AvaloniaObject",
-      "package": "Avalonia.Base",
-      "space": "Avalonia",
+      "in": "FerroObject",
+      "package": "FerroUI.Base",
+      "space": "FerroUI",
       "objects": true,
       "known": "NativeAddress",
       "calls": [
@@ -5686,15 +5686,15 @@
           "tree_parent",
           "of object",
           "what: FerroTree",
-          "parent: AvaloniaObject? by {}?._address ?? 0",
+          "parent: FerroObject? by {}?._address ?? 0",
           "access private protected"
         ]
       ]
     },
     {
       "in": "Visual",
-      "package": "Avalonia.Base",
-      "space": "Avalonia",
+      "package": "FerroUI.Base",
+      "space": "FerroUI",
       "objects": true,
       "known": "NativeAddress",
       "calls": [
@@ -5709,8 +5709,8 @@
     },
     {
       "in": "ItemsControl",
-      "package": "Avalonia.Controls",
-      "space": "Avalonia.Controls",
+      "package": "FerroUI.Controls",
+      "space": "FerroUI.Controls",
       "objects": true,
       "known": "NativeAddress",
       "calls": [
@@ -5735,8 +5735,8 @@
     },
     {
       "in": "ResourceDictionary",
-      "package": "Avalonia.Base",
-      "space": "Avalonia.Controls",
+      "package": "FerroUI.Base",
+      "space": "FerroUI.Controls",
       "objects": true,
       "known": "NativeAddress",
       "calls": [

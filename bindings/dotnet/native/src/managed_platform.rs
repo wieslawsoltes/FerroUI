@@ -45,7 +45,7 @@ fn hotkeys() -> Rc<PlatformHotkeyConfiguration> {
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_browser_view(element: isize, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_browser_view(element: isize, out: *mut FerroHandle) -> FerroStatus {
     #[cfg(all(target_arch = "wasm32", feature = "browser"))]
     // SAFETY: the caller's.
     return unsafe { crate::members_browser::view_in(element, out) };
@@ -66,9 +66,9 @@ pub const FERRO_PLATFORM_DOUBLE_TAP_SIZE: i32 = 2;
 pub const FERRO_PLATFORM_DOUBLE_TAP_TIME: i32 = 3;
 /// How long a pointer is held for a press that is long (kind 32).
 pub const FERRO_PLATFORM_HOLD_TIME: i32 = 4;
-/// The language of the user, which is a text ([`ferro_avalonia_platform_language`]).
+/// The language of the user, which is a text ([`ferro_dotnet_platform_language`]).
 pub const FERRO_PLATFORM_LANGUAGE: i32 = 5;
-/// The key gestures ([`ferro_avalonia_hotkeys`]).
+/// The key gestures ([`ferro_dotnet_hotkeys`]).
 pub const FERRO_PLATFORM_HOTKEYS: i32 = 6;
 
 /// A setting of the platform (`FERRO_PLATFORM_*`) as numbers of [`crate::described`], for the kind of pointer `pointer` (0 a mouse, 1 a finger,
@@ -77,7 +77,7 @@ pub const FERRO_PLATFORM_HOTKEYS: i32 = 6;
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_platform_setting(setting: i32, pointer: i32, out: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_platform_setting(setting: i32, pointer: i32, out: *mut FerroSlice) -> FerroStatus {
     let pointer = match pointer {
         1 => PointerType::Touch,
         2 => PointerType::Pen,
@@ -114,7 +114,7 @@ pub unsafe extern "C" fn ferro_avalonia_platform_setting(setting: i32, pointer: 
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_platform_language(out: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_platform_language(out: *mut FerroSlice) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { give(guarded(String::new(), || settings().preferred_application_language()).into_bytes(), out) }
 }
@@ -173,7 +173,7 @@ fn hotkeys_of(numbers: &[i32]) -> Option<PlatformHotkeyConfiguration> {
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_hotkeys(which: i32, command: i32, selection: i32, words: i32, out: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_hotkeys(which: i32, command: i32, selection: i32, words: i32, out: *mut FerroSlice) -> FerroStatus {
     let numbers = guarded(Vec::new(), || {
         let modifiers = KeyModifiers::from_bits_truncate;
         let keys: Rc<PlatformHotkeyConfiguration> = match which {
@@ -193,7 +193,7 @@ pub unsafe extern "C" fn ferro_avalonia_hotkeys(which: i32, command: i32, select
 /// # Safety
 /// `changed` can be called until the application ends.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_platform_watch(changed: unsafe extern "C" fn(bool)) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_platform_watch(changed: unsafe extern "C" fn(bool)) -> FerroStatus {
     let Some(platform) = platform() else {
         return crate::managed::not_supported("the platform tells no settings");
     };
@@ -210,7 +210,7 @@ pub unsafe extern "C" fn ferro_avalonia_platform_watch(changed: unsafe extern "C
 
 // ---- what an application says instead ----------------------------------------------------------------------------------
 
-/// What an application says instead of the platform. Each function writes its answer, or gives its bytes with `ferro_avalonia_asset_give`, and returns whether
+/// What an application says instead of the platform. Each function writes its answer, or gives its bytes with `ferro_dotnet_asset_give`, and returns whether
 /// it did: the application may have nothing of its own.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -246,7 +246,7 @@ ferroui_base::ferro_thread_local! {
 /// # Safety
 /// `calls` points to a table of functions that live as long as the process.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_platform_asks(calls: *const PlatformAsks) {
+pub unsafe extern "C" fn ferro_dotnet_platform_asks(calls: *const PlatformAsks) {
     // SAFETY: the caller's.
     ASKS.with(|asks| asks.set(Some(unsafe { *calls })));
 }
@@ -392,7 +392,7 @@ impl IPlatformSettings for OwnSettings {
 /// Has FerroUI ask .NET ([`PlatformAsks`]) from now on, in place of the platform there is: for the key gestures or for the settings. A platform that starts
 /// later has its own again. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_platform_own(is_keys: bool) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_platform_own(is_keys: bool) -> FerroStatus {
     crate::managed::status_of(|| {
         let platform = platform();
         if is_keys {
@@ -410,7 +410,7 @@ pub extern "C" fn ferro_avalonia_platform_own(is_keys: bool) -> FerroStatus {
 
 /// The settings of the application have other colors, or another language (`is_language`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_platform_own_changed(is_language: bool) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_platform_own_changed(is_language: bool) -> FerroStatus {
     let Some(own) = OWN.with(|own| own.borrow().clone()) else {
         return FERRO_OK;
     };
@@ -443,7 +443,7 @@ pub struct FerroScreenRow {
 
 /// Has FerroUI tell .NET when the screens a window may be on change (`made`, 6). Once for a window; UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_watch_screens(window: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_watch_screens(window: FerroHandle) -> FerroStatus {
     let Some(top) = object_of(window).and_then(|object| object.cast::<TopLevel>()) else {
         return FERRO_BAD_HANDLE;
     };
@@ -466,7 +466,7 @@ pub extern "C" fn ferro_avalonia_watch_screens(window: FerroHandle) -> FerroStat
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_screens(window: FerroHandle, out: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_screens(window: FerroHandle, out: *mut FerroSlice) -> FerroStatus {
     let screens = object_of(window).and_then(|object| object.cast::<TopLevel>()).and_then(|top| top.screens());
     let row = |screen: &Rc<Screen>| {
         let (bounds, working) = (screen.bounds(), screen.working_area());
@@ -488,9 +488,9 @@ pub unsafe extern "C" fn ferro_avalonia_screens(window: FerroHandle, out: *mut F
     unsafe { give(screens.map(|screens| screens.all().iter().map(row).collect()).unwrap_or_default(), out) }
 }
 
-/// The place of the screen a window is on among those of [`ferro_avalonia_screens`], or -1. UI thread only.
+/// The place of the screen a window is on among those of [`ferro_dotnet_screens`], or -1. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_screen_of(window: FerroHandle) -> i32 {
+pub extern "C" fn ferro_dotnet_screen_of(window: FerroHandle) -> i32 {
     let Some(top) = object_of(window).and_then(|object| object.cast::<TopLevel>()) else { return -1 };
     let place = top.screens().and_then(|screens| {
         let shown = screens.screen_from_top_level(&top)?;
@@ -501,18 +501,18 @@ pub extern "C" fn ferro_avalonia_screen_of(window: FerroHandle) -> i32 {
 
 /// Whether windows are made as those of a designer (`PlatformManager.DesignerMode`). Never fails. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_is_designer_mode() -> bool {
+pub extern "C" fn ferro_dotnet_is_designer_mode() -> bool {
     PlatformManager::is_designer_mode()
 }
 
 /// Has windows made as those of a designer from now on, or not any more. Never fails. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_set_is_designer_mode(value: bool) {
+pub extern "C" fn ferro_dotnet_set_is_designer_mode(value: bool) {
     PlatformManager::set_is_designer_mode(value);
 }
 
 /// Says that the application runs in a designer (`Design.IsDesignMode`). Never fails. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_set_is_design_mode(value: bool) {
+pub extern "C" fn ferro_dotnet_set_is_design_mode(value: bool) {
     Design::set_is_design_mode(value);
 }

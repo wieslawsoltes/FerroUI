@@ -123,9 +123,9 @@ class Leaves(unittest.TestCase):
 
     def test_the_list_has_readers_only(self):
         known = dotnet_leaves.leaves()
-        for name in ("ferro_input_element_is_focused", "ferro_avalonia_back_ease_in_out_ease", "ferro_avalonia_pointer_id", "ferro_avalonia_tree_find"):
+        for name in ("ferro_input_element_is_focused", "ferro_dotnet_back_ease_in_out_ease", "ferro_dotnet_pointer_id", "ferro_dotnet_tree_find"):
             self.assertIn(name, known)
-        for name in ("ferro_styled_element_apply_styling", "ferro_avalonia_ferro_headless_platform_force_render_timer_tick", "ferro_avalonia_provider_owner",
+        for name in ("ferro_styled_element_apply_styling", "ferro_dotnet_ferro_headless_platform_force_render_timer_tick", "ferro_dotnet_provider_owner",
                      "ferro_platform_manager_set_designer_scaling_factor"):
             self.assertNotIn(name, known)
         self.assertFalse([name for name in known if name.endswith(("_to_string", "_parse", "_raise", "_show", "_invalidate"))])

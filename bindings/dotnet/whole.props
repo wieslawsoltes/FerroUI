@@ -1,5 +1,5 @@
 <Project>
-  <!-- The upstream files that are compiled as they are. Of the others in links.props the generator takes only the members it does not write itself. -->
+  <!-- Whole source files projected verbatim through ProjectionRewriter into Generated/Originals by FerroUI.DotNet.Generator. -->
   <ItemGroup>
     <Whole Include="Avalonia.Controls/Page/DefaultPageDataTemplate.cs" />
     <Whole Include="Avalonia.Controls/Page/PageNavigationExtensions.cs" />

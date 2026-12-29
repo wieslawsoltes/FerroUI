@@ -1,12 +1,12 @@
 //! The bitmaps of .NET, by the rules of `members.rs`. A bitmap belongs to no thread: it is loaded, copied, drawn into and encoded where that is
 //! asked for, with the renderer of the application. What shows it needs an object of FerroUI, which is made for it on the UI thread when it is
-//! shown first ([`ferro_avalonia_bitmap_shown`]).
+//! shown first ([`ferro_dotnet_bitmap_shown`]).
 //!
 //! .NET has a handle of the bitmap and nothing else of it. When it is released the bitmap goes, and stays only where it is shown.
 
 use crate::custom_draw::begin_drawing;
 use crate::managed_owned::has_pixels;
-use crate::managed_released::ferro_avalonia_release_later;
+use crate::managed_released::ferro_dotnet_release_later;
 use ferroui_base::media::imaging::{Bitmap, BitmapEncoderOptions, JpegBitmapEncoderOptions, PngBitmapEncoderOptions, RenderTargetBitmap, WriteableBitmap};
 use ferroui_base::media::IImage;
 use ferroui_base::platform::{self, AlphaFormat, HeldPixels, ILockedFramebuffer, PixelFormat, PixelPlace};
@@ -102,7 +102,7 @@ impl Drop for ManagedBitmap {
             // Who has the pixels has them until it gives them back.
             place.release(|| Box::new(Bitmap::from_ref(self.bitmap().platform_impl())));
         }
-        ferro_avalonia_release_later(*self.shown.get_mut(), 0);
+        ferro_dotnet_release_later(*self.shown.get_mut(), 0);
         if let Pixels::Writeable(_, bytes @ 1..) = self.pixels {
             has_pixels(-bytes);
         }
@@ -232,7 +232,7 @@ unsafe fn pixels_at<'a>(data: isize, format: PixelFormat, size: PixelSize, strid
 /// # Safety
 /// `stream` has `stream_count` bytes, `out` and `own_pixel_size` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bitmap_new(stream: *const u8, stream_count: i64, out: *mut FerroHandle, own_pixel_size: *mut FerroBasePixelSize) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_bitmap_new(stream: *const u8, stream_count: i64, out: *mut FerroHandle, own_pixel_size: *mut FerroBasePixelSize) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { made_with_size(out, own_pixel_size, || opened(stream, stream_count)) }
 }
@@ -242,7 +242,7 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_new(stream: *const u8, stream_cou
 /// # Safety
 /// `data` is the address of `size.height` rows `stride` bytes apart, `out` and `own_pixel_size` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bitmap_new_pixels(
+pub unsafe extern "C" fn ferro_dotnet_bitmap_new_pixels(
     format: FerroBasePixelFormat,
     alpha_format: i32,
     data: isize,
@@ -268,7 +268,7 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_new_pixels(
 /// # Safety
 /// `stream` has `stream_count` bytes, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bitmap_decode_to_width(stream: *const u8, stream_count: i64, width: i32, interpolation_mode: i32, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_bitmap_decode_to_width(stream: *const u8, stream_count: i64, width: i32, interpolation_mode: i32, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe {
         made(out, || {
@@ -283,7 +283,7 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_decode_to_width(stream: *const u8
 /// # Safety
 /// `stream` has `stream_count` bytes, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bitmap_decode_to_height(stream: *const u8, stream_count: i64, height: i32, interpolation_mode: i32, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_bitmap_decode_to_height(stream: *const u8, stream_count: i64, height: i32, interpolation_mode: i32, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe {
         made(out, || {
@@ -298,7 +298,7 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_decode_to_height(stream: *const u
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bitmap_create_scaled_bitmap(this: FerroHandle, destination_size: FerroBasePixelSize, interpolation_mode: i32, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_bitmap_create_scaled_bitmap(this: FerroHandle, destination_size: FerroBasePixelSize, interpolation_mode: i32, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe {
         made(out, || {
@@ -313,7 +313,7 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_create_scaled_bitmap(this: FerroH
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bitmap_dpi(this: FerroHandle, out: *mut FerroBaseVector) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_bitmap_dpi(this: FerroHandle, out: *mut FerroBaseVector) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |bitmap| FerroBaseVector::from_rust(&bitmap.dpi())) }
 }
@@ -323,7 +323,7 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_dpi(this: FerroHandle, out: *mut 
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bitmap_size(this: FerroHandle, out: *mut FerroBaseSize) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_bitmap_size(this: FerroHandle, out: *mut FerroBaseSize) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |bitmap| FerroBaseSize::from_rust(&bitmap.size())) }
 }
@@ -333,7 +333,7 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_size(this: FerroHandle, out: *mut
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bitmap_pixel_size(this: FerroHandle, out: *mut FerroBasePixelSize) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_bitmap_pixel_size(this: FerroHandle, out: *mut FerroBasePixelSize) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |bitmap| FerroBasePixelSize::from_rust(&bitmap.pixel_size())) }
 }
@@ -343,7 +343,7 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_pixel_size(this: FerroHandle, out
 /// # Safety
 /// `out` and `present` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bitmap_format(this: FerroHandle, out: *mut FerroBasePixelFormat, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_bitmap_format(this: FerroHandle, out: *mut FerroBasePixelFormat, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let (out, present) = unsafe { (shim::out(out)?, shim::out(present)?) };
@@ -359,7 +359,7 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_format(this: FerroHandle, out: *m
 /// # Safety
 /// `out` and `present` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bitmap_alpha_format(this: FerroHandle, out: *mut i32, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_bitmap_alpha_format(this: FerroHandle, out: *mut i32, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let (out, present) = unsafe { (shim::out(out)?, shim::out(present)?) };
@@ -375,7 +375,7 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_alpha_format(this: FerroHandle, o
 /// # Safety
 /// `stream` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bitmap_save(this: FerroHandle, has_quality: bool, quality: i32, stream: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_bitmap_save(this: FerroHandle, has_quality: bool, quality: i32, stream: *mut FerroSlice) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let stream = unsafe { shim::out(stream) }?;
@@ -391,7 +391,7 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_save(this: FerroHandle, has_quali
 /// # Safety
 /// `buffer` is the address of `buffer_size` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bitmap_copy_pixels(this: FerroHandle, source_rect: FerroBasePixelRect, buffer: isize, buffer_size: i32, stride: i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_bitmap_copy_pixels(this: FerroHandle, source_rect: FerroBasePixelRect, buffer: isize, buffer_size: i32, stride: i32) -> FerroStatus {
     shim::run(|| {
         let rect = source_rect.into_rust()?;
         // SAFETY: the caller's.
@@ -475,7 +475,7 @@ impl ILockedFramebuffer for Memory {
 /// # Safety
 /// `address` is the address of `size.height` rows of `row_bytes` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bitmap_copy_pixels_to(
+pub unsafe extern "C" fn ferro_dotnet_bitmap_copy_pixels_to(
     this: FerroHandle,
     address: isize,
     size: FerroBasePixelSize,
@@ -513,7 +513,7 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_copy_pixels_to(
 /// The object that shows a bitmap, which a property and a drawing take: the same each time. It goes with the bitmap, and stays where it is shown.
 /// `0` for a handle that was released. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_bitmap_shown(bitmap: FerroHandle) -> FerroHandle {
+pub extern "C" fn ferro_dotnet_bitmap_shown(bitmap: FerroHandle) -> FerroHandle {
     let shown = with(bitmap, |known| {
         let shown = known.shown.load(Ordering::Acquire);
         if shown != 0 {
@@ -533,7 +533,7 @@ pub extern "C" fn ferro_avalonia_bitmap_shown(bitmap: FerroHandle) -> FerroHandl
 /// # Safety
 /// `out` and `own_pixel_size` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_writeable_bitmap_new(
+pub unsafe extern "C" fn ferro_dotnet_writeable_bitmap_new(
     size: FerroBasePixelSize,
     dpi: FerroBaseVector,
     has_format: bool,
@@ -565,7 +565,7 @@ pub unsafe extern "C" fn ferro_avalonia_writeable_bitmap_new(
 /// # Safety
 /// `data` is the address of `size.height` rows `stride` bytes apart, `out` and `own_pixel_size` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_writeable_bitmap_new_pixels(
+pub unsafe extern "C" fn ferro_dotnet_writeable_bitmap_new_pixels(
     format: FerroBasePixelFormat,
     alpha_format: i32,
     data: isize,
@@ -593,17 +593,17 @@ pub unsafe extern "C" fn ferro_avalonia_writeable_bitmap_new_pixels(
 /// # Safety
 /// `stream` has `stream_count` bytes, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_writeable_bitmap_decode(stream: *const u8, stream_count: i64, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_writeable_bitmap_decode(stream: *const u8, stream_count: i64, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { made(out, || Ok((Pixels::Writeable(WriteableBitmap::decode(&mut shim::slice(stream, stream_count)?).map_err(unread)?, 0), false))) }
 }
 
-/// [`ferro_avalonia_bitmap_decode_to_width`] for a bitmap to write into. Any thread.
+/// [`ferro_dotnet_bitmap_decode_to_width`] for a bitmap to write into. Any thread.
 ///
 /// # Safety
 /// `stream` has `stream_count` bytes, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_writeable_bitmap_decode_to_width(stream: *const u8, stream_count: i64, width: i32, interpolation_mode: i32, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_writeable_bitmap_decode_to_width(stream: *const u8, stream_count: i64, width: i32, interpolation_mode: i32, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe {
         made(out, || {
@@ -613,12 +613,12 @@ pub unsafe extern "C" fn ferro_avalonia_writeable_bitmap_decode_to_width(stream:
     }
 }
 
-/// [`ferro_avalonia_bitmap_decode_to_height`] for a bitmap to write into. Any thread.
+/// [`ferro_dotnet_bitmap_decode_to_height`] for a bitmap to write into. Any thread.
 ///
 /// # Safety
 /// `stream` has `stream_count` bytes, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_writeable_bitmap_decode_to_height(stream: *const u8, stream_count: i64, height: i32, interpolation_mode: i32, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_writeable_bitmap_decode_to_height(stream: *const u8, stream_count: i64, height: i32, interpolation_mode: i32, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe {
         made(out, || {
@@ -655,7 +655,7 @@ impl Drop for Buffer {
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bitmap_lock(this: FerroHandle, out: *mut *const PixelPlace) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_bitmap_lock(this: FerroHandle, out: *mut *const PixelPlace) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out)? };
@@ -701,9 +701,9 @@ fn describe(place: &PixelPlace, buffer: &dyn ILockedFramebuffer) {
 /// Sleeps until no other thread has the pixels, and has them then for this one, whose number is `thread`. Any thread.
 ///
 /// # Safety
-/// `place` is one [`ferro_avalonia_bitmap_lock`] gave.
+/// `place` is one [`ferro_dotnet_bitmap_lock`] gave.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_pixels_wait(place: *const PixelPlace, thread: u32) {
+pub unsafe extern "C" fn ferro_dotnet_pixels_wait(place: *const PixelPlace, thread: u32) {
     // SAFETY: a place is never freed.
     unsafe { &*place }.wait(thread);
 }
@@ -711,22 +711,22 @@ pub unsafe extern "C" fn ferro_avalonia_pixels_wait(place: *const PixelPlace, th
 /// Gives the pixels back where another thread waits for them, or something goes with them. The thread that has them.
 ///
 /// # Safety
-/// `place` is one [`ferro_avalonia_bitmap_lock`] gave.
+/// `place` is one [`ferro_dotnet_bitmap_lock`] gave.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_pixels_give(place: *const PixelPlace) {
+pub unsafe extern "C" fn ferro_dotnet_pixels_give(place: *const PixelPlace) {
     // SAFETY: a place is never freed.
     unsafe { &*place }.give_back();
 }
 
 /// The number this thread has the pixels of a bitmap with: the same each time, and that of no other thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_thread_number() -> u32 {
+pub extern "C" fn ferro_dotnet_thread_number() -> u32 {
     ferroui_base::platform::thread_number()
 }
 
 /// What shows the bitmap draws it again: its pixels are other ones. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_bitmap_changed(this: FerroHandle) {
+pub extern "C" fn ferro_dotnet_bitmap_changed(this: FerroHandle) {
     // One that was released in between is not shown by this handle any more.
     let _ = with(this, |known| {
         known.changed();
@@ -741,7 +741,7 @@ pub extern "C" fn ferro_avalonia_bitmap_changed(this: FerroHandle) {
 /// # Safety
 /// `out` and `own_pixel_size` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_render_target_bitmap_new(pixel_size: FerroBasePixelSize, dpi: FerroBaseVector, out: *mut FerroHandle, own_pixel_size: *mut FerroBasePixelSize) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_render_target_bitmap_new(pixel_size: FerroBasePixelSize, dpi: FerroBaseVector, out: *mut FerroHandle, own_pixel_size: *mut FerroBasePixelSize) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe {
         made(out, || {
@@ -754,7 +754,7 @@ pub unsafe extern "C" fn ferro_avalonia_render_target_bitmap_new(pixel_size: Fer
 
 /// Draws a visual into a bitmap. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_render_target_bitmap_render(this: FerroHandle, visual: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_render_target_bitmap_render(this: FerroHandle, visual: FerroHandle) -> FerroStatus {
     shim::run(|| {
         let visual = shim::object::<Visual>(visual)?;
         with(this, |known| {
@@ -765,13 +765,13 @@ pub extern "C" fn ferro_avalonia_render_target_bitmap_render(this: FerroHandle, 
     })
 }
 
-/// Begins to draw into a bitmap, which `clear` empties first: the token of the drawing, until `ferro_avalonia_drawing_end`. The thread that began it
+/// Begins to draw into a bitmap, which `clear` empties first: the token of the drawing, until `ferro_dotnet_drawing_end`. The thread that began it
 /// draws and ends it.
 ///
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_render_target_bitmap_create_drawing_context(this: FerroHandle, clear: bool, out: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_render_target_bitmap_create_drawing_context(this: FerroHandle, clear: bool, out: *mut i64) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -793,7 +793,7 @@ pub unsafe extern "C" fn ferro_avalonia_render_target_bitmap_create_drawing_cont
 /// # Safety
 /// `stream` has `stream_count` bytes, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_window_icon_new(stream: *const u8, stream_count: i64, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_window_icon_new(stream: *const u8, stream_count: i64, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { made(out, || opened(stream, stream_count)) }
 }
@@ -804,7 +804,7 @@ pub unsafe extern "C" fn ferro_avalonia_window_icon_new(stream: *const u8, strea
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_window_icon_new_bitmap(bitmap: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_window_icon_new_bitmap(bitmap: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { made(out, || with(bitmap, |known| Ok((Pixels::Fixed(Bitmap::from_ref(known.bitmap().platform_impl())), known.is_transcoded)))) }
 }
@@ -812,11 +812,11 @@ pub unsafe extern "C" fn ferro_avalonia_window_icon_new_bitmap(bitmap: FerroHand
 /// Encodes the picture of an icon as PNG. The bytes are the caller's (`ferro_slice_release`). Any thread.
 ///
 /// # Safety
-/// As [`ferro_avalonia_bitmap_save`].
+/// As [`ferro_dotnet_bitmap_save`].
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_window_icon_save(this: FerroHandle, stream: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_window_icon_save(this: FerroHandle, stream: *mut FerroSlice) -> FerroStatus {
     // SAFETY: the caller's.
-    unsafe { ferro_avalonia_bitmap_save(this, false, 0, stream) }
+    unsafe { ferro_dotnet_bitmap_save(this, false, 0, stream) }
 }
 
 #[cfg(test)]
@@ -903,7 +903,7 @@ pub(crate) mod tests {
                 let (size, dpi) = (FerroBasePixelSize::from_rust(&PixelSize::new(width, height)), FerroBaseVector::from_rust(&Vector::new(96.0, 96.0)));
                 let (mut bitmap, known) = (0, FerroBasePixelFormat::from_rust(&format.unwrap_or(PixelFormat::BGRA8888)));
                 // SAFETY: there is room for the handle.
-                let status = unsafe { super::ferro_avalonia_writeable_bitmap_new(size, dpi, format.is_some(), known, false, 0, &mut bitmap, std::ptr::null_mut()) };
+                let status = unsafe { super::ferro_dotnet_writeable_bitmap_new(size, dpi, format.is_some(), known, false, 0, &mut bitmap, std::ptr::null_mut()) };
                 (status, bitmap)
             };
             for (width, height, format, bytes) in [

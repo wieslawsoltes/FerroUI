@@ -36,7 +36,7 @@ fn by_culture(names: &HashMap<Locale, String>) -> Vec<String> {
 /// # Safety
 /// `buffer` has room for `capacity` bytes, and `length` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_glyph_typeface_design_languages(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_glyph_typeface_design_languages(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { tell(this, buffer, capacity, length, |typeface| typeface.design_languages().to_vec()) }
 }
@@ -46,7 +46,7 @@ pub unsafe extern "C" fn ferro_avalonia_glyph_typeface_design_languages(this: Fe
 /// # Safety
 /// `buffer` has room for `capacity` bytes, and `length` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_glyph_typeface_supported_languages(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_glyph_typeface_supported_languages(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { tell(this, buffer, capacity, length, |typeface| typeface.supported_languages().to_vec()) }
 }
@@ -56,7 +56,7 @@ pub unsafe extern "C" fn ferro_avalonia_glyph_typeface_supported_languages(this:
 /// # Safety
 /// `buffer` has room for `capacity` bytes, and `length` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_glyph_typeface_family_names(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_glyph_typeface_family_names(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { tell(this, buffer, capacity, length, |typeface| by_culture(typeface.family_names())) }
 }
@@ -66,7 +66,7 @@ pub unsafe extern "C" fn ferro_avalonia_glyph_typeface_family_names(this: FerroH
 /// # Safety
 /// `buffer` has room for `capacity` bytes, and `length` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_glyph_typeface_face_names(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_glyph_typeface_face_names(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { tell(this, buffer, capacity, length, |typeface| by_culture(typeface.face_names())) }
 }
@@ -76,7 +76,7 @@ pub unsafe extern "C" fn ferro_avalonia_glyph_typeface_face_names(this: FerroHan
 /// # Safety
 /// `buffer` has room for `capacity` bytes, and `length` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_glyph_typeface_variation_axes(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_glyph_typeface_variation_axes(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
     let axes = |typeface: &GlyphTypeface| {
         let axes = typeface.variation_axes();
         axes.iter()
@@ -96,7 +96,7 @@ pub unsafe extern "C" fn ferro_avalonia_glyph_typeface_variation_axes(this: Ferr
 /// # Safety
 /// `buffer` has room for `capacity` bytes, and `length` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_glyph_typeface_named_instances(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_glyph_typeface_named_instances(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
     let instances = |typeface: &GlyphTypeface| {
         let instances = typeface.named_instances();
         instances
@@ -117,7 +117,7 @@ pub unsafe extern "C" fn ferro_avalonia_glyph_typeface_named_instances(this: Fer
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_glyph_typeface_code_page_coverage(this: FerroHandle, out: *mut u64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_glyph_typeface_code_page_coverage(this: FerroHandle, out: *mut u64) -> FerroStatus {
     let _leaf = crate::managed::leaf();
     shim::run(|| {
         // SAFETY: the caller's.
@@ -132,7 +132,7 @@ pub unsafe extern "C" fn ferro_avalonia_glyph_typeface_code_page_coverage(this: 
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_glyph_typeface_with_variations(
+pub unsafe extern "C" fn ferro_dotnet_glyph_typeface_with_variations(
     this: FerroHandle,
     has_settings: bool,
     settings: FerroHandle,

@@ -7,7 +7,7 @@ It has every function .NET imports, by the same name, and the functions of both 
 function of the real library, whatever its arguments are: the few instructions use only the registers a call may change. The functions of
 .NET that FerroUI calls (`ManagedCallbacks`) are counted in the same way. No code of FerroUI or of FerroUI.DotNet knows of it:
 
-    FERROUI_COUNTED_LIBRARY=<the library of FerroUI> FERROUI_AVALONIA_LIBRARY=<this one> dotnet ...
+    FERROUI_COUNTED_LIBRARY=<the library of FerroUI> FERROUI_DOTNET_LIBRARY=<this one> dotnet ...
 
 A test reads the counts with `ferroui_counting_*` (`counting.c`).
 """
@@ -19,16 +19,16 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-AVALONIA = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else os.path.dirname(os.path.dirname(HERE))
+DOTNET = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else os.path.dirname(os.path.dirname(HERE))
 
 
 def read(path):
-    with open(os.path.join(AVALONIA, path), encoding="utf-8") as file:
+    with open(os.path.join(DOTNET, path), encoding="utf-8") as file:
         return file.read()
 
 
 def sources():
-    return [path for path in glob.glob(os.path.join(AVALONIA, "src", "**", "*.cs"), recursive=True) if os.sep + "obj" + os.sep not in path]
+    return [path for path in glob.glob(os.path.join(DOTNET, "src", "**", "*.cs"), recursive=True) if os.sep + "obj" + os.sep not in path]
 
 
 def imports():
@@ -43,11 +43,11 @@ def imports():
 
 
 def api_table():
-    """The functions of the table `ferro_avalonia_api_table` gives, in their order."""
+    """The functions of the table `ferro_dotnet_api_table` gives, in their order."""
     # It is generated now; versions before have it by hand.
-    places = ["src/FerroUI.Avalonia.Interop/Generated/FerroApiTable.g.cs", "src/FerroUI.Avalonia.Interop/FerroNative.cs"]
-    text = next(text for text in map(read, filter(lambda path: os.path.exists(os.path.join(AVALONIA, path)), places)) if "struct FerroAvaloniaApiTableNative" in text)
-    body = text[text.index("struct FerroAvaloniaApiTableNative"):]
+    places = ["src/FerroUI.DotNet.Interop/Generated/FerroApiTable.g.cs", "src/FerroUI.DotNet.Interop/FerroNative.cs"]
+    text = next(text for text in map(read, filter(lambda path: os.path.exists(os.path.join(DOTNET, path)), places)) if "struct FerroDotNetApiTableNative" in text)
+    body = text[text.index("struct FerroDotNetApiTableNative"):]
     body = body[: body.index("\n}")]
     # The fields are private, and a member has the name with a capital.
     return [name[1].upper() + name[2:] if name.startswith("_") else name for name in re.findall(r"(?:public|internal|private readonly) delegate\* unmanaged.*?> (\w+);", body)]
@@ -55,7 +55,7 @@ def api_table():
 
 def bound_table():
     # Versions before the generated calls have none.
-    if not os.path.exists(os.path.join(AVALONIA, "native/src/bound.rs")):
+    if not os.path.exists(os.path.join(DOTNET, "native/src/bound.rs")):
         return []
     text = read("native/src/bound.rs")
     # A function of an optional part is there twice: with the part, and for a library without it.
@@ -94,7 +94,7 @@ def jump(place, label, system, machine):
 def main():
     output = os.path.abspath(sys.argv[1])
     system, machine = platform.system(), platform.machine()
-    special = ["ferro_avalonia_api_table", "ferro_avalonia_bound", "ferro_avalonia_managed_callbacks"]
+    special = ["ferro_dotnet_api_table", "ferro_dotnet_bound", "ferro_dotnet_managed_callbacks"]
     named = [name for name in imports() if name not in special]
     tables = {"api": api_table(), "bound": bound_table(), "callback": callbacks()}
     # A function has a place for each way to it. The name of one of the first table is the one it has in .NET.

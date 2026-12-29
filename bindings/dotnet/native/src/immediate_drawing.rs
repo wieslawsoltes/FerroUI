@@ -6,7 +6,7 @@
 //! renderer, for the transform, and when there is no room for the next one.
 //!
 //! A record has colors and numbers, or handles that belong to no thread: a bitmap, shadows, the picture of a glyph run, and a brush or a pen that is
-//! more than a color ([`ferro_avalonia_shared_paint`]). None of them changes, and .NET keeps them until they are drawn.
+//! more than a color ([`ferro_dotnet_shared_paint`]). None of them changes, and .NET keeps them until they are drawn.
 
 use crate::drawing::{call, matrix_of, FerroDrawRecord};
 use crate::managed_media::{guarded, rounded, slice, Paints};
@@ -257,7 +257,7 @@ fn draw(
 /// # Safety
 /// `drawing` is the one an operation was called with, which draws now.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_immediate_flush(drawing: *mut FerroImmediateDrawing) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_immediate_flush(drawing: *mut FerroImmediateDrawing) -> FerroStatus {
     // SAFETY: the caller's.
     guarded(FERRO_INVALID_VALUE, || unsafe { (*drawing.cast::<Drawing>()).flush() })
 }
@@ -268,12 +268,12 @@ fn lease_feature(context: &mut ImmediateDrawingContext<'_>) -> Option<Rc<dyn fer
     feature.downcast_ref::<Rc<dyn ferroui_skia::ISkiaApiLeaseFeature>>().cloned()
 }
 
-/// Whether the renderer has a canvas of Skia it can lend (`ferro_avalonia_immediate_lease`).
+/// Whether the renderer has a canvas of Skia it can lend (`ferro_dotnet_immediate_lease`).
 ///
 /// # Safety
-/// As `ferro_avalonia_immediate_flush`.
+/// As `ferro_dotnet_immediate_flush`.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_immediate_lends(drawing: *mut FerroImmediateDrawing) -> bool {
+pub unsafe extern "C" fn ferro_dotnet_immediate_lends(drawing: *mut FerroImmediateDrawing) -> bool {
     #[cfg(feature = "skiasharp")]
     {
         // SAFETY: the caller's.
@@ -293,12 +293,12 @@ pub unsafe extern "C" fn ferro_avalonia_immediate_lends(drawing: *mut FerroImmed
 }
 
 /// Lends the canvas of Skia the operation draws on, after what waits is drawn: null where the renderer has none, or has lent it. The canvas has the transform of
-/// the operation, and is the caller's until `ferro_avalonia_immediate_lease_end`; nothing else can draw as long.
+/// the operation, and is the caller's until `ferro_dotnet_immediate_lease_end`; nothing else can draw as long.
 ///
 /// # Safety
-/// As `ferro_avalonia_immediate_flush`; `opacity` can be written.
+/// As `ferro_dotnet_immediate_flush`; `opacity` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_immediate_lease(drawing: *mut FerroImmediateDrawing, opacity: *mut f64) -> *mut c_void {
+pub unsafe extern "C" fn ferro_dotnet_immediate_lease(drawing: *mut FerroImmediateDrawing, opacity: *mut f64) -> *mut c_void {
     #[cfg(feature = "skiasharp")]
     {
         guarded(null_mut(), || {
@@ -331,9 +331,9 @@ pub unsafe extern "C" fn ferro_avalonia_immediate_lease(drawing: *mut FerroImmed
 /// Takes the canvas back.
 ///
 /// # Safety
-/// As `ferro_avalonia_immediate_flush`.
+/// As `ferro_dotnet_immediate_flush`.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_immediate_lease_end(drawing: *mut FerroImmediateDrawing) {
+pub unsafe extern "C" fn ferro_dotnet_immediate_lease_end(drawing: *mut FerroImmediateDrawing) {
     // SAFETY: the caller's.
     guarded((), || unsafe { (*drawing.cast::<Drawing>()).end_lease() });
 }
@@ -344,14 +344,14 @@ pub unsafe extern "C" fn ferro_avalonia_immediate_lease_end(drawing: *mut FerroI
 /// # Safety
 /// `numbers` has `count` numbers.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_shared_paint(numbers: *const f64, count: i64, object: FerroHandle) -> FerroHandle {
+pub unsafe extern "C" fn ferro_dotnet_shared_paint(numbers: *const f64, count: i64, object: FerroHandle) -> FerroHandle {
     // SAFETY: the caller's.
     guarded(0, || crate::described::shared_paint(unsafe { slice(numbers, count) }, object).unwrap_or(0))
 }
 
 /// The handle of the glyphs of a run as they are now, for any thread; 0 for a run that is gone. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_glyph_run_picture(run: FerroHandle) -> FerroHandle {
+pub extern "C" fn ferro_dotnet_glyph_run_picture(run: FerroHandle) -> FerroHandle {
     guarded(0, || {
         let glyphs = opaque::get_rc::<GlyphRun>(run).ok().and_then(|run| run.try_create_immutable_glyph_run_reference()?.glyph_run());
         opaque::optional_insert_value::<Arc<dyn IGlyphRunImpl>>(glyphs)
@@ -392,7 +392,7 @@ mod tests {
         // SAFETY: the operation of the drawing runs, and the memory has room for the record.
         unsafe {
             if size > ((*drawing).capacity - (*drawing).write_pos) as usize {
-                ferro_avalonia_immediate_flush(drawing);
+                ferro_dotnet_immediate_flush(drawing);
             }
             let at = (*drawing).buffer.add((*drawing).write_pos as usize);
             let header = u64::from(crate::ring::FERRO_RING_OP_DRAW) | u64::from(what) << 16 | (size as u64) << 32;
@@ -479,13 +479,13 @@ mod tests {
         let released = drawn(|context| {
             render(context, |drawing| {
                 record(drawing, call::FILL_RECTANGLE, 0, fill, NO_PEN, &[0.0, 0.0, 96.0, 96.0, 0.0]);
-                crate::managed_released::ferro_avalonia_release_later(brush, 0);
+                crate::managed_released::ferro_dotnet_release_later(brush, 0);
                 // It is gone now: nothing is drawn, and a mask of it still has its end.
                 record(drawing, call::PUSH_OPACITY_MASK, 0, fill, NO_PEN, &[0.0, 0.0, 96.0, 96.0]);
                 record(drawing, call::POP, 0, NONE, NO_PEN, &[]);
                 record(drawing, call::POP, 0, NONE, NO_PEN, &[]);
                 // SAFETY: the operation of the drawing runs.
-                assert_eq!(unsafe { ferro_avalonia_immediate_flush(drawing) }, FERRO_INVALID_STATE, "no state is left");
+                assert_eq!(unsafe { ferro_dotnet_immediate_flush(drawing) }, FERRO_INVALID_STATE, "no state is left");
             });
         });
         assert!(released == drawn(|context| context.fill_rectangle(&gradient(), Rect::new(0.0, 0.0, 96.0, 96.0), 0.0)));
@@ -502,15 +502,15 @@ mod tests {
                 record(drawing, call::FILL_RECTANGLE, 0, color(0xFFFF_0000), NO_PEN, &[0.0, 0.0, 10.0, 10.0, 0.0]);
                 // SAFETY: the operation of the drawing runs, and the canvas is used as long as it is lent.
                 unsafe {
-                    assert!(ferro_avalonia_immediate_lends(drawing));
+                    assert!(ferro_dotnet_immediate_lends(drawing));
                     let mut opacity = 0.0;
-                    let canvas = ferro_avalonia_immediate_lease(drawing, &mut opacity).cast::<skia_safe::Canvas>();
+                    let canvas = ferro_dotnet_immediate_lease(drawing, &mut opacity).cast::<skia_safe::Canvas>();
                     assert!(!canvas.is_null() && opacity == 1.0 && (*drawing).is_lent != 0);
-                    assert!(ferro_avalonia_immediate_lease(drawing, &mut opacity).is_null(), "it is lent once");
+                    assert!(ferro_dotnet_immediate_lease(drawing, &mut opacity).is_null(), "it is lent once");
                     let paint = skia_safe::Paint::new(skia_safe::Color4f::new(1.0, 0.0, 0.0, 1.0), None);
                     (*canvas).translate((20.0, 0.0));
                     (*canvas).draw_rect(skia_safe::Rect::from_xywh(0.0, 0.0, 10.0, 10.0), &paint);
-                    ferro_avalonia_immediate_lease_end(drawing);
+                    ferro_dotnet_immediate_lease_end(drawing);
                     assert_eq!((*drawing).is_lent, 0);
                 }
                 record(drawing, call::FILL_RECTANGLE, 0, color(0xFFFF_0000), NO_PEN, &[40.0, 0.0, 10.0, 10.0, 0.0]);

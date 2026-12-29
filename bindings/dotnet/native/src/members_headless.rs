@@ -41,7 +41,7 @@ fn change(this: FerroHandle, change: impl FnOnce(&mut FerroHeadlessPlatformOptio
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_ferro_headless_platform_options_new(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_ferro_headless_platform_options_new(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -55,14 +55,14 @@ pub unsafe extern "C" fn ferro_avalonia_ferro_headless_platform_options_new(out:
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_ferro_headless_platform_options_fps(this: FerroHandle, out: *mut i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_ferro_headless_platform_options_fps(this: FerroHandle, out: *mut i32) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |options| options.fps) }
 }
 
 /// Says how many frames a second are rendered. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_ferro_headless_platform_options_set_fps(this: FerroHandle, value: i32) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_ferro_headless_platform_options_set_fps(this: FerroHandle, value: i32) -> FerroStatus {
     change(this, |options| options.fps = value)
 }
 
@@ -71,14 +71,14 @@ pub extern "C" fn ferro_avalonia_ferro_headless_platform_options_set_fps(this: F
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_ferro_headless_platform_options_should_render_on_ui_thread(this: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_ferro_headless_platform_options_should_render_on_ui_thread(this: FerroHandle, out: *mut bool) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |options| options.should_render_on_ui_thread) }
 }
 
 /// Says whether frames are rendered on the UI thread. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_ferro_headless_platform_options_set_should_render_on_ui_thread(this: FerroHandle, value: bool) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_ferro_headless_platform_options_set_should_render_on_ui_thread(this: FerroHandle, value: bool) -> FerroStatus {
     change(this, |options| options.should_render_on_ui_thread = value)
 }
 
@@ -87,14 +87,14 @@ pub extern "C" fn ferro_avalonia_ferro_headless_platform_options_set_should_rend
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_ferro_headless_platform_options_use_headless_drawing(this: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_ferro_headless_platform_options_use_headless_drawing(this: FerroHandle, out: *mut bool) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |options| options.use_headless_drawing) }
 }
 
 /// Says whether nothing is drawn. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_ferro_headless_platform_options_set_use_headless_drawing(this: FerroHandle, value: bool) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_ferro_headless_platform_options_set_use_headless_drawing(this: FerroHandle, value: bool) -> FerroStatus {
     change(this, |options| options.use_headless_drawing = value)
 }
 
@@ -103,14 +103,14 @@ pub extern "C" fn ferro_avalonia_ferro_headless_platform_options_set_use_headles
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_ferro_headless_platform_options_overlay_popups(this: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_ferro_headless_platform_options_overlay_popups(this: FerroHandle, out: *mut bool) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |options| options.overlay_popups) }
 }
 
 /// Says whether popups lie in their window. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_ferro_headless_platform_options_set_overlay_popups(this: FerroHandle, value: bool) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_ferro_headless_platform_options_set_overlay_popups(this: FerroHandle, value: bool) -> FerroStatus {
     change(this, |options| options.overlay_popups = value)
 }
 
@@ -119,14 +119,14 @@ pub extern "C" fn ferro_avalonia_ferro_headless_platform_options_set_overlay_pop
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_ferro_headless_platform_options_supports_window_positioning(this: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_ferro_headless_platform_options_supports_window_positioning(this: FerroHandle, out: *mut bool) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |options| options.supports_window_positioning) }
 }
 
 /// Says whether a window can be moved. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_ferro_headless_platform_options_set_supports_window_positioning(this: FerroHandle, value: bool) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_ferro_headless_platform_options_set_supports_window_positioning(this: FerroHandle, value: bool) -> FerroStatus {
     change(this, |options| options.supports_window_positioning = value)
 }
 
@@ -135,14 +135,14 @@ pub extern "C" fn ferro_avalonia_ferro_headless_platform_options_set_supports_wi
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_ferro_headless_platform_options_use_logical_desktop_coordinates(this: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_ferro_headless_platform_options_use_logical_desktop_coordinates(this: FerroHandle, out: *mut bool) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |options| options.use_logical_desktop_coordinates) }
 }
 
 /// Says whether places on the screen are in units, not in pixels. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_ferro_headless_platform_options_set_use_logical_desktop_coordinates(this: FerroHandle, value: bool) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_ferro_headless_platform_options_set_use_logical_desktop_coordinates(this: FerroHandle, value: bool) -> FerroStatus {
     change(this, |options| options.use_logical_desktop_coordinates = value)
 }
 
@@ -151,14 +151,14 @@ pub extern "C" fn ferro_avalonia_ferro_headless_platform_options_set_use_logical
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_ferro_headless_platform_options_frame_buffer_format(this: FerroHandle, out: *mut FerroBasePixelFormat) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_ferro_headless_platform_options_frame_buffer_format(this: FerroHandle, out: *mut FerroBasePixelFormat) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |options| FerroBasePixelFormat::from_rust(&options.frame_buffer_format)) }
 }
 
 /// Says the format of the pixels of a window. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_ferro_headless_platform_options_set_frame_buffer_format(this: FerroHandle, value: FerroBasePixelFormat) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_ferro_headless_platform_options_set_frame_buffer_format(this: FerroHandle, value: FerroBasePixelFormat) -> FerroStatus {
     shim::run(|| {
         let format = value.into_rust()?;
         options(this)?.write().frame_buffer_format = format;
@@ -171,7 +171,7 @@ pub extern "C" fn ferro_avalonia_ferro_headless_platform_options_set_frame_buffe
 /// # Safety
 /// `out` and `present` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_ferro_headless_platform_options_use_shared_mouse_device(this: FerroHandle, out: *mut bool, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_ferro_headless_platform_options_use_shared_mouse_device(this: FerroHandle, out: *mut bool, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's, for both.
         let (out, present) = unsafe { (shim::out(out)?, shim::out(present)?) };
@@ -184,13 +184,13 @@ pub unsafe extern "C" fn ferro_avalonia_ferro_headless_platform_options_use_shar
 
 /// Says whether all windows have one mouse, or that nobody says so. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_ferro_headless_platform_options_set_use_shared_mouse_device(this: FerroHandle, has_value: bool, value: bool) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_ferro_headless_platform_options_set_use_shared_mouse_device(this: FerroHandle, has_value: bool, value: bool) -> FerroStatus {
     change(this, |options| options.use_shared_mouse_device = has_value.then_some(value))
 }
 
 /// Has `count` ticks of the clock go by, one where fewer are asked for, and runs the jobs that wait. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_ferro_headless_platform_force_render_timer_tick(count: i32) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_ferro_headless_platform_force_render_timer_tick(count: i32) -> FerroStatus {
     shim::run(|| {
         shim::ui()?;
         FerroHeadlessPlatform::force_render_timer_tick(count.max(1));
@@ -208,7 +208,7 @@ unsafe fn frame(object: FerroHandle, out: *mut FerroHandle, frame: impl FnOnce(&
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
         let window = shim::object::<TopLevel>(object)?;
-        if crate::backend::ferro_avalonia_active_renderer() == crate::backend::FERRO_RENDERER_HEADLESS_STUB {
+        if crate::backend::ferro_dotnet_active_renderer() == crate::backend::FERRO_RENDERER_HEADLESS_STUB {
             return Err(shim::fault(FERRO_NOT_SUPPORTED, NOT_DRAWN));
         }
         out.set(frame(&window).map_or(0, issue_writeable));
@@ -217,14 +217,14 @@ unsafe fn frame(object: FerroHandle, out: *mut FerroHandle, frame: impl FnOnce(&
 }
 
 /// What the original says of a frame nothing was drawn for.
-const NOT_DRAWN: &str = "To capture a rendered frame, make sure that headless application was initialized with '.UseSkia()' and disabled 'UseHeadlessDrawing' in the 'AvaloniaHeadlessPlatformOptions'.";
+const NOT_DRAWN: &str = "To capture a rendered frame, make sure that headless application was initialized with '.UseSkia()' and disabled 'UseHeadlessDrawing' in the 'FerroHeadlessPlatformOptions'.";
 
 /// Runs the jobs of a window, has its clock tick, and gives the frame it drew: a bitmap, 0 for none. UI thread only.
 ///
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_headless_window_extensions_capture_rendered_frame(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_headless_window_extensions_capture_rendered_frame(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { frame(object, out, HeadlessWindowExtensions::capture_rendered_frame) }
 }
@@ -234,7 +234,7 @@ pub unsafe extern "C" fn ferro_avalonia_headless_window_extensions_capture_rende
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_headless_window_extensions_get_last_rendered_frame(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_headless_window_extensions_get_last_rendered_frame(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { frame(object, out, HeadlessWindowExtensions::get_last_rendered_frame) }
 }
@@ -242,7 +242,7 @@ pub unsafe extern "C" fn ferro_avalonia_headless_window_extensions_get_last_rend
 /// Ends a touch: one that was not lifted is cancelled. The C ABI has the same for any `IDisposable`, but the handle stands for the touch only. UI thread
 /// only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_i_headless_touch_pointer_dispose(this: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_i_headless_touch_pointer_dispose(this: FerroHandle) -> FerroStatus {
     shim::run(|| {
         shim::ui()?;
         opaque::with_dyn::<dyn IHeadlessTouchPointer, _>(this, |touch| {
@@ -270,7 +270,7 @@ mod tests {
         fn fps(handle: FerroHandle) -> Option<i32> {
             let mut value = -1;
             // SAFETY: the result lives here.
-            let status = unsafe { ferro_avalonia_ferro_headless_platform_options_fps(handle, &mut value) };
+            let status = unsafe { ferro_dotnet_ferro_headless_platform_options_fps(handle, &mut value) };
             (status == 0).then_some(value)
         }
         let mut seed = 2380_u32;
@@ -284,7 +284,7 @@ mod tests {
             if all.is_empty() || step == 0 {
                 let mut handle = 0;
                 // SAFETY: the result lives here.
-                assert_eq!(unsafe { ferro_avalonia_ferro_headless_platform_options_new(&mut handle) }, 0);
+                assert_eq!(unsafe { ferro_dotnet_ferro_headless_platform_options_new(&mut handle) }, 0);
                 assert!(all.iter().all(|known| known.handle != handle));
                 all.push(Known { handle, platform: options(handle).ok().unwrap(), fps: 60, is_there: true });
                 continue;
@@ -296,7 +296,7 @@ mod tests {
                 known.is_there = false;
             } else if step < 9 {
                 let value = random(1_000) as i32;
-                assert_eq!(ferro_avalonia_ferro_headless_platform_options_set_fps(known.handle, value) == 0, known.is_there);
+                assert_eq!(ferro_dotnet_ferro_headless_platform_options_set_fps(known.handle, value) == 0, known.is_there);
                 known.fps = if known.is_there { value } else { known.fps };
             }
             for known in &all {

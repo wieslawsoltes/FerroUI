@@ -63,7 +63,7 @@ ferroui_base::ferro_thread_local! {
 /// Releases a handle on the UI thread, now where this is it. `peer` is the weak handle FerroUI knows the object of .NET by, 0 for none: another
 /// object gets it once FerroUI has forgotten this one. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_release_later(handle: FerroHandle, peer: isize) {
+pub extern "C" fn ferro_dotnet_release_later(handle: FerroHandle, peer: isize) {
     if handle == 0 {
         return;
     }
@@ -83,7 +83,7 @@ pub extern "C" fn ferro_avalonia_release_later(handle: FerroHandle, peer: isize)
     }
 }
 
-/// Puts down handles for the UI thread, which releases each as [`ferro_avalonia_release_later`]: all that went with a collection. Any thread.
+/// Puts down handles for the UI thread, which releases each as [`ferro_dotnet_release_later`]: all that went with a collection. Any thread.
 pub(crate) fn put_down(some: &[Released]) {
     {
         let mut released = RELEASED.lock().unwrap_or_else(PoisonError::into_inner);
@@ -105,7 +105,7 @@ unsafe extern "C" fn turn(_: i64) -> i64 {
 
 /// Takes the handles that wait back now, all of them. Nothing happens on another thread than the UI thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_release_now() {
+pub extern "C" fn ferro_dotnet_release_now() {
     if ferro_is_ui_thread() {
         take_back(usize::MAX);
     }
@@ -260,7 +260,7 @@ pub(crate) fn reuse(weak: *mut c_void) {
 
 /// A weak handle for the next object of .NET, null where there is none: .NET makes one then. None on another thread than the UI thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_unused_weak() -> *mut c_void {
+pub extern "C" fn ferro_dotnet_unused_weak() -> *mut c_void {
     let _leaf = leaf();
     UNUSED.with(|unused| unused.borrow_mut().pop()).unwrap_or(std::ptr::null_mut())
 }
@@ -289,7 +289,7 @@ pub(crate) mod tests {
         let class = class("Border", 0);
         let release_elsewhere = |element: &Element| {
             let (handle, peer) = (ferroui_capi::known_handle(&element.object).unwrap(), element.data as isize);
-            std::thread::spawn(move || ferro_avalonia_release_later(handle, peer)).join().unwrap();
+            std::thread::spawn(move || ferro_dotnet_release_later(handle, peer)).join().unwrap();
             assert!(is_waiting() && record_of(&element.object).is_some(), "it waits for the UI thread");
         };
         let element = make(class);
@@ -297,9 +297,9 @@ pub(crate) mod tests {
         let next = make(class);
         assert!(!is_waiting() && record_of(&element.object).is_none(), "making an object takes it back");
         release_elsewhere(&next);
-        ferro_avalonia_release_now();
+        ferro_dotnet_release_now();
         assert!(!is_waiting() && record_of(&next.object).is_none());
-        assert_eq!(ferro_avalonia_unused_weak() as usize, next.data, "another object gets the weak handle");
+        assert_eq!(ferro_dotnet_unused_weak() as usize, next.data, "another object gets the weak handle");
         // Of many only a few go when an object is made, and as many again when no memory of its size waits any more.
         let alive = crate::records::alive();
         let many: Vec<Released> = (0..4 * RELEASED_AT_ONCE).map(|_| make(class)).map(|one| Released { handle: one.handle, peer: one.data as isize, ..Released::NONE }).collect();
@@ -314,7 +314,7 @@ pub(crate) mod tests {
                 one
             })
             .collect();
-        ferro_avalonia_release_now();
+        ferro_dotnet_release_now();
         assert_eq!(crate::records::alive(), alive + made.len());
         made.iter().for_each(Element::release);
     }
@@ -322,7 +322,7 @@ pub(crate) mod tests {
     /// Objects that are made and released together have what each would have alone: a handle, a record, a weak handle nobody else has. Called by the
     /// test of what needs the UI thread.
     pub(crate) fn objects_made_together_have_what_one_has() {
-        use crate::managed::{ferro_avalonia_make, Made};
+        use crate::managed::{ferro_dotnet_make, Made};
         use std::collections::HashSet;
         let class = class("Border", 0);
         // The first one shows how the others are made.
@@ -333,7 +333,7 @@ pub(crate) mod tests {
             weak.iter().for_each(|weak| reuse(*weak as *mut c_void));
             // SAFETY: there is room for so many, and as many are written as it says.
             unsafe {
-                let written = ferro_avalonia_make(class, count as i32, made.as_mut_ptr());
+                let written = ferro_dotnet_make(class, count as i32, made.as_mut_ptr());
                 assert_eq!(written, count.min(64) as i32);
                 made.set_len(written as usize);
             }
@@ -358,7 +358,7 @@ pub(crate) mod tests {
             assert!(made.iter().enumerate().all(|(place, one)| record_of(unsafe { &*one.object }).is_some() == (place == 0)));
             assert_eq!(gone.chunks(RELEASED_AT_ONCE).map(|some| release_some(some, &[])).sum::<usize>(), made.len());
             assert_eq!(crate::records::alive(), alive);
-            weak.iter().skip(made.len()).for_each(|_| assert!(!ferro_avalonia_unused_weak().is_null()));
+            weak.iter().skip(made.len()).for_each(|_| assert!(!ferro_dotnet_unused_weak().is_null()));
         }
         drop(first);
     }

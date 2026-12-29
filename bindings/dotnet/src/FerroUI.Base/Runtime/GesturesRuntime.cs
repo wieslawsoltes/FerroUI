@@ -1,0 +1,25 @@
+using FerroAbi = FerroUI.Abi.FerroUI_Base.FerroAbi;
+
+namespace FerroUI.Input.GestureRecognizers
+{
+    /// <summary>The recognizers are those of FerroUI, with those a control has itself.</summary>
+    public unsafe partial class GestureRecognizerCollection
+    {
+        /// <summary>FerroUI keeps its own part of a recognizer, this the object of .NET.</summary>
+        private readonly HashSet<GestureRecognizer> _kept = new();
+
+        public void Add(GestureRecognizer recognizer)
+        {
+            FerroAbi.Check(FerroAbi.ferro_gesture_recognizer_collection_add(FerroHandle, FerroBound.NotNull(recognizer).FerroHandle));
+            _kept.Add(recognizer);
+        }
+
+        public bool Remove(GestureRecognizer recognizer)
+        {
+            byte removed;
+            FerroAbi.Check(FerroAbi.ferro_gesture_recognizer_collection_remove(FerroHandle, recognizer.FerroHandle, &removed));
+            _kept.Remove(recognizer);
+            return removed != 0;
+        }
+    }
+}

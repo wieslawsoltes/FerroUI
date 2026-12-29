@@ -134,7 +134,7 @@ def gridCreateNet : Workload := {
   reading := some ⟨"made, shown and closed", create.ours⟩, others := [⟨"the official packages", create.official⟩, ⟨"in Rust", us 634⟩]
   limit := .boundary, evidence := .measured, remedies := [.oneStyleEngine, .islands, .birthBlocks]
   best := some ⟨"the official packages", create.official⟩
-  missing := "FerroUI's own instructions for one element that comes into view and goes (22 % of the samples, in many small functions: set_logical_parent, attached and detached, notifications, resources looked up), and its calls by name. A run of the benchmark with the counting library of FerroUI.Avalonia.Budgets gives the second"
+  missing := "FerroUI's own instructions for one element that comes into view and goes (22 % of the samples, in many small functions: set_logical_parent, attached and detached, notifications, resources looked up), and its calls by name. A run of the benchmark with the counting library of FerroUI.DotNet.Budgets gives the second"
   benches := ["bindings/dotnet: TreeDataGrid CreateAndLayoutGrid with both kinds of source"] }
 
 def gridColumnsNet : Workload := {

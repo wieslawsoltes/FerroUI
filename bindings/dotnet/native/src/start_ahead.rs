@@ -7,14 +7,14 @@ use ferroui_base::diagnostics::start_times::{Activity, ACTIVITY};
 use ferroui_base::rendering::FirstFramePipelines;
 use std::sync::atomic::AtomicU64;
 
-/// Begins what the windows of an application are drawn with, for the window system and the renderer it asks for, as `ferro_avalonia_init_backend`
+/// Begins what the windows of an application are drawn with, for the window system and the renderer it asks for, as `ferro_dotnet_init_backend`
 /// has them: before that, with the first call into the library. Whether the application has windows on a screen: without one, as with the platform
 /// without a screen, nothing is begun. Only the first call begins anything, nobody waits for it but the first window, and a process that ends does
 /// not. UI thread only.
 ///
 /// `FERROUI_FIRST_FRAME=prewarm` leaves it to the start of the platform, and `wait` to the first frame.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_start_ahead(windowing: i32, renderer: i32) -> bool {
+pub extern "C" fn ferro_dotnet_start_ahead(windowing: i32, renderer: i32) -> bool {
     let Some(begin) = system_of(windowing).and_then(|system| system.ahead) else {
         return false;
     };
@@ -29,7 +29,7 @@ pub extern "C" fn ferro_avalonia_start_ahead(windowing: i32, renderer: i32) -> b
 /// dispatcher, the timers that woke it, the ticks of the render loop and the frames that were drawn. While nothing happens in an application, none of
 /// them changes. Never fails. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_activity() -> *const u64 {
+pub extern "C" fn ferro_dotnet_activity() -> *const u64 {
     let _leaf = crate::managed::leaf();
     // The four are all there is in the struct, one after the other.
     const _: () = assert!(std::mem::size_of::<Activity>() == 4 * std::mem::size_of::<AtomicU64>());
@@ -46,7 +46,7 @@ mod tests {
     #[test]
     fn nothing_is_begun_without_a_screen() {
         crate::offered::all();
-        assert!(!ferro_avalonia_start_ahead(FERRO_WINDOWING_HEADLESS, FERRO_RENDERER_AUTO));
+        assert!(!ferro_dotnet_start_ahead(FERRO_WINDOWING_HEADLESS, FERRO_RENDERER_AUTO));
         #[cfg(feature = "skia")]
         assert_eq!(ferroui_skia::start_ahead::metal_context().is_some(), cfg!(target_vendor = "apple"), "nobody asked for a context");
     }
@@ -55,7 +55,7 @@ mod tests {
     fn the_numbers_lie_where_they_are_read() {
         use std::sync::atomic::Ordering;
         // SAFETY: four numbers of the library, which stay where they are.
-        let read = |at: usize| unsafe { ferro_avalonia_activity().add(at).read_volatile() };
+        let read = |at: usize| unsafe { ferro_dotnet_activity().add(at).read_volatile() };
         for (at, count) in [&ACTIVITY.turns, &ACTIVITY.timers, &ACTIVITY.ticks, &ACTIVITY.frames].into_iter().enumerate() {
             let before = read(at);
             count.fetch_add(1, Ordering::Relaxed);

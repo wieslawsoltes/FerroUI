@@ -118,9 +118,9 @@ const DRAWN_WITH: u32 = 32;
 /// that class, which for a row or a column is the grid that has it. No change is told to .NET for it; an object that is drawn with is asked for by the `number` of the property. UI thread only.
 ///
 /// # Safety
-/// `class` is a type `ferro_avalonia_class` or `ferro_avalonia_type` gave, and `property` a property, or null where there are too many of them.
+/// `class` is a type `ferro_dotnet_class` or `ferro_dotnet_type` gave, and `property` a property, or null where there are too many of them.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_affects(class: *const TypeInfo, property: *const FerroProperty, number: i32, what: u32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_affects(class: *const TypeInfo, property: *const FerroProperty, number: i32, what: u32) -> FerroStatus {
     // SAFETY: the caller's; both live as long as the process.
     let (class, property): (&'static TypeInfo, Option<&'static FerroProperty>) = unsafe { (&*class, property.as_ref()) };
     shim::run(|| {
@@ -201,7 +201,7 @@ pub(crate) mod tests {
         };
         assert_eq!(effects(one), Some(MEASURE));
         // SAFETY: the type and the property live as long as the process.
-        assert_eq!(unsafe { ferro_avalonia_affects(one, property.as_property(), 1, u32::from(RENDER)) }, FERRO_OK);
+        assert_eq!(unsafe { ferro_dotnet_affects(one, property.as_property(), 1, u32::from(RENDER)) }, FERRO_OK);
         assert_eq!(effects(one), Some(MEASURE | RENDER));
         assert_eq!(effects(other), Some(MEASURE), "only on the objects of that class");
     }

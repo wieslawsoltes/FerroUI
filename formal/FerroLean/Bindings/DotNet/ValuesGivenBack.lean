@@ -2,7 +2,7 @@
   # FerroLean.Bindings.DotNet.ValuesGivenBack
 
   A property of FerroUI and the one .NET registered for the same purpose are two places of one value. .NET writes both of them in one call
-  (`ferro_avalonia_slot_write_both`). What a class of FerroUI gives its own property goes to the one of .NET as well (`give_back` in `store.rs`),
+  (`ferro_dotnet_slot_write_both`). What a class of FerroUI gives its own property goes to the one of .NET as well (`give_back` in `store.rs`),
   so a handler of .NET sees the text a control gave a part of its template.
 
   A write of .NET must not come back as one of FerroUI: a mark stands while the second of the two is written. The change that is meant takes it, so
