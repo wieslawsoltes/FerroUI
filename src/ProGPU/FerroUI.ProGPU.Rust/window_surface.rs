@@ -25,11 +25,11 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 #[cfg(target_os = "linux")]
-const WINDOW_HANDLE_DESCRIPTOR: &str = "XID";
+const WINDOW_HANDLE_DESCRIPTORS: &[&str] = &["XID", "wl_surface"];
 #[cfg(windows)]
-const WINDOW_HANDLE_DESCRIPTOR: &str = "HWND";
+const WINDOW_HANDLE_DESCRIPTORS: &[&str] = &["HWND"];
 #[cfg(target_os = "android")]
-const WINDOW_HANDLE_DESCRIPTOR: &str = "SurfaceView";
+const WINDOW_HANDLE_DESCRIPTORS: &[&str] = &["SurfaceView"];
 
 fn native_handle(
     surface: &dyn IPlatformRenderSurface,
@@ -38,8 +38,8 @@ fn native_handle(
     let handle = kind
         .downcast_ref::<Rc<dyn INativePlatformHandleSurface>>()?
         .clone();
-    (handle.handle_descriptor() == Some(WINDOW_HANDLE_DESCRIPTOR) && handle.handle() != 0)
-        .then_some(handle)
+    let desc = handle.handle_descriptor()?;
+    (WINDOW_HANDLE_DESCRIPTORS.contains(&desc) && handle.handle() != 0).then_some(handle)
 }
 
 pub(crate) fn has_window(surfaces: &[Arc<dyn IPlatformRenderSurface>]) -> bool {
@@ -51,44 +51,51 @@ fn scene_fits_window(scene: PixelSize, window: PixelSize) -> bool {
 }
 
 #[cfg(target_os = "linux")]
-pub(crate) struct WindowDisplay {
+struct XlibConnection {
     xlib: x11_dl::xlib::Xlib,
     display: NonNull<x11_dl::xlib::Display>,
+}
+
+#[cfg(target_os = "linux")]
+impl Drop for XlibConnection {
+    fn drop(&mut self) {
+        // SAFETY: opened by `WindowDisplay::open()` and closed once after all surfaces drop.
+        unsafe { (self.xlib.XCloseDisplay)(self.display.as_ptr()) };
+    }
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) struct WindowDisplay {
+    xlib: Option<XlibConnection>,
 }
 
 #[cfg(target_os = "linux")]
 impl WindowDisplay {
     pub(crate) fn open() -> Option<Rc<Self>> {
         let xlib = match x11_dl::xlib::Xlib::open() {
-            Ok(xlib) => xlib,
-            Err(error) => {
-                notes::note_once(
-                    "no-x11",
-                    &format!("libX11 was not loaded, windows are read back: {error}"),
-                );
-                return None;
+            Ok(xlib) => {
+                // SAFETY: null opens the environment's X display; closed once in Drop after surfaces drop.
+                NonNull::new(unsafe { (xlib.XOpenDisplay)(std::ptr::null()) })
+                    .map(|display| XlibConnection { xlib, display })
             }
+            Err(_) => None,
         };
-        // SAFETY: null opens the environment's X display; closed once in Drop after surfaces drop.
-        let display = NonNull::new(unsafe { (xlib.XOpenDisplay)(std::ptr::null()) });
-        match display {
-            Some(display) => Some(Rc::new(Self { xlib, display })),
-            None => {
-                notes::note_once(
-                    "no-x11",
-                    "the X server refused a connection, windows are read back",
-                );
-                None
-            }
-        }
+        // Even without an X11 display connection, Wayland (`wl_surface`) carries its own
+        // `wl_display` handle, so always allow Linux WindowDisplay construction.
+        Some(Rc::new(Self { xlib }))
     }
 
     fn raw_handles(
         &self,
         handle: &dyn INativePlatformHandleSurface,
     ) -> Option<(wgpu::rwh::RawDisplayHandle, wgpu::rwh::RawWindowHandle)> {
-        let mut display_handle = wgpu::rwh::XlibDisplayHandle::new(Some(self.display.cast()), 0);
-        let _ = &mut display_handle;
+        if handle.handle_descriptor() == Some("wl_surface") {
+            let display = handle.raw_display_handle()?;
+            let window = handle.raw_window_handle()?;
+            return Some((display, window));
+        }
+        let conn = self.xlib.as_ref()?;
+        let display_handle = wgpu::rwh::XlibDisplayHandle::new(Some(conn.display.cast()), 0);
         let window_handle = wgpu::rwh::XlibWindowHandle::new(handle.handle() as std::ffi::c_ulong);
         Some((
             wgpu::rwh::RawDisplayHandle::Xlib(display_handle),
@@ -100,8 +107,7 @@ impl WindowDisplay {
 #[cfg(target_os = "linux")]
 impl Drop for WindowDisplay {
     fn drop(&mut self) {
-        // SAFETY: opened by `open()` and closed once after all surfaces referencing it drop.
-        unsafe { (self.xlib.XCloseDisplay)(self.display.as_ptr()) };
+        self.xlib.take();
     }
 }
 

@@ -20,7 +20,6 @@ use ferroui_rendering_contracts::{
     ITextShaperImpl,
 };
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::io::Cursor;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -34,7 +33,9 @@ pub enum RenderBackendKind {
     Vello,
     /// Google Skia renderer (`ferroui-skia`).
     Skia,
-    /// Apple Quartz / CoreGraphics / CoreText renderer (`ferroui-quartz`).
+    /// Google Skia Graphite GPU renderer (`ferroui-skia` with `SkiaGpuBackendPreference::Graphite`).
+    SkiaGraphite,
+    /// Apple Quartz / Metal / CoreText renderer (`ferroui-quartz`).
     Quartz,
     /// Windows Direct2D / DirectWrite renderer (`ferroui-direct2d`).
     Direct2D,
@@ -61,7 +62,7 @@ struct RendererInner {
     text_shaper: Option<Rc<dyn ITextShaperImpl>>,
     platform_graphics: Option<Arc<dyn IPlatformGraphics>>,
     backend_context: RefCell<Option<Rc<dyn IPlatformRenderInterfaceContext>>>,
-    typeface_cache: RefCell<HashMap<TypefaceCacheKey, Rc<GlyphTypeface>>>,
+    typeface_cache: RefCell<Vec<(TypefaceCacheKey, Rc<GlyphTypeface>)>>,
 }
 
 /// Standalone 2D renderer handle (cheaply cloneable via internal `Rc`).
@@ -155,6 +156,20 @@ impl Renderer {
         )
     }
 
+    /// Creates a standalone Skia Graphite GPU renderer (Metal on Apple, Vulkan/Dawn on Windows/Linux/Android).
+    #[cfg(feature = "skia")]
+    pub fn skia_graphite(mut options: ferroui_skia::SkiaOptions) -> Self {
+        options.gpu_backend = ferroui_skia::SkiaGpuBackendPreference::Graphite;
+        let (render_interface, font_manager) = ferroui_skia::SkiaPlatform::create_standalone(options);
+        Self::from_parts(
+            RenderBackendKind::SkiaGraphite,
+            render_interface,
+            font_manager,
+            default_harfbuzz_shaper(),
+            None,
+        )
+    }
+
     /// Creates a standalone Apple Quartz / CoreText renderer.
     #[cfg(all(feature = "quartz", any(target_os = "macos", target_os = "ios")))]
     pub fn quartz() -> Self {
@@ -186,7 +201,7 @@ impl Renderer {
                 text_shaper,
                 platform_graphics,
                 backend_context: RefCell::new(None),
-                typeface_cache: RefCell::new(HashMap::new()),
+                typeface_cache: RefCell::new(Vec::new()),
             }),
         }
     }
@@ -332,14 +347,19 @@ impl Renderer {
         weight: FontWeight,
         stretch: FontStretch,
     ) -> Result<Rc<GlyphTypeface>> {
-        let key = TypefaceCacheKey {
-            family: family.map(str::to_string),
-            style,
-            weight: weight.value(),
-            stretch: stretch as i32,
-        };
-        if let Some(cached) = self.inner.typeface_cache.borrow().get(&key) {
-            return Ok(cached.clone());
+        let weight_val = weight.value();
+        let stretch_val = stretch as i32;
+        {
+            let cache = self.inner.typeface_cache.borrow();
+            for (k, tf) in cache.iter() {
+                if k.style == style
+                    && k.weight == weight_val
+                    && k.stretch == stretch_val
+                    && k.family.as_deref() == family
+                {
+                    return Ok(Rc::clone(tf));
+                }
+            }
         }
 
         let family_name = family
@@ -370,10 +390,17 @@ impl Renderer {
 
         let glyph_typeface = GlyphTypeface::new(platform_typeface, FontSimulations::None)
             .map_err(|err| RenderError::FontLoadFailed(format!("{err:?}")))?;
-        self.inner
-            .typeface_cache
-            .borrow_mut()
-            .insert(key, glyph_typeface.clone());
+        let key = TypefaceCacheKey {
+            family: family.map(str::to_string),
+            style,
+            weight: weight_val,
+            stretch: stretch_val,
+        };
+        let mut cache = self.inner.typeface_cache.borrow_mut();
+        if cache.len() >= 128 {
+            cache.remove(0);
+        }
+        cache.push((key, glyph_typeface.clone()));
         Ok(glyph_typeface)
     }
 

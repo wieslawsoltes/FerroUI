@@ -256,7 +256,21 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         }
 
         match graphics_api_context {
-            None => Rc::new(VelloContext::new(self.rendering_modes.clone())),
+            None => {
+                // On Windows and Linux, Vello GPU / Hybrid modes open their own wgpu DX12/Vulkan
+                // device over the native window handle (HWND / XID / wl_surface) and do not require
+                // a platform OpenGL/ANGLE IPlatformGraphicsContext. Initialize VelloSurfaceGpu when
+                // a GPU rendering mode was requested so hardware acceleration is never bypassed.
+                #[cfg(any(feature = "hybrid", feature = "gpu"))]
+                if self.rendering_modes.iter().any(|mode| {
+                    matches!(mode, VelloRenderingMode::Hybrid | VelloRenderingMode::Gpu)
+                }) {
+                    if let Some(gpu) = crate::gpu::create_surface_gpu_standalone() {
+                        return Rc::new(VelloContext::with_gpu(gpu, self.rendering_modes.clone()));
+                    }
+                }
+                Rc::new(VelloContext::new(self.rendering_modes.clone()))
+            }
             // A scene is drawn into the surface of a window on a device
             // made over the graphics context of the platform.
             // The windows the GPU modes do not draw, on a platform whose

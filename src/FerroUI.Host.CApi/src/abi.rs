@@ -45,6 +45,11 @@ pub const FERRO_HOST_CAP_REN_PROGPU: u64 = 1 << 14;
 pub const FERRO_HOST_CAP_REN_PROGPU_RUST: u64 = 1 << 15;
 pub const FERRO_HOST_CAP_TEXT_HARFBUZZ: u64 = 1 << 16;
 pub const FERRO_HOST_CAP_COMPOSITOR_RETAINED: u64 = 1 << 17;
+pub const FERRO_HOST_CAP_WIN_LINUXFB: u64 = 1 << 18;
+pub const FERRO_HOST_CAP_WIN_IOS: u64 = 1 << 19;
+pub const FERRO_HOST_CAP_WIN_ANDROID: u64 = 1 << 20;
+pub const FERRO_HOST_CAP_WIN_BROWSER: u64 = 1 << 21;
+pub const FERRO_HOST_CAP_REN_SKIA_GRAPHITE: u64 = 1 << 22;
 
 // Window backend enum constants.
 pub const FERRO_HOST_WIN_AUTO: u32 = 0;
@@ -70,6 +75,7 @@ pub const FERRO_HOST_REN_QUARTZ: u32 = 6;
 pub const FERRO_HOST_REN_PROGPU: u32 = 7;
 pub const FERRO_HOST_REN_PROGPU_RUST: u32 = 8;
 pub const FERRO_HOST_REN_SOFTWARE_HEADLESS: u32 = 9;
+pub const FERRO_HOST_REN_SKIA_GRAPHITE: u32 = 10;
 
 // Window state enum constants.
 pub const FERRO_HOST_WINDOW_STATE_NORMAL: u32 = 0;
@@ -146,6 +152,12 @@ pub const FERRO_HOST_EVT_USER_EVENT: u32 = 16;
 pub const FERRO_HOST_EVT_DESTROYED: u32 = 17;
 pub const FERRO_HOST_EVT_RESUMED: u32 = 18;
 pub const FERRO_HOST_EVT_EXITING: u32 = 19;
+pub const FERRO_HOST_EVT_POINTER_CANCEL: u32 = 20;
+pub const FERRO_HOST_EVT_TOUCH: u32 = 21;
+pub const FERRO_HOST_EVT_PINCH_GESTURE: u32 = 22;
+pub const FERRO_HOST_EVT_SUSPENDED: u32 = 23;
+pub const FERRO_HOST_EVT_MEMORY_WARNING: u32 = 24;
+pub const FERRO_HOST_EVT_THEME_CHANGED: u32 = 25;
 
 // IME sub-kinds.
 pub const FERRO_HOST_IME_ENABLED: u32 = 0;
@@ -204,6 +216,8 @@ pub const OP_PUSH_BLEND_MODE: u8 = 0x44;
 pub const OP_POP: u8 = 0x45;
 pub const OP_PUSH_OPACITY_MASK_GRADIENT: u8 = 0x46;
 pub const OP_PUSH_OPACITY_MASK_BITMAP: u8 = 0x47;
+pub const OP_DRAW_POSITIONED_GLYPHS: u8 = 0x5B;
+pub const OP_DRAW_POLYLINE: u8 = 0x5C;
 
 pub const OP_COMMIT_AND_RENDER: u8 = 0x70;
 
@@ -704,6 +718,25 @@ pub struct FerroHostApi {
         f32,
         *mut FerroHostHandle,
     ) -> FerroHostStatus,
+
+    // 62..64: Additive Fused Frame Submit+Render, External Raw Surface & Batch Destroy
+    pub compositor_submit_and_render_ring: unsafe extern "C" fn(
+        FerroHostHandle,
+        FerroHostHandle,
+        *const u8,
+        u32,
+        f64,
+        *mut FerroHostFrameStats,
+    ) -> FerroHostStatus,
+    pub target_create_for_raw_handle: unsafe extern "C" fn(
+        FerroHostHandle,
+        *const FerroHostRawHandles,
+        u32,
+        u32,
+        f32,
+        *mut FerroHostHandle,
+    ) -> FerroHostStatus,
+    pub destroy_batch: unsafe extern "C" fn(*const FerroHostHandle, u32) -> FerroHostStatus,
 }
 
 // Compile-time ABI layout verification against `include/ferroui_host.h`.

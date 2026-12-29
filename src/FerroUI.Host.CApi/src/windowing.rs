@@ -7,7 +7,8 @@ use crate::store::set_last_error;
 use ferroui_geometry::{PixelPoint, Rect, Size};
 use ferroui_window::{
     BackendKind, ElementState, Event, EventLoop, EventLoopOptions, ImeEvent, InputDeviceKind, MouseButton,
-    StandardCursorType, Window, WindowBuilder, WindowDecorations, WindowEvent, WindowId, WindowState,
+    PlatformThemeVariant, StandardCursorType, TouchPhase, Window, WindowBuilder, WindowDecorations,
+    WindowEvent, WindowId, WindowState,
 };
 use raw_window_handle::{RawDisplayHandle, RawWindowHandle};
 use rustc_hash::FxHashMap;
@@ -186,7 +187,19 @@ impl HostEventLoop {
                     .unwrap_or(FERRO_HOST_HANDLE_NULL);
                 self.encode_window_event(win_handle, event);
             }
-            Event::AboutToWait | Event::Suspended | Event::MemoryWarning => {}
+            Event::Suspended => {
+                self.pending_events.push_back(FerroHostEventRecord {
+                    kind: FERRO_HOST_EVT_SUSPENDED,
+                    ..Default::default()
+                });
+            }
+            Event::MemoryWarning => {
+                self.pending_events.push_back(FerroHostEventRecord {
+                    kind: FERRO_HOST_EVT_MEMORY_WARNING,
+                    ..Default::default()
+                });
+            }
+            Event::AboutToWait => {}
         }
     }
 
@@ -487,10 +500,54 @@ impl HostEventLoop {
                     );
                 }
             },
-            WindowEvent::Touch(_)
-            | WindowEvent::PinchGesture(_)
-            | WindowEvent::DragDrop(_)
-            | WindowEvent::ThemeChanged(_) => {}
+            WindowEvent::Touch(t) => {
+                let phase_code: u32 = match t.phase {
+                    TouchPhase::Started => 0,
+                    TouchPhase::Moved => 1,
+                    TouchPhase::Ended => 2,
+                    TouchPhase::Cancelled => 3,
+                };
+                let mods = (t.modifiers.bits() as u32) & 0x0FFF_FFFF;
+                self.pending_events.push_back(FerroHostEventRecord {
+                    kind: FERRO_HOST_EVT_TOUCH,
+                    flags: phase_code | (mods << 4),
+                    window,
+                    timestamp_ms: t.timestamp,
+                    u64_0: t.pointer_id as u64,
+                    f32_0: t.position.x as f32,
+                    f32_1: t.position.y as f32,
+                    f32_2: t.point.pressure,
+                    i32_0: 2, // InputDeviceKind::Touch
+                    ..Default::default()
+                });
+            }
+            WindowEvent::PinchGesture(g) => {
+                self.pending_events.push_back(FerroHostEventRecord {
+                    kind: FERRO_HOST_EVT_PINCH_GESTURE,
+                    flags: g.modifiers.bits() as u32,
+                    window,
+                    timestamp_ms: g.timestamp,
+                    f32_0: g.position.x as f32,
+                    f32_1: g.position.y as f32,
+                    f32_2: g.delta.x as f32,
+                    f32_3: g.delta.y as f32,
+                    i32_0: g.kind as i32,
+                    ..Default::default()
+                });
+            }
+            WindowEvent::ThemeChanged(variant) => {
+                let theme_flag = match variant {
+                    PlatformThemeVariant::Dark => 1u32,
+                    PlatformThemeVariant::Light => 0u32,
+                };
+                self.pending_events.push_back(FerroHostEventRecord {
+                    kind: FERRO_HOST_EVT_THEME_CHANGED,
+                    flags: theme_flag,
+                    window,
+                    ..Default::default()
+                });
+            }
+            WindowEvent::DragDrop(_) => {}
         }
     }
 

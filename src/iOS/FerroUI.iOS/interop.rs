@@ -49,6 +49,8 @@ extern "C" {
 
     pub fn CFRunLoopWakeUp(rl: *mut c_void);
 
+    pub fn CFRunLoopRunInMode(mode: *const c_void, seconds: f64, return_after_source_handled: u8) -> i32;
+
     /// `block` is a block that takes no argument and returns nothing (`void (^)(void)`), which
     /// the function copies.
     pub fn CFRunLoopPerformBlock(rl: *mut c_void, mode: *const c_void, block: *const c_void);
