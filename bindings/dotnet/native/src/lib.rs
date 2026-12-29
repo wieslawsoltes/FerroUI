@@ -463,8 +463,9 @@ mod tests {
         unsafe extern "C" fn read(address: *const u8, length: i64, is_folder: u8, into: *mut std::ffi::c_void) {
             // SAFETY: as the function that is set says.
             let address = unsafe { std::slice::from_raw_parts(address, length as usize) };
+            let is_app = address.len() >= 13 && address[..13].eq_ignore_ascii_case(b"ferres://app/");
             let found: &[u8] = if is_folder != 0 { b"ferres://App/Fonts/a.ttf" } else { b"font" };
-            if is_folder != 0 || address.ends_with(b"/Fonts/a.ttf") {
+            if is_app && (is_folder != 0 || address.ends_with(b"/Fonts/a.ttf")) {
                 // SAFETY: the question is answered once.
                 unsafe { managed_fonts::ferro_dotnet_asset_give(into, found.as_ptr(), found.len() as i64) };
             }
@@ -477,6 +478,7 @@ mod tests {
         std::io::Read::read_to_end(&mut AssetLoader::open(&font, None).unwrap(), &mut bytes).unwrap();
         assert_eq!(bytes, b"font");
         assert_eq!(AssetLoader::get_assets(&at("ferres://App/Fonts"), None).iter().map(url::Url::path).collect::<Vec<_>>(), ["/Fonts/a.ttf"]);
+        managed_fonts::clear_assets();
     }
 
     /// The bitmap of 4 by 4 white pixels, or 0 without a renderer.

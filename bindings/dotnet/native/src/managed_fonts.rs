@@ -32,6 +32,11 @@ pub extern "C" fn ferro_dotnet_assets(read: unsafe extern "C" fn(*const u8, i64,
     crate::changes::listen();
 }
 
+#[cfg(all(test, feature = "headless", feature = "skia"))]
+pub(crate) fn clear_assets() {
+    *READ.write().unwrap_or_else(PoisonError::into_inner) = None;
+}
+
 /// Gives FerroUI the bytes of an asset it asked for.
 ///
 /// # Safety
