@@ -110,7 +110,7 @@ mod imp {
 
     type Cleanup = Rc<dyn Fn(bool)>;
 
-    thread_local! {
+    ferroui_base::ferro_thread_local! {
         static RAW_CLEANUP: RefCell<Option<Cleanup>> = const { RefCell::new(None) };
     }
 

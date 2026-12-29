@@ -72264,7 +72264,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 2439559229061394759,
+ "model_fingerprint": -2549324096700926479,
  "generated_areas": [
   {
    "name": "base",
@@ -110620,6 +110620,8 @@
     "ferro_swap_chain_top_level_impl_input_root",
     "ferro_swap_chain_top_level_impl_text_input_method",
     "ferro_swap_chain_top_level_impl_set_text_input_method",
+    "ferro_swap_chain_top_level_impl_input_pane",
+    "ferro_swap_chain_top_level_impl_set_input_pane",
     "ferro_win32_version_new",
     "ferro_version_with_build",
     "ferro_win32_version_to_string",

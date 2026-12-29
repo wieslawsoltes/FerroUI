@@ -1249,6 +1249,8 @@ fn generated_functions_18() {
     assert!(unsafe { ferro_swap_chain_top_level_impl_input_root(0, std::ptr::null_mut()) } < 0, "ferro_swap_chain_top_level_impl_input_root");
     assert!(unsafe { ferro_swap_chain_top_level_impl_text_input_method(0, std::ptr::null_mut()) } < 0, "ferro_swap_chain_top_level_impl_text_input_method");
     assert!(ferro_swap_chain_top_level_impl_set_text_input_method(0, 0) < 0, "ferro_swap_chain_top_level_impl_set_text_input_method");
+    assert!(unsafe { ferro_swap_chain_top_level_impl_input_pane(0, std::ptr::null_mut()) } < 0, "ferro_swap_chain_top_level_impl_input_pane");
+    assert!(ferro_swap_chain_top_level_impl_set_input_pane(0, 0) < 0, "ferro_swap_chain_top_level_impl_set_input_pane");
     assert!(unsafe { ferro_win32_version_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_win32_version_new");
     assert!(unsafe { ferro_version_with_build(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_version_with_build");
     assert!(unsafe { ferro_win32_version_to_string(std::ptr::null(), std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_win32_version_to_string");

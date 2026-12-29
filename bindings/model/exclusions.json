@@ -5229,6 +5229,36 @@
       "kind": "method",
       "path": "ferroui_media3d::Viewport2DVisual3D::on_projected_pointer",
       "reason": "Rust closure subscription helper taking `impl Fn(DiegeticPointerKind, Point, Point) + 'static` (#1731 E7.1); foreign hosts dispatch projected UV hits via ferro_view_inject_ray3d and ferro_viewport2d_visual3d_dispatch_projected_pointer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_win32::open_gl::angle::SwapChainGlSurface",
+      "reason": "Windows-only Rust ANGLE/DXGI external swap-chain surface bridge (#2576) used by Rust platform hosts such as ferroui-uwp; binds directly to IDXGIFactory2/IDXGISwapChain1 COM types."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_win32::open_gl::angle::SwapChainGlRenderTarget",
+      "reason": "Windows-only Rust ANGLE/DXGI swap-chain render target (#2576) produced by SwapChainGlSurface for Rust hosts such as ferroui-uwp."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_win32::open_gl::angle::SwapChainGlSurface::new",
+      "reason": "Windows-only Rust ANGLE/DXGI swap-chain surface constructor taking Rust Arc closures (#2576)."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_win32::open_gl::angle::SwapChainGlSurface::with_swap_chain_factory",
+      "reason": "Windows-only Rust ANGLE/DXGI swap-chain surface constructor accepting a CreateSwapChainFunc closure over IDXGIFactory2 and DXGI_SWAP_CHAIN_DESC1 (#2576)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::open_gl::angle::SwapChainGlSurface::set_present_sync_interval",
+      "reason": "Windows-only DXGI Present sync-interval setter on SwapChainGlSurface (#2576)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::open_gl::angle::SwapChainGlSurface::dispose_swap_chain",
+      "reason": "Windows-only DXGI swap-chain disposal helper on SwapChainGlSurface (#2576)."
     }
   ]
 }

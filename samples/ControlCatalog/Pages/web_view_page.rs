@@ -93,14 +93,13 @@ impl WebViewPage {
         this.initialize_component();
 
         #[cfg(feature = "webview")]
-        this.initialize_webview();
+        Self::initialize_webview(&this);
 
         this
     }
 
     #[cfg(feature = "webview")]
-    fn initialize_webview(self: &Ref<Self>) {
-        let this = self;
+    fn initialize_webview(this: &Ref<Self>) {
 
         let status = this.get_control::<TextBlock>("Status");
         let view = this.get_control::<WebView2>("View");

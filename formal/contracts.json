@@ -66896,6 +66896,20 @@
       "law": "FerroLean.Src.Windows.FerroUIUwp.Root.uwp_core_text_range_ordered",
       "pattern": "pub fn normalize_core_text_range\\([\\s\\S]*?\\(s\\.min\\(e\\), s\\.max\\(e\\)\\)",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.generated_win32_input_pane_contract",
+      "file": "src/FerroUI.CApi.Platform/generated/win32.rs",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation",
+      "pattern": "pub unsafe extern \"C\" fn ferro_swap_chain_top_level_impl_input_pane\\([\\s\\S]*?pub extern \"C\" fn ferro_swap_chain_top_level_impl_set_input_pane\\(",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.header_win32_input_pane_contract",
+      "file": "src/FerroUI.CApi.Platform/include/ferroui_win32.h",
+      "law": "FerroLean.Src.FerroUICApiPlatform.IncludePart02.capi_platform_header_win32_contract",
+      "pattern": "FerroStatus ferro_swap_chain_top_level_impl_input_pane\\([\\s\\S]*?FerroStatus ferro_swap_chain_top_level_impl_set_input_pane\\(",
+      "dotall": true
     }
   ]
 }

@@ -7623,6 +7623,14 @@ FerroStatus ferro_swap_chain_top_level_impl_text_input_method(FerroHandle this, 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_swap_chain_top_level_impl_set_text_input_method(FerroHandle this, FerroHandle value);
 
+// Calls `ferroui_win32::SwapChainTopLevelImpl::input_pane`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_swap_chain_top_level_impl_input_pane(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_win32::SwapChainTopLevelImpl::set_input_pane`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_swap_chain_top_level_impl_set_input_pane(FerroHandle this, FerroHandle value);
+
 // Calls `ferroui_win32::Version::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_win32_version_new(uint32_t major, uint32_t minor, FerroWin32Version* out);
