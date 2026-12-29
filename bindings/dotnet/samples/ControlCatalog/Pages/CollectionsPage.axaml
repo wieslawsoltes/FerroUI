@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/ferroui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="ControlCatalog.Pages.CollectionsPage">
   <StackPanel Spacing="12" Margin="16">
@@ -20,10 +20,10 @@
     </Menu>
     <StackPanel Orientation="Horizontal" Spacing="16">
       <ListBox x:Name="CatalogListBox" Width="260" Height="160">
-        <ListBoxItem Content="Avalonia.Base (951 types)" />
-        <ListBoxItem Content="Avalonia.Controls (540 types)" />
-        <ListBoxItem Content="Avalonia.Markup.Xaml (53 types)" />
-        <ListBoxItem Content="FerroUI.Avalonia.Crates (184 crates)" />
+        <ListBoxItem Content="FerroUI.Base (951 types)" />
+        <ListBoxItem Content="FerroUI.Controls (540 types)" />
+        <ListBoxItem Content="FerroUI.Markup.Xaml (53 types)" />
+        <ListBoxItem Content="FerroUI.DotNet.Crates (184 crates)" />
       </ListBox>
       <ComboBox x:Name="ThemeCombo" Width="200">
         <ComboBoxItem Content="Fluent" />

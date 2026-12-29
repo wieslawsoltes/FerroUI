@@ -52,12 +52,12 @@ unsafe fn read<R>(this: FerroHandle, out: *mut R, value: impl FnOnce(&XEmbedPlug
     })
 }
 
-/// A plug nobody has embedded yet: the other program takes it by its window ([`ferro_avalonia_x_embed_plug_handle`]). The caller owns it.
+/// A plug nobody has embedded yet: the other program takes it by its window ([`ferro_dotnet_x_embed_plug_handle`]). The caller owns it.
 ///
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_x_embed_plug_create(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_x_embed_plug_create(out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { made(out, || Ok(XEmbedPlug::create())) }
 }
@@ -67,7 +67,7 @@ pub unsafe extern "C" fn ferro_avalonia_x_embed_plug_create(out: *mut FerroHandl
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_x_embed_plug_create_in(embedder_xid: isize, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_x_embed_plug_create_in(embedder_xid: isize, out: *mut FerroHandle) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe {
         made(out, || {
@@ -84,7 +84,7 @@ pub unsafe extern "C" fn ferro_avalonia_x_embed_plug_create_in(embedder_xid: isi
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_x_embed_plug_root(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_x_embed_plug_root(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -98,7 +98,7 @@ pub unsafe extern "C" fn ferro_avalonia_x_embed_plug_root(this: FerroHandle, out
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_x_embed_plug_handle(this: FerroHandle, out: *mut isize) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_x_embed_plug_handle(this: FerroHandle, out: *mut isize) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |plug| plug.handle() as isize) }
 }
@@ -108,14 +108,14 @@ pub unsafe extern "C" fn ferro_avalonia_x_embed_plug_handle(this: FerroHandle, o
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_x_embed_plug_background_color(this: FerroHandle, out: *mut FerroBaseColor) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_x_embed_plug_background_color(this: FerroHandle, out: *mut FerroBaseColor) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, |plug| FerroBaseColor::from_rust(&plug.background_color())) }
 }
 
 /// Gives a plug the color behind its controls.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_x_embed_plug_set_background_color(this: FerroHandle, value: FerroBaseColor) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_x_embed_plug_set_background_color(this: FerroHandle, value: FerroBaseColor) -> FerroStatus {
     shim::run(|| {
         plug(this)?.0.set_background_color(value.into_rust()?);
         Ok(())
@@ -127,14 +127,14 @@ pub extern "C" fn ferro_avalonia_x_embed_plug_set_background_color(this: FerroHa
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_x_embed_plug_scale_factor(this: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_x_embed_plug_scale_factor(this: FerroHandle, out: *mut f64) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { read(this, out, XEmbedPlug::scale_factor) }
 }
 
 /// Says how many pixels a unit of the controls of a plug has.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_x_embed_plug_set_scale_factor(this: FerroHandle, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_x_embed_plug_set_scale_factor(this: FerroHandle, value: f64) -> FerroStatus {
     shim::run(|| {
         plug(this)?.0.set_scale_factor(value);
         Ok(())
@@ -143,7 +143,7 @@ pub extern "C" fn ferro_avalonia_x_embed_plug_set_scale_factor(this: FerroHandle
 
 /// Lays a plug out for a size in pixels and draws it before this returns: for each size while the user changes that of the window around it.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_x_embed_plug_process_interactive_resize(this: FerroHandle, size: FerroBasePixelSize) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_x_embed_plug_process_interactive_resize(this: FerroHandle, size: FerroBasePixelSize) -> FerroStatus {
     shim::run(|| {
         plug(this)?.0.process_interactive_resize(size.into_rust()?);
         Ok(())
@@ -152,7 +152,7 @@ pub extern "C" fn ferro_avalonia_x_embed_plug_process_interactive_resize(this: F
 
 /// Ends the window of a plug. Again it does nothing.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_x_embed_plug_dispose(this: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_x_embed_plug_dispose(this: FerroHandle) -> FerroStatus {
     shim::run(|| {
         opaque::get_rc::<XEmbedPlug>(this)?.dispose();
         Ok(())
@@ -165,7 +165,7 @@ pub extern "C" fn ferro_avalonia_x_embed_plug_dispose(this: FerroHandle) -> Ferr
 /// # Safety
 /// `completed` can be called with the data on any thread, once, and `completed_release` takes them.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_gtk_interop_helper_run_on_glib_thread(completed: Completed, completed_data: *mut c_void, completed_release: FerroReleaseFn) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_gtk_interop_helper_run_on_glib_thread(completed: Completed, completed_data: *mut c_void, completed_release: FerroReleaseFn) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let told = Told(unsafe { shim::callback(completed, completed_data, completed_release) }?);

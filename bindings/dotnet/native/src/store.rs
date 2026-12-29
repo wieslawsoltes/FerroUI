@@ -171,7 +171,7 @@ ferroui_base::ferro_thread_local! {
         }
     };
     static SOURCES: RefCell<Sources> = RefCell::new(Sources::default());
-    /// One plain boxed value kept after `ferro_avalonia_store_end` for reuse by the next `ferro_avalonia_store_set`.
+    /// One plain boxed value kept after `ferro_dotnet_store_end` for reuse by the next `ferro_dotnet_store_set`.
     static RECYCLED_VALUE: Cell<Option<BoxedValue>> = const { Cell::new(None) };
     /// What is known of the properties .NET has numbers for, by their IDs.
     static KNOWN: RefCell<Vec<Known>> = const { RefCell::new(Vec::new()) };
@@ -672,7 +672,7 @@ const KEPT: u64 = 64;
 /// The flag of a change whose value the property of FerroUI beside has: .NET need not send it on.
 pub(crate) const GIVEN: u64 = 4;
 
-/// Keeps what .NET ends with [`ferro_avalonia_store_end`]: its number.
+/// Keeps what .NET ends with [`ferro_dotnet_store_end`]: its number.
 pub(crate) fn keep_lease(object: &FerroObject, lease: Rc<dyn IDisposable>) -> i64 {
     keep(Entry::Kept { next: Rc::new(WhileThere(object.to_weak())), lease })
 }
@@ -750,7 +750,7 @@ pub(crate) enum Hearing {
 pub(crate) const TOLD_NUMBERS: usize = 1 + 8;
 
 /// What a write returns when its change waits in the memory .NET gave for it: .NET reads it there and tells it.
-pub const FERRO_AVALONIA_TOLD: FerroStatus = 100;
+pub const FERRO_DOTNET_TOLD: FerroStatus = 100;
 
 /// Runs a write of a value: whether the object has another value after it. A change that .NET has to be told goes to `told`, unless that is null
 /// or somebody in FerroUI hears it after .NET ([`tell`]).
@@ -884,7 +884,7 @@ pub(crate) fn with_room(this: &FerroObject, property: &FerroProperty, write: imp
     let mut room = [0; TOLD_NUMBERS];
     let told = room.as_mut_ptr();
     match write(told) {
-        FERRO_AVALONIA_TOLD => call(|| deliver(this, property, told)),
+        FERRO_DOTNET_TOLD => call(|| deliver(this, property, told)),
         status => status,
     }
 }
@@ -894,7 +894,7 @@ pub(crate) fn answered(this: &FerroObject, property: &FerroProperty, status: Fer
     if status != FERRO_OK {
         deliver(this, property, told);
     } else if waits(told) {
-        return FERRO_AVALONIA_TOLD;
+        return FERRO_DOTNET_TOLD;
     }
     status
 }
@@ -1032,22 +1032,22 @@ fn stands_for(value: &dyn AnyValue, own: Option<&dyn AnyValue>) -> bool {
 }
 
 /// What a write returns when a handler of .NET threw: .NET has the exception, and throws it to who wrote the value.
-pub const FERRO_AVALONIA_THROWN: FerroStatus = -100;
+pub const FERRO_DOTNET_THROWN: FerroStatus = -100;
 
 /// What the file system refuses, with its reason as the last error. For somebody who may not do it, it is `FERRO_ACCESS_DENIED`.
-pub const FERRO_AVALONIA_IO: FerroStatus = -101;
+pub const FERRO_DOTNET_IO: FerroStatus = -101;
 
 /// An argument lies outside of what is taken: what .NET is told of `FERRO_INVALID_ARGUMENT` whose text says so.
-pub const FERRO_AVALONIA_OUT_OF_RANGE: FerroStatus = -102;
+pub const FERRO_DOTNET_OUT_OF_RANGE: FerroStatus = -102;
 
-/// A write of .NET, which returns [`FERRO_AVALONIA_THROWN`] when a handler below it throws.
+/// A write of .NET, which returns [`FERRO_DOTNET_THROWN`] when a handler below it throws.
 pub(crate) fn call(write: impl FnOnce()) -> FerroStatus {
     let writes = &tls().writes;
     let above = writes.get();
     writes.set((above.0 + 1, false));
     let status = ferroui_capi::call(write);
     let (_, has_thrown) = writes.replace(above);
-    if has_thrown { FERRO_AVALONIA_THROWN } else { status }
+    if has_thrown { FERRO_DOTNET_THROWN } else { status }
 }
 
 /// Whether code of .NET threw below the call that is under way, which goes no further then.
@@ -1058,7 +1058,7 @@ pub(crate) fn has_thrown() -> bool {
 
 /// Code of .NET that FerroUI called threw: whether a write of .NET is under way, which returns that. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_thrown() -> bool {
+pub extern "C" fn ferro_dotnet_thrown() -> bool {
     let writes = &tls().writes;
     let (depth, _) = writes.get();
     writes.set((depth, depth > 0));
@@ -1070,7 +1070,7 @@ pub extern "C" fn ferro_avalonia_thrown() -> bool {
 /// # Safety
 /// `text` has `length` bytes of UTF-8, or is null with none.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_report(text: *const u8, length: i64) {
+pub unsafe extern "C" fn ferro_dotnet_report(text: *const u8, length: i64) {
     // SAFETY: the caller's.
     let text = unsafe { self::text(text.cast(), length as i32) };
     // Nobody hears of an error that cannot be written.
@@ -1126,13 +1126,13 @@ fn direct(name: &str, number: i32) -> Option<&'static FerroProperty> {
 }
 
 /// The property of FerroUI beside the direct property `name` of .NET with this number, which has its values itself: a number that another value
-/// moves ([`ferro_avalonia_direct_changed`]), for the selectors and what a change has an effect on (`managed_drawn`). Null where there are too many
+/// moves ([`ferro_dotnet_direct_changed`]), for the selectors and what a change has an effect on (`managed_drawn`). Null where there are too many
 /// properties. UI thread only.
 ///
 /// # Safety
 /// `name` has `length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_direct_property(name: *const c_char, length: i32, number: i32) -> *const FerroProperty {
+pub unsafe extern "C" fn ferro_dotnet_direct_property(name: *const c_char, length: i32, number: i32) -> *const FerroProperty {
     // SAFETY: the caller's.
     direct(unsafe { text(name, length) }, number).map_or(std::ptr::null(), std::ptr::from_ref)
 }
@@ -1142,7 +1142,7 @@ pub unsafe extern "C" fn ferro_avalonia_direct_property(name: *const c_char, len
 /// # Safety
 /// `object` is the address of an object.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_direct_changed(object: *const FerroObject, number: i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_direct_changed(object: *const FerroObject, number: i32) -> FerroStatus {
     let Some(property) = DIRECT.with(|direct| direct.borrow().get(number as usize).copied().flatten()) else {
         return FERRO_OK;
     };
@@ -1151,12 +1151,12 @@ pub unsafe extern "C" fn ferro_avalonia_direct_changed(object: *const FerroObjec
 }
 
 /// Delivers a deferred pause of a hidden binding source before any synchronous callback into .NET runs,
-/// preserving exact callback ordering whenever `ferro_avalonia_store_set` does not return through `told`.
+/// preserving exact callback ordering whenever `ferro_dotnet_store_set` does not return through `told`.
 #[inline]
 pub(crate) fn flush_paused() {
     let slot = tls().paused_source.get();
     if !slot.is_null() {
-        // SAFETY: `ferro_avalonia_store_set` owns `slot` on its stack frame while `paused_source` points to it.
+        // SAFETY: `ferro_dotnet_store_set` owns `slot` on its stack frame while `paused_source` points to it.
         let form = unsafe { *slot };
         if form.number != 0 {
             // SAFETY: as above.
@@ -1166,15 +1166,15 @@ pub(crate) fn flush_paused() {
     }
 }
 
-/// Gives a property one value of .NET at a priority other than that of local values. `number` gets that of the value until [`ferro_avalonia_store_end`] takes
-/// it back, 0 for a failure. `told` is as that of [`ferro_avalonia_slot_write`](crate::slots::ferro_avalonia_slot_write). When `paused` is non-null and a weaker
+/// Gives a property one value of .NET at a priority other than that of local values. `number` gets that of the value until [`ferro_dotnet_store_end`] takes
+/// it back, 0 for a failure. `told` is as that of [`ferro_dotnet_slot_write`](crate::slots::ferro_dotnet_slot_write). When `paused` is non-null and a weaker
 /// binding source is paused, its form is written to `paused` for .NET to pause after the call returns instead of calling back into .NET. UI thread only.
 ///
 /// # Safety
 /// The addresses are those of an object, of a property of FerroUI whose values have the type of `kind`, and of such a value; `told` is null or has room for nine
 /// numbers, `number` has room for one, and `paused` is null or writable.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_store_set(
+pub unsafe extern "C" fn ferro_dotnet_store_set(
     object: *const FerroObject,
     property: *const FerroProperty,
     kind: u32,
@@ -1213,14 +1213,14 @@ pub unsafe extern "C" fn ferro_avalonia_store_set(
 }
 
 /// Opens a source of values of a property at a priority other than that of local values: an observable or a binding of .NET. Its number
-/// until [`ferro_avalonia_store_end`], 0 for a failure. `from` is what .NET has the values from, which is asked for them when the store wants them, and
+/// until [`ferro_dotnet_store_end`], 0 for a failure. `from` is what .NET has the values from, which is asked for them when the store wants them, and
 /// told when it does not any more ([`KeptCalls::go`](crate::managed_styles::KeptCalls)): below 0 where it does not want them yet. No object for
 /// one that gives them without being asked. UI thread only.
 ///
 /// # Safety
 /// The addresses are those of an object and a property of FerroUI, whose values have the type of `kind`; `from` is that of a form.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_store_open(object: *const FerroObject, property: *const FerroProperty, kind: u32, priority: i32, from: *const Form) -> i64 {
+pub unsafe extern "C" fn ferro_dotnet_store_open(object: *const FerroObject, property: *const FerroProperty, kind: u32, priority: i32, from: *const Form) -> i64 {
     let Some(priority) = priority_of(priority) else { return 0 };
     // SAFETY: the caller's.
     let (object, property, from): (&FerroObject, &'static FerroProperty, Form) = unsafe { (&*object, &*property, *from) };
@@ -1246,7 +1246,7 @@ pub(crate) fn ask(number: i64, is_wanted: bool) {
     if !is_wanted {
         let slot = tls().paused_source.get();
         if !slot.is_null() {
-            // SAFETY: `ferro_avalonia_store_set` owns `slot` on its stack frame; defer only the first pause.
+            // SAFETY: `ferro_dotnet_store_set` owns `slot` on its stack frame; defer only the first pause.
             if unsafe { (*slot).number } == 0 {
                 unsafe { slot.write(from) };
                 return;
@@ -1298,7 +1298,7 @@ pub(crate) fn ask(number: i64, is_wanted: bool) {
         }
     }
     // SAFETY: .NET wrote a value of the kind the source was opened for; a change is told at once without room for it.
-    let is_over = unsafe { ferro_avalonia_store_next(number, answer.state, answer.value, std::ptr::null_mut()) } == 1;
+    let is_over = unsafe { ferro_dotnet_store_next(number, answer.state, answer.value, std::ptr::null_mut()) } == 1;
     if is_over && matches!(answer.state, 2 | EQUAL) && kind == OBJECT {
         // The source ended meanwhile: .NET gets its object back.
         // SAFETY: as above.
@@ -1306,7 +1306,7 @@ pub(crate) fn ask(number: i64, is_wanted: bool) {
     }
 }
 
-/// What .NET gives a source with a state ([`ferro_avalonia_store_next`]): `None` when there are no more values.
+/// What .NET gives a source with a state ([`ferro_dotnet_store_next`]): `None` when there are no more values.
 pub(crate) fn given<T>(state: i32, value: T) -> Option<BindingValue<T>> {
     match state {
         0 => Some(BindingValue::unset()),
@@ -1332,12 +1332,12 @@ pub(crate) fn note_equal(this: &FerroObject, property: &'static FerroProperty, o
 
 /// Gives a source its next value: `state` is 0 for none (the property has its default value at the priority), 1 to leave the value as
 /// it is, 2 for `value`, or [`EQUAL`], and 3 when there are no more. 1 for a source that ended. `told` is as that of
-/// [`ferro_avalonia_slot_write`](crate::slots::ferro_avalonia_slot_write). UI thread only.
+/// [`ferro_dotnet_slot_write`](crate::slots::ferro_dotnet_slot_write). UI thread only.
 ///
 /// # Safety
 /// `value` is the address of a value of the type the source was opened for, when `state` is 2; `told` is null or has room for nine numbers.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_store_next(number: i64, state: i32, value: *const c_void, told: *mut u64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_store_next(number: i64, state: i32, value: *const c_void, told: *mut u64) -> FerroStatus {
     let next = SOURCES.with(|sources| match sources.borrow_mut().place(number)?.1.as_mut()? {
         Entry::Given { values, kind, before, .. } => Some(Next::Given(values.there()?, *kind, before.take())),
         Entry::Kept { next, .. } => Some(Next::Kept(next.clone())),
@@ -1386,12 +1386,12 @@ pub unsafe extern "C" fn ferro_avalonia_store_next(number: i64, state: i32, valu
 }
 
 /// Ends a source, or takes a value back that was set at a priority. `told` is as that of
-/// [`ferro_avalonia_slot_write`](crate::slots::ferro_avalonia_slot_write). UI thread only.
+/// [`ferro_dotnet_slot_write`](crate::slots::ferro_dotnet_slot_write). UI thread only.
 ///
 /// # Safety
 /// `told` is null or has room for nine numbers.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_store_end(number: i64, told: *mut u64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_store_end(number: i64, told: *mut u64) -> FerroStatus {
     match SOURCES.with(|sources| sources.borrow_mut().take(number)) {
         Some(Entry::Given { values, .. }) => match values.there() {
             Some(there) => {
@@ -1421,9 +1421,9 @@ pub unsafe extern "C" fn ferro_avalonia_store_end(number: i64, told: *mut u64) -
 /// The value of a property below an animation, written to `out`: whether it has one. UI thread only.
 ///
 /// # Safety
-/// As [`ferro_avalonia_store_open`]; `out` has room for the value.
+/// As [`ferro_dotnet_store_open`]; `out` has room for the value.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_store_base(object: *const FerroObject, property: *const FerroProperty, kind: u32, out: *mut c_void) -> bool {
+pub unsafe extern "C" fn ferro_dotnet_store_base(object: *const FerroObject, property: *const FerroProperty, kind: u32, out: *mut c_void) -> bool {
     // SAFETY: the caller's.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
     let mut has = false;
@@ -1439,9 +1439,9 @@ pub unsafe extern "C" fn ferro_avalonia_store_base(object: *const FerroObject, p
 /// beside it. UI thread only.
 ///
 /// # Safety
-/// As [`ferro_avalonia_store_open`].
+/// As [`ferro_dotnet_store_open`].
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_store_state(object: *const FerroObject, property: *const FerroProperty) -> i32 {
+pub unsafe extern "C" fn ferro_dotnet_store_state(object: *const FerroObject, property: *const FerroProperty) -> i32 {
     let _leaf = leaf();
     // SAFETY: the caller's.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
@@ -1455,9 +1455,9 @@ pub unsafe extern "C" fn ferro_avalonia_store_state(object: *const FerroObject, 
 /// its elements, for which .NET has no object. UI thread only.
 ///
 /// # Safety
-/// As [`ferro_avalonia_store_open`].
+/// As [`ferro_dotnet_store_open`].
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_store_expression(object: *const FerroObject, property: *const FerroProperty) -> i32 {
+pub unsafe extern "C" fn ferro_dotnet_store_expression(object: *const FerroObject, property: *const FerroProperty) -> i32 {
     // SAFETY: the caller's.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
     let mut priority = 255;
@@ -1472,9 +1472,9 @@ pub unsafe extern "C" fn ferro_avalonia_store_expression(object: *const FerroObj
 /// Coerces the value of a property again. UI thread only.
 ///
 /// # Safety
-/// As [`ferro_avalonia_store_open`].
+/// As [`ferro_dotnet_store_open`].
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_store_coerce(object: *const FerroObject, property: *const FerroProperty) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_store_coerce(object: *const FerroObject, property: *const FerroProperty) -> FerroStatus {
     // SAFETY: the caller's.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
     call(|| object.coerce_value(property))
@@ -1485,7 +1485,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_coerce(object: *const FerroObject,
 /// # Safety
 /// The addresses are those of objects; `parent` may be null.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_store_inherit(object: *const FerroObject, parent: *const FerroObject) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_store_inherit(object: *const FerroObject, parent: *const FerroObject) -> FerroStatus {
     // SAFETY: the caller's.
     let (object, parent) = unsafe { (&*object, parent.as_ref()) };
     call(|| object.set_inheritance_parent(parent.map(|parent| parent.to_ref())))

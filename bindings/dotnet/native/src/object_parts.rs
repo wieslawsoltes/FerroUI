@@ -121,7 +121,7 @@ pub(crate) fn segments_of_figure(owner: &Ref<FerroObject>, with: &mut dyn FnMut(
     owner.cast::<PathFigure>().map(|figure| with(&Segments(figure))).is_some()
 }
 
-/// The points of lines or curves, which .NET sets as numbers (`ferro_avalonia_set_numbers`) and reads here.
+/// The points of lines or curves, which .NET sets as numbers (`ferro_dotnet_set_numbers`) and reads here.
 struct PointList(Option<Points>);
 
 impl PartList for PointList {

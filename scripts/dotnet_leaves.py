@@ -85,7 +85,7 @@ LOOKED_AT |= {"managed_registry::with", "managed_resources::write", "slots::over
 # The priority the jobs of a thread go on with: on the thread of the dispatcher, in a turn, it is a field, and one of the schedules the dispatcher keeps takes the
 # place of another one it keeps.
 LOOKED_AT |= {"Dispatcher::set_current_priority", "DispatcherPriority::try_from"}
-# The clock of a dispatcher whose platform is one of FerroUI: each reads that of the system. `ferro_avalonia_jobs_now` is for those alone, as .NET asks a platform
+# The clock of a dispatcher whose platform is one of FerroUI: each reads that of the system. `ferro_dotnet_jobs_now` is for those alone, as .NET asks a platform
 # that is an object of its own itself (`FerroDispatcherImpl.Now` is the only caller); a build with debug assertions ends where it is not so.
 LOOKED_AT |= {"Dispatcher::now"}
 
@@ -328,7 +328,7 @@ COMPARES_OTHERS = {
     "managed_object::new": "the number of a form with that of no object",
     "managed_object::only_place": "how many copies of an object there are, and whether something came with it",
     "managed_resources::are_the_same": "two texts or two types: where one of the keys is an object, it has its answer before",
-    "managed_resources::ferro_avalonia_resource_known": "the numbers of keys, variants and changes, and the addresses of hosts",
+    "managed_resources::ferro_dotnet_resource_known": "the numbers of keys, variants and changes, and the addresses of hosts",
     "managed_selection::read": "an index with a range",
     "shown::is_kept": "the count of kept properties with zero",
     "store::known_of": "nothing: it looks at a place of a slice, by the number of a property",
@@ -424,7 +424,7 @@ def of_macros() -> list:
         text = path.read_text(encoding="utf-8")
         for macro in re.finditer(r"^macro_rules! (\w+) \{\n(.*?)^\}", text, re.M | re.S):
             if re.search(r"fn \$function\((?:(?!fn ).)*?\{\s*let _leaf = ", macro[2], re.S):
-                names += [name for given in re.findall(rf"^{macro[1]}! \{{\n(.*?)^\}}", text, re.M | re.S) for name in re.findall(r"\bferro_avalonia_\w+", given)]
+                names += [name for given in re.findall(rf"^{macro[1]}! \{{\n(.*?)^\}}", text, re.M | re.S) for name in re.findall(r"\bferro_dotnet_\w+", given)]
     return names
 
 

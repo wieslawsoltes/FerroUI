@@ -2,7 +2,7 @@
 //! crate with `--include-ignored`.
 
 use crate::managed::tests::class;
-use crate::managed::{ferro_avalonia_make, Made};
+use crate::managed::{ferro_dotnet_make, Made};
 use ferroui_base::{FerroObject, Ref, TypeInfo};
 use ferroui_capi::{ferro_init, FERRO_OK};
 use std::ffi::c_void;
@@ -32,7 +32,7 @@ fn as_net(class: *const TypeInfo) -> (f64, f64) {
         let from = Instant::now();
         for batch in 0..ELEMENTS / BATCH {
             // SAFETY: the vector has room for all of them.
-            assert_eq!(unsafe { ferro_avalonia_make(class, BATCH as i32, made.as_mut_ptr().add(batch * BATCH)) }, BATCH as i32);
+            assert_eq!(unsafe { ferro_dotnet_make(class, BATCH as i32, made.as_mut_ptr().add(batch * BATCH)) }, BATCH as i32);
         }
         // SAFETY: they are written.
         unsafe { made.set_len(ELEMENTS) };
@@ -45,7 +45,7 @@ fn as_net(class: *const TypeInfo) -> (f64, f64) {
             let handles: [_; BATCH] = std::array::from_fn(|at| made[at].handle());
             let peers: [_; BATCH] = std::array::from_fn(|at| Made::data(batch * BATCH + at));
             // SAFETY: as many of both.
-            assert_eq!(unsafe { crate::ferro_avalonia_batch_release(handles.as_ptr(), peers.as_ptr(), BATCH as i64) }, BATCH as i64);
+            assert_eq!(unsafe { crate::ferro_dotnet_batch_release(handles.as_ptr(), peers.as_ptr(), BATCH as i64) }, BATCH as i64);
         }
         releasing = releasing.min(from.elapsed().as_nanos() as f64 / ELEMENTS as f64);
         made.clear();

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>FerroUI.Remote.Protocol</AssemblyName>
+    <RootNamespace>FerroUI.Remote.Protocol</RootNamespace>
+    <DefineConstants>$(DefineConstants);FERRO_REMOTE_PROTOCOL</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.DotNet.Interop/FerroUI.DotNet.Interop.csproj" />
+  </ItemGroup>
+</Project>

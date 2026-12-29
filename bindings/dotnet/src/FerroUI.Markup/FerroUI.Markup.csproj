@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>FerroUI.Markup</AssemblyName>
+    <RootNamespace>FerroUI.Markup</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.DotNet.Interop/FerroUI.DotNet.Interop.csproj" />
+    <ProjectReference Include="../FerroUI.Base/FerroUI.Base.csproj" />
+  </ItemGroup>
+</Project>

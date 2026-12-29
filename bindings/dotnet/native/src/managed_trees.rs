@@ -1,5 +1,5 @@
 //! The trees of the elements. There is one of each, that of FerroUI: .NET reads who is above an element and who is below it in the memory of
-//! the elements ([`ferro_avalonia_tree_places`]), and keeps a list of the children only where somebody asked for one. What happens in a
+//! the elements ([`ferro_dotnet_tree_places`]), and keeps a list of the children only where somebody asked for one. What happens in a
 //! tree .NET hears where its class overrides the member for that, or somebody listens (`HOOK_TREES`).
 
 use crate::managed::{callbacks, class_of, know_due, leaf, managed_of, number_of, original_table, peer_data, status_of, Addresses, Made};
@@ -26,7 +26,7 @@ static GLOBAL_PLACES: AtomicU8 = AtomicU8::new(0);
 
 /// Somebody in .NET hears the changes of a direct place property on every object from now on (bit 0 `Parent`, bit 1 `TemplatedParent`, bit 2 `VisualParent`). Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_hear_place(which: u32) {
+pub extern "C" fn ferro_dotnet_hear_place(which: u32) {
     GLOBAL_PLACES.fetch_or(which as u8 & 7, Ordering::SeqCst);
 }
 
@@ -92,7 +92,7 @@ const UNKNOWN: isize = 1;
 /// Where .NET reads how many elements wait for its collector, and behind it how many may until it asks for a collection: it writes the largest
 /// number there once it did.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_left() -> *mut i32 {
+pub extern "C" fn ferro_dotnet_left() -> *mut i32 {
     crate::records::WAITING.as_ptr().cast::<i32>().cast_mut()
 }
 
@@ -142,7 +142,7 @@ fn top_of(root: Ref<Visual>) -> Ref<Visual> {
 
 /// Where .NET reads the trees in an element.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_tree_places() -> TreePlaces {
+pub extern "C" fn ferro_dotnet_tree_places() -> TreePlaces {
     TreePlaces::ALL
 }
 
@@ -190,7 +190,7 @@ fn data_or_unknown(object: &FerroObject) -> isize {
 /// # Safety
 /// `object` is the address of an object.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_above(object: *const FerroObject, what: i32) -> *const FerroObject {
+pub unsafe extern "C" fn ferro_dotnet_above(object: *const FerroObject, what: i32) -> *const FerroObject {
     let _leaf = leaf();
     // SAFETY: the caller's.
     above_in_net(unsafe { &*object }, what).map_or(std::ptr::null(), |found| &*found)
@@ -272,7 +272,7 @@ impl Iterator for Down {
 /// # Safety
 /// `object` is the address of an object, and `class` a type this library gave.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_tree_find(object: *const FerroObject, is_visual: bool, class: *const TypeInfo) -> *const FerroObject {
+pub unsafe extern "C" fn ferro_dotnet_tree_find(object: *const FerroObject, is_visual: bool, class: *const TypeInfo) -> *const FerroObject {
     let _leaf = leaf();
     // SAFETY: the caller's.
     let (from, class) = unsafe { (&*object, &*class) };
@@ -286,7 +286,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_find(object: *const FerroObject, is
 /// # Safety
 /// `object` is the address of an object.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_owner_of(object: *const FerroObject) -> isize {
+pub unsafe extern "C" fn ferro_dotnet_owner_of(object: *const FerroObject) -> isize {
     let _leaf = leaf();
     // SAFETY: the caller's.
     owner_of(unsafe { &*object })
@@ -345,7 +345,7 @@ unsafe fn word_above(object: &FerroObject, place: u32) -> Option<&FerroObject> {
 pub struct Taken {
     /// The number of its type, as `ferro_type_of` gives it.
     pub class: i64,
-    /// The object that keeps the one .NET makes ([`ferro_avalonia_owner_of`]).
+    /// The object that keeps the one .NET makes ([`ferro_dotnet_owner_of`]).
     pub owner: isize,
 }
 
@@ -363,14 +363,14 @@ const AT_ONCE: usize = 64;
 /// tree and have none: `way` has the `steps` of that way, each below the one before, and the last one has the object as a child. Each gets its handle with one
 /// more reference, and its record with a weak `GCHandle` nobody uses, or without one where .NET makes it; it tells .NET what happens to it from now on, and
 /// `hooks` are the members .NET hears.
-/// When it has made its objects, .NET adds them to those it looks at ([`ferro_avalonia_elements_made`](crate::managed_collected::ferro_avalonia_elements_made)).
+/// When it has made its objects, .NET adds them to those it looks at ([`ferro_dotnet_elements_made`](crate::managed_collected::ferro_dotnet_elements_made)).
 /// One it asks for again until then has the same handle and the same weak one.
 /// How many there are: 0 for an object .NET can not hear, and for none. UI thread only.
 ///
 /// # Safety
 /// `object` is the address of an object or null, and `way` has `steps` of elements; `made` and `taken` have `room`, one at least, or are null.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_take(object: *const FerroObject, way: *const WayStep, steps: i32, is_visual: bool, hooks: u32, made: *mut Made, taken: *mut Taken, room: i32) -> i32 {
+pub unsafe extern "C" fn ferro_dotnet_take(object: *const FerroObject, way: *const WayStep, steps: i32, is_visual: bool, hooks: u32, made: *mut Made, taken: *mut Taken, room: i32) -> i32 {
     if object.is_null() || made.is_null() || taken.is_null() {
         return 0;
     }
@@ -430,12 +430,12 @@ pub(crate) trait ChildList {
     /// `children` has room for `room`.
     unsafe fn give(&self, from: usize, children: *mut TreeChild, room: usize) -> i32;
 
-    /// Changes the list as [`ferro_avalonia_tree_change`] says. All of `gone` and `came` are objects.
+    /// Changes the list as [`ferro_dotnet_tree_change`] says. All of `gone` and `came` are objects.
     fn change(&self, object: &FerroObject, at: i32, gone: &[*const FerroObject], came: &[*const FerroObject]) -> Result<FerroStatus, FerroStatus>;
 
     fn move_children(&self, from: usize, count: usize, to: usize);
 
-    /// Has FerroUI tell .NET the changes ([`ferro_avalonia_tree_watch`]), where nothing else of the class does.
+    /// Has FerroUI tell .NET the changes ([`ferro_dotnet_tree_watch`]), where nothing else of the class does.
     fn watch(&self, _object: &FerroObject, _which: i32) {}
 }
 
@@ -644,7 +644,7 @@ pub(crate) fn change_of<T: ObjectType + Upcast<FerroObject>>(object: &FerroObjec
 /// # Safety
 /// `object` is the address of an object; `children` has room for `room`.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_tree_children(object: *const FerroObject, which: i32, from: i32, children: *mut TreeChild, room: i32) -> i32 {
+pub unsafe extern "C" fn ferro_dotnet_tree_children(object: *const FerroObject, which: i32, from: i32, children: *mut TreeChild, room: i32) -> i32 {
     let _leaf = leaf();
     // SAFETY: the caller's.
     let object = unsafe { &*object };
@@ -698,7 +698,7 @@ fn watch<I: Clone + 'static>(object: &FerroObject, list: &FerroList<I>, which: i
 /// # Safety
 /// `object` is the address of an object.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_tree_watch(object: *const FerroObject, which: i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_tree_watch(object: *const FerroObject, which: i32) -> FerroStatus {
     // SAFETY: the caller's.
     let object = unsafe { &*object };
     status_of(|| match which {
@@ -731,7 +731,7 @@ fn leave_host(child: &FerroObject) {
 /// # Safety
 /// `object` is the address of an object, `gone` and `came` have `gone_count` and `came_count` of them.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, which: i32, at: i32, gone: *const *const c_void, gone_count: i32, came: *const *const c_void, came_count: i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_tree_change(object: *const FerroObject, which: i32, at: i32, gone: *const *const c_void, gone_count: i32, came: *const *const c_void, came_count: i32) -> FerroStatus {
     fn all<'a>(first: *const *const c_void, count: i32) -> &'a [*const FerroObject] {
         // SAFETY: the caller's.
         if count == 0 { &[] } else { unsafe { std::slice::from_raw_parts(first.cast(), count as usize) } }
@@ -792,7 +792,7 @@ fn is_in(object: &FerroObject, above: &FerroObject) -> bool {
 /// # Safety
 /// `object` is the address of an object.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_tree_move(object: *const FerroObject, which: i32, from: i32, count: i32, to: i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_tree_move(object: *const FerroObject, which: i32, from: i32, count: i32, to: i32) -> FerroStatus {
     crate::changes::take_first!();
     // SAFETY: the caller's.
     let object = unsafe { &*object }.to_ref();
@@ -810,7 +810,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_move(object: *const FerroObject, wh
 /// # Safety
 /// `object` is the address of an object, `parent` too or null.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_tree_parent(object: *const FerroObject, what: i32, parent: *const FerroObject) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_tree_parent(object: *const FerroObject, what: i32, parent: *const FerroObject) -> FerroStatus {
     crate::changes::take_first!();
     // SAFETY: the caller's.
     let (object, parent) = unsafe { ((*object).to_ref(), parent.as_ref().map(FerroObject::to_ref)) };
@@ -834,7 +834,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_parent(object: *const FerroObject, 
 /// # Safety
 /// `object` is the address of an object.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_mirror(object: *const FerroObject) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_mirror(object: *const FerroObject) -> FerroStatus {
     // SAFETY: the caller's.
     let object = unsafe { &*object }.to_ref();
     status_of(|| object.downcast_ref::<Visual>().into_iter().for_each(Visual::invalidate_mirror_transform))
@@ -842,7 +842,7 @@ pub unsafe extern "C" fn ferro_avalonia_mirror(object: *const FerroObject) -> Fe
 
 /// The number of the class the class with the number `class` derives from, 0 for none. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_base_type(class: i64) -> i64 {
+pub extern "C" fn ferro_dotnet_base_type(class: i64) -> i64 {
     let _leaf = leaf();
     ferroui_capi::base_type_of(class)
 }
@@ -853,7 +853,7 @@ pub extern "C" fn ferro_avalonia_base_type(class: i64) -> i64 {
 /// # Safety
 /// `object` and `root` are the addresses of objects, `parent` too or null.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_tree_notify(object: *const FerroObject, is_attached: bool, root: *const FerroObject, parent: *const FerroObject) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_tree_notify(object: *const FerroObject, is_attached: bool, root: *const FerroObject, parent: *const FerroObject) -> FerroStatus {
     crate::changes::take_first!();
     // SAFETY: the caller's.
     let (object, root, parent) = unsafe { ((*object).to_ref(), (*root).to_ref(), parent.as_ref().map(FerroObject::to_ref)) };

@@ -13,7 +13,7 @@ use ferroui_controls::{ContentControl, ContextMenu, Control, Flyout, ItemsContro
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_popup_flyout_base_show_at_core(
+pub unsafe extern "C" fn ferro_dotnet_popup_flyout_base_show_at_core(
     object: FerroHandle,
     placement_target: FerroHandle,
     show_at_pointer: bool,
@@ -33,7 +33,7 @@ pub unsafe extern "C" fn ferro_avalonia_popup_flyout_base_show_at_core(
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_popup_flyout_base_create_presenter(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_popup_flyout_base_create_presenter(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -56,7 +56,7 @@ pub unsafe extern "C" fn ferro_avalonia_popup_flyout_base_create_presenter(objec
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_popup_flyout_base_hide_core(object: FerroHandle, can_cancel: bool, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_popup_flyout_base_hide_core(object: FerroHandle, can_cancel: bool, out: *mut bool) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -67,7 +67,7 @@ pub unsafe extern "C" fn ferro_avalonia_popup_flyout_base_hide_core(object: Ferr
 
 /// Sets the control a flyout is shown at, for a class that shows it itself. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_flyout_base_set_target(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_flyout_base_set_target(object: FerroHandle, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
         shim::object::<FlyoutBase>(object)?.set_target(shim::optional_object::<Control>(value)?);
         Ok(())
@@ -76,7 +76,7 @@ pub extern "C" fn ferro_avalonia_flyout_base_set_target(object: FerroHandle, val
 
 /// Opens a context menu at a control, or at the one it belongs to. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_context_menu_open(object: FerroHandle, control: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_context_menu_open(object: FerroHandle, control: FerroHandle) -> FerroStatus {
     shim::run(|| {
         shim::object::<ContextMenu>(object)?.open_at(shim::optional_object::<Control>(control)?.as_ref());
         Ok(())

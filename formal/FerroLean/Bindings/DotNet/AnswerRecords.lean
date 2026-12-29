@@ -12,7 +12,7 @@
   waits is told before the next one. Then every handler sees the same values in the same order, and leaves the same state.
   Without the rule it does not (`a_value_after_the_event_is_seen`).
 
-  A value .NET gives two properties (`ferro_avalonia_slot_write_both`) is such a list as well: with a callback .NET gave the second
+  A value .NET gives two properties (`ferro_dotnet_slot_write_both`) is such a list as well: with a callback .NET gave the second
   property its value there and ran its handlers after that, so in both ways the acts of the second one come before the event.
 -/
 

@@ -222,7 +222,7 @@ pub(crate) fn describe(value: &dyn Any) -> Option<Vec<f64>> {
 /// # Safety
 /// `out` is writable; `ferro_slice_release` gives the numbers back.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_describe(object: FerroHandle, property: i64, out: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_describe(object: FerroHandle, property: i64, out: *mut FerroSlice) -> FerroStatus {
     let Some(object) = object_of(object) else {
         return FERRO_BAD_HANDLE;
     };
@@ -239,7 +239,7 @@ pub unsafe extern "C" fn ferro_avalonia_describe(object: FerroHandle, property: 
 /// # Safety
 /// `text` has `length` bytes of UTF-8, `out` can be written; `ferro_slice_release` gives the numbers back.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_effect_parse(text: *const c_char, length: i64, out: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_effect_parse(text: *const c_char, length: i64, out: *mut FerroSlice) -> FerroStatus {
     let (false, Ok(length)) = (text.is_null(), usize::try_from(length)) else {
         return FERRO_INVALID_ARGUMENT;
     };

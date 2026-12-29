@@ -234,7 +234,7 @@ static WAITING: AtomicU32 = AtomicU32::new(0);
 
 /// Where the number of the objects FerroUI has let go is, those of all threads. .NET takes those off it that it has read.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_freed_count() -> *const AtomicU32 {
+pub extern "C" fn ferro_dotnet_freed_count() -> *const AtomicU32 {
     &WAITING
 }
 
@@ -267,7 +267,7 @@ fn free(form: Form) {
 
 /// The list of the objects FerroUI has let go. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_freed() -> *const Freed {
+pub extern "C" fn ferro_dotnet_freed() -> *const Freed {
     FREED.with(|freed| *freed as *const Freed)
 }
 

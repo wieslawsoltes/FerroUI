@@ -3,8 +3,8 @@
 
     python3 scripts/conventions/upstream-name.py [<file or folder>...]
 
-The package `FerroUI.Avalonia` is FerroUI's own: the model of its bindings (`formal/FerroLean/Bindings/DotNet`) and the contracts of
-its sources name it, its folder (`bindings/dotnet`) and the code in it. These are left out; every other name is an error.
+The package `FerroUI.DotNet` is FerroUI's own: the model of its bindings (`formal/FerroLean/Bindings/DotNet`) and the contracts of
+its sources name its folder (`bindings/dotnet`) and the code in it. Every upstream name is an error.
 """
 
 import re
@@ -19,13 +19,10 @@ PLACES = ["src", "external", "tests", "samples", "native", "formal", "Cargo.toml
 NAME = re.compile(r"avalonia|axaml|avares|\bavn", re.IGNORECASE)
 # The package, its folder, the module of its model, and what these two write.
 OWN = re.compile(
-    r"FerroUI\.Avalonia(?:\.[A-Za-z]+)*"
-    r"|bindings/dotnet(?:/[\w./`-]*)?"
-    r"|Bindings[./]Avalonia(?:[./][\w./]*)?"
-    r"|(?:lib)?ferroui[_-]avalonia[\w-]*|ferro_avalonia_\w+|FERRO(?:UI)?_AVALONIA_\w+"
-    r"|\bavalonia[._-](?:boundary|budgets|shim)[\w.-]*|--avalonia\b"
+    r"bindings/dotnet(?:/[\w./`-]*)?"
+    r"|\bdotnet[._-](?:boundary|budgets|shim)[\w.-]*|--dotnet\b"
     # The contracts and the checks of the model.
-    r"|\"avalonia\.[a-z0-9_.]+\"|\[avalonia-map\]")
+    r"|\"dotnet\.[a-z0-9_.]+\"|\[dotnet-map\]")
 
 
 def named(text):

@@ -47,38 +47,38 @@ from xml.sax.saxutils import escape as xml_escape
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 MATRIX_PATH = REPO_ROOT / "bindings" / "native-platforms.json"
-AVALONIA_ROOT = REPO_ROOT / "bindings" / "dotnet"
+DOTNET_ROOT = REPO_ROOT / "bindings" / "dotnet"
 SKIA_ROOT = REPO_ROOT / "bindings" / "skia"
 
-CORE_AVALONIA_ASMS = [
-    "FerroUI.Avalonia.Interop",
-    "Avalonia.MicroCom",
-    "Avalonia.Remote.Protocol",
-    "Avalonia.Base",
-    "Avalonia.Controls",
-    "Avalonia.Markup",
-    "Avalonia.Markup.Xaml",
-    "Avalonia.Dialogs",
-    "Avalonia.DesignerSupport",
-    "Avalonia.Metal",
-    "Avalonia.OpenGL",
-    "Avalonia.Vulkan",
-    "Avalonia",
+CORE_FERRO_ASMS = [
+    "FerroUI.DotNet.Interop",
+    "FerroUI.MicroCom",
+    "FerroUI.Remote.Protocol",
+    "FerroUI.Base",
+    "FerroUI.Controls",
+    "FerroUI.Markup",
+    "FerroUI.Markup.Xaml",
+    "FerroUI.Dialogs",
+    "FerroUI.DesignerSupport",
+    "FerroUI.Metal",
+    "FerroUI.OpenGL",
+    "FerroUI.Vulkan",
+    "FerroUI",
 ]
 
-DESKTOP_AVALONIA_ASMS = [
-    "Avalonia.HarfBuzz",
-    "Avalonia.Skia",
-    "Avalonia.FreeDesktop",
-    "Avalonia.FreeDesktop.AtSpi",
-    "Avalonia.X11",
-    "Avalonia.Wayland",
-    "Avalonia.Win32.Automation",
-    "Avalonia.Win32",
-    "Avalonia.Native",
-    "Avalonia.LinuxFramebuffer",
-    "Avalonia.Browser",
-    "Avalonia.Desktop",
+DESKTOP_FERRO_ASMS = [
+    "FerroUI.HarfBuzz",
+    "FerroUI.Skia",
+    "FerroUI.FreeDesktop",
+    "FerroUI.FreeDesktop.AtSpi",
+    "FerroUI.X11",
+    "FerroUI.Wayland",
+    "FerroUI.Win32.Automation",
+    "FerroUI.Win32",
+    "FerroUI.Native",
+    "FerroUI.LinuxFramebuffer",
+    "FerroUI.Browser",
+    "FerroUI.Desktop",
 ]
 
 MANAGED_BAIT_RIDS = [
@@ -162,7 +162,7 @@ def render_per_rid_targets(pkg_id: str, plat: dict, lib_stem: str, staged_files:
         linked = f"""
   <PropertyGroup Condition="'$(PublishAot)' == 'true' and {is_system}">
     <FerroUIIsLinked>true</FerroUIIsLinked>
-  </PropertyGroup>""" if lib_stem == "ferroui_avalonia" else ""
+  </PropertyGroup>""" if lib_stem == "ferroui_dotnet" else ""
         return f"""<Project>{linked}
   <ItemGroup Condition="{is_system}">
     <NativeReference Include="$(MSBuildThisFileDirectory)..\\runtimes\\{rid}\\native\\{static_lib}"
@@ -190,7 +190,7 @@ def render_per_rid_targets(pkg_id: str, plat: dict, lib_stem: str, staged_files:
     # Desktop (Linux/Windows/macOS): an application that is compiled ahead of time for this system has the library in it, where the
     # package brings the archive (FerroUI.DotNet.Deploy.targets).
     static_name = next((f["name"] for f in staged_files if f["role"] == "static"), None)
-    if static_name and lib_stem == "ferroui_avalonia":
+    if static_name and lib_stem == "ferroui_dotnet":
         return f"""<Project>
   <PropertyGroup Condition="'$(PublishAot)' == 'true' and '$(RuntimeIdentifier)' == '{rid}' and '$(FerroUIStaticLibrary)' == ''">
     <FerroUIStaticLibrary>$(MSBuildThisFileDirectory)../static/{rid}/{static_name}</FerroUIStaticLibrary>
@@ -312,10 +312,13 @@ def verify_no_upstream_libskiasharp(out_dir: Path) -> None:
         with zipfile.ZipFile(nupkg, "r") as zf:
             for name in zf.namelist():
                 low = name.lower()
+                base = Path(low).name
                 if "libskiasharp" in low or low.endswith("/skiasharp.dll.so") or "skiasharp.nativeassets" in low:
                     leaks.append(f"{nupkg.name}:{name}")
+                if base.startswith("avalonia") or "ferroui_avalonia" in base:
+                    leaks.append(f"{nupkg.name}:{name}")
     if leaks:
-        raise RuntimeError(f"Upstream libSkiaSharp leaked into packed NuGet(s): {leaks}")
+        raise RuntimeError(f"Disallowed assembly or native library leaked into packed NuGet(s): {leaks}")
 
 
 def pack_native_family(
@@ -557,9 +560,9 @@ def main() -> None:
                 check=True,
             )
         else:
-            print(f"[pack_nuget_suite] Building managed FerroUI.Avalonia.slnx ({args.config})...", flush=True)
+            print(f"[pack_nuget_suite] Building managed FerroUI.DotNet.slnx ({args.config})...", flush=True)
             subprocess.run(
-                [args.dotnet, "build", str(AVALONIA_ROOT / "FerroUI.Avalonia.slnx"), "-c", args.config, "-p:FerroSkiaApiMajor=3", "-v", "minimal", "--nologo"],
+                [args.dotnet, "build", str(DOTNET_ROOT / "FerroUI.DotNet.slnx"), "-c", args.config, "-p:FerroSkiaApiMajor=3", "-v", "minimal", "--nologo"],
                 cwd=REPO_ROOT,
                 check=True,
             )
@@ -592,7 +595,7 @@ def main() -> None:
                 staged_crate=staged["dotnet"],
                 matrix=matrix,
                 dotnet_bin=args.dotnet,
-                pack_host=AVALONIA_ROOT / "packages" / "PackHost.csproj",
+                pack_host=DOTNET_ROOT / "packages" / "PackHost.csproj",
                 config=args.config,
                 out_dir=out_dir,
                 work_dir=work_dir,
@@ -691,45 +694,45 @@ def main() -> None:
             )
 
             if not args.skia_only and av_info is not None:
-                av_host = AVALONIA_ROOT / "packages" / "PackHost.csproj"
+                av_host = DOTNET_ROOT / "packages" / "PackHost.csproj"
                 av_native_umbrella = av_info["umbrella_pkg"]
                 av_os = av_info["os_groups"]
                 sk_os = skia_info["os_groups"]
 
                 # 1. FerroUI.DotNet (pure managed core, zero native dependencies)
                 core_files: list[tuple[str, str]] = []
-                for asm in CORE_AVALONIA_ASMS:
-                    core_files.extend(bait_switch_files(AVALONIA_ROOT, asm, args.config))
+                for asm in CORE_FERRO_ASMS:
+                    core_files.extend(bait_switch_files(DOTNET_ROOT, asm, args.config))
                 core_files.extend(
                     [
                         (
-                            str(AVALONIA_ROOT / "tools/FerroUI.Avalonia.Generators/bin" / args.config / "netstandard2.0/FerroUI.Avalonia.Generators.dll"),
-                            "analyzers/dotnet/cs/FerroUI.Avalonia.Generators.dll",
+                            str(DOTNET_ROOT / "tools/FerroUI.DotNet.Generators/bin" / args.config / "netstandard2.0/FerroUI.DotNet.Generators.dll"),
+                            "analyzers/dotnet/cs/FerroUI.DotNet.Generators.dll",
                         ),
-                        (str(AVALONIA_ROOT / "packages/buildTransitive/FerroUI.DotNet.props"), "buildTransitive/FerroUI.DotNet.props"),
-                        (str(AVALONIA_ROOT / "packages/buildTransitive/FerroUI.DotNet.targets"), "buildTransitive/FerroUI.DotNet.targets"),
-                        (str(AVALONIA_ROOT / "packages/buildTransitive/FerroUI.DotNet.Deploy.targets"), "buildTransitive/FerroUI.DotNet.Deploy.targets"),
-                        (str(AVALONIA_ROOT / "packages/buildTransitive/FerroUI.DotNet.Markup.xml"), "buildTransitive/FerroUI.DotNet.Markup.xml"),
-                        (str(AVALONIA_ROOT / "packages/buildTransitive/FerroUI.DotNet.props"), "build/FerroUI.DotNet.props"),
-                        (str(AVALONIA_ROOT / "packages/buildTransitive/FerroUI.DotNet.targets"), "build/FerroUI.DotNet.targets"),
-                        (str(AVALONIA_ROOT / "packages/buildTransitive/FerroUI.DotNet.Deploy.targets"), "build/FerroUI.DotNet.Deploy.targets"),
-                        (str(AVALONIA_ROOT / "packages/buildTransitive/FerroUI.DotNet.Markup.xml"), "build/FerroUI.DotNet.Markup.xml"),
+                        (str(DOTNET_ROOT / "packages/buildTransitive/FerroUI.DotNet.props"), "buildTransitive/FerroUI.DotNet.props"),
+                        (str(DOTNET_ROOT / "packages/buildTransitive/FerroUI.DotNet.targets"), "buildTransitive/FerroUI.DotNet.targets"),
+                        (str(DOTNET_ROOT / "packages/buildTransitive/FerroUI.DotNet.Deploy.targets"), "buildTransitive/FerroUI.DotNet.Deploy.targets"),
+                        (str(DOTNET_ROOT / "packages/buildTransitive/FerroUI.DotNet.Markup.xml"), "buildTransitive/FerroUI.DotNet.Markup.xml"),
+                        (str(DOTNET_ROOT / "packages/buildTransitive/FerroUI.DotNet.props"), "build/FerroUI.DotNet.props"),
+                        (str(DOTNET_ROOT / "packages/buildTransitive/FerroUI.DotNet.targets"), "build/FerroUI.DotNet.targets"),
+                        (str(DOTNET_ROOT / "packages/buildTransitive/FerroUI.DotNet.Deploy.targets"), "build/FerroUI.DotNet.Deploy.targets"),
+                        (str(DOTNET_ROOT / "packages/buildTransitive/FerroUI.DotNet.Markup.xml"), "build/FerroUI.DotNet.Markup.xml"),
                     ]
                 )
                 emit_managed(
                     av_host,
                     "FerroUI.DotNet",
                     av_version,
-                    "FerroUI for C# and XAML applications on .NET 11, API- and binary-compatible with the official packages 12.2.1, over FerroUI's shared-memory Rust C ABI (pure managed package; pair with FerroUI.DotNet.Desktop, FerroUI.DotNet.Native, or a granular FerroUI.DotNet.Native.<rid>).",
+                    "High-performance cross-platform .NET 11 UI framework over FerroUI's shared-memory Rust C ABI (pure managed package; pair with FerroUI.DotNet.Desktop, FerroUI.DotNet.Native, or a granular FerroUI.DotNet.Native.<rid>).",
                     {"net11.0": [("MicroCom.Runtime", "0.11.7")]},
                     core_files,
-                    "avalonia",
+                    "dotnet",
                 )
 
                 # 2. FerroUI.DotNet.Desktop
                 desktop_files: list[tuple[str, str]] = []
-                for asm in DESKTOP_AVALONIA_ASMS:
-                    desktop_files.extend(bait_switch_files(AVALONIA_ROOT, asm, args.config))
+                for asm in DESKTOP_FERRO_ASMS:
+                    desktop_files.extend(bait_switch_files(DOTNET_ROOT, asm, args.config))
                 desktop_deps = [("FerroUI.DotNet", av_version)]
                 if av_native_umbrella:
                     desktop_deps.append((av_native_umbrella, av_version))
@@ -742,19 +745,19 @@ def main() -> None:
                     "Zero-build desktop backends (X11, Wayland, Win32, macOS Native, LinuxFramebuffer, Browser, Skia, HarfBuzz) for FerroUI.DotNet on .NET 11 with prebuilt multi-platform native dependencies and unified FerroUI.SkiaSharp (zero upstream libSkiaSharp).",
                     {"net11.0": desktop_deps},
                     desktop_files,
-                    "avalonia",
+                    "dotnet",
                 )
 
                 # 3. Single-assembly satellites
                 satellites = [
-                    ("FerroUI.DotNet.Headless", "Avalonia.Headless", "Headless windowing, zero-copy shared-memory framebuffer capture, and input testing for FerroUI.DotNet.", True),
-                    ("FerroUI.DotNet.Themes.Fluent", "Avalonia.Themes.Fluent", "Fluent theme for FerroUI.DotNet backed by native ferroui-themes-fluent.", False),
-                    ("FerroUI.DotNet.Themes.Simple", "Avalonia.Themes.Simple", "Simple theme for FerroUI.DotNet backed by native ferroui-themes-simple.", False),
-                    ("FerroUI.DotNet.Themes.Extras", "FerroUI.Avalonia.Themes.Extras", "Additional FerroUI native themes (WinUI 3, Material Design, macOS) for FerroUI.DotNet.", False),
-                    ("FerroUI.DotNet.Fonts.Inter", "Avalonia.Fonts.Inter", "Embedded Inter font family for FerroUI.DotNet.", False),
-                    ("FerroUI.DotNet.Controls.ColorPicker", "Avalonia.Controls.ColorPicker", "ColorPicker, ColorView, ColorSpectrum, and ColorSlider controls for FerroUI.DotNet.", False),
-                    ("FerroUI.DotNet.Backends", "FerroUI.Avalonia.Backends", "Direct AppBuilder access to all 12 FerroUI windowing backends and 13 rendering backends.", True),
-                    ("FerroUI.DotNet.Crates", "FerroUI.Avalonia.Crates", "Complete .NET 11 access to all 184 FerroUI Rust workspace crates (11,391 public types, 29,969 public functions).", True),
+                    ("FerroUI.DotNet.Headless", "FerroUI.Headless", "Headless windowing, zero-copy shared-memory framebuffer capture, and input testing for FerroUI.DotNet.", True),
+                    ("FerroUI.DotNet.Themes.Fluent", "FerroUI.Themes.Fluent", "Fluent theme for FerroUI.DotNet backed by native ferroui-themes-fluent.", False),
+                    ("FerroUI.DotNet.Themes.Simple", "FerroUI.Themes.Simple", "Simple theme for FerroUI.DotNet backed by native ferroui-themes-simple.", False),
+                    ("FerroUI.DotNet.Themes.Extras", "FerroUI.DotNet.Themes.Extras", "Additional FerroUI native themes (WinUI 3, Material Design, macOS) for FerroUI.DotNet.", False),
+                    ("FerroUI.DotNet.Fonts.Inter", "FerroUI.Fonts.Inter", "Embedded Inter font family for FerroUI.DotNet.", False),
+                    ("FerroUI.DotNet.Controls.ColorPicker", "FerroUI.Controls.ColorPicker", "ColorPicker, ColorView, ColorSpectrum, and ColorSlider controls for FerroUI.DotNet.", False),
+                    ("FerroUI.DotNet.Backends", "FerroUI.DotNet.Backends", "Direct AppBuilder access to all 12 FerroUI windowing backends and 13 rendering backends.", True),
+                    ("FerroUI.DotNet.Crates", "FerroUI.DotNet.Crates", "Complete .NET 11 access to all 184 FerroUI Rust workspace crates (11,391 public types, 29,969 public functions).", True),
                 ]
                 for pkg_id, asm, desc, with_native in satellites:
                     deps = [("FerroUI.DotNet", av_version)]
@@ -767,8 +770,8 @@ def main() -> None:
                         desc,
                         {"net11.0": deps},
                         # The font files are resources of this assembly, and their license goes with them.
-                        bait_switch_files(AVALONIA_ROOT, asm, args.config) + ([(str(REPO_ROOT / "src" / "FerroUI.Fonts.Inter" / "NOTICE.md"), "NOTICE-Inter.md")] if asm == "Avalonia.Fonts.Inter" else []),
-                        "avalonia",
+                        bait_switch_files(DOTNET_ROOT, asm, args.config) + ([(str(REPO_ROOT / "src" / "FerroUI.Fonts.Inter" / "NOTICE.md"), "NOTICE-Inter.md")] if asm == "FerroUI.Fonts.Inter" else []),
+                        "dotnet",
                     )
 
                 # 4. Granular platform-specific managed packages (LinuxFramebuffer, Android, iOS, Browser)
@@ -780,8 +783,8 @@ def main() -> None:
                         av_version,
                         "Granular LinuxFramebuffer (fbdev/DRM) backend for FerroUI.DotNet with Linux-only native dependencies.",
                         {"net11.0": [("FerroUI.DotNet", av_version), (av_os["Linux"], av_version)]},
-                        bait_switch_files(AVALONIA_ROOT, "Avalonia.LinuxFramebuffer", args.config),
-                        "avalonia",
+                        bait_switch_files(DOTNET_ROOT, "FerroUI.LinuxFramebuffer", args.config),
+                        "dotnet",
                     )
                 if "Android" in av_os:
                     ad_deps = [("FerroUI.DotNet", av_version), (av_os["Android"], av_version)]
@@ -795,7 +798,7 @@ def main() -> None:
                         "Granular Android backend for FerroUI.DotNet (.NET Android arm64-v8a, armeabi-v7a & x86_64) with prebuilt native libraries.",
                         {ad_tfm: ad_deps, "net11.0": ad_deps},
                         [(str(placeholder), "lib/net11.0/_._")],
-                        "avalonia",
+                        "dotnet",
                     )
                 if "iOS" in av_os:
                     ios_deps = [("FerroUI.DotNet", av_version), (av_os["iOS"], av_version)]
@@ -809,7 +812,7 @@ def main() -> None:
                         "Granular iOS backend for FerroUI.DotNet (.NET iOS device & Apple Silicon simulator) with prebuilt static native archives.",
                         {ios_tfm: ios_deps, "net11.0": ios_deps},
                         [(str(placeholder), "lib/net11.0/_._")],
-                        "avalonia",
+                        "dotnet",
                     )
                 if "Browser" in av_os:
                     br_deps = [("FerroUI.DotNet", av_version), (av_os["Browser"], av_version)]
@@ -822,8 +825,8 @@ def main() -> None:
                         av_version,
                         "Granular Browser WebAssembly backend for FerroUI.DotNet (.NET WebAssembly) with prebuilt static native archive.",
                         {br_tfm: br_deps, "net11.0": br_deps},
-                        bait_switch_files(AVALONIA_ROOT, "Avalonia.Browser", args.config, include_rids=False),
-                        "avalonia",
+                        bait_switch_files(DOTNET_ROOT, "FerroUI.Browser", args.config, include_rids=False),
+                        "dotnet",
                     )
 
     verify_no_upstream_libskiasharp(out_dir)

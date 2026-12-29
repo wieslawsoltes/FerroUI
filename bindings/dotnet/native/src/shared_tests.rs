@@ -5,8 +5,8 @@ use crate::managed_calls::{ManagedCallbacks, HOOK_MEASURE_INVALIDATED};
 use crate::managed_object::{Form, ManagedObject, PLACE_BITS};
 use crate::records::{record_of, Record};
 use crate::shared::{answers, changes, ranges, slots};
-use crate::slots::{ferro_avalonia_property, ferro_avalonia_slot_clear, ferro_avalonia_slot_read, ferro_avalonia_slot_write, PropertyForm, PropertyPlace, SlotProperty, OBJECT};
-use crate::store::{ferro_avalonia_store_end, ferro_avalonia_store_next, ferro_avalonia_store_open, ferro_avalonia_store_set};
+use crate::slots::{ferro_dotnet_property, ferro_dotnet_slot_clear, ferro_dotnet_slot_read, ferro_dotnet_slot_write, PropertyForm, PropertyPlace, SlotProperty, OBJECT};
+use crate::store::{ferro_dotnet_store_end, ferro_dotnet_store_next, ferro_dotnet_store_open, ferro_dotnet_store_set};
 use ferroui_base::data::BindingPriority;
 use ferroui_base::language_binding::MEASURE;
 use ferroui_base::layout::Layoutable;
@@ -21,17 +21,17 @@ const NUMBER: u32 = 2;
 
 /// A property of .NET with this kind of values, as one registers it.
 pub(crate) fn property(name: &str, kind: u32, flags: u32, number: i32) -> SlotProperty {
-    let (owner, none) = ("Avalonia.Controls.Border", [0u64; 4]);
+    let (owner, none) = ("FerroUI.Controls.Border", [0u64; 4]);
     let form = PropertyForm { class: class("Border", 0), default: none.as_ptr().cast(), first: std::ptr::null(), kind, flags, number };
     let mut place = std::mem::MaybeUninit::<PropertyPlace>::uninit();
     // SAFETY: the names have their lengths, the default is a value of every kind, and there is room for the answer.
     unsafe {
-        assert!(ferro_avalonia_property(owner.as_ptr().cast(), owner.len() as i32, name.as_ptr().cast(), name.len() as i32, &form, place.as_mut_ptr()));
+        assert!(ferro_dotnet_property(owner.as_ptr().cast(), owner.len() as i32, name.as_ptr().cast(), name.len() as i32, &form, place.as_mut_ptr()));
         place.assume_init().slot
     }
 }
 
-/// What a number is to .NET (`AvaloniaObject.GetValue`).
+/// What a number is to .NET (`FerroObject.GetValue`).
 fn read(element: &Element, of: &SlotProperty) -> f64 {
     let mut room = [0u64; 4];
     // SAFETY: the addresses are those of an object and a property, and there is room for a value of every kind.
@@ -41,7 +41,7 @@ fn read(element: &Element, of: &SlotProperty) -> f64 {
             return slots::at(element.at(), slot).cast::<f64>().read_unaligned();
         }
         if slots::has_elsewhere(element.at(), of.id) {
-            assert!(ferro_avalonia_slot_read(element.at(), of.address, of.kind, room.as_mut_ptr().cast()) >= 0);
+            assert!(ferro_dotnet_slot_read(element.at(), of.address, of.kind, room.as_mut_ptr().cast()) >= 0);
             return f64::from_bits(room[0]);
         }
         let seen = if of.seen.is_null() { std::ptr::null_mut() } else { slots::inherited(element.at(), of) };
@@ -49,20 +49,20 @@ fn read(element: &Element, of: &SlotProperty) -> f64 {
     }
 }
 
-/// Gives a property a number as .NET does (`AvaloniaObject.Write`): whether FerroUI was not asked.
+/// Gives a property a number as .NET does (`FerroObject.Write`): whether FerroUI was not asked.
 fn write(element: &Element, of: &SlotProperty, value: f64) -> bool {
     let (mut room, before) = ([value.to_bits(), 0, 0, 0], read(element, of));
     let record = record_of(&element.object).unwrap();
     // SAFETY: as above, and the record and the answers live as long as the program.
     unsafe {
         let slot = slots::slot_of(element.at(), of.id);
-        let answer = crate::changes::ferro_avalonia_quiet(element.at(), of.address, of.answers, of.kind, 0);
+        let answer = crate::changes::ferro_dotnet_quiet(element.at(), of.address, of.answers, of.kind, 0);
         let known = answers::of(of.answers, record.class());
         assert!(known == 0 || known == answer);
         let how = if answer < 0 || record.is_watched(of.id) { slots::LEFT } else { slots::put(element.at(), of, room.as_mut_ptr(), 8, slot, answer) };
         match how {
             slots::LEFT => {
-                assert!(ferro_avalonia_slot_write(element.at(), of.address, of.kind, room.as_ptr().cast(), 0, std::ptr::null_mut()) >= 0);
+                assert!(ferro_dotnet_slot_write(element.at(), of.address, of.kind, room.as_ptr().cast(), 0, std::ptr::null_mut()) >= 0);
                 return false;
             }
             slots::SAME => assert_eq!(before, value),
@@ -105,36 +105,36 @@ pub(crate) fn what_dotnet_does_in_the_memory_is_what_ferroui_has() {
             unsafe {
                 match below(9) {
                     0..=3 => *if write(element, of, value[0]) { &mut alone } else { &mut asked } += 1,
-                    4 => assert!(ferro_avalonia_slot_write(element.at(), of.address, of.kind, address, 0, std::ptr::null_mut()) >= 0),
-                    5 => assert!(ferro_avalonia_slot_clear(element.at(), of.address, std::ptr::null_mut()) >= 0),
+                    4 => assert!(ferro_dotnet_slot_write(element.at(), of.address, of.kind, address, 0, std::ptr::null_mut()) >= 0),
+                    5 => assert!(ferro_dotnet_slot_clear(element.at(), of.address, std::ptr::null_mut()) >= 0),
                     6 => {
-                        let source = ferro_avalonia_store_open(element.at(), of.address, of.kind, BindingPriority::Style as i32, &Form::default());
-                        assert!(ferro_avalonia_store_next(source, 2, address, std::ptr::null_mut()) >= 0);
+                        let source = ferro_dotnet_store_open(element.at(), of.address, of.kind, BindingPriority::Style as i32, &Form::default());
+                        assert!(ferro_dotnet_store_next(source, 2, address, std::ptr::null_mut()) >= 0);
                         sources.push(source);
                     }
                     7 => {
                         let (local, mut number) = (slots::slot_of(element.at(), of.id) >= 0, 0);
-                        assert!(ferro_avalonia_store_set(element.at(), of.address, of.kind, BindingPriority::Style as i32, address, std::ptr::null_mut(), &mut number, std::ptr::null_mut()) >= 0);
+                        assert!(ferro_dotnet_store_set(element.at(), of.address, of.kind, BindingPriority::Style as i32, address, std::ptr::null_mut(), &mut number, std::ptr::null_mut()) >= 0);
                         assert_ne!(number, 0);
                         // A local value stays in its slot, where .NET goes on writing it.
                         assert!(!local || slots::slot_of(element.at(), of.id) >= 0);
                         sources.push(number);
                     }
-                    _ => drop(sources.pop().map(|source| ferro_avalonia_store_end(source, std::ptr::null_mut()))),
+                    _ => drop(sources.pop().map(|source| ferro_dotnet_store_end(source, std::ptr::null_mut()))),
                 }
             }
             for (place, element) in elements.iter().enumerate() {
                 for of in &properties {
                     let mut room = [0u64; 4];
                     // SAFETY: as above, with room for a value of every kind.
-                    assert!(unsafe { ferro_avalonia_slot_read(element.at(), of.address, of.kind, room.as_mut_ptr().cast()) } >= 0);
+                    assert!(unsafe { ferro_dotnet_slot_read(element.at(), of.address, of.kind, room.as_mut_ptr().cast()) } >= 0);
                     assert_eq!(read(element, of), f64::from_bits(room[0]), "property {} of element {place} after step {step}", of.id);
                 }
             }
         }
         for source in sources {
             // SAFETY: a source of this thread, which ends once.
-            unsafe { ferro_avalonia_store_end(source, std::ptr::null_mut()) };
+            unsafe { ferro_dotnet_store_end(source, std::ptr::null_mut()) };
         }
         crate::changes::take();
         elements.iter().for_each(Element::release);
@@ -150,7 +150,7 @@ pub(crate) fn a_place_is_for_another_object_where_nobody_else_has_it() {
     assert_eq!((form.number, form.holder(), form.place()), (1 << 20 << PLACE_BITS | 3, 1 << 20, 3));
     // SAFETY: the addresses are those of an object, a property and a form.
     unsafe {
-        assert!(ferro_avalonia_slot_write(element.at(), of.address, of.kind, (&raw const form).cast(), 0, std::ptr::null_mut()) >= 0);
+        assert!(ferro_dotnet_slot_write(element.at(), of.address, of.kind, (&raw const form).cast(), 0, std::ptr::null_mut()) >= 0);
         let slot = slots::slot_of(element.at(), of.id);
         let place = slots::place_at(element.at(), slot, of.id);
         assert!(!place.is_null() && *place == form);
@@ -206,7 +206,7 @@ unsafe extern "C" fn has_to_be_measured(data: *mut c_void) {
 pub(crate) fn what_waits_is_given_in_the_order_it_was_written() {
     let calls = ManagedCallbacks { measure_invalidated: has_to_be_measured, ..ManagedCallbacks::none() };
     // SAFETY: the functions live as long as the process.
-    assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
+    assert_eq!(unsafe { crate::managed::ferro_dotnet_managed_callbacks(&calls) }, FERRO_OK);
     crate::changes::take();
     let of = class("Border", HOOK_MEASURE_INVALIDATED);
     let elements: [Element; 5] = std::array::from_fn(|_| make(of));

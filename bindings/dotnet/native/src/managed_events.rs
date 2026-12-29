@@ -1488,85 +1488,85 @@ pub(crate) unsafe fn patch_asked(table: *mut u8, object: &FerroObject, hooks: u3
 
 /// `on_click` of the class `Button` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_button_on_click(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_button_on_click(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<Button>().map(|this| (original(this).on_click)(this)).is_some())
 }
 
 /// `open_flyout` of the class `Button` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_button_open_flyout(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_button_open_flyout(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<Button>().map(|this| (original(this).open_flyout)(this)).is_some())
 }
 
 /// `close_flyout` of the class `Button` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_button_close_flyout(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_button_close_flyout(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<Button>().map(|this| (original(this).close_flyout)(this)).is_some())
 }
 
 /// `on_flyout_opened` of the class `Button` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_button_on_flyout_opened(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_button_on_flyout_opened(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<Button>().map(|this| (original(this).on_flyout_opened)(this)).is_some())
 }
 
 /// `on_flyout_closed` of the class `Button` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_button_on_flyout_closed(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_button_on_flyout_closed(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<Button>().map(|this| (original(this).on_flyout_closed)(this)).is_some())
 }
 
 /// `toggle` of the class `ToggleButton` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_toggle_button_toggle(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_toggle_button_toggle(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<ToggleButton>().map(|this| (original(this).toggle)(this)).is_some())
 }
 
 /// `on_click_primary` of the class `SplitButton` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_split_button_on_click_primary(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_split_button_on_click_primary(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<SplitButton>().map(|this| (original(this).on_click_primary)(this, None)).is_some())
 }
 
 /// `on_click_secondary` of the class `SplitButton` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_split_button_on_click_secondary(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_split_button_on_click_secondary(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<SplitButton>().map(|this| (original(this).on_click_secondary)(this, None)).is_some())
 }
 
 /// `on_flyout_opened` of the class `SplitButton` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_split_button_on_flyout_opened(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_split_button_on_flyout_opened(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<SplitButton>().map(|this| (original(this).on_flyout_opened)(this)).is_some())
 }
 
 /// `on_flyout_closed` of the class `SplitButton` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_split_button_on_flyout_closed(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_split_button_on_flyout_closed(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<SplitButton>().map(|this| (original(this).on_flyout_closed)(this)).is_some())
 }
 
 /// `apply_template` of the class `ContentPresenter` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_content_presenter_apply_template(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_content_presenter_apply_template(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<ContentPresenter>().map(|this| this.apply_template()).is_some())
 }
 
 /// `apply_template` of the class `TemplatedControl` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_templated_control_apply_template(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_templated_control_apply_template(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<TemplatedControl>().map(|this| this.apply_template()).is_some())
 }
 
 /// `apply_template` of the class `ItemsPresenter` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_items_presenter_apply_template(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_items_presenter_apply_template(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<ItemsPresenter>().map(|this| this.apply_template()).is_some())
 }
 
 /// `request_next_frame_rendering` of the class `OpenGlControlBase` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_open_gl_control_base_request_next_frame_rendering(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_open_gl_control_base_request_next_frame_rendering(element: FerroHandle) -> FerroStatus {
     #[cfg(feature = "opengl")]
     {
         crate::managed_input::run_member(element, |object| object.downcast_ref::<OpenGlControlBase>().map(|this| this.request_next_frame_rendering()).is_some())
@@ -1583,7 +1583,7 @@ pub extern "C" fn ferro_avalonia_member_open_gl_control_base_request_next_frame_
 /// # Safety
 /// `value` is a value of the type the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_color_view_on_coerce_color(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_color_view_on_coerce_color(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     #[cfg(feature = "color-picker")]
     {
         // SAFETY: the caller's: a value of the type lies there.
@@ -1601,7 +1601,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_color_view_on_coerce_color(elemen
 /// # Safety
 /// `value` is a value of the type the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_color_view_on_coerce_hsv_color(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_color_view_on_coerce_hsv_color(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     #[cfg(feature = "color-picker")]
     {
         // SAFETY: the caller's: a value of the type lies there.
@@ -1616,7 +1616,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_color_view_on_coerce_hsv_color(el
 
 /// `raise_color_changed` of the class `ColorSpectrum` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_color_spectrum_raise_color_changed(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_color_spectrum_raise_color_changed(element: FerroHandle) -> FerroStatus {
     #[cfg(feature = "color-picker")]
     {
         crate::managed_input::run_member(element, |object| object.downcast_ref::<ColorSpectrum>().map(|this| this.raise_color_changed()).is_some())
@@ -1630,37 +1630,37 @@ pub extern "C" fn ferro_avalonia_member_color_spectrum_raise_color_changed(eleme
 
 /// What the class `InputElement` of FerroUI answers for `is_enabled_core`, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_input_element_is_enabled_core(element: FerroHandle) -> bool {
+pub extern "C" fn ferro_dotnet_member_input_element_is_enabled_core(element: FerroHandle) -> bool {
     crate::managed_input::ask_member(element, |object| object.downcast_ref::<InputElement>().is_some_and(|this| (original(this).is_enabled_core)(this)))
 }
 
 /// What the class `Visual` of FerroUI answers for `bypass_flow_direction_policies`, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_visual_bypass_flow_direction_policies(element: FerroHandle) -> bool {
+pub extern "C" fn ferro_dotnet_member_visual_bypass_flow_direction_policies(element: FerroHandle) -> bool {
     crate::managed_input::ask_member(element, |object| object.downcast_ref::<Visual>().is_some_and(|this| (original(this).bypass_flow_direction_policies)(this)))
 }
 
 /// `open` of the class `MenuBase` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_menu_base_open(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_menu_base_open(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<MenuBase>().map(|this| (original(this).open)(this)).is_some())
 }
 
 /// `close` of the class `MenuBase` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_menu_base_close(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_menu_base_close(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<MenuBase>().map(|this| (original(this).close)(this)).is_some())
 }
 
 /// `update_active_page` of the class `Page` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_page_update_active_page(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_page_update_active_page(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<Page>().map(|this| (original(this).update_active_page)(this)).is_some())
 }
 
 /// `update_content_safe_area_padding` of the class `Page` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_page_update_content_safe_area_padding(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_page_update_content_safe_area_padding(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<Page>().map(|this| (original(this).update_content_safe_area_padding)(this)).is_some())
 }
 
@@ -1669,7 +1669,7 @@ pub extern "C" fn ferro_avalonia_member_page_update_content_safe_area_padding(el
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_page_on_system_back_button_pressed(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_page_on_system_back_button_pressed(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<Page>().map(|this| crate::managed_input::answer_with(value, |(): ()| (original(this).on_system_back_button_pressed)(this))).is_some()) }
 }
@@ -1679,7 +1679,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_page_on_system_back_button_presse
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_multi_page_update_active_page_with(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_multi_page_update_active_page_with(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<MultiPage>().map(|this| crate::managed_input::answer_with(value, |(navigation_type,): (ferroui_controls::NavigationType,)| (original(this).update_active_page_with)(this, navigation_type))).is_some()) }
 }
@@ -1689,7 +1689,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_multi_page_update_active_page_wit
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_track_value_from_point(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_track_value_from_point(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<Track>().map(|this| crate::managed_input::answer_with(value, |(point,): (ferroui_base::Point,)| (original(this).value_from_point)(this, point))).is_some()) }
 }
@@ -1699,7 +1699,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_track_value_from_point(element: F
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_track_value_from_distance(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_track_value_from_distance(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<Track>().map(|this| crate::managed_input::answer_with(value, |(horizontal, vertical,): (f64, f64,)| (original(this).value_from_distance)(this, horizontal, vertical))).is_some()) }
 }
@@ -1709,7 +1709,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_track_value_from_distance(element
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_expander_on_coerce_is_expanded(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_expander_on_coerce_is_expanded(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<Expander>().map(|this| crate::managed_input::answer_with(value, |(value,): (bool,)| (original(this).on_coerce_is_expanded)(this, value))).is_some()) }
 }
@@ -1719,7 +1719,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_expander_on_coerce_is_expanded(el
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_split_view_on_coerce_is_pane_open(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_split_view_on_coerce_is_pane_open(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<SplitView>().map(|this| crate::managed_input::answer_with(value, |(value,): (bool,)| (original(this).on_coerce_is_pane_open)(this, value))).is_some()) }
 }
@@ -1729,7 +1729,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_split_view_on_coerce_is_pane_open
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_numeric_up_down_on_coerce_increment(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_numeric_up_down_on_coerce_increment(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<NumericUpDown>().map(|this| crate::managed_input::answer_with(value, |(base_value,): (ferroui_base::utilities::Decimal,)| (original(this).on_coerce_increment)(this, base_value))).is_some()) }
 }
@@ -1739,7 +1739,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_numeric_up_down_on_coerce_increme
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_numeric_up_down_on_coerce_maximum(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_numeric_up_down_on_coerce_maximum(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<NumericUpDown>().map(|this| crate::managed_input::answer_with(value, |(base_value,): (ferroui_base::utilities::Decimal,)| (original(this).on_coerce_maximum)(this, base_value))).is_some()) }
 }
@@ -1749,7 +1749,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_numeric_up_down_on_coerce_maximum
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_numeric_up_down_on_coerce_minimum(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_numeric_up_down_on_coerce_minimum(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<NumericUpDown>().map(|this| crate::managed_input::answer_with(value, |(base_value,): (ferroui_base::utilities::Decimal,)| (original(this).on_coerce_minimum)(this, base_value))).is_some()) }
 }
@@ -1759,7 +1759,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_numeric_up_down_on_coerce_minimum
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_numeric_up_down_on_coerce_value(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_numeric_up_down_on_coerce_value(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<NumericUpDown>().map(|this| crate::managed_input::answer_with(value, |(base_value,): (Option<ferroui_base::utilities::Decimal>,)| (original(this).on_coerce_value)(this, base_value))).is_some()) }
 }
@@ -1769,7 +1769,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_numeric_up_down_on_coerce_value(e
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_selecting_multi_page_apply_selected_index(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_selecting_multi_page_apply_selected_index(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<SelectingMultiPage>().map(|this| crate::managed_input::answer_with(value, |(index,): (i32,)| (original(this).apply_selected_index)(this, index))).is_some()) }
 }
@@ -1779,7 +1779,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_selecting_multi_page_apply_select
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_native_control_host_create_native_control_core(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_native_control_host_create_native_control_core(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<NativeControlHost>().map(|this| crate::managed_input::answer_with(value, |(parent,): (std::rc::Rc<dyn ferroui_base::platform::IPlatformHandle>,)| (original(this).create_native_control_core)(this, parent))).is_some()) }
 }
@@ -1789,7 +1789,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_native_control_host_create_native
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_native_control_host_destroy_native_control_core(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_native_control_host_destroy_native_control_core(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<NativeControlHost>().map(|this| crate::managed_input::answer_with(value, |(control,): (std::rc::Rc<dyn ferroui_base::platform::IPlatformHandle>,)| (original(this).destroy_native_control_core)(this, control))).is_some()) }
 }
@@ -1799,7 +1799,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_native_control_host_destroy_nativ
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_control_get_template_focus_target(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_control_get_template_focus_target(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<Control>().map(|this| crate::managed_input::answer_with(value, |(): ()| (original(this).get_template_focus_target)(this))).is_some()) }
 }
@@ -1809,7 +1809,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_control_get_template_focus_target
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_grid_splitter_get_parent_grid(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_grid_splitter_get_parent_grid(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<GridSplitter>().map(|this| crate::managed_input::answer_with(value, |(): ()| (original(this).get_parent_grid)(this))).is_some()) }
 }
@@ -1819,7 +1819,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_grid_splitter_get_parent_grid(ele
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_grid_splitter_get_properties_value_source(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_grid_splitter_get_properties_value_source(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<GridSplitter>().map(|this| crate::managed_input::answer_with(value, |(): ()| (original(this).get_properties_value_source)(this))).is_some()) }
 }
@@ -1829,7 +1829,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_grid_splitter_get_properties_valu
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_spinner_on_valid_spin_direction_changed(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_spinner_on_valid_spin_direction_changed(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<Spinner>().map(|this| crate::managed_input::answer_with(value, |(old_value, new_value,): (ferroui_controls::ValidSpinDirections, ferroui_controls::ValidSpinDirections,)| (original(this).on_valid_spin_direction_changed)(this, old_value, new_value))).is_some()) }
 }
@@ -1839,7 +1839,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_spinner_on_valid_spin_direction_c
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_button_spinner_on_allow_spin_changed(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_button_spinner_on_allow_spin_changed(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<ButtonSpinner>().map(|this| crate::managed_input::answer_with(value, |(old_value, new_value,): (bool, bool,)| (original(this).on_allow_spin_changed)(this, old_value, new_value))).is_some()) }
 }
@@ -1849,7 +1849,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_button_spinner_on_allow_spin_chan
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_numeric_up_down_on_format_string_changed(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_numeric_up_down_on_format_string_changed(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<NumericUpDown>().map(|this| crate::managed_input::answer_with(value, |(old_value, new_value,): (String, String,)| (original(this).on_format_string_changed)(this, &old_value, &new_value))).is_some()) }
 }
@@ -1859,7 +1859,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_numeric_up_down_on_format_string_
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_numeric_up_down_on_increment_changed(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_numeric_up_down_on_increment_changed(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<NumericUpDown>().map(|this| crate::managed_input::answer_with(value, |(old_value, new_value,): (ferroui_base::utilities::Decimal, ferroui_base::utilities::Decimal,)| (original(this).on_increment_changed)(this, old_value, new_value))).is_some()) }
 }
@@ -1869,7 +1869,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_numeric_up_down_on_increment_chan
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_numeric_up_down_on_is_read_only_changed(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_numeric_up_down_on_is_read_only_changed(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<NumericUpDown>().map(|this| crate::managed_input::answer_with(value, |(old_value, new_value,): (bool, bool,)| (original(this).on_is_read_only_changed)(this, old_value, new_value))).is_some()) }
 }
@@ -1879,7 +1879,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_numeric_up_down_on_is_read_only_c
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_numeric_up_down_on_maximum_changed(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_numeric_up_down_on_maximum_changed(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<NumericUpDown>().map(|this| crate::managed_input::answer_with(value, |(old_value, new_value,): (ferroui_base::utilities::Decimal, ferroui_base::utilities::Decimal,)| (original(this).on_maximum_changed)(this, old_value, new_value))).is_some()) }
 }
@@ -1889,7 +1889,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_numeric_up_down_on_maximum_change
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_numeric_up_down_on_minimum_changed(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_numeric_up_down_on_minimum_changed(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<NumericUpDown>().map(|this| crate::managed_input::answer_with(value, |(old_value, new_value,): (ferroui_base::utilities::Decimal, ferroui_base::utilities::Decimal,)| (original(this).on_minimum_changed)(this, old_value, new_value))).is_some()) }
 }
@@ -1899,7 +1899,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_numeric_up_down_on_minimum_change
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_numeric_up_down_on_text_changed(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_numeric_up_down_on_text_changed(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<NumericUpDown>().map(|this| crate::managed_input::answer_with(value, |(old_value, new_value,): (Option<String>, Option<String>,)| (original(this).on_text_changed)(this, old_value.as_deref(), new_value.as_deref()))).is_some()) }
 }
@@ -1909,26 +1909,26 @@ pub unsafe extern "C" fn ferro_avalonia_member_numeric_up_down_on_text_changed(e
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_numeric_up_down_on_value_changed(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_numeric_up_down_on_value_changed(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<NumericUpDown>().map(|this| crate::managed_input::answer_with(value, |(old_value, new_value,): (Option<ferroui_base::utilities::Decimal>, Option<ferroui_base::utilities::Decimal>,)| (original(this).on_value_changed)(this, old_value, new_value))).is_some()) }
 }
 
 /// `on_number_format_changed` of the class `NumericUpDown` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_numeric_up_down_on_number_format_changed(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_numeric_up_down_on_number_format_changed(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<NumericUpDown>().map(|this| (original(this).on_number_format_changed)(this, None, None)).is_some())
 }
 
 /// `on_text_converter_changed` of the class `NumericUpDown` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_numeric_up_down_on_text_converter_changed(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_numeric_up_down_on_text_converter_changed(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<NumericUpDown>().map(|this| (original(this).on_text_converter_changed)(this, None, None)).is_some())
 }
 
 /// `on_is_checked_changed` of the class `ToggleSplitButton` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_toggle_split_button_on_is_checked_changed(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_toggle_split_button_on_is_checked_changed(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<ToggleSplitButton>().map(|this| (original(this).on_is_checked_changed)(this)).is_some())
 }
 
@@ -1937,7 +1937,7 @@ pub extern "C" fn ferro_avalonia_member_toggle_split_button_on_is_checked_change
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_text_box_coerce_text(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_text_box_coerce_text(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<TextBox>().map(|this| crate::managed_input::answer_with(value, |(value,): (Option<String>,)| (original(this).coerce_text)(this, value))).is_some()) }
 }
@@ -1947,7 +1947,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_text_box_coerce_text(element: Fer
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_canvas_arrange_child(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_canvas_arrange_child(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<Canvas>().map(|this| crate::managed_input::answer_with(value, |(child, final_size,): (ferroui_base::Ref<ferroui_controls::Control>, ferroui_base::Size,)| (original(this).arrange_child)(this, &child, final_size))).is_some()) }
 }
@@ -1957,38 +1957,38 @@ pub unsafe extern "C" fn ferro_avalonia_member_canvas_arrange_child(element: Fer
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_stack_panel_get_control_in_direction(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_stack_panel_get_control_in_direction(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<StackPanel>().map(|this| crate::managed_input::answer_with(value, |(direction, from,): (ferroui_base::input::NavigationDirection, Option<ferroui_base::Ref<ferroui_controls::Control>>,)| (original(this).get_control_in_direction)(this, direction, from.as_ref()))).is_some()) }
 }
 
 /// `on_geometry_changed` of the class `Shape` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_shape_on_geometry_changed(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_shape_on_geometry_changed(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<Shape>().map(|this| (original(this).on_geometry_changed)(this)).is_some())
 }
 
 /// `is_visible_changed` of the class `WindowBase` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_window_base_is_visible_changed(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_window_base_is_visible_changed(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<WindowBase>().map(|this| crate::managed_input::again(|e| (original(this).is_visible_changed)(this, e))).is_some())
 }
 
 /// `can_execute_changed` of the class `Button` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_button_can_execute_changed(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_button_can_execute_changed(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<Button>().map(|this| ferroui_controls::as_command_source(this.upcast()).iter().for_each(|source| source.can_execute_changed())).is_some())
 }
 
 /// `can_execute_changed` of the class `MenuItem` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_menu_item_can_execute_changed(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_menu_item_can_execute_changed(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<MenuItem>().map(|this| ferroui_controls::as_command_source(this.upcast()).iter().for_each(|source| source.can_execute_changed())).is_some())
 }
 
 /// `can_execute_changed` of the class `SplitButton` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_split_button_can_execute_changed(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_split_button_can_execute_changed(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<SplitButton>().map(|this| ferroui_controls::as_command_source(this.upcast()).iter().for_each(|source| source.can_execute_changed())).is_some())
 }
 
@@ -1997,7 +1997,7 @@ pub extern "C" fn ferro_avalonia_member_split_button_can_execute_changed(element
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_layoutable_measure_core(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_layoutable_measure_core(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<Layoutable>().map(|this| crate::managed_input::answer_with(value, |(available_size,): (ferroui_base::Size,)| (original(this).measure_core)(this, available_size))).is_some()) }
 }
@@ -2007,7 +2007,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_layoutable_measure_core(element: 
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_layoutable_arrange_core(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_layoutable_arrange_core(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<Layoutable>().map(|this| crate::managed_input::answer_with(value, |(final_rect,): (ferroui_base::Rect,)| crate::managed::arrange_core_slot(this, final_rect))).is_some()) }
 }
@@ -2017,7 +2017,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_layoutable_arrange_core(element: 
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_input_element_get_next_tab_stop_override(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_input_element_get_next_tab_stop_override(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<InputElement>().map(|this| crate::managed_input::answer_with(value, |(): ()| (original(this).get_next_tab_stop_override)(this))).is_some()) }
 }
@@ -2027,7 +2027,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_input_element_get_next_tab_stop_o
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_input_element_get_previous_tab_stop_override(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_input_element_get_previous_tab_stop_override(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<InputElement>().map(|this| crate::managed_input::answer_with(value, |(): ()| (original(this).get_previous_tab_stop_override)(this))).is_some()) }
 }
@@ -2037,7 +2037,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_input_element_get_previous_tab_st
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_input_element_get_first_focusable_element_override(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_input_element_get_first_focusable_element_override(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<InputElement>().map(|this| crate::managed_input::answer_with(value, |(): ()| (original(this).get_first_focusable_element_override)(this))).is_some()) }
 }
@@ -2047,7 +2047,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_input_element_get_first_focusable
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_input_element_get_last_focusable_element_override(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_input_element_get_last_focusable_element_override(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<InputElement>().map(|this| crate::managed_input::answer_with(value, |(): ()| (original(this).get_last_focusable_element_override)(this))).is_some()) }
 }
@@ -2057,7 +2057,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_input_element_get_last_focusable_
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_input_element_process_tab_stop_override(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_input_element_process_tab_stop_override(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<InputElement>().map(|this| crate::managed_input::answer_with(value, |(focused_element, candidate_tab_stop_element, is_reverse, did_cycle_focus_at_root_visual, mut new_tab_stop,): (Option<ferroui_base::Ref<ferroui_base::input::InputElement>>, Option<ferroui_base::Ref<ferroui_base::input::InputElement>>, bool, bool, Option<ferroui_base::Ref<ferroui_base::input::InputElement>>,)| { let answer = (original(this).process_tab_stop_override)(this, focused_element.as_ref(), candidate_tab_stop_element.as_ref(), is_reverse, did_cycle_focus_at_root_visual, &mut new_tab_stop); (answer, new_tab_stop) })).is_some()) }
 }
@@ -2067,14 +2067,14 @@ pub unsafe extern "C" fn ferro_avalonia_member_input_element_process_tab_stop_ov
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_input_element_process_candidate_tab_stop_override(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_input_element_process_candidate_tab_stop_override(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<InputElement>().map(|this| crate::managed_input::answer_with(value, |(focused_element, candidate_tab_stop_element, overriden_candidate_tab_stop_element, is_reverse, mut new_tab_stop,): (Option<ferroui_base::Ref<ferroui_base::input::InputElement>>, Option<ferroui_base::Ref<ferroui_base::input::InputElement>>, Option<ferroui_base::Ref<ferroui_base::input::InputElement>>, bool, Option<ferroui_base::Ref<ferroui_base::input::InputElement>>,)| { let answer = (original(this).process_candidate_tab_stop_override)(this, focused_element.as_ref(), candidate_tab_stop_element.as_ref(), overriden_candidate_tab_stop_element.as_ref(), is_reverse, &mut new_tab_stop); (answer, new_tab_stop) })).is_some()) }
 }
 
 /// `apply_template` of the class `Layoutable` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_layoutable_apply_template(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_layoutable_apply_template(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<Layoutable>().map(|this| (original(this).apply_template)(this)).is_some())
 }
 
@@ -2083,7 +2083,7 @@ pub extern "C" fn ferro_avalonia_member_layoutable_apply_template(element: Ferro
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_text_block_create_text_layout(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_text_block_create_text_layout(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<TextBlock>().map(|this| crate::managed_input::answer_with(value, |(text,): (Option<String>,)| (original(this).create_text_layout)(this, text.as_deref()))).is_some()) }
 }
@@ -2093,7 +2093,7 @@ pub unsafe extern "C" fn ferro_avalonia_member_text_block_create_text_layout(ele
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_text_block_render_text_layout(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_text_block_render_text_layout(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<TextBlock>().map(|this| crate::managed_input::answer_with(value, |(context, origin,): (crate::custom_draw::Drawing, ferroui_base::Point,)| context.draw(|context| (original(this).render_text_layout)(this, context, origin)))).is_some()) }
 }
@@ -2103,26 +2103,26 @@ pub unsafe extern "C" fn ferro_avalonia_member_text_block_render_text_layout(ele
 /// # Safety
 /// `value` is the room of the call ([`crate::managed_input::ROOM`]), with what the member takes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_text_presenter_create_text_layout(element: FerroHandle, value: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_member_text_presenter_create_text_layout(element: FerroHandle, value: *mut c_void) -> FerroStatus {
     // SAFETY: the caller's: .NET has the room for all of them.
     unsafe { crate::managed_input::run_member_with(element, value, |object, value| object.downcast_ref::<TextPresenter>().map(|this| crate::managed_input::answer_with(value, |(): ()| (original(this).create_text_layout)(this))).is_some()) }
 }
 
 /// `invalidate_text_layout` of the class `TextPresenter` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_text_presenter_invalidate_text_layout(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_text_presenter_invalidate_text_layout(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<TextPresenter>().map(|this| (original(this).invalidate_text_layout)(this)).is_some())
 }
 
 /// `hide` of the class `WindowBase` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_window_base_hide(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_window_base_hide(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<WindowBase>().map(|this| (original(this).hide)(this)).is_some())
 }
 
 /// `show` of the class `WindowBase` of FerroUI, whatever overrides it in .NET. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_member_window_base_show(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_member_window_base_show(element: FerroHandle) -> FerroStatus {
     crate::managed_input::run_member(element, |object| object.downcast_ref::<WindowBase>().map(|this| (original(this).show)(this)).is_some())
 }
 

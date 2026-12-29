@@ -38,7 +38,7 @@ The order is the recommended one. "Main too" marks a fault that `main` has as we
 
 1. **Cross-machine gate regressions repaired:** All Batch 1–5 regressions (`ValueObjects`, `LocalWrites`, `ferro_wrapper_get`, `capi` 100 reads/writes, `Scopes`/`Listening` leak in `operations`, `Canvas` visibility arrange, typed template/style reads, inherited record reuse) are fixed and verified (`desktop-performance.md` §§9.274–9.275).
 2. **Full multi-machine re-comparison on merged `main` (`0c7c538fbf`):** Completed across Apple M3 Pro, Apple M1, Linux x86_64, and Windows x86_64 (`framework` 428/428, `capi` 83/83, `tdg` 71/71, `window` 15/15, `counters` 18/18, `gauntlet,frames` 1,123 metrics with 0 instruction/time regressions and 0 M1 memory regressions).
-3. **Previously missing runs completed:** Vulkan & OpenGL/GLES scroll copy tests passed on Linux; `direct_fb_composition_tests` (2/2), `ferroui-skia-core` (672/672), `ferroui-skia-graphite` (155/155), `ferroui-avalonia-native` (70/70), and `window`/`operations`/`capi` gates all verified.
+3. **Previously missing runs completed:** Vulkan & OpenGL/GLES scroll copy tests passed on Linux; `direct_fb_composition_tests` (2/2), `ferroui-skia-core` (672/672), `ferroui-skia-graphite` (155/155), `ferroui-dotnet-native` (70/70), and `window`/`operations`/`capi` gates all verified.
 4. **Upstream tests of .NET:** 6,831 tests run on macOS and Linux (`scripts/dotnet_official_failures.py --check` exits `0`, **0 unknown failures, 0 open reasons** after resolving the single `"Open:"` entry in `reasons.json`).
 5. **Window transparency bridged:** `TopLevel.TransparencyLevelHint` and `ActualTransparencyLevel` are wired in `bridge.json` to the C ABI functions.
 6. **Two tests of `main` expect less work than they did**: `a_child_that_changes_among_many_does_not_have_the_index_read_the_other_children` (no reading instead of 63) and
@@ -52,8 +52,8 @@ The order is the recommended one. "Main too" marks a fault that `main` has as we
    | What | Least time | With the collector | Cause | Next step |
    |---|---:|---:|---|---|
    | Making an element, a control, a button | 0.56x to 0.76x | 1.06x to 1.2x, each alone in its process | Two objects, one here and one in Rust, a handle between them, and an entry with the collector. Of a control about 45% is the end of earlier ones, the rest is waits for memory at the first field | Memory for many elements at once, given back at once |
-   | A panel of 1,000 elements, made and dropped | 0.76x | 0.71x to 1.2x | The same, and 170 ns for each child below `ferro_avalonia_tree_change`, spread evenly | As above |
-   | The first way down a new page | 0.61x to 0.77x | 0.55x to 2.3x | The .NET object of each part is made when it is first asked for: `ferro_avalonia_take` is 39% of it, `Down.MoveNext` 15%. A page made, shown and gone through is 1.8x faster | A way that visits all can ask for 64 parts in one call, as `ferro_avalonia_make` makes 64 |
+   | A panel of 1,000 elements, made and dropped | 0.76x | 0.71x to 1.2x | The same, and 170 ns for each child below `ferro_dotnet_tree_change`, spread evenly | As above |
+   | The first way down a new page | 0.61x to 0.77x | 0.55x to 2.3x | The .NET object of each part is made when it is first asked for: `ferro_dotnet_take` is 39% of it, `Down.MoveNext` 15%. A page made, shown and gone through is 1.8x faster | A way that visits all can ask for 64 parts in one call, as `ferro_dotnet_make` makes 64 |
    | A stronger value over a bound one, and away | 0.68x | 2.1x | 36% is .NET stopping and starting the binding | One call for the value and its answer |
    | A bitmap made and given back | 0.82x | 2.7x | Two blocks of memory and two calls, spread over 25 functions | One block |
    | Six small reads | about 1 ns | about 1 ns | One branch more | None needed that would be seen |
@@ -100,7 +100,7 @@ about 1,900 plain implementations of virtual members turned into `ferro_override
 1. Handwritten C# from 7,923 to about 4,000 lines. What is left is small: calls through the table of parts, and one helper for tasks that answer FerroUI.
 2. Events of the C ABI as records in shared memory: designed, not decided. Lists, values in memory and half the memory for an element were measured at 1.06x to 1.7x and left out: the rule is 3x.
 3. The order of notifications of the style engine differs from the original in 4 of 3,000 random histories, 16 of 3,000 where looked-up values are shared. The values never differ.
-4. `ferro_avalonia_assets_forget` compares names exactly, which may be wrong for names in another case. Not checked.
+4. `ferro_dotnet_assets_forget` compares names exactly, which may be wrong for names in another case. Not checked.
 5. **The ways up a tree answer the thread of the interface only**, and the official packages answer any thread ([DEVIATIONS.md](DEVIATIONS.md)). Designed, not built: a reader on another thread adds
    itself to a number, with a full fence after that, goes up by the addresses in place, answers with .NET objects that are there already, and takes itself off the number. The thread of the interface looks
    at the number only where the memory of an element ends: after the element has left its tree, and with a full fence before the look. It keeps that memory until no reader is left. Setting a parent is such
@@ -149,7 +149,7 @@ The usual runs of the random tests pass. With twenty times as many programs some
 - `store_tests.rs`, `an_answer_is_what_a_callback_tells`: 13 of 8,000 programs. One call differs with the seeds 502, 3631, 3882, 4331, 4370 and 6714, the answers with 511, 798, 1329, 3472, 3735, 5626 and 7635.
 - `shown_tests.rs`: a note of a change is left over with the seeds 2692, 3626, 6602, 16022 and 16498, and one value differs with 14984. Seen once in `store_tests.rs`: an object was let go before its handler saw it.
 
-To repeat them: `cargo test -p ferroui-avalonia-native --no-default-features --features slim-headless twenty_times_as_many_random_programs -- --ignored`. The tests of `ferroui-base` and of the tree take `FERROUI_TEST_SEEDS=20` and pass with it. None was seen in an
+To repeat them: `cargo test -p ferroui-dotnet-native --no-default-features --features slim-headless twenty_times_as_many_random_programs -- --ignored`. The tests of `ferroui-base` and of the tree take `FERROUI_TEST_SEEDS=20` and pass with it. None was seen in an
 application. Next step: the smallest of the seeds, and the order in which a write inside a handler and the call that tells the outer write are answered.
 
 ### 2.8 Decisions that are open
@@ -171,7 +171,7 @@ application. Next step: the smallest of the seeds, and the order in which a writ
 5. **Tests**: `ferroui-base` with and without the feature `language-binding`, `ferroui-controls` with it. Values that belong to no thread (`values-on-any-thread`) are on wherever the C ABI is.
 6. **The sample of the Linux desktop** brings crates for Linux only (`smithay` and what it needs). Without a network, `cargo metadata` needs `--filter-platform`, and on Windows no command of Cargo works offline until
    the index has them.
-7. **The comparison with the official packages**: `bindings/dotnet/benchmarks/FerroUI.Avalonia.Budgets/run.sh <library> compare`, with a library of the profile `dist`, as the packages have it: one of
+7. **The comparison benchmarks**: `bindings/dotnet/benchmarks/FerroUI.DotNet.Budgets/run.sh <library> compare`, with a library of the profile `dist`, as the packages have it: one of
    `fast-release` is 5 to 15% slower in the slower rows. The least time says what the operation costs, the average what a program pays with the collector; the average of what is made moves by a factor of three between runs of
    the whole list, so such an operation is run alone as well (`--only "make a control$"`). A factor above 10x, or a time near zero, means that both sides may not do the same work: look at that before it is written down.
 8. **Gates**: `scripts/perf/gate.py` with `--only framework`, `tdg` and `gauntlet,frames`, on a machine that does nothing else. Fat link-time optimization decides what is inlined: a count without it can have the

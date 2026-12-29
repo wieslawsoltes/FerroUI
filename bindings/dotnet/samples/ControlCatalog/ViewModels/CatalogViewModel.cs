@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
-using Avalonia.Media;
-using FerroUI.Avalonia.Crates;
-using FerroUI.Avalonia.Interop;
+using FerroUI.Media;
+using FerroUI.DotNet.Crates;
+using FerroUI.DotNet.Interop;
 
 namespace ControlCatalog.ViewModels;
 
@@ -19,7 +19,7 @@ public sealed class RelayCommand(Action<object?> execute, Func<object?, bool>? c
 
 public sealed class CatalogViewModel : INotifyPropertyChanged
 {
-    private string _greeting = "Avalonia ControlCatalog running on FerroUI (.NET 11)";
+    private string _greeting = "FerroUI.DotNet ControlCatalog (.NET 11)";
     private string _userInput = "Type here — synced via UTF-16 C ABI";
     private int _clickCount;
     private double _sliderValue = 62.5;
@@ -40,7 +40,7 @@ public sealed class CatalogViewModel : INotifyPropertyChanged
             ClickCount = 0;
             SliderValue = 50.0;
             UserInput = "Reset complete";
-            Greeting = "Avalonia ControlCatalog running on FerroUI (.NET 11)";
+            Greeting = "FerroUI.DotNet ControlCatalog (.NET 11)";
         });
     }
 
@@ -60,7 +60,7 @@ public sealed class CatalogViewModel : INotifyPropertyChanged
         $"Windowing={FerroBackendHost.ActiveWindowing} | Renderer={FerroBackendHost.ActiveRenderer} | Theme={FerroBackendHost.ActiveTheme} | Crates={FerroWorkspace.TotalCrates} | NativeTypes={FerroWorkspace.NativeRegisteredTypes}";
 
     public IReadOnlyList<string> Themes { get; } = ["Fluent", "Simple", "WinUI", "Material", "MacOS"];
-    public IReadOnlyList<string> SampleItems { get; } = ["Avalonia.Base", "Avalonia.Controls", "Avalonia.Markup.Xaml", "FerroUI Vello", "FerroUI Skia", "FerroUI ProGPU", "FerroDock", "FerroUI TreeDataGrid"];
+    public IReadOnlyList<string> SampleItems { get; } = ["FerroUI.Base", "FerroUI.Controls", "FerroUI.Markup.Xaml", "FerroUI Vello", "FerroUI Skia", "FerroUI ProGPU", "FerroDock", "FerroUI TreeDataGrid"];
 
     public event PropertyChangedEventHandler? PropertyChanged;
 

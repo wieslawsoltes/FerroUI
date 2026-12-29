@@ -272,7 +272,7 @@ TreeDataGrid, its own benchmarks, compiled once and run on both sets of packages
 - **Best:** the official packages, 2243 us.
 - **Remedies:** one engine for styles (done, but not in the packages that were measured); islands: one .NET object for a tree (step 3); blocks of new elements (step 4).
 - **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
-- **What decides:** FerroUI's own instructions for one element that comes into view and goes (22 % of the samples, in many small functions: set_logical_parent, attached and detached, notifications, resources looked up), and its calls by name. A run of the benchmark with the counting library of FerroUI.Avalonia.Budgets gives the second.
+- **What decides:** FerroUI's own instructions for one element that comes into view and goes (22 % of the samples, in many small functions: set_logical_parent, attached and detached, notifications, resources looked up), and its calls by name. A run of the benchmark with the counting library of FerroUI.DotNet.Budgets gives the second.
 - **Benchmarks:** bindings/dotnet: TreeDataGrid CreateAndLayoutGrid with both kinds of source.
 
 ### The widths of columns are found (.NET)
@@ -324,7 +324,7 @@ TreeDataGrid, its own benchmarks, compiled once and run on both sets of packages
 - **Remedies:** islands: one .NET object for a tree (step 3); blocks of new elements (step 4).
 - **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
 - **What decides:** where the 47 ns are that are neither the element nor its values.
-- **Benchmarks:** bindings/dotnet/benchmarks: FerroUI.Avalonia.Budgets micro; bindings/dotnet/benchmarks: all ten cases (call, signal, ring, text, event, frame).
+- **Benchmarks:** bindings/dotnet/benchmarks: FerroUI.DotNet.Budgets micro; bindings/dotnet/benchmarks: all ten cases (call, signal, ring, text, event, frame).
 
 ### An element with a style is attached and taken away (.NET)
 
@@ -340,7 +340,7 @@ TreeDataGrid, its own benchmarks, compiled once and run on both sets of packages
 - **Limited by:** boundary, supposed until it is measured.
 - **Remedies:** islands: one .NET object for a tree (step 3).
 - **What decides:** the time since FerroUI has the styles and the trees. Counted on 22 December 2026 are 1 call and 120 bytes, the same without a style, with one of two plain values and with one of a brush, instead of 23 calls and 1,824 bytes on 20 December.
-- **Benchmarks:** bindings/dotnet/benchmarks: FerroUI.Avalonia.Budgets micro.
+- **Benchmarks:** bindings/dotnet/benchmarks: FerroUI.DotNet.Budgets micro.
 
 ### A grid of rows and cells is made
 

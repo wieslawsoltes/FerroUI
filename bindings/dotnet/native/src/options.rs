@@ -123,7 +123,7 @@ pub(crate) mod tests {
         let options = FerroLocator::current;
 
         assert_eq!(
-            ferro_avalonia_composition_options(-1, 4, f64::NAN, 1),
+            ferro_dotnet_composition_options(-1, 4, f64::NAN, 1),
             FERRO_OK
         );
         let given = options().get_service::<CompositionOptions>().unwrap();
@@ -135,7 +135,7 @@ pub(crate) mod tests {
                 ..Default::default()
             }
         );
-        assert_eq!(ferro_avalonia_dispatcher_options(5_000_000), FERRO_OK);
+        assert_eq!(ferro_dotnet_dispatcher_options(5_000_000), FERRO_OK);
         assert_eq!(
             options()
                 .get_service::<DispatcherOptions>()
@@ -155,7 +155,7 @@ pub(crate) mod tests {
         let given = unsafe {
             let of = |text: &str| (text.as_ptr().cast::<c_char>(), text.len() as i64);
             let twice = [handles[0], handles[0]];
-            ferro_avalonia_font_manager_options(
+            ferro_dotnet_font_manager_options(
                 of(name).0,
                 of(name).1,
                 handles.as_ptr(),
@@ -186,7 +186,7 @@ pub(crate) mod tests {
 
         // SAFETY: null is nothing.
         let nothing = unsafe {
-            ferro_avalonia_font_manager_options(
+            ferro_dotnet_font_manager_options(
                 std::ptr::null(),
                 0,
                 std::ptr::null(),

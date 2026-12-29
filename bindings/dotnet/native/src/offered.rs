@@ -1,8 +1,8 @@
 //! What an application is given by its name: the window systems, the renderers and the themes of the library.
 //!
-//! FerroUI starts with those that were offered before ([`crate::backend::ferro_avalonia_init_backend`]), and nothing else names one. The shared
+//! FerroUI starts with those that were offered before ([`crate::backend::ferro_dotnet_init_backend`]), and nothing else names one. The shared
 //! library offers all it has when .NET asks for its table of functions ([`all`]). A program the library is linked into has no table: it calls the
-//! function of each one it uses (`ferro_avalonia_offer_<kind>_<name>`), and the linker leaves out the others with all they need. Each of these
+//! function of each one it uses (`ferro_dotnet_offer_<kind>_<name>`), and the linker leaves out the others with all they need. Each of these
 //! functions is there on every system; for what a library has not, it offers nothing.
 
 use crate::backend::*;
@@ -133,7 +133,7 @@ macro_rules! offers {
         /// Offers all this library has.
         pub(crate) fn all() {
             $($function();)*
-            ferro_avalonia_offer_controls_color_picker();
+            ferro_dotnet_offer_controls_color_picker();
             crate::class_parts::all();
             crate::slots::all_kinds();
         }
@@ -175,17 +175,17 @@ fn macos_native(builder: AppBuilder, _: &Wanted) -> Result<AppBuilder, FerroStat
 offers! {
     /// The platform without a screen.
     #[cfg(feature = "headless")]
-    ferro_avalonia_offer_windowing_headless: system = Windowing { number: FERRO_WINDOWING_HEADLESS, used_by: headless, ahead: None };
+    ferro_dotnet_offer_windowing_headless: system = Windowing { number: FERRO_WINDOWING_HEADLESS, used_by: headless, ahead: None };
     /// The windows of X11.
     #[cfg(all(target_os = "linux", feature = "x11"))]
-    ferro_avalonia_offer_windowing_x11: system = Windowing {
+    ferro_dotnet_offer_windowing_x11: system = Windowing {
         number: FERRO_WINDOWING_X11,
         used_by: |builder, _| Ok(ferroui_platform_integration::x11::FerroX11PlatformExtensions::use_x11(&builder)),
         ahead: Some(|_| {}),
     };
     /// The windows of Wayland, or what was chosen before where there is no compositor.
     #[cfg(all(target_os = "linux", feature = "wayland"))]
-    ferro_avalonia_offer_windowing_wayland: system = Windowing {
+    ferro_dotnet_offer_windowing_wayland: system = Windowing {
         number: FERRO_WINDOWING_WAYLAND,
         used_by: |builder, _| {
             use ferroui_platform_integration::wayland::FerroWaylandPlatformExtensions;
@@ -195,56 +195,56 @@ offers! {
     };
     /// The windows of Windows.
     #[cfg(all(windows, feature = "win32"))]
-    ferro_avalonia_offer_windowing_win32: system = Windowing {
+    ferro_dotnet_offer_windowing_win32: system = Windowing {
         number: FERRO_WINDOWING_WIN32,
         used_by: |builder, _| Ok(ferroui_platform_integration::win32::Win32ApplicationExtensions::use_win32(&builder)),
         ahead: Some(|_| {}),
     };
     /// The windows of macOS.
     #[cfg(all(target_os = "macos", feature = "macos-native"))]
-    ferro_avalonia_offer_windowing_macos_native: system = Windowing {
+    ferro_dotnet_offer_windowing_macos_native: system = Windowing {
         number: FERRO_WINDOWING_MACOS_NATIVE,
         used_by: macos_native,
         ahead: Some(ferroui_native::ahead::begin),
     };
     /// The views of Android.
     #[cfg(all(target_os = "android", feature = "android"))]
-    ferro_avalonia_offer_windowing_android: system = Windowing {
+    ferro_dotnet_offer_windowing_android: system = Windowing {
         number: FERRO_WINDOWING_ANDROID,
         used_by: |builder, _| Ok(ferroui_platform_integration::android::AndroidApplicationExtensions::use_android(&builder)),
         ahead: Some(|_| {}),
     };
     /// The views of iOS.
     #[cfg(all(target_os = "ios", feature = "ios"))]
-    ferro_avalonia_offer_windowing_ios: system = Windowing {
+    ferro_dotnet_offer_windowing_ios: system = Windowing {
         number: FERRO_WINDOWING_IOS,
         used_by: |builder, _| Ok(ferroui_platform_integration::ios::IosApplicationExtensions::use_ios(&builder)),
         ahead: Some(|_| {}),
     };
     /// The canvas of a page.
     #[cfg(all(target_arch = "wasm32", feature = "browser"))]
-    ferro_avalonia_offer_windowing_browser: system = Windowing {
+    ferro_dotnet_offer_windowing_browser: system = Windowing {
         number: FERRO_WINDOWING_BROWSER,
         used_by: |builder, _| Ok(ferroui_platform_integration::browser::pre_setup_browser(&builder, None)),
         ahead: Some(|_| {}),
     };
     /// The frame buffer of Linux.
     #[cfg(all(target_os = "linux", feature = "linuxfb"))]
-    ferro_avalonia_offer_windowing_linux_framebuffer: system = Windowing {
+    ferro_dotnet_offer_windowing_linux_framebuffer: system = Windowing {
         number: FERRO_WINDOWING_LINUX_FRAMEBUFFER,
         used_by: linux_framebuffer,
         ahead: Some(|_| {}),
     };
     /// The window of the previewer.
     #[cfg(feature = "designer-support")]
-    ferro_avalonia_offer_windowing_previewer: system = Windowing {
+    ferro_dotnet_offer_windowing_previewer: system = Windowing {
         number: FERRO_WINDOWING_PREVIEWER,
         used_by: |builder, wanted| crate::managed_previewer::used_by(builder, wanted.headless_options).map_err(|fault| ferroui_capi::shim::run(|| Err(fault))),
         ahead: None,
     };
     /// Skia, on the GPU where there is one, with HarfBuzz.
     #[cfg(feature = "skia")]
-    ferro_avalonia_offer_renderer_skia: renderer = Renderer {
+    ferro_dotnet_offer_renderer_skia: renderer = Renderer {
         numbers: &[FERRO_RENDERER_SKIA],
         used_by: |builder| shaped(ferroui_platform_integration::SkiaApplicationExtensions::use_skia(&builder)),
         on_thread: || ferroui_skia::SkiaPlatform::create_standalone(ferroui_skia::SkiaPlatform::options().unwrap_or_default()).0,
@@ -255,7 +255,7 @@ offers! {
     };
     /// Vello, with HarfBuzz.
     #[cfg(feature = "vello")]
-    ferro_avalonia_offer_renderer_vello: renderer = Renderer {
+    ferro_dotnet_offer_renderer_vello: renderer = Renderer {
         numbers: &[FERRO_RENDERER_VELLO_CPU, FERRO_RENDERER_VELLO_HYBRID, FERRO_RENDERER_VELLO_GPU],
         used_by: |builder| shaped(ferroui_platform_integration::VelloApplicationExtensions::use_vello(&builder)),
         on_thread: || ferroui_vello::VelloPlatform::create_standalone(ferroui_vello::VelloPlatform::options().unwrap_or_default()).0,
@@ -263,7 +263,7 @@ offers! {
     };
     /// ProGPU, with HarfBuzz.
     #[cfg(feature = "progpu")]
-    ferro_avalonia_offer_renderer_progpu: renderer = Renderer {
+    ferro_dotnet_offer_renderer_progpu: renderer = Renderer {
         numbers: &[FERRO_RENDERER_PROGPU],
         used_by: |builder| shaped(ferroui_progpu_integration::ProGpuApplicationExtensions::use_progpu(&builder)),
         on_thread: || ferroui_progpu::create_standalone().0,
@@ -271,7 +271,7 @@ offers! {
     };
     /// ProGPU in Rust, with HarfBuzz.
     #[cfg(feature = "progpu-rust")]
-    ferro_avalonia_offer_renderer_progpu_rust: renderer = Renderer {
+    ferro_dotnet_offer_renderer_progpu_rust: renderer = Renderer {
         numbers: &[FERRO_RENDERER_PROGPU_RUST],
         used_by: |builder| shaped(ferroui_progpu_integration::ProGpuRustApplicationExtensions::use_progpu_rust(&builder)),
         on_thread: || ferroui_progpu_rust::create_standalone().0,
@@ -279,7 +279,7 @@ offers! {
     };
     /// Core Graphics, with the text of the system.
     #[cfg(all(any(target_os = "macos", target_os = "ios"), feature = "quartz"))]
-    ferro_avalonia_offer_renderer_quartz: renderer = Renderer {
+    ferro_dotnet_offer_renderer_quartz: renderer = Renderer {
         numbers: &[FERRO_RENDERER_QUARTZ],
         used_by: |builder| ferroui_platform_integration::QuartzApplicationExtensions::use_quartz(&builder),
         on_thread: || ferroui_quartz::QuartzRenderInterface::create_standalone().0,
@@ -287,7 +287,7 @@ offers! {
     };
     /// Direct2D, with the text of the system.
     #[cfg(all(windows, feature = "direct2d"))]
-    ferro_avalonia_offer_renderer_direct2d: renderer = Renderer {
+    ferro_dotnet_offer_renderer_direct2d: renderer = Renderer {
         numbers: &[FERRO_RENDERER_DIRECT2D],
         used_by: |builder| ferroui_platform_integration::Direct2DApplicationExtensions::use_direct2d(&builder),
         on_thread: || ferroui_direct2d::Direct2DRenderInterface::create_standalone().0,
@@ -296,7 +296,7 @@ offers! {
     /// The Fluent theme, with its palettes. In a library without the tables of types it has the units of the classes that were named before it is
     /// made (`ferro_type_<class>`).
     #[cfg(feature = "themes-fluent")]
-    ferro_avalonia_offer_theme_fluent: theme = Theme {
+    ferro_dotnet_offer_theme_fluent: theme = Theme {
         number: FERRO_THEME_FLUENT,
         classes: &[ferroui_themes_fluent::FluentTheme::TYPE, ferroui_themes_fluent::ColorPaletteResources::TYPE],
         entered: || {
@@ -306,22 +306,22 @@ offers! {
     };
     /// The Simple theme.
     #[cfg(feature = "themes-simple")]
-    ferro_avalonia_offer_theme_simple: theme = whole!(FERRO_THEME_SIMPLE, ferroui_themes_simple::SimpleTheme);
+    ferro_dotnet_offer_theme_simple: theme = whole!(FERRO_THEME_SIMPLE, ferroui_themes_simple::SimpleTheme);
     /// The theme of WinUI.
     #[cfg(feature = "themes-winui")]
-    ferro_avalonia_offer_theme_winui: theme = whole!(FERRO_THEME_WINUI, ferroui_themes_winui::WinUITheme);
+    ferro_dotnet_offer_theme_winui: theme = whole!(FERRO_THEME_WINUI, ferroui_themes_winui::WinUITheme);
     /// The Material theme.
     #[cfg(feature = "themes-material")]
-    ferro_avalonia_offer_theme_material: theme = whole!(FERRO_THEME_MATERIAL, ferroui_themes_material::MaterialTheme);
+    ferro_dotnet_offer_theme_material: theme = whole!(FERRO_THEME_MATERIAL, ferroui_themes_material::MaterialTheme);
     /// The theme of macOS.
     #[cfg(feature = "themes-macos")]
-    ferro_avalonia_offer_theme_macos: theme = whole!(FERRO_THEME_MACOS, ferroui_themes_macos::MacOSTheme);
+    ferro_dotnet_offer_theme_macos: theme = whole!(FERRO_THEME_MACOS, ferroui_themes_macos::MacOSTheme);
 }
 
 /// Offers the color picker: the assembly that has its classes in .NET does so when it is loaded, before one is made. Offers nothing where this
 /// library is without it. Never fails. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_offer_controls_color_picker() {
+pub extern "C" fn ferro_dotnet_offer_controls_color_picker() {
     #[cfg(feature = "color-picker")]
     {
         static COLOR_PICKER: Controls = crate::managed_palette::CONTROLS;
@@ -332,38 +332,38 @@ pub extern "C" fn ferro_avalonia_offer_controls_color_picker() {
 /// The classes the program has are entered (`ferro_type_<class>`): a Fluent theme that is made from now on has what these need. Once, after the last of
 /// them; with the tables of types it does nothing. Never fails. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_classes_entered() {
+pub extern "C" fn ferro_dotnet_classes_entered() {
     ferroui_capi::register_theme_units();
 }
 
 /// Offers what an application gets that leaves the choice to FerroUI: the window system of this system, on Linux the two that are chosen from by what
-/// runs, and the renderer of [`ferro_avalonia_offer_renderer_auto`]. Never fails. Any thread.
+/// runs, and the renderer of [`ferro_dotnet_offer_renderer_auto`]. Never fails. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_offer_windowing_auto() {
-    ferro_avalonia_offer_renderer_auto();
-    ferro_avalonia_offer_windowing_win32();
-    ferro_avalonia_offer_windowing_macos_native();
-    ferro_avalonia_offer_windowing_android();
-    ferro_avalonia_offer_windowing_ios();
-    ferro_avalonia_offer_windowing_browser();
-    ferro_avalonia_offer_windowing_x11();
-    ferro_avalonia_offer_windowing_wayland();
+pub extern "C" fn ferro_dotnet_offer_windowing_auto() {
+    ferro_dotnet_offer_renderer_auto();
+    ferro_dotnet_offer_windowing_win32();
+    ferro_dotnet_offer_windowing_macos_native();
+    ferro_dotnet_offer_windowing_android();
+    ferro_dotnet_offer_windowing_ios();
+    ferro_dotnet_offer_windowing_browser();
+    ferro_dotnet_offer_windowing_x11();
+    ferro_dotnet_offer_windowing_wayland();
 }
 
 /// Offers the renderer an application gets that asks for none: the first this library has of Skia, the one of the system, Vello and ProGPU. Never
 /// fails. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_offer_renderer_auto() {
+pub extern "C" fn ferro_dotnet_offer_renderer_auto() {
     if cfg!(feature = "skia") {
-        ferro_avalonia_offer_renderer_skia();
+        ferro_dotnet_offer_renderer_skia();
     } else if cfg!(all(windows, feature = "direct2d")) {
-        ferro_avalonia_offer_renderer_direct2d();
+        ferro_dotnet_offer_renderer_direct2d();
     } else if cfg!(all(any(target_os = "macos", target_os = "ios"), feature = "quartz")) {
-        ferro_avalonia_offer_renderer_quartz();
+        ferro_dotnet_offer_renderer_quartz();
     } else if cfg!(feature = "vello") {
-        ferro_avalonia_offer_renderer_vello();
+        ferro_dotnet_offer_renderer_vello();
     } else {
-        ferro_avalonia_offer_renderer_progpu_rust();
+        ferro_dotnet_offer_renderer_progpu_rust();
     }
 }
 

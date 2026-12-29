@@ -1,11 +1,11 @@
 using System;
 using System.Linq;
-using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Controls.Documents;
-using Avalonia.Controls.Primitives;
-using Avalonia.Controls.Shapes;
-using Avalonia.Media;
+using FerroUI;
+using FerroUI.Controls;
+using FerroUI.Controls.Documents;
+using FerroUI.Controls.Primitives;
+using FerroUI.Controls.Shapes;
+using FerroUI.Media;
 
 /// <summary>A window with every control there is: what an application has at most.</summary>
 internal sealed class MainWindow : Window

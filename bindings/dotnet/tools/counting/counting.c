@@ -49,9 +49,9 @@ static int32_t (*s_managed_callbacks)(const void *);
 
 static int32_t managed_callbacks(void *const *callbacks) { return s_managed_callbacks(counted(callbacks, FIRST_CALLBACK, COUNT_CALLBACK)); }
 
-const void *ferro_avalonia_api_table(void) {
+const void *ferro_dotnet_api_table(void) {
     static struct { uint32_t version, size; void *functions[COUNT_API]; } table;
-    const uint32_t *real = ((const void *(*)(void))dlsym(s_library, "ferro_avalonia_api_table"))();
+    const uint32_t *real = ((const void *(*)(void))dlsym(s_library, "ferro_dotnet_api_table"))();
     if (!real || real[1] != sizeof table) return real;
     table.version = real[0];
     table.size = real[1];
@@ -65,8 +65,8 @@ const void *ferro_avalonia_api_table(void) {
     return &table;
 }
 
-const void *ferro_avalonia_bound(uint64_t fingerprint) {
-    void *const *real = ((void *const *(*)(uint64_t))dlsym(s_library, "ferro_avalonia_bound"))(fingerprint);
+const void *ferro_dotnet_bound(uint64_t fingerprint) {
+    void *const *real = ((void *const *(*)(uint64_t))dlsym(s_library, "ferro_dotnet_bound"))(fingerprint);
     return real ? counted(real, FIRST_BOUND, COUNT_BOUND) : NULL;
 }
 

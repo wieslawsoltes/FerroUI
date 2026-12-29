@@ -314,7 +314,7 @@ reported beside them):
 
 ### 3.8 The library of FerroUI.DotNet
 
-The .NET packages FerroUI.DotNet carry one native library, `ferroui_avalonia` (`bindings/dotnet/native`). .NET loads it while the
+The .NET packages FerroUI.DotNet carry one native library, `ferroui_dotnet` (`bindings/dotnet/native`). .NET loads it while the
 program runs and can ask it for any class, so it has the tables of types and whole themes; what an application can leave out of it is
 decided by its flavor (docs/dotnet-build-configuration.md). A program that is compiled ahead can be linked with the static library
 instead, where the linker keeps what the program uses.
@@ -417,7 +417,7 @@ What keeps code in this library, and what decides it:
   exported functions, 1,093,288 bytes of code, are named neither by the C# nor by the binding; what only they reach comes on top. On Windows
   the module definition is narrowed in the same way, which has not been built there yet.
 - **Fonts.** The six files of Inter, 1,880,323 bytes with what registers them, were in every library. They are resources of the .NET assembly
-  `Avalonia.Fonts.Inter` now, at the addresses they have in the original (`avares://Avalonia.Fonts.Inter/Assets/`), and FerroUI reads them as
+  `FerroUI.Fonts.Inter` now (`ferres://FerroUI.Fonts.Inter/Assets/`), and FerroUI reads them as
   it reads the fonts of an application. An application that references the package ships them once, any other does not. `standard` was built
   without them; the time to the first window with Inter is to be measured, as the bytes come through .NET.
 - **Every class.** The feature `all-types` keeps the constructors, properties and markup support of all classes and all units of the
@@ -426,7 +426,7 @@ What keeps code in this library, and what decides it:
   .NET has, of 491, when it is loaded, and registers their units of the Fluent theme (`added_types.rs`, written by
   `scripts/generate_dotnet_ids.py`). No set is built that way: `FerroUI.DotNet.Crates` makes any class by its name. For the set
   `standard-macos` it would be 4.49 MB less, computed from the archive of the baseline and not built.
-- **The loader of XAML.** The documents of an application (`ferro_avalonia_markup_build`) and those of FerroUI without classes of .NET
+- **The loader of XAML.** The documents of an application (`ferro_dotnet_markup_build`) and those of FerroUI without classes of .NET
   (`ferro_markup_load`, for `FerroCrates.LoadNativeMarkup` alone) are read by two forms of the loader. The second is a feature of its own,
   `own-markup`, which every library .NET loads has; the sets a program is linked with do not, as it keeps every class. What each of them and
   the tables of the types keep is listed below ("What markup keeps").
@@ -521,8 +521,8 @@ the store of values 77,160 (`get_given_value` and `inherited_or_default` are new
 text 35,652.
 
 **What markup keeps, and what of it an application with compiled XAML reaches.** The build compiles the XAML of a .NET application to code
-that makes objects of .NET. That code calls `ferro_avalonia_document` (1 kB), `ferro_avalonia_path` (8 kB),
-`ferro_avalonia_selector_property` (3 kB) and the functions every property and object has, and no loader. The numbers are from the shipped
+that makes objects of .NET. That code calls `ferro_dotnet_document` (1 kB), `ferro_dotnet_path` (8 kB),
+`ferro_dotnet_selector_property` (3 kB) and the functions every property and object has, and no loader. The numbers are from the shipped
 library itself (`standard-macos`, `dist`, 36,221,048 bytes): its link map, the calls and addresses in its code and the pointers in its
 constants give a graph that reaches 99.4 % of it. Each number is what goes when that row alone is cut, in kB, so shared parts are in no row
 and the rows do not add up.
@@ -534,7 +534,7 @@ and the rows do not add up.
 | Constructors with arguments (`MarkupType::constructors`, 260 types) | 128.7 | 113.5 | No. With `own-markup` only |
 | Static properties by name (`MarkupType::static_properties`) | 86.1 | 62.5 | No. With `own-markup` only |
 | `ferro_markup_load`: the classes of FerroUI as types of the compiler, the standard evaluation | 211.9 | 195.0 | No. `own-markup` |
-| `ferro_avalonia_markup_build`, `_host`, `_assembly`: the types of .NET from their metadata, their evaluation | 317.3 | 304.5 | Not by its own documents; by `AvaloniaRuntimeXamlLoader` and by `AvaloniaXamlLoader.Load` of a document that has no compiled form |
+| `ferro_dotnet_markup_build`, `_host`, `_assembly`: the types of .NET from their metadata, their evaluation | 317.3 | 304.5 | Not by its own documents; by `FerroRuntimeXamlLoader` and by `FerroXamlLoader.Load` of a document that has no compiled form |
 | What the two loaders share: the transformers 375, `xamlx` 323, types 137, evaluation 71, `roxmltree` 42, others | 1,516.0 | 1,356.0 | As the row above |
 | Getters and setters of the properties | 533.7 | 530.0 | Yes: `ferro_get_*` and `ferro_set_*` of a property without a styled one, and the 56 bindings by name of the two themes |
 | Events by name | 158.5 | 138.0 | Yes: the numbers of events |
@@ -556,7 +556,7 @@ from comparing the public types of the 29 assemblies with the entries of the lib
   `TableViewRowAutomationPeer`, which has a number and no entry; such a class is made as one that derives from the class above it, in every
   library and not in linked programs alone. An enumeration needs no table: its form comes from .NET or from the property of FerroUI, and
   a property that is used registers its own.
-- **The functions of `FerroNative` for FerroUI's own classes** (`FerroUI.Avalonia.Interop`): `CreateByName`, `Create` and `BatchCreate` for the
+- **The functions of `FerroNative` for FerroUI's own classes** (`FerroUI.DotNet.Interop`): `CreateByName`, `Create` and `BatchCreate` for the
   188 classes .NET does not have, among them `NavigationView`, `TabView`, `RichTextBlock`, `NumberBox`, `ContentDialog`, the storyboards and
   the visual states; `LoadMarkup`; and `RegisteredTypeCount` is smaller. Of the packages only `FerroUI.DotNet.Crates` calls them. The class
   `ListView` is the 189th without an entry; .NET has a structure of that name, which is not a class of a control.
@@ -2659,7 +2659,7 @@ The machine outliner over all code (4.35) makes it a fifth to a quarter smaller,
    `RUSTC_WORKSPACE_WRAPPER=<path>`. Only the members of the workspace see it. A flag of Cargo would run the build script of `skia-bindings`
    again, which builds Skia.
 2. `run` starts the programs a recording is made of with the library that counts: all operations of the benchmarks, the first window, and a window on the
-   screen that shows each control with each theme, scrolls, types, animates and draws (`benchmarks/FerroUI.Avalonia.Tour`). It takes three minutes and
+   screen that shows each control with each theme, scrolls, types, animates and draws (`benchmarks/FerroUI.DotNet.Tour`). It takes three minutes and
    needs a screen.
 3. What the runs wrote is made into the recording by `merge`, `crates` says how much of each crate ran, and `check` whether the functions of a
    library have the names of the recording. With `merge --rare 100` a function no part of which ran a hundred times counts as one that never ran.
@@ -2735,12 +2735,12 @@ nothing: the C# called the library through a table with the addresses of all fun
 system, renderer, theme and class.
 
 **The calls, in two forms from one source.** The generator (`AbiBinder.cs`) writes each function of the C ABI as a method with two bodies:
-a call through the table, and a direct import (`FerroAbi.Linked`). `FerroUI.Avalonia.IsLinked` decides between them. It is a property with a
+a call through the table, and a direct import (`FerroAbi.Linked`). `FerroUI.DotNet.IsLinked` decides between them. It is a property with a
 constant body and a `FeatureSwitchDefinition`: a program .NET compiles while it runs sees `false` and has the table, and the compiler
-ahead of time puts `true` in its place when `FerroUI.DotNet.Deploy.targets` finds the archive (`libferroui_avalonia.a`, `.lib`). Nothing is set
+ahead of time puts `true` in its place when `FerroUI.DotNet.Deploy.targets` finds the archive (`libferroui_dotnet.a`, `.lib`). Nothing is set
 by the application. What the compiler does not reach has no import, and the linker leaves the function out. Both forms check at the start
 that library and assemblies are of the same list of functions: the table by its fingerprint, the linked form by
-`ferro_avalonia_linked`.
+`ferro_dotnet_linked`.
 
 **What needs what.** Each thing the library started with is reached now from the code of the application that needs it. The table of functions
 offers all of them, so a program that loads the library sees no difference.

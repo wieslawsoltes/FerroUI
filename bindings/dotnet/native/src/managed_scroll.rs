@@ -27,7 +27,7 @@ const PAGE_SCROLL_SIZE: i32 = 9;
 const BRING_INTO_VIEW: i32 = 10;
 const CONTROL_IN_DIRECTION: i32 = 11;
 const RAISE_INVALIDATED: i32 = 12;
-/// FerroUI listens to `ScrollInvalidated` from now on, or no more: .NET calls [`ferro_avalonia_scroll_invalidated`].
+/// FerroUI listens to `ScrollInvalidated` from now on, or no more: .NET calls [`ferro_dotnet_scroll_invalidated`].
 const LISTEN: i32 = 13;
 
 /// The .NET half of a control that scrolls itself.
@@ -170,7 +170,7 @@ pub(crate) fn forget(address: usize) {
 
 /// The .NET object of an element raised its `ScrollInvalidated`. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_scroll_invalidated(handle: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_scroll_invalidated(handle: FerroHandle) -> FerroStatus {
     let Some(object) = object_of(handle) else {
         return FERRO_BAD_HANDLE;
     };

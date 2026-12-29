@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""The parts of the official tests that the suites under bindings/dotnet/tests/UpstreamAvalonia leave out, as they use something FerroUI.DotNet does not have
-under that name. A file of which a part does not compile comes into the suite as a copy without that part, so that its other tests run.
+"""The parts of conformance tests that the suites under bindings/dotnet/tests/Conformance leave out. A file of which a part does not compile comes into the suite as a copy without that part, so that its other tests run.
 
     python3 scripts/dotnet_left_out.py Controls            compiles the suite with all its files, and leaves out the members with an error, until it compiles
     python3 scripts/dotnet_left_out.py Controls --write    the same, and writes what it found to the project and to `left-out.json` beside it
@@ -25,7 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dotnet_unanswered as source  # noqa: E402
 
-SUITES = Path(__file__).resolve().parent.parent / "bindings" / "dotnet" / "tests" / "UpstreamAvalonia"
+SUITES = Path(__file__).resolve().parent.parent / "bindings" / "dotnet" / "tests" / "Conformance"
 ROW = re.compile(r'^ *<Compile Remove="([^"]+\.cs)" />\n', re.M)
 ERROR = re.compile(r"^\s*(\S.*?\.cs)\((\d+),\d+\): error (\w+\d+: .*?)(?: \[[^\]]*\])?$", re.M)
 TEST = re.compile(r"\[[^\]]*\b(?:Fact|Theory)\b")
@@ -150,7 +149,7 @@ def main():
     words.add_argument("--write", action="store_true")
     words.add_argument("--parts", type=Path)
     asked = words.parse_args()
-    project = SUITES / f"FerroUI.Avalonia.{asked.suite}.UpstreamTests" / f"FerroUI.Avalonia.{asked.suite}.UpstreamTests.csproj"
+    project = SUITES / f"FerroUI.DotNet.{asked.suite}.ConformanceTests" / f"FerroUI.DotNet.{asked.suite}.ConformanceTests.csproj"
     record = project.parent / "left-out.json"
     if asked.parts:
         write_parts(asked.parts, project, json.loads(record.read_text(encoding="utf-8")) if record.is_file() else {})

@@ -128,7 +128,7 @@ class NativePackagingTests(unittest.TestCase):
     def setUp(self) -> None:
         self.matrix = nb.load_matrix()
 
-    def test_matrix_features_exist_in_avalonia_cargo_toml(self) -> None:
+    def test_matrix_features_exist_in_dotnet_cargo_toml(self) -> None:
         cargo = tomllib.loads((REPO_ROOT / "bindings/dotnet/native/Cargo.toml").read_text(encoding="utf-8"))
         cargo_features = set(cargo["features"].keys())
         self.assertEqual(len(self.matrix["platforms"]), 12)
@@ -377,8 +377,8 @@ class NativePackagingTests(unittest.TestCase):
     def test_trimmed_program_has_peers_where_an_assembly_names_one(self) -> None:
         """A trimmed program has the automation peers of .NET when the application or a library beside these packages names one, and only then."""
         targets = REPO_ROOT / "bindings/dotnet/packages/buildTransitive/FerroUI.DotNet.Deploy.targets"
-        names = {"Avalonia.Controls": True, "FerroUI.Avalonia.Interop": True, "Avalonia.Controls.Grid": False, "Application": False}
-        cases = {(): "false", ("Application",): "true", ("Avalonia.Controls.Grid",): "true"}
+        names = {"FerroUI.Controls": True, "FerroUI.DotNet.Interop": True, "FerroUI.Controls.Grid": False, "Application": False}
+        cases = {(): "false", ("Application",): "true", ("FerroUI.Controls.Grid",): "true"}
         with tempfile.TemporaryDirectory() as tmp:
             project = Path(tmp) / "Program.proj"
             project.write_text(f"""<Project DefaultTargets="Show"><Import Project="{targets}" />
@@ -388,7 +388,7 @@ class NativePackagingTests(unittest.TestCase):
                 for name, own in names.items():
                     (Path(tmp) / f"{name}.dll").write_bytes(b"\xff\0metadata\0" + (b"ControlAutomationPeer\0" if own or name in with_peers else b"Control\0"))
                 done = subprocess.run([os.environ.get("DOTNET_BIN", "dotnet"), "msbuild", str(project), "-nologo", "-p:PublishTrimmed=true"], cwd=tmp, capture_output=True, text=True)
-                self.assertIn(f"has [FerroUI.Avalonia.HasAutomationPeers={expected}]", done.stdout + done.stderr)
+                self.assertIn(f"has [FerroUI.DotNet.HasAutomationPeers={expected}]", done.stdout + done.stderr)
 
     @unittest.skipIf(os.name == "nt", "Windows starts no script in the place of rustc")
     def test_the_archive_has_the_sets_a_program_is_linked_with(self) -> None:
@@ -408,7 +408,7 @@ class NativePackagingTests(unittest.TestCase):
         given["macos"] |= {"objc", "z", "CoreFoundation", "Foundation"}  # What .NET links itself, as it does objc and Foundation on iOS.
         for plat in self.matrix["platforms"]:
             if plat["os"] == "ios":
-                written = pns.render_per_rid_targets(f"FerroUI.DotNet.Native.Quartz.{plat['rid']}", plat, "ferroui_avalonia", [])
+                written = pns.render_per_rid_targets(f"FerroUI.DotNet.Native.Quartz.{plat['rid']}", plat, "ferroui_dotnet", [])
                 given[plat["rid"]] = {"objc", *re.search("<Frameworks>(.*)</Frameworks>", written)[1].split(), *re.findall(r"-l(\S+?)(?=[ <])", written)}
         self.assertEqual({"macos", "ios-arm64", "iossimulator-arm64"}, set(given))
 

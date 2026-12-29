@@ -1,6 +1,6 @@
-using Avalonia.Controls;
-using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
+using FerroUI.Controls;
+using FerroUI.Interactivity;
+using FerroUI.Markup.Xaml;
 
 namespace Contacts;
 
@@ -11,7 +11,7 @@ public partial class ContactDialog : Window
 
     public ContactDialog()
     {
-        AvaloniaXamlLoader.Load(this);
+        FerroXamlLoader.Load(this);
         DataContext = _contact;
     }
 

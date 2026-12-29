@@ -23,7 +23,7 @@ const PLAIN: f64 = 0.0;
 const DESTROYABLE: f64 = -1.0;
 /// From .NET: a handle of FerroUI, whose number stays with .NET.
 const KNOWN: f64 = 1.0;
-/// From .NET: one that was made for the call ([`ferro_avalonia_hosted_handle`]), whose number ends with it.
+/// From .NET: one that was made for the call ([`ferro_dotnet_hosted_handle`]), whose number ends with it.
 const MADE: f64 = 2.0;
 
 /// A handle an application made.
@@ -67,7 +67,7 @@ impl INativeControlHostDestroyableControlHandle for ManagedHandle {
 /// # Safety
 /// `descriptor` is null with a length of 0, or a text of that length, and `destroy` stays callable.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_hosted_handle(
+pub unsafe extern "C" fn ferro_dotnet_hosted_handle(
     object: Form,
     handle: isize,
     descriptor: *const c_char,
@@ -140,7 +140,7 @@ mod tests {
         let text = "NSView";
         for can_destroy in [true, false] {
             // SAFETY: the text lives through the call.
-            let number = unsafe { ferro_avalonia_hosted_handle(form, 77, text.as_ptr().cast(), text.len() as i64, destroy, can_destroy) };
+            let number = unsafe { ferro_dotnet_hosted_handle(form, 77, text.as_ptr().cast(), text.len() as i64, destroy, can_destroy) };
             let handle = Rc::<dyn IPlatformHandle>::taken(&[0.0, 0.0, f64::from_bits(number), MADE]).unwrap();
             assert_eq!((handle.handle(), handle.handle_descriptor()), (77, Some(text)));
             assert!(opaque::get_rc_dyn::<dyn IPlatformHandle>(number).is_err(), "its number ends with the call");

@@ -1,7 +1,7 @@
 //! The text shaper of HarfBuzz for .NET, by the rules of [`crate::members`]: the one an application makes itself. It is there with the first
 //! renderer, as HarfBuzz is. A handle has the text shaper of FerroUI over it, so its members are those of `members_shaped.rs`.
 
-use crate::members_shaped::ferro_avalonia_text_shaper_shape_text;
+use crate::members_shaped::ferro_dotnet_text_shaper_shape_text;
 use ferroui_base::media::text_formatting::TextShaper;
 use ferroui_base::media::{GlyphTypeface, ITextShaperTypeface};
 use ferroui_capi::{shim, FerroHandle, FerroStatus};
@@ -15,7 +15,7 @@ use std::rc::Rc;
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_harf_buzz_text_shaper_new(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_harf_buzz_text_shaper_new(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         unsafe { shim::out(out) }?.set(opaque::insert_rc(Rc::new(TextShaper::new(Rc::new(HarfBuzzTextShaper::new())))));
@@ -29,7 +29,7 @@ pub unsafe extern "C" fn ferro_avalonia_harf_buzz_text_shaper_new(out: *mut Ferr
 /// The texts have the lengths that are said, and `out` can be written.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
-pub unsafe extern "C" fn ferro_avalonia_harf_buzz_text_shaper_shape_text(
+pub unsafe extern "C" fn ferro_dotnet_harf_buzz_text_shaper_shape_text(
     this: FerroHandle,
     text: *const u16,
     text_count: i64,
@@ -48,7 +48,7 @@ pub unsafe extern "C" fn ferro_avalonia_harf_buzz_text_shaper_shape_text(
 ) -> FerroStatus {
     // SAFETY: the caller's, for all of them.
     unsafe {
-        ferro_avalonia_text_shaper_shape_text(
+        ferro_dotnet_text_shaper_shape_text(
             this,
             text,
             text_count,
@@ -73,7 +73,7 @@ pub unsafe extern "C" fn ferro_avalonia_harf_buzz_text_shaper_shape_text(
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_harf_buzz_text_shaper_create_typeface(this: FerroHandle, glyph_typeface: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_harf_buzz_text_shaper_create_typeface(this: FerroHandle, glyph_typeface: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;

@@ -1,8 +1,8 @@
 //! Shared-memory C ABI runtime bridge for `FerroUI.DotNet` (.NET 11).
 //!
 //! Re-exports the universal `ferroui-capi` symbols via a versioned function-pointer
-//! table (`ferro_avalonia_api_table`) and adds:
-//! - `FerroAvaloniaRing`: the ring in shared memory for what a drawing draws, drawn with one call.
+//! table (`ferro_dotnet_api_table`) and adds:
+//! - `FerroDotNetRing`: the ring in shared memory for what a drawing draws, drawn with one call.
 //! - Multi-backend windowing & rendering router covering Headless, X11, Wayland, Win32,
 //!   macOS Native, LinuxFramebuffer, Skia, Vello, ProGPU, ProGPU.Rust, Quartz, Direct2D,
 //!   and all FerroUI themes (Fluent, Simple, WinUI, Material, MacOS).
@@ -160,7 +160,7 @@ pub mod store;
 pub mod unheard;
 pub mod values;
 
-pub use api_table::{ferro_avalonia_api_table, FerroAvaloniaApiTable, FERRO_AVALONIA_API_TABLE_VERSION};
+pub use api_table::{ferro_dotnet_api_table, FerroDotNetApiTable, FERRO_DOTNET_API_TABLE_VERSION};
 pub use backend::*;
 pub use custom_draw::*;
 pub use managed::*;
@@ -180,7 +180,7 @@ use std::ffi::c_char;
 /// Returns the number of handles successfully created (non-negative), or a negative
 /// status code on invalid arguments. UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_batch_create(
+pub unsafe extern "C" fn ferro_dotnet_batch_create(
     type_ids: *const i64,
     count: i64,
     out_handles: *mut FerroHandle,
@@ -220,7 +220,7 @@ pub unsafe extern "C" fn ferro_avalonia_batch_create(
 /// Returns the number of handles successfully released (non-negative), or a negative
 /// status code on invalid arguments. UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_batch_release(
+pub unsafe extern "C" fn ferro_dotnet_batch_release(
     handles: *const FerroHandle,
     peers: *const *mut std::ffi::c_void,
     count: i64,
@@ -251,7 +251,7 @@ pub unsafe extern "C" fn ferro_avalonia_batch_release(
 /// and creates a reference-counted instance handle, or returns `0` on failure.
 /// UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_create_by_name(name: *const c_char, length: i64) -> FerroHandle {
+pub unsafe extern "C" fn ferro_dotnet_create_by_name(name: *const c_char, length: i64) -> FerroHandle {
     if name.is_null() {
         return 0;
     }
@@ -265,7 +265,7 @@ pub unsafe extern "C" fn ferro_avalonia_create_by_name(name: *const c_char, leng
 /// Returns the total number of registered FerroUI runtime types in the type registry.
 /// Never fails. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_registered_type_count() -> i64 {
+pub extern "C" fn ferro_dotnet_registered_type_count() -> i64 {
     let _leaf = crate::managed::leaf();
     ferroui_base::metadata::MarkupType::registered_types().len() as i64
 }
@@ -448,7 +448,7 @@ mod tests {
         // What measures needs this thread too.
         if std::env::args().any(|argument| argument == "--include-ignored") {
             // SAFETY: the table lives through the call.
-            assert_eq!(unsafe { managed::ferro_avalonia_managed_callbacks(&managed_calls::ManagedCallbacks::none()) }, ferroui_capi::FERRO_OK);
+            assert_eq!(unsafe { managed::ferro_dotnet_managed_callbacks(&managed_calls::ManagedCallbacks::none()) }, ferroui_capi::FERRO_OK);
             making_times::times_of_an_element();
             managed_trees::tests::times_of_a_way_down();
             store::tests::times_of_a_value_over_a_source();
@@ -459,24 +459,26 @@ mod tests {
     #[cfg(all(feature = "headless", feature = "skia"))]
     fn assets_of_dotnet_are_read() {
         use ferroui_base::{platform::AssetLoader, utilities::UriRef};
-        /// Has `avares://App/Fonts/a.ttf`.
+        /// Has `ferres://App/Fonts/a.ttf`.
         unsafe extern "C" fn read(address: *const u8, length: i64, is_folder: u8, into: *mut std::ffi::c_void) {
             // SAFETY: as the function that is set says.
             let address = unsafe { std::slice::from_raw_parts(address, length as usize) };
-            let found: &[u8] = if is_folder != 0 { b"avares://App/Fonts/a.ttf" } else { b"font" };
-            if is_folder != 0 || address.ends_with(b"/Fonts/a.ttf") {
+            let is_app = address.len() >= 13 && address[..13].eq_ignore_ascii_case(b"ferres://app/");
+            let found: &[u8] = if is_folder != 0 { b"ferres://App/Fonts/a.ttf" } else { b"font" };
+            if is_app && (is_folder != 0 || address.ends_with(b"/Fonts/a.ttf")) {
                 // SAFETY: the question is answered once.
-                unsafe { managed_fonts::ferro_avalonia_asset_give(into, found.as_ptr(), found.len() as i64) };
+                unsafe { managed_fonts::ferro_dotnet_asset_give(into, found.as_ptr(), found.len() as i64) };
             }
         }
-        managed_fonts::ferro_avalonia_assets(read);
+        managed_fonts::ferro_dotnet_assets(read);
         let at = |address: &str| UriRef::from(UriRef::parse_absolute(address).unwrap());
-        let font = at("avares://App/Fonts/a.ttf");
-        assert!(AssetLoader::exists(&font, None) && !AssetLoader::exists(&at("avares://App/Fonts/b.ttf"), None));
+        let font = at("ferres://App/Fonts/a.ttf");
+        assert!(AssetLoader::exists(&font, None) && !AssetLoader::exists(&at("ferres://App/Fonts/b.ttf"), None));
         let mut bytes = Vec::new();
         std::io::Read::read_to_end(&mut AssetLoader::open(&font, None).unwrap(), &mut bytes).unwrap();
         assert_eq!(bytes, b"font");
-        assert_eq!(AssetLoader::get_assets(&at("avares://App/Fonts"), None).iter().map(url::Url::path).collect::<Vec<_>>(), ["/Fonts/a.ttf"]);
+        assert_eq!(AssetLoader::get_assets(&at("ferres://App/Fonts"), None).iter().map(url::Url::path).collect::<Vec<_>>(), ["/Fonts/a.ttf"]);
+        managed_fonts::clear_assets();
     }
 
     /// The bitmap of 4 by 4 white pixels, or 0 without a renderer.
@@ -487,7 +489,7 @@ mod tests {
         let (mut made, mut known) = (0, FerroBasePixelSize { width: 0, height: 0 });
         let (format, size, dpi) = (FerroBasePixelFormat { format: 1 }, FerroBasePixelSize { width: 4, height: 4 }, FerroBaseVector { x: 96.0, y: 96.0 });
         // SAFETY: the pixels are copied by the call.
-        unsafe { members_bitmaps::ferro_avalonia_bitmap_new_pixels(format, 1, pixels.as_ptr() as isize, size, dpi, 16, &mut made, &mut known) };
+        unsafe { members_bitmaps::ferro_dotnet_bitmap_new_pixels(format, 1, pixels.as_ptr() as isize, size, dpi, 16, &mut made, &mut known) };
         assert!(made == 0 || (known.width, known.height) == (4, 4));
         made
     }
@@ -503,22 +505,22 @@ mod tests {
             let all = FerroBasePixelRect { x: 0, y: 0, width: 0, height: 0 };
             // SAFETY: the pointers live through the calls.
             unsafe {
-                assert_eq!(ferro_avalonia_bitmap_save(bitmap, false, 0, &mut png), ferroui_capi::FERRO_OK);
+                assert_eq!(ferro_dotnet_bitmap_save(bitmap, false, 0, &mut png), ferroui_capi::FERRO_OK);
                 assert_eq!(std::slice::from_raw_parts(png.data.cast::<u8>().add(1), 3), b"PNG");
-                assert_eq!(ferro_avalonia_bitmap_new(png.data.cast(), png.count, &mut read, &mut size), ferroui_capi::FERRO_OK);
+                assert_eq!(ferro_dotnet_bitmap_new(png.data.cast(), png.count, &mut read, &mut size), ferroui_capi::FERRO_OK);
                 // Its size comes with it, and is the same when it is asked for.
                 assert_eq!((size.width, size.height), (4, 4));
                 size = FerroBasePixelSize { width: 0, height: 0 };
                 assert_eq!(ferroui_capi_base::ferro_slice_release(png.token), ferroui_capi::FERRO_OK);
-                assert_eq!(ferro_avalonia_bitmap_pixel_size(read, &mut size), ferroui_capi::FERRO_OK);
+                assert_eq!(ferro_dotnet_bitmap_pixel_size(read, &mut size), ferroui_capi::FERRO_OK);
                 assert_eq!((size.width, size.height), (4, 4));
-                assert_eq!(ferro_avalonia_bitmap_copy_pixels(read, all, pixels.as_mut_ptr() as isize, 64, 16), ferroui_capi::FERRO_OK);
-                assert_eq!(ferro_avalonia_bitmap_copy_pixels(read, all, pixels.as_mut_ptr() as isize, 64, 15), ferroui_capi::FERRO_INVALID_ARGUMENT);
+                assert_eq!(ferro_dotnet_bitmap_copy_pixels(read, all, pixels.as_mut_ptr() as isize, 64, 16), ferroui_capi::FERRO_OK);
+                assert_eq!(ferro_dotnet_bitmap_copy_pixels(read, all, pixels.as_mut_ptr() as isize, 64, 15), ferroui_capi::FERRO_INVALID_ARGUMENT);
             }
             assert_eq!(pixels, [255; 64]);
             assert_eq!(ferroui_capi_base::ferro_opaque_release(read), ferroui_capi::FERRO_OK);
             // SAFETY: as above.
-            assert_eq!(unsafe { ferro_avalonia_bitmap_pixel_size(read, &mut size) }, ferroui_capi::FERRO_BAD_HANDLE);
+            assert_eq!(unsafe { ferro_dotnet_bitmap_pixel_size(read, &mut size) }, ferroui_capi::FERRO_BAD_HANDLE);
         })
         .join()
         .unwrap();
@@ -532,7 +534,7 @@ mod tests {
         let frame = members_bitmaps::issue_writeable(WriteableBitmap::new(ferroui_base::PixelSize::new(6, 3), ferroui_base::Vector::new(96.0, 96.0), None, None));
         let mut size = FerroBasePixelSize { width: 0, height: 0 };
         // SAFETY: the pointer lives through the call.
-        assert_eq!(unsafe { members_bitmaps::ferro_avalonia_bitmap_pixel_size(frame, &mut size) }, ferroui_capi::FERRO_OK);
+        assert_eq!(unsafe { members_bitmaps::ferro_dotnet_bitmap_pixel_size(frame, &mut size) }, ferroui_capi::FERRO_OK);
         assert_eq!((size.width, size.height), (6, 3));
         assert_eq!(ferroui_capi_base::ferro_opaque_release(frame), ferroui_capi::FERRO_OK);
     }
@@ -543,13 +545,13 @@ mod tests {
     fn pixels_belong_to_one_thread_at_a_time() {
         use ferroui_base::media::imaging::WriteableBitmap;
         use ferroui_base::platform::{thread_number, PixelFormats, PixelPlace};
-        use members_bitmaps::{ferro_avalonia_bitmap_lock, issue_writeable};
+        use members_bitmaps::{ferro_dotnet_bitmap_lock, issue_writeable};
         use shared::pixels::{give, take};
         let of = |format| issue_writeable(WriteableBitmap::new(ferroui_base::PixelSize::new(6, 3), ferroui_base::Vector::new(96.0, 96.0), Some(format), None));
         let lock = |bitmap| {
             let mut place: *const PixelPlace = std::ptr::null();
             // SAFETY: the pointer lives through the call.
-            assert_eq!(unsafe { ferro_avalonia_bitmap_lock(bitmap, &mut place) }, ferroui_capi::FERRO_OK);
+            assert_eq!(unsafe { ferro_dotnet_bitmap_lock(bitmap, &mut place) }, ferroui_capi::FERRO_OK);
             place.cast_mut()
         };
         let (bitmap, own) = (of(PixelFormats::BGRA8888), thread_number());
@@ -604,13 +606,13 @@ mod tests {
     /// The object that shows a bitmap is the same each time, and goes with the bitmap.
     #[cfg(all(feature = "headless", feature = "skia"))]
     fn what_shows_a_bitmap_goes_with_it(bitmap: ferroui_capi::FerroHandle) {
-        let shown = members_bitmaps::ferro_avalonia_bitmap_shown(bitmap);
+        let shown = members_bitmaps::ferro_dotnet_bitmap_shown(bitmap);
         assert_ne!(shown, 0);
-        assert_eq!(members_bitmaps::ferro_avalonia_bitmap_shown(bitmap), shown);
+        assert_eq!(members_bitmaps::ferro_dotnet_bitmap_shown(bitmap), shown);
         assert!(ferroui_capi::object_of(shown).is_some());
         assert_eq!(ferroui_capi_base::ferro_opaque_release(bitmap), ferroui_capi::FERRO_OK);
         assert!(ferroui_capi::object_of(shown).is_none());
-        assert_eq!(members_bitmaps::ferro_avalonia_bitmap_shown(bitmap), 0);
+        assert_eq!(members_bitmaps::ferro_dotnet_bitmap_shown(bitmap), 0);
     }
 
     /// Changes a list of children as .NET does: those of `gone` leave it, and those of `came` are there from `at` on.
@@ -626,7 +628,7 @@ mod tests {
         let (above, gone, came) = (ferroui_capi::object_of(above).unwrap(), objects(gone), objects(came));
         let [left, joined] = [&gone, &came].map(|objects| objects.iter().map(|object| object_at(object)).collect::<Vec<_>>());
         // SAFETY: the elements live through the call.
-        unsafe { managed_trees::ferro_avalonia_tree_change(&*above, which, at, left.as_ptr(), left.len() as i32, joined.as_ptr(), joined.len() as i32) }
+        unsafe { managed_trees::ferro_dotnet_tree_change(&*above, which, at, left.as_ptr(), left.len() as i32, joined.as_ptr(), joined.len() as i32) }
     }
 
     /// The address of an object, by which .NET names it.
@@ -638,7 +640,7 @@ mod tests {
     /// A parent and its child are freed when .NET has released both, in either order.
     #[cfg(all(feature = "headless", feature = "skia"))]
     fn released_elements_are_freed() {
-        let t = unsafe { &*ferro_avalonia_api_table() };
+        let t = unsafe { &*ferro_dotnet_api_table() };
         assert_eq!((t.init)(), ferroui_capi::FERRO_OK);
         let create = |name: &str| {
             let name = CString::new(name).unwrap();
@@ -664,11 +666,11 @@ mod tests {
 
     #[cfg(all(feature = "headless", feature = "skia"))]
     fn api_table_and_shared_ring() {
-        let table = ferro_avalonia_api_table();
+        let table = ferro_dotnet_api_table();
         assert!(!table.is_null());
         let t = unsafe { &*table };
-        assert_eq!(t.version, FERRO_AVALONIA_API_TABLE_VERSION);
-        assert_eq!(t.struct_size as usize, std::mem::size_of::<FerroAvaloniaApiTable>());
+        assert_eq!(t.version, FERRO_DOTNET_API_TABLE_VERSION);
+        assert_eq!(t.struct_size as usize, std::mem::size_of::<FerroDotNetApiTable>());
 
         assert_eq!((t.init)(), ferroui_capi::FERRO_OK);
         let ring = (t.ring_init)(16384);
@@ -725,7 +727,7 @@ mod tests {
             assert_eq!(change_children(panel, PANEL_CHILDREN, 1, &[], &[b2]), ferroui_capi::FERRO_OK);
             assert!(is(&[b1, b2]));
             // SAFETY: the panel lives through the call.
-            assert_eq!(unsafe { managed_trees::ferro_avalonia_tree_move(&*above, PANEL_CHILDREN, 0, 1, 1) }, ferroui_capi::FERRO_OK);
+            assert_eq!(unsafe { managed_trees::ferro_dotnet_tree_move(&*above, PANEL_CHILDREN, 0, 1, 1) }, ferroui_capi::FERRO_OK);
             assert!(is(&[b2, b1]));
             assert_eq!(change_children(panel, PANEL_CHILDREN, 0, &[b2, b1], &[]), ferroui_capi::FERRO_OK);
             assert!(is(&[]));
@@ -754,7 +756,7 @@ mod tests {
     }
 
     #[cfg(feature = "skiasharp")]
-    fn verify_live_skia_custom_draw(t: &FerroAvaloniaApiTable) {
+    fn verify_live_skia_custom_draw(t: &FerroDotNetApiTable) {
         use std::sync::atomic::{AtomicI64, Ordering};
 
         static CUSTOM_RENDER_HITS: AtomicI64 = AtomicI64::new(0);
@@ -762,7 +764,7 @@ mod tests {
 
         unsafe extern "C" fn custom_op_render(_: *mut std::ffi::c_void, drawing: *mut immediate_drawing::FerroImmediateDrawing) {
             let mut opacity = 0.0;
-            let sk_canvas = immediate_drawing::ferro_avalonia_immediate_lease(drawing, &mut opacity);
+            let sk_canvas = immediate_drawing::ferro_dotnet_immediate_lease(drawing, &mut opacity);
             if sk_canvas.is_null() {
                 return;
             }
@@ -788,7 +790,7 @@ mod tests {
             std::ptr::write_volatile(r.write_pos, 36);
             let flushed = ferroui_skia_capi::ferro_skia_ring_flush(sk_canvas);
             assert_eq!(flushed, 1);
-            immediate_drawing::ferro_avalonia_immediate_lease_end(drawing);
+            immediate_drawing::ferro_dotnet_immediate_lease_end(drawing);
         }
 
         unsafe extern "C" fn custom_op_hit_test(_: *mut std::ffi::c_void, _: f64, _: f64) -> bool {
@@ -800,7 +802,7 @@ mod tests {
         }
 
         unsafe extern "C" fn control_render(_data: *mut std::ffi::c_void, ctx: i64) {
-            assert_eq!(custom_draw::ferro_avalonia_custom_draw(ctx, 77 as *mut std::ffi::c_void, 0.0, 0.0, 120.0, 120.0), ferroui_capi::FERRO_OK);
+            assert_eq!(custom_draw::ferro_dotnet_custom_draw(ctx, 77 as *mut std::ffi::c_void, 0.0, 0.0, 120.0, 120.0), ferroui_capi::FERRO_OK);
         }
 
         let win_name = CString::new("Window").unwrap();
@@ -809,7 +811,7 @@ mod tests {
 
         let operations = custom_draw::CustomDrawCalls { render: custom_op_render, hit_test: custom_op_hit_test, dispose: custom_op_dispose };
         // SAFETY: the functions are items.
-        unsafe { custom_draw::ferro_avalonia_custom_draw_calls(&operations) };
+        unsafe { custom_draw::ferro_dotnet_custom_draw_calls(&operations) };
         let calls = ManagedCallbacks { render: control_render, ..ManagedCallbacks::none() };
         assert_eq!(unsafe { (t.managed_callbacks)(&calls) }, ferroui_capi::FERRO_OK);
         let control_name = CString::new("Control").unwrap();
@@ -843,18 +845,18 @@ mod tests {
 
     #[test]
     fn the_functions_are_given_to_code_that_was_generated_with_them() {
-        assert!(!bound::ferro_avalonia_bound(bound::FINGERPRINT).is_null());
-        assert!(bound::ferro_avalonia_bound(bound::FINGERPRINT ^ 1).is_null());
+        assert!(!bound::ferro_dotnet_bound(bound::FINGERPRINT).is_null());
+        assert!(bound::ferro_dotnet_bound(bound::FINGERPRINT ^ 1).is_null());
         // Another value of a constant of the shared memory is another library.
         assert_ne!(bound::number_of("0x1fff_ffff"), bound::number_of("0x3fff_ffff"));
         let mut number = 0;
-        let version = unsafe { std::ffi::CStr::from_ptr(bound::ferro_avalonia_build(&mut number)) };
+        let version = unsafe { std::ffi::CStr::from_ptr(bound::ferro_dotnet_build(&mut number)) };
         assert_eq!((version, number), (managed_calls::VERSION, bound::FINGERPRINT));
     }
 
     #[test]
     fn capabilities_report_shared_memory_and_backends() {
-        let caps = ferro_avalonia_capabilities();
+        let caps = ferro_dotnet_capabilities();
         assert_ne!(caps & FERRO_CAP_SHARED_SIGNALS, 0);
         assert_ne!(caps & FERRO_CAP_SHARED_RING, 0);
         assert_ne!(caps & FERRO_CAP_SHARED_FRAMES, 0);
@@ -862,7 +864,7 @@ mod tests {
         {
             assert_ne!(caps & FERRO_CAP_SKIA_CAPI, 0);
             assert_ne!(caps & FERRO_CAP_SKIA_CUSTOM_DRAW, 0);
-            assert!(!ferro_avalonia_skia_api_table().is_null());
+            assert!(!ferro_dotnet_skia_api_table().is_null());
         }
     }
 }

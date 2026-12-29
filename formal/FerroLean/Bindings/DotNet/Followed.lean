@@ -1,8 +1,8 @@
 /-!
   # FerroLean.Bindings.DotNet.Followed
 
-  What .NET follows in FerroUI: the value of a property (`ferro_avalonia_follow`) and the element a binding starts at
-  (`ferro_avalonia_element_follow`). An event tells all that heard it when it began (`HandlerList::snapshot`), and each
+  What .NET follows in FerroUI: the value of a property (`ferro_dotnet_follow`) and the element a binding starts at
+  (`ferro_dotnet_element_follow`). An event tells all that heard it when it began (`HandlerList::snapshot`), and each
   of them may end others meanwhile. The last reference to an object that goes ends all that follow it.
 -/
 

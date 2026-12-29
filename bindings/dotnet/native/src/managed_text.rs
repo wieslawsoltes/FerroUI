@@ -322,7 +322,7 @@ impl TextCollapsingProperties for ManagedRuns {
     }
 }
 
-/// The runs a line is shortened to, for .NET to read ([`ferro_avalonia_text_runs`]).
+/// The runs a line is shortened to, for .NET to read ([`ferro_dotnet_text_runs`]).
 struct Shortened(Vec<Rc<dyn TextRun>>);
 
 /// The lists of a text.
@@ -443,7 +443,7 @@ fn describe(text: &FerroText, lists: Lists) -> Option<Described> {
 /// Each list has the items its number says.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
-pub unsafe extern "C" fn ferro_avalonia_text_create(
+pub unsafe extern "C" fn ferro_dotnet_text_create(
     text: FerroText,
     what: i32,
     of: FerroHandle,
@@ -483,7 +483,7 @@ impl FerroText {
     }
 }
 
-/// What [`ferro_avalonia_text_create`] makes.
+/// What [`ferro_dotnet_text_create`] makes.
 fn make(text: &FerroText, described: Described, what: i32, of: FerroHandle) -> Option<FerroHandle> {
     let flow = flow_of(text.paragraph.flow_direction);
     let shortened = |runs| opaque::insert_rc(Rc::new(Shortened(runs)));
@@ -538,7 +538,7 @@ fn placed(rect: Rect) -> FerroTextHit {
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_text_bounds(text: FerroHandle, start: i32, length: i32, out: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_text_bounds(text: FerroHandle, start: i32, length: i32, out: *mut FerroSlice) -> FerroStatus {
     let Some(line) = line_of(text) else {
         return FERRO_BAD_HANDLE;
     };
@@ -585,7 +585,7 @@ pub struct FerroTextPart {
 /// # Safety
 /// Each list has the items its number says, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_text_parts(
+pub unsafe extern "C" fn ferro_dotnet_text_parts(
     text: *const u16,
     text_count: i64,
     looks: *const FerroTextPart,
@@ -609,7 +609,7 @@ pub unsafe extern "C" fn ferro_avalonia_text_parts(
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_text_runs(text: FerroHandle, out: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_text_runs(text: FerroHandle, out: *mut FerroSlice) -> FerroStatus {
     let runs: Vec<FerroTextRun> = match line_of(text) {
         Some(line) => line.text_runs().iter().map(FerroTextRun::of).collect(),
         None => match opaque::with::<Shortened, _>(text, |runs| Ok(runs.0.iter().map(FerroTextRun::of).collect())) {
@@ -672,7 +672,7 @@ ferroui_base::ferro_thread_local! {
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_text_look(run: FerroHandle, out: *mut FerroTextLook) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_text_look(run: FerroHandle, out: *mut FerroTextLook) -> FerroStatus {
     let look = match opaque::with::<ShapedTextRun, _>(run, |run| Ok(run.properties().cloned())) {
         Ok(Some(look)) => look,
         _ => return FERRO_BAD_HANDLE,
@@ -709,7 +709,7 @@ pub unsafe extern "C" fn ferro_avalonia_text_look(run: FerroHandle, out: *mut Fe
 
 /// How a line ends: `-1` where the text does, else 1 for one that is split, plus 2 for one from the right, plus 4 where a run says the end. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_text_line_end(text: FerroHandle) -> i32 {
+pub extern "C" fn ferro_dotnet_text_line_end(text: FerroHandle) -> i32 {
     line_of(text).and_then(|line| line.text_line_break()).map_or(-1, |end| {
         i32::from(end.is_split()) | i32::from(end.flow_direction() == FlowDirection::RightToLeft) << 1 | i32::from(end.text_end_of_line().is_some()) << 2
     })
@@ -728,7 +728,7 @@ impl JustificationProperties for Justified {
 
 /// Measures a line again whose glyphs a class of .NET has spread (`JustificationProperties`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_text_justify(text: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_text_justify(text: FerroHandle) -> FerroStatus {
     let Some(line) = line_of(text) else {
         return FERRO_BAD_HANDLE;
     };
@@ -746,7 +746,7 @@ pub extern "C" fn ferro_avalonia_text_justify(text: FerroHandle) -> FerroStatus 
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_text_draw(token: i64, text: FerroHandle, x: f64, y: f64, out: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_text_draw(token: i64, text: FerroHandle, x: f64, y: f64, out: *mut FerroSlice) -> FerroStatus {
     crate::ring::settle();
     PLACES.with(|places| places.borrow_mut().clear());
     let mut is_known = false;

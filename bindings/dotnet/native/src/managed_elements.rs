@@ -28,7 +28,7 @@ static CALLS: AtomicPtr<ElementCalls> = AtomicPtr::new(std::ptr::null_mut());
 /// # Safety
 /// `calls` is a table of functions that stay callable.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_element_calls(calls: *const ElementCalls) {
+pub unsafe extern "C" fn ferro_dotnet_element_calls(calls: *const ElementCalls) {
     // SAFETY: the caller's.
     CALLS.store(Box::leak(Box::new(unsafe { *calls })), Ordering::Release);
 }
@@ -109,13 +109,13 @@ impl Following {
 
 /// Tells who asks, which the element keeps, the element `level` elements of a type above another one in a tree (`FerroTree` in .NET), or the
 /// control its template is for: at once, and whenever that is another one. An element that is in no tree has none above it there. `class` is the type, null
-/// for one FerroUI has no class for, which .NET is `asked` for, and for any. The number is for `ferro_avalonia_store_end`, 0 for an object
+/// for one FerroUI has no class for, which .NET is `asked` for, and for any. The number is for `ferro_dotnet_store_end`, 0 for an object
 /// that is no element. UI thread only.
 ///
 /// # Safety
 /// `element` is the address of an object, `class` a type this library gave, or null, and `asked_by` the form of an object of .NET.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_element_follow(element: *const FerroObject, tree: i32, class: *const TypeInfo, asked: bool, level: i32, asked_by: *const Form) -> i64 {
+pub unsafe extern "C" fn ferro_dotnet_element_follow(element: *const FerroObject, tree: i32, class: *const TypeInfo, asked: bool, level: i32, asked_by: *const Form) -> i64 {
     // SAFETY: the caller's; a type lives as long as the program.
     let (object, class, asked_by) = unsafe { (&*element, class.as_ref(), ManagedObject::new(*asked_by)) };
     let wanted = class.map_or(if asked { Wanted::Asked } else { Wanted::Any }, Wanted::Class);

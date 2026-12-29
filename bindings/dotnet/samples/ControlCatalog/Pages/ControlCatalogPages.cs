@@ -1,6 +1,6 @@
-using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Media;
+using FerroUI;
+using FerroUI.Controls;
+using FerroUI.Media;
 
 namespace ControlCatalog.Pages;
 
@@ -40,7 +40,7 @@ public partial class FerroBackendsAndCratesPage : UserControl
 }
 
 /// <summary>
-/// Custom Avalonia Control overriding MeasureOverride and Render(DrawingContext),
+/// Custom Control overriding MeasureOverride and Render(DrawingContext),
 /// automatically registered with FerroUI via `ferro_class_register` and rendered natively by Vello/Skia.
 /// </summary>
 public sealed class CatalogCustomCanvas : Control

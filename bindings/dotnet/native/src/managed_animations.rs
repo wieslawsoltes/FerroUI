@@ -41,7 +41,7 @@ use std::rc::Rc;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AnimationCalls {
-    /// Gives an animation its time and its key frames for an object it starts on, with [`ferro_avalonia_animation_set`] and what follows it:
+    /// Gives an animation its time and its key frames for an object it starts on, with [`ferro_dotnet_animation_set`] and what follows it:
     /// the handle of the animation, 0 when that failed.
     pub prepare: unsafe extern "C" fn(*const Form, *mut c_void) -> u64,
     /// A step of an animator of an application between two values of a property, by its number: 0 when that failed.
@@ -50,7 +50,7 @@ pub struct AnimationCalls {
     pub ease: unsafe extern "C" fn(*mut c_void, f64) -> f64,
     /// A run is over, by its number, or was ended.
     pub ended: unsafe extern "C" fn(i64),
-    /// Has a transition, by its weak handle, say what it is now, with [`ferro_avalonia_transition_start`] for the second.
+    /// Has a transition, by its weak handle, say what it is now, with [`ferro_dotnet_transition_start`] for the second.
     pub begin: unsafe extern "C" fn(*mut c_void, *mut c_void),
 }
 
@@ -81,7 +81,7 @@ impl InterpolatingAnimator for DecimalSteps {
 /// # Safety
 /// `calls` points to a table of functions that live as long as the process.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_animation_calls(calls: *const AnimationCalls) {
+pub unsafe extern "C" fn ferro_dotnet_animation_calls(calls: *const AnimationCalls) {
     // SAFETY: the caller's.
     CALLS.with(|slot| slot.set(Some(unsafe { *calls })));
     Animation::register_custom_animator::<DecimalSteps>();
@@ -127,7 +127,7 @@ impl IEasing for SteppedEasing {
     }
 }
 
-/// The easing of .NET with a handle of [`crate::managed::ferro_avalonia_template`].
+/// The easing of .NET with a handle of [`crate::managed::ferro_dotnet_template`].
 pub(crate) fn own_easing(handle: &str) -> Option<Easing> {
     Some(Easing::new(ManagedEasing(template_numbered(handle.parse().ok()?)?)))
 }
@@ -165,12 +165,12 @@ fn animation_of(handle: FerroHandle) -> Option<Ref<Animation>> {
 }
 
 /// Gives an animation its time, whose spans are ticks of 100 nanoseconds, and its curve by its name. Less than no iterations are iterations
-/// without an end. The key frames it had go: those it has now follow ([`ferro_avalonia_animation_frame`]). UI thread only.
+/// without an end. The key frames it had go: those it has now follow ([`ferro_dotnet_animation_frame`]). UI thread only.
 ///
 /// # Safety
 /// `easing` has as many bytes as said.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_animation_set(
+pub unsafe extern "C" fn ferro_dotnet_animation_set(
     animation: FerroHandle,
     duration: i64,
     delay: i64,
@@ -216,12 +216,12 @@ pub unsafe extern "C" fn ferro_avalonia_animation_set(
 }
 
 /// Adds a key frame to an animation: at a part of the duration, or with `is_time` at a number of ticks. `curve` has the four numbers of
-/// its spline, or none. Its setters follow ([`ferro_avalonia_animation_setter`]). UI thread only.
+/// its spline, or none. Its setters follow ([`ferro_dotnet_animation_setter`]). UI thread only.
 ///
 /// # Safety
 /// `curve` has as many numbers as said.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_animation_frame(animation: FerroHandle, cue: f64, is_time: bool, ticks: i64, curve: *const f64, curve_count: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_animation_frame(animation: FerroHandle, cue: f64, is_time: bool, ticks: i64, curve: *const f64, curve_count: i64) -> FerroStatus {
     crate::changes::take_first!();
     let Some(animation) = animation_of(animation) else { return FERRO_BAD_HANDLE };
     // SAFETY: the caller's.
@@ -248,7 +248,7 @@ pub unsafe extern "C" fn ferro_avalonia_animation_frame(animation: FerroHandle, 
 /// # Safety
 /// `setter` and `animator` point to what they say, and `text` has as many bytes as said.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_animation_setter(
+pub unsafe extern "C" fn ferro_dotnet_animation_setter(
     animation: FerroHandle,
     target: FerroHandle,
     setter: *const SetterForm,
@@ -298,7 +298,7 @@ fn tell_ended(number: i64) {
 
 /// Runs an animation on an object. .NET is told the end, which may come before this returns. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_animation_run(animation: FerroHandle, target: FerroHandle, number: i64) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_animation_run(animation: FerroHandle, target: FerroHandle, number: i64) -> FerroStatus {
     crate::changes::take_first!();
     let (Some(animation), Some(target)) = (animation_of(animation), object_of(target)) else { return FERRO_BAD_HANDLE };
     let Some(target) = target.cast::<Animatable>() else { return FERRO_TYPE_MISMATCH };
@@ -322,7 +322,7 @@ pub extern "C" fn ferro_avalonia_animation_run(animation: FerroHandle, target: F
     })
 }
 
-/// Keeps what ends a run .NET knows by a number, for [`ferro_avalonia_animation_cancel`].
+/// Keeps what ends a run .NET knows by a number, for [`ferro_dotnet_animation_cancel`].
 pub(crate) fn begin_run(number: i64, run: Rc<dyn IDisposable>) {
     RUNS.with(|runs| runs.borrow_mut().insert(number, run));
 }
@@ -336,9 +336,9 @@ pub(crate) fn end_run(number: i64) {
 
 /// Ends a run, also one that is over. .NET is told unless it was before. On another thread than that of the UI it ends when that gets to it.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_animation_cancel(number: i64) {
+pub extern "C" fn ferro_dotnet_animation_cancel(number: i64) {
     if !on_ui_thread() {
-        return Dispatcher::ui_thread().post(move || ferro_avalonia_animation_cancel(number), DispatcherPriority::SEND);
+        return Dispatcher::ui_thread().post(move || ferro_dotnet_animation_cancel(number), DispatcherPriority::SEND);
     }
     let run = RUNS.with(|runs| runs.borrow_mut().remove(&number));
     if let Some(run) = run {
@@ -448,7 +448,7 @@ fn row_of(property: &'static FerroProperty) -> Option<Rc<TransitionRow>> {
 /// # Safety
 /// `out` is writable; `ferro_slice_release` gives the numbers back.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_between(old_value: FerroHandle, new_value: FerroHandle, progress: f64, out: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_between(old_value: FerroHandle, new_value: FerroHandle, progress: f64, out: *mut FerroSlice) -> FerroStatus {
     fn found<C: Transition<T>, T: StyledValue>(transition: &C, handles: [FerroHandle; 2], progress: f64) -> Option<Vec<f64>> {
         let of = |handle| (*native_of(ValueType::of::<T>(), handle)?).as_any().downcast_ref::<T>().cloned();
         let ([old_value, new_value], value) = (handles.map(of), Rc::new(Cell::new(None)));
@@ -504,7 +504,7 @@ impl ITransition for PropertyTransition {
 /// # Safety
 /// `items` has `count` transitions, whose handles are good as long as they are in the list.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_transitions_set(list: FerroHandle, items: *const TransitionForm, count: i64) -> FerroHandle {
+pub unsafe extern "C" fn ferro_dotnet_transitions_set(list: FerroHandle, items: *const TransitionForm, count: i64) -> FerroHandle {
     let known = opaque::clone_value::<Transitions>(list).unwrap_or_default();
     // SAFETY: the caller's.
     let items = unsafe { slice(items, count) };
@@ -537,7 +537,7 @@ pub unsafe extern "C" fn ferro_avalonia_transitions_set(list: FerroHandle, items
 /// # Safety
 /// `start` comes from the call this is an answer to, `easing` has as many bytes as said, and `own` is the form of an object. None is read where `start` is null.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_transition_start(start: *mut c_void, duration: i64, delay: i64, easing: *const c_char, easing_length: i64, own: *const Form) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_transition_start(start: *mut c_void, duration: i64, delay: i64, easing: *const c_char, easing_length: i64, own: *const Form) -> FerroStatus {
     if start.is_null() {
         CHANGES.set(CHANGES.get() + 1);
         return FERRO_OK;
@@ -564,7 +564,7 @@ pub(crate) mod tests {
         // SAFETY: the forms live through the call, and nobody asks what is behind the handles.
         let give = |list, items: &[usize]| unsafe {
             let forms: Vec<_> = items.iter().map(|of| TransitionForm { own: (8 * (of + 1)) as *mut c_void, property: property(*of) }).collect();
-            ferro_avalonia_transitions_set(list, forms.as_ptr(), forms.len() as i64)
+            ferro_dotnet_transitions_set(list, forms.as_ptr(), forms.len() as i64)
         };
         let list = give(0, &[]);
         let known = opaque::clone_value::<Transitions>(list).ok().expect("the list has a handle");
@@ -613,10 +613,10 @@ pub(crate) mod tests {
             let (asked, curve) = ASKED.get();
             ASKED.set((asked + 1, curve));
             // SAFETY: the answer to this call.
-            unsafe { ferro_avalonia_transition_start(start, asked + 1, 0, curve.as_ptr().cast(), curve.len() as i64, &Form::default()) };
+            unsafe { ferro_dotnet_transition_start(start, asked + 1, 0, curve.as_ptr().cast(), curve.len() as i64, &Form::default()) };
         }
         // SAFETY: nothing is read for a null place.
-        let changes = || unsafe { ferro_avalonia_transition_start(std::ptr::null_mut(), 0, 0, std::ptr::null(), 0, std::ptr::null()) };
+        let changes = || unsafe { ferro_dotnet_transition_start(std::ptr::null_mut(), 0, 0, std::ptr::null(), 0, std::ptr::null()) };
         let before = CALLS.replace(Some(AnimationCalls { prepare, step, ease, ended, begin }));
         let property = Visual::opacity_property().as_property();
         let [one, other] = [8, 16].map(|own| PropertyTransition::new(own, property));

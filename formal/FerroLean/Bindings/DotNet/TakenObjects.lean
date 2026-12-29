@@ -3,7 +3,7 @@
 
   FerroUI makes elements of its own, as the parts of a template. The object .NET has for one is made when somebody asks for it, and has what the
   program put into it, as handlers. The nearest element around it that .NET made keeps that object (`Around` in `TreesRuntime.cs`,
-  `ferro_avalonia_owner_of`), so it lives as long as that one.
+  `ferro_dotnet_owner_of`), so it lives as long as that one.
 
   Now and then an owner looks through those it keeps. It passes on those that have another element of .NET around them, and lets go of those that have
   none and are in no tree. Whether one is in a tree is not enough: the parts of a page that is not shown are in none.

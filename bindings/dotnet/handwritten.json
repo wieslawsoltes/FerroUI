@@ -5,55 +5,55 @@
     "unsafe": 79
   },
   "projects": {
-    "Avalonia.Base": {
+    "FerroUI.Base": {
       "lines": 4748,
       "imports": 0,
       "unsafe": 48
     },
-    "Avalonia.Controls": {
+    "FerroUI.Controls": {
       "lines": 1305,
       "imports": 0,
       "unsafe": 10
     },
-    "Avalonia.DesignerSupport": {
+    "FerroUI.DesignerSupport": {
       "lines": 19,
       "imports": 0,
       "unsafe": 0
     },
-    "Avalonia.Dialogs": {
+    "FerroUI.Dialogs": {
       "lines": 25,
       "imports": 0,
       "unsafe": 0
     },
-    "Avalonia.Markup.Xaml": {
-      "lines": 278,
-      "imports": 0,
-      "unsafe": 2
-    },
-    "Avalonia.Remote.Protocol": {
-      "lines": 106,
-      "imports": 0,
-      "unsafe": 0
-    },
-    "Avalonia.Skia": {
-      "lines": 64,
-      "imports": 0,
-      "unsafe": 2
-    },
-    "FerroUI.Avalonia.Backends": {
+    "FerroUI.DotNet.Backends": {
       "lines": 35,
       "imports": 0,
       "unsafe": 0
     },
-    "FerroUI.Avalonia.Crates": {
+    "FerroUI.DotNet.Crates": {
       "lines": 24,
       "imports": 0,
       "unsafe": 0
     },
-    "FerroUI.Avalonia.Interop": {
+    "FerroUI.DotNet.Interop": {
       "lines": 1317,
       "imports": 0,
       "unsafe": 17
+    },
+    "FerroUI.Markup.Xaml": {
+      "lines": 278,
+      "imports": 0,
+      "unsafe": 2
+    },
+    "FerroUI.Remote.Protocol": {
+      "lines": 106,
+      "imports": 0,
+      "unsafe": 0
+    },
+    "FerroUI.Skia": {
+      "lines": 64,
+      "imports": 0,
+      "unsafe": 2
     }
   },
   "reasons": [

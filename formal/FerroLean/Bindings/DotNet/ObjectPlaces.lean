@@ -2,7 +2,7 @@
   # FerroLean.Bindings.DotNet.ObjectPlaces
 
   Values that are objects of .NET (`bindings/dotnet/native/src/managed_object.rs`,
-  `FerroUI.Avalonia.Interop/FerroHeld.cs`): .NET keeps the object at a place of its holder under a serial that is
+  `FerroUI.DotNet.Interop/FerroHeld.cs`): .NET keeps the object at a place of its holder under a serial that is
   never given twice. FerroUI has counted copies of the form: weak handle, place and serial. With the last copy the
   form comes to the end of a list; .NET takes the list from its start and empties each place whose serial is that
   of the form.
@@ -65,7 +65,7 @@ def empty (s : State) (t : Token) : State :=
 abbrev Rule := Bool
 
 inductive Op where
-  /-- `ferro_avalonia_make` and `FerroWeak.For`: an object of .NET takes a weak handle that is not used, one of ours or a new one. -/
+  /-- `ferro_dotnet_make` and `FerroWeak.For`: an object of .NET takes a weak handle that is not used, one of ours or a new one. -/
   | make (handle : Nat)
   /-- `Keep`, and FerroUI takes the form over: the only way one comes to FerroUI. -/
   | keep (handle place object : Nat)

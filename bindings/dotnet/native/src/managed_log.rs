@@ -1,4 +1,4 @@
-//! What FerroUI logs, given to the sink of an application (`Avalonia.Logging.Logger.Sink`).
+//! What FerroUI logs, given to the sink of an application (`FerroUI.Logging.Logger.Sink`).
 
 use crate::managed::for_call;
 use ferroui_base::logging::{ILogSink, LogEventLevel, Logger};
@@ -57,19 +57,19 @@ impl ILogSink for NetSink {
     }
 }
 
-/// Sets what .NET does with an event of the log. Once, before `ferro_avalonia_log_follow`.
+/// Sets what .NET does with an event of the log. Once, before `ferro_dotnet_log_follow`.
 ///
 /// # Safety
 /// `calls` points to a table of functions that live as long as the process.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_log_calls(calls: *const LogCalls) {
+pub unsafe extern "C" fn ferro_dotnet_log_calls(calls: *const LogCalls) {
     // SAFETY: the caller's.
     let _ = CALLS.set(unsafe { *calls });
 }
 
 /// Gives the events of the log to .NET from now on, which has a sink that takes none below the level `least`; or no more, with -1. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_log_follow(least: i32) {
+pub extern "C" fn ferro_dotnet_log_follow(least: i32) {
     let calls = for_call(CALLS.get()).filter(|_| least >= 0);
     LEAST.store(least, Ordering::Relaxed);
     Logger::set_sink(calls.map(|calls| -> Arc<dyn ILogSink + Send + Sync> { Arc::new(NetSink(*calls)) }));

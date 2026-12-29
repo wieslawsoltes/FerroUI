@@ -104,7 +104,7 @@ members_of!(tree, TreeView);
 /// # Safety
 /// `event` points to an event whose text lives through the call.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_by_event(control: FerroHandle, of: FerroHandle, event: *mut InputEvent, root: FerroHandle, what: i32) -> bool {
+pub unsafe extern "C" fn ferro_dotnet_by_event(control: FerroHandle, of: FerroHandle, event: *mut InputEvent, root: FerroHandle, what: i32) -> bool {
     let element = |handle| object_of(handle).and_then(|object| object.cast::<Visual>());
     let mut result = false;
     if (BY_EVENT_MEMBER + HANDLER..BY_EVENT_INPUT).contains(&what) {
@@ -154,7 +154,7 @@ pub unsafe extern "C" fn ferro_avalonia_by_event(control: FerroHandle, of: Ferro
 
 /// The container of a selecting control an element is in, or is: its handle, or 0. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_container_of(control: FerroHandle, element: FerroHandle) -> FerroHandle {
+pub extern "C" fn ferro_dotnet_container_of(control: FerroHandle, element: FerroHandle) -> FerroHandle {
     let mut container = None;
     status_of(|| {
         let element = object_of(element).and_then(|element| element.cast::<Visual>());

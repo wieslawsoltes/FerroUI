@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>FerroUI.X11</AssemblyName>
+    <RootNamespace>FerroUI.X11</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.DotNet.Interop/FerroUI.DotNet.Interop.csproj" />
+    <ProjectReference Include="../FerroUI.Base/FerroUI.Base.csproj" />
+    <ProjectReference Include="../FerroUI.Controls/FerroUI.Controls.csproj" />
+    <ProjectReference Include="../FerroUI.Dialogs/FerroUI.Dialogs.csproj" />
+    <ProjectReference Include="../FerroUI.OpenGL/FerroUI.OpenGL.csproj" />
+    <ProjectReference Include="../FerroUI.Vulkan/FerroUI.Vulkan.csproj" />
+    <ProjectReference Include="../FerroUI.FreeDesktop/FerroUI.FreeDesktop.csproj" />
+    <ProjectReference Include="../FerroUI.FreeDesktop.AtSpi/FerroUI.FreeDesktop.AtSpi.csproj" />
+  </ItemGroup>
+</Project>

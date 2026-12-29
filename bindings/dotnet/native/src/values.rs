@@ -8,7 +8,7 @@ use crate::managed_media::{guarded, slice};
 use crate::managed_object::{Form, ManagedObject};
 use crate::members_bitmaps::bitmap_of;
 use crate::slots::Counterpart;
-use crate::store::FERRO_AVALONIA_THROWN;
+use crate::store::FERRO_DOTNET_THROWN;
 use ferroui_base::animation::{IPageTransition, Transitions};
 use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::core::ValueTypes;
@@ -275,14 +275,14 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
                     None => {}
                 }
             }),
-            1 | 6 => ferro_avalonia_set_number(handle, id, number),
-            2 => match ferro_avalonia_set_handle(handle, id, own.value) {
+            1 | 6 => ferro_dotnet_set_number(handle, id, number),
+            2 => match ferro_dotnet_set_handle(handle, id, own.value) {
                 // One that is never without a value has its default then.
                 FERRO_TYPE_MISMATCH if own.value == 0 => ferro_clear(handle, id),
                 status => status,
             },
             // SAFETY: the caller's.
-            3 => unsafe { ferro_avalonia_set_text(handle, id, own.value as *const u16, own.length.into()) },
+            3 => unsafe { ferro_dotnet_set_text(handle, id, own.value as *const u16, own.length.into()) },
             4 => ferro_set_f64(handle, id, f64::from_bits(own.value)),
             5 => ferro_set_bool(handle, id, own.value != 0),
             // SAFETY: the caller's.
@@ -290,7 +290,7 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
             _ => ferro_clear(handle, id),
         };
         // A property that takes no value of the kind is none that .NET gives one.
-        if matches!(answer, FERRO_PANIC | FERRO_AVALONIA_THROWN) || answer != FERRO_OK && refusal::count() != before {
+        if matches!(answer, FERRO_PANIC | FERRO_DOTNET_THROWN) || answer != FERRO_OK && refusal::count() != before {
             refused = answer;
         }
     });
@@ -303,7 +303,7 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
 
 /// [`ferro_set_i64`], where a number is the color (ARGB) of a brush or a color too. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_set_number(object: FerroHandle, property: i64, value: i64) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_set_number(object: FerroHandle, property: i64, value: i64) -> FerroStatus {
     set_made(object, property, is_local, |of| number_value(of, value)).unwrap_or_else(|| ferro_set_i64(object, property, value))
 }
 
@@ -327,7 +327,7 @@ fn number_value(of: TypeId, value: i64) -> Option<BoxedValue> {
 /// # Safety
 /// `text` has `units` units.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_set_text(object: FerroHandle, property: i64, text: *const u16, units: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_set_text(object: FerroHandle, property: i64, text: *const u16, units: i64) -> FerroStatus {
     // SAFETY: as the caller says.
     let made = set_made(object, property, is_local, |of| text_value(&*object_of(object)?, of, &text_of(unsafe { slice(text, units) })));
     // SAFETY: as the caller says.
@@ -402,14 +402,14 @@ pub(crate) fn owned_value(value: &dyn Any) -> Option<(i32, FerroHandle)> {
 /// [`ferro_set_handle`] that takes the opaque handle of a value too: shadows, the families or the variations of a font, the operations of a
 /// transform, a cursor, an icon, glyphs, the transitions of an object or a palette. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_set_handle(object: FerroHandle, property: i64, value: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_set_handle(object: FerroHandle, property: i64, value: FerroHandle) -> FerroStatus {
     if !opaque::is_opaque(value) {
         return ferro_set_handle(object, property, value);
     }
     set_made(object, property, is_local, |of| opaque_value(of, value)).unwrap_or(FERRO_TYPE_MISMATCH)
 }
 
-/// Gives a property a matrix as its nine numbers. Lists of numbers are apart ([`ferro_avalonia_set_numbers`]): fewer programs have them.
+/// Gives a property a matrix as its nine numbers. Lists of numbers are apart ([`ferro_dotnet_set_numbers`]): fewer programs have them.
 fn set_matrix(object: FerroHandle, property: i64, numbers: &[f64]) -> FerroStatus {
     set_made(object, property, is_local, |of| matrix_value(of, numbers)).unwrap_or(FERRO_INVALID_ARGUMENT)
 }
@@ -425,7 +425,7 @@ fn matrix_value(of: TypeId, numbers: &[f64]) -> Option<BoxedValue> {
 /// # Safety
 /// `numbers` has `count` numbers.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_set_numbers(object: FerroHandle, property: i64, numbers: *const f64, count: i64, is_change: bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_set_numbers(object: FerroHandle, property: i64, numbers: *const f64, count: i64, is_change: bool) -> FerroStatus {
     let Some(owner) = object_of(object) else {
         return FERRO_BAD_HANDLE;
     };
@@ -483,7 +483,7 @@ pub struct FontFeatureForm {
 /// # Safety
 /// `text` has `length` bytes and `out` can be written; `ferro_slice_release` gives the features back.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_font_features(text: *const c_char, length: i64, out: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_font_features(text: *const c_char, length: i64, out: *mut FerroSlice) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let (text, out) = unsafe { (shim::text(text, length)?, shim::out(out)?) };
@@ -501,7 +501,7 @@ pub unsafe extern "C" fn ferro_avalonia_font_features(text: *const c_char, lengt
 /// # Safety
 /// `text` has `length` bytes and `out` can be written; `ferro_slice_release` gives the points back.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_points(text: *const c_char, length: i64, out: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_points(text: *const c_char, length: i64, out: *mut FerroSlice) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let (text, out) = unsafe { (shim::text(text, length)?, shim::out(out)?) };

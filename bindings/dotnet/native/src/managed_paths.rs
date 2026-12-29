@@ -57,7 +57,7 @@ fn property_of(text: &str) -> Result<Vec<String>, ExpressionParseError> {
 /// # Safety
 /// `text` has `length` bytes, `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_path(text: *const c_char, length: i64, is_property: bool, out: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_path(text: *const c_char, length: i64, is_property: bool, out: *mut FerroSlice) -> FerroStatus {
     let (false, Ok(length)) = (text.is_null(), usize::try_from(length)) else {
         return FERRO_INVALID_ARGUMENT;
     };

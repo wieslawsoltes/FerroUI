@@ -67,7 +67,7 @@ pub(crate) fn start() {
     assert_eq!(ferro_init(), FERRO_OK);
     let calls = ManagedCallbacks { tree: tell_tree, children_changed: tell_children, moved: forget_above, ..ManagedCallbacks::none() };
     // SAFETY: the table lives through the call.
-    assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
+    assert_eq!(unsafe { crate::managed::ferro_dotnet_managed_callbacks(&calls) }, FERRO_OK);
     TOLD.with(|told| told.borrow_mut().clear());
 }
 
@@ -80,7 +80,7 @@ fn below(object: *const FerroObject, which: i32) -> Vec<usize> {
     let mut children: Vec<TreeChild> = Vec::with_capacity(64);
     // SAFETY: the address is one of an object; there is room for 64.
     unsafe {
-        let count = ferro_avalonia_tree_children(object, which, 0, children.as_mut_ptr(), 64);
+        let count = ferro_dotnet_tree_children(object, which, 0, children.as_mut_ptr(), 64);
         assert!(count <= 64);
         children.set_len(count as usize);
     }
@@ -89,7 +89,7 @@ fn below(object: *const FerroObject, which: i32) -> Vec<usize> {
 
 fn change(object: *const FerroObject, which: i32, at: i32, gone: &[*const FerroObject], came: &[*const FerroObject]) -> FerroStatus {
     // SAFETY: the addresses are those of objects.
-    unsafe { ferro_avalonia_tree_change(object, which, at, gone.as_ptr().cast(), gone.len() as i32, came.as_ptr().cast(), came.len() as i32) }
+    unsafe { ferro_dotnet_tree_change(object, which, at, gone.as_ptr().cast(), gone.len() as i32, came.as_ptr().cast(), came.len() as i32) }
 }
 
 /// The word an object has at a place.
@@ -111,12 +111,12 @@ fn data_in_place(object: usize) -> usize {
     // SAFETY: the object has its number at the place, and the blocks of this thread stay.
     unsafe {
         let number = *((object + AT.number as usize) as *const u32) as usize;
-        let blocks = &*crate::records::ferro_avalonia_record_blocks();
+        let blocks = &*crate::records::ferro_dotnet_record_blocks();
         if number >> 10 < blocks.count.get() { (*(*blocks.first.get().add(number >> 10)).add(number & 1023)).data.get() as usize } else { 0 }
     }
 }
 
-/// What is above an element as .NET finds it (`AvaloniaObject.Above`): in the memory of the element where it is a word of it. Nothing of .NET is
+/// What is above an element as .NET finds it (`FerroObject.Above`): in the memory of the element where it is a word of it. Nothing of .NET is
 /// above a root but what .NET put it into, as FerroUI has a window in a host.
 fn up(object: *const FerroObject, what: i32) -> usize {
     const AT: TreePlaces = TreePlaces::ALL;
@@ -129,7 +129,7 @@ fn up(object: *const FerroObject, what: i32) -> usize {
         LOGICAL_ROOT if is_element => held(object, AT.logical_root),
         VISUAL_PARENT if is_element => held(object, AT.visual_parent),
         // SAFETY: as above.
-        _ => unsafe { ferro_avalonia_above(object, what) as usize },
+        _ => unsafe { ferro_dotnet_above(object, what) as usize },
     };
     if above == 0 {
         return 0;
@@ -159,7 +159,7 @@ fn below_in_place(object: *const FerroObject, place: u32) -> Vec<usize> {
     }
 }
 
-/// All that is below an element of a class, each before what is below it: read in place, and as [`ferro_avalonia_tree_find`] finds the first.
+/// All that is below an element of a class, each before what is below it: read in place, and as [`ferro_dotnet_tree_find`] finds the first.
 fn all_below(object: *const FerroObject, place: u32, class: &TypeInfo) -> Vec<usize> {
     let mut found = Vec::new();
     for child in below_in_place(object, place) {
@@ -175,7 +175,7 @@ fn all_below(object: *const FerroObject, place: u32, class: &TypeInfo) -> Vec<us
 
 fn owner(object: *const FerroObject) -> usize {
     // SAFETY: the address is one of an object.
-    unsafe { ferro_avalonia_owner_of(object) as usize }
+    unsafe { ferro_dotnet_owner_of(object) as usize }
 }
 
 fn places(elements: &[&Element]) -> Vec<usize> {
@@ -202,7 +202,7 @@ pub(crate) fn those_that_go_are_found_at_another_place() {
         assert_eq!(change(panel.at(), which, -1, &[], &[b.at()]), FERRO_OK);
         assert_eq!(below(panel.at(), which), places(&[d, a, b]));
         // SAFETY: the address is one of an object.
-        assert_eq!(unsafe { ferro_avalonia_tree_move(panel.at(), which, 2, 1, 0) }, FERRO_OK);
+        assert_eq!(unsafe { ferro_dotnet_tree_move(panel.at(), which, 2, 1, 0) }, FERRO_OK);
         assert_eq!(below(panel.at(), which), places(&[b, d, a]));
         // Of many some go from here and there, in whatever order they are named, and one is not there.
         let more: Vec<Element> = (0..30).map(|_| make(border)).collect();
@@ -292,10 +292,10 @@ pub(crate) fn a_root_of_net_in_a_host_knows_nobody_above() {
     host.downcast_ref::<Panel>().unwrap().children().add(element.clone());
     // SAFETY: the addresses are those of objects.
     unsafe {
-        assert_eq!(ferro_avalonia_tree_parent(root.at(), PARENT, panel.at()), FERRO_OK);
+        assert_eq!(ferro_dotnet_tree_parent(root.at(), PARENT, panel.at()), FERRO_OK);
         assert_eq!((element.visual_parent().is_none(), up(root.at(), PARENT)), (true, panel.data));
-        assert_eq!(ferro_avalonia_tree_parent(root.at(), PARENT, &*of_ferro("SolidColorBrush")), FERRO_TYPE_MISMATCH);
-        assert_eq!(ferro_avalonia_tree_parent(root.at(), PARENT, std::ptr::null()), FERRO_OK);
+        assert_eq!(ferro_dotnet_tree_parent(root.at(), PARENT, &*of_ferro("SolidColorBrush")), FERRO_TYPE_MISMATCH);
+        assert_eq!(ferro_dotnet_tree_parent(root.at(), PARENT, std::ptr::null()), FERRO_OK);
     }
     assert_eq!(up(root.at(), PARENT), 0);
 }
@@ -346,14 +346,14 @@ pub(crate) fn the_owner_is_the_nearest_element_of_net_around() {
     ferro[1..].iter().for_each(|border| border.set_templated_parent(None));
     // One FerroUI made with an object of .NET is no owner.
     let handle = handle_of(ferro[1].clone().upcast()).unwrap();
-    assert_eq!(crate::managed::ferro_avalonia_managed_attach(handle, 8 as *mut c_void, 0), FERRO_OK);
+    assert_eq!(crate::managed::ferro_dotnet_managed_attach(handle, 8 as *mut c_void, 0), FERRO_OK);
     assert_eq!((up(at(&ferro[2]), VISUAL_PARENT), owner(at(&ferro[2]))), (8, inner.data));
     // What is of a template belongs to the control it is of, wherever it is.
     ferro[2].set_templated_parent(Some(other.object.clone()));
     assert_eq!(owner(at(&ferro[2])), other.data);
     assert_eq!([&ferro[1], &ferro[2]].map(is_found), [[false, true, false], [false, false, true]]);
     // SAFETY: one handle and its object.
-    assert_eq!(unsafe { crate::ferro_avalonia_batch_release(&handle, &(8 as *mut c_void), 1) }, 1);
+    assert_eq!(unsafe { crate::ferro_dotnet_batch_release(&handle, &(8 as *mut c_void), 1) }, 1);
     // Where there is no object of .NET for what is above, the address tells that there is something.
     assert_eq!((up(at(&ferro[2]), VISUAL_PARENT), up(at(&ferro[1]), VISUAL_PARENT)), (UNKNOWN as usize, UNKNOWN as usize));
 }
@@ -401,7 +401,7 @@ pub(crate) fn a_list_that_follows_is_the_one_of_ferroui() {
     children.add_collection_changed(meddle());
     FOLLOWER.with(|follower| *follower.borrow_mut() = Some(Follower { owner: panel.at(), which: PANEL_CHILDREN, list: Vec::new(), is_giving: false, told: 0, read: 0 }));
     // SAFETY: the address is one of an object.
-    assert_eq!(unsafe { ferro_avalonia_tree_watch(panel.at(), PANEL_CHILDREN) }, FERRO_OK);
+    assert_eq!(unsafe { ferro_dotnet_tree_watch(panel.at(), PANEL_CHILDREN) }, FERRO_OK);
     children.add_collection_changed(meddle());
     let with = |look: &mut dyn FnMut(&mut Follower)| FOLLOWER.with(|follower| look(follower.borrow_mut().as_mut().unwrap()));
     let is_same = || with(&mut |follower| assert_eq!(follower.list, below(panel.at(), PANEL_CHILDREN)));
@@ -465,7 +465,7 @@ pub(crate) fn the_items_of_ferroui_are_a_list_too() {
     has(&[0, 1]);
     FOLLOWER.with(|follower| *follower.borrow_mut() = Some(Follower { owner: control.at(), which: OWN_ITEMS, list: below(control.at(), OWN_ITEMS), is_giving: false, told: 0, read: 0 }));
     // SAFETY: the address is one of an object.
-    assert_eq!(unsafe { ferro_avalonia_tree_watch(control.at(), OWN_ITEMS) }, FERRO_OK);
+    assert_eq!(unsafe { ferro_dotnet_tree_watch(control.at(), OWN_ITEMS) }, FERRO_OK);
     // The place is that among the elements: before the second one, which is behind the text.
     assert_eq!(change(control.at(), OWN_ITEMS, 1, &[], &[at(2)]), FERRO_OK);
     has(&[0, 2, 1]);
@@ -474,10 +474,10 @@ pub(crate) fn the_items_of_ferroui_are_a_list_too() {
     assert_eq!(change(control.at(), OWN_ITEMS, i32::MAX, &[], &[at(3), at(4)]), FERRO_OK);
     has(&[0, 2, 1, 3, 4]);
     // SAFETY: the address is one of an object.
-    assert_eq!(unsafe { ferro_avalonia_tree_move(control.at(), OWN_ITEMS, 0, 2, 3) }, FERRO_OK);
+    assert_eq!(unsafe { ferro_dotnet_tree_move(control.at(), OWN_ITEMS, 0, 2, 3) }, FERRO_OK);
     has(&[1, 3, 0, 2, 4]);
     // SAFETY: as above.
-    assert_eq!(unsafe { ferro_avalonia_tree_move(control.at(), OWN_ITEMS, 2, 2, 0) }, FERRO_OK);
+    assert_eq!(unsafe { ferro_dotnet_tree_move(control.at(), OWN_ITEMS, 2, 2, 0) }, FERRO_OK);
     has(&[0, 2, 1, 3, 4]);
     items.insert(0, None);
     items.remove(&boxed(3));
@@ -577,7 +577,7 @@ pub(crate) fn elements_that_left_are_counted_once() {
     use std::sync::atomic::Ordering;
     start();
     // SAFETY: the counter lives as long as the process.
-    let left = || unsafe { &*ferro_avalonia_left().cast::<std::sync::atomic::AtomicI32>() }.load(Ordering::Relaxed);
+    let left = || unsafe { &*ferro_dotnet_left().cast::<std::sync::atomic::AtomicI32>() }.load(Ordering::Relaxed);
     let (window, border) = (make(class("Window", HOOK_ROOT)), class("Border", 0));
     let (panel, children): (Element, Vec<Element>) = (make(class("StackPanel", 0)), (0..4).map(|_| make(border)).collect());
     let [a, b, c, d] = &children[..] else { unreachable!() };
@@ -721,7 +721,7 @@ pub(crate) fn the_trees_in_place_are_those_of_the_elements() {
         for name in ["Border", "Panel", "TextBlock"] {
             let (class, below) = (type_of(name), all_below(top, AT.visual_children, type_of(name)));
             // SAFETY: the address is one of an object, and the type one of the library.
-            assert_eq!(unsafe { ferro_avalonia_tree_find(top, true, class) } as usize, below.first().copied().unwrap_or(0), "step {step}");
+            assert_eq!(unsafe { ferro_dotnet_tree_find(top, true, class) } as usize, below.first().copied().unwrap_or(0), "step {step}");
         }
     }
     all.iter().for_each(|one| one.visual_children().clear());
@@ -730,12 +730,12 @@ pub(crate) fn the_trees_in_place_are_those_of_the_elements() {
     made.iter().chain([&window]).for_each(Element::release);
 }
 
-/// What [`ferro_avalonia_take`] makes ready on a way down the visual tree, for .NET without weak handles of its own.
+/// What [`ferro_dotnet_take`] makes ready on a way down the visual tree, for .NET without weak handles of its own.
 fn take_down(object: *const FerroObject, way: &[WayStep], room: i32) -> Vec<(Made, Taken)> {
     let (mut made, mut taken) = (Vec::<Made>::with_capacity(AT_ONCE), Vec::<Taken>::with_capacity(AT_ONCE));
     // SAFETY: the addresses are those of objects, and there is room; as many as it says are written.
     unsafe {
-        let count = ferro_avalonia_take(object, way.as_ptr(), way.len() as i32, true, 0, made.as_mut_ptr(), taken.as_mut_ptr(), room) as usize;
+        let count = ferro_dotnet_take(object, way.as_ptr(), way.len() as i32, true, 0, made.as_mut_ptr(), taken.as_mut_ptr(), room) as usize;
         made.set_len(count);
         taken.set_len(count);
     }
@@ -775,7 +775,7 @@ pub(crate) fn times_of_a_way_down() {
             let from = std::time::Instant::now();
             // SAFETY: the addresses are those of objects, and there is room; as many as it says are written.
             unsafe {
-                let count = ferro_avalonia_take(first, way.as_ptr(), 1, true, 0, made.as_mut_ptr(), taken.as_mut_ptr(), AT_ONCE as i32) as usize;
+                let count = ferro_dotnet_take(first, way.as_ptr(), 1, true, 0, made.as_mut_ptr(), taken.as_mut_ptr(), AT_ONCE as i32) as usize;
                 made.set_len(count);
                 taken.set_len(count);
             }
@@ -790,14 +790,14 @@ pub(crate) fn times_of_a_way_down() {
             made.iter().enumerate().for_each(|(at, one)| unsafe { &*one.record }.data.set(((all.len() + at + 1) * 16) as *mut c_void));
             let from = std::time::Instant::now();
             // SAFETY: as many are there.
-            unsafe { crate::managed_collected::ferro_avalonia_elements_made(made.as_ptr(), made.len() as i32, true) };
+            unsafe { crate::managed_collected::ferro_dotnet_elements_made(made.as_ptr(), made.len() as i32, true) };
             took[1] += from.elapsed().as_nanos() as f64;
             all.extend(made);
         }
         // As after a collection that took the objects of all.
         crate::managed_collected::tests::look(false, &|_| crate::managed_collected::GONE);
         let from = std::time::Instant::now();
-        crate::managed_released::ferro_avalonia_release_now();
+        crate::managed_released::ferro_dotnet_release_now();
         took[2] = from.elapsed().as_nanos() as f64;
         assert!(all.iter().all(|one| ferroui_capi::object_of(one.handle).is_none()));
         least.iter_mut().zip(took).for_each(|(least, took)| *least = least.min(took / PARTS as f64));
@@ -822,7 +822,7 @@ pub(crate) fn those_on_a_way_down_are_taken_together() {
     }
     let object = |place: usize| -> &FerroObject { (*all[place]).upcast() };
     let known = handle_of(all[4].clone().upcast()).unwrap();
-    assert_eq!(crate::managed::ferro_avalonia_managed_attach(known, 8 as *mut c_void, 0), FERRO_OK);
+    assert_eq!(crate::managed::ferro_dotnet_managed_attach(known, 8 as *mut c_void, 0), FERRO_OK);
     let mut held = vec![(known, 8 as *mut c_void)];
     // The way to one of them: a child of the panel, or the child of one.
     let way = |place: usize| {
@@ -853,7 +853,7 @@ pub(crate) fn those_on_a_way_down_are_taken_together() {
     assert!(all.iter().all(|one| ferroui_base::language_binding::watched_by((**one).upcast()).low == 0));
     for (handle, data) in held {
         // SAFETY: one handle and its object.
-        assert_eq!(unsafe { crate::ferro_avalonia_batch_release(&handle, &data, 1) }, 1);
+        assert_eq!(unsafe { crate::ferro_dotnet_batch_release(&handle, &data, 1) }, 1);
     }
     assert!((0..all.len()).all(|place| record_of(object(place)).is_none()));
     // One of those .NET is making asks for another of them: that is the same one, with one handle, and .NET looks at it once.
@@ -864,13 +864,13 @@ pub(crate) fn those_on_a_way_down_are_taken_together() {
     assert!(asked.len() == 1 && asked[0].0.handle == several[1].0.handle && std::ptr::eq(asked[0].0.record, several[1].0.record) && asked[0].1.class == named);
     for made in [asked, several].map(|all| all.into_iter().map(|(made, _)| made).collect::<Vec<_>>()) {
         // SAFETY: as many as there are.
-        unsafe { crate::managed_collected::ferro_avalonia_elements_made(made.as_ptr(), made.len() as i32, true) };
+        unsafe { crate::managed_collected::ferro_dotnet_elements_made(made.as_ptr(), made.len() as i32, true) };
     }
     let own: Vec<_> = (0..3).map(|place| ferroui_capi::known_handle(object(place)).unwrap()).collect();
     let mut looked = crate::managed_collected::tests::look(false, &|one| if own.contains(&one.handle) { 2 } else { 0 });
     looked.retain(|handle| own.contains(handle));
     assert_eq!(looked, [own[1], own[0], own[2]]);
-    crate::managed_released::ferro_avalonia_release_now();
+    crate::managed_released::ferro_dotnet_release_now();
     assert!((0..3).all(|place| ferroui_capi::known_handle(object(place)).is_none()), "nobody holds one any more");
     assert_eq!(change(around.at(), VISUAL_CHILDREN, 0, &[list], &[]), FERRO_OK);
     around.release();
@@ -943,7 +943,7 @@ pub(crate) fn what_was_made_ahead_follows_the_tree() {
     // SAFETY: the addresses are those of elements, there is room for eight, and as many as it says are written.
     unsafe {
         let step = WayStep { element: places[0], next: 1 };
-        let count = ferro_avalonia_take(places[1], &step, 1, false, 0, made.as_mut_ptr(), known.as_mut_ptr(), 8) as usize;
+        let count = ferro_dotnet_take(places[1], &step, 1, false, 0, made.as_mut_ptr(), known.as_mut_ptr(), 8) as usize;
         made.set_len(count);
     }
     assert_eq!(made.iter().map(|one| one.object).collect::<Vec<_>>(), [places[1], at(&twice)]);
@@ -951,7 +951,7 @@ pub(crate) fn what_was_made_ahead_follows_the_tree() {
     drop((back, pairs, left, moved, one, two, twice));
     for (handle, data) in held {
         // SAFETY: one handle and its object.
-        assert_eq!(unsafe { crate::ferro_avalonia_batch_release(&handle, &data, 1) }, 1);
+        assert_eq!(unsafe { crate::ferro_dotnet_batch_release(&handle, &data, 1) }, 1);
         assert!(ferroui_capi::object_of(handle).is_none(), "one reference was all there was");
     }
     around.release();
@@ -971,7 +971,7 @@ pub(crate) fn an_element_gets_a_second_object_of_net() {
     ferro_release(taken[0].0.handle);
     for data in 1_usize..4 {
         let handle = handle_of(object.to_ref()).unwrap();
-        assert_eq!(crate::managed::ferro_avalonia_managed_attach(handle, data as *mut c_void, HOOK_PLACES | HOOK_TREES), FERRO_OK);
+        assert_eq!(crate::managed::ferro_dotnet_managed_attach(handle, data as *mut c_void, HOOK_PLACES | HOOK_TREES), FERRO_OK);
         TOLD.with(|told| told.borrow_mut().clear());
         first.set_child(Some(border.clone().upcast()));
         first.set_child(None);
@@ -1006,7 +1006,7 @@ pub(crate) fn a_global_place_listener_hears_only_its_property() {
     start();
     let prev = GLOBAL_PLACES.swap(0, Ordering::SeqCst);
     let (panel, child, host) = (make(class("StackPanel", 0)), make(class("Border", 0)), make(class("Border", 0)));
-    ferro_avalonia_hear_place(2); // TemplatedParent only
+    ferro_dotnet_hear_place(2); // TemplatedParent only
     TOLD.with(|told| told.borrow_mut().clear());
     assert_eq!(change(panel.at(), PANEL_CHILDREN, 0, &[], &[child.at()]), FERRO_OK);
     // Parent / VisualParent must NOT be told when only TemplatedParent is globally heard.

@@ -1,7 +1,7 @@
 /-!
   # FerroLean.Bindings.DotNet.PathTexts
 
-  FerroUI reads the path of a binding (`ferro_avalonia_path`) and gives .NET one text, which has the kinds of the nodes
+  FerroUI reads the path of a binding (`ferro_dotnet_path`) and gives .NET one text, which has the kinds of the nodes
   and what belongs to each, with a character between them that no path has. .NET makes the nodes from those texts.
 -/
 

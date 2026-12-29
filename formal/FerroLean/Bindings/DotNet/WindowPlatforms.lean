@@ -12,7 +12,7 @@
 
 namespace FerroLean.Bindings.DotNet.WindowPlatforms
 
-/-- What the platform said it has (`ferro_avalonia_top_level_has_platform`). -/
+/-- What the platform said it has (`ferro_dotnet_top_level_has_platform`). -/
 structure Platform where
   insets : Bool
   inputPane : Bool

@@ -1,5 +1,5 @@
 //! Drawing of .NET controls and live Skia `ICustomDrawOperation` bridge for
-//! `FerroUI.DotNet` + `Avalonia.Skia` (`ISkiaSharpApiLeaseFeature`).
+//! `FerroUI.DotNet` + `FerroUI.Skia` (`ISkiaSharpApiLeaseFeature`).
 //!
 //! Zero changes to `src/FerroUI.CApi`:
 //! - While a .NET control draws (`managed.rs`), pushes `&mut DrawingContext<'_>` onto a thread-local
@@ -51,7 +51,7 @@ static CALLS: OnceLock<CustomDrawCalls> = OnceLock::new();
 /// # Safety
 /// `calls` points to a table of functions that live as long as the process.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_custom_draw_calls(calls: *const CustomDrawCalls) {
+pub unsafe extern "C" fn ferro_dotnet_custom_draw_calls(calls: *const CustomDrawCalls) {
     // SAFETY: the caller's.
     let _ = CALLS.set(unsafe { *calls });
 }
@@ -68,18 +68,18 @@ struct ActiveDrawFrame {
 type OwnDrawing = (Box<DrawingContext<'static>>, Box<dyn FnOnce()>);
 
 ferroui_base::ferro_thread_local! {
-    static AVALONIA_DRAWING: RefCell<Vec<ActiveDrawFrame>> = const { RefCell::new(Vec::new()) };
+    static DOTNET_DRAWING: RefCell<Vec<ActiveDrawFrame>> = const { RefCell::new(Vec::new()) };
     static NEXT_DRAW_TOKEN: Cell<i64> = const { Cell::new(-1) };
     static PEN_CACHE: RefCell<HashMap<(u32, u64), Rc<dyn IPen>>> = RefCell::new(HashMap::new());
 }
 
 /// The context of a token. The list is not borrowed while the context draws, which can begin another drawing.
 fn context_of(token: i64) -> Option<*mut DrawingContext<'static>> {
-    AVALONIA_DRAWING.with(|cell| cell.borrow().iter().rev().find(|frame| frame.token == token).map(|frame| frame.ptr))
+    DOTNET_DRAWING.with(|cell| cell.borrow().iter().rev().find(|frame| frame.token == token).map(|frame| frame.ptr))
 }
 
 fn with_frame<T>(token: i64, f: impl FnOnce(&mut ActiveDrawFrame) -> T) -> Option<T> {
-    AVALONIA_DRAWING.with(|cell| cell.borrow_mut().iter_mut().rev().find(|frame| frame.token == token).map(f))
+    DOTNET_DRAWING.with(|cell| cell.borrow_mut().iter_mut().rev().find(|frame| frame.token == token).map(f))
 }
 
 /// Draws with the context of a token.
@@ -120,14 +120,14 @@ fn next_token() -> i64 {
 pub(crate) fn begin_drawing(context: DrawingContext<'static>, ended: impl FnOnce() + 'static) -> i64 {
     let mut context = Box::new(context);
     let (token, ptr): (_, *mut DrawingContext<'static>) = (next_token(), &mut *context);
-    AVALONIA_DRAWING
+    DOTNET_DRAWING
         .with(|cell| cell.borrow_mut().push(ActiveDrawFrame { token, ptr, pushed: Vec::new(), own: Some((context, Box::new(ended))) }));
     token
 }
 
 /// Ends a drawing of `begin_drawing`, with what is still pushed.
 pub(crate) fn end_drawing(token: i64) -> FerroStatus {
-    let frame = AVALONIA_DRAWING.with(|cell| {
+    let frame = DOTNET_DRAWING.with(|cell| {
         let mut frames = cell.borrow_mut();
         let at = frames.iter().position(|frame| frame.token == token && frame.own.is_some())?;
         Some(frames.remove(at))
@@ -169,7 +169,7 @@ struct DrawFrameGuard {
 
 impl Drop for DrawFrameGuard {
     fn drop(&mut self) {
-        let popped = AVALONIA_DRAWING.with(|cell| {
+        let popped = DOTNET_DRAWING.with(|cell| {
             let mut stack = cell.borrow_mut();
             let at = stack.iter().rposition(|frame| frame.token == self.expected_token)?;
             Some(stack.remove(at).pushed)
@@ -187,7 +187,7 @@ impl Drop for DrawFrameGuard {
 pub(crate) fn run_managed_render<T>(context: &mut DrawingContext<'_>, draw: impl FnOnce(i64) -> T) -> T {
     let ptr: *mut DrawingContext<'static> = (context as *mut DrawingContext<'_>).cast();
     let token = next_token();
-    AVALONIA_DRAWING.with(|cell| {
+    DOTNET_DRAWING.with(|cell| {
         cell.borrow_mut().push(ActiveDrawFrame { token, ptr, pushed: Vec::new(), own: None });
     });
     let _guard = DrawFrameGuard { expected_token: token, ctx_ptr: ptr };
@@ -279,7 +279,7 @@ impl ICustomDrawOperation for ManagedOperation {
 /// Adds an operation of an application to a drawing, by a handle that is FerroUI's until it gives it to `dispose` of [`CustomDrawCalls`], and
 /// stays the caller's where this fails.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_custom_draw(drawing: i64, operation: *mut c_void, x: f64, y: f64, width: f64, height: f64) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_custom_draw(drawing: i64, operation: *mut c_void, x: f64, y: f64, width: f64, height: f64) -> FerroStatus {
     let Some(calls) = for_call(CALLS.get()).copied() else { return FERRO_INVALID_STATE };
     crate::ring::settle();
     if context_of(drawing).is_none() {
@@ -300,7 +300,7 @@ pub extern "C" fn ferro_avalonia_custom_draw(drawing: i64, operation: *mut c_voi
 /// `canvas` is a canvas of the Skia of this library, and `clip` has four numbers.
 #[cfg(feature = "skiasharp")]
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_canvas_render(canvas: *mut c_void, visual: FerroHandle, clip: *const f64, dpi_x: f64, dpi_y: f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_canvas_render(canvas: *mut c_void, visual: FerroHandle, clip: *const f64, dpi_x: f64, dpi_y: f64) -> FerroStatus {
     use ferroui_skia::{CanvasSource, CreateInfo, DrawingContextImpl, RecordedLeases};
     crate::changes::take_first!();
     let Some(visual) = object_of(visual).and_then(|object| object.cast::<Visual>()).filter(|_| !canvas.is_null() && !clip.is_null()) else {
@@ -342,9 +342,9 @@ pub unsafe extern "C" fn ferro_avalonia_canvas_render(canvas: *mut c_void, visua
 }
 
 /// Returns the unified `FerroSkiaApiTable` pointer from the same Skia C++ build
-/// linked into `libferroui_avalonia.so` (or null if built without the feature `skiasharp`).
+/// linked into `libferroui_dotnet.so` (or null if built without the feature `skiasharp`).
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_skia_api_table() -> *const c_void {
+pub extern "C" fn ferro_dotnet_skia_api_table() -> *const c_void {
     let _leaf = crate::managed::leaf();
     #[cfg(feature = "skiasharp")]
     {

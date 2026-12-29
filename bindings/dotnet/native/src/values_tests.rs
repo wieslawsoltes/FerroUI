@@ -1,9 +1,9 @@
 //! What .NET has as a current value of a property is one in FerroUI too, whichever way it goes there: a value the theme gives later is shown then.
 
 use super::*;
-use crate::managed::ferro_avalonia_template;
+use crate::managed::ferro_dotnet_template;
 use crate::managed::tests::{class, make};
-use crate::slots::{ferro_avalonia_property, PropertyForm, PropertyPlace, OBJECT};
+use crate::slots::{ferro_dotnet_property, PropertyForm, PropertyPlace, OBJECT};
 use ferroui_base::media::SolidColorBrush;
 use ferroui_capi::{ferro_create, ferro_property_id, ferro_release, ferro_type_id, handle_of};
 use ferroui_controls::shapes::Polyline;
@@ -52,7 +52,7 @@ pub(crate) fn a_current_value_of_every_kind_ends_with_that_of_a_theme() {
         ("Border", "ZIndex", 6, 5, 0),
         ("MatrixTransform", "Matrix", 7, matrix.as_ptr() as u64, matrix.len()),
         ("ContentControl", "Content", 8, &raw const object as u64, 0),
-        ("ContentControl", "ContentTemplate", 9, ferro_avalonia_template(std::ptr::null_mut()), 0),
+        ("ContentControl", "ContentTemplate", 9, ferro_dotnet_template(std::ptr::null_mut()), 0),
     ];
     let mut wrong = Vec::new();
     for (class, name, kind, value, length) in cases {
@@ -81,19 +81,19 @@ pub(crate) fn a_current_value_of_every_kind_ends_with_that_of_a_theme() {
     let line = make(class("Polyline", 0));
     let own = Polyline::points_property();
     let (id, _) = property_named(&line.object, "Points");
-    let (owner, name, none) = ("Avalonia.Controls.Shapes.Polyline", "Points", [0u64; 4]);
+    let (owner, name, none) = ("FerroUI.Controls.Shapes.Polyline", "Points", [0u64; 4]);
     let form = PropertyForm { class: std::ptr::null(), default: none.as_ptr().cast(), first: std::ptr::null(), kind: OBJECT, flags: 8 | 32, number: 93 };
     let mut place = std::mem::MaybeUninit::<PropertyPlace>::uninit();
     // SAFETY: the names have their lengths, the default is no object, and there is room for the answer, whose property lives as long as the program.
     let net: &'static FerroProperty = unsafe {
-        assert!(ferro_avalonia_property(owner.as_ptr().cast(), owner.len() as i32, name.as_ptr().cast(), name.len() as i32, &form, place.as_mut_ptr()));
+        assert!(ferro_dotnet_property(owner.as_ptr().cast(), owner.len() as i32, name.as_ptr().cast(), name.len() as i32, &form, place.as_mut_ptr()));
         &*place.assume_init().slot.address
     };
     let points = [1f64, 2., 3., 4.];
     for is_current in [true, false] {
         if is_current { line.object.set_current_value_untyped(net, &ManagedObject::new(object)) } else { line.object.clear_value_untyped(net) }
         // SAFETY: there are as many numbers.
-        assert_eq!(unsafe { ferro_avalonia_set_numbers(line.handle, id, points.as_ptr(), points.len() as i64, false) }, FERRO_OK);
+        assert_eq!(unsafe { ferro_dotnet_set_numbers(line.handle, id, points.as_ptr(), points.len() as i64, false) }, FERRO_OK);
         assert_eq!(line.object.with_value(own, |points| points.as_ref().map(|points| points.len())), Some(2));
         assert_eq!(line.object.value_is_overridden(own.as_property()), is_current);
         line.object.clear_value(own);
@@ -136,7 +136,7 @@ pub(crate) fn a_value_of_ferroui_is_read_as_one_of_its_type() {
         let value = FerroValue { kind: FERRO_VALUE_TEXT, reserved: 0, data: FerroValueData { text: FerroStr { data: text.as_ptr().cast(), length: text.len() as i64 } } };
         let numbers = [1f64, 2.];
         // SAFETY: the text has its length, and there are as many numbers.
-        let status = unsafe { if text == "1,2" { ferro_avalonia_set_numbers(handle, id, numbers.as_ptr(), 2, false) } else { ferro_set_value(handle, id, &value) } };
+        let status = unsafe { if text == "1,2" { ferro_dotnet_set_numbers(handle, id, numbers.as_ptr(), 2, false) } else { ferro_set_value(handle, id, &value) } };
         let mut form = ValueForm::none();
         let is_written = write_of(property, object.get_value_untyped(property), &mut form).is_some_and(|(is_written, _)| is_written);
         let is = if is_written { (form.what, form.kind) } else { TEXT };

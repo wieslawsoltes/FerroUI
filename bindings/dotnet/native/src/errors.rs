@@ -2,7 +2,7 @@
 //! status alone: the text of an older failure is none of theirs.
 
 use crate::managed_media::give;
-use crate::store::FERRO_AVALONIA_OUT_OF_RANGE;
+use crate::store::FERRO_DOTNET_OUT_OF_RANGE;
 use ferroui_base::language_binding::log_message;
 use ferroui_capi::{
     ferro_clear_error, ferro_last_error, ferro_last_error_code, last_error_is_range, shim, FerroStatus, FERRO_BAD_HANDLE, FERRO_BUFFER_TOO_SMALL, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
@@ -49,7 +49,7 @@ const REFUSED: &str = "the framework panicked: ";
 pub(crate) fn kind_of(status: FerroStatus, text: &str, is_range: bool) -> (FerroStatus, &str) {
     match (status, text.strip_prefix(REFUSED)) {
         (FERRO_PANIC, Some(refused)) => (FERRO_INVALID_STATE, refused),
-        (FERRO_INVALID_ARGUMENT, _) if is_range || text.ends_with("is out of range") => (FERRO_AVALONIA_OUT_OF_RANGE, text),
+        (FERRO_INVALID_ARGUMENT, _) if is_range || text.ends_with("is out of range") => (FERRO_DOTNET_OUT_OF_RANGE, text),
         _ => (status, text),
     }
 }
@@ -57,7 +57,7 @@ pub(crate) fn kind_of(status: FerroStatus, text: &str, is_range: bool) -> (Ferro
 /// The text of the status a call of this thread just returned, as UTF-8 with a NUL at the end: what the call recorded, once, or what the status
 /// says where it recorded nothing. It is valid until the next call on the thread. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_error_text(status: FerroStatus) -> *const c_char {
+pub extern "C" fn ferro_dotnet_error_text(status: FerroStatus) -> *const c_char {
     KIND.set(status);
     if ferro_last_error_code() != status {
         return text_of(status).as_ptr();
@@ -76,7 +76,7 @@ pub extern "C" fn ferro_avalonia_error_text(status: FerroStatus) -> *const c_cha
 
 /// The status the text given last is for, where .NET has an error of its own for what it says. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_error_kind() -> FerroStatus {
+pub extern "C" fn ferro_dotnet_error_kind() -> FerroStatus {
     KIND.get()
 }
 
@@ -86,7 +86,7 @@ pub extern "C" fn ferro_avalonia_error_kind() -> FerroStatus {
 /// # Safety
 /// The texts have the UTF-8 bytes their lengths say, or are null; `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_log_text(
+pub unsafe extern "C" fn ferro_dotnet_log_text(
     area: *const c_char, area_length: i64, template: *const c_char, template_length: i64, values: *const c_char, values_length: i64, class: *const c_char, class_length: i64,
     name: *const c_char, name_length: i64, out: *mut FerroSlice,
 ) -> FerroStatus {
@@ -114,16 +114,16 @@ pub(crate) mod tests {
     /// A failure has the text it recorded, and only that failure.
     pub(crate) fn a_status_without_a_text_has_its_own() {
         // SAFETY: the texts live until the next call.
-        let text = |status| unsafe { CStr::from_ptr(ferro_avalonia_error_text(status)) }.to_str().unwrap();
+        let text = |status| unsafe { CStr::from_ptr(ferro_dotnet_error_text(status)) }.to_str().unwrap();
         assert_eq!(shim::run(|| Err(shim::failed_as(FERRO_NOT_FOUND, &"Nobody has it."))), FERRO_NOT_FOUND);
         assert_eq!(text(FERRO_BAD_HANDLE), text_of(FERRO_BAD_HANDLE).to_str().unwrap());
         assert_eq!(text(FERRO_NOT_FOUND), "Nobody has it.");
         assert_eq!(text(FERRO_NOT_FOUND), text_of(FERRO_NOT_FOUND).to_str().unwrap());
-        assert_eq!(ferro_avalonia_error_kind(), FERRO_NOT_FOUND);
+        assert_eq!(ferro_dotnet_error_kind(), FERRO_NOT_FOUND);
         // .NET has errors of its own for a place outside of a list and for what an object cannot do now.
         shim::run(|| Err(shim::failed_as(FERRO_INVALID_ARGUMENT, &"The index is out of range")));
-        assert_eq!((text(FERRO_INVALID_ARGUMENT), ferro_avalonia_error_kind()), ("The index is out of range", FERRO_AVALONIA_OUT_OF_RANGE));
+        assert_eq!((text(FERRO_INVALID_ARGUMENT), ferro_dotnet_error_kind()), ("The index is out of range", FERRO_DOTNET_OUT_OF_RANGE));
         shim::run(|| Err(shim::failed_as(FERRO_PANIC, &"the framework panicked: The window is closed.")));
-        assert_eq!((text(FERRO_PANIC), ferro_avalonia_error_kind()), ("The window is closed.", FERRO_INVALID_STATE));
+        assert_eq!((text(FERRO_PANIC), ferro_dotnet_error_kind()), ("The window is closed.", FERRO_INVALID_STATE));
     }
 }

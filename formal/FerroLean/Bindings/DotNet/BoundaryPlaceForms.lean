@@ -89,9 +89,9 @@ theorem whole_has_all_three (p : Places) (whole : p.whole = true) : p.code ≠ [
   refine ⟨fun empty => ?_, fun empty => ?_, fun empty => ?_⟩ <;> simp [Places.whole, empty] at whole
 
 def native (file name : String) : CodePlace := ⟨"bindings/dotnet/native/src/" ++ file ++ ".rs", name⟩
-def base (file name : String) : CodePlace := ⟨"bindings/dotnet/src/Avalonia.Base/Runtime/" ++ file ++ "Runtime.cs", name⟩
+def base (file name : String) : CodePlace := ⟨"bindings/dotnet/src/FerroUI.Base/Runtime/" ++ file ++ "Runtime.cs", name⟩
 def controls (file name : String) : CodePlace :=
-  ⟨"bindings/dotnet/src/Avalonia.Controls/Runtime/" ++ file ++ "Runtime.cs", name⟩
-def interop (file name : String) : CodePlace := ⟨"bindings/dotnet/src/FerroUI.Avalonia.Interop/" ++ file ++ ".cs", name⟩
+  ⟨"bindings/dotnet/src/FerroUI.Controls/Runtime/" ++ file ++ "Runtime.cs", name⟩
+def interop (file name : String) : CodePlace := ⟨"bindings/dotnet/src/FerroUI.DotNet.Interop/" ++ file ++ ".cs", name⟩
 
 end FerroLean.Bindings.DotNet.BoundaryPlaceForms

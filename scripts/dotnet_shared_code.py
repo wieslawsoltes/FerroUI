@@ -538,10 +538,10 @@ class Writer:
         path = what[1]
         name, pascal = path[-1], self.bridge.pascal(path[-1])
         if name.startswith("ferro_"):
-            called = self.bridge.pascal(name.removeprefix("ferro_").removeprefix("avalonia_"))
+            called = self.bridge.pascal(name.removeprefix("ferro_").removeprefix("dotnet_"))
             address = re.fullmatch(r"\*const (Atomic\w+)", self.functions.get(name, "").strip())
             if address:
-                field = "s_" + self.bridge.camel(name.removeprefix("ferro_avalonia_")) if self.held else called
+                field = "s_" + self.bridge.camel(name.removeprefix("ferro_dotnet_")) if self.held else called
                 self.addresses[called] = (field, self.bridge.imported(address[1]) + "*")
                 return (field if self.held else f"Once.{field}"), WHOLE
             return f"FerroImports.{called}({self.given(values, True)})", WHOLE
@@ -619,4 +619,4 @@ class Writer:
 def csharp(bridge, source: str, elsewhere: set, structs: str) -> str:
     """The functions of a text in C#. `elsewhere` are the classes that are written from something else, and `structs` the sources of those of FerroUI .NET has."""
     return "\n".join([*bridge.GENERATED, "using System;", "using System.Numerics;", "using System.Runtime.CompilerServices;", "using System.Runtime.Intrinsics;", "using System.Threading;", "",
-                      "namespace FerroUI.Avalonia.Interop;", *Writer(bridge, source, elsewhere, structs).written(), ""])
+                      "namespace FerroUI.DotNet.Interop;", *Writer(bridge, source, elsewhere, structs).written(), ""])

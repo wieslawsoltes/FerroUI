@@ -22,7 +22,7 @@ structure Weight where
 
 def machine : String := "Apple M3 Pro, .NET 11, other builds running"
 
-/-- The middle of the rounds of `FerroUI.Avalonia.Budgets`, which `micro.json` has. -/
+/-- The middle of the rounds of `FerroUI.DotNet.Budgets`, which `micro.json` has. -/
 def budgetRun : String := "2026-12-20 15:10, 8c9016dead"
 
 /-- The middle of the rounds that `docs/performance-review.md` has for the last step that made the operation faster. -/

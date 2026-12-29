@@ -270,7 +270,7 @@ def check_skia_features(crate_pkg: str, features: str | None, no_default: bool, 
         )
 
 
-def resolve_avalonia_features(matrix: dict, plat: dict, flavor: str) -> tuple[bool, str]:
+def resolve_dotnet_features(matrix: dict, plat: dict, flavor: str) -> tuple[bool, str]:
     flavors = matrix["flavors"]
     if flavor not in flavors:
         raise SystemExit(f"Unknown flavor '{flavor}'. Valid flavors: {', '.join(flavors)}")
@@ -390,7 +390,7 @@ def build_one(
     no_default = False
     features: str | None = None
     if crate_key == "dotnet":
-        no_default, features = resolve_avalonia_features(matrix, plat, effective_flavor)
+        no_default, features = resolve_dotnet_features(matrix, plat, effective_flavor)
 
     host_triple = detect_host_triple()
     explicit_target = rust_target != host_triple

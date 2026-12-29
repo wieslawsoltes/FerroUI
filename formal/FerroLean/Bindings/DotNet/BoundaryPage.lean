@@ -35,7 +35,7 @@ def head (cells : List String) : List String := [row cells, row (cells.map (fun 
 def link (text path : String) : String := s!"[{text}](../{path})"
 def codeLink (c : CodePlace) : String := link ("`" ++ c.name ++ "`") c.file
 /-- The tests of the first files of the project; the others are in `ServiceTests.cs`. -/
-def testsFile (test : String) : String := "bindings/dotnet/tests/FerroUI.Avalonia.Tests/" ++
+def testsFile (test : String) : String := "bindings/dotnet/tests/FerroUI.DotNet.Tests/" ++
   if ["TestRefusedValues", "TestConverters", "TestManyChildren", "TestNotifications", "TestEventsOfControls", "TestSpans", "TestThreading",
     "TestOneQueue", "TestElementsThatLeft", "TestBuiltPartsLive", "TestLayers"].contains test then "ServiceTests.cs"
   else if test.startsWith "TestStyles" then "StyleTests.cs"
@@ -147,7 +147,7 @@ def page : String := String.intercalate "\n" (intro ++
   ["### Templates, Bindings and Handlers", ""] ++ group Lifetimes.today [.template, .binding, .subscription] ++
   ["### Text, Pictures and Drawing", ""] ++ group Lifetimes.today [.text, .bitmap, .drawing] ++
   ["### Planned", ""] ++ group Lifetimes.planned [.island, .weakHandle] ++
-  ["## Costs", "", s!"Counted by the model; tests read the same numbers from {link "dotnet_budgets.json" "formal/dotnet_budgets.json"}. {link "FerroUI.Avalonia.Budgets" "bindings/dotnet/benchmarks/FerroUI.Avalonia.Budgets/README.md"} counts the crossings and the bytes of a program that runs, and measures most of the times. An element that is added to a panel, and taken away with the others, is {attachedAndTakenAway.calls} call and {attachedAndTakenAway.netShort} bytes there (22 December 2026).", ""] ++ costTable ++
+  ["## Costs", "", s!"Counted by the model; tests read the same numbers from {link "dotnet_budgets.json" "formal/dotnet_budgets.json"}. {link "FerroUI.DotNet.Budgets" "bindings/dotnet/benchmarks/FerroUI.DotNet.Budgets/README.md"} counts the crossings and the bytes of a program that runs, and measures most of the times. An element that is added to a panel, and taken away with the others, is {attachedAndTakenAway.calls} call and {attachedAndTakenAway.netShort} bytes there (22 December 2026).", ""] ++ costTable ++
   ["", s!"Weights, measured on an {machine}:", ""] ++ head ["What", "Time", "Measured with", "When, last commit before"] ++
   weights.map (fun w => row [w.what, tenths w.tenths, if w.real then "the library" else "a model of it", w.when_]) ++
   ["", "## What to Do Next", "", s!"The steps that pay the debts, by what they save when {wall.name}: {grouped wall.elements} elements with {wall.values} values, of which {wall.objects} is an object, and {wall.styles} style with {wall.setters} values for each. Beside it: {list.name}. Savings overlap, and are not to be added.", ""] ++ rankingTable ++ [""])

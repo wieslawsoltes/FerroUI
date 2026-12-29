@@ -16,7 +16,7 @@ structure Element where
   deriving DecidableEq, Repr
 
 inductive Step where
-  /-- A new object with the handle `h`: `ferro_avalonia_managed_attach`. -/
+  /-- A new object with the handle `h`: `ferro_dotnet_managed_attach`. -/
   | attach (h : Nat)
   /-- The release of the object with the handle `h`. -/
   | release (h : Nat)

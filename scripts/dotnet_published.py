@@ -10,7 +10,7 @@ folder is stripped before it is counted:
   aot        compiled ahead of time into one program, with the native library beside it
   linked     compiled ahead of time, with the native library in the program (`--archive`); beside it the official packages compiled ahead of time
 
-  python3 scripts/dotnet_published.py <folder> --library libferroui_avalonia.dylib --archive libferroui_avalonia.a --run
+  python3 scripts/dotnet_published.py <folder> --library libferroui_dotnet.dylib --archive libferroui_dotnet.a --run
 
 prints a table in bytes and how many times as large as the official one each is. `--only ours|official` publishes one of the two; what the folder has of
 the other from before is in the table, too. `--starts 15` publishes nothing and times the first frame of what the folder has: of copies that are new to the system, and of so many repeated starts. It fails where an
@@ -64,7 +64,7 @@ def publish(program: str, form: str, is_official: bool, args) -> bool:
     if is_official and args.official_packages:
         environment["NUGET_PACKAGES"] = str(args.official_packages)
     if not is_official and args.library:
-        environment["FERROUI_AVALONIA_LIBRARY"] = str(args.library.resolve())
+        environment["FERROUI_DOTNET_LIBRARY"] = str(args.library.resolve())
     command = ["dotnet", "publish", str(SAMPLES / program / f"{program}.csproj"), "-c", "Release", "--use-current-runtime", *FORMS[form], *options, *args.option, "-o", str(to), "-nologo"]
     log = to.with_suffix(".log")
     done = subprocess.run(command, env=environment, stdout=log.open("w"), stderr=subprocess.STDOUT)

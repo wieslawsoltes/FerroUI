@@ -1,4 +1,4 @@
-//! The dialogs for files that FerroUI draws itself, for .NET (Avalonia.Dialogs): FerroUI.Dialogs shows them for whoever asks a window for its
+//! The dialogs for files that FerroUI draws itself, for .NET (FerroUI.Dialogs): FerroUI.Dialogs shows them for whoever asks a window for its
 //! storage. What an application can have of its own there is what a dialog is in, and where the volumes come from.
 
 use ferroui_base::reactive::{Disposable, IDisposable};
@@ -38,12 +38,12 @@ impl IMountedVolumeInfoProvider for ManagedVolumes {
 }
 
 /// Has FerroUI draw the dialogs for files, in what `root` makes unless `owner` is null. With `has_volumes` the volumes are those .NET tells
-/// ([`ferro_avalonia_mounted_volumes`]). UI thread only.
+/// ([`ferro_dotnet_mounted_volumes`]). UI thread only.
 ///
 /// # Safety
 /// `root` takes `owner` for as long as the application runs.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_managed_dialogs(is_directory_allowed: bool, has_volumes: bool, root: Root, owner: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_managed_dialogs(is_directory_allowed: bool, has_volumes: bool, root: Root, owner: *mut c_void) -> FerroStatus {
     shim::run(|| {
         shim::ui()?;
         let mut options = ManagedFileDialogOptions::new();
@@ -73,7 +73,7 @@ pub unsafe extern "C" fn ferro_avalonia_managed_dialogs(is_directory_allowed: bo
 /// # Safety
 /// `volumes` has `length` bytes of UTF-8.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_mounted_volumes(volumes: *const c_char, length: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_mounted_volumes(volumes: *const c_char, length: i64) -> FerroStatus {
     shim::run(|| {
         shim::ui()?;
         // SAFETY: the caller's.

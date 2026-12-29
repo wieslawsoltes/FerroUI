@@ -101,7 +101,7 @@ pub(crate) fn stand_in(class: &'static TypeInfo) -> &'static TypeInfo {
 /// # Safety
 /// `name` has `length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_gl_address(name: *const u8, length: i32) -> isize {
+pub unsafe extern "C" fn ferro_dotnet_gl_address(name: *const u8, length: i32) -> isize {
     // SAFETY: the caller's.
     #[cfg(feature = "opengl")]
     return unsafe { address(name, length, |name| opengl::address_of(name) as isize) };
@@ -118,7 +118,7 @@ pub unsafe extern "C" fn ferro_avalonia_gl_address(name: *const u8, length: i32)
 /// # Safety
 /// `name` has `length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_gl_context_address(context: FerroHandle, name: *const u8, length: i32) -> isize {
+pub unsafe extern "C" fn ferro_dotnet_gl_context_address(context: FerroHandle, name: *const u8, length: i32) -> isize {
     // SAFETY: the caller's.
     #[cfg(feature = "opengl")]
     return unsafe { address(name, length, |name| crate::members_opengl::address_of(context, name)) };
@@ -177,7 +177,7 @@ pub(crate) mod tests {
 
     fn address(name: &str) -> isize {
         // SAFETY: the name has its length.
-        unsafe { ferro_avalonia_gl_address(name.as_ptr(), name.len() as i32) }
+        unsafe { ferro_dotnet_gl_address(name.as_ptr(), name.len() as i32) }
     }
 
     unsafe extern "C" fn member_with(_: *mut c_void, member: i32, values: *mut f64) -> FerroStatus {
@@ -192,9 +192,9 @@ pub(crate) mod tests {
         let calls = ManagedCallbacks { member_with, ..ManagedCallbacks::none() };
         // SAFETY: the table lives through the call, the name has its length, and the types are those the module gave.
         let class = unsafe {
-            assert_eq!(crate::managed::ferro_avalonia_managed_callbacks(&calls), FERRO_OK);
-            let class = crate::managed::ferro_avalonia_class(c"NetOpenGl".as_ptr().cast(), 9, crate::managed::ferro_avalonia_type(-1));
-            crate::managed::ferro_avalonia_class_hooks(class, HOOK_MEMBERS);
+            assert_eq!(crate::managed::ferro_dotnet_managed_callbacks(&calls), FERRO_OK);
+            let class = crate::managed::ferro_dotnet_class(c"NetOpenGl".as_ptr().cast(), 9, crate::managed::ferro_dotnet_type(-1));
+            crate::managed::ferro_dotnet_class_hooks(class, HOOK_MEMBERS);
             class
         };
         let element = make(class);
@@ -227,9 +227,9 @@ pub(crate) mod tests {
             ]
         );
         // The object .NET has is the control itself, and another element says what it is not.
-        assert_eq!(ferro_avalonia_member_open_gl_control_base_request_next_frame_rendering(element.handle), FERRO_OK);
+        assert_eq!(ferro_dotnet_member_open_gl_control_base_request_next_frame_rendering(element.handle), FERRO_OK);
         let other = make(class_of("Border", 0));
-        assert_eq!(ferro_avalonia_member_open_gl_control_base_request_next_frame_rendering(other.handle), FERRO_NOT_SUPPORTED);
+        assert_eq!(ferro_dotnet_member_open_gl_control_base_request_next_frame_rendering(other.handle), FERRO_NOT_SUPPORTED);
         // SAFETY: the text is there until the next failure.
         assert_eq!(unsafe { CStr::from_ptr(ferro_last_error()) }, c"the element has no such member");
         other.release();

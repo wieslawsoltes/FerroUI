@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The .NET 11 NuGet packages of a FerroUI shim release, derived from `bindings/native-platforms.json`.
+"""The .NET 11 NuGet packages of a FerroUI release, derived from `bindings/native-platforms.json`.
 
 Mirrors `scripts/release/crates.py` for the `FerroUI.DotNet.*` and `FerroUI.SkiaSharp.*`
 NuGet package suites:
@@ -29,9 +29,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 MATRIX_PATH = ROOT / "bindings" / "native-platforms.json"
-AVALONIA_PROPS = ROOT / "bindings" / "dotnet" / "Directory.Build.props"
+DOTNET_PROPS = ROOT / "bindings" / "dotnet" / "Directory.Build.props"
 SKIA_PROPS = ROOT / "bindings" / "skia" / "Directory.Build.props"
-AVALONIA_CARGO = ROOT / "bindings" / "dotnet" / "native" / "Cargo.toml"
+DOTNET_CARGO = ROOT / "bindings" / "dotnet" / "native" / "Cargo.toml"
 SKIA_CARGO = ROOT / "bindings" / "skia" / "native" / "Cargo.toml"
 README_PATH = ROOT / "README.md"
 
@@ -54,7 +54,7 @@ REQUIRED_PACKAGING_FILES = [
     "bindings/skia/packages/PackHost.csproj",
     "bindings/skia/packages/buildTransitive/FerroUI.SkiaSharp.props",
     "bindings/skia/packages/buildTransitive/FerroUI.SkiaSharp.targets",
-    "bindings/dotnet/keys/AvaloniaPublicKey.snk",
+    "bindings/dotnet/keys/FerroUIPublicKey.snk",
     "bindings/skia/keys/SkiaSharpPublicKey.snk",
 ]
 
@@ -79,7 +79,7 @@ def catalog_packages(matrix: dict) -> list[tuple[str, list[dict]]]:
         {
             "id": "FerroUI.DotNet",
             "version": av_ver,
-            "description": "FerroUI for C# and XAML applications on .NET 11, API- and binary-compatible with the official packages 12.2.1, over FerroUI's shared-memory C ABI (pure managed core, zero native dependencies; pair with Desktop, Native, or a granular per-RID native package)",
+            "description": "High-performance cross-platform .NET 11 UI framework over FerroUI's shared-memory C ABI (pure managed core, zero native dependencies; pair with Desktop, Native, or a granular per-RID native package)",
             "docs": f"{DOCS_BASE}/dotnet-architecture.md",
         },
         {
@@ -288,7 +288,7 @@ def check_all() -> list[str]:
         if not SEMVER_RE.match(ver):
             problems.append(f"bindings/native-platforms.json: {key}={ver!r} is not a valid SemVer 2.0.0 version")
 
-    av_props_text = AVALONIA_PROPS.read_text(encoding="utf-8")
+    av_props_text = DOTNET_PROPS.read_text(encoding="utf-8")
     sk_props_text = SKIA_PROPS.read_text(encoding="utf-8")
 
     av_props_ver = _extract_props_tag(
@@ -331,12 +331,12 @@ def check_all() -> list[str]:
         problems.append(f"os_groups RIDs {sorted(group_rids)} do not match platforms RIDs {sorted(plat_rids)}")
 
     # Verify native Cargo bridges are publish = false and carry every declared flavor feature
-    for cargo_path in (AVALONIA_CARGO, SKIA_CARGO):
+    for cargo_path in (DOTNET_CARGO, SKIA_CARGO):
         cargo_data = tomllib.loads(cargo_path.read_text(encoding="utf-8"))
         if cargo_data.get("package", {}).get("publish") is not False:
             problems.append(f"{cargo_path.relative_to(ROOT)}: [package] must set publish = false (ships via NuGet, not crates.io)")
 
-    av_cargo_features = set(tomllib.loads(AVALONIA_CARGO.read_text(encoding="utf-8")).get("features", {}).keys())
+    av_cargo_features = set(tomllib.loads(DOTNET_CARGO.read_text(encoding="utf-8")).get("features", {}).keys())
     for flv_name, fdef in matrix["flavors"].items():
         for os_g, feat in fdef.get("per_os_features", {}).items():
             if feat not in av_cargo_features:
@@ -377,7 +377,7 @@ def set_versions(dotnet: str | None, skia: str | None, skia_v4: str | None, suff
     matrix["skia_v4_package_version"] = new_sk_v4
     MATRIX_PATH.write_text(json.dumps(matrix, indent=2) + "\n", encoding="utf-8")
 
-    av_text = AVALONIA_PROPS.read_text(encoding="utf-8")
+    av_text = DOTNET_PROPS.read_text(encoding="utf-8")
     av_updated, n1 = re.subn(
         r"(<FerroPackageVersion>)[^<]+(</FerroPackageVersion>)",
         rf"\g<1>{new_av}\g<2>",
@@ -386,7 +386,7 @@ def set_versions(dotnet: str | None, skia: str | None, skia_v4: str | None, suff
     )
     if n1 != 1:
         fail("failed to update FerroPackageVersion in bindings/dotnet/Directory.Build.props")
-    AVALONIA_PROPS.write_text(av_updated, encoding="utf-8")
+    DOTNET_PROPS.write_text(av_updated, encoding="utf-8")
 
     sk_text = SKIA_PROPS.read_text(encoding="utf-8")
     sk_updated, n2 = re.subn(

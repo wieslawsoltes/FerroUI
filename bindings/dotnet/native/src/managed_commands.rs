@@ -21,7 +21,7 @@ pub struct CommandCalls {
     pub can_execute: unsafe extern "C" fn(*const Form, *mut ValueForm) -> bool,
     /// Runs it.
     pub execute: unsafe extern "C" fn(*const Form, *mut ValueForm),
-    /// Adds the listener with a number to the event of a command, which tells it with [`ferro_avalonia_command_changed`], or takes it away. .NET has one
+    /// Adds the listener with a number to the event of a command, which tells it with [`ferro_dotnet_command_changed`], or takes it away. .NET has one
     /// it took away no longer, whether the command is there or not.
     pub hear: unsafe extern "C" fn(*const Form, i64, bool),
 }
@@ -40,14 +40,14 @@ ferroui_base::ferro_thread_local! {
 /// # Safety
 /// `calls` points to a table of functions that live as long as the process.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_command_calls(calls: *const CommandCalls) {
+pub unsafe extern "C" fn ferro_dotnet_command_calls(calls: *const CommandCalls) {
     // SAFETY: the caller's.
     let _ = CALLS.set(unsafe { *calls });
 }
 
 /// A command of .NET says that whether it can run changed: to the listener with a number, unless that was taken away. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_command_changed(number: i64) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_command_changed(number: i64) -> FerroStatus {
     crate::changes::take_first!();
     let listener = LISTENERS.with(|listeners| listeners.borrow().get(&number).cloned());
     status_of(|| {
@@ -136,7 +136,7 @@ mod tests {
     #[test]
     fn a_command_of_dotnet_is_asked_run_and_heard() {
         // SAFETY: the functions live as long as the process.
-        unsafe { ferro_avalonia_command_calls(&CommandCalls { can_execute, execute, hear }) };
+        unsafe { ferro_dotnet_command_calls(&CommandCalls { can_execute, execute, hear }) };
         let object = |serial| ManagedObject::new(Form { number: 1 << PLACE_BITS, serial });
         let command = ManagedCommand(object(3));
         let parameter: BoxedValue = Rc::new(object(7));
@@ -146,10 +146,10 @@ mod tests {
         let to = told.clone();
         let subscription = command.can_execute_changed(Rc::new(move || to.set(to.get() + 1)));
         let number = LAST.get();
-        ferro_avalonia_command_changed(number);
-        ferro_avalonia_command_changed(number + 1);
+        ferro_dotnet_command_changed(number);
+        ferro_dotnet_command_changed(number + 1);
         subscription.dispose();
-        ferro_avalonia_command_changed(number);
+        ferro_dotnet_command_changed(number);
         assert_eq!(told.get(), 1);
         assert_eq!(ASKED.with(RefCell::take), [(3, 7), (3, 0), (3, -1), (1, number), (0, number)]);
     }

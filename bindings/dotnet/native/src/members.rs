@@ -37,7 +37,7 @@ use std::rc::Rc;
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_geometry_stroke_contains(object: FerroHandle, pen: FerroHandle, point: FerroBasePoint, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_geometry_stroke_contains(object: FerroHandle, pen: FerroHandle, point: FerroBasePoint, out: *mut bool) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -53,7 +53,7 @@ pub unsafe extern "C" fn ferro_avalonia_geometry_stroke_contains(object: FerroHa
 /// # Safety
 /// `point`, `tangent` and `present` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_geometry_try_get_point_and_tangent_at_distance(
+pub unsafe extern "C" fn ferro_dotnet_geometry_try_get_point_and_tangent_at_distance(
     object: FerroHandle,
     distance: f64,
     point: *mut FerroBasePoint,
@@ -77,7 +77,7 @@ pub unsafe extern "C" fn ferro_avalonia_geometry_try_get_point_and_tangent_at_di
 /// # Safety
 /// `point`, `tangent` and `present` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_geometry_impl_try_get_point_and_tangent_at_distance(
+pub unsafe extern "C" fn ferro_dotnet_i_geometry_impl_try_get_point_and_tangent_at_distance(
     this: FerroHandle,
     distance: f64,
     point: *mut FerroBasePoint,
@@ -102,7 +102,7 @@ pub unsafe extern "C" fn ferro_avalonia_i_geometry_impl_try_get_point_and_tangen
 /// # Safety
 /// `out` can be written; the caller releases the handle.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_geometry_impl_with_transform(this: FerroHandle, transform: FerroBaseMatrix, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_i_geometry_impl_with_transform(this: FerroHandle, transform: FerroBaseMatrix, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -118,7 +118,7 @@ pub unsafe extern "C" fn ferro_avalonia_i_geometry_impl_with_transform(this: Fer
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_geometry_clone(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_geometry_clone(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -132,7 +132,7 @@ pub unsafe extern "C" fn ferro_avalonia_geometry_clone(object: FerroHandle, out:
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drawing_get_bounds(object: FerroHandle, out: *mut FerroBaseRect) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_drawing_get_bounds(object: FerroHandle, out: *mut FerroBaseRect) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -141,12 +141,12 @@ pub unsafe extern "C" fn ferro_avalonia_drawing_get_bounds(object: FerroHandle, 
     })
 }
 
-/// Begins to draw the children of a drawing group: the token of the drawing, until `ferro_avalonia_drawing_end`. UI thread only.
+/// Begins to draw the children of a drawing group: the token of the drawing, until `ferro_dotnet_drawing_end`. UI thread only.
 ///
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_drawing_group_open(object: FerroHandle, out: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_drawing_group_open(object: FerroHandle, out: *mut i64) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -160,7 +160,7 @@ pub unsafe extern "C" fn ferro_avalonia_drawing_group_open(object: FerroHandle, 
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_transform_group_value(object: FerroHandle, out: *mut FerroBaseMatrix) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_transform_group_value(object: FerroHandle, out: *mut FerroBaseMatrix) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -176,7 +176,7 @@ pub unsafe extern "C" fn ferro_avalonia_transform_group_value(object: FerroHandl
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_text_layout_height(this: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_text_layout_height(this: FerroHandle, out: *mut f64) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -192,7 +192,7 @@ pub unsafe extern "C" fn ferro_avalonia_text_layout_height(this: FerroHandle, ou
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_text_layout_width(this: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_text_layout_width(this: FerroHandle, out: *mut f64) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -208,7 +208,7 @@ pub unsafe extern "C" fn ferro_avalonia_text_layout_width(this: FerroHandle, out
 /// # Safety
 /// `glyph_indices` has `glyph_indices_count` numbers, `metrics` room for `metrics_count` measures, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_glyph_typeface_try_get_glyph_metrics(
+pub unsafe extern "C" fn ferro_dotnet_glyph_typeface_try_get_glyph_metrics(
     this: FerroHandle,
     glyph_indices: *const u16,
     glyph_indices_count: i64,
@@ -236,7 +236,7 @@ pub unsafe extern "C" fn ferro_avalonia_glyph_typeface_try_get_glyph_metrics(
 
 /// Names a family among those of a collection. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_font_collection_base_add_font_family(this: FerroHandle, font_family: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_font_collection_base_add_font_family(this: FerroHandle, font_family: FerroHandle) -> FerroStatus {
     shim::run(|| {
         let family = opaque::clone_value::<FontFamily>(font_family)?;
         opaque::with_dyn::<dyn IFontCollectionBase, _>(this, |collection| {
@@ -252,7 +252,7 @@ pub extern "C" fn ferro_avalonia_font_collection_base_add_font_family(this: Ferr
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_font_collection_try_create_synthetic_glyph_typeface(
+pub unsafe extern "C" fn ferro_dotnet_i_font_collection_try_create_synthetic_glyph_typeface(
     this: FerroHandle,
     glyph_typeface: FerroHandle,
     style: i32,
@@ -277,7 +277,7 @@ pub unsafe extern "C" fn ferro_avalonia_i_font_collection_try_create_synthetic_g
 /// # Safety
 /// `family_name` has `family_name_length` bytes, `buffer` has room for `capacity` handles, and `count` and `present` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_font_collection_try_get_family_typefaces(
+pub unsafe extern "C" fn ferro_dotnet_i_font_collection_try_get_family_typefaces(
     this: FerroHandle,
     family_name: *const c_char,
     family_name_length: i64,
@@ -300,7 +300,7 @@ pub unsafe extern "C" fn ferro_avalonia_i_font_collection_try_get_family_typefac
 /// # Safety
 /// `stream` has `stream_count` bytes, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_font_collection_base_try_add_glyph_typeface(
+pub unsafe extern "C" fn ferro_dotnet_font_collection_base_try_add_glyph_typeface(
     this: FerroHandle,
     stream: *const u8,
     stream_count: i64,
@@ -323,7 +323,7 @@ pub unsafe extern "C" fn ferro_avalonia_font_collection_base_try_add_glyph_typef
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_pointer_point_properties_based_on(
+pub unsafe extern "C" fn ferro_dotnet_pointer_point_properties_based_on(
     based_on: FerroBasePointerPointProperties,
     twist: f32,
     pressure: f32,
@@ -347,7 +347,7 @@ pub unsafe extern "C" fn ferro_avalonia_pointer_point_properties_based_on(
 /// # Safety
 /// The texts have their lengths, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_key_gesture_format_info_new(
+pub unsafe extern "C" fn ferro_dotnet_key_gesture_format_info_new(
     has_platform_key_overrides: bool,
     platform_key_overrides: *const c_char,
     platform_key_overrides_length: i64,
@@ -406,20 +406,20 @@ macro_rules! curves {
 }
 
 curves! {
-    ferro_avalonia_back_ease_in_out_ease BackEaseInOut;
-    ferro_avalonia_bounce_ease_in_ease BounceEaseIn;
-    ferro_avalonia_bounce_ease_in_out_ease BounceEaseInOut;
-    ferro_avalonia_bounce_ease_out_ease BounceEaseOut;
-    ferro_avalonia_circular_ease_in_out_ease CircularEaseInOut;
-    ferro_avalonia_cubic_ease_in_out_ease CubicEaseInOut;
-    ferro_avalonia_elastic_ease_in_out_ease ElasticEaseInOut;
-    ferro_avalonia_exponential_ease_in_ease ExponentialEaseIn;
-    ferro_avalonia_exponential_ease_in_out_ease ExponentialEaseInOut;
-    ferro_avalonia_exponential_ease_out_ease ExponentialEaseOut;
-    ferro_avalonia_quadratic_ease_in_out_ease QuadraticEaseInOut;
-    ferro_avalonia_quartic_ease_in_out_ease QuarticEaseInOut;
-    ferro_avalonia_quintic_ease_in_out_ease QuinticEaseInOut;
-    ferro_avalonia_quintic_ease_out_ease QuinticEaseOut;
+    ferro_dotnet_back_ease_in_out_ease BackEaseInOut;
+    ferro_dotnet_bounce_ease_in_ease BounceEaseIn;
+    ferro_dotnet_bounce_ease_in_out_ease BounceEaseInOut;
+    ferro_dotnet_bounce_ease_out_ease BounceEaseOut;
+    ferro_dotnet_circular_ease_in_out_ease CircularEaseInOut;
+    ferro_dotnet_cubic_ease_in_out_ease CubicEaseInOut;
+    ferro_dotnet_elastic_ease_in_out_ease ElasticEaseInOut;
+    ferro_dotnet_exponential_ease_in_ease ExponentialEaseIn;
+    ferro_dotnet_exponential_ease_in_out_ease ExponentialEaseInOut;
+    ferro_dotnet_exponential_ease_out_ease ExponentialEaseOut;
+    ferro_dotnet_quadratic_ease_in_out_ease QuadraticEaseInOut;
+    ferro_dotnet_quartic_ease_in_out_ease QuarticEaseInOut;
+    ferro_dotnet_quintic_ease_in_out_ease QuinticEaseInOut;
+    ferro_dotnet_quintic_ease_out_ease QuinticEaseOut;
 }
 
 /// The progress of a spring.
@@ -427,7 +427,7 @@ curves! {
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_spring_easing_ease(
+pub unsafe extern "C" fn ferro_dotnet_spring_easing_ease(
     mass: f64,
     stiffness: f64,
     damping: f64,
@@ -448,7 +448,7 @@ pub unsafe extern "C" fn ferro_avalonia_spring_easing_ease(
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_spline_easing_ease(x1: f64, y1: f64, x2: f64, y2: f64, progress: f64, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_spline_easing_ease(x1: f64, y1: f64, x2: f64, y2: f64, progress: f64, out: *mut f64) -> FerroStatus {
     let _leaf = crate::managed::leaf();
     shim::run(|| {
         // SAFETY: the caller's.
@@ -462,7 +462,7 @@ pub unsafe extern "C" fn ferro_avalonia_spline_easing_ease(x1: f64, y1: f64, x2:
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_key_spline_get_spline_progress(
+pub unsafe extern "C" fn ferro_dotnet_key_spline_get_spline_progress(
     control_point_x1: f64,
     control_point_y1: f64,
     control_point_x2: f64,
@@ -472,7 +472,7 @@ pub unsafe extern "C" fn ferro_avalonia_key_spline_get_spline_progress(
 ) -> FerroStatus {
     let _leaf = crate::managed::leaf();
     // SAFETY: the caller's.
-    unsafe { ferro_avalonia_spline_easing_ease(control_point_x1, control_point_y1, control_point_x2, control_point_y2, linear_progress, out) }
+    unsafe { ferro_dotnet_spline_easing_ease(control_point_x1, control_point_y1, control_point_x2, control_point_y2, linear_progress, out) }
 }
 
 /// Whether the control points of a spline are ones it can have.
@@ -480,7 +480,7 @@ pub unsafe extern "C" fn ferro_avalonia_key_spline_get_spline_progress(
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_key_spline_is_valid(control_point_x1: f64, control_point_x2: f64, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_key_spline_is_valid(control_point_x1: f64, control_point_x2: f64, out: *mut bool) -> FerroStatus {
     let _leaf = crate::managed::leaf();
     shim::run(|| {
         // SAFETY: the caller's.
@@ -500,7 +500,7 @@ fn number_by(text: &str, culture: Option<&CultureInfo>) -> Option<f64> {
 /// # Safety
 /// `value` has `value_length` bytes, and the others can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_key_spline_parse(
+pub unsafe extern "C" fn ferro_dotnet_key_spline_parse(
     value: *const c_char,
     value_length: i64,
     culture: FerroHandle,
@@ -530,7 +530,7 @@ pub unsafe extern "C" fn ferro_avalonia_key_spline_parse(
 /// # Safety
 /// `value` has `value_length` bytes and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_cue_parse(value: *const c_char, value_length: i64, culture: FerroHandle, out: *mut FerroBaseCue) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_cue_parse(value: *const c_char, value_length: i64, culture: FerroHandle, out: *mut FerroBaseCue) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let (text, out) = unsafe { (shim::text(value, value_length)?, shim::out(out)?) };
@@ -549,7 +549,7 @@ pub unsafe extern "C" fn ferro_avalonia_cue_parse(value: *const c_char, value_le
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_page_slide_get_visual_parent(from: FerroHandle, to: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_page_slide_get_visual_parent(from: FerroHandle, to: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -573,7 +573,7 @@ pub unsafe extern "C" fn ferro_avalonia_page_slide_get_visual_parent(from: Ferro
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_shape_create_defining_geometry(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_shape_create_defining_geometry(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -588,7 +588,7 @@ pub unsafe extern "C" fn ferro_avalonia_shape_create_defining_geometry(object: F
 /// # Safety
 /// `buffer` has room for `capacity` bytes and `length` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_path_segment_to_string(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_path_segment_to_string(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::text_out(buffer, capacity, length) }?;
@@ -602,7 +602,7 @@ pub unsafe extern "C" fn ferro_avalonia_path_segment_to_string(object: FerroHand
 /// # Safety
 /// `buffer` has room for `capacity` bytes and `length` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_address_take(address: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_address_take(address: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::text_out(buffer, capacity, length) }?;
@@ -617,7 +617,7 @@ pub unsafe extern "C" fn ferro_avalonia_address_take(address: FerroHandle, buffe
 /// # Safety
 /// `pairs` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_character_to_glyph_map_as_read_only_dictionary(object: FerroHandle, pairs: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_character_to_glyph_map_as_read_only_dictionary(object: FerroHandle, pairs: *mut FerroSlice) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let pairs = unsafe { shim::out(pairs) }?;
@@ -631,7 +631,7 @@ pub unsafe extern "C" fn ferro_avalonia_character_to_glyph_map_as_read_only_dict
 /// # Safety
 /// `items` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_character_to_glyph_map_get_mapped_ranges(object: FerroHandle, items: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_character_to_glyph_map_get_mapped_ranges(object: FerroHandle, items: *mut FerroSlice) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let items = unsafe { shim::out(items) }?;
@@ -653,7 +653,7 @@ pub unsafe extern "C" fn ferro_avalonia_character_to_glyph_map_get_mapped_ranges
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_experimental_acrylic_material_i_experimental_acrylic_material_tint_color(object: FerroHandle, out: *mut FerroBaseColor) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_experimental_acrylic_material_i_experimental_acrylic_material_tint_color(object: FerroHandle, out: *mut FerroBaseColor) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { material_color_of(object, out, |material| material.tint_color()) }
 }
@@ -663,7 +663,7 @@ pub unsafe extern "C" fn ferro_avalonia_experimental_acrylic_material_i_experime
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_experimental_acrylic_material_i_experimental_acrylic_material_material_color(object: FerroHandle, out: *mut FerroBaseColor) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_experimental_acrylic_material_i_experimental_acrylic_material_material_color(object: FerroHandle, out: *mut FerroBaseColor) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { material_color_of(object, out, |material| material.material_color()) }
 }
@@ -689,9 +689,9 @@ unsafe fn material_color_of(object: FerroHandle, out: *mut FerroBaseColor, color
 /// # Safety
 /// `s` has `s_length` bytes and the last parameter can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_brush_parse(s: *const c_char, s_length: i64, immutable_solid_color_brush_color: *mut FerroBaseColor) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_brush_parse(s: *const c_char, s_length: i64, immutable_solid_color_brush_color: *mut FerroBaseColor) -> FerroStatus {
     // SAFETY: the caller's.
-    unsafe { ferro_avalonia_solid_color_brush_parse(s, s_length, immutable_solid_color_brush_color) }
+    unsafe { ferro_dotnet_solid_color_brush_parse(s, s_length, immutable_solid_color_brush_color) }
 }
 
 /// The colour of the brush a text names.
@@ -699,7 +699,7 @@ pub unsafe extern "C" fn ferro_avalonia_brush_parse(s: *const c_char, s_length: 
 /// # Safety
 /// `s` has `s_length` bytes and `color` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_solid_color_brush_parse(s: *const c_char, s_length: i64, color: *mut FerroBaseColor) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_solid_color_brush_parse(s: *const c_char, s_length: i64, color: *mut FerroBaseColor) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let (text, color) = unsafe { (shim::text(s, s_length)?, shim::out(color)?) };
@@ -717,7 +717,7 @@ pub unsafe extern "C" fn ferro_avalonia_solid_color_brush_parse(s: *const c_char
 /// # Safety
 /// `path_data` has `path_data_length` bytes and `drawn` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_path_markup_parser_parse(path_data: *const c_char, path_data_length: i64, drawn: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_path_markup_parser_parse(path_data: *const c_char, path_data_length: i64, drawn: *mut FerroSlice) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let (text, drawn) = unsafe { (shim::text(path_data, path_data_length)?, shim::out(drawn)?) };
@@ -737,7 +737,7 @@ pub unsafe extern "C" fn ferro_avalonia_path_markup_parser_parse(path_data: *con
 /// # Safety
 /// `drawn` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_stream_geometry_context_precise_arc_to(
+pub unsafe extern "C" fn ferro_dotnet_stream_geometry_context_precise_arc_to(
     at: FerroBasePoint,
     point: FerroBasePoint,
     size: FerroBaseSize,
@@ -767,7 +767,7 @@ pub unsafe extern "C" fn ferro_avalonia_stream_geometry_context_precise_arc_to(
 /// # Safety
 /// `s` has `s_length` bytes, `tag` room for `tag_capacity`, and the others can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_font_feature_parse(
+pub unsafe extern "C" fn ferro_dotnet_font_feature_parse(
     s: *const c_char,
     s_length: i64,
     tag: *mut c_char,
@@ -790,12 +790,12 @@ pub unsafe extern "C" fn ferro_avalonia_font_feature_parse(
     })
 }
 
-/// A feature of a font as the text [`ferro_avalonia_font_feature_parse`] reads.
+/// A feature of a font as the text [`ferro_dotnet_font_feature_parse`] reads.
 ///
 /// # Safety
 /// `tag` has `tag_length` bytes, `buffer` room for `capacity`, and `length` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_font_feature_to_string(
+pub unsafe extern "C" fn ferro_dotnet_font_feature_to_string(
     tag: *const c_char,
     tag_length: i64,
     value: i32,
@@ -817,7 +817,7 @@ pub unsafe extern "C" fn ferro_avalonia_font_feature_to_string(
 /// # Safety
 /// `s` has `s_length` bytes, `buffer` room for `capacity` numbers, and `count` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_text_decoration_collection_parse(
+pub unsafe extern "C" fn ferro_dotnet_text_decoration_collection_parse(
     s: *const c_char,
     s_length: i64,
     buffer: *mut i32,

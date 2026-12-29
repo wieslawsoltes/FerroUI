@@ -6,7 +6,7 @@ what they reach: some 18,000, of which the packages call about a thousand. This 
 that one crate (`-C linker=scripts/dotnet_linker.py`, `scripts/native_build.py`): it takes the
 list of exports rustc made, leaves in it what the C# sources import by name, and calls the linker of the
 platform, which drops the rest. The functions of the table (`bound.rs`) need no
-export: the C# gets their addresses from `ferro_avalonia_bound`.
+export: the C# gets their addresses from `ferro_dotnet_bound`.
 
     python3 scripts/dotnet_linker.py --list      the functions the C# sources import
     FERROUI_LINKER=<linker>                        the linker that is called; without it `cc`, on Windows `link.exe`
@@ -46,7 +46,7 @@ def called():
         for path in sorted(sources.rglob("*.cs")):
             if not {"obj", "bin"} & set(path.relative_to(sources).parts):
                 names.update(NAME.findall(path.read_text(encoding="utf-8")))
-    if "ferro_avalonia_api_table" not in names:
+    if "ferro_dotnet_api_table" not in names:
         raise SystemExit("the C# sources import no function of the library")
     return names
 
@@ -93,7 +93,7 @@ def lists(given):
 
 
 # The library as the output of the link.
-LIBRARY = re.compile(r"(?:^|[/\\:])(?:lib)?ferroui_avalonia\.(?:dylib|so|dll)$")
+LIBRARY = re.compile(r"(?:^|[/\\:])(?:lib)?ferroui_dotnet\.(?:dylib|so|dll)$")
 # The crate the others are built on, as a library of its own among the inputs: after link-time optimization it has nothing to link.
 CRATE = re.compile(r"(?:^|[/\\])libferroui_base-[0-9a-f]+\.rlib$")
 # The lowest version of macOS the library is for.
@@ -128,7 +128,7 @@ def main():
     found = False
     for path in lists(given):
         text = Path(path).read_text(encoding="utf-8")
-        if "ferro_avalonia_api_table" in text:
+        if "ferro_dotnet_api_table" in text:
             Path(path).write_text(narrowed(text, called()), encoding="utf-8")
             found = True
     plain = list(arguments(given))

@@ -35,7 +35,7 @@ pub(crate) fn given_back(object: &FerroObject, net: &FerroProperty, own: &'stati
 /// Tells .NET the classes an element has, and from now on each change of its pseudo classes. Once for an
 /// element. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_watch_classes(element: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_watch_classes(element: FerroHandle) -> FerroStatus {
     let Some(object) = object_of(element) else {
         return FERRO_BAD_HANDLE;
     };
@@ -67,7 +67,7 @@ fn of_flyout(object: &FerroObject) -> Option<Classes> {
 /// # Safety
 /// `element` is the address of an element or of a flyout, and `names` has `count` numbers.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_classes_set(element: *const FerroObject, names: *const i32, count: i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_classes_set(element: *const FerroObject, names: *const i32, count: i32) -> FerroStatus {
     crate::changes::take_first!();
     // SAFETY: the caller's.
     let (element, names) = unsafe { (&*element, if count == 0 { &[][..] } else { std::slice::from_raw_parts(names, count as usize) }) };
@@ -121,7 +121,7 @@ pub(crate) mod tests {
     use crate::managed_calls::ManagedCallbacks;
     use crate::managed_object::Form;
     use crate::managed_resources::tests::name;
-    use crate::slots::{ferro_avalonia_property, Counterpart, PropertyForm};
+    use crate::slots::{ferro_dotnet_property, Counterpart, PropertyForm};
     use crate::values::give_counterpart;
     use ferroui_base::{BoxedValue, Upcast};
     use ferroui_controls::{ContentControl, TransitioningContentControl};
@@ -134,7 +134,7 @@ pub(crate) mod tests {
         let border = ferroui_controls::Border::new();
         let element: &FerroObject = (*border).upcast();
         // SAFETY: the element and the numbers live through the call.
-        let set = |names: &[i32]| assert_eq!(unsafe { ferro_avalonia_classes_set(element, names.as_ptr(), names.len() as i32) }, FERRO_OK);
+        let set = |names: &[i32]| assert_eq!(unsafe { ferro_dotnet_classes_set(element, names.as_ptr(), names.len() as i32) }, FERRO_OK);
         let has = |names: &[&str]| assert_eq!(border.classes().snapshot().iter().map(String::as_str).collect::<Vec<_>>(), names);
         let (large, red, over) = (name(1, "large"), name(2, "red"), name(4, ":over"));
         let told = Rc::new(RefCell::new(Vec::new()));
@@ -174,7 +174,7 @@ pub(crate) mod tests {
         assert_eq!(ferroui_capi::ferro_init(), FERRO_OK);
         let calls = ManagedCallbacks { given_back: made_of, ..ManagedCallbacks::none() };
         // SAFETY: the table lives through the call.
-        assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
+        assert_eq!(unsafe { crate::managed::ferro_dotnet_managed_callbacks(&calls) }, FERRO_OK);
         let own = ContentControl::content_property().as_property();
         let class = class("ContentControl", 0);
         let element = make(class);
@@ -188,7 +188,7 @@ pub(crate) mod tests {
         let mut net = std::mem::MaybeUninit::uninit();
         // SAFETY: the names have their lengths, the default is a form as the kind says, and there is room for the place.
         let net = unsafe {
-            assert!(ferro_avalonia_property(c"Avalonia.Controls.ContentControl".as_ptr(), 32, c"Content".as_ptr(), 7, &form, net.as_mut_ptr()));
+            assert!(ferro_dotnet_property(c"FerroUI.Controls.ContentControl".as_ptr(), 31, c"Content".as_ptr(), 7, &form, net.as_mut_ptr()));
             net.assume_init()
         };
         assert!(std::ptr::eq(net.own, own));
@@ -212,7 +212,7 @@ pub(crate) mod tests {
         assert!(told().is_empty());
         element.release();
         // SAFETY: as above.
-        assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&ManagedCallbacks::none()) }, FERRO_OK);
+        assert_eq!(unsafe { crate::managed::ferro_dotnet_managed_callbacks(&ManagedCallbacks::none()) }, FERRO_OK);
     }
 
     /// Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.

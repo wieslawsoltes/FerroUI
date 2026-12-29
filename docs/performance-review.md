@@ -6,7 +6,7 @@ slower than it should be, and the order in which it is changed. The comparison w
 what was measured for them are under [Goals](#goals-and-where-they-stand), the steps that led here under
 [Done](#done), each with its own figures.
 
-How to repeat it: `bindings/dotnet/benchmarks/FerroUI.Avalonia.Budgets/run.sh <library> compare`
+How to repeat it: `bindings/dotnet/benchmarks/FerroUI.DotNet.Budgets/run.sh <library> compare`
 runs the same program on both sets of packages in turns and adds the calls and the memory of each
 operation. A factor says how many times as fast something is: 2x takes half the time, 0.5x twice the
 time. What limits whole applications is in [performance-map.md](performance-map.md), the style
@@ -301,7 +301,7 @@ The two rounds differ by 2% in frames and 5% in the first frame. All rows of a g
 (A table that stood here before had been measured with an older build, in which the rows were equal.)
 
 **The start against the official packages**, the same program with a page of common controls and no screen
-(`benchmarks/FerroUI.Avalonia.Budgets/run.sh <library> start`), a process of its own for each turn, the middle of 24 turns
+(`benchmarks/FerroUI.DotNet.Budgets/run.sh <library> start`), a process of its own for each turn, the middle of 24 turns
 in milliseconds:
 
 | Until | Official | Ours | Factor | Official, compiled ahead | Ours, compiled ahead | Factor |

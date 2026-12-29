@@ -1,7 +1,7 @@
 /-!
   # FerroLean.Bindings.DotNet.SharedAnswers
 
-  A resource .NET reads where FerroUI wrote it (`ferro_avalonia_resource_answers` in `native/src/managed_resources.rs`, `NativeResources.Find`
+  A resource .NET reads where FerroUI wrote it (`ferro_dotnet_resource_answers` in `native/src/managed_resources.rs`, `NativeResources.Find`
   in `ResourcesRuntime.cs`).
 
   .NET gives a key a number for the next question, and asks no more for one it remembers at that number. FerroUI has the keys at the numbers,

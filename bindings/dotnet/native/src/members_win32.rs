@@ -11,7 +11,7 @@ use std::ffi::c_char;
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_key_interop_key_from_virtual_key(virtual_key: i32, key_data: i32, out: *mut i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_key_interop_key_from_virtual_key(virtual_key: i32, key_data: i32, out: *mut i32) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -25,7 +25,7 @@ pub unsafe extern "C" fn ferro_avalonia_key_interop_key_from_virtual_key(virtual
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_key_interop_physical_key_from_virtual_key(virtual_key: i32, key_data: i32, out: *mut i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_key_interop_physical_key_from_virtual_key(virtual_key: i32, key_data: i32, out: *mut i32) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -39,7 +39,7 @@ pub unsafe extern "C" fn ferro_avalonia_key_interop_physical_key_from_virtual_ke
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_key_interop_virtual_key_from_key(key: i32, out: *mut i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_key_interop_virtual_key_from_key(key: i32, out: *mut i32) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -53,7 +53,7 @@ pub unsafe extern "C" fn ferro_avalonia_key_interop_virtual_key_from_key(key: i3
 /// # Safety
 /// `buffer` has `capacity` bytes, `length` and `present` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_key_interop_get_key_symbol(
+pub unsafe extern "C" fn ferro_dotnet_key_interop_get_key_symbol(
     virtual_key: i32,
     key_data: i32,
     buffer: *mut c_char,
@@ -73,7 +73,7 @@ pub unsafe extern "C" fn ferro_avalonia_key_interop_get_key_symbol(
 /// # Safety
 /// `buffer` has `capacity` bytes, `length` and `present` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_key_interop_get_key_symbol_from_virtual_key(
+pub unsafe extern "C" fn ferro_dotnet_key_interop_get_key_symbol_from_virtual_key(
     virtual_key: i32,
     buffer: *mut c_char,
     capacity: i64,

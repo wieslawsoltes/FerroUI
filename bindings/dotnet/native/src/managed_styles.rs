@@ -32,7 +32,7 @@ use std::rc::Rc;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StyleCalls {
-    /// Gives the setters of a style with [`ferro_avalonia_style_setters`]: whether it could. If not, the style has none and asks again at
+    /// Gives the setters of a style with [`ferro_dotnet_style_setters`]: whether it could. If not, the style has none and asks again at
     /// the next element.
     pub setters: unsafe extern "C" fn(ObjectData, *const StyleBase) -> bool,
     /// Whether a style has a setter or an animation, for one that is added somewhere: its setters stay unmade.
@@ -49,7 +49,7 @@ pub struct StyleCalls {
 pub struct KeptCalls {
     /// Has .NET make its object for the element at an address, which FerroUI made.
     pub known: unsafe extern "C" fn(*const FerroObject),
-    /// Has what a source of values was opened with ([`crate::store::ferro_avalonia_store_open`]) give them from now on, the one there is as the answer. Without
+    /// Has what a source of values was opened with ([`crate::store::ferro_dotnet_store_open`]) give them from now on, the one there is as the answer. Without
     /// room for that it stops until then, as a stronger value hides them.
     pub go: unsafe extern "C" fn(*const Form, *mut Followed),
     /// Whether two objects are equal; for a property .NET keeps, by its number, whether an object has a value equal to the second.
@@ -60,7 +60,7 @@ pub struct KeptCalls {
 
 /// A setter: `what` is 0 for a value of the type of `kind` at `value`, 1 for a binding, 2 for a template, 3 for the setter itself when
 /// .NET keeps the property, and 5 for what the property follows without .NET, which
-/// [`crate::managed_binding::ferro_avalonia_follow`] made; the form of the object is there. `property` is null for 3. For an object
+/// [`crate::managed_binding::ferro_dotnet_follow`] made; the form of the object is there. `property` is null for 3. For an object
 /// `fourth` is 1 when `third` is the handle of what it is for FerroUI, whose property beside this one gets it too, 2 when it is that of a template, and 3 when `third` is
 /// the color of a brush that does not change: .NET reads the brush of the application again where FerroUI gives that color back.
 #[repr(C)]
@@ -84,7 +84,7 @@ ferroui_base::ferro_thread_local! {
 /// # Safety
 /// `calls` points to a table of functions that live as long as the process.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_style_calls(calls: *const StyleCalls) {
+pub unsafe extern "C" fn ferro_dotnet_style_calls(calls: *const StyleCalls) {
     // SAFETY: the caller's.
     CALLS.with(|slot| slot.set(Some(unsafe { *calls })));
 }
@@ -94,7 +94,7 @@ pub unsafe extern "C" fn ferro_avalonia_style_calls(calls: *const StyleCalls) {
 /// # Safety
 /// `calls` points to a table of functions that live as long as the process.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_kept_calls(calls: *const KeptCalls) {
+pub unsafe extern "C" fn ferro_dotnet_kept_calls(calls: *const KeptCalls) {
     // SAFETY: the caller's.
     KEPT.with(|slot| slot.set(Some(unsafe { *calls })));
     ferroui_base::language_binding::ask_by(crate::store::ask);
@@ -128,7 +128,7 @@ pub(crate) fn connect(object: &FerroObject) {
 /// # Safety
 /// `style` is the address of a style.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_style_changed(style: *const FerroObject) {
+pub unsafe extern "C" fn ferro_dotnet_style_changed(style: *const FerroObject) {
     // SAFETY: the caller's.
     let object = unsafe { &*style };
     if let Some(style) = object.downcast_ref::<StyleBase>() {
@@ -143,7 +143,7 @@ pub unsafe extern "C" fn ferro_avalonia_style_changed(style: *const FerroObject)
 /// # Safety
 /// `style` is the address of a style, and `setters` has `count` of them.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_style_setters(style: *const StyleBase, setters: *const SetterForm, count: i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_style_setters(style: *const StyleBase, setters: *const SetterForm, count: i32) -> FerroStatus {
     crate::changes::take_first!();
     let mut is_known = true;
     let status = call(|| {
@@ -208,7 +208,7 @@ pub unsafe extern "C" fn ferro_avalonia_style_setters(style: *const StyleBase, s
 /// # Safety
 /// `style` is the address of a style, and `animation` that of the form of an object.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_style_animation(style: *const StyleBase, animation: *const Form) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_style_animation(style: *const StyleBase, animation: *const Form) -> FerroStatus {
     crate::changes::take_first!();
     // SAFETY: the caller's.
     let (style, animation) = unsafe { (&*style, StyleAnimation(ManagedObject::new(animation.read()))) };
@@ -294,9 +294,9 @@ pub(crate) fn style_in(object: &Ref<FerroObject>) -> Option<Rc<dyn IStyle>> {
 /// FerroUI has itself come before those. UI thread only.
 ///
 /// # Safety
-/// `owner` is the address of one of them; `added` has `count` handles, of templates as `ferro_avalonia_template` gives them.
+/// `owner` is the address of one of them; `added` has `count` handles, of templates as `ferro_dotnet_template` gives them.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_list_change(owner: *const FerroObject, length: i32, from: i32, removed: i32, to: i32, added: *const FerroHandle, count: i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_list_change(owner: *const FerroObject, length: i32, from: i32, removed: i32, to: i32, added: *const FerroHandle, count: i32) -> FerroStatus {
     crate::changes::take_first!();
     // SAFETY: the caller's.
     let (owner, added) = unsafe { (&*owner, if count == 0 { &[][..] } else { std::slice::from_raw_parts(added, count as usize) }) };
@@ -342,7 +342,7 @@ pub unsafe extern "C" fn ferro_avalonia_list_change(owner: *const FerroObject, l
 /// # Safety
 /// Both are addresses of objects.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_style_attach(style: *const FerroObject, element: *const FerroObject) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_style_attach(style: *const FerroObject, element: *const FerroObject) -> FerroStatus {
     crate::changes::take_first!();
     // SAFETY: the caller's.
     let (style, element) = unsafe { (&*style, &*element) };
@@ -418,7 +418,7 @@ impl PropertyTest for Expected {
 /// # Safety
 /// `property` is the address of a property, `value` of a value of the type of `kind`, and `text` has `length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_selector_property(previous: u64, property: *const FerroProperty, kind: u32, value: *const c_void, text: *const u8, length: i32, number: i32) -> u64 {
+pub unsafe extern "C" fn ferro_dotnet_selector_property(previous: u64, property: *const FerroProperty, kind: u32, value: *const c_void, text: *const u8, length: i32, number: i32) -> u64 {
     let mut made = 0;
     call(|| {
         // SAFETY: the caller's.
@@ -437,14 +437,14 @@ pub unsafe extern "C" fn ferro_avalonia_selector_property(previous: u64, propert
 /// # Safety
 /// `class` is a type this module gave.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_type_handle(class: *const TypeInfo) -> u64 {
+pub unsafe extern "C" fn ferro_dotnet_type_handle(class: *const TypeInfo) -> u64 {
     // SAFETY: the caller's; a type lives as long as the process.
     unsafe { class.as_ref::<'static>() }.map_or(0, ferroui_capi_base::opaque::insert_static)
 }
 
 /// The type of a handle of the C ABI, null for 0. The handle ends. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_type_of(handle: u64) -> *const TypeInfo {
+pub extern "C" fn ferro_dotnet_type_of(handle: u64) -> *const TypeInfo {
     let class = ferroui_capi_base::opaque::optional_get_static::<TypeInfo>(handle).ok().flatten();
     ferroui_capi_base::opaque::ferro_opaque_release(handle);
     class.map_or(std::ptr::null(), |class| class)

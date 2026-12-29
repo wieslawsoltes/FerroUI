@@ -46,7 +46,7 @@ pub const FERRO_BSON_OBJECT: u8 = 24;
 /// # Safety
 /// `records` has `records_length` bytes, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bson_write(records: *const u8, records_length: i64, out: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_bson_write(records: *const u8, records_length: i64, out: *mut FerroSlice) -> FerroStatus {
     let mut document = Vec::new();
     let status = shim::run(|| {
         // SAFETY: the caller's.
@@ -65,7 +65,7 @@ pub unsafe extern "C" fn ferro_avalonia_bson_write(records: *const u8, records_l
 /// # Safety
 /// `document` has `document_length` bytes, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bson_read(document: *const u8, document_length: i64, out: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_bson_read(document: *const u8, document_length: i64, out: *mut FerroSlice) -> FerroStatus {
     let mut records = Vec::new();
     let status = shim::run(|| {
         // SAFETY: the caller's.
@@ -291,9 +291,9 @@ mod tests {
         let (mut document, mut answer) = (FerroSlice { data: std::ptr::null(), count: 0, item_size: 0, token: 0 }, FerroSlice { data: std::ptr::null(), count: 0, item_size: 0, token: 0 });
         // SAFETY: the blocks of a vector and of the answers, and slices of this function; an answer lives until the next one of this thread.
         unsafe {
-            assert_eq!(ferro_avalonia_bson_write(written.as_ptr(), written.len() as i64, &mut document), 0);
+            assert_eq!(ferro_dotnet_bson_write(written.as_ptr(), written.len() as i64, &mut document), 0);
             let document = std::slice::from_raw_parts(document.data.cast::<u8>(), document.count as usize).to_vec();
-            assert_eq!(ferro_avalonia_bson_read(document.as_ptr(), document.len() as i64, &mut answer), 0);
+            assert_eq!(ferro_dotnet_bson_read(document.as_ptr(), document.len() as i64, &mut answer), 0);
             assert_eq!(std::slice::from_raw_parts(answer.data.cast::<u8>(), answer.count as usize), written);
         }
     }

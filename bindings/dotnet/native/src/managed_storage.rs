@@ -23,7 +23,7 @@ pub const FERRO_STORAGE_KNOWN_FOLDER: i32 = 4;
 /// # Safety
 /// `path` has `path_length` bytes of UTF-8 or is null.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_storage_find(by: i32, path: *const c_char, path_length: i64) -> FerroHandle {
+pub unsafe extern "C" fn ferro_dotnet_storage_find(by: i32, path: *const c_char, path_length: i64) -> FerroHandle {
     // SAFETY: the caller's.
     let path = if path.is_null() { Some("") } else { unsafe { shim::text(path, path_length) }.ok() };
     path.map_or(0, |path| guarded(0, || files::find(by, path)))
@@ -31,7 +31,7 @@ pub unsafe extern "C" fn ferro_avalonia_storage_find(by: i32, path: *const c_cha
 
 /// Whether an item is a folder. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_storage_is_folder(item: FerroHandle) -> bool {
+pub extern "C" fn ferro_dotnet_storage_is_folder(item: FerroHandle) -> bool {
     files::is_folder(item)
 }
 
@@ -40,7 +40,7 @@ pub extern "C" fn ferro_avalonia_storage_is_folder(item: FerroHandle) -> bool {
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_storage_full_name(item: FerroHandle, out: *mut FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_storage_full_name(item: FerroHandle, out: *mut FerroSlice) -> FerroStatus {
     let mut name = Vec::new();
     let status = shim::run(|| {
         name = files::full_name(item)?.into_bytes();
@@ -114,7 +114,7 @@ mod tests {
 
     fn find(by: i32, path: &str) -> FerroHandle {
         // SAFETY: the text lives here.
-        unsafe { ferro_avalonia_storage_find(by, path.as_ptr().cast(), path.len() as i64) }
+        unsafe { ferro_dotnet_storage_find(by, path.as_ptr().cast(), path.len() as i64) }
     }
 
     #[test]
@@ -123,12 +123,12 @@ mod tests {
         let path = folder.to_str().unwrap();
         for by in [FERRO_STORAGE_THERE, FERRO_STORAGE_FOLDER] {
             let item = find(by, path);
-            assert!(item != 0 && ferro_avalonia_storage_is_folder(item));
+            assert!(item != 0 && ferro_dotnet_storage_is_folder(item));
         }
         let missing = folder.join("no such item of the tests").to_str().unwrap().to_owned();
         assert_eq!(find(FERRO_STORAGE_THERE, &missing), 0);
         let file = find(FERRO_STORAGE_FILE, &missing);
-        assert!(file != 0 && !ferro_avalonia_storage_is_folder(file));
+        assert!(file != 0 && !ferro_dotnet_storage_is_folder(file));
         assert_eq!(files::full_name(file).ok(), Some(missing));
         assert_eq!(find(FERRO_STORAGE_BOOKMARK, "no bookmark"), 0);
         assert_eq!(find(FERRO_STORAGE_KNOWN_FOLDER + 6, ""), 0);

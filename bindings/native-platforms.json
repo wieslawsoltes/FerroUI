@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "dotnet_package_version": "12.2.1-ferroui.1",
+  "dotnet_package_version": "0.7.0-preview.1",
   "skia_package_version": "3.119.4-ferroui.1",
   "skia_v4_package_version": "4.159.0-ferroui.1",
   "target_framework": "net11.0",
   "crates": {
     "dotnet": {
-      "cargo_package": "ferroui-avalonia-native",
-      "lib_stem": "ferroui_avalonia",
+      "cargo_package": "ferroui-dotnet-native",
+      "lib_stem": "ferroui_dotnet",
       "package_prefix": "FerroUI.DotNet.Native",
-      "abi_symbol": "ferro_avalonia_api_table",
+      "abi_symbol": "ferro_dotnet_api_table",
       "abi_version": 4
     },
     "skia": {
@@ -22,37 +22,55 @@
   },
   "os_groups": {
     "Linux": {
-      "rids": ["linux-x64", "linux-arm64"],
+      "rids": [
+        "linux-x64",
+        "linux-arm64"
+      ],
       "tfm": "net11.0",
       "desktop": true,
       "description": "Linux (x64 and ARM64; X11, Wayland, LinuxFramebuffer, Headless)"
     },
     "Windows": {
-      "rids": ["win-x64", "win-arm64"],
+      "rids": [
+        "win-x64",
+        "win-arm64"
+      ],
       "tfm": "net11.0-windows7.0",
       "desktop": true,
       "description": "Windows (x64 and ARM64; Win32, ANGLE/Skia, Vello, Headless)"
     },
     "macOS": {
-      "rids": ["osx-arm64", "osx-x64"],
+      "rids": [
+        "osx-arm64",
+        "osx-x64"
+      ],
       "tfm": "net11.0-macos12.0",
       "desktop": true,
       "description": "macOS (Apple Silicon arm64 and Intel x64; AppKit Native, Skia Graphite/Metal, Quartz, Vello, Headless)"
     },
     "Android": {
-      "rids": ["android-arm64", "android-arm", "android-x64"],
+      "rids": [
+        "android-arm64",
+        "android-arm",
+        "android-x64"
+      ],
       "tfm": "net11.0-android26.0",
       "desktop": false,
       "description": "Android (arm64-v8a, armeabi-v7a, and x86_64; EGL/Skia, Vello)"
     },
     "iOS": {
-      "rids": ["ios-arm64", "iossimulator-arm64"],
+      "rids": [
+        "ios-arm64",
+        "iossimulator-arm64"
+      ],
       "tfm": "net11.0-ios15.0",
       "desktop": false,
       "description": "iOS (device arm64 and Apple Silicon simulator; UIKit, Skia Graphite/Metal, Quartz)"
     },
     "Browser": {
-      "rids": ["browser-wasm"],
+      "rids": [
+        "browser-wasm"
+      ],
       "tfm": "net11.0-browser1.0",
       "desktop": false,
       "description": "Browser WebAssembly (wasm32-unknown-emscripten; WebGL/Canvas2D Skia, Vello)"
@@ -163,10 +181,30 @@
       "static_ext": ".a",
       "import_ext": null,
       "elf_machine": 62,
-      "skia_expected_features": ["gl", "vulkan"],
-      "runtime_json_aliases": ["linux-x64", "ubuntu-x64", "debian-x64", "fedora-x64"],
-      "flavors": ["full", "standard", "vello", "headless", "progpu"],
-      "system_libs": ["dl", "pthread", "m", "fontconfig", "freetype"]
+      "skia_expected_features": [
+        "gl",
+        "vulkan"
+      ],
+      "runtime_json_aliases": [
+        "linux-x64",
+        "ubuntu-x64",
+        "debian-x64",
+        "fedora-x64"
+      ],
+      "flavors": [
+        "full",
+        "standard",
+        "vello",
+        "headless",
+        "progpu"
+      ],
+      "system_libs": [
+        "dl",
+        "pthread",
+        "m",
+        "fontconfig",
+        "freetype"
+      ]
     },
     {
       "rid": "linux-arm64",
@@ -184,10 +222,29 @@
       "static_ext": ".a",
       "import_ext": null,
       "elf_machine": 183,
-      "skia_expected_features": ["gl", "vulkan"],
-      "runtime_json_aliases": ["linux-arm64", "ubuntu-arm64", "debian-arm64"],
-      "flavors": ["full", "standard", "vello", "headless", "progpu"],
-      "system_libs": ["dl", "pthread", "m", "fontconfig", "freetype"]
+      "skia_expected_features": [
+        "gl",
+        "vulkan"
+      ],
+      "runtime_json_aliases": [
+        "linux-arm64",
+        "ubuntu-arm64",
+        "debian-arm64"
+      ],
+      "flavors": [
+        "full",
+        "standard",
+        "vello",
+        "headless",
+        "progpu"
+      ],
+      "system_libs": [
+        "dl",
+        "pthread",
+        "m",
+        "fontconfig",
+        "freetype"
+      ]
     },
     {
       "rid": "win-x64",
@@ -205,10 +262,32 @@
       "static_ext": ".lib",
       "import_ext": ".dll.lib",
       "pe_machine": 34404,
-      "skia_expected_features": ["gl"],
-      "runtime_json_aliases": ["win-x64", "win10-x64"],
-      "flavors": ["full", "standard", "direct2d", "vello", "headless", "progpu"],
-      "system_libs": ["user32", "gdi32", "ole32", "shell32", "dwmapi", "d3d11", "dxgi", "opengl32", "usp10"]
+      "skia_expected_features": [
+        "gl"
+      ],
+      "runtime_json_aliases": [
+        "win-x64",
+        "win10-x64"
+      ],
+      "flavors": [
+        "full",
+        "standard",
+        "direct2d",
+        "vello",
+        "headless",
+        "progpu"
+      ],
+      "system_libs": [
+        "user32",
+        "gdi32",
+        "ole32",
+        "shell32",
+        "dwmapi",
+        "d3d11",
+        "dxgi",
+        "opengl32",
+        "usp10"
+      ]
     },
     {
       "rid": "win-arm64",
@@ -226,10 +305,32 @@
       "static_ext": ".lib",
       "import_ext": ".dll.lib",
       "pe_machine": 43620,
-      "skia_expected_features": ["gl"],
-      "runtime_json_aliases": ["win-arm64", "win10-arm64"],
-      "flavors": ["full", "standard", "direct2d", "vello", "headless", "progpu"],
-      "system_libs": ["user32", "gdi32", "ole32", "shell32", "dwmapi", "d3d11", "dxgi", "opengl32", "usp10"]
+      "skia_expected_features": [
+        "gl"
+      ],
+      "runtime_json_aliases": [
+        "win-arm64",
+        "win10-arm64"
+      ],
+      "flavors": [
+        "full",
+        "standard",
+        "direct2d",
+        "vello",
+        "headless",
+        "progpu"
+      ],
+      "system_libs": [
+        "user32",
+        "gdi32",
+        "ole32",
+        "shell32",
+        "dwmapi",
+        "d3d11",
+        "dxgi",
+        "opengl32",
+        "usp10"
+      ]
     },
     {
       "rid": "osx-arm64",
@@ -247,10 +348,31 @@
       "static_ext": ".a",
       "import_ext": null,
       "macho_cputype": 16777228,
-      "skia_expected_features": ["graphite", "metal"],
-      "runtime_json_aliases": ["osx-arm64"],
-      "flavors": ["full", "standard", "quartz", "vello", "headless", "progpu"],
-      "apple_frameworks": ["AppKit", "CoreFoundation", "CoreGraphics", "CoreText", "Foundation", "IOSurface", "Metal", "QuartzCore"]
+      "skia_expected_features": [
+        "graphite",
+        "metal"
+      ],
+      "runtime_json_aliases": [
+        "osx-arm64"
+      ],
+      "flavors": [
+        "full",
+        "standard",
+        "quartz",
+        "vello",
+        "headless",
+        "progpu"
+      ],
+      "apple_frameworks": [
+        "AppKit",
+        "CoreFoundation",
+        "CoreGraphics",
+        "CoreText",
+        "Foundation",
+        "IOSurface",
+        "Metal",
+        "QuartzCore"
+      ]
     },
     {
       "rid": "osx-x64",
@@ -268,10 +390,31 @@
       "static_ext": ".a",
       "import_ext": null,
       "macho_cputype": 16777223,
-      "skia_expected_features": ["graphite", "metal"],
-      "runtime_json_aliases": ["osx-x64"],
-      "flavors": ["full", "standard", "quartz", "vello", "headless", "progpu"],
-      "apple_frameworks": ["AppKit", "CoreFoundation", "CoreGraphics", "CoreText", "Foundation", "IOSurface", "Metal", "QuartzCore"]
+      "skia_expected_features": [
+        "graphite",
+        "metal"
+      ],
+      "runtime_json_aliases": [
+        "osx-x64"
+      ],
+      "flavors": [
+        "full",
+        "standard",
+        "quartz",
+        "vello",
+        "headless",
+        "progpu"
+      ],
+      "apple_frameworks": [
+        "AppKit",
+        "CoreFoundation",
+        "CoreGraphics",
+        "CoreText",
+        "Foundation",
+        "IOSurface",
+        "Metal",
+        "QuartzCore"
+      ]
     },
     {
       "rid": "android-arm64",
@@ -290,10 +433,24 @@
       "static_ext": ".a",
       "import_ext": null,
       "elf_machine": 183,
-      "skia_expected_features": ["gl"],
-      "runtime_json_aliases": ["android-arm64"],
-      "flavors": ["full", "standard", "vello", "progpu"],
-      "system_libs": ["android", "log", "EGL", "GLESv2"]
+      "skia_expected_features": [
+        "gl"
+      ],
+      "runtime_json_aliases": [
+        "android-arm64"
+      ],
+      "flavors": [
+        "full",
+        "standard",
+        "vello",
+        "progpu"
+      ],
+      "system_libs": [
+        "android",
+        "log",
+        "EGL",
+        "GLESv2"
+      ]
     },
     {
       "rid": "android-arm",
@@ -314,10 +471,24 @@
       "elf_machine": 40,
       "elf_class": 32,
       "allow_skia_source_build": true,
-      "skia_expected_features": ["gl"],
-      "runtime_json_aliases": ["android-arm"],
-      "flavors": ["full", "standard", "vello", "progpu"],
-      "system_libs": ["android", "log", "EGL", "GLESv2"]
+      "skia_expected_features": [
+        "gl"
+      ],
+      "runtime_json_aliases": [
+        "android-arm"
+      ],
+      "flavors": [
+        "full",
+        "standard",
+        "vello",
+        "progpu"
+      ],
+      "system_libs": [
+        "android",
+        "log",
+        "EGL",
+        "GLESv2"
+      ]
     },
     {
       "rid": "android-x64",
@@ -336,10 +507,24 @@
       "static_ext": ".a",
       "import_ext": null,
       "elf_machine": 62,
-      "skia_expected_features": ["gl"],
-      "runtime_json_aliases": ["android-x64"],
-      "flavors": ["full", "standard", "vello", "progpu"],
-      "system_libs": ["android", "log", "EGL", "GLESv2"]
+      "skia_expected_features": [
+        "gl"
+      ],
+      "runtime_json_aliases": [
+        "android-x64"
+      ],
+      "flavors": [
+        "full",
+        "standard",
+        "vello",
+        "progpu"
+      ],
+      "system_libs": [
+        "android",
+        "log",
+        "EGL",
+        "GLESv2"
+      ]
     },
     {
       "rid": "ios-arm64",
@@ -356,11 +541,38 @@
       "static_prefix": "lib",
       "static_ext": ".a",
       "import_ext": null,
-      "skia_expected_features": ["graphite", "metal"],
-      "runtime_json_aliases": ["ios-arm64"],
-      "flavors": ["full", "standard", "quartz", "progpu"],
-      "apple_frameworks": ["AudioToolbox", "CoreFoundation", "CoreGraphics", "CoreText", "Foundation", "IOSurface", "ImageIO", "Metal", "OpenGLES", "QuartzCore", "UIKit", "UniformTypeIdentifiers"],
-      "apple_libraries": ["c++", "compression", "z"]
+      "skia_expected_features": [
+        "graphite",
+        "metal"
+      ],
+      "runtime_json_aliases": [
+        "ios-arm64"
+      ],
+      "flavors": [
+        "full",
+        "standard",
+        "quartz",
+        "progpu"
+      ],
+      "apple_frameworks": [
+        "AudioToolbox",
+        "CoreFoundation",
+        "CoreGraphics",
+        "CoreText",
+        "Foundation",
+        "IOSurface",
+        "ImageIO",
+        "Metal",
+        "OpenGLES",
+        "QuartzCore",
+        "UIKit",
+        "UniformTypeIdentifiers"
+      ],
+      "apple_libraries": [
+        "c++",
+        "compression",
+        "z"
+      ]
     },
     {
       "rid": "iossimulator-arm64",
@@ -377,11 +589,38 @@
       "static_prefix": "lib",
       "static_ext": ".a",
       "import_ext": null,
-      "skia_expected_features": ["graphite", "metal"],
-      "runtime_json_aliases": ["iossimulator-arm64"],
-      "flavors": ["full", "standard", "quartz", "progpu"],
-      "apple_frameworks": ["AudioToolbox", "CoreFoundation", "CoreGraphics", "CoreText", "Foundation", "IOSurface", "ImageIO", "Metal", "OpenGLES", "QuartzCore", "UIKit", "UniformTypeIdentifiers"],
-      "apple_libraries": ["c++", "compression", "z"]
+      "skia_expected_features": [
+        "graphite",
+        "metal"
+      ],
+      "runtime_json_aliases": [
+        "iossimulator-arm64"
+      ],
+      "flavors": [
+        "full",
+        "standard",
+        "quartz",
+        "progpu"
+      ],
+      "apple_frameworks": [
+        "AudioToolbox",
+        "CoreFoundation",
+        "CoreGraphics",
+        "CoreText",
+        "Foundation",
+        "IOSurface",
+        "ImageIO",
+        "Metal",
+        "OpenGLES",
+        "QuartzCore",
+        "UIKit",
+        "UniformTypeIdentifiers"
+      ],
+      "apple_libraries": [
+        "c++",
+        "compression",
+        "z"
+      ]
     },
     {
       "rid": "browser-wasm",
@@ -398,9 +637,17 @@
       "static_prefix": "lib",
       "static_ext": ".a",
       "import_ext": null,
-      "skia_expected_features": ["gl"],
-      "runtime_json_aliases": ["browser-wasm"],
-      "flavors": ["full", "standard", "vello"]
+      "skia_expected_features": [
+        "gl"
+      ],
+      "runtime_json_aliases": [
+        "browser-wasm"
+      ],
+      "flavors": [
+        "full",
+        "standard",
+        "vello"
+      ]
     }
   ]
 }

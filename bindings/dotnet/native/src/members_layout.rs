@@ -1,6 +1,6 @@
 //! What .NET asks of the layout of a window beside the C ABI, by the rules of [`crate::members`]: its layout manager as the interface it is there.
 //!
-//! A root of .NET in a window can have a layout manager of its own ([`ferro_avalonia_root_lay_out_with`]). The elements below it find that one where
+//! A root of .NET in a window can have a layout manager of its own ([`ferro_dotnet_root_lay_out_with`]). The elements below it find that one where
 //! others find the one of the window (`ferroui_base::language_binding::lay_out_with`), so the layout asks nobody whether there is one. FerroUI keeps
 //! it with the root, whose slot attaches it to a window with that layout manager.
 
@@ -28,7 +28,7 @@ use std::sync::OnceLock;
 /// # Safety
 /// `out` can be written; the caller releases the handle.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_top_level_layout_manager(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_top_level_layout_manager(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -53,7 +53,7 @@ impl Drop for Heard {
 /// # Safety
 /// `release` may be called with `data` once, on the UI thread, and `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_layout_manager_layout_updated(
+pub unsafe extern "C" fn ferro_dotnet_i_layout_manager_layout_updated(
     this: FerroHandle,
     handler: Handler,
     data: *mut c_void,
@@ -87,7 +87,7 @@ pub struct LayoutManagerCalls {
     pub register: unsafe extern "C" fn(*mut c_void, *const FerroObject),
     /// Nobody does any more.
     pub unregister: unsafe extern "C" fn(*mut c_void, *const FerroObject),
-    /// Adds the listener with a number to the event of a complete pass, which tells it with [`ferro_avalonia_layout_pass_done`], or takes it away.
+    /// Adds the listener with a number to the event of a complete pass, which tells it with [`ferro_dotnet_layout_pass_done`], or takes it away.
     pub hear: unsafe extern "C" fn(*mut c_void, i64, bool),
 }
 
@@ -107,14 +107,14 @@ ferroui_base::ferro_thread_local! {
 /// # Safety
 /// `calls` points to a table of functions that live as long as the process.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_layout_manager_calls(calls: *const LayoutManagerCalls) {
+pub unsafe extern "C" fn ferro_dotnet_layout_manager_calls(calls: *const LayoutManagerCalls) {
     // SAFETY: the caller's.
     let _ = CALLS.set(unsafe { *calls });
 }
 
 /// A layout manager of .NET says that a pass is complete: to the listener with a number, unless that was taken away. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_layout_pass_done(number: i64) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_layout_pass_done(number: i64) -> FerroStatus {
     crate::changes::take_first!();
     let listener = LISTENERS.with(|listeners| listeners.borrow().get(&number).cloned());
     status_of(|| {
@@ -191,7 +191,7 @@ impl ILayoutManager for NetLayoutManager {
 /// # Safety
 /// `manager` is null or such a handle.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_root_lay_out_with(root: FerroHandle, manager: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_root_lay_out_with(root: FerroHandle, manager: *mut c_void) -> FerroStatus {
     let manager = (!manager.is_null()).then(|| Rc::new(NetLayoutManager(WeakObject(manager))) as Rc<dyn ILayoutManager>);
     crate::changes::take_first!();
     shim::run(|| {
@@ -268,7 +268,7 @@ pub(crate) mod tests {
         let (manager, times, mut heard) = (Rc::new(Passes::default()), Cell::new(0u32), 0);
         let handle = opaque::insert_rc_dyn::<dyn ILayoutManager>(manager.clone());
         // SAFETY: the cell and the place for the subscription outlive the calls.
-        let status = unsafe { ferro_avalonia_i_layout_manager_layout_updated(handle, Some(count), &times as *const Cell<u32> as *mut c_void, None, &mut heard) };
+        let status = unsafe { ferro_dotnet_i_layout_manager_layout_updated(handle, Some(count), &times as *const Cell<u32> as *mut c_void, None, &mut heard) };
         assert_eq!(status, ferroui_capi::FERRO_OK);
         manager.execute_layout_pass();
         assert_eq!(times.get(), 1, "a pass is told");
@@ -320,7 +320,7 @@ pub(crate) mod tests {
         crate::managed_trees::tests::start();
         let calls = LayoutManagerCalls { invalidate_measure: measure, invalidate_arrange: arrange, execute: pass, execute_initial: pass, register, unregister, hear };
         // SAFETY: the table lives through the call.
-        unsafe { ferro_avalonia_layout_manager_calls(&calls) };
+        unsafe { ferro_dotnet_layout_manager_calls(&calls) };
         let (window, root) = (make(class("Window", HOOK_ROOT)), make(class("Border", HOOK_ROOT)));
         let of = |element: &Ref<Layoutable>| at(element) as usize;
         let border: Ref<Layoutable> = root.object.cast().unwrap();
@@ -333,7 +333,7 @@ pub(crate) mod tests {
         let mut weak = 5u8;
         let manager = std::ptr::from_mut(&mut weak).cast::<c_void>();
         // SAFETY: .NET would have the handle; these functions only note it.
-        assert_eq!(unsafe { ferro_avalonia_root_lay_out_with(root.handle, manager) }, ferroui_capi::FERRO_OK);
+        assert_eq!(unsafe { ferro_dotnet_root_lay_out_with(root.handle, manager) }, ferroui_capi::FERRO_OK);
         let count = Rc::new(Cell::new(0));
         let times = count.clone();
         let heard = child.layout_updated(move || times.set(times.get() + 1));
@@ -354,7 +354,7 @@ pub(crate) mod tests {
         assert_eq!(told(), [('m', manager, of(&child)), ('a', manager, of(&border))]);
 
         // A pass .NET tells, and one it tells to nobody.
-        assert_eq!([number, number + 1].map(|number| ferro_avalonia_layout_pass_done(number)), [ferroui_capi::FERRO_OK; 2]);
+        assert_eq!([number, number + 1].map(|number| ferro_dotnet_layout_pass_done(number)), [ferroui_capi::FERRO_OK; 2]);
         assert_eq!(count.get(), 1);
         drop(heard);
         assert_eq!(told(), [('-', manager, number as usize)]);
@@ -362,13 +362,13 @@ pub(crate) mod tests {
         // Again the one of the window, which nobody of .NET hears. The handle is for another object once a look finds that its own is gone, which a program
         // may have until then.
         // SAFETY: none is one it may be given.
-        assert_eq!(unsafe { ferro_avalonia_root_lay_out_with(root.handle, std::ptr::null_mut()) }, ferroui_capi::FERRO_OK);
+        assert_eq!(unsafe { ferro_dotnet_root_lay_out_with(root.handle, std::ptr::null_mut()) }, ferroui_capi::FERRO_OK);
         for found in [0, 2] {
-            assert_ne!(crate::managed_released::ferro_avalonia_unused_weak() as usize, manager);
+            assert_ne!(crate::managed_released::ferro_dotnet_unused_weak() as usize, manager);
             crate::managed_collected::tests::look(false, &|one| if one.peer as usize == manager { found } else { 0 });
-            crate::managed_released::ferro_avalonia_release_now();
+            crate::managed_released::ferro_dotnet_release_now();
         }
-        assert_eq!(crate::managed_released::ferro_avalonia_unused_weak() as usize, manager);
+        assert_eq!(crate::managed_released::ferro_dotnet_unused_weak() as usize, manager);
         child.measure(ferroui_base::Size::new(50.0, 50.0));
         child.invalidate_measure();
         assert!(told().is_empty());

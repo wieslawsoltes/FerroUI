@@ -13,7 +13,7 @@ use std::ffi::c_char;
 /// # Safety
 /// An address is null, or has as many items as the number after it says.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_font_manager_options(default_family_name: *const c_char, default_family_name_length: i64, font_fallbacks: *const FerroHandle, font_fallbacks_count: i32, font_family_mappings: *const FerroHandle, font_family_mappings_count: i32, font_family_mappings_names: *const c_char, font_family_mappings_names_length: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_font_manager_options(default_family_name: *const c_char, default_family_name_length: i64, font_fallbacks: *const FerroHandle, font_fallbacks_count: i32, font_family_mappings: *const FerroHandle, font_family_mappings_count: i32, font_family_mappings_names: *const c_char, font_family_mappings_names_length: i64) -> FerroStatus {
     // SAFETY: the caller's.
     options::give(|own: &mut ferroui_base::media::FontManagerOptions| {
         own.default_family_name = unsafe { options::text(default_family_name, default_family_name_length) }?;
@@ -26,7 +26,7 @@ pub unsafe extern "C" fn ferro_avalonia_font_manager_options(default_family_name
 /// Gives FerroUI the `CompositionOptions` of an application, which are read when the part they are for starts; a library without it has no use for them. A
 /// negative number is a truth value that is null, the smallest number and no number are null, too. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_composition_options(use_region_dirty_rect_clipping: i32, max_dirty_rects: i64, dirty_rect_merge_eagerness: f64, use_save_layer_root_clip: i32) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_composition_options(use_region_dirty_rect_clipping: i32, max_dirty_rects: i64, dirty_rect_merge_eagerness: f64, use_save_layer_root_clip: i32) -> FerroStatus {
     options::give(|own: &mut ferroui_base::rendering::composition::CompositionOptions| {
         own.use_region_dirty_rect_clipping = options::chosen(use_region_dirty_rect_clipping);
         own.max_dirty_rects = (max_dirty_rects != i64::MIN).then_some(max_dirty_rects as i32);
@@ -39,7 +39,7 @@ pub extern "C" fn ferro_avalonia_composition_options(use_region_dirty_rect_clipp
 /// Gives FerroUI the `DispatcherOptions` of an application, which are read when the part they are for starts; a library without it has no use for them. A
 /// negative number is a truth value that is null, the smallest number and no number are null, too. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_dispatcher_options(input_starvation_timeout: i64) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_dispatcher_options(input_starvation_timeout: i64) -> FerroStatus {
     options::give(|own: &mut ferroui_base::threading::DispatcherOptions| {
         own.input_starvation_timeout = options::time(input_starvation_timeout);
         Ok(())
@@ -49,7 +49,7 @@ pub extern "C" fn ferro_avalonia_dispatcher_options(input_starvation_timeout: i6
 /// Gives FerroUI the `SkiaOptions` of an application, which are read when the part they are for starts; a library without it has no use for them. A
 /// negative number is a truth value that is null, the smallest number and no number are null, too. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_skia_options(max_gpu_resource_size_bytes: i64, use_opacity_save_layer: bool, use_stencil_buffers: i32) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_skia_options(max_gpu_resource_size_bytes: i64, use_opacity_save_layer: bool, use_stencil_buffers: i32) -> FerroStatus {
     #[cfg(feature = "skia")]
     {
         options::give(|own: &mut ferroui_skia::SkiaOptions| {
@@ -66,13 +66,13 @@ pub extern "C" fn ferro_avalonia_skia_options(max_gpu_resource_size_bytes: i64, 
     }
 }
 
-/// Gives FerroUI the `AvaloniaNativePlatformOptions` of an application, which are read when the part they are for starts; a library without it has no use for them. A
+/// Gives FerroUI the `FerroNativePlatformOptions` of an application, which are read when the part they are for starts; a library without it has no use for them. A
 /// negative number is a truth value that is null, the smallest number and no number are null, too. UI thread only.
 ///
 /// # Safety
 /// An address is null, or has as many items as the number after it says.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_native_platform_options(rendering_mode: *const i32, rendering_mode_count: i32, overlay_popups: bool, app_sandbox_enabled: bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_native_platform_options(rendering_mode: *const i32, rendering_mode_count: i32, overlay_popups: bool, app_sandbox_enabled: bool) -> FerroStatus {
     #[cfg(all(target_os = "macos", feature = "macos-native"))]
     {
         // SAFETY: the caller's.
@@ -93,7 +93,7 @@ pub unsafe extern "C" fn ferro_avalonia_native_platform_options(rendering_mode: 
 /// Gives FerroUI the `MacOSPlatformOptions` of an application, which are read when the part they are for starts; a library without it has no use for them. A
 /// negative number is a truth value that is null, the smallest number and no number are null, too. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_macos_platform_options(show_in_dock: bool, disable_default_application_menu_items: bool, disable_native_menus: bool, disable_set_process_name: bool, disable_ferro_app_delegate: bool) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_macos_platform_options(show_in_dock: bool, disable_default_application_menu_items: bool, disable_native_menus: bool, disable_set_process_name: bool, disable_ferro_app_delegate: bool) -> FerroStatus {
     #[cfg(all(target_os = "macos", feature = "macos-native"))]
     {
         options::give(|own: &mut ferroui_native::MacOSPlatformOptions| {
@@ -118,7 +118,7 @@ pub extern "C" fn ferro_avalonia_macos_platform_options(show_in_dock: bool, disa
 /// # Safety
 /// An address is null, or has as many items as the number after it says.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_x11_platform_options(rendering_mode: *const i32, rendering_mode_count: i32, overlay_popups: bool, use_d_bus_menu: bool, use_d_bus_file_picker: bool, enable_ime: i32, enable_input_focus_proxy: bool, enable_session_management: bool, should_render_on_ui_thread: bool, gl_profiles: *const i32, gl_profiles_count: i32, glx_renderer_blacklist: *const c_char, glx_renderer_blacklist_length: i64, wm_class: *const c_char, wm_class_length: i64, enable_multi_touch: i32, use_retained_framebuffer: i32, use_x_shm_framebuffer: i32, use_partial_presentation: i32, use_g_lib_main_loop: bool, enable_drawn_decorations: i32, force_drawn_decorations: bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_x11_platform_options(rendering_mode: *const i32, rendering_mode_count: i32, overlay_popups: bool, use_d_bus_menu: bool, use_d_bus_file_picker: bool, enable_ime: i32, enable_input_focus_proxy: bool, enable_session_management: bool, should_render_on_ui_thread: bool, gl_profiles: *const i32, gl_profiles_count: i32, glx_renderer_blacklist: *const c_char, glx_renderer_blacklist_length: i64, wm_class: *const c_char, wm_class_length: i64, enable_multi_touch: i32, use_retained_framebuffer: i32, use_x_shm_framebuffer: i32, use_partial_presentation: i32, use_g_lib_main_loop: bool, enable_drawn_decorations: i32, force_drawn_decorations: bool) -> FerroStatus {
     #[cfg(all(target_os = "linux", feature = "x11"))]
     {
         // SAFETY: the caller's.
@@ -157,7 +157,7 @@ pub unsafe extern "C" fn ferro_avalonia_x11_platform_options(rendering_mode: *co
 /// # Safety
 /// An address is null, or has as many items as the number after it says.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_wayland_platform_options(app_id: *const c_char, app_id_length: i64, wl_display_name: *const c_char, wl_display_name_length: i64, display_fd: i64, enable_reconnects: i32, force_drawn_decorations: bool, gl_profiles: *const i32, gl_profiles_count: i32, use_dmabuf_swapchain: i32, use_partial_presentation: i32, use_g_lib_main_loop: bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_wayland_platform_options(app_id: *const c_char, app_id_length: i64, wl_display_name: *const c_char, wl_display_name_length: i64, display_fd: i64, enable_reconnects: i32, force_drawn_decorations: bool, gl_profiles: *const i32, gl_profiles_count: i32, use_dmabuf_swapchain: i32, use_partial_presentation: i32, use_g_lib_main_loop: bool) -> FerroStatus {
     #[cfg(all(target_os = "linux", feature = "wayland"))]
     {
         // SAFETY: the caller's.
@@ -184,7 +184,7 @@ pub unsafe extern "C" fn ferro_avalonia_wayland_platform_options(app_id: *const 
 /// Gives FerroUI the `LinuxFramebufferPlatformOptions` of an application, which are read when the part they are for starts; a library without it has no use for them. A
 /// negative number is a truth value that is null, the smallest number and no number are null, too. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_linux_framebuffer_platform_options(fps: i32, should_render_on_ui_thread: bool) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_linux_framebuffer_platform_options(fps: i32, should_render_on_ui_thread: bool) -> FerroStatus {
     #[cfg(all(target_os = "linux", feature = "linuxfb"))]
     {
         options::give(|own: &mut ferroui_linuxframebuffer::LinuxFramebufferPlatformOptions| {
@@ -206,7 +206,7 @@ pub extern "C" fn ferro_avalonia_linux_framebuffer_platform_options(fps: i32, sh
 /// # Safety
 /// An address is null, or has as many items as the number after it says.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_vulkan_options(application_name: *const c_char, application_name_length: i64, vulkan_version: *const i32, vulkan_version_count: i32, instance_extensions: *const c_char, instance_extensions_length: i64, enabled_layers: *const c_char, enabled_layers_length: i64, use_debug: bool, require_surface_extension: bool, device_extensions: *const c_char, device_extensions_length: i64, prefer_discrete_gpu: bool, require_compute_bit: bool, require_swapchain_extension: bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_vulkan_options(application_name: *const c_char, application_name_length: i64, vulkan_version: *const i32, vulkan_version_count: i32, instance_extensions: *const c_char, instance_extensions_length: i64, enabled_layers: *const c_char, enabled_layers_length: i64, use_debug: bool, require_surface_extension: bool, device_extensions: *const c_char, device_extensions_length: i64, prefer_discrete_gpu: bool, require_compute_bit: bool, require_swapchain_extension: bool) -> FerroStatus {
     #[cfg(any(all(target_os = "linux", any(feature = "x11", feature = "wayland")), all(windows, feature = "win32"), all(target_os = "android", feature = "android")))]
     {
         // SAFETY: the caller's.
@@ -237,7 +237,7 @@ pub unsafe extern "C" fn ferro_avalonia_vulkan_options(application_name: *const 
 /// # Safety
 /// An address is null, or has as many items as the number after it says.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_win32_platform_options(overlay_popups: bool, rendering_mode: *const i32, rendering_mode_count: i32, composition_mode: *const i32, composition_mode_count: i32, win_ui_composition_backdrop_corner_radius: f32, use_composition_swap_chain: i32, should_render_on_ui_thread: bool, wgl_profiles: *const i32, wgl_profiles_count: i32, dpi_awareness: i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_win32_platform_options(overlay_popups: bool, rendering_mode: *const i32, rendering_mode_count: i32, composition_mode: *const i32, composition_mode_count: i32, win_ui_composition_backdrop_corner_radius: f32, use_composition_swap_chain: i32, should_render_on_ui_thread: bool, wgl_profiles: *const i32, wgl_profiles_count: i32, dpi_awareness: i32) -> FerroStatus {
     #[cfg(all(windows, feature = "win32"))]
     {
         // SAFETY: the caller's.
@@ -266,7 +266,7 @@ pub unsafe extern "C" fn ferro_avalonia_win32_platform_options(overlay_popups: b
 /// # Safety
 /// An address is null, or has as many items as the number after it says.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_angle_options(gl_profiles: *const i32, gl_profiles_count: i32, allowed_platform_apis: *const i32, allowed_platform_apis_count: i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_angle_options(gl_profiles: *const i32, gl_profiles_count: i32, allowed_platform_apis: *const i32, allowed_platform_apis_count: i32) -> FerroStatus {
     #[cfg(all(windows, feature = "win32"))]
     {
         // SAFETY: the caller's.
@@ -289,7 +289,7 @@ pub unsafe extern "C" fn ferro_avalonia_angle_options(gl_profiles: *const i32, g
 /// # Safety
 /// An address is null, or has as many items as the number after it says.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_browser_platform_options(rendering_mode: *const i32, rendering_mode_count: i32, register_ferro_service_worker: bool, ferro_service_worker_scope: *const c_char, ferro_service_worker_scope_length: i64, prefer_file_dialog_polyfill: bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_browser_platform_options(rendering_mode: *const i32, rendering_mode_count: i32, register_ferro_service_worker: bool, ferro_service_worker_scope: *const c_char, ferro_service_worker_scope_length: i64, prefer_file_dialog_polyfill: bool) -> FerroStatus {
     #[cfg(all(target_arch = "wasm32", feature = "browser"))]
     {
         // SAFETY: the caller's.

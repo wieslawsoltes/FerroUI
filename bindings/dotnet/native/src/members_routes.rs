@@ -27,7 +27,7 @@ static CALLS: OnceLock<RouteCalls> = OnceLock::new();
 /// # Safety
 /// `calls` points to a table of functions that live as long as the process.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_route_calls(calls: *const RouteCalls) {
+pub unsafe extern "C" fn ferro_dotnet_route_calls(calls: *const RouteCalls) {
     // SAFETY: the caller's.
     let _ = CALLS.set(unsafe { *calls });
 }
@@ -64,7 +64,7 @@ fn known(e: FerroHandle) -> Outcome<(i32, RoutedEvent)> {
 /// # Safety
 /// `out` can be written; the caller releases the handle.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_event_route_new(e: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_event_route_new(e: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -78,7 +78,7 @@ pub unsafe extern "C" fn ferro_avalonia_event_route_new(e: FerroHandle, out: *mu
 /// # Safety
 /// `out` can be written; the caller releases the handle.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_interactive_build_event_route(object: FerroHandle, e: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_interactive_build_event_route(object: FerroHandle, e: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -93,7 +93,7 @@ pub unsafe extern "C" fn ferro_avalonia_interactive_build_event_route(object: Fe
 /// # Safety
 /// `handler` and `adapter` are handles that keep the two, each of which goes back once.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_event_route_add(
+pub unsafe extern "C" fn ferro_dotnet_event_route_add(
     this: FerroHandle,
     target: FerroHandle,
     handler: Kept,

@@ -1,5 +1,5 @@
 {
-  "about": "Sources of the original that are written as partial classes without the members Runtime/ has (tools/FerroUI.Avalonia.Generator/OriginalSource.cs). A source that needs no change is in links.props.",
+  "about": "Sources of the original that are written as partial classes without the members Runtime/ has (tools/FerroUI.DotNet.Generator/OriginalSource.cs). A source that needs no change is in links.props.",
   "Avalonia.Base": {
     "Avalonia.Base/Animation/Animation.AnimatorRegistry.cs": {
       "without": [
@@ -752,8 +752,8 @@
         "LauncherExtensions": "LaunchFileInfoAsync LaunchDirectoryInfoAsync"
       },
       "replace": {
-        "new BclStorageFile(fileInfo)": "FerroFiles.Find(global::FerroUI.Avalonia.Interop.FerroStorage.File, fileInfo.FullName)!",
-        "new BclStorageFolder(directoryInfo)": "FerroFiles.Find(global::FerroUI.Avalonia.Interop.FerroStorage.Folder, directoryInfo.FullName)!"
+        "new BclStorageFile(fileInfo)": "FerroFiles.Find(global::FerroUI.DotNet.Interop.FerroStorage.File, fileInfo.FullName)!",
+        "new BclStorageFolder(directoryInfo)": "FerroFiles.Find(global::FerroUI.DotNet.Interop.FerroStorage.Folder, directoryInfo.FullName)!"
       }
     },
     "Avalonia.Base/Platform/Storage/FileIO/StorageProviderHelpers.cs": {
@@ -763,11 +763,11 @@
     },
     "Avalonia.Base/Platform/Storage/StorageProviderExtensions.cs": {
       "replace": {
-        "StorageProviderHelpers.TryCreateBclStorageItem(filePath)": "FerroFiles.Find(global::FerroUI.Avalonia.Interop.FerroStorage.There, filePath)",
-        "StorageProviderHelpers.TryCreateBclStorageItem(folderPath)": "FerroFiles.Find(global::FerroUI.Avalonia.Interop.FerroStorage.There, folderPath)",
-        "StorageProviderHelpers.TryGetUriFromFilePath(filePath, false)": "FerroFiles.Find(global::FerroUI.Avalonia.Interop.FerroStorage.File, filePath)?.Path",
-        "StorageProviderHelpers.TryGetUriFromFilePath(folderPath, true)": "FerroFiles.Find(global::FerroUI.Avalonia.Interop.FerroStorage.Folder, folderPath)?.Path",
-        "item is IStorageItemWithFileSystemInfo storageItem": "item is global::FerroUI.Avalonia.Interop.IFerroOwned storageItem",
+        "StorageProviderHelpers.TryCreateBclStorageItem(filePath)": "FerroFiles.Find(global::FerroUI.DotNet.Interop.FerroStorage.There, filePath)",
+        "StorageProviderHelpers.TryCreateBclStorageItem(folderPath)": "FerroFiles.Find(global::FerroUI.DotNet.Interop.FerroStorage.There, folderPath)",
+        "StorageProviderHelpers.TryGetUriFromFilePath(filePath, false)": "FerroFiles.Find(global::FerroUI.DotNet.Interop.FerroStorage.File, filePath)?.Path",
+        "StorageProviderHelpers.TryGetUriFromFilePath(folderPath, true)": "FerroFiles.Find(global::FerroUI.DotNet.Interop.FerroStorage.Folder, folderPath)?.Path",
+        "item is IStorageItemWithFileSystemInfo storageItem": "item is global::FerroUI.DotNet.Interop.IFerroOwned storageItem",
         "storageItem.FileSystemInfo.FullName": "FerroFiles.PathOf(storageItem)",
         "return StorageProviderHelpers.": "return FileIO.StorageProviderHelpers."
       }
@@ -1082,7 +1082,7 @@
     },
     "Avalonia.Controls/Platform/PlatformManager.cs": {
       "replace": {
-        "static bool s_designerMode;": "static bool s_designerMode { get => FerroUI.Avalonia.Interop.FerroImports.IsDesignerMode(); set => FerroUI.Avalonia.Interop.FerroImports.SetIsDesignerMode(value); }"
+        "static bool s_designerMode;": "static bool s_designerMode { get => FerroUI.DotNet.Interop.FerroImports.IsDesignerMode(); set => FerroUI.DotNet.Interop.FerroImports.SetIsDesignerMode(value); }"
       }
     }
   },
@@ -1114,7 +1114,7 @@
         "public static object Load(IServiceProvider? sp, Uri uri, Uri? baseUri = null)": "public static unsafe object Load(IServiceProvider? sp, Uri uri, Uri? baseUri = null)",
         "if (runtimeLoader != null)": "if (runtimeLoader != null || OwnMarkup.LoadsMarkup && assetLocator.Exists(uri, baseUri))",
         "return runtimeLoader.Load(document, configuration);": "return runtimeLoader != null ? runtimeLoader.Load(document, configuration) : OwnMarkup.LoadsMarkup ? AvaloniaRuntimeXamlLoader.Load(document, configuration) : null!;",
-        "            var compiledLoader = assetLocator": "            Controls.InputArgumentsOfControls.Give();\n            ulong known;\n            FerroUI.Avalonia.Interop.FerroCalls.Document(absoluteUri.ToString(), &known);\n            if (FerroObjects.Take<object>(known) is { } own)\n                return own;\n            var compiledLoader = assetLocator"
+        "            var compiledLoader = assetLocator": "            Controls.InputArgumentsOfControls.Give();\n            ulong known;\n            FerroUI.DotNet.Interop.FerroCalls.Document(absoluteUri.ToString(), &known);\n            if (FerroObjects.Take<object>(known) is { } own)\n                return own;\n            var compiledLoader = assetLocator"
       }
     },
     "Markup/Avalonia.Markup.Xaml/Converters/AvaloniaPropertyTypeConverter.cs": {
@@ -1155,7 +1155,7 @@
         "PointsListTypeConverter": "CanConvertFrom ConvertFrom"
       },
       "replace": {
-        "            var points = new List<Point>();\n\n            using (var tokenizer = new SpanStringTokenizer((string)value, CultureInfo.InvariantCulture, exceptionMessage: \"Invalid PointsList.\"))\n            {\n                while (tokenizer.TryReadDouble(out double x))\n                {\n                    points.Add(new Point(x, tokenizer.ReadDouble()));\n                }\n            }\n\n": "            global::FerroUI.Avalonia.Interop.FerroSlice points;\n            global::FerroUI.Avalonia.Interop.FerroBound.ThrowFormat(global::FerroUI.Avalonia.Interop.FerroImports.Points((string)value, &points));\n",
+        "            var points = new List<Point>();\n\n            using (var tokenizer = new SpanStringTokenizer((string)value, CultureInfo.InvariantCulture, exceptionMessage: \"Invalid PointsList.\"))\n            {\n                while (tokenizer.TryReadDouble(out double x))\n                {\n                    points.Add(new Point(x, tokenizer.ReadDouble()));\n                }\n            }\n\n": "            global::FerroUI.DotNet.Interop.FerroSlice points;\n            global::FerroUI.DotNet.Interop.FerroBound.ThrowFormat(global::FerroUI.DotNet.Interop.FerroImports.Points((string)value, &points));\n",
         "return points;": "return new List<Point>(points.Take<Point>());",
         "public override object ConvertFrom": "public override unsafe object ConvertFrom"
       }
@@ -1331,9 +1331,9 @@
     "Avalonia.OpenGL/Egl/EglContext.cs": {
       "replace": {
         "&& EglExternalObjectsFeature.TryCreate(this)": "&& Features.ExternalObjectsOpenGlExtensionFeature.TryCreate(this)",
-        "private class RestoreContext : IDisposable…Monitor.Exit(_l);\n            }\n\n        }": "private sealed unsafe class RestoreContext(EglContext context, global::FerroUI.Avalonia.Interop.EglCurrent before) : IDisposable\n        {\n            public void Dispose()\n            {\n                var old = before;\n                global::FerroUI.Avalonia.Interop.FerroImports.EglRestore(context._disp.State.Handle, &old);\n                Monitor.Exit(context._lock);\n            }\n        }",
+        "private class RestoreContext : IDisposable…Monitor.Exit(_l);\n            }\n\n        }": "private sealed unsafe class RestoreContext(EglContext context, global::FerroUI.DotNet.Interop.EglCurrent before) : IDisposable\n        {\n            public void Dispose()\n            {\n                var old = before;\n                global::FerroUI.DotNet.Interop.FerroImports.EglRestore(context._disp.State.Handle, &old);\n                Monitor.Exit(context._lock);\n            }\n        }",
         "public IDisposable MakeCurrent(EglSurface? surface)": "public unsafe IDisposable MakeCurrent(EglSurface? surface)",
-        "Monitor.Enter(_lock);\n            var success = false;…if(!success)\n                    Monitor.Exit(_lock);\n            }": "var (on, context) = ((surface ?? OffscreenSurface)?.DangerousGetHandle() ?? 0, Context);\n            global::FerroUI.Avalonia.Interop.EglCurrent before;\n            Monitor.Enter(_lock);\n            int error = global::FerroUI.Avalonia.Interop.FerroImports.EglMakeCurrent(_disp.State.Handle, on, context, &before);\n            if (error == 0)\n                return new RestoreContext(this, before);\n            Monitor.Exit(_lock);\n            if (error != EGL_CONTEXT_LOST)\n                throw OpenGlException.GetFormattedEglException(\"eglMakeCurrent\", error);\n            NotifyContextLost();\n            throw new PlatformGraphicsContextLostException();"
+        "Monitor.Enter(_lock);\n            var success = false;…if(!success)\n                    Monitor.Exit(_lock);\n            }": "var (on, context) = ((surface ?? OffscreenSurface)?.DangerousGetHandle() ?? 0, Context);\n            global::FerroUI.DotNet.Interop.EglCurrent before;\n            Monitor.Enter(_lock);\n            int error = global::FerroUI.DotNet.Interop.FerroImports.EglMakeCurrent(_disp.State.Handle, on, context, &before);\n            if (error == 0)\n                return new RestoreContext(this, before);\n            Monitor.Exit(_lock);\n            if (error != EGL_CONTEXT_LOST)\n                throw OpenGlException.GetFormattedEglException(\"eglMakeCurrent\", error);\n            NotifyContextLost();\n            throw new PlatformGraphicsContextLostException();"
       }
     },
     "Avalonia.OpenGL/Egl/EglDisplay.cs": {
@@ -1344,12 +1344,12 @@
         "EglDisplay.SupportsSwapBuffersWithDamageExt"
       ],
       "replace": {
-        "private EglConfigInfo _config;": "private readonly global::FerroUI.Avalonia.Interop.EglConfigured _config;\n        internal readonly global::FerroUI.Avalonia.Interop.FerroOwned State;\n        static EglDisplay() => Features.ExternalObjectsOpenGlExtensionFeature.Start();",
-        "public EglDisplay(EglDisplayCreationOptions options) : this(EglDisplayUtils.CreateDisplay(options), options)\n        {\n            \n        }": "public EglDisplay(EglDisplayCreationOptions options) : this(Created(options), options)\n        {\n        }\n\n        private static unsafe IntPtr Created(EglDisplayCreationOptions options)\n        {\n            IntPtr display;\n            fixed (int* attributes = options.PlatformDisplayAttrs)\n                global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.EglDisplay(global::FerroUI.Avalonia.Interop.FerroKnown.Keep(options.Egl ?? new EglInterface()), options.PlatformType ?? -1, options.PlatformDisplay, attributes, options.PlatformDisplayAttrs?.Length ?? 0, &display));\n            return display;\n        }",
+        "private EglConfigInfo _config;": "private readonly global::FerroUI.DotNet.Interop.EglConfigured _config;\n        internal readonly global::FerroUI.DotNet.Interop.FerroOwned State;\n        static EglDisplay() => Features.ExternalObjectsOpenGlExtensionFeature.Start();",
+        "public EglDisplay(EglDisplayCreationOptions options) : this(EglDisplayUtils.CreateDisplay(options), options)\n        {\n            \n        }": "public EglDisplay(EglDisplayCreationOptions options) : this(Created(options), options)\n        {\n        }\n\n        private static unsafe IntPtr Created(EglDisplayCreationOptions options)\n        {\n            IntPtr display;\n            fixed (int* attributes = options.PlatformDisplayAttrs)\n                global::FerroUI.DotNet.Interop.FerroNative.Check(global::FerroUI.DotNet.Interop.FerroImports.EglDisplay(global::FerroUI.DotNet.Interop.FerroKnown.Keep(options.Egl ?? new EglInterface()), options.PlatformType ?? -1, options.PlatformDisplay, attributes, options.PlatformDisplayAttrs?.Length ?? 0, &display));\n            return display;\n        }",
         "public EglDisplay(IntPtr display, EglDisplayOptions options)": "public unsafe EglDisplay(IntPtr display, EglDisplayOptions options)",
-        "_config = EglDisplayUtils.InitializeAndGetConfig(…_egl.IsSwapBuffersWithDamageExtAvailable;": "var versions = options.GlVersions?.SelectMany(static one => (int[])[(int)one.Type, one.Major, one.Minor, one.IsCompatibilityProfile ? 1 : 0]).ToArray();\n            global::FerroUI.Avalonia.Interop.EglConfigured configured;\n            fixed (int* numbers = versions)\n                global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.EglConfigured(global::FerroUI.Avalonia.Interop.FerroKnown.Keep(_egl), global::FerroUI.Avalonia.Interop.FerroKnown.Keep(options.ProbeConfig), display, numbers, versions?.Length ?? -1, options.AllowPbufferOnlyConfigs, &configured));\n            _config = configured;\n            State = new(configured.State);",
+        "_config = EglDisplayUtils.InitializeAndGetConfig(…_egl.IsSwapBuffersWithDamageExtAvailable;": "var versions = options.GlVersions?.SelectMany(static one => (int[])[(int)one.Type, one.Major, one.Minor, one.IsCompatibilityProfile ? 1 : 0]).ToArray();\n            global::FerroUI.DotNet.Interop.EglConfigured configured;\n            fixed (int* numbers = versions)\n                global::FerroUI.DotNet.Interop.FerroNative.Check(global::FerroUI.DotNet.Interop.FerroImports.EglConfigured(global::FerroUI.DotNet.Interop.FerroKnown.Keep(_egl), global::FerroUI.DotNet.Interop.FerroKnown.Keep(options.ProbeConfig), display, numbers, versions?.Length ?? -1, options.AllowPbufferOnlyConfigs, &configured));\n            _config = configured;\n            State = new(configured.State);",
         "public EglContext CreateContext(EglContextOptions? options)": "public unsafe EglContext CreateContext(EglContextOptions? options)",
-        "if (offscreenSurface == null)\n                {…offscreenSurface?.Dispose();\n                    throw ex;\n                }": "IntPtr made = 0, ctx;\n                try\n                {\n                    global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.EglContext(State.Handle, share?.Context ?? 0, offscreenSurface == null ? &made : null, &ctx));\n                }\n                catch\n                {\n                    offscreenSurface?.Dispose();\n                    throw;\n                }\n                if (made != 0)\n                    offscreenSurface = new EglSurface(this, made);",
+        "if (offscreenSurface == null)\n                {…offscreenSurface?.Dispose();\n                    throw ex;\n                }": "IntPtr made = 0, ctx;\n                try\n                {\n                    global::FerroUI.DotNet.Interop.FerroNative.Check(global::FerroUI.DotNet.Interop.FerroImports.EglContext(State.Handle, share?.Context ?? 0, offscreenSurface == null ? &made : null, &ctx));\n                }\n                catch\n                {\n                    offscreenSurface?.Dispose();\n                    throw;\n                }\n                if (made != 0)\n                    offscreenSurface = new EglSurface(this, made);",
         "_config.Version, _config.SampleCount": "new GlVersion((GlProfileType)_config.IsEs, _config.Major, _config.Minor, _config.IsCompatibility != 0), _config.SampleCount"
       }
     },
@@ -1426,7 +1426,7 @@
         "ISingleTopLevelApplicationLifetime\n": "ISingleTopLevelApplicationLifetime, IScreenInfoProvider\n",
         "private readonly CancellationTokenSource _cts": "internal readonly CancellationTokenSource _cts",
         "public CancellationToken Token => _cts.Token;": "public CancellationToken Token => _cts.Token;\n        // The size an input of the application has its positions in.\n        Size IScreenInfoProvider.ScaledSize => TopLevel!.ClientSize;",
-        "var lifetime = LinuxFramebufferPlatform.Initialize(builder, outputBackend, inputBackend);": "// FerroUI reads an input of the package itself. What one of the application says goes to its devices.\n        var own = inputBackend is FerroUI.Avalonia.Interop.IFerroOwned ? null : inputBackend;\n        var lifetime = new LinuxFramebufferLifetime(outputBackend, own is null ? inputBackend : new Avalonia.LinuxFramebuffer.Input.NullInput.NullInputBackend());\n        builder.UseFerroWindowing(FerroUI.Avalonia.Interop.FerroWindowings.LinuxFramebuffer, \"fbdev\", lifetime._ferro);",
+        "var lifetime = LinuxFramebufferPlatform.Initialize(builder, outputBackend, inputBackend);": "// FerroUI reads an input of the package itself. What one of the application says goes to its devices.\n        var own = inputBackend is FerroUI.DotNet.Interop.IFerroOwned ? null : inputBackend;\n        var lifetime = new LinuxFramebufferLifetime(outputBackend, own is null ? inputBackend : new Avalonia.LinuxFramebuffer.Input.NullInput.NullInputBackend());\n        builder.UseFerroWindowing(FerroUI.DotNet.Interop.FerroWindowings.LinuxFramebuffer, \"fbdev\", lifetime._ferro);",
         "lifetime.Start(args);": "own?.Initialize(lifetime, static e => Dispatcher.UIThread.Post(() => e.Device.ProcessRawEvent(e), DispatcherPriority.Send));\n        own?.SetInputRoot(lifetime.TopLevel!.PresentationSource);\n        lifetime.Exit += (_, _) => lifetime._cts.Cancel();\n        lifetime.Start(args);"
       }
     }
@@ -1438,15 +1438,15 @@
       },
       "replace": {
         "_listenUri = listenUri;…listenUri.Port + \"/\" });": "_signalTransport = signalTransport; _ferro = HtmlTransport(listenUri.OriginalString, this);",
-        "_disposed = true;…_simpleServer.Dispose();": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportRun(_ferro.Handle, false));",
-        "_lastFrameMessage = frame;…_wakeup.Set();": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportFrame(_ferro.Handle, frame.SequenceId, frame.Width, frame.Height, frame.Stride, frame.DpiX, frame.DpiY, frame.Data));",
-        "_onMessage?.Invoke(this, new Avalonia.Remote.Protocol.Viewport.ClientSupportedPixelFormatsMessage…});": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportRun(_ferro.Handle, true));"
+        "_disposed = true;…_simpleServer.Dispose();": "FerroUI.DotNet.Interop.FerroNative.Check(FerroUI.DotNet.Interop.FerroImports.HtmlTransportRun(_ferro.Handle, false));",
+        "_lastFrameMessage = frame;…_wakeup.Set();": "FerroUI.DotNet.Interop.FerroNative.Check(FerroUI.DotNet.Interop.FerroImports.HtmlTransportFrame(_ferro.Handle, frame.SequenceId, frame.Width, frame.Height, frame.Stride, frame.DpiX, frame.DpiY, frame.Data));",
+        "_onMessage?.Invoke(this, new Avalonia.Remote.Protocol.Viewport.ClientSupportedPixelFormatsMessage…});": "FerroUI.DotNet.Interop.FerroNative.Check(FerroUI.DotNet.Interop.FerroImports.HtmlTransportRun(_ferro.Handle, true));"
       }
     },
     "Avalonia.DesignerSupport/DesignWindowLoader.cs": {
       "replace": {
         "if (window.PlatformImpl is OffscreenTopLevelImplBase offscreenImpl)…Design.ApplyDesignModeProperties(window, control);": "Design.ApplyDesignModeProperties(window, control);",
-        "if (!window.IsSet(Window.SizeToContentProperty))…window.SizeToContent |= SizeToContent.Height;\n                    }\n                }": "FerroUI.Avalonia.Interop.FerroCalls.PreviewedWindow(window.FerroHandle, renderScaling);"
+        "if (!window.IsSet(Window.SizeToContentProperty))…window.SizeToContent |= SizeToContent.Height;\n                    }\n                }": "FerroUI.DotNet.Interop.FerroCalls.PreviewedWindow(window.FerroHandle, renderScaling);"
       }
     },
     "Avalonia.DesignerSupport/Remote/RemoteDesignerEntryPoint.cs": {
@@ -1454,15 +1454,15 @@
         "RemoteDesignerEntryPoint": "s_previewer s_lastRenderScaling s_currentWindow Die Log Main OnTransportMessage"
       },
       "replace": {
-        "private static IAvaloniaRemoteTransportConnection s_transport;": "private static FerroUI.Avalonia.Interop.FerroOwned s_previewer;",
-        "var args = ParseCommandLineArgs(cmdline);…var asm = Assembly.LoadFrom(System.IO.Path.GetFullPath(args.AppPath));": "s_previewer = new(FerroUI.Avalonia.Interop.FerroImports.Previewer(string.Join(\"\\0\", cmdline) + (cmdline.Length > 0 ? \"\\0\" : \"\")));\n            if (s_previewer.Handle == 0) throw Die(null);\n            var appPath = System.Text.Encoding.UTF8.GetString(FerroUI.Avalonia.Interop.FerroImports.PreviewerProgram<byte>(s_previewer.Handle));\n            var asm = Assembly.LoadFrom(System.IO.Path.GetFullPath(appPath));",
+        "private static IAvaloniaRemoteTransportConnection s_transport;": "private static FerroUI.DotNet.Interop.FerroOwned s_previewer;",
+        "var args = ParseCommandLineArgs(cmdline);…var asm = Assembly.LoadFrom(System.IO.Path.GetFullPath(args.AppPath));": "s_previewer = new(FerroUI.DotNet.Interop.FerroImports.Previewer(string.Join(\"\\0\", cmdline) + (cmdline.Length > 0 ? \"\\0\" : \"\")));\n            if (s_previewer.Handle == 0) throw Die(null);\n            var appPath = System.Text.Encoding.UTF8.GetString(FerroUI.DotNet.Interop.FerroImports.PreviewerProgram<byte>(s_previewer.Handle));\n            var asm = Assembly.LoadFrom(System.IO.Path.GetFullPath(appPath));",
         "Assembly {args.AppPath} doesn't": "Assembly {appPath} doesn't",
-        "Design.IsDesignMode = true;": "FerroUI.Avalonia.Interop.FerroImports.SetIsDesignMode(true);",
-        "var initializer =(IAppInitializer)…transport.Send(new StartDesignerSessionMessage {SessionId = args.SessionId});": "appBuilder.UseStandardRuntimePlatformSubsystem().UseFerroWindowing(FerroUI.Avalonia.Interop.FerroImports.PreviewerHasWindows(s_previewer.Handle) ? FerroUI.Avalonia.Interop.FerroWindowings.Win32 : FerroUI.Avalonia.Interop.FerroWindowings.Previewer, \"\", s_previewer).SetupWithoutStarting();\n            FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.PreviewerStart(s_previewer.Handle));",
+        "Design.IsDesignMode = true;": "FerroUI.DotNet.Interop.FerroImports.SetIsDesignMode(true);",
+        "var initializer =(IAppInitializer)…transport.Send(new StartDesignerSessionMessage {SessionId = args.SessionId});": "appBuilder.UseStandardRuntimePlatformSubsystem().UseFerroWindowing(FerroUI.DotNet.Interop.FerroImports.PreviewerHasWindows(s_previewer.Handle) ? FerroUI.DotNet.Interop.FerroWindowings.Win32 : FerroUI.DotNet.Interop.FerroWindowings.Previewer, \"\", s_previewer).SetupWithoutStarting();\n            FerroUI.DotNet.Interop.FerroNative.Check(FerroUI.DotNet.Interop.FerroImports.PreviewerStart(s_previewer.Handle));",
         "OnTransportMessage(IAvaloniaRemoteTransportConnection transport, object obj) =>…if (arg is UpdateXamlMessage xaml)\n            {": "OnTransportMessage(string xaml, string assemblyPath, string xamlFileProjectPath)\n        {",
         "xaml.Xaml, xaml.AssemblyPath, xaml.XamlFileProjectPath": "xaml, assemblyPath, xamlFileProjectPath",
-        "s_transport.Send(new UpdateXamlResultMessage(){Handle = s_currentWindow.PlatformImpl?.Handle?.Handle.ToString()});": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.PreviewerAnswer(s_previewer.Handle, s_currentWindow.TryGetPlatformHandle()?.Handle.ToString(), null, null, null, -1, -1));",
-        "s_transport.Send(new UpdateXamlResultMessage…Exception = new ExceptionDetails(e),\n                    });": "var details = new ExceptionDetails(e);\n                    FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.PreviewerAnswer(s_previewer.Handle, null, e.ToString(), details.ExceptionType, details.Message, details.LineNumber ?? -1, details.LinePosition ?? -1));",
+        "s_transport.Send(new UpdateXamlResultMessage(){Handle = s_currentWindow.PlatformImpl?.Handle?.Handle.ToString()});": "FerroUI.DotNet.Interop.FerroNative.Check(FerroUI.DotNet.Interop.FerroImports.PreviewerAnswer(s_previewer.Handle, s_currentWindow.TryGetPlatformHandle()?.Handle.ToString(), null, null, null, -1, -1));",
+        "s_transport.Send(new UpdateXamlResultMessage…Exception = new ExceptionDetails(e),\n                    });": "var details = new ExceptionDetails(e);\n                    FerroUI.DotNet.Interop.FerroNative.Check(FerroUI.DotNet.Interop.FerroImports.PreviewerAnswer(s_previewer.Handle, null, e.ToString(), details.ExceptionType, details.Message, details.LineNumber ?? -1, details.LinePosition ?? -1));",
         "            }\n        }, obj);": "        }"
       }
     }

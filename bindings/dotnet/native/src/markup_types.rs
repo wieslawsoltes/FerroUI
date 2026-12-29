@@ -2,15 +2,14 @@
 //!
 //! What they are and what they have is read in the metadata of their assemblies ([`crate::net_metadata`]), each part when somebody
 //! asks for it, so .NET describes nothing. It gives a type or a member a number when one is to be called or made
-//! ([`crate::managed_markup`]). The compiler knows the types of the framework by the names they have in FerroUI
-//! (`FerroUI.FerroProperty`), .NET by those of Avalonia (`Avalonia.AvaloniaProperty`): the names are exchanged here and nowhere else.
+//! ([`crate::managed_markup`]). Both the compiler and .NET share the same FerroUI type and XML namespace names.
 
 use crate::managed_markup::{
     ask_number, ask_numbers, boxed, call, image_of, is_assignable, load_type, place, resolve, types_of, ManagedMember, ARRAY_PLACE, DYNAMIC_PLACE,
     INSTANCE_PLACE,
 };
 use crate::net_metadata::*;
-use ferroui_base::metadata::{MarkupInvokeError, MarkupValue, FERRO_XML_NAMESPACE};
+use ferroui_base::metadata::{MarkupInvokeError, MarkupValue};
 use std::any::Any;
 use std::borrow::Cow;
 use std::cell::{Cell, OnceCell, Ref, RefCell};
@@ -24,30 +23,18 @@ use xamlx::type_system::{
 
 type Type = Rc<dyn IXamlType>;
 
-/// The name in FerroUI of a name in Avalonia.
+/// The name in FerroUI of a name in .NET (identical in the default FerroUI projection).
 pub fn ferro_name(name: &str) -> String {
-    match name.strip_prefix("Avalonia") {
-        Some(rest) if rest.is_empty() || rest.starts_with('.') => format!("FerroUI{}", rest.replace("Avalonia", "Ferro")),
-        _ => name.replace("Avalonia", "Ferro"),
-    }
+    name.to_string()
 }
 
-/// The name in Avalonia of a name in FerroUI, for a name of the framework or a message with some.
+/// The name in .NET of a name in FerroUI.
 pub fn net_name(name: &str) -> String {
-    name.replace(FERRO_XML_NAMESPACE, NET_XML_NAMESPACE).replace("FerroUI", "Avalonia").replace("Ferro", "Avalonia")
+    name.to_string()
 }
 
-/// The XML namespace of the controls in a document of .NET.
-const NET_XML_NAMESPACE: &str = "https://github.com/avaloniaui";
-
-/// A document with the XML namespace of FerroUI where it has the one of Avalonia. Everything stays at its place in its line, which
-/// the errors tell: spaces behind the quote make up for the shorter name.
+/// Returns markup unchanged when .NET uses FerroUI's XML namespace directly.
 pub fn ferro_markup(text: String) -> String {
-    let mut text = text;
-    for quote in ['"', '\''] {
-        let space = " ".repeat(NET_XML_NAMESPACE.len() - FERRO_XML_NAMESPACE.len());
-        text = text.replace(&format!("{quote}{NET_XML_NAMESPACE}{quote}"), &format!("{quote}{FERRO_XML_NAMESPACE}{quote}{space}"));
-    }
     text
 }
 
@@ -186,7 +173,7 @@ impl ManagedTypes {
             let (namespace, before) = match image.outer(row) {
                 0 if space.is_empty() => (String::new(), String::new()),
                 0 => {
-                    let namespace = own_name(space == "Avalonia" || space.starts_with("Avalonia."), space).into_owned();
+                    let namespace = own_name(space == "FerroUI" || space.starts_with("FerroUI."), space).into_owned();
                     let before = format!("{namespace}.");
                     (namespace, before)
                 }
@@ -516,7 +503,7 @@ fn token(table: usize, row: u32) -> i32 {
 /// The name in FerroUI of what is the framework's, and the name itself of everything else. The compiler asks for namespaces, types and methods by it; a
 /// document names properties, events and fields, so those keep their names.
 fn own_name(is_own: bool, name: &'static str) -> Cow<'static, str> {
-    if is_own && name.contains("Avalonia") { Cow::Owned(ferro_name(name)) } else { Cow::Borrowed(name) }
+    let _ = is_own; Cow::Borrowed(name)
 }
 
 impl IXamlTypeSystem for ManagedTypes {
@@ -599,7 +586,7 @@ impl IXamlAssembly for Assembly {
             let spaces = self.attributes(ASSEMBLY, 1, |_, name| name == "XmlnsDefinitionAttribute");
             let own = |attribute: Attribute| {
                 let texts = attribute.values().0.iter().filter_map(XamlValue::as_str);
-                let texts = texts.enumerate().map(|(index, text)| if index == 0 { text.replace(NET_XML_NAMESPACE, FERRO_XML_NAMESPACE) } else { ferro_name(text) });
+                let texts = texts.enumerate().map(|(index, text)| if index == 0 { ferro_markup(text.to_string()) } else { ferro_name(text) });
                 let values = (texts.map(XamlValue::String).collect(), HashMap::new());
                 Rc::new(Attribute { values: OnceCell::from(values), ..attribute }) as Rc<dyn IXamlCustomAttribute>
             };

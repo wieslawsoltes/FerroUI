@@ -1,6 +1,6 @@
 //! A selection of .NET is one of FerroUI: .NET reads it where it is, by functions that call nothing, changes it with one call each, and is told
 //! a change in one call, by the ranges of the indexes that joined it and left it: not where it selects one item of a control and nobody in .NET
-//! hears of it ([`ferro_avalonia_select`]). What an item is, .NET knows by its index; one that leaves the items with the same change is named by
+//! hears of it ([`ferro_dotnet_select`]). What an item is, .NET knows by its index; one that leaves the items with the same change is named by
 //! its place among those that leave.
 //!
 //! The model is that of a control, or of an object of its own, which an application makes without a control ([`ManagedSelection`]): .NET counts its
@@ -46,7 +46,7 @@ const SELECTION_IS_SELECTED: i32 = 4;
 /// The index of the n-th that is.
 const SELECTION_SELECTED_AT: i32 = 5;
 
-// What is done to it. `ferro_avalonia_select` selects one item of a control.
+// What is done to it. `ferro_dotnet_select` selects one item of a control.
 const SELECTION_SET_SELECTED_INDEX: i32 = 6;
 const SELECTION_SET_ANCHOR_INDEX: i32 = 7;
 const SELECTION_SET_SINGLE_SELECT: i32 = 8;
@@ -267,7 +267,7 @@ fn tell_tree(tree: &TreeView, removed: &[Option<BoxedValue>], added: &[Option<Bo
 /// # Safety
 /// `rows` has `count` handles.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_tree_select(tree: FerroHandle, rows: *const FerroHandle, count: i32, others: i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_tree_select(tree: FerroHandle, rows: *const FerroHandle, count: i32, others: i32) -> FerroStatus {
     crate::changes::take_first!();
     let Some(tree) = object_of(tree).and_then(|object| object.cast::<TreeView>()) else { return FERRO_BAD_HANDLE };
     // SAFETY: the caller's.
@@ -325,7 +325,7 @@ fn read(model: &SelectionModel<BoxedValue>, what: i32, first: i32, last: i32) ->
 /// # Safety
 /// `object` is an object of FerroUI.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_selection_of(object: *const FerroObject, what: i32, first: i32, last: i32) -> i32 {
+pub unsafe extern "C" fn ferro_dotnet_selection_of(object: *const FerroObject, what: i32, first: i32, last: i32) -> i32 {
     let _leaf = leaf();
     // SAFETY: the caller's.
     let object = unsafe { &*object };
@@ -342,7 +342,7 @@ pub unsafe extern "C" fn ferro_avalonia_selection_of(object: *const FerroObject,
 /// # Safety
 /// `object` is an object of FerroUI, `count` is writable.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_selection_ranges(object: *const FerroObject, count: *mut i32) -> *const IndexRange {
+pub unsafe extern "C" fn ferro_dotnet_selection_ranges(object: *const FerroObject, count: *mut i32) -> *const IndexRange {
     let _leaf = leaf();
     // SAFETY: the caller's.
     let (first, length) = match with_model(unsafe { &*object }, binding::selected) {
@@ -361,7 +361,7 @@ pub unsafe extern "C" fn ferro_avalonia_selection_ranges(object: *const FerroObj
 
 /// Changes a selection, by the numbers above. An object of its own has `count` items now. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_selection_do(object: FerroHandle, what: i32, first: i32, last: i32, count: i32) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_selection_do(object: FerroHandle, what: i32, first: i32, last: i32, count: i32) -> FerroStatus {
     crate::changes::take_first!();
     let Some(object) = object_of(object) else {
         return FERRO_BAD_HANDLE;
@@ -438,7 +438,7 @@ fn initialized_slot(this: &StyledElement) {
 /// # Safety
 /// `model` is an object of FerroUI, or null.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_selection_give(control: FerroHandle, model: *const FerroObject) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_selection_give(control: FerroHandle, model: *const FerroObject) -> FerroStatus {
     crate::changes::take_first!();
     let Some(control) = object_of(control).and_then(|object| object.cast::<SelectingItemsControl>()) else {
         return FERRO_BAD_HANDLE;
@@ -455,7 +455,7 @@ pub unsafe extern "C" fn ferro_avalonia_selection_give(control: FerroHandle, mod
 /// # Safety
 /// `indexes` has `count` numbers.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_selection_take(control: FerroHandle, indexes: *const i32, count: i32, left: i32, is_all: bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_selection_take(control: FerroHandle, indexes: *const i32, count: i32, left: i32, is_all: bool) -> FerroStatus {
     crate::changes::take_first!();
     let Some(control) = object_of(control).and_then(|object| object.cast::<SelectingItemsControl>()) else {
         return FERRO_BAD_HANDLE;
@@ -678,7 +678,7 @@ impl ManagedSelection {
 
 /// Makes the selection of a model that belongs to no control: its handle. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_selection_new() -> FerroHandle {
+pub extern "C" fn ferro_dotnet_selection_new() -> FerroHandle {
     handle_of(ManagedSelection::new().upcast()).unwrap_or_default()
 }
 
@@ -703,7 +703,7 @@ pub struct Selecting {
 /// # Safety
 /// `control` is an object of FerroUI, `selecting` can be read and written, and its `value` is a property or null.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_select(control: *const FerroObject, selecting: *mut Selecting) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_select(control: *const FerroObject, selecting: *mut Selecting) -> FerroStatus {
     crate::changes::take_first!();
     // SAFETY: the caller's.
     let (Some(control), selecting) = (unsafe { (control_of(&*control), &mut *selecting) }) else {
@@ -758,7 +758,7 @@ pub(crate) fn select_wanted(control: &SelectingItemsControl) {
 /// # Safety
 /// `indexes` has `count` numbers.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_selection_event(control: FerroHandle, what: i32, indexes: *const i32, count: i32, joined: i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_selection_event(control: FerroHandle, what: i32, indexes: *const i32, count: i32, joined: i32) -> FerroStatus {
     crate::changes::take_first!();
     let Some(control) = object_of(control) else {
         return FERRO_BAD_HANDLE;

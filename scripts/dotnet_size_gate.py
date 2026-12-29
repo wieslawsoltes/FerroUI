@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What keeps the library of FerroUI.DotNet (`ferroui_avalonia`) from growing back (docs/binary-size.md, section 3.8).
+"""What keeps the library of FerroUI.DotNet (`ferroui_dotnet`) from growing back (docs/binary-size.md, section 3.8).
 
     python3 scripts/dotnet_size_gate.py features          # no build: what each set of features brings
     python3 scripts/dotnet_size_gate.py sizes <stage>     # the libraries of a stage of native_build.py against the recorded sizes
@@ -40,7 +40,7 @@ GROWTH, SHRINK = 0.005, 0.02
 def crates(features: str, target: str) -> dict:
     """The crates of the library with their features, as Cargo resolves them for a system."""
     tree = subprocess.run(
-        [os.environ.get("CARGO", "cargo"), "tree", "--locked", "-e", "normal", "--target", target, "-p", "ferroui-avalonia-native",
+        [os.environ.get("CARGO", "cargo"), "tree", "--locked", "-e", "normal", "--target", target, "-p", "ferroui-dotnet-native",
          "--no-default-features", "--features", features, "--prefix", "none", "-f", "{p}|{f}"],
         cwd=ROOT, check=True, capture_output=True, text=True).stdout
     found = {}

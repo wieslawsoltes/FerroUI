@@ -1,39 +1,39 @@
-//! Versioned C ABI function-pointer table (`FerroAvaloniaApiTable`) enabling
-//! .NET 11 to resolve every core `ferroui-capi` and `ferroui-avalonia-native`
+//! Versioned C ABI function-pointer table (`FerroDotNetApiTable`) enabling
+//! .NET 11 to resolve every core `ferroui-capi` and `ferroui-dotnet-native`
 //! entry point in a single call and invoke hot paths via `delegate* unmanaged`.
 
 use crate::backend::{
-    ferro_avalonia_active_renderer, ferro_avalonia_active_theme, ferro_avalonia_active_windowing,
-    ferro_avalonia_capabilities, ferro_avalonia_element_arrange,
-    ferro_avalonia_element_bounds, ferro_avalonia_element_measure,
-    ferro_avalonia_element_update_layout,
-    ferro_avalonia_init_backend, ferro_avalonia_invalidate,
-    ferro_avalonia_render_scaling,
-    ferro_avalonia_set_theme,
-    ferro_avalonia_textblock_set_inlines, ferro_avalonia_window_show, ferro_avalonia_window_show_dialog,
+    ferro_dotnet_active_renderer, ferro_dotnet_active_theme, ferro_dotnet_active_windowing,
+    ferro_dotnet_capabilities, ferro_dotnet_element_arrange,
+    ferro_dotnet_element_bounds, ferro_dotnet_element_measure,
+    ferro_dotnet_element_update_layout,
+    ferro_dotnet_init_backend, ferro_dotnet_invalidate,
+    ferro_dotnet_render_scaling,
+    ferro_dotnet_set_theme,
+    ferro_dotnet_textblock_set_inlines, ferro_dotnet_window_show, ferro_dotnet_window_show_dialog,
 };
-use crate::values::{ferro_avalonia_set_handle, ferro_avalonia_set_number, ferro_avalonia_set_text};
-use crate::custom_draw::ferro_avalonia_skia_api_table;
+use crate::values::{ferro_dotnet_set_handle, ferro_dotnet_set_number, ferro_dotnet_set_text};
+use crate::custom_draw::ferro_dotnet_skia_api_table;
 use crate::managed::*;
 use crate::managed_events::InputEvent;
 use crate::managed_input::*;
-use crate::errors::ferro_avalonia_error_text;
-use crate::managed_reports::ferro_avalonia_watch_classes;
-use crate::managed_scroll::ferro_avalonia_scroll_invalidated;
-use crate::ring::{ferro_avalonia_ring_flush, ferro_avalonia_ring_init, FerroAvaloniaRing};
+use crate::errors::ferro_dotnet_error_text;
+use crate::managed_reports::ferro_dotnet_watch_classes;
+use crate::managed_scroll::ferro_dotnet_scroll_invalidated;
+use crate::ring::{ferro_dotnet_ring_flush, ferro_dotnet_ring_init, FerroDotNetRing};
 use crate::{
-    ferro_avalonia_batch_create, ferro_avalonia_batch_release, ferro_avalonia_create_by_name,
-    ferro_avalonia_registered_type_count,
+    ferro_dotnet_batch_create, ferro_dotnet_batch_release, ferro_dotnet_create_by_name,
+    ferro_dotnet_registered_type_count,
 };
 use ferroui_capi::*;
 use std::ffi::{c_char, c_void};
 
-pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 27;
+pub const FERRO_DOTNET_API_TABLE_VERSION: u32 = 27;
 
-/// Versioned function-pointer table returned by [`ferro_avalonia_api_table`].
+/// Versioned function-pointer table returned by [`ferro_dotnet_api_table`].
 /// Every field is a direct `extern "C"` function pointer with stable layout.
 #[repr(C)]
-pub struct FerroAvaloniaApiTable {
+pub struct FerroDotNetApiTable {
     pub version: u32,
     pub struct_size: u32,
 
@@ -85,11 +85,11 @@ pub struct FerroAvaloniaApiTable {
     pub theme_set_variant: unsafe extern "C" fn(FerroHandle, *const c_char, i64) -> FerroStatus,
     pub markup_load: unsafe extern "C" fn(*const c_char, i64) -> FerroHandle,
 
-    // Avalonia shared-memory command ring
-    pub ring_init: extern "C" fn(u32) -> *const FerroAvaloniaRing,
+    // FerroUI.DotNet shared-memory command ring
+    pub ring_init: extern "C" fn(u32) -> *const FerroDotNetRing,
     pub ring_flush: extern "C" fn() -> i64,
 
-    // Avalonia multi-backend router
+    // FerroUI.DotNet multi-backend router
     pub capabilities: extern "C" fn() -> u64,
     pub active_windowing: extern "C" fn() -> i32,
     pub active_renderer: extern "C" fn() -> i32,
@@ -137,13 +137,13 @@ pub struct FerroAvaloniaApiTable {
     pub watch_classes: extern "C" fn(FerroHandle) -> FerroStatus,
 }
 
-static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
-    version: FERRO_AVALONIA_API_TABLE_VERSION,
-    struct_size: std::mem::size_of::<FerroAvaloniaApiTable>() as u32,
+static API_TABLE: FerroDotNetApiTable = FerroDotNetApiTable {
+    version: FERRO_DOTNET_API_TABLE_VERSION,
+    struct_size: std::mem::size_of::<FerroDotNetApiTable>() as u32,
     init: ferro_init,
     is_ui_thread: ferro_is_ui_thread,
     api_fingerprint: ferro_api_fingerprint,
-    error_text: ferro_avalonia_error_text,
+    error_text: ferro_dotnet_error_text,
     property_id: ferro_property_id,
     create: ferro_create,
     retain: ferro_retain,
@@ -152,10 +152,10 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     add_child: ferro_add_child,
     remove_child: ferro_remove_child,
     set_f64: ferro_set_f64,
-    set_i64: ferro_avalonia_set_number,
+    set_i64: ferro_dotnet_set_number,
     set_bool: ferro_set_bool,
-    set_handle: ferro_avalonia_set_handle,
-    set_str16: ferro_avalonia_set_text,
+    set_handle: ferro_dotnet_set_handle,
+    set_str16: ferro_dotnet_set_text,
     clear: ferro_clear,
     get_f64_or: ferro_get_f64_or,
     get_bool_or: ferro_get_bool_or,
@@ -172,54 +172,54 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     frame_commit_bytes: ferro_frame_commit_bytes,
     theme_set_variant: ferro_theme_set_variant,
     markup_load: ferro_markup_load,
-    ring_init: ferro_avalonia_ring_init,
-    ring_flush: ferro_avalonia_ring_flush,
-    capabilities: ferro_avalonia_capabilities,
-    active_windowing: ferro_avalonia_active_windowing,
-    active_renderer: ferro_avalonia_active_renderer,
-    active_theme: ferro_avalonia_active_theme,
-    init_backend: ferro_avalonia_init_backend,
-    set_theme: ferro_avalonia_set_theme,
-    window_show: ferro_avalonia_window_show,
-    window_show_dialog: ferro_avalonia_window_show_dialog,
-    element_bounds: ferro_avalonia_element_bounds,
-    batch_create: ferro_avalonia_batch_create,
-    create_by_name: ferro_avalonia_create_by_name,
-    registered_type_count: ferro_avalonia_registered_type_count,
-    render_scaling: ferro_avalonia_render_scaling,
-    text_block_set_inlines: ferro_avalonia_textblock_set_inlines,
-    invalidate: ferro_avalonia_invalidate,
-    element_measure: ferro_avalonia_element_measure,
-    element_arrange: ferro_avalonia_element_arrange,
-    skia_api_table: ferro_avalonia_skia_api_table,
-    batch_release: ferro_avalonia_batch_release,
-    element_update_layout: ferro_avalonia_element_update_layout,
-    managed_callbacks: ferro_avalonia_managed_callbacks,
-    managed_attach: ferro_avalonia_managed_attach,
-    managed_data: ferro_avalonia_managed_data,
-    base_measure: ferro_avalonia_base_measure,
-    base_arrange: ferro_avalonia_base_arrange,
-    apply_template: ferro_avalonia_apply_template,
-    layout_events: ferro_avalonia_layout_events,
-    items_changed: ferro_avalonia_items_changed,
-    scroll_invalidated: ferro_avalonia_scroll_invalidated,
-    window_set_scaling: ferro_avalonia_window_set_scaling,
-    input_base: ferro_avalonia_input_base,
-    input_raise: ferro_avalonia_input_raise,
-    watch_classes: ferro_avalonia_watch_classes,
+    ring_init: ferro_dotnet_ring_init,
+    ring_flush: ferro_dotnet_ring_flush,
+    capabilities: ferro_dotnet_capabilities,
+    active_windowing: ferro_dotnet_active_windowing,
+    active_renderer: ferro_dotnet_active_renderer,
+    active_theme: ferro_dotnet_active_theme,
+    init_backend: ferro_dotnet_init_backend,
+    set_theme: ferro_dotnet_set_theme,
+    window_show: ferro_dotnet_window_show,
+    window_show_dialog: ferro_dotnet_window_show_dialog,
+    element_bounds: ferro_dotnet_element_bounds,
+    batch_create: ferro_dotnet_batch_create,
+    create_by_name: ferro_dotnet_create_by_name,
+    registered_type_count: ferro_dotnet_registered_type_count,
+    render_scaling: ferro_dotnet_render_scaling,
+    text_block_set_inlines: ferro_dotnet_textblock_set_inlines,
+    invalidate: ferro_dotnet_invalidate,
+    element_measure: ferro_dotnet_element_measure,
+    element_arrange: ferro_dotnet_element_arrange,
+    skia_api_table: ferro_dotnet_skia_api_table,
+    batch_release: ferro_dotnet_batch_release,
+    element_update_layout: ferro_dotnet_element_update_layout,
+    managed_callbacks: ferro_dotnet_managed_callbacks,
+    managed_attach: ferro_dotnet_managed_attach,
+    managed_data: ferro_dotnet_managed_data,
+    base_measure: ferro_dotnet_base_measure,
+    base_arrange: ferro_dotnet_base_arrange,
+    apply_template: ferro_dotnet_apply_template,
+    layout_events: ferro_dotnet_layout_events,
+    items_changed: ferro_dotnet_items_changed,
+    scroll_invalidated: ferro_dotnet_scroll_invalidated,
+    window_set_scaling: ferro_dotnet_window_set_scaling,
+    input_base: ferro_dotnet_input_base,
+    input_raise: ferro_dotnet_input_raise,
+    watch_classes: ferro_dotnet_watch_classes,
 };
 
 /// Returns the static versioned function-pointer table owned by the library for the
 /// lifetime of the process. Who calls over it has all the library has: every window system, renderer
 /// and theme is offered, and the classes .NET has are entered. Never fails. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_api_table() -> *const FerroAvaloniaApiTable {
+pub extern "C" fn ferro_dotnet_api_table() -> *const FerroDotNetApiTable {
     ferroui_base::diagnostics::start_times::begin();
     crate::offered::all();
     #[cfg(not(feature = "all-types"))]
     {
         crate::added_types::classes_of_net();
-        crate::offered::ferro_avalonia_classes_entered();
+        crate::offered::ferro_dotnet_classes_entered();
     }
     &API_TABLE
 }
@@ -229,9 +229,9 @@ pub extern "C" fn ferro_avalonia_api_table() -> *const FerroAvaloniaApiTable {
 /// Such a program calls the functions themselves, and this names none of them, so that the linker leaves
 /// out what the program does not call. Any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_linked(version: u32, numbers: i64, functions: u64) -> bool {
+pub extern "C" fn ferro_dotnet_linked(version: u32, numbers: i64, functions: u64) -> bool {
     ferroui_base::diagnostics::start_times::begin();
-    version == FERRO_AVALONIA_API_TABLE_VERSION && numbers == ferro_api_fingerprint() && functions == crate::bound::FINGERPRINT
+    version == FERRO_DOTNET_API_TABLE_VERSION && numbers == ferro_api_fingerprint() && functions == crate::bound::FINGERPRINT
 }
 
 #[cfg(all(test, not(feature = "all-types"), feature = "themes-fluent"))]
@@ -242,7 +242,7 @@ mod tests {
     /// A library .NET loads that has its classes by use: those of .NET are there, one of FerroUI alone is not, and the theme has the units of the first.
     #[test]
     fn a_loaded_library_has_the_classes_of_net_and_their_units() {
-        super::ferro_avalonia_api_table();
+        super::ferro_dotnet_api_table();
         assert!(ferroui_capi::is_entered(ferroui_capi::ferro_type_button()));
         let units = registered_theme_parts(THEME_CLASS).expect("the units of the theme").len();
         assert!(units > AMBIENT_THEME_UNITS.len() && units < THEME_UNITS.len(), "{units} units");

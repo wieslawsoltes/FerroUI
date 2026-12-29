@@ -44,7 +44,7 @@ import symsize  # noqa: E402
 
 RECORDING = "library.profdata"
 # The crate that is linked, after which link-time optimization goes over the whole program.
-LINKED = "ferroui_avalonia"
+LINKED = "ferroui_dotnet"
 MARKS = ("-hot-cold-split=true", "-hotcoldsplit-threshold=1000000")
 NEVER = "-profile-summary-cold-count=0"
 
@@ -119,10 +119,10 @@ def use(folder: Path, without=()) -> Path:
 # What an application does often or while somebody waits: every operation of the benchmarks, the first window, and a window on the screen that shows each control
 # with each theme, scrolls, types, animates and draws with the renderer that ships. Below bindings/dotnet/benchmarks: the project, and what it is called with.
 PROGRAMS = (
-    ("FerroUI.Avalonia.Budgets", ("sample", "sample.json")),
-    ("FerroUI.Avalonia.Budgets/Ours", ("start", "start.txt")),
-    ("FerroUI.Avalonia.Tour", ()),
-    ("FerroUI.Avalonia.Tour", ("simple",)),
+    ("FerroUI.DotNet.Budgets", ("sample", "sample.json")),
+    ("FerroUI.DotNet.Budgets/Ours", ("start", "start.txt")),
+    ("FerroUI.DotNet.Tour", ()),
+    ("FerroUI.DotNet.Tour", ("simple",)),
 )
 
 
@@ -130,9 +130,9 @@ def run(folder: Path, library: Path) -> None:
     """Runs the programs with a library that counts. A program that fails has recorded less than it should: that is an error."""
     benchmarks = Path(__file__).resolve().parent.parent / "bindings" / "dotnet" / "benchmarks"
     runs = folder / "runs"
-    environment = {**os.environ, "FERROUI_AVALONIA_LIBRARY": str(library.resolve()), "LLVM_PROFILE_FILE": str(runs / "%m.profraw")}
+    environment = {**os.environ, "FERROUI_DOTNET_LIBRARY": str(library.resolve()), "LLVM_PROFILE_FILE": str(runs / "%m.profraw")}
     for project in dict.fromkeys(project for project, _ in PROGRAMS):
-        subprocess.run(["dotnet", "build", "-c", "Release", "-v", "q", "-nologo", str(benchmarks / project)], check=True, env={**os.environ, "FERROUI_AVALONIA_LIBRARY": str(library.resolve())})
+        subprocess.run(["dotnet", "build", "-c", "Release", "-v", "q", "-nologo", str(benchmarks / project)], check=True, env={**os.environ, "FERROUI_DOTNET_LIBRARY": str(library.resolve())})
     for project, arguments in PROGRAMS:
         built = sorted((benchmarks / project / "bin" / "Release").glob(f"*/{Path(project).name}.dll"))
         subprocess.run(["dotnet", str(built[-1]), *arguments], cwd=folder, env=environment, check=True)

@@ -29,7 +29,7 @@ pub type Kept = *mut c_void;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompositionCalls {
-    /// Says what the stops in a list are now, with [`ferro_avalonia_composition_stops`], which takes the address that comes with it.
+    /// Says what the stops in a list are now, with [`ferro_dotnet_composition_stops`], which takes the address that comes with it.
     pub stops: unsafe extern "C" fn(*mut c_void, *mut c_void),
     /// Gives a handler a handle of what FerroUI has of it (`CompositionCustomVisualHandler`), which is its from then on.
     pub attach: unsafe extern "C" fn(*mut c_void, FerroHandle),
@@ -52,7 +52,7 @@ static CALLS: OnceLock<CompositionCalls> = OnceLock::new();
 /// # Safety
 /// `calls` points to a table of functions that live as long as the process.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_calls(calls: *const CompositionCalls) {
+pub unsafe extern "C" fn ferro_dotnet_composition_calls(calls: *const CompositionCalls) {
     // SAFETY: the caller's.
     let _ = CALLS.set(unsafe { *calls });
 }
@@ -113,7 +113,7 @@ impl GradientStopSource for Own {
 /// # Safety
 /// `into` is the address `stops` was called with, while it is called. `handles` has `count` handles, and `numbers` has `numbers_count` numbers.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_stops(
+pub unsafe extern "C" fn ferro_dotnet_composition_stops(
     into: *mut c_void,
     handles: *const FerroHandle,
     count: i64,
@@ -142,7 +142,7 @@ pub unsafe extern "C" fn ferro_avalonia_composition_stops(
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_gradient_brush_gradient_stops(this: FerroHandle, out: *mut Kept) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_composition_gradient_brush_gradient_stops(this: FerroHandle, out: *mut Kept) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -154,7 +154,7 @@ pub unsafe extern "C" fn ferro_avalonia_composition_gradient_brush_gradient_stop
 
 /// Has the stops of a gradient brush in a list of .NET from now on, which is asked for them when the brush is committed. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_composition_gradient_brush_set_gradient_stops(this: FerroHandle, value: Kept) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_composition_gradient_brush_set_gradient_stops(this: FerroHandle, value: Kept) -> FerroStatus {
     shim::run(|| {
         let own = Own::take(value)?;
         let source: Option<Rc<dyn GradientStopSource>> = if own.kept == 0 { None } else { Some(Rc::new(own)) };
@@ -217,7 +217,7 @@ impl ICompositionCustomVisualHandler for OwnHandler {
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_compositor_create_custom_visual(this: FerroHandle, handler: Kept, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_compositor_create_custom_visual(this: FerroHandle, handler: Kept, out: *mut FerroHandle) -> FerroStatus {
     let own = Own::take(handler);
     let made = |compositor: &Rc<Compositor>| -> Outcome<Rc<CompositionVisual>> {
         let own = own?;
@@ -233,7 +233,7 @@ pub unsafe extern "C" fn ferro_avalonia_compositor_create_custom_visual(this: Fe
 
 /// Sends a message to the handler of a custom visual, which gets it on the thread that draws with the next commit. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_composition_custom_visual_send_handler_message(this: FerroHandle, message: Kept) -> FerroStatus {
+pub extern "C" fn ferro_dotnet_composition_custom_visual_send_handler_message(this: FerroHandle, message: Kept) -> FerroStatus {
     shim::run(|| {
         let message = Own::take(message)?;
         let visual = CompositionCustomVisual::from_visual(&visual_of(this)?)
@@ -248,7 +248,7 @@ pub extern "C" fn ferro_avalonia_composition_custom_visual_send_handler_message(
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_custom_visual_handler_get_render_bounds(this: FerroHandle, out: *mut FerroBaseRect) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_composition_custom_visual_handler_get_render_bounds(this: FerroHandle, out: *mut FerroBaseRect) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -274,7 +274,7 @@ mod tests {
         let count = kept as usize - 1;
         let numbers: Vec<f64> = std::iter::once(count as f64).chain((0..count).flat_map(|at| [at as f64 / 4.0, f64::from(0xff00_0000 + at as u32)])).collect();
         // SAFETY: the address this was called with, and the memory of two vectors.
-        let status = unsafe { ferro_avalonia_composition_stops(into, vec![0; count].as_ptr(), count as i64, numbers.as_ptr(), numbers.len() as i64) };
+        let status = unsafe { ferro_dotnet_composition_stops(into, vec![0; count].as_ptr(), count as i64, numbers.as_ptr(), numbers.len() as i64) };
         assert_eq!(status, ferroui_capi::FERRO_OK);
     }
 
@@ -312,7 +312,7 @@ mod tests {
     fn an_object_of_an_application_is_freed_once_and_after_its_last_call() {
         let calls = CompositionCalls { stops, attach, message, frame, bounds, render, release };
         // SAFETY: functions of this module.
-        unsafe { ferro_avalonia_composition_calls(&calls) };
+        unsafe { ferro_dotnet_composition_calls(&calls) };
         let own = |number: usize| Own::take(number as Kept).ok().expect("the functions are set");
 
         let list = own(4);

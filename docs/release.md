@@ -493,9 +493,9 @@ Every side of a gate builds from sources and archives already on the machine. No
 - **The Android emulator** keeps the two applications of an earlier gate. When they were signed with another key, `adb install` fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`; uninstall `org.ferroui.framebenchmarks.base` and `.candidate` first.
 - **A scene that draws no frame in its time on a loaded machine** (the wall scene of a virtual machine takes seconds to its first frame) stops the gate. It may be run again once; a second failure is a finding.
 
-### 8.5 .NET 11 NuGet shims (`FerroUI.DotNet.*` and `FerroUI.SkiaSharp.*`)
+### 8.5 .NET 11 NuGet packages (`FerroUI.DotNet.*` and `FerroUI.SkiaSharp.*`)
 
-The binary-compatible `.NET 11` packages of FerroUI.DotNet and dual-track SkiaSharp v3 (`3.119.4`) & v4 (`4.159.0` + Skia Graphite) ship to NuGet.org and GitHub Releases through `.github/workflows/nuget.yml` (documented in detail in [docs/dotnet-native-packaging.md](dotnet-native-packaging.md)).
+The `.NET 11` packages of FerroUI.DotNet (a high-performance .NET UI framework) and dual-track SkiaSharp v3 (`3.119.4`) & v4 (`4.159.0` + Skia Graphite) ship to NuGet.org and GitHub Releases through `.github/workflows/nuget.yml` (documented in detail in [docs/dotnet-native-packaging.md](dotnet-native-packaging.md)).
 
 - **Single source of truth for versions:** `bindings/native-platforms.json` (`dotnet_package_version`, `skia_package_version`, `skia_v4_package_version`), synchronized with `bindings/dotnet/Directory.Build.props` and `bindings/skia/Directory.Build.props` via:
   ```sh
@@ -507,7 +507,7 @@ The binary-compatible `.NET 11` packages of FerroUI.DotNet and dual-track SkiaSh
 - **Pipeline stages:**
   1. `verify`: checks tag alignment against `bindings/native-platforms.json`, runs `nuget_packages.py check`, `readme-nuget-table.sh --check`, and `scripts/test_native_packaging.py` before launching platform runners.
   2. `native-desktop` (6 runners: `linux-x64`, `linux-arm64`, `win-x64`, `win-arm64`, `osx-arm64`, `osx-x64`) and `native-mobile-browser` (6 targets: `android-arm64`, `android-arm`, `android-x64`, `ios-arm64`, `iossimulator-arm64`, `browser-wasm`) build and verify `full` and slim zero-Skia native flavors with `scripts/native_build.py`.
-  3. `pack-nuget`: assembles all granular per-RID, OS-group, Desktop, `runtime.json`, slim flavor, and managed bait-and-switch `.nupkg` packages (both `FerroUI.SkiaSharp` v3 & v4) with `scripts/pack_nuget_suite.py`, verifies `0` upstream `libSkiaSharp` leakage, runs `FerroUI.SkiaSharp.Tests` and `FerroUI.Avalonia.Tests`, verifies SHA-256 checksums and bottom-up `(id, version)` topological DAG push order (`scripts/push_nuget_suite.py --dry-run`), and builds `ferroui-dotnet-nuget-<version>.tar.gz` + `.sha256`.
+  3. `pack-nuget`: assembles all granular per-RID, OS-group, Desktop, `runtime.json`, slim flavor, and managed `.nupkg` packages (including `FerroUI.SkiaSharp` v3 & v4) with `scripts/pack_nuget_suite.py`, verifies `0` upstream `libSkiaSharp` leakage, runs `FerroUI.SkiaSharp.Tests` and `FerroUI.DotNet.Tests`, verifies SHA-256 checksums and bottom-up `(id, version)` topological DAG push order (`scripts/push_nuget_suite.py --dry-run`), and builds `ferroui-dotnet-nuget-<version>.tar.gz` + `.sha256`.
   4. `smoke-test-nuget`: restores, runs, and publishes zero-Rust-toolchain `.NET 11` consumer apps (both FerroUI.DotNet + SkiaSharp v3 and standalone SkiaSharp v4 + Graphite) across `linux-x64`, `linux-arm64`, `win-x64`, and `osx-arm64`.
   5. `publish-nuget` (gated by the `nuget` GitHub environment + `NUGET_API_KEY` secret): pushes every `.nupkg` in bottom-up dependency order with `--skip-duplicate` and transient 429/5xx retries, creates or updates GitHub Release `dotnet-v<dotnet_package_version>` (marking `*-*` prereleases), and uploads the release archive, `.sha256`, `SHA256SUMS.txt`, and `nuget-release-manifest.json`.
 

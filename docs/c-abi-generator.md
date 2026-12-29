@@ -499,4 +499,4 @@ A binding gives the same results as the call: the operations are those of IEEE 7
 may be fused or reordered. Two things are the language's own: the last digit of a trigonometric function where its library is
 another one, and a cast of a number that the integer cannot hold, which Rust ends at the limit of the type. The .NET binding writes a member as an expression when its body and those of the
 functions it calls are expressions, else as statements or as a method that the members share
-(`bindings/dotnet/tools/FerroUI.Avalonia.Generator/AbiBinder.Pure.cs`).
+(`bindings/dotnet/tools/FerroUI.DotNet.Generator/AbiBinder.Pure.cs`).

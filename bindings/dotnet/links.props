@@ -2,7 +2,7 @@
   <!-- What exists in .NET only is upstream source, compiled unchanged: the files of third_party/Avalonia/src that each project links.
        Directory.Build.targets adds them to the compilation, and the generator writes nothing for the types they declare
        (docs/dotnet-architecture.md, section 4.5). -->
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Base'">
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'FerroUI.Base'">
     <Linked Include="Avalonia.Base/AvaloniaPropertyChangedExtensions.cs" />
     <Linked Include="Avalonia.Base/AvaloniaPropertyMetadata.cs" />
     <Linked Include="Avalonia.Base/ClassBindingManager.cs" />
@@ -84,9 +84,9 @@
     <Linked Include="Avalonia.Base/Utilities/WeakEventHandlerManager.cs" />
     <Linked Include="Avalonia.Base/Utilities/WeakEvents.cs" />
   </ItemGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls.ColorPicker'">
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'FerroUI.Controls.ColorPicker'">
   </ItemGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls'">
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'FerroUI.Controls'">
     <Linked Include="Avalonia.Controls/Converters/PlatformKeyGestureConverter.cs" />
     <Linked Include="Avalonia.Controls/Converters/StringFormatConverter.cs" />
     <Linked Include="Avalonia.Controls/DesktopApplicationExtensions.cs" />
@@ -102,68 +102,68 @@
     <Linked Include="Avalonia.Controls/Utils/CollectionChangedEventManager.cs" />
     <Linked Include="Avalonia.Controls/Utils/SelectingItemsControlSelectionAdapter.cs" />
   </ItemGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Dialogs'">
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'FerroUI.Dialogs'">
     <Linked Include="Avalonia.Dialogs/Internal/ChildFitter.cs" />
     <Linked Include="Avalonia.Dialogs/Internal/ResourceSelectorConverter.cs" />
     <Linked Include="Avalonia.Dialogs/ManagedFileChooser.cs" />
     <Linked Include="Avalonia.Dialogs/ManagedFileChooserOverwritePrompt.cs" />
-    <LinkedResource Include="Avalonia.Dialogs/AboutAvaloniaDialog.xaml" LogicalName="/AboutAvaloniaDialog.xaml" />
+    <FerroLinkedResource Include="FerroUI.Dialogs/AboutFerroDialog.xaml" LogicalName="/AboutFerroDialog.xaml" />
   </ItemGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Fonts.Inter'">
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'FerroUI.Fonts.Inter'">
     <Linked Include="Avalonia.Fonts.Inter/AppBuilderExtension.cs" />
-    <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-Bold.ttf" Address="/Assets/Inter-Bold.ttf" />
-    <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-Light.ttf" Address="/Assets/Inter-Light.ttf" />
-    <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-Medium.ttf" Address="/Assets/Inter-Medium.ttf" />
-    <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-Regular.ttf" Address="/Assets/Inter-Regular.ttf" />
-    <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-SemiBold.ttf" Address="/Assets/Inter-SemiBold.ttf" />
-    <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-Thin.ttf" Address="/Assets/Inter-Thin.ttf" />
+    <FerroLinkedAsset Include="FerroUI.Fonts.Inter/Assets/Inter-Bold.ttf" Address="/Assets/Inter-Bold.ttf" />
+    <FerroLinkedAsset Include="FerroUI.Fonts.Inter/Assets/Inter-Light.ttf" Address="/Assets/Inter-Light.ttf" />
+    <FerroLinkedAsset Include="FerroUI.Fonts.Inter/Assets/Inter-Medium.ttf" Address="/Assets/Inter-Medium.ttf" />
+    <FerroLinkedAsset Include="FerroUI.Fonts.Inter/Assets/Inter-Regular.ttf" Address="/Assets/Inter-Regular.ttf" />
+    <FerroLinkedAsset Include="FerroUI.Fonts.Inter/Assets/Inter-SemiBold.ttf" Address="/Assets/Inter-SemiBold.ttf" />
+    <FerroLinkedAsset Include="FerroUI.Fonts.Inter/Assets/Inter-Thin.ttf" Address="/Assets/Inter-Thin.ttf" />
   </ItemGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Browser'">
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'FerroUI.Browser'">
     <Linked Include="Browser/Avalonia.Browser/BrowserSingleViewLifetime.cs" />
   </ItemGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Headless'">
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'FerroUI.Headless'">
   </ItemGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.LinuxFramebuffer'">
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'FerroUI.LinuxFramebuffer'">
   </ItemGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Markup'">
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'FerroUI.Markup'">
   </ItemGroup>
 
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Markup.Xaml'">
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'FerroUI.Markup.Xaml'">
     <Linked Include="Markup/Avalonia.Markup.Xaml/EagerParentStackEnumerator.cs" />
     <Linked Include="Markup/Avalonia.Markup.Xaml/Extensions.cs" />
     <Linked Include="Markup/Avalonia.Markup.Xaml/XamlIl/Runtime/XamlIlParentStackProviderWrapper.cs" />
     <Linked Include="Markup/Avalonia.Markup.Xaml/XamlIl/Runtime/XamlIlRuntimeHelpers.cs" />
   </ItemGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.MicroCom'">
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'FerroUI.MicroCom'">
     <Linked Include="Avalonia.MicroCom/CallbackBase.cs" />
   </ItemGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.OpenGL'">
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'FerroUI.OpenGL'">
     <Linked Include="Avalonia.OpenGL/Egl/EglImage.cs" />
     <Linked Include="Avalonia.OpenGL/Egl/EglPlatformGraphics.cs" />
     <Linked Include="Avalonia.OpenGL/Egl/EglSurface.cs" />
   </ItemGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Remote.Protocol'">
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'FerroUI.Remote.Protocol'">
     <Linked Include="Avalonia.Remote.Protocol/DefaultMessageTypeResolver.cs" />
     <Linked Include="Avalonia.Remote.Protocol/EventStash.cs" />
     <Linked Include="Avalonia.Remote.Protocol/TcpTransportBase.cs" />
     <Linked Include="Avalonia.Remote.Protocol/TransportConnectionWrapper.cs" />
   </ItemGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Skia'">
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'FerroUI.Skia'">
     <Linked Include="Skia/Avalonia.Skia/Helpers/PixelFormatHelper.cs" />
     <Linked Include="Skia/Avalonia.Skia/SkiaSharpExtensions.cs" />
   </ItemGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Themes.Fluent'">
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'FerroUI.Themes.Fluent'">
   </ItemGroup>
 
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Themes.Simple'">
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'FerroUI.Themes.Simple'">
   </ItemGroup>
 
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Vulkan'">
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'FerroUI.Vulkan'">
   </ItemGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Wayland'">
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'FerroUI.Wayland'">
   </ItemGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Win32'">
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'FerroUI.Win32'">
   </ItemGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'FerroUI.Avalonia.SourceGenerators'">
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'FerroUI.DotNet.Generators'">
   </ItemGroup>
 </Project>

@@ -128,8 +128,8 @@ jobs:
       # features unify: it is tested by itself, as in the CI job.
       - name: Test
         run: |
-          cargo test --workspace --locked --no-fail-fast --lib --tests --exclude ferroui-render-backends-comparison --exclude ferroui-vello --exclude ferroui-avalonia-native --exclude 'ferroboard*' --exclude 'ferroribbon*'
-          cargo test --locked --no-fail-fast --lib -p ferroui-avalonia-native
+          cargo test --workspace --locked --no-fail-fast --lib --tests --exclude ferroui-render-backends-comparison --exclude ferroui-vello --exclude ferroui-dotnet-native --exclude 'ferroboard*' --exclude 'ferroribbon*'
+          cargo test --locked --no-fail-fast --lib -p ferroui-dotnet-native
       # The Vello backend and its comparison with the Skia backend apart, tried again twice at most, as
       # the CI job runs them: a scene of a GPU mode on the runner now and then comes out wholly
       # different (docs/porting/vello-backend.md, section 13 and C9); a scene that fails three

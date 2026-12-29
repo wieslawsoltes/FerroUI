@@ -15,7 +15,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use url::Url;
 
 /// The resource with the assets of a project.
-const ASSETS: &str = "!AvaloniaResources";
+const ASSETS: &str = "!FerroResources";
 /// What a resource has that .NET opens by its name.
 static BY_NAME: [u8; 1] = [0];
 
@@ -23,7 +23,7 @@ static BY_NAME: [u8; 1] = [0];
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblyCalls {
-    /// Finds the assembly of a name, or that of the question for no name, and says what it has ([`ferro_avalonia_assembly_is`]). It says nothing for none. The name
+    /// Finds the assembly of a name, or that of the question for no name, and says what it has ([`ferro_dotnet_assembly_is`]). It says nothing for none. The name
     /// is as an address has it, in lower case, whatever the case of that of the assembly.
     pub find: unsafe extern "C" fn(name: *const u8, length: i64, question: *mut c_void, into: *mut c_void),
     /// Answers a question with an assembly and what was found in it: an asset at a place of its memory, a resource by its name, or the addresses of several, each
@@ -42,9 +42,9 @@ static CALLS: OnceLock<AssemblyCalls> = OnceLock::new();
 /// # Safety
 /// `calls` points to a table of functions that live as long as the process.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_assembly_calls(calls: *const AssemblyCalls) {
+pub unsafe extern "C" fn ferro_dotnet_assembly_calls(calls: *const AssemblyCalls) {
     // A program may read an asset before it has an interface.
-    ferroui_base::language_binding::set_asset_scheme("avares");
+    ferroui_base::language_binding::set_asset_scheme("ferres");
     // SAFETY: the caller's.
     let _ = CALLS.set(unsafe { *calls });
 }
@@ -196,7 +196,7 @@ fn resource(assembly: *mut c_void, name: &str) -> Option<&'static [u8]> {
 /// # Safety
 /// `into` is what `find` came with; `object` is a handle that keeps the assembly, which belongs to FerroUI from now on; `names` has `length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_assembly_is(into: *mut c_void, object: *mut c_void, names: *const c_char, length: i64) {
+pub unsafe extern "C" fn ferro_dotnet_assembly_is(into: *mut c_void, object: *mut c_void, names: *const c_char, length: i64) {
     // SAFETY: the caller's.
     let names = unsafe { String::from_utf8_lossy(slice(names.cast(), length)) };
     let mut names = names.lines();
@@ -218,7 +218,7 @@ pub unsafe extern "C" fn ferro_avalonia_assembly_is(into: *mut c_void, object: *
 /// # Safety
 /// The texts have the UTF-8 bytes their lengths say, or are null, and `question` is what .NET takes the answer with.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_asset_find(uri: *const c_char, uri_length: i64, base_uri: *const c_char, base_uri_length: i64, question: *mut c_void, what: i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_asset_find(uri: *const c_char, uri_length: i64, base_uri: *const c_char, base_uri_length: i64, question: *mut c_void, what: i32) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let (uri, base) = unsafe { (shim::text(uri, uri_length)?, shim::text(base_uri, base_uri_length)?) };
@@ -231,7 +231,7 @@ fn is_by_name(bytes: &[u8]) -> bool {
     std::ptr::eq(bytes.as_ptr(), BY_NAME.as_ptr())
 }
 
-/// Answers a question ([`ferro_avalonia_asset_find`]).
+/// Answers a question ([`ferro_dotnet_asset_find`]).
 fn answer(address: &str, base: &str, question: *mut c_void, what: i32) -> Outcome<()> {
     let invalid = |error: &dyn std::fmt::Display| shim::failed_as(FERRO_INVALID_ARGUMENT, error);
     let uri = UriRef::parse(address).map_err(|error| invalid(&error))?;
@@ -282,7 +282,7 @@ fn answer(address: &str, base: &str, question: *mut c_void, what: i32) -> Outcom
 
 /// The addresses of the documents among the assets of an assembly of .NET.
 pub(crate) fn documents_in(assembly: &str) -> Vec<Url> {
-    let Ok(place) = UriRef::parse(&format!("avares://{}", assembly.replace(' ', "%20"))) else { return Vec::new() };
+    let Ok(place) = UriRef::parse(&format!("ferres://{}", assembly.replace(' ', "%20"))) else { return Vec::new() };
     let mut all = Question::new(Box::new(Resolver(std::ptr::null_mut())), None).assets(&place, None);
     all.retain(|address| address.path().to_ascii_lowercase().ends_with("xaml"));
     all
@@ -309,7 +309,7 @@ pub(crate) fn document_at(address: &Url) -> Option<String> {
 /// # Safety
 /// `name` has the UTF-8 bytes its length says, or is null.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_assets_forget(name: *const c_char, length: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_assets_forget(name: *const c_char, length: i64) -> FerroStatus {
     shim::run(|| {
         let resolver = Resolver(std::ptr::null_mut());
         if name.is_null() {
@@ -356,7 +356,7 @@ mod tests {
             if slice(name, length).eq_ignore_ascii_case(b"Own.Project") || slice(name, length) == b"a%20project" {
                 FOUND.fetch_add(1, Ordering::Relaxed);
                 let names = ["Own.Project"].into_iter().chain(resources().map(|(name, _)| name)).collect::<Vec<_>>().join("\n");
-                ferro_avalonia_assembly_is(into, std::ptr::null_mut(), names.as_ptr().cast(), names.len() as i64);
+                ferro_dotnet_assembly_is(into, std::ptr::null_mut(), names.as_ptr().cast(), names.len() as i64);
             }
         }
     }
@@ -374,7 +374,7 @@ mod tests {
     #[test]
     fn a_document_is_read_wherever_its_project_has_it() {
         // SAFETY: the functions live as long as the process.
-        unsafe { ferro_avalonia_assembly_calls(&AssemblyCalls { find, found, open, release }) };
+        unsafe { ferro_dotnet_assembly_calls(&AssemblyCalls { find, found, open, release }) };
         let mut read: Vec<_> = documents_in("Own.Project").iter().map(|address| (address.path().to_owned(), document_at(address))).collect();
         read.sort();
         let expected = [("/Documents/A%20wide.axaml", "wide"), ("/Documents/Card.axaml", "card"), ("/Views/Other.axaml", "other")];
@@ -383,7 +383,7 @@ mod tests {
 
         // An assembly is there once, whatever the case of its name and however it is written, and is found again once it was forgotten.
         forget(None);
-        for (address, names) in [("avares://own.project/Views/Other.axaml", ["Own.Project", "own.project"]), ("avares://a%20project/Views/Other.axaml", ["A Project", "a%20project"])] {
+        for (address, names) in [("ferres://own.project/Views/Other.axaml", ["Own.Project", "own.project"]), ("ferres://a%20project/Views/Other.axaml", ["A Project", "a%20project"])] {
             for name in names {
                 let before = FOUND.load(Ordering::Relaxed);
                 assert_eq!(document_at(&Url::parse(address).unwrap()).as_deref(), Some("other"));
@@ -397,7 +397,7 @@ mod tests {
     fn forget(name: Option<&str>) {
         let (at, length) = name.map_or((std::ptr::null(), 0), |name| (name.as_ptr().cast(), name.len() as i64));
         // SAFETY: the bytes of the name live through the call.
-        assert_eq!(unsafe { ferro_avalonia_assets_forget(at, length) }, ferroui_capi::FERRO_OK);
+        assert_eq!(unsafe { ferro_dotnet_assets_forget(at, length) }, ferroui_capi::FERRO_OK);
     }
 
     #[test]

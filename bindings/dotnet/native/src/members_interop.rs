@@ -51,7 +51,7 @@ pub(crate) fn follow(task: &ServerJobTask<()>, told: Told) {
 /// # Safety
 /// `completed_release` takes the data once.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_compositor_try_get_composition_gpu_interop(
+pub unsafe extern "C" fn ferro_dotnet_compositor_try_get_composition_gpu_interop(
     this: FerroHandle,
     completed: Completed,
     completed_data: *mut c_void,
@@ -94,8 +94,8 @@ macro_rules! kinds {
 }
 
 kinds! {
-    ferro_avalonia_i_composition_gpu_interop_supported_image_handle_types supported_image_handle_types;
-    ferro_avalonia_i_composition_gpu_interop_supported_semaphore_types supported_semaphore_types;
+    ferro_dotnet_i_composition_gpu_interop_supported_image_handle_types supported_image_handle_types;
+    ferro_dotnet_i_composition_gpu_interop_supported_semaphore_types supported_semaphore_types;
 }
 
 /// Writes the formats of a dma-buf that can be imported, each with its layout; none are `present` where the renderer cannot name them. UI thread only.
@@ -103,7 +103,7 @@ kinds! {
 /// # Safety
 /// `buffer` has room for `capacity` formats; `count` and `present` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_composition_gpu_interop_supported_dma_buf_formats(
+pub unsafe extern "C" fn ferro_dotnet_i_composition_gpu_interop_supported_dma_buf_formats(
     this: FerroHandle,
     buffer: *mut FerroBasePlatformGraphicsDrmFormat,
     capacity: i64,
@@ -154,8 +154,8 @@ macro_rules! devices {
 }
 
 devices! {
-    ferro_avalonia_i_composition_gpu_interop_device_luid ferro_avalonia_i_composition_gpu_interop_set_device_luid device_luid set_device_luid;
-    ferro_avalonia_i_composition_gpu_interop_device_uuid ferro_avalonia_i_composition_gpu_interop_set_device_uuid device_uuid set_device_uuid;
+    ferro_dotnet_i_composition_gpu_interop_device_luid ferro_dotnet_i_composition_gpu_interop_set_device_luid device_luid set_device_luid;
+    ferro_dotnet_i_composition_gpu_interop_device_uuid ferro_dotnet_i_composition_gpu_interop_set_device_uuid device_uuid set_device_uuid;
 }
 
 // ---- what is imported --------------------------------------------------------------------------------------------------
@@ -223,7 +223,7 @@ pub(crate) unsafe fn dma_buf_of(
 /// The texts and lists have as many items as their lengths say where there are any; `out` can be written.
 #[allow(clippy::too_many_arguments)]
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_composition_gpu_interop_import_image(
+pub unsafe extern "C" fn ferro_dotnet_i_composition_gpu_interop_import_image(
     this: FerroHandle,
     handle: isize,
     has_handle_descriptor: bool,
@@ -287,7 +287,7 @@ pub unsafe extern "C" fn ferro_avalonia_i_composition_gpu_interop_import_image(
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_composition_gpu_interop_import_shared_image(this: FerroHandle, image: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_dotnet_i_composition_gpu_interop_import_shared_image(this: FerroHandle, image: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
@@ -302,7 +302,7 @@ pub unsafe extern "C" fn ferro_avalonia_i_composition_gpu_interop_import_shared_
 /// # Safety
 /// `handle_descriptor` has `handle_descriptor_length` bytes where there is one; `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_i_composition_gpu_interop_import_semaphore(
+pub unsafe extern "C" fn ferro_dotnet_i_composition_gpu_interop_import_semaphore(
     this: FerroHandle,
     handle: isize,
     has_handle_descriptor: bool,
@@ -342,8 +342,8 @@ macro_rules! imported {
 }
 
 imported! {
-    ferro_avalonia_i_composition_gpu_imported_object_import_completed import_completed;
-    ferro_avalonia_i_composition_gpu_imported_object_dispose_async dispose_async;
+    ferro_dotnet_i_composition_gpu_imported_object_import_completed import_completed;
+    ferro_dotnet_i_composition_gpu_imported_object_dispose_async dispose_async;
 }
 
 // ---- a surface that shows an image -------------------------------------------------------------------------------------
@@ -362,7 +362,7 @@ fn semaphore_of(handle: FerroHandle) -> Outcome<Rc<dyn ICompositionImportedGpuSe
 /// # Safety
 /// `completed_release` takes the data once.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_drawing_surface_update_async(
+pub unsafe extern "C" fn ferro_dotnet_composition_drawing_surface_update_async(
     this: FerroHandle,
     image: FerroHandle,
     completed: Completed,
@@ -378,12 +378,12 @@ pub unsafe extern "C" fn ferro_avalonia_composition_drawing_surface_update_async
 }
 
 /// Has a surface show what is in an image, whose mutex the renderer takes with one key and gives back with the other. Calls as
-/// [`ferro_avalonia_composition_drawing_surface_update_async`] does. UI thread only.
+/// [`ferro_dotnet_composition_drawing_surface_update_async`] does. UI thread only.
 ///
 /// # Safety
 /// `completed_release` takes the data once.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_drawing_surface_update_with_keyed_mutex_async(
+pub unsafe extern "C" fn ferro_dotnet_composition_drawing_surface_update_with_keyed_mutex_async(
     this: FerroHandle,
     image: FerroHandle,
     acquire_index: u32,
@@ -401,12 +401,12 @@ pub unsafe extern "C" fn ferro_avalonia_composition_drawing_surface_update_with_
 }
 
 /// Has a surface show what is in an image, after one semaphore and before the other, which the renderer signals. Calls as
-/// [`ferro_avalonia_composition_drawing_surface_update_async`] does. UI thread only.
+/// [`ferro_dotnet_composition_drawing_surface_update_async`] does. UI thread only.
 ///
 /// # Safety
 /// `completed_release` takes the data once.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_drawing_surface_update_with_semaphores_async(
+pub unsafe extern "C" fn ferro_dotnet_composition_drawing_surface_update_with_semaphores_async(
     this: FerroHandle,
     image: FerroHandle,
     wait_for_semaphore: FerroHandle,
@@ -425,12 +425,12 @@ pub unsafe extern "C" fn ferro_avalonia_composition_drawing_surface_update_with_
 }
 
 /// Has a surface show what is in an image, after one semaphore has a value and before the other gets one. Calls as
-/// [`ferro_avalonia_composition_drawing_surface_update_async`] does. UI thread only.
+/// [`ferro_dotnet_composition_drawing_surface_update_async`] does. UI thread only.
 ///
 /// # Safety
 /// `completed_release` takes the data once.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_composition_drawing_surface_update_with_timeline_semaphores_async(
+pub unsafe extern "C" fn ferro_dotnet_composition_drawing_surface_update_with_timeline_semaphores_async(
     this: FerroHandle,
     image: FerroHandle,
     wait_for_semaphore: FerroHandle,
@@ -544,7 +544,7 @@ pub mod tests {
         let (name, mut image) = ("DmaBuf", 0);
         // SAFETY: the lengths are those of what they are given with.
         let status = unsafe {
-            ferro_avalonia_i_composition_gpu_interop_import_image(
+            ferro_dotnet_i_composition_gpu_interop_import_image(
                 interop, 7, true, name.as_ptr().cast(), name.len() as i64, 20, 10, 1, 800, 16, true, false, 0, true, 5, 6, planes, true, fds.as_ptr(),
                 fds.len() as i64, false, std::ptr::null(), 0, false, std::ptr::null(), 0, &mut image,
             )
@@ -592,14 +592,14 @@ pub mod tests {
         let (mut text, mut length) = ([0u8; 16], 0);
         // SAFETY: the lengths are those of what they are given with, here and below.
         unsafe {
-            assert_eq!(ferro_avalonia_i_composition_gpu_interop_supported_image_handle_types(interop, text.as_mut_ptr().cast(), 16, &mut length), FERRO_OK);
+            assert_eq!(ferro_dotnet_i_composition_gpu_interop_supported_image_handle_types(interop, text.as_mut_ptr().cast(), 16, &mut length), FERRO_OK);
             assert_eq!(&text[..length as usize], b"First\0Second");
             let (mut formats, mut count, mut present) = ([FerroBasePlatformGraphicsDrmFormat::from_rust(&PlatformGraphicsDrmFormat::new(0, 0)); 2], 0, false);
-            let formats_of = ferro_avalonia_i_composition_gpu_interop_supported_dma_buf_formats;
+            let formats_of = ferro_dotnet_i_composition_gpu_interop_supported_dma_buf_formats;
             assert_eq!(formats_of(interop, formats.as_mut_ptr(), 1, &mut count, &mut present), FERRO_BUFFER_TOO_SMALL);
             assert_eq!(formats_of(interop, formats.as_mut_ptr(), 2, &mut count, &mut present), FERRO_OK);
             assert_eq!((present, count, formats[1].format, formats[1].modifier), (true, 2, 3, 4));
-            let (mut bytes, luid, set) = ([0u8; 8], ferro_avalonia_i_composition_gpu_interop_device_luid, ferro_avalonia_i_composition_gpu_interop_set_device_luid);
+            let (mut bytes, luid, set) = ([0u8; 8], ferro_dotnet_i_composition_gpu_interop_device_luid, ferro_dotnet_i_composition_gpu_interop_set_device_luid);
             assert_eq!(luid(interop, bytes.as_mut_ptr(), 8, &mut count, &mut present), FERRO_OK);
             assert!(!present);
             assert_eq!(set(interop, true, [1u8, 2].as_ptr(), 2), FERRO_OK);
@@ -620,8 +620,8 @@ pub mod tests {
         let image = image_handle(Rc::new(Image));
         // SAFETY: the cell outlives both calls, which end at once.
         unsafe {
-            assert_eq!(ferro_avalonia_i_composition_gpu_imported_object_import_completed(image, Some(ended), data, None), FERRO_OK);
-            assert_eq!(ferro_avalonia_i_composition_gpu_imported_object_dispose_async(image, Some(ended), data, None), FERRO_OK);
+            assert_eq!(ferro_dotnet_i_composition_gpu_imported_object_import_completed(image, Some(ended), data, None), FERRO_OK);
+            assert_eq!(ferro_dotnet_i_composition_gpu_imported_object_dispose_async(image, Some(ended), data, None), FERRO_OK);
         }
         assert_eq!(*ends.borrow(), [(FERRO_INVALID_STATE, 0), (FERRO_OK, 0)]);
         opaque::ferro_opaque_release(image);

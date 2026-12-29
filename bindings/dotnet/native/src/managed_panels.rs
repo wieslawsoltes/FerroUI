@@ -46,7 +46,7 @@ impl ManagedPanel {
 }
 
 ferroui_base::ferro_thread_local! {
-    /// The containers a panel of .NET answers with (`ferro_avalonia_panel_give`).
+    /// The containers a panel of .NET answers with (`ferro_dotnet_panel_give`).
     static GIVEN: RefCell<Vec<Ref<Control>>> = const { RefCell::new(Vec::new()) };
 }
 
@@ -117,7 +117,7 @@ pub(crate) unsafe fn patch(table: *mut u8, hooks: u32) {
 /// # Safety
 /// `containers` has `count` handles.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_panel_give(containers: *const FerroHandle, count: i32) {
+pub unsafe extern "C" fn ferro_dotnet_panel_give(containers: *const FerroHandle, count: i32) {
     let count = if containers.is_null() { 0 } else { count.max(0) as usize };
     // SAFETY: the caller's.
     let given = (0..count).filter_map(|at| object_of(unsafe { *containers.add(at) })?.cast::<Control>()).collect();
