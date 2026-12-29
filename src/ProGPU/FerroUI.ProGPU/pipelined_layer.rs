@@ -930,6 +930,7 @@ impl Inner {
         }
         match first_error {
             None => {
+                self.failed.set(false);
                 if let Some(tex) = &self.texture {
                     tex.changed();
                     self.has_rendered_once.set(true);
@@ -1045,6 +1046,7 @@ impl Inner {
             }
             match recording.render(engine, texture.view(), tw, th, self.has_rendered_once.get()) {
                 Ok(()) => {
+                    self.failed.set(false);
                     texture.changed();
                     self.has_rendered_once.set(true);
                     if let (Some((dst, dst_view, cw, ch, needs_clear)), Some(gpu)) = (deferred_resize_copy, &self.gpu) {

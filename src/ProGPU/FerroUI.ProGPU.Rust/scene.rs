@@ -841,6 +841,49 @@ impl SceneBuilder {
         )
     }
 
+    /// Adds a reusable path batch resource (`PROGPU_NATIVE_SCENE_RESOURCE_PATH_BATCH`) that can
+    /// be drawn multiple times across disjoint scissor slices without duplicating path segments.
+    pub fn add_path_resource(
+        &mut self,
+        paths: &[progpu_native_scene_path_fill],
+        segments: &[progpu_native_path_segment],
+    ) -> Result<u32, SceneBuildError> {
+        if paths.is_empty() || segments.is_empty() {
+            return Err(Self::err("add_path_resource", 1));
+        }
+        let (p_off, p_sz) = self.arena_append(slice_as_bytes(paths));
+        let (a_off, a_sz) = self.arena_append(slice_as_bytes(segments));
+        self.push_resource(
+            "add_path_resource",
+            PROGPU_NATIVE_SCENE_RESOURCE_PATH_BATCH,
+            PROGPU_NATIVE_SCENE_RECORD_REQUIRED,
+            (p_off, p_sz),
+            (a_off, a_sz),
+        )
+    }
+
+    /// Emits a `DRAW_PATH` command referencing an already-uploaded `PATH_BATCH` resource.
+    pub fn draw_path_resource(
+        &mut self,
+        path_resource_index: u32,
+        brush_indices: &[u32],
+        bounds: progpu_native_image_rect,
+        state_index: u32,
+    ) -> Result<(), SceneBuildError> {
+        if !finite_rect(bounds) || path_resource_index as usize >= self.resources.len() {
+            return Err(Self::err("draw_path_resource", 1));
+        }
+        let (c_off, c_sz) = self.append_draw_brushes(brush_indices);
+        self.push_command(
+            "draw_path_resource",
+            PROGPU_NATIVE_SCENE_COMMAND_DRAW_PATH,
+            PROGPU_NATIVE_SCENE_RECORD_REQUIRED,
+            (state_index, path_resource_index),
+            (c_off, c_sz),
+            bounds,
+        )
+    }
+
     /// Fills paths.
     pub fn draw_paths(
         &mut self,
