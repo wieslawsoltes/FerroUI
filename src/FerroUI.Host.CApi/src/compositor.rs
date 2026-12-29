@@ -566,24 +566,11 @@ impl HostTarget {
 
         if surfaces.is_empty() || host_window.is_headless {
             // Headless windows always expose deterministic offscreen pixel readback;
-            // if a headless surface exists too we mirror to it when presenting.
+            // hardware backends such as Direct2D require an OS HWND for `create_surface`,
+            // so route headless windows directly to `TargetBacking::Offscreen`.
             let dpi = Vector::new(96.0 * (scale as f64), 96.0 * (scale as f64));
             let offscreen =
                 renderer.create_offscreen_with_dpi(PixelSize::new(w as i32, h as i32), dpi);
-            if !surfaces.is_empty() {
-                let surface = renderer.create_surface(&surfaces, phys, scale as f64);
-                return Ok(Self::new_common(
-                    compositor_handle,
-                    renderer,
-                    TargetBacking::Window {
-                        surface,
-                        shadow_offscreen: Some(offscreen),
-                    },
-                    w,
-                    h,
-                    scale,
-                ));
-            }
             return Ok(Self::new_common(
                 compositor_handle,
                 renderer,
