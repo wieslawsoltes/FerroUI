@@ -809,40 +809,50 @@ check("Data Validation displays DataAnnotations and setter exception errors and 
 }, { size: LARGER_SIZE });
 
 check("Dialogs: window dialogs open, render, close and reopen without Invalid Owner", async (page) => {
+    const withTimeout = (label, promise, ms = 20_000) => Promise.race([
+        promise,
+        sleep(ms).then(() => { throw new Error(`timed out after ${ms} ms in Dialogs step: ${label}`); }),
+    ]);
     const findPopupTargets = async () => {
-        const res = await page.browserSend("Target.getTargets");
+        const res = await withTimeout("Target.getTargets", page.browserSend("Target.getTargets"));
         return (res?.targetInfos ?? []).filter((t) => t.type === "page" && Boolean(t.openerId));
     };
-    const waitForPopups = async (expectedCount, timeout = 15_000) => {
+    const waitForPopups = async (expectedCount, label = "", timeout = 20_000) => {
         for (const end = Date.now() + timeout; Date.now() < end; await sleep(100)) {
             const popups = await findPopupTargets();
             if (popups.length === expectedCount) { return popups; }
         }
-        throw new Error(`expected ${expectedCount} popup target(s), got ${(await findPopupTargets()).length}`);
+        throw new Error(`expected ${expectedCount} popup target(s)${label ? ` (${label})` : ""}, got ${(await findPopupTargets()).length}`);
     };
-    const inspectPopup = async (targetId) => {
-        const attached = await page.send("Target.attachToTarget", { targetId, flatten: true });
+    const inspectPopup = async (targetId, label = "popup") => {
+        const attached = await withTimeout(`attach ${label}`, page.send("Target.attachToTarget", { targetId, flatten: true }));
+        assert(!attached.error && attached.sessionId, `failed to attach ${label}: ${JSON.stringify(attached)}`);
         const sid = attached.sessionId;
-        await page.send("Runtime.enable", {}, sid);
-        await page.send("Page.enable", {}, sid);
+        await withTimeout(`Runtime.enable ${label}`, page.send("Runtime.enable", {}, sid));
+        await withTimeout(`Page.enable ${label}`, page.send("Page.enable", {}, sid));
         try {
+            let hasCanvas = false;
+            for (const end = Date.now() + 15_000; Date.now() < end; await sleep(100)) {
+                const res = await withTimeout(`canvas check ${label}`, page.send("Runtime.evaluate", {
+                    expression: "Boolean(document.querySelector('canvas'))",
+                    returnByValue: true,
+                }, sid));
+                if (res?.result?.value === true) { hasCanvas = true; break; }
+            }
+            assert(hasCanvas, `${label} must render a <canvas>`);
+            await sleep(250);
             let png;
-            for (const end = Date.now() + 10_000; Date.now() < end; await sleep(150)) {
-                const shot = await page.send("Page.captureScreenshot", { format: "png" }, sid);
+            for (const end = Date.now() + 15_000; Date.now() < end; await sleep(200)) {
+                const shot = await withTimeout(`screenshot ${label}`, page.send("Page.captureScreenshot", { format: "png" }, sid));
                 if (shot?.data) {
                     png = decodePng(Buffer.from(shot.data, "base64"));
                     if (distinctColours(png) >= 3) { break; }
                 }
             }
-            const hasCanvas = await page.send("Runtime.evaluate", {
-                expression: "Boolean(document.querySelector('canvas'))",
-                returnByValue: true,
-            }, sid);
-            assert(hasCanvas?.result?.value === true, "dialog popup must render a <canvas>");
-            assert(png && distinctColours(png) >= 3, `dialog popup rendered too few colours (${png ? distinctColours(png) : 0})`);
+            assert(png && distinctColours(png) >= 3, `${label} rendered too few colours (${png ? distinctColours(png) : 0})`);
             return { width: png.width, height: png.height };
         } finally {
-            await page.send("Target.detachFromTarget", { sessionId: sid }).catch(() => {});
+            await withTimeout(`detach ${label}`, page.send("Target.detachFromTarget", { sessionId: sid }), 5_000).catch(() => {});
         }
     };
 
@@ -857,39 +867,42 @@ check("Dialogs: window dialogs open, render, close and reopen without Invalid Ow
     for (const buttonName of ["DecoratedWindow", "Dialog", "DecoratedWindowDialog", "DialogNoTaskbar", "OwnedWindow", "OwnedWindowNoTaskbar", "Dialog"]) {
         const btn = await page.element(`${buttonName} button`, (e) => e.name === buttonName && inContent(e));
         await page.clickElement(btn);
-        const popups = await waitForPopups(1);
-        await inspectPopup(popups[0].targetId);
-        await page.send("Target.closeTarget", { targetId: popups[0].targetId });
-        await waitForPopups(0);
+        const popups = await waitForPopups(1, buttonName);
+        await inspectPopup(popups[0].targetId, buttonName);
+        await withTimeout(`close ${buttonName}`, page.browserSend("Target.closeTarget", { targetId: popups[0].targetId }));
+        await waitForPopups(0, `close ${buttonName}`);
         await page.drawn();
     }
 
     // 1b. Open Dialog, open a nested Dialog from inside it (exercises BrowserWindowImpl::as_window_base_impl
     // and popup-opener userActivation forwarding), then close both via their in-window "Click to close" buttons.
-    const clickPopupAt = async (targetId, x, y) => {
-        const attached = await page.send("Target.attachToTarget", { targetId, flatten: true });
+    const clickPopupAt = async (targetId, x, y, label) => {
+        const attached = await withTimeout(`attach ${label}`, page.send("Target.attachToTarget", { targetId, flatten: true }));
+        assert(!attached.error && attached.sessionId, `failed to attach ${label}: ${JSON.stringify(attached)}`);
         const sid = attached.sessionId;
         try {
-            await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y }, sid);
-            await page.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 }, sid);
-            await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 }, sid);
+            await withTimeout(`mouseMoved ${label}`, page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y }, sid));
+            await withTimeout(`mousePressed ${label}`, page.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 }, sid));
+            // Clicking "Click to close" closes the popup synchronously inside pointerup, which may
+            // detach the DevTools target session before Input.dispatchMouseEvent replies.
+            await withTimeout(`mouseReleased ${label}`, page.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 }, sid));
         } finally {
-            await page.send("Target.detachFromTarget", { sessionId: sid }).catch(() => {});
+            await withTimeout(`detach ${label}`, page.send("Target.detachFromTarget", { sessionId: sid }), 5_000).catch(() => {});
         }
     };
     {
         const dialogBtn = await page.element("Dialog button (nested)", (e) => e.name === "Dialog" && inContent(e));
         await page.clickElement(dialogBtn);
-        const [first] = await waitForPopups(1);
-        const firstBox = await inspectPopup(first.targetId);
-        await clickPopupAt(first.targetId, Math.round(firstBox.width / 2), 68);
-        const twoPopups = await waitForPopups(2);
+        const [first] = await waitForPopups(1, "nested outer");
+        const firstBox = await inspectPopup(first.targetId, "nested outer");
+        await clickPopupAt(first.targetId, Math.round(firstBox.width / 2), 68, "open nested Dialog");
+        const twoPopups = await waitForPopups(2, "nested inner");
         const second = twoPopups.find((p) => p.targetId !== first.targetId);
-        const secondBox = await inspectPopup(second.targetId);
-        await clickPopupAt(second.targetId, Math.round(secondBox.width / 2), 36);
-        await waitForPopups(1);
-        await clickPopupAt(first.targetId, Math.round(firstBox.width / 2), 36);
-        await waitForPopups(0);
+        const secondBox = await inspectPopup(second.targetId, "nested inner");
+        await clickPopupAt(second.targetId, Math.round(secondBox.width / 2), 36, "close nested inner");
+        await waitForPopups(1, "after closing nested inner");
+        await clickPopupAt(first.targetId, Math.round(firstBox.width / 2), 36, "close nested outer");
+        await waitForPopups(0, "after closing nested outer");
         await page.drawn();
     }
 
