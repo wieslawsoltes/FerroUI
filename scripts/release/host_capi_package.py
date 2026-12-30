@@ -241,10 +241,12 @@ def build_rid(
     if crate_type == "cdylib":
         if "apple" in target:
             env["FERROUI_HOST_CAPI_EXPORT_LIST"] = str(export_files["apple"])
-        elif "linux" in target or "android" in target:
-            env["FERROUI_HOST_CAPI_VERSION_SCRIPT"] = str(export_files["elf"])
         elif "windows-msvc" in target:
             env["FERROUI_HOST_CAPI_DEF_FILE"] = str(export_files["msvc"])
+        # On ELF targets (Linux/Android), rustc already passes its own anonymous
+        # --version-script restricting cdylib dynamic exports to #[no_mangle] pub extern "C"
+        # symbols. Passing a second --version-script fails on GNU ld (linux-arm64:
+        # "anonymous version tag cannot be combined with other version tags") and warns on lld.
 
     if "android" in target:
         clang, clangxx, ar = detect_android_ndk_clang(target)
