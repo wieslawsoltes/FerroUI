@@ -226,6 +226,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Control {
     })
     .for_every_property();
 
+    #[optimize(speed)]
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         const HANDLER: PropertyChangeHandler = PropertyChangeHandler::Control;
         // Most changes are for none of the handlers from `StyledElement` to this one.
@@ -267,6 +268,7 @@ impl VisualImpl for Control {
         Self::parent_resize_changes_drawing(this, old, new)
     }
 
+    #[optimize(speed)]
     fn on_attached_to_visual_tree_core(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree_core(this, e);
 
@@ -275,6 +277,7 @@ impl VisualImpl for Control {
         this.schedule_on_loaded_core();
     }
 
+    #[optimize(speed)]
     fn on_detached_from_visual_tree_core(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree_core(this, e);
 
@@ -501,6 +504,7 @@ impl Control {
         rare: RareCell::new(),
     });
 
+    #[optimize(speed)]
     pub fn new() -> Ref<Self> {
         instantiate!(Self::construct())
     }

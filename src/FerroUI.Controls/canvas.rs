@@ -64,6 +64,7 @@ impl LayoutableImpl for Canvas {
         Some(ferroui_base::layout::MeasureHold::ANY)
     }
 
+    #[optimize(speed)]
     fn measure_override(this: &Self, _available_size: Size) -> Size {
         let available_size = Size::new(f64::INFINITY, f64::INFINITY);
 
@@ -74,6 +75,7 @@ impl LayoutableImpl for Canvas {
         Size::default()
     }
 
+    #[optimize(speed)]
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         // The reference arranges every child, which reads two to four properties of each to find
         // that it stays where it is. What a child is placed by is its offsets, its desired size
