@@ -542,6 +542,8 @@ pub struct LogEntryDto {
     pub level: String,
     pub area: String,
     pub message: String,
+    #[serde(default)]
+    pub timestamp_ms: u64,
 }
 
 /// Screenshot response payload (PNG bytes encoded as base64 on the wire).
@@ -699,6 +701,10 @@ pub enum Command {
     SetWindowBounds {
         #[serde(default)]
         window_id: Option<NodeId>,
+        #[serde(default)]
+        x: Option<f64>,
+        #[serde(default)]
+        y: Option<f64>,
         width: f64,
         height: f64,
     },

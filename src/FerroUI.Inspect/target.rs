@@ -8,17 +8,21 @@ use crate::{check_visual, display_value, Highlight, Inspector, NodeId, TreeKind}
 use ferroui_base::input::InputElement;
 use ferroui_base::styling::ThemeVariant;
 use ferroui_base::{
-    FerroObject, FerroPropertyRegistry, Rect, Ref, Size, StyledElement, Visual, WeakRef,
+    FerroObject, FerroPropertyRegistry, Point, Rect, Ref, Size, StyledElement, Visual, WeakRef,
 };
 use ferroui_controls::automation::peers::{
     AutomationControlType, AutomationLandmarkType, AutomationPeer, ControlAutomationPeer,
 };
 use ferroui_controls::automation::provider::{
-    IExpandCollapseProvider, IInvokeProvider, IRangeValueProvider, ISelectionItemProvider,
-    ITextProvider, IToggleProvider, IValueProvider, ToggleState,
+    IExpandCollapseProvider, IInvokeProvider, IRangeValueProvider, IScrollProvider,
+    ISelectionItemProvider, ISelectionProvider, ITextProvider, IToggleProvider, IValueProvider,
+    ScrollAmount, ToggleState,
 };
-use ferroui_controls::automation::{AutomationError, ExpandCollapseState};
-use ferroui_controls::{Application, Control, TextBox, TopLevel, Window};
+use ferroui_controls::automation::{AutomationError, AutomationProperties, ExpandCollapseState};
+use ferroui_controls::{
+    Control, MenuItem, MenuItemToggleType, ProgressBar, ProgressRing, TextBlock, TextBox,
+    ToggleSwitch, TopLevel, Window,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::cell::RefCell;
@@ -26,6 +30,10 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 pub type InspectResult<T> = Result<T, String>;
+
+fn is_false(v: &bool) -> bool {
+    !*v
+}
 
 #[derive(Clone, Debug)]
 pub struct Node {
@@ -104,6 +112,18 @@ pub struct SemanticNode {
     pub is_hit_test_visible: bool,
     pub opacity: f64,
     pub z_index: i32,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub required: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub has_popup: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub multiselectable: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub is_popup: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub orientation: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub range_step: Option<f64>,
 }
 
 /// Single-RTT atomic snapshot of a FerroUI top-level window for CDP bridges and test harnesses.
@@ -128,16 +148,20 @@ pub fn aria_role_for_peer(peer: &AutomationPeer) -> &'static str {
     if peer.get_heading_level() > 0 {
         return "heading";
     }
-    if let Some(owner) = peer
+    let owner = peer
         .to_ref()
         .cast::<ControlAutomationPeer>()
-        .and_then(|p| p.try_owner())
-    {
-        if owner.get_type().name() == "ToggleSwitch" {
+        .and_then(|p| p.try_owner());
+    if let Some(owner) = &owner {
+        if owner.cast::<ToggleSwitch>().is_some() || owner.get_type().name() == "ToggleSwitch" {
             return "switch";
         }
     }
     let has_toggle = peer.get_provider::<dyn IToggleProvider>().is_some();
+    let menu_item_toggle = owner
+        .as_ref()
+        .and_then(|o| o.cast::<MenuItem>())
+        .map(|m| m.toggle_type());
     let role = match peer.get_automation_control_type() {
         AutomationControlType::Button | AutomationControlType::SplitButton => Some("button"),
         AutomationControlType::CheckBox => Some("checkbox"),
@@ -150,6 +174,11 @@ pub fn aria_role_for_peer(peer: &AutomationPeer) -> &'static str {
         AutomationControlType::Image => Some("img"),
         AutomationControlType::Menu => Some("menu"),
         AutomationControlType::MenuBar => Some("menubar"),
+        AutomationControlType::MenuItem
+            if menu_item_toggle == Some(MenuItemToggleType::Radio) =>
+        {
+            Some("menuitemradio")
+        }
         AutomationControlType::MenuItem if has_toggle => Some("menuitemcheckbox"),
         AutomationControlType::MenuItem => Some("menuitem"),
         AutomationControlType::ProgressBar => Some("progressbar"),
@@ -197,6 +226,89 @@ pub fn aria_role_for_peer(peer: &AutomationPeer) -> &'static str {
     }
 }
 
+/// Discovered open `PopupRoot` top-level with its window-relative logical DIP offset and monotonic z-boost.
+pub(crate) struct PopupEntry {
+    pub(crate) top: Ref<TopLevel>,
+    pub(crate) visual: Ref<Visual>,
+    pub(crate) object: Ref<FerroObject>,
+    pub(crate) offset_x: f64,
+    pub(crate) offset_y: f64,
+    pub(crate) z_boost: i32,
+}
+
+/// Transitively collects all open `PopupRoot` top-levels rooted at `root_top` (including nested
+/// submenus and popups inside flyouts) in stacking order with window-relative DIP offsets.
+pub(crate) fn collect_popup_roots(root_top: &Ref<TopLevel>) -> Vec<PopupEntry> {
+    let root_scale = root_top.render_scaling().max(0.1);
+    let root_screen = root_top.point_to_screen(Point::new(0.0, 0.0));
+    let mut visited: Vec<Ref<TopLevel>> = vec![root_top.clone()];
+    let mut queue: std::collections::VecDeque<Ref<TopLevel>> = std::collections::VecDeque::new();
+    queue.push_back(root_top.clone());
+    let mut result = Vec::new();
+    let mut level = 0i32;
+
+    while let Some(owner) = queue.pop_front() {
+        for popup in owner.opened_popups() {
+            let Some(popup_top) = popup
+                .host()
+                .and_then(|h| h.as_popup_root())
+                .map(|r| r.upcast::<TopLevel>())
+            else {
+                continue;
+            };
+            if visited.contains(&popup_top) || popup_top.platform_impl().is_none() {
+                continue;
+            }
+            visited.push(popup_top.clone());
+            level = level.saturating_add(1);
+            let p_screen = popup_top.point_to_screen(Point::new(0.0, 0.0));
+            let ox = f64::from(p_screen.x - root_screen.x) / root_scale;
+            let oy = f64::from(p_screen.y - root_screen.y) / root_scale;
+            let visual = popup_top.clone().upcast::<Visual>();
+            let object = popup_top.clone().upcast::<FerroObject>();
+            result.push(PopupEntry {
+                top: popup_top.clone(),
+                visual,
+                object,
+                offset_x: ox,
+                offset_y: oy,
+                z_boost: level.saturating_mul(10_000),
+            });
+            queue.push_back(popup_top);
+        }
+    }
+    result
+}
+
+fn is_password_element(element: &Ref<StyledElement>, control_type: &str) -> bool {
+    if control_type.contains("Password") {
+        return true;
+    }
+    element
+        .cast::<TextBox>()
+        .is_some_and(|tb| tb.password_char() != '\0')
+}
+
+fn is_indeterminate_progress(element: &Ref<StyledElement>) -> bool {
+    element
+        .cast::<ProgressBar>()
+        .is_some_and(|pb| pb.is_indeterminate())
+        || element
+            .cast::<ProgressRing>()
+            .is_some_and(|pr| pr.is_indeterminate())
+}
+
+fn read_orientation(element: &Ref<StyledElement>) -> Option<String> {
+    let p = FerroPropertyRegistry::instance().find_registered(element.get_type(), "Orientation")?;
+    let val = display_value(Some(&element.get_value_untyped(p)));
+    let lower = val.trim().to_ascii_lowercase();
+    if lower == "horizontal" || lower == "vertical" {
+        Some(lower)
+    } else {
+        None
+    }
+}
+
 pub struct Target {
     inspector: Rc<RefCell<Inspector>>,
     root: WeakRef<TopLevel>,
@@ -205,6 +317,7 @@ pub struct Target {
     members: HashSet<NodeId>,
     highlight: Option<Highlight>,
     revision: u64,
+    saved_viewport: Option<(f64, f64)>,
 }
 
 impl Target {
@@ -221,6 +334,7 @@ impl Target {
             members: HashSet::new(),
             highlight: None,
             revision: 0,
+            saved_viewport: None,
         }
     }
 
@@ -236,15 +350,27 @@ impl Target {
     }
 
     pub fn snapshot(&mut self) -> InspectResult<Vec<Node>> {
-        let root = self.root()?.upcast::<FerroObject>();
+        let root_top = self.root()?;
+        let root = root_top.clone().upcast::<FerroObject>();
         let tree = if self.tree_kind == TreeKind::Logical {
             TreeKind::Logical
         } else {
             TreeKind::Visual
         };
+        let popup_roots = collect_popup_roots(&root_top);
         let mut inspector = self.inspector.borrow_mut();
+        inspector.prune_if_needed();
+        let root_node_id = inspector.node_id(&root);
+        let popup_id_set: HashSet<NodeId> = popup_roots
+            .iter()
+            .map(|p| inspector.node_id(&p.object))
+            .collect();
         let mut result = Vec::new();
-        let mut pending = vec![(root, None)];
+        let mut pending: Vec<(Ref<FerroObject>, Option<NodeId>)> = Vec::new();
+        for p in popup_roots.iter().rev() {
+            pending.push((p.object.clone(), Some(root_node_id)));
+        }
+        pending.push((root, None));
         let mut seen = HashSet::new();
         while let Some((object, parent)) = pending.pop() {
             let Some(element) = object.cast::<StyledElement>() else {
@@ -257,10 +383,23 @@ impl Target {
             let children: Vec<_> = inspector
                 .children(&object, tree)
                 .into_iter()
-                .filter(|c| c.cast::<StyledElement>().is_some())
+                .filter(|c| {
+                    c.cast::<StyledElement>().is_some()
+                        && (parent.is_some() || !popup_id_set.contains(&inspector.node_id(c)))
+                })
                 .collect();
-            let child_ids = children.iter().map(|c| inspector.node_id(c)).collect();
+            let mut child_ids: Vec<NodeId> =
+                children.iter().map(|c| inspector.node_id(c)).collect();
+            if parent.is_none() {
+                for p in &popup_roots {
+                    let pid = inspector.node_id(&p.object);
+                    if !child_ids.contains(&pid) {
+                        child_ids.push(pid);
+                    }
+                }
+            }
             let type_name = element.get_type().name().to_owned();
+            let is_password = is_password_element(&element, &type_name);
             let mut attributes = vec![
                 "class".into(),
                 element.classes().snapshot().join(" "),
@@ -274,6 +413,9 @@ impl Target {
                 attributes.extend(["id".into(), name.clone(), "Name".into(), name]);
             }
             for prop_name in ["Text", "IsEnabled", "IsVisible"] {
+                if prop_name == "Text" && is_password {
+                    continue;
+                }
                 if let Some(p) =
                     FerroPropertyRegistry::instance().find_registered(element.get_type(), prop_name)
                 {
@@ -300,9 +442,12 @@ impl Target {
                 if !accessible_name.is_empty() {
                     attributes.extend(["aria-label".into(), accessible_name]);
                 }
-                let help = peer.get_help_text();
-                if !help.is_empty() {
-                    attributes.extend(["aria-description".into(), help]);
+                let desc = peer
+                    .get_full_description()
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or_else(|| peer.get_help_text());
+                if !desc.is_empty() {
+                    attributes.extend(["aria-description".into(), desc]);
                 }
                 let placeholder = peer.get_placeholder_text();
                 if !placeholder.is_empty() {
@@ -311,6 +456,10 @@ impl Target {
                 if !peer.is_enabled() {
                     attributes.extend(["aria-disabled".into(), "true".into()]);
                 }
+                if AutomationProperties::get_is_required_for_form(&control) {
+                    attributes.extend(["aria-required".into(), "true".into()]);
+                }
+                let mut emitted_checked = false;
                 if let Some(toggle) = peer.get_provider::<dyn IToggleProvider>() {
                     let state = match toggle.toggle_state() {
                         ToggleState::On => "true",
@@ -321,6 +470,7 @@ impl Target {
                         attributes.extend(["aria-pressed".into(), state.into()]);
                     } else {
                         attributes.extend(["aria-checked".into(), state.into()]);
+                        emitted_checked = true;
                     }
                 }
                 if let Some(expand) = peer.get_provider::<dyn IExpandCollapseProvider>() {
@@ -333,20 +483,49 @@ impl Target {
                         }
                         ExpandCollapseState::LeafNode => {}
                     }
+                    if expand.shows_menu() {
+                        attributes.extend(["aria-haspopup".into(), "true".into()]);
+                    }
                 }
                 if let Some(sel) = peer.get_provider::<dyn ISelectionItemProvider>() {
-                    attributes.extend([
-                        "aria-selected".into(),
-                        sel.is_selected().to_string(),
-                    ]);
+                    if role == "radio" {
+                        if !emitted_checked {
+                            attributes.extend([
+                                "aria-checked".into(),
+                                sel.is_selected().to_string(),
+                            ]);
+                        }
+                    } else {
+                        attributes.extend([
+                            "aria-selected".into(),
+                            sel.is_selected().to_string(),
+                        ]);
+                    }
                 }
+                if let Some(sp) = peer.get_provider::<dyn ISelectionProvider>() {
+                    if sp.can_select_multiple() {
+                        attributes.extend(["aria-multiselectable".into(), "true".into()]);
+                    }
+                }
+                let mut emitted_readonly = false;
                 if let Some(val) = peer.get_provider::<dyn IValueProvider>() {
-                    if let Some(v) = val.value() {
-                        attributes.extend(["Value".into(), v]);
+                    if !is_password {
+                        if let Some(v) = val.value() {
+                            attributes.extend(["Value".into(), v]);
+                        }
                     }
                     if val.is_read_only() {
                         attributes.extend(["aria-readonly".into(), "true".into()]);
+                        emitted_readonly = true;
                     }
+                }
+                if !emitted_readonly
+                    && element
+                        .cast::<TextBox>()
+                        .is_some_and(|tb| tb.is_read_only())
+                {
+                    attributes.extend(["aria-readonly".into(), "true".into()]);
+                    emitted_readonly = true;
                 }
                 if let Some(range) = peer.get_provider::<dyn IRangeValueProvider>() {
                     attributes.extend([
@@ -354,9 +533,25 @@ impl Target {
                         range.minimum().to_string(),
                         "aria-valuemax".into(),
                         range.maximum().to_string(),
-                        "aria-valuenow".into(),
-                        range.value().to_string(),
                     ]);
+                    if !is_indeterminate_progress(&element) {
+                        attributes.extend(["aria-valuenow".into(), range.value().to_string()]);
+                    }
+                    if !emitted_readonly && range.is_read_only() {
+                        attributes.extend(["aria-readonly".into(), "true".into()]);
+                    }
+                }
+                let is_multiline = peer
+                    .get_provider::<dyn ITextProvider>()
+                    .is_some_and(|tp| tp.is_multiline())
+                    || element
+                        .cast::<TextBox>()
+                        .is_some_and(|tb| tb.accepts_return());
+                if is_multiline {
+                    attributes.extend(["aria-multiline".into(), "true".into()]);
+                }
+                if let Some(orient) = read_orientation(&element) {
+                    attributes.extend(["aria-orientation".into(), orient]);
                 }
                 let level = peer.get_heading_level();
                 if level > 0 {
@@ -378,9 +573,9 @@ impl Target {
         Ok(result)
     }
 
-    /// Captures a single-RTT atomic semantic snapshot of the entire top-level tree,
-    /// including exact window-relative DIP bounds, WAI-ARIA metadata, states, focus,
-    /// window size, render scaling, and active theme variant.
+    /// Captures a single-RTT atomic semantic snapshot of the entire top-level tree (including
+    /// transitively open `PopupRoot`s), with exact window-relative DIP bounds, WAI-ARIA metadata,
+    /// states, focus, window size, render scaling, and active theme variant.
     pub fn semantic_snapshot(&mut self) -> InspectResult<SemanticSnapshot> {
         let root_top = self.root()?;
         let root_visual = root_top.clone().upcast::<Visual>();
@@ -406,7 +601,15 @@ impl Target {
             .actual_theme_variant()
             .map(|v| format!("{:?}", v.key()))
             .unwrap_or_else(|| "Default".to_owned());
-        let focused_element = root_top.focus_manager().get_focused_element();
+
+        let popup_roots = collect_popup_roots(&root_top);
+        // Check popup focus scopes first (top-most open popup takes precedence if focused),
+        // falling back to the main window's focus manager.
+        let focused_element = popup_roots
+            .iter()
+            .rev()
+            .find_map(|p| p.top.focus_manager().get_focused_element())
+            .or_else(|| root_top.focus_manager().get_focused_element());
 
         let tree = if self.tree_kind == TreeKind::Logical {
             TreeKind::Logical
@@ -415,27 +618,16 @@ impl Target {
         };
 
         let mut inspector = self.inspector.borrow_mut();
-        let focused_node_id = focused_element
+        inspector.prune_if_needed();
+        let mut focused_node_id = focused_element
             .as_ref()
             .map(|el| inspector.node_id(&el.clone().upcast::<FerroObject>()));
 
         let root_node_id = inspector.node_id(&root_obj);
-        let root_screen = root_top.point_to_screen(ferroui_base::Point::new(0.0, 0.0));
-        let mut popup_roots: Vec<(Ref<FerroObject>, Ref<Visual>, f64, f64)> = Vec::new();
-        for popup in root_top.opened_popups() {
-            if let Some(popup_top) = popup
-                .host()
-                .and_then(|h| h.as_popup_root())
-                .map(|r| r.upcast::<TopLevel>())
-            {
-                let p_screen = popup_top.point_to_screen(ferroui_base::Point::new(0.0, 0.0));
-                let ox = f64::from(p_screen.x - root_screen.x) / scale;
-                let oy = f64::from(p_screen.y - root_screen.y) / scale;
-                let p_vis = popup_top.clone().upcast::<Visual>();
-                let p_obj = popup_top.upcast::<FerroObject>();
-                popup_roots.push((p_obj, p_vis, ox, oy));
-            }
-        }
+        let popup_id_set: HashSet<NodeId> = popup_roots
+            .iter()
+            .map(|p| inspector.node_id(&p.object))
+            .collect();
 
         struct WalkItem {
             object: Ref<FerroObject>,
@@ -444,27 +636,30 @@ impl Target {
             offset_x: f64,
             offset_y: f64,
             z_boost: i32,
+            is_popup: bool,
         }
 
         let mut nodes = Vec::new();
         let mut pending: Vec<WalkItem> = Vec::new();
-        for (p_obj, p_vis, ox, oy) in popup_roots.iter().rev() {
+        for p in popup_roots.iter().rev() {
             pending.push(WalkItem {
-                object: p_obj.clone(),
+                object: p.object.clone(),
                 parent_id: Some(root_node_id),
-                ref_visual: p_vis.clone(),
-                offset_x: *ox,
-                offset_y: *oy,
-                z_boost: 10_000,
+                ref_visual: p.visual.clone(),
+                offset_x: p.offset_x,
+                offset_y: p.offset_y,
+                z_boost: p.z_boost,
+                is_popup: true,
             });
         }
         pending.push(WalkItem {
             object: root_obj,
             parent_id: None,
-            ref_visual: root_visual.clone(),
+            ref_visual: root_visual,
             offset_x: 0.0,
             offset_y: 0.0,
             z_boost: 0,
+            is_popup: false,
         });
         let mut seen = HashSet::new();
 
@@ -475,6 +670,7 @@ impl Target {
             offset_x,
             offset_y,
             z_boost,
+            is_popup,
         }) = pending.pop()
         {
             let Some(element) = object.cast::<StyledElement>() else {
@@ -487,15 +683,18 @@ impl Target {
             let children_objs: Vec<_> = inspector
                 .children(&object, tree)
                 .into_iter()
-                .filter(|c| c.cast::<StyledElement>().is_some())
+                .filter(|c| {
+                    c.cast::<StyledElement>().is_some()
+                        && (is_popup || !popup_id_set.contains(&inspector.node_id(c)))
+                })
                 .collect();
             let mut children: Vec<NodeId> = children_objs
                 .iter()
                 .map(|c| inspector.node_id(c))
                 .collect();
             if parent_id.is_none() {
-                for (p_obj, _, _, _) in &popup_roots {
-                    let pid = inspector.node_id(p_obj);
+                for p in &popup_roots {
+                    let pid = inspector.node_id(&p.object);
                     if !children.contains(&pid) {
                         children.push(pid);
                     }
@@ -548,22 +747,30 @@ impl Target {
                     (true, false, false)
                 };
 
+            let text_box = element.cast::<TextBox>();
+            let is_password = control_type.contains("Password")
+                || text_box.as_ref().is_some_and(|tb| tb.password_char() != '\0');
+            let password_is_empty = text_box
+                .as_ref()
+                .is_some_and(|tb| tb.text().is_none_or(|t| t.is_empty()));
+
             let registry = FerroPropertyRegistry::instance();
-            let prop_text = registry
-                .find_registered(element.get_type(), "Text")
-                .map(|p| display_value(Some(&element.get_value_untyped(p))));
+            let prop_text = if is_password {
+                None
+            } else if let Some(tb) = &text_box {
+                tb.text()
+            } else if let Some(tb) = element.cast::<TextBlock>() {
+                tb.text()
+            } else {
+                registry
+                    .find_registered(element.get_type(), "Text")
+                    .map(|p| display_value(Some(&element.get_value_untyped(p))))
+            };
             let watermark = registry
                 .find_registered(element.get_type(), "Watermark")
                 .or_else(|| registry.find_registered(element.get_type(), "PlaceholderText"))
                 .map(|p| display_value(Some(&element.get_value_untyped(p))))
                 .filter(|s| !s.is_empty());
-
-            let mut is_password = control_type.contains("Password");
-            if let Some(tb) = element.cast::<TextBox>() {
-                if tb.password_char() != '\0' {
-                    is_password = true;
-                }
-            }
 
             let mut automation_id = None;
             let mut role = String::new();
@@ -571,8 +778,8 @@ impl Target {
             let mut description = String::new();
             let mut value = None;
             let mut placeholder = watermark;
-            let mut multiline = false;
-            let mut read_only = false;
+            let mut multiline = text_box.as_ref().is_some_and(|tb| tb.accepts_return());
+            let mut read_only = text_box.as_ref().is_some_and(|tb| tb.is_read_only());
             let mut checked = None;
             let mut pressed = None;
             let mut expanded = None;
@@ -580,8 +787,13 @@ impl Target {
             let mut range_min = None;
             let mut range_max = None;
             let mut range_value = None;
+            let mut range_step = None;
             let mut heading_level = None;
             let mut is_dialog = false;
+            let mut required = false;
+            let mut has_popup = false;
+            let mut multiselectable = false;
+            let orientation = read_orientation(&element);
             let mut peer_enabled = enabled;
             let mut peer_focusable = focusable;
             let mut peer_focused = focused_node_id == Some(node_id);
@@ -591,7 +803,10 @@ impl Target {
                 automation_id = peer.get_automation_id().filter(|s| !s.is_empty());
                 role = aria_role_for_peer(&peer).to_owned();
                 accessible_name = peer.get_name();
-                description = peer.get_help_text();
+                description = peer
+                    .get_full_description()
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or_else(|| peer.get_help_text());
                 let peer_ph = peer.get_placeholder_text();
                 if !peer_ph.is_empty() {
                     placeholder = Some(peer_ph);
@@ -599,7 +814,11 @@ impl Target {
                 peer_enabled = enabled && peer.is_enabled();
                 peer_focusable = focusable || peer.is_keyboard_focusable();
                 peer_focused = peer_focused || peer.has_keyboard_focus();
+                if peer_focused && focused_node_id.is_none() {
+                    focused_node_id = Some(node_id);
+                }
                 is_dialog = peer.is_dialog();
+                required = AutomationProperties::get_is_required_for_form(&control);
                 let hl = peer.get_heading_level();
                 if hl > 0 {
                     heading_level = Some(hl);
@@ -624,28 +843,58 @@ impl Target {
                         ExpandCollapseState::Collapsed => Some(false),
                         ExpandCollapseState::LeafNode => None,
                     };
+                    has_popup = exp.shows_menu();
                 }
                 if let Some(sel) = peer.get_provider::<dyn ISelectionItemProvider>() {
-                    selected = Some(sel.is_selected());
+                    if role == "radio" {
+                        if checked.is_none() {
+                            checked = Some(sel.is_selected().to_string());
+                        }
+                    } else {
+                        selected = Some(sel.is_selected());
+                    }
+                }
+                if let Some(sp) = peer.get_provider::<dyn ISelectionProvider>() {
+                    multiselectable = sp.can_select_multiple();
                 }
                 if let Some(vp) = peer.get_provider::<dyn IValueProvider>() {
-                    value = vp.value();
-                    read_only = vp.is_read_only();
+                    if !is_password {
+                        value = vp.value();
+                    }
+                    if vp.is_read_only() {
+                        read_only = true;
+                    }
                 }
                 if let Some(rp) = peer.get_provider::<dyn IRangeValueProvider>() {
                     range_min = Some(rp.minimum());
                     range_max = Some(rp.maximum());
-                    range_value = Some(rp.value());
+                    if !is_indeterminate_progress(&element) {
+                        range_value = Some(rp.value());
+                    }
+                    let sc = rp.small_change();
+                    if sc.is_finite() && sc > 0.0 {
+                        range_step = Some(sc);
+                    }
                     if rp.is_read_only() {
                         read_only = true;
                     }
                 }
                 if let Some(tp) = peer.get_provider::<dyn ITextProvider>() {
-                    multiline = tp.is_multiline();
+                    if tp.is_multiline() {
+                        multiline = true;
+                    }
                 }
             }
 
-            if value.is_none() && (role == "textbox" || control_type.contains("TextBox")) {
+            if is_password {
+                // Never disclose non-empty password plaintext over CDP/accessibility,
+                // while signaling empty string on reset so projected `<input type="password">` clears.
+                value = if password_is_empty {
+                    Some(String::new())
+                } else {
+                    None
+                };
+            } else if value.is_none() && (role == "textbox" || control_type.contains("TextBox")) {
                 value = prop_text.clone();
             }
 
@@ -687,6 +936,12 @@ impl Target {
                 is_hit_test_visible,
                 opacity,
                 z_index,
+                required,
+                has_popup,
+                multiselectable,
+                is_popup,
+                orientation,
+                range_step,
             });
             pending.extend(children_objs.into_iter().rev().map(|c| WalkItem {
                 object: c,
@@ -695,6 +950,7 @@ impl Target {
                 offset_x,
                 offset_y,
                 z_boost,
+                is_popup,
             }));
         }
 
@@ -712,17 +968,90 @@ impl Target {
         })
     }
 
-    /// The element of a node of the current tree.
+    /// Resolves `id` to its live [`StyledElement`] in O(depth) by walking ancestry up to
+    /// `self.root()` or any transitively open `PopupRoot` owned by `self.root()`.
     pub fn element(&mut self, id: NodeId) -> InspectResult<Ref<StyledElement>> {
-        self.snapshot()?;
-        if !self.members.contains(&id) {
-            return Err(format!("Unknown or detached node {id}"));
-        }
-        self.inspector
-            .borrow()
-            .resolve(id)?
+        let root_top = self.root()?;
+        let object = self.inspector.borrow().resolve(id)?;
+        let element = object
             .cast::<StyledElement>()
-            .ok_or_else(|| format!("Node {id} is not an element"))
+            .ok_or_else(|| format!("Node {id} is not an element"))?;
+        if self.is_attached_to_target(&root_top, &element) {
+            self.members.insert(id);
+            Ok(element)
+        } else {
+            self.members.remove(&id);
+            Err(format!("Unknown or detached node {id}"))
+        }
+    }
+
+    /// Returns `true` if `element` is attached to `root_top` or any transitively open `PopupRoot`
+    /// owned by `root_top` in O(depth) without walking the entire window tree.
+    fn is_attached_to_target(&self, root_top: &Ref<TopLevel>, element: &Ref<StyledElement>) -> bool {
+        let root_visual = root_top.clone().upcast::<Visual>();
+        let root_styled = root_top.clone().upcast::<StyledElement>();
+        let mut popup_visuals: Option<Vec<Ref<Visual>>> = None;
+        let mut popup_styleds: Option<Vec<Ref<StyledElement>>> = None;
+
+        if self.tree_kind == TreeKind::Logical {
+            let mut cur = Some(element.clone());
+            let mut steps = 0usize;
+            while let Some(el) = cur {
+                if el == root_styled {
+                    return true;
+                }
+                if let Some(p_list) = popup_styleds.as_ref() {
+                    if p_list.contains(&el) {
+                        return true;
+                    }
+                } else if el.parent().is_none() {
+                    let list: Vec<_> = collect_popup_roots(root_top)
+                        .into_iter()
+                        .map(|p| p.top.upcast::<StyledElement>())
+                        .collect();
+                    let hit = list.contains(&el);
+                    popup_styleds = Some(list);
+                    if hit {
+                        return true;
+                    }
+                }
+                steps += 1;
+                if steps > 512 {
+                    break;
+                }
+                cur = el.parent();
+            }
+            false
+        } else {
+            let Some(vis) = element.cast::<Visual>() else {
+                return false;
+            };
+            let mut cur = Some(vis);
+            let mut steps = 0usize;
+            while let Some(v) = cur {
+                if v == root_visual {
+                    return true;
+                }
+                let next = v.visual_parent();
+                if next.is_none() {
+                    let list = popup_visuals.get_or_insert_with(|| {
+                        collect_popup_roots(root_top)
+                            .into_iter()
+                            .map(|p| p.visual)
+                            .collect()
+                    });
+                    if list.contains(&v) {
+                        return true;
+                    }
+                }
+                steps += 1;
+                if steps > 512 {
+                    break;
+                }
+                cur = next;
+            }
+            false
+        }
     }
 
     /// The nodes below `scope` (the whole tree without one) that match the selector, in document
@@ -731,12 +1060,15 @@ impl Target {
     /// `[aria-label="..."]`, `Button[data-testid="..."]`).
     pub fn query(&mut self, scope: Option<NodeId>, query: &str) -> InspectResult<Vec<NodeId>> {
         let nodes = self.snapshot()?;
-        if let Some(scope) = scope {
-            self.element(scope)?;
+        if let Some(scope_id) = scope {
+            if !self.members.contains(&scope_id) {
+                return Err(format!("Unknown or detached node {scope_id}"));
+            }
         }
         let trimmed = query.trim();
-        if trimmed.contains('[') {
-            if let Some(matcher) = parse_css_attr_selector(trimmed)? {
+        let mut css_matched = None;
+        if trimmed.contains('[') && !trimmed.contains("[(") {
+            if let Ok(Some(matcher)) = parse_css_attr_selector(trimmed) {
                 let mut descendants = HashSet::new();
                 let mut found = Vec::new();
                 for node in &nodes {
@@ -750,11 +1082,22 @@ impl Target {
                         found.push(node.id);
                     }
                 }
-                return Ok(found);
+                if !found.is_empty() {
+                    return Ok(found);
+                }
+                css_matched = Some(found);
             }
         }
         let inspector = self.inspector.borrow();
-        let selector = inspector.parse_selector(query)?;
+        let selector = match inspector.parse_selector(query) {
+            Ok(sel) => sel,
+            Err(err) => {
+                if let Some(empty) = css_matched {
+                    return Ok(empty);
+                }
+                return Err(err);
+            }
+        };
         let mut descendants = HashSet::new();
         let mut found = Vec::new();
         for node in nodes {
@@ -845,26 +1188,105 @@ impl Target {
     }
 
     pub fn box_model(&mut self, id: NodeId) -> InspectResult<BoxModel> {
+        let root_top = self.root()?;
         let visual = self
             .element(id)?
             .cast::<Visual>()
             .ok_or("Node is not a visual")?;
-        Inspector::box_model(&visual, &self.root()?.upcast())
+        if let Ok(model) = Inspector::box_model(&visual, &root_top.clone().upcast()) {
+            return Ok(model);
+        }
+        // Visual lives inside an open `PopupRoot`: compute relative to that popup and translate.
+        for popup in collect_popup_roots(&root_top) {
+            if let Ok(mut model) = Inspector::box_model(&visual, &popup.visual) {
+                let shift = |r: Rect| {
+                    Rect::new(r.x + popup.offset_x, r.y + popup.offset_y, r.width, r.height)
+                };
+                model.content = shift(model.content);
+                model.padding = shift(model.padding);
+                model.border = shift(model.border);
+                model.margin = shift(model.margin);
+                return Ok(model);
+            }
+        }
+        Err("Node has no transform to the root".into())
     }
 
     /// The bounds of the top level, from its origin.
     pub fn bounds(&self) -> InspectResult<Rect> {
-        Ok(Rect::from_size(self.root()?.bounds().size()))
+        let root = self.root()?;
+        let client = root.client_size();
+        let size = if client.width > 0.0 && client.height > 0.0 {
+            client
+        } else {
+            root.bounds().size()
+        };
+        Ok(Rect::from_size(size))
     }
 
-    /// A PNG of the whole top level.
+    /// A PNG of the whole top level (including open popups).
     pub fn screenshot(&self) -> InspectResult<Vec<u8>> {
-        Ok(Inspector::screenshot(&self.root()?.upcast(), 1.0)?.data)
+        self.screenshot_clipped(None, 1.0)
     }
 
-    /// A PNG of the top level, optionally clipped to `clip` (in logical DIPs) at `scale`.
+    /// A PNG of the top level (including open popups), optionally clipped to `clip` (in logical
+    /// DIPs) at `scale`.
     pub fn screenshot_clipped(&self, clip: Option<Rect>, scale: f64) -> InspectResult<Vec<u8>> {
-        Ok(Inspector::screenshot_clipped(&self.root()?.upcast(), clip, scale)?.data)
+        self.screenshot_encoded(clip, scale, "png", None, false)
+    }
+
+    /// Captures the top level (compositing any transitively open `PopupRoot`s) in `"png"` or
+    /// `"jpeg"` format, optionally clipped to `clip` at `scale`, with JPEG `quality` (0..=100)
+    /// or fast PNG compression (`optimize_for_speed`).
+    pub fn screenshot_encoded(
+        &self,
+        clip: Option<Rect>,
+        scale: f64,
+        format: &str,
+        quality: Option<i32>,
+        optimize_for_speed: bool,
+    ) -> InspectResult<Vec<u8>> {
+        let root = self.root()?;
+        let options = match format {
+            "png" => Inspector::png_options(optimize_for_speed),
+            "jpeg" | "jpg" => Inspector::jpeg_options(quality.unwrap_or(85)),
+            other => {
+                return Err(format!(
+                    "Unsupported screenshot format '{other}' (expected png or jpeg)"
+                ))
+            }
+        };
+        let popups: Vec<(Ref<Visual>, f64, f64)> = collect_popup_roots(&root)
+            .into_iter()
+            .map(|p| (p.visual, p.offset_x, p.offset_y))
+            .collect();
+        Ok(
+            Inspector::screenshot_with_options(&root.upcast(), &popups, clip, scale, options)?
+                .data,
+        )
+    }
+
+    /// Hit-tests `point` (window-relative logical DIPs) against open `PopupRoot`s first in
+    /// reverse stacking order, then against `self.root()`, returning the hit `NodeId`.
+    pub fn node_for_location(&mut self, point: Point) -> InspectResult<NodeId> {
+        let root_top = self.root()?;
+        for popup in collect_popup_roots(&root_top).into_iter().rev() {
+            let local = Point::new(point.x - popup.offset_x, point.y - popup.offset_y);
+            let bounds = popup.top.bounds().size();
+            if local.x >= 0.0
+                && local.y >= 0.0
+                && local.x <= bounds.width
+                && local.y <= bounds.height
+            {
+                if let Some(visual) = popup.top.get_visual_at(local) {
+                    return Ok(self.id_for(&visual.upcast::<StyledElement>()));
+                }
+            }
+        }
+        let visual = root_top
+            .get_visual_at(point)
+            .ok_or_else(|| "No node at point".to_owned())?;
+        Ok(self.id_for(&visual.upcast::<StyledElement>()))
     }
 
     /// Scrolls the control into view through its automation peer and `Control::bring_into_view`.
@@ -881,7 +1303,7 @@ impl Target {
 
     /// Invokes a UI Automation pattern (`invoke`, `toggle`, `expand`, `collapse`, `select`,
     /// `add_to_selection`, `remove_from_selection`, `set_value`, `set_range_value`,
-    /// `scroll_into_view`) on the target control.
+    /// `scroll_into_view`, `scroll`, `set_scroll_percent`) on the target control.
     pub fn invoke_pattern(
         &mut self,
         id: NodeId,
@@ -939,6 +1361,13 @@ impl Target {
                     }
                     return provider.set_value(Some(text)).map_err(|e| e.to_string());
                 }
+                if let Some(tb) = element.cast::<TextBox>() {
+                    if tb.is_read_only() {
+                        return Err("Value is read-only".into());
+                    }
+                    tb.set_text(Some(text));
+                    return Ok(());
+                }
                 if FerroPropertyRegistry::instance()
                     .find_registered(element.get_type(), "Text")
                     .is_some()
@@ -967,28 +1396,84 @@ impl Target {
                 control.bring_into_view();
                 Ok(())
             }
+            "scroll" => {
+                let provider = peer
+                    .get_provider::<dyn IScrollProvider>()
+                    .ok_or_else(unsupported)?;
+                let spec = value.unwrap_or("no_amount,small_increment");
+                let mut parts = spec.split(',').map(str::trim);
+                let h = parse_scroll_amount(parts.next().unwrap_or("no_amount"))?;
+                let v = parse_scroll_amount(parts.next().unwrap_or("no_amount"))?;
+                provider.scroll(h, v).map_err(|e| e.to_string())
+            }
+            "set_scroll_percent" | "setScrollPercent" => {
+                let provider = peer
+                    .get_provider::<dyn IScrollProvider>()
+                    .ok_or_else(unsupported)?;
+                let (h, v) = if let Some(s) = value {
+                    let mut parts = s.split(',').map(str::trim);
+                    let hp = parts
+                        .next()
+                        .and_then(|p| p.parse::<f64>().ok())
+                        .unwrap_or(-1.0);
+                    let vp = parts
+                        .next()
+                        .and_then(|p| p.parse::<f64>().ok())
+                        .unwrap_or(-1.0);
+                    (hp, vp)
+                } else {
+                    (-1.0, range_value.unwrap_or(0.0))
+                };
+                provider.set_scroll_percent(h, v).map_err(|e| e.to_string())
+            }
             _ => Err(format!("Unknown automation pattern: {pattern}")),
         }
     }
 
     /// Resizes the target top-level window to logical DIPs `(width, height)`.
-    pub fn set_viewport_size(&self, width: f64, height: f64) -> InspectResult<()> {
-        if !width.is_finite()
-            || !height.is_finite()
-            || !(1.0..=16384.0).contains(&width)
-            || !(1.0..=16384.0).contains(&height)
-        {
-            return Err("Viewport dimensions must be finite numbers in 1..=16384".into());
+    /// Either dimension may be `0.0` to retain its current size (matching CDP `Emulation`).
+    pub fn set_viewport_size(&mut self, width: f64, height: f64) -> InspectResult<()> {
+        if !width.is_finite() || !height.is_finite() || width < 0.0 || height < 0.0 {
+            return Err("Viewport dimensions must be finite nonnegative numbers".into());
         }
         let root = self.root()?;
-        root.set_width(width);
-        root.set_height(height);
-        root.measure(Size::new(width, height));
-        root.arrange(Rect::new(0.0, 0.0, width, height));
+        let cur = {
+            let c = root.client_size();
+            if c.width > 0.0 && c.height > 0.0 {
+                c
+            } else {
+                root.bounds().size()
+            }
+        };
+        let target_w = if width == 0.0 { cur.width } else { width };
+        let target_h = if height == 0.0 { cur.height } else { height };
+        if !(1.0..=16384.0).contains(&target_w) || !(1.0..=16384.0).contains(&target_h) {
+            return Err("Viewport dimensions must be finite numbers in 1..=16384".into());
+        }
+        if self.saved_viewport.is_none() && cur.width >= 1.0 && cur.height >= 1.0 {
+            self.saved_viewport = Some((cur.width, cur.height));
+        }
+        root.set_width(target_w);
+        root.set_height(target_h);
+        root.measure(Size::new(target_w, target_h));
+        root.arrange(Rect::new(0.0, 0.0, target_w, target_h));
         Ok(())
     }
 
-    /// Switches the application's requested theme variant (`"light"`, `"dark"`, or `None` for default).
+    /// Restores the viewport dimensions saved prior to [`Self::set_viewport_size`], if any.
+    pub fn clear_viewport_override(&mut self) -> InspectResult<()> {
+        if let Some((w, h)) = self.saved_viewport.take() {
+            let root = self.root()?;
+            root.set_width(w);
+            root.set_height(h);
+            root.measure(Size::new(w, h));
+            root.arrange(Rect::new(0.0, 0.0, w, h));
+        }
+        Ok(())
+    }
+
+    /// Switches this target top-level's requested theme variant (`"light"`, `"dark"`, or `None`
+    /// for default), without mutating unrelated windows.
     pub fn set_color_scheme(&self, scheme: Option<&str>) -> InspectResult<()> {
         let variant = match scheme.map(str::trim) {
             None | Some("") | Some("default") | Some("no-preference") => None,
@@ -1000,9 +1485,8 @@ impl Target {
                 ))
             }
         };
-        if let Some(app) = Application::current() {
-            app.set_requested_theme_variant(variant);
-        }
+        let root = self.root()?;
+        root.set_requested_theme_variant(variant);
         Ok(())
     }
 
@@ -1047,17 +1531,27 @@ impl Target {
         Ok(out)
     }
 
-    /// Returns layout pass & frame statistics for this target.
+    /// Returns layout pass & render frame statistics for this target.
     pub fn frame_stats(&mut self) -> InspectResult<Value> {
         let root = self.root()?;
         let layout = root.layout_manager();
         let timing = layout.last_pass_timing();
-        let id = self.inspector.borrow_mut().node_id(&root);
+        let mut inspector = self.inspector.borrow_mut();
+        let id = inspector.node_id(&root);
+        let render = inspector.frame_stats_snapshot(&root);
         Ok(json!({
             "nodeId": id,
             "layoutPassCount": layout.total_pass_count(),
             "layoutTimingAvailable": timing.is_some(),
             "layoutMs": timing.map_or(0.0, |t| t.elapsed.as_secs_f64() * 1000.0),
+            "renderUpdates": render
+                .get("rendered_scene_updates")
+                .and_then(Value::as_u64)
+                .unwrap_or(0),
+            "lastFrameIntervalMs": render.get("last_interval_ms").and_then(Value::as_f64),
+            "sinceLastFrameMs": render
+                .get("since_last_update_ms")
+                .and_then(Value::as_f64),
         }))
     }
 
@@ -1103,6 +1597,37 @@ impl Target {
     }
 }
 
+fn parse_scroll_amount(name: &str) -> InspectResult<ScrollAmount> {
+    match name.to_ascii_lowercase().as_str() {
+        "none" | "no_amount" | "noamount" => Ok(ScrollAmount::NoAmount),
+        "small_increment" | "smallincrement" | "down" | "right" => Ok(ScrollAmount::SmallIncrement),
+        "large_increment" | "largeincrement" | "pagedown" => Ok(ScrollAmount::LargeIncrement),
+        "small_decrement" | "smalldecrement" | "up" | "left" => Ok(ScrollAmount::SmallDecrement),
+        "large_decrement" | "largedecrement" | "pageup" => Ok(ScrollAmount::LargeDecrement),
+        other => Err(format!("Unsupported scroll amount '{other}'")),
+    }
+}
+
+fn sanitize_xml_name(raw: &str, out: &mut String) {
+    let mut first = true;
+    for ch in raw.chars() {
+        let valid = if first {
+            ch.is_ascii_alphabetic() || ch == '_'
+        } else {
+            ch.is_ascii_alphanumeric() || matches!(ch, '_' | '-' | '.')
+        };
+        if valid {
+            out.push(ch);
+        } else {
+            out.push('_');
+        }
+        first = false;
+    }
+    if first {
+        out.push_str("Node");
+    }
+}
+
 fn write_node_markup(id: NodeId, map: &HashMap<NodeId, &Node>, out: &mut String, depth: usize) {
     if depth > 256 {
         return;
@@ -1111,13 +1636,15 @@ fn write_node_markup(id: NodeId, map: &HashMap<NodeId, &Node>, out: &mut String,
         return;
     };
     out.push('<');
-    out.push_str(&node.name);
+    let tag_start = out.len();
+    sanitize_xml_name(&node.name, out);
+    let tag = out[tag_start..].to_owned();
     for pair in node.attributes.as_chunks::<2>().0 {
         if pair[1].is_empty() {
             continue;
         }
         out.push(' ');
-        out.push_str(&pair[0]);
+        sanitize_xml_name(&pair[0], out);
         out.push_str("=\"");
         escape_xml_attr(&pair[1], out);
         out.push('"');
@@ -1130,7 +1657,7 @@ fn write_node_markup(id: NodeId, map: &HashMap<NodeId, &Node>, out: &mut String,
             write_node_markup(*child, map, out, depth + 1);
         }
         out.push_str("</");
-        out.push_str(&node.name);
+        out.push_str(&tag);
         out.push('>');
     }
 }
@@ -1151,10 +1678,12 @@ fn escape_xml_attr(value: &str, out: &mut String) {
 #[derive(Clone, Debug)]
 enum AttrOp {
     Exists,
-    Equals(String),
-    Contains(String),
-    StartsWith(String),
-    EndsWith(String),
+    Equals(String, bool),
+    WordMatch(String, bool),
+    DashMatch(String, bool),
+    Contains(String, bool),
+    StartsWith(String, bool),
+    EndsWith(String, bool),
 }
 
 #[derive(Clone, Debug)]
@@ -1190,10 +1719,59 @@ impl CssAttrSelector {
             let actual = node_attr(node, name);
             let ok = match op {
                 AttrOp::Exists => actual.is_some(),
-                AttrOp::Equals(v) => actual == Some(v.as_str()),
-                AttrOp::Contains(v) => actual.is_some_and(|a| a.contains(v.as_str())),
-                AttrOp::StartsWith(v) => actual.is_some_and(|a| a.starts_with(v.as_str())),
-                AttrOp::EndsWith(v) => actual.is_some_and(|a| a.ends_with(v.as_str())),
+                AttrOp::Equals(v, ci) => actual.is_some_and(|a| {
+                    if *ci {
+                        a.eq_ignore_ascii_case(v)
+                    } else {
+                        a == v
+                    }
+                }),
+                AttrOp::WordMatch(v, ci) => actual.is_some_and(|a| {
+                    !v.is_empty()
+                        && a.split_whitespace().any(|w| {
+                            if *ci {
+                                w.eq_ignore_ascii_case(v)
+                            } else {
+                                w == v
+                            }
+                        })
+                }),
+                AttrOp::DashMatch(v, ci) => actual.is_some_and(|a| {
+                    if *ci {
+                        a.eq_ignore_ascii_case(v)
+                            || (a.len() > v.len()
+                                && a.is_char_boundary(v.len())
+                                && a[..v.len()].eq_ignore_ascii_case(v)
+                                && a.as_bytes()[v.len()] == b'-')
+                    } else {
+                        a == v || a.strip_prefix(v.as_str()).is_some_and(|r| r.starts_with('-'))
+                    }
+                }),
+                AttrOp::Contains(v, ci) => actual.is_some_and(|a| {
+                    if *ci {
+                        a.to_ascii_lowercase().contains(&v.to_ascii_lowercase())
+                    } else {
+                        a.contains(v.as_str())
+                    }
+                }),
+                AttrOp::StartsWith(v, ci) => actual.is_some_and(|a| {
+                    if *ci {
+                        a.len() >= v.len()
+                            && a.is_char_boundary(v.len())
+                            && a[..v.len()].eq_ignore_ascii_case(v)
+                    } else {
+                        a.starts_with(v.as_str())
+                    }
+                }),
+                AttrOp::EndsWith(v, ci) => actual.is_some_and(|a| {
+                    if *ci {
+                        a.len() >= v.len()
+                            && a.is_char_boundary(a.len() - v.len())
+                            && a[a.len() - v.len()..].eq_ignore_ascii_case(v)
+                    } else {
+                        a.ends_with(v.as_str())
+                    }
+                }),
             };
             if !ok {
                 return false;
@@ -1212,8 +1790,12 @@ fn node_attr<'a>(node: &'a Node, name: &str) -> Option<&'a str> {
         .map(|pair| pair[1].as_str())
 }
 
+fn is_selector_delim(b: u8) -> bool {
+    b.is_ascii_whitespace() || matches!(b, b'.' | b'#' | b'[' | b':' | b'>' | b',' | b'+' | b'~')
+}
+
 /// Parses a simple CSS compound selector containing `[...]` attribute filters (e.g.
-/// `[data-testid="Submit"]`, `Button[role="button"]`, `#SearchBox[aria-label*="Search"]`).
+/// `[data-testid="Submit"]`, `Button[role="button"].primary`, `#SearchBox[aria-label*="Search" i]`).
 /// Returns `Ok(None)` if the input contains combinators or FerroUI-specific syntax so the
 /// caller falls back to the framework selector parser.
 fn parse_css_attr_selector(input: &str) -> InspectResult<Option<CssAttrSelector>> {
@@ -1227,142 +1809,159 @@ fn parse_css_attr_selector(input: &str) -> InspectResult<Option<CssAttrSelector>
     let mut classes = Vec::new();
     let mut attrs = Vec::new();
 
-    // Parse optional leading tag/id/class tokens before `[`.
-    while i < bytes.len() && bytes[i] != b'[' {
-        if bytes[i].is_ascii_whitespace() || matches!(bytes[i], b'>' | b',' | b'+') {
+    while i < bytes.len() {
+        let b = bytes[i];
+        if b.is_ascii_whitespace() || matches!(b, b'>' | b',' | b'+' | b'~' | b':') {
             return Ok(None);
         }
-        if bytes[i] == b'#' {
+        if b == b'#' {
             i += 1;
             let start = i;
-            while i < bytes.len() && !matches!(bytes[i], b'.' | b'#' | b'[' | b':' | b' ') {
+            while i < bytes.len() && !is_selector_delim(bytes[i]) {
                 i += 1;
             }
             if i == start {
                 return Err("Empty id in selector".into());
             }
             id = Some(input[start..i].to_owned());
-        } else if bytes[i] == b'.' {
+        } else if b == b'.' {
             i += 1;
             let start = i;
-            while i < bytes.len() && !matches!(bytes[i], b'.' | b'#' | b'[' | b':' | b' ') {
+            while i < bytes.len() && !is_selector_delim(bytes[i]) {
                 i += 1;
             }
             if i == start {
                 return Err("Empty class in selector".into());
             }
             classes.push(input[start..i].to_owned());
-        } else if bytes[i] == b':' {
-            return Ok(None);
-        } else {
+        } else if b == b'[' {
+            i += 1;
+            while i < bytes.len() && bytes[i].is_ascii_whitespace() {
+                i += 1;
+            }
+            let name_start = i;
+            while i < bytes.len()
+                && !matches!(
+                    bytes[i],
+                    b'=' | b'*' | b'^' | b'$' | b'~' | b'|' | b']' | b' ' | b'\t' | b'\n' | b'\r'
+                )
+            {
+                i += 1;
+            }
+            let attr_name = input[name_start..i].trim();
+            if attr_name.is_empty() {
+                return Err("Empty attribute name in selector".into());
+            }
+            while i < bytes.len() && bytes[i].is_ascii_whitespace() {
+                i += 1;
+            }
+            if i >= bytes.len() {
+                return Err("Unclosed attribute selector".into());
+            }
+            let op = if bytes[i] == b']' {
+                i += 1;
+                AttrOp::Exists
+            } else {
+                let kind = match bytes[i] {
+                    b'=' => {
+                        i += 1;
+                        0
+                    }
+                    b'*' if bytes.get(i + 1) == Some(&b'=') => {
+                        i += 2;
+                        1
+                    }
+                    b'^' if bytes.get(i + 1) == Some(&b'=') => {
+                        i += 2;
+                        2
+                    }
+                    b'$' if bytes.get(i + 1) == Some(&b'=') => {
+                        i += 2;
+                        3
+                    }
+                    b'~' if bytes.get(i + 1) == Some(&b'=') => {
+                        i += 2;
+                        4
+                    }
+                    b'|' if bytes.get(i + 1) == Some(&b'=') => {
+                        i += 2;
+                        5
+                    }
+                    _ => return Err("Unsupported operator in attribute selector".into()),
+                };
+                while i < bytes.len() && bytes[i].is_ascii_whitespace() {
+                    i += 1;
+                }
+                let value = if i < bytes.len() && (bytes[i] == b'"' || bytes[i] == b'\'') {
+                    let quote = bytes[i];
+                    i += 1;
+                    let mut val = String::new();
+                    let mut closed = false;
+                    while i < bytes.len() {
+                        if bytes[i] == b'\\' && i + 1 < bytes.len() {
+                            i += 1;
+                            if let Some(ch) = input[i..].chars().next() {
+                                val.push(ch);
+                                i += ch.len_utf8();
+                            }
+                            continue;
+                        }
+                        if bytes[i] == quote {
+                            i += 1;
+                            closed = true;
+                            break;
+                        }
+                        let Some(ch) = input[i..].chars().next() else {
+                            break;
+                        };
+                        val.push(ch);
+                        i += ch.len_utf8();
+                    }
+                    if !closed {
+                        return Err("Unterminated quoted attribute value".into());
+                    }
+                    val
+                } else {
+                    let val_start = i;
+                    while i < bytes.len() && bytes[i] != b']' && !bytes[i].is_ascii_whitespace() {
+                        i += 1;
+                    }
+                    input[val_start..i].to_owned()
+                };
+                while i < bytes.len() && bytes[i].is_ascii_whitespace() {
+                    i += 1;
+                }
+                let mut case_insensitive = false;
+                if i < bytes.len() && matches!(bytes[i], b'i' | b'I' | b's' | b'S') {
+                    case_insensitive = matches!(bytes[i], b'i' | b'I');
+                    i += 1;
+                    while i < bytes.len() && bytes[i].is_ascii_whitespace() {
+                        i += 1;
+                    }
+                }
+                if bytes.get(i) != Some(&b']') {
+                    return Err("Expected ']' closing attribute selector".into());
+                }
+                i += 1;
+                match kind {
+                    0 => AttrOp::Equals(value, case_insensitive),
+                    1 => AttrOp::Contains(value, case_insensitive),
+                    2 => AttrOp::StartsWith(value, case_insensitive),
+                    3 => AttrOp::EndsWith(value, case_insensitive),
+                    4 => AttrOp::WordMatch(value, case_insensitive),
+                    _ => AttrOp::DashMatch(value, case_insensitive),
+                }
+            };
+            attrs.push((attr_name.to_owned(), op));
+        } else if tag.is_none() && attrs.is_empty() && id.is_none() && classes.is_empty() {
             let start = i;
-            while i < bytes.len() && !matches!(bytes[i], b'.' | b'#' | b'[' | b':' | b' ') {
+            while i < bytes.len() && !is_selector_delim(bytes[i]) {
                 i += 1;
             }
             tag = Some(input[start..i].to_owned());
-        }
-    }
-
-    while i < bytes.len() {
-        if bytes[i] != b'[' {
+        } else {
             return Ok(None);
         }
-        i += 1;
-        while i < bytes.len() && bytes[i].is_ascii_whitespace() {
-            i += 1;
-        }
-        let name_start = i;
-        while i < bytes.len()
-            && !matches!(
-                bytes[i],
-                b'=' | b'*' | b'^' | b'$' | b']' | b' ' | b'\t' | b'\n' | b'\r'
-            )
-        {
-            i += 1;
-        }
-        let attr_name = input[name_start..i].trim();
-        if attr_name.is_empty() {
-            return Err("Empty attribute name in selector".into());
-        }
-        while i < bytes.len() && bytes[i].is_ascii_whitespace() {
-            i += 1;
-        }
-        if i >= bytes.len() {
-            return Err("Unclosed attribute selector".into());
-        }
-        let op = if bytes[i] == b']' {
-            i += 1;
-            AttrOp::Exists
-        } else {
-            let kind = match bytes[i] {
-                b'=' => {
-                    i += 1;
-                    0
-                }
-                b'*' if bytes.get(i + 1) == Some(&b'=') => {
-                    i += 2;
-                    1
-                }
-                b'^' if bytes.get(i + 1) == Some(&b'=') => {
-                    i += 2;
-                    2
-                }
-                b'$' if bytes.get(i + 1) == Some(&b'=') => {
-                    i += 2;
-                    3
-                }
-                _ => return Err("Unsupported operator in attribute selector".into()),
-            };
-            while i < bytes.len() && bytes[i].is_ascii_whitespace() {
-                i += 1;
-            }
-            let value = if i < bytes.len() && (bytes[i] == b'"' || bytes[i] == b'\'') {
-                let quote = bytes[i];
-                i += 1;
-                let mut val = String::new();
-                let mut closed = false;
-                while i < bytes.len() {
-                    if bytes[i] == b'\\' && i + 1 < bytes.len() {
-                        i += 1;
-                        val.push(bytes[i] as char);
-                        i += 1;
-                        continue;
-                    }
-                    if bytes[i] == quote {
-                        i += 1;
-                        closed = true;
-                        break;
-                    }
-                    let ch = input[i..].chars().next().unwrap();
-                    val.push(ch);
-                    i += ch.len_utf8();
-                }
-                if !closed {
-                    return Err("Unterminated quoted attribute value".into());
-                }
-                val
-            } else {
-                let val_start = i;
-                while i < bytes.len() && bytes[i] != b']' && !bytes[i].is_ascii_whitespace() {
-                    i += 1;
-                }
-                input[val_start..i].to_owned()
-            };
-            while i < bytes.len() && bytes[i].is_ascii_whitespace() {
-                i += 1;
-            }
-            if bytes.get(i) != Some(&b']') {
-                return Err("Expected ']' closing attribute selector".into());
-            }
-            i += 1;
-            match kind {
-                0 => AttrOp::Equals(value),
-                1 => AttrOp::Contains(value),
-                2 => AttrOp::StartsWith(value),
-                _ => AttrOp::EndsWith(value),
-            }
-        };
-        attrs.push((attr_name.to_owned(), op));
     }
 
     if attrs.is_empty() {

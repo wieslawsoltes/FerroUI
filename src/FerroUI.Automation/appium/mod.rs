@@ -391,25 +391,25 @@ pub struct Timeouts {
     #[serde(rename = "pageLoad", default = "default_pageload_ms")]
     pub page_load: u64,
     #[serde(default = "default_script_ms")]
-    pub script: u64,
+    pub script: Option<u64>,
 }
 
 fn default_implicit_ms() -> u64 {
     0
 }
 fn default_pageload_ms() -> u64 {
-    30_000
+    300_000
 }
-fn default_script_ms() -> u64 {
-    30_000
+fn default_script_ms() -> Option<u64> {
+    Some(30_000)
 }
 
 impl Default for Timeouts {
     fn default() -> Self {
         Self {
             implicit: 0,
-            page_load: 30_000,
-            script: 30_000,
+            page_load: 300_000,
+            script: Some(30_000),
         }
     }
 }

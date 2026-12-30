@@ -83,6 +83,17 @@ impl Browser {
                 for window in desktop.windows() {
                     self.register(&window.upcast());
                 }
+            } else if let Some(single_tl) = lifetime.as_single_top_level_application_lifetime() {
+                if let Some(top) = single_tl.top_level() {
+                    self.register(&top);
+                }
+            } else if let Some(single_view) = lifetime.as_single_view_application_lifetime() {
+                if let Some(top) = single_view
+                    .main_view()
+                    .and_then(|v| TopLevel::get_top_level(Some(&v)))
+                {
+                    self.register(&top);
+                }
             }
         }
         let mut pending: Vec<_> = self
@@ -116,19 +127,21 @@ impl Browser {
             .get(id)
             .and_then(|t| t.root.upgrade())
             .ok_or_else(|| Error::server("Unknown target"))?;
+        let is_popup = root.is::<ferroui_controls::primitives::PopupRoot>();
+        let target_type = if is_popup { "other" } else { "page" };
         let title = root
             .cast::<Window>()
             .and_then(|w| w.title())
             .unwrap_or_else(|| root.get_type().name().into());
         Ok(
-            json!({"targetId":id,"type":"page","title":title,"url":format!("ferroui://{id}"),"attached":false,"canAccessOpener":false,"browserContextId":"default"}),
+            json!({"targetId":id,"type":target_type,"title":title,"url":format!("ferroui://{id}"),"attached":false,"canAccessOpener":false,"browserContextId":"default"}),
         )
     }
     pub fn discovery(&mut self, port: u16) -> Value {
         self.refresh();
         self.targets.keys().filter_map(|id|self.info(id).ok()).map(|info| {
             let id = info["targetId"].as_str().unwrap();
-            json!({"id":id,"type":"page","title":info["title"],"description":"FerroUI native visual tree","url":info["url"],"webSocketDebuggerUrl":format!("ws://127.0.0.1:{port}/devtools/page/{id}"),"devtoolsFrontendUrl":format!("devtools://devtools/bundled/devtools_app.html?ws=127.0.0.1:{port}/devtools/page/{id}")})
+            json!({"id":id,"type":info["type"],"title":info["title"],"description":"FerroUI native visual tree","url":info["url"],"webSocketDebuggerUrl":format!("ws://127.0.0.1:{port}/devtools/page/{id}"),"devtoolsFrontendUrl":format!("devtools://devtools/bundled/devtools_app.html?ws=127.0.0.1:{port}/devtools/page/{id}")})
         }).collect()
     }
     pub fn version(port: u16) -> Value {
@@ -195,19 +208,24 @@ impl Browser {
                         message: "Request requires a nonnegative integer id".into(),
                     })
                 } else if let Some(method) = r["method"].as_str() {
-                    let params = r.get("params").cloned().unwrap_or_else(|| json!({}));
+                    let params = match r.get("params") {
+                        None | Some(Value::Null) => json!({}),
+                        Some(v) => v.clone(),
+                    };
+                    let is_browser_level = method.starts_with("Browser.")
+                        || (method.starts_with("Target.") && method != "Target.setAutoAttach");
                     if !params.is_object() {
                         Err(Error::params("params must be an object"))
-                    } else if (!session.is_empty() && !c.browser_sessions.contains(session))
-                        || (session.is_empty()
-                            && c.direct.is_some()
-                            && !method.starts_with("Target.")
-                            && !method.starts_with("Browser."))
+                    } else if !is_browser_level
+                        && ((!session.is_empty() && !c.browser_sessions.contains(session))
+                            || (session.is_empty()
+                                && c.direct.is_some()
+                                && !method.starts_with("Target.")))
                     {
                         match c.sessions.get_mut(session) {
                             Some((target, s)) if self.targets.contains_key(target) => {
                                 let result = s.command(method, &params);
-                                for event in s.poll() {
+                                for event in s.take_events() {
                                     c.events.push(with_session(event, session));
                                 }
                                 result
@@ -269,7 +287,12 @@ impl Browser {
                 json!({"targetInfos":self.targets.keys().filter_map(|id|self.info(id).ok()).collect::<Vec<_>>()}),
             ),
             "Target.getTargetInfo" => {
-                if let Some(id) = p["targetId"].as_str().or(c.direct.as_deref()) {
+                let session_target = c.sessions.get(parent).map(|(t, _)| t.as_str());
+                if let Some(id) = p["targetId"]
+                    .as_str()
+                    .or(session_target)
+                    .or(c.direct.as_deref())
+                {
                     Ok(json!({"targetInfo":self.info(id)?}))
                 } else {
                     Ok(
@@ -337,8 +360,10 @@ impl Browser {
                 Ok(json!({}))
             }
             "Browser.getWindowForTarget" => {
+                let session_target = c.sessions.get(parent).map(|(t, _)| t.as_str());
                 let target_id = p["targetId"]
                     .as_str()
+                    .or(session_target)
                     .or(c.direct.as_deref())
                     .or_else(|| self.targets.keys().next().map(String::as_str))
                     .ok_or_else(|| Error::server("No target available"))?;
@@ -394,12 +419,20 @@ impl Browser {
                         win.set_window_state(state);
                     }
                 }
-                if let (Some(left), Some(top)) = (
-                    bounds.get("left").and_then(Value::as_i64),
-                    bounds.get("top").and_then(Value::as_i64),
-                ) {
+                let left = bounds
+                    .get("left")
+                    .and_then(Value::as_f64)
+                    .filter(|v| v.is_finite());
+                let top = bounds
+                    .get("top")
+                    .and_then(Value::as_f64)
+                    .filter(|v| v.is_finite());
+                if left.is_some() || top.is_some() {
                     if let Some(win) = root.cast::<Window>() {
-                        win.set_position(PixelPoint::new(left as i32, top as i32));
+                        let cur = win.position();
+                        let x = left.map_or(cur.x, |v| v.round() as i32);
+                        let y = top.map_or(cur.y, |v| v.round() as i32);
+                        win.set_position(PixelPoint::new(x, y));
                     }
                 }
                 let width = bounds.get("width").and_then(Value::as_f64);
@@ -408,8 +441,16 @@ impl Browser {
                     let cur = root.bounds().size();
                     let w = width.unwrap_or(cur.width);
                     let h = height.unwrap_or(cur.height);
-                    if !w.is_finite() || !h.is_finite() || w < 1.0 || h < 1.0 {
-                        return Err(Error::params("Window width and height must be >= 1"));
+                    if !w.is_finite()
+                        || !h.is_finite()
+                        || w < 1.0
+                        || h < 1.0
+                        || w > 16384.0
+                        || h > 16384.0
+                    {
+                        return Err(Error::params(
+                            "Window width and height must be in 1..=16384",
+                        ));
                     }
                     root.set_width(w);
                     root.set_height(h);
@@ -481,9 +522,15 @@ impl Browser {
         if c.auto_attach {
             let ids: Vec<_> = self
                 .targets
-                .keys()
-                .filter(|id| !c.sessions.values().any(|(t, _)| t == *id))
-                .cloned()
+                .iter()
+                .filter(|(id, target)| {
+                    !c.sessions.values().any(|(t, _)| t == *id)
+                        && target
+                            .root
+                            .upgrade()
+                            .is_some_and(|r| !r.is::<ferroui_controls::primitives::PopupRoot>())
+                })
+                .map(|(id, _)| id.clone())
                 .collect();
             for id in ids {
                 let _ = self.attach(c, &id, "");
@@ -500,19 +547,23 @@ impl Browser {
             for event in s.poll() {
                 c.events.push(with_session(event, session));
             }
-            for entry in LogCapture::since(&mut s.log_cursor)
-                .iter()
-                .filter(|e| e.level >= LogEventLevel::Information)
-                .map(log_entry)
-            {
-                if s.enabled.contains("Log") {
-                    c.events.push(with_session(
-                        json!({"method":"Log.entryAdded","params":{"entry":entry}}),
-                        session,
-                    ));
-                }
-                if s.enabled.contains("Runtime") {
-                    c.events.push(with_session(json!({"method":"Runtime.consoleAPICalled","params":{"type":if entry["level"]=="warning" {"warning"} else if entry["level"]=="error" {"error"} else {"log"},"args":[{"type":"string","value":entry["text"]}],"executionContextId":1,"timestamp":entry["timestamp"]}}),session));
+            let want_log = s.enabled.contains("Log");
+            let want_runtime = s.enabled.contains("Runtime");
+            if want_log || want_runtime {
+                for entry in LogCapture::since(&mut s.log_cursor)
+                    .iter()
+                    .filter(|e| e.level >= LogEventLevel::Information)
+                    .map(log_entry)
+                {
+                    if want_log {
+                        c.events.push(with_session(
+                            json!({"method":"Log.entryAdded","params":{"entry":entry}}),
+                            session,
+                        ));
+                    }
+                    if want_runtime {
+                        c.events.push(with_session(json!({"method":"Runtime.consoleAPICalled","params":{"type":if entry["level"]=="warning" {"warning"} else if entry["level"]=="error" {"error"} else {"log"},"args":[{"type":"string","value":entry["text"]}],"executionContextId":1,"timestamp":entry["timestamp"]}}),session));
+                    }
                 }
             }
         }

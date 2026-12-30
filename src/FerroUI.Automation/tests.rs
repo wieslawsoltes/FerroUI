@@ -822,7 +822,7 @@ fn appium_w3c_webdriver_http_server_full_parity_roundtrip() {
                     .set_timeouts(Timeouts {
                         implicit: 500,
                         page_load: 15_000,
-                        script: 10_000,
+                        script: Some(10_000),
                     })
                     .unwrap();
                 assert_eq!(direct.get_timeouts().unwrap().implicit, 500);
@@ -1715,6 +1715,86 @@ fn cdp_bridge_live_projection_with_headless_chrome() {
     assert!(seen_methods.lock().unwrap().iter().any(|m| m == "Input.dispatchMouseEvent"));
     assert!(seen_methods.lock().unwrap().iter().any(|m| m == "Page.captureScreenshot"));
     assert!(seen_methods.lock().unwrap().iter().any(|m| m == "FerroUI.invokePattern"));
+}
+
+#[test]
+fn css_combinators_pseudos_and_quoted_attributes_parse_accurately() {
+    // Selector list (comma)
+    let list = Selector::parse("#BtnA, #BtnB").expect("selector list");
+    assert_eq!(list, by::id("BtnA").or(by::id("BtnB")));
+
+    // Child combinator `>` and whitespace descendant combinator
+    let child = Selector::parse("StackPanel > Button").expect("child combinator");
+    assert_eq!(child, by::control_type("Button").child_of(by::control_type("StackPanel")));
+
+    let desc = Selector::parse("#Panel Button.primary").expect("descendant combinator");
+    assert_eq!(
+        desc,
+        by::control_type("Button")
+            .and(by::class("primary"))
+            .within(by::id("Panel"))
+    );
+
+    // Pseudo-classes & trailing qualifiers after attribute selector
+    let pseudo = Selector::parse(r#"[data-testid="SaveBtn"].accent:enabled:not(:hidden)"#)
+        .expect("trailing class + pseudo");
+    assert_eq!(
+        pseudo,
+        by::id("SaveBtn")
+            .and(by::class("accent"))
+            .and(by::enabled())
+            .and(Selector::Visible { value: false }.negate())
+    );
+
+    // Quoted strings with spaces / `=` / `,` inside attribute values must not split combinators
+    let quoted = Selector::parse(r#"[aria-label="A > B, C=1"]"#).expect("quoted value");
+    assert_eq!(quoted, by::text("A > B, C=1"));
+
+    // Prefix/suffix/word attribute operators with `i` flag
+    let prefix = Selector::parse(r#"[aria-label^="Save" i]"#).expect("prefix attr");
+    assert_eq!(prefix, by::text_contains("Save"));
+
+    // :is(...) and :contains(...)
+    let is_sel = Selector::parse(":is(Button, CheckBox):disabled").expect(":is + :disabled");
+    assert_eq!(
+        is_sel,
+        by::control_type("Button")
+            .or(by::control_type("CheckBox"))
+            .and(Selector::Enabled { value: false })
+    );
+}
+
+#[cfg(feature = "appium")]
+#[test]
+fn w3c_webdriver_and_bidi_round2_spec_compliance() {
+    use crate::appium::actions::shift_char;
+    use crate::appium::bidi::{bidi_error, ferroui_role_to_aria, role_matches_aria, BidiErrorCode};
+    use crate::appium::server::url_decode;
+    use crate::appium::Timeouts;
+
+    // UTF-8 percent-decoding (Polish / CJK / emoji bytes must not turn into Latin-1 mojibake)
+    assert_eq!(url_decode("Caf%C3%A9%20%F0%9F%94%A5"), "Café 🔥");
+
+    // Shift character mapping for W3C keyboard actions & send_keys
+    assert_eq!(shift_char('a'), "A");
+    assert_eq!(shift_char('1'), "!");
+    assert_eq!(shift_char('/'), "?");
+
+    // ToggleSwitch maps to WAI-ARIA `switch` even when its AutomationControlType is CheckBox
+    assert_eq!(ferroui_role_to_aria("CheckBox", "ToggleSwitch"), "switch");
+    assert!(role_matches_aria("CheckBox", "ToggleSwitch", "switch"));
+    assert_eq!(ferroui_role_to_aria("Edit", "TextBox"), "textbox");
+
+    // W3C WebDriver §9 defaults & nullable script timeout
+    let defaults = Timeouts::default();
+    assert_eq!(defaults.implicit, 0);
+    assert_eq!(defaults.page_load, 300_000);
+    assert_eq!(defaults.script, Some(30_000));
+
+    // W3C WebDriver BiDi error envelope always includes `id` (null when missing)
+    let err = bidi_error(None, BidiErrorCode::InvalidArgument, "bad payload");
+    assert!(err.as_object().unwrap().contains_key("id"));
+    assert!(err["id"].is_null());
 }
 
 
