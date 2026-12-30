@@ -290,6 +290,16 @@ macro_rules! styled_value {
             $crate::__own_storage!();
         }
     };
+    (unsafe shared_stated_with_comparison $($type_:ty),* $(,)?) => {
+        $(
+            impl $crate::StyledValue for $type_ {
+                // SAFETY: caller vouches that neither `Clone` nor `PartialEq` runs arbitrary program code.
+                const CLONE_RUNS_NO_PROGRAM_CODE: $crate::CloneRunsNoProgramCode<Self> =
+                    unsafe { $crate::CloneRunsNoProgramCode::stated_with_comparison() };
+                $crate::__shared_pure_storage!();
+            }
+        )*
+    };
     // `$stated` is a function of `CloneRunsNoProgramCode`, whose safety rules whoever writes `unsafe` here vouches for.
     (unsafe $stated:ident $($type_:ty),* $(,)?) => {
         $(
@@ -371,6 +381,54 @@ macro_rules! __shared_storage {
 
         #[inline]
         unsafe fn with_storage_trusted<R>(storage: &$crate::StoredShared, read: impl FnOnce(&Self) -> R) -> R {
+            // SAFETY: as above.
+            read(unsafe { storage.get_trusted::<Self>() })
+        }
+    };
+}
+
+/// The items of [`StyledValue`] for a framework value type kept in [`StoredSharedPure`] whose
+/// `Clone` and `PartialEq` run no arbitrary program code.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __shared_pure_storage {
+    () => {
+        type Storage = $crate::StoredSharedPure;
+
+        #[inline]
+        fn into_storage(self) -> $crate::StoredSharedPure {
+            // SAFETY: caller of `styled_value!(unsafe shared_stated_with_comparison ...)` vouched
+            // that `Clone` and `PartialEq` on `Self` run no program code.
+            unsafe { $crate::StoredSharedPure::new(self) }
+        }
+
+        #[inline]
+        fn into_storage_unless(
+            self,
+            write: impl FnOnce(&mut $crate::UnboxedShared<'_>) -> bool,
+        ) -> ::core::option::Option<$crate::StoredSharedPure> {
+            // SAFETY: as above.
+            unsafe { $crate::StoredSharedPure::new_unless(self, write) }
+        }
+
+        #[inline]
+        fn from_storage(storage: $crate::StoredSharedPure) -> Self {
+            ::core::clone::Clone::clone(storage.get::<Self>())
+        }
+
+        #[inline]
+        fn with_storage<R>(storage: &$crate::StoredSharedPure, read: impl FnOnce(&Self) -> R) -> R {
+            read(storage.get::<Self>())
+        }
+
+        #[inline]
+        unsafe fn from_storage_trusted(storage: $crate::StoredSharedPure) -> Self {
+            // SAFETY: the caller's: the value was made by `into_storage` of this type.
+            ::core::clone::Clone::clone(unsafe { storage.get_trusted::<Self>() })
+        }
+
+        #[inline]
+        unsafe fn with_storage_trusted<R>(storage: &$crate::StoredSharedPure, read: impl FnOnce(&Self) -> R) -> R {
             // SAFETY: as above.
             read(unsafe { storage.get_trusted::<Self>() })
         }
@@ -842,6 +900,95 @@ impl StyledValue for StoredShared {
     const SHARED_STORAGE: bool = true;
     // SAFETY: a clone adds one to the count beside the value.
     const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> = unsafe { CloneRunsNoProgramCode::stated() };
+
+    #[inline(always)]
+    fn into_storage(self) -> Self {
+        self
+    }
+
+    #[inline(always)]
+    fn from_storage(storage: Self) -> Self {
+        storage
+    }
+
+    #[inline(always)]
+    fn with_storage<R>(storage: &Self, read: impl FnOnce(&Self) -> R) -> R {
+        read(storage)
+    }
+}
+
+/// A [`StoredShared`] restricted by its `unsafe` constructors to framework value types whose
+/// `Clone` and `PartialEq` run no arbitrary program code.
+///
+/// Cold framework value types (`Rect`, `Matrix`, `RelativePoint`, `BoxShadows`, `FontFamily`,
+/// `Transitions`, `NameScopeRef`, etc.) share this single storage type so the property store
+/// monomorphizes once across all of them while retaining [`CloneRunsNoProgramCode::stated_with_comparison`]
+/// in-place comparison semantics.
+#[repr(transparent)]
+#[derive(Clone, PartialEq)]
+pub struct StoredSharedPure(StoredShared);
+
+impl StoredSharedPure {
+    /// Boxes `value` into shared pure storage.
+    ///
+    /// # Safety
+    /// Neither `T::clone` nor `T::eq` may execute arbitrary program code or re-enter the property store.
+    #[inline]
+    pub unsafe fn new<T: PartialEq + 'static>(value: T) -> Self {
+        Self(StoredShared::new(value))
+    }
+
+    /// Writes `value` in place via `write` when possible, otherwise boxes it into shared pure storage.
+    ///
+    /// # Safety
+    /// Neither `T::clone` nor `T::eq` may execute arbitrary program code or re-enter the property store.
+    #[inline]
+    pub unsafe fn new_unless<T: PartialEq + 'static>(
+        value: T,
+        write: impl FnOnce(&mut UnboxedShared<'_>) -> bool,
+    ) -> Option<Self> {
+        StoredShared::new_unless(value, write).map(Self)
+    }
+
+    /// Re-wraps a [`StoredShared`] already known to hold a pure framework value.
+    ///
+    /// # Safety
+    /// `shared` must have originated from [`StoredSharedPure::new`] / [`StoredSharedPure::new_unless`].
+    #[inline(always)]
+    pub unsafe fn from_shared_unchecked(shared: StoredShared) -> Self {
+        Self(shared)
+    }
+
+    /// Borrows the underlying [`StoredShared`].
+    #[inline(always)]
+    pub fn as_shared(&self) -> &StoredShared {
+        &self.0
+    }
+
+    /// Borrows the held `T`, checking its runtime type.
+    #[inline]
+    pub fn get<T: 'static>(&self) -> &T {
+        self.0.get::<T>()
+    }
+
+    /// Borrows the held `T` without a runtime type check.
+    ///
+    /// # Safety
+    /// `self` must hold a value of type `T`.
+    #[inline]
+    pub unsafe fn get_trusted<T: 'static>(&self) -> &T {
+        // SAFETY: forwarded to caller's invariant.
+        unsafe { self.0.get_trusted::<T>() }
+    }
+}
+
+impl StyledValue for StoredSharedPure {
+    type Storage = Self;
+    const SHARED_STORAGE: bool = true;
+    // SAFETY: `StoredSharedPure` is only constructed via `unsafe` constructors for types whose
+    // `Clone` and `PartialEq` run no arbitrary program code, and cloning only increments the refcount.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> =
+        unsafe { CloneRunsNoProgramCode::stated_with_comparison() };
 
     #[inline(always)]
     fn into_storage(self) -> Self {

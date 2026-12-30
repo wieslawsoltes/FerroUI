@@ -12,7 +12,8 @@ use crate::numerics::Quaternion;
 use ferroui_system::{__styled_enum, styled_value};
 
 // SAFETY: a clone copies numbers and adds one to the count of what is shared. Two are compared by their numbers and texts, or by what they share.
-styled_value!(unsafe stated_with_comparison BoxShadow, BoxShadows, FontFamily, FontWeight, Quaternion);
+styled_value!(unsafe stated_with_comparison FontWeight);
+styled_value!(unsafe shared_stated_with_comparison BoxShadow, BoxShadows, FontFamily, Quaternion);
 styled_value!(shared FontVariationSettings, TextTabStops);
 
 styled_value!(flags FontSimulations);

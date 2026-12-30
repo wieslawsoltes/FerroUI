@@ -123,16 +123,14 @@ impl<T: ObjectType> StyledValue for Ref<T> {
     }
 }
 
-// The value types of this crate that are their own storage type: those many properties have, and those .NET reads in memory.
+// Cold framework value types whose clone and comparison run no program code share one `StoredSharedPure` storage type.
 // SAFETY: a clone copies numbers and adds one to the count of what is shared. Two are compared by their numbers and texts, or by what they share.
-styled_value!(unsafe stated_with_comparison
+styled_value!(unsafe shared_stated_with_comparison
     crate::animation::Transitions, crate::controls::NameScopeRef,
 );
-// SAFETY: a clone adds one to the count of the key. The key, by which two are compared, may be of a type of a program.
-styled_value!(unsafe stated crate::styling::ThemeVariant);
-
-// Those few properties have.
+// Those few properties have (`StoredShared` itself states that cloning adds one to the count without running program code).
 styled_value!(shared
+    crate::styling::ThemeVariant,
     crate::animation::RepeatBehavior, crate::animation::TimelineDuration,
     crate::interactivity::RoutedEvent, crate::data::core::ValueType,
 );
