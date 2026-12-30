@@ -1684,29 +1684,44 @@ fn cdp_bridge_live_projection_with_headless_chrome() {
     assert_eq!(val["inputPlaceholder"], "Enter name");
     assert_eq!(val["inputVal"], "Initial");
 
-    // 2. Playwright-style DOM fill() mutates input.value + dispatches input event -> syncs back to FerroUI!
+    // 2. Enable Runtime to activate the zero-drain `Runtime.addBinding` (`__ferrouiAction`) push path,
+    //    then perform a Playwright-style DOM fill() + synthetic click() -> both sync back to FerroUI!
+    let _ = send_cdp(&mut client, 2, "Runtime.enable", json!({}));
     let _ = send_cdp(
         &mut client,
-        2,
+        3,
         "Runtime.evaluate",
         json!({
-            "expression": "(() => { const i = document.querySelector('[data-testid=\"NameInput\"]'); i.value = 'Playwright'; i.dispatchEvent(new Event('input', { bubbles: true })); })()",
+            "expression": "(() => { const i = document.querySelector('[data-testid=\"NameInput\"]'); i.value = 'Playwright'; i.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('[data-testid=\"SubmitBtn\"]').click(); })()",
             "returnByValue": true
         }),
     );
     assert_eq!(text_value.lock().unwrap().as_str(), "Playwright");
 
+    // 2b. Verify incremental delta sync updates projected DOM value after FerroUI mutation!
+    let delta_check = send_cdp(
+        &mut client,
+        4,
+        "Runtime.evaluate",
+        json!({
+            "expression": "(() => ({ hasDelta: typeof window.__ferrouiApplyDelta === 'function', val: document.querySelector('[data-testid=\"NameInput\"]')?.value }))()",
+            "returnByValue": true
+        }),
+    );
+    assert_eq!(delta_check["result"]["result"]["value"]["hasDelta"], true);
+    assert_eq!(delta_check["result"]["result"]["value"]["val"], "Playwright");
+
     // 3. Input.dispatchMouseEvent routes directly to FerroUI!
     let mouse = send_cdp(
         &mut client,
-        3,
+        5,
         "Input.dispatchMouseEvent",
         json!({ "type": "mousePressed", "x": 50, "y": 35, "button": "left", "clickCount": 1 }),
     );
     assert!(mouse.get("error").is_none());
 
     // 4. Page.captureScreenshot routes directly to FerroUI (returns FerroUI's exact 64x32 PNG)!
-    let shot = send_cdp(&mut client, 4, "Page.captureScreenshot", json!({ "format": "png" }));
+    let shot = send_cdp(&mut client, 6, "Page.captureScreenshot", json!({ "format": "png" }));
     assert_eq!(shot["result"]["data"].as_str(), Some(mock_png_b64.as_str()));
 
     let _ = client.close(None);
@@ -1715,6 +1730,63 @@ fn cdp_bridge_live_projection_with_headless_chrome() {
     assert!(seen_methods.lock().unwrap().iter().any(|m| m == "Input.dispatchMouseEvent"));
     assert!(seen_methods.lock().unwrap().iter().any(|m| m == "Page.captureScreenshot"));
     assert!(seen_methods.lock().unwrap().iter().any(|m| m == "FerroUI.invokePattern"));
+}
+
+#[cfg(all(feature = "client", not(target_arch = "wasm32")))]
+#[test]
+fn cdp_bridge_round2_roles_and_security_validation() {
+    use crate::cdp_bridge::{
+        classify_semantic_element, is_loopback_host, is_loopback_origin, PROJECTION_RUNTIME_JS,
+    };
+    use serde_json::json;
+
+    // `headingLevel: 0` must NOT project as `h1` (matches JS & Lean bounds [1, 6]).
+    let non_heading = classify_semantic_element(&json!({
+        "controlType": "TextBlock",
+        "headingLevel": 0,
+        "text": "Body copy"
+    }));
+    assert_eq!(non_heading.tag, "span");
+    assert_eq!(non_heading.explicit_role, None);
+
+    // Expanded WAI-ARIA roles match PROJECTION_RUNTIME_JS
+    assert_eq!(
+        classify_semantic_element(&json!({ "role": "toolbar" })).explicit_role,
+        Some("toolbar")
+    );
+    assert_eq!(
+        classify_semantic_element(&json!({ "role": "menuitemradio" })).explicit_role,
+        Some("menuitemradio")
+    );
+    assert_eq!(
+        classify_semantic_element(&json!({ "role": "gridcell" })).explicit_role,
+        Some("gridcell")
+    );
+    assert_eq!(
+        classify_semantic_element(&json!({ "role": "tabpanel" })).explicit_role,
+        Some("tabpanel")
+    );
+    assert!(classify_semantic_element(&json!({ "role": "separator" })).is_atomic);
+    assert_eq!(
+        classify_semantic_element(&json!({ "controlType": "toggleswitch" })).explicit_role,
+        Some("switch")
+    );
+    assert!(PROJECTION_RUNTIME_JS.contains("__ferrouiApplyDelta"));
+    assert!(PROJECTION_RUNTIME_JS.contains("__ferrouiAction"));
+
+    // Loopback Host & Origin validation rejects DNS-rebinding & cross-origin web sites
+    assert!(is_loopback_host("127.0.0.1:9222"));
+    assert!(is_loopback_host("localhost:9222"));
+    assert!(is_loopback_host("[::1]:9222"));
+    assert!(!is_loopback_host("evil.com:9222"));
+    assert!(!is_loopback_host("127.0.0.1.evil.com"));
+    assert!(!is_loopback_host("[::1]evil"));
+
+    assert!(is_loopback_origin("http://127.0.0.1:3000"));
+    assert!(is_loopback_origin("http://localhost:8080"));
+    assert!(is_loopback_origin("null"));
+    assert!(!is_loopback_origin("https://attacker.example"));
+    assert!(!is_loopback_origin("javascript:alert(1)"));
 }
 
 #[test]
@@ -1796,5 +1868,3 @@ fn w3c_webdriver_and_bidi_round2_spec_compliance() {
     assert!(err.as_object().unwrap().contains_key("id"));
     assert!(err["id"].is_null());
 }
-
-

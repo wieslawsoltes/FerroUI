@@ -506,9 +506,10 @@ fn run_bridge(args: &[String]) -> ExitCode {
     );
     eprintln!("Connect Playwright with chromium.connectOverCDP(\"{}\") or Puppeteer with puppeteer.connect({{ browserURL: \"{}\" }})", server.http_url(), server.http_url());
     eprintln!("Press Ctrl+C to stop.");
-    loop {
-        thread::sleep(Duration::from_secs(60));
-    }
+    wait_for_shutdown_signal();
+    server.stop();
+    drop(server);
+    ExitCode::SUCCESS
 }
 
 fn run_golden(args: &[String]) -> ExitCode {
