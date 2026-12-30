@@ -512,7 +512,8 @@ impl FontManagerImpl {
                     Some((rank, name, family))
                 })
                 .collect();
-            families.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
+            use ferroui_system::collections::SharedSort;
+            families.sort_shared_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
             families.dedup_by_key(|(_, _, family)| *family);
 
             found = families.into_iter().map(|(_, _, family)| family).find(|family| has_character(system_fonts, *family));

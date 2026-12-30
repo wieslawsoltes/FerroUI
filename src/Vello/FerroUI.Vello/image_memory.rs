@@ -428,7 +428,8 @@ impl AtlasShelf {
 
     fn free_span(&mut self, x: u32, w: u32) {
         self.free_spans.push((x, w));
-        self.free_spans.sort_unstable_by_key(|&(sx, _)| sx);
+        use ferroui_system::collections::SharedSort;
+        self.free_spans.sort_shared_by_key(|&(sx, _)| sx);
         let mut write = 0usize;
         for i in 0..self.free_spans.len() {
             let span = self.free_spans[i];

@@ -16,6 +16,7 @@ path = "lib.rs"
 
 [dependencies]
 ferroui-rendering-contracts.workspace = true
+ferroui-system.workspace = true
 kurbo.workspace = true
 peniko.workspace = true
 vello_cpu.workspace = true
@@ -35,8 +36,8 @@ ferroui-render3d = { workspace = true, optional = true }
 vello_gpu = { workspace = true, optional = true }
 vello = { workspace = true, optional = true }
 wgpu = { workspace = true, optional = true }
-# The hybrid mode in a web page (feature `hybrid-webgl`): the OpenGL contracts a platform hands out
-# the surface of a canvas with, and the bindings of the WebGL2 context the renderer draws to.
+# OpenGL window presentation (`gl_window.rs`, desktop `opengl` feature) and the WebGL2 hybrid
+# canvas route (`hybrid-webgl`).
 ferroui-opengl = { workspace = true, optional = true }
 wasm-bindgen = { workspace = true, optional = true }
 js-sys = { workspace = true, optional = true }
@@ -50,7 +51,13 @@ web-sys = { workspace = true, optional = true, features = ["HtmlCanvasElement", 
 ferroui-rendering-contracts = { workspace = true, optional = true, features = ["shader-effects"] }
 
 [features]
-default = []
+default = ["opengl", "multithreading"]
+# Desktop OpenGL window presentation (`gl_window.rs`) for CPU Vello on OpenGL platforms.
+# Disabled automatically in `ferroui-desktop`'s pure-CPU `vello` mode where MIT-SHM / framebuffer
+# presentation is used without OpenGL.
+opengl = ["dep:ferroui-opengl"]
+# Rayon thread pool for `vello_cpu` tile rasterization. Disabled on wasm32 (`default-features = false`).
+multithreading = ["vello_cpu/multithreading"]
 # The sparse-strips renderer with the strips drawn on the GPU (`vello_gpu`).
 hybrid = ["dep:vello_gpu", "vello_gpu/wgpu", "wgpu-device"]
 # The same renderer over the WebGL2 context of a canvas of a web page, without `wgpu` (`vello_gpu`
@@ -61,7 +68,7 @@ gpu = ["dep:vello", "wgpu-device"]
 # What both GPU modes need: `wgpu`, and on macOS the Metal contracts of the platform with the bindings
 # that turn their handles into objects of `wgpu`. Not a feature to state: `hybrid` and `gpu` state it.
 # With `media3d`, the wgpu executor of 3D scenes (`ferroui-render3d/wgpu`).
-wgpu-device = ["dep:wgpu", "dep:ferroui-metal", "dep:objc2", "dep:objc2-metal", "dep:x11-dl", "dep:ash", "dep:windows", "ferroui-render3d?/wgpu"]
+wgpu-device = ["opengl", "dep:wgpu", "dep:ferroui-metal", "dep:objc2", "dep:objc2-metal", "dep:x11-dl", "dep:ash", "dep:windows", "ferroui-render3d?/wgpu"]
 # 3D scenes (`DrawScene3D` of `Viewport3D`, #608, docs/porting/media3d.md).
 media3d = ["dep:ferroui-render3d", "ferroui-opengl?/scene3d"]
 
@@ -90,18 +97,6 @@ ferroui-metal = { workspace = true, optional = true }
 [target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
 objc2 = { version = "0.6.3", optional = true }
 objc2-metal = { version = "0.3.2", optional = true, default-features = false, features = ["std", "MTLDevice", "MTLCommandQueue", "MTLCommandBuffer", "MTLTexture", "MTLResource", "MTLPixelFormat", "MTLTypes", "MTLEvent"] }
-
-# The windows of a platform whose graphics are OpenGL drawn in the CPU mode
-# and presented through its context (gl_window.rs), on every target but the
-# web, where the canvas is drawn otherwise.
-[target.'cfg(not(target_family = "wasm"))'.dependencies.ferroui-opengl]
-workspace = true
-
-# The thread pool of the CPU renderer, on every target but the web, where
-# the module is built without threads (docs/porting/vello-backend.md,
-# section 14).
-[target.'cfg(not(target_family = "wasm"))'.dependencies]
-vello_cpu = { workspace = true, features = ["multithreading"] }
 
 [dev-dependencies]
 ferroui-base = { path = "../../FerroUI.Base", features = ["testing", "memory-diagnostics"] }

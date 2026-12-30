@@ -4980,6 +4980,7 @@ dependencies = [
  "ferroui-render3d",
  "ferroui-rendering-contracts",
  "ferroui-svg",
+ "ferroui-system",
  "fontique",
  "gif",
  "glifo",
