@@ -41,7 +41,9 @@ use ferroui_graphics_contracts::platform::IPlatformGraphics;
 use ferroui_opengl::{GlProfileType, GlVersion};
 use ferroui_platform_core::rendering::{IRenderLoop, IRenderTimer, RenderLoop, SleepLoopRenderTimer, UiThreadRenderTimer};
 use ferroui_platform_core::threading::Dispatcher;
-use ferroui_platform_core::{FerroLocator, LocatorExtensions};
+use ferroui_platform_core::FerroLocator;
+#[cfg(feature = "vulkan")]
+use ferroui_platform_core::LocatorExtensions;
 use ferroui_rendering_contracts::platform::{
     render_interface_supports_dawn, render_interface_supports_open_gl, render_interface_supports_vulkan,
 };
