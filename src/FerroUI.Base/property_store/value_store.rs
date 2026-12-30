@@ -334,14 +334,14 @@ pub(crate) struct ValueStore {
 }
 
 #[cfg(all(feature = "language-binding", target_pointer_width = "64", not(feature = "tagged-weak-references")))]
-const _: () = assert!(std::mem::size_of::<OptionCell<WeakRef<FerroObject>>>() == 16);
+const _: () = assert!(std::mem::size_of::<OptionCell<WeakRef<FerroObject>>>() == 8);
 
 #[cfg(all(
     target_pointer_width = "64",
     not(feature = "tagged-weak-references"),
     not(all(debug_assertions, feature = "hot-reload"))
 ))]
-const _: () = assert!(std::mem::size_of::<ValueStore>() == 144);
+const _: () = assert!(std::mem::size_of::<ValueStore>() == 136);
 
 /// Where an object keeps the property values a language binding reads in its memory
 /// (docs/c-abi.md): offsets in bytes from the address of the object, and the number of slots.

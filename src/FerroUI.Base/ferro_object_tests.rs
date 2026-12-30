@@ -465,7 +465,7 @@ fn instance_data_adds_nothing_to_an_object() {
 /// `CompactValueStore` stores 8 inline property slots with a lazy rare overflow box, whose
 /// word is the state of the styles of an element that has no such box.
 #[cfg(all(target_pointer_width = "64", not(feature = "tagged-weak-references")))]
-const FERRO_OBJECT_SIZE: usize = 208;
+const FERRO_OBJECT_SIZE: usize = 184;
 
 #[test]
 fn dropping_the_property_changed_guard_unsubscribes_and_detach_keeps_it() {

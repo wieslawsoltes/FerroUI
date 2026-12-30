@@ -313,12 +313,27 @@ crate::ferro_thread_local! {
 #[derive(Clone, Copy)]
 #[repr(C)]
 pub struct FerroObjectVTable {
-    pub type_info: &'static TypeInfo,
     pub constructed: fn(&FerroObject),
     pub on_property_changed_core: fn(&FerroObject, &FerroPropertyChangedEventArgs<'_>),
     pub on_property_changed: fn(&FerroObject, &FerroPropertyChangedEventArgs<'_>),
     pub update_data_validation: fn(&FerroObject, &'static FerroProperty, BindingValueType, Option<&BindingError>),
 }
+
+/// Sentinel vtable installed by `FerroObject::construct()` until `instantiate_in` attaches
+/// the most-derived class's vtable. Using a non-null vtable eliminates all null checks and
+/// `FerroObject::vt::fault` blocks at every virtual call site in the binary.
+#[cold]
+#[inline(never)]
+fn uninstantiated_fault(_this: &FerroObject) {
+    panic!("object is not instantiated");
+}
+
+static UNINSTANTIATED_VTABLE: FerroObjectVTable = FerroObjectVTable {
+    constructed: uninstantiated_fault,
+    on_property_changed_core: base_on_property_changed_core,
+    on_property_changed: base_on_property_changed,
+    update_data_validation: base_update_data_validation,
+};
 
 /// The inheritance children of an object, in the order they were added.
 type InheritanceChildren = RefCell<std::collections::VecDeque<WeakRef<FerroObject>>>;
@@ -339,8 +354,8 @@ pub const DEVELOPMENT_OBJECT_BYTES: usize = if cfg!(all(debug_assertions, featur
 /// An object with [`FerroProperty`] support: the root of the class hierarchy.
 #[repr(C)]
 pub struct FerroObject {
-    this: OnceCell<Weak<dyn Any>>,
-    vtable: Cell<Option<&'static FerroObjectVTable>>,
+    vtable: Cell<&'static FerroObjectVTable>,
+    type_info: Cell<&'static TypeInfo>,
     values: ValueStore,
     // Not upstream (docs/porting/desktop-performance.md, section 9.67): read by upgrading and
     // written whole, so a cell without a borrow flag.
@@ -362,7 +377,7 @@ pub struct FerroObject {
 // Every element of every application is as large as this: a field more is paid by all of them. (Of the build that ships: a
 // development build adds `DEVELOPMENT_OBJECT_BYTES`, the tracing of leak tests a word to each weak reference.)
 #[cfg(all(target_pointer_width = "64", not(feature = "tagged-weak-references")))]
-const _: () = assert!(std::mem::size_of::<FerroObject>() - DEVELOPMENT_OBJECT_BYTES == 208);
+const _: () = assert!(std::mem::size_of::<FerroObject>() - DEVELOPMENT_OBJECT_BYTES == 184);
 
 /// The identity of the root class, which type checks compare (#612).
 static FERRO_OBJECT_IDENTITY: TypeIdentity = TypeIdentity::new("FerroObject");
@@ -375,7 +390,7 @@ static FERRO_OBJECT_TYPE: TypeInfo = TypeInfo::new("FerroObject", None)
     .with_module_path(module_path!())
     .with_class_init(<FerroObject as ObjectType>::register_class)
     .with_table_size(std::mem::size_of::<FerroObjectVTable>())
-    .with_handles(|| [std::any::TypeId::of::<Ref<FerroObject>>(), std::any::TypeId::of::<Option<Ref<FerroObject>>>()])
+    .with_const_handles([std::any::TypeId::of::<Ref<FerroObject>>(), std::any::TypeId::of::<Option<Ref<FerroObject>>>()])
     .with_interfaces({
         #[allow(unused_imports)]
         use crate::ClassDefaults as _;
@@ -406,6 +421,14 @@ fn base_on_property_changed_core(this: &FerroObject, change: &FerroPropertyChang
 
 fn base_on_property_changed(_this: &FerroObject, _change: &FerroPropertyChangedEventArgs<'_>) {}
 
+fn base_update_data_validation(
+    _this: &FerroObject,
+    _property: &'static FerroProperty,
+    _state: BindingValueType,
+    _error: Option<&BindingError>,
+) {
+}
+
 // SAFETY: the root class has no base; its table is the root table.
 unsafe impl ObjectType for FerroObject {
     type Parent = FerroObject;
@@ -414,6 +437,7 @@ unsafe impl ObjectType for FerroObject {
     const CLASS_VTABLE: FerroObjectVTable = FerroObjectVTable {
         on_property_changed_core: base_on_property_changed_core,
         on_property_changed: base_on_property_changed,
+        update_data_validation: base_update_data_validation,
         ..<FerroObject as Subclassable<FerroObject>>::VTABLE
     };
 
@@ -530,7 +554,6 @@ impl<T: FerroObjectImpl> Subclassable<T> for FerroObject {
     // `T` derives from `FerroObject` (`__forwards_to_parent` checked it), so
     // its table starts with this one.
     const VTABLE: FerroObjectVTable = FerroObjectVTable {
-        type_info: T::TYPE,
         constructed: if __forwards_to_parent::<T, FerroObjectVTable>(<T as FerroObjectImpl>::__OVERRIDES, "constructed") {
             unsafe { crate::type_system::__parent_vtable_part::<T, FerroObjectVTable>() }.constructed
         } else {
@@ -562,6 +585,10 @@ impl<T: FerroObjectImpl> Subclassable<T> for FerroObject {
                 T::update_data_validation(unsafe { cast_this::<FerroObject, T>(this) }, property, state, error)
             }
         },
+    };
+    const OVERRIDES_ANY: bool = match <T as FerroObjectImpl>::__OVERRIDES {
+        Some(overrides) => !overrides.is_empty(),
+        None => true,
     };
 }
 
@@ -596,8 +623,8 @@ impl FerroObject {
     pub fn construct() -> FerroObject {
         crate::ensure_platform_core_hooks();
         FerroObject {
-            this: OnceCell::new(),
-            vtable: Cell::new(None),
+            vtable: Cell::new(&UNINSTANTIATED_VTABLE),
+            type_info: Cell::new(Self::TYPE),
             values: ValueStore::new(),
             inheritance_parent: OptionCell::new(),
             inheritance_children: RareCell::new(),
@@ -715,37 +742,63 @@ impl FerroObject {
         crate::instantiate(Self::construct())
     }
 
-    /// Attaches the self reference and the virtual table.
+    /// Attaches the runtime type and virtual table of an instantiated object.
     ///
     /// # Safety
-    ///
     /// `vtable` must point to the `'static` virtual table of the most-derived
-    /// class of the object that `self` is the root part of, and `this` must
-    /// be a weak reference to that object.
+    /// class of the object that `self` is the root part of, and `self` must
+    /// reside at offset `OBJECT_OFFSET` inside an `ObjectBox<T>`.
     #[doc(hidden)]
-    pub unsafe fn attach(&self, this: Weak<dyn Any>, vtable: *const ()) {
-        let _ = self.this.set(this);
-        self.vtable.set(Some(&*(vtable as *const FerroObjectVTable)));
+    #[inline]
+    pub(crate) unsafe fn attach_meta(&self, type_info: &'static TypeInfo, vtable: *const ()) {
+        self.type_info.set(type_info);
+        self.vtable.set(unsafe { &*(vtable as *const FerroObjectVTable) });
     }
 
-    /// Replaces the virtual table of an already-instantiated object without touching `self.this`.
+    /// Replaces the virtual table of an already-instantiated object.
     ///
     /// # Safety
     /// `vtable` must point to the `'static` virtual table of the most-derived class of the object.
     #[doc(hidden)]
     #[inline]
     pub unsafe fn set_vtable(&self, vtable: *const ()) {
-        self.vtable.set(Some(&*(vtable as *const FerroObjectVTable)));
+        self.vtable.set(unsafe { &*(vtable as *const FerroObjectVTable) });
     }
 
+    /// Replaces the runtime [`TypeInfo`] of an already-instantiated object (used by foreign C ABI classes).
+    #[doc(hidden)]
     #[inline]
+    pub unsafe fn set_type_info(&self, type_info: &'static TypeInfo) {
+        self.type_info.set(type_info);
+    }
+
+    #[inline(always)]
     fn vt(&self) -> &'static FerroObjectVTable {
-        ferroui_system::expected!(self.vtable.get(), "object is not instantiated")
+        self.vtable.get()
+    }
+
+    /// Returns the intrusive `ObjectHeader` located immediately before this instantiated object.
+    #[inline]
+    fn intrusive_header(&self) -> std::ptr::NonNull<crate::type_system::ObjectHeader> {
+        #[cold]
+        #[inline(never)]
+        fn not_instantiated() -> ! {
+            panic!("object is not instantiated")
+        }
+        if std::ptr::eq(self.vtable.get(), &UNINSTANTIATED_VTABLE) {
+            not_instantiated();
+        }
+        let header_ptr = (self as *const FerroObject as *const u8)
+            .wrapping_sub(crate::type_system::OBJECT_OFFSET)
+            as *mut crate::type_system::ObjectHeader;
+        // SAFETY: instantiated objects are always allocated by `instantiate_in` with `ObjectHeader`
+        // at `-OBJECT_OFFSET`.
+        unsafe { std::ptr::NonNull::new_unchecked(header_ptr) }
     }
 
     /// Returns the virtual table of the object viewed as class `T`'s table.
     #[doc(hidden)]
-    #[inline]
+    #[inline(always)]
     pub fn vtable_of<T: ObjectType>(this: &T) -> &'static T::VTable {
         let object: &FerroObject = this.upcast();
         let table: *const FerroObjectVTable = object.vt();
@@ -759,10 +812,17 @@ impl FerroObject {
     #[doc(hidden)]
     #[inline]
     pub fn ref_of<T: ObjectType>(this: &T) -> Ref<T> {
+        #[cold]
+        #[inline(never)]
+        fn being_dropped() -> ! {
+            panic!("object is not instantiated or is being dropped")
+        }
         let object: &FerroObject = this.upcast();
-        let ptr = ferroui_system::expected!(object.this.get().and_then(Weak::upgrade), "object is not instantiated or is being dropped");
-        // `this` is the `T` part of the object behind `ptr`.
-        Ref::from_rc(ptr)
+        let header = object.intrusive_header();
+        if unsafe { header.as_ref().strong.get() } == 0 {
+            being_dropped();
+        }
+        unsafe { Ref::from_header_inc(header) }
     }
 
     /// A strong reference to this object.
@@ -774,16 +834,14 @@ impl FerroObject {
     /// A weak reference to this object.
     #[inline]
     pub fn to_weak(&self) -> WeakRef<FerroObject> {
-        WeakRef::from_weak(ferroui_system::expected!(self.this.get(), "object is not instantiated").clone())
+        let header = self.intrusive_header();
+        unsafe { WeakRef::from_header_inc(header) }
     }
 
     /// The runtime type of the object.
-    #[inline]
+    #[inline(always)]
     pub fn get_type(&self) -> &'static TypeInfo {
-        match self.vtable.get() {
-            Some(table) => table.type_info,
-            None => Self::TYPE,
-        }
+        self.type_info.get()
     }
 
     /// Whether the object is of class `T` or a class derived from it.
