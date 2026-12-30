@@ -94,7 +94,7 @@ ferroui-skia-ganesh = { workspace = true, optional = true }
 ferroui-skia-graphite = { workspace = true, optional = true }
 ferroui-skia-dawn = { workspace = true, optional = true }
 ferroui-skia = { workspace = true, optional = true }
-ferroui-vello = { workspace = true, optional = true, default-features = false }
+ferroui-vello = { path = "../Vello/FerroUI.Vello", version = "=0.7.0-preview.1", optional = true, default-features = false }
 skia-safe = { workspace = true, optional = true }
 ferroui-media = { workspace = true, optional = true }
 ferroui-media-controls = { workspace = true, optional = true }

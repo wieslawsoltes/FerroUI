@@ -116,7 +116,7 @@ ferroui-controls.workspace = true
 ferroui-platform-integration.workspace = true
 ferroui-skia = { path = "../Skia/FerroUI.Skia", version = "=0.7.0-preview.1", optional = true, default-features = false }
 ferroui-harfbuzz = { workspace = true, optional = true }
-ferroui-vello = { workspace = true, optional = true, default-features = false }
+ferroui-vello = { path = "../Vello/FerroUI.Vello", version = "=0.7.0-preview.1", optional = true, default-features = false }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 ferroui-native.workspace = true
