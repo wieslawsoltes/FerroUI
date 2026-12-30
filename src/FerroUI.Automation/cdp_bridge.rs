@@ -790,7 +790,12 @@ impl BridgeBackend {
         if !force && !self.dirty && self.last_sync.elapsed() < self.sync_interval {
             return Ok(());
         }
-        let snapshot = self.ferro.call("FerroUI.getSnapshot", json!({}))?;
+        let mut snapshot = self.ferro.call("FerroUI.getSnapshot", json!({}))?;
+        if let Some(obj) = snapshot.as_object_mut() {
+            // `revision` increments on every snapshot call; ignore it for change detection
+            // so idle polls never trigger redundant V8 projections or Blink style recalcs.
+            obj.remove("revision");
+        }
         let snap_json = serde_json::to_string(&snapshot)?;
         if let Some(title) = snapshot.get("title").and_then(Value::as_str) {
             self.last_title = title.to_owned();
@@ -1988,15 +1993,23 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
 
         const b = n.bounds || { x: 0, y: 0, width: 0, height: 0 };
         const st = el.style;
-        st.position = 'fixed';
-        st.left = b.x + 'px';
-        st.top = b.y + 'px';
-        st.width = Math.max(0, b.width) + 'px';
-        st.height = Math.max(0, b.height) + 'px';
-        st.display = (n.visible === false) ? 'none' : 'block';
-        st.opacity = String(n.opacity !== undefined ? n.opacity : 1);
-        st.zIndex = String((n.zIndex || 0) + (spec.interactive ? 10 : 0));
-        st.pointerEvents = (spec.interactive && n.visible !== false) ? 'auto' : 'none';
+        const leftPx = b.x + 'px';
+        const topPx = b.y + 'px';
+        const widthPx = Math.max(0, b.width) + 'px';
+        const heightPx = Math.max(0, b.height) + 'px';
+        const displayVal = (n.visible === false) ? 'none' : 'block';
+        const opacityVal = String(n.opacity !== undefined ? n.opacity : 1);
+        const zIndexVal = String((n.zIndex || 0) + (spec.interactive ? 10 : 0));
+        const pointerVal = (spec.interactive && n.visible !== false) ? 'auto' : 'none';
+        if (st.position !== 'fixed') st.position = 'fixed';
+        if (st.left !== leftPx) st.left = leftPx;
+        if (st.top !== topPx) st.top = topPx;
+        if (st.width !== widthPx) st.width = widthPx;
+        if (st.height !== heightPx) st.height = heightPx;
+        if (st.display !== displayVal) st.display = displayVal;
+        if (st.opacity !== opacityVal) st.opacity = opacityVal;
+        if (st.zIndex !== zIndexVal) st.zIndex = zIndexVal;
+        if (st.pointerEvents !== pointerVal) st.pointerEvents = pointerVal;
       }
 
       // Remove detached nodes.
