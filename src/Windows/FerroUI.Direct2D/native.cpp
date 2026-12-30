@@ -399,6 +399,13 @@ struct EngineLifetime {
     }
     ~EngineLifetime() {
         std::lock_guard<std::recursive_mutex> lock(nativeMutex);
+        if(nativeProcessExiting) {
+            // During DLL/process teardown, flushing the D3D11 immediate context or tearing down
+            // MTA COM cookies under the Windows loader lock can stall process exit; let the OS
+            // reclaim process-lifetime GPU handles directly.
+            value.release();
+            return;
+        }
         value.reset();
         CoDecrementMTAUsage(cookie);
     }
@@ -1425,6 +1432,27 @@ API void d2_set_transform(Ptr p,double a,double b,double c,double d,double x,dou
     surface(p).frame().dc->SetTransform(Matrix3x2F((float)(a*sx),(float)(b*sy),(float)(c*sx),(float)(d*sy),(float)(x*sx),(float)(y*sy)));
 } CATCH_VOID
 API void d2_clear(Ptr p,double,double,double r,double g,double b,double a) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex); surface(p).frame().dc->Clear(color(r,g,b,a)); } CATCH_VOID
+API int d2_fill_rect_blend(Ptr p,double x,double y,double w,double h,double r,double g,double b,double a,int blend) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
+    auto& f=surface(p).frame();
+    // Only use direct primitive blend when every active clip is an integral axis-aligned
+    // rectangle; geometry clips or fractional clips retain exact coverage via the layer path.
+    for(const auto& clip:f.clips) {
+        if(!clip.rectangle||!clip.integral) return 0;
+    }
+    auto prevBlend=f.dc->GetPrimitiveBlend();
+    auto prevAA=f.dc->GetAntialiasMode();
+    D2D1_MATRIX_3X2_F prevMatrix{}; f.dc->GetTransform(&prevMatrix);
+    auto targetBlend=blend==17?D2D1_PRIMITIVE_BLEND_COPY:blend==27?D2D1_PRIMITIVE_BLEND_ADD:D2D1_PRIMITIVE_BLEND_SOURCE_OVER;
+    f.dc->SetTransform(Matrix3x2F::Identity());
+    f.dc->SetPrimitiveBlend(targetBlend);
+    f.dc->SetAntialiasMode(D2D1_ANTIALIAS_MODE_ALIASED);
+    auto brush=f.solid(color(r,g,b,a));
+    f.dc->FillRectangle(RectF((float)x,(float)y,(float)(x+w),(float)(y+h)),brush);
+    f.dc->SetAntialiasMode(prevAA);
+    f.dc->SetPrimitiveBlend(prevBlend);
+    f.dc->SetTransform(prevMatrix);
+    return 1;
+} catch(const std::exception& e) { ++statistics[8]; fprintf(stderr,"Direct2D: %s\n",e.what()); return 0; }
 API void d2_clip(Ptr p,Ptr geometry,int evenodd) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     auto& f=surface(p).frame(); Clip clip{rule(static_cast<Path*>(geometry),evenodd),{}}; f.dc->GetTransform(&clip.transform);
     f.clips.push_back(clip); Surface::applyClip(f,clip);
@@ -2181,7 +2209,7 @@ struct Window : Object {
     ComPtr<IDCompositionDevice> compositor;
     ComPtr<IDCompositionTarget> target;
     ComPtr<IDCompositionVisual> visual;
-    HWND hwnd; ComPtr<IDXGISwapChain1> chain; UINT32 width=0,height=0; bool lost=false,occluded=false;
+    HWND hwnd; ComPtr<IDXGISwapChain1> chain; HANDLE frameLatencyWaitable=nullptr; UINT32 width=0,height=0; bool lost=false,occluded=false;
     bool profile=GetEnvironmentVariableW(L"FERROUI_D3D_PROFILE",nullptr,0)!=0,frameStarted=false;
     std::chrono::steady_clock::time_point frameStart,lastPresent;
     uint64_t profileFrames=0,profilePixels=0,profileCopies=0,startPixels=0,startCopies=0,cadenceFrames=0;
@@ -2219,9 +2247,10 @@ struct Window : Object {
     }
     void close() {
         if(profile)printProfile();
+        if(frameLatencyWaitable){CloseHandle(frameLatencyWaitable);frameLatencyWaitable=nullptr;}
         if(target)target->SetRoot(nullptr);
         if(visual)visual->SetContent(nullptr);
-        if(compositor&&SUCCEEDED(compositor->Commit()))compositor->WaitForCommitCompletion();
+        if(compositor&&!nativeProcessExiting&&IsWindow(hwnd)&&SUCCEEDED(compositor->Commit()))compositor->WaitForCommitCompletion();
         visual.Reset();target.Reset();chain.Reset();compositor.Reset();lost=true;
     }
     ~Window(){close();}
@@ -2253,17 +2282,24 @@ API int d2_present(Ptr window,Ptr source) try { std::lock_guard<std::recursive_m
         DXGI_SWAP_CHAIN_DESC1 desc{};desc.Width=s.width;desc.Height=s.height;desc.Format=DXGI_FORMAT_B8G8R8A8_UNORM;
         desc.SampleDesc.Count=1;desc.BufferUsage=DXGI_USAGE_RENDER_TARGET_OUTPUT;desc.BufferCount=2;desc.SwapEffect=DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
         desc.AlphaMode=DXGI_ALPHA_MODE_PREMULTIPLIED;desc.Scaling=DXGI_SCALING_STRETCH;
+        desc.Flags=DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
         check(e.dxgiFactory->CreateSwapChainForComposition(e.d3d.Get(),&desc,nullptr,&w.chain));
+        ComPtr<IDXGISwapChain2> chain2;
+        if(SUCCEEDED(w.chain.As(&chain2))&&chain2) {
+            chain2->SetMaximumFrameLatency(2);
+            w.frameLatencyWaitable=chain2->GetFrameLatencyWaitableObject();
+        }
         ComPtr<IDXGIDevice> dxgi;check(e.d3d.As(&dxgi));
-        // Keep the default DXGI maximum frame latency: capping it to 1 serializes CPU/GPU
-        // submission across Present(0, 0) on the flip-sequential composition swap chain.
         check(DCompositionCreateDevice(dxgi.Get(),IID_PPV_ARGS(&w.compositor)));
         check(w.compositor->CreateTargetForHwnd(w.hwnd,TRUE,&w.target));
         check(w.compositor->CreateVisual(&w.visual));check(w.visual->SetContent(w.chain.Get()));
         check(w.target->SetRoot(w.visual.Get()));check(w.compositor->Commit());
         check(e.dxgiFactory->MakeWindowAssociation(w.hwnd,DXGI_MWA_NO_ALT_ENTER));w.width=s.width;w.height=s.height;
     } else if(w.width!=s.width||w.height!=s.height) {
-        check(w.chain->ResizeBuffers(0,s.width,s.height,DXGI_FORMAT_UNKNOWN,0));w.width=s.width;w.height=s.height;
+        check(w.chain->ResizeBuffers(0,s.width,s.height,DXGI_FORMAT_UNKNOWN,DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT));w.width=s.width;w.height=s.height;
+    }
+    if(w.frameLatencyWaitable) {
+        WaitForSingleObjectEx(w.frameLatencyWaitable,100,FALSE);
     }
     if(w.occluded) { HRESULT hr=w.chain->Present(0,DXGI_PRESENT_TEST); if(hr==DXGI_STATUS_OCCLUDED) return 0;check(hr);w.occluded=false; }
     if(s.generation!=e.generation||s.lost)return -1;

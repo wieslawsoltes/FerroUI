@@ -420,11 +420,13 @@ impl VelloWgpuDevice {
     /// Nor is a poll that fails, or a wait that takes long, a lost device: `wgpu` reports a loss
     /// through the callback of [`new`](Self::new) alone.
     fn wait_until(&self, done: impl Fn() -> bool) -> bool {
-        // On non-Apple native backends (Windows DX12/Vulkan, Linux Vulkan/GL), blocking
-        // `PollType::wait_indefinitely()` wakes immediately when the fence signals without
-        // hitting Windows's 15.625 ms `thread::sleep` timer quantum or spinning the CPU.
+        // On non-Apple native backends (Windows DX12/Vulkan, Linux Vulkan/GL), use a bounded
+        // blocking wait so the thread wakes immediately on fence signal without hitting Windows's
+        // 15.625 ms sleep quantum AND can never deadlock if the queue/device reports an error or
+        // stalls during shutdown.
         #[cfg(not(any(target_vendor = "apple", target_arch = "wasm32")))]
         {
+            let started = std::time::Instant::now();
             loop {
                 if self.is_lost() {
                     return false;
@@ -432,9 +434,27 @@ impl VelloWgpuDevice {
                 if done() {
                     return !self.is_lost();
                 }
-                let _ = self.device.poll(wgpu::PollType::wait_indefinitely());
+                match self.device.poll(wgpu::PollType::Wait {
+                    submission_index: None,
+                    timeout: Some(std::time::Duration::from_millis(50)),
+                }) {
+                    Ok(_) => {}
+                    Err(wgpu::PollError::Timeout) => {}
+                    Err(_) => {
+                        if self.is_lost() {
+                            return false;
+                        }
+                        if done() {
+                            return !self.is_lost();
+                        }
+                        std::thread::yield_now();
+                    }
+                }
                 if done() {
                     return !self.is_lost();
+                }
+                if started.elapsed() > std::time::Duration::from_secs(5) {
+                    return false;
                 }
             }
         }
@@ -1228,15 +1248,30 @@ pub(crate) fn device_descriptor(adapter: &wgpu::Adapter) -> wgpu::DeviceDescript
 /// Panics for a future that is not complete after it was asked a number of
 /// times: this is not an executor.
 pub(crate) fn block_on<F: Future>(future: F) -> F::Output {
-    let mut context = Context::from_waker(Waker::noop());
-    let mut future = std::pin::pin!(future);
-
-    for _ in 0..1_000_000 {
-        match future.as_mut().poll(&mut context) {
-            Poll::Ready(output) => return output,
-            Poll::Pending => std::thread::yield_now(),
+    struct ThreadWaker(std::thread::Thread);
+    impl std::task::Wake for ThreadWaker {
+        fn wake(self: Arc<Self>) {
+            self.0.unpark();
+        }
+        fn wake_by_ref(self: &Arc<Self>) {
+            self.0.unpark();
         }
     }
 
-    panic!("A future of wgpu did not complete");
+    let waker = Waker::from(Arc::new(ThreadWaker(std::thread::current())));
+    let mut context = Context::from_waker(&waker);
+    let mut future = std::pin::pin!(future);
+    let started = std::time::Instant::now();
+
+    loop {
+        match future.as_mut().poll(&mut context) {
+            Poll::Ready(output) => return output,
+            Poll::Pending => {
+                if started.elapsed() > std::time::Duration::from_secs(30) {
+                    panic!("A future of wgpu did not complete");
+                }
+                std::thread::park_timeout(std::time::Duration::from_millis(5));
+            }
+        }
+    }
 }

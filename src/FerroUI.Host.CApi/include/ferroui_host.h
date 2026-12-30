@@ -76,6 +76,11 @@ enum {
 #define FERRO_HOST_CAP_REN_PROGPU_RUST     (1ULL << 15)
 #define FERRO_HOST_CAP_TEXT_HARFBUZZ       (1ULL << 16)
 #define FERRO_HOST_CAP_COMPOSITOR_RETAINED (1ULL << 17)
+#define FERRO_HOST_CAP_WIN_LINUXFB         (1ULL << 18)
+#define FERRO_HOST_CAP_WIN_IOS             (1ULL << 19)
+#define FERRO_HOST_CAP_WIN_ANDROID         (1ULL << 20)
+#define FERRO_HOST_CAP_WIN_BROWSER         (1ULL << 21)
+#define FERRO_HOST_CAP_REN_SKIA_GRAPHITE   (1ULL << 22)
 
 /* ============================================================================
  * 2. Backend & Windowing Enums
@@ -106,6 +111,7 @@ typedef enum FerroHostRenderBackend {
     FERRO_HOST_REN_PROGPU            = 7,
     FERRO_HOST_REN_PROGPU_RUST       = 8,
     FERRO_HOST_REN_SOFTWARE_HEADLESS = 9,
+    FERRO_HOST_REN_SKIA_GRAPHITE     = 10,
 } FerroHostRenderBackend;
 
 typedef enum FerroHostWindowState {
@@ -220,6 +226,12 @@ typedef enum FerroHostEventKind {
     FERRO_HOST_EVT_DESTROYED            = 17,
     FERRO_HOST_EVT_RESUMED              = 18,
     FERRO_HOST_EVT_EXITING              = 19,
+    FERRO_HOST_EVT_POINTER_CANCEL       = 20,
+    FERRO_HOST_EVT_TOUCH                = 21,
+    FERRO_HOST_EVT_PINCH_GESTURE        = 22,
+    FERRO_HOST_EVT_SUSPENDED            = 23,
+    FERRO_HOST_EVT_MEMORY_WARNING       = 24,
+    FERRO_HOST_EVT_THEME_CHANGED        = 25,
 } FerroHostEventKind;
 
 typedef enum FerroHostImeKind {
@@ -347,6 +359,8 @@ typedef enum FerroHostSceneOp {
     FERRO_HOST_OP_POP                         = 0x45, /* u32 count */
     FERRO_HOST_OP_PUSH_OPACITY_MASK_GRADIENT  = 0x46, /* f32 x,y,w,h, x0,y0,x1,y1, u32 spread, stop_count, stops... */
     FERRO_HOST_OP_PUSH_OPACITY_MASK_BITMAP    = 0x47, /* u64 bmp_handle, f32 x,y,w,h, opacity */
+    FERRO_HOST_OP_DRAW_POSITIONED_GLYPHS      = 0x5B, /* u64 font, f32 size, bx, by, u32 rgba8, count, flags, u16 ids[], [pad2], [f32 adv[]], [f32 off_xy[]] */
+    FERRO_HOST_OP_DRAW_POLYLINE               = 0x5C, /* u32 rgba8, f32 width, u32 cap_join_closed_flags, u32 point_count, f32 xy[point_count*2] */
 
     /* Frame commit op (0x70) */
     FERRO_HOST_OP_COMMIT_AND_RENDER           = 0x70, /* f64 timestamp_sec */
@@ -753,6 +767,25 @@ typedef struct FerroHostApi {
         float baseline_x,
         float baseline_y,
         FerroHostHandle* out_glyph_run);
+
+    /* 62..64: Additive Fused Frame Submit+Render, External Raw Surface & Batch Destroy */
+    FerroHostStatus (*compositor_submit_and_render_ring)(
+        FerroHostHandle compositor,
+        FerroHostHandle target,
+        const uint8_t* ring_ptr,
+        uint32_t ring_bytes,
+        double timestamp_sec,
+        FerroHostFrameStats* out_stats);
+    FerroHostStatus (*target_create_for_raw_handle)(
+        FerroHostHandle compositor,
+        const FerroHostRawHandles* raw_handles,
+        uint32_t width,
+        uint32_t height,
+        float scale,
+        FerroHostHandle* out_target);
+    FerroHostStatus (*destroy_batch)(
+        const FerroHostHandle* handles,
+        uint32_t count);
 } FerroHostApi;
 
 /* ============================================================================
@@ -987,6 +1020,23 @@ FerroHostStatus ferro_host_glyph_run_create_positioned(
     float baseline_x,
     float baseline_y,
     FerroHostHandle* out_glyph_run);
+FerroHostStatus ferro_host_compositor_submit_and_render_ring(
+    FerroHostHandle compositor,
+    FerroHostHandle target,
+    const uint8_t* ring_ptr,
+    uint32_t ring_bytes,
+    double timestamp_sec,
+    FerroHostFrameStats* out_stats);
+FerroHostStatus ferro_host_target_create_for_raw_handle(
+    FerroHostHandle compositor,
+    const FerroHostRawHandles* raw_handles,
+    uint32_t width,
+    uint32_t height,
+    float scale,
+    FerroHostHandle* out_target);
+FerroHostStatus ferro_host_destroy_batch(
+    const FerroHostHandle* handles,
+    uint32_t count);
 
 #ifdef __cplusplus
 }

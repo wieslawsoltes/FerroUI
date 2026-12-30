@@ -124,6 +124,50 @@ pub fn create_gpu(graphics_context: &Rc<dyn IPlatformGraphicsContext>) -> Option
     None
 }
 
+/// Returns a standalone marker [`IPlatformGraphicsContext`] on Windows and Linux so callers
+/// that explicitly request Vello GPU/Hybrid without an ANGLE/GL `IPlatformGraphics` provider
+/// can pass `Some(ctx)` into `create_backend_context`, preserving `create_backend_context(None)`
+/// as the strict software-rendering contract.
+pub fn standalone_graphics_context() -> Option<Rc<dyn IPlatformGraphicsContext>> {
+    #[cfg(any(target_os = "linux", windows))]
+    {
+        return Some(Rc::new(window_surface::StandaloneSurfaceGraphicsContext));
+    }
+    #[allow(unreachable_code)]
+    None
+}
+
+/// Creates a standalone `wgpu` surface GPU device on Windows or Linux when the windowing
+/// platform did not register an OpenGL/ANGLE/Vulkan `IPlatformGraphicsContext` (for example
+/// Win32 without ANGLE or a host C ABI session with `VelloHybrid`/`VelloGpu`).
+pub fn create_surface_gpu_standalone() -> Option<Rc<dyn IVelloGpu>> {
+    #[cfg(any(target_os = "linux", windows))]
+    {
+        let mut reasons = Vec::new();
+        match window_surface::VelloSurfaceGpu::new_standalone(window_surface::PRIMARY_BACKENDS) {
+            Ok(gpu) => return Some(gpu),
+            Err(error) => reasons.push(error.reason),
+        }
+        #[cfg(target_os = "linux")]
+        match window_surface::VelloSurfaceGpu::new_standalone(wgpu::Backends::GL) {
+            Ok(gpu) => return Some(gpu),
+            Err(error) => reasons.push(error.reason),
+        }
+        if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::VISUAL) {
+            let reasons = reasons.join("; ");
+            logger.log_with_values(
+                None,
+                "The Vello backend draws standalone windows in software: {Reason}",
+                &[&reasons.as_str()],
+            );
+        }
+        return None;
+    }
+
+    #[allow(unreachable_code)]
+    None
+}
+
 #[cfg(all(test, feature = "hybrid"))]
 mod layer_tests;
 #[cfg(test)]
