@@ -18,7 +18,7 @@ pub fn suggested_gpu_cache_bytes(limit: Option<u64>) -> Option<i64> {
 }
 
 #[cfg(windows)]
-pub(crate) use imp::local_folder;
+pub(crate) use imp::{local_cache_folder, local_folder};
 #[cfg(windows)]
 pub use imp::{app_memory_usage, app_memory_usage_limit, log_app_memory};
 
@@ -87,6 +87,14 @@ mod imp {
     /// package, which Device Portal's file explorer shows.
     pub(crate) fn local_folder() -> Option<PathBuf> {
         path_of(application_data()?.local_folder().ok().flatten())
+    }
+
+    /// `ApplicationData.Current.LocalCacheFolder`: the writable cache folder of
+    /// the package (`LocalCache`), suitable for shader and pipeline caches.
+    pub(crate) fn local_cache_folder() -> Option<PathBuf> {
+        let data = application_data()?;
+        let data2 = data.cast::<crate::interop::IApplicationData2>().ok()?;
+        path_of(data2.local_cache_folder().ok().flatten())
     }
 }
 

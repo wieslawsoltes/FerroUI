@@ -7,7 +7,7 @@ fn main() {
 
 #[cfg(windows)]
 fn main() {
-    ferroui_uwp::run_app(host::create_app_builder);
+    ferroui_uwp::run_app_with_surface(host::surface_kind(), host::create_app_builder);
 }
 
 #[cfg(windows)]

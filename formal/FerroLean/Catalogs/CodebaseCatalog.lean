@@ -256,7 +256,7 @@ private def fcbChunk11 : List CodebaseUnit := [
   ⟨"src/Pretext/FerroUI.Pretext.Media", .textAndEdit, 5, "FerroLean.Src.Pretext.FerroUIPretextMedia.Root.pretext_media_bidi_parity_partition"⟩,
   ⟨"src/ProGPU/FerroUI.ProGPU", .graphicsAndGpu, 56, "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_band_count_valid"⟩,
   ⟨"src/ProGPU/FerroUI.ProGPU.Integration", .graphicsAndGpu, 1, "FerroLean.Src.ProGPU.FerroUIProGPUIntegration.ModuleFiles.lib_module_contract"⟩,
-  ⟨"src/ProGPU/FerroUI.ProGPU.Rust", .graphicsAndGpu, 47, "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_bitmap_row_copy_in_bounds"⟩,
+  ⟨"src/ProGPU/FerroUI.ProGPU.Rust", .graphicsAndGpu, 49, "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_bitmap_row_copy_in_bounds"⟩,
   ⟨"src/ProTranslate/FerroUI.ProTranslate", .markupAndReload, 11, "FerroLean.Src.ProTranslate.FerroUIProTranslate.Root.protranslate_binding_not_found_returns_unset"⟩
 ]
 
@@ -282,7 +282,7 @@ private def fcbChunk12 : List CodebaseUnit := [
 private def fcbChunk13 : List CodebaseUnit := [
   ⟨"src/Vello/FerroUI.Vello", .graphicsAndGpu, 128, "FerroLean.Src.Vello.FerroUIVello.Helpers.vello_premul_le_alpha"⟩,
   ⟨"src/Windows/FerroUI.Direct2D", .graphicsAndGpu, 25, "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"⟩,
-  ⟨"src/Windows/FerroUI.Uwp", .platformOs, 22, "FerroLean.Src.Windows.FerroUIUwp.Root.uwp_pixel_size_clamped_bounds"⟩,
+  ⟨"src/Windows/FerroUI.Uwp", .platformOs, 23, "FerroLean.Src.Windows.FerroUIUwp.Root.uwp_pixel_size_clamped_bounds"⟩,
   ⟨"src/Windows/FerroUI.Win32", .platformOs, 178, "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive"⟩,
   ⟨"src/Windows/FerroUI.WinUI", .platformOs, 38, "FerroLean.Src.Windows.FerroUIWinUI.Root.winui_surrogate_pair_in_astral_range"⟩,
   ⟨"src/iOS/FerroUI.iOS", .platformOs, 62, "FerroLean.Src.IOS.FerroUIIOS.Root.ios_screen_bounds_preserves_area"⟩,

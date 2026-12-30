@@ -36,11 +36,29 @@ impl IOptionalFeatureProvider for Context {
         }
     }
 }
-fn handle(surface: &dyn IPlatformRenderSurface) -> Option<Rc<dyn INativePlatformHandleSurface>> {
-    surface
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SurfaceHandleKind {
+    Hwnd,
+    CoreWindow,
+}
+
+fn classify_handle_descriptor(descriptor: Option<&str>) -> Option<SurfaceHandleKind> {
+    match descriptor {
+        Some("CoreWindow") => Some(SurfaceHandleKind::CoreWindow),
+        Some("HWND") | None => Some(SurfaceHandleKind::Hwnd),
+        _ => None,
+    }
+}
+
+fn handle(
+    surface: &dyn IPlatformRenderSurface,
+) -> Option<(Rc<dyn INativePlatformHandleSurface>, SurfaceHandleKind)> {
+    let h = surface
         .try_get_surface_kind(TypeId::of::<dyn INativePlatformHandleSurface>())?
         .downcast_ref::<Rc<dyn INativePlatformHandleSurface>>()
-        .cloned()
+        .cloned()?;
+    let kind = classify_handle_descriptor(h.handle_descriptor())?;
+    (h.handle() != 0).then_some((h, kind))
 }
 impl IPlatformRenderInterfaceContext for Context {
     fn public_features(&self) -> std::collections::HashMap<TypeId, Rc<dyn Any>> {
@@ -51,14 +69,19 @@ impl IPlatformRenderInterfaceContext for Context {
         &self,
         surfaces: &[Arc<dyn IPlatformRenderSurface>],
     ) -> Rc<dyn IRenderTarget> {
-        let surface = surfaces
+        let (surface, kind) = surfaces
             .iter()
             .find_map(|s| handle(&**s))
-            .expect("Direct2D requires a Windows HWND surface");
+            .expect("Direct2D requires a Windows HWND or CoreWindow surface");
         // A window that is gone, or a device that cannot be created, gives a target without a
         // native window: it reports itself corrupted and presents nothing.
-        let window =
-            unsafe { Owned::try_new(ffi::d2_window(surface.handle())) }.unwrap_or_default();
+        let raw_window = match kind {
+            SurfaceHandleKind::Hwnd => unsafe { ffi::d2_window(surface.handle()) },
+            SurfaceHandleKind::CoreWindow => {
+                unsafe { ffi::d2_window_core_window(surface.handle()) }
+            }
+        };
+        let window = unsafe { Owned::try_new(raw_window) }.unwrap_or_default();
         Rc::new(Target {
             surface,
             window: Rc::new(window),
@@ -85,7 +108,8 @@ impl IPlatformRenderInterfaceContext for Context {
         surfaces: &[Arc<dyn IPlatformRenderSurface>],
     ) -> bool {
         surfaces.iter().any(|s| {
-            s.is_ready() && handle(&**s).is_some_and(|s| s.size().width > 0 && s.size().height > 0)
+            s.is_ready()
+                && handle(&**s).is_some_and(|(h, _)| h.size().width > 0 && h.size().height > 0)
         })
     }
     fn trim_memory(&self, level: MemoryTrimLevel) {
@@ -231,8 +255,26 @@ impl IRenderTarget for Target {
 
 #[cfg(test)]
 mod tests {
-    use super::scene_fits_window;
+    use super::{classify_handle_descriptor, scene_fits_window, SurfaceHandleKind};
     use ferroui_rendering_contracts::PixelSize;
+
+    #[test]
+    fn classify_handle_descriptor_accepts_hwnd_and_core_window() {
+        assert_eq!(
+            classify_handle_descriptor(Some("HWND")),
+            Some(SurfaceHandleKind::Hwnd)
+        );
+        assert_eq!(
+            classify_handle_descriptor(None),
+            Some(SurfaceHandleKind::Hwnd)
+        );
+        assert_eq!(
+            classify_handle_descriptor(Some("CoreWindow")),
+            Some(SurfaceHandleKind::CoreWindow)
+        );
+        assert_eq!(classify_handle_descriptor(Some("SwapChainPanel")), None);
+        assert_eq!(classify_handle_descriptor(Some("XID")), None);
+    }
 
     #[test]
     fn scene_fits_window_allows_rounding_and_rejects_stale_resize_sizes() {

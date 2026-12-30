@@ -66428,6 +66428,43 @@
       "file": "src/FerroUI.CApi.Controls/generated.rs",
       "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound",
       "pattern": "pub unsafe extern \"C\" fn ferro_app_builder_with_data_annotations_validation\\("
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.dxbc_cache_sm51_binding_and_key_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/dxbc_cache.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.dxbc_cache_sm51_binding_and_key_contract",
+      "pattern": "pub\\(crate\\) fn hlsl_options_for_layout\\("
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.dxbc_libraries_fdz_magic_and_slice_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/dxbc_libraries.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.dxbc_libraries_fdz_magic_and_slice_contract",
+      "pattern": "pub fn register_dxbc_libraries\\("
+    },
+    {
+      "id": "src.ferro_ui_uwp.composition_surface_swapchain_panel_lifecycle_contract",
+      "file": "src/Windows/FerroUI.Uwp/composition_surface.rs",
+      "law": "FerroLean.Src.Windows.FerroUIUwp.RootFiles.composition_surface_swapchain_panel_lifecycle_contract",
+      "pattern": "pub const SWAP_CHAIN_PANEL_DESCRIPTOR: &str = \"SwapChainPanel\";"
+    },
+    {
+      "id": "src.ferro_ui_progpu.windows_swapchain_panel_surface_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU/window_surface.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_windows_surface_descriptor_sound",
+      "pattern": "matches!\\(descriptor, Some\\(\"HWND\"\\) \\| Some\\(\"SwapChainPanel\"\\)\\)"
+    },
+    {
+      "id": "src.ferro_ui_direct2d.core_window_dispatch_and_dynamic_dcomp_contract",
+      "file": "src/Windows/FerroUI.Direct2D/presentation.rs",
+      "law": "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_core_window_and_teardown_sound",
+      "pattern": "fn classify_handle_descriptor\\([\\s\\S]*?Some\\(\"CoreWindow\"\\) => Some\\(SurfaceHandleKind::CoreWindow\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_direct2d.native_core_window_no_set_root_null_contract",
+      "file": "src/Windows/FerroUI.Direct2D/native.cpp",
+      "law": "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_core_window_and_teardown_sound",
+      "pattern": "API Ptr d2_window_core_window\\(intptr_t core_window\\)"
     }
   ]
 }

@@ -13,6 +13,22 @@ name = "control-catalog-xbox"
 path = "main.rs"
 
 [features]
+default = ["angle"]
+angle = [
+    "ferroui-uwp/angle",
+    "ferroui-platform-integration/skia",
+    "ferroui-platform-integration/harfbuzz",
+    "dep:ferroui-skia",
+]
+progpu-rust = [
+    "ferroui-progpu-integration/progpu-rust",
+]
+progpu = [
+    "ferroui-progpu-integration/progpu",
+]
+direct2d = [
+    "ferroui-platform-integration/direct2d",
+]
 debug-server = ["ferroui-uwp/debug-server", "dep:serde_json"]
 
 [target.'cfg(windows)'.dependencies]
@@ -21,6 +37,7 @@ control-catalog = { path = "../ControlCatalog", default-features = false }
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
 ferroui-fonts-inter.workspace = true
-ferroui-platform-integration = { workspace = true, features = ["skia", "harfbuzz"] }
-ferroui-skia = { workspace = true, features = ["media3d"] }
-ferroui-uwp = { workspace = true, features = ["angle"] }
+ferroui-platform-integration = { workspace = true }
+ferroui-progpu-integration = { path = "../../src/ProGPU/FerroUI.ProGPU.Integration", optional = true }
+ferroui-skia = { workspace = true, features = ["media3d"], optional = true }
+ferroui-uwp = { workspace = true, default-features = false }

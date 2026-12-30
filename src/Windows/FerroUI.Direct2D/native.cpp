@@ -344,8 +344,15 @@ struct Engine {
         // The built-in effect kernels require Shader Model 5 compute support.
         D3D_FEATURE_LEVEL levels[]={D3D_FEATURE_LEVEL_11_1,D3D_FEATURE_LEVEL_11_0};
         // Hardware is required. WARP never silently satisfies native GPU startup.
-        check(D3D11CreateDevice(nullptr,D3D_DRIVER_TYPE_HARDWARE,nullptr,flags,levels,
-              ARRAYSIZE(levels),D3D11_SDK_VERSION,&made.d3d,&made.level,&made.immediate));
+        // Fall back without VIDEO_SUPPORT if the runtime/container rejects video device flags.
+        HRESULT hr = D3D11CreateDevice(nullptr,D3D_DRIVER_TYPE_HARDWARE,nullptr,flags,levels,
+              ARRAYSIZE(levels),D3D11_SDK_VERSION,&made.d3d,&made.level,&made.immediate);
+        if (FAILED(hr) && (flags & D3D11_CREATE_DEVICE_VIDEO_SUPPORT)) {
+            flags &= ~D3D11_CREATE_DEVICE_VIDEO_SUPPORT;
+            hr = D3D11CreateDevice(nullptr,D3D_DRIVER_TYPE_HARDWARE,nullptr,flags,levels,
+                  ARRAYSIZE(levels),D3D11_SDK_VERSION,&made.d3d,&made.level,&made.immediate);
+        }
+        check(hr);
         ComPtr<ID3D11Multithread> multithread;
         check(made.immediate.As(&multithread)); multithread->SetMultithreadProtected(TRUE);
         ComPtr<IDXGIDevice> dxgi; check(made.d3d.As(&dxgi));
@@ -2204,18 +2211,29 @@ API Ptr d2_encode(Ptr p,int jpeg,double quality) try { std::lock_guard<std::recu
     LARGE_INTEGER zero{}; check(stream->Seek(zero,STREAM_SEEK_SET,nullptr)); ULONG read=0;
     check(stream->Read(result->bytes.data(),(ULONG)result->bytes.size(),&read)); result->bytes.resize(read); return result.release();
 } CATCH_PTR
+using DCompositionCreateDeviceFn = HRESULT(WINAPI*)(IDXGIDevice*, REFIID, void**);
+static DCompositionCreateDeviceFn loadDCompositionCreateDevice() {
+    static DCompositionCreateDeviceFn fn = []() -> DCompositionCreateDeviceFn {
+        HMODULE mod = LoadLibraryW(L"dcomp.dll");
+        if (!mod) return nullptr;
+        return reinterpret_cast<DCompositionCreateDeviceFn>(
+            GetProcAddress(mod, "DCompositionCreateDevice"));
+    }();
+    return fn;
+}
 struct Window : Object {
     uint64_t generation;
     ComPtr<IDCompositionDevice> compositor;
     ComPtr<IDCompositionTarget> target;
     ComPtr<IDCompositionVisual> visual;
-    HWND hwnd; ComPtr<IDXGISwapChain1> chain; HANDLE frameLatencyWaitable=nullptr; UINT32 width=0,height=0; bool lost=false,occluded=false;
+    HWND hwnd=nullptr; ComPtr<IUnknown> coreWindow; ComPtr<IDXGISwapChain1> chain; HANDLE frameLatencyWaitable=nullptr; UINT32 width=0,height=0; bool lost=false,occluded=false;
     bool profile=GetEnvironmentVariableW(L"FERROUI_D3D_PROFILE",nullptr,0)!=0,frameStarted=false;
     std::chrono::steady_clock::time_point frameStart,lastPresent;
     uint64_t profileFrames=0,profilePixels=0,profileCopies=0,startPixels=0,startCopies=0,cadenceFrames=0;
     double workMilliseconds=0,presentMilliseconds=0,maxWorkMilliseconds=0,cadenceMilliseconds=0;
     uint64_t frameTimings[20]{};
     explicit Window(HWND window):generation(engine().generation),hwnd(window) {}
+    explicit Window(IUnknown* window):generation(engine().generation),coreWindow(window) {}
     void printProfile() {
         if(!profileFrames)return;
         fprintf(stderr,"Direct2D frame profile hwnd=%p frames=%llu work_ms=%.3f max_work_ms=%.3f present_wait_ms=%.3f active_cadence_ms=%.3f kernel_pixels_per_frame=%llu gpu_copies_per_frame=%.1f glyph_atlas_hits=%llu glyph_atlas_bakes=%llu\n",hwnd,
@@ -2248,14 +2266,17 @@ struct Window : Object {
     void close() {
         if(profile)printProfile();
         if(frameLatencyWaitable){CloseHandle(frameLatencyWaitable);frameLatencyWaitable=nullptr;}
-        if(target)target->SetRoot(nullptr);
+        // Do not call target->SetRoot(nullptr): Xbox Series X dcomp.dll dereferences a null
+        // pointer when clearing a target root; detaching visual content and releasing the target
+        // cleanly tears down composition on both desktop Windows and Xbox.
         if(visual)visual->SetContent(nullptr);
         if(compositor&&!nativeProcessExiting&&IsWindow(hwnd)&&SUCCEEDED(compositor->Commit()))compositor->WaitForCommitCompletion();
-        visual.Reset();target.Reset();chain.Reset();compositor.Reset();lost=true;
+        visual.Reset();target.Reset();chain.Reset();compositor.Reset();coreWindow.Reset();lost=true;
     }
     ~Window(){close();}
 };
 API Ptr d2_window(intptr_t hwnd) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex); engine(); if(!IsWindow((HWND)hwnd)) return nullptr; return new Window((HWND)hwnd); } CATCH_PTR
+API Ptr d2_window_core_window(intptr_t core_window) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex); engine(); if(!core_window) return nullptr; return new Window(reinterpret_cast<IUnknown*>(core_window)); } CATCH_PTR
 API void d2_window_frame_begin(Ptr p) try {
     std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     if(!p)return;
@@ -2270,6 +2291,7 @@ API void d2_window_dispose(Ptr p) {std::lock_guard<std::recursive_mutex> nativeG
 API int d2_window_state(Ptr p) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     if(!p)return -1;
     auto& w=*static_cast<Window*>(p); if(w.lost||w.generation!=engine().generation||FAILED(engine().d3d->GetDeviceRemovedReason())) {w.close();return -1;}
+    if(w.coreWindow)return 1;
     return IsWindow(w.hwnd)&&!IsIconic(w.hwnd)?1:0;
 } catch(...) {return -1;}
 API int d2_present(Ptr window,Ptr source) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
@@ -2277,24 +2299,35 @@ API int d2_present(Ptr window,Ptr source) try { std::lock_guard<std::recursive_m
     auto& w=*static_cast<Window*>(window); auto& s=surface(source); auto& e=engine();
     e.glyphAtlas.finish();
     if(w.lost||w.generation!=e.generation)return -1;
-    if(!IsWindow(w.hwnd)||IsIconic(w.hwnd)) return 0;
+    if(!w.coreWindow&&(!IsWindow(w.hwnd)||IsIconic(w.hwnd))) return 0;
     if(!w.chain) {
         DXGI_SWAP_CHAIN_DESC1 desc{};desc.Width=s.width;desc.Height=s.height;desc.Format=DXGI_FORMAT_B8G8R8A8_UNORM;
         desc.SampleDesc.Count=1;desc.BufferUsage=DXGI_USAGE_RENDER_TARGET_OUTPUT;desc.BufferCount=2;desc.SwapEffect=DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
-        desc.AlphaMode=DXGI_ALPHA_MODE_PREMULTIPLIED;desc.Scaling=DXGI_SCALING_STRETCH;
+        desc.Scaling=DXGI_SCALING_STRETCH;
         desc.Flags=DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
-        check(e.dxgiFactory->CreateSwapChainForComposition(e.d3d.Get(),&desc,nullptr,&w.chain));
+        if(w.coreWindow) {
+            desc.AlphaMode=DXGI_ALPHA_MODE_IGNORE;
+            check(e.dxgiFactory->CreateSwapChainForCoreWindow(e.d3d.Get(),w.coreWindow.Get(),&desc,nullptr,&w.chain));
+        } else {
+            desc.AlphaMode=DXGI_ALPHA_MODE_PREMULTIPLIED;
+            check(e.dxgiFactory->CreateSwapChainForComposition(e.d3d.Get(),&desc,nullptr,&w.chain));
+        }
         ComPtr<IDXGISwapChain2> chain2;
         if(SUCCEEDED(w.chain.As(&chain2))&&chain2) {
             chain2->SetMaximumFrameLatency(2);
             w.frameLatencyWaitable=chain2->GetFrameLatencyWaitableObject();
         }
-        ComPtr<IDXGIDevice> dxgi;check(e.d3d.As(&dxgi));
-        check(DCompositionCreateDevice(dxgi.Get(),IID_PPV_ARGS(&w.compositor)));
-        check(w.compositor->CreateTargetForHwnd(w.hwnd,TRUE,&w.target));
-        check(w.compositor->CreateVisual(&w.visual));check(w.visual->SetContent(w.chain.Get()));
-        check(w.target->SetRoot(w.visual.Get()));check(w.compositor->Commit());
-        check(e.dxgiFactory->MakeWindowAssociation(w.hwnd,DXGI_MWA_NO_ALT_ENTER));w.width=s.width;w.height=s.height;
+        if(!w.coreWindow) {
+            ComPtr<IDXGIDevice> dxgi;check(e.d3d.As(&dxgi));
+            auto createDComp=loadDCompositionCreateDevice();
+            if(!createDComp)return -1;
+            check(createDComp(dxgi.Get(),IID_PPV_ARGS(&w.compositor)));
+            check(w.compositor->CreateTargetForHwnd(w.hwnd,TRUE,&w.target));
+            check(w.compositor->CreateVisual(&w.visual));check(w.visual->SetContent(w.chain.Get()));
+            check(w.target->SetRoot(w.visual.Get()));check(w.compositor->Commit());
+            check(e.dxgiFactory->MakeWindowAssociation(w.hwnd,DXGI_MWA_NO_ALT_ENTER));
+        }
+        w.width=s.width;w.height=s.height;
     } else if(w.width!=s.width||w.height!=s.height) {
         check(w.chain->ResizeBuffers(0,s.width,s.height,DXGI_FORMAT_UNKNOWN,DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT));w.width=s.width;w.height=s.height;
     }

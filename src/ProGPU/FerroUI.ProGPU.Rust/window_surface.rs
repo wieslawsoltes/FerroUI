@@ -27,7 +27,7 @@ use std::sync::Arc;
 #[cfg(target_os = "linux")]
 const WINDOW_HANDLE_DESCRIPTORS: &[&str] = &["XID", "wl_surface"];
 #[cfg(windows)]
-const WINDOW_HANDLE_DESCRIPTORS: &[&str] = &["HWND"];
+const WINDOW_HANDLE_DESCRIPTORS: &[&str] = &["HWND", "SwapChainPanel"];
 #[cfg(target_os = "android")]
 const WINDOW_HANDLE_DESCRIPTORS: &[&str] = &["SurfaceView"];
 
@@ -142,16 +142,23 @@ impl WindowDisplay {
         Some(Rc::new(Self))
     }
 
-    fn raw_handles(
+    fn surface_target(
         &self,
         handle: &dyn INativePlatformHandleSurface,
-    ) -> Option<(wgpu::rwh::RawDisplayHandle, wgpu::rwh::RawWindowHandle)> {
-        let hwnd = NonZeroIsize::new(handle.handle())?;
-        let window_handle = wgpu::rwh::Win32WindowHandle::new(hwnd);
-        Some((
-            wgpu::rwh::RawDisplayHandle::Windows(wgpu::rwh::WindowsDisplayHandle::new()),
-            wgpu::rwh::RawWindowHandle::Win32(window_handle),
-        ))
+    ) -> Option<wgpu::SurfaceTargetUnsafe> {
+        let raw = NonZeroIsize::new(handle.handle())?;
+        if handle.handle_descriptor() == Some("SwapChainPanel") {
+            return Some(wgpu::SurfaceTargetUnsafe::SwapChainPanel(
+                raw.get() as *mut std::ffi::c_void,
+            ));
+        }
+        let window_handle = wgpu::rwh::Win32WindowHandle::new(raw);
+        Some(wgpu::SurfaceTargetUnsafe::RawHandle {
+            raw_display_handle: Some(wgpu::rwh::RawDisplayHandle::Windows(
+                wgpu::rwh::WindowsDisplayHandle::new(),
+            )),
+            raw_window_handle: wgpu::rwh::RawWindowHandle::Win32(window_handle),
+        })
     }
 }
 
@@ -317,17 +324,19 @@ impl WindowState {
     ) -> Option<SwapChain> {
         #[cfg(target_os = "android")]
         let native_window = android_native_window::RetainedNativeWindow::acquire(raw_handle)?;
-        let (raw_display_handle, raw_window_handle) = self.display.raw_handles(handle)?;
+        #[cfg(windows)]
+        let target = self.display.surface_target(handle)?;
+        #[cfg(not(windows))]
+        let target = {
+            let (raw_display_handle, raw_window_handle) = self.display.raw_handles(handle)?;
+            wgpu::SurfaceTargetUnsafe::RawHandle {
+                raw_display_handle: Some(raw_display_handle),
+                raw_window_handle,
+            }
+        };
         // SAFETY: the window/surface handle outlives the render target (or is retained by
         // `native_window` on Android), and `WindowDisplay` outlives `SwapChain` via `WindowState`.
-        let surface = match unsafe {
-            self.gpu.device().instance().create_surface_unsafe(
-                wgpu::SurfaceTargetUnsafe::RawHandle {
-                    raw_display_handle: Some(raw_display_handle),
-                    raw_window_handle,
-                },
-            )
-        } {
+        let surface = match unsafe { self.gpu.device().instance().create_surface_unsafe(target) } {
             Ok(surface) => surface,
             Err(error) => {
                 notes::failure(&format!(

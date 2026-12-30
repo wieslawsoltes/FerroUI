@@ -37,19 +37,25 @@ use std::ptr;
 use std::rc::Rc;
 use std::sync::Arc;
 
-/// The kind of window handle a surface is made from on this platform.
+/// Whether a platform handle descriptor names a window/panel surface supported on this platform.
 #[cfg(target_os = "linux")]
-const WINDOW_HANDLE_DESCRIPTOR: &str = "XID";
+fn is_supported_window_descriptor(descriptor: Option<&str>) -> bool {
+    descriptor == Some("XID")
+}
 #[cfg(windows)]
-const WINDOW_HANDLE_DESCRIPTOR: &str = "HWND";
+fn is_supported_window_descriptor(descriptor: Option<&str>) -> bool {
+    matches!(descriptor, Some("HWND") | Some("SwapChainPanel"))
+}
 #[cfg(target_os = "android")]
-const WINDOW_HANDLE_DESCRIPTOR: &str = "SurfaceView";
+fn is_supported_window_descriptor(descriptor: Option<&str>) -> bool {
+    descriptor == Some("SurfaceView")
+}
 
 /// The handle of the window a render surface is, when it is one of the kind of this platform.
 fn native_handle(surface: &dyn IPlatformRenderSurface) -> Option<Rc<dyn INativePlatformHandleSurface>> {
     let kind = surface.try_get_surface_kind(TypeId::of::<dyn INativePlatformHandleSurface>())?;
     let handle = kind.downcast_ref::<Rc<dyn INativePlatformHandleSurface>>()?.clone();
-    (handle.handle_descriptor() == Some(WINDOW_HANDLE_DESCRIPTOR) && handle.handle() != 0).then_some(handle)
+    (is_supported_window_descriptor(handle.handle_descriptor()) && handle.handle() != 0).then_some(handle)
 }
 
 /// Whether one of the surfaces is a window this module draws.
@@ -112,6 +118,27 @@ impl Drop for WindowDisplay {
     }
 }
 
+/// Native WebGPU surface source chain for Windows (`HWND` or `ISwapChainPanelNative`).
+#[cfg(windows)]
+enum WindowsSurfaceSource {
+    Hwnd(WGPUSurfaceSourceWindowsHWND),
+    SwapChainPanel(WGPUSurfaceSourceSwapChainPanel),
+}
+
+#[cfg(windows)]
+impl WindowsSurfaceSource {
+    fn chain_ptr(&self) -> *mut WGPUChainedStruct {
+        match self {
+            WindowsSurfaceSource::Hwnd(source) => {
+                &source.chain as *const WGPUChainedStruct as *mut WGPUChainedStruct
+            }
+            WindowsSurfaceSource::SwapChainPanel(source) => {
+                &source.chain as *const WGPUChainedStruct as *mut WGPUChainedStruct
+            }
+        }
+    }
+}
+
 /// What the surfaces of a context are made with: nothing on Windows.
 #[cfg(windows)]
 pub(crate) struct WindowDisplay;
@@ -122,11 +149,24 @@ impl WindowDisplay {
         Some(Rc::new(Self))
     }
 
-    fn source(&self, handle: &dyn INativePlatformHandleSurface) -> WGPUSurfaceSourceWindowsHWND {
-        WGPUSurfaceSourceWindowsHWND {
-            chain: WGPUChainedStruct { next: ptr::null_mut(), sType: WGPUSType_SurfaceSourceWindowsHWND },
-            hinstance: ptr::null_mut(),
-            hwnd: handle.handle() as *mut _,
+    fn source(&self, handle: &dyn INativePlatformHandleSurface) -> WindowsSurfaceSource {
+        if handle.handle_descriptor() == Some("SwapChainPanel") {
+            WindowsSurfaceSource::SwapChainPanel(WGPUSurfaceSourceSwapChainPanel {
+                chain: WGPUChainedStruct {
+                    next: ptr::null_mut(),
+                    sType: WGPUSType_SurfaceSourceSwapChainPanel,
+                },
+                panelNative: handle.handle() as *mut _,
+            })
+        } else {
+            WindowsSurfaceSource::Hwnd(WGPUSurfaceSourceWindowsHWND {
+                chain: WGPUChainedStruct {
+                    next: ptr::null_mut(),
+                    sType: WGPUSType_SurfaceSourceWindowsHWND,
+                },
+                hinstance: ptr::null_mut(),
+                hwnd: handle.handle() as *mut _,
+            })
         }
     }
 }
@@ -324,8 +364,12 @@ impl WindowState {
         #[cfg(target_os = "android")]
         let native_window = android_native_window::RetainedNativeWindow::acquire(raw_handle)?;
         let source = self.display.source(handle);
+        #[cfg(windows)]
+        let next_in_chain = source.chain_ptr();
+        #[cfg(not(windows))]
+        let next_in_chain = &source.chain as *const WGPUChainedStruct as *mut WGPUChainedStruct;
         let descriptor = WGPUSurfaceDescriptor {
-            nextInChain: &source.chain as *const WGPUChainedStruct as *mut WGPUChainedStruct,
+            nextInChain: next_in_chain,
             label: WGPUStringView { data: ptr::null(), length: 0 },
         };
         // SAFETY: the handle is the window of a top-level of the platform (and retained on Android

@@ -404,6 +404,7 @@ extern "C" {
 extern "C" {
     pub fn d2_finish(surface: Ptr);
     pub fn d2_window(hwnd: isize) -> Ptr;
+    pub fn d2_window_core_window(core_window: isize) -> Ptr;
     pub fn d2_window_state(window: Ptr) -> i32;
     pub fn d2_window_dispose(window: Ptr);
     pub fn d2_window_frame_begin(window: Ptr);
