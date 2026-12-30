@@ -253,10 +253,13 @@ def build_rid(
     if "emscripten" in target:
         # Ensure emcc / emar are on PATH for wasm32-unknown-emscripten staticlib builds.
         emsdk_env = os.environ.get("EMSDK")
-        emsdk_bins = [
-            *( [str(Path(emsdk_env) / "upstream/emscripten")] if emsdk_env else [] ),
-            str(Path.home() / ".dotnet/packs/Microsoft.NET.Runtime.Emscripten.3.1.56.Sdk.osx-arm64/10.0.1/tools/emscripten"),
-        ]
+        emsdk_bins = []
+        if emsdk_env:
+            emsdk_bins.append(str(Path(emsdk_env) / "upstream/emscripten"))
+        dotnet_packs = Path.home() / ".dotnet/packs"
+        if dotnet_packs.is_dir():
+            for p in sorted(dotnet_packs.glob("Microsoft.NET.Runtime.Emscripten.*/*/tools/emscripten"), reverse=True):
+                emsdk_bins.append(str(p))
         for b in emsdk_bins:
             if Path(b).is_dir() and b not in env.get("PATH", ""):
                 env["PATH"] = f"{b}:{env.get('PATH', '')}"
@@ -278,7 +281,7 @@ def build_rid(
         crate_type,
     ]
     if "emscripten" in target:
-        # Prebuilt rustc std for wasm32-unknown-emscripten uses panic=unwind.
+        # Prebuilt stable rustc std for wasm32-unknown-emscripten uses panic=unwind (Emscripten -fexceptions).
         cmd.extend(["--config", f'profile.{profile}.panic="unwind"'])
         cmd.extend(["--", "-C", "target-feature=+simd128"])
 
@@ -298,6 +301,108 @@ def build_rid(
     staged_path = out_dir / staged_rel
     staged_path.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(built_path, staged_path)
+
+    # Filter out LLVM 19+ target_features (bulk-memory-opt, call-indirect-overlong) directly in
+    # wasm32-unknown-emscripten staticlib .o custom sections while preserving valid features like
+    # nontrapping-fptoint and simd128 so .NET 10's bundled Emscripten 3.1.56 wasm-opt
+    # validates and optimizes dotnet.native.wasm cleanly.
+    if "emscripten" in target:
+        llvm_ar = shutil.which("llvm-ar")
+        dotnet_packs = Path.home() / ".dotnet/packs"
+        if not llvm_ar and dotnet_packs.is_dir():
+            for p in sorted(dotnet_packs.glob("Microsoft.NET.Runtime.Emscripten.*/*/tools/bin"), reverse=True):
+                cand_ar = p / "llvm-ar"
+                if cand_ar.is_file():
+                    llvm_ar = str(cand_ar)
+                    break
+        if llvm_ar:
+            import tempfile
+            unsupported_features = {b"bulk-memory-opt", b"call-indirect-overlong"}
+
+            def _read_uleb(buf: bytes, pos: int) -> tuple[int, int]:
+                val = 0
+                shift = 0
+                while True:
+                    b = buf[pos]
+                    pos += 1
+                    val |= (b & 0x7F) << shift
+                    if (b & 0x80) == 0:
+                        return val, pos
+                    shift += 7
+
+            def _write_uleb(val: int) -> bytes:
+                out = bytearray()
+                while True:
+                    b = val & 0x7F
+                    val >>= 7
+                    if val:
+                        out.append(b | 0x80)
+                    else:
+                        out.append(b)
+                        return bytes(out)
+
+            def _filter_wasm_obj(raw: bytes) -> bytes | None:
+                if len(raw) < 8 or raw[:4] != b"\x00asm":
+                    return None
+                pos = 8
+                out = bytearray(raw[:8])
+                modified = False
+                while pos < len(raw):
+                    sec_id = raw[pos]
+                    pos += 1
+                    sec_len, pos = _read_uleb(raw, pos)
+                    sec_payload = raw[pos : pos + sec_len]
+                    pos += sec_len
+                    if sec_id == 0:
+                        nlen, np = _read_uleb(sec_payload, 0)
+                        sname = sec_payload[np : np + nlen]
+                        if sname == b"target_features":
+                            tf_pos = np + nlen
+                            count, tf_pos = _read_uleb(sec_payload, tf_pos)
+                            kept: list[tuple[int, bytes]] = []
+                            sec_changed = False
+                            for _ in range(count):
+                                prefix = sec_payload[tf_pos]
+                                tf_pos += 1
+                                flen, tf_pos = _read_uleb(sec_payload, tf_pos)
+                                fname = sec_payload[tf_pos : tf_pos + flen]
+                                tf_pos += flen
+                                if fname in unsupported_features:
+                                    sec_changed = True
+                                else:
+                                    kept.append((prefix, fname))
+                            if sec_changed:
+                                modified = True
+                                new_payload = bytearray(_write_uleb(len(sname)))
+                                new_payload.extend(sname)
+                                new_payload.extend(_write_uleb(len(kept)))
+                                for prefix, fname in kept:
+                                    new_payload.append(prefix)
+                                    new_payload.extend(_write_uleb(len(fname)))
+                                    new_payload.extend(fname)
+                                out.append(0)
+                                out.extend(_write_uleb(len(new_payload)))
+                                out.extend(new_payload)
+                                continue
+                    out.append(sec_id)
+                    out.extend(_write_uleb(sec_len))
+                    out.extend(sec_payload)
+                return bytes(out) if modified else None
+
+            with tempfile.TemporaryDirectory() as tmpd:
+                tmp_path = Path(tmpd)
+                subprocess.run([llvm_ar, "x", str(staged_path)], cwd=tmp_path, check=True)
+                objs = sorted(tmp_path.glob("*.o"))
+                patched_count = 0
+                for obj in objs:
+                    updated = _filter_wasm_obj(obj.read_bytes())
+                    if updated is not None:
+                        obj.write_bytes(updated)
+                        patched_count += 1
+                if patched_count > 0:
+                    staged_path.unlink()
+                    subprocess.run([llvm_ar, "rcs", str(staged_path), *[str(o) for o in objs]], check=True)
+                    print(f"  filtered LLVM 19+ target_features in {patched_count}/{len(objs)} WASM .o members")
 
     # Optional Android ABI copy for direct <AndroidNativeLibrary> packaging
     if "android_abi" in cfg:
