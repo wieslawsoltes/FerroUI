@@ -811,8 +811,14 @@
               "type": "string",
               "optional": true,
               "enum": [
-                "png"
+                "png",
+                "jpeg"
               ]
+            },
+            {
+              "name": "quality",
+              "type": "integer",
+              "optional": true
             },
             {
               "name": "clip",
@@ -823,6 +829,11 @@
               "name": "fromSurface",
               "type": "boolean",
               "optional": true
+            },
+            {
+              "name": "optimizeForSpeed",
+              "type": "boolean",
+              "optional": true
             }
           ],
           "returns": [
@@ -831,7 +842,7 @@
               "type": "string"
             }
           ],
-          "description": "Full window at 96 DPI; PNG only; clip is unsupported."
+          "description": "Captures the window (including open popups) as PNG or JPEG, with optional logical DIP clip, scale, quality, and optimizeForSpeed."
         },
         {
           "name": "setLifecycleEventsEnabled",
@@ -912,6 +923,16 @@
           ]
         },
         {
+          "name": "navigateToHistoryEntry",
+          "parameters": [
+            {
+              "name": "entryId",
+              "type": "integer"
+            }
+          ],
+          "returns": []
+        },
+        {
           "name": "navigate",
           "parameters": [
             {
@@ -942,7 +963,26 @@
           "returns": []
         }
       ],
-      "events": [],
+      "events": [
+        {
+          "name": "frameNavigated",
+          "parameters": [
+            {
+              "name": "frame",
+              "type": "object"
+            }
+          ]
+        },
+        {
+          "name": "loadEventFired",
+          "parameters": [
+            {
+              "name": "timestamp",
+              "type": "number"
+            }
+          ]
+        }
+      ],
       "types": [
         {
           "id": "FrameTree",
@@ -1096,6 +1136,11 @@
             {
               "name": "description",
               "type": "object"
+            },
+            {
+              "name": "value",
+              "type": "object",
+              "optional": true
             },
             {
               "name": "properties",
@@ -1331,6 +1376,48 @@
             },
             {
               "name": "modifiers",
+              "type": "integer",
+              "optional": true
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "emulateTouchFromMouseEvent",
+          "parameters": [
+            {
+              "name": "type",
+              "type": "string"
+            },
+            {
+              "name": "x",
+              "type": "integer"
+            },
+            {
+              "name": "y",
+              "type": "integer"
+            },
+            {
+              "name": "button",
+              "type": "string"
+            },
+            {
+              "name": "deltaX",
+              "type": "number",
+              "optional": true
+            },
+            {
+              "name": "deltaY",
+              "type": "number",
+              "optional": true
+            },
+            {
+              "name": "modifiers",
+              "type": "integer",
+              "optional": true
+            },
+            {
+              "name": "clickCount",
               "type": "integer",
               "optional": true
             }
@@ -1862,11 +1949,11 @@
               "type": "number"
             },
             {
-              "name": "theme_variant",
+              "name": "themeVariant",
               "type": "string"
             },
             {
-              "name": "focused_node_id",
+              "name": "focusedNodeId",
               "type": "integer",
               "optional": true
             },
@@ -1989,6 +2076,28 @@
             {
               "name": "layoutPassCount",
               "type": "integer"
+            },
+            {
+              "name": "layoutTimingAvailable",
+              "type": "boolean"
+            },
+            {
+              "name": "layoutMs",
+              "type": "number"
+            },
+            {
+              "name": "renderUpdates",
+              "type": "integer"
+            },
+            {
+              "name": "lastFrameIntervalMs",
+              "type": "number",
+              "optional": true
+            },
+            {
+              "name": "sinceLastFrameMs",
+              "type": "number",
+              "optional": true
             }
           ]
         },
