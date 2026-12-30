@@ -104,10 +104,16 @@ fn depth(p: &Value, default: i64) -> Result<i64> {
         })
         .transpose()?
         .unwrap_or(default);
-    if !(-1..=256).contains(&d) {
-        Err(Error::params("depth must be -1 or 0..256"))
+    if d < -1 || d == 0 || d > 256 {
+        Err(Error::params("depth must be -1 or 1..256"))
     } else {
         Ok(if d == -1 { 256 } else { d })
+    }
+}
+fn describe_depth(p: &Value) -> Result<i64> {
+    match p.get("depth").filter(|v| !v.is_null()) {
+        Some(v) if v.as_i64() == Some(0) => Ok(0),
+        _ => depth(p, 1),
     }
 }
 fn quad(r: Rect) -> Value {
@@ -340,7 +346,11 @@ impl CdpSession {
             }
             "DOM.describeNode" | "DOM.requestChildNodes" => {
                 let id = node_id(p)?;
-                let depth = depth(p, 1)?;
+                let depth = if method == "DOM.describeNode" {
+                    describe_depth(p)?
+                } else {
+                    depth(p, 1)?
+                };
                 let nodes = self.inspector.snapshot()?;
                 let map: HashMap<_, _> = nodes.iter().map(|n| (n.id, n)).collect();
                 if id == 1 {
