@@ -66519,6 +66519,42 @@
       "file": "src/FerroUI.CApi.Controls/generated.rs",
       "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_supports_windows_exports_fail_closed",
       "pattern": "pub unsafe extern \"C\" fn ferro_platform_manager_supports_windows\\("
+    },
+    {
+      "id": "src.ferro_ui_base.animation_reattach_restart_on_detach",
+      "file": "src/FerroUI.Base/animation/dispose_animation_instance_subject.rs",
+      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart02.animation_dispose_animation_instance_subject_lifecycle_close_fail_closed",
+      "pattern": "pub\\(crate\\) fn on_detached_while_running\\(&self, visual: &Ref<Visual>\\)"
+    },
+    {
+      "id": "src.ferro_ui_base.animation_duplicate_cue_zero_span_guard",
+      "file": "src/FerroUI.Base/animation/animators/animator.rs",
+      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart01.animation_animation_instance_lifecycle_close_fail_closed",
+      "pattern": "if span == 0\\.0 \\{ 1\\.0 \\}"
+    },
+    {
+      "id": "src.ferro_ui_controls.progress_bar_default_length_clamp",
+      "file": "src/FerroUI.Controls/progress_bar.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootFilesPart05.progress_bar_property_slot_precedence",
+      "pattern": "const DEFAULT_LENGTH: f64 = 200\\.0;"
+    },
+    {
+      "id": "src.ferro_ui_themes_win_ui.compiled_xaml_progress_bar_horizontal_min_height",
+      "file": "src/FerroUI.Themes.WinUI/compiled_xaml.rs",
+      "law": "FerroLean.Src.FerroUIThemesWinUI.RootFiles.compiled_xaml_buffer_capacity_and_subslice_safe",
+      "pattern": "ProgressBarMinHeight"
+    },
+    {
+      "id": "src.ferro_ui_themes_mac_os.compiled_xaml_progress_bar_orientation_thickness",
+      "file": "src/FerroUI.Themes.MacOS/compiled_xaml.rs",
+      "law": "FerroLean.Src.FerroUIThemesMacOS.RootFiles.compiled_xaml_buffer_capacity_and_subslice_safe",
+      "pattern": "MacOSIndeterminateFill"
+    },
+    {
+      "id": "src.ferro_ui_themes_simple.compiled_xaml_progress_bar_clip_to_bounds",
+      "file": "src/FerroUI.Themes.Simple/compiled_xaml.rs",
+      "law": "FerroLean.Src.FerroUIThemesSimple.RootFiles.compiled_xaml_buffer_capacity_and_subslice_safe",
+      "pattern": "PART_IndeterminateIndicator"
     }
   ]
 }

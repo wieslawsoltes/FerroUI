@@ -229,7 +229,7 @@ private def fcbChunk10 : List CodebaseUnit := [
   ⟨"src/FerroUI.Themes.MacOS", .controlsAndThemes, 34, "FerroLean.Src.FerroUIThemesMacOS.RootPart01.themes_macos_tab_clamp_min_dominates_and_nonneg"⟩,
   ⟨"src/FerroUI.Themes.Material", .controlsAndThemes, 69, "FerroLean.Src.FerroUIThemesMaterial.Root.themes_material_sheet_anchors_ordered"⟩,
   ⟨"src/FerroUI.Themes.Simple", .controlsAndThemes, 23, "FerroLean.Src.FerroUIThemesSimple.Root.themes_simple_asset_partition_conserves_count"⟩,
-  ⟨"src/FerroUI.Themes.WinUI", .controlsAndThemes, 35, "FerroLean.Src.FerroUIThemesWinUI.RootPart01.themes_winui_tab_width_min_wins"⟩,
+  ⟨"src/FerroUI.Themes.WinUI", .controlsAndThemes, 37, "FerroLean.Src.FerroUIThemesWinUI.RootPart01.themes_winui_tab_width_min_wins"⟩,
   ⟨"src/FerroUI.View", .coreFramework, 79, "FerroLean.Src.FerroUIView.RootPart01.view_async_stale_generation_ignored"⟩,
   ⟨"src/FerroUI.View.Macros", .coreFramework, 5, "FerroLean.Src.FerroUIViewMacros.Root.view_macros_route_rejects_segment_after_rest"⟩,
   ⟨"src/FerroUI.View.Syntax", .markupAndReload, 2, "FerroLean.Src.FerroUIViewSyntax.Root.view_syntax_macro_path_bounds_and_mod3"⟩,

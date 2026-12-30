@@ -696,6 +696,125 @@ check("ProgressRing animates inside its bounds and starts determinate arcs at 12
         `renderer error logged on ProgressRing page:\n${page.log.slice(-12).join("\n")}`);
 }, { size: LARGER_SIZE });
 
+check("ProgressBar horizontal and vertical bars are visible and animate when indeterminate", async (page) => {
+    await visit(page, { section: "Status & Feedback", name: "ProgressBar" }, LARGER_SIZE.height);
+    const getBars = async (label) => {
+        const state = await page.until(
+            label,
+            (s) => !s.navigating && s.elements.filter((e) => e.type === "ProgressBar" && inContent(e)).length >= 5,
+        );
+        return state.elements.filter((e) => e.type === "ProgressBar" && inContent(e));
+    };
+
+    const detBars = await getBars("ProgressBar page shows all 5 progress bars");
+    const hBar = detBars.find((e) => e.width >= 150 && e.width < 300 && e.height <= 12);
+    const vBar = detBars.find((e) => e.height >= 150 && e.width <= 12);
+    assert(hBar, `auto-sized horizontal ProgressBar collapsed or missing: ${JSON.stringify(detBars)}`);
+    assert(vBar, `auto-sized vertical ProgressBar collapsed or missing: ${JSON.stringify(detBars)}`);
+
+    const isAccentBlue = ([r, g, b]) => b > 140 && b > r + 40;
+    const sampleCount = (picture, dpr, rect, match) => {
+        const x0 = Math.max(0, Math.floor((rect.x - 1) * dpr));
+        const y0 = Math.max(0, Math.floor((rect.y - 1) * dpr));
+        const x1 = Math.min(picture.width, Math.ceil((rect.x + rect.width + 1) * dpr));
+        const y1 = Math.min(picture.height, Math.ceil((rect.y + rect.height + 1) * dpr));
+        let n = 0;
+        for (let y = y0; y < y1; y++) {
+            for (let x = x0; x < x1; x++) {
+                if (match(picture.pixel(x, y))) { n++; }
+            }
+        }
+        return n;
+    };
+    const snapshotBox = (picture, dpr, rect) => {
+        const x0 = Math.max(0, Math.floor((rect.x - 1) * dpr));
+        const y0 = Math.max(0, Math.floor((rect.y - 1) * dpr));
+        const x1 = Math.min(picture.width, Math.ceil((rect.x + rect.width + 1) * dpr));
+        const y1 = Math.min(picture.height, Math.ceil((rect.y + rect.height + 1) * dpr));
+        const out = [];
+        for (let y = y0; y < y1; y++) {
+            for (let x = x0; x < x1; x++) {
+                const [r, g, b] = picture.pixel(x, y);
+                out.push(r, g, b);
+            }
+        }
+        return out;
+    };
+
+    // Toggle Indeterminate ON.
+    const toggle = await page.find("Toggle Indeterminate", inContent);
+    await page.clickElement(toggle);
+    await page.drawn();
+    await sleep(150);
+
+    const indetBars = await getBars("ProgressBar page keeps all 5 bars visible in indeterminate mode");
+    const hIndet = indetBars.find((e) => e.width >= 150 && e.width < 300 && e.height <= 12);
+    const vIndet = indetBars.find((e) => e.height >= 150 && e.width <= 12);
+    assert(hIndet, `horizontal indeterminate ProgressBar collapsed: ${JSON.stringify(indetBars)}`);
+    assert(vIndet, `vertical indeterminate ProgressBar collapsed: ${JSON.stringify(indetBars)}`);
+
+    const { dpr } = await page.canvasSize();
+    const frames = [];
+    for (let i = 0; i < 6; i++) {
+        await page.drawn();
+        frames.push(await page.screenshot(undefined, { x: 0, y: 0, ...LARGER_SIZE }));
+        if (i < 5) { await sleep(220); }
+    }
+
+    for (const [label, rect, gutters] of [
+        [
+            "horizontal indeterminate ProgressBar",
+            hIndet,
+            [
+                { x: hIndet.x, y: hIndet.y - 10, width: hIndet.width, height: 6 },
+                { x: hIndet.x, y: hIndet.y + hIndet.height + 4, width: hIndet.width, height: 6 },
+            ],
+        ],
+        [
+            "vertical indeterminate ProgressBar",
+            vIndet,
+            [
+                { x: vIndet.x - 10, y: vIndet.y, width: 6, height: vIndet.height },
+                { x: vIndet.x + vIndet.width + 4, y: vIndet.y, width: 6, height: vIndet.height },
+            ],
+        ],
+    ]) {
+        const blueCounts = frames.map((pic) => sampleCount(pic, dpr, rect, isAccentBlue));
+        assert(blueCounts.some((c) => c >= 30), `${label} rendered too few indicator pixels across 6 frames (counts=${JSON.stringify(blueCounts)}, rect=${JSON.stringify(rect)})`);
+        let maxDiff = 0;
+        for (let i = 0; i < frames.length; i++) {
+            const a = snapshotBox(frames[i], dpr, rect);
+            for (let j = i + 1; j < frames.length; j++) {
+                const b = snapshotBox(frames[j], dpr, rect);
+                let diff = 0;
+                for (let k = 0; k < Math.min(a.length, b.length); k += 3) {
+                    if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 45) {
+                        diff++;
+                    }
+                }
+                if (diff > maxDiff) { maxDiff = diff; }
+            }
+        }
+        assert(maxDiff >= 30, `${label} did not animate across 6 frames (maxDiff=${maxDiff}, rect=${JSON.stringify(rect)})`);
+        for (const gutter of gutters) {
+            const spilled = frames.reduce((sum, pic) => sum + sampleCount(pic, dpr, gutter, isAccentBlue), 0);
+            assert(spilled === 0, `${label} spilled ${spilled} pixels outside target bounds into ${JSON.stringify(gutter)}`);
+        }
+    }
+
+    // Toggle Indeterminate OFF: determinate bars remain visible and render steady fill.
+    await page.clickElement(toggle);
+    await page.drawn();
+    await sleep(150);
+    const detPic = await page.screenshot(undefined, { x: 0, y: 0, ...LARGER_SIZE });
+    assert(sampleCount(detPic, dpr, hIndet, isAccentBlue) >= 30, "horizontal determinate ProgressBar disappeared after toggling indeterminate off");
+    assert(sampleCount(detPic, dpr, vIndet, isAccentBlue) >= 30, "vertical determinate ProgressBar disappeared after toggling indeterminate off");
+
+    assert(page.errors.length === 0, `errors were logged on ProgressBar page:\n${page.errors.join("\n")}`);
+    assert(!page.log.some((line) => line.includes("a layer was not drawn") || line.includes("status 3")),
+        `renderer error logged on ProgressBar page:\n${page.log.slice(-12).join("\n")}`);
+}, { size: LARGER_SIZE });
+
 check("Data Validation displays DataAnnotations and setter exception errors and clears them when valid", async (page) => {
     await visit(page, { section: "Status & Feedback", name: "Data Validation" }, LARGER_SIZE.height);
     await page.until(

@@ -212,7 +212,7 @@ pub fn catalog_state() -> String {
                 ),
             )
         } else if visual.cast::<Button>().is_some()
-            || matches!(visual.get_type().name(), "QrPreview" | "Viewport3D" | "ProgressRing")
+            || matches!(visual.get_type().name(), "QrPreview" | "Viewport3D" | "ProgressRing" | "ProgressBar")
             || visual.name().as_deref() == Some("InlineErrorIcon")
         {
             (None, String::new())

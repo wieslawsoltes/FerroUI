@@ -894,7 +894,7 @@
           "documents": ["Controls/ProgressBar.xaml"],
           "keys": ["DefaultProgressBarStyle", "ProgressBarTextFormatConverter"],
           "type_keys": ["ProgressBar"],
-          "references": ["DefaultProgressBarStyle", "MacOSAnimationsEnabled", "MacOSProgressPulseDuration", "MacOSReduceMotion", "ProgressBarBackground", "ProgressBarBorderBrush", "ProgressBarBorderThemeThickness", "ProgressBarForeground", "ProgressBarMinHeight", "ProgressBarTextFormatConverter", "ProgressBarTrackHeight", "TextFillColorPrimaryBrush"],
+          "references": ["DefaultProgressBarStyle", "MacOSAnimationsEnabled", "MacOSProgressPulseDuration", "MacOSReduceMotion", "ProgressBarBackground", "ProgressBarBorderBrush", "ProgressBarBorderThemeThickness", "ProgressBarForeground", "ProgressBarTextFormatConverter", "ProgressBarTrackHeight", "TextFillColorPrimaryBrush"],
           "types": ["Animation", "Binding", "Border", "ControlTemplate", "ControlTheme", "Grid", "KeyFrame", "LayoutTransformControl", "MultiBinding", "ProgressBar", "ResourceDictionary", "Setter", "StringFormatConverter", "Style", "TemplateBinding", "TextBlock"]
         },
         {
