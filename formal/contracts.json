@@ -66555,6 +66555,24 @@
       "file": "src/FerroUI.Themes.Simple/compiled_xaml.rs",
       "law": "FerroLean.Src.FerroUIThemesSimple.RootFiles.compiled_xaml_buffer_capacity_and_subslice_safe",
       "pattern": "PART_IndeterminateIndicator"
+    },
+    {
+      "id": "src.ferro_ui_host_c_api.ttc_face_index_extraction",
+      "file": "src/FerroUI.Host.CApi/src/renderer.rs",
+      "law": "FerroLean.Src.FerroUIHostCApi.Root.host_capi_ttc_face_offset_alignment",
+      "pattern": "pub\\(crate\\) fn extract_ttc_face"
+    },
+    {
+      "id": "src.ferro_ui_host_c_api.drop_shadow_unit_opacity_and_clip",
+      "file": "src/FerroUI.Host.CApi/src/compositor.rs",
+      "law": "FerroLean.Src.FerroUIHostCApi.Root.host_capi_drop_shadow_unit_opacity_and_clip_inflation",
+      "pattern": "FERRO_HOST_RAW_WIN_METAL_LAYER =>"
+    },
+    {
+      "id": "src.ferro_ui_skia_core.gradient_stop_monotonic_sort",
+      "file": "src/Skia/FerroUI.Skia.Core/drawing_context_impl.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.Root.skia_gradient_stop_clamp_and_order_bounds",
+      "pattern": "if needs_sort \\{"
     }
   ]
 }
