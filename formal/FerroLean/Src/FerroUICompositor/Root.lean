@@ -58,4 +58,26 @@ theorem compositor_shape_transform_ellipse_trim_and_keyframe_sound
   · simp [shapeRotateThenTransform, Int.neg_mul]
   · simp [controllerRevisionAfterProgressAnim]
 
+/-- Models `ServerCompositionEffectBrush::try_paint` and `ServerXamlCompositionBrush::paint`
+    fallback selection (`server_composition_effect_brush.rs`, `server_xaml_composition_brush.rs`). -/
+def effectTryPaintOk (layerCorrupted : Bool) : Bool :=
+  !layerCorrupted
+
+def xamlBrushUsesFallback (layerCorrupted : Bool) : Bool :=
+  !effectTryPaintOk layerCorrupted
+
+/-- **Compositor Corrupted Effect Layer Fallback Law (`server_composition_effect_brush.rs`,
+    `server_xaml_composition_brush.rs`)**:
+    When a temporary effect layer is corrupted (`is_corrupted() = true`), `paint_bounded` /
+    `try_paint` fails closed (`false`) and `ServerXamlCompositionBrush::paint` unconditionally
+    renders its `fallback_color` instead of leaving a transparent hole; healthy layers render
+    the effect without fallback. -/
+theorem compositor_corrupted_effect_layer_triggers_fallback_sound (corrupted : Bool) :
+    effectTryPaintOk true = false ∧
+    xamlBrushUsesFallback true = true ∧
+    effectTryPaintOk false = true ∧
+    xamlBrushUsesFallback false = false ∧
+    (effectTryPaintOk corrupted = false ↔ xamlBrushUsesFallback corrupted = true) := by
+  cases corrupted <;> simp [effectTryPaintOk, xamlBrushUsesFallback]
+
 end FerroLean.Src.FerroUICompositor.Root

@@ -1013,3 +1013,109 @@ fn progress_ring_shape_transform_and_trimmed_ellipse_render_centered_clockwise_f
         assert!(is_white(pixel(&hidden, x, y)), "zero-scale shape drew at ({x},{y}): {:?}", pixel(&hidden, x, y));
     }
 }
+
+#[test]
+fn browser_quantized_path_scale_triggers_atlas_guard_before_progpu_limit() {
+    // Non-1/16 scales quantize up by up to 2^(1/8) (~1.0905x) under browser memory profile.
+    // A 3850-unit path at scale 1.05 looks < 4092 unquantized (4046.5), yet quantizes to
+    // 1.0905077 -> 4203 px (> 4092), which previously failed ProGPU with status 2.
+    let rs = ProGpuDrawingContext::effective_path_raster_scale(1.05);
+    assert!(rs > 1.08, "expected quantized browser scale > 1.08, got {rs}");
+    assert!(
+        ProGpuDrawingContext::path_raster_exceeds_atlas(0.0, 0.0, 3850.0, 64.0, 1.05),
+        "path that exceeds 4092 px after browser scale quantization must trigger tiling"
+    );
+    assert!(
+        !ProGpuDrawingContext::path_raster_exceeds_atlas(0.0, 0.0, 3680.0, 64.0, 1.05),
+        "3680-unit tile must stay safely within 4092 px after browser scale quantization"
+    );
+    // Exact 1/16 scales (e.g. 2.0, 1.25) do not quantize upward.
+    assert_eq!(ProGpuDrawingContext::effective_path_raster_scale(2.0), 2.0);
+    assert_eq!(ProGpuDrawingContext::effective_path_raster_scale(1.25), 1.25);
+}
+
+#[test]
+fn push_effect_layer_preserves_multi_rect_clip_region_alongside_rounded_clip() {
+    use ferroui_rendering_contracts::media::{ColorMatrix, ColorMatrixAlphaMode};
+    use ferroui_rendering_contracts::platform::{IDrawingContextLayerImpl, IPlatformRenderInterfaceRegion, LtrbPixelRect, PlatformPixelRegion};
+    use ferroui_rendering_contracts::PixelSize;
+
+    let dev = match ProGpuDevice::new() {
+        Ok(d) => d,
+        Err(e) => {
+            crate::skip_or_fail_gpu_test(&e);
+            return;
+        }
+    };
+    let gpu = crate::gpu::Gpu::new(dev);
+    let layer = crate::layer::ProGpuLayer::new(Some(gpu), PixelSize::new(SIZE as i32, SIZE as i32), Vector::new(96.0, 96.0));
+
+    let white = solid(255, 255, 255);
+    let red = solid(220, 40, 40);
+    let blue = solid(40, 80, 220);
+
+    // Simulate a partial dirty-region update with two disjoint horizontal bands:
+    // [0..24] and [64..88], leaving the middle band [24..64] untouched (white).
+    let region = PlatformPixelRegion::new();
+    region.add_rect(LtrbPixelRect::new(0, 0, SIZE as i32, 24));
+    region.add_rect(LtrbPixelRect::new(0, 64, SIZE as i32, 88));
+
+    {
+        let mut context = layer.create_drawing_context();
+        context.draw_rectangle(
+            Some(white.as_ref() as &dyn IBrush),
+            None,
+            RoundedRect::from(Rect::new(0.0, 0.0, SIZE as f64, SIZE as f64)),
+            &BoxShadows::default(),
+        );
+        context.push_clip_region(&region);
+        // Push a rounded clip (like VerticalTrackRect's CornerRadius) AND a real GPU layer effect.
+        context.push_clip_rounded(RoundedRect {
+            rect: Rect::new(8.0, 4.0, 80.0, 84.0),
+            radii_top_left: Vector::new(10.0, 10.0),
+            radii_top_right: Vector::new(10.0, 10.0),
+            radii_bottom_right: Vector::new(10.0, 10.0),
+            radii_bottom_left: Vector::new(10.0, 10.0),
+        });
+        if let Some(with_effects) = context.as_drawing_context_impl_with_layer_effects() {
+            with_effects.push_color_matrix_layer(Rect::new(8.0, 4.0, 80.0, 84.0), &ColorMatrix::IDENTITY, ColorMatrixAlphaMode::Premultiplied);
+        }
+        context.draw_rectangle(
+            Some(red.as_ref() as &dyn IBrush),
+            None,
+            RoundedRect::from(Rect::new(8.0, 4.0, 80.0, 84.0)),
+            &BoxShadows::default(),
+        );
+        if let Some(with_effects) = context.as_drawing_context_impl_with_layer_effects() {
+            with_effects.pop_color_matrix_layer();
+        }
+        context.pop_clip();
+        context.pop_clip();
+        // Confirm layer stack is completely balanced by drawing a blue marker outside the bands.
+        context.draw_rectangle(
+            Some(blue.as_ref() as &dyn IBrush),
+            None,
+            RoundedRect::from(Rect::new(68.0, 34.0, 20.0, 20.0)),
+            &BoxShadows::default(),
+        );
+        context.dispose();
+    }
+
+    assert!(!layer.is_corrupted(), "layer with rounded clip + multi-rect region effect must succeed");
+    let pixels = layer.texture().expect("layer texture").read();
+
+    // Both dirty bands [0..24] and [64..88] inside the rounded rect must be red.
+    let top = pixel(&pixels, 40, 14);
+    assert!(top[0] > 180 && top[1] < 80, "top band inside region must be red, got {top:?}");
+    let bottom = pixel(&pixels, 40, 76);
+    assert!(bottom[0] > 180 && bottom[1] < 80, "bottom band inside region must be red, got {bottom:?}");
+    // Rounded corner outside the 10px radius at (9, 5) must remain white.
+    let corner = pixel(&pixels, 9, 5);
+    assert_eq!(corner, [255, 255, 255, 255], "outside rounded corner must remain white, got {corner:?}");
+    // Middle band [24..64] outside both dirty rects must remain untouched white!
+    let middle = pixel(&pixels, 40, 44);
+    assert_eq!(middle, [255, 255, 255, 255], "middle band outside multi-rect region must stay white, got {middle:?}");
+    // Post-pop blue marker must draw normally (balanced layer stack).
+    let marker = pixel(&pixels, 76, 44);
+    assert!(marker[2] > 180 && marker[0] < 80, "post-pop draw must be blue, got {marker:?}");
+}

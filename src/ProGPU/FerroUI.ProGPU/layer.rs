@@ -33,9 +33,12 @@ struct Inner {
     scene: RefCell<Option<SceneBuilder>>,
     /// On browser WebGPU, defers rendering the recorded scene until either `blit_replacing`
     /// fuses it with the swapchain present copy into a single command buffer (`set_present_copy`),
-    /// or another consumer reads/samples the layer texture.
+    /// or another consumer reads/samples the layer texture. Enabled only for swapchain backing
+    /// layers; temporary layers render immediately on `dispose()` so callers observe `is_corrupted`.
     #[cfg(target_os = "emscripten")]
     pending_recording: RefCell<Option<crate::gpu::Recording>>,
+    #[cfg(target_os = "emscripten")]
+    defer_present: bool,
     size: PixelSize,
     dpi: Vector,
     frame_target_scaling: Option<Rc<Cell<f64>>>,
@@ -152,6 +155,8 @@ impl ProGpuLayer {
                 scene: RefCell::new(None),
                 #[cfg(target_os = "emscripten")]
                 pending_recording: RefCell::new(None),
+                #[cfg(target_os = "emscripten")]
+                defer_present: false,
                 size,
                 dpi,
                 frame_target_scaling,
@@ -188,6 +193,7 @@ impl ProGpuLayer {
                 format,
                 scene: RefCell::new(None),
                 pending_recording: RefCell::new(None),
+                defer_present: true,
                 size,
                 dpi,
                 frame_target_scaling,
@@ -196,10 +202,13 @@ impl ProGpuLayer {
         }
     }
 
-    /// The texture of the layer, if it has a device.
+    /// The texture of the layer, if it has a device and its last render succeeded.
     pub(crate) fn texture(&self) -> Option<&Rc<GpuTexture>> {
         #[cfg(target_os = "emscripten")]
         self.inner.flush_pending_with_present(None);
+        if self.inner.failed.get() {
+            return None;
+        }
         self.inner.texture.as_ref()
     }
 }
@@ -289,6 +298,8 @@ impl IDrawingContextLayerImpl for ProGpuLayer {
     }
 
     fn is_corrupted(&self) -> bool {
+        #[cfg(target_os = "emscripten")]
+        self.inner.flush_pending_with_present(None);
         self.inner.failed.get()
     }
 
@@ -304,6 +315,9 @@ impl IDrawingContextLayerImpl for ProGpuLayer {
                 #[cfg(target_os = "emscripten")]
                 {
                     *inner.pending_recording.borrow_mut() = Some(recording);
+                    if !inner.defer_present {
+                        inner.flush_pending_with_present(None);
+                    }
                 }
                 #[cfg(not(target_os = "emscripten"))]
                 {

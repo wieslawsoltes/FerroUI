@@ -15,26 +15,45 @@ autoexamples = false
 path = "lib.rs"
 
 [features]
+default = ["suites"]
+# Full framework benchmark suites (including Skia comparison benchmarks). Downstream benchmark
+# crates such as `ferroui-repeater-benchmarks` can depend on `ferroui-benchmarks` with
+# `default-features = false` to reuse `ferroui_benchmarks::harness` without building Skia.
+suites = [
+    "dep:ferroui-base",
+    "dep:ferroui-controls",
+    "dep:ferroui-markup",
+    "dep:ferroui-markup-xaml",
+    "dep:ferroui-view",
+    "dep:ferroui-themes-fluent",
+    "dep:ferroui-themes-simple",
+    "dep:ferroui-themes-winui",
+    "dep:ferroui-harfbuzz",
+    "dep:ferroui-headless",
+    "dep:ferroui-skia",
+    "dep:skia-safe",
+]
 # Makes the global allocator of the crate one that counts the blocks and bytes each thread allocates,
 # so that the table of a run has what an operation allocated (harness.rs). Off by default: counting
 # costs time.
 count-allocations = []
 
 [dependencies]
-ferroui-base = { workspace = true, features = ["testing"] }
-ferroui-controls = { workspace = true, features = ["testing"] }
-ferroui-markup = { workspace = true }
+ferroui-system = { workspace = true }
+ferroui-base = { workspace = true, features = ["testing"], optional = true }
+ferroui-controls = { workspace = true, features = ["testing"], optional = true }
+ferroui-markup = { workspace = true, optional = true }
 # `{DynamicResource}` as markup makes it (`styling_subsystem::DynamicResources`).
-ferroui-markup-xaml = { workspace = true }
+ferroui-markup-xaml = { workspace = true, optional = true }
 # The benchmarks of the declarative API (`declarative/`), an addition.
-ferroui-view = { workspace = true }
-ferroui-themes-fluent = { workspace = true }
-ferroui-themes-simple = { workspace = true }
+ferroui-view = { workspace = true, optional = true }
+ferroui-themes-fluent = { workspace = true, optional = true }
+ferroui-themes-simple = { workspace = true, optional = true }
 # The construction of the theme of compiled packed tables (`themes::ThemeBenchmark.init_winui_theme`).
-ferroui-themes-winui = { workspace = true }
-ferroui-harfbuzz = { workspace = true }
+ferroui-themes-winui = { workspace = true, optional = true }
+ferroui-harfbuzz = { workspace = true, optional = true }
 # The render interface of the headless platform and its drawing context stub (the shape rendering benchmark).
-ferroui-headless = { workspace = true, features = ["testing"] }
-ferroui-skia = { workspace = true }
+ferroui-headless = { workspace = true, features = ["testing"], optional = true }
+ferroui-skia = { workspace = true, optional = true }
 # The font of Skia that the glyph bounds benchmark compares with the font tables.
-skia-safe = { workspace = true }
+skia-safe = { workspace = true, optional = true }
