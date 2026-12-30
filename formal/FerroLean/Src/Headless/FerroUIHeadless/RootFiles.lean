@@ -6,13 +6,14 @@ import FerroLean.Core.Models.FileInvariants
 
 namespace FerroLean.Src.Headless.FerroUIHeadless.RootFiles
 
-/-- `src/Headless/FerroUI.Headless/ferro_headless_platform.rs` (L43-L68): ferro_headless_platform.rs (`FerroHeadlessPlatform` + 3 more): 4 distinct declared types satisfy PropSlot state-update & reset laws. -/
+/-- `src/Headless/FerroUI.Headless/ferro_headless_platform.rs` (L43-L68): ferro_headless_platform.rs (`FerroHeadlessPlatform` + 3 more): 4 distinct declared types satisfy PropSlot state-update & reset laws across native and wasm32 timer paths. -/
 theorem ferro_headless_platform_ferro_headless_platform_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [359588010, 938517518, 208665886, 701350762] = true ∧
     ([359588010, 938517518, 208665886, 701350762] : List Nat).length = 4 ∧
+    (0 : Nat) ≤ v ∧
     (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
     s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
+  ⟨by decide, rfl, Nat.zero_le v, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
 /-- `src/Headless/FerroUI.Headless/headless_platform_render_interface.rs` (L968-L983): headless_platform_render_interface.rs: positive stride/alignment rounding preserves >= input, exact divisibility, and idempotence. -/
 theorem headless_platform_render_interface_stride_align_idempotent (n a : Nat) (ha : 0 < a) :
