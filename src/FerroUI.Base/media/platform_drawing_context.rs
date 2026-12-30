@@ -8,7 +8,7 @@ use crate::media::{
 };
 use crate::platform::{IDrawingContextImpl, IGeometryImpl};
 use crate::media::effects::ImmutableCustomEffect;
-use crate::rendering::composition::effects::{push_custom_effect_graph, pop_custom_effect_graph};
+use crate::rendering::composition::effects::{try_pop_custom_effect_graph, try_push_custom_effect_graph};
 use crate::rendering::scene3d::Scene3DSnapshot;
 use crate::rendering::scene_graph::ICustomDrawOperation;
 use crate::{Matrix, Point, Rect, Ref, RoundedRect};
@@ -209,7 +209,7 @@ impl IDrawingContextCore for PlatformDrawingContext<'_> {
         let bounds = bounds.inflate_thickness(padding);
         let canvas = self.platform_impl.get();
         if let Some(custom) = effect.as_custom_effect() {
-            if push_custom_effect_graph(canvas, custom, bounds) {
+            if try_push_custom_effect_graph(canvas, custom, bounds) {
                 self.effects.push(Some((custom.clone(), bounds)));
                 return;
             }
@@ -253,7 +253,7 @@ impl IDrawingContextCore for PlatformDrawingContext<'_> {
 
     fn pop_effect_core(&mut self) {
         if let Some((effect, bounds)) = self.effects.pop().flatten() {
-            pop_custom_effect_graph(self.platform_impl.get(), &effect, bounds);
+            try_pop_custom_effect_graph(self.platform_impl.get(), &effect, bounds);
             return;
         }
         if let Some(effect_impl) = self.platform_impl.get().as_drawing_context_impl_with_effects() {

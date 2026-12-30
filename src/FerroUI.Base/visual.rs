@@ -1627,6 +1627,9 @@ impl Visual {
     }
 
     pub fn set_effect(&self, value: Option<Rc<dyn IEffect>>) {
+        if value.is_some() {
+            ferroui_compositor::ensure_compositor_hooks();
+        }
         self.set_value(Self::effect_property(), value)
     }
 
@@ -1637,6 +1640,9 @@ impl Visual {
     }
 
     pub fn set_backdrop_effect(&self, value: Option<Rc<dyn IEffect>>) {
+        if value.is_some() {
+            ferroui_compositor::ensure_compositor_hooks();
+        }
         self.set_value(Self::backdrop_effect_property(), value)
     }
 

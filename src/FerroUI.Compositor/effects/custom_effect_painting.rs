@@ -61,6 +61,68 @@ impl EffectGraphHost for CustomEffectGraphHost<'_> {
     }
 }
 
+type PushCustomEffectGraphWithFn =
+    fn(&mut dyn IDrawingContextImpl, &ImmutableCustomEffect, Rect, Option<Rc<ServerCompositor>>) -> bool;
+type PopCustomEffectGraphWithFn =
+    fn(&mut dyn IDrawingContextImpl, &ImmutableCustomEffect, Rect, Option<Rc<ServerCompositor>>) -> bool;
+
+struct CustomEffectGraphHooks {
+    push_with: PushCustomEffectGraphWithFn,
+    pop_with: PopCustomEffectGraphWithFn,
+}
+
+static CUSTOM_EFFECT_GRAPH_HOOKS: std::sync::OnceLock<CustomEffectGraphHooks> = std::sync::OnceLock::new();
+
+#[inline]
+pub(crate) fn install_custom_effect_graph_hooks() {
+    let _ = CUSTOM_EFFECT_GRAPH_HOOKS.set(CustomEffectGraphHooks {
+        push_with: push_custom_effect_graph_with,
+        pop_with: pop_custom_effect_graph_with,
+    });
+}
+
+/// Lazily pushes a custom effect graph only if custom effect graph hooks have been installed.
+#[inline]
+pub fn try_push_custom_effect_graph(canvas: &mut dyn IDrawingContextImpl, effect: &ImmutableCustomEffect, bounds: Rect) -> bool {
+    CUSTOM_EFFECT_GRAPH_HOOKS
+        .get()
+        .is_some_and(|hooks| (hooks.push_with)(canvas, effect, bounds, None))
+}
+
+/// Lazily pops a custom effect graph only if custom effect graph hooks have been installed.
+#[inline]
+pub fn try_pop_custom_effect_graph(canvas: &mut dyn IDrawingContextImpl, effect: &ImmutableCustomEffect, bounds: Rect) -> bool {
+    CUSTOM_EFFECT_GRAPH_HOOKS
+        .get()
+        .is_some_and(|hooks| (hooks.pop_with)(canvas, effect, bounds, None))
+}
+
+/// Lazily pushes a custom effect graph for the render walk if custom effect graph hooks have been installed.
+#[inline]
+pub(crate) fn try_push_custom_effect_graph_with(
+    canvas: &mut dyn IDrawingContextImpl,
+    effect: &ImmutableCustomEffect,
+    bounds: Rect,
+    compositor: Option<Rc<ServerCompositor>>,
+) -> bool {
+    CUSTOM_EFFECT_GRAPH_HOOKS
+        .get()
+        .is_some_and(|hooks| (hooks.push_with)(canvas, effect, bounds, compositor))
+}
+
+/// Lazily pops a custom effect graph for the render walk if custom effect graph hooks have been installed.
+#[inline]
+pub(crate) fn try_pop_custom_effect_graph_with(
+    canvas: &mut dyn IDrawingContextImpl,
+    effect: &ImmutableCustomEffect,
+    bounds: Rect,
+    compositor: Option<Rc<ServerCompositor>>,
+) -> bool {
+    CUSTOM_EFFECT_GRAPH_HOOKS
+        .get()
+        .is_some_and(|hooks| (hooks.pop_with)(canvas, effect, bounds, compositor))
+}
+
 /// Pushes the graph of the custom effect `effect` around the content drawn next on `canvas`, over `bounds`.
 pub fn push_custom_effect_graph(canvas: &mut dyn IDrawingContextImpl, effect: &ImmutableCustomEffect, bounds: Rect) -> bool {
     crate::ensure_compositor_hooks();

@@ -78,6 +78,7 @@ impl ServerCompositionEffectBrush {
     /// Creates the brush for the graph of its factory, active: the UI-thread
     /// brush activates its server object when it is created.
     pub(crate) fn new(compositor: &Rc<ServerCompositor>, graph: Arc<EffectGraph>) -> Rc<ServerCompositionEffectBrush> {
+        crate::drawing::install_painted_brush_hooks();
         let brush = Rc::new_cyclic(|this: &Weak<ServerCompositionEffectBrush>| ServerCompositionEffectBrush {
             this: this.clone(),
             base: ServerRenderResource::new(
@@ -1395,6 +1396,7 @@ pub struct ServerCompositionBackdropBrush {
 impl ServerCompositionBackdropBrush {
     /// Creates the brush, active.
     pub fn new(compositor: &Rc<ServerCompositor>) -> Rc<ServerCompositionBackdropBrush> {
+        crate::drawing::install_painted_brush_hooks();
         let brush = Rc::new_cyclic(|this: &Weak<ServerCompositionBackdropBrush>| ServerCompositionBackdropBrush {
             base: ServerRenderResource::new(
                 compositor,
@@ -1485,6 +1487,7 @@ pub struct ServerCompositionHostBackdropBrush {
 impl ServerCompositionHostBackdropBrush {
     /// Creates the brush, active.
     pub fn new(compositor: &Rc<ServerCompositor>) -> Rc<ServerCompositionHostBackdropBrush> {
+        crate::drawing::install_painted_brush_hooks();
         let brush = Rc::new_cyclic(|this: &Weak<ServerCompositionHostBackdropBrush>| ServerCompositionHostBackdropBrush {
             base: ServerRenderResource::new(
                 compositor,

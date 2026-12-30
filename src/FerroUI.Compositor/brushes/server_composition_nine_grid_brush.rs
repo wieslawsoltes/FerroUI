@@ -81,6 +81,7 @@ impl ServerCompositionNineGridBrush {
     /// Creates the brush, active: the UI-thread brush activates its server
     /// object when it is created.
     pub fn new(compositor: &Rc<ServerCompositor>) -> Rc<ServerCompositionNineGridBrush> {
+        crate::drawing::install_painted_brush_hooks();
         let brush = Rc::new_cyclic(|this: &Weak<ServerCompositionNineGridBrush>| ServerCompositionNineGridBrush {
             base: ServerRenderResource::new(
                 compositor,
@@ -262,6 +263,7 @@ impl ServerCompositionMaskBrush {
     /// Creates the brush, active: the UI-thread brush activates its server
     /// object when it is created.
     pub fn new(compositor: &Rc<ServerCompositor>) -> Rc<ServerCompositionMaskBrush> {
+        crate::drawing::install_painted_brush_hooks();
         let brush = Rc::new_cyclic(|this: &Weak<ServerCompositionMaskBrush>| ServerCompositionMaskBrush {
             base: ServerRenderResource::new(
                 compositor,

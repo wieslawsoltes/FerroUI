@@ -168,6 +168,7 @@ pub use server_composition_light::{
     LIGHT_MAP_SAMPLE_SPACING,
 };
 pub use server_composition_light::invalidate_lights_with_moved_spaces;
+pub(crate) use server_composition_light::try_invalidate_lights_with_moved_spaces;
 pub use server_composition_light::{paint_scene_lighting, scene_light_map, SCENE_LIGHTING_DISTANCE_UNIT};
 pub(crate) use server_composition_light::XamlLightChanges;
 pub use server_loaded_image_surface::ServerLoadedImageSurface;

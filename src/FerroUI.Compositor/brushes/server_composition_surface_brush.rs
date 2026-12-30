@@ -35,6 +35,7 @@ impl ServerCompositionSurfaceBrush {
     /// Creates the brush, active: the UI-thread brush activates its server
     /// object when it is created.
     pub fn new(compositor: &Rc<ServerCompositor>) -> Rc<ServerCompositionSurfaceBrush> {
+        crate::drawing::install_painted_brush_hooks();
         let brush = Rc::new_cyclic(|this: &Weak<ServerCompositionSurfaceBrush>| ServerCompositionSurfaceBrush {
             this: this.clone(),
             base: ServerRenderResource::new(

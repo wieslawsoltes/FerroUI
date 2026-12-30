@@ -37,6 +37,7 @@ pub struct ServerXamlCompositionBrush {
 
 impl ServerXamlCompositionBrush {
     pub fn new(compositor: &Rc<ServerCompositor>) -> Rc<ServerXamlCompositionBrush> {
+        crate::drawing::install_painted_brush_hooks();
         Rc::new_cyclic(|this: &Weak<ServerXamlCompositionBrush>| ServerXamlCompositionBrush {
             base: SimpleServerRenderResource::new(compositor, this.clone() as Weak<dyn IServerRenderResource>),
             this: this.clone(),

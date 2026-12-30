@@ -3,7 +3,7 @@ use super::walker::{walk, IServerTreeVisitor, TreeWalkContext};
 use super::{OwnDrawing, ServerCompositionVisual};
 use crate::media::{EffectExtensions, RenderOptions, TextOptions};
 use crate::platform::{IDrawingContextImpl, IPlatformRenderInterfaceContext, LtrbRect};
-use crate::effects::{pop_custom_effect_graph_with, push_custom_effect_graph_with};
+use crate::effects::{try_pop_custom_effect_graph_with, try_push_custom_effect_graph_with};
 use crate::server::dirty_rects::InPlaces;
 use crate::server::opaque_occlusion::{
     compute_opaque_occlusion_plan, OpaqueOcclusionPlan,
@@ -377,7 +377,7 @@ impl<'a> RenderContext<'a> {
         let transform = self.walk_context.transform;
         let clip = self.walk_context.clip;
         // The lights that reach the content reach its items.
-        let lit = if self.lights_registered { LitContent::begin(holder, self.canvas) } else { None };
+        let lit = if self.lights_registered { LitContent::try_begin(holder, self.canvas) } else { None };
         let canvas = &mut *self.canvas;
         let dirty_rects = self.dirty_rects.as_deref();
         let places = self.places;
@@ -392,7 +392,7 @@ impl<'a> RenderContext<'a> {
             self.canvas.set_transform(transform);
         }
         if let Some(lit) = lit {
-            lit.end(self.canvas);
+            lit.try_end(self.canvas);
         }
     }
 
@@ -573,7 +573,7 @@ impl RenderContext<'_> {
         let custom = effect.as_custom_effect();
         self.canvas.push_clip(bounds);
         let graph = custom.is_some_and(|custom| {
-            push_custom_effect_graph_with(self.canvas, custom, input, visual.compositor())
+            try_push_custom_effect_graph_with(self.canvas, custom, input, visual.compositor())
         });
         if !graph {
             let Some(effects) = self.canvas.as_drawing_context_impl_with_effects() else {
@@ -588,7 +588,7 @@ impl RenderContext<'_> {
         });
         if graph {
             if let Some(custom) = custom {
-                pop_custom_effect_graph_with(self.canvas, custom, input, visual.compositor());
+                try_pop_custom_effect_graph_with(self.canvas, custom, input, visual.compositor());
             }
         } else if let Some(effects) = self.canvas.as_drawing_context_impl_with_effects() {
             effects.pop_effect();
@@ -751,7 +751,7 @@ impl IServerTreeVisitor for RenderContext<'_> {
             // the drawing context, a runtime shader effect (E4) among them,
             // which the backend draws with its program.
             let graph = effect.as_custom_effect().is_some_and(|custom| {
-                push_custom_effect_graph_with(self.canvas, custom, bounds.to_rect(), visual.compositor())
+                try_push_custom_effect_graph_with(self.canvas, custom, bounds.to_rect(), visual.compositor())
             });
             if !graph {
                 if let Some(effects) = self.canvas.as_drawing_context_impl_with_effects() {
@@ -762,13 +762,13 @@ impl IServerTreeVisitor for RenderContext<'_> {
 
         // The WinUI lights that reach the content (not from upstream): the
         // content is drawn into a layer and the light map over it.
-        let lit = if self.lights_registered { LitContent::begin(visual, self.canvas) } else { None };
+        let lit = if self.lights_registered { LitContent::try_begin(visual, self.canvas) } else { None };
         self.draw_own(visual);
         if visual.own_content_bounds.get().is_some() {
             self.draws_replayed = self.draws_replayed.saturating_add(1);
         }
         if let Some(lit) = lit {
-            lit.end(self.canvas);
+            lit.try_end(self.canvas);
         }
 
         self.render_children
@@ -802,7 +802,7 @@ impl IServerTreeVisitor for RenderContext<'_> {
 
             if let (Some(effect), Some(bounds)) = (visual.effect(), visual.sub_tree_bounds.get()) {
                 let graph = effect.as_custom_effect().is_some_and(|custom| {
-                    pop_custom_effect_graph_with(self.canvas, custom, bounds.to_rect(), visual.compositor())
+                    try_pop_custom_effect_graph_with(self.canvas, custom, bounds.to_rect(), visual.compositor())
                 });
                 if !graph {
                     if let Some(effects) = self.canvas.as_drawing_context_impl_with_effects() {

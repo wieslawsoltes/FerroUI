@@ -118,6 +118,7 @@ pub fn ensure_platform_core_hooks() {
             source.downcast_ref::<FerroObject>().map(|object| object.get_type().name())
         });
         type_names::install_resolver();
+        #[cfg(any(test, feature = "testing", feature = "language-binding"))]
         ferroui_compositor::ensure_compositor_hooks();
         ferroui_compositor::register_opaque_owner_hooks(&rendering::composition::OPAQUE_OWNER_HOOKS);
         ferroui_compositor::register_mutable_resource_hooks(&media::MUTABLE_RESOURCE_HOOKS);

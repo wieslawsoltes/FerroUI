@@ -227,6 +227,7 @@ impl SimulationVisualPatch {
     /// [`ImmutableCustomEffect`] snapshot for GPU/CPU shader execution.
     #[inline]
     pub fn with_custom_effect<E: CustomEffect>(self, effect: E) -> Self {
+        crate::ensure_compositor_hooks();
         let immutable: Arc<dyn IImmutableEffect> = Arc::new(ImmutableCustomEffect::new(effect));
         self.with_effect(immutable)
     }

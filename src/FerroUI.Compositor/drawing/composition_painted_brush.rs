@@ -89,9 +89,50 @@ fn coverage_pen(pen: &dyn IPen) -> ImmutablePen {
     ImmutablePen::new(Some(white), pen.thickness(), dash_style, pen.line_cap(), pen.line_join(), pen.miter_limit())
 }
 
+struct PaintedBrushHooks {
+    painted_brush_of: fn(&Rc<dyn IServerObject>) -> Option<Rc<dyn IBrush>>,
+    paint: fn(&mut dyn IDrawingContextImpl, &Rc<dyn IServerObject>, Rect),
+    can_isolate: fn(&Rc<dyn IServerObject>, usize) -> bool,
+}
+
+static PAINTED_BRUSH_HOOKS: std::sync::OnceLock<PaintedBrushHooks> = std::sync::OnceLock::new();
+
+#[inline]
+pub(crate) fn install_painted_brush_hooks() {
+    let _ = PAINTED_BRUSH_HOOKS.set(PaintedBrushHooks {
+        painted_brush_of,
+        paint: paint_composition_brush,
+        can_isolate: can_isolate_brush,
+    });
+}
+
+fn can_isolate_brush(brush: &Rc<dyn IServerObject>, depth: usize) -> bool {
+    use crate::brushes::{ServerCompositionEffectBrush, ServerXamlCompositionBrush};
+    if depth >= 32 {
+        return false;
+    }
+    if let Some(effect) = brush.as_any().downcast_ref::<ServerCompositionEffectBrush>() {
+        return effect.can_paint_in_isolation();
+    }
+    if let Some(xaml) = brush.as_any().downcast_ref::<ServerXamlCompositionBrush>() {
+        // Keep the graph's single-image opacity path for translucent
+        // wrappers, even on contexts that flatten ordinary opacity.
+        return xaml.brush_props().opacity() == 1.0
+            && xaml.composition_brush().is_some_and(|brush| can_isolate_brush(&brush, depth + 1));
+    }
+    false
+}
+
+/// Calls [`painted_brush_of`] only if at least one painted composition brush has been created.
+#[inline]
+pub(crate) fn try_painted_brush_of(object: &Rc<dyn IServerObject>) -> Option<Rc<dyn IBrush>> {
+    PAINTED_BRUSH_HOOKS.get().and_then(|hooks| (hooks.painted_brush_of)(object))
+}
+
 impl CompositionPaintedBrush {
     /// The brush for the server-side composition brush `object`.
     pub fn new(object: Rc<dyn IServerObject>) -> CompositionPaintedBrush {
+        install_painted_brush_hooks();
         CompositionPaintedBrush { object }
     }
 
@@ -107,7 +148,9 @@ impl CompositionPaintedBrush {
 
     /// Paints the brush over `rect`.
     pub fn paint(&self, canvas: &mut dyn IDrawingContextImpl, rect: Rect) {
-        paint_composition_brush(canvas, &self.object, rect);
+        if let Some(hooks) = PAINTED_BRUSH_HOOKS.get() {
+            (hooks.paint)(canvas, &self.object, rect);
+        }
     }
 
     /// Fills `shape` with the brush: inside a clip of the shape for a
@@ -159,27 +202,14 @@ impl CompositionPaintedBrush {
         if canvas.as_drawing_context_impl_with_layer_effects().is_none() || bounds.width <= 0.0 || bounds.height <= 0.0 {
             return;
         }
-        fn can_isolate(brush: &Rc<dyn IServerObject>, depth: usize) -> bool {
-            use crate::brushes::{ServerCompositionEffectBrush, ServerXamlCompositionBrush};
-            if depth >= 32 { return false; }
-            if let Some(effect) = brush.as_any().downcast_ref::<ServerCompositionEffectBrush>() {
-                return effect.can_paint_in_isolation();
-            }
-            if let Some(xaml) = brush.as_any().downcast_ref::<ServerXamlCompositionBrush>() {
-                // Keep the graph's single-image opacity path for translucent
-                // wrappers, even on contexts that flatten ordinary opacity.
-                return xaml.brush_props().opacity() == 1.0
-                    && xaml.composition_brush().is_some_and(|brush| can_isolate(&brush, depth + 1));
-            }
-            false
-        }
         // The outer stroke/glyph mask needs the same bound as the graph it
         // contains. Otherwise a small effect still creates window-sized masks.
         let transform = canvas.transform();
         let pixels = bounds.transform_to_aabb(transform);
         let (x, y) = (pixels.x.floor(), pixels.y.floor());
         let (width, height) = (pixels.right().ceil() - x, pixels.bottom().ceil() - y);
-        if canvas.prefers_bounded_effect_targets() && can_isolate(&self.object, 0) && transform.try_invert().is_some()
+        let can_isolate = PAINTED_BRUSH_HOOKS.get().is_some_and(|hooks| (hooks.can_isolate)(&self.object, 0));
+        if canvas.prefers_bounded_effect_targets() && can_isolate && transform.try_invert().is_some()
             && [x, y, width, height].iter().all(|v| v.is_finite())
             && width > 0.0 && height > 0.0 && width <= 16384.0 && height <= 16384.0 {
             let layer = canvas.create_temporary_layer(crate::PixelSize::new(width as i32, height as i32));
@@ -262,6 +292,9 @@ pub fn draw_with_painted_brushes(
     shape: PaintedShape<'_>,
     box_shadows: Option<&BoxShadows>,
 ) -> bool {
+    if PAINTED_BRUSH_HOOKS.get().is_none() {
+        return false;
+    }
     let painted_fill = CompositionPaintedBrush::of(brush);
     let pen_brush = pen.and_then(|pen| pen.brush());
     let painted_stroke = CompositionPaintedBrush::of(pen_brush.as_deref());
