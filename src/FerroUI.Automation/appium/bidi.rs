@@ -2131,13 +2131,66 @@ fn extract_single_string_arg<'a>(expr: &'a str, prefix: &str) -> Option<&'a str>
     }
 }
 
+fn strip_source_url_comments(raw: &str) -> &str {
+    let mut s = raw.trim();
+    loop {
+        if let Some(pos) = s.rfind('\n') {
+            let tail = s[pos + 1..].trim();
+            if tail.starts_with("//#") || tail.starts_with("//@") || tail.is_empty() {
+                s = s[..pos].trim_end();
+                continue;
+            }
+        }
+        break;
+    }
+    s
+}
+
+fn unwrap_simple_bidi_fn(raw: &str) -> &str {
+    let mut s = strip_source_url_comments(raw).trim();
+    if let Some(rest) = s.strip_prefix("async") {
+        if rest.starts_with(char::is_whitespace) || rest.starts_with('(') {
+            s = rest.trim_start();
+        }
+    }
+    // Strip zero-arg arrow `() => ...` or `function() { ... }` wrappers emitted by Puppeteer/Selenium.
+    let body = if let Some(rest) = s.strip_prefix('(') {
+        let rest = rest.trim_start();
+        if let Some(after_close) = rest.strip_prefix(')') {
+            after_close.trim_start().strip_prefix("=>").map(str::trim)
+        } else {
+            None
+        }
+    } else if let Some(rest) = s.strip_prefix("function") {
+        let rest = rest.trim_start();
+        if let Some(after_open) = rest.strip_prefix('(') {
+            let after_open = after_open.trim_start();
+            after_open.strip_prefix(')').map(str::trim)
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+    let mut inner = body.unwrap_or(s);
+    if let Some(block) = inner.strip_prefix('{').and_then(|r| r.strip_suffix('}')) {
+        inner = block.trim();
+    }
+    if let Some(ret) = inner.strip_prefix("return") {
+        if ret.starts_with(char::is_whitespace) {
+            inner = ret.trim_start();
+        }
+    }
+    inner.trim().trim_end_matches(';').trim()
+}
+
 fn eval_ferroui_bidi_expression<D: AutomationDriver + ?Sized>(
     sess: &mut ActiveSession<D>,
     win: &WindowInfo,
     realm: &str,
     expr: &str,
 ) -> Value {
-    let expr = expr.trim().trim_end_matches(';').trim();
+    let expr = strip_source_url_comments(expr).trim().trim_end_matches(';').trim();
     let remote = match expr {
         "document.title" => Some(json!({ "type": "string", "value": win.title.clone().unwrap_or_default() })),
         "location.href" | "window.location.href" | "document.URL" => {
@@ -2463,5 +2516,5 @@ fn eval_ferroui_bidi_call_function<D: AutomationDriver + ?Sized>(
             }
         }
     }
-    eval_ferroui_bidi_expression(sess, win, realm, func.trim())
+    eval_ferroui_bidi_expression(sess, win, realm, unwrap_simple_bidi_fn(func))
 }
