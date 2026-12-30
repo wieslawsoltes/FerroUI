@@ -209,6 +209,13 @@ theorem data_core_plugins_indei_validation_plugin_lifecycle_close_fail_closed (s
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
 
+/-- `src/FerroUI.Base/data/core/plugins/data_annotations_validation_plugin.rs` (L18-L65): data_annotations_validation_plugin.rs: validation lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
+theorem data_core_plugins_data_annotations_validation_plugin_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
+
 /-- `src/FerroUI.Base/data/core/plugins/inpc_property_accessor_plugin.rs` (L7-L27): inpc_property_accessor_plugin.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
 theorem data_core_plugins_inpc_property_accessor_plugin_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
     (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧

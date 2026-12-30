@@ -10,6 +10,7 @@ use crate::view_models::{
     DataAnnotationsErrorViewModel, ExceptionErrorViewModel, IndeiErrorViewModel, MainWindowViewModel,
 };
 use crate::{App, MainWindow, SAMPLE};
+use ferroui_base::data::core::plugins::{BindingPlugins, DataAnnotationsValidationPlugin, IDataValidationPlugin};
 use ferroui_base::metadata::from_markup_value;
 use ferroui_base::{ObjectType, Ref, Visual};
 use ferroui_controls::primitives::ToggleButton;
@@ -53,17 +54,24 @@ struct Demo {
     window: Ref<MainWindow>,
     view_model: Rc<MainWindowViewModel>,
     shell: Shell,
+    previous_validators: Vec<Rc<dyn IDataValidationPlugin>>,
 }
 
 impl Demo {
     fn start() -> Demo {
+        let previous_validators = BindingPlugins::data_validators();
+        BindingPlugins::update_data_validators(|validators| {
+            if !validators.iter().any(|plugin| plugin.is_data_annotations_validation()) {
+                validators.insert(0, Rc::new(DataAnnotationsValidationPlugin));
+            }
+        });
         let shell = Shell::start(&SAMPLE, SIZE.0, SIZE.1, || App::new().upcast());
         let window = MainWindow::new();
         window.show();
         shell.settle();
         let view_model =
             from_markup_value::<Rc<MainWindowViewModel>>(&window.data_context()).expect("the view model of the window");
-        Demo { window, view_model, shell }
+        Demo { window, view_model, shell, previous_validators }
     }
 
     fn tab_control(&self) -> Ref<TabControl> {
@@ -137,6 +145,8 @@ impl Demo {
 impl Drop for Demo {
     fn drop(&mut self) {
         self.window.close();
+        let previous = std::mem::take(&mut self.previous_validators);
+        BindingPlugins::update_data_validators(|validators| *validators = previous);
     }
 }
 
@@ -342,18 +352,27 @@ fn the_validation_tab_reports_the_errors_of_its_view_models() {
     assert_eq!(20, view_model.maximum());
     assert!(!DataValidationErrors::get_has_errors(&value), "raising the maximum clears the error");
 
-    // Data annotations: the properties are bound in both directions. The framework has no
-    // validation by annotations (GAPS.md, B001): a value out of the range of the annotation
-    // of the managed original is not an error here.
+    // Data annotations (B001): PhoneNumber validates `[Phone, MaxLength(10)]` and LessThan10
+    // validates `[Range(0, 9)]`.
     let phone = of("Phone #", &|text_box| from_markup_value::<Rc<DataAnnotationsErrorViewModel>>(&has_context(text_box)).is_some());
     let less_than_10 = of("Less Than 10", &|text_box| from_markup_value::<Rc<DataAnnotationsErrorViewModel>>(&has_context(text_box)).is_some());
     let view_model = demo.view_model.data_annotations_validation();
-    type_text(&phone, "555 0100");
+    type_text(&phone, "abcdefghijklm");
     type_text(&less_than_10, "50");
     demo.shell.settle();
-    assert_eq!(Some(String::from("555 0100")), view_model.phone_number());
+    assert_eq!(Some(String::from("abcdefghijklm")), view_model.phone_number());
     assert_eq!(50, view_model.less_than_10());
-    assert!(!DataValidationErrors::get_has_errors(&less_than_10), "B001 is open: no validation by annotations");
+    assert!(DataValidationErrors::get_has_errors(&phone), "invalid phone and length > 10 reports errors");
+    assert_eq!(2, DataValidationErrors::get_errors(&phone).unwrap_or_default().len());
+    assert!(DataValidationErrors::get_has_errors(&less_than_10), "value outside Range(0, 9) reports an error");
+
+    type_text(&phone, "555 0100");
+    type_text(&less_than_10, "5");
+    demo.shell.settle();
+    assert_eq!(Some(String::from("555 0100")), view_model.phone_number());
+    assert_eq!(5, view_model.less_than_10());
+    assert!(!DataValidationErrors::get_has_errors(&phone), "a valid phone clears the errors");
+    assert!(!DataValidationErrors::get_has_errors(&less_than_10), "a value inside Range(0, 9) clears the error");
 
     demo.assert_drawn("Property Validation, with errors");
 }

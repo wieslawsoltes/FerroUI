@@ -13264,3 +13264,14 @@
 13263	method ferroui_base::rendering::composition::CompositionVisual::is_departed
 13264	method ferroui_base::animation::easings::SpringEasing::value_equals
 13265	constructor ferroui_base::animation::easings::SpringEasing::value_default
+13266	struct ferroui_base::data::core::plugins::DataAnnotationsValidationPlugin
+13267	trait_method ferroui_base::data::core::plugins::IDataValidationPlugin::is_data_annotations_validation
+13268	const ferroui_base::metadata::attributes::REQUIRED
+13269	const ferroui_base::metadata::attributes::RANGE
+13270	const ferroui_base::metadata::attributes::MAX_LENGTH
+13271	const ferroui_base::metadata::attributes::MIN_LENGTH
+13272	const ferroui_base::metadata::attributes::STRING_LENGTH
+13273	const ferroui_base::metadata::attributes::EMAIL_ADDRESS
+13274	const ferroui_base::metadata::attributes::PHONE
+13275	const ferroui_base::metadata::attributes::URL
+13276	const ferroui_base::metadata::attributes::CREDIT_CARD

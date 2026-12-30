@@ -1,19 +1,212 @@
 //! Port of the upstream `BindingExpressionTests.DataValidation` tests.
-//!
-//! Not ported: `DataAnnotations_Validation_Updates_Data_Validation_When_Writing_To_Source_OneWayToSource`,
-//! `Updates_Data_Validation_For_Required_DataAnnotation` and
-//! `Handles_Indei_And_DataAnnotations_On_Same_Class` (validation attributes
-//! are not available).
 
 use crate::utilities::CultureInfo;
 use super::binding_test_support::*;
 use super::*;
 use crate::data::converters::IValueConverter;
-use crate::data::core::{ModelRef, Value, ValueType};
+use crate::data::core::plugins::{BindingPlugins, DataAnnotationsValidationPlugin, IDataValidationPlugin};
+use crate::data::core::{Maybe, ModelRef, Value, ValueType};
 use crate::data::model::{Event, INotifyDataErrorInfo, INotifyPropertyChanged, Model};
 use crate::data::{BindingError, BindingErrorType, BindingMode, BindingNotification};
-use crate::ferro_model;
+use crate::metadata::{MarkupType, MarkupTyped};
+use crate::{ferro_markup_type, ferro_model};
 use std::collections::HashMap;
+
+struct DataAnnotationsGuard {
+    previous: Vec<Rc<dyn IDataValidationPlugin>>,
+}
+
+impl DataAnnotationsGuard {
+    fn enable() -> Self {
+        let previous = BindingPlugins::data_validators();
+        BindingPlugins::update_data_validators(|validators| {
+            if !validators.iter().any(|plugin| plugin.is_data_annotations_validation()) {
+                validators.insert(0, Rc::new(DataAnnotationsValidationPlugin));
+            }
+        });
+        Self { previous }
+    }
+}
+
+impl Drop for DataAnnotationsGuard {
+    fn drop(&mut self) {
+        let previous = std::mem::take(&mut self.previous);
+        BindingPlugins::update_data_validators(|validators| *validators = previous);
+    }
+}
+
+struct DataAnnotationsViewModel {
+    required_string: RefCell<Option<String>>,
+    max_length_string: RefCell<Option<String>>,
+    property_changed: Event<str>,
+}
+
+impl PartialEq for DataAnnotationsViewModel {
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::eq(self, other)
+    }
+}
+
+impl DataAnnotationsViewModel {
+    fn new() -> Rc<Self> {
+        MarkupType::register(<Self as MarkupTyped>::MARKUP);
+        Rc::new(Self {
+            required_string: RefCell::new(None),
+            max_length_string: RefCell::new(None),
+            property_changed: Event::new(),
+        })
+    }
+
+    fn required_string(&self) -> Option<String> {
+        self.required_string.borrow().clone()
+    }
+
+    fn set_required_string(&self, value: Option<String>) {
+        self.required_string.replace(value);
+        self.property_changed.raise("RequiredString");
+    }
+
+    fn max_length_string(&self) -> Option<String> {
+        self.max_length_string.borrow().clone()
+    }
+
+    fn set_max_length_string(&self, value: Option<String>) {
+        self.max_length_string.replace(value);
+        self.property_changed.raise("MaxLengthString");
+    }
+
+    fn required_string_step() -> Step {
+        inpc_prop::<DataAnnotationsViewModel, Maybe<String>>(
+            "RequiredString",
+            Out::String,
+            |o| o.required_string(),
+            |o, v| o.set_required_string(v),
+        )
+    }
+
+    fn max_length_string_step() -> Step {
+        inpc_prop::<DataAnnotationsViewModel, Maybe<String>>(
+            "MaxLengthString",
+            Out::String,
+            |o| o.max_length_string(),
+            |o, v| o.set_max_length_string(v),
+        )
+    }
+}
+
+impl INotifyPropertyChanged for DataAnnotationsViewModel {
+    fn property_changed(&self) -> &Event<str> {
+        &self.property_changed
+    }
+}
+
+ferro_markup_type!(class DataAnnotationsViewModel {
+    this: Rc<DataAnnotationsViewModel>,
+    handles: [DataAnnotationsViewModel, Rc<DataAnnotationsViewModel>, Option<Rc<DataAnnotationsViewModel>>],
+    properties: [
+        RequiredString: Option<String> {
+            get: |this: &Rc<DataAnnotationsViewModel>| this.required_string(),
+            set: |this: &Rc<DataAnnotationsViewModel>, value: Option<String>| this.set_required_string(value)
+        } [Required(ErrorMessage = "String is required!")],
+        MaxLengthString: Option<String> {
+            get: |this: &Rc<DataAnnotationsViewModel>| this.max_length_string(),
+            set: |this: &Rc<DataAnnotationsViewModel>, value: Option<String>| this.set_max_length_string(value)
+        } [MaxLength(5, ErrorMessage = "Too long!")],
+    ],
+    notify_property_changed: DataAnnotationsViewModel,
+});
+
+struct IndeiDataAnnotationsViewModel {
+    required_string: RefCell<Option<String>>,
+    extra_error: RefCell<Option<String>>,
+    property_changed: Event<str>,
+    errors_changed: Event<str>,
+}
+
+impl PartialEq for IndeiDataAnnotationsViewModel {
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::eq(self, other)
+    }
+}
+
+impl IndeiDataAnnotationsViewModel {
+    fn new() -> Rc<Self> {
+        MarkupType::register(<Self as MarkupTyped>::MARKUP);
+        Rc::new(Self {
+            required_string: RefCell::new(None),
+            extra_error: RefCell::new(None),
+            property_changed: Event::new(),
+            errors_changed: Event::new(),
+        })
+    }
+
+    fn required_string(&self) -> Option<String> {
+        self.required_string.borrow().clone()
+    }
+
+    fn set_required_string(&self, value: Option<String>) {
+        self.required_string.replace(value);
+        self.property_changed.raise("RequiredString");
+        self.errors_changed.raise("RequiredString");
+    }
+
+    fn set_extra_error(&self, value: Option<&str>) {
+        self.extra_error.replace(value.map(s));
+        self.errors_changed.raise("RequiredString");
+    }
+
+    fn required_string_step() -> Step {
+        inpc_prop::<IndeiDataAnnotationsViewModel, Maybe<String>>(
+            "RequiredString",
+            Out::String,
+            |o| o.required_string(),
+            |o, v| o.set_required_string(v),
+        )
+    }
+}
+
+impl INotifyPropertyChanged for IndeiDataAnnotationsViewModel {
+    fn property_changed(&self) -> &Event<str> {
+        &self.property_changed
+    }
+}
+
+impl INotifyDataErrorInfo for IndeiDataAnnotationsViewModel {
+    fn has_errors(&self) -> bool {
+        self.required_string.borrow().is_none() || self.extra_error.borrow().is_some()
+    }
+
+    fn get_errors(&self, property_name: Option<&str>) -> Vec<BoxedValue> {
+        if property_name != Some("RequiredString") {
+            return Vec::new();
+        }
+        let mut errors = Vec::new();
+        if self.required_string.borrow().is_none() {
+            errors.push(boxed(s("String is required!")));
+        }
+        if let Some(extra) = self.extra_error.borrow().as_ref() {
+            errors.push(boxed(extra.clone()));
+        }
+        errors
+    }
+
+    fn errors_changed(&self) -> &Event<str> {
+        &self.errors_changed
+    }
+}
+
+ferro_markup_type!(class IndeiDataAnnotationsViewModel {
+    this: Rc<IndeiDataAnnotationsViewModel>,
+    handles: [IndeiDataAnnotationsViewModel, Rc<IndeiDataAnnotationsViewModel>, Option<Rc<IndeiDataAnnotationsViewModel>>],
+    properties: [
+        RequiredString: Option<String> {
+            get: |this: &Rc<IndeiDataAnnotationsViewModel>| this.required_string(),
+            set: |this: &Rc<IndeiDataAnnotationsViewModel>, value: Option<String>| this.set_required_string(value)
+        } [Required(ErrorMessage = "String is required!")],
+    ],
+    notify_property_changed: IndeiDataAnnotationsViewModel,
+    notify_data_error_info: IndeiDataAnnotationsViewModel,
+});
 
 /// The message of the managed "argument out of range" error for `value`.
 const OUT_OF_RANGE: &str = "Specified argument was out of the range of valid values. (Parameter 'value')";
@@ -657,6 +850,65 @@ binding_tests! {
             "'0x555g' is not a valid ID.",
             BindingErrorType::Error,
         );
+    }
+
+    fn data_annotations_validation_updates_data_validation_when_writing_to_source_one_way_to_source(f) {
+        // Issue #8235: validation attributes should be displayed for OneWayToSource bindings.
+        let _guard = DataAnnotationsGuard::enable();
+        let data = DataAnnotationsViewModel::new();
+        let target = create_target_with_source(
+            f,
+            src(&data),
+            &Path::of(DataAnnotationsViewModel::max_length_string_step()),
+            validated().with_mode(BindingMode::OneWayToSource),
+        );
+
+        target.set_string(Some("1234"));
+        assert_eq!(data.max_length_string().as_deref(), Some("1234"));
+        assert_no_error(&target, TargetClass::string_property());
+
+        target.set_string(Some("123456"));
+        assert_eq!(data.max_length_string().as_deref(), Some("123456"));
+        assert_data_validation_error(&target, TargetClass::string_property(), "Too long!");
+    }
+
+    fn updates_data_validation_for_required_data_annotation(f) {
+        let _guard = DataAnnotationsGuard::enable();
+        let data = DataAnnotationsViewModel::new();
+        let target = create_target_with_source(
+            f,
+            src(&data),
+            &Path::of(DataAnnotationsViewModel::required_string_step()),
+            validated(),
+        );
+
+        assert_data_validation_error(&target, TargetClass::string_property(), "String is required!");
+    }
+
+    fn handles_indei_and_data_annotations_on_same_class(f) {
+        // Issue #15201: both INDEI and DataAnnotations on the same class/property must cooperate
+        // without double-wrapping or swallowing INDEI errors when DataAnnotations passes.
+        let _guard = DataAnnotationsGuard::enable();
+        let data = IndeiDataAnnotationsViewModel::new();
+        let target = create_target_with_source(
+            f,
+            src(&data),
+            &Path::of(IndeiDataAnnotationsViewModel::required_string_step()),
+            validated().with_mode(BindingMode::TwoWay),
+        );
+
+        assert_data_validation_error(&target, TargetClass::string_property(), "String is required!");
+
+        // Satisfying [Required] clears the error when INDEI has no error.
+        target.set_string(Some("ok"));
+        assert_no_error(&target, TargetClass::string_property());
+
+        // When DataAnnotations passes but INDEI reports an error, the INDEI error must still surface.
+        data.set_extra_error(Some("Server rejected value"));
+        assert_data_validation_error(&target, TargetClass::string_property(), "Server rejected value");
+
+        data.set_extra_error(None);
+        assert_no_error(&target, TargetClass::string_property());
     }
 
     fn convert_back_notification_with_value_writes_value(f) {

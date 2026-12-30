@@ -73,6 +73,7 @@ pub(crate) fn create_app_builder() -> AppBuilder {
     };
 
     builder
+        .with_data_annotations_validation()
         .with_inter_font()
         .with(Rc::new(FontManagerOptions {
             default_family_name: Some("fonts:Inter#Inter".to_owned()),

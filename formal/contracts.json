@@ -19324,6 +19324,12 @@
       "pattern": "pub\\ trait\\ IStreamPlugin\\ \\{"
     },
     {
+      "id": "src.ferro_ui_base.data_core_plugins_data_annotations_validation_plugin_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Base/data/core/plugins/data_annotations_validation_plugin.rs",
+      "law": "FerroLean.Src.FerroUIBase.DataFilesPart02.data_core_plugins_data_annotations_validation_plugin_lifecycle_close_fail_closed",
+      "pattern": "pub\\ struct\\ DataAnnotationsValidationPlugin;"
+    },
+    {
       "id": "src.ferro_ui_base.data_core_plugins_indei_validation_plugin_lifecycle_close_fail_closed",
       "file": "src/FerroUI.Base/data/core/plugins/indei_validation_plugin.rs",
       "law": "FerroLean.Src.FerroUIBase.DataFilesPart02.data_core_plugins_indei_validation_plugin_lifecycle_close_fail_closed",
@@ -66398,6 +66404,30 @@
       "file": "src/FerroUI.AnimatedVisuals/progress_ring_host.rs",
       "law": "FerroLean.Src.FerroUIAnimatedVisuals.Root.progress_ring_host_active_and_brush_alpha_sound",
       "pattern": "let active = ring\\.is_active\\(\\) && ring\\.is_effectively_visible\\(\\);"
+    },
+    {
+      "id": "src.ferro_ui_controls.app_builder_with_data_annotations_validation_idempotent",
+      "file": "src/FerroUI.Controls/app_builder.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootFilesPart01.app_builder_with_data_annotations_validation_idempotent",
+      "pattern": "pub fn with_data_annotations_validation\\(&self\\) -> AppBuilder"
+    },
+    {
+      "id": "src.ferro_ui_build_scan.model_notify_data_error_info_field",
+      "file": "src/FerroUI.Build.Scan/model.rs",
+      "law": "FerroLean.Src.FerroUIBuildScan.RootFiles.model_type_kind_discriminants_valid",
+      "pattern": "pub notify_data_error_info: Option<RustType>,"
+    },
+    {
+      "id": "src.ferro_ui_c_api_base.data_annotations_validation_exports",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip",
+      "pattern": "pub unsafe extern \"C\" fn ferro_base_email_address\\("
+    },
+    {
+      "id": "src.ferro_ui_c_api_controls.app_builder_with_data_annotations_validation_export",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound",
+      "pattern": "pub unsafe extern \"C\" fn ferro_app_builder_with_data_annotations_validation\\("
     },
     {
       "id": "src.ferro_ui_pro_gpu_rust.dxbc_cache_sm51_binding_and_key_contract",

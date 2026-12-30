@@ -523,6 +523,7 @@ fn markup_types_and_enumerations_are_read_exactly() {
         ..MemberModel::default()
     }];
     expected.notify_property_changed = Some(ty(SETTER));
+    expected.notify_data_error_info = Some(ty(SETTER));
     assert_eq!(the_type(&scan, "Setter"), &expected, "\n{}", listing(&scan.diagnostics));
 
     let mut expected = TypeModel::new("IBrush", TypeKind::Interface, ty(&format!("dyn {IBRUSH}")), "fixture::media");
@@ -618,9 +619,9 @@ fn what_is_not_read_is_reported_with_its_place() {
         ("controls/grid.rs", 37, Severity::Warning, codes::REGISTRATION),
         ("macros.rs", 32, Severity::Warning, codes::LOCAL_MACRO),
         ("markup_types/classes.rs", 12, Severity::Warning, codes::UNRESOLVED),
-        ("markup_types/plain.rs", 26, Severity::Warning, codes::UNRESOLVED),
-        ("markup_types/plain.rs", 32, Severity::Error, codes::FORM),
-        ("markup_types/plain.rs", 35, Severity::Error, codes::FORM),
+        ("markup_types/plain.rs", 27, Severity::Warning, codes::UNRESOLVED),
+        ("markup_types/plain.rs", 33, Severity::Error, codes::FORM),
+        ("markup_types/plain.rs", 36, Severity::Error, codes::FORM),
         ("odd/inner.rs", 10, Severity::Note, codes::HAND_WRITTEN),
         ("register_types.rs", 14, Severity::Error, codes::ASSEMBLY),
         ("rust_paths.rs", 6, Severity::Note, codes::PUBLIC_PATH),
@@ -634,16 +635,16 @@ fn what_is_not_read_is_reported_with_its_place() {
         scan.diagnostics.iter().find(|diagnostic| diagnostic.code == code && diagnostic.line == line).map(|diagnostic| diagnostic.message.as_str()).unwrap_or_default()
     };
     assert_eq!(
-        message(codes::FORM, 32),
+        message(codes::FORM, 33),
         "`ferro_markup_type!`: expected `class`, `struct`, `interface` or `static`, found `record`: the declaration is not read"
     );
-    assert_eq!(message(codes::FORM, 35), "`ferro_markup_type!`: `surprise` is not a part of markup metadata: the declaration is not read");
+    assert_eq!(message(codes::FORM, 36), "`ferro_markup_type!`: `surprise` is not a part of markup metadata: the declaration is not read");
     assert!(message(codes::UNRESOLVED, 20).starts_with("the path `Thickness` of the type `Thickness` is not resolved"), "{}", message(codes::UNRESOLVED, 20));
     assert!(message(codes::REGISTRATION, 37).contains("`wrong_property` returns `Rc<Something>`"), "{}", message(codes::REGISTRATION, 37));
     assert!(message(codes::ASSEMBLY, 14).starts_with("`computed()` in the xmlns definitions of the assembly"), "{}", message(codes::ASSEMBLY, 14));
     assert!(message(codes::PUBLIC_PATH, 6).contains("`::fixture::controls::grid::Grid`; the scanner finds `::fixture::controls::Grid`"), "{}", message(codes::PUBLIC_PATH, 6));
     let text = scan.diagnostics[9].to_string();
-    assert!(text.ends_with("plain.rs(32): error FRN9010: `ferro_markup_type!`: expected `class`, `struct`, `interface` or `static`, found `record`: the declaration is not read"), "{text}");
+    assert!(text.ends_with("plain.rs(33): error FRN9010: `ferro_markup_type!`: expected `class`, `struct`, `interface` or `static`, found `record`: the declaration is not read"), "{text}");
     // Neither of the two declarations is in the model.
     assert!(scan.model.types.iter().all(|type_| type_.name != "Odd" && type_.name != "Other" && type_.name != "Local" && type_.name != "First"));
 }

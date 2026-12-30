@@ -121,6 +121,7 @@ mod application {
         PlatformListSample::set_implementation(Some(Rc::new(PlatformListAndroid)));
 
         let builder = AppBuilder::configure::<App>()
+            .with_data_annotations_validation()
             .with(Rc::new(options))
             .use_android();
         #[cfg(feature = "vello")]

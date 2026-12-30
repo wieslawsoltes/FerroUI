@@ -4797,6 +4797,10 @@ FerroStatus ferro_i_data_validation_plugin_match(FerroHandle this, FerroHandle r
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_data_validation_plugin_start(FerroHandle this, FerroHandle reference, const char* property_name, int64_t property_name_length, FerroHandle inner, FerroHandle* out);
 
+// Calls `ferroui_base::data::core::plugins::IDataValidationPlugin::is_data_annotations_validation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_data_validation_plugin_is_data_annotations_validation(FerroHandle this, bool* out);
+
 // Calls `ferroui_base::data::core::plugins::IStreamPlugin::match_`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_stream_plugin_match(FerroHandle this, FerroHandle reference, bool* out);
@@ -6171,6 +6175,60 @@ FerroStatus ferro_base_content(char* buffer, int64_t capacity, int64_t* length);
 // Calls `ferroui_base::metadata::attributes::CONSTRUCTOR_ARGUMENT`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_base_constructor_argument(char* buffer, int64_t capacity, int64_t* length);
+
+// Data validation attribute: value must not be null or (by default) empty/whitespace. Any thread.
+//
+// Calls `ferroui_base::metadata::attributes::REQUIRED`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_base_required(char* buffer, int64_t capacity, int64_t* length);
+
+// Data validation attribute: numeric value must fall within `[minimum, maximum]`. Any thread.
+//
+// Calls `ferroui_base::metadata::attributes::RANGE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_base_range(char* buffer, int64_t capacity, int64_t* length);
+
+// Data validation attribute: string or collection length must be at most `length`. Any thread.
+//
+// Calls `ferroui_base::metadata::attributes::MAX_LENGTH`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_base_max_length(char* buffer, int64_t capacity, int64_t* length);
+
+// Data validation attribute: string or collection length must be at least `length`. Any thread.
+//
+// Calls `ferroui_base::metadata::attributes::MIN_LENGTH`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_base_min_length(char* buffer, int64_t capacity, int64_t* length);
+
+// Data validation attribute: string length must fall within `[MinimumLength, maximum_length]`. Any thread.
+//
+// Calls `ferroui_base::metadata::attributes::STRING_LENGTH`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_base_string_length(char* buffer, int64_t capacity, int64_t* length);
+
+// Data validation attribute: string must be a valid e-mail address. Any thread.
+//
+// Calls `ferroui_base::metadata::attributes::EMAIL_ADDRESS`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_base_email_address(char* buffer, int64_t capacity, int64_t* length);
+
+// Data validation attribute: string must be a valid phone number. Any thread.
+//
+// Calls `ferroui_base::metadata::attributes::PHONE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_base_phone(char* buffer, int64_t capacity, int64_t* length);
+
+// Data validation attribute: string must be a valid http, https, or ftp URL. Any thread.
+//
+// Calls `ferroui_base::metadata::attributes::URL`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_base_url(char* buffer, int64_t capacity, int64_t* length);
+
+// Data validation attribute: string must be a valid credit card number (Luhn check). Any thread.
+//
+// Calls `ferroui_base::metadata::attributes::CREDIT_CARD`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_base_credit_card(char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::metadata::find_markup_property`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
