@@ -566,6 +566,16 @@ fn register_showcase_actions(handles: &Rc<ShowcaseHandles>) {
             handles.navigate_to(target)
         });
     }
+    ferroui_inspect::register_action("ferroui.reload", move |args| {
+        if let Some(logger) = Logger::try_get(LogEventLevel::Information, "TestingShowcase") {
+            let url = args
+                .get("url")
+                .and_then(Value::as_str)
+                .unwrap_or("ferroui://app");
+            logger.log(None, &format!("Showcase reloaded ({url})"));
+        }
+        Ok(json!({ "reloaded": true }))
+    });
 }
 
 fn start_servers_from_env() {

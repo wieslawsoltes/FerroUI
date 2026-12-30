@@ -1,0 +1,10 @@
+{
+  "name": "ferroui-testing-showcase-nightwatch",
+  "private": true,
+  "scripts": {
+    "test": "nightwatch --config nightwatch.conf.cjs tests/showcase.js"
+  },
+  "devDependencies": {
+    "nightwatch": "^3.11.0"
+  }
+}

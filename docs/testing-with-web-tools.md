@@ -146,6 +146,19 @@ python3 samples/TestingShowcase/tests/selenium-python/test_showcase_bidi.py
 node samples/TestingShowcase/tests/webdriverio/wdio.test.mjs
 ```
 
+### Appium 2/3 (Python)
+
+```sh
+python3 samples/TestingShowcase/tests/appium-python/test_showcase_appium.py
+```
+
+### Nightwatch.js
+
+```sh
+target/debug/ferroui-auto serve --port 4723 --app target/debug/testing-showcase --headless
+npx --prefix samples/TestingShowcase/tests/nightwatch nightwatch --config samples/TestingShowcase/tests/nightwatch/nightwatch.conf.cjs samples/TestingShowcase/tests/nightwatch/tests/showcase.js
+```
+
 ### Robot Framework
 
 ```sh
@@ -153,7 +166,7 @@ target/debug/ferroui-auto serve --port 4723 --app target/debug/testing-showcase 
 robot samples/TestingShowcase/tests/robot/showcase.robot
 ```
 
-### Cypress (Browser WASM)
+### Cypress & Real Chromium Browser WASM Accessibility Mirror
 
 Open any FerroUI Browser WASM app with `?ferroui-a11y=1` (or set `window.__ferrouiEnableAccessibility = true` before load, or call `window.ferroui.enableAccessibility()`). Every mirrored control exposes WAI-ARIA roles, `aria-label`, `aria-checked`, `aria-valuenow`, `data-testid`, `data-ferroui-name`, `data-ferroui-type`, and `data-ferroui-value`:
 
@@ -161,6 +174,12 @@ Open any FerroUI Browser WASM app with `?ferroui-a11y=1` (or set `window.__ferro
 cy.visit("/?ferroui-a11y=1");
 cy.get('[data-testid="IncrementBtn"]').click();
 cy.get('[data-testid="CounterText"]').should("contain.text", "Count: 1");
+```
+
+Run the real headless-Chromium accessibility mirror verification:
+
+```sh
+node samples/TestingShowcase/tests/browser-wasm/test_accessibility_mirror.mjs
 ```
 
 ---
@@ -171,14 +190,14 @@ Playwright and Puppeteer (CDP mode) execute locator engines, visibility checks, 
 
 `ferroui-auto bridge` solves this cleanly with zero hacks:
 
-1. Connects upstream to FerroUI's native `DevToolsServer` (`FERROUI_CDP_PORT`) and manages a lightweight headless Chromium projection host.
-2. Periodically fetches `FerroUI.getSnapshot` (visual + automation tree + open `PopupRoot`s + DIP geometry + WAI-ARIA roles/states/values) and projects it into semantic HTML elements (`<button>`, `<input type="text|password|checkbox|radio|range">`, `<select>`, `<h1..h6>`, ARIA roles) at exact `position: fixed` DIP coordinates.
+1. Connects upstream to FerroUI's native `DevToolsServer` (`--launch <app> --headless` or `--upstream <url>` / `--cdp <url>`, with configurable `--sync-ms <ms>`) and manages a lightweight headless Chromium projection host.
+2. Periodically fetches `FerroUI.getSnapshot` (visual + automation tree + open `PopupRoot`s + DIP geometry + WAI-ARIA roles/states/values) and projects it into semantic HTML elements (`<button>`, `<input type="text|password|checkbox|radio|range">`, `<textarea>`, `<h1..h6>`, ARIA roles) at exact `position: fixed` DIP coordinates, while mirroring FerroUI `Logger` entries into the Chromium page console (`page.on("console", ...)`).
 3. Routes CDP domains to their true owner:
-   - **`Input.*`** -> FerroUI native input router (real clicks, drags, wheel, keyboard shortcuts, text insertion).
+   - **`Input.*`** -> FerroUI native input router (real clicks, drags, wheel, touch, keyboard shortcuts, text insertion — including automatic `PopupRoot` hit-testing for open `ComboBox` dropdowns, menus, and flyouts).
    - **`Page.captureScreenshot`** -> FerroUI native compositor (real pixel-accurate window & element-clipped PNGs).
    - **`Emulation.*`** -> both FerroUI (`ThemeVariant` dark/light + window size) and the projection viewport.
    - **`FerroUI.*`** -> directly to FerroUI (`getSnapshot`, `invokeAction`, `listActions`, `visualAudit`, `getFrameStats`).
-   - **`Page.navigate("ferroui://...")`** -> FerroUI's `ferroui.navigate` action, followed by immediate snapshot re-projection.
+   - **`Page.navigate("ferroui://...")` & `Page.reload`** -> FerroUI's `ferroui.navigate` / `ferroui.reload` hooks + immediate snapshot re-projection with standard CDP navigation lifecycle events (never wiping `#ferroui-root`).
    - **`Runtime.*`, `DOM.*`, `Accessibility.*`, `CSS.*`** -> Chromium's real DOM/JS engine operating on the live semantic projection, with DOM-initiated mutations (`fill()`, `input`, `focus`, `scrollIntoViewIfNeeded`) synced straight back to FerroUI before returning.
 
 ---

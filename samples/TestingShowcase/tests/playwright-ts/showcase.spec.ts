@@ -10,9 +10,11 @@ const APP_BIN =
 test("drives TestingShowcase end-to-end with unmodified Playwright", async () => {
   const session = await connectPlaywright(
     { chromium },
-    { app: APP_BIN, headless: true, cwd: REPO_ROOT }
+    { app: APP_BIN, headless: true, syncIntervalMs: 50, cwd: REPO_ROOT }
   );
   const { page } = session;
+  const consoleMessages: string[] = [];
+  page.on("console", (msg) => consoleMessages.push(msg.text()));
 
   try {
     // Heading, accessible roles, and data-testid locators
@@ -27,10 +29,15 @@ test("drives TestingShowcase end-to-end with unmodified Playwright", async () =>
     await page.getByRole("button", { name: "Increment" }).click();
     await expect(page.getByTestId("CounterText")).toHaveText("Count: 2");
 
-    // Text input via placeholder and live greeting binding
+    // Text input & password input via placeholder
     const nameInput = page.getByPlaceholder("Enter your name...");
     await nameInput.fill("Ada");
     await expect(page.getByTestId("GreetingText")).toHaveText("Hello, Ada!");
+
+    const secretInput = page.getByPlaceholder("Enter secret...");
+    await expect(secretInput).toHaveAttribute("type", "password");
+    await secretInput.fill("top-secret");
+    await expect(secretInput).toHaveValue("top-secret");
 
     // CheckBox and RadioButton
     const agree = page.getByRole("checkbox", { name: "I agree to terms" });
@@ -45,13 +52,34 @@ test("drives TestingShowcase end-to-end with unmodified Playwright", async () =>
     await darkToggle.click();
     await expect(page.getByTestId("ThemeText")).toHaveText("Theme: Dark");
 
+    // ComboBox popup projection & option click
+    await page.getByRole("combobox", { name: "Role" }).click();
+    const designer = page.getByRole("option", { name: "Designer" });
+    await expect(designer).toBeVisible();
+    await designer.click();
+    await expect(page.getByTestId("RoleText")).toHaveText("Role: Designer");
+
+    // Console log forwarding from FerroUI Logger
+    await page.getByRole("button", { name: "Emit Log" }).click();
+    await expect(page.getByTestId("LogStatusText")).toHaveText("Logs: 1");
+    await expect
+      .poll(() => consoleMessages.some((m) => m.includes("Showcase log event #1")))
+      .toBe(true);
+
     // Keyboard shortcut (Ctrl+K)
     await page.keyboard.press("Control+k");
     await expect(page.getByTestId("ShortcutText")).toHaveText("Shortcut: Ctrl+K");
 
     // Emulation (color scheme + viewport resize)
+    await page.emulateMedia({ colorScheme: "dark" });
+    const darkSnap = await session.getSnapshot();
+    expect(String(darkSnap.themeVariant ?? "").toLowerCase()).toContain("dark");
     await page.emulateMedia({ colorScheme: "light" });
     await page.setViewportSize({ width: 960, height: 720 });
+
+    // Page.reload() resilience
+    await page.reload();
+    await expect(page.getByTestId("CounterText")).toHaveText("Count: 2");
 
     // Real FerroUI screenshots (full window & element clip)
     const fullPng = await page.screenshot();
@@ -72,7 +100,8 @@ test("drives TestingShowcase end-to-end with unmodified Playwright", async () =>
     const audit = await session.visualAudit();
     expect(audit).toBeTruthy();
 
-    await session.invokeAction("showcase.reset");
+    await page.goto("ferroui://tab/overview");
+    await page.getByRole("button", { name: "Reset" }).click();
     await expect(page.getByTestId("CounterText")).toHaveText("Count: 0");
   } finally {
     await session.close();
