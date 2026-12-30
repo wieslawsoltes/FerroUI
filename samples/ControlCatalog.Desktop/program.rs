@@ -191,6 +191,13 @@ fn main() -> std::process::ExitCode {
     };
     #[cfg(feature = "mcp")]
     let builder = mcp::configure(builder, &args, mcp_output);
+    let builder = match apply_headless_request(builder, &args) {
+        Ok(builder) => builder,
+        Err(error) => {
+            eprintln!("control-catalog-desktop: {error}");
+            return std::process::ExitCode::from(2);
+        }
+    };
 
     // As the desktop entry point of the reference: `--fbdev` and `--drm`
     // run the catalog on the Linux framebuffer platform, on a framebuffer
@@ -439,6 +446,42 @@ fn use_wayland_of_the_environment(builder: AppBuilder) -> AppBuilder {
     builder.with(std::rc::Rc::new(options)).use_wayland_with_fallback()
 }
 
+fn wants_headless(args: &[String], env_headless: Option<&str>) -> bool {
+    if args.iter().any(|arg| arg == "--headless") {
+        return true;
+    }
+    matches!(
+        env_headless.map(str::trim),
+        Some("1" | "true" | "TRUE" | "yes" | "YES")
+    )
+}
+
+fn apply_headless_request(builder: AppBuilder, args: &[String]) -> Result<AppBuilder, String> {
+    let env_headless = std::env::var("FERROUI_HEADLESS").ok();
+    if !wants_headless(args, env_headless.as_deref()) {
+        return Ok(builder);
+    }
+    // `--mcp-headless` already configures headless inside `mcp::configure`.
+    if args.iter().any(|arg| arg == "--mcp-headless") {
+        return Ok(builder);
+    }
+    #[cfg(feature = "headless")]
+    {
+        use ferroui_platform_integration::headless::{
+            FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions,
+        };
+        Ok(builder.use_headless(FerroHeadlessPlatformOptions {
+            use_headless_drawing: false,
+            ..Default::default()
+        }))
+    }
+    #[cfg(not(feature = "headless"))]
+    {
+        let _ = builder;
+        Err("--headless requires building with `--features headless` (or `cdp`, `automation`, or `mcp`)".to_string())
+    }
+}
+
 fn print_usage() {
     let default_backend = default_renderer_name();
     let available = available_renderer_cli_names().join(", ");
@@ -448,10 +491,12 @@ fn print_usage() {
          \x20 --renderer <name>   Select render backend ({available}; default: {default_backend})\n\
          \x20 --progpu            Shorthand for --renderer progpu\n\
          \x20 --progpu-rust       Shorthand for --renderer progpu-rust\n\
+         \x20 --headless          Run on the headless platform without a display server\n\
          \x20 --vnc               Run on the headless VNC server (port 5901)\n\
          \x20 -h, --help          Show this help message\n\n\
          Environment:\n\
-         \x20 FERROUI_RENDERER    Same values as --renderer (overridden by CLI options)"
+         \x20 FERROUI_RENDERER    Same values as --renderer (overridden by CLI options)\n\
+         \x20 FERROUI_HEADLESS    Set to 1/true to enable headless mode (same as --headless)"
     );
 }
 
@@ -2173,6 +2218,17 @@ mod tests {
         let error = build_ferro_app_with_renderer(&[], Some("nonexistent")).err().expect("error");
         assert!(error.contains("unknown render backend"), "unexpected error: {error}");
     }
+
+    #[test]
+    fn headless_request_parses_cli_and_environment_options() {
+        let args = |items: &[&str]| items.iter().map(|item| (*item).to_string()).collect::<Vec<_>>();
+        assert!(!wants_headless(&[], None));
+        assert!(!wants_headless(&[], Some("0")));
+        assert!(wants_headless(&args(&["--headless"]), None));
+        assert!(wants_headless(&[], Some("1")));
+        assert!(wants_headless(&[], Some("true")));
+        assert!(wants_headless(&[], Some("YES")));
+    }
 }
 
 #[cfg(feature = "cdp")]
@@ -2186,6 +2242,8 @@ fn start_cdp() {
     let port: u16 = value.parse().expect("FERROUI_CDP_PORT must be a port number (0 selects a free port)");
     let server = ferroui_devtools::DevToolsServer::start(port).expect("Could not start the CDP endpoint");
     println!("FerroUI CDP: http://{}", server.local_addr());
+    println!("FERROUI_CDP_URL=http://{}", server.local_addr());
+    let _ = std::io::Write::flush(&mut std::io::stdout());
     CDP_SERVER.with(|slot| *slot.borrow_mut() = Some(server));
 }
 

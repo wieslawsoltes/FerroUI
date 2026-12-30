@@ -149,9 +149,15 @@ pub(crate) struct NodeState {
 pub(crate) fn read_attributes(node: &dyn IAccessibilityNode, state: &mut NodeState) {
     let control_type = node.role();
     let toggle = node.as_toggle();
+    let level = node.heading_level();
+    let class_name = node.class_name();
     // A landmark (AutomationProperties.LandmarkType) names the region a container is.
     let role = if node.is_dialog() {
         "dialog"
+    } else if level > 0 && matches!(control_type, AccessibilityRole::Text | AccessibilityRole::None) {
+        "heading"
+    } else if class_name == "ToggleSwitch" {
+        "switch"
     } else {
         match (aria_role(control_type, toggle.is_some()), node.landmark_type()) {
             (None | Some("group" | "region"), Some(landmark)) => landmark_role(landmark),
@@ -164,9 +170,13 @@ pub(crate) fn read_attributes(node: &dyn IAccessibilityNode, state: &mut NodeSta
 
     state.role = role.to_owned();
     // An element without a role (a text) is read by its text; one with a role by its name.
+    // Headings expose both accessible name and text content so ARIA queries and text locators match.
     if role.is_empty() {
         state.name.clear();
         state.text = name;
+    } else if role == "heading" {
+        state.text = name.clone();
+        state.name = name;
     } else {
         state.text = match (&value, control_type) {
             (Some(value), AccessibilityRole::Edit | AccessibilityRole::ComboBox) => {
@@ -178,7 +188,7 @@ pub(crate) fn read_attributes(node: &dyn IAccessibilityNode, state: &mut NodeSta
     }
     state.help = node.help_text().unwrap_or_default();
     state.placeholder = node.placeholder_text().unwrap_or_default();
-    state.class_name = node.class_name();
+    state.class_name = class_name;
     state.automation_id = node.automation_id().unwrap_or_default();
 
     let mut states: Vec<(&'static str, String)> = Vec::new();
@@ -1072,5 +1082,75 @@ mod tests {
         assert!(is_near_viewport(Rect::new(0.0, 700.0, 50.0, 20.0), viewport, 128.0));
         assert!(!is_near_viewport(Rect::new(0.0, 1200.0, 50.0, 20.0), viewport, 128.0));
         assert!(is_near_viewport(Rect::default(), viewport, 128.0));
+    }
+
+    struct TestA11yNode {
+        id: u64,
+        role: AccessibilityRole,
+        class_name: &'static str,
+        name: Option<&'static str>,
+        automation_id: Option<&'static str>,
+        heading_level: i32,
+    }
+
+    impl IAccessibilityNode for TestA11yNode {
+        fn node_id(&self) -> ferroui_accessibility_contracts::AccessibilityNodeId {
+            ferroui_accessibility_contracts::AccessibilityNodeId(self.id)
+        }
+        fn as_any(&self) -> &(dyn std::any::Any + 'static) { self }
+        fn parent(&self) -> Option<Rc<dyn IAccessibilityNode>> { None }
+        fn children(&self) -> Vec<Rc<dyn IAccessibilityNode>> { Vec::new() }
+        fn role(&self) -> AccessibilityRole { self.role }
+        fn class_name(&self) -> String { self.class_name.to_owned() }
+        fn name(&self) -> Option<String> { self.name.map(str::to_owned) }
+        fn automation_id(&self) -> Option<String> { self.automation_id.map(str::to_owned) }
+        fn heading_level(&self) -> i32 { self.heading_level }
+    }
+
+    #[test]
+    fn read_attributes_maps_headings_and_toggle_switches_to_aria_roles() {
+        let heading = TestA11yNode {
+            id: 1,
+            role: AccessibilityRole::Text,
+            class_name: "TextBlock",
+            name: Some("Showcase Title"),
+            automation_id: Some("TitleHeading"),
+            heading_level: 1,
+        };
+        let mut heading_state = NodeState::default();
+        read_attributes(&heading, &mut heading_state);
+        assert_eq!(heading_state.role, "heading");
+        assert_eq!(heading_state.name, "Showcase Title");
+        assert_eq!(heading_state.text, "Showcase Title");
+        assert_eq!(heading_state.automation_id, "TitleHeading");
+        assert!(heading_state.states.iter().any(|(k, v)| *k == "aria-level" && v == "1"));
+
+        let plain_text = TestA11yNode {
+            id: 2,
+            role: AccessibilityRole::Text,
+            class_name: "TextBlock",
+            name: Some("Fluent theme"),
+            automation_id: None,
+            heading_level: 0,
+        };
+        let mut plain_state = NodeState::default();
+        read_attributes(&plain_text, &mut plain_state);
+        assert_eq!(plain_state.role, "");
+        assert_eq!(plain_state.name, "");
+        assert_eq!(plain_state.text, "Fluent theme");
+
+        let toggle_switch = TestA11yNode {
+            id: 3,
+            role: AccessibilityRole::CheckBox,
+            class_name: "ToggleSwitch",
+            name: Some("Dark mode"),
+            automation_id: Some("DarkModeToggle"),
+            heading_level: 0,
+        };
+        let mut switch_state = NodeState::default();
+        read_attributes(&toggle_switch, &mut switch_state);
+        assert_eq!(switch_state.role, "switch");
+        assert_eq!(switch_state.name, "Dark mode");
+        assert_eq!(switch_state.class_name, "ToggleSwitch");
     }
 }

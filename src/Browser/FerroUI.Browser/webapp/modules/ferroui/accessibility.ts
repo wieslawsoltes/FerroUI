@@ -69,6 +69,7 @@ class AccessibilityState {
     frameWindow: (Window & typeof globalThis) | null = null;
     focused = 0;
     pointerDownInMirror = false;
+    autoEnabled = false;
     onClick?: (event: MouseEvent) => void;
 
     constructor(
@@ -85,6 +86,41 @@ class AccessibilityState {
 
 const STATE = Symbol("ferroui-accessibility");
 type HostWithState = HTMLElement & { [STATE]?: AccessibilityState };
+
+const VALUE_MIRROR_ROLES: ReadonlySet<string> = new Set([
+    "textbox",
+    "combobox",
+    "spinbutton"
+]);
+
+/**
+ * Returns true when the page explicitly opted into eager accessibility mirror
+ * activation for browser automation tools (Playwright, Puppeteer, Cypress,
+ * Selenium, WebdriverIO) via `?ferroui-a11y=1` / `?ferroui-a11y=true` or
+ * `globalThis.__ferrouiEnableAccessibility === true`.
+ *
+ * Pages without an explicit opt-in keep on-demand mode untouched so only the
+ * `.ferroui-enable-accessibility` button is present until activated.
+ */
+export function shouldAutoEnableAccessibility(win: Window & typeof globalThis): boolean {
+    try {
+        if ((win as { __ferrouiEnableAccessibility?: unknown }).__ferrouiEnableAccessibility === true ||
+            (globalThis as { __ferrouiEnableAccessibility?: unknown }).__ferrouiEnableAccessibility === true) {
+            return true;
+        }
+        const search = win.location?.search;
+        if (typeof search === "string" && search.length > 1) {
+            const params = new URLSearchParams(search);
+            const flag = params.get("ferroui-a11y")?.toLowerCase();
+            if (flag === "1" || flag === "true") {
+                return true;
+            }
+        }
+    } catch {
+        // Ignore restricted or cross-origin location access.
+    }
+    return false;
+}
 
 // Roles that represent interactive or leaf controls hit-tested by `document.elementFromPoint` and
 // browser automation (#2219). Structural containers and unnamed text nodes keep
@@ -122,6 +158,23 @@ const ELEMENT_STYLE =
     "cursor:inherit;touch-action:none";
 
 export class FerroAccessibility {
+    private static readonly attached = new Map<number, AccessibilityState>();
+
+    /**
+     * Activates accessibility mirroring for every currently attached FerroUI
+     * top-level view in this page. Intended for browser E2E test suites
+     * (`window.ferroui.enableAccessibility()`). Returns the number of views
+     * notified.
+     */
+    public static enableAll(): number {
+        let count = 0;
+        for (const state of FerroAccessibility.attached.values()) {
+            FerroExports.AccessibilityHelper?.OnAction(state.topLevelId, 0, "enable");
+            count += 1;
+        }
+        return count;
+    }
+
     // Makes `host` the accessibility host of the view in `container`, whose top-level is
     // `topLevelId`: assistive-technology activations go to the framework while real pointer events
     // bubble to `container` (`input.ts`) without double-activating controls (#2219).
@@ -133,6 +186,9 @@ export class FerroAccessibility {
             } catch {
                 // Ignore closed popup dead-object errors.
             }
+        }
+        if (previous) {
+            FerroAccessibility.attached.delete(previous.topLevelId);
         }
         const prefix = `ferroui-a11y-${container.getAttribute("data-containerId") ?? topLevelId}-`;
         const state = new AccessibilityState(host, container, topLevelId, prefix);
@@ -183,7 +239,16 @@ export class FerroAccessibility {
         };
         state.onClick = onClick;
         (host as HostWithState)[STATE] = state;
+        FerroAccessibility.attached.set(topLevelId, state);
         host.addEventListener("click", onClick);
+
+        const win = ownerWindowOf(host) as Window & {
+            ferroui?: { enableAccessibility?: () => number };
+        };
+        const api = win.ferroui ?? (win.ferroui = {});
+        if (typeof api.enableAccessibility !== "function") {
+            api.enableAccessibility = () => FerroAccessibility.enableAll();
+        }
     }
 
     // Asks for one call of the framework at the next animation frame, when it has changes to send.
@@ -275,6 +340,19 @@ export class FerroAccessibility {
             "position:absolute;left:0;top:0;width:1px;height:1px;margin:-1px;padding:0;border:0;" +
             "overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap";
         host.prepend(button);
+        if (!state.autoEnabled && shouldAutoEnableAccessibility(ownerWindowOf(host))) {
+            state.autoEnabled = true;
+            const schedule = typeof queueMicrotask === "function"
+                ? queueMicrotask
+                : (cb: () => void) => { Promise.resolve().then(cb); };
+            schedule(() => {
+                if ((host as HostWithState)[STATE] === state &&
+                    Boolean(host.querySelector(":scope > .ferroui-enable-accessibility") ||
+                        host.firstElementChild?.classList.contains("ferroui-enable-accessibility"))) {
+                    FerroExports.AccessibilityHelper?.OnAction(state.topLevelId, 0, "enable");
+                }
+            });
+        }
     }
 
     // Removes every element and the focus reference: the mirror is turned off.
@@ -376,6 +454,18 @@ export class FerroAccessibility {
                 text.nodeValue = change.t;
             }
         }
+        const currentRole = element.getAttribute("role") ?? "";
+        if (VALUE_MIRROR_ROLES.has(currentRole)) {
+            if (change.t !== undefined) {
+                setAttr("data-ferroui-value", change.t);
+            } else if (change.r !== undefined) {
+                const text = element.firstChild;
+                const textValue = text && text.nodeType === 3 ? (text.nodeValue ?? "") : "";
+                setAttr("data-ferroui-value", textValue);
+            }
+        } else if (change.r !== undefined && !element.getAttribute("aria-valuenow")) {
+            FerroAccessibility.setAttribute(targetElement, "data-ferroui-value", "");
+        }
         if (change.b !== undefined) {
             const style = element.style;
             style.left = `${change.b[0]}px`;
@@ -386,6 +476,9 @@ export class FerroAccessibility {
         if (change.s !== undefined) {
             for (const [name, value] of Object.entries(change.s)) {
                 setAttr(name, value);
+                if (name === "aria-valuenow") {
+                    setAttr("data-ferroui-value", value);
+                }
             }
         }
         if (change.ct !== undefined) {
@@ -393,6 +486,7 @@ export class FerroAccessibility {
         }
         if (change.ci !== undefined) {
             setAttr("data-ferroui-name", change.ci);
+            setAttr("data-testid", change.ci);
         }
         // Attach to the live DOM after attributes and layout styles are populated so new elements
         // avoid repeated live-DOM attribute mutations.

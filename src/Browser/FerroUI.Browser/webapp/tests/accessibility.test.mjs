@@ -6,7 +6,7 @@ import { build } from "esbuild";
 const bundled = await build({
     stdin: {
         contents: [
-            'export { FerroAccessibility, HIT_TESTABLE_ROLES, isHitTestableRole } from "./modules/ferroui/accessibility";',
+            'export { FerroAccessibility, HIT_TESTABLE_ROLES, isHitTestableRole, shouldAutoEnableAccessibility } from "./modules/ferroui/accessibility";',
             'export { FerroDOM } from "./modules/ferroui/dom";',
             'export { FerroExports } from "./modules/ferroui/ferroExports";',
         ].join("\n"),
@@ -20,7 +20,14 @@ const bundled = await build({
     platform: "node",
     target: "node22",
 });
-const { FerroAccessibility, HIT_TESTABLE_ROLES, isHitTestableRole, FerroDOM, FerroExports } = await import(
+const {
+    FerroAccessibility,
+    HIT_TESTABLE_ROLES,
+    isHitTestableRole,
+    shouldAutoEnableAccessibility,
+    FerroDOM,
+    FerroExports,
+} = await import(
     "data:text/javascript;base64," + Buffer.from(bundled.outputFiles[0].text).toString("base64")
 );
 
@@ -240,4 +247,152 @@ test("Real pointer clicks do not double-invoke OnAction while AT/programmatic cl
             FerroExports.attach(undefined);
         }
     });
+});
+
+test("Mirrored elements emit data-testid and data-ferroui-value for Playwright, Puppeteer, and Cypress", () => {
+    withFakeDom(() => {
+        const container = new FakeElement("div");
+        container.setAttribute("data-containerId", "test3");
+        const host = new FakeElement("div");
+        FerroAccessibility.attach(host, container, 11);
+
+        FerroAccessibility.apply(host, JSON.stringify({
+            c: [
+                {
+                    i: 1,
+                    p: 0,
+                    x: 0,
+                    r: "textbox",
+                    n: "Username",
+                    t: "alice",
+                    ci: "NameInput",
+                    ct: "TextBox",
+                    b: [0, 0, 200, 32],
+                },
+                {
+                    i: 2,
+                    p: 0,
+                    x: 1,
+                    r: "slider",
+                    n: "Volume",
+                    ci: "VolumeSlider",
+                    ct: "Slider",
+                    s: { "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": "42" },
+                    b: [0, 40, 200, 24],
+                },
+                {
+                    i: 3,
+                    p: 0,
+                    x: 2,
+                    r: "heading",
+                    n: "Showcase",
+                    t: "Showcase",
+                    ci: "TitleHeading",
+                    ct: "TextBlock",
+                    s: { "aria-level": "1" },
+                    b: [0, 80, 200, 32],
+                },
+            ],
+        }));
+
+        const input = host.children[0];
+        const slider = host.children[1];
+        const heading = host.children[2];
+
+        assert.equal(input.getAttribute("data-ferroui-name"), "NameInput");
+        assert.equal(input.getAttribute("data-testid"), "NameInput");
+        assert.equal(input.getAttribute("data-ferroui-value"), "alice");
+
+        assert.equal(slider.getAttribute("data-testid"), "VolumeSlider");
+        assert.equal(slider.getAttribute("data-ferroui-value"), "42");
+
+        assert.equal(heading.getAttribute("role"), "heading");
+        assert.equal(heading.getAttribute("aria-level"), "1");
+        assert.equal(heading.getAttribute("data-testid"), "TitleHeading");
+        assert.equal(heading.getAttribute("data-ferroui-value"), null);
+
+        // Updates propagate cleanly.
+        FerroAccessibility.apply(host, JSON.stringify({
+            c: [
+                { i: 1, t: "bob" },
+                { i: 2, s: { "aria-valuenow": "85" } },
+            ],
+        }));
+        assert.equal(input.getAttribute("data-ferroui-value"), "bob");
+        assert.equal(slider.getAttribute("data-ferroui-value"), "85");
+    });
+});
+
+test("shouldAutoEnableAccessibility stays false by default and enables on explicit query/global opt-in", async () => {
+    withFakeDom(() => {
+        const prevFlag = globalThis.__ferrouiEnableAccessibility;
+        try {
+            delete globalThis.__ferrouiEnableAccessibility;
+            assert.equal(shouldAutoEnableAccessibility({ location: { search: "" } }), false);
+            assert.equal(shouldAutoEnableAccessibility({ location: { search: "?foo=bar" } }), false);
+            assert.equal(shouldAutoEnableAccessibility({ location: { search: "?ferroui-a11y=0" } }), false);
+            assert.equal(shouldAutoEnableAccessibility({ location: { search: "?ferroui-a11y=1" } }), true);
+            assert.equal(shouldAutoEnableAccessibility({ location: { search: "?x=1&ferroui-a11y=true" } }), true);
+            assert.equal(
+                shouldAutoEnableAccessibility({ __ferrouiEnableAccessibility: true, location: { search: "" } }),
+                true
+            );
+        } finally {
+            globalThis.__ferrouiEnableAccessibility = prevFlag;
+        }
+    });
+
+    const actions = [];
+    const prevFlag = globalThis.__ferrouiEnableAccessibility;
+    const prevApi = globalThis.ferroui;
+    const prevDoc = globalThis.document;
+    const prevHtml = globalThis.HTMLElement;
+    const prevNode = globalThis.Node;
+    globalThis.HTMLElement = FakeElement;
+    globalThis.Node = { TEXT_NODE: 3 };
+    globalThis.document = {
+        createElement: (tag) => new FakeElement(tag),
+        createTextNode: (text) => new FakeNode(3, text),
+    };
+    FerroExports.attach({
+        AccessibilityHelper_OnAction: (topId, id, action) => actions.push({ topId, id, action }),
+        AccessibilityHelper_OnFrame: () => {},
+    });
+    try {
+        delete globalThis.__ferrouiEnableAccessibility;
+        const container1 = new FakeElement("div");
+        container1.setAttribute("data-containerId", "opt-off");
+        const host1 = new FakeElement("div");
+        FerroAccessibility.attach(host1, container1, 101);
+        FerroAccessibility.setEnableButton(host1, true);
+        await Promise.resolve();
+        // Without opt-in, on-demand keeps only the enable button and does not auto-enable.
+        assert.equal(actions.length, 0);
+        assert.equal(host1.children.length, 1);
+        assert.equal(host1.firstElementChild.classList.contains("ferroui-enable-accessibility"), true);
+
+        // Explicit globalThis.ferroui.enableAccessibility() activates attached views.
+        assert.equal(typeof globalThis.ferroui?.enableAccessibility, "function");
+        const notified = globalThis.ferroui.enableAccessibility();
+        assert.ok(notified >= 1);
+        assert.ok(actions.some((a) => a.topId === 101 && a.id === 0 && a.action === "enable"));
+
+        // With global flag set, setEnableButton schedules opt-in auto-enable via microtask.
+        actions.length = 0;
+        globalThis.__ferrouiEnableAccessibility = true;
+        const container2 = new FakeElement("div");
+        container2.setAttribute("data-containerId", "opt-on");
+        const host2 = new FakeElement("div");
+        FerroAccessibility.attach(host2, container2, 102);
+        FerroAccessibility.setEnableButton(host2, true);
+        await Promise.resolve();
+        assert.deepEqual(actions, [{ topId: 102, id: 0, action: "enable" }]);
+    } finally {
+        FerroExports.attach(undefined);
+        globalThis.__ferrouiEnableAccessibility = prevFlag;
+        globalThis.ferroui = prevApi;
+        globalThis.document = prevDoc;
+        globalThis.HTMLElement = prevHtml;
+        globalThis.Node = prevNode;
+    }
 });
