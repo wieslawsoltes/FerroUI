@@ -48,6 +48,7 @@ ferro_class!(SystemColors: ResourceProvider);
 ferro_impl_classes!(SystemColors: FerroObjectImpl);
 ferro_class_info!(SystemColors { new: SystemColors::new });
 
+#[ferroui_base::ferro_override]
 impl ResourceProviderImpl for SystemColors {
     fn has_resources(_this: &Self) -> bool {
         true

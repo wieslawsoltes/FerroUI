@@ -22,10 +22,13 @@ ferroui_base::ferro_class_info!(TreeDataGridCheckBoxCellAutomationPeer {
     interfaces: [Rc<dyn IToggleProvider> => TreeDataGridCheckBoxCellAutomationPeer::as_toggle_provider]
 });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TreeDataGridCheckBoxCellAutomationPeer {}
 
+#[ferroui_base::ferro_override]
 impl ControlAutomationPeerImpl for TreeDataGridCheckBoxCellAutomationPeer {}
 
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for TreeDataGridCheckBoxCellAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::CheckBox

@@ -34,12 +34,14 @@ ferro_class_info!(LayoutPanel {
 });
 ferro_impl_classes!(LayoutPanel: StyledElementImpl, InteractiveImpl, InputElementImpl, ControlImpl, PanelImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for LayoutPanel {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
         if change.property() == Self::layout_property().as_property() { this.change_layout(); }
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for LayoutPanel {
     fn render(this: &Self, context: &mut DrawingContext) {
         this.border_renderer.borrow_mut().render(context, this.bounds().size(), this.border_thickness(),
@@ -48,6 +50,7 @@ impl VisualImpl for LayoutPanel {
     }
     fn clip_to_bounds_radius(this: &Self) -> Option<CornerRadius> { Some(this.corner_radius()) }
 }
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for LayoutPanel {
     fn measure_override(this: &Self, available: Size) -> Size {
         let inset = this.padding() + this.border_thickness();

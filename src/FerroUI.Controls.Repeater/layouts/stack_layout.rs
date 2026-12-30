@@ -22,6 +22,7 @@ ferro_class_info!(StackLayout {
     new: StackLayout::new
 });
 ferro_impl_classes!(StackLayout: LayoutImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for StackLayout {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -125,6 +126,7 @@ impl StackLayout {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl VirtualizingLayoutImpl for StackLayout {
     fn initialize_for_context_core(_this: &Self, context: &Ref<VirtualizingLayoutContext>) {
         let state = Self::state(context).unwrap_or_else(|| {

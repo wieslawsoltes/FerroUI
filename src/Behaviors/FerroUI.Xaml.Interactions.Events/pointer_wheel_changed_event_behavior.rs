@@ -27,6 +27,7 @@ ferro_class! {
 
 ferroui_base::ferro_impl_classes!(PointerWheelChangedEventBehavior: FerroObjectImpl, StyledElementImpl);
 
+#[ferroui_base::ferro_override]
 impl PointerWheelChangedEventBehaviorImpl for PointerWheelChangedEventBehavior {
     fn on_pointer_wheel_changed(_this: &Self, _sender: &Interactive, _e: &PointerWheelEventArgs) {}
 }

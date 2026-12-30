@@ -40,6 +40,7 @@ struct ProbeLayout {
 }
 ferro_class!(ProbeLayout: VirtualizingLayout);
 ferro_impl_classes!(ProbeLayout: FerroObjectImpl, LayoutImpl);
+#[ferroui_base::ferro_override]
 impl VirtualizingLayoutImpl for ProbeLayout {
     fn measure_override(
         this: &Self,
@@ -125,6 +126,7 @@ struct StatefulStackLayout {
 }
 ferro_class!(StatefulStackLayout: NonVirtualizingLayout);
 ferro_impl_classes!(StatefulStackLayout: FerroObjectImpl, LayoutImpl);
+#[ferroui_base::ferro_override]
 impl NonVirtualizingLayoutImpl for StatefulStackLayout {
     fn initialize_for_context_core(this: &Self, context: &Ref<NonVirtualizingLayoutContext>) {
         context.set_layout_state(Some(this.initial_state.clone()));
@@ -176,6 +178,7 @@ struct CyclingStackLayout {
 }
 ferro_class!(CyclingStackLayout: StackLayout);
 ferro_impl_classes!(CyclingStackLayout: FerroObjectImpl, LayoutImpl);
+#[ferroui_base::ferro_override]
 impl VirtualizingLayoutImpl for CyclingStackLayout {
     fn measure_override(
         this: &Self,

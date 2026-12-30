@@ -16,6 +16,7 @@ pub(crate) struct DockCommandBarHostAutomationPeer {
 ferro_class!(DockCommandBarHostAutomationPeer:ControlAutomationPeer);
 ferroui_base::ferro_class_info!(DockCommandBarHostAutomationPeer {});
 ferro_impl_classes!(DockCommandBarHostAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for DockCommandBarHostAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "DockCommandBarHost".into()

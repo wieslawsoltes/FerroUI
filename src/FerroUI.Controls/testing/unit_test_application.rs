@@ -270,6 +270,7 @@ mod tests {
     ferro_class!(SampleApplication: Application);
     ferro_impl_classes!(SampleApplication: FerroObjectImpl);
 
+    #[ferroui_base::ferro_override]
     impl ApplicationImpl for SampleApplication {
         fn initialize(this: &Self) {
             let is_current = Application::current().and_then(|application| application.cast::<SampleApplication>()).is_some();

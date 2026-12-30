@@ -41,6 +41,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for RequestScreenDetailsAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         let Some(visual) = sender.and_then(object_of).and_then(|sender| sender.cast::<Visual>()) else {

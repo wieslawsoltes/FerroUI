@@ -43,6 +43,7 @@ ferro_class! {
 }
 
 // Written as a plain `impl`: states nothing.
+#[crate::ferro_override]
 impl FerroObjectImpl for DispatchRoot {
     fn on_property_changed_core(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         log("root.core>");
@@ -56,6 +57,7 @@ impl FerroObjectImpl for DispatchRoot {
     }
 }
 
+#[crate::ferro_override]
 impl DispatchRootImpl for DispatchRoot {
     fn visit(_this: &Self, count: i32) -> i32 {
         log("root");
@@ -107,6 +109,7 @@ macro_rules! dispatch_class {
 dispatch_class!(DispatchLevel1: DispatchRoot);
 ferro_impl_classes!(DispatchLevel1: FerroObjectImpl);
 
+#[crate::ferro_override]
 impl DispatchRootImpl for DispatchLevel1 {
     fn visit(this: &Self, count: i32) -> i32 {
         let count = Self::parent_visit(this, count);
@@ -139,7 +142,9 @@ ferro_overrides! { impl DispatchRootImpl for DispatchLevel3 {
 
 // Level 4: overrides nothing, in plain `impl`s.
 dispatch_class!(DispatchLevel4: DispatchLevel3);
+#[crate::ferro_override]
 impl FerroObjectImpl for DispatchLevel4 {}
+#[crate::ferro_override]
 impl DispatchRootImpl for DispatchLevel4 {}
 
 // Level 5: overrides nothing and states it.
@@ -364,6 +369,7 @@ ferro_class! {
 
 ferro_impl_classes!(FollowRoot: FerroObjectImpl);
 
+#[crate::ferro_override]
 impl FollowRootImpl for FollowRoot {
     fn work(_this: &Self) -> String {
         s("root")
@@ -404,6 +410,7 @@ ferro_overrides! { impl FollowRootImpl for FollowWorks {
 // Overrides `work` alone in a plain `impl`: the fallback.
 dispatch_class!(FollowWorksPlain: FollowRoot);
 ferro_impl_classes!(FollowWorksPlain: FerroObjectImpl);
+#[crate::ferro_override]
 impl FollowRootImpl for FollowWorksPlain {
     fn work(_this: &Self) -> String {
         s("works plain")
@@ -413,6 +420,7 @@ impl FollowRootImpl for FollowWorksPlain {
 // A plain `impl` that overrides nothing states nothing: the fallback.
 dispatch_class!(FollowPlain: FollowRoot);
 ferro_impl_classes!(FollowPlain: FerroObjectImpl);
+#[crate::ferro_override]
 impl FollowRootImpl for FollowPlain {}
 
 // Overrides both: its own.
@@ -431,6 +439,7 @@ ferro_overrides! { impl FollowRootImpl for FollowBoth {
 // Overrides `describes` alone, over the one of the base class.
 dispatch_class!(FollowDescribes: FollowRoot);
 ferro_impl_classes!(FollowDescribes: FerroObjectImpl);
+#[crate::ferro_override]
 impl FollowRootImpl for FollowDescribes {
     fn describes(this: &Self, prefix: &str) -> String {
         format!("more:{}", Self::parent_describes(this, prefix))

@@ -1049,6 +1049,7 @@ impl WireBackdropLayer {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for WireBackdropLayer {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         if e.handled() {
@@ -1329,6 +1330,7 @@ fn marquee_hits(node: &NodeInstance, bounds: [f64; 4], crossing: bool) -> bool {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for WireBackdropLayer {
     fn render(this: &Self, dc: &mut DrawingContext) {
         let b = this.bounds();
@@ -1746,6 +1748,7 @@ impl GraphMinimap {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for GraphMinimap {
     fn on_pointer_pressed(this: &Self, event: &PointerPressedEventArgs) {
         if event.handled() || !event.properties().is_left_button_pressed {
@@ -1849,6 +1852,7 @@ fn minimap_world_bounds(graph: &NodeGraph) -> Option<[f64; 4]> {
     ])
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for GraphMinimap {
     fn render(this: &Self, context: &mut DrawingContext) {
         if this.bounds().width < 10.0 || this.bounds().height < 10.0 {

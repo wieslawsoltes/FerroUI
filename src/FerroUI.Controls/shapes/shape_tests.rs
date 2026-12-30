@@ -33,6 +33,7 @@ ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl ShapeImpl for TestShape {
     fn create_defining_geometry(_this: &Self) -> Option<Ref<Geometry>> {
         Some(RectangleGeometry::with_rect(Rect::new(0.0, 0.0, 20.0, 20.0)).upcast())
@@ -62,6 +63,7 @@ ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl ShapeImpl for InsetRectangle {
     fn create_defining_geometry(this: &Self) -> Option<Ref<Geometry>> {
         Some(RectangleGeometry::with_rect(Rect::from_size(this.bounds().size()).deflate(5.0)).upcast())

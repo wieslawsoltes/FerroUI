@@ -16,9 +16,12 @@ pub struct PdfViewAutomationPeer {
 ferro_class!(PdfViewAutomationPeer: ControlAutomationPeer);
 ferroui_base::ferro_class_info!(PdfViewAutomationPeer {});
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for PdfViewAutomationPeer {}
+#[ferroui_base::ferro_override]
 impl ControlAutomationPeerImpl for PdfViewAutomationPeer {}
 
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for PdfViewAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::Document

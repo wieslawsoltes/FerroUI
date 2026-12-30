@@ -33,6 +33,7 @@ ferro_impl_classes!(
     TextBoxImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for FilterTextBox {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

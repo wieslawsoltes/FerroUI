@@ -55,6 +55,7 @@ ferro_impl_classes!(
     PageImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for SampleGalleryPage {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -91,6 +92,7 @@ impl FerroObjectImpl for SampleGalleryPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for SampleGalleryPage {
     // Pages derive from this class, and a theme is looked up by the exact type.
     fn style_key_override(_this: &Self) -> &'static TypeInfo {

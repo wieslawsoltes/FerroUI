@@ -28,11 +28,13 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for HostWindowTitleBar {
         Self::TYPE
     }
 } }
+#[ferroui_base::ferro_override]
 impl ControlImpl for HostWindowTitleBar {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         HostWindowTitleBarAutomationPeer::new(this).upcast()
     }
 }
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for HostWindowTitleBar {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);

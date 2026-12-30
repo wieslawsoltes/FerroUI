@@ -19,6 +19,7 @@ ferro_class! {
     }
 }
 
+#[crate::ferro_override]
 impl FerroObjectImpl for Class1 {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         this.changes.borrow_mut().push(change.property().name().to_string());
@@ -26,6 +27,7 @@ impl FerroObjectImpl for Class1 {
     }
 }
 
+#[crate::ferro_override]
 impl Class1Impl for Class1 {
     fn describe(_this: &Self) -> String {
         "class1".into()
@@ -77,6 +79,7 @@ pub struct Class2 {
 ferro_class!(Class2: Class1);
 ferro_impl_classes!(Class2: FerroObjectImpl);
 
+#[crate::ferro_override]
 impl Class1Impl for Class2 {
     fn describe(this: &Self) -> String {
         format!("class2:{}", Self::parent_describe(this))

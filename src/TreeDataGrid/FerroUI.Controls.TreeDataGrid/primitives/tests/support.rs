@@ -400,6 +400,7 @@ ferroui_base::ferro_impl_classes!(
     TreeDataGridCellImpl
 );
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for LayoutTestCellControl {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         this.measure_constraints.borrow_mut().push(available_size);

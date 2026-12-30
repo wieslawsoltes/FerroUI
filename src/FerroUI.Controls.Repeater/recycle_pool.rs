@@ -84,6 +84,7 @@ ferro_class_info!(RecyclePool {
         ],
     },
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for RecyclePool {}
 
 ferro_properties! {
@@ -260,6 +261,7 @@ impl RecyclePool {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl RecyclePoolImpl for RecyclePool {
     fn put_element_core(
         this: &Self,

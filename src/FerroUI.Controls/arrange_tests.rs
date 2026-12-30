@@ -119,6 +119,7 @@ ferro_impl_classes!(
     ControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for TestControl {
     fn measure_override(this: &Self, constraint: Size) -> Size {
         this.measure_constraint.set(constraint);

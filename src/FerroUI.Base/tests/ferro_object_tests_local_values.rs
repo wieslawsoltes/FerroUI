@@ -310,6 +310,7 @@ struct ObservedOwner {
     trace: RefCell<Vec<(bool, Option<Option<String>>)>>,
 }
 ferro_class!(ObservedOwner: LocalOwner);
+#[crate::ferro_override]
 impl FerroObjectImpl for ObservedOwner {
     fn on_property_changed_core(this: &Self, e: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed_core(this, e);

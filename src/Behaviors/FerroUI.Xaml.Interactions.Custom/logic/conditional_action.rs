@@ -90,6 +90,7 @@ ferroui_base::ferro_overrides! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for ConditionalAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         if this.condition() {

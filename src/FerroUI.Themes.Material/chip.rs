@@ -170,6 +170,7 @@ ferro_class_info!(MaterialChipDismissButton {
     new: MaterialChipDismissButton::new
 });
 ferro_impl_classes!(MaterialChipDismissButton: FerroObjectImpl, StyledElementImpl, VisualImpl, InteractiveImpl, InputElementImpl, LayoutableImpl, ControlImpl, TemplatedControlImpl, ContentControlImpl);
+#[ferroui_base::ferro_override]
 impl ButtonImpl for MaterialChipDismissButton {
     fn on_click(this: &Self) {
         if !this.is_effectively_enabled() {

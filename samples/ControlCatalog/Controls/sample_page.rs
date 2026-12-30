@@ -34,6 +34,7 @@ ferro_impl_classes!(
     PageImpl
 );
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for SamplePage {
     // Pages derive from this class, and a theme is looked up by the exact type.
     fn style_key_override(_this: &Self) -> &'static TypeInfo {

@@ -70,6 +70,7 @@ ferro_class_info!(FindDisplayedRowIndexPage {
 });
 xaml_class!(FindDisplayedRowIndexPage, "/Views/FindDisplayedRowIndexPage.xaml");
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for FindDisplayedRowIndexPage {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
@@ -84,6 +85,7 @@ impl VisualImpl for FindDisplayedRowIndexPage {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for FindDisplayedRowIndexPage {
     fn on_data_context_changed(this: &Self) {
         this.detach_from_source();

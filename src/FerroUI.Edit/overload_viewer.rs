@@ -44,6 +44,7 @@ ferro_properties! { impl OverloadViewer {
         FerroProperty::register::<OverloadViewer, _>("Text", String::new())
     }
 } }
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for OverloadViewer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

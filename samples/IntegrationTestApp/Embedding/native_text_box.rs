@@ -52,6 +52,7 @@ ferro_class_info!(NativeTextBox {
     },
 });
 
+#[ferroui_base::ferro_override]
 impl NativeControlHostImpl for NativeTextBox {
     fn create_native_control_core(this: &Self, parent: Rc<dyn IPlatformHandle>) -> Rc<dyn IPlatformHandle> {
         let Some(factory) = Self::factory() else {

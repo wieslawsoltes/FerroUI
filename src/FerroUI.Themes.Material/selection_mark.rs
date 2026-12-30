@@ -49,6 +49,7 @@ ferro_class_info!(MaterialSelectionMark {
     new: MaterialSelectionMark::new
 });
 ferro_impl_classes!(MaterialSelectionMark:StyledElementImpl,InteractiveImpl,InputElementImpl,ControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for MaterialSelectionMark {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -62,6 +63,7 @@ impl FerroObjectImpl for MaterialSelectionMark {
         this.invalidate_visual();
     }
 }
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for MaterialSelectionMark {
     fn measure_override(_this: &Self, available: Size) -> Size {
         Size::new(
@@ -70,6 +72,7 @@ impl LayoutableImpl for MaterialSelectionMark {
         )
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for MaterialSelectionMark {
     fn bypass_flow_direction_policies(_this: &Self) -> bool {
         true

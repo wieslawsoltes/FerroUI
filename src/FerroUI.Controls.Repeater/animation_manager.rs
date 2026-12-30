@@ -312,6 +312,7 @@ ferro_class!(RepeaterAnimationProxy: Animatable);
 ferro_class_info!(RepeaterAnimationProxy {
     new: RepeaterAnimationProxy::new
 });
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for RepeaterAnimationProxy {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);

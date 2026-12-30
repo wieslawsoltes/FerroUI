@@ -426,6 +426,7 @@ macro_rules! foreign_class {
         ferro_impl_classes!($name: StyledElementImpl, InteractiveImpl $(, $defaults)*);
 
         #[cfg(feature = "accessibility")]
+        #[ferroui_base::ferro_override]
         impl ControlImpl for $name {
             fn on_create_automation_peer(this: &Self) -> Ref<ferroui_controls::automation::peers::AutomationPeer> {
                 if let Some(class) = this.class() {

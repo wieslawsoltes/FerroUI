@@ -23,6 +23,7 @@ impl NewApplication for FerroApp {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ApplicationImpl for FerroApp {
     /// `Initialize()`: the loader of the markup populates the application from its document.
     fn initialize(this: &Self) {

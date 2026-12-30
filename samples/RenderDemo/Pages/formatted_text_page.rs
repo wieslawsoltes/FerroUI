@@ -38,6 +38,7 @@ ferro_impl_classes!(
 ferro_class_info!(FormattedTextPage { new: FormattedTextPage::new });
 xaml_class!(FormattedTextPage, "/Pages/FormattedTextPage.xaml");
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for FormattedTextPage {
     fn render(_this: &Self, context: &mut DrawingContext) {
         const TEST_STRING: &str = "Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor";

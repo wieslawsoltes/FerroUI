@@ -427,6 +427,7 @@ struct MutatingChild {
 ferroui_base::ferro_class!(MutatingChild:Control);
 ferroui_base::ferro_class_info!(MutatingChild {});
 ferroui_base::ferro_impl_classes!(MutatingChild:FerroObjectImpl,StyledElementImpl,VisualImpl,InteractiveImpl,InputElementImpl,ControlImpl);
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for MutatingChild {
     fn measure_override(this: &Self, _size: Size) -> Size {
         let action = this.action.borrow_mut().take();

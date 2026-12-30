@@ -165,6 +165,7 @@ ferro_impl_classes!(
     ContentControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for TeachingTip {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -194,6 +195,7 @@ impl FerroObjectImpl for TeachingTip {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for TeachingTip {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);

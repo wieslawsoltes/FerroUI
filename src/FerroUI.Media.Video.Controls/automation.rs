@@ -13,6 +13,7 @@ pub struct MediaPlayerElementAutomationPeer {
 ferro_class!(MediaPlayerElementAutomationPeer:ControlAutomationPeer);
 ferro_class_info!(MediaPlayerElementAutomationPeer {});
 ferro_impl_classes!(MediaPlayerElementAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for MediaPlayerElementAutomationPeer {
     fn get_automation_control_type_core(_: &Self) -> AutomationControlType {
         AutomationControlType::Group
@@ -36,6 +37,7 @@ pub struct MediaTransportControlsAutomationPeer {
 ferro_class!(MediaTransportControlsAutomationPeer:ControlAutomationPeer);
 ferro_class_info!(MediaTransportControlsAutomationPeer {});
 ferro_impl_classes!(MediaTransportControlsAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for MediaTransportControlsAutomationPeer {
     fn get_automation_control_type_core(_: &Self) -> AutomationControlType {
         AutomationControlType::Group

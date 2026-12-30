@@ -24,6 +24,7 @@ struct LayoutTestControl {
 ferro_class!(LayoutTestControl: Layoutable);
 ferro_impl_classes!(LayoutTestControl: FerroObjectImpl, StyledElementImpl, VisualImpl);
 
+#[crate::ferro_override]
 impl LayoutableImpl for LayoutTestControl {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         this.measured.set(true);

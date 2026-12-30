@@ -45,6 +45,7 @@ impl ParityDrawingControl {
         this
     }
 }
+#[ferroui_base::ferro_override]
 impl VisualImpl for ParityDrawingControl {
     fn render(this: &Self, context: &mut DrawingContext) {
         context.custom(&this.operation);

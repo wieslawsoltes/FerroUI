@@ -17,6 +17,7 @@ macro_rules! define_dock_tab_strip_peer {
             fn fallback_name(_this:&Self)->String {panic!("abstract typed peer dispatch requires a concrete peer")}
             fn build_state_text(_this:&Self,_dock:Option<Rc<dyn IDock>>)->String {panic!("abstract typed peer dispatch requires a concrete peer")}
         }
+        #[ferroui_base::ferro_override]
         impl AutomationPeerImpl for $name {
             fn get_class_name_core(this:&Self)->String {this.class_name()}
             fn get_automation_control_type_core(_this:&Self)->AutomationControlType {AutomationControlType::Tab}

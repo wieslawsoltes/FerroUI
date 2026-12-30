@@ -785,6 +785,7 @@ pub(crate) mod tests {
     ferro_class!(TestGeometry: Geometry);
     ferro_impl_classes!(TestGeometry: FerroObjectImpl);
 
+    #[crate::ferro_override]
     impl GeometryImpl for TestGeometry {
         fn clone_geometry(this: &Self) -> Ref<Geometry> {
             Self::parent_clone_geometry(this)

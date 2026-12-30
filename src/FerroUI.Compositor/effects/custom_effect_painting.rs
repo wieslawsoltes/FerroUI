@@ -64,6 +64,7 @@ impl EffectGraphHost for CustomEffectGraphHost<'_> {
 /// Pushes the graph of the custom effect `effect` around the content drawn next on `canvas`, over `bounds`.
 pub fn push_custom_effect_graph(canvas: &mut dyn IDrawingContextImpl, effect: &ImmutableCustomEffect, bounds: Rect) -> bool {
     crate::ensure_compositor_hooks();
+    super::install_effect_graph_prewarm_hook();
     push_custom_effect_graph_with(canvas, effect, bounds, None)
 }
 

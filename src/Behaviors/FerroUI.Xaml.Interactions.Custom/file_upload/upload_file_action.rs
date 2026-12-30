@@ -51,6 +51,7 @@ ferroui_base::ferro_overrides! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl StyledElementActionImpl for UploadFileAction {
     fn execute(this: &Self, sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
         let is_visual = sender.and_then(object_of).is_some_and(|sender| sender.cast::<Visual>().is_some());

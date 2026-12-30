@@ -62,6 +62,7 @@ ferro_impl_classes!(
 ferro_class_info!(DialogsPage { new: DialogsPage::new });
 xaml_class!(DialogsPage, "/Pages/DialogsPage.xaml");
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for DialogsPage {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);

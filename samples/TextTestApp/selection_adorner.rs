@@ -45,6 +45,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for SelectionAdorner {
     /// The body of the constructor of the managed original, which registers the properties
     /// that affect the rendering for every instance it creates.
@@ -59,6 +60,7 @@ impl FerroObjectImpl for SelectionAdorner {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for SelectionAdorner {
     fn render(this: &Self, context: &mut DrawingContext) {
         let Some(rectangles) = this.rectangles() else {

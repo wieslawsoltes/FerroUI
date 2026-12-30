@@ -64,6 +64,7 @@ ferro_class_info!(DrawerPageBreakpointPage {
 });
 xaml_class!(DrawerPageBreakpointPage, "/Pages/DrawerPage/DrawerPageBreakpointPage.xaml");
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for DrawerPageBreakpointPage {
     fn on_loaded(this: &Self, e: &RoutedEventArgs) {
         Self::parent_on_loaded(this, e);

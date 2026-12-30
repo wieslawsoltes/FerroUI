@@ -17,6 +17,7 @@ struct SourceStackLayout {
 }
 ferroui_base::ferro_class!(SourceStackLayout: NonVirtualizingLayout);
 ferroui_base::ferro_impl_classes!(SourceStackLayout: ferroui_base::FerroObjectImpl, LayoutImpl);
+#[ferroui_base::ferro_override]
 impl NonVirtualizingLayoutImpl for SourceStackLayout {
     fn measure_override(
         _this: &Self,

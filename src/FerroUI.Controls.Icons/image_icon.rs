@@ -33,6 +33,7 @@ ferro_impl_classes!(
     TemplatedControlImpl
 );
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ImageIcon {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -42,6 +43,7 @@ impl FerroObjectImpl for ImageIcon {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for ImageIcon {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         this.source().map_or_else(Size::default, |source| placement::measure(available_size, source.size()))
@@ -52,6 +54,7 @@ impl LayoutableImpl for ImageIcon {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for ImageIcon {
     fn render(this: &Self, context: &mut DrawingContext) {
         let Some(source) = this.source() else { return };

@@ -127,6 +127,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for ManagedPrintDialog {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);

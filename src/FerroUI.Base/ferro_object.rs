@@ -593,6 +593,7 @@ impl<T: FerroObjectImpl> Subclassable<T> for FerroObject {
 }
 
 
+#[crate::ferro_override]
 impl FerroObjectImpl for FerroObject {
     fn constructed(_this: &Self) {}
 

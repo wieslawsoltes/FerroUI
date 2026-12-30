@@ -79,6 +79,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for CounterControl {
     /// `OnApplyTemplate`: the template's button changes the count by the mode, and its content
     /// and automation name follow the mode.
@@ -202,6 +203,7 @@ ferro_properties! {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ValidatedPasswordBox {
     /// `OnPasswordChanged` of the source's properties.
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
@@ -216,6 +218,7 @@ impl FerroObjectImpl for ValidatedPasswordBox {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl TemplatedControlImpl for ValidatedPasswordBox {
     /// `OnApplyTemplate`: the header and placeholder of the password box, its changes to
     /// `Password`, and the validation lines, which follow the theme.

@@ -948,6 +948,7 @@ ferro_class!(AppRoot: Layoutable);
 ferro_impl_classes!(AppRoot: FerroObjectImpl, VisualImpl, LayoutableImpl);
 use crate::layout::{Layoutable, LayoutableImpl};
 
+#[crate::ferro_override]
 impl StyledElementImpl for AppRoot {
     fn is_logical_root(_this: &Self) -> bool {
         true

@@ -15,8 +15,10 @@ ferro_class!(ChildFitter: Decorator);
 ferro_impl_classes!(ChildFitter: StyledElementImpl, VisualImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 ferro_class_info!(ChildFitter { new: ChildFitter::new });
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for ChildFitter {}
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for ChildFitter {
     fn measure_override(_this: &Self, _available_size: Size) -> Size {
         Size::new(0.0, 0.0)

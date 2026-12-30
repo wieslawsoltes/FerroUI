@@ -464,6 +464,7 @@ ferroui_base::ferro_impl_classes!(SourceCallbackRun:
     crate::documents::TextElementImpl
 );
 
+#[ferroui_base::ferro_override]
 impl crate::documents::InlineImpl for SourceCallbackRun {
     fn build_text_run(
         this: &Self,

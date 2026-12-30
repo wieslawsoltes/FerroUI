@@ -186,6 +186,7 @@ ferro_class!(LiveChart:Control);
 ferro_class_info!(LiveChart {new:LiveChart::new,markup:{content:Series}});
 ferro_impl_classes!(LiveChart:StyledElementImpl,InteractiveImpl);
 
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for LiveChart {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -226,6 +227,7 @@ impl FerroObjectImpl for LiveChart {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl ControlImpl for LiveChart {
     fn on_create_automation_peer(
         this: &Self,
@@ -234,6 +236,7 @@ impl ControlImpl for LiveChart {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl LayoutableImpl for LiveChart {
     fn measure_override(_this: &Self, available: Size) -> Size {
         Size::new(
@@ -255,6 +258,7 @@ impl LayoutableImpl for LiveChart {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl VisualImpl for LiveChart {
     fn render(this: &Self, context: &mut DrawingContext<'_>) {
         let size = this.bounds().size();
@@ -330,6 +334,7 @@ impl VisualImpl for LiveChart {
     }
 }
 
+#[ferroui_base::ferro_override]
 impl InputElementImpl for LiveChart {
     fn on_pointer_moved(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_moved(this, e);

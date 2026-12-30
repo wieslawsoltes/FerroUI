@@ -34,6 +34,7 @@ ferro_properties! { impl OverloadInsightWindow {
         FerroProperty::register::<OverloadInsightWindow, _>("Provider", None)
     }
 } }
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for OverloadInsightWindow {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -51,6 +52,7 @@ impl FerroObjectImpl for OverloadInsightWindow {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl InputElementImpl for OverloadInsightWindow {
     fn on_key_down(this: &Self, event: &KeyEventArgs) {
         Self::parent_on_key_down(this, event);
@@ -70,6 +72,7 @@ impl InputElementImpl for OverloadInsightWindow {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl CompletionWindowBaseImpl for OverloadInsightWindow {
     fn on_closed(this: &Self) {
         Self::parent_on_closed(this);

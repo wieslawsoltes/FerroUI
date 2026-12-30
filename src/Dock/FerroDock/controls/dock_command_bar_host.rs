@@ -24,12 +24,14 @@ ferro_class_info!(DockCommandBarHost {
     new: DockCommandBarHost::new
 });
 ferro_impl_classes!(DockCommandBarHost:StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,TemplatedControlImpl);
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for DockCommandBarHost {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
         this.set_current_value(Visual::is_visible_property(), false);
     }
 }
+#[ferroui_base::ferro_override]
 impl ControlImpl for DockCommandBarHost {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         DockCommandBarHostAutomationPeer::new(this).upcast()

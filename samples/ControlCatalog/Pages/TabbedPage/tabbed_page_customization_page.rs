@@ -134,6 +134,7 @@ ferro_class_info!(TabbedPageCustomizationPage {
 });
 xaml_class!(TabbedPageCustomizationPage, "/Pages/TabbedPage/TabbedPageCustomizationPage.xaml");
 
+#[ferroui_base::ferro_override]
 impl StyledElementImpl for TabbedPageCustomizationPage {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_logical_tree(this, e);

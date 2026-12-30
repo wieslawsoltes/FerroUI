@@ -71,6 +71,7 @@ impl NewApplication for App {
         Self::new()
     }
 }
+#[ferroui_base::ferro_override]
 impl ApplicationImpl for App {
     fn initialize(this: &Self) {
         ferroui_controls::register_types();

@@ -26,6 +26,7 @@ pub(crate) struct ToolChromeControlAutomationPeer {
 ferro_class!(ToolChromeControlAutomationPeer:ContentControlAutomationPeer);
 ferro_class_info!(ToolChromeControlAutomationPeer {interfaces:[Rc<dyn IInvokeProvider> => ToolChromeControlAutomationPeer::as_invoke_provider,Rc<dyn IExpandCollapseProvider> => ToolChromeControlAutomationPeer::as_expand_collapse_provider]});
 ferro_impl_classes!(ToolChromeControlAutomationPeer:FerroObjectImpl,ControlAutomationPeerImpl);
+#[ferroui_base::ferro_override]
 impl AutomationPeerImpl for ToolChromeControlAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "ToolChromeControl".into()

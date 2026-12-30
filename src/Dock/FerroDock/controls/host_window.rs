@@ -103,6 +103,7 @@ ferroui_base::ferro_overrides! { impl StyledElementImpl for HostWindow {
         Self::TYPE
     }
 } }
+#[ferroui_base::ferro_override]
 impl FerroObjectImpl for HostWindow {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -166,11 +167,13 @@ impl FerroObjectImpl for HostWindow {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl ControlImpl for HostWindow {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         HostWindowAutomationPeer::new(this).upcast()
     }
 }
+#[ferroui_base::ferro_override]
 impl InputElementImpl for HostWindow {
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
         Self::parent_on_pointer_pressed(this, e);
@@ -214,6 +217,7 @@ impl InputElementImpl for HostWindow {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl TopLevelImpl for HostWindow {
     fn on_opened(this: &Self) {
         Self::parent_on_opened(this);
@@ -298,6 +302,7 @@ impl TopLevelImpl for HostWindow {
         }
     }
 }
+#[ferroui_base::ferro_override]
 impl WindowImpl for HostWindow {
     fn on_closing(this: &Self, e: &WindowClosingEventArgs) {
         Self::parent_on_closing(this, e);

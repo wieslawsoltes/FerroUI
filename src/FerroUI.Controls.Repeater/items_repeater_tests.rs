@@ -33,6 +33,7 @@ struct WindowLayout {
 }
 ferro_class!(WindowLayout: VirtualizingLayout);
 ferro_impl_classes!(WindowLayout: FerroObjectImpl, LayoutImpl);
+#[ferroui_base::ferro_override]
 impl VirtualizingLayoutImpl for WindowLayout {
     fn uninitialize_for_context_core(this: &Self, _context: &Ref<VirtualizingLayoutContext>) {
         this.uninitialized.set(this.uninitialized.get() + 1);

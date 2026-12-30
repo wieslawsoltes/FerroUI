@@ -241,6 +241,7 @@ mod tests {
     crate::ferro_class!(Painted: Visual);
     crate::ferro_impl_classes!(Painted: FerroObjectImpl, crate::StyledElementImpl);
 
+    #[crate::ferro_override]
     impl crate::VisualImpl for Painted {
         fn render(this: &Self, context: &mut DrawingContext) {
             let brush: Rc<dyn IBrush> = crate::media::Brushes::red();

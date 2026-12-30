@@ -29,6 +29,7 @@ ferro_class_info!(ToolControl {
     new: ToolControl::new
 });
 ferro_impl_classes!(ToolControl:StyledElementImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,TemplatedControlImpl,FerroObjectImpl);
+#[ferroui_base::ferro_override]
 impl ControlImpl for ToolControl {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         ToolControlAutomationPeer::new(this).upcast()
@@ -42,6 +43,7 @@ ferro_properties! {impl ToolControl {
     /// Identifies ModifiedTemplate.
     pub fn modified_template_property()->StyledProperty<Option<Rc<dyn IDataTemplate>>> {FerroProperty::register::<Self,Option<Rc<dyn IDataTemplate>>>("ModifiedTemplate",None)}
 }}
+#[ferroui_base::ferro_override]
 impl VisualImpl for ToolControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
