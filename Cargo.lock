@@ -785,6 +785,7 @@ dependencies = [
  "ferroui-controls",
  "ferroui-fonts-inter",
  "ferroui-platform-integration",
+ "ferroui-progpu",
  "ferroui-progpu-integration",
  "ferroui-progpu-rust",
  "ferroui-skia",

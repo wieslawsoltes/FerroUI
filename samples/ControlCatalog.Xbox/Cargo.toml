@@ -26,6 +26,7 @@ progpu-rust = [
 ]
 progpu = [
     "ferroui-progpu-integration/progpu",
+    "dep:ferroui-progpu",
 ]
 direct2d = [
     "ferroui-platform-integration/direct2d",
@@ -39,6 +40,7 @@ ferroui-base.workspace = true
 ferroui-controls.workspace = true
 ferroui-fonts-inter.workspace = true
 ferroui-platform-integration = { workspace = true }
+ferroui-progpu = { workspace = true, optional = true }
 ferroui-progpu-integration = { path = "../../src/ProGPU/FerroUI.ProGPU.Integration", optional = true }
 ferroui-progpu-rust = { workspace = true, optional = true }
 ferroui-skia = { workspace = true, features = ["media3d"], optional = true }
