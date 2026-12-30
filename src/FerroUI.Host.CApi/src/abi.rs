@@ -50,6 +50,10 @@ pub const FERRO_HOST_CAP_WIN_IOS: u64 = 1 << 19;
 pub const FERRO_HOST_CAP_WIN_ANDROID: u64 = 1 << 20;
 pub const FERRO_HOST_CAP_WIN_BROWSER: u64 = 1 << 21;
 pub const FERRO_HOST_CAP_REN_SKIA_GRAPHITE: u64 = 1 << 22;
+pub const FERRO_HOST_CAP_MOBILE_NATIVE: u64 = 1 << 23;
+pub const FERRO_HOST_CAP_ASYNC_DIALOGS: u64 = 1 << 24;
+pub const FERRO_HOST_CAP_DRAG_DROP: u64 = 1 << 25;
+pub const FERRO_HOST_CAP_RAW_SURFACE_REBIND: u64 = 1 << 26;
 
 // Window backend enum constants.
 pub const FERRO_HOST_WIN_AUTO: u32 = 0;
@@ -118,6 +122,8 @@ pub const FERRO_HOST_RAW_WIN_XCB: u32 = 6;
 pub const FERRO_HOST_RAW_WIN_ANDROID_NDK: u32 = 7;
 pub const FERRO_HOST_RAW_WIN_WEB_CANVAS: u32 = 8;
 pub const FERRO_HOST_RAW_WIN_DRM_GBM: u32 = 9;
+pub const FERRO_HOST_RAW_WIN_METAL_LAYER: u32 = 10;
+pub const FERRO_HOST_RAW_WIN_WEB_SELECTOR: u32 = 11;
 
 // Raw display handle kinds.
 pub const FERRO_HOST_RAW_DISP_NONE: u32 = 0;
@@ -158,6 +164,11 @@ pub const FERRO_HOST_EVT_PINCH_GESTURE: u32 = 22;
 pub const FERRO_HOST_EVT_SUSPENDED: u32 = 23;
 pub const FERRO_HOST_EVT_MEMORY_WARNING: u32 = 24;
 pub const FERRO_HOST_EVT_THEME_CHANGED: u32 = 25;
+pub const FERRO_HOST_EVT_INSETS_CHANGED: u32 = 26;
+pub const FERRO_HOST_EVT_INPUT_PANE_CHANGED: u32 = 27;
+pub const FERRO_HOST_EVT_BACK_REQUESTED: u32 = 28;
+pub const FERRO_HOST_EVT_ASYNC_RESULT: u32 = 29;
+pub const FERRO_HOST_EVT_DRAG_DROP: u32 = 30;
 
 // IME sub-kinds.
 pub const FERRO_HOST_IME_ENABLED: u32 = 0;
@@ -488,6 +499,118 @@ pub struct FerroHostTextMetrics {
     pub line_count: u32,
 }
 
+// Insets flags.
+pub const FERRO_HOST_INSETS_FLAG_EDGE_TO_EDGE: u32 = 1 << 0;
+pub const FERRO_HOST_INSETS_FLAG_SYSTEM_BAR_VISIBLE: u32 = 1 << 1;
+pub const FERRO_HOST_INSETS_FLAG_INPUT_PANE_OPEN: u32 = 1 << 2;
+
+/// 48-byte safe-area, system-bar, and virtual-keyboard (IME) occlusion snapshot.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct FerroHostInsets {
+    pub struct_size: u32,
+    pub flags: u32,
+    pub safe_left: f32,
+    pub safe_top: f32,
+    pub safe_right: f32,
+    pub safe_bottom: f32,
+    pub ime_x: f32,
+    pub ime_y: f32,
+    pub ime_width: f32,
+    pub ime_height: f32,
+    pub system_bar_rgba8: u32,
+    pub _reserved: u32,
+}
+
+// Text input option flags.
+pub const FERRO_HOST_TEXT_INPUT_FLAG_MULTILINE: u32 = 1 << 0;
+pub const FERRO_HOST_TEXT_INPUT_FLAG_LOWERCASE: u32 = 1 << 1;
+pub const FERRO_HOST_TEXT_INPUT_FLAG_UPPERCASE: u32 = 1 << 2;
+pub const FERRO_HOST_TEXT_INPUT_FLAG_AUTO_CAP: u32 = 1 << 3;
+pub const FERRO_HOST_TEXT_INPUT_FLAG_SENSITIVE: u32 = 1 << 4;
+pub const FERRO_HOST_TEXT_INPUT_FLAG_HAS_SUGGESTIONS: u32 = 1 << 5;
+pub const FERRO_HOST_TEXT_INPUT_FLAG_SHOW_SUGGESTIONS: u32 = 1 << 6;
+
+/// 32-byte soft keyboard / IME configuration descriptor.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct FerroHostTextInputOptions {
+    pub struct_size: u32,
+    pub content_type: u32,
+    pub return_key_type: u32,
+    pub flags: u32,
+    pub caret_x: f32,
+    pub caret_y: f32,
+    pub caret_w: f32,
+    pub caret_h: f32,
+}
+
+// Theme info flags.
+pub const FERRO_HOST_THEME_FLAG_DARK: u32 = 1 << 0;
+pub const FERRO_HOST_THEME_FLAG_HIGH_CONTRAST: u32 = 1 << 1;
+pub const FERRO_HOST_THEME_FLAG_REDUCED_MOTION: u32 = 1 << 2;
+pub const FERRO_HOST_THEME_FLAG_TRANSPARENCY_ENABLED: u32 = 1 << 3;
+pub const FERRO_HOST_THEME_FLAG_BOLD_TEXT: u32 = 1 << 4;
+pub const FERRO_HOST_THEME_FLAG_AUTO_HIDE_SCROLLBARS: u32 = 1 << 5;
+pub const FERRO_HOST_THEME_FLAG_ENERGY_SAVER: u32 = 1 << 6;
+
+/// 32-byte synchronous system theme, accent, and accessibility preferences snapshot.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(C)]
+pub struct FerroHostThemeInfo {
+    pub struct_size: u32,
+    pub flags: u32,
+    pub accent_rgba8: u32,
+    pub accent2_rgba8: u32,
+    pub accent3_rgba8: u32,
+    pub text_scale_factor: f32,
+    pub contrast_level: u32,
+    pub _reserved: u32,
+}
+
+// File dialog kinds.
+pub const FERRO_HOST_FILE_DIALOG_OPEN_FILE: u32 = 0;
+pub const FERRO_HOST_FILE_DIALOG_OPEN_FILES: u32 = 1;
+pub const FERRO_HOST_FILE_DIALOG_SAVE_FILE: u32 = 2;
+pub const FERRO_HOST_FILE_DIALOG_PICK_FOLDER: u32 = 3;
+
+/// Descriptor for non-blocking native file/folder picker requests (`platform_open_file_dialog_async`).
+#[derive(Clone, Copy, Debug)]
+#[repr(C)]
+pub struct FerroHostFileDialogDesc {
+    pub struct_size: u32,
+    pub kind: u32,
+    pub flags: u32,
+    pub title_len: u32,
+    pub title_utf8: *const u8,
+    pub suggested_name_utf8: *const u8,
+    pub suggested_name_len: u32,
+    pub filters_len: u32,
+    pub filters_utf8: *const u8,
+    pub initial_dir_utf8: *const u8,
+    pub initial_dir_len: u32,
+    pub _reserved: u32,
+}
+
+impl Default for FerroHostFileDialogDesc {
+    fn default() -> Self {
+        Self {
+            struct_size: size_of::<Self>() as u32,
+            kind: FERRO_HOST_FILE_DIALOG_OPEN_FILE,
+            flags: 0,
+            title_len: 0,
+            title_utf8: std::ptr::null(),
+            suggested_name_utf8: std::ptr::null(),
+            suggested_name_len: 0,
+            filters_len: 0,
+            filters_utf8: std::ptr::null(),
+            initial_dir_utf8: std::ptr::null(),
+            initial_dir_len: 0,
+            _reserved: 0,
+        }
+    }
+}
+
 /// Versioned C ABI function-pointer table returned by `ferro_host_get_api`.
 #[repr(C)]
 pub struct FerroHostApi {
@@ -737,6 +860,45 @@ pub struct FerroHostApi {
         *mut FerroHostHandle,
     ) -> FerroHostStatus,
     pub destroy_batch: unsafe extern "C" fn(*const FerroHostHandle, u32) -> FerroHostStatus,
+
+    // 65..74: Additive Mobile, Browser & Native Platform Integration Extensions (v1.3)
+    pub target_set_raw_handle: unsafe extern "C" fn(
+        FerroHostHandle,
+        *const FerroHostRawHandles,
+        u32,
+        u32,
+        f32,
+    ) -> FerroHostStatus,
+    pub event_loop_inject_events: unsafe extern "C" fn(
+        FerroHostHandle,
+        *const FerroHostEventRecord,
+        u32,
+    ) -> FerroHostStatus,
+    pub window_get_insets:
+        unsafe extern "C" fn(FerroHostHandle, *mut FerroHostInsets) -> FerroHostStatus,
+    pub window_set_text_input_options: unsafe extern "C" fn(
+        FerroHostHandle,
+        *const FerroHostTextInputOptions,
+    ) -> FerroHostStatus,
+    pub platform_get_theme:
+        unsafe extern "C" fn(FerroHostHandle, *mut FerroHostThemeInfo) -> FerroHostStatus,
+    pub window_set_back_handled: extern "C" fn(FerroHostHandle, u32) -> FerroHostStatus,
+    pub platform_launch_uri_utf8:
+        unsafe extern "C" fn(FerroHostHandle, *const u8, u32) -> FerroHostStatus,
+    pub window_haptic_feedback: extern "C" fn(FerroHostHandle, u32, u32) -> FerroHostStatus,
+    pub platform_open_file_dialog_async: unsafe extern "C" fn(
+        FerroHostHandle,
+        FerroHostHandle,
+        *const FerroHostFileDialogDesc,
+        *mut u64,
+    ) -> FerroHostStatus,
+    pub async_result_read: unsafe extern "C" fn(
+        FerroHostHandle,
+        u64,
+        *mut u8,
+        u32,
+        *mut u32,
+    ) -> FerroHostStatus,
 }
 
 // Compile-time ABI layout verification against `include/ferroui_host.h`.
@@ -759,6 +921,16 @@ const _: () = {
     assert!(align_of::<FerroHostHitResult>() == 8);
     assert!(size_of::<FerroHostRectF>() == 16);
     assert!(size_of::<FerroHostTextMetrics>() == 24);
+    assert!(size_of::<FerroHostInsets>() == 48);
+    assert!(align_of::<FerroHostInsets>() == 4);
+    assert!(size_of::<FerroHostTextInputOptions>() == 32);
+    assert!(align_of::<FerroHostTextInputOptions>() == 4);
+    assert!(size_of::<FerroHostThemeInfo>() == 32);
+    assert!(align_of::<FerroHostThemeInfo>() == 4);
     #[cfg(target_pointer_width = "64")]
     assert!(size_of::<FerroHostWindowDesc>() == 64);
+    #[cfg(target_pointer_width = "64")]
+    assert!(size_of::<FerroHostFileDialogDesc>() == 64);
+    #[cfg(target_pointer_width = "32")]
+    assert!(size_of::<FerroHostFileDialogDesc>() == 48);
 };

@@ -41,8 +41,10 @@ vnc = ["headless", "ferroui-window/vnc"]
 # Rendering & text-shaping backends (strictly ADR-1 Layer 2-3).
 vello-cpu = ["ferroui-render/vello-cpu"]
 vello-hybrid = ["vello-cpu", "ferroui-render/vello-hybrid"]
+vello-hybrid-webgl = ["vello-cpu", "ferroui-render/vello-hybrid-webgl"]
 vello-gpu = ["vello-cpu", "ferroui-render/vello-gpu"]
 skia = ["ferroui-render/skia"]
+skia-vulkan = ["skia", "ferroui-render/skia-vulkan"]
 skia-graphite = ["skia", "ferroui-render/skia-graphite"]
 skia-graphite-vulkan = ["skia-graphite", "ferroui-render/skia-graphite-vulkan", "ferroui-window/win32-vulkan", "ferroui-window/x11-vulkan", "ferroui-window/wayland-vulkan"]
 skia-graphite-dawn = ["skia-graphite", "ferroui-render/skia-graphite-dawn"]
@@ -66,6 +68,7 @@ raw-window-handle.workspace = true
 rustc-hash.workspace = true
 smallvec.workspace = true
 futures-executor.workspace = true
+url.workspace = true
 ferroui-progpu = { workspace = true, optional = true }
 ferroui-progpu-rust = { workspace = true, optional = true }
 

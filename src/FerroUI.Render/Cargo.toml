@@ -24,6 +24,8 @@ vello-cpu = ["dep:ferroui-vello"]
 vello = ["vello-cpu"]
 # Enable Vello hybrid sparse-strips GPU rendering over wgpu.
 vello-hybrid = ["vello-cpu", "ferroui-vello/hybrid"]
+# Enable Vello hybrid sparse-strips GPU rendering over WebGL2 on browser wasm32.
+vello-hybrid-webgl = ["vello-cpu", "ferroui-vello/hybrid-webgl"]
 # Enable Vello compute GPU rendering over wgpu.
 vello-gpu = ["vello-cpu", "ferroui-vello/gpu"]
 # Enable the Skia rendering backend standalone without pulling in `ferroui-controls`.

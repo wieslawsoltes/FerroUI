@@ -3420,6 +3420,7 @@ dependencies = [
  "raw-window-handle",
  "rustc-hash 2.1.3",
  "smallvec",
+ "url",
 ]
 
 [[package]]

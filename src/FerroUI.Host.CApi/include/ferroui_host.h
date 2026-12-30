@@ -81,6 +81,10 @@ enum {
 #define FERRO_HOST_CAP_WIN_ANDROID         (1ULL << 20)
 #define FERRO_HOST_CAP_WIN_BROWSER         (1ULL << 21)
 #define FERRO_HOST_CAP_REN_SKIA_GRAPHITE   (1ULL << 22)
+#define FERRO_HOST_CAP_MOBILE_NATIVE       (1ULL << 23)
+#define FERRO_HOST_CAP_ASYNC_DIALOGS       (1ULL << 24)
+#define FERRO_HOST_CAP_DRAG_DROP           (1ULL << 25)
+#define FERRO_HOST_CAP_RAW_SURFACE_REBIND  (1ULL << 26)
 
 /* ============================================================================
  * 2. Backend & Windowing Enums
@@ -184,8 +188,10 @@ typedef enum FerroHostRawWindowKind {
     FERRO_HOST_RAW_WIN_XLIB        = 5, /* window_ptr = XID (Window), extra_ptr = visual_id */
     FERRO_HOST_RAW_WIN_XCB         = 6, /* window_ptr = xcb_window_t, extra_ptr = visual_id */
     FERRO_HOST_RAW_WIN_ANDROID_NDK = 7, /* window_ptr = ANativeWindow */
-    FERRO_HOST_RAW_WIN_WEB_CANVAS  = 8, /* window_ptr = canvas id */
-    FERRO_HOST_RAW_WIN_DRM_GBM     = 9, /* window_ptr = plane/gbm ptr */
+    FERRO_HOST_RAW_WIN_WEB_CANVAS   = 8,  /* window_ptr = canvas id */
+    FERRO_HOST_RAW_WIN_DRM_GBM      = 9,  /* window_ptr = plane/gbm ptr */
+    FERRO_HOST_RAW_WIN_METAL_LAYER  = 10, /* window_ptr = CAMetalLayer* */
+    FERRO_HOST_RAW_WIN_WEB_SELECTOR = 11, /* window_ptr = canvas selector/id */
 } FerroHostRawWindowKind;
 
 typedef enum FerroHostRawDisplayKind {
@@ -232,6 +238,11 @@ typedef enum FerroHostEventKind {
     FERRO_HOST_EVT_SUSPENDED            = 23,
     FERRO_HOST_EVT_MEMORY_WARNING       = 24,
     FERRO_HOST_EVT_THEME_CHANGED        = 25,
+    FERRO_HOST_EVT_INSETS_CHANGED       = 26,
+    FERRO_HOST_EVT_INPUT_PANE_CHANGED   = 27,
+    FERRO_HOST_EVT_BACK_REQUESTED       = 28,
+    FERRO_HOST_EVT_ASYNC_RESULT         = 29,
+    FERRO_HOST_EVT_DRAG_DROP            = 30,
 } FerroHostEventKind;
 
 typedef enum FerroHostImeKind {
@@ -525,6 +536,91 @@ typedef struct FerroHostTextMetrics {
     uint32_t line_count;
 } FerroHostTextMetrics;
 
+enum {
+    FERRO_HOST_INSETS_FLAG_EDGE_TO_EDGE       = 1u << 0,
+    FERRO_HOST_INSETS_FLAG_SYSTEM_BAR_VISIBLE = 1u << 1,
+    FERRO_HOST_INSETS_FLAG_INPUT_PANE_OPEN    = 1u << 2,
+};
+
+typedef struct FerroHostInsets {
+    uint32_t struct_size;
+    uint32_t flags;
+    float    safe_left;
+    float    safe_top;
+    float    safe_right;
+    float    safe_bottom;
+    float    ime_x;
+    float    ime_y;
+    float    ime_width;
+    float    ime_height;
+    uint32_t system_bar_rgba8;
+    uint32_t _reserved;
+} FerroHostInsets;
+
+enum {
+    FERRO_HOST_TEXT_INPUT_FLAG_MULTILINE        = 1u << 0,
+    FERRO_HOST_TEXT_INPUT_FLAG_LOWERCASE        = 1u << 1,
+    FERRO_HOST_TEXT_INPUT_FLAG_UPPERCASE        = 1u << 2,
+    FERRO_HOST_TEXT_INPUT_FLAG_AUTO_CAP         = 1u << 3,
+    FERRO_HOST_TEXT_INPUT_FLAG_SENSITIVE        = 1u << 4,
+    FERRO_HOST_TEXT_INPUT_FLAG_HAS_SUGGESTIONS  = 1u << 5,
+    FERRO_HOST_TEXT_INPUT_FLAG_SHOW_SUGGESTIONS = 1u << 6,
+};
+
+typedef struct FerroHostTextInputOptions {
+    uint32_t struct_size;
+    uint32_t content_type;
+    uint32_t return_key_type;
+    uint32_t flags;
+    float    caret_x;
+    float    caret_y;
+    float    caret_w;
+    float    caret_h;
+} FerroHostTextInputOptions;
+
+enum {
+    FERRO_HOST_THEME_FLAG_DARK                 = 1u << 0,
+    FERRO_HOST_THEME_FLAG_HIGH_CONTRAST        = 1u << 1,
+    FERRO_HOST_THEME_FLAG_REDUCED_MOTION       = 1u << 2,
+    FERRO_HOST_THEME_FLAG_TRANSPARENCY_ENABLED = 1u << 3,
+    FERRO_HOST_THEME_FLAG_BOLD_TEXT            = 1u << 4,
+    FERRO_HOST_THEME_FLAG_AUTO_HIDE_SCROLLBARS = 1u << 5,
+    FERRO_HOST_THEME_FLAG_ENERGY_SAVER         = 1u << 6,
+};
+
+typedef struct FerroHostThemeInfo {
+    uint32_t struct_size;
+    uint32_t flags;
+    uint32_t accent_rgba8;
+    uint32_t accent2_rgba8;
+    uint32_t accent3_rgba8;
+    float    text_scale_factor;
+    uint32_t contrast_level;
+    uint32_t _reserved;
+} FerroHostThemeInfo;
+
+typedef enum FerroHostFileDialogKind {
+    FERRO_HOST_FILE_DIALOG_OPEN_FILE   = 0,
+    FERRO_HOST_FILE_DIALOG_OPEN_FILES  = 1,
+    FERRO_HOST_FILE_DIALOG_SAVE_FILE   = 2,
+    FERRO_HOST_FILE_DIALOG_PICK_FOLDER = 3,
+} FerroHostFileDialogKind;
+
+typedef struct FerroHostFileDialogDesc {
+    uint32_t       struct_size;
+    uint32_t       kind;
+    uint32_t       flags;
+    uint32_t       title_len;
+    const uint8_t* title_utf8;
+    const uint8_t* suggested_name_utf8;
+    uint32_t       suggested_name_len;
+    uint32_t       filters_len;
+    const uint8_t* filters_utf8;
+    const uint8_t* initial_dir_utf8;
+    uint32_t       initial_dir_len;
+    uint32_t       _reserved;
+} FerroHostFileDialogDesc;
+
 /* ============================================================================
  * 6. Versioned Function-Pointer API Table (FerroHostApi)
  * ============================================================================ */
@@ -786,6 +882,49 @@ typedef struct FerroHostApi {
     FerroHostStatus (*destroy_batch)(
         const FerroHostHandle* handles,
         uint32_t count);
+
+    /* 65..74: Additive Mobile, Browser & Native Platform Integration Extensions (v1.3) */
+    FerroHostStatus (*target_set_raw_handle)(
+        FerroHostHandle target,
+        const FerroHostRawHandles* raw_handles,
+        uint32_t width,
+        uint32_t height,
+        float scale);
+    FerroHostStatus (*event_loop_inject_events)(
+        FerroHostHandle loop,
+        const FerroHostEventRecord* events,
+        uint32_t count);
+    FerroHostStatus (*window_get_insets)(
+        FerroHostHandle win,
+        FerroHostInsets* out_insets);
+    FerroHostStatus (*window_set_text_input_options)(
+        FerroHostHandle win,
+        const FerroHostTextInputOptions* options);
+    FerroHostStatus (*platform_get_theme)(
+        FerroHostHandle loop,
+        FerroHostThemeInfo* out_theme);
+    FerroHostStatus (*window_set_back_handled)(
+        FerroHostHandle win,
+        uint32_t can_go_back);
+    FerroHostStatus (*platform_launch_uri_utf8)(
+        FerroHostHandle loop,
+        const uint8_t* uri_utf8,
+        uint32_t uri_len);
+    FerroHostStatus (*window_haptic_feedback)(
+        FerroHostHandle win,
+        uint32_t action_code,
+        uint32_t feedback_type);
+    FerroHostStatus (*platform_open_file_dialog_async)(
+        FerroHostHandle loop,
+        FerroHostHandle owner_window,
+        const FerroHostFileDialogDesc* desc,
+        uint64_t* out_request_id);
+    FerroHostStatus (*async_result_read)(
+        FerroHostHandle loop,
+        uint64_t request_id,
+        uint8_t* out_buf,
+        uint32_t cap,
+        uint32_t* out_len);
 } FerroHostApi;
 
 /* ============================================================================
@@ -1037,6 +1176,48 @@ FerroHostStatus ferro_host_target_create_for_raw_handle(
 FerroHostStatus ferro_host_destroy_batch(
     const FerroHostHandle* handles,
     uint32_t count);
+
+FerroHostStatus ferro_host_target_set_raw_handle(
+    FerroHostHandle target,
+    const FerroHostRawHandles* raw_handles,
+    uint32_t width,
+    uint32_t height,
+    float scale);
+FerroHostStatus ferro_host_event_loop_inject_events(
+    FerroHostHandle loop,
+    const FerroHostEventRecord* events,
+    uint32_t count);
+FerroHostStatus ferro_host_window_get_insets(
+    FerroHostHandle win,
+    FerroHostInsets* out_insets);
+FerroHostStatus ferro_host_window_set_text_input_options(
+    FerroHostHandle win,
+    const FerroHostTextInputOptions* options);
+FerroHostStatus ferro_host_platform_get_theme(
+    FerroHostHandle loop,
+    FerroHostThemeInfo* out_theme);
+FerroHostStatus ferro_host_window_set_back_handled(
+    FerroHostHandle win,
+    uint32_t can_go_back);
+FerroHostStatus ferro_host_platform_launch_uri_utf8(
+    FerroHostHandle loop,
+    const uint8_t* uri_utf8,
+    uint32_t uri_len);
+FerroHostStatus ferro_host_window_haptic_feedback(
+    FerroHostHandle win,
+    uint32_t action_code,
+    uint32_t feedback_type);
+FerroHostStatus ferro_host_platform_open_file_dialog_async(
+    FerroHostHandle loop,
+    FerroHostHandle owner_window,
+    const FerroHostFileDialogDesc* desc,
+    uint64_t* out_request_id);
+FerroHostStatus ferro_host_async_result_read(
+    FerroHostHandle loop,
+    uint64_t request_id,
+    uint8_t* out_buf,
+    uint32_t cap,
+    uint32_t* out_len);
 
 #ifdef __cplusplus
 }

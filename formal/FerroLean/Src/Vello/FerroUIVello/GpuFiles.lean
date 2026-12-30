@@ -106,11 +106,16 @@ theorem gpu_window_frame_window_frame_discriminants_valid (raw : Nat) :
     FerroLean.Core.Models.FileInvariants.clampNat 0 1 (FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
 
-/-- `src/Vello/FerroUI.Vello/gpu/window_surface.rs` (L136-L156): window_surface.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
-theorem gpu_window_surface_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+/-- `src/Vello/FerroUI.Vello/gpu/window_surface.rs` (L136-L156): window_surface.rs: resource lifecycle closes fail-closed, strictly advances generation, keeps repeated close closed, and clamped surface dimensions stay positive across desktop and Android `ANativeWindow`. -/
+theorem gpu_window_surface_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) (w h : Nat) :
     (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
     s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
-    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
-  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false ∧
+    1 ≤ max 1 w ∧
+    1 ≤ max 1 h :=
+  ⟨(FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s).1,
+   (FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s).2.1,
+   (FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s).2.2,
+   by omega, by omega⟩
 
 end FerroLean.Src.Vello.FerroUIVello.GpuFiles

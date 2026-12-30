@@ -46,6 +46,8 @@ use wgpu::rwh;
 /// platform.
 #[cfg(target_os = "linux")]
 const WINDOW_HANDLE_DESCRIPTORS: &[&str] = &["XID", "wl_surface"];
+#[cfg(target_os = "android")]
+const WINDOW_HANDLE_DESCRIPTORS: &[&str] = &["SurfaceView", "ANativeWindow"];
 #[cfg(windows)]
 const WINDOW_HANDLE_DESCRIPTORS: &[&str] = &["HWND"];
 
@@ -53,6 +55,8 @@ const WINDOW_HANDLE_DESCRIPTORS: &[&str] = &["HWND"];
 /// first.
 #[cfg(target_os = "linux")]
 pub const PRIMARY_BACKENDS: wgpu::Backends = wgpu::Backends::VULKAN;
+#[cfg(target_os = "android")]
+pub const PRIMARY_BACKENDS: wgpu::Backends = wgpu::Backends::VULKAN.union(wgpu::Backends::GL);
 #[cfg(windows)]
 pub const PRIMARY_BACKENDS: wgpu::Backends = wgpu::Backends::DX12.union(wgpu::Backends::VULKAN);
 
@@ -224,6 +228,9 @@ pub struct VelloSurfaceGpu {
     /// The import of frames shared by an NT handle, when it is turned on (#575).
     #[cfg(windows)]
     external_objects: Option<Rc<crate::gpu::d3d12_external_objects::VelloD3d12ExternalObjectsFeature>>,
+    /// Android hardware buffer external-object feature placeholder when running on surface wgpu.
+    #[cfg(target_os = "android")]
+    external_objects: Option<Rc<dyn ferroui_rendering_contracts::platform::IExternalObjectsRenderInterfaceContextFeature>>,
 }
 
 impl VelloSurfaceGpu {
@@ -267,7 +274,7 @@ impl VelloSurfaceGpu {
             Some(conn) => wgpu::InstanceDescriptor::new_with_display_handle(Box::new(XDisplayHandle(conn.clone()))),
             None => wgpu::InstanceDescriptor::new_without_display_handle(),
         };
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "android"))]
         let descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
             backends,
@@ -327,6 +334,8 @@ impl VelloSurfaceGpu {
         #[cfg(windows)]
         let external_objects =
             crate::gpu::d3d12_external_objects::VelloD3d12ExternalObjectsFeature::new(device.clone()).map(Rc::new);
+        #[cfg(target_os = "android")]
+        let external_objects: Option<Rc<dyn ferroui_rendering_contracts::platform::IExternalObjectsRenderInterfaceContextFeature>> = None;
         // Layers and bitmaps of the GPU modes are drawn on this device too.
         device.prefer();
 
@@ -396,6 +405,20 @@ impl VelloSurfaceGpu {
         let hwnd = std::num::NonZeroIsize::new(handle.handle()).ok_or("the window has no handle")?;
         let window = rwh::Win32WindowHandle::new(hwnd);
         Ok((rwh::RawDisplayHandle::Windows(rwh::WindowsDisplayHandle::new()), rwh::RawWindowHandle::Win32(window)))
+    }
+
+    #[cfg(target_os = "android")]
+    fn raw_handles(
+        &self,
+        handle: &dyn INativePlatformHandleSurface,
+    ) -> Result<(rwh::RawDisplayHandle, rwh::RawWindowHandle), String> {
+        let ptr = std::ptr::NonNull::new(handle.handle() as usize as *mut std::ffi::c_void)
+            .ok_or("the Android surface has no ANativeWindow pointer")?;
+        let window = rwh::AndroidNdkWindowHandle::new(ptr);
+        Ok((
+            rwh::RawDisplayHandle::Android(rwh::AndroidDisplayHandle::new()),
+            rwh::RawWindowHandle::AndroidNdk(window),
+        ))
     }
 }
 

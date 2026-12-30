@@ -509,30 +509,38 @@ struct TextShapeCacheKey {
     slant: u32,
 }
 
-/// Externally hosted native surface adapter wrapping `FerroHostRawHandles` (Win32 HWND, X11 XID,
-/// Wayland wl_surface, Android ANativeWindow*, AppKit NSView*, UIKit UIView*, WebCanvas) as an
-/// `INativePlatformHandleSurface` for direct GPU target creation without an owned `HostWindow`.
-struct ExternalRawSurface {
-    handles: FerroHostRawHandles,
+/// Shared atomic dimensions for [`ExternalRawSurface`] so [`HostTarget::resize`] propagates
+/// live metric updates to any renderer holding a cloned [`INativePlatformHandleSurface`] handle.
+struct ExternalRawSurfaceMetrics {
     width: AtomicU32,
     height: AtomicU32,
     scale_bits: AtomicU32,
+}
+
+/// Externally hosted native surface adapter wrapping `FerroHostRawHandles` (Win32 HWND, X11 XID,
+/// Wayland wl_surface, Android ANativeWindow*, AppKit NSView*, UIKit UIView*, CAMetalLayer*, WebCanvas)
+/// as an `INativePlatformHandleSurface` for direct GPU target creation without an owned `HostWindow`.
+struct ExternalRawSurface {
+    handles: FerroHostRawHandles,
+    metrics: Arc<ExternalRawSurfaceMetrics>,
 }
 
 impl ExternalRawSurface {
     fn new(handles: FerroHostRawHandles, width: u32, height: u32, scale: f32) -> Self {
         Self {
             handles,
-            width: AtomicU32::new(width.max(1)),
-            height: AtomicU32::new(height.max(1)),
-            scale_bits: AtomicU32::new(scale.to_bits()),
+            metrics: Arc::new(ExternalRawSurfaceMetrics {
+                width: AtomicU32::new(width.max(1)),
+                height: AtomicU32::new(height.max(1)),
+                scale_bits: AtomicU32::new(scale.to_bits()),
+            }),
         }
     }
 
     fn update_metrics(&self, width: u32, height: u32, scale: f32) {
-        self.width.store(width.max(1), Ordering::Relaxed);
-        self.height.store(height.max(1), Ordering::Relaxed);
-        self.scale_bits.store(scale.to_bits(), Ordering::Relaxed);
+        self.metrics.width.store(width.max(1), Ordering::Relaxed);
+        self.metrics.height.store(height.max(1), Ordering::Relaxed);
+        self.metrics.scale_bits.store(scale.to_bits(), Ordering::Relaxed);
     }
 }
 
@@ -549,7 +557,8 @@ impl IPlatformHandle for ExternalRawSurface {
             FERRO_HOST_RAW_WIN_ANDROID_NDK => Some("SurfaceView"),
             FERRO_HOST_RAW_WIN_APPKIT => Some("NSView"),
             FERRO_HOST_RAW_WIN_UIKIT => Some("UIView"),
-            FERRO_HOST_RAW_WIN_WEB_CANVAS => Some("WebCanvas"),
+            FERRO_HOST_RAW_WIN_WEB_CANVAS | FERRO_HOST_RAW_WIN_WEB_SELECTOR => Some("WebCanvas"),
+            FERRO_HOST_RAW_WIN_METAL_LAYER => Some("CAMetalLayer"),
             _ => None,
         }
     }
@@ -594,7 +603,7 @@ impl IPlatformHandle for ExternalRawSurface {
                 let win = NonNull::new(ptr as *mut c_void)?;
                 Some(RawWindowHandle::AndroidNdk(AndroidNdkWindowHandle::new(win)))
             }
-            FERRO_HOST_RAW_WIN_WEB_CANVAS => {
+            FERRO_HOST_RAW_WIN_WEB_CANVAS | FERRO_HOST_RAW_WIN_WEB_SELECTOR => {
                 Some(RawWindowHandle::Web(WebWindowHandle::new(self.handles.window_ptr as u32)))
             }
             _ => None,
@@ -634,9 +643,7 @@ impl IPlatformRenderSurface for ExternalRawSurface {
         if kind == TypeId::of::<dyn INativePlatformHandleSurface>() {
             let cloned: Rc<dyn INativePlatformHandleSurface> = Rc::new(ExternalRawSurface {
                 handles: self.handles,
-                width: AtomicU32::new(self.width.load(Ordering::Relaxed)),
-                height: AtomicU32::new(self.height.load(Ordering::Relaxed)),
-                scale_bits: AtomicU32::new(self.scale_bits.load(Ordering::Relaxed)),
+                metrics: Arc::clone(&self.metrics),
             });
             return Some(Rc::new(cloned));
         }
@@ -647,18 +654,21 @@ impl IPlatformRenderSurface for ExternalRawSurface {
 impl INativePlatformHandleSurface for ExternalRawSurface {
     fn size(&self) -> PixelSize {
         PixelSize::new(
-            self.width.load(Ordering::Relaxed) as i32,
-            self.height.load(Ordering::Relaxed) as i32,
+            self.metrics.width.load(Ordering::Relaxed) as i32,
+            self.metrics.height.load(Ordering::Relaxed) as i32,
         )
     }
 
     fn scaling(&self) -> f64 {
-        f32::from_bits(self.scale_bits.load(Ordering::Relaxed)).max(0.25) as f64
+        f32::from_bits(self.metrics.scale_bits.load(Ordering::Relaxed)).max(0.25) as f64
     }
 }
 
 enum TargetBacking {
     Offscreen(OffscreenTarget),
+    /// Surface temporarily detached (e.g. Android `surfaceDestroyed` / backgrounding) while
+    /// preserving the entire retained visual tree and animations for instant rebind.
+    Detached,
     Window {
         surface: Surface,
         /// Headless/fallback readback bitmap when the window runs headless or has no direct readback.
@@ -825,36 +835,106 @@ impl HostTarget {
         }
         let s = if scale > 0.0 && scale.is_finite() { scale } else { 1.0 };
         let renderer = attach_platform_graphics(renderer);
-        let ext = Arc::new(ExternalRawSurface::new(raw_handles, width, height, s));
-        let surfaces: [Arc<dyn IPlatformRenderSurface>; 1] = [ext.clone()];
-        let phys = PixelSize::new(width as i32, height as i32);
-        let surface_res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            renderer.create_surface(&surfaces, phys, s as f64)
-        }));
-        let surface = match surface_res {
-            Ok(surf) => surf,
-            Err(_) => {
-                set_last_error(format!(
-                    "active render backend does not support raw window kind {}",
-                    raw_handles.window_kind
-                ));
-                return Err(FERRO_HOST_ERR_UNSUPPORTED);
-            }
-        };
+        let backing = Self::build_raw_handle_backing(&renderer, raw_handles, width, height, s)?;
         Ok(Self::new_common(
             compositor_handle,
             renderer,
-            TargetBacking::Window {
+            backing,
+            width,
+            height,
+            s,
+        ))
+    }
+
+    fn build_raw_handle_backing(
+        renderer: &Renderer,
+        raw_handles: FerroHostRawHandles,
+        width: u32,
+        height: u32,
+        scale: f32,
+    ) -> Result<TargetBacking, FerroHostStatus> {
+        let ext = Arc::new(ExternalRawSurface::new(raw_handles, width, height, scale));
+        let surfaces: [Arc<dyn IPlatformRenderSurface>; 1] = [ext.clone()];
+        let phys = PixelSize::new(width as i32, height as i32);
+        let surface_res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            renderer.create_surface(&surfaces, phys, scale as f64)
+        }));
+        match surface_res {
+            Ok(surface) => Ok(TargetBacking::Window {
                 surface,
                 shadow_offscreen: None,
                 external_surface: Some(ext),
                 retained_layer: None,
                 retained_layer_size: (0, 0),
-            },
-            width,
-            height,
-            s,
-        ))
+            }),
+            Err(_)
+                if matches!(
+                    raw_handles.window_kind,
+                    FERRO_HOST_RAW_WIN_WEB_CANVAS
+                        | FERRO_HOST_RAW_WIN_WEB_SELECTOR
+                        | FERRO_HOST_RAW_WIN_ANDROID_NDK
+                        | FERRO_HOST_RAW_WIN_METAL_LAYER
+                ) =>
+            {
+                // Hosted mobile/browser software fallback (e.g. VelloCpu in .NET WASM or Android
+                // emulator without Vulkan swapchain): keep full retained compositing backed by an
+                // offscreen surface that hosts can blit directly via `target_read_pixels_rgba`.
+                let dpi = Vector::new(96.0 * (scale as f64), 96.0 * (scale as f64));
+                let offscreen = renderer.create_offscreen_with_dpi(phys, dpi);
+                Ok(TargetBacking::Offscreen(offscreen))
+            }
+            Err(_) => {
+                set_last_error(format!(
+                    "active render backend does not support raw window kind {}",
+                    raw_handles.window_kind
+                ));
+                Err(FERRO_HOST_ERR_UNSUPPORTED)
+            }
+        }
+    }
+
+    /// Detaches (`raw_handles == None` or empty) or rebinds (`Some(raw_handles)`) the native
+    /// presentation surface of this target while preserving the entire retained visual tree,
+    /// animations, and clear color across mobile lifecycle transitions (`surfaceDestroyed` / `surfaceCreated`).
+    pub fn set_raw_handle(
+        &mut self,
+        raw_handles: Option<FerroHostRawHandles>,
+        width: u32,
+        height: u32,
+        scale: f32,
+    ) -> FerroHostStatus {
+        let should_detach = match raw_handles {
+            None => true,
+            Some(h) => h.window_kind == FERRO_HOST_RAW_WIN_NONE || h.window_ptr == 0,
+        };
+        if let TargetBacking::Window { retained_layer, .. } = &mut self.backing {
+            if let Some(layer) = retained_layer.take() {
+                layer.dispose();
+            }
+        }
+        if should_detach {
+            self.backing = TargetBacking::Detached;
+            self.last_frame_retained = false;
+            self.mark_full_dirty();
+            return FERRO_HOST_OK;
+        }
+        let handles = raw_handles.unwrap();
+        let w = if width > 0 { width } else { self.physical_width.max(1) };
+        let h = if height > 0 { height } else { self.physical_height.max(1) };
+        let s = if scale > 0.0 && scale.is_finite() { scale } else { self.scale };
+        match Self::build_raw_handle_backing(&self.renderer, handles, w, h, s) {
+            Ok(backing) => {
+                self.backing = backing;
+                self.physical_width = w;
+                self.physical_height = h;
+                self.scale = s;
+                self.last_frame_retained = false;
+                self.render_steps_valid = false;
+                self.mark_full_dirty();
+                FERRO_HOST_OK
+            }
+            Err(code) => code,
+        }
     }
 
     fn new_common(
@@ -918,6 +998,7 @@ impl HostTarget {
             TargetBacking::Offscreen(target) => {
                 *target = self.renderer.create_offscreen_with_dpi(px_size, dpi);
             }
+            TargetBacking::Detached => {}
             TargetBacking::Window {
                 surface,
                 shadow_offscreen,
@@ -996,6 +1077,7 @@ impl HostTarget {
         }
         match &self.backing {
             TargetBacking::Offscreen(_) => true,
+            TargetBacking::Detached => false,
             TargetBacking::Window { shadow_offscreen: Some(_), .. } => true,
             TargetBacking::Window { shadow_offscreen: None, retained_layer, .. } => {
                 self.last_frame_retained || retained_layer.is_some()
@@ -1735,6 +1817,7 @@ impl HostTarget {
 
         let target_retains = match &self.backing {
             TargetBacking::Offscreen(_) => true,
+            TargetBacking::Detached => false,
             TargetBacking::Window { shadow_offscreen: Some(_), .. } => true,
             TargetBacking::Window { shadow_offscreen: None, .. } => {
                 self.last_frame_retained || has_valid_retained_layer
@@ -2106,6 +2189,10 @@ impl HostTarget {
                 ctx.dispose();
                 Ok(())
             }
+            TargetBacking::Detached => {
+                reported_full_redraw = false;
+                Ok(())
+            }
             TargetBacking::Window {
                 surface,
                 shadow_offscreen,
@@ -2333,6 +2420,7 @@ impl HostTarget {
     fn readable_offscreen(&self) -> Option<&OffscreenTarget> {
         match &self.backing {
             TargetBacking::Offscreen(off) => Some(off),
+            TargetBacking::Detached => None,
             TargetBacking::Window { shadow_offscreen, .. } => shadow_offscreen.as_ref(),
         }
     }
