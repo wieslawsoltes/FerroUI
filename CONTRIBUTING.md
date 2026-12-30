@@ -79,7 +79,10 @@ The rules, with their reasons and the measured cases, are in
    compiled XAML builders, and medium-to-large cold bodies — not to tiny 1–3 line inlineable wrappers
    or thin dispatchers whose body is mostly `LocalKey::with` property-accessor calls (LLVM's `minsize`
    suppresses inlining `LocalKey::with` and adds `.eh_frame` overhead; docs/binary-size.md, section 4.45).
-   Inside crates compiled at `opt-level = "z"` in `dist`, mark hot inner loops `#[optimize(speed)]`.
+   Inside crates compiled at `opt-level = "s"` or `"z"` in `dist` (such as `ferroui-controls` and
+   `ferroui-controls-color-picker`), mark hot per-frame layout, render, text-layout, lifecycle, and
+   pixel inner loops `#[optimize(speed)]` and verify with alternating A/B `ferroui-frame-benchmarks`
+   runs (docs/binary-size.md, section 4.46).
 7. Share per-type descriptors and per-owner accessors instead of instantiating vtables per type
    (use typed `unsafe fn(&FerroObject)` function pointers or `#[repr(transparent)]` shared storage
    with trusted property-store reads such as `StoredRef`/`StoredWeakRef`); keep no single function
@@ -93,12 +96,14 @@ The rules, with their reasons and the measured cases, are in
     trait and lazy state (docs/binary-size.md, section 10, rule 10).
 11. Use compiler and toolchain features for OOP trimming and profile-guided layout before adding
     invasive manual boilerplate: constant-fold type checks with `TypeId::of::<T>()`, keep
-    `trim-paths = "object"` in release/dist profiles, keep optional dialog/subsystem metadata lazy,
-    support `--cfg ferroui_no_reflection` for compiled-only builds, and validate shipping builds
-    with `-C llvm-args=-enable-machine-outliner=always` (ARM64), `tools/ferroui-llvm-pass`
-    (`scripts/ferroui-llvm-trim.py`, optionally with `--pgo-profile`), LLVM IRPGO
-    (`--profile dist-pgo`, `scripts/perf/pgo_build.py`), and startup symbol ordering
-    (`scripts/perf/gen_order_file.py`).
+    `trim-paths = "object"` in release/dist profiles, keep optional dialog/subsystem/converter
+    metadata lazy, support `--cfg ferroui_no_reflection` for compiled-only builds, and validate
+    shipping builds with `-C link-arg=-fuse-ld=lld -C link-arg=-Wl,-z,pack-relative-relocs`
+    (Linux `DT_RELR`, glibc >= 2.36) + `-C link-arg=-Wl,--icf=safe` + `ONE_BODY`
+    (`-C llvm-args=-enable-global-merge-func`), `-C llvm-args=-enable-machine-outliner=always`
+    (ARM64 and Linux x86_64 LLVM 23+), `tools/ferroui-llvm-pass` (`scripts/ferroui-llvm-trim.py`,
+    optionally with `--pgo-profile`), LLVM IRPGO (`--profile dist-pgo`, `scripts/perf/pgo_build.py`),
+    and startup symbol ordering (`scripts/perf/gen_order_file.py`).
 
 `python3 scripts/conventions/size-rules.py --check --duplicates` checks rules 1 and 5 (the
 conventions job of CI runs it). A new case is fixed, or recorded with its reason in

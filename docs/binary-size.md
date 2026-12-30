@@ -2902,6 +2902,64 @@ In `release` (thin LTO, 16 CGU, stripped), `hello-world` (`vello-gpu`, pure Rust
 - **`-C jump-tables=false` (Rust 1.93.0):** Reduced `.rodata` by `-82.1 kB` on `hello-world` `release`, but grew `.text` by `+99.0 kB` for a net **`+15.1 kB` regression** — not recommended.
 - **`-C force-unwind-tables=no` on Linux `x86_64` `dist`:** `0 B` saved under fat LTO because `libstd` bitcode carries `uwtable = 2` (section 4.7).
 
+### 4.46 Round 2: Linux vs macOS gap, dead-code/dedup cuts, inverted `dist` profile, and Linux DT_RELR/LLVM 23 recipes (2026-12-30)
+
+An unstripped `dist` ELF and whole-program LLVM IR dominator audit of `hello-world` (`21.11 MB` after section 4.45 vs `8.996 MB` on macOS ARM64 Quartz) accounted for the entire `+12.11 MB` Linux x86_64 gap:
+
+- **Skia + HarfBuzz C++ (`+5.42 MB`):** macOS `8.996 MB` uses the native OS Quartz backend (no Skia/HarfBuzz); macOS with Skia is `~14.1 MB`. Pure-Rust `hello-world` (`--no-default-features --features vello`, CPU mode) on Linux x86_64 drops Skia C++ completely (`16.02 MB` default `dist`, `14.70 MB` with Linux LLD/LLVM 23 flags below).
+- **Linux ELF `.eh_frame` + `.eh_frame_hdr` (`+2.15 MB`):** `2.41 MB` on Linux x86_64 vs `0.26 MB` Mach-O compact unwind on macOS ARM64.
+- **Linux ELF `.rela.dyn` (`+1.13 MB` in `hello-world`, `7.57 MB` in `control-catalog-desktop`):** `52,582` 24-byte `R_X86_64_RELATIVE` entries in `hello-world` (`314,657` entries, `9.2%` of binary, in `control-catalog-desktop`) vs Mach-O chained fixups. LLD `-Wl,-z,pack-relative-relocs` (`DT_RELR`, glibc >= 2.36) compresses this by **98.0%–98.8%** (`-1.23 MB` on `hello-world`, `-7.48 MB` on `control-catalog-desktop`).
+- **Linux desktop platform stack (`+~2.2 MB`):** D-Bus (`zbus` + `zruntime` + `ferroui-freedesktop` `1.61 MB`), Vulkan (`ferroui-vulkan` + `ash` `0.51 MB`), and X11/OpenGL (`0.50 MB`) vs `~0.4 MB` macOS `ferroui-native`.
+- **Uninverted `[profile.dist]` (`opt-level = 3` on non-hot crates):** hundreds of non-hot framework/control/platform/application crates were still compiled at `opt-level = 3`.
+
+Round 2 implemented three cross-platform code/profile improvements plus verified Linux LLD/LLVM 23 shipping recipes:
+
+1. **Dead-code, dependency, and monomorphization cuts (Round 2A, `-262.3 kB` on `hello-world` `dist`):**
+   - Disabled `zbus`'s unused default `tracing` feature (`default-features = false, features = ["default-rt", "proxy", "service", "object-manager"]`), eliminating `tracing`, `tracing-core`, `tracing-attributes`, and `zruntime/tracing` completely from Linux desktop builds.
+   - Restored lazy registration for `AsyncBitmapImage` and the seven XAML `TypeConverter`s (`BitmapTypeConverter`, `IconTypeConverter`, `FerroPropertyTypeConverter`, `FerroUriTypeConverter`, `FontFamilyTypeConverter`, `PointsListTypeConverter`, `TimeSpanTypeConverter`) via concrete `ValueTypeRegistration` impls (`register_used` on first `new()` + `ValueTypes::register_table` for `full-reflection`), removing `BitmapTypeConverter`, `AsyncBitmapImage`, and `StandardWebResourceLoader` (`-151 kB`) from apps without XAML `<Image Source="..."/>`.
+   - Replaced `async move` coroutine wrappers in `ferroui_system::task::executor::{handle_future, result_future}` with Pin-projected `HandleFuture<F>` / `ResultFuture<F>` structs whose `Future::poll` carries `#[optimize(size)]` (previously `105.8 kB` / 30 instances in `hello-world` `dist`, `445.3 kB` in `control-catalog-desktop` `release`).
+   - Added `#[inline(never)] #[optimize(size)]` non-generic `load_device_fn_v1_0` / `load_device_with` helpers in `ferroui-vulkan` to collapse `4x -> 1x` `ash::tables::DeviceFnV1_0::load_erased` (`89.9 kB`).
+   - Replaced 4 cold startup/window `sort_by`/`sort_by_key` calls in `ferroui-x11` (`x11_egl_helper.rs`, `x11_window.rs`) with two-pass partitioning and `min_by`.
+2. **Expanded surgical `#[optimize(size)]` (Round 2B, `-74.8 kB` on `hello-world` `dist`):**
+   - Added `__ferro_markup_invoke_fn!` in `src/FerroUI.Base/metadata/markup_macros.rs` so reflective `MarkupInvoke` thunks (`parse`, `events`, `constructors`, `properties`, `static_properties`, `methods`, `indexers`) and `notify_property_changed` compile with `#[optimize(size)]` across every crate.
+   - Marked missed nested `fn` items in `src/FerroUI.Base/data/core/value_type.rs` (`display`, `from_text`, `nullable`, `to_rc`), cold X11 startup/AT-SPI async methods (`x11_at_spi_accessibility.rs`, `x11_platform.rs`, `x11_window.rs::with_mode`), and `accessibility_adapter.rs` value/provider helpers with `#[optimize(size)]`.
+3. **Inverted `[profile.dist]` and `[profile.dist-pgo]` with Rust 1.101 `#[optimize(speed)]` on hot `FerroUI.Controls` loops (Round 2C, `-1.10 MB` on `hello-world` `dist`, `-8.33 MB` cumulative Round 2 on `control-catalog-desktop` `dist`):**
+   - Set `[profile.dist]` and `[profile.dist-pgo]` base to `opt-level = "s"` (matching `[profile.browser]`'s hybrid philosophy), explicitly pinning hot core/property/styling/compositor/rendering/text/SIMD/data-grid/editor-core/XAML-startup crates to `opt-level = 3` (every tier documented per section 10, rule 8), adding `ash` and `ferroboard-core-ferro` to the `opt-level = "z"` cold tier, and annotating 69 hot per-frame layout, render, text-layout, and lifecycle methods across 19 `FerroUI.Controls` files (`Border`, `StackPanel`, `Grid`, `TextBlock`, `Panel`, `Canvas`, `DockPanel`, `WrapPanel`, `VirtualizingStackPanel`, `Image`, `Shape`, `Decorator`, `Control`, `TemplatedControl`, `ContentPresenter`, `ScrollContentPresenter`, `TextPresenter`, `ScrollBar`, `BorderRenderHelper`) with `#[optimize(speed)]`.
+   - **Alternating 3x A/B performance verification (`ferroui-frame-benchmarks` `frames`, `GATE_FRAMES=60 GATE_WARMUP=20`, raster 2560x1640, Round 1 `dist` baseline vs Round 2C `dist`):**
+     - `startup/controls`: `1102.5 -> 1058.0 ms` (**`-4.04%` faster**, `show_ms` `-7.75%`)
+     - `startup/tiles`: `6835.5 -> 6644.0 ms` (**`-2.80%` faster**)
+     - `frames/cards`: UI `6.161 -> 5.835 ms` (**`-5.29%`**), wall `86.745 -> 86.325 ms` (**`-0.48%`**)
+     - `frames/deep`: UI `0.893 -> 0.812 ms` (**`-9.05%`**), wall `9.310 -> 8.700 ms` (**`-6.55%`**)
+     - `frames/list`: UI `0.272 -> 0.247 ms` (**`-9.40%`**), wall `12.156 -> 12.286 ms` (`+1.07%`)
+     - `frames/rows`: UI `11.761 -> 11.813 ms` (`+0.44%`), wall `19.295 -> 19.613 ms` (`+1.65%`)
+     - `frames/text`: UI `13.560 -> 13.737 ms` (`+1.30%`), wall `39.169 -> 39.318 ms` (`+0.38%`)
+     - `frames/wall`: wall `10.318 -> 9.319 ms` (**`-9.69%`**), startup `1194.7 -> 1181.4 ms` (`-1.12%`)
+
+**Measured Linux x86_64 Round 2 results (`dist` fat LTO, stripped, `panic = "abort"`):**
+
+| Target | Rust `1.100.0` | Round 1 `1.101.0` | Round 2 `1.101.0` default | Delta vs Round 1 | Delta vs `1.100.0` | `.text` vs `1.100.0` |
+|---|---:|---:|---:|---:|---:|---:|
+| `hello_window` (Skia, no theme) | 20,013,792 B | 19,376,896 B | **18,095,008 B** | **-1,281,888 B (-6.62%)** | **-1,918,784 B (-9.59%)** | **-2,054,080 B (-13.57%)** |
+| `hello-world` (XAML, WinUI, Skia) | 21,767,712 B | 21,110,720 B | **19,673,600 B** | **-1,437,120 B (-6.81%)** | **-2,094,112 B (-9.62%)** | **-2,203,376 B (-13.65%)** |
+| `hello-world-builders` (Skia) | 22,122,112 B | 21,466,176 B | **19,972,928 B** | **-1,493,248 B (-6.96%)** | **-2,149,184 B (-9.72%)** | **-2,259,472 B (-13.78%)** |
+| `hello-world-component-host` (Skia) | 22,187,936 B | 21,529,504 B | **20,033,792 B** | **-1,495,712 B (-6.95%)** | **-2,154,144 B (-9.71%)** | **-2,265,776 B (-13.78%)** |
+| `hello-world` (`vello` CPU, pure Rust) | — | — | **16,024,208 B** | — | — | `.text` 11,318,130 B |
+| `hello-world` (`vello-gpu`, pure Rust) | — | — | **20,397,840 B** | — | — | `.text` 14,300,466 B |
+| **`control-catalog-desktop` (Skia)** | **86,507,256 B** | **82,171,896 B** | **73,838,136 B** | **-8,333,760 B (-10.14%)** | **-12,669,120 B (-14.65%)** | **-13,137,408 B (-24.06%)** |
+
+In `release` (thin LTO, 16 CGU, stripped), Round 2A + 2B saved an additional `-146 kB` to `-351 kB` on top of Round 1 (`hello-world`: `25.62 -> 25.05 MB`, `-2.22%`; `hello-world-vello`: `29.77 -> 28.83 MB`, `-3.16%`; `control-catalog-desktop`: `103.76 -> 99.92 MB`, `-3.70%`, breaking below `100 MB`).
+
+**Opt-in Linux x86_64 LLD / LLVM 23 shipping recipes (`dist`, glibc >= 2.36, Xvfb smoke-tested):**
+
+| Target + Linux recipe | Stripped size | Delta vs Round 2 default | Delta vs `1.100.0` | `.text` | `.rela.dyn` + `.relr.dyn` |
+|---|---:|---:|---:|---:|---:|
+| `hello-world` + `DT_RELR` (`-fuse-ld=lld -Wl,-z,pack-relative-relocs`) | **18,440,112 B** | -1,233,488 B (-6.27%) | -3,327,600 B (-15.29%) | 13,942,578 B | 25,552 B (-98.0%) |
+| `hello-world` + `DT_RELR + ONE_BODY + --icf=safe` (zero speed tradeoff) | **18,377,168 B** | -1,296,432 B (-6.59%) | -3,390,544 B (-15.58%) | 13,896,034 B | 25,152 B (-98.0%) |
+| `hello-world` + `DT_RELR + ONE_BODY + --icf=safe + Machine Outliner` | **18,057,072 B** | -1,616,528 B (-8.22%) | -3,710,640 B (-17.05%) | 13,105,874 B | 25,152 B (-98.0%) |
+| `hello-world` + `DT_RELR + ONE_BODY + --icf=all + Machine Outliner` | **17,535,408 B** | -2,138,192 B (-10.87%) | -4,232,304 B (-19.44%) | 12,762,418 B | 25,144 B (-98.0%) |
+| `hello-world` (`vello` CPU) + `DT_RELR + ONE_BODY + --icf=safe + Outliner` | **14,701,752 B** | -1,322,456 B (-8.25%) | — | 10,408,866 B | 16,544 B (-98.5%) |
+| **`control-catalog-desktop` + `DT_RELR + ONE_BODY + --icf=safe + Outliner`** | **64,280,008 B** | **-9,558,128 B (-12.94%)** | **-22,227,248 B (-25.69%)** | **37,640,752 B** | **89,480 B (-98.8%)** |
+
 ## 5. What an executable is made of
 
 ### 5.1 Sections (macOS, release, unstripped)
@@ -3175,14 +3233,24 @@ This section is for applications in Rust. For one in .NET on the packages of Fer
 
   [profile.dist]
   inherits = "release"
+  opt-level = "s"
   lto = "fat"
   codegen-units = 1
   strip = "symbols"
   panic = "abort"
 
-  # Compiled theme markup runs once: the theme crates it uses at "z" (section 4.14, #581).
-  # Cold Linux D-Bus/loader crates (`zbus`, `ferroui-freedesktop`, `x11-dl`, etc.) and cold
-  # on-demand framework crates follow the same pattern (section 4.45).
+  # Hot framework core, rendering, text, SIMD, and XAML-startup crates stay at `opt-level = 3`
+  # (hot `FerroUI.Controls` layout/render/lifecycle methods use `#[optimize(speed)]`; section 4.46).
+  # Copy the complete `[profile.dist.package.*]` block from FerroUI's root `Cargo.toml`
+  # (or run `scripts/apps/sync-workspace.py`).
+  [profile.dist.package.ferroui-base]
+  opt-level = 3
+
+  [profile.dist.package.ferroui-compositor]
+  opt-level = 3
+
+  # Compiled theme markup runs once: theme crates, cold Linux D-Bus/loader crates (`zbus`,
+  # `ferroui-freedesktop`, `x11-dl`, `ash`, etc.), and cold on-demand crates use `"z"` (sections 4.14, 4.45, 4.46).
   [profile.dist.package.ferroui-themes-winui]
   opt-level = "z"
 
@@ -3214,10 +3282,22 @@ This section is for applications in Rust. For one in .NET on the packages of Fer
 - Keep `panic = "abort"` in `release` and `dist` (section 4.7): no path of the framework relies on
   catching a panic; a panic runs the panic hook (install one for crash reports) and ends the
   process.
-- `opt-level = "s"` for the whole program makes it about 15 % smaller still and costs about 19 % of
-  processor time in layout and rendering (`docs/porting/desktop-performance.md`, section 4.1); it is
-  not set by default. The browser profile uses it, with level 3 for the hot crates, because a
-  WebAssembly module is downloaded.
+- `opt-level = "s"` for the *entire* program (including core/rendering crates) makes it smaller
+  still, but costs about 19 % of processor time in layout and rendering
+  (`docs/porting/desktop-performance.md`, section 4.1) and is not used. Instead, both `dist` /
+  `dist-pgo` (section 4.46) and `browser` use a hybrid three-tier layout: `opt-level = "s"` base,
+  `opt-level = 3` for the hot core/rendering/text/SIMD/XAML-startup crates, `#[optimize(speed)]` on
+  hot `FerroUI.Controls` layout/render/lifecycle loops, and `opt-level = "z"` for cold theme,
+  dialog, Linux D-Bus/loader, and auxiliary crates — cutting `-1.44 MB` on `hello-world` and
+  `-8.33 MB` on `control-catalog-desktop` while improving `startup/controls` (`-4.0%`) and
+  `startup/tiles` (`-2.8%`).
+- On Linux x86_64 targeting glibc >= 2.36 (Ubuntu 22.10+, Debian 12+, Fedora 37+) with LLD, pass
+  `RUSTFLAGS="-C link-arg=-fuse-ld=lld -C link-arg=-Wl,-z,pack-relative-relocs -C link-arg=-Wl,--icf=safe -C llvm-args=-enable-global-merge-func"`
+  to compress `.rela.dyn` via `DT_RELR` (-98% relocation tables) and merge identical safe functions
+  with zero hot-path overhead (`hello-world` `19.67 -> 18.38 MB`, `-6.6%`). Adding
+  `-C llvm-args=-enable-machine-outliner=always` (LLVM 23+) further reduces `hello-world` to
+  `18.06 MB` (Skia) / `14.70 MB` (`vello` CPU) and `control-catalog-desktop` to `64.28 MB`
+  (`-25.7%` vs Rust `1.100.0`; section 4.46).
 - An application that has its pictures and fonts on disk instead of in the executable can register
   them with the asset loader at start (as the browser host of the catalog does).
 

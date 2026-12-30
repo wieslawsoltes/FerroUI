@@ -83,10 +83,13 @@ python3 FerroUI/scripts/apps/sync-workspace.py --check   # what CI runs
   of this repository (`FerroUI/samples/SampleSupport`, `SampleBuild`, `SampleTesting`) are path
   dependencies.
 - **Profiles.** `release` (thin LTO, `trim-paths = "object"`), `fast-release` (for running locally),
-  `dist` (what is shipped and measured, with the theme crates, cold Linux D-Bus/loader crates, and
-  cold on-demand framework crates at `opt-level = "z"`; docs/binary-size.md, sections 4.14 and 4.45),
-  `dist-pgo` (hybrid thin-LTO + LLVM IRPGO profile with the same cold crates at `opt-level = "z"`
-  and parallel codegen; docs/binary-size.md, section 4.37) and
+  `dist` (what is shipped and measured: `opt-level = "s"` base with hot core, rendering, text,
+  SIMD, and XAML-startup crates explicitly pinned to `opt-level = 3`, hot `FerroUI.Controls`
+  layout/render/lifecycle methods annotated with `#[optimize(speed)]`, and cold theme, dialog,
+  Linux D-Bus/loader, and on-demand auxiliary crates at `opt-level = "z"`; docs/binary-size.md,
+  sections 4.14, 4.45, and 4.46),
+  `dist-pgo` (hybrid thin-LTO + LLVM IRPGO profile with the same three-tier `s` / `3` / `z`
+  layout and parallel codegen; docs/binary-size.md, section 4.37) and
   `browser` (size-optimised, with the per-package optimisation levels of the framework's hot
   crates; docs/porting/browser-platform.md, section 18), with `release-unwind`, `dist-unwind` and
   `browser-unwind` (for a browser module that links code which throws exceptions; the input
@@ -228,6 +231,12 @@ in [docs/binary-size.md](binary-size.md#435-compiler-driven-oop-generics-and-roo
 - **ARM64 LLVM Machine Outliner (pure stable Rust, full compatibility):**
   `RUSTFLAGS="-C llvm-args=-enable-machine-outliner=always" cargo build --profile dist`
   (about 19.5 % smaller stripped macOS ARM64 binaries, neutral startup, lower peak RSS).
+- **Linux x86_64 LLD `DT_RELR` + `ONE_BODY` + `--icf=safe` (+ optional Machine Outliner, glibc >= 2.36):**
+  `RUSTFLAGS="-C link-arg=-fuse-ld=lld -C link-arg=-Wl,-z,pack-relative-relocs -C link-arg=-Wl,--icf=safe -C llvm-args=-enable-global-merge-func" cargo build --profile dist`
+  compresses `.rela.dyn` by 98 %+ with zero hot-path overhead (`hello-world`: `-1.30 MB` / `-6.6 %`;
+  adding `-C llvm-args=-enable-machine-outliner=always` on LLVM 23+ reaches `-1.62 MB` on Skia
+  `hello-world`, `14.70 MB` on pure-Rust `vello` CPU `hello-world`, and `-9.56 MB` / `64.28 MB` on
+  `control-catalog-desktop`; [docs/binary-size.md](binary-size.md#446-round-2-linux-vs-macos-gap-dead-codededup-cuts-inverted-dist-profile-and-linux-dt_relrllvm-23-recipes-2026-12-30)).
 - **Compiled-only reflection stripping (pure stable Rust, no runtime string reflection):**
   add `--cfg ferroui_no_reflection` in `RUSTFLAGS` (about 8.0 % smaller on its own, or 25.2 %
   combined with the ARM64 Machine Outliner).
