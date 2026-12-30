@@ -60,6 +60,23 @@ interface IAgileObject : IUnknown
 {
 }
 
+// Windows.Foundation.IClosable (windows.foundation.h): closes Windows.UI.Composition objects
+// cleanly on teardown without calling CompositionTarget.SetRoot(nullptr).
+[uuid(30D5A829-7FA4-4026-83BB-D75BAE4EA99E)]
+interface IClosable : IInspectable
+{
+    HRESULT Close();
+}
+
+// windows.ui.xaml.media.dxinterop.h: the DXGI swap-chain receiver expected by wgpu's
+// SurfaceTargetUnsafe::SwapChainPanel and WGPUSurfaceSourceSwapChainPanel, implemented over
+// XAML-free Windows.UI.Composition (ICompositorInterop::CreateCompositionSurfaceForSwapChain).
+[uuid(63aad0b8-7c24-40ff-85a8-640d944cc325)]
+interface ISwapChainPanelNative : IUnknown
+{
+    HRESULT SetSwapChain(IUnknown* swapChain);
+}
+
 // Enumerations
 
 // Windows.UI.Core.CoreProcessEventsOption (int32)

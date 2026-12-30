@@ -31,6 +31,7 @@ mod imp {
     use ferroui_platform_core::threading::{
         DispatcherImplEvent, IControlledDispatcherImpl, IDispatcherImpl,
         IDispatcherImplWithExplicitBackgroundProcessing, IDispatcherImplWithPendingInput, IDispatcherSignal,
+        IHostPumpedDispatcherImpl,
     };
     use ferroui_system::threading::CancellationToken;
     use std::cell::Cell;
@@ -229,6 +230,79 @@ mod imp {
 
         fn as_controlled(&self) -> Option<&dyn IControlledDispatcherImpl> {
             Some(self)
+        }
+
+        fn as_host_pumped(&self) -> Option<&dyn IHostPumpedDispatcherImpl> {
+            Some(self)
+        }
+    }
+
+    impl IHostPumpedDispatcherImpl for EpollDispatcherImpl {
+        fn pump(&self, timeout_ms: i64) {
+            let deadline = if timeout_ms > 0 {
+                Some(Instant::now() + Duration::from_millis(timeout_ms as u64))
+            } else {
+                None
+            };
+            let mut handled_any = false;
+            loop {
+                let now = self.clock.elapsed();
+                if self.next_timer.get().is_some_and(|next_timer| now > next_timer) {
+                    self.timer.raise();
+                    handled_any = true;
+                    continue;
+                }
+                if self.check_signaled() {
+                    handled_any = true;
+                    continue;
+                }
+                if self.input_provider.has_input() {
+                    self.input_provider.dispatch_next_input_event();
+                    handled_any = true;
+                    continue;
+                }
+                let trigger_bg = std::mem::take(&mut self.signal.lock().background_processing_requested);
+                if trigger_bg {
+                    self.ready_for_background_processing.raise();
+                    handled_any = true;
+                    continue;
+                }
+                if handled_any || timeout_ms <= 0 {
+                    break;
+                }
+                let remaining_ms = match deadline {
+                    Some(end) => {
+                        let rem = end.saturating_duration_since(Instant::now());
+                        if rem.is_zero() {
+                            break;
+                        }
+                        rem.as_millis().min(i32::MAX as u128) as i32
+                    }
+                    None => 0,
+                };
+                if let Some(next_timer) = self.next_timer.get() {
+                    if let Some(wait_for) = next_timer.checked_sub(now) {
+                        let (tv_sec, tv_nsec) = timer_value(wait_for);
+                        self.set_timer(tv_sec, tv_nsec);
+                    }
+                } else {
+                    self.set_timer(0, 0);
+                }
+                let mut ev = libc::epoll_event { events: 0, u64: 0 };
+                // SAFETY: `ev` is a valid epoll_event on the stack; `self.epoll` is owned for life.
+                let n = unsafe { libc::epoll_wait(self.epoll, &mut ev, 1, remaining_ms) };
+                Self::drain(self.sigread);
+                Self::drain(self.timerfd);
+                self.signal.lock().wakeup_requested = false;
+                if n <= 0 {
+                    break;
+                }
+                handled_any = true;
+            }
+        }
+
+        fn wait_handle(&self) -> Option<i64> {
+            Some(self.epoll as i64)
         }
     }
 

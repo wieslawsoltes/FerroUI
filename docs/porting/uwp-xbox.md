@@ -14,10 +14,10 @@ ProGPU), see [docs/gaming/xbox-gdk-and-consoles.md](../gaming/xbox-gdk-and-conso
 
 | Module | Path | Responsibility |
 | :--- | :--- | :--- |
-| Activation & view lifecycle | `framework_view.rs` | Initializes WinRT (`RoInitialize`), runs `CoreApplication.Run` with a Rust `IFrameworkViewSource` / `IFrameworkView`, manages `SetWindow`, `Load`, `Run`, `Suspending` (drop-safe `SuspensionDeferral`), `Resuming`, `Exiting`, and clean event unsubscription. |
+| Activation & view lifecycle | `framework_view.rs` | Initializes WinRT (`RoInitialize`), runs `CoreApplication.Run` with a Rust `IFrameworkViewSource` / `IFrameworkView`, sets `FERROUI_SHADER_CACHE_DIR` to `LocalCacheFolder` when unset, selects a `UwpSurfaceKind` (`AngleCoreWindow`, `CompositionSwapChainPanel`, `DirectCoreWindow`), manages `SetWindow`, `Load`, `Run`, `Suspending` (drop-safe `SuspensionDeferral`), `Resuming`, `Exiting`, and clean event unsubscription. |
 | UI dispatcher | `uwp_dispatcher_impl.rs` | `IDispatcherImpl` / `IControlledDispatcherImpl` / `IDispatcherImplWithPendingInput` over `CoreDispatcher.RunAsync` and `CreateThreadpoolTimer`, driving `ProcessEvents(ProcessOneAndAllPending)`. |
 | Platform & lifetime | `uwp_platform.rs` | Binds UWP services (`D3D11AngleWin32PlatformGraphics`, `UiThreadRenderTimer`, `KeyboardDevice`, `DefaultPlatformSettings`, hotkeys) and implements `UwpLifetime` (`ISingleViewApplicationLifetime`, `ISingleTopLevelApplicationLifetime`, `IControlledApplicationLifetime`). |
-| `CoreWindow` surface | `core_window_surface.rs` | Creates a flip-model DXGI swap chain on ANGLE's D3D11 device via `IDXGIFactory2::CreateSwapChainForCoreWindow` using `ferroui_win32::open_gl::angle::SwapChainGlSurface::with_swap_chain_factory`, tracks `WindowMetrics`, and calls `IDXGIDevice3::Trim` on suspend. |
+| `CoreWindow` & Composition surfaces | `core_window_surface.rs`, `composition_surface.rs` | Provides three XAML-free surface hosts: (1) `SwapChainGlSurface` over `CreateSwapChainForCoreWindow` for ANGLE/Skia, (2) `CompositionSwapChainPanelSurface` (`"SwapChainPanel"`) over `Windows.UI.Composition` (`Compositor` + `CreateTargetForCurrentView` + `SpriteVisual` + `ICompositorInterop::CreateCompositionSurfaceForSwapChain` + `ISwapChainPanelNative`) for ProGPU (`ferroui-progpu-rust` / `ferroui-progpu`), and (3) `CoreWindowNativeSurface` (`"CoreWindow"`) for Direct2D (`ferroui-direct2d`), plus `IDXGIDevice3::Trim` on suspend. |
 | Controller & keyboard input | `uwp_input.rs` | Routes `CoreWindow.KeyDown`/`KeyUp`, `CoreDispatcher.AcceleratorKeyActivated` (Alt/F10), and `CoreWindow.CharacterReceived` into FerroUI (`KeyDeviceType::Gamepad` / `KeyDeviceType::Keyboard`), drops `GamepadA` auto-repeats, and maps `GamepadView` to clean shutdown. |
 | Analog gamepad & vibration | `uwp_gamepad.rs`, `gamepad_state.rs` | Opt-in `Windows.Gaming.Input.Gamepad` polling (12.5 Hz resting idle timer, frame-rate while active), hotplug handling, and 4-channel vibration (grip + Xbox Impulse Triggers) with panic-safe motor stop. |
 | WinRT text input & OSK | `uwp_text_input.rs` | Bridges `ITextInputMethodImpl` to `Windows.UI.Text.Core.CoreTextEditContext` and exposes `Windows.UI.ViewManagement.InputPane` (`IInputPane`, `TryShow`/`TryHide`, `OccludedRect`) on `SwapChainTopLevelImpl`. |
@@ -27,9 +27,48 @@ ProGPU), see [docs/gaming/xbox-gdk-and-consoles.md](../gaming/xbox-gdk-and-conso
 
 ---
 
-## 2. Rendering & Public ANGLE Swap-Chain Surface
+## 2. Renderer Matrix & Surface Hosting on Retail Xbox Series X|S
 
-`ferroui-uwp` renders via **Skia (Ganesh, OpenGL ES)** on **ANGLE over Direct3D 11**:
+`ferroui-uwp` supports four FerroUI renderers on UWP / Xbox Series X|S (all XAML-free; select via
+`ferroui_uwp::run_app_with_surface(UwpSurfaceKind::..., ...)` or `ControlCatalog.Xbox` Cargo
+features):
+
+| Renderer | `ControlCatalog.Xbox` feature | Surface Kind & Descriptor | Presentation Path | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| **Skia + ANGLE (D3D11)** *(default)* | `angle` *(default)* | `UwpSurfaceKind::AngleCoreWindow` | `IDXGIFactory2::CreateSwapChainForCoreWindow` wrapped by ANGLE `SwapChainGlSurface` | Default production path; zero cold shader compile stall (~60 fps, ~140 MB on Home). |
+| **ProGPU Rust (`ferroui-progpu-rust`, DX12)** | `--no-default-features --features progpu-rust` | `UwpSurfaceKind::CompositionSwapChainPanel` (`"SwapChainPanel"`) | `wgpu::SurfaceTargetUnsafe::SwapChainPanel` → `Windows.UI.Composition` `SpriteVisual` (`ISwapChainPanelNative`) | Ships a bundled SM 5.1 DXBC AOT table (`ordinary-dx12-sm51.fdz`) + atomic disk cache in `ApplicationData.LocalCacheFolder` (`FERROUI_SHADER_CACHE_DIR`) using `wgpu::Features::PASSTHROUGH_SHADERS`, plus split `NativeVectorGradientBox.wgsl` and FXC-optimized WGSL shaders so first-frame startup avoids multi-second `d3dcompiler_47.dll` FXC stalls. |
+| **ProGPU C++ (`ferroui-progpu`, Dawn DX12)** | `--no-default-features --features progpu` | `UwpSurfaceKind::CompositionSwapChainPanel` (`"SwapChainPanel"`) | `WGPUSurfaceSourceSwapChainPanel` → `Windows.UI.Composition` `SpriteVisual` | Uses the same XAML-free `CompositionSwapChainPanel` host and split `NativeVectorGradientBox.wgsl` pipeline. |
+| **Direct2D (`ferroui-direct2d`, D3D11)** | `--no-default-features --features direct2d` | `UwpSurfaceKind::DirectCoreWindow` (`"CoreWindow"`) | `IDXGIFactory2::CreateSwapChainForCoreWindow` (`DXGI_ALPHA_MODE_IGNORE`, `DXGI_SCALING_STRETCH`) | Loads `dcomp.dll` dynamically (no hard `dcomp.dll` import in AppContainer), omits `IDCompositionTarget::SetRoot(nullptr)` on teardown (avoiding UWP/Xbox `0xC0000409` `STOWED_EXCEPTION` crashes), and falls back cleanly if `D3D11_CREATE_DEVICE_VIDEO_SUPPORT` is unavailable. |
+
+### XAML-free `Windows.UI.Composition` `SwapChainPanel` host (`composition_surface.rs`)
+
+Both `wgpu` (`SwapChainPanel`) and Dawn (`WGPUSurfaceSourceSwapChainPanel`) expect a COM pointer
+implementing `ISwapChainPanelNative` (`{63aad0b8-7c24-40ff-85a8-640d944cc325}`) without requiring
+XAML (`Windows.UI.Xaml`). `composition_surface.rs` activates `Windows.UI.Composition.Compositor`
+via `api-ms-win-core-winrt-l1-1-0!RoActivateInstance` (zero `combase.dll` import), binds
+`CreateTargetForCurrentView()` to a root `SpriteVisual` sized to `CoreWindow` DIPs, and implements
+`ISwapChainPanelNative::SetSwapChain` via `ICompositorInterop::CreateCompositionSurfaceForSwapChain`
++ `CreateSurfaceBrushWithSurface(Stretch::Fill)`. On drop it closes the target, sprite, and
+compositor via `IClosable::Close` **without** calling `target.SetRoot(nullptr)`.
+
+### DX12 SM 5.1 DXBC cache & AOT table (`LocalCacheFolder`)
+
+Xbox Dev Mode and Windows UWP run `wgpu` on DX12 via `d3dcompiler_47.dll` (FXC SM 5.1), where
+cold compilation of large shaders can otherwise take seconds per pipeline.
+`ferroui-uwp` sets `FERROUI_SHADER_CACHE_DIR` to `ApplicationData.Current.LocalCacheFolder`
+(`IApplicationData2::LocalCacheFolder`, falling back to `LocalFolder`) when unset, and
+`ferroui-progpu-rust` installs a `PASSTHROUGH_SHADERS` DXBC module factory (`dxbc_cache.rs`):
+
+1. Looks up the stage key `(shader_source_hash, entry_point, bind_group_layout_kind, sm51_options)`
+   in the bundled zlib-compressed AOT table `ordinary-dx12-sm51.fdz` (instant hit, zero FXC work).
+2. Falls back to an atomic disk cache in `FERROUI_SHADER_CACHE_DIR`.
+3. On a miss (e.g., custom shaders), compiles HLSL SM 5.1 via dynamic `d3dcompiler_47.dll!D3DCompile`,
+   caches the DXBC bytes atomically on disk, and hands them to `create_shader_module_passthrough`.
+   Set `FERROUI_SHADER_CACHE=off` to bypass both AOT and disk caching for diagnostics.
+
+### Public ANGLE Swap-Chain Surface (`AngleCoreWindow`)
+
+The default `ferroui-uwp` path renders via **Skia (Ganesh, OpenGL ES)** on **ANGLE over Direct3D 11**:
 
 1. `AngleWin32PlatformGraphicsFactory::try_create(None, None)` creates the D3D11 ANGLE platform
    graphics (Feature Level 11 on Xbox Series X|S).
@@ -116,15 +155,18 @@ On `CoreApplication.Suspending`:
 ## 5. Building, Packaging, and Auditing `ControlCatalog.Xbox`
 
 Because UWP executables run in an `AppContainer` without desktop DLLs (`opengl32.dll`, `gdi32.dll`,
-`d3d9.dll`, `usp10.dll`, `fontsub.dll`, desktop `vcruntime140.dll`), `ControlCatalog.Xbox`:
+`d3d9.dll`, `dcomp.dll`, `user32.dll`, `ole32.dll`, `oleaut32.dll`, `userenv.dll`, `usp10.dll`,
+`fontsub.dll`, desktop `vcruntime140.dll`), `ControlCatalog.Xbox`:
 
 1. Links the **static C runtime** (`-C target-feature=+crt-static`, `/MT`) and sets
    `FERROUI_PDFIUM_DOWNLOAD=0` (since prebuilt Windows PDFium archives link `/MD`).
 2. Passes `/APPCONTAINER`, `/DELAYLOAD:<dll>`, `/IGNORE:4199`, and `delayimp.lib` from
-   `samples/ControlCatalog.Xbox/uwp_link.rs`.
+   `samples/ControlCatalog.Xbox/uwp_link.rs` (including `user32.dll`, `ole32.dll`, `oleaut32.dll`,
+   `userenv.dll`, and `dcomp.dll` so non-ANGLE renderers such as `progpu-rust` and `direct2d` stay
+   AppContainer-clean).
 3. Disables desktop-only `WebView2` (`control-catalog` with `default-features = false`) and hides
    desktop-only catalog pages via `control_catalog::view_models::PageFilter`.
 4. Packages and signs an `.msix` with `scripts/uwp/package-uwp.ps1`, audits binary imports with
    `scripts/uwp/audit-imports.ps1`, and can be deployed to a retail Xbox Series X|S in Developer
-   Mode with `scripts/uwp/console/deploy-xbox.sh` or the manual `.github/workflows/xbox-uwp.yml`
-   workflow.
+   Mode with `scripts/uwp/console/deploy-xbox.sh` (`--app catalog`, `--app probe`, or
+   `--app renderers`) or the manual `.github/workflows/xbox-uwp.yml` workflow.

@@ -205,7 +205,17 @@ impl ActiveBackend {
     fn initialize_wayland() -> Result<Self> {
         #[cfg(all(feature = "wayland", target_os = "linux"))]
         {
-            let factory = ferroui_wayland::WaylandPlatform::new(ferroui_wayland::WaylandPlatformOptions::default())
+            #[allow(unused_mut)]
+            let mut opts = ferroui_wayland::WaylandPlatformOptions::default();
+            #[cfg(feature = "wayland-vulkan")]
+            {
+                opts.rendering_mode = vec![
+                    ferroui_wayland::WaylandRenderingMode::Vulkan,
+                    ferroui_wayland::WaylandRenderingMode::Egl,
+                    ferroui_wayland::WaylandRenderingMode::Software,
+                ];
+            }
+            let factory = ferroui_wayland::WaylandPlatform::new(opts)
                 .map_err(|e| WindowError::BackendInitFailed(e.to_string()))?;
             let platform: Rc<dyn IWindowingPlatform> = factory.clone();
             Ok(Self { kind: BackendKind::Wayland, platform, _keepalive: Some(factory) })
@@ -219,8 +229,19 @@ impl ActiveBackend {
     fn initialize_x11() -> Result<Self> {
         #[cfg(all(feature = "x11", target_os = "linux"))]
         {
-            let platform_impl = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                ferroui_x11::FerroX11Platform::initialize_standalone(ferroui_x11::X11PlatformOptions::default())
+            #[allow(unused_mut)]
+            let mut opts = ferroui_x11::X11PlatformOptions::default();
+            #[cfg(feature = "x11-vulkan")]
+            {
+                opts.rendering_mode = vec![
+                    ferroui_x11::X11RenderingMode::Vulkan,
+                    ferroui_x11::X11RenderingMode::Glx,
+                    ferroui_x11::X11RenderingMode::Egl,
+                    ferroui_x11::X11RenderingMode::Software,
+                ];
+            }
+            let platform_impl = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+                ferroui_x11::FerroX11Platform::initialize_standalone(opts)
             }))
             .map_err(|_| WindowError::BackendInitFailed("failed to initialize X11 display connection".to_string()))?;
             let platform: Rc<dyn IWindowingPlatform> = platform_impl.clone();
@@ -248,7 +269,17 @@ impl ActiveBackend {
     fn initialize_win32() -> Result<Self> {
         #[cfg(all(feature = "win32", windows))]
         {
-            let win32 = ferroui_win32::Win32Platform::new(ferroui_win32::Win32PlatformOptions::default());
+            #[allow(unused_mut)]
+            let mut opts = ferroui_win32::Win32PlatformOptions::default();
+            #[cfg(all(feature = "win32-vulkan", not(feature = "win32-native-d3d11")))]
+            {
+                opts.rendering_mode = vec![
+                    ferroui_win32::Win32RenderingMode::Vulkan,
+                    ferroui_win32::Win32RenderingMode::AngleEgl,
+                    ferroui_win32::Win32RenderingMode::Software,
+                ];
+            }
+            let win32 = ferroui_win32::Win32Platform::new(opts);
             let platform: Rc<dyn IWindowingPlatform> = win32.clone();
             Ok(Self { kind: BackendKind::Win32, platform, _keepalive: Some(win32) })
         }

@@ -42,12 +42,19 @@ theorem combined_span3_buffer_capacity_and_subslice_safe (cur req maxCap off len
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨FerroLean.Core.Models.FileInvariants.grow_cap_bounds hreq, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
-/-- `src/iOS/FerroUI.iOS/dispatcher_impl.rs` (L188-L203): dispatcher_impl.rs: bounded arithmetic / clamping preserves [lo, hi] containment, idempotence, and order monotonicity for all lo <= hi. -/
+/-- `src/iOS/FerroUI.iOS/dispatcher_impl.rs` (L188-L230): dispatcher_impl.rs: bounded arithmetic /
+    clamping preserves [lo, hi] containment, idempotence, order monotonicity, and non-negative
+    `CFRunLoopRunInMode` pump timeout clamping (`clampInt 0 2147483647`). -/
 theorem dispatcher_impl_bounded_clamp_order_safe (lo hi x y : Int) (h : lo ≤ hi) (hxy : x ≤ y) :
     (lo ≤ FerroLean.Core.Models.FileInvariants.clampInt lo hi x ∧ FerroLean.Core.Models.FileInvariants.clampInt lo hi x ≤ hi) ∧
     FerroLean.Core.Models.FileInvariants.clampInt lo hi (FerroLean.Core.Models.FileInvariants.clampInt lo hi x) = FerroLean.Core.Models.FileInvariants.clampInt lo hi x ∧
-    FerroLean.Core.Models.FileInvariants.clampInt lo hi x ≤ FerroLean.Core.Models.FileInvariants.clampInt lo hi y :=
-  ⟨FerroLean.Core.Models.FileInvariants.clamp_int_bounds h, FerroLean.Core.Models.FileInvariants.clamp_int_idempotent h, FerroLean.Core.Models.FileInvariants.clamp_int_mono h hxy⟩
+    FerroLean.Core.Models.FileInvariants.clampInt lo hi x ≤ FerroLean.Core.Models.FileInvariants.clampInt lo hi y ∧
+    (0 ≤ FerroLean.Core.Models.FileInvariants.clampInt 0 2147483647 x ∧
+     FerroLean.Core.Models.FileInvariants.clampInt 0 2147483647 x ≤ 2147483647) :=
+  ⟨FerroLean.Core.Models.FileInvariants.clamp_int_bounds h,
+   FerroLean.Core.Models.FileInvariants.clamp_int_idempotent h,
+   FerroLean.Core.Models.FileInvariants.clamp_int_mono h hxy,
+   FerroLean.Core.Models.FileInvariants.clamp_int_bounds (by omega)⟩
 
 /-- `src/iOS/FerroUI.iOS/display_link_timer.rs` (L31-L56): display_link_timer.rs (`LinkState` + 3 more): 4 distinct declared types satisfy PropSlot state-update & reset laws. -/
 theorem display_link_timer_link_state_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :

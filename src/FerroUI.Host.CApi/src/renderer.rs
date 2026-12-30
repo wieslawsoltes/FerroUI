@@ -97,6 +97,7 @@ impl HostRenderer {
             FERRO_HOST_REN_PROGPU => Self::create_progpu(),
             FERRO_HOST_REN_PROGPU_RUST => Self::create_progpu_rust(),
             FERRO_HOST_REN_SOFTWARE_HEADLESS => Self::create_software_headless(),
+            FERRO_HOST_REN_SKIA_GRAPHITE => Self::create_skia_graphite(_max_gpu_cache),
             _ => {
                 set_last_error(format!("unknown render backend id: {requested_backend}"));
                 Err(FERRO_HOST_ERR_INVALID_ARG)
@@ -107,13 +108,16 @@ impl HostRenderer {
     }
 
     fn create_auto(max_gpu_cache: u64) -> Result<Self, FerroHostStatus> {
-        if let Ok(env_val) = std::env::var("FERROUI_HOST_RENDER_BACKEND") {
+        if let Ok(env_val) = std::env::var("FERROUI_HOST_RENDER_BACKEND")
+            .or_else(|_| std::env::var("FERROUI_RENDER_BACKEND"))
+        {
             let norm = env_val.trim().to_ascii_lowercase().replace(['-', '_', '.'], "");
             let override_res = match norm.as_str() {
                 "vellocpu" | "software" | "headless" => Some(Self::create_vello_cpu()),
                 "vellohybrid" => Some(Self::create_vello_hybrid(max_gpu_cache)),
                 "vellogpu" => Some(Self::create_vello_gpu(max_gpu_cache)),
                 "skia" => Some(Self::create_skia(max_gpu_cache)),
+                "skiagraphite" | "graphite" => Some(Self::create_skia_graphite(max_gpu_cache)),
                 "direct2d" | "d2d" => Some(Self::create_direct2d()),
                 "quartz" => Some(Self::create_quartz()),
                 "progpu" => Some(Self::create_progpu()),
@@ -129,6 +133,15 @@ impl HostRenderer {
         {
             let _ = max_gpu_cache;
             return Self::create_direct2d();
+        }
+        #[cfg(all(
+            not(all(feature = "direct2d", windows)),
+            feature = "skia-graphite"
+        ))]
+        {
+            if ferroui_render::skia::SkiaPlatform::is_graphite_available() {
+                return Self::create_skia_graphite(max_gpu_cache);
+            }
         }
         #[cfg(all(
             not(all(feature = "direct2d", windows)),
@@ -163,6 +176,17 @@ impl HostRenderer {
             not(feature = "progpu-rust"),
             not(feature = "progpu"),
             not(all(feature = "quartz", any(target_os = "macos", target_os = "ios"))),
+            feature = "vello-hybrid"
+        ))]
+        {
+            return Self::create_vello_hybrid(max_gpu_cache);
+        }
+        #[cfg(all(
+            not(all(feature = "direct2d", windows)),
+            not(feature = "progpu-rust"),
+            not(feature = "progpu"),
+            not(all(feature = "quartz", any(target_os = "macos", target_os = "ios"))),
+            not(feature = "vello-hybrid"),
             feature = "vello-gpu"
         ))]
         {
@@ -173,6 +197,7 @@ impl HostRenderer {
             not(feature = "progpu-rust"),
             not(feature = "progpu"),
             not(all(feature = "quartz", any(target_os = "macos", target_os = "ios"))),
+            not(feature = "vello-hybrid"),
             not(feature = "vello-gpu"),
             feature = "skia"
         ))]
@@ -184,6 +209,7 @@ impl HostRenderer {
             not(feature = "progpu-rust"),
             not(feature = "progpu"),
             not(all(feature = "quartz", any(target_os = "macos", target_os = "ios"))),
+            not(feature = "vello-hybrid"),
             not(feature = "vello-gpu"),
             not(feature = "skia"),
             feature = "vello-cpu"
@@ -281,6 +307,33 @@ impl HostRenderer {
         {
             let _ = max_gpu_cache;
             set_last_error("Skia backend requires feature `skia`");
+            Err(FERRO_HOST_ERR_UNSUPPORTED)
+        }
+    }
+
+    fn create_skia_graphite(max_gpu_cache: u64) -> Result<Self, FerroHostStatus> {
+        #[cfg(feature = "skia-graphite")]
+        {
+            if !ferroui_render::skia::SkiaPlatform::is_graphite_available() {
+                set_last_error(
+                    "SkiaGraphite backend requires Graphite support (Metal on Apple, or `skia-graphite-vulkan` / `skia-graphite-dawn`)",
+                );
+                return Err(FERRO_HOST_ERR_UNSUPPORTED);
+            }
+            let mut opts = ferroui_render::skia::SkiaOptions::default();
+            opts.gpu_backend = ferroui_render::skia::SkiaGpuBackendPreference::Graphite;
+            if max_gpu_cache > 0 {
+                opts.max_gpu_resource_size_bytes = Some(max_gpu_cache.min(i64::MAX as u64) as i64);
+            }
+            Ok(Self {
+                renderer: attach_platform_graphics(Renderer::skia_graphite(opts)),
+                active_backend: FERRO_HOST_REN_SKIA_GRAPHITE,
+            })
+        }
+        #[cfg(not(feature = "skia-graphite"))]
+        {
+            let _ = max_gpu_cache;
+            set_last_error("SkiaGraphite backend requires feature `skia-graphite`");
             Err(FERRO_HOST_ERR_UNSUPPORTED)
         }
     }

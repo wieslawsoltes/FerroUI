@@ -13,6 +13,13 @@ const DELAY_LOADED: &[&str] = &[
     "dbghelp.dll",
     "dnsapi.dll",
     "setupapi.dll",
+    // Desktop Win32/COM libraries that wgpu/ProGPU/Direct2D crates may reference on unused desktop
+    // paths; delay-loading them avoids hard AppContainer import failures on retail Xbox Series X.
+    "user32.dll",
+    "ole32.dll",
+    "oleaut32.dll",
+    "userenv.dll",
+    "dcomp.dll",
 ];
 
 pub(crate) fn configure() {

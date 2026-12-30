@@ -31,6 +31,7 @@
 mod interop;
 
 mod app_data;
+mod composition_surface;
 mod core_window_surface;
 #[cfg(all(windows, feature = "debug-server"))]
 pub mod debug_server;
@@ -48,10 +49,13 @@ pub mod uwp_text_input;
 #[cfg(windows)]
 pub use app_data::{app_memory_usage, app_memory_usage_limit, log_app_memory};
 pub use app_data::{mebibytes, suggested_gpu_cache_bytes};
+pub use composition_surface::SWAP_CHAIN_PANEL_DESCRIPTOR;
+pub use core_window_surface::CORE_WINDOW_DESCRIPTOR;
 #[cfg(windows)]
 pub use core_window_surface::trim_graphics_device;
 #[cfg(windows)]
-pub use framework_view::{run_app, run_raw_app, RawWindow};
+pub use framework_view::{run_app, run_app_with_surface, run_raw_app, RawWindow};
+pub use framework_view::UwpSurfaceKind;
 pub use gamepad_state::{follow_active_gamepad, GamepadButtons, GamepadMotors, GamepadState};
 #[cfg(windows)]
 pub mod hdmi;
@@ -60,6 +64,12 @@ pub mod hdmi;
 #[cfg(windows)]
 pub fn local_state() -> Option<std::path::PathBuf> {
     app_data::local_folder()
+}
+
+/// The package's writable LocalCache directory (falling back to LocalState when unavailable).
+#[cfg(windows)]
+pub fn local_cache() -> Option<std::path::PathBuf> {
+    app_data::local_cache_folder().or_else(app_data::local_folder)
 }
 
 /// Writes an application message to the host's diagnostics log.

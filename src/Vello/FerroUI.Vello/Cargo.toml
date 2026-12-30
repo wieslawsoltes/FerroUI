@@ -76,7 +76,7 @@ x11-dl = { workspace = true, optional = true }
 wgpu = { workspace = true, optional = true, features = ["gles", "vulkan"] }
 
 [target.'cfg(windows)'.dependencies]
-wgpu = { workspace = true, optional = true, features = ["dx12", "gles"] }
+wgpu = { workspace = true, optional = true, features = ["dx12", "vulkan", "gles"] }
 # The import of shared frames on the Direct3D 12 device (#575, gpu/d3d12_external_objects.rs): the
 # bindings `wgpu` itself links.
 windows = { version = "=0.62.2", optional = true, features = ["Win32_Foundation", "Win32_Graphics_Direct3D12", "Win32_Graphics_Dxgi_Common"] }

@@ -173,4 +173,27 @@ theorem progpu_analytic_border_and_shared_path_batch_sound
   · unfold sharedPathBatchUploads
     split <;> omega
 
+/-- Models Windows `is_supported_window_descriptor` + non-zero handle guard (`window_surface.rs`):
+    descriptor tags `1 = HWND`, `2 = SwapChainPanel`, `0 / ≥ 3 = unsupported`. -/
+def windowsSurfaceHandleAccepted (descTag rawHandle : Nat) : Bool :=
+  (descTag == 1 || descTag == 2) && (rawHandle != 0)
+
+/-- **ProGPU Windows Surface Descriptor & SwapChainPanel Law (`window_surface.rs`)**:
+    Null handles (`0`) always fail closed, both `HWND` (`1`) and `SwapChainPanel` (`2`) are
+    accepted for any non-zero native pointer, and unsupported descriptors (`0` or `≥ 3`) are rejected. -/
+theorem progpu_windows_surface_descriptor_sound (descTag rawHandle : Nat) :
+    windowsSurfaceHandleAccepted descTag 0 = false ∧
+    windowsSurfaceHandleAccepted 1 (rawHandle + 1) = true ∧
+    windowsSurfaceHandleAccepted 2 (rawHandle + 1) = true ∧
+    windowsSurfaceHandleAccepted 0 rawHandle = false ∧
+    windowsSurfaceHandleAccepted (descTag + 3) rawHandle = false := by
+  refine ⟨by simp [windowsSurfaceHandleAccepted],
+    by simp [windowsSurfaceHandleAccepted],
+    by simp [windowsSurfaceHandleAccepted],
+    by simp [windowsSurfaceHandleAccepted], ?_⟩
+  unfold windowsSurfaceHandleAccepted
+  have h1 : (descTag + 3 == 1) = false := beq_false_of_ne (by omega)
+  have h2 : (descTag + 3 == 2) = false := beq_false_of_ne (by omega)
+  simp [h1, h2]
+
 end FerroLean.Src.ProGPU.FerroUIProGPU.Root

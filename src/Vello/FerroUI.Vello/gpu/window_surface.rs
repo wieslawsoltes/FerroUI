@@ -45,9 +45,9 @@ use wgpu::rwh;
 /// The kind of window handle a surface of `wgpu` is made from on this
 /// platform.
 #[cfg(target_os = "linux")]
-const WINDOW_HANDLE_DESCRIPTOR: &str = "XID";
+const WINDOW_HANDLE_DESCRIPTORS: &[&str] = &["XID", "wl_surface"];
 #[cfg(windows)]
-const WINDOW_HANDLE_DESCRIPTOR: &str = "HWND";
+const WINDOW_HANDLE_DESCRIPTORS: &[&str] = &["HWND"];
 
 /// The graphics API of the platform the device of the backend is made on
 /// first.
@@ -80,7 +80,62 @@ fn software_adapters_allowed() -> bool {
 fn native_handle(surface: &dyn IPlatformRenderSurface) -> Option<Rc<dyn INativePlatformHandleSurface>> {
     let kind = surface.try_get_surface_kind(TypeId::of::<dyn INativePlatformHandleSurface>())?;
     let handle = kind.downcast_ref::<Rc<dyn INativePlatformHandleSurface>>()?.clone();
-    (handle.handle_descriptor() == Some(WINDOW_HANDLE_DESCRIPTOR) && handle.handle() != 0).then_some(handle)
+    let desc = handle.handle_descriptor()?;
+    (WINDOW_HANDLE_DESCRIPTORS.contains(&desc) && handle.handle() != 0).then_some(handle)
+}
+
+fn select_window_surface(
+    surfaces: &[Arc<dyn IPlatformRenderSurface>],
+) -> Option<&Arc<dyn IPlatformRenderSurface>> {
+    // FerroUI.Wayland supplies configure-gated window surfaces alongside `WaylandPlatformHandle`.
+    // Only bind a raw wgpu surface directly to `wl_surface` when the caller supplied a standalone
+    // pre-configured external handle (single handle surface with no framebuffer surface).
+    let allow_raw_wayland =
+        surfaces.len() == 1 && surfaces.iter().all(|s| s.as_framebuffer_surface().is_none());
+    surfaces.iter().find(|surface| {
+        let Some(handle) = native_handle(&***surface) else {
+            return false;
+        };
+        if cfg!(target_os = "linux")
+            && handle.handle_descriptor() == Some("wl_surface")
+            && !allow_raw_wayland
+        {
+            return false;
+        }
+        true
+    })
+}
+
+/// Minimal marker graphics context used when `VelloSurfaceGpu` owns its own DX12/Vulkan
+/// `wgpu` device without a backing ANGLE/GL/Vulkan `IPlatformGraphicsContext`.
+pub(crate) struct StandaloneSurfaceGraphicsContext;
+
+struct NoopDisposable;
+
+impl ferroui_rendering_contracts::reactive::IDisposable for NoopDisposable {
+    fn dispose(&self) {}
+}
+
+impl ferroui_rendering_contracts::platform::IOptionalFeatureProvider for StandaloneSurfaceGraphicsContext {
+    fn try_get_feature(&self, _feature_type: TypeId) -> Option<Rc<dyn std::any::Any>> {
+        None
+    }
+}
+
+impl IPlatformGraphicsContext for StandaloneSurfaceGraphicsContext {
+    fn as_any(&self) -> &(dyn std::any::Any + 'static) {
+        self
+    }
+
+    fn is_lost(&self) -> bool {
+        false
+    }
+
+    fn ensure_current(&self) -> Rc<dyn ferroui_rendering_contracts::reactive::IDisposable> {
+        Rc::new(NoopDisposable)
+    }
+
+    fn dispose(&self) {}
 }
 
 /// A connection to the X server of the backend's own, for the surfaces of
@@ -162,7 +217,7 @@ pub struct VelloSurfaceGpu {
     /// [`VelloSurfaceRenderTarget::dispose`]).
     retired: RefCell<Vec<WindowSwapChain>>,
     #[cfg(target_os = "linux")]
-    x_connection: Arc<XConnection>,
+    x_connection: Option<Arc<XConnection>>,
     /// The import of DMA-BUF frames, on a device made with it (#575).
     #[cfg(target_os = "linux")]
     external_objects: Option<Rc<crate::gpu::dma_buf_external_objects::VelloDmaBufExternalObjectsFeature>>,
@@ -206,9 +261,12 @@ impl VelloSurfaceGpu {
     /// (`gl_context_gpu.rs`).
     pub fn new(context: Rc<dyn IPlatformGraphicsContext>, backends: wgpu::Backends) -> Result<Rc<Self>, VelloWgpuDeviceError> {
         #[cfg(target_os = "linux")]
-        let x_connection = Arc::new(XConnection::open().map_err(unavailable)?);
+        let x_connection = XConnection::open().ok().map(Arc::new);
         #[cfg(target_os = "linux")]
-        let descriptor = wgpu::InstanceDescriptor::new_with_display_handle(Box::new(XDisplayHandle(x_connection.clone())));
+        let descriptor = match &x_connection {
+            Some(conn) => wgpu::InstanceDescriptor::new_with_display_handle(Box::new(XDisplayHandle(conn.clone()))),
+            None => wgpu::InstanceDescriptor::new_without_display_handle(),
+        };
         #[cfg(windows)]
         let descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
@@ -284,6 +342,11 @@ impl VelloSurfaceGpu {
         }))
     }
 
+    /// Creates a `VelloSurfaceGpu` without requiring an existing platform graphics context.
+    pub fn new_standalone(backends: wgpu::Backends) -> Result<Rc<Self>, VelloWgpuDeviceError> {
+        Self::new(Rc::new(StandaloneSurfaceGraphicsContext), backends)
+    }
+
     /// Makes a surface of `wgpu` for the window of a handle.
     fn create_surface(&self, handle: &dyn INativePlatformHandleSurface) -> Result<wgpu::Surface<'static>, String> {
         let (display, window) = self.raw_handles(handle)?;
@@ -307,7 +370,19 @@ impl VelloSurfaceGpu {
         &self,
         handle: &dyn INativePlatformHandleSurface,
     ) -> Result<(rwh::RawDisplayHandle, rwh::RawWindowHandle), String> {
-        let connection = &self.x_connection;
+        if handle.handle_descriptor() == Some("wl_surface") {
+            let display = handle
+                .raw_display_handle()
+                .ok_or_else(|| "Wayland surface has no wl_display handle".to_string())?;
+            let window = handle
+                .raw_window_handle()
+                .ok_or_else(|| "Wayland surface has no wl_surface handle".to_string())?;
+            return Ok((display, window));
+        }
+        let connection = self
+            .x_connection
+            .as_ref()
+            .ok_or_else(|| "no X11 display connection available for XID window handle".to_string())?;
         let display = rwh::XlibDisplayHandle::new(Some(connection.display.cast()), connection.screen);
         let window = rwh::XlibWindowHandle::new(handle.handle() as std::os::raw::c_ulong);
         Ok((rwh::RawDisplayHandle::Xlib(display), rwh::RawWindowHandle::Xlib(window)))
@@ -354,12 +429,12 @@ impl IVelloGpu for VelloSurfaceGpu {
         surfaces: &[Arc<dyn IPlatformRenderSurface>],
         rendering_modes: &[VelloRenderingMode],
     ) -> Option<Rc<dyn IRenderTarget>> {
-        let surface = surfaces.iter().find(|surface| native_handle(&***surface).is_some())?;
+        let surface = select_window_surface(surfaces)?;
         Some(Rc::new(VelloSurfaceRenderTarget::new(self, surface.clone(), rendering_modes.to_vec())))
     }
 
     fn is_ready_to_create_render_target(&self, surfaces: &[Arc<dyn IPlatformRenderSurface>]) -> bool {
-        surfaces.iter().find(|surface| native_handle(&***surface).is_some()).is_some_and(|surface| surface.is_ready())
+        select_window_surface(surfaces).is_some_and(|surface| surface.is_ready())
     }
 
     fn dispose(&self) {

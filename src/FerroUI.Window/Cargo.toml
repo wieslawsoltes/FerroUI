@@ -22,10 +22,26 @@ native = ["wayland", "x11", "macos", "win32", "ios", "android", "browser"]
 macos = ["dep:ferroui-native"]
 # Enable the Win32 windowing backend on Windows.
 win32 = ["dep:ferroui-win32"]
+# Enable Win32 Vulkan platform graphics (required for Skia Graphite Vulkan on Windows).
+win32-vulkan = ["win32", "ferroui-win32?/vulkan"]
+# Enable Win32 ANGLE EGL platform graphics.
+win32-angle = ["win32", "ferroui-win32?/angle"]
+# Enable Win32 Dawn WebGPU platform graphics.
+win32-dawn = ["win32", "ferroui-win32?/dawn"]
+# Enable Win32 native D3D11 window mode (WS_EX_NOREDIRECTIONBITMAP for Direct2D-only hosts).
+win32-native-d3d11 = ["win32", "ferroui-win32?/native-d3d11"]
 # Enable the Wayland windowing backend on Linux (zero X11 dependency).
 wayland = ["dep:ferroui-wayland"]
+# Prefer Wayland Vulkan platform graphics (enables Skia Graphite Vulkan on Wayland).
+wayland-vulkan = ["wayland"]
+# Enable Wayland Dawn WebGPU platform graphics.
+wayland-dawn = ["wayland", "ferroui-wayland?/dawn"]
 # Enable the X11 windowing backend on Linux.
 x11 = ["dep:ferroui-x11"]
+# Prefer X11 Vulkan platform graphics (enables Skia Graphite Vulkan on X11).
+x11-vulkan = ["x11"]
+# Enable X11 Dawn WebGPU platform graphics.
+x11-dawn = ["x11", "ferroui-x11?/dawn"]
 # Enable the Linux DRM/KMS & fbdev framebuffer backend on Linux.
 linuxframebuffer = ["dep:ferroui-linuxframebuffer"]
 # Enable the iOS UIKit windowing backend on iOS.

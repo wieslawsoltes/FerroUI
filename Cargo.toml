@@ -731,6 +731,7 @@ wgpu = { version = "=30.0.1", default-features = false, features = ["std", "wgsl
 # wgpu 31 for the pure-Rust ProGPU backend (`ferroui-progpu-rust` and `progpu`, including
 # wgpu 31 ray tracing pipelines and hardware ray queries), kept independent of `vello`'s wgpu 30 pin.
 wgpu31 = { package = "wgpu", version = "=31.0.1", default-features = false, features = ["std", "wgsl", "metal"] }
+naga31 = { package = "naga", version = "=31.0.1", default-features = false }
 # The shader translator of `wgpu`, at its version: `ferroui-build` translates the WGSL of the runtime
 # shader effects to GLSL ES 3.0 for WebGL2 at build time (its features `wgsl-in` and `glsl-out`).
 naga = { version = "=30.0.1", default-features = false }

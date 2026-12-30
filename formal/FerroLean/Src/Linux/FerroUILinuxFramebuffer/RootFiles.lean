@@ -19,12 +19,19 @@ theorem drm_output_options_color_premul8_bounds (c a : Nat) (hc : c ≤ 255) (ha
     FerroLean.Core.Models.FileInvariants.premul8 c a ≤ a ∧ FerroLean.Core.Models.FileInvariants.premul8 c a ≤ c ∧ FerroLean.Core.Models.FileInvariants.premul8 c a ≤ 255 :=
   FerroLean.Core.Models.FileInvariants.premul8_bounds hc ha
 
-/-- `src/Linux/FerroUI.LinuxFramebuffer/epoll_dispatcher_impl.rs` (L284-L299): epoll_dispatcher_impl.rs: bounded arithmetic / clamping preserves [lo, hi] containment, idempotence, and order monotonicity for all lo <= hi. -/
+/-- `src/Linux/FerroUI.LinuxFramebuffer/epoll_dispatcher_impl.rs` (L284-L320): epoll_dispatcher_impl.rs:
+    bounded arithmetic / clamping preserves [lo, hi] containment, idempotence, order monotonicity,
+    and host-pumped `epoll_wait` timeout non-negativity (`clampInt 0 2147483647`). -/
 theorem epoll_dispatcher_impl_bounded_clamp_order_safe (lo hi x y : Int) (h : lo ≤ hi) (hxy : x ≤ y) :
     (lo ≤ FerroLean.Core.Models.FileInvariants.clampInt lo hi x ∧ FerroLean.Core.Models.FileInvariants.clampInt lo hi x ≤ hi) ∧
     FerroLean.Core.Models.FileInvariants.clampInt lo hi (FerroLean.Core.Models.FileInvariants.clampInt lo hi x) = FerroLean.Core.Models.FileInvariants.clampInt lo hi x ∧
-    FerroLean.Core.Models.FileInvariants.clampInt lo hi x ≤ FerroLean.Core.Models.FileInvariants.clampInt lo hi y :=
-  ⟨FerroLean.Core.Models.FileInvariants.clamp_int_bounds h, FerroLean.Core.Models.FileInvariants.clamp_int_idempotent h, FerroLean.Core.Models.FileInvariants.clamp_int_mono h hxy⟩
+    FerroLean.Core.Models.FileInvariants.clampInt lo hi x ≤ FerroLean.Core.Models.FileInvariants.clampInt lo hi y ∧
+    (0 ≤ FerroLean.Core.Models.FileInvariants.clampInt 0 2147483647 x ∧
+     FerroLean.Core.Models.FileInvariants.clampInt 0 2147483647 x ≤ 2147483647) :=
+  ⟨FerroLean.Core.Models.FileInvariants.clamp_int_bounds h,
+   FerroLean.Core.Models.FileInvariants.clamp_int_idempotent h,
+   FerroLean.Core.Models.FileInvariants.clamp_int_mono h hxy,
+   FerroLean.Core.Models.FileInvariants.clamp_int_bounds (by omega)⟩
 
 /-- `src/Linux/FerroUI.LinuxFramebuffer/framebuffer_toplevel_impl.rs` (L12-L32): framebuffer_toplevel_impl.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
 theorem framebuffer_toplevel_impl_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :

@@ -26,12 +26,39 @@
 //! no state: the state of the view is a thread-local value of the thread of
 //! the view, which a callback on another thread does not see.
 
+/// Presentation surface mode used by the UWP `CoreWindow` host.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UwpSurfaceKind {
+    /// Flip-model `CreateSwapChainForCoreWindow` wrapped by ANGLE (`SwapChainGlSurface`) for Skia.
+    AngleCoreWindow,
+    /// XAML-free `Windows.UI.Composition` `ISwapChainPanelNative` surface (`"SwapChainPanel"`) for
+    /// Direct3D 12 WebGPU renderers (`ferroui-progpu-rust`, `ferroui-progpu`).
+    CompositionSwapChainPanel,
+    /// Direct `CoreWindow` native handle surface (`"CoreWindow"`) for Direct3D 11 / Direct2D
+    /// (`ferroui-direct2d`) via `IDXGIFactory2::CreateSwapChainForCoreWindow`.
+    DirectCoreWindow,
+}
+
+impl UwpSurfaceKind {
+    /// Default presentation surface for the crate's active compile-time features.
+    pub const fn default_for_build() -> Self {
+        #[cfg(feature = "angle")]
+        {
+            Self::AngleCoreWindow
+        }
+        #[cfg(not(feature = "angle"))]
+        {
+            Self::CompositionSwapChainPanel
+        }
+    }
+}
+
 #[cfg(all(windows, feature = "debug-server"))]
 pub(crate) use imp::run_on_ui_thread;
 #[cfg(windows)]
 pub(crate) use imp::{cleanup_raw, is_ui_thread, poll_gamepads, queue_gamepad_refresh};
 #[cfg(windows)]
-pub use imp::{run_app, run_raw_app, RawWindow};
+pub use imp::{run_app, run_app_with_surface, run_raw_app, RawWindow};
 
 /// Completes a suspension deferral even if the work is dropped or unwinds.
 #[cfg(any(windows, test))]
@@ -55,9 +82,10 @@ impl<F: FnOnce()> Drop for SuspensionDeferral<F> {
 
 #[cfg(windows)]
 mod imp {
-    use super::SuspensionDeferral;
+    use super::{SuspensionDeferral, UwpSurfaceKind};
     use crate::app_data;
-    use crate::core_window_surface::{self, WindowMetrics};
+    use crate::composition_surface::CompositionSwapChainPanelHost;
+    use crate::core_window_surface::{self, CoreWindowNativeSurface, WindowMetrics};
     use crate::interop::delegates::*;
     use crate::interop::win_rt::{borrowed_string, factory, flag, to_abi, AgileComPtr};
     use crate::interop::*;
@@ -73,6 +101,7 @@ mod imp {
     };
     use ferroui_controls::{AppBuilder, Application};
     use ferroui_microcom::{make_com_with, ComPtr, HResult, IUnknown, Interface, InterfaceEntry};
+    use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
     use ferroui_win32::open_gl::angle::SwapChainGlSurface;
     use ferroui_win32::SwapChainTopLevelImpl;
     use std::cell::{Cell, RefCell};
@@ -105,6 +134,7 @@ mod imp {
     /// called on the thread of the view. A plain function, so that the main
     /// thread can hand it to that thread.
     static CREATE_APP_BUILDER: OnceLock<fn() -> AppBuilder> = OnceLock::new();
+    static SURFACE_KIND: OnceLock<UwpSurfaceKind> = OnceLock::new();
 
     static RUN_RAW: OnceLock<fn(RawWindow) -> Result<(), HResult>> = OnceLock::new();
 
@@ -178,13 +208,44 @@ mod imp {
         UI_THREAD.get() == Some(&thread::current().id())
     }
 
+    /// Active presentation surface backing `SwapChainTopLevelImpl`.
+    enum HostSurface {
+        Angle(Arc<SwapChainGlSurface>),
+        Composition(CompositionSwapChainPanelHost),
+        CoreWindow(Arc<CoreWindowNativeSurface>),
+    }
+
+    impl HostSurface {
+        fn platform_surface(&self) -> Arc<dyn IPlatformRenderSurface> {
+            match self {
+                HostSurface::Angle(surface) => surface.clone(),
+                HostSurface::Composition(host) => host.surface(),
+                HostSurface::CoreWindow(surface) => surface.clone(),
+            }
+        }
+
+        fn resize(&self, width: f32, height: f32) {
+            if let HostSurface::Composition(host) = self {
+                host.resize(width, height);
+            }
+        }
+
+        fn dispose(&self) {
+            match self {
+                HostSurface::Angle(surface) => surface.dispose_swap_chain(),
+                HostSurface::Composition(host) => host.dispose(),
+                HostSurface::CoreWindow(surface) => surface.invalidate(),
+            }
+        }
+    }
+
     /// The state of the view, on the thread of the view.
     struct Host {
         window: RefCell<Option<Rc<ComPtr<ICoreWindow>>>>,
         dispatcher: RefCell<Option<ComPtr<ICoreDispatcher>>>,
         display_information: RefCell<Option<ComPtr<IDisplayInformation>>>,
         metrics: Arc<WindowMetrics>,
-        surface: RefCell<Option<Arc<SwapChainGlSurface>>>,
+        surface: RefCell<Option<HostSurface>>,
         input_pane: RefCell<Option<Rc<UwpInputPane>>>,
         text_input: RefCell<Option<Rc<UwpTextInputMethod>>>,
         pending_high_surrogate: Cell<Option<u16>>,
@@ -238,8 +299,34 @@ mod imp {
     /// (`ISingleViewApplicationLifetime::set_main_view`) when the
     /// framework's initialisation completes.
     pub fn run_app(create_app_builder: fn() -> AppBuilder) -> ! {
+        run_app_with_surface(UwpSurfaceKind::default_for_build(), create_app_builder)
+    }
+
+    /// Runs the application using an explicit presentation surface mode (`AngleCoreWindow`,
+    /// `CompositionSwapChainPanel` for ProGPU D3D12, or `DirectCoreWindow` for Direct2D).
+    pub fn run_app_with_surface(
+        surface: UwpSurfaceKind,
+        create_app_builder: fn() -> AppBuilder,
+    ) -> ! {
+        let _ = SURFACE_KIND.set(surface);
         let _ = CREATE_APP_BUILDER.set(create_app_builder);
         run_core()
+    }
+
+    fn configure_shader_cache_dir() {
+        if std::env::var_os("FERROUI_SHADER_CACHE_DIR").is_some() {
+            return;
+        }
+        let Some(cache_dir) = app_data::local_cache_folder().or_else(app_data::local_folder) else {
+            return;
+        };
+        // SAFETY: called once on the main thread during `run_core` before `CoreApplication.Run`
+        // spawns view or renderer worker threads.
+        unsafe { std::env::set_var("FERROUI_SHADER_CACHE_DIR", &cache_dir) };
+        uwp_log::info(&format!(
+            "configured FERROUI_SHADER_CACHE_DIR={}",
+            cache_dir.display()
+        ));
     }
 
     fn run_core() -> ! {
@@ -258,6 +345,7 @@ mod imp {
                 uwp_log::no_file();
             }
         }
+        configure_shader_cache_dir();
         app_data::log_app_memory("startup");
 
         let result = (|| -> Result<(), HResult> {
@@ -742,8 +830,27 @@ mod imp {
             let create_app_builder = *CREATE_APP_BUILDER.get().ok_or(HResult::POINTER)?;
 
             let metrics = self.metrics.clone();
-            let surface = core_window_surface::create_surface(metrics.clone());
-            *self.surface.borrow_mut() = Some(surface.clone());
+            let surface_kind = SURFACE_KIND
+                .get()
+                .copied()
+                .unwrap_or_else(UwpSurfaceKind::default_for_build);
+            let host_surface = match surface_kind {
+                UwpSurfaceKind::AngleCoreWindow => {
+                    HostSurface::Angle(core_window_surface::create_surface(metrics.clone()))
+                }
+                UwpSurfaceKind::CompositionSwapChainPanel => {
+                    HostSurface::Composition(CompositionSwapChainPanelHost::create(metrics.clone())?)
+                }
+                UwpSurfaceKind::DirectCoreWindow => {
+                    let window = self.window().ok_or(HResult::POINTER)?;
+                    HostSurface::CoreWindow(core_window_surface::create_core_window_native_surface(
+                        &window,
+                        metrics.clone(),
+                    ))
+                }
+            };
+            let surface = host_surface.platform_surface();
+            *self.surface.borrow_mut() = Some(host_surface);
             let host_weak = Rc::downgrade(self);
             let lifetime = UwpLifetime::new(Box::new(move || {
                 let top_level_impl = SwapChainTopLevelImpl::new(surface.clone());
@@ -851,7 +958,7 @@ mod imp {
                 self.unsubscribe_events();
                 lifetime.tear_down();
                 if let Some(surface) = self.surface.borrow_mut().take() {
-                    surface.dispose_swap_chain();
+                    surface.dispose();
                 }
                 core_window_surface::set_window(None);
             }));
@@ -909,6 +1016,9 @@ mod imp {
             };
             self.metrics
                 .set_size(f64::from(size.width), f64::from(size.height));
+            if let Some(surface) = self.surface.borrow().as_ref() {
+                surface.resize(size.width, size.height);
+            }
             let (pixel_width, pixel_height) = self.metrics.pixel_size();
             uwp_log::info(&format!(
                 "CoreWindow.SizeChanged: {} x {} effective pixels, {pixel_width} x {pixel_height} pixels",

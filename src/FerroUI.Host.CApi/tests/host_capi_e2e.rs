@@ -1170,3 +1170,134 @@ fn additive_scene_opcodes_hierarchical_group_opacity_and_rotation_scale() {
     (api.release_any)(comp_h);
     (api.release_any)(ren_h);
 }
+
+#[test]
+fn fused_submit_render_polyline_batch_destroy_and_raw_handle_validation() {
+    let _guard = lock_test();
+    let api = unsafe { &*ferro_host_get_api(FERRO_HOST_ABI_VERSION) };
+    assert!(api.struct_size as usize >= size_of::<FerroHostApi>());
+
+    let mut ren_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.renderer_create)(FERRO_HOST_REN_VELLO_CPU, ptr::null(), &mut ren_h) },
+        FERRO_HOST_OK
+    );
+    let mut comp_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.compositor_create)(ren_h, ptr::null(), &mut comp_h) },
+        FERRO_HOST_OK
+    );
+    let mut target_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.target_create_offscreen)(comp_h, 160, 120, 1.0, &mut target_h) },
+        FERRO_HOST_OK
+    );
+
+    // Build a ring containing a solid visual + a polyline draw command (both 2-pt line and 4-pt polyline).
+    let mut ring = TestSceneRing::new();
+    ring.set_clear_color(pack_rgba8(10, 12, 16, 255))
+        .create_visual(1, FERRO_HOST_VISUAL_CONTAINER)
+        .set_root(1)
+        .set_bounds(1, 0.0, 0.0, 160.0, 120.0)
+        .create_visual(2, FERRO_HOST_VISUAL_DRAW_LIST)
+        .set_bounds(2, 0.0, 0.0, 160.0, 120.0)
+        .add_child(1, 2, 0)
+        .begin_draw_list(2);
+
+    // 4-point horizontal-ish zigzag polyline in bright cyan (stroke_w = 6.0).
+    let pts: [f32; 8] = [10.0, 40.0, 60.0, 40.0, 110.0, 40.0, 150.0, 40.0];
+    ring.begin_cmd(OP_DRAW_POLYLINE, 16 + pts.len() * 4);
+    ring.push_u32(pack_rgba8(0, 240, 255, 255));
+    ring.push_f32(6.0);
+    ring.push_u32(1 | (2 << 2)); // round cap, round join, open
+    ring.push_u32(4);
+    for p in pts {
+        ring.push_f32(p);
+    }
+
+    // 2-point fast-path line in bright yellow at y=80.
+    let seg: [f32; 4] = [20.0, 80.0, 140.0, 80.0];
+    ring.begin_cmd(OP_DRAW_POLYLINE, 16 + seg.len() * 4);
+    ring.push_u32(pack_rgba8(255, 230, 0, 255));
+    ring.push_f32(6.0);
+    ring.push_u32(0);
+    ring.push_u32(2);
+    for p in seg {
+        ring.push_f32(p);
+    }
+
+    ring.end_draw_list();
+    let bytes = ring.finish();
+
+    // Fused single-crossing submit + render.
+    let mut stats = FerroHostFrameStats::default();
+    assert_eq!(
+        unsafe {
+            (api.compositor_submit_and_render_ring)(
+                comp_h,
+                target_h,
+                bytes.as_ptr(),
+                bytes.len() as u32,
+                0.016,
+                &mut stats,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    assert!(stats.visuals_rendered >= 1);
+    assert!(stats.draw_ops_executed >= 2);
+
+    let mut pixels = vec![0u8; 160 * 120 * 4];
+    let (mut w, mut h, mut stride) = (0, 0, 0);
+    assert_eq!(
+        unsafe {
+            (api.target_read_pixels_rgba)(
+                target_h,
+                pixels.as_mut_ptr(),
+                pixels.len() as u32,
+                &mut w,
+                &mut h,
+                &mut stride,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    // Cyan polyline at (80, 40)
+    let cyan = pixel_at(&pixels, stride, 80, 40);
+    assert!(cyan[1] > 200 && cyan[2] > 200, "expected cyan polyline pixel, got {cyan:?}");
+    // Yellow 2-point line at (80, 80)
+    let yellow = pixel_at(&pixels, stride, 80, 80);
+    assert!(yellow[0] > 200 && yellow[1] > 180, "expected yellow line pixel, got {yellow:?}");
+
+    // Validate `target_create_for_raw_handle` rejects null/empty handles cleanly.
+    let empty_raw = FerroHostRawHandles::default();
+    let mut bad_target = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.target_create_for_raw_handle)(comp_h, &empty_raw, 100, 100, 1.0, &mut bad_target) },
+        FERRO_HOST_ERR_INVALID_ARG
+    );
+
+    // Validate `destroy_batch` releases multiple handles in a single call.
+    let mut bmp_a = FERRO_HOST_HANDLE_NULL;
+    let mut bmp_b = FERRO_HOST_HANDLE_NULL;
+    let px4 = [255u8; 16];
+    assert_eq!(
+        unsafe { (api.bitmap_create_rgba)(ren_h, 2, 2, 8, px4.as_ptr(), 16, &mut bmp_a) },
+        FERRO_HOST_OK
+    );
+    assert_eq!(
+        unsafe { (api.bitmap_create_rgba)(ren_h, 2, 2, 8, px4.as_ptr(), 16, &mut bmp_b) },
+        FERRO_HOST_OK
+    );
+    let batch = [bmp_a, bmp_b, target_h, comp_h, ren_h];
+    assert_eq!(
+        unsafe { (api.destroy_batch)(batch.as_ptr(), batch.len() as u32) },
+        FERRO_HOST_OK
+    );
+    // Double-check handles are invalidated after batch destroy.
+    let (mut bw, mut bh) = (0u32, 0u32);
+    assert_eq!(
+        unsafe { (api.bitmap_get_size)(bmp_a, &mut bw, &mut bh) },
+        FERRO_HOST_ERR_INVALID_HANDLE
+    );
+}
