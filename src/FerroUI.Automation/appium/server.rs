@@ -1017,15 +1017,26 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
                 .and_then(Value::as_str)
                 .ok_or_else(|| AutomationError::invalid_input("POST /url requires string `url`"))?;
             sess.current_url = url.to_owned();
-            // Support FerroUI catalog/app routes like `ferroui://page/Buttons` or bare page header.
+            // Support FerroUI app routes (`ferroui://tab/...`, `ferroui://page/...`, or bare header)
+            // consistently with W3C WebDriver BiDi `browsingContext.navigate`.
             let target = url
                 .strip_prefix("ferroui://page/")
+                .or_else(|| url.strip_prefix("ferroui://tab/"))
                 .or_else(|| url.strip_prefix("ferroui://"))
                 .unwrap_or(url);
-            let _ = sess.driver.send(Command::InvokeAction {
-                name: "catalog.navigate".to_owned(),
-                args: json!({ "header": target }),
-            });
+            if sess
+                .driver
+                .send(Command::InvokeAction {
+                    name: "ferroui.navigate".to_owned(),
+                    args: json!({ "url": url, "header": target }),
+                })
+                .is_err()
+            {
+                let _ = sess.driver.send(Command::InvokeAction {
+                    name: "catalog.navigate".to_owned(),
+                    args: json!({ "header": target, "url": url }),
+                });
+            }
             sess.pump();
             sess.maybe_record_frame(Some(&format!("Navigate: {target}")));
             Ok(HttpResponse::ok(Value::Null))

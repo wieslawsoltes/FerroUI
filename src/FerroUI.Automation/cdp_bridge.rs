@@ -2896,8 +2896,17 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
             }
           }
         } else if (spec.tag === 'input' || spec.tag === 'textarea') {
-          const val = n.value !== null && n.value !== undefined ? String(n.value) : (n.text || '');
-          if (el.value !== val) el.value = val;
+          if (spec.inputType === 'password') {
+            // Non-empty passwords are redacted (`value` omitted) in FerroUI.getSnapshot;
+            // preserve the client-entered value and only apply explicit clears (`value === ''`).
+            if (n.value !== null && n.value !== undefined) {
+              const val = String(n.value);
+              if (el.value !== val) el.value = val;
+            }
+          } else {
+            const val = n.value !== null && n.value !== undefined ? String(n.value) : (n.text || '');
+            if (el.value !== val) el.value = val;
+          }
           el.readOnly = Boolean(n.readOnly);
           if (n.placeholder) el.placeholder = n.placeholder;
           else if (el.placeholder) el.removeAttribute('placeholder');
