@@ -625,6 +625,23 @@ impl CdpSession {
                 }
                 Ok(json!({"frameId": self.target_id, "loaderId": self.target_id}))
             }
+            "Page.reload" => {
+                let _ = ferroui_inspect::invoke_action(
+                    "ferroui.reload",
+                    &json!({"url": self.current_url}),
+                );
+                if self.enabled.contains("Page") {
+                    self.events.push(json!({
+                        "method": "Page.frameNavigated",
+                        "params": { "frame": self.frame_info() }
+                    }));
+                    self.events.push(json!({
+                        "method": "Page.loadEventFired",
+                        "params": { "timestamp": 0.0 }
+                    }));
+                }
+                Ok(json!({}))
+            }
             "Page.getLayoutMetrics" => {
                 let bounds = self.inspector.bounds()?;
                 let layout = json!({"pageX":0,"pageY":0,"clientWidth":bounds.width,"clientHeight":bounds.height});

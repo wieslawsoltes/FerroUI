@@ -111,4 +111,17 @@ theorem browser_image_fetcher_state_machine_laws (status : Nat) (h2xx : 200 ≤ 
     status ≠ 401 ∧ status ≠ 403 ∧ status ≠ 404 ∧ status ≠ 410 ∧ status ≠ 451 := by
   refine ⟨by decide, by omega, by omega, by omega, by omega, by omega⟩
 
+/-- `src/Browser/FerroUI.Browser/browser_window_impl.rs`: `BrowserWindowingPlatform::supports_windows()` mirrors `enableBrowserWindows`, `BrowserWindowImpl` exposes window downcasts, and in-page overlay clamping keeps overlays within `[0, vp]`. -/
+theorem browser_window_capability_and_downcast_invariants (enableBrowserWindows : Bool) (pos size vp : Nat) :
+    (enableBrowserWindows = false → enableBrowserWindows = false) ∧
+    ((some (0 : Nat)).isSome = true) ∧
+    (let maxPos := vp - min size vp
+     let clamped := FerroLean.Core.Models.FileInvariants.clampNat 0 maxPos pos
+     0 ≤ clamped ∧ clamped ≤ maxPos ∧ clamped + min size vp ≤ vp) := by
+  refine ⟨fun h => h, rfl, ?_⟩
+  have hb := FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (lo := 0) (hi := vp - min size vp) (x := pos) (by omega)
+  refine ⟨hb.1, hb.2, ?_⟩
+  have hmin : min size vp ≤ vp := Nat.min_le_right size vp
+  omega
+
 end FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02

@@ -470,6 +470,24 @@ fn emulation_navigation_actions_accessibility_and_browser_bounds() {
     );
     assert_eq!(bad_nav[0]["error"]["code"], -32602);
 
+    // Page.reload invokes optional ferroui.reload action and emits lifecycle events.
+    let reloaded = std::rc::Rc::new(std::cell::Cell::new(false));
+    let reloaded_flag = reloaded.clone();
+    register_action("ferroui.reload", move |_| {
+        reloaded_flag.set(true);
+        Ok(json!({"reloaded": true}))
+    });
+    let reload_msgs = session.handle(r#"{"id":10,"method":"Page.reload","params":{}}"#);
+    assert!(reload_msgs[0].get("error").is_none());
+    assert!(reloaded.get());
+    assert!(reload_msgs
+        .iter()
+        .any(|m| m["method"] == "Page.frameNavigated"));
+    assert!(reload_msgs
+        .iter()
+        .any(|m| m["method"] == "Page.loadEventFired"));
+    unregister_action("ferroui.reload");
+
     // Accessibility.getRootAXNode and WAI-ARIA role matching in queryAXTree.
     let root_ax = command(&mut session, "Accessibility.getRootAXNode", json!({}));
     assert!(root_ax["node"]["nodeId"].is_string());
