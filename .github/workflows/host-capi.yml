@@ -23,17 +23,24 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: dtolnay/rust-toolchain@stable
       - name: Run ferroui-host-capi unit and E2E tests
         run: cargo test -p ferroui-host-capi --locked
       - name: Verify host_capi_package.py export list discovery (dry-run)
-        run: python3 scripts/release/host_capi_package.py --rid osx-arm64 --rid linux-x64 --rid win-x64 --rid android-arm64 --rid browser-wasm --dry-run
+        run: python scripts/release/host_capi_package.py --rid osx-arm64 --rid linux-x64 --rid win-x64 --rid android-arm64 --rid browser-wasm --dry-run
 
   host-capi-wasm-check:
     name: Host C ABI Browser WASM Check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-emscripten
