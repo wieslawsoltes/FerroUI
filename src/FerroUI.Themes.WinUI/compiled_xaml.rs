@@ -35149,28 +35149,28 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_165_THEME: rt::ControlThemeTab
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_154: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_0, source: build_controls_winuicontrols_xaml_property_29, line: 87, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_30, source: build_controls_winuicontrols_xaml_property_31, line: 88, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_8, line: 89, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_1, source: build_controls_winuicontrols_xaml_property_32, line: 90, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_0, source: build_controls_winuicontrols_xaml_property_29, line: 86, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_30, source: build_controls_winuicontrols_xaml_property_31, line: 87, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_41, source: build_controls_winuicontrols_xaml_property_8, line: 88, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_1, source: build_controls_winuicontrols_xaml_property_32, line: 89, position: 19 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_155: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_28, source: build_controls_winuicontrols_xaml_property_9, line: 97, position: 25 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_1, source: build_controls_winuicontrols_xaml_property_32, line: 98, position: 25 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_28, source: build_controls_winuicontrols_xaml_property_9, line: 96, position: 25 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_1, source: build_controls_winuicontrols_xaml_property_32, line: 97, position: 25 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_156: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_28, source: build_controls_winuicontrols_xaml_property_9, line: 100, position: 25 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_1, source: build_controls_winuicontrols_xaml_property_32, line: 101, position: 25 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_28, source: build_controls_winuicontrols_xaml_property_9, line: 99, position: 25 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_1, source: build_controls_winuicontrols_xaml_property_32, line: 100, position: 25 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_157: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_28, source: build_controls_winuicontrols_xaml_property_9, line: 104, position: 25 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_1, source: build_controls_winuicontrols_xaml_property_32, line: 105, position: 25 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_28, source: build_controls_winuicontrols_xaml_property_9, line: 103, position: 25 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_1, source: build_controls_winuicontrols_xaml_property_32, line: 104, position: 25 },
 ];
 
 /// The control theme built by `build_controls_winuicontrols_xaml_deferred_169`, interpreted by `rt::build_control_theme` (#568).
@@ -67844,41 +67844,41 @@ fn build_controls_winuicontrols_xaml_deferred_167(
     // Controls/WinUIControls.xaml(77,36) Value
     rt::add_dynamic_resource_setter_with_parent(&context, control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_controls::primitives::TemplatedControl::border_brush_property()), "ProgressBarBorderBrush");
     // Controls/WinUIControls.xaml(78,6) Content
-    let setter_4 = rt::new_setter_with_parent(&context, rt::property(::ferroui_base::layout::Layoutable::min_height_property()));
-    // Controls/WinUIControls.xaml(78,34) Value
-    let static_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("ProgressBarMinHeight"));
-    let provided_4 = rt::provide_value_invoked(&context, rt::setter_value_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 78, 34)?;
-    rt::add_setter_value_with_parent(&context, control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_4, ::core::clone::Clone::clone(&provided_4));
-    // Controls/WinUIControls.xaml(79,6) Content
     rt::add_setter(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_controls::primitives::RangeBase::maximum_property()), rt::to_object(100.0_f64));
-    // Controls/WinUIControls.xaml(80,6) Content
+    // Controls/WinUIControls.xaml(79,6) Content
     rt::add_setter(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::input::InputElement::is_tab_stop_property()), rt::to_object(::core::clone::Clone::clone(&false)));
-    // Controls/WinUIControls.xaml(81,6) Content
+    // Controls/WinUIControls.xaml(80,6) Content
     rt::add_setter(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::vertical_alignment_property()), rt::to_object(::ferroui_base::layout::VerticalAlignment::Center));
+    // Controls/WinUIControls.xaml(81,6) Content
+    let setter_7 = rt::new_setter_with_parent(&context, rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()));
+    // Controls/WinUIControls.xaml(81,37) Value
+    let static_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("ProgressBarCornerRadius"));
+    let provided_4 = rt::provide_value_invoked(&context, rt::setter_value_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 81, 37)?;
+    rt::add_setter_value_with_parent(&context, control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_7, ::core::clone::Clone::clone(&provided_4));
     // Controls/WinUIControls.xaml(82,6) Content
-    let setter_8 = rt::new_setter_with_parent(&context, rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()));
-    // Controls/WinUIControls.xaml(82,37) Value
-    let static_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("ProgressBarCornerRadius"));
-    let provided_5 = rt::provide_value_invoked(&context, rt::setter_value_property(), &static_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 82, 37)?;
-    rt::add_setter_value_with_parent(&context, control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_8, ::core::clone::Clone::clone(&provided_5));
-    // Controls/WinUIControls.xaml(83,6) Content
-    let setter_9 = rt::new_setter_with_parent(&context, rt::property(::ferroui_controls::primitives::TemplatedControl::template_property()));
-    // Controls/WinUIControls.xaml(84,8) Value
+    let setter_8 = rt::new_setter_with_parent(&context, rt::property(::ferroui_controls::primitives::TemplatedControl::template_property()));
+    // Controls/WinUIControls.xaml(83,8) Value
     let control_template_0 = ::ferroui_markup_xaml::templates::ControlTemplate::__markup_new_0();
     context.push_parent(rt::to_value(control_template_0.clone()));
-    // Controls/WinUIControls.xaml(85,10) Content
-    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_winuicontrols_xaml_deferred_168, 85, 10)?;
+    // Controls/WinUIControls.xaml(84,10) Content
+    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_winuicontrols_xaml_deferred_168, 84, 10)?;
     ::ferroui_markup_xaml::templates::ControlTemplate::__markup_set_Content(&control_template_0, rt::to_object(::core::clone::Clone::clone(&deferred_0)));
     context.pop_parent();
-    rt::add_setter_value_with_parent(&context, control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_9, rt::to_object(::core::clone::Clone::clone(&control_template_0)));
-    // Controls/WinUIControls.xaml(133,6) Content
-    // Controls/WinUIControls.xaml(133,6) Style
+    rt::add_setter_value_with_parent(&context, control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_8, rt::to_object(::core::clone::Clone::clone(&control_template_0)));
+    // Controls/WinUIControls.xaml(132,6) Content
+    // Controls/WinUIControls.xaml(132,6) Style
     let style_0 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_0.clone()));
-    // Controls/WinUIControls.xaml(133,6) Selector
+    // Controls/WinUIControls.xaml(132,6) Selector
     let selector_0 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_1 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_0), ":horizontal");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_0, ::core::option::Option::Some(selector_1.clone()));
+    // Controls/WinUIControls.xaml(133,8) Content
+    let setter_9 = rt::new_setter_with_parent(&context, rt::property(::ferroui_base::layout::Layoutable::min_height_property()));
+    // Controls/WinUIControls.xaml(133,36) Value
+    let static_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("ProgressBarMinHeight"));
+    let provided_5 = rt::provide_value_invoked(&context, rt::setter_value_property(), &static_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 133, 36)?;
+    rt::add_setter_value_with_parent(&context, style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_9, ::core::clone::Clone::clone(&provided_5));
     // Controls/WinUIControls.xaml(134,8) Content
     // Controls/WinUIControls.xaml(134,8) Style
     let style_1 = ::ferroui_base::styling::Style::new();
@@ -67982,7 +67982,7 @@ fn build_controls_winuicontrols_xaml_deferred_167(
     context.pop_parent();
     ::ferroui_base::styling::StyleBase::__markup_Add_1(style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_5.clone(), 148, 8)?);
     context.pop_parent();
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_0.clone(), 133, 6)?);
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_0.clone(), 132, 6)?);
     // Controls/WinUIControls.xaml(155,6) Content
     // Controls/WinUIControls.xaml(155,6) Style
     let style_6 = ::ferroui_base::styling::Style::new();
@@ -68920,169 +68920,169 @@ fn build_controls_winuicontrols_xaml_deferred_167(
     ::core::result::Result::Ok(rt::to_value(control_theme_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/WinUIControls.xaml(85,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/WinUIControls.xaml(84,10)` (a template or a deferred resource).
 fn build_controls_winuicontrols_xaml_deferred_168(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
     let name_scope = context.name_scope_field();
-    // Controls/WinUIControls.xaml(85,10) Grid
+    // Controls/WinUIControls.xaml(84,10) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
     rt::set_intermediate_root(&context, &grid_0);
     grid_0.begin_init();
     rt::push_parent(&context, &grid_0);
-    // Controls/WinUIControls.xaml(85,15) Name
-    rt::name_element(name_scope.as_ref(), &grid_0, &grid_0, "LayoutRoot", 85, 15)?;
-    // Controls/WinUIControls.xaml(85,10) ColumnDefinitions
+    // Controls/WinUIControls.xaml(84,15) Name
+    rt::name_element(name_scope.as_ref(), &grid_0, &grid_0, "LayoutRoot", 84, 15)?;
+    // Controls/WinUIControls.xaml(84,10) ColumnDefinitions
     let column_definitions_0 = ::ferroui_controls::ColumnDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 2_i32), 85, 35)?;
-    // Controls/WinUIControls.xaml(85,35) ColumnDefinition
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 2_i32), 84, 35)?;
+    // Controls/WinUIControls.xaml(84,35) ColumnDefinition
     let column_definition_0 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_0));
-    // Controls/WinUIControls.xaml(85,35) ColumnDefinition
+    // Controls/WinUIControls.xaml(84,35) ColumnDefinition
     let column_definition_1 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_1));
     ::ferroui_controls::Grid::__markup_set_ColumnDefinitions(&grid_0, ::core::clone::Clone::clone(&column_definitions_0));
-    // Controls/WinUIControls.xaml(85,10) RowDefinitions
+    // Controls/WinUIControls.xaml(84,10) RowDefinitions
     let row_definitions_0 = ::ferroui_controls::RowDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::RowDefinition>>>::__markup_set_Capacity(&row_definitions_0, 2_i32), 85, 62)?;
-    // Controls/WinUIControls.xaml(85,62) RowDefinition
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::RowDefinition>>>::__markup_set_Capacity(&row_definitions_0, 2_i32), 84, 62)?;
+    // Controls/WinUIControls.xaml(84,62) RowDefinition
     let row_definition_0 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_0));
-    // Controls/WinUIControls.xaml(85,62) RowDefinition
+    // Controls/WinUIControls.xaml(84,62) RowDefinition
     let row_definition_1 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_1));
     ::ferroui_controls::Grid::__markup_set_RowDefinitions(&grid_0, ::core::clone::Clone::clone(&row_definitions_0));
-    // Controls/WinUIControls.xaml(86,12) Children
+    // Controls/WinUIControls.xaml(85,12) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(86,12) Border
+    // Controls/WinUIControls.xaml(85,12) Border
     let border_0 = ::ferroui_controls::Border::new();
     border_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&border_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_0);
-    // Controls/WinUIControls.xaml(86,19) Name
-    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "ProgressBarRoot", 86, 19)?;
-    // Controls/WinUIControls.xaml(87,19) BorderBrush
+    // Controls/WinUIControls.xaml(85,19) Name
+    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "ProgressBarRoot", 85, 19)?;
+    // Controls/WinUIControls.xaml(86,19) BorderBrush
     rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_154)?;
-    // Controls/WinUIControls.xaml(91,14) Child
-    // Controls/WinUIControls.xaml(91,14) Border
+    // Controls/WinUIControls.xaml(90,14) Child
+    // Controls/WinUIControls.xaml(90,14) Border
     let border_1 = ::ferroui_controls::Border::new();
     border_1.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &border_1);
-    // Controls/WinUIControls.xaml(91,21) Name
-    rt::name_element(name_scope.as_ref(), &border_1, &border_1, "ProgressBarClip", 91, 21)?;
-    // Controls/WinUIControls.xaml(91,14) ClipToBounds
+    // Controls/WinUIControls.xaml(90,21) Name
+    rt::name_element(name_scope.as_ref(), &border_1, &border_1, "ProgressBarClip", 90, 21)?;
+    // Controls/WinUIControls.xaml(90,14) ClipToBounds
     border_1.set_template_value(::ferroui_base::Visual::clip_to_bounds_property(), ::core::clone::Clone::clone(&true));
-    // Controls/WinUIControls.xaml(92,16) Child
-    // Controls/WinUIControls.xaml(92,16) Grid
+    // Controls/WinUIControls.xaml(91,16) Child
+    // Controls/WinUIControls.xaml(91,16) Grid
     let grid_1 = ::ferroui_controls::Grid::new();
     grid_1.begin_init();
     border_1.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&grid_1).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &grid_1);
-    // Controls/WinUIControls.xaml(92,21) Name
-    rt::name_element(name_scope.as_ref(), &grid_1, &grid_1, "ProgressBarGrid", 92, 21)?;
-    // Controls/WinUIControls.xaml(93,18) Children
+    // Controls/WinUIControls.xaml(91,21) Name
+    rt::name_element(name_scope.as_ref(), &grid_1, &grid_1, "ProgressBarGrid", 91, 21)?;
+    // Controls/WinUIControls.xaml(92,18) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(93,18) Border
+    // Controls/WinUIControls.xaml(92,18) Border
     let border_2 = ::ferroui_controls::Border::new();
     border_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&border_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_2);
-    // Controls/WinUIControls.xaml(93,25) Name
-    rt::name_element(name_scope.as_ref(), &border_2, &border_2, "ProgressBarTrack", 93, 25)?;
-    // Controls/WinUIControls.xaml(94,25) Background
-    rt::bind_template_binding(border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 94, 25)?;
-    // Controls/WinUIControls.xaml(95,25) CornerRadius (setter chosen at run time)
+    // Controls/WinUIControls.xaml(92,25) Name
+    rt::name_element(name_scope.as_ref(), &border_2, &border_2, "ProgressBarTrack", 92, 25)?;
+    // Controls/WinUIControls.xaml(93,25) Background
+    rt::bind_template_binding(border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 93, 25)?;
+    // Controls/WinUIControls.xaml(94,25) CornerRadius (setter chosen at run time)
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::Border::corner_radius_property(), "ProgressBarTrackCornerRadius", 95, 25)?;
-    rt::assign_resource_value(border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), value_0, &rt::ResourceChoice { name: "CornerRadius", member: "Border.CornerRadius", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::CornerRadius as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 95, position: 25 }, ::core::option::Option::Some(priority_1))?;
-    rt::pop_parent_end_init(&context, &border_2, 93, 18)?;
-    // Controls/WinUIControls.xaml(96,18) Children
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::Border::corner_radius_property(), "ProgressBarTrackCornerRadius", 94, 25)?;
+    rt::assign_resource_value(border_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), value_0, &rt::ResourceChoice { name: "CornerRadius", member: "Border.CornerRadius", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::CornerRadius as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 94, position: 25 }, ::core::option::Option::Some(priority_1))?;
+    rt::pop_parent_end_init(&context, &border_2, 92, 18)?;
+    // Controls/WinUIControls.xaml(95,18) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(96,18) Border
+    // Controls/WinUIControls.xaml(95,18) Border
     let border_3 = ::ferroui_controls::Border::new();
     border_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&border_3).upcast::<::ferroui_controls::Control>());
-    // Controls/WinUIControls.xaml(96,25) Name
-    rt::name_element(name_scope.as_ref(), &border_3, &border_3, "PART_Indicator", 96, 25)?;
-    // Controls/WinUIControls.xaml(97,25) Background
+    // Controls/WinUIControls.xaml(95,25) Name
+    rt::name_element(name_scope.as_ref(), &border_3, &border_3, "PART_Indicator", 95, 25)?;
+    // Controls/WinUIControls.xaml(96,25) Background
     rt::bind_template_bindings(border_3.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_155)?;
-    rt::end_init(&border_3, 96, 18)?;
-    // Controls/WinUIControls.xaml(99,18) Children
+    rt::end_init(&border_3, 95, 18)?;
+    // Controls/WinUIControls.xaml(98,18) Children
     let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(99,18) Border
+    // Controls/WinUIControls.xaml(98,18) Border
     let border_4 = ::ferroui_controls::Border::new();
     border_4.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&border_4).upcast::<::ferroui_controls::Control>());
-    // Controls/WinUIControls.xaml(99,25) Name
-    rt::name_element(name_scope.as_ref(), &border_4, &border_4, "IndeterminateProgressBarIndicator", 99, 25)?;
-    // Controls/WinUIControls.xaml(100,25) Background
+    // Controls/WinUIControls.xaml(98,25) Name
+    rt::name_element(name_scope.as_ref(), &border_4, &border_4, "IndeterminateProgressBarIndicator", 98, 25)?;
+    // Controls/WinUIControls.xaml(99,25) Background
     rt::bind_template_bindings(border_4.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_156)?;
-    // Controls/WinUIControls.xaml(99,18) Opacity
+    // Controls/WinUIControls.xaml(98,18) Opacity
     border_4.set_template_value(::ferroui_base::Visual::opacity_property(), 0.0_f64);
-    rt::end_init(&border_4, 99, 18)?;
-    // Controls/WinUIControls.xaml(103,18) Children
+    rt::end_init(&border_4, 98, 18)?;
+    // Controls/WinUIControls.xaml(102,18) Children
     let children_collection_4 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(103,18) Border
+    // Controls/WinUIControls.xaml(102,18) Border
     let border_5 = ::ferroui_controls::Border::new();
     border_5.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_4, ::core::clone::Clone::clone(&border_5).upcast::<::ferroui_controls::Control>());
-    // Controls/WinUIControls.xaml(103,25) Name
-    rt::name_element(name_scope.as_ref(), &border_5, &border_5, "IndeterminateProgressBarIndicator2", 103, 25)?;
-    // Controls/WinUIControls.xaml(104,25) Background
+    // Controls/WinUIControls.xaml(102,25) Name
+    rt::name_element(name_scope.as_ref(), &border_5, &border_5, "IndeterminateProgressBarIndicator2", 102, 25)?;
+    // Controls/WinUIControls.xaml(103,25) Background
     rt::bind_template_bindings(border_5.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_157)?;
-    // Controls/WinUIControls.xaml(103,18) Opacity
+    // Controls/WinUIControls.xaml(102,18) Opacity
     border_5.set_template_value(::ferroui_base::Visual::opacity_property(), 0.0_f64);
-    rt::end_init(&border_5, 103, 18)?;
-    rt::pop_parent_end_init(&context, &grid_1, 92, 16)?;
-    rt::pop_parent_end_init(&context, &border_1, 91, 14)?;
-    rt::pop_parent_end_init(&context, &border_0, 86, 12)?;
-    // Controls/WinUIControls.xaml(110,12) Children
+    rt::end_init(&border_5, 102, 18)?;
+    rt::pop_parent_end_init(&context, &grid_1, 91, 16)?;
+    rt::pop_parent_end_init(&context, &border_1, 90, 14)?;
+    rt::pop_parent_end_init(&context, &border_0, 85, 12)?;
+    // Controls/WinUIControls.xaml(109,12) Children
     let children_collection_5 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(110,12) LayoutTransformControl
+    // Controls/WinUIControls.xaml(109,12) LayoutTransformControl
     let layout_transform_control_0 = ::ferroui_controls::LayoutTransformControl::new();
     layout_transform_control_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_5, ::core::clone::Clone::clone(&layout_transform_control_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &layout_transform_control_0);
-    // Controls/WinUIControls.xaml(110,35) Name
-    rt::name_element(name_scope.as_ref(), &layout_transform_control_0, &layout_transform_control_0, "ProgressTextRoot", 110, 35)?;
-    // Controls/WinUIControls.xaml(110,12) Column
+    // Controls/WinUIControls.xaml(109,35) Name
+    rt::name_element(name_scope.as_ref(), &layout_transform_control_0, &layout_transform_control_0, "ProgressTextRoot", 109, 35)?;
+    // Controls/WinUIControls.xaml(109,12) Column
     layout_transform_control_0.set_template_value(::ferroui_controls::Grid::column_property(), 1_i32);
-    // Controls/WinUIControls.xaml(110,12) Margin
+    // Controls/WinUIControls.xaml(109,12) Margin
     layout_transform_control_0.set_template_value(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(8.0_f64, 0.0_f64, 0.0_f64, 0.0_f64));
-    // Controls/WinUIControls.xaml(110,12) VerticalAlignment
+    // Controls/WinUIControls.xaml(109,12) VerticalAlignment
     layout_transform_control_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    // Controls/WinUIControls.xaml(114,35) IsVisible
-    rt::bind_template_binding(layout_transform_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), rt::property(::ferroui_controls::ProgressBar::show_progress_text_property()), 114, 35)?;
-    // Controls/WinUIControls.xaml(115,14) Child
-    // Controls/WinUIControls.xaml(115,14) TextBlock
+    // Controls/WinUIControls.xaml(113,35) IsVisible
+    rt::bind_template_binding(layout_transform_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), rt::property(::ferroui_controls::ProgressBar::show_progress_text_property()), 113, 35)?;
+    // Controls/WinUIControls.xaml(114,14) Child
+    // Controls/WinUIControls.xaml(114,14) TextBlock
     let text_block_0 = ::ferroui_controls::TextBlock::new();
     text_block_0.begin_init();
     layout_transform_control_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&text_block_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &text_block_0);
-    // Controls/WinUIControls.xaml(115,24) Name
-    rt::name_element(name_scope.as_ref(), &text_block_0, &text_block_0, "ProgressText", 115, 24)?;
-    // Controls/WinUIControls.xaml(115,46) Foreground
-    rt::bind_dynamic_resource(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::foreground_property(), "TextFillColorPrimaryBrush", 115, 46)?;
-    // Controls/WinUIControls.xaml(117,18) Text
+    // Controls/WinUIControls.xaml(114,24) Name
+    rt::name_element(name_scope.as_ref(), &text_block_0, &text_block_0, "ProgressText", 114, 24)?;
+    // Controls/WinUIControls.xaml(114,46) Foreground
+    rt::bind_dynamic_resource(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::foreground_property(), "TextFillColorPrimaryBrush", 114, 46)?;
+    // Controls/WinUIControls.xaml(116,18) Text
     let multi_binding_0 = ::ferroui_base::data::MultiBinding::__markup_new_0();
     context.push_parent(rt::to_value(multi_binding_0.clone()));
-    // Controls/WinUIControls.xaml(117,31) Converter
+    // Controls/WinUIControls.xaml(116,31) Converter
     let static_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("ProgressBarTextFormatConverter"));
-    let provided_14 = rt::provide_value_invoked(&context, rt::multi_binding_converter_property(), &static_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 117, 31)?;
-    ::ferroui_base::data::MultiBinding::__markup_set_Converter(&multi_binding_0, rt::exact(rt::cast_checked(provided_14, rt::markup_handle(<dyn ::ferroui_base::data::converters::IMultiValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IMultiValueConverter", 117, 31)?, "FerroUI.Data.MultiBinding.set_Converter", 0, 117, 31)?);
-    // Controls/WinUIControls.xaml(118,20) Bindings
+    let provided_14 = rt::provide_value_invoked(&context, rt::multi_binding_converter_property(), &static_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 116, 31)?;
+    ::ferroui_base::data::MultiBinding::__markup_set_Converter(&multi_binding_0, rt::exact(rt::cast_checked(provided_14, rt::markup_handle(<dyn ::ferroui_base::data::converters::IMultiValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IMultiValueConverter", 116, 31)?, "FerroUI.Data.MultiBinding.set_Converter", 0, 116, 31)?);
+    // Controls/WinUIControls.xaml(117,20) Bindings
     let bindings_collection_0 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let template_binding_12 = ::ferroui_base::data::TemplateBinding::__markup_new_0();
-    // Controls/WinUIControls.xaml(118,20) Property
+    // Controls/WinUIControls.xaml(117,20) Property
     ::ferroui_base::data::TemplateBinding::__markup_set_Property(&template_binding_12, ::core::option::Option::Some(rt::property(::ferroui_controls::ProgressBar::progress_text_format_property())));
     let provided_15 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_12);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_0, ::core::clone::Clone::clone(&provided_15));
-    // Controls/WinUIControls.xaml(119,20) Bindings
+    // Controls/WinUIControls.xaml(118,20) Bindings
     let bindings_collection_1 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
-    // Controls/WinUIControls.xaml(119,28) Path
+    // Controls/WinUIControls.xaml(118,28) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
@@ -69092,32 +69092,32 @@ fn build_controls_winuicontrols_xaml_deferred_168(
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
     let provided_16 = rt::provided_binding(&context, &compiled_binding_extension_0);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_1, ::core::clone::Clone::clone(&provided_16) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
-    // Controls/WinUIControls.xaml(120,20) Bindings
+    // Controls/WinUIControls.xaml(119,20) Bindings
     let bindings_collection_2 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let template_binding_13 = ::ferroui_base::data::TemplateBinding::__markup_new_0();
-    // Controls/WinUIControls.xaml(120,20) Property
+    // Controls/WinUIControls.xaml(119,20) Property
     ::ferroui_base::data::TemplateBinding::__markup_set_Property(&template_binding_13, ::core::option::Option::Some(rt::property(::ferroui_controls::ProgressBar::percentage_property())));
     let provided_17 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_13);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_2, ::core::clone::Clone::clone(&provided_17));
-    // Controls/WinUIControls.xaml(121,20) Bindings
+    // Controls/WinUIControls.xaml(120,20) Bindings
     let bindings_collection_3 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let template_binding_14 = ::ferroui_base::data::TemplateBinding::__markup_new_0();
-    // Controls/WinUIControls.xaml(121,20) Property
+    // Controls/WinUIControls.xaml(120,20) Property
     ::ferroui_base::data::TemplateBinding::__markup_set_Property(&template_binding_14, ::core::option::Option::Some(rt::property(::ferroui_controls::primitives::RangeBase::minimum_property())));
     let provided_18 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_14);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_3, ::core::clone::Clone::clone(&provided_18));
-    // Controls/WinUIControls.xaml(122,20) Bindings
+    // Controls/WinUIControls.xaml(121,20) Bindings
     let bindings_collection_4 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let template_binding_15 = ::ferroui_base::data::TemplateBinding::__markup_new_0();
-    // Controls/WinUIControls.xaml(122,20) Property
+    // Controls/WinUIControls.xaml(121,20) Property
     ::ferroui_base::data::TemplateBinding::__markup_set_Property(&template_binding_15, ::core::option::Option::Some(rt::property(::ferroui_controls::primitives::RangeBase::maximum_property())));
     let provided_19 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_15);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_4, ::core::clone::Clone::clone(&provided_19));
     context.pop_parent();
-    rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), multi_binding_0, 117, 18)?;
-    rt::pop_parent_end_init(&context, &text_block_0, 115, 14)?;
-    rt::pop_parent_end_init(&context, &layout_transform_control_0, 110, 12)?;
-    rt::pop_parent_end_init(&context, &grid_0, 85, 10)?;
+    rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), multi_binding_0, 116, 18)?;
+    rt::pop_parent_end_init(&context, &text_block_0, 114, 14)?;
+    rt::pop_parent_end_init(&context, &layout_transform_control_0, 109, 12)?;
+    rt::pop_parent_end_init(&context, &grid_0, 84, 10)?;
     ::core::result::Result::Ok(rt::to_value(grid_0.clone()))
 }
 

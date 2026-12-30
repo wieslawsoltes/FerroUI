@@ -66467,6 +66467,96 @@
       "pattern": "API Ptr d2_window_core_window\\(intptr_t core_window\\)"
     },
     {
+      "id": "src.ferro_ui_windowing_contracts.i_windowing_platform_supports_windows",
+      "file": "src/FerroUI.Windowing.Contracts/platform/i_windowing_platform.rs",
+      "law": "FerroLean.Src.FerroUIWindowingContracts.ModuleFilesPart03.platform_windowing_supports_windows_capability_gate",
+      "pattern": "fn supports_windows\\(&self\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_windowing_contracts.platform_manager_supports_windows",
+      "file": "src/FerroUI.Windowing.Contracts/platform/platform_manager.rs",
+      "law": "FerroLean.Src.FerroUIWindowingContracts.ModuleFilesPart03.platform_windowing_supports_windows_capability_gate",
+      "pattern": "pub fn supports_windows\\(\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_controls.platform_manager_can_make_supports_windows",
+      "file": "src/FerroUI.Controls/platform/platform_manager.rs",
+      "law": "FerroLean.Src.FerroUIControls.PlatformFilesPart02.platform_manager_can_make_requires_window_support",
+      "pattern": "!platform\\.supports_windows\\(\\)"
+    },
+    {
+      "id": "src.ferro_ui_browser.windowing_platform_supports_windows",
+      "file": "src/Browser/FerroUI.Browser/windowing_platform.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02.browser_window_capability_and_downcast_invariants",
+      "pattern": "fn supports_windows\\(&self\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_browser.browser_window_impl_downcasts",
+      "file": "src/Browser/FerroUI.Browser/browser_window_impl.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02.browser_window_capability_and_downcast_invariants",
+      "pattern": "fn as_window_base_impl\\(&self\\) -> Option<&dyn IWindowBaseImpl>"
+    },
+    {
+      "id": "src.ferro_ui_browser.browser_windows_popup_opener_resolution",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/browserWindows.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02.browser_window_capability_and_downcast_invariants",
+      "pattern": "private static resolvePopupOpener\\("
+    },
+    {
+      "id": "src.ferro_ui_android.stubs_supports_windows_false",
+      "file": "src/Android/FerroUI.Android/stubs.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.RootFiles.android_windowing_platform_stub_reports_no_windows",
+      "pattern": "fn supports_windows\\(&self\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_ios.stubs_supports_windows_false",
+      "file": "src/iOS/FerroUI.iOS/stubs.rs",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.RootFiles.ios_windowing_platform_stub_reports_no_windows",
+      "pattern": "fn supports_windows\\(&self\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_c_api_controls.supports_windows_exports",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_supports_windows_exports_fail_closed",
+      "pattern": "pub unsafe extern \"C\" fn ferro_platform_manager_supports_windows\\("
+    },
+    {
+      "id": "src.ferro_ui_base.animation_reattach_restart_on_detach",
+      "file": "src/FerroUI.Base/animation/dispose_animation_instance_subject.rs",
+      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart02.animation_dispose_animation_instance_subject_lifecycle_close_fail_closed",
+      "pattern": "pub\\(crate\\) fn on_detached_while_running\\(&self, visual: &Ref<Visual>\\)"
+    },
+    {
+      "id": "src.ferro_ui_base.animation_duplicate_cue_zero_span_guard",
+      "file": "src/FerroUI.Base/animation/animators/animator.rs",
+      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart01.animation_animation_instance_lifecycle_close_fail_closed",
+      "pattern": "if span == 0\\.0 \\{ 1\\.0 \\}"
+    },
+    {
+      "id": "src.ferro_ui_controls.progress_bar_default_length_clamp",
+      "file": "src/FerroUI.Controls/progress_bar.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootFilesPart05.progress_bar_property_slot_precedence",
+      "pattern": "const DEFAULT_LENGTH: f64 = 200\\.0;"
+    },
+    {
+      "id": "src.ferro_ui_themes_win_ui.compiled_xaml_progress_bar_horizontal_min_height",
+      "file": "src/FerroUI.Themes.WinUI/compiled_xaml.rs",
+      "law": "FerroLean.Src.FerroUIThemesWinUI.RootFiles.compiled_xaml_buffer_capacity_and_subslice_safe",
+      "pattern": "ProgressBarMinHeight"
+    },
+    {
+      "id": "src.ferro_ui_themes_mac_os.compiled_xaml_progress_bar_orientation_thickness",
+      "file": "src/FerroUI.Themes.MacOS/compiled_xaml.rs",
+      "law": "FerroLean.Src.FerroUIThemesMacOS.RootFiles.compiled_xaml_buffer_capacity_and_subslice_safe",
+      "pattern": "MacOSIndeterminateFill"
+    },
+    {
+      "id": "src.ferro_ui_themes_simple.compiled_xaml_progress_bar_clip_to_bounds",
+      "file": "src/FerroUI.Themes.Simple/compiled_xaml.rs",
+      "law": "FerroLean.Src.FerroUIThemesSimple.RootFiles.compiled_xaml_buffer_capacity_and_subslice_safe",
+      "pattern": "PART_IndeterminateIndicator"
+    },
+    {
       "id": "src.ferro_ui_pro_gpu_rust.dxbc_libraries_v2_header_and_prewarm_worker_bounds",
       "file": "src/ProGPU/FerroUI.ProGPU.Rust/dxbc_libraries.rs",
       "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.dxbc_libraries_v2_header_and_prewarm_worker_bounds",

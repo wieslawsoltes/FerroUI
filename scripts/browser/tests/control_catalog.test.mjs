@@ -74,7 +74,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { SPLASH_PROBE, open, run, assert, sleep, splashFrames } from "../harness.mjs";
+import { SPLASH_PROBE, open, run, assert, sleep, splashFrames, decodePng } from "../harness.mjs";
 import {
     DRAWER_EDGE, STATE_TIMEOUT, TITLE_BAR_HEIGHT, TOUR, TOUR_SIZE, describe, drive, inContent, inDrawer, isPaneToggle, navigate,
     pairs, settled, visit, waitUntilReady
@@ -696,6 +696,125 @@ check("ProgressRing animates inside its bounds and starts determinate arcs at 12
         `renderer error logged on ProgressRing page:\n${page.log.slice(-12).join("\n")}`);
 }, { size: LARGER_SIZE });
 
+check("ProgressBar horizontal and vertical bars are visible and animate when indeterminate", async (page) => {
+    await visit(page, { section: "Status & Feedback", name: "ProgressBar" }, LARGER_SIZE.height);
+    const getBars = async (label) => {
+        const state = await page.until(
+            label,
+            (s) => !s.navigating && s.elements.filter((e) => e.type === "ProgressBar" && inContent(e)).length >= 5,
+        );
+        return state.elements.filter((e) => e.type === "ProgressBar" && inContent(e));
+    };
+
+    const detBars = await getBars("ProgressBar page shows all 5 progress bars");
+    const hBar = detBars.find((e) => e.width >= 150 && e.width < 300 && e.height <= 12);
+    const vBar = detBars.find((e) => e.height >= 150 && e.width <= 12);
+    assert(hBar, `auto-sized horizontal ProgressBar collapsed or missing: ${JSON.stringify(detBars)}`);
+    assert(vBar, `auto-sized vertical ProgressBar collapsed or missing: ${JSON.stringify(detBars)}`);
+
+    const isAccentBlue = ([r, g, b]) => b > 140 && b > r + 40;
+    const sampleCount = (picture, dpr, rect, match) => {
+        const x0 = Math.max(0, Math.floor((rect.x - 1) * dpr));
+        const y0 = Math.max(0, Math.floor((rect.y - 1) * dpr));
+        const x1 = Math.min(picture.width, Math.ceil((rect.x + rect.width + 1) * dpr));
+        const y1 = Math.min(picture.height, Math.ceil((rect.y + rect.height + 1) * dpr));
+        let n = 0;
+        for (let y = y0; y < y1; y++) {
+            for (let x = x0; x < x1; x++) {
+                if (match(picture.pixel(x, y))) { n++; }
+            }
+        }
+        return n;
+    };
+    const snapshotBox = (picture, dpr, rect) => {
+        const x0 = Math.max(0, Math.floor((rect.x - 1) * dpr));
+        const y0 = Math.max(0, Math.floor((rect.y - 1) * dpr));
+        const x1 = Math.min(picture.width, Math.ceil((rect.x + rect.width + 1) * dpr));
+        const y1 = Math.min(picture.height, Math.ceil((rect.y + rect.height + 1) * dpr));
+        const out = [];
+        for (let y = y0; y < y1; y++) {
+            for (let x = x0; x < x1; x++) {
+                const [r, g, b] = picture.pixel(x, y);
+                out.push(r, g, b);
+            }
+        }
+        return out;
+    };
+
+    // Toggle Indeterminate ON.
+    const toggle = await page.find("Toggle Indeterminate", inContent);
+    await page.clickElement(toggle);
+    await page.drawn();
+    await sleep(150);
+
+    const indetBars = await getBars("ProgressBar page keeps all 5 bars visible in indeterminate mode");
+    const hIndet = indetBars.find((e) => e.width >= 150 && e.width < 300 && e.height <= 12);
+    const vIndet = indetBars.find((e) => e.height >= 150 && e.width <= 12);
+    assert(hIndet, `horizontal indeterminate ProgressBar collapsed: ${JSON.stringify(indetBars)}`);
+    assert(vIndet, `vertical indeterminate ProgressBar collapsed: ${JSON.stringify(indetBars)}`);
+
+    const { dpr } = await page.canvasSize();
+    const frames = [];
+    for (let i = 0; i < 6; i++) {
+        await page.drawn();
+        frames.push(await page.screenshot(undefined, { x: 0, y: 0, ...LARGER_SIZE }));
+        if (i < 5) { await sleep(220); }
+    }
+
+    for (const [label, rect, gutters] of [
+        [
+            "horizontal indeterminate ProgressBar",
+            hIndet,
+            [
+                { x: hIndet.x, y: hIndet.y - 10, width: hIndet.width, height: 6 },
+                { x: hIndet.x, y: hIndet.y + hIndet.height + 4, width: hIndet.width, height: 6 },
+            ],
+        ],
+        [
+            "vertical indeterminate ProgressBar",
+            vIndet,
+            [
+                { x: vIndet.x - 10, y: vIndet.y, width: 6, height: vIndet.height },
+                { x: vIndet.x + vIndet.width + 4, y: vIndet.y, width: 6, height: vIndet.height },
+            ],
+        ],
+    ]) {
+        const blueCounts = frames.map((pic) => sampleCount(pic, dpr, rect, isAccentBlue));
+        assert(blueCounts.some((c) => c >= 30), `${label} rendered too few indicator pixels across 6 frames (counts=${JSON.stringify(blueCounts)}, rect=${JSON.stringify(rect)})`);
+        let maxDiff = 0;
+        for (let i = 0; i < frames.length; i++) {
+            const a = snapshotBox(frames[i], dpr, rect);
+            for (let j = i + 1; j < frames.length; j++) {
+                const b = snapshotBox(frames[j], dpr, rect);
+                let diff = 0;
+                for (let k = 0; k < Math.min(a.length, b.length); k += 3) {
+                    if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 45) {
+                        diff++;
+                    }
+                }
+                if (diff > maxDiff) { maxDiff = diff; }
+            }
+        }
+        assert(maxDiff >= 30, `${label} did not animate across 6 frames (maxDiff=${maxDiff}, rect=${JSON.stringify(rect)})`);
+        for (const gutter of gutters) {
+            const spilled = frames.reduce((sum, pic) => sum + sampleCount(pic, dpr, gutter, isAccentBlue), 0);
+            assert(spilled === 0, `${label} spilled ${spilled} pixels outside target bounds into ${JSON.stringify(gutter)}`);
+        }
+    }
+
+    // Toggle Indeterminate OFF: determinate bars remain visible and render steady fill.
+    await page.clickElement(toggle);
+    await page.drawn();
+    await sleep(150);
+    const detPic = await page.screenshot(undefined, { x: 0, y: 0, ...LARGER_SIZE });
+    assert(sampleCount(detPic, dpr, hIndet, isAccentBlue) >= 30, "horizontal determinate ProgressBar disappeared after toggling indeterminate off");
+    assert(sampleCount(detPic, dpr, vIndet, isAccentBlue) >= 30, "vertical determinate ProgressBar disappeared after toggling indeterminate off");
+
+    assert(page.errors.length === 0, `errors were logged on ProgressBar page:\n${page.errors.join("\n")}`);
+    assert(!page.log.some((line) => line.includes("a layer was not drawn") || line.includes("status 3")),
+        `renderer error logged on ProgressBar page:\n${page.log.slice(-12).join("\n")}`);
+}, { size: LARGER_SIZE });
+
 check("Data Validation displays DataAnnotations and setter exception errors and clears them when valid", async (page) => {
     await visit(page, { section: "Status & Feedback", name: "Data Validation" }, LARGER_SIZE.height);
     await page.until(
@@ -806,6 +925,130 @@ check("Data Validation displays DataAnnotations and setter exception errors and 
     );
 
     assert(page.errors.length === 0, `errors were logged on Data Validation page:\n${page.errors.join("\n")}`);
+}, { size: LARGER_SIZE });
+
+check("Dialogs: window dialogs open, render, close and reopen without Invalid Owner", async (page) => {
+    const withTimeout = (label, promise, ms = 20_000) => Promise.race([
+        promise,
+        sleep(ms).then(() => { throw new Error(`timed out after ${ms} ms in Dialogs step: ${label}`); }),
+    ]);
+    const findPopupTargets = async () => {
+        const res = await withTimeout("Target.getTargets", page.browserSend("Target.getTargets"));
+        return (res?.targetInfos ?? []).filter((t) => t.type === "page" && Boolean(t.openerId));
+    };
+    const waitForPopups = async (expectedCount, label = "", timeout = 20_000) => {
+        for (const end = Date.now() + timeout; Date.now() < end; await sleep(100)) {
+            const popups = await findPopupTargets();
+            if (popups.length === expectedCount) { return popups; }
+        }
+        throw new Error(`expected ${expectedCount} popup target(s)${label ? ` (${label})` : ""}, got ${(await findPopupTargets()).length}`);
+    };
+    const inspectPopup = async (targetId, label = "popup") => {
+        const attached = await withTimeout(`attach ${label}`, page.send("Target.attachToTarget", { targetId, flatten: true }));
+        assert(!attached.error && attached.sessionId, `failed to attach ${label}: ${JSON.stringify(attached)}`);
+        const sid = attached.sessionId;
+        await withTimeout(`Runtime.enable ${label}`, page.send("Runtime.enable", {}, sid));
+        await withTimeout(`Page.enable ${label}`, page.send("Page.enable", {}, sid));
+        try {
+            let hasCanvas = false;
+            for (const end = Date.now() + 15_000; Date.now() < end; await sleep(100)) {
+                const res = await withTimeout(`canvas check ${label}`, page.send("Runtime.evaluate", {
+                    expression: "Boolean(document.querySelector('canvas'))",
+                    returnByValue: true,
+                }, sid));
+                if (res?.result?.value === true) { hasCanvas = true; break; }
+            }
+            assert(hasCanvas, `${label} must render a <canvas>`);
+            await sleep(250);
+            let png;
+            for (const end = Date.now() + 15_000; Date.now() < end; await sleep(200)) {
+                const shot = await withTimeout(`screenshot ${label}`, page.send("Page.captureScreenshot", { format: "png" }, sid));
+                if (shot?.data) {
+                    png = decodePng(Buffer.from(shot.data, "base64"));
+                    if (distinctColours(png) >= 3) { break; }
+                }
+            }
+            assert(png && distinctColours(png) >= 3, `${label} rendered too few colours (${png ? distinctColours(png) : 0})`);
+            return { width: png.width, height: png.height };
+        } finally {
+            await withTimeout(`detach ${label}`, page.send("Target.detachFromTarget", { sessionId: sid }), 5_000).catch(() => {});
+        }
+    };
+
+    await navigate(page, "Status & Feedback");
+    await navigate(page, "Dialogs");
+
+    const expander = await page.find("Window dialogs", inContent);
+    await page.clickElement(expander);
+    await page.drawn();
+
+    // 1. Open and close DecoratedWindow, then open Dialog, close it, and reopen Dialog.
+    for (const buttonName of ["DecoratedWindow", "Dialog", "DecoratedWindowDialog", "DialogNoTaskbar", "OwnedWindow", "OwnedWindowNoTaskbar", "Dialog"]) {
+        const btn = await page.element(`${buttonName} button`, (e) => e.name === buttonName && inContent(e));
+        await page.clickElement(btn);
+        const popups = await waitForPopups(1, buttonName);
+        await inspectPopup(popups[0].targetId, buttonName);
+        await withTimeout(`close ${buttonName}`, page.browserSend("Target.closeTarget", { targetId: popups[0].targetId }));
+        await waitForPopups(0, `close ${buttonName}`);
+        await page.drawn();
+    }
+
+    // 1b. Open Dialog, open a nested Dialog from inside it (exercises BrowserWindowImpl::as_window_base_impl
+    // and popup-opener userActivation forwarding), then close both via their in-window "Click to close" buttons.
+    const clickPopupAt = async (targetId, x, y, label) => {
+        const attached = await withTimeout(`attach ${label}`, page.send("Target.attachToTarget", { targetId, flatten: true }));
+        assert(!attached.error && attached.sessionId, `failed to attach ${label}: ${JSON.stringify(attached)}`);
+        const sid = attached.sessionId;
+        try {
+            await withTimeout(`mouseMoved ${label}`, page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y }, sid));
+            await withTimeout(`mousePressed ${label}`, page.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 }, sid));
+            // Clicking "Click to close" closes the popup synchronously inside pointerup, which may
+            // detach the DevTools target session before Input.dispatchMouseEvent replies.
+            await withTimeout(`mouseReleased ${label}`, page.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 }, sid));
+        } finally {
+            await withTimeout(`detach ${label}`, page.send("Target.detachFromTarget", { sessionId: sid }), 5_000).catch(() => {});
+        }
+    };
+    {
+        const dialogBtn = await page.element("Dialog button (nested)", (e) => e.name === "Dialog" && inContent(e));
+        await page.clickElement(dialogBtn);
+        const [first] = await waitForPopups(1, "nested outer");
+        const firstBox = await inspectPopup(first.targetId, "nested outer");
+        await clickPopupAt(first.targetId, Math.round(firstBox.width / 2), 68, "open nested Dialog");
+        const twoPopups = await waitForPopups(2, "nested inner");
+        const second = twoPopups.find((p) => p.targetId !== first.targetId);
+        const secondBox = await inspectPopup(second.targetId, "nested inner");
+        await clickPopupAt(second.targetId, Math.round(secondBox.width / 2), 36, "close nested inner");
+        await waitForPopups(1, "after closing nested inner");
+        await clickPopupAt(first.targetId, Math.round(firstBox.width / 2), 36, "close nested outer");
+        await waitForPopups(0, "after closing nested outer");
+        await page.drawn();
+    }
+
+    // 2. Popup-blocker fallback: Dialog opens as an in-page overlay, closes via '×', and reopens cleanly.
+    await page.evaluate("globalThis.__origOpen = window.open; window.open = () => null;");
+    try {
+        const dialogBtn = await page.element("Dialog button (overlay)", (e) => e.name === "Dialog" && inContent(e));
+        for (let attempt = 1; attempt <= 2; attempt++) {
+            await page.clickElement(dialogBtn);
+            await page.waitFor("document.querySelectorAll('.ferroui-overlay-window').length === 1", 10_000);
+            await page.waitFor("Boolean(document.querySelector('.ferroui-overlay-window canvas'))", 10_000);
+            const closeRect = await page.evaluate(`(() => {
+                const btn = document.querySelector(".ferroui-overlay-titlebar button[title='Close']");
+                if (!btn) return null;
+                const r = btn.getBoundingClientRect();
+                return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+            })()`);
+            assert(closeRect !== null, `expected overlay close button on attempt ${attempt}`);
+            await page.click(closeRect.x, closeRect.y);
+            await page.waitFor("document.querySelectorAll('.ferroui-overlay-window').length === 0", 10_000);
+            await page.drawn();
+        }
+    } finally {
+        await page.evaluate("if (globalThis.__origOpen) { window.open = globalThis.__origOpen; delete globalThis.__origOpen; }");
+    }
+
+    assert(page.errors.length === 0, `errors were logged on Dialogs page:\n${page.errors.join("\n")}`);
 }, { size: LARGER_SIZE });
 
 // --- a phone ---------------------------------------------------------------------------------------

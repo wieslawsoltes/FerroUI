@@ -43,6 +43,13 @@ impl PlatformManager {
         }
     }
 
+    /// Whether the registered windowing platform supports creating top-level windows.
+    pub fn supports_windows() -> bool {
+        FerroLocator::current()
+            .get_service::<dyn IWindowingPlatform>()
+            .is_some_and(|platform| platform.supports_windows())
+    }
+
     /// Creates a window.
     ///
     /// # Panics

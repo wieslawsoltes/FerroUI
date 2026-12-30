@@ -26,7 +26,6 @@
     <Setter Property="Background" Value="{DynamicResource ProgressBarBackground}"/>
     <Setter Property="BorderThickness" Value="{DynamicResource ProgressBarBorderThemeThickness}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource ProgressBarBorderBrush}"/>
-    <Setter Property="MinHeight" Value="4"/>
     <Setter Property="Maximum" Value="100"/>
     <Setter Property="IsTabStop" Value="False"/>
     <Setter Property="VerticalAlignment" Value="Center"/>
@@ -63,6 +62,7 @@
       </ControlTemplate>
     </Setter>
     <Style Selector="^:horizontal">
+      <Setter Property="MinHeight" Value="4"/>
       <Style Selector="^ /template/ Grid#ProgressBarGrid">
         <Setter Property="Height" Value="{TemplateBinding MinHeight}"/>
       </Style>
@@ -76,7 +76,7 @@
       </Style>
     </Style>
     <Style Selector="^:vertical">
-      <Setter Property="MinWidth" Value="{StaticResource ProgressBarMinHeight}"/>
+      <Setter Property="MinWidth" Value="4"/>
       <Setter Property="HorizontalAlignment" Value="Center"/>
       <Setter Property="VerticalAlignment" Value="Stretch"/>
       <Style Selector="^ /template/ Grid#ProgressBarGrid">

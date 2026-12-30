@@ -245,7 +245,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.Windows.FerroUIUwp.DebugServerFiles.debug_server_http_bounds_and_status_codes_valid" "platformOs" "src/Windows/FerroUI.Uwp/debug_server/http.rs" "L12-L31" "debug_server/http.rs PRESS_MS=80 lies in [1, 30000], MAX_HEADER_BYTES=4096 > 0, and status codes [200, 400, 503] are distinct.",
   LawEntry.mk "FerroLean.Src.Windows.FerroUIUwp.InteropFiles.interop_delegates_guard_callback_and_lifecycle_contract" "platformOs" "src/Windows/FerroUI.Uwp/interop/delegates.rs" "L26-L60" "interop/delegates.rs partitions UI vs off-UI callback guard paths and closes fail-closed.",
   LawEntry.mk "FerroLean.Src.Windows.FerroUIUwp.InteropFiles.interop_mod_exports_contract" "platformOs" "src/Windows/FerroUI.Uwp/interop/mod.rs" "L1-L66" "interop/mod.rs exports 3 distinct submodules with safe slice-range indexing.",
-  LawEntry.mk "FerroLean.Src.Windows.FerroUIUwp.InteropFiles.interop_win_rt_abi_bool_roundtrip" "platformOs" "src/Windows/FerroUI.Uwp/interop/win_rt.rs" "L9-L48" "interop/win_rt.rs ABI boolean conversion satisfies from_abi (to_abi b) = b and to_abi b <= 1."
+  LawEntry.mk "FerroLean.Src.Windows.FerroUIUwp.InteropFiles.interop_win_rt_abi_bool_roundtrip" "platformOs" "src/Windows/FerroUI.Uwp/interop/win_rt.rs" "L9-L48" "interop/win_rt.rs ABI boolean conversion satisfies from_abi (to_abi b) = b and to_abi b <= 1.",
+  LawEntry.mk "FerroLean.Src.IOS.FerroUIIOS.RootFiles.ios_windowing_platform_stub_reports_no_windows" "platformOs" "src/iOS/FerroUI.iOS/stubs.rs" "L50-L70" "iOS WindowingPlatformStub::supports_windows() always returns false so window queries fail closed."
 ]
 
 end FerroLean.Registry.PlatformOsPart05
