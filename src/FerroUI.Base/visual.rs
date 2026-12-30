@@ -289,65 +289,6 @@ ferro_class! {
     Visual: StyledElement, virtuals VisualImpl: StyledElementImpl {
         /// Renders the visual to a drawing context.
         fn render(this, context: &mut DrawingContext);
-        /// Calls the `on_attached_to_visual_tree` method for this control and
-        /// all of its visual descendants.
-        fn on_attached_to_visual_tree_core(this, e: &VisualTreeAttachmentEventArgs);
-        /// Calls the `on_detached_from_visual_tree` method for this control
-        /// and all of its visual descendants.
-        fn on_detached_from_visual_tree_core(this, e: &VisualTreeAttachmentEventArgs);
-        /// Called when the control is added to a rooted visual tree.
-        fn on_attached_to_visual_tree(this, e: &VisualTreeAttachmentEventArgs);
-        /// Called when the control is removed from a rooted visual tree.
-        fn on_detached_from_visual_tree(this, e: &VisualTreeAttachmentEventArgs);
-        /// Called when the control's visual parent changes.
-        fn on_visual_parent_changed(this, old_parent: Option<&Ref<Visual>>, new_parent: Option<&Ref<Visual>>);
-        /// Whether the control ignores the flow direction policies, i.e. is
-        /// never mirrored.
-        fn bypass_flow_direction_policies(this) -> bool;
-        /// Computes the `has_mirror_transform` value according to the flow
-        /// direction of this visual and its parent.
-        fn invalidate_mirror_transform(this);
-        /// The corner radius the visual clips its content with when
-        /// `clip_to_bounds` is set; `None` for a plain rectangular clip.
-        /// (Upstream: the `IVisualWithRoundRectClip` interface.)
-        fn clip_to_bounds_radius(this) -> Option<crate::CornerRadius>;
-        /// Whether the visual provides a custom hit test (upstream: `visual is ICustomHitTest`).
-        ///
-        /// Checked during composition updates when deciding whether a visual needs its own
-        /// composition visual and whether subtree-bounds hit-test culling must be disabled,
-        /// so implementations whose [`custom_hit_test`](Self::custom_hit_test) runs re-entrant
-        /// hit tests (such as `LightDismissOverlayLayer`) can override this without executing
-        /// `custom_hit_test(Point::default())` during the render pass.
-        fn has_custom_hit_test(this) -> bool;
-        /// The custom hit test of the visual at a point in its own
-        /// coordinates; `None` when the visual has none and is hit by what
-        /// it occupies or draws. (Upstream: the `ICustomHitTest` interface;
-        /// a class implementing it overrides this and the geometry form.)
-        fn custom_hit_test(this, point: crate::Point) -> Option<bool>;
-        /// The custom hit test of the visual against a geometry in its own
-        /// coordinates; `None` when the visual has none.
-        fn custom_hit_test_geometry(this, geometry: &Ref<crate::media::Geometry>) -> Option<crate::media::IntersectionResult>;
-        /// Ensures that the visual is ready to use as the visual in a
-        /// visual brush. (Upstream: the `IVisualBrushInitialize` interface;
-        /// a class implementing it overrides this.)
-        fn ensure_initialized_for_visual_brush(this);
-        /// Creates the composition visual of the visual on `compositor`.
-        fn create_composition_visual(this, compositor: &Rc<Compositor>) -> CompositionDrawListVisual;
-        /// Releases the composition visual of the visual.
-        fn detach_from_compositor(this);
-        /// Makes the children of the composition visual match the visual
-        /// children (in Z order) and the child composition visual.
-        fn synchronize_composition_child_visuals(this);
-        /// Copies the properties of the visual to its composition visual.
-        fn synchronize_composition_properties(this);
-        /// Whether the visual has a composition visual of its own whatever it draws: a class
-        /// whose [`create_composition_visual`](Self::create_composition_visual) makes a
-        /// composition visual that shows something itself says so here. Any other visual gets
-        /// its composition visual once it sets something the compositor applies, or is asked
-        /// for it (docs/porting/desktop-performance.md, section 9.41); until then what it draws
-        /// is an item of the composition visual of the nearest visual above it that has one
-        /// (section 9.42).
-        fn requires_composition_visual(this) -> bool;
         /// Whether a change of the size of the visual from `old` to `new`, with nothing else
         /// changed, changes what `render` draws. A visual of a class that says it does not is
         /// not recorded again for a new size alone: its size, and the clip to its bounds,
@@ -361,6 +302,67 @@ ferro_class! {
         /// resized, as every visual was.
         fn resize_changes_drawing(this, old: crate::Size, new: crate::Size) -> bool,
             follows render else Visual::resize_redraws;
+        /// Called when the control is added to a rooted visual tree.
+        fn on_attached_to_visual_tree(this, e: &VisualTreeAttachmentEventArgs);
+        /// Called when the control is removed from a rooted visual tree.
+        fn on_detached_from_visual_tree(this, e: &VisualTreeAttachmentEventArgs);
+        cold {
+            /// Calls the `on_attached_to_visual_tree` method for this control and
+            /// all of its visual descendants.
+            fn on_attached_to_visual_tree_core(this, e: &VisualTreeAttachmentEventArgs);
+            /// Calls the `on_detached_from_visual_tree` method for this control
+            /// and all of its visual descendants.
+            fn on_detached_from_visual_tree_core(this, e: &VisualTreeAttachmentEventArgs);
+            /// Called when the control's visual parent changes.
+            fn on_visual_parent_changed(this, old_parent: Option<&Ref<Visual>>, new_parent: Option<&Ref<Visual>>);
+            /// Whether the control ignores the flow direction policies, i.e. is
+            /// never mirrored.
+            fn bypass_flow_direction_policies(this) -> bool;
+            /// Computes the `has_mirror_transform` value according to the flow
+            /// direction of this visual and its parent.
+            fn invalidate_mirror_transform(this);
+            /// The corner radius the visual clips its content with when
+            /// `clip_to_bounds` is set; `None` for a plain rectangular clip.
+            /// (Upstream: the `IVisualWithRoundRectClip` interface.)
+            fn clip_to_bounds_radius(this) -> Option<crate::CornerRadius>;
+            /// Whether the visual provides a custom hit test (upstream: `visual is ICustomHitTest`).
+            ///
+            /// Checked during composition updates when deciding whether a visual needs its own
+            /// composition visual and whether subtree-bounds hit-test culling must be disabled,
+            /// so implementations whose [`custom_hit_test`](Self::custom_hit_test) runs re-entrant
+            /// hit tests (such as `LightDismissOverlayLayer`) can override this without executing
+            /// `custom_hit_test(Point::default())` during the render pass.
+            fn has_custom_hit_test(this) -> bool;
+            /// The custom hit test of the visual at a point in its own
+            /// coordinates; `None` when the visual has none and is hit by what
+            /// it occupies or draws. (Upstream: the `ICustomHitTest` interface;
+            /// a class implementing it overrides this and the geometry form.)
+            fn custom_hit_test(this, point: crate::Point) -> Option<bool>;
+            /// The custom hit test of the visual against a geometry in its own
+            /// coordinates; `None` when the visual has none.
+            fn custom_hit_test_geometry(this, geometry: &Ref<crate::media::Geometry>) -> Option<crate::media::IntersectionResult>;
+            /// Ensures that the visual is ready to use as the visual in a
+            /// visual brush. (Upstream: the `IVisualBrushInitialize` interface;
+            /// a class implementing it overrides this.)
+            fn ensure_initialized_for_visual_brush(this);
+            /// Creates the composition visual of the visual on `compositor`.
+            fn create_composition_visual(this, compositor: &Rc<Compositor>) -> CompositionDrawListVisual;
+            /// Releases the composition visual of the visual.
+            fn detach_from_compositor(this);
+            /// Makes the children of the composition visual match the visual
+            /// children (in Z order) and the child composition visual.
+            fn synchronize_composition_child_visuals(this);
+            /// Copies the properties of the visual to its composition visual.
+            fn synchronize_composition_properties(this);
+            /// Whether the visual has a composition visual of its own whatever it draws: a class
+            /// whose [`create_composition_visual`](Self::create_composition_visual) makes a
+            /// composition visual that shows something itself says so here. Any other visual gets
+            /// its composition visual once it sets something the compositor applies, or is asked
+            /// for it (docs/porting/desktop-performance.md, section 9.41); until then what it draws
+            /// is an item of the composition visual of the nearest visual above it that has one
+            /// (section 9.42).
+            fn requires_composition_visual(this) -> bool;
+        }
     }
 }
 
