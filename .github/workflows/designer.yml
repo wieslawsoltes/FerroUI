@@ -143,7 +143,7 @@ jobs:
           - os: ubuntu-latest
             rust: stable
           - os: ubuntu-latest
-            rust: '1.89.0'
+            rust: '1.101.0'
           - os: macos-latest
             rust: stable
           - os: windows-latest

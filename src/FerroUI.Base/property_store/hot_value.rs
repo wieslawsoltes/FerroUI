@@ -35,7 +35,7 @@ pub(crate) fn advance_metadata_generation() {
     crate::language_binding::advance_hearing();
     // Never zero: the stamp of a copy that was never read is zero.
     let _ = METADATA_GENERATION
-        .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |generation| Some(generation.wrapping_add(1).max(1)));
+        .try_update(Ordering::Relaxed, Ordering::Relaxed, |generation| Some(generation.wrapping_add(1).max(1)));
 }
 
 /// A kept copy of a property value: the value and the generations it was read at.
