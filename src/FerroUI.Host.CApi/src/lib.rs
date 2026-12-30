@@ -1743,7 +1743,7 @@ pub unsafe extern "C" fn ferro_host_font_load_bytes(
     renderer: FerroHostHandle,
     data: *const u8,
     len: u32,
-    _face_index: u32,
+    face_index: u32,
     out_font: *mut FerroHostHandle,
 ) -> FerroHostStatus {
     ffi_guard(|| {
@@ -1762,7 +1762,7 @@ pub unsafe extern "C" fn ferro_host_font_load_bytes(
                     Ok(v) => v,
                     Err(code) => return code,
                 };
-                match r.load_font_bytes(bytes) {
+                match r.load_font_bytes(bytes, face_index) {
                     Ok(f) => f,
                     Err(code) => return code,
                 }

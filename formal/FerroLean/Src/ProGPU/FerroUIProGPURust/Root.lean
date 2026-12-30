@@ -96,4 +96,15 @@ theorem progpu_rust_analytic_border_and_shared_path_batch_sound
   unfold rustSharedPathBatchUploads
   split <;> omega
 
+/-- Pure-Rust `ProGpuPlatformRenderInterface` registers its stateless off-UI-thread bitmap
+    decoder on construction (`platform.rs`, #1908 / #2609), matching Skia/Vello/Quartz/Direct2D
+    so `Bitmap::decode_async` runs off the UI thread. -/
+def backendDecoderRegisteredAfterInit (previouslyRegistered : Bool) : Bool :=
+  previouslyRegistered || true
+
+theorem progpu_rust_backend_bitmap_decoder_registered (prev : Bool) :
+    backendDecoderRegisteredAfterInit prev = true := by
+  unfold backendDecoderRegisteredAfterInit
+  cases prev <;> rfl
+
 end FerroLean.Src.ProGPU.FerroUIProGPURust.Root

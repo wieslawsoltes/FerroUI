@@ -202,6 +202,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIPlatformCore.AnimationMath.directed_progress_alternate_period2" "Animation" "src/FerroUI.Platform.Core/animation/playback_direction.rs" "L1-L30" "Alternate and AlternateReverse playback directions have exact period 2 across iterations.",
   LawEntry.mk "FerroLean.Src.FerroUIPlatformCore.AnimationMath.bounce_ease_exact_c0_continuity_and_endpoints" "Animation" "src/FerroUI.Platform.Core/animation/easing_utils.rs" "L1-L40" "BounceEaseUtils::bounce satisfies exact rational C0 continuity at 4/11, 8/11, 9/10 and endpoints 0, 1.",
   LawEntry.mk "FerroLean.Src.FerroUIHostCApi.Root.host_capi_exports_contract" "platformOs" "src/FerroUI.Host.CApi/src/lib.rs" "L1-L80" "lib.rs: standalone ADR-1 Host C ABI exports contract.",
+  LawEntry.mk "FerroLean.Src.FerroUIHostCApi.Root.host_capi_ttc_face_offset_alignment" "platformOs" "src/FerroUI.Host.CApi/src/renderer.rs" "L935-L1025" "renderer.rs: TTC face_index extraction maintains 4-byte SFNT alignment and directory bounds.",
+  LawEntry.mk "FerroLean.Src.FerroUIHostCApi.Root.host_capi_drop_shadow_unit_opacity_and_clip_inflation" "platformOs" "src/FerroUI.Host.CApi/src/compositor.rs" "L3050-L3255" "compositor.rs: drop shadow passes unit opacity avoiding alpha squaring and inflates effect clip bounds.",
   LawEntry.mk "FerroLean.Src.FerroUIHostCApi.Root.host_capi_abi_status_and_window_caps_disjoint" "platformOs" "src/FerroUI.Host.CApi/src/abi.rs" "L1-L60" "abi.rs: Host C ABI status codes are pairwise distinct and windowing capability flags are pairwise disjoint.",
   LawEntry.mk "FerroLean.Src.FerroUIHostCApi.ModuleFiles.include_ferroui_host_module_contract" "platformOs" "src/FerroUI.Host.CApi/include/ferroui_host.h" "L1-L40" "ferroui_host.h: slice containment invariant for exported module contracts.",
   LawEntry.mk "FerroLean.Src.FerroUIHostCApi.ModuleFiles.compositor_module_contract" "platformOs" "src/FerroUI.Host.CApi/src/compositor.rs" "L1-L40" "compositor.rs: slice containment invariant for exported module contracts.",
@@ -246,7 +248,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.Windows.FerroUIUwp.InteropFiles.interop_delegates_guard_callback_and_lifecycle_contract" "platformOs" "src/Windows/FerroUI.Uwp/interop/delegates.rs" "L26-L60" "interop/delegates.rs partitions UI vs off-UI callback guard paths and closes fail-closed.",
   LawEntry.mk "FerroLean.Src.Windows.FerroUIUwp.InteropFiles.interop_mod_exports_contract" "platformOs" "src/Windows/FerroUI.Uwp/interop/mod.rs" "L1-L66" "interop/mod.rs exports 3 distinct submodules with safe slice-range indexing.",
   LawEntry.mk "FerroLean.Src.Windows.FerroUIUwp.InteropFiles.interop_win_rt_abi_bool_roundtrip" "platformOs" "src/Windows/FerroUI.Uwp/interop/win_rt.rs" "L9-L48" "interop/win_rt.rs ABI boolean conversion satisfies from_abi (to_abi b) = b and to_abi b <= 1.",
-  LawEntry.mk "FerroLean.Src.IOS.FerroUIIOS.RootFiles.ios_windowing_platform_stub_reports_no_windows" "platformOs" "src/iOS/FerroUI.iOS/stubs.rs" "L50-L70" "iOS WindowingPlatformStub::supports_windows() always returns false so window queries fail closed."
+  LawEntry.mk "FerroLean.Src.IOS.FerroUIIOS.RootFiles.ios_windowing_platform_stub_reports_no_windows" "platformOs" "src/iOS/FerroUI.iOS/stubs.rs" "L50-L70" "iOS WindowingPlatformStub::supports_windows() always returns false so window queries fail closed.",
+  LawEntry.mk "FerroLean.Src.Browser.FerroUIBrowser.Webapp.browser_coi_sw_preservation_sound" "platformOs" "src/Browser/FerroUI.Browser/webapp/modules/ferroui.ts" "L45-L75" "registerServiceWorker preserves ?coi=1 whenever an existing COI worker or --both ferroui-modules site is present, preventing single-threaded downgrade."
 ]
 
 end FerroLean.Registry.PlatformOsPart05

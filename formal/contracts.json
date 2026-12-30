@@ -66557,6 +66557,54 @@
       "pattern": "PART_IndeterminateIndicator"
     },
     {
+      "id": "src.ferro_ui_host_c_api.ttc_face_index_extraction",
+      "file": "src/FerroUI.Host.CApi/src/renderer.rs",
+      "law": "FerroLean.Src.FerroUIHostCApi.Root.host_capi_ttc_face_offset_alignment",
+      "pattern": "pub\\(crate\\) fn extract_ttc_face"
+    },
+    {
+      "id": "src.ferro_ui_host_c_api.drop_shadow_unit_opacity_and_clip",
+      "file": "src/FerroUI.Host.CApi/src/compositor.rs",
+      "law": "FerroLean.Src.FerroUIHostCApi.Root.host_capi_drop_shadow_unit_opacity_and_clip_inflation",
+      "pattern": "FERRO_HOST_RAW_WIN_METAL_LAYER =>"
+    },
+    {
+      "id": "src.ferro_ui_skia_core.gradient_stop_monotonic_sort",
+      "file": "src/Skia/FerroUI.Skia.Core/drawing_context_impl.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.Root.skia_gradient_stop_clamp_and_order_bounds",
+      "pattern": "if needs_sort \\{"
+    },
+    {
+      "id": "src.ferro_ui_browser.webapp_register_sw_preserves_coi",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Webapp.browser_coi_sw_preservation_sound",
+      "pattern": "targetUrl\\.searchParams\\.set\\(\"coi\", \"1\"\\);"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.browser_worker_prewarm_and_bitmap_decoder",
+      "file": "src/ProGPU/FerroUI.ProGPU/targets.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_browser_worker_prewarm_and_bitmap_decoder_sound",
+      "pattern": "static PREWARM_TASKS: RefCell<HashMap<u32,"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.off_worker_bitmap_guard",
+      "file": "src/ProGPU/FerroUI.ProGPU/bitmap.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_browser_worker_prewarm_and_bitmap_decoder_sound",
+      "pattern": "progpu_native_browser_bridge_is_ready\\(\\) \\} == 0"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.backend_bitmap_decoder_hook",
+      "file": "src/ProGPU/FerroUI.ProGPU/platform.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_browser_worker_prewarm_and_bitmap_decoder_sound",
+      "pattern": "set_backend_bitmap_decoder\\(&BITMAP_DECODER\\);"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.backend_bitmap_decoder_hook",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/platform.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_backend_bitmap_decoder_registered",
+      "pattern": "set_backend_bitmap_decoder\\(&BITMAP_DECODER\\);"
+    },
+    {
       "id": "src.ferro_ui_pro_gpu_rust.dxbc_libraries_v2_header_and_prewarm_worker_bounds",
       "file": "src/ProGPU/FerroUI.ProGPU.Rust/dxbc_libraries.rs",
       "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.dxbc_libraries_v2_header_and_prewarm_worker_bounds",
