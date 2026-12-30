@@ -598,8 +598,37 @@ export class BrowserWindowManager {
         };
     }
 
+    private static resolvePopupOpener(primary: Window & typeof globalThis): Window {
+        type UserActivationNavigator = Navigator & { userActivation?: { isActive?: boolean } };
+        const primaryNav = primary.navigator as UserActivationNavigator | undefined;
+        if (primaryNav?.userActivation?.isActive === true) {
+            return primary;
+        }
+        // When a user clicks inside an already-open child popup (for example opening a nested
+        // modal dialog from a dialog window), transient user activation lives on that child
+        // browsing context rather than the opener tab. Prefer it so browsers do not block the
+        // nested popup.
+        for (const record of this.windows.values()) {
+            if (record.closed || record.hostKind !== HOST_KIND_POPUP) {
+                continue;
+            }
+            try {
+                if (!record.win.closed) {
+                    const childNav = record.win.navigator as UserActivationNavigator | undefined;
+                    if (childNav?.userActivation?.isActive === true) {
+                        return record.win;
+                    }
+                }
+            } catch {
+                // Ignore closed or cross-origin child popup.
+            }
+        }
+        return primary;
+    }
+
     private static tryOpenPopupWindow(options: OpenWindowOptions): BrowserWindowHostResult | null {
-        const opener = primaryWindow();
+        const primary = primaryWindow();
+        const opener = this.resolvePopupOpener(primary);
         const bounds = clampPopupBounds(
             options.x,
             options.y,
@@ -629,6 +658,13 @@ export class BrowserWindowManager {
             popup = opener.open("about:blank", "_blank", features);
         } catch {
             popup = null;
+        }
+        if ((popup == null || popup.closed) && opener !== primary) {
+            try {
+                popup = primary.open("about:blank", "_blank", features);
+            } catch {
+                popup = null;
+            }
         }
         if (popup == null || popup.closed) {
             return null;
@@ -910,16 +946,21 @@ export class BrowserWindowManager {
         const vpW = primary.innerWidth || 1024;
         const vpH = primary.innerHeight || 768;
 
+        const showChrome = !framelessTransient && options.decorations !== WINDOW_DECORATIONS_NONE;
+        const chromeHeight = showChrome ? 30 : 0;
+
         let localLeft = options.hasPosition && Number.isFinite(options.x)
             ? Math.round(options.x - originX)
             : Math.round(Math.max(16, (vpW - width) / 2));
         let localTop = options.hasPosition && Number.isFinite(options.y)
             ? Math.round(options.y - originY)
-            : Math.round(Math.max(16, (vpH - height) / 2));
+            : Math.round(Math.max(16, (vpH - (height + chromeHeight)) / 2));
 
         if (!framelessTransient) {
-            localLeft = Math.max(0, Math.min(Math.max(0, vpW - 80), localLeft));
-            localTop = Math.max(0, Math.min(Math.max(0, vpH - 48), localTop));
+            const maxLeft = Math.max(0, vpW - Math.min(width, vpW));
+            const maxTop = Math.max(0, vpH - Math.min(height + chromeHeight, vpH));
+            localLeft = Math.max(0, Math.min(maxLeft, localLeft));
+            localTop = Math.max(0, Math.min(maxTop, localTop));
         }
 
         const shell = doc.createElement("div");
@@ -927,8 +968,6 @@ export class BrowserWindowManager {
         shell.setAttribute("data-ferroui-window-id", String(options.windowId));
         const zBase = options.topmost ? OVERLAY_TOPMOST_Z : OVERLAY_BASE_Z;
         const zIndex = zBase + (++this.overlayZCounter);
-        const showChrome = !framelessTransient && options.decorations !== WINDOW_DECORATIONS_NONE;
-        const chromeHeight = showChrome ? 30 : 0;
 
         const passThrough = framelessTransient && options.hitTestVisible !== true;
         shell.style.cssText =

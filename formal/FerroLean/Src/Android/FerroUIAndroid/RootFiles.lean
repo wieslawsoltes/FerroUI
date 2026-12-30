@@ -179,4 +179,9 @@ theorem android_platform_vulkan_decoupled_from_egl (supportsGl supportsVk suppor
     supportsVk = true → (!supportsGl && !supportsVk && !supportsDawn) = false := by
   intro h; subst h; cases supportsGl <;> cases supportsDawn <;> decide
 
+/-- `src/Android/FerroUI.Android/stubs.rs`: `WindowingPlatformStub::supports_windows()` always returns `false`, ensuring window queries fail closed on Android. -/
+theorem android_windowing_platform_stub_reports_no_windows (hasPlatform : Bool) :
+    (hasPlatform && false) = false := by
+  cases hasPlatform <;> rfl
+
 end FerroLean.Src.Android.FerroUIAndroid.RootFiles

@@ -791,6 +791,14 @@ impl ITopLevelImpl for BrowserWindowImpl {
     fn as_any(&self) -> &dyn Any {
         self
     }
+
+    fn as_window_base_impl(&self) -> Option<&dyn IWindowBaseImpl> {
+        Some(self)
+    }
+
+    fn as_window_impl(&self) -> Option<&dyn IWindowImpl> {
+        Some(self)
+    }
 }
 
 impl IWindowBaseImpl for BrowserWindowImpl {
@@ -1166,6 +1174,8 @@ mod tests {
         // Display handle is always Web; window handle is Unavailable until attached to DOM.
         assert!(w1.display_handle().is_ok());
         assert!(matches!(w1.window_handle(), Err(HandleError::Unavailable)));
+        assert!(ITopLevelImpl::as_window_base_impl(&*w1).is_some());
+        assert!(ITopLevelImpl::as_window_impl(&*w1).is_some());
 
         w1.set_title(Some("Main"));
         w1.move_(PixelPoint::new(100, 120));

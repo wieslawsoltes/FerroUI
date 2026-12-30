@@ -242,4 +242,11 @@ theorem platform_win32_types_module_contract (off len total subOff subLen : Nat)
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2
 
+/-- `src/FerroUI.Windowing.Contracts/platform/platform_manager.rs`: `PlatformManager::supports_windows()` holds iff a windowing platform service is registered and reports `supports_windows() = true`; missing platforms or unsupported stubs fail closed. -/
+theorem platform_windowing_supports_windows_capability_gate (hasPlatform platformSupports : Bool) :
+    ((hasPlatform && platformSupports) = true ↔ hasPlatform = true ∧ platformSupports = true) ∧
+    (hasPlatform = false → (hasPlatform && platformSupports) = false) ∧
+    (platformSupports = false → (hasPlatform && platformSupports) = false) := by
+  cases hasPlatform <;> cases platformSupports <;> simp
+
 end FerroLean.Src.FerroUIWindowingContracts.ModuleFilesPart03
