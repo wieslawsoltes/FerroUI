@@ -202,14 +202,16 @@ impl ItemsRepeaterPage {
     }
 
     fn refresh_status(&self) {
-        let Some(repeater) = self.repeater() else {
+        if self.repeater().is_none() {
             return;
-        };
+        }
+        let prepared = self.prepared_count.get();
+        let cleared = self.cleared_count.get();
         let snapshot = (
             self.items.count(),
-            repeater.realized_count(),
-            self.prepared_count.get(),
-            self.cleared_count.get(),
+            prepared.saturating_sub(cleared),
+            prepared,
+            cleared,
         );
         if self.last_status.get() == Some(snapshot) {
             return;

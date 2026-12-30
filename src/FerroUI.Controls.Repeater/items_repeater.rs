@@ -583,7 +583,8 @@ impl ItemsRepeater {
         ViewManager::update_pin(element, false);
     }
     /// Number of currently realized elements without allocating or sorting a list.
-    pub fn realized_count(&self) -> usize {
+    #[allow(dead_code)]
+    pub(crate) fn realized_count(&self) -> usize {
         self.view_manager.realized_count()
     }
     pub(crate) fn mark_has_auto_recycle_candidates(&self) {

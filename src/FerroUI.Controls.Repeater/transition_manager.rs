@@ -65,7 +65,7 @@ impl TransitionManager {
         }
     }
     #[inline]
-    pub fn has_provider(&self) -> bool {
+    pub(crate) fn has_provider(&self) -> bool {
         self.has_provider.get()
     }
     fn clear_previous_provider_transitions(&self, change: u64) -> bool {
