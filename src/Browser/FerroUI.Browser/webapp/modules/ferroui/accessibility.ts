@@ -344,11 +344,14 @@ export class FerroAccessibility {
             state.autoEnabled = true;
             const schedule = typeof queueMicrotask === "function"
                 ? queueMicrotask
-                : (cb: () => void) => { Promise.resolve().then(cb); };
+                : (cb: () => void) => {
+                    void Promise.resolve().then(cb);
+                };
             schedule(() => {
-                if ((host as HostWithState)[STATE] === state &&
-                    Boolean(host.querySelector(":scope > .ferroui-enable-accessibility") ||
-                        host.firstElementChild?.classList.contains("ferroui-enable-accessibility"))) {
+                const hasEnableButton =
+                    host.querySelector(":scope > .ferroui-enable-accessibility") !== null ||
+                    host.firstElementChild?.classList.contains("ferroui-enable-accessibility") === true;
+                if ((host as HostWithState)[STATE] === state && hasEnableButton) {
                     FerroExports.AccessibilityHelper?.OnAction(state.topLevelId, 0, "enable");
                 }
             });

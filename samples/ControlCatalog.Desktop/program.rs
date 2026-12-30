@@ -2079,7 +2079,10 @@ fn smoke_run() {
 
 #[cfg(test)]
 mod tests {
-    use super::{args_for_renderer, build_ferro_app_with_renderer, client_size_that_fits, parse_renderer_request};
+    use super::{
+        args_for_renderer, build_ferro_app_with_renderer, client_size_that_fits,
+        parse_renderer_request, wants_headless,
+    };
     use ferroui_base::{PixelPoint, PixelRect, Size};
 
     const CATALOG: Size = Size::new(1100.0, 800.0);
