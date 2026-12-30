@@ -108,13 +108,6 @@ struct Link {
 /// The part of an element, with its values.
 pub(super) struct PartBox(NonNull<TemplatePart>, PhantomData<(TemplatePart, BoxedValue)>);
 
-/// Result of [`Part::direct_value_of`].
-pub(super) enum DirectTemplate<'a, T> {
-    Found(&'a T),
-    Miss,
-    Indirect,
-}
-
 /// A part that is read where it is.
 #[derive(Clone, Copy)]
 pub(super) struct Part<'a>(NonNull<TemplatePart>, PhantomData<&'a TemplatePart>);
@@ -257,16 +250,6 @@ impl<'a> Part<'a> {
             return DirectData::Miss;
         };
         DirectData::Found(data_of(boxed))
-    }
-
-    /// Direct typed lookup for `id` when every stored value in this part is a direct `Rc<T>` (no `any_value_held` indirection).
-    #[inline(always)]
-    pub(super) unsafe fn direct_value_of<T: 'static>(self, id: u32) -> DirectTemplate<'a, T> {
-        match unsafe { self.direct_data_of(id) } {
-            DirectData::Found(ptr) => DirectTemplate::Found(unsafe { &*(ptr.cast::<T>()) }),
-            DirectData::Indirect => DirectTemplate::Indirect,
-            DirectData::Miss => DirectTemplate::Miss,
-        }
     }
 
     /// The `StyleState` stored inside a lone `TemplatePart`, if any.
