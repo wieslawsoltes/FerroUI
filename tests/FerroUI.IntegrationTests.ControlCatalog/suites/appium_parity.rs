@@ -28,7 +28,7 @@ fn verify_full_appium_parity(driver: &AppiumDriver, settle: Duration) -> Result<
     driver.set_timeouts(Timeouts {
         implicit: 3000,
         page_load: 15_000,
-        script: 10_000,
+        script: Some(10_000),
     })?;
     driver.implicitly_wait(Duration::from_millis(3000))?;
 

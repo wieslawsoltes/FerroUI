@@ -577,11 +577,33 @@ pub fn execute_w3c_actions(
 
             match seq.source_type.as_str() {
                 "key" => {
-                    let raw = action.get("value").and_then(Value::as_str).unwrap_or_default();
+                    if !matches!(action_type, "keyDown" | "keyUp") {
+                        return Err(AutomationError::invalid_input(format!(
+                            "unsupported W3C key action type '{action_type}'"
+                        )));
+                    }
+                    let raw = action
+                        .get("value")
+                        .and_then(Value::as_str)
+                        .ok_or_else(|| {
+                            AutomationError::invalid_input("W3C key action requires string `value`")
+                        })?;
                     let Some(ch) = raw.chars().next() else {
-                        continue;
+                        return Err(AutomationError::invalid_input(
+                            "W3C key action `value` must not be empty",
+                        ));
                     };
                     let is_down = action_type == "keyDown";
+                    if ch == '\u{E000}' {
+                        // W3C Keys::NULL releases all currently depressed modifier keys.
+                        if is_down {
+                            for m in ["Shift", "Control", "Alt", "Meta"] {
+                                update_modifier(&mut state.modifiers, m, false);
+                                state.pressed_keys.retain(|k| k != m);
+                            }
+                        }
+                        continue;
+                    }
                     if let Some(special) = Keys::decode_pua(ch) {
                         update_modifier(&mut state.modifiers, special, is_down);
                         if is_down {
@@ -622,12 +644,12 @@ pub fn execute_w3c_actions(
                             },
                         );
                         if !state.modifiers.ctrl && !state.modifiers.alt && !state.modifiers.meta {
-                            host.dispatch_input(
-                                None,
-                                InputCommand::TextInput {
-                                    text: ch.to_string(),
-                                },
-                            )?;
+                            let typed = if state.modifiers.shift {
+                                shift_char(ch)
+                            } else {
+                                ch.to_string()
+                            };
+                            host.dispatch_input(None, InputCommand::TextInput { text: typed })?;
                         }
                     } else {
                         let key_name = ch.to_uppercase().to_string();
@@ -989,7 +1011,35 @@ fn resolve_origin_point(
 ) -> Result<PointF> {
     let dx = action.get("x").and_then(Value::as_f64).unwrap_or(0.0);
     let dy = action.get("y").and_then(Value::as_f64).unwrap_or(0.0);
-    match Origin::from_json(action.get("origin")) {
+    if !dx.is_finite() || !dy.is_finite() {
+        return Err(AutomationError::invalid_input(
+            "W3C action coordinates `x` and `y` must be finite numbers",
+        ));
+    }
+    let origin = match action.get("origin") {
+        None | Some(Value::Null) => Origin::Viewport,
+        Some(Value::String(s)) if s == "viewport" => Origin::Viewport,
+        Some(Value::String(s)) if s == "pointer" => Origin::Pointer,
+        Some(Value::Object(map)) => {
+            if let Some(id) = map
+                .get(W3C_ELEMENT_KEY)
+                .or_else(|| map.get("ELEMENT"))
+                .and_then(Value::as_str)
+            {
+                Origin::Element(id.to_owned())
+            } else {
+                return Err(AutomationError::invalid_input(
+                    "W3C action object `origin` must contain a web element identifier",
+                ));
+            }
+        }
+        Some(other) => {
+            return Err(AutomationError::invalid_input(format!(
+                "invalid W3C action `origin`: {other}"
+            )));
+        }
+    };
+    match origin {
         Origin::Viewport => Ok(PointF::new(dx, dy)),
         Origin::Pointer => {
             let cur = positions.get(source_id).copied().unwrap_or_default();
@@ -1019,5 +1069,34 @@ fn update_modifier(mods: &mut Modifiers, key: &str, down: bool) {
         "Alt" => mods.alt = down,
         "Meta" => mods.meta = down,
         _ => {}
+    }
+}
+
+/// Applies US-keyboard Shift mapping for W3C WebDriver `keyDown` text dispatch when Shift is held.
+pub(crate) fn shift_char(ch: char) -> String {
+    match ch {
+        'a'..='z' => ch.to_ascii_uppercase().to_string(),
+        '1' => "!".to_owned(),
+        '2' => "@".to_owned(),
+        '3' => "#".to_owned(),
+        '4' => "$".to_owned(),
+        '5' => "%".to_owned(),
+        '6' => "^".to_owned(),
+        '7' => "&".to_owned(),
+        '8' => "*".to_owned(),
+        '9' => "(".to_owned(),
+        '0' => ")".to_owned(),
+        '-' => "_".to_owned(),
+        '=' => "+".to_owned(),
+        '[' => "{".to_owned(),
+        ']' => "}".to_owned(),
+        '\\' => "|".to_owned(),
+        ';' => ":".to_owned(),
+        '\'' => "\"".to_owned(),
+        ',' => "<".to_owned(),
+        '.' => ">".to_owned(),
+        '/' => "?".to_owned(),
+        '`' => "~".to_owned(),
+        other => other.to_uppercase().to_string(),
     }
 }

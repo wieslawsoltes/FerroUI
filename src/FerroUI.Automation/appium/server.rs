@@ -7,8 +7,9 @@
 
 use crate::annotation::ImageBuffer;
 use crate::appium::actions::{
-    execute_w3c_actions, release_w3c_actions, ActionSequence, ActionsHost, ActionsState,
+    execute_w3c_actions, release_w3c_actions, shift_char, ActionSequence, ActionsHost, ActionsState,
 };
+use crate::appium::bidi::ferroui_role_to_aria;
 use crate::appium::source_xml::to_appium_xml;
 use crate::appium::{
     By, Capabilities, Cookie, Keys, Orientation, ScreenRecordingOptions, Timeouts,
@@ -25,7 +26,7 @@ use crate::protocol::{
     WindowInfo, WindowStateDto,
 };
 use crate::selector::{by, Selector};
-use crate::video::{VideoFormat, VideoRecorder};
+use crate::video::VideoRecorder;
 use crate::xpath::{
     eval_android_uiautomator, eval_ios_class_chain, eval_ios_predicate, eval_xpath,
 };
@@ -169,8 +170,12 @@ impl<D: AutomationDriver + ?Sized> ActiveSession<D> {
             if let Some(v) = t.get("pageLoad").and_then(Value::as_u64) {
                 timeouts.page_load = v;
             }
-            if let Some(v) = t.get("script").and_then(Value::as_u64) {
-                timeouts.script = v;
+            if let Some(v) = t.get("script") {
+                if v.is_null() {
+                    timeouts.script = None;
+                } else if let Some(ms) = v.as_u64() {
+                    timeouts.script = Some(ms);
+                }
             }
         }
         let mut settings = Map::new();
@@ -251,10 +256,15 @@ impl<D: AutomationDriver + ?Sized> ActiveSession<D> {
     }
 
     pub(crate) fn pump(&mut self) {
-        let _ = self.driver.send(Command::PumpFrame {
-            window_id: self.active_window,
-        });
-        self.driver.pump();
+        let ok = self
+            .driver
+            .send(Command::PumpFrame {
+                window_id: self.active_window,
+            })
+            .is_ok();
+        if !ok || self.driver.driver_name() == "headless" {
+            self.driver.pump();
+        }
     }
 
     pub(crate) fn windows(&mut self) -> Result<Vec<WindowInfo>> {
@@ -319,7 +329,7 @@ impl<D: AutomationDriver + ?Sized> ActiveSession<D> {
         Ok(roots)
     }
 
-    fn find_by_once(&mut self, strategy: &By, root_id: Option<NodeId>) -> Result<Vec<ElementInfo>> {
+    pub(crate) fn find_by_once(&mut self, strategy: &By, root_id: Option<NodeId>) -> Result<Vec<ElementInfo>> {
         match strategy {
             By::XPath(expr) => {
                 let roots = self.fetch_tree(root_id)?;
@@ -554,9 +564,11 @@ impl LocalAppiumDispatcher {
 pub type DriverFactory =
     Arc<dyn Fn(&Map<String, Value>) -> Result<Box<dyn AutomationDriver + Send>> + Send + Sync>;
 
+type SharedSession = Arc<Mutex<ActiveSession<dyn AutomationDriver + Send>>>;
+
 /// Thread-safe W3C WebDriver (Classic + BiDi) + Appium 2/3 state machine backing [`AppiumServer`].
 pub struct AppiumDispatcher {
-    sessions: Mutex<HashMap<String, ActiveSession<dyn AutomationDriver + Send>>>,
+    sessions: Mutex<HashMap<String, SharedSession>>,
     next_id: AtomicU64,
     default_caps: Mutex<Option<Map<String, Value>>>,
     driver_factory: Mutex<Option<DriverFactory>>,
@@ -625,7 +637,7 @@ impl AppiumDispatcher {
             "ferroui:driver".to_owned(),
             Value::String(driver.driver_name().to_owned()),
         );
-        let session = ActiveSession::new(driver, caps);
+        let session = Arc::new(Mutex::new(ActiveSession::new(driver, caps)));
         if let Ok(mut map) = self.sessions.lock() {
             map.insert(id.clone(), session);
         }
@@ -636,21 +648,28 @@ impl AppiumDispatcher {
     where
         F: FnOnce(&mut ActiveSession<dyn AutomationDriver + Send>) -> T,
     {
-        let mut map = self
-            .sessions
+        let sess_arc = {
+            let map = self
+                .sessions
+                .lock()
+                .map_err(|_| "session lock poisoned".to_owned())?;
+            map.get(sid)
+                .cloned()
+                .ok_or_else(|| format!("no session with id '{sid}'"))?
+        };
+        let mut sess = sess_arc
             .lock()
             .map_err(|_| "session lock poisoned".to_owned())?;
-        let sess = map
-            .get_mut(sid)
-            .ok_or_else(|| format!("no session with id '{sid}'"))?;
-        Ok(f(sess))
+        Ok(f(&mut sess))
     }
 
     pub(crate) fn remove_session(&self, sid: &str) -> bool {
-        self.sessions
+        let removed = self
+            .sessions
             .lock()
-            .map(|mut map| map.remove(sid).is_some())
-            .unwrap_or(false)
+            .ok()
+            .and_then(|mut map| map.remove(sid));
+        removed.is_some()
     }
 
     pub(crate) fn has_session(&self, sid: &str) -> bool {
@@ -660,10 +679,11 @@ impl AppiumDispatcher {
             .unwrap_or(false)
     }
 
-    pub(crate) fn create_session_from_merged_caps(
+    pub(crate) fn create_session_from_merged_caps_with_host(
         &self,
         mut caps: Map<String, Value>,
         force_bidi: bool,
+        host_header: Option<&str>,
     ) -> std::result::Result<(String, Map<String, Value>), (WebDriverErrorCode, String)> {
         if let Ok(guard) = self.default_caps.lock() {
             if let Some(defaults) = guard.as_ref() {
@@ -728,13 +748,18 @@ impl AppiumDispatcher {
             Value::String(driver.driver_name().to_owned()),
         );
         if want_bidi {
-            let addr_str = self
-                .server_addr
-                .lock()
-                .ok()
-                .and_then(|g| *g)
-                .map(|a| a.to_string())
-                .unwrap_or_else(|| "127.0.0.1:4723".to_owned());
+            let addr_str = host_header
+                .map(str::trim)
+                .filter(|h| !h.is_empty() && !h.contains('/') && !h.contains(char::is_whitespace))
+                .map(ToOwned::to_owned)
+                .unwrap_or_else(|| {
+                    self.server_addr
+                        .lock()
+                        .ok()
+                        .and_then(|g| *g)
+                        .map(|a| a.to_string())
+                        .unwrap_or_else(|| "127.0.0.1:4723".to_owned())
+                });
             final_caps.insert(
                 "webSocketUrl".to_owned(),
                 Value::String(format!("ws://{addr_str}/session/{sid}")),
@@ -760,7 +785,10 @@ impl AppiumDispatcher {
             .sessions
             .lock()
             .map_err(|_| (WebDriverErrorCode::UnknownError, "session lock poisoned".to_owned()))?;
-        map.insert(sid.clone(), ActiveSession::new(driver, final_caps));
+        map.insert(
+            sid.clone(),
+            Arc::new(Mutex::new(ActiveSession::new(driver, final_caps))),
+        );
         Ok((sid, ret_caps))
     }
 
@@ -775,6 +803,16 @@ impl AppiumDispatcher {
 
     /// Dispatches one W3C WebDriver / Appium REST request (`method`, `path`, `body`).
     pub fn dispatch(&self, method: &str, raw_path: &str, body: Value) -> HttpResponse {
+        self.dispatch_with_host(method, raw_path, body, None)
+    }
+
+    pub(crate) fn dispatch_with_host(
+        &self,
+        method: &str,
+        raw_path: &str,
+        body: Value,
+        host_header: Option<&str>,
+    ) -> HttpResponse {
         // Strip optional query string & Appium v1 `/wd/hub` legacy prefix cleanly.
         let path_no_q = raw_path.split('?').next().unwrap_or(raw_path);
         let path = path_no_q.strip_prefix("/wd/hub").unwrap_or(path_no_q);
@@ -807,17 +845,25 @@ impl AppiumDispatcher {
             })),
 
             ("GET", ["sessions"]) => {
-                let Ok(map) = self.sessions.lock() else {
-                    return HttpResponse::err(WebDriverErrorCode::UnknownError, "session lock poisoned");
+                let entries: Vec<(String, SharedSession)> = {
+                    let Ok(map) = self.sessions.lock() else {
+                        return HttpResponse::err(
+                            WebDriverErrorCode::UnknownError,
+                            "session lock poisoned",
+                        );
+                    };
+                    map.iter().map(|(id, s)| (id.clone(), s.clone())).collect()
                 };
-                let list: Vec<Value> = map
-                    .iter()
-                    .map(|(id, s)| json!({ "id": id, "capabilities": s.capabilities }))
-                    .collect();
+                let mut list = Vec::with_capacity(entries.len());
+                for (id, s_arc) in entries {
+                    if let Ok(s) = s_arc.lock() {
+                        list.push(json!({ "id": id, "capabilities": s.capabilities }));
+                    }
+                }
                 HttpResponse::ok(Value::Array(list))
             }
 
-            ("POST", ["session"]) => self.handle_new_session(body),
+            ("POST", ["session"]) => self.handle_new_session(body, host_header),
 
             (_, ["session", sid, rest @ ..]) => self.handle_session_route(method, sid, rest, body),
 
@@ -828,14 +874,14 @@ impl AppiumDispatcher {
         }
     }
 
-    fn handle_new_session(&self, body: Value) -> HttpResponse {
+    fn handle_new_session(&self, body: Value, host_header: Option<&str>) -> HttpResponse {
         let caps = match merge_w3c_capabilities(&body) {
             Ok(c) => c,
             Err(msg) => {
                 return HttpResponse::err(WebDriverErrorCode::InvalidArgument, msg);
             }
         };
-        match self.create_session_from_merged_caps(caps, false) {
+        match self.create_session_from_merged_caps_with_host(caps, false, host_header) {
             Ok((sid, ret_caps)) => HttpResponse::ok(json!({
                 "sessionId": sid,
                 "capabilities": Value::Object(ret_caps)
@@ -852,10 +898,16 @@ impl AppiumDispatcher {
         body: Value,
     ) -> HttpResponse {
         if method == "DELETE" && rest.is_empty() {
-            let Ok(mut map) = self.sessions.lock() else {
-                return HttpResponse::err(WebDriverErrorCode::UnknownError, "session lock poisoned");
+            let removed = {
+                let Ok(mut map) = self.sessions.lock() else {
+                    return HttpResponse::err(
+                        WebDriverErrorCode::UnknownError,
+                        "session lock poisoned",
+                    );
+                };
+                map.remove(sid)
             };
-            if map.remove(sid).is_some() {
+            if removed.is_some() {
                 return HttpResponse::ok(Value::Null);
             }
             return HttpResponse::err(
@@ -864,17 +916,24 @@ impl AppiumDispatcher {
             );
         }
 
-        let Ok(mut map) = self.sessions.lock() else {
-            return HttpResponse::err(WebDriverErrorCode::UnknownError, "session lock poisoned");
-        };
-        let Some(sess) = map.get_mut(sid) else {
-            return HttpResponse::err(
-                WebDriverErrorCode::InvalidSessionId,
-                format!("no session with id '{sid}'"),
-            );
+        let sess_arc = {
+            let Ok(map) = self.sessions.lock() else {
+                return HttpResponse::err(WebDriverErrorCode::UnknownError, "session lock poisoned");
+            };
+            let Some(s) = map.get(sid) else {
+                return HttpResponse::err(
+                    WebDriverErrorCode::InvalidSessionId,
+                    format!("no session with id '{sid}'"),
+                );
+            };
+            s.clone()
         };
 
-        match handle_session_command(sess, method, rest, body) {
+        let Ok(mut sess) = sess_arc.lock() else {
+            return HttpResponse::err(WebDriverErrorCode::UnknownError, "session lock poisoned");
+        };
+
+        match handle_session_command(&mut *sess, method, rest, body) {
             Ok(resp) => resp,
             Err(err) => automation_err_to_w3c(err),
         }
@@ -925,9 +984,9 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
                     }
                     "script" => {
                         if v.is_null() {
-                            next.script = 30_000;
+                            next.script = None;
                         } else if let Some(ms) = v.as_u64().filter(|&n| n <= MAX_JS_SAFE_INT) {
-                            next.script = ms;
+                            next.script = Some(ms);
                         } else {
                             return Ok(HttpResponse::err(
                                 WebDriverErrorCode::InvalidArgument,
@@ -1099,20 +1158,55 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
             })))
         }
         ("POST", ["window", "rect"]) => {
+            let Some(obj) = body.as_object() else {
+                return Ok(HttpResponse::err(
+                    WebDriverErrorCode::InvalidArgument,
+                    "POST /window/rect requires a JSON object",
+                ));
+            };
+            let parse_opt_num = |key: &str| -> std::result::Result<Option<f64>, HttpResponse> {
+                match obj.get(key) {
+                    None | Some(Value::Null) => Ok(None),
+                    Some(v) => v.as_f64().filter(|n| n.is_finite()).map(Some).ok_or_else(|| {
+                        HttpResponse::err(
+                            WebDriverErrorCode::InvalidArgument,
+                            format!("window rect `{key}` must be a finite number or null"),
+                        )
+                    }),
+                }
+            };
+            let x = match parse_opt_num("x") {
+                Ok(v) => v,
+                Err(r) => return Ok(r),
+            };
+            let y = match parse_opt_num("y") {
+                Ok(v) => v,
+                Err(r) => return Ok(r),
+            };
+            let w_opt = match parse_opt_num("width") {
+                Ok(v) => v,
+                Err(r) => return Ok(r),
+            };
+            let h_opt = match parse_opt_num("height") {
+                Ok(v) => v,
+                Err(r) => return Ok(r),
+            };
+            if w_opt.is_some_and(|w| w < 1.0) || h_opt.is_some_and(|h| h < 1.0) {
+                return Ok(HttpResponse::err(
+                    WebDriverErrorCode::InvalidArgument,
+                    "window rect `width` and `height` must be >= 1",
+                ));
+            }
             let cur = sess.active_window_info()?;
-            let w = body
-                .get("width")
-                .and_then(Value::as_f64)
-                .unwrap_or(cur.bounds.width);
-            let h = body
-                .get("height")
-                .and_then(Value::as_f64)
-                .unwrap_or(cur.bounds.height);
-            let _ = sess.driver.send(Command::SetWindowBounds {
+            let w = w_opt.unwrap_or(cur.bounds.width);
+            let h = h_opt.unwrap_or(cur.bounds.height);
+            sess.driver.send(Command::SetWindowBounds {
                 window_id: Some(cur.node_id),
+                x,
+                y,
                 width: w,
                 height: h,
-            });
+            })?;
             sess.pump();
             let updated = sess.active_window_info()?;
             let origin = updated.screen_origin.unwrap_or_default();
@@ -1427,9 +1521,11 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
                 Ok(e) => e,
                 Err(r) => return Ok(r),
             };
-            Ok(HttpResponse::ok(Value::String(
-                el.role.unwrap_or(el.type_name),
-            )))
+            let aria = ferroui_role_to_aria(
+                el.role.as_deref().unwrap_or(&el.type_name),
+                &el.type_name,
+            );
+            Ok(HttpResponse::ok(Value::String(aria.to_owned())))
         }
         ("GET", ["element", eid, "computedlabel"]) => {
             let el = match sess.resolve_element_strict(parse_node_id(eid)?) {
@@ -1462,10 +1558,16 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
                 }
                 "class" | "type" | "data-ferroui-type" => Some(el.type_name),
                 "classes" => Some(el.classes.join(" ")),
-                "role" => el.role,
+                "role" => Some(
+                    ferroui_role_to_aria(el.role.as_deref().unwrap_or(&el.type_name), &el.type_name)
+                        .to_owned(),
+                ),
                 "enabled" => Some(el.enabled.to_string()),
-                "disabled" | "aria-disabled" => Some((!el.enabled).to_string()),
+                // HTML boolean attribute: present ("true") when disabled, absent (null) when enabled.
+                "disabled" => (!el.enabled).then(|| "true".to_owned()),
+                "aria-disabled" => Some((!el.enabled).to_string()),
                 "visible" | "displayed" | "accessible" => Some(el.visible.to_string()),
+                "hidden" => (!el.visible).then(|| "true".to_owned()),
                 "focused" => Some(el.focused.to_string()),
                 "focusable" => Some(el.enabled.to_string()),
                 "hittable" | "clickable" | "long-clickable" => Some(el.hittable.to_string()),
@@ -1478,8 +1580,10 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
                     .to_string(),
                 ),
                 "password" => Some((el.type_name == "PasswordBox").to_string()),
-                "checked" | "aria-checked" => el.checked.map(|b| b.to_string()),
-                "selected" | "aria-selected" => el.selected.or(el.checked).map(|b| b.to_string()),
+                "checked" => el.checked.filter(|&b| b).map(|_| "true".to_owned()),
+                "aria-checked" => el.checked.map(|b| b.to_string()),
+                "selected" => el.selected.or(el.checked).filter(|&b| b).map(|_| "true".to_owned()),
+                "aria-selected" => el.selected.or(el.checked).map(|b| b.to_string()),
                 "expanded" | "aria-expanded" => el.expanded.map(|b| b.to_string()),
                 "bounds" => Some(format!(
                     "[{},{}][{},{}]",
@@ -1503,10 +1607,51 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
         }
         ("GET", ["element", eid, "property", prop]) => {
             let node_id = parse_node_id(eid)?;
-            if let Err(r) = sess.resolve_element_strict(node_id) {
-                return Ok(r);
-            }
+            let el = match sess.resolve_element_strict(node_id) {
+                Ok(e) => e,
+                Err(r) => return Ok(r),
+            };
             let prop = url_decode(prop);
+            let dom_val: Option<Value> = match prop.as_str() {
+                "value" => Some(Value::String(
+                    el.value
+                        .or(el.text)
+                        .or(el.range_value.map(|v| format!("{v}")))
+                        .unwrap_or_default(),
+                )),
+                "checked" => Some(Value::Bool(el.checked.unwrap_or(false))),
+                "selected" => Some(Value::Bool(el.selected.or(el.checked).unwrap_or(false))),
+                "disabled" => Some(Value::Bool(!el.enabled)),
+                "hidden" => Some(Value::Bool(!el.visible)),
+                "textContent" | "innerText" => Some(Value::String(
+                    el.text
+                        .or(el.automation_name)
+                        .or(el.value)
+                        .unwrap_or_default(),
+                )),
+                "tagName" | "nodeName" => Some(Value::String(el.type_name.to_ascii_uppercase())),
+                "localName" => Some(Value::String(el.type_name)),
+                "id" => Some(Value::String(
+                    el.automation_id.or(el.name).unwrap_or_default(),
+                )),
+                "className" => Some(Value::String(el.classes.join(" "))),
+                "readOnly" => sess
+                    .driver
+                    .send(Command::GetProperty {
+                        node_id,
+                        name: "IsReadOnly".to_owned(),
+                    })
+                    .ok()
+                    .and_then(|v| {
+                        v.get("value")
+                            .and_then(Value::as_str)
+                            .map(|s| Value::Bool(s.eq_ignore_ascii_case("true")))
+                    }),
+                _ => None,
+            };
+            if let Some(v) = dom_val {
+                return Ok(HttpResponse::ok(v));
+            }
             let res = sess.driver.send(Command::GetProperty {
                 node_id,
                 name: prop,
@@ -1518,10 +1663,21 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
         }
         ("GET", ["element", eid, "css", prop]) => {
             let node_id = parse_node_id(eid)?;
-            if let Err(r) = sess.resolve_element_strict(node_id) {
-                return Ok(r);
-            }
+            let el = match sess.resolve_element_strict(node_id) {
+                Ok(e) => e,
+                Err(r) => return Ok(r),
+            };
             let prop = url_decode(prop);
+            let low = prop.to_ascii_lowercase();
+            let computed = match low.as_str() {
+                "display" => Some(if el.visible { "block" } else { "none" }.to_owned()),
+                "visibility" => Some(if el.visible { "visible" } else { "hidden" }.to_owned()),
+                "pointer-events" => Some(if el.hittable { "auto" } else { "none" }.to_owned()),
+                _ => None,
+            };
+            if let Some(val) = computed {
+                return Ok(HttpResponse::ok(Value::String(val)));
+            }
             let ferro_prop = css_to_ferroui_property(&prop);
             let val = sess
                 .driver
@@ -1622,11 +1778,16 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
                 .is_ok();
             if !pattern_ok {
                 let _ = sess.driver.send(Command::Focus { node_id });
+                let select_all = if cfg!(target_os = "macos") {
+                    "Meta+A"
+                } else {
+                    "Ctrl+A"
+                };
                 let _ = sess.driver.send(Command::DispatchInput {
                     window_id: sess.active_window,
                     node_id: Some(node_id),
                     input: InputCommand::KeyChord {
-                        gesture: "Ctrl+A".to_owned(),
+                        gesture: select_all.to_owned(),
                         device: KeyDeviceKind::Keyboard,
                     },
                 });
@@ -1719,8 +1880,9 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
         // Screenshot & Appium Screen Recording
         // ---------------------------------------------------------------------
         ("GET", ["screenshot"]) => {
-            let img = sess.driver.capture_screenshot(1.0)?;
-            let png = img.to_png()?;
+            let png = sess
+                .driver
+                .capture_screenshot_png(sess.active_window, 1.0)?;
             Ok(HttpResponse::ok(Value::String(
                 base64::engine::general_purpose::STANDARD.encode(png),
             )))
@@ -1741,16 +1903,7 @@ fn handle_session_command<D: AutomationDriver + ?Sized>(
             let Some(rec) = sess.recorder.take() else {
                 return Ok(HttpResponse::ok(Value::String(String::new())));
             };
-            let tmp = std::env::temp_dir().join(format!(
-                "ferroui-appium-rec-{}.apng",
-                SystemTime::now()
-                    .duration_since(UNIX_EPOCH)
-                    .map(|d| d.as_nanos())
-                    .unwrap_or(0)
-            ));
-            let _ = rec.save(&tmp, VideoFormat::Apng)?;
-            let bytes = std::fs::read(&tmp)?;
-            let _ = std::fs::remove_file(&tmp);
+            let bytes = rec.encode_apng()?;
             Ok(HttpResponse::ok(Value::String(
                 base64::engine::general_purpose::STANDARD.encode(bytes),
             )))
@@ -2466,8 +2619,9 @@ fn handle_execute_script<D: AutomationDriver + ?Sized>(
             Ok(HttpResponse::ok(Value::Null))
         }
         "mobile: viewportScreenshot" => {
-            let img = sess.driver.capture_screenshot(1.0)?;
-            let png = img.to_png()?;
+            let png = sess
+                .driver
+                .capture_screenshot_png(sess.active_window, 1.0)?;
             Ok(HttpResponse::ok(Value::String(
                 base64::engine::general_purpose::STANDARD.encode(png),
             )))
@@ -2571,11 +2725,122 @@ fn handle_execute_script<D: AutomationDriver + ?Sized>(
             })?;
             Ok(HttpResponse::ok(res))
         }
-        other => Ok(HttpResponse::err(
-            WebDriverErrorCode::UnsupportedOperation,
-            format!("unsupported execute script '{other}'"),
-        )),
+        other => eval_classic_js_snippet(sess, other, args),
     }
+}
+
+fn eval_classic_js_snippet<D: AutomationDriver + ?Sized>(
+    sess: &mut ActiveSession<D>,
+    script: &str,
+    args: &[Value],
+) -> Result<HttpResponse> {
+    let norm = script
+        .trim()
+        .strip_prefix("return ")
+        .unwrap_or(script.trim())
+        .trim()
+        .trim_end_matches(';')
+        .trim();
+
+    match norm {
+        "document.title" => {
+            let win = sess.active_window_info()?;
+            return Ok(HttpResponse::ok(Value::String(
+                win.title.unwrap_or_default(),
+            )));
+        }
+        "document.readyState" => return Ok(HttpResponse::ok(Value::String("complete".to_owned()))),
+        "location.href" | "window.location.href" | "document.URL" => {
+            return Ok(HttpResponse::ok(Value::String(sess.current_url.clone())));
+        }
+        "window.innerWidth" => {
+            let win = sess.active_window_info()?;
+            return Ok(HttpResponse::ok(json!(win.bounds.width)));
+        }
+        "window.innerHeight" => {
+            let win = sess.active_window_info()?;
+            return Ok(HttpResponse::ok(json!(win.bounds.height)));
+        }
+        "window.devicePixelRatio" => {
+            let win = sess.active_window_info()?;
+            return Ok(HttpResponse::ok(json!(win.scale)));
+        }
+        _ => {}
+    }
+
+    // Unwrap W3C WebElement argument reference (`arguments[0].*`) for Selenium/WDIO interop.
+    let arg0_node = args.first().and_then(|v| {
+        v.get(W3C_ELEMENT_KEY)
+            .or_else(|| v.get(LEGACY_ELEMENT_KEY))
+            .and_then(Value::as_str)
+            .and_then(|s| parse_node_id(s).ok())
+    });
+    if let Some(node_id) = arg0_node {
+        let el = match sess.resolve_element_strict(node_id) {
+            Ok(e) => e,
+            Err(r) => return Ok(r),
+        };
+        if norm.contains("arguments[0].scrollIntoView") {
+            let _ = sess.driver.send(Command::InvokePattern {
+                node_id,
+                pattern: AutomationPattern::ScrollIntoView,
+            });
+            sess.pump();
+            return Ok(HttpResponse::ok(Value::Null));
+        }
+        if norm.contains("arguments[0].focus()") {
+            let _ = sess.driver.send(Command::Focus { node_id });
+            sess.pump();
+            return Ok(HttpResponse::ok(Value::Null));
+        }
+        if norm.contains("arguments[0].click()") {
+            sess.driver.send(Command::DispatchInput {
+                window_id: Some(el.window_id),
+                node_id: Some(node_id),
+                input: InputCommand::MouseClick {
+                    position: el.click_point(),
+                    button: MouseButton::Left,
+                    count: 1,
+                    modifiers: Modifiers::NONE,
+                },
+            })?;
+            sess.pump();
+            return Ok(HttpResponse::ok(Value::Null));
+        }
+        if norm.contains("arguments[0].getBoundingClientRect()") {
+            return Ok(HttpResponse::ok(json!({
+                "x": el.bounds.x,
+                "y": el.bounds.y,
+                "width": el.bounds.width,
+                "height": el.bounds.height,
+                "top": el.bounds.y,
+                "left": el.bounds.x,
+                "right": el.bounds.right(),
+                "bottom": el.bounds.bottom(),
+            })));
+        }
+        if norm == "arguments[0].textContent" || norm == "arguments[0].innerText" {
+            let txt = el
+                .text
+                .or(el.automation_name)
+                .or(el.value)
+                .unwrap_or_default();
+            return Ok(HttpResponse::ok(Value::String(txt)));
+        }
+        if norm == "arguments[0].value" {
+            let val = el
+                .value
+                .or(el.text)
+                .or(el.range_value.map(|v| format!("{v}")))
+                .unwrap_or_default();
+            return Ok(HttpResponse::ok(Value::String(val)));
+        }
+    }
+
+    Ok(HttpResponse::err(
+        WebDriverErrorCode::UnsupportedOperation,
+        format!("unsupported execute script '{script}'"),
+    ))
 }
 
 // =============================================================================
@@ -2716,10 +2981,11 @@ impl Write for PrefixedStream {
     }
 }
 
+const MAX_HTTP_HEADER_BYTES: usize = 64 * 1024;
+
 fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>, stop: Arc<AtomicBool>) {
     let _ = stream.set_nonblocking(false);
     let _ = stream.set_nodelay(true);
-    let _ = stream.set_read_timeout(Some(Duration::from_secs(30)));
     let _ = stream.set_write_timeout(Some(Duration::from_secs(30)));
 
     let Ok(mut writer) = stream.try_clone() else {
@@ -2728,15 +2994,65 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>, stop: A
     let mut reader = BufReader::new(stream);
 
     loop {
+        if stop.load(Ordering::Acquire) {
+            break;
+        }
+        // Poll keep-alive idle connections with a short read timeout so server shutdown exits promptly.
+        let _ = reader
+            .get_ref()
+            .set_read_timeout(Some(Duration::from_millis(250)));
         let mut raw_head = Vec::with_capacity(512);
         let mut req_line = String::new();
-        match reader.read_line(&mut req_line) {
-            Ok(0) | Err(_) => break,
-            Ok(_) => {}
+        let mut idle_since = Instant::now();
+        let got_line = loop {
+            if stop.load(Ordering::Acquire) {
+                return;
+            }
+            match reader.read_line(&mut req_line) {
+                Ok(0) => return,
+                Ok(_) => break true,
+                Err(e)
+                    if matches!(
+                        e.kind(),
+                        io::ErrorKind::WouldBlock
+                            | io::ErrorKind::TimedOut
+                            | io::ErrorKind::Interrupted
+                    ) =>
+                {
+                    if idle_since.elapsed() >= Duration::from_secs(30) {
+                        return;
+                    }
+                    continue;
+                }
+                Err(_) => return,
+            }
+        };
+        if !got_line {
+            break;
         }
+        let _ = &mut idle_since;
+        let _ = reader
+            .get_ref()
+            .set_read_timeout(Some(Duration::from_secs(30)));
+
         let trimmed = req_line.trim();
         if trimmed.is_empty() {
             continue;
+        }
+        if req_line.len() > MAX_HTTP_HEADER_BYTES {
+            let resp = HttpResponse::err(
+                WebDriverErrorCode::InvalidArgument,
+                "HTTP request line exceeds header size limit",
+            );
+            let json_bytes = serde_json::to_vec(&resp.body).unwrap_or_else(|_| b"{}".to_vec());
+            let header = format!(
+                "HTTP/1.1 400 Bad Request\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                json_bytes.len()
+            );
+            let _ = writer.write_all(header.as_bytes());
+            let _ = writer.write_all(&json_bytes);
+            let _ = writer.flush();
+            break;
         }
         raw_head.extend_from_slice(req_line.as_bytes());
         let mut parts = trimmed.split_whitespace();
@@ -2747,11 +3063,18 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>, stop: A
         let mut is_chunked = false;
         let mut close_conn = false;
         let mut is_ws_upgrade = false;
+        let mut host_header: Option<String> = None;
+        let mut header_too_large = false;
         loop {
             let mut hline = String::new();
             match reader.read_line(&mut hline) {
                 Ok(0) | Err(_) => return,
                 Ok(_) => {}
+            }
+            if raw_head.len().saturating_add(hline.len()) > MAX_HTTP_HEADER_BYTES {
+                header_too_large = true;
+                close_conn = true;
+                break;
             }
             raw_head.extend_from_slice(hline.as_bytes());
             let h = hline.trim();
@@ -2766,15 +3089,33 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>, stop: A
                 {
                     is_chunked = true;
                 } else if k.eq_ignore_ascii_case("connection")
-                    && v.trim().eq_ignore_ascii_case("close")
+                    && v.split(',').any(|t| t.trim().eq_ignore_ascii_case("close"))
                 {
                     close_conn = true;
                 } else if k.eq_ignore_ascii_case("upgrade")
                     && v.to_ascii_lowercase().contains("websocket")
                 {
                     is_ws_upgrade = true;
+                } else if k.eq_ignore_ascii_case("host") {
+                    host_header = Some(v.trim().to_owned());
                 }
             }
+        }
+
+        if header_too_large {
+            let resp = HttpResponse::err(
+                WebDriverErrorCode::InvalidArgument,
+                "HTTP request headers exceed 64 KiB limit",
+            );
+            let json_bytes = serde_json::to_vec(&resp.body).unwrap_or_else(|_| b"{}".to_vec());
+            let header = format!(
+                "HTTP/1.1 400 Bad Request\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                json_bytes.len()
+            );
+            let _ = writer.write_all(header.as_bytes());
+            let _ = writer.write_all(&json_bytes);
+            let _ = writer.flush();
+            break;
         }
 
         // W3C WebDriver BiDi WebSocket upgrade on `/session` or `/session/<id>` (also `/wd/hub/...`).
@@ -2814,6 +3155,7 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>, stop: A
                         prefixed,
                         dispatcher,
                         initial_session,
+                        host_header,
                         stop,
                     );
                     return;
@@ -2849,6 +3191,7 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>, stop: A
         }
 
         let mut body_too_large = false;
+        let mut json_parse_err: Option<String> = None;
         let body_val = if is_chunked {
             let mut buf = Vec::new();
             loop {
@@ -2865,17 +3208,29 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>, stop: A
                 }
                 if buf.len().saturating_add(chunk_sz) > MAX_HTTP_BODY_BYTES {
                     body_too_large = true;
+                    close_conn = true;
                     break;
                 }
                 let start = buf.len();
                 buf.resize(start + chunk_sz, 0);
                 if reader.read_exact(&mut buf[start..]).is_err() {
+                    close_conn = true;
                     break;
                 }
                 let mut crlf = [0u8; 2];
                 let _ = reader.read_exact(&mut crlf);
             }
-            serde_json::from_slice::<Value>(&buf).unwrap_or(Value::Null)
+            if body_too_large || buf.iter().all(|b| b.is_ascii_whitespace()) {
+                Value::Null
+            } else {
+                match serde_json::from_slice::<Value>(&buf) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        json_parse_err = Some(format!("malformed JSON request body: {e}"));
+                        Value::Null
+                    }
+                }
+            }
         } else if content_length > MAX_HTTP_BODY_BYTES {
             body_too_large = true;
             close_conn = true;
@@ -2885,7 +3240,17 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>, stop: A
             if reader.read_exact(&mut buf).is_err() {
                 break;
             }
-            serde_json::from_slice::<Value>(&buf).unwrap_or(Value::Null)
+            if buf.iter().all(|b| b.is_ascii_whitespace()) {
+                Value::Null
+            } else {
+                match serde_json::from_slice::<Value>(&buf) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        json_parse_err = Some(format!("malformed JSON request body: {e}"));
+                        Value::Null
+                    }
+                }
+            }
         } else {
             Value::Null
         };
@@ -2895,8 +3260,10 @@ fn serve_http_conn(stream: TcpStream, dispatcher: Arc<AppiumDispatcher>, stop: A
                 WebDriverErrorCode::InvalidArgument,
                 format!("HTTP request body exceeds {MAX_HTTP_BODY_BYTES} byte limit"),
             )
+        } else if let Some(msg) = json_parse_err {
+            HttpResponse::err(WebDriverErrorCode::InvalidArgument, msg)
         } else {
-            dispatcher.dispatch(&method, &path, body_val)
+            dispatcher.dispatch_with_host(&method, &path, body_val, host_header.as_deref())
         };
         let json_bytes = serde_json::to_vec(&resp.body).unwrap_or_else(|_| b"{}".to_vec());
         let reason = match resp.status {
@@ -3213,6 +3580,8 @@ fn dispatch_webdriver_keys<D: AutomationDriver + ?Sized>(
                     device: KeyDeviceKind::Keyboard,
                 },
             })?;
+        } else if mods.shift {
+            text_buf.push_str(&shift_char(ch));
         } else {
             text_buf.push(ch);
         }
@@ -3252,6 +3621,7 @@ fn css_to_ferroui_property(css: &str) -> &str {
     match css.to_ascii_lowercase().as_str() {
         "background" | "background-color" => "Background",
         "color" => "Foreground",
+        "font-family" => "FontFamily",
         "font-size" => "FontSize",
         "font-weight" => "FontWeight",
         "opacity" => "Opacity",
@@ -3282,24 +3652,24 @@ fn android_keycode_to_ferroui(code: u64) -> &'static str {
     }
 }
 
-fn url_decode(raw: &str) -> String {
-    let mut out = String::with_capacity(raw.len());
+pub(crate) fn url_decode(raw: &str) -> String {
+    let mut out = Vec::with_capacity(raw.len());
     let bytes = raw.as_bytes();
     let mut i = 0;
     while i < bytes.len() {
         if bytes[i] == b'%' && i + 2 < bytes.len() {
             if let Ok(hex) = std::str::from_utf8(&bytes[i + 1..i + 3]) {
                 if let Ok(val) = u8::from_str_radix(hex, 16) {
-                    out.push(val as char);
+                    out.push(val);
                     i += 3;
                     continue;
                 }
             }
         }
-        out.push(bytes[i] as char);
+        out.push(bytes[i]);
         i += 1;
     }
-    out
+    String::from_utf8_lossy(&out).into_owned()
 }
 
 pub(crate) fn automation_err_to_w3c(err: AutomationError) -> HttpResponse {

@@ -822,7 +822,7 @@ fn appium_w3c_webdriver_http_server_full_parity_roundtrip() {
                     .set_timeouts(Timeouts {
                         implicit: 500,
                         page_load: 15_000,
-                        script: 10_000,
+                        script: Some(10_000),
                     })
                     .unwrap();
                 assert_eq!(direct.get_timeouts().unwrap().implicit, 500);
@@ -1684,29 +1684,44 @@ fn cdp_bridge_live_projection_with_headless_chrome() {
     assert_eq!(val["inputPlaceholder"], "Enter name");
     assert_eq!(val["inputVal"], "Initial");
 
-    // 2. Playwright-style DOM fill() mutates input.value + dispatches input event -> syncs back to FerroUI!
+    // 2. Enable Runtime to activate the zero-drain `Runtime.addBinding` (`__ferrouiAction`) push path,
+    //    then perform a Playwright-style DOM fill() + synthetic click() -> both sync back to FerroUI!
+    let _ = send_cdp(&mut client, 2, "Runtime.enable", json!({}));
     let _ = send_cdp(
         &mut client,
-        2,
+        3,
         "Runtime.evaluate",
         json!({
-            "expression": "(() => { const i = document.querySelector('[data-testid=\"NameInput\"]'); i.value = 'Playwright'; i.dispatchEvent(new Event('input', { bubbles: true })); })()",
+            "expression": "(() => { const i = document.querySelector('[data-testid=\"NameInput\"]'); i.value = 'Playwright'; i.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('[data-testid=\"SubmitBtn\"]').click(); })()",
             "returnByValue": true
         }),
     );
     assert_eq!(text_value.lock().unwrap().as_str(), "Playwright");
 
+    // 2b. Verify incremental delta sync updates projected DOM value after FerroUI mutation!
+    let delta_check = send_cdp(
+        &mut client,
+        4,
+        "Runtime.evaluate",
+        json!({
+            "expression": "(() => ({ hasDelta: typeof window.__ferrouiApplyDelta === 'function', val: document.querySelector('[data-testid=\"NameInput\"]')?.value }))()",
+            "returnByValue": true
+        }),
+    );
+    assert_eq!(delta_check["result"]["result"]["value"]["hasDelta"], true);
+    assert_eq!(delta_check["result"]["result"]["value"]["val"], "Playwright");
+
     // 3. Input.dispatchMouseEvent routes directly to FerroUI!
     let mouse = send_cdp(
         &mut client,
-        3,
+        5,
         "Input.dispatchMouseEvent",
         json!({ "type": "mousePressed", "x": 50, "y": 35, "button": "left", "clickCount": 1 }),
     );
     assert!(mouse.get("error").is_none());
 
     // 4. Page.captureScreenshot routes directly to FerroUI (returns FerroUI's exact 64x32 PNG)!
-    let shot = send_cdp(&mut client, 4, "Page.captureScreenshot", json!({ "format": "png" }));
+    let shot = send_cdp(&mut client, 6, "Page.captureScreenshot", json!({ "format": "png" }));
     assert_eq!(shot["result"]["data"].as_str(), Some(mock_png_b64.as_str()));
 
     let _ = client.close(None);
@@ -1717,4 +1732,139 @@ fn cdp_bridge_live_projection_with_headless_chrome() {
     assert!(seen_methods.lock().unwrap().iter().any(|m| m == "FerroUI.invokePattern"));
 }
 
+#[cfg(all(feature = "client", not(target_arch = "wasm32")))]
+#[test]
+fn cdp_bridge_round2_roles_and_security_validation() {
+    use crate::cdp_bridge::{
+        classify_semantic_element, is_loopback_host, is_loopback_origin, PROJECTION_RUNTIME_JS,
+    };
+    use serde_json::json;
 
+    // `headingLevel: 0` must NOT project as `h1` (matches JS & Lean bounds [1, 6]).
+    let non_heading = classify_semantic_element(&json!({
+        "controlType": "TextBlock",
+        "headingLevel": 0,
+        "text": "Body copy"
+    }));
+    assert_eq!(non_heading.tag, "span");
+    assert_eq!(non_heading.explicit_role, None);
+
+    // Expanded WAI-ARIA roles match PROJECTION_RUNTIME_JS
+    assert_eq!(
+        classify_semantic_element(&json!({ "role": "toolbar" })).explicit_role,
+        Some("toolbar")
+    );
+    assert_eq!(
+        classify_semantic_element(&json!({ "role": "menuitemradio" })).explicit_role,
+        Some("menuitemradio")
+    );
+    assert_eq!(
+        classify_semantic_element(&json!({ "role": "gridcell" })).explicit_role,
+        Some("gridcell")
+    );
+    assert_eq!(
+        classify_semantic_element(&json!({ "role": "tabpanel" })).explicit_role,
+        Some("tabpanel")
+    );
+    assert!(classify_semantic_element(&json!({ "role": "separator" })).is_atomic);
+    assert_eq!(
+        classify_semantic_element(&json!({ "controlType": "toggleswitch" })).explicit_role,
+        Some("switch")
+    );
+    assert!(PROJECTION_RUNTIME_JS.contains("__ferrouiApplyDelta"));
+    assert!(PROJECTION_RUNTIME_JS.contains("__ferrouiAction"));
+
+    // Loopback Host & Origin validation rejects DNS-rebinding & cross-origin web sites
+    assert!(is_loopback_host("127.0.0.1:9222"));
+    assert!(is_loopback_host("localhost:9222"));
+    assert!(is_loopback_host("[::1]:9222"));
+    assert!(!is_loopback_host("evil.com:9222"));
+    assert!(!is_loopback_host("127.0.0.1.evil.com"));
+    assert!(!is_loopback_host("[::1]evil"));
+
+    assert!(is_loopback_origin("http://127.0.0.1:3000"));
+    assert!(is_loopback_origin("http://localhost:8080"));
+    assert!(is_loopback_origin("null"));
+    assert!(!is_loopback_origin("https://attacker.example"));
+    assert!(!is_loopback_origin("javascript:alert(1)"));
+}
+
+#[test]
+fn css_combinators_pseudos_and_quoted_attributes_parse_accurately() {
+    // Selector list (comma)
+    let list = Selector::parse("#BtnA, #BtnB").expect("selector list");
+    assert_eq!(list, by::id("BtnA").or(by::id("BtnB")));
+
+    // Child combinator `>` and whitespace descendant combinator
+    let child = Selector::parse("StackPanel > Button").expect("child combinator");
+    assert_eq!(child, by::control_type("Button").child_of(by::control_type("StackPanel")));
+
+    let desc = Selector::parse("#Panel Button.primary").expect("descendant combinator");
+    assert_eq!(
+        desc,
+        by::control_type("Button")
+            .and(by::class("primary"))
+            .within(by::id("Panel"))
+    );
+
+    // Pseudo-classes & trailing qualifiers after attribute selector
+    let pseudo = Selector::parse(r#"[data-testid="SaveBtn"].accent:enabled:not(:hidden)"#)
+        .expect("trailing class + pseudo");
+    assert_eq!(
+        pseudo,
+        by::id("SaveBtn")
+            .and(by::class("accent"))
+            .and(by::enabled())
+            .and(Selector::Visible { value: false }.negate())
+    );
+
+    // Quoted strings with spaces / `=` / `,` inside attribute values must not split combinators
+    let quoted = Selector::parse(r#"[aria-label="A > B, C=1"]"#).expect("quoted value");
+    assert_eq!(quoted, by::text("A > B, C=1"));
+
+    // Prefix/suffix/word attribute operators with `i` flag
+    let prefix = Selector::parse(r#"[aria-label^="Save" i]"#).expect("prefix attr");
+    assert_eq!(prefix, by::text_contains("Save"));
+
+    // :is(...) and :contains(...)
+    let is_sel = Selector::parse(":is(Button, CheckBox):disabled").expect(":is + :disabled");
+    assert_eq!(
+        is_sel,
+        by::control_type("Button")
+            .or(by::control_type("CheckBox"))
+            .and(Selector::Enabled { value: false })
+    );
+}
+
+#[cfg(feature = "appium")]
+#[test]
+fn w3c_webdriver_and_bidi_round2_spec_compliance() {
+    use crate::appium::actions::shift_char;
+    use crate::appium::bidi::{bidi_error, ferroui_role_to_aria, role_matches_aria, BidiErrorCode};
+    use crate::appium::server::url_decode;
+    use crate::appium::Timeouts;
+
+    // UTF-8 percent-decoding (Polish / CJK / emoji bytes must not turn into Latin-1 mojibake)
+    assert_eq!(url_decode("Caf%C3%A9%20%F0%9F%94%A5"), "Café 🔥");
+
+    // Shift character mapping for W3C keyboard actions & send_keys
+    assert_eq!(shift_char('a'), "A");
+    assert_eq!(shift_char('1'), "!");
+    assert_eq!(shift_char('/'), "?");
+
+    // ToggleSwitch maps to WAI-ARIA `switch` even when its AutomationControlType is CheckBox
+    assert_eq!(ferroui_role_to_aria("CheckBox", "ToggleSwitch"), "switch");
+    assert!(role_matches_aria("CheckBox", "ToggleSwitch", "switch"));
+    assert_eq!(ferroui_role_to_aria("Edit", "TextBox"), "textbox");
+
+    // W3C WebDriver §9 defaults & nullable script timeout
+    let defaults = Timeouts::default();
+    assert_eq!(defaults.implicit, 0);
+    assert_eq!(defaults.page_load, 300_000);
+    assert_eq!(defaults.script, Some(30_000));
+
+    // W3C WebDriver BiDi error envelope always includes `id` (null when missing)
+    let err = bidi_error(None, BidiErrorCode::InvalidArgument, "bad payload");
+    assert!(err.as_object().unwrap().contains_key("id"));
+    assert!(err["id"].is_null());
+}
