@@ -164,7 +164,6 @@ def detect_android_ndk_clang(target: str, api_level: int = 26) -> tuple[str | No
     ndk_candidates = [
         os.environ.get("ANDROID_NDK_HOME"),
         os.environ.get("ANDROID_NDK_ROOT"),
-        "/Volumes/1TB-macOS/android-sdk/ndk/28.2.13676358",
         str(Path.home() / "Library/Android/sdk/ndk/28.2.13676358"),
     ]
     ndk_root: Path | None = None
@@ -253,8 +252,9 @@ def build_rid(
 
     if "emscripten" in target:
         # Ensure emcc / emar are on PATH for wasm32-unknown-emscripten staticlib builds.
+        emsdk_env = os.environ.get("EMSDK")
         emsdk_bins = [
-            "/Volumes/1TB-macOS/browser-tools/emsdk/upstream/emscripten",
+            *( [str(Path(emsdk_env) / "upstream/emscripten")] if emsdk_env else [] ),
             str(Path.home() / ".dotnet/packs/Microsoft.NET.Runtime.Emscripten.3.1.56.Sdk.osx-arm64/10.0.1/tools/emscripten"),
         ]
         for b in emsdk_bins:
