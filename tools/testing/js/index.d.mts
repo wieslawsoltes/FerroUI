@@ -57,14 +57,21 @@ export interface FerroSnapshot {
   nodes: FerroSemanticNode[];
 }
 
+export interface FerroVisualAuditFinding {
+  code: string;
+  message: string;
+  nodeId: number;
+  controlType: string;
+}
+
 export interface FerroVisualAudit {
-  issueCount?: number;
-  issues?: Array<Record<string, unknown>>;
+  findings: FerroVisualAuditFinding[];
   [key: string]: unknown;
 }
 
 export interface FerroFrameStats {
-  frames?: number;
+  nodeId?: number;
+  renderUpdates?: number;
   [key: string]: unknown;
 }
 

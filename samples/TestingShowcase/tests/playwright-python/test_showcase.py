@@ -173,9 +173,9 @@ def test_showcase_playwright_python() -> None:
             expect(page.get_by_test_id("CounterText")).to_have_text("Count: 99")
 
             audit = session.visual_audit()
-            assert isinstance(audit, dict) and ("issues" in audit or "issueCount" in audit)
+            assert isinstance(audit, dict) and isinstance(audit.get("findings"), list)
             stats = session.get_frame_stats()
-            assert isinstance(stats, dict) and len(stats) > 0
+            assert isinstance(stats, dict) and isinstance(stats.get("nodeId"), int)
 
             # 14. Application navigation + off-screen ScrollViewer scrollIntoViewIfNeeded
             page.goto("ferroui://tab/scroll")

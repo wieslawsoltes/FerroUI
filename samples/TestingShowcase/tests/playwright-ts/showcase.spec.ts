@@ -121,9 +121,9 @@ test("drives TestingShowcase end-to-end with unmodified Playwright", async () =>
     await expect(page.getByTestId("ScrollStatusText")).toHaveText("Scroll action: reached");
 
     const audit = await session.visualAudit();
-    expect(audit).toBeTruthy();
+    expect(Array.isArray(audit.findings)).toBe(true);
     const stats = await session.getFrameStats();
-    expect(Object.keys(stats).length).toBeGreaterThan(0);
+    expect(typeof stats.nodeId).toBe("number");
 
     await page.goto("ferroui://tab/overview");
     await page.getByRole("button", { name: "Reset" }).click();
