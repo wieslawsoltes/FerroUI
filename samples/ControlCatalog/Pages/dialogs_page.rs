@@ -21,6 +21,7 @@ use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, instantiate, BoxedValue, FerroObjectImpl, Ref, StyledElementImpl,
     VisualImpl, VisualImplExt, VisualTreeAttachmentEventArgs,
 };
+use ferroui_controls::platform::PlatformManager;
 use ferroui_controls::primitives::TemplatedControlImpl;
 use ferroui_controls::{
     AutoCompleteBox, Button, CheckBox, ComboBox, ComboBoxItem, ContentPage, Control, ControlImpl, ItemsControl,
@@ -62,9 +63,24 @@ ferro_impl_classes!(
 ferro_class_info!(DialogsPage { new: DialogsPage::new });
 xaml_class!(DialogsPage, "/Pages/DialogsPage.xaml");
 
+/// The names of the window-dialog sample buttons in `DialogsPage.xaml`.
+const WINDOW_DIALOG_BUTTONS: [&str; 6] = [
+    "DecoratedWindow",
+    "DecoratedWindowDialog",
+    "Dialog",
+    "DialogNoTaskbar",
+    "OwnedWindow",
+    "OwnedWindowNoTaskbar",
+];
+
 impl VisualImpl for DialogsPage {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
+
+        let supports_windows = PlatformManager::supports_windows();
+        for name in WINDOW_DIALOG_BUTTONS {
+            this.get_control::<Button>(name).set_is_enabled(supports_windows);
+        }
 
         let opened_file_content = this.opened_file_content();
         match this.try_get_storage_provider() {
@@ -183,33 +199,49 @@ impl DialogsPage {
         this.update_suggested_filter_selector(this.build_file_types().as_deref());
 
         this.on_click("DecoratedWindow", |_| {
+            if !PlatformManager::supports_windows() {
+                return;
+            }
             DecoratedWindow::new().show();
         });
         this.on_click("DecoratedWindowDialog", |this| {
-            drop(DecoratedWindow::new().show_dialog(&this.get_window()));
+            if !PlatformManager::supports_windows() {
+                return;
+            }
+            let window: Ref<Window> = DecoratedWindow::new().upcast();
+            this.show_dialog_window(&window);
         });
         this.on_click("Dialog", |this| {
+            if !PlatformManager::supports_windows() {
+                return;
+            }
             let window = Self::create_sample_window();
             window.set_height(200.0);
-            drop(window.show_dialog(&this.get_window()));
+            this.show_dialog_window(&window);
         });
         this.on_click("DialogNoTaskbar", |this| {
+            if !PlatformManager::supports_windows() {
+                return;
+            }
             let window = Self::create_sample_window();
             window.set_height(200.0);
             window.set_show_in_taskbar(false);
-            drop(window.show_dialog(&this.get_window()));
+            this.show_dialog_window(&window);
         });
         this.on_click("OwnedWindow", |this| {
+            if !PlatformManager::supports_windows() {
+                return;
+            }
             let window = Self::create_sample_window();
-
-            window.show_with_owner(&this.get_window());
+            this.show_owned_window(&window);
         });
         this.on_click("OwnedWindowNoTaskbar", |this| {
+            if !PlatformManager::supports_windows() {
+                return;
+            }
             let window = Self::create_sample_window();
-
             window.set_show_in_taskbar(false);
-
-            window.show_with_owner(&this.get_window());
+            this.show_owned_window(&window);
         });
 
         this.on_click("OpenFilePicker", |this| {
@@ -836,9 +868,13 @@ impl DialogsPage {
             let force_managed = self.force_managed().is_checked().unwrap_or(false);
             if force_managed {
                 // NOTE: In your production App use 'AppBuilder.UseManagedSystemDialogs()'
-                let window: Ref<TopLevel> = self.try_get_window().ok_or(INVALID_OWNER)?.upcast();
+                let top_level: Ref<TopLevel> = self
+                    .try_get_window()
+                    .map(Ref::upcast)
+                    .or_else(|| TopLevel::get_top_level(Some(self)))
+                    .ok_or(INVALID_OWNER)?;
                 let storage_provider: Rc<dyn IStorageProvider> =
-                    Rc::new(ManagedStorageProvider::new(Some(&window), None));
+                    Rc::new(ManagedStorageProvider::new(Some(&top_level), None));
                 return Ok(storage_provider);
             }
         }
@@ -859,11 +895,24 @@ impl DialogsPage {
         TopLevel::get_top_level(Some(self)).and_then(|top_level| top_level.cast::<Window>())
     }
 
-    /// `GetWindow()`.
-    ///
-    /// # Panics
-    /// Panics if the page is not in a window (the exception of the managed original).
-    fn get_window(&self) -> Ref<Window> {
-        self.try_get_window().unwrap_or_else(|| panic!("{INVALID_OWNER}"))
+    /// Shows `window` as a modal dialog owned by the host window when hosted in a `Window`, or
+    /// as a standalone secondary window on single-view hosts whose platform supports windows
+    /// (such as `FerroUI.Browser` under `BrowserSingleViewLifetime`).
+    fn show_dialog_window(&self, window: &Ref<Window>) {
+        if let Some(owner) = self.try_get_window() {
+            drop(window.show_dialog(&owner));
+        } else {
+            window.show();
+        }
+    }
+
+    /// Shows `window` owned by the host window when hosted in a `Window`, or as a standalone
+    /// secondary window on single-view hosts whose platform supports windows.
+    fn show_owned_window(&self, window: &Ref<Window>) {
+        if let Some(owner) = self.try_get_window() {
+            window.show_with_owner(&owner);
+        } else {
+            window.show();
+        }
     }
 }

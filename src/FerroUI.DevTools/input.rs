@@ -1,8 +1,8 @@
 use crate::protocol::{number, string, Error, Result};
 use ferroui_base::input::raw::*;
 use ferroui_base::input::{
-    InputManager, Key, KeyDeviceType, KeyboardDevice, MouseDevice, PhysicalKey, RawInputModifiers,
-    TouchDevice,
+    IInputRoot, InputManager, Key, KeyDeviceType, KeyboardDevice, MouseDevice, PhysicalKey,
+    RawInputModifiers, TouchDevice,
 };
 use ferroui_base::{Point, Ref, Vector};
 use ferroui_controls::TopLevel;
@@ -10,6 +10,42 @@ use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::time::Instant;
+
+/// Resolves window-relative DIP coordinates against any open `PopupRoot` owned by `root`
+/// (matching the screen-offset projection used by `semantic_snapshot()`), falling back to
+/// `root.input_root()` when no popup bounds contain `position`.
+fn resolve_pointer_target(root: &Ref<TopLevel>, position: Point) -> (Rc<dyn IInputRoot>, Point) {
+    let scale = root.render_scaling().max(0.1);
+    let root_screen = root.point_to_screen(Point::new(0.0, 0.0));
+    for popup in root.opened_popups().into_iter().rev() {
+        if let Some(popup_top) = popup
+            .host()
+            .and_then(|h| h.as_popup_root())
+            .map(|r| r.upcast::<TopLevel>())
+        {
+            let p_screen = popup_top.point_to_screen(Point::new(0.0, 0.0));
+            let ox = f64::from(p_screen.x - root_screen.x) / scale;
+            let oy = f64::from(p_screen.y - root_screen.y) / scale;
+            let local = Point::new(position.x - ox, position.y - oy);
+            let client = popup_top.client_size();
+            let bounds = popup_top.bounds();
+            let w = if client.width > 0.0 {
+                client.width
+            } else {
+                bounds.width
+            };
+            let h = if client.height > 0.0 {
+                client.height
+            } else {
+                bounds.height
+            };
+            if local.x >= 0.0 && local.y >= 0.0 && local.x <= w && local.y <= h {
+                return (popup_top.input_root(), local);
+            }
+        }
+    }
+    (root.input_root(), position)
+}
 
 pub(crate) struct Input {
     touch: Rc<TouchDevice>,
@@ -49,6 +85,7 @@ impl Input {
         match method {
             "Input.dispatchMouseEvent" => {
                 let position = Point::new(number(p, "x")?, number(p, "y")?);
+                let (input_root, target_pos) = resolve_pointer_target(root, position);
                 let buttons = p["buttons"].as_u64().unwrap_or(0);
                 for (bit, modifier) in [
                     (1, RawInputModifiers::LEFT_MOUSE_BUTTON),
@@ -65,8 +102,8 @@ impl Input {
                     manager.process_input(Rc::new(RawMouseWheelEventArgs::new(
                         MouseDevice::primary(),
                         timestamp,
-                        root.input_root(),
-                        position,
+                        input_root,
+                        target_pos,
                         Vector::new(-number(p, "deltaX")? / 120.0, -number(p, "deltaY")? / 120.0),
                         modifiers,
                     )));
@@ -97,9 +134,9 @@ impl Input {
                     manager.process_input(Rc::new(RawPointerEventArgs::new(
                         MouseDevice::primary(),
                         timestamp,
-                        root.input_root(),
+                        input_root,
                         kind,
-                        position,
+                        target_pos,
                         modifiers,
                     )));
                 }
@@ -206,12 +243,13 @@ impl Input {
                         } else {
                             RawPointerEventType::TouchEnd
                         };
+                        let (input_root, target_pos) = resolve_pointer_target(root, *point);
                         manager.process_input(Rc::new(RawTouchEventArgs::new(
                             self.touch.clone(),
                             timestamp,
-                            root.input_root(),
+                            input_root,
                             type_,
-                            *point,
+                            target_pos,
                             modifiers,
                             *id,
                         )));
@@ -223,12 +261,13 @@ impl Input {
                     } else {
                         RawPointerEventType::TouchBegin
                     };
+                    let (input_root, target_pos) = resolve_pointer_target(root, *point);
                     manager.process_input(Rc::new(RawTouchEventArgs::new(
                         self.touch.clone(),
                         timestamp,
-                        root.input_root(),
+                        input_root,
                         type_,
-                        *point,
+                        target_pos,
                         modifiers,
                         *id,
                     )));

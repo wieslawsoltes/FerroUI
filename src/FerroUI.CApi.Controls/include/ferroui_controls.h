@@ -26334,6 +26334,10 @@ FerroStatus ferro_i_window_impl_allowed_window_actions(FerroHandle this, int32_t
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_window_impl_set_shadow_extents(FerroHandle this, FerroBaseThickness extents);
 
+// Calls `ferroui_controls::platform::IWindowingPlatform::supports_windows`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_windowing_platform_supports_windows(FerroHandle this, bool* out);
+
 // Calls `ferroui_controls::platform::IWindowingPlatform::create_window`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_windowing_platform_create_window(FerroHandle this, FerroHandle* out);
@@ -26585,6 +26589,10 @@ FerroStatus ferro_platform_manager_set_designer_scaling_factor(double factor);
 // Calls `ferroui_controls::platform::PlatformManager::create_tray_icon`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_platform_manager_create_tray_icon(FerroHandle* out);
+
+// Calls `ferroui_controls::platform::PlatformManager::supports_windows`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_manager_supports_windows(bool* out);
 
 // Calls `ferroui_controls::platform::PlatformManager::create_window`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

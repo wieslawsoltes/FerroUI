@@ -1394,8 +1394,18 @@ fn cdp_bridge_method_routing_and_semantic_element_classification() {
         CdpRoute::FerroUiOnly
     );
     assert_eq!(
+        classify_cdp_method("Page.reload", &json!({})),
+        CdpRoute::FerroUiOnly
+    );
+    assert_eq!(
         classify_cdp_method("Page.navigate", &json!({ "url": "about:blank" })),
         CdpRoute::ChromiumPassthrough
+    );
+    assert_eq!(
+        crate::cdp_bridge::CdpBridgeConfig::connect("http://127.0.0.1:9222")
+            .sync_interval(std::time::Duration::from_millis(50))
+            .sync_interval,
+        std::time::Duration::from_millis(50)
     );
     assert_eq!(
         classify_cdp_method("Emulation.setDeviceMetricsOverride", &json!({})),

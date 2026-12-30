@@ -84,7 +84,8 @@ pub fn classify_cdp_method(method: &str, params: &Value) -> CdpRoute {
         | "Input.dispatchTouchEvent"
         | "Input.emulateTouchFromMouseEvent"
         | "Page.captureScreenshot"
-        | "Page.bringToFront" => CdpRoute::FerroUiOnly,
+        | "Page.bringToFront"
+        | "Page.reload" => CdpRoute::FerroUiOnly,
         "Page.navigate" => {
             if params
                 .get("url")
@@ -407,6 +408,8 @@ pub struct CdpBridgeConfig {
     pub chrome_executable: Option<PathBuf>,
     /// Startup timeout for launching FerroUI and headless Chromium.
     pub startup_timeout: Duration,
+    /// Minimum polling interval between automatic FerroUI -> Chromium snapshot & console syncs.
+    pub sync_interval: Duration,
 }
 
 impl Default for CdpBridgeConfig {
@@ -417,6 +420,7 @@ impl Default for CdpBridgeConfig {
             listen_port: 0,
             chrome_executable: None,
             startup_timeout: Duration::from_secs(30),
+            sync_interval: Duration::from_millis(75),
         }
     }
 }
@@ -450,6 +454,11 @@ impl CdpBridgeConfig {
 
     pub fn startup_timeout(mut self, timeout: Duration) -> Self {
         self.startup_timeout = timeout;
+        self
+    }
+
+    pub fn sync_interval(mut self, interval: Duration) -> Self {
+        self.sync_interval = interval.max(Duration::from_millis(10));
         self
     }
 }
@@ -601,9 +610,11 @@ impl CdpBridgeServer {
             chrome_page_ws,
             main_frame_id,
             dirty: true,
+            sync_interval: config.sync_interval.max(Duration::from_millis(10)),
             last_sync: Instant::now() - Duration::from_secs(10),
             last_snapshot_json: String::new(),
             last_title: String::new(),
+            current_url: "ferroui://app".to_owned(),
             next_nav_seq: 1,
         };
         let _ = backend.sync_from_ferroui(true);
@@ -766,15 +777,17 @@ struct BridgeBackend {
     chrome_page_ws: String,
     main_frame_id: String,
     dirty: bool,
+    sync_interval: Duration,
     last_sync: Instant,
     last_snapshot_json: String,
     last_title: String,
+    current_url: String,
     next_nav_seq: u64,
 }
 
 impl BridgeBackend {
     fn sync_from_ferroui(&mut self, force: bool) -> Result<()> {
-        if !force && !self.dirty && self.last_sync.elapsed() < Duration::from_millis(75) {
+        if !force && !self.dirty && self.last_sync.elapsed() < self.sync_interval {
             return Ok(());
         }
         let snapshot = self.ferro.call("FerroUI.getSnapshot", json!({}))?;
@@ -890,6 +903,9 @@ impl BridgeBackend {
 
     fn execute_ferroui_only(&mut self, method: &str, params: Value) -> Result<Value> {
         if method == "Page.navigate" {
+            if let Some(url) = params.get("url").and_then(Value::as_str) {
+                self.current_url = url.to_owned();
+            }
             let _ = self.ferro.call(method, params)?;
             self.dirty = true;
             let _ = self.sync_from_ferroui(true);
@@ -898,6 +914,18 @@ impl BridgeBackend {
             return Ok(json!({
                 "frameId": self.main_frame_id,
                 "loaderId": format!("ferroui-nav-{seq}")
+            }));
+        }
+        if method == "Page.reload" {
+            let _ = self.ferro.call(method, params);
+            self.dirty = true;
+            let _ = self.sync_from_ferroui(true);
+            let seq = self.next_nav_seq;
+            self.next_nav_seq = self.next_nav_seq.saturating_add(1);
+            return Ok(json!({
+                "frameId": self.main_frame_id,
+                "loaderId": format!("ferroui-reload-{seq}"),
+                "url": self.current_url
             }));
         }
         let res = self.ferro.call(method, params.clone())?;
@@ -1141,6 +1169,7 @@ fn run_cdp_ws_proxy(
     let mut post_eval_ids: HashSet<u64> = HashSet::new();
     let mut next_internal_id: u64 = 1_900_000_000;
     let mut pending_dom_probes: HashMap<u64, (&'static str, String)> = HashMap::new();
+    let mut last_idle_sync = Instant::now();
 
     while !stop.load(Ordering::Acquire) {
         // 1. Drain client -> FerroUI / Chromium commands.
@@ -1160,6 +1189,7 @@ fn run_cdp_ws_proxy(
 
                     match classify_cdp_method(method, &params) {
                         CdpRoute::FerroUiOnly => {
+                            let is_reload = method == "Page.reload";
                             let nav_url = (method == "Page.navigate")
                                 .then(|| {
                                     params
@@ -1173,13 +1203,30 @@ fn run_cdp_ws_proxy(
                                 b.execute_ferroui_only(method, params)
                             };
                             let nav_ok = reply.as_ref().ok().cloned();
+                            let client_reply = if is_reload {
+                                reply.map(|_| json!({}))
+                            } else {
+                                reply
+                            };
                             if let Some(req_id) = id {
-                                let resp = build_cdp_reply(req_id, session_id, reply);
+                                let resp = build_cdp_reply(req_id, session_id, client_reply);
                                 if client_ws.send(Message::Text(resp.to_string().into())).is_err() {
                                     return Ok(());
                                 }
                             }
-                            if let (Some(url), Some(res)) = (nav_url, nav_ok) {
+                            let lifecycle_url = nav_url.or_else(|| {
+                                if is_reload {
+                                    nav_ok.as_ref().map(|r| {
+                                        r.get("url")
+                                            .and_then(Value::as_str)
+                                            .unwrap_or("ferroui://app")
+                                            .to_owned()
+                                    })
+                                } else {
+                                    None
+                                }
+                            });
+                            if let (Some(url), Some(res)) = (lifecycle_url, nav_ok) {
                                 let frame_id = res
                                     .get("frameId")
                                     .and_then(Value::as_str)
@@ -1402,6 +1449,12 @@ fn run_cdp_ws_proxy(
         }
 
         if !client_activity && !chrome_activity {
+            if last_idle_sync.elapsed() >= Duration::from_millis(50) {
+                if let Ok(mut b) = backend.try_lock() {
+                    let _ = b.sync_from_ferroui(false);
+                }
+                last_idle_sync = Instant::now();
+            }
             thread::sleep(Duration::from_millis(1));
         }
     }
@@ -1812,6 +1865,17 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
         return false;
       }
 
+      function hasOptionOrListboxDescendant(nodeId) {
+        const n = byId.get(nodeId);
+        if (!n || !n.children) return false;
+        for (const cid of n.children) {
+          const cs = specById.get(cid);
+          if (cs && (cs.role === 'option' || cs.role === 'listbox')) return true;
+          if (hasOptionOrListboxDescendant(cid)) return true;
+        }
+        return false;
+      }
+
       function collectDescendantText(nodeId) {
         const n = byId.get(nodeId);
         if (!n) return '';
@@ -1825,8 +1889,8 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
       }
 
       // Skip internal template descendants of atomic controls (<input>, <textarea>, headings,
-      // progressbar, TextBlock) and leaf interactive controls (<button>, <tab>, <option>, <switch>)
-      // that contain no nested interactive children, so getByText().click() / getByRole().click()
+      // progressbar, TextBlock) and leaf interactive controls (<button>, <tab>, <option>, <switch>,
+      // <combobox> without inline options) so getByText().click() / getByRole().click()
       // hit the semantic element directly with zero wrapper occlusion.
       const skipped = new Set();
       const flattenedInteractive = new Set();
@@ -1842,6 +1906,9 @@ pub const PROJECTION_RUNTIME_JS: &str = r#"
         if (skipped.has(n.nodeId)) continue;
         const spec = specById.get(n.nodeId);
         if (spec.atomic) {
+          markSkippedDescendants(n.nodeId);
+        } else if (spec.role === 'combobox' && !hasOptionOrListboxDescendant(n.nodeId)) {
+          flattenedInteractive.add(n.nodeId);
           markSkippedDescendants(n.nodeId);
         } else if (spec.interactive && spec.role !== 'combobox' && !hasInteractiveDescendant(n.nodeId)) {
           flattenedInteractive.add(n.nodeId);

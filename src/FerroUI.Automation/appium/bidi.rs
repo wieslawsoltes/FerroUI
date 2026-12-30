@@ -605,11 +605,33 @@ impl BidiConnection {
                 let ctx_id = parse_context_id(params)?;
                 let nav_id = format!("nav-{}", self.next_nav);
                 self.next_nav += 1;
-                self.run_in_session(dispatcher, &sid, |sess| {
+                let res = self.run_in_session(dispatcher, &sid, |sess| {
                     sess.active_window = Some(ctx_id);
+                    let _ = sess.driver.send(Command::InvokeAction {
+                        name: "ferroui.reload".to_owned(),
+                        args: json!({ "url": sess.current_url }),
+                    });
                     sess.pump();
                     Ok(json!({ "navigation": nav_id, "url": sess.current_url }))
-                })
+                })?;
+                let nav_payload = json!({
+                    "context": ctx_id.to_string(),
+                    "navigation": res["navigation"],
+                    "timestamp": 0,
+                    "url": res["url"],
+                });
+                for ev in [
+                    "browsingContext.navigationStarted",
+                    "browsingContext.navigationCommitted",
+                    "browsingContext.domContentLoaded",
+                    "browsingContext.load",
+                ] {
+                    if self.is_subscribed(ev) {
+                        self.pending_events
+                            .push(bidi_event(ev, nav_payload.clone()));
+                    }
+                }
+                Ok(res)
             }
             "browsingContext.traverseHistory" => {
                 let sid = self.require_session()?;
@@ -1068,8 +1090,16 @@ impl BidiConnection {
                 self.run_in_session(dispatcher, &sid, |sess| {
                     if let Some(f) = filter {
                         let target_name = f.get("name").and_then(Value::as_str);
-                        sess.cookies
-                            .retain(|c| target_name.is_some_and(|n| c.name != n));
+                        let target_domain = f.get("domain").and_then(Value::as_str);
+                        let target_path = f.get("path").and_then(Value::as_str);
+                        sess.cookies.retain(|c| {
+                            let name_match = target_name.is_none_or(|n| c.name == n);
+                            let domain_match =
+                                target_domain.is_none_or(|d| c.domain.as_deref() == Some(d));
+                            let path_match =
+                                target_path.is_none_or(|p| c.path.as_deref() == Some(p));
+                            !(name_match && domain_match && path_match)
+                        });
                     } else {
                         sess.cookies.clear();
                     }
