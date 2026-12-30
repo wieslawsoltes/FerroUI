@@ -769,9 +769,14 @@ getrandom = { version = "0.4" }
 # thin LTO over the default sixteen code generation units, which generates code on all cores.
 # It aborts on panic, as `dist` does (#567, docs/binary-size.md, section 4.7): no framework path
 # relies on catching a panic, and unwinding tables and landing pads are a fifth of an executable.
+# Trim absolute workspace, Cargo registry, and build-directory paths from compiled objects
+# (Rust 1.101, RFC 3127; docs/binary-size.md, section 4.45): shortens embedded panic/location
+# strings in `.rodata`, removes host-path leaks, and keeps compiler diagnostics un-remapped.
+# Inherited by `dist`, `dist-pgo`, `browser`, and the `-unwind` variants.
 [profile.release]
 lto = "thin"
 panic = "abort"
+trim-paths = "object"
 
 # Do not let rustc strip ferroui-capi's cdylib with rust-objcopy after the link (#2258):
 # LLVM objcopy rewrites Mach-O LINKEDIT without the 8-byte alignment padding before the
