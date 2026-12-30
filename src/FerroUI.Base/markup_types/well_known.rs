@@ -502,8 +502,6 @@ pub(super) fn register_value_types() {
     });
     ValueTypes::register_cast::<Rc<Bitmap>, Rc<dyn crate::media::IImage>>(|bitmap| bitmap.clone());
     ValueTypes::register_cast::<Rc<Bitmap>, Rc<dyn crate::media::IImageBrushSource>>(|bitmap| bitmap.clone());
-    ValueTypes::register_cast::<Rc<crate::media::imaging::AsyncBitmapImage>, Rc<dyn crate::media::IImage>>(|image| image.clone());
-    ValueTypes::register_cast::<Rc<crate::media::imaging::AsyncBitmapImage>, Rc<dyn crate::media::IImageBrushSource>>(|image| image.clone());
     ValueTypes::register_nullable::<CompiledBindingPath>();
     // An immutable brush is a brush.
     ValueTypes::register_cast::<Rc<ImmutableSolidColorBrush>, Rc<dyn IBrush>>(|brush| brush.clone());
@@ -517,6 +515,7 @@ pub(super) fn register_value_types() {
 pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<crate::data::DataValidationError>();
     ValueTypes::register_used::<Bitmap>();
+    ValueTypes::register_used::<crate::media::imaging::AsyncBitmapImage>();
     ValueTypes::register_used::<UnsetValueType>();
     ValueTypes::register_used::<EventArgs>();
     ValueTypes::register_used::<CancelEventArgs>();
@@ -546,6 +545,20 @@ impl crate::data::core::ValueTypeRegistration for Bitmap {
     fn register_value_conversions() {
         // A bitmap is an image and a source of image brushes.
         ValueTypes::register_nullable::<Rc<Bitmap>>();
+    }
+}
+
+impl crate::data::core::ValueTypeRegistration for crate::media::imaging::AsyncBitmapImage {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<Rc<crate::media::imaging::AsyncBitmapImage>>();
+        // Registered by the construction of the first async bitmap image (docs/binary-size.md, section 4.26).
+        ValueTypes::register_cast::<Rc<crate::media::imaging::AsyncBitmapImage>, Rc<dyn crate::media::IImage>>(
+            |image| image.clone(),
+        );
+        ValueTypes::register_cast::<
+            Rc<crate::media::imaging::AsyncBitmapImage>,
+            Rc<dyn crate::media::IImageBrushSource>,
+        >(|image| image.clone());
     }
 }
 

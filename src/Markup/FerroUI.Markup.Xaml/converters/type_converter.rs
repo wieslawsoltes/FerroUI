@@ -199,6 +199,8 @@ macro_rules! type_converter_markup {
 
         impl $converter {
             pub fn new() -> ::std::rc::Rc<Self> {
+                static REGISTERED: ::std::sync::Once = ::std::sync::Once::new();
+                REGISTERED.call_once(::ferroui_base::data::core::ValueTypes::register_used::<Self>);
                 ::std::rc::Rc::new(Self)
             }
 

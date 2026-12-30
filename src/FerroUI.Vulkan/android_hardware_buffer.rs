@@ -326,12 +326,8 @@ pub mod android_live {
 
             // SAFETY: device handle and proc loader belong to `context`.
             let api = unsafe {
-                ash::Device::load_with(
-                    |name: &CStr| {
-                        name.to_str().map_or(ptr::null(), |n| {
-                            instance.get_device_proc_address(device_handle, n) as *const c_void
-                        })
-                    },
+                crate::unmanaged_interop::vulkan_global_api::load_device_with(
+                    &|n| instance.get_device_proc_address(device_handle, n),
                     context.device_handle(),
                 )
             };
@@ -566,12 +562,8 @@ mod android_importer {
             }
             // SAFETY: device entry points resolved from the instance that owns `device_handle`.
             let api = unsafe {
-                ash::Device::load_with(
-                    |name: &CStr| {
-                        name.to_str().map_or(std::ptr::null(), |name| {
-                            instance.get_device_proc_address(device_handle, name) as *const c_void
-                        })
-                    },
+                crate::unmanaged_interop::vulkan_global_api::load_device_with(
+                    &|name| instance.get_device_proc_address(device_handle, name),
                     vk::Device::from_raw(device_handle as u64),
                 )
             };

@@ -661,9 +661,10 @@ libc = "0.2"
 # time (nothing is linked), `debug` prints the structures and results.
 ash = { version = "=0.38.0", default-features = false, features = ["loaded", "debug", "std"] }
 # D-Bus for the FreeDesktop services (docs/porting/x11-platform.md, section 3): pure Rust, its own
-# runtime (`zruntime`, the default features) with a helper thread between calls of `block_on`, no
-# Tokio. `futures-util` for the streams of signals and for waiting on one of two futures.
-zbus = { version = "=6.5.0" }
+# runtime (`zruntime`) with a helper thread between calls of `block_on`, no Tokio. Default
+# features are disabled to omit `tracing` (no FerroUI crate subscribes to tracing spans).
+# `futures-util` for the streams of signals and for waiting on one of two futures.
+zbus = { version = "=6.5.0", default-features = false, features = ["default-rt", "proxy", "service", "object-manager"] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 # The asynchronous commands of Ribbon (`ferroribbon-core`) and their tests.
 futures-channel = "0.3.34"

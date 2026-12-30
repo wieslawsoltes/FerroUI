@@ -174,6 +174,7 @@ pub fn register_types() {
         MarkupType::register_table(&[<AddChildOfOn as MarkupTyped>::MARKUP]);
         MarkupAssembly::register_table(&ASSEMBLY);
         ValueTypes::register_global(register_value_types);
+        ValueTypes::register_table(register_value_type_table);
     });
 }
 
@@ -227,16 +228,110 @@ macro_rules! for_each_assignability {
         $apply!(OnPlatformExtension => Rc<dyn IAddChild<Rc<On>>>);
         $apply!(OnFormFactorExtension => Rc<dyn IAddChild<Rc<On>>>);
 
-        // Converters.
+        // Value converter (always small; type converters register on first construction via
+        // `ValueTypeRegistration`, or at start-up with `full-reflection`, so an application
+        // without XAML `<Image Source="..."/>` does not link `BitmapTypeConverter`,
+        // `AsyncBitmapImage`, and `StandardWebResourceLoader`).
         $apply!(ColorToBrushConverter => Rc<dyn IValueConverter>);
-        $apply!(BitmapTypeConverter => Rc<dyn TypeConverter>);
-        $apply!(FerroPropertyTypeConverter => Rc<dyn TypeConverter>);
-        $apply!(FerroUriTypeConverter => Rc<dyn TypeConverter>);
-        $apply!(FontFamilyTypeConverter => Rc<dyn TypeConverter>);
-        $apply!(IconTypeConverter => Rc<dyn TypeConverter>);
-        $apply!(PointsListTypeConverter => Rc<dyn TypeConverter>);
-        $apply!(TimeSpanTypeConverter => Rc<dyn TypeConverter>);
     };
+}
+
+/// Registers the value-type conversions of the markup type converters that register on first
+/// construction: what the tables of types (`full-reflection`) register at start-up.
+#[cold]
+#[optimize(size)]
+fn register_value_type_table() {
+    ValueTypes::register_used::<BitmapTypeConverter>();
+    ValueTypes::register_used::<FerroPropertyTypeConverter>();
+    ValueTypes::register_used::<FerroUriTypeConverter>();
+    ValueTypes::register_used::<FontFamilyTypeConverter>();
+    ValueTypes::register_used::<IconTypeConverter>();
+    ValueTypes::register_used::<PointsListTypeConverter>();
+    ValueTypes::register_used::<TimeSpanTypeConverter>();
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for BitmapTypeConverter {
+    #[optimize(size)]
+    fn register_value_conversions() {
+        ValueTypes::register_reference::<BitmapTypeConverter>();
+        ValueTypes::register_cast::<Rc<BitmapTypeConverter>, Rc<dyn TypeConverter>>(|value| value.clone());
+        ValueTypes::register_boxed_cast::<BitmapTypeConverter, Rc<dyn TypeConverter>>(|boxed| {
+            rc_of::<BitmapTypeConverter>(boxed).map(|value| value as Rc<dyn TypeConverter>)
+        });
+        ValueTypes::register_nullable::<Rc<dyn TypeConverter>>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for FerroPropertyTypeConverter {
+    #[optimize(size)]
+    fn register_value_conversions() {
+        ValueTypes::register_reference::<FerroPropertyTypeConverter>();
+        ValueTypes::register_cast::<Rc<FerroPropertyTypeConverter>, Rc<dyn TypeConverter>>(|value| value.clone());
+        ValueTypes::register_boxed_cast::<FerroPropertyTypeConverter, Rc<dyn TypeConverter>>(|boxed| {
+            rc_of::<FerroPropertyTypeConverter>(boxed).map(|value| value as Rc<dyn TypeConverter>)
+        });
+        ValueTypes::register_nullable::<Rc<dyn TypeConverter>>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for FerroUriTypeConverter {
+    #[optimize(size)]
+    fn register_value_conversions() {
+        ValueTypes::register_reference::<FerroUriTypeConverter>();
+        ValueTypes::register_cast::<Rc<FerroUriTypeConverter>, Rc<dyn TypeConverter>>(|value| value.clone());
+        ValueTypes::register_boxed_cast::<FerroUriTypeConverter, Rc<dyn TypeConverter>>(|boxed| {
+            rc_of::<FerroUriTypeConverter>(boxed).map(|value| value as Rc<dyn TypeConverter>)
+        });
+        ValueTypes::register_nullable::<Rc<dyn TypeConverter>>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for FontFamilyTypeConverter {
+    #[optimize(size)]
+    fn register_value_conversions() {
+        ValueTypes::register_reference::<FontFamilyTypeConverter>();
+        ValueTypes::register_cast::<Rc<FontFamilyTypeConverter>, Rc<dyn TypeConverter>>(|value| value.clone());
+        ValueTypes::register_boxed_cast::<FontFamilyTypeConverter, Rc<dyn TypeConverter>>(|boxed| {
+            rc_of::<FontFamilyTypeConverter>(boxed).map(|value| value as Rc<dyn TypeConverter>)
+        });
+        ValueTypes::register_nullable::<Rc<dyn TypeConverter>>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for IconTypeConverter {
+    #[optimize(size)]
+    fn register_value_conversions() {
+        ValueTypes::register_reference::<IconTypeConverter>();
+        ValueTypes::register_cast::<Rc<IconTypeConverter>, Rc<dyn TypeConverter>>(|value| value.clone());
+        ValueTypes::register_boxed_cast::<IconTypeConverter, Rc<dyn TypeConverter>>(|boxed| {
+            rc_of::<IconTypeConverter>(boxed).map(|value| value as Rc<dyn TypeConverter>)
+        });
+        ValueTypes::register_nullable::<Rc<dyn TypeConverter>>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for PointsListTypeConverter {
+    #[optimize(size)]
+    fn register_value_conversions() {
+        ValueTypes::register_reference::<PointsListTypeConverter>();
+        ValueTypes::register_cast::<Rc<PointsListTypeConverter>, Rc<dyn TypeConverter>>(|value| value.clone());
+        ValueTypes::register_boxed_cast::<PointsListTypeConverter, Rc<dyn TypeConverter>>(|boxed| {
+            rc_of::<PointsListTypeConverter>(boxed).map(|value| value as Rc<dyn TypeConverter>)
+        });
+        ValueTypes::register_nullable::<Rc<dyn TypeConverter>>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for TimeSpanTypeConverter {
+    #[optimize(size)]
+    fn register_value_conversions() {
+        ValueTypes::register_reference::<TimeSpanTypeConverter>();
+        ValueTypes::register_cast::<Rc<TimeSpanTypeConverter>, Rc<dyn TypeConverter>>(|value| value.clone());
+        ValueTypes::register_boxed_cast::<TimeSpanTypeConverter, Rc<dyn TypeConverter>>(|boxed| {
+            rc_of::<TimeSpanTypeConverter>(boxed).map(|value| value as Rc<dyn TypeConverter>)
+        });
+        ValueTypes::register_nullable::<Rc<dyn TypeConverter>>();
+    }
 }
 
 /// What the untyped value conversions must know about the types of this
@@ -263,14 +358,7 @@ fn register_value_types() {
         };
     }
     references![
-        BitmapTypeConverter,
         ColorToBrushConverter,
-        FerroPropertyTypeConverter,
-        FerroUriTypeConverter,
-        FontFamilyTypeConverter,
-        IconTypeConverter,
-        PointsListTypeConverter,
-        TimeSpanTypeConverter,
         On,
         OnFormFactorExtension,
         OnPlatformExtension,
@@ -751,6 +839,13 @@ mod tests {
                 }};
             }
             for_each_assignability!(check);
+            check!(BitmapTypeConverter => Rc<dyn TypeConverter>);
+            check!(FerroPropertyTypeConverter => Rc<dyn TypeConverter>);
+            check!(FerroUriTypeConverter => Rc<dyn TypeConverter>);
+            check!(FontFamilyTypeConverter => Rc<dyn TypeConverter>);
+            check!(IconTypeConverter => Rc<dyn TypeConverter>);
+            check!(PointsListTypeConverter => Rc<dyn TypeConverter>);
+            check!(TimeSpanTypeConverter => Rc<dyn TypeConverter>);
             assert_eq!(checked, 41);
 
             // A binding extension provides a value that a binding-typed member takes.
