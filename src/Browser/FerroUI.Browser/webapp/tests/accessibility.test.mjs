@@ -192,6 +192,7 @@ test("Interactive mirrored roles use pointer-events: auto and overflow: visible 
         assert.equal(button.style.pointerEvents, "auto");
         assert.ok(isHitTestableRole("button") && HIT_TESTABLE_ROLES.has("textbox"));
         assert.ok(!isHitTestableRole("region") && !isHitTestableRole(""));
+        FerroAccessibility.detach(host);
     });
 });
 
@@ -243,6 +244,7 @@ test("Real pointer clicks do not double-invoke OnAction while AT/programmatic cl
                 stopPropagation() {},
             }, false);
             assert.equal(actions.length, 1);
+            FerroAccessibility.detach(host);
         } finally {
             FerroExports.attach(undefined);
         }
@@ -320,6 +322,7 @@ test("Mirrored elements emit data-testid and data-ferroui-value for Playwright, 
         }));
         assert.equal(input.getAttribute("data-ferroui-value"), "bob");
         assert.equal(slider.getAttribute("data-ferroui-value"), "85");
+        FerroAccessibility.detach(host);
     });
 });
 
@@ -377,7 +380,8 @@ test("shouldAutoEnableAccessibility stays false by default and enables on explic
         assert.ok(notified >= 1);
         assert.ok(actions.some((a) => a.topId === 101 && a.id === 0 && a.action === "enable"));
 
-        // With global flag set, setEnableButton schedules opt-in auto-enable via microtask.
+        // With global flag set, setEnableButton schedules opt-in auto-enable via microtask
+        // without needlessly mounting the enable button first.
         actions.length = 0;
         globalThis.__ferrouiEnableAccessibility = true;
         const container2 = new FakeElement("div");
@@ -385,8 +389,11 @@ test("shouldAutoEnableAccessibility stays false by default and enables on explic
         const host2 = new FakeElement("div");
         FerroAccessibility.attach(host2, container2, 102);
         FerroAccessibility.setEnableButton(host2, true);
+        assert.equal(host2.children.length, 0);
         await Promise.resolve();
         assert.deepEqual(actions, [{ topId: 102, id: 0, action: "enable" }]);
+        FerroAccessibility.detach(host1);
+        FerroAccessibility.detach(host2);
     } finally {
         FerroExports.attach(undefined);
         globalThis.__ferrouiEnableAccessibility = prevFlag;
@@ -396,3 +403,114 @@ test("shouldAutoEnableAccessibility stays false by default and enables on explic
         globalThis.Node = prevNode;
     }
 });
+
+test("Round 2: forward-move insertBefore, ancestor focus cleanup, detach, hash/bare query, and interactive actions", () => {
+    withFakeDom(() => {
+        const prevFlag = globalThis.__ferrouiEnableAccessibility;
+        delete globalThis.__ferrouiEnableAccessibility;
+        try {
+            // Bare ?ferroui-a11y, hash route query, null win, and popup opener inheritance
+            assert.equal(shouldAutoEnableAccessibility(null), false);
+            assert.equal(shouldAutoEnableAccessibility({ location: { search: "?ferroui-a11y" } }), true);
+            assert.equal(shouldAutoEnableAccessibility({ location: { search: "", hash: "#/controls?ferroui-a11y=1" } }), true);
+            assert.equal(
+                shouldAutoEnableAccessibility({
+                    location: { search: "" },
+                    opener: { location: { search: "?ferroui-a11y=true" } },
+                }),
+                true
+            );
+        } finally {
+            globalThis.__ferrouiEnableAccessibility = prevFlag;
+        }
+
+        const actions = [];
+        FerroExports.attach({
+            AccessibilityHelper_OnAction: (topId, id, action) => actions.push({ topId, id, action }),
+            AccessibilityHelper_OnFrame: () => {},
+        });
+        try {
+            const container = new FakeElement("div");
+            container.setAttribute("data-containerId", "r2");
+            const host = new FakeElement("div");
+            host.removeEventListener = (type, fn, capture = false) => {
+                const key = `${type}:${Boolean(capture)}`;
+                const list = host.listeners.get(key) ?? [];
+                host.listeners.set(key, list.filter((item) => item !== fn));
+            };
+            container.removeEventListener = (type, fn, capture = false) => {
+                const key = `${type}:${Boolean(capture)}`;
+                const list = container.listeners.get(key) ?? [];
+                container.listeners.set(key, list.filter((item) => item !== fn));
+            };
+            FerroAccessibility.attach(host, container, 201);
+            assert.equal(FerroAccessibility.isAnyEnabled(), false);
+
+            // Initial sibling order [1, 2, 3] with child 3 focused
+            FerroAccessibility.apply(host, JSON.stringify({
+                c: [
+                    { i: 1, p: 0, x: 0, r: "button", n: "A", b: [0, 0, 50, 20] },
+                    { i: 2, p: 0, x: 1, r: "group", n: "Panel", b: [0, 30, 100, 60] },
+                    { i: 3, p: 2, x: 0, r: "textbox", n: "Name", t: "alice", b: [0, 0, 80, 24] },
+                    { i: 4, p: 0, x: 2, r: "slider", n: "Vol", s: { "aria-valuenow": "10" }, b: [0, 100, 100, 20] },
+                ],
+                f: 3,
+            }));
+            assert.equal(FerroAccessibility.isAnyEnabled(), true);
+            assert.equal(container.getAttribute("aria-activedescendant"), "ferroui-a11y-r2-3");
+
+            // Forward-move node 1 from index 0 to index 2 -> expected [2, 4, 1]
+            FerroAccessibility.apply(host, JSON.stringify({
+                c: [{ i: 1, p: 0, x: 2 }],
+            }));
+            assert.deepEqual(
+                host.children.map((c) => Number(c.dataset.ferrouiId)),
+                [2, 4, 1]
+            );
+
+            // Interactive action bridging: setValue, setRangeValue, focusNode, scrollIntoView, disableAll
+            FerroAccessibility.setValue(host, 3, "bob");
+            FerroAccessibility.setRangeValue(host, 4, 75);
+            FerroAccessibility.focusNode(host, 1);
+            FerroAccessibility.scrollIntoView(host, 4);
+            assert.deepEqual(actions, [
+                { topId: 201, id: 3, action: "setValue:bob" },
+                { topId: 201, id: 4, action: "setRangeValue:75" },
+                { topId: 201, id: 1, action: "focus" },
+                { topId: 201, id: 4, action: "scrollIntoView" },
+            ]);
+
+            // Removing ancestor node 2 must clear stale aria-activedescendant pointing to descendant 3
+            FerroAccessibility.apply(host, JSON.stringify({
+                c: [{ i: 2, d: 1 }],
+            }));
+            assert.equal(container.getAttribute("aria-activedescendant"), null);
+
+            // Nested text node click inside button resolves parent button's ferrouiId
+            actions.length = 0;
+            const btn = host.children.find((c) => Number(c.dataset.ferrouiId) === 1);
+            const innerText = btn.firstChild;
+            host.dispatch("click", {
+                target: innerText,
+                pointerType: "",
+                detail: 0,
+                preventDefault() {},
+                stopPropagation() {},
+            }, false);
+            assert.deepEqual(actions, [{ topId: 201, id: 1, action: "click" }]);
+
+            // detach() removes all registered listeners and unregisters from attached registry
+            FerroAccessibility.detach(host);
+            assert.equal(FerroAccessibility.isAnyEnabled(), false);
+            for (const list of host.listeners.values()) {
+                assert.equal(list.length, 0);
+            }
+            for (const list of container.listeners.values()) {
+                assert.equal(list.length, 0);
+            }
+        } finally {
+            FerroExports.attach(undefined);
+        }
+    });
+});
+

@@ -262,7 +262,16 @@ fn build_ferro_app_with_renderer(args: &[String], requested: Option<&str>) -> Re
         AppBuilder::configure::<App>().with_data_annotations_validation(),
     )));
     #[cfg(target_os = "linux")]
-    let builder = use_wayland_of_the_environment(builder);
+    let builder = {
+        let env_headless = std::env::var("FERROUI_HEADLESS").ok();
+        let is_headless = wants_headless(args, env_headless.as_deref())
+            || args.iter().any(|arg| arg == "--mcp-headless" || arg == "--vnc");
+        if is_headless {
+            builder
+        } else {
+            use_wayland_of_the_environment(builder)
+        }
+    };
     let builder = apply_requested_renderer(builder, requested)?;
     let active_renderer = builder.rendering_subsystem_name().unwrap_or_else(|| "Default".to_string());
     let launch_args = args.to_vec();
@@ -450,10 +459,14 @@ fn wants_headless(args: &[String], env_headless: Option<&str>) -> bool {
     if args.iter().any(|arg| arg == "--headless") {
         return true;
     }
-    matches!(
-        env_headless.map(str::trim),
-        Some("1" | "true" | "TRUE" | "yes" | "YES")
-    )
+    env_headless
+        .map(str::trim)
+        .is_some_and(|v| {
+            v == "1"
+                || v.eq_ignore_ascii_case("true")
+                || v.eq_ignore_ascii_case("yes")
+                || v.eq_ignore_ascii_case("on")
+        })
 }
 
 fn apply_headless_request(builder: AppBuilder, args: &[String]) -> Result<AppBuilder, String> {
@@ -2242,7 +2255,10 @@ ferroui_base::ferro_thread_local! {
 #[cfg(feature = "cdp")]
 fn start_cdp() {
     let Ok(value) = std::env::var("FERROUI_CDP_PORT") else { return; };
-    let port: u16 = value.parse().expect("FERROUI_CDP_PORT must be a port number (0 selects a free port)");
+    let port: u16 = value
+        .trim()
+        .parse()
+        .expect("FERROUI_CDP_PORT must be a port number (0 selects a free port)");
     let server = ferroui_devtools::DevToolsServer::start(port).expect("Could not start the CDP endpoint");
     println!("FerroUI CDP: http://{}", server.local_addr());
     println!("FERROUI_CDP_URL=http://{}", server.local_addr());
@@ -2259,7 +2275,10 @@ ferroui_base::ferro_thread_local! {
 #[cfg(feature = "automation")]
 fn start_automation() {
     let Ok(value) = std::env::var("FERROUI_AUTOMATION_PORT") else { return; };
-    let port: u16 = value.parse().expect("FERROUI_AUTOMATION_PORT must be a port number (0 selects a free port)");
+    let port: u16 = value
+        .trim()
+        .parse()
+        .expect("FERROUI_AUTOMATION_PORT must be a port number (0 selects a free port)");
     let require_auth = std::env::var("FERROUI_AUTOMATION_NO_AUTH").as_deref() != Ok("1");
     let fixed_token = std::env::var("FERROUI_AUTOMATION_TOKEN").ok().filter(|t| !t.is_empty());
     control_catalog::register_automation_actions();
