@@ -1490,6 +1490,44 @@ pub const fn __forwards_to_parent<T: ObjectType, V>(
     true
 }
 
+/// Compile-time check for cold VTable sub-table sharing: returns `true` when `T`'s parent already
+/// carries `V` and `T` states (`__OVERRIDES = Some(..)`) that it overrides none of `members`.
+/// In that case `T`'s VTable directly inherits its parent's `&'static ColdVTable` pointer with
+/// zero static data and zero relocations.
+#[doc(hidden)]
+pub const fn __forwards_cold_group<T: ObjectType, V>(
+    overrides: Option<&'static [&'static str]>,
+    members: &[&str],
+) -> bool {
+    let overrides = match overrides {
+        Some(overrides) => overrides,
+        None => return false,
+    };
+    if std::mem::size_of::<<T::Parent as ObjectType>::VTable>() < std::mem::size_of::<V>() {
+        return false;
+    }
+    let mut m_idx = 0;
+    while m_idx < members.len() {
+        let member = members[m_idx].as_bytes();
+        let mut o_idx = 0;
+        while o_idx < overrides.len() {
+            let name = overrides[o_idx].as_bytes();
+            if name.len() == member.len() {
+                let mut at = 0;
+                while at < name.len() && name[at] == member[at] {
+                    at += 1;
+                }
+                if at == name.len() {
+                    return false;
+                }
+            }
+            o_idx += 1;
+        }
+        m_idx += 1;
+    }
+    true
+}
+
 /// Intrusive reference-count header placed directly before every instantiated
 /// `FerroObject` allocation (`language_binding::COUNTS == 16`).
 #[repr(C)]
@@ -2477,6 +2515,205 @@ macro_rules! ferro_class {
                         $crate::perf_count_virtual!(concat!(stringify!($name), "::", stringify!($method)));
                         let table = $crate::FerroObject::vtable_of::<$name>(self);
                         (table.$method)(self $(, $arg)*)
+                    }
+                )*
+            }
+        }
+    };
+
+    (
+        $name:ident : $base:ident, virtuals $impl_trait:ident : $parent_impl:path {
+            $(
+                $(#[$meta:meta])*
+                fn $method:ident(this $(, $arg:ident : $arg_ty:ty)* $(,)?) $(-> $ret:ty)?
+                    $(, follows $followed:ident else $fallback:path)?;
+            )*
+            cold {
+                $(
+                    $(#[$cold_meta:meta])*
+                    fn $cold_method:ident(this $(, $cold_arg:ident : $cold_arg_ty:ty)* $(,)?) $(-> $cold_ret:ty)?
+                        $(, follows $cold_followed:ident else $cold_fallback:path)?;
+                )*
+            }
+        }
+    ) => {
+        $crate::ferro_class!(@common $name: $base);
+
+        $crate::__paste! {
+            /// Out-of-line cold virtual table shared by subclasses that override none of these
+            /// rarely overridden members.
+            #[derive(Clone, Copy)]
+            #[repr(C)]
+            pub struct [<$name ColdVTable>] {
+                $(pub $cold_method: fn(&$name $(, $cold_arg_ty)*) $(-> $cold_ret)?,)*
+            }
+
+            /// The virtual table of the class.
+            #[derive(Clone, Copy)]
+            #[repr(C)]
+            pub struct [<$name VTable>] {
+                pub base: <$base as $crate::ObjectType>::VTable,
+                $(pub $method: fn(&$name $(, $arg_ty)*) $(-> $ret)?,)*
+                pub cold: &'static [<$name ColdVTable>],
+            }
+
+            // SAFETY: the offset assertion above proves the layout
+            // requirement; the table is `#[repr(C)]` and starts with the
+            // parent's table.
+            unsafe impl $crate::ObjectType for $name {
+                type Parent = $base;
+                type VTable = [<$name VTable>];
+
+                const CLASS_VTABLE: Self::VTable = {
+                    let _ = <$base as $crate::ObjectType>::CLASS_VTABLE;
+                    <$name as $crate::Subclassable<$name>>::VTABLE
+                };
+                const IDENTITY: &'static $crate::TypeIdentity = <$name>::__IDENTITY;
+                const KIND: u16 = {
+                    #[allow(unused_imports)]
+                    use $crate::ClassDefaults as _;
+                    <$name>::__KIND
+                };
+
+                #[inline]
+                fn vtable() -> &'static Self::VTable {
+                    static VTABLE: [<$name VTable>] = <$name as $crate::ObjectType>::CLASS_VTABLE;
+                    &VTABLE
+                }
+
+                $crate::ferro_class!(@register_class $name: $base);
+            }
+
+            /// The overridable members introduced by the class.
+            pub trait $impl_trait: $parent_impl + $crate::Upcast<$name> {
+                #[doc(hidden)]
+                const __OVERRIDES: ::std::option::Option<&'static [&'static str]> = ::std::option::Option::None;
+
+                $(
+                    $(#[$meta])*
+                    #[allow(unused_variables)]
+                    fn $method(this: &Self $(, $arg: $arg_ty)*) $(-> $ret)? {
+                        $crate::ferro_class!(@member_default
+                            [$($fallback)?]
+                            [<Self as [<$impl_trait Ext>]>::[<parent_ $method>](this $(, $arg)*)]
+                            [$crate::Upcast::<$name>::upcast(this) $(, $arg)*]
+                        )
+                    }
+                )*
+
+                $(
+                    $(#[$cold_meta])*
+                    #[allow(unused_variables)]
+                    fn $cold_method(this: &Self $(, $cold_arg: $cold_arg_ty)*) $(-> $cold_ret)? {
+                        $crate::ferro_class!(@member_default
+                            [$($cold_fallback)?]
+                            [<Self as [<$impl_trait Ext>]>::[<parent_ $cold_method>](this $(, $cold_arg)*)]
+                            [$crate::Upcast::<$name>::upcast(this) $(, $cold_arg)*]
+                        )
+                    }
+                )*
+            }
+
+            /// Access to the base implementations of the overridable members.
+            pub trait [<$impl_trait Ext>]: $impl_trait {
+                $(
+                    /// Calls the base class implementation of the member.
+                    #[inline]
+                    fn [<parent_ $method>](this: &Self $(, $arg: $arg_ty)*) $(-> $ret)? {
+                        let table = $crate::parent_vtable::<Self, [<$name VTable>]>();
+                        (table.$method)($crate::Upcast::<$name>::upcast(this) $(, $arg)*)
+                    }
+                )*
+
+                $(
+                    /// Calls the base class implementation of the member.
+                    #[inline]
+                    fn [<parent_ $cold_method>](this: &Self $(, $cold_arg: $cold_arg_ty)*) $(-> $cold_ret)? {
+                        let table = $crate::parent_vtable::<Self, [<$name VTable>]>();
+                        (table.cold.$cold_method)($crate::Upcast::<$name>::upcast(this) $(, $cold_arg)*)
+                    }
+                )*
+            }
+
+            impl<T: $impl_trait> [<$impl_trait Ext>] for T {}
+
+            impl<T: $impl_trait> $crate::Subclassable<T> for $name
+            where
+                $base: $crate::Subclassable<T>,
+            {
+                const VTABLE: [<$name VTable>] = [<$name VTable>] {
+                    base: <$base as $crate::Subclassable<T>>::VTABLE,
+                    $(
+                        $method: $crate::ferro_class!(@member_slot
+                            [$(
+                                $crate::__forwards_to_parent::<T, [<$name VTable>]>(
+                                    <T as $impl_trait>::__OVERRIDES,
+                                    ::std::stringify!($followed),
+                                ),
+                                $fallback
+                            )?]
+                            $crate::__forwards_to_parent::<T, [<$name VTable>]>(
+                                <T as $impl_trait>::__OVERRIDES,
+                                ::std::stringify!($method),
+                            ),
+                            unsafe { $crate::__parent_vtable_part::<T, [<$name VTable>]>() }.$method,
+                            |this $(, $arg)*| T::$method(unsafe { $crate::cast_this::<$name, T>(this) } $(, $arg)*)
+                        ),
+                    )*
+                    cold: if $crate::__forwards_cold_group::<T, [<$name VTable>]>(
+                        <T as $impl_trait>::__OVERRIDES,
+                        &[$(::std::stringify!($cold_method), $(::std::stringify!($cold_followed),)?)*],
+                    ) {
+                        // SAFETY: `__forwards_cold_group` verified `T::Parent::VTable` begins with
+                        // `[<$name VTable>]`, and `T` overrides none of the cold members.
+                        unsafe { $crate::__parent_vtable_part::<T, [<$name VTable>]>() }.cold
+                    } else {
+                        &[<$name ColdVTable>] {
+                            $(
+                                $cold_method: $crate::ferro_class!(@member_slot
+                                    [$(
+                                        $crate::__forwards_to_parent::<T, [<$name VTable>]>(
+                                            <T as $impl_trait>::__OVERRIDES,
+                                            ::std::stringify!($cold_followed),
+                                        ),
+                                        $cold_fallback
+                                    )?]
+                                    $crate::__forwards_to_parent::<T, [<$name VTable>]>(
+                                        <T as $impl_trait>::__OVERRIDES,
+                                        ::std::stringify!($cold_method),
+                                    ),
+                                    unsafe { $crate::__parent_vtable_part::<T, [<$name VTable>]>() }.cold.$cold_method,
+                                    |this $(, $cold_arg)*| T::$cold_method(unsafe { $crate::cast_this::<$name, T>(this) } $(, $cold_arg)*)
+                                ),
+                            )*
+                        }
+                    },
+                };
+                const OVERRIDES_ANY: bool = <$base as $crate::Subclassable<T>>::OVERRIDES_ANY
+                    || match <T as $impl_trait>::__OVERRIDES {
+                        ::std::option::Option::Some(overrides) => !overrides.is_empty(),
+                        ::std::option::Option::None => true,
+                    };
+            }
+
+            impl $name {
+                $(
+                    $(#[$meta])*
+                    #[inline]
+                    pub fn $method(&self $(, $arg: $arg_ty)*) $(-> $ret)? {
+                        $crate::perf_count_virtual!(concat!(stringify!($name), "::", stringify!($method)));
+                        let table = $crate::FerroObject::vtable_of::<$name>(self);
+                        (table.$method)(self $(, $arg)*)
+                    }
+                )*
+
+                $(
+                    $(#[$cold_meta])*
+                    #[inline]
+                    pub fn $cold_method(&self $(, $cold_arg: $cold_arg_ty)*) $(-> $cold_ret)? {
+                        $crate::perf_count_virtual!(concat!(stringify!($name), "::", stringify!($cold_method)));
+                        let table = $crate::FerroObject::vtable_of::<$name>(self);
+                        (table.cold.$cold_method)(self $(, $cold_arg)*)
                     }
                 )*
             }

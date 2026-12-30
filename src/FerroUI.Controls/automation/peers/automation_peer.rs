@@ -34,65 +34,67 @@ pub struct AutomationPeer {
 
 ferro_class! {
     AutomationPeer: FerroObject, virtuals AutomationPeerImpl: FerroObjectImpl {
-        /// Gets a human-readable localized string that represents the type of the control
-        /// that is associated with this automation peer.
-        fn get_localized_control_type_core(this) -> String;
-        fn bring_into_view_core(this);
-        fn get_accelerator_key_core(this) -> Option<String>;
-        fn get_access_key_core(this) -> Option<String>;
         fn get_automation_control_type_core(this) -> AutomationControlType;
-        fn get_automation_id_core(this) -> Option<String>;
         fn get_bounding_rectangle_core(this) -> Rect;
         fn get_or_create_children_core(this) -> Rc<Vec<Ref<AutomationPeer>>>;
         fn get_class_name_core(this) -> String;
-        fn get_labeled_by_core(this) -> Option<Ref<AutomationPeer>>;
         fn get_name_core(this) -> Option<String>;
-        fn get_help_text_core(this) -> Option<String>;
-        fn get_placeholder_text_core(this) -> Option<String>;
-        fn get_landmark_type_core(this) -> Option<AutomationLandmarkType>;
-        /// The localized name of the landmark type of the element (WinUI's
-        /// `GetLocalizedLandmarkTypeCore`); `None` lets the platform name a standard landmark.
-        fn get_localized_landmark_type_core(this) -> Option<String>;
-        /// The extended description of the element, read after its name and help text (WinUI's
-        /// `GetFullDescriptionCore`).
-        fn get_full_description_core(this) -> Option<String>;
-        fn get_heading_level_core(this) -> i32;
-        fn get_item_type_core(this) -> Option<String>;
-        fn get_item_status_core(this) -> Option<String>;
         fn get_parent_core(this) -> Option<Ref<AutomationPeer>>;
         fn has_keyboard_focus_core(this) -> bool;
         fn is_content_element_core(this) -> bool;
         fn is_control_element_core(this) -> bool;
-        fn is_dialog_core(this) -> bool;
         fn is_enabled_core(this) -> bool;
         fn is_keyboard_focusable_core(this) -> bool;
-        fn is_offscreen_core(this) -> bool;
-        fn set_focus_core(this);
-        fn show_context_menu_core(this) -> bool;
-        fn get_live_setting_core(this) -> AutomationLiveSetting;
-        fn get_control_type_override_core(this) -> AutomationControlType;
-        fn get_class_name_override_core(this) -> String;
-        /// Gets the root of the automation tree of the peer (not for use
-        /// outside the framework).
-        fn get_automation_root_core(this) -> Option<Ref<AutomationPeer>>;
-        /// Gets the peer of the visual root of the element (not for use
-        /// outside the framework).
-        fn get_visual_root_core(this) -> Option<Ref<AutomationPeer>>;
-        /// Converts a rectangle in the coordinates of the visual root to
-        /// screen coordinates (not for use outside the framework).
-        fn to_screen_core(this, rect: Rect) -> Option<Rect>;
-        fn is_content_element_override_core(this) -> bool;
-        fn is_control_element_override_core(this) -> bool;
         /// Gets the handle of the provider contract `provider_type` (the
         /// type of the handle, for example `Rc<dyn IInvokeProvider>`) if the
         /// peer provides it.
         fn get_provider_core(this, provider_type: ValueType) -> Option<BoxedValue>;
-        /// Sets the parent of the peer; returns whether the peer accepted
-        /// it.
-        fn try_set_parent(this, parent: Option<Ref<AutomationPeer>>) -> bool;
-        /// Whether the element of the peer still exists (true by default;
-        /// a `ControlAutomationPeer` whose control is gone answers false).
-        fn is_element_available_core(this) -> bool;
+        cold {
+            /// Gets a human-readable localized string that represents the type of the control
+            /// that is associated with this automation peer.
+            fn get_localized_control_type_core(this) -> String;
+            fn bring_into_view_core(this);
+            fn get_accelerator_key_core(this) -> Option<String>;
+            fn get_access_key_core(this) -> Option<String>;
+            fn get_automation_id_core(this) -> Option<String>;
+            fn get_labeled_by_core(this) -> Option<Ref<AutomationPeer>>;
+            fn get_help_text_core(this) -> Option<String>;
+            fn get_placeholder_text_core(this) -> Option<String>;
+            fn get_landmark_type_core(this) -> Option<AutomationLandmarkType>;
+            /// The localized name of the landmark type of the element (WinUI's
+            /// `GetLocalizedLandmarkTypeCore`); `None` lets the platform name a standard landmark.
+            fn get_localized_landmark_type_core(this) -> Option<String>;
+            /// The extended description of the element, read after its name and help text (WinUI's
+            /// `GetFullDescriptionCore`).
+            fn get_full_description_core(this) -> Option<String>;
+            fn get_heading_level_core(this) -> i32;
+            fn get_item_type_core(this) -> Option<String>;
+            fn get_item_status_core(this) -> Option<String>;
+            fn is_dialog_core(this) -> bool;
+            fn is_offscreen_core(this) -> bool;
+            fn set_focus_core(this);
+            fn show_context_menu_core(this) -> bool;
+            fn get_live_setting_core(this) -> AutomationLiveSetting;
+            fn get_control_type_override_core(this) -> AutomationControlType;
+            fn get_class_name_override_core(this) -> String;
+            /// Gets the root of the automation tree of the peer (not for use
+            /// outside the framework).
+            fn get_automation_root_core(this) -> Option<Ref<AutomationPeer>>;
+            /// Gets the peer of the visual root of the element (not for use
+            /// outside the framework).
+            fn get_visual_root_core(this) -> Option<Ref<AutomationPeer>>;
+            /// Converts a rectangle in the coordinates of the visual root to
+            /// screen coordinates (not for use outside the framework).
+            fn to_screen_core(this, rect: Rect) -> Option<Rect>;
+            fn is_content_element_override_core(this) -> bool;
+            fn is_control_element_override_core(this) -> bool;
+            /// Sets the parent of the peer; returns whether the peer accepted
+            /// it.
+            fn try_set_parent(this, parent: Option<Ref<AutomationPeer>>) -> bool;
+            /// Whether the element of the peer still exists (true by default;
+            /// a `ControlAutomationPeer` whose control is gone answers false).
+            fn is_element_available_core(this) -> bool;
+        }
     }
 }
 ferroui_base::ferro_class_info!(AutomationPeer {});

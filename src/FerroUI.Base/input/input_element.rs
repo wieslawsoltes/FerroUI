@@ -62,101 +62,103 @@ ferro_class! {
         /// Whether the element is a focus scope: an element that remembers
         /// which of its descendants was focused last.
         fn is_focus_scope(this) -> bool;
-        /// Called when the control or one of its child elements is about to
-        /// get focus.
-        fn on_getting_focus(this, e: &FocusChangingEventArgs);
-        /// Called when the control or one of its child elements is about to
-        /// lose focus.
-        fn on_losing_focus(this, e: &FocusChangingEventArgs);
-        /// Called when the control or one of its child elements gets focus.
-        fn on_got_focus(this, e: &FocusChangedEventArgs);
-        /// Called when the control or one of its child elements loses
-        /// focus.
-        fn on_lost_focus(this, e: &FocusChangedEventArgs);
-        /// Called before the key down event occurs.
-        fn on_key_down(this, e: &KeyEventArgs);
-        /// Called before the key up event occurs.
-        fn on_key_up(this, e: &KeyEventArgs);
-        /// Called before the text input event occurs.
-        fn on_text_input(this, e: &TextInputEventArgs);
-        /// Called before the pointer entered event occurs.
-        fn on_pointer_entered(this, e: &PointerEventArgs);
-        /// Called before the pointer exited event occurs.
-        fn on_pointer_exited(this, e: &PointerEventArgs);
-        /// Called before the pointer moved event occurs.
-        fn on_pointer_moved(this, e: &PointerEventArgs);
-        /// Called before the pointer pressed event occurs.
-        fn on_pointer_pressed(this, e: &PointerPressedEventArgs);
-        /// Called before the pointer released event occurs.
-        fn on_pointer_released(this, e: &PointerReleasedEventArgs);
-        /// Called when the capture of a pointer is about to change on the
-        /// control or one of its descendants.
-        fn on_pointer_capture_changing(this, e: &PointerCaptureChangingEventArgs);
-        /// Called before the pointer capture lost event occurs.
-        fn on_pointer_capture_lost(this, e: &PointerCaptureLostEventArgs);
-        /// Called before the pointer wheel changed event occurs.
-        fn on_pointer_wheel_changed(this, e: &PointerWheelEventArgs);
-        /// Called when a tap gesture occurs on the control.
-        fn on_tapped(this, e: &TappedEventArgs);
-        /// Called when a right tap gesture occurs on the control.
-        fn on_right_tapped(this, e: &TappedEventArgs);
-        /// Called when a double-tap gesture occurs on the control.
-        fn on_double_tapped(this, e: &TappedEventArgs);
-        /// Called when a hold gesture occurs on the control.
-        fn on_holding(this, e: &HoldingRoutedEventArgs);
-        /// Called when the access key of the control is pressed. The
-        /// default focuses the control.
-        fn on_access_key(this, e: &dyn IRoutedEventArgs);
-        /// Called when focus is moving forward out of this element: lets it
-        /// name the element that should receive focus next.
-        fn get_next_tab_stop_override(this) -> Option<Ref<InputElement>>;
-        /// Called when focus is moving backward out of this element: lets
-        /// it name the element that should receive focus next.
-        fn get_previous_tab_stop_override(this) -> Option<Ref<InputElement>>;
-        /// Lets the element name the first focusable element within it.
-        fn get_first_focusable_element_override(this) -> Option<Ref<InputElement>>;
-        /// Lets the element name the last focusable element within it.
-        fn get_last_focusable_element_override(this) -> Option<Ref<InputElement>>;
-        /// Lets the element (an ancestor of the focused element) override
-        /// the tab stop chosen by tab navigation. Returns true when the tab
-        /// stop is overridden; the override is written to `new_tab_stop`.
-        fn process_tab_stop_override(
-            this,
-            focused_element: Option<&Ref<InputElement>>,
-            candidate_tab_stop_element: Option<&Ref<InputElement>>,
-            is_reverse: bool,
-            did_cycle_focus_at_root_visual: bool,
-            new_tab_stop: &mut Option<Ref<InputElement>>
-        ) -> bool;
-        /// Lets the element (an ancestor of the candidate tab stop)
-        /// override the tab stop chosen by tab navigation. Returns true
-        /// when the tab stop is overridden; the override is written to
-        /// `new_tab_stop`.
-        fn process_candidate_tab_stop_override(
-            this,
-            focused_element: Option<&Ref<InputElement>>,
-            candidate_tab_stop_element: Option<&Ref<InputElement>>,
-            overriden_candidate_tab_stop_element: Option<&Ref<InputElement>>,
-            is_reverse: bool,
-            new_tab_stop: &mut Option<Ref<InputElement>>
-        ) -> bool;
-        /// The children of the element that take part in tab navigation, in
-        /// their tab order (WinUI `UIElement.GetChildrenInTabFocusOrder`).
-        /// `None`, the default, takes the input elements among the visual
-        /// children, in their order. An element that keeps children it does
-        /// not show (the recycled elements of a virtualizing panel), or whose
-        /// visual order is not the order of its items, returns its children
-        /// in tab order here. Upstream has no such member (DEVIATIONS.md,
-        /// Input).
-        fn children_in_tab_focus_order(this) -> Option<Vec<Ref<InputElement>>>;
-        /// The element as a custom keyboard navigation handler, if it is
-        /// one.
-        fn as_custom_keyboard_navigation(this) -> Option<&dyn ICustomKeyboardNavigation>;
-        /// The element as a scrollable, if it is one.
-        fn as_scrollable(this) -> Option<&dyn IScrollable>;
-        /// The element as the root of a hosted visual tree (such as a
-        /// popup root), if it is one.
-        fn as_hosted_visual_tree_root(this) -> Option<&dyn IHostedVisualTreeRoot>;
+        cold {
+            /// Called when the control or one of its child elements is about to
+            /// get focus.
+            fn on_getting_focus(this, e: &FocusChangingEventArgs);
+            /// Called when the control or one of its child elements is about to
+            /// lose focus.
+            fn on_losing_focus(this, e: &FocusChangingEventArgs);
+            /// Called when the control or one of its child elements gets focus.
+            fn on_got_focus(this, e: &FocusChangedEventArgs);
+            /// Called when the control or one of its child elements loses
+            /// focus.
+            fn on_lost_focus(this, e: &FocusChangedEventArgs);
+            /// Called before the key down event occurs.
+            fn on_key_down(this, e: &KeyEventArgs);
+            /// Called before the key up event occurs.
+            fn on_key_up(this, e: &KeyEventArgs);
+            /// Called before the text input event occurs.
+            fn on_text_input(this, e: &TextInputEventArgs);
+            /// Called before the pointer entered event occurs.
+            fn on_pointer_entered(this, e: &PointerEventArgs);
+            /// Called before the pointer exited event occurs.
+            fn on_pointer_exited(this, e: &PointerEventArgs);
+            /// Called before the pointer moved event occurs.
+            fn on_pointer_moved(this, e: &PointerEventArgs);
+            /// Called before the pointer pressed event occurs.
+            fn on_pointer_pressed(this, e: &PointerPressedEventArgs);
+            /// Called before the pointer released event occurs.
+            fn on_pointer_released(this, e: &PointerReleasedEventArgs);
+            /// Called when the capture of a pointer is about to change on the
+            /// control or one of its descendants.
+            fn on_pointer_capture_changing(this, e: &PointerCaptureChangingEventArgs);
+            /// Called before the pointer capture lost event occurs.
+            fn on_pointer_capture_lost(this, e: &PointerCaptureLostEventArgs);
+            /// Called before the pointer wheel changed event occurs.
+            fn on_pointer_wheel_changed(this, e: &PointerWheelEventArgs);
+            /// Called when a tap gesture occurs on the control.
+            fn on_tapped(this, e: &TappedEventArgs);
+            /// Called when a right tap gesture occurs on the control.
+            fn on_right_tapped(this, e: &TappedEventArgs);
+            /// Called when a double-tap gesture occurs on the control.
+            fn on_double_tapped(this, e: &TappedEventArgs);
+            /// Called when a hold gesture occurs on the control.
+            fn on_holding(this, e: &HoldingRoutedEventArgs);
+            /// Called when the access key of the control is pressed. The
+            /// default focuses the control.
+            fn on_access_key(this, e: &dyn IRoutedEventArgs);
+            /// Called when focus is moving forward out of this element: lets it
+            /// name the element that should receive focus next.
+            fn get_next_tab_stop_override(this) -> Option<Ref<InputElement>>;
+            /// Called when focus is moving backward out of this element: lets
+            /// it name the element that should receive focus next.
+            fn get_previous_tab_stop_override(this) -> Option<Ref<InputElement>>;
+            /// Lets the element name the first focusable element within it.
+            fn get_first_focusable_element_override(this) -> Option<Ref<InputElement>>;
+            /// Lets the element name the last focusable element within it.
+            fn get_last_focusable_element_override(this) -> Option<Ref<InputElement>>;
+            /// Lets the element (an ancestor of the focused element) override
+            /// the tab stop chosen by tab navigation. Returns true when the tab
+            /// stop is overridden; the override is written to `new_tab_stop`.
+            fn process_tab_stop_override(
+                this,
+                focused_element: Option<&Ref<InputElement>>,
+                candidate_tab_stop_element: Option<&Ref<InputElement>>,
+                is_reverse: bool,
+                did_cycle_focus_at_root_visual: bool,
+                new_tab_stop: &mut Option<Ref<InputElement>>
+            ) -> bool;
+            /// Lets the element (an ancestor of the candidate tab stop)
+            /// override the tab stop chosen by tab navigation. Returns true
+            /// when the tab stop is overridden; the override is written to
+            /// `new_tab_stop`.
+            fn process_candidate_tab_stop_override(
+                this,
+                focused_element: Option<&Ref<InputElement>>,
+                candidate_tab_stop_element: Option<&Ref<InputElement>>,
+                overriden_candidate_tab_stop_element: Option<&Ref<InputElement>>,
+                is_reverse: bool,
+                new_tab_stop: &mut Option<Ref<InputElement>>
+            ) -> bool;
+            /// The children of the element that take part in tab navigation, in
+            /// their tab order (WinUI `UIElement.GetChildrenInTabFocusOrder`).
+            /// `None`, the default, takes the input elements among the visual
+            /// children, in their order. An element that keeps children it does
+            /// not show (the recycled elements of a virtualizing panel), or whose
+            /// visual order is not the order of its items, returns its children
+            /// in tab order here. Upstream has no such member (DEVIATIONS.md,
+            /// Input).
+            fn children_in_tab_focus_order(this) -> Option<Vec<Ref<InputElement>>>;
+            /// The element as a custom keyboard navigation handler, if it is
+            /// one.
+            fn as_custom_keyboard_navigation(this) -> Option<&dyn ICustomKeyboardNavigation>;
+            /// The element as a scrollable, if it is one.
+            fn as_scrollable(this) -> Option<&dyn IScrollable>;
+            /// The element as the root of a hosted visual tree (such as a
+            /// popup root), if it is one.
+            fn as_hosted_visual_tree_root(this) -> Option<&dyn IHostedVisualTreeRoot>;
+        }
     }
 }
 crate::ferro_class_info!(InputElement { new: InputElement::new });

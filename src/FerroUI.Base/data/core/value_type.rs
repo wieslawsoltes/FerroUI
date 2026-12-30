@@ -493,52 +493,39 @@ fn insert_reference_view(id: TypeId, view: ReferenceViewFn) {
 }
 
 #[derive(Default)]
+struct TypeEntry {
+    display: Option<DisplayFn>,
+    nullable: Option<NullableOperation>,
+    nullable_inner: Option<ValueType>,
+    object: Option<(ObjectFn, FromObjectFn, &'static TypeInfo)>,
+    is_reference: bool,
+    reference_handle_target: Option<TypeId>,
+    reference_object_handle: Option<TypeId>,
+    reference_identity: Option<ReferenceIdentityFn>,
+    #[cfg(feature = "compiler-metadata")]
+    element_ref: Option<(&'static TypeInfo, bool)>,
+    element_ref_object: Option<(ObjectFn, FromObjectFn)>,
+    interfaces: Option<Box<Vec<(&'static TypeInfo, InterfaceFn)>>>,
+    interface_object: Option<InterfaceObjectFn>,
+    ordering: Option<OrderingFn>,
+}
+
+#[derive(Default)]
+struct PairEntry {
+    conversion: Option<ErasedConversion>,
+    cast: Option<ErasedConversion>,
+    cast_error: Option<TypedCastError>,
+    any_conversion: Option<ErasedConversion>,
+    #[cfg(feature = "compiler-metadata")]
+    is_deref: bool,
+}
+
+#[derive(Default)]
 struct Registry {
-    display: IdMap<TypeId, DisplayFn>,
-    /// `Option<T>` → its operation: unwraps to the contained `T`, makes a
-    /// boxed `None`, wraps a `T`.
-    nullable: IdMap<TypeId, NullableOperation>,
-    objects: IdMap<TypeId, (ObjectFn, FromObjectFn, &'static TypeInfo)>,
-    /// Model types: values whose box is the shared object itself.
-    references: IdMap<TypeId, ()>,
-    /// `Rc<T>` of a model type `T` → `T`.
-    reference_handles: IdMap<TypeId, TypeId>,
-    /// A model type `T` → `Rc<T>`.
-    reference_objects: IdMap<TypeId, TypeId>,
-    /// Typed interface/class views of an enclosing reference object's identity.
-    reference_identities: IdMap<TypeId, ReferenceIdentityFn>,
-    conversions: IdMap<(TypeId, TypeId), ErasedConversion>,
-    /// The conversions that are assignability casts: the value is the same
-    /// value, seen as a wider type.
-    casts: IdMap<(TypeId, TypeId), ErasedConversion>,
-    /// Why a value is refused by a cast that holds for some values of its
-    /// type only ([`ValueTypes::register_try_cast`]).
-    cast_errors: IdMap<(TypeId, TypeId), TypedCastError>,
-    /// `Option<T>` → the type of the value it unwraps to.
-    nullable_inner: IdMap<TypeId, ValueType>,
-    /// `ElementRef<T>` and `Option<ElementRef<T>>` → the class `T` and
-    /// whether the type is the nullable form: how the emitter of Rust source
-    /// names the type.
+    types: IdMap<TypeId, Box<TypeEntry>>,
+    pairs: IdMap<(TypeId, TypeId), Box<PairEntry>>,
     #[cfg(feature = "compiler-metadata")]
-    element_refs: IdMap<TypeId, (&'static TypeInfo, bool)>,
-    /// The pairs of types of which a reference to the first coerces to a
-    /// reference to the second ([`ValueTypes::register_deref`]): what the
-    /// emitter of Rust source may write as `&value`.
-    #[cfg(feature = "compiler-metadata")]
-    derefs: IdMap<(TypeId, TypeId), ()>,
-    /// `ElementRef<T>` → the element it refers to as an object, and the
-    /// reference to an object.
-    element_ref_objects: IdMap<TypeId, (ObjectFn, FromObjectFn)>,
-    /// Conversions applied to borrowed untyped values when a property is
-    /// set with a value that is not of its exact type.
-    any_conversions: IdMap<(TypeId, TypeId), ErasedConversion>,
-    /// Interface handle type → the classes whose handles convert to it.
-    interfaces: IdMap<TypeId, Vec<(&'static TypeInfo, InterfaceFn)>>,
-    /// Interface handle type → the object of the object model behind a
-    /// handle ([`ValueTypes::register_interface_object`]).
-    interface_objects: IdMap<TypeId, InterfaceObjectFn>,
-    /// The order of the values of a type ([`ValueTypes::register_ordering`]).
-    orderings: IdMap<TypeId, OrderingFn>,
+    deref_count: usize,
     /// The lookup of a reference view (`find_reference_view`), installed by the first view
     /// registered on the thread: until then no value is a view, and `reference_object` reads none.
     view_lookup: Option<fn(TypeId) -> Option<ReferenceViewFn>>,
@@ -551,20 +538,42 @@ struct Registry {
 type ReferenceCast = (Option<ErasedConversion>, ErasedConversion, Option<ErasedConversion>);
 
 impl Registry {
+    #[inline]
+    fn type_entry(&self, id: TypeId) -> Option<&TypeEntry> {
+        self.types.get(&id).map(|e| &**e)
+    }
+
+    #[inline]
+    fn type_entry_mut(&mut self, id: TypeId) -> &mut TypeEntry {
+        &mut **self.types.entry(id).or_default()
+    }
+
+    #[inline]
+    fn pair_entry(&self, key: (TypeId, TypeId)) -> Option<&PairEntry> {
+        self.pairs.get(&key).map(|e| &**e)
+    }
+
+    #[inline]
+    fn pair_entry_mut(&mut self, key: (TypeId, TypeId)) -> &mut PairEntry {
+        &mut **self.pairs.entry(key).or_default()
+    }
+
     /// Whether a value of the type `id`, which is neither `BoxedValue` nor `Option<BoxedValue>`, is
     /// its own untyped form: not a registered nullable, not the handle of a model type and, while
     /// no reference view is registered, not a view. Most values are (numbers, strings, records),
     /// and the boxing of every item of a source and every binding value asks this first: one
-    /// lookup of each map, with no call out of line.
+    /// lookup of the unified type map, with no call out of line.
     #[inline]
     fn is_own_untyped_form(&self, id: TypeId) -> bool {
-        self.view_lookup.is_none() && !self.nullable.contains_key(&id) && !self.reference_handles.contains_key(&id)
+        self.view_lookup.is_none()
+            && self.type_entry(id).is_none_or(|e| e.nullable.is_none() && e.reference_handle_target.is_none())
     }
 
     /// The other form of a reference type: the handle `Rc<T>` of the object
     /// form `T`, and the reverse.
     fn other_reference_form(&self, id: TypeId) -> Option<TypeId> {
-        self.reference_handles.get(&id).or_else(|| self.reference_objects.get(&id)).copied()
+        let entry = self.type_entry(id)?;
+        entry.reference_handle_target.or(entry.reference_object_handle)
     }
 
     /// The assignability cast registered between any form of the reference
@@ -581,14 +590,16 @@ impl Registry {
                 if (source, target) == (from, to) || source == target {
                     continue;
                 }
-                let Some(cast) = self.casts.get(&(source, target)) else { continue };
+                let Some(cast) = self.pair_entry((source, target)).and_then(|p| p.cast.as_ref()) else {
+                    continue;
+                };
                 let before = match source == from {
                     true => None,
-                    false => Some(self.casts.get(&(from, source))?.clone()),
+                    false => Some(self.pair_entry((from, source)).and_then(|p| p.cast.clone())?),
                 };
                 let after = match target == to {
                     true => None,
-                    false => Some(self.casts.get(&(target, to))?.clone()),
+                    false => Some(self.pair_entry((target, to)).and_then(|p| p.cast.clone())?),
                 };
                 return Some((before, cast.clone(), after));
             }
@@ -600,7 +611,7 @@ impl Registry {
     /// most derived class that `class` is or derives from.
     fn interface_cast(&self, interface: TypeId, class: &'static TypeInfo) -> Option<&InterfaceFn> {
         let mut best: Option<&(&'static TypeInfo, InterfaceFn)> = None;
-        for entry in self.interfaces.get(&interface)? {
+        for entry in self.type_entry(interface)?.interfaces.as_deref()? {
             if entry.0.is_assignable_from(class) && best.is_none_or(|b| b.0.is_assignable_from(entry.0)) {
                 best = Some(entry);
             }
@@ -687,7 +698,7 @@ fn with_registry<R>(f: impl FnOnce(&mut Registry) -> R) -> R {
 
 fn insert_display(id: TypeId, display: DisplayFn) {
     with_registry(|r| {
-        r.display.insert(id, display);
+        r.type_entry_mut(id).display = Some(display);
     });
 }
 
@@ -698,11 +709,13 @@ fn insert_display(id: TypeId, display: DisplayFn) {
 fn insert_nullable(id: TypeId, inner: ValueType, operation: NullableOperation) {
     let key = (inner.id(), id);
     with_registry(|r| {
-        r.nullable.insert(id, operation);
-        r.nullable_inner.insert(id, inner);
-        r.conversions.insert(key, ErasedConversion::Nullable(operation));
-        r.casts.insert(key, ErasedConversion::Nullable(operation));
-        r.any_conversions.insert(key, ErasedConversion::Nullable(operation));
+        let entry = r.type_entry_mut(id);
+        entry.nullable = Some(operation);
+        entry.nullable_inner = Some(inner);
+        let pair = r.pair_entry_mut(key);
+        pair.conversion = Some(ErasedConversion::Nullable(operation));
+        pair.cast = Some(ErasedConversion::Nullable(operation));
+        pair.any_conversion = Some(ErasedConversion::Nullable(operation));
     });
 }
 
@@ -710,8 +723,9 @@ fn insert_nullable(id: TypeId, inner: ValueType, operation: NullableOperation) {
 #[inline(never)]
 fn insert_cast(key: (TypeId, TypeId), cast: ErasedConversion) {
     with_registry(|r| {
-        r.conversions.insert(key, cast.clone());
-        r.casts.insert(key, cast);
+        let pair = r.pair_entry_mut(key);
+        pair.conversion = Some(cast.clone());
+        pair.cast = Some(cast);
     });
 }
 
@@ -721,16 +735,17 @@ fn insert_cast(key: (TypeId, TypeId), cast: ErasedConversion) {
 #[inline(never)]
 fn insert_any_cast(key: (TypeId, TypeId), cast: ErasedConversion) {
     with_registry(|r| {
-        r.conversions.insert(key, cast.clone());
-        r.casts.insert(key, cast.clone());
-        r.any_conversions.insert(key, cast);
+        let pair = r.pair_entry_mut(key);
+        pair.conversion = Some(cast.clone());
+        pair.cast = Some(cast.clone());
+        pair.any_conversion = Some(cast);
     });
 }
 
 #[inline(never)]
 fn insert_conversion(key: (TypeId, TypeId), convert: ErasedConversion) {
     with_registry(|r| {
-        r.conversions.insert(key, convert);
+        r.pair_entry_mut(key).conversion = Some(convert);
     });
 }
 
@@ -751,18 +766,20 @@ impl Conversion {
     /// The conversion of values of the type `from` to the type `to`, when there is one.
     fn find(from: TypeId, to: TypeId) -> Option<Conversion> {
         with_registry(|r| {
-            if let Some(convert) = r.conversions.get(&(from, to)) {
+            if let Some(convert) = r.pair_entry((from, to)).and_then(|p| p.conversion.as_ref()) {
                 return Some(Conversion::Registered(convert.clone()));
             }
             if from != TypeId::of::<Ref<FerroObject>>() {
                 return None;
             }
-            if let Some(&(_, from_object, _)) = r.objects.get(&to) {
+            let to_entry = r.type_entry(to)?;
+            if let Some((_, from_object, _)) = to_entry.object {
                 return Some(Conversion::RootToHandle(from_object));
             }
-            let inner = r.nullable_inner.get(&to)?;
-            let &(_, from_object, _) = r.objects.get(&inner.id())?;
-            Some(Conversion::RootToNullableHandle(from_object, *r.nullable.get(&to)?))
+            let inner = to_entry.nullable_inner?;
+            let nullable = to_entry.nullable?;
+            let (_, from_object, _) = r.type_entry(inner.id())?.object?;
+            Some(Conversion::RootToNullableHandle(from_object, nullable))
         })
     }
 
@@ -783,14 +800,14 @@ impl Conversion {
 fn insert_object(form: &'static HandleForm) {
     let [id, nullable] = (form.ids)();
     with_registry(|r| {
-        r.objects.insert(id, (handle_as_object, form.from_object, form.class));
+        r.type_entry_mut(id).object = Some((handle_as_object, form.from_object, form.class));
     });
     insert_nullable(nullable, ValueType::new(id, (form.name)()), form.nullable);
 }
 
 fn insert_interface(interface: TypeId, class: &'static TypeInfo, convert: InterfaceFn) {
     with_registry(|r| {
-        let entries = r.interfaces.entry(interface).or_default();
+        let entries = r.type_entry_mut(interface).interfaces.get_or_insert_with(Default::default);
         match entries.iter_mut().find(|e| std::ptr::eq(e.0, class)) {
             Some(entry) => entry.1 = convert,
             None => entries.push((class, convert)),
@@ -822,32 +839,44 @@ struct ReferenceEntry {
 #[inline(never)]
 fn insert_reference(entry: ReferenceEntry) {
     let ReferenceEntry { object, handle, nullable, nullable_operation, cast, identity } = entry;
-    let registered = with_registry(|r| r.references.insert(object.id(), ()).is_some());
+    let registered = with_registry(|r| {
+        let obj = r.type_entry_mut(object.id());
+        let already = obj.is_reference;
+        obj.is_reference = true;
+        already
+    });
     if registered {
         return;
     }
     let identity: ReferenceIdentityFn = Rc::new(move |value: &dyn AnyValue| identity(value));
     with_registry(|r| {
-        r.reference_identities.insert(handle, identity);
-        r.nullable.insert(nullable, nullable_operation);
-        r.nullable_inner.insert(nullable, object);
-        r.reference_handles.insert(handle, object.id());
-        r.reference_objects.insert(object.id(), handle);
+        {
+            let h = r.type_entry_mut(handle);
+            h.reference_identity = Some(identity);
+            h.reference_handle_target = Some(object.id());
+        }
+        {
+            let n = r.type_entry_mut(nullable);
+            n.nullable = Some(nullable_operation);
+            n.nullable_inner = Some(object);
+        }
+        r.type_entry_mut(object.id()).reference_object_handle = Some(handle);
         for (key, kind) in [
             ((object.id(), nullable), ReferenceCastKind::ObjectToNullable),
             ((object.id(), handle), ReferenceCastKind::ObjectToHandle),
             ((handle, object.id()), ReferenceCastKind::HandleToObject),
             ((handle, nullable), ReferenceCastKind::HandleToNullable),
         ] {
-            r.conversions.insert(key, ErasedConversion::Reference(cast, kind));
-            r.casts.insert(key, ErasedConversion::Reference(cast, kind));
+            let pair = r.pair_entry_mut(key);
+            pair.conversion = Some(ErasedConversion::Reference(cast, kind));
+            pair.cast = Some(ErasedConversion::Reference(cast, kind));
         }
     });
 }
 
 fn insert_ordering(id: TypeId, compare: OrderingFn) {
     with_registry(|r| {
-        r.orderings.insert(id, compare);
+        r.type_entry_mut(id).ordering = Some(compare);
     });
 }
 
@@ -1109,7 +1138,7 @@ impl ValueTypes {
         insert_any_cast(key, ErasedConversion::Typed(TypedConvert::try_cast(cast)));
         let error = TypedCastError::new(cast);
         with_registry(|r| {
-            r.cast_errors.insert(key, error);
+            r.pair_entry_mut(key).cast_error = Some(error);
         });
     }
 
@@ -1121,7 +1150,12 @@ impl ValueTypes {
     /// the type, which the cast to the nullable form performs.
     pub fn cast_error(value: &BoxedValue, target: ValueType) -> Option<String> {
         let key = (value_type_id(&**value), target.id());
-        let (error, inner) = with_registry(|r| (r.cast_errors.get(&key).copied(), r.nullable_inner.get(&target.id()).copied()));
+        let (error, inner) = with_registry(|r| {
+            (
+                r.pair_entry(key).and_then(|p| p.cast_error),
+                r.type_entry(target.id()).and_then(|e| e.nullable_inner),
+            )
+        });
         match error {
             Some(error) => error.apply(&**value),
             None => Self::cast_error(value, inner?),
@@ -1143,7 +1177,11 @@ impl ValueTypes {
         let _ = deref;
         #[cfg(feature = "compiler-metadata")]
         with_registry(|r| {
-            r.derefs.insert((TypeId::of::<TFrom>(), TypeId::of::<TTo>()), ());
+            let pair = r.pair_entry_mut((TypeId::of::<TFrom>(), TypeId::of::<TTo>()));
+            if !pair.is_deref {
+                pair.is_deref = true;
+                r.deref_count += 1;
+            }
         });
     }
 
@@ -1151,14 +1189,14 @@ impl ValueTypes {
     /// ([`register_deref`](Self::register_deref)).
     #[cfg(feature = "compiler-metadata")]
     pub fn dereferences(from: TypeId, to: TypeId) -> bool {
-        with_registry(|r| r.derefs.get(&(from, to)).is_some())
+        with_registry(|r| r.pair_entry((from, to)).is_some_and(|p| p.is_deref))
     }
 
     /// The number of pairs registered with
     /// [`register_deref`](Self::register_deref).
     #[cfg(feature = "compiler-metadata")]
     pub fn dereference_count() -> usize {
-        with_registry(|r| r.derefs.len())
+        with_registry(|r| r.deref_count)
     }
 
     /// Registers a conversion between two value types. Returning `None`
@@ -1244,12 +1282,12 @@ impl ValueTypes {
             object.cast::<T>().map(|element| Rc::new(ElementRef::of(&element)) as BoxedValue)
         }
         with_registry(|r| {
-            r.element_ref_objects.insert(TypeId::of::<ElementRef<T>>(), (element::<T>, reference::<T>));
+            r.type_entry_mut(TypeId::of::<ElementRef<T>>()).element_ref_object = Some((element::<T>, reference::<T>));
         });
         #[cfg(feature = "compiler-metadata")]
         with_registry(|r| {
-            r.element_refs.insert(TypeId::of::<ElementRef<T>>(), (T::TYPE, false));
-            r.element_refs.insert(TypeId::of::<Option<ElementRef<T>>>(), (T::TYPE, true));
+            r.type_entry_mut(TypeId::of::<ElementRef<T>>()).element_ref = Some((T::TYPE, false));
+            r.type_entry_mut(TypeId::of::<Option<ElementRef<T>>>()).element_ref = Some((T::TYPE, true));
         });
         Self::register_cast::<Ref<T>, ElementRef<T>>(|o| ElementRef::of(o));
         Self::register_cast::<Ref<T>, Option<ElementRef<T>>>(|o| Some(ElementRef::of(o)));
@@ -1266,11 +1304,13 @@ impl ValueTypes {
             ((TypeId::of::<TFrom>(), TypeId::of::<TTo>()), ErasedConversion::Typed(TypedConvert::cast(convert)))
         }
         with_registry(|r| {
-            r.any_conversions.extend([
+            for (key, conv) in [
                 any::<Ref<T>, Option<ElementRef<T>>>(|o| Some(ElementRef::of(o))),
                 any::<Option<Ref<T>>, Option<ElementRef<T>>>(|o| ElementRef::from_nullable(o.clone())),
                 any::<ElementRef<T>, Option<ElementRef<T>>>(|e| Some(e.clone())),
-            ]);
+            ] {
+                r.pair_entry_mut(key).any_conversion = Some(conv);
+            }
         });
     }
 
@@ -1280,7 +1320,7 @@ impl ValueTypes {
     /// handles this way).
     pub fn try_convert_for_property(value: &dyn std::any::Any, target: TypeId) -> Option<BoxedValue> {
         let key = (<dyn std::any::Any>::type_id(value), target);
-        let f = with_registry(|r| r.any_conversions.get(&key).cloned());
+        let f = with_registry(|r| r.pair_entry(key).and_then(|p| p.any_conversion.clone()));
         f.and_then(|f| f.apply_any(value))
     }
 
@@ -1324,10 +1364,13 @@ impl ValueTypes {
             if let Some(cast) = r.interface_cast(target, class) {
                 return (Some(*cast), None);
             }
-            let Some(inner) = r.nullable_inner.get(&target) else {
+            let Some(inner) = r.type_entry(target).and_then(|e| e.nullable_inner) else {
                 return (None, None);
             };
-            (r.interface_cast(inner.id(), class).copied(), r.casts.get(&(inner.id(), target)).cloned())
+            (
+                r.interface_cast(inner.id(), class).copied(),
+                r.pair_entry((inner.id(), target)).and_then(|p| p.cast.clone()),
+            )
         });
         let value = cast?.apply(object)?;
         match wrap {
@@ -1352,7 +1395,7 @@ impl ValueTypes {
         // A value that is no nullable, the common case, is answered here; the unwrapping is
         // out of line.
         let id = value_type_id(&*value);
-        if !is_untyped_wrapper(id) && !with_registry(|r| r.nullable.contains_key(&id)) {
+        if !is_untyped_wrapper(id) && !with_registry(|r| r.type_entry(id).is_some_and(|e| e.nullable.is_some())) {
             return Some(value);
         }
         Self::normalize_nullable(value)
@@ -1371,7 +1414,7 @@ impl ValueTypes {
         id != TypeId::of::<crate::UnsetValueType>()
             && id != TypeId::of::<crate::DoNothingType>()
             && !is_untyped_wrapper(id)
-            && !with_registry(|r| r.nullable.contains_key(&id))
+            && !with_registry(|r| r.type_entry(id).is_some_and(|e| e.nullable.is_some()))
     }
 
     /// [`normalize`](Self::normalize) of a value that is a nullable or an untyped wrapper.
@@ -1394,7 +1437,7 @@ impl ValueTypes {
                     _ => return None,
                 }
             }
-            let operation = with_registry(|r| r.nullable.get(&id).copied());
+            let operation = with_registry(|r| r.type_entry(id).and_then(|e| e.nullable));
             return match operation {
                 Some(operation) => operation(NullableRequest::Unwrap(&*value)),
                 None => Some(value),
@@ -1439,7 +1482,7 @@ impl ValueTypes {
             return Some((*s).to_string());
         }
         let id = value_type_id(&*value);
-        let display = with_registry(|r| r.display.get(&id).copied());
+        let display = with_registry(|r| r.type_entry(id).and_then(|e| e.display));
         if let Some(display) = display {
             return Some(display(value));
         }
@@ -1469,8 +1512,9 @@ impl ValueTypes {
         if let Some(name) = primitive_full_name(type_.id()) {
             return name.to_string();
         }
-        let (class, inner) = with_registry(|r| {
-            (r.objects.get(&type_.id()).map(|o| o.2), r.nullable_inner.get(&type_.id()).copied())
+        let (class, inner) = with_registry(|r| match r.type_entry(type_.id()) {
+            Some(e) => (e.object.map(|o| o.2), e.nullable_inner),
+            None => (None, None),
         });
         if let Some(class) = class {
             return class.full_name();
@@ -1507,11 +1551,12 @@ impl ValueTypes {
     pub fn reference_object(value: &BoxedValue) -> Option<BoxedValue> {
         let handle = value_type_id(&**value);
         let (cast, nullable, view_lookup) = with_registry(|r| {
+            let entry = r.type_entry(handle);
             (
-                r.reference_handles
-                    .get(&handle)
-                    .and_then(|object| r.casts.get(&(handle, *object)).cloned()),
-                r.nullable_inner.contains_key(&handle),
+                entry
+                    .and_then(|e| e.reference_handle_target)
+                    .and_then(|object| r.pair_entry((handle, object)).and_then(|p| p.cast.clone())),
+                entry.is_some_and(|e| e.nullable_inner.is_some()),
                 r.view_lookup,
             )
         });
@@ -1591,7 +1636,9 @@ impl ValueTypes {
     #[optimize(size)]
     pub fn register_reference_identity<T: 'static>(identity: fn(&T) -> *const ()) {
         let identity: ReferenceIdentityFn = Rc::new(move |value: &dyn AnyValue| value.downcast_ref::<T>().map(identity));
-        with_registry(|r| { r.reference_identities.insert(TypeId::of::<T>(), identity); });
+        with_registry(|r| {
+            r.type_entry_mut(TypeId::of::<T>()).reference_identity = Some(identity);
+        });
     }
 
     /// The identity of the object an untyped value represents. Native objects,
@@ -1605,7 +1652,7 @@ impl ValueTypes {
     }
 
     fn boxed_reference_identity(value: &BoxedValue) -> *const () {
-        let identity = with_registry(|r| r.reference_identities.get(&value_type_id(&**value)).cloned());
+        let identity = with_registry(|r| r.type_entry(value_type_id(&**value)).and_then(|e| e.reference_identity.clone()));
         if let Some(identity) = identity.and_then(|identity| identity.run(&**value)) {
             return identity;
         }
@@ -1637,7 +1684,7 @@ impl ValueTypes {
     /// which names the type by the class.
     #[cfg(feature = "compiler-metadata")]
     pub fn element_ref_class(id: TypeId) -> Option<(&'static TypeInfo, bool)> {
-        with_registry(|r| r.element_refs.get(&id).copied())
+        with_registry(|r| r.type_entry(id).and_then(|e| e.element_ref))
     }
 
     /// Views a value as an object of the class hierarchy, if it is a
@@ -1668,13 +1715,13 @@ impl ValueTypes {
     }
 
     fn object_of_registered_type(value: &dyn AnyValue, id: TypeId) -> Option<Ref<FerroObject>> {
-        // A type is in one of the three tables: the first that has it answers, and the
-        // tables after it are not asked.
-        let (f, interface) = with_registry(|r| {
-            match r.objects.get(&id).map(|o| o.0).or_else(|| r.element_ref_objects.get(&id).map(|e| e.0)) {
+        // A type is in one of the three roles: the first that matches answers, in a single table lookup.
+        let (f, interface) = with_registry(|r| match r.type_entry(id) {
+            Some(e) => match e.object.map(|o| o.0).or_else(|| e.element_ref_object.map(|e| e.0)) {
                 Some(f) => (Some(f), None),
-                None => (None, r.interface_objects.get(&id).cloned()),
-            }
+                None => (None, e.interface_object.clone()),
+            },
+            None => (None, None),
         });
         match f {
             Some(f) => f(value),
@@ -1698,7 +1745,7 @@ impl ValueTypes {
     pub fn register_interface_object<I: PropertyValue>(as_object: fn(&I) -> Option<Ref<FerroObject>>) {
         let f: InterfaceObjectFn = Rc::new(move |value: &dyn AnyValue| value.downcast_ref::<I>().and_then(as_object));
         with_registry(|r| {
-            r.interface_objects.insert(TypeId::of::<I>(), f);
+            r.type_entry_mut(TypeId::of::<I>()).interface_object = Some(f);
         });
         Self::register_nullable::<I>();
     }
@@ -1759,7 +1806,7 @@ impl ValueTypes {
 
     /// Whether the type is a registered reference (model) type.
     pub fn is_reference(id: TypeId) -> bool {
-        with_registry(|r| r.references.contains_key(&id))
+        with_registry(|r| r.type_entry(id).is_some_and(|e| e.is_reference))
     }
 
     /// Re-creates the registered handle type `id` from a root handle.
@@ -1767,7 +1814,10 @@ impl ValueTypes {
         if id == TypeId::of::<Ref<FerroObject>>() {
             return Some(Rc::new(object));
         }
-        let f = with_registry(|r| r.objects.get(&id).map(|o| o.1).or_else(|| r.element_ref_objects.get(&id).map(|e| e.1)));
+        let f = with_registry(|r| {
+            r.type_entry(id)
+                .and_then(|e| e.object.map(|o| o.1).or_else(|| e.element_ref_object.map(|e| e.1)))
+        });
         match f {
             Some(restore) => restore(object),
             // Weak binding sources retain the original interface handle type.
@@ -1780,13 +1830,13 @@ impl ValueTypes {
     /// The type a registered nullable form holds: `T` for `Option<T>` and for
     /// `Option<Rc<T>>`, `None` for any other type.
     pub fn nullable_inner(type_: ValueType) -> Option<ValueType> {
-        with_registry(|r| r.nullable_inner.get(&type_.id()).copied())
+        with_registry(|r| r.type_entry(type_.id()).and_then(|e| e.nullable_inner))
     }
 
     /// Whether `target` accepts null.
     pub fn accepts_null(target: ValueType) -> bool {
         target.is_object()
-            || with_registry(|r| r.nullable.contains_key(&target.id()) || r.references.contains_key(&target.id()))
+            || with_registry(|r| r.type_entry(target.id()).is_some_and(|e| e.nullable.is_some() || e.is_reference))
     }
 
     /// The boxed null of a nullable target type.
@@ -1794,7 +1844,7 @@ impl ValueTypes {
         if target.is::<Option<BoxedValue>>() {
             return Some(Rc::new(Option::<BoxedValue>::None));
         }
-        let f = with_registry(|r| r.nullable.get(&target.id()).copied());
+        let f = with_registry(|r| r.type_entry(target.id()).and_then(|e| e.nullable));
         f.and_then(|f| f(NullableRequest::Null))
     }
 
@@ -1848,7 +1898,7 @@ impl ValueTypes {
             return Some(Some(value));
         }
         // A nullable source: convert its contents.
-        if with_registry(|r| r.nullable.contains_key(&id)) {
+        if with_registry(|r| r.type_entry(id).is_some_and(|e| e.nullable.is_some())) {
             let inner = Self::normalize(value.clone());
             return Self::try_convert(inner.as_ref(), target);
         }
@@ -1908,8 +1958,11 @@ impl ValueTypes {
                 }
             }
             Some(markup) => {
-                let target_id =
-                    with_registry(|r| r.nullable_inner.get(&target.id()).map_or(target.id(), |inner| inner.id()));
+                let target_id = with_registry(|r| {
+                    r.type_entry(target.id())
+                        .and_then(|e| e.nullable_inner)
+                        .map_or(target.id(), |inner| inner.id())
+                });
                 number_kind(target_id)?;
                 let number = markup.enum_to_value(&**value)?;
                 let number: BoxedValue = Rc::new(i32::try_from(number).ok()?);
@@ -1964,7 +2017,11 @@ impl ValueTypes {
         }
 
         if let Some(text) = inner.downcast_ref::<String>() {
-            let target_id = with_registry(|r| r.nullable_inner.get(&target.id()).map_or(target.id(), |inner| inner.id()));
+            let target_id = with_registry(|r| {
+                r.type_entry(target.id())
+                    .and_then(|e| e.nullable_inner)
+                    .map_or(target.id(), |inner| inner.id())
+            });
             if let Some(kind) = number_kind(target_id) {
                 let invariant = number_text_to_invariant(text, kind, &culture.number_format())?;
                 let invariant: BoxedValue = Rc::new(invariant);
@@ -1979,8 +2036,11 @@ impl ValueTypes {
     /// or its nullable form `Option<Ref<T>>` of a registered class `T`.
     pub fn class_of(type_: ValueType) -> Option<&'static TypeInfo> {
         with_registry(|r| {
-            let id = r.nullable_inner.get(&type_.id()).map_or(type_.id(), |inner| inner.id());
-            r.objects.get(&id).map(|o| o.2)
+            let id = r
+                .type_entry(type_.id())
+                .and_then(|e| e.nullable_inner)
+                .map_or(type_.id(), |inner| inner.id());
+            r.type_entry(id).and_then(|e| e.object.map(|o| o.2))
         })
     }
 
@@ -2056,12 +2116,15 @@ impl ValueTypes {
             return true;
         }
         let (direct, from_class, to_class, from_inner, to_inner) = with_registry(|r| {
+            let from_entry = r.type_entry(from.id());
+            let to_entry = r.type_entry(to.id());
             (
-                r.casts.contains_key(&(from.id(), to.id())) || r.reference_cast(from.id(), to.id()).is_some(),
-                r.objects.get(&from.id()).map(|o| o.2),
-                r.objects.get(&to.id()).map(|o| o.2),
-                r.nullable_inner.get(&from.id()).copied(),
-                r.nullable_inner.get(&to.id()).copied(),
+                r.pair_entry((from.id(), to.id())).is_some_and(|p| p.cast.is_some())
+                    || r.reference_cast(from.id(), to.id()).is_some(),
+                from_entry.and_then(|e| e.object.map(|o| o.2)),
+                to_entry.and_then(|e| e.object.map(|o| o.2)),
+                from_entry.and_then(|e| e.nullable_inner),
+                to_entry.and_then(|e| e.nullable_inner),
             )
         });
         if direct {
@@ -2128,12 +2191,14 @@ impl ValueTypes {
             };
         }
         let (direct, from_class, to_class, from_nullable, to_inner) = with_registry(|r| {
+            let from_entry = r.type_entry(id);
+            let to_entry = r.type_entry(target.id());
             (
-                r.casts.get(&(id, target.id())).cloned(),
-                r.objects.get(&id).map(|o| o.2),
-                r.objects.get(&target.id()).map(|o| o.2),
-                r.nullable_inner.contains_key(&id),
-                r.nullable_inner.get(&target.id()).copied(),
+                r.pair_entry((id, target.id())).and_then(|p| p.cast.clone()),
+                from_entry.and_then(|e| e.object.map(|o| o.2)),
+                to_entry.and_then(|e| e.object.map(|o| o.2)),
+                from_entry.is_some_and(|e| e.nullable_inner.is_some()),
+                to_entry.and_then(|e| e.nullable_inner),
             )
         });
         if let Some(cast) = direct {
@@ -2170,7 +2235,7 @@ impl ValueTypes {
             };
         }
         let contents = Self::try_cast(value, inner)?;
-        let wrap = with_registry(|r| r.casts.get(&(inner.id(), target.id())).cloned())?;
+        let wrap = with_registry(|r| r.pair_entry((inner.id(), target.id())).and_then(|p| p.cast.clone()))?;
         wrap.apply(&contents)
     }
 
@@ -2212,7 +2277,8 @@ impl ValueTypes {
     /// Whether the values of `type_` have an order for [`compare`](Self::compare):
     /// a registered order, or an enumeration with markup metadata.
     pub fn is_ordered(type_: ValueType) -> bool {
-        with_registry(|r| r.orderings.contains_key(&type_.id())) || Self::is_enumeration(type_.id())
+        with_registry(|r| r.type_entry(type_.id()).is_some_and(|e| e.ordering.is_some()))
+            || Self::is_enumeration(type_.id())
     }
 
     /// Orders two untyped values, as the managed original orders two
@@ -2258,8 +2324,12 @@ impl ValueTypes {
             return Some(Self::enumeration_value(&a, a_id)?.cmp(&Self::enumeration_value(&b, b_id)?));
         }
 
-        let (compare, right_is_ordered) =
-            with_registry(|r| (r.orderings.get(&a_id).cloned(), r.orderings.contains_key(&b_id)));
+        let (compare, right_is_ordered) = with_registry(|r| {
+            (
+                r.type_entry(a_id).and_then(|e| e.ordering.clone()),
+                r.type_entry(b_id).is_some_and(|e| e.ordering.is_some()),
+            )
+        });
         let compare = compare?;
         if a_id == b_id {
             return compare.run(&*a, &*b);
@@ -2684,7 +2754,7 @@ fn register_defaults() {
         }
     }
     with_registry(|r| {
-        r.display.insert(TypeId::of::<bool>(), display_bool);
+        r.type_entry_mut(TypeId::of::<bool>()).display = Some(display_bool);
     });
     ValueTypes::register_nullable::<bool>();
     ValueTypes::register_parse::<bool>(parse_bool);
@@ -2758,7 +2828,7 @@ fn register_defaults() {
     }
     ValueTypes::register_display::<crate::animation::SignedDuration>();
     with_registry(|r| {
-        r.display.insert(TypeId::of::<std::time::Duration>(), display_duration);
+        r.type_entry_mut(TypeId::of::<std::time::Duration>()).display = Some(display_duration);
     });
     ValueTypes::register_nullable::<std::time::Duration>();
     ValueTypes::register_ordering::<std::time::Duration>();
