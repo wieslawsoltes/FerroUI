@@ -115,6 +115,39 @@ impl FerroInspectPermissions {
     }
 }
 
+/// `ferroui_inspect::target::SemanticBounds` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroInspectSemanticBounds {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+impl FerroInspectSemanticBounds {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_inspect::target::SemanticBounds> {
+        Ok(::ferroui_inspect::target::SemanticBounds { x: self.x, y: self.y, width: self.width, height: self.height })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_inspect::target::SemanticBounds) -> Self {
+        Self { x: value.x, y: value.y, width: value.width, height: value.height }
+    }
+}
+
+/// Calls `ferroui_inspect::unregister_action` (generated; see `include/ferroui_inspect.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_inspect_unregister_action(name: *const c_char, name_length: i64) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let name = unsafe { shim::text(name, name_length) }?;
+        ::ferroui_inspect::unregister_action(name);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_inspect::property_name` (generated; see `include/ferroui_inspect.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_inspect_property_name(p: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -183,6 +216,19 @@ pub unsafe extern "C" fn ferro_inspect_display_property_value(value: FerroHandle
         let value = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_base::AnyValue>(value)?;
         let result = ::ferroui_inspect::display_property_value(&value);
         buffer.set_optional(result.as_deref(), present)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_inspect::target::aria_role_for_peer` (generated; see `include/ferroui_inspect.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_inspect_aria_role_for_peer(peer: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        shim::ui()?;
+        let peer = shim::object::<::ferroui_controls::automation::peers::AutomationPeer>(peer)?;
+        let result = ::ferroui_inspect::target::aria_role_for_peer(&peer);
+        buffer.set(result)?;
         Ok(())
     })
 }
@@ -484,6 +530,22 @@ pub unsafe extern "C" fn ferro_inspector_screenshot(visual: FerroHandle, scale: 
         let out = unsafe { shim::out(out) }?;
         let visual = shim::object::<::ferroui_base::Visual>(visual)?;
         let result = match ::ferroui_inspect::Inspector::screenshot(&visual, scale) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_inspect::Png>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_inspect::Inspector::screenshot_clipped` (generated; see `include/ferroui_inspect.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_inspector_screenshot_clipped(visual: FerroHandle, has_clip: bool, clip: ::ferroui_capi_base::FerroBaseRect, scale: f64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let visual = shim::object::<::ferroui_base::Visual>(visual)?;
+        let clip = if has_clip { Some(clip.into_rust()?) } else { None };
+        let result = match ::ferroui_inspect::Inspector::screenshot_clipped(&visual, clip, scale) {
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
