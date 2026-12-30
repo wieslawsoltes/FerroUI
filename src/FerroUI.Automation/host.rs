@@ -484,15 +484,32 @@ impl AutomationHost {
                 let win_id = Inspector::shared().borrow_mut().node_id(&top);
                 let val = ferroui_inspect::execute(
                     "get_frame_stats",
-                    &json!({ "node_id": win_id }),
+                    &json!({}),
                     ferroui_inspect::Permissions::default(),
                 )?;
+                let entry = val.as_array().and_then(|arr| {
+                    arr.iter()
+                        .find(|e| e["node_id"].as_u64() == Some(win_id))
+                        .or_else(|| arr.first())
+                });
                 let stats = FrameStatsDto {
                     window_id: win_id,
-                    scene_updates: val["rendered_scene_updates"].as_u64().unwrap_or(0),
-                    last_interval_ms: val["last_interval_ms"].as_f64(),
-                    layout_passes: val["layout_passes"].as_u64().unwrap_or(0),
-                    last_layout_ms: val["last_layout_ms"].as_f64(),
+                    scene_updates: entry
+                        .and_then(|e| e["rendered_scene_updates"].as_u64())
+                        .unwrap_or(0),
+                    last_interval_ms: entry.and_then(|e| e["last_interval_ms"].as_f64()),
+                    layout_passes: entry
+                        .and_then(|e| {
+                            e["layout_pass_count"]
+                                .as_u64()
+                                .or_else(|| e["layout_passes"].as_u64())
+                        })
+                        .unwrap_or(0),
+                    last_layout_ms: entry.and_then(|e| {
+                        e["layout_ms"]
+                            .as_f64()
+                            .or_else(|| e["last_layout_ms"].as_f64())
+                    }),
                 };
                 serde_json::to_value(stats).map_err(|e| e.to_string())
             }
