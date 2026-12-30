@@ -195,7 +195,8 @@ pub(crate) use server_draw_items::{
     DRAW_ITEM_BELOW, DRAW_ITEM_CLIP, DRAW_ITEM_CONTENT, DRAW_ITEM_OFFSET, DRAW_ITEM_REDRAWN, DRAW_ITEM_VISIBLE,
 };
 pub use server_object::{
-    impl_animated_server_object, IAnimatedServerObject, IServerObject, ServerExpressionObject, ServerObject, ServerObjectId,
+    impl_animated_server_object, IAnimatedServerObject, IServerObject, IServerPaintedBrush, ServerExpressionObject,
+    ServerObject, ServerObjectId,
 };
 pub use server_object_animations::ServerObjectAnimations;
 pub use server_size_dependant_visual::ServerSizeDependantVisual;

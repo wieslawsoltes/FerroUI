@@ -10,8 +10,8 @@ use crate::media::{BoxShadows, Color};
 use crate::platform::IDrawingContextImpl;
 use crate::generated::{ServerCompositionSimpleBrushHooks, ServerCompositionSimpleBrushProps};
 use crate::server::{
-    impl_simple_server_render_resource, with_brush_light_ids, IServerObject, IServerRenderResource,
-    IServerRenderResourceObserver, ServerCompositor, SimpleServerRenderResource,
+    impl_simple_server_render_resource, with_brush_light_ids, IServerObject, IServerPaintedBrush,
+    IServerRenderResource, IServerRenderResourceObserver, ServerCompositor, SimpleServerRenderResource,
 };
 use crate::transport::BatchStreamReader;
 use crate::{Rect, RoundedRect};
@@ -131,6 +131,21 @@ impl_simple_server_render_resource!(ServerXamlCompositionBrush, base);
 
 impl ServerCompositionSimpleBrushHooks for ServerXamlCompositionBrush {}
 
+impl IServerPaintedBrush for ServerXamlCompositionBrush {
+    fn paint_composition_brush(&self, canvas: &mut dyn IDrawingContextImpl, rect: Rect) {
+        self.paint(canvas, rect);
+    }
+
+    fn can_isolate_painted_brush(&self, depth: usize) -> bool {
+        // Keep the graph's single-image opacity path for translucent
+        // wrappers, even on contexts that flatten ordinary opacity.
+        self.brush_props().opacity() == 1.0
+            && self
+                .composition_brush()
+                .is_some_and(|brush| crate::drawing::can_isolate_brush(&brush, depth + 1))
+    }
+}
+
 impl IServerObject for ServerXamlCompositionBrush {
     fn deserialize_changes_core(&self, reader: &mut BatchStreamReader<'_>, committed_at: Duration) {
         self.props.deserialize_changes_core(self, reader, committed_at);
@@ -162,6 +177,10 @@ impl IServerObject for ServerXamlCompositionBrush {
     fn as_brush(self: Rc<Self>) -> Option<Rc<dyn crate::media::IBrush>> {
         let object: Rc<dyn IServerObject> = self;
         crate::drawing::painted_brush_of(&object)
+    }
+
+    fn as_painted_brush(&self) -> Option<&dyn IServerPaintedBrush> {
+        Some(self)
     }
 
     fn get_props(&self, type_id: TypeId) -> Option<&dyn Any> {

@@ -10,7 +10,7 @@ use crate::generated::{
 };
 use crate::server::{
     composition_transform, impl_server_render_resource, IAnimatedServerObject, IServerCompositionSurface,
-    IServerObject, IServerRenderResource, ServerCompositor, ServerRenderResource,
+    IServerObject, IServerPaintedBrush, IServerRenderResource, ServerCompositor, ServerRenderResource,
 };
 use crate::transport::BatchStreamReader;
 use crate::CompositionStretch;
@@ -257,20 +257,8 @@ pub fn surface_brush_content_rect(
 /// the drawing context (the colour and gradient brushes) fills the
 /// rectangle.
 pub fn paint_composition_brush(canvas: &mut dyn IDrawingContextImpl, brush: &Rc<dyn IServerObject>, rect: Rect) {
-    if let Some(surface_brush) = brush.as_any().downcast_ref::<ServerCompositionSurfaceBrush>() {
-        surface_brush.paint(canvas, rect);
-    } else if let Some(nine_grid) = brush.as_any().downcast_ref::<super::ServerCompositionNineGridBrush>() {
-        nine_grid.paint(canvas, rect);
-    } else if let Some(mask) = brush.as_any().downcast_ref::<super::ServerCompositionMaskBrush>() {
-        mask.paint(canvas, rect);
-    } else if let Some(effect) = brush.as_any().downcast_ref::<super::ServerCompositionEffectBrush>() {
-        effect.paint(canvas, rect);
-    } else if let Some(backdrop) = brush.as_any().downcast_ref::<super::ServerCompositionBackdropBrush>() {
-        backdrop.paint(canvas, rect);
-    } else if let Some(host_backdrop) = brush.as_any().downcast_ref::<super::ServerCompositionHostBackdropBrush>() {
-        host_backdrop.paint(canvas, rect);
-    } else if let Some(xaml) = brush.as_any().downcast_ref::<super::ServerXamlCompositionBrush>() {
-        xaml.paint(canvas, rect);
+    if let Some(painted) = brush.as_painted_brush() {
+        painted.paint_composition_brush(canvas, rect);
     } else if let Some(platform_brush) = brush.clone().as_brush() {
         canvas.draw_rectangle(Some(&*platform_brush), None, RoundedRect::from_rect(rect), &BoxShadows::default());
     }
@@ -294,6 +282,12 @@ impl ServerCompositionSurfaceBrushHooks for ServerCompositionSurfaceBrush {
     }
 }
 
+impl IServerPaintedBrush for ServerCompositionSurfaceBrush {
+    fn paint_composition_brush(&self, canvas: &mut dyn IDrawingContextImpl, rect: Rect) {
+        self.paint(canvas, rect);
+    }
+}
+
 impl IServerObject for ServerCompositionSurfaceBrush {
     fn deserialize_changes_core(&self, reader: &mut BatchStreamReader<'_>, committed_at: Duration) {
         self.props.deserialize_changes_core(self, reader, committed_at);
@@ -309,6 +303,10 @@ impl IServerObject for ServerCompositionSurfaceBrush {
     }
 
     fn as_render_resource(self: Rc<Self>) -> Option<Rc<dyn IServerRenderResource>> {
+        Some(self)
+    }
+
+    fn as_painted_brush(&self) -> Option<&dyn IServerPaintedBrush> {
         Some(self)
     }
 

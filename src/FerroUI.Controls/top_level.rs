@@ -1774,9 +1774,12 @@ impl TopLevel {
     fn handle_transparency_level_changed(&self, transparency_level: WindowTransparencyLevel) {
         let border = self.transparency_fallback_border.borrow().clone();
         if let Some(border) = border {
-            if let Some(target) = self.active_system_backdrop_target() {
+            if let Some(brush) = self
+                .active_system_backdrop_target()
+                .and_then(|target| crate::media::try_top_level_host_brush(&target))
+            {
                 // The system backdrop draws there (winui-materials.md).
-                border.set_background(Some(target.host_brush()));
+                border.set_background(Some(brush));
             } else if transparency_level == WindowTransparencyLevel::none() {
                 border.set_background(self.transparency_background_fallback());
             } else {
@@ -1817,7 +1820,11 @@ impl TopLevel {
     /// Connects the system backdrop to the top level (and disconnects the
     /// previous one): WinUI's `OnTargetConnected` and `OnTargetDisconnected`.
     fn connect_system_backdrop(&self) {
-        self.disconnect_system_backdrop();
+        crate::media::try_connect_top_level_backdrop(self);
+    }
+
+    pub(crate) fn connect_system_backdrop_installed(&self) {
+        self.disconnect_system_backdrop_installed();
         let Some(backdrop) = self.system_backdrop() else {
             self.update_system_backdrop_visual();
             return;
@@ -1834,6 +1841,10 @@ impl TopLevel {
     }
 
     fn disconnect_system_backdrop(&self) {
+        crate::media::try_disconnect_top_level_backdrop(self);
+    }
+
+    pub(crate) fn disconnect_system_backdrop_installed(&self) {
         let previous = self.connected_system_backdrop.borrow_mut().take();
         if let Some(previous) = previous {
             if let Some(target) = self.system_backdrop_target.borrow().clone() {

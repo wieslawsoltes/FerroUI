@@ -106,21 +106,11 @@ pub(crate) fn install_painted_brush_hooks() {
     });
 }
 
-fn can_isolate_brush(brush: &Rc<dyn IServerObject>, depth: usize) -> bool {
-    use crate::brushes::{ServerCompositionEffectBrush, ServerXamlCompositionBrush};
+pub(crate) fn can_isolate_brush(brush: &Rc<dyn IServerObject>, depth: usize) -> bool {
     if depth >= 32 {
         return false;
     }
-    if let Some(effect) = brush.as_any().downcast_ref::<ServerCompositionEffectBrush>() {
-        return effect.can_paint_in_isolation();
-    }
-    if let Some(xaml) = brush.as_any().downcast_ref::<ServerXamlCompositionBrush>() {
-        // Keep the graph's single-image opacity path for translucent
-        // wrappers, even on contexts that flatten ordinary opacity.
-        return xaml.brush_props().opacity() == 1.0
-            && xaml.composition_brush().is_some_and(|brush| can_isolate_brush(&brush, depth + 1));
-    }
-    false
+    brush.as_painted_brush().is_some_and(|painted| painted.can_isolate_painted_brush(depth))
 }
 
 /// Calls [`painted_brush_of`] only if at least one painted composition brush has been created.
@@ -334,16 +324,5 @@ pub(crate) fn painted_brush_of(object: &Rc<dyn IServerObject>) -> Option<Rc<dyn 
 /// Whether `object` is a composition brush that [`paint_composition_brush`]
 /// paints itself rather than handing it to the drawing context.
 pub(crate) fn is_painted_composition_brush(object: &dyn IServerObject) -> bool {
-    use crate::brushes::{
-        ServerCompositionBackdropBrush, ServerCompositionEffectBrush, ServerCompositionMaskBrush,
-        ServerCompositionNineGridBrush, ServerCompositionSurfaceBrush,
-    };
-    let any = object.as_any();
-    any.is::<ServerCompositionSurfaceBrush>()
-        || any.is::<ServerCompositionNineGridBrush>()
-        || any.is::<ServerCompositionMaskBrush>()
-        || any.is::<ServerCompositionEffectBrush>()
-        || any.is::<ServerCompositionBackdropBrush>()
-        || any.is::<crate::brushes::ServerCompositionHostBackdropBrush>()
-        || any.is::<crate::brushes::ServerXamlCompositionBrush>()
+    object.as_painted_brush().is_some()
 }
